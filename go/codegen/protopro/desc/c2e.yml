@@ -1,0 +1,9 @@
+version: 1
+genTypeEnum: true
+protocols:
+  - name: status
+    fields:
+      - name: platform
+        type: string
+      - name: version
+        type: string

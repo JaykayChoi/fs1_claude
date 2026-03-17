@@ -1,0 +1,19 @@
+log:
+  console:
+    level: info
+  file:
+    level: info
+    path: "./log/mig-%Y-%m-%d-%H.log" # rotation log file name with format
+    rotationTimeHour: 1                   # rotation time in hour
+    maxAgeDay: 7                          # max age in day
+version: 1.0
+database:
+  dialect: mysql # only mysql
+  datasource: root:sq123$@/jcworld?parseTime=true
+  dir: migrations
+  table: migrations
+redis:
+  clustered: false
+  addr: localhost:6379
+  password: ""
+  db: 0

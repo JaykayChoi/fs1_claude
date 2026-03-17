@@ -1,0 +1,422 @@
+package hub
+
+import (
+	"errors"
+	"fs1/cms"
+	"fs1/common/cache"
+	"fs1/common/sqflake"
+	"fs1/common/zapper"
+	"fs1/pushd/gconf"
+	"fs1/pushd/route/rtutil"
+	"strconv"
+	"sync/atomic"
+
+	"github.com/gin-gonic/gin"
+)
+
+type FHub struct {
+	sessions   *FSafeSet[uint64, *FPushSession]
+	channels   *FSafeSet[cms.FChannelId, *fChannel] // 동적 양방향 채널
+	register   chan *FPushSession
+	unregister chan *FPushSession
+	broadcast  chan *FMessage
+	notify     chan *FMessage
+	exit       chan *FMessage
+	open       atomic.Bool
+	gIdGen     *sqflake.FGen
+}
+
+var (
+	gErrNoChannel = errors.New("no such channel")
+	gHub          *FHub
+	gCache        *cache.FManager[cms.FUserId, *FStore]
+	chatFilter    *FWordFilter
+	nameFilter    *FWordFilter
+	// chatting cache
+	// 전체 채팅 채널은 1개만 존재한다. 정적 양방향 채널
+	globalChannel *fChannel
+	// 시스템 채널은 단방향 채널이다. 동적 양방향 채널들은 hub안에 맵으로 관리된다.
+	systemChannel      *fChannel
+	systemUser         *FPushSession
+	protoChannelsCache atomic.Value // stores map[string]*FChatChannelEx
+)
+
+func Start() bool {
+	gHub = newHub()
+
+	gCache = cache.NewManager[cms.FUserId]("UserId",
+		gconf.PrefCacheEnabled, gconf.PrefCacheTimeout, gconf.PrefCacheMaxEntries, NewStore)
+
+	var err error
+	if chatFilter, nameFilter, err = newWordFilters(); err != nil {
+		zapper.Error("Cannot create world filter: %w", err)
+		return false
+	}
+
+	// 시스템 채팅방 생성
+	systemChannel = newChannel(cms.ChatCategoryTypeSystem, "")
+	if systemChannel == nil {
+		return false
+	}
+	// 시스템 메시지를 작성하는 시스템 유저 생성
+	systemUser = NewFPushSession(cms.UserIdInvalid, "System", 1, 0, cms.GuildIdInvalid)
+
+	// 전체 채팅방 생성
+	globalChannel = newChannel(cms.ChatCategoryTypeGlobal, "Global")
+	if globalChannel == nil {
+		return false
+	}
+
+	protoChannelsCache.Store(make(map[string]*FChatChannelEx))
+
+	gHub.open.Store(true)
+
+	return true
+}
+
+func Close() {
+	gHub.open.Store(false)
+}
+
+func Shutdown() {
+	gHub.sessions.each(func(s *FPushSession) {
+		s.Close()
+	})
+	gHub.sessions.Clear()
+}
+
+func SessionHandler(c *gin.Context) {
+	if gHub.closed() {
+		return
+	}
+
+	if session := gHub.getSessionByHeader(c); session != nil {
+		c.Set(gconf.AppShortName, session)
+	}
+	c.Next()
+}
+
+func NotiHandler(c *gin.Context) {
+	if gHub.closed() {
+		return
+	}
+	c.Next()
+}
+
+func Default(c *gin.Context) *FPushSession {
+	ret, exist := c.Get(gconf.AppShortName)
+	if !exist {
+		return nil
+	}
+	return ret.(*FPushSession)
+}
+
+func UserCnt() int {
+	return gHub.sessionLen()
+}
+
+func ChannelCnt() int {
+	return gHub.channelLen()
+}
+
+func GetSession(id uint64) *FPushSession {
+	return gHub.getSession(id)
+}
+
+func GetSessionByUserId(userId cms.FUserId) *FPushSession {
+	return gHub.getSessionByUserId(userId)
+}
+
+func IsSystemChannel(chanId cms.FChannelId) bool {
+	return systemChannel.ChanId == chanId
+}
+
+func IsGlobalChannel(chanId cms.FChannelId) bool {
+	return globalChannel.ChanId == chanId
+}
+
+func GetAllChannels() map[string]*FChatChannelEx {
+	if channels, ok := protoChannelsCache.Load().(map[string]*FChatChannelEx); ok && len(channels) > 0 {
+		return channels
+	}
+
+	channels := make(map[string]*FChatChannelEx)
+	gHub.channels.each(func(ch *fChannel) {
+		channels[ch.ChanName] = &ch.FChatChannelEx
+	})
+	protoChannelsCache.Store(channels)
+	return channels
+}
+
+func RegisterUserIfNotExists(userId cms.FUserId, userName string, chatProfileImageNo cms.FChatProfileImageNo, sessionId uint64, guildId cms.FGuildId) *FPushSession {
+	s := gHub.getSession(sessionId)
+	if s != nil {
+		return s
+	}
+	s = NewFPushSession(userId, userName, chatProfileImageNo, sessionId, guildId)
+	gHub.registerUser(s)
+
+	return s
+}
+
+func UnregisterUser(sessionId uint64) bool {
+	return gHub.unregisterUser(sessionId)
+}
+
+func ChangeProfile(sessionId uint64, userId cms.FUserId, userName string, chatProfileImageNo cms.FChatProfileImageNo) bool {
+	s := gHub.getSession(sessionId)
+	if s == nil || s.userId != userId {
+		return false
+	}
+	s.userName = userName
+	s.chatProfileImageNo = chatProfileImageNo
+	return true
+}
+
+func AddNewChannel(chatCategoryType cms.EChatCategoryType, chanName string) *FChatChannelEx {
+	// ret는 nil이 될 수 없음
+	ret := newChannel(chatCategoryType, chanName)
+	if ret == nil || !gHub.channels.Add(ret) {
+		panic("adding new channel failed")
+	}
+
+	// 캐시 무효화
+	protoChannelsCache.Store(make(map[string]*FChatChannelEx))
+
+	return &ret.FChatChannelEx
+}
+
+func RemoveChannel(chanId cms.FChannelId) bool {
+	if chanId == systemChannel.ChanId {
+		return false
+	}
+
+	ret := gHub.channels.Del(chanId)
+
+	// 캐시 무효화
+	protoChannelsCache.Store(make(map[string]*FChatChannelEx))
+
+	return ret
+}
+
+func AddUserIntoChannel(chanId cms.FChannelId, user *FPushSession) (*FChatChannelEx, bool, error) {
+	channel, exist := gHub.channels.Get(chanId)
+	if !exist {
+		return nil, false, gErrNoChannel
+	}
+
+	added := false
+	if !channel.hasUser(user.userId) {
+		channel.msgQueue.Each(func(m *FMessage) {
+			user.PushMessageToBuffer(m)
+		})
+		channel.add(user)
+		added = true
+	}
+
+	user.Store.Channels[channel.ChanId] = &channel.FChatChannelEx
+
+	return &channel.FChatChannelEx, added, nil
+}
+
+// 전체 채팅은 채널이 1개이며 시스템 구동시 생성된다
+func AddUserIntoGlobalChannel(user *FPushSession) bool {
+	if globalChannel.hasUser(user.userId) {
+		return false
+	}
+
+	globalChannel.msgQueue.Each(func(m *FMessage) {
+		user.PushMessageToBuffer(m)
+	})
+	globalChannel.add(user)
+
+	// 양방향 채널은 클라이언트에게 목록을 알려주기위해 store에 등록
+	user.Store.Channels[globalChannel.ChanId] = &globalChannel.FChatChannelEx
+
+	return true
+}
+
+func RemoveUserFromDynamicBidirectionalChannel(chanId cms.FChannelId, user *FPushSession) error {
+	channel, exist := gHub.channels.Get(chanId)
+	if !exist {
+		return gErrNoChannel
+	}
+
+	delete(user.Store.Channels, channel.ChanId)
+	return channel.del(user.userId)
+}
+
+func BroadcastChatMsg(m *FMessage) {
+	// 정적 양방향 채널
+	if IsGlobalChannel(m.ChanId) {
+		globalChannel.msgQueue.Enqueue(m)
+		globalChannel.each(func(s *FPushSession) {
+			if s != nil {
+				s.WriteMessage(m)
+			}
+		})
+		return
+	}
+
+	// 동적 양방향 채널
+	if ch, ok := gHub.channels.Get(m.ChanId); ok {
+		ch.msgQueue.Enqueue(m)
+		ch.each(func(s *FPushSession) {
+			if s != nil {
+				s.WriteMessage(m)
+			}
+		})
+	}
+}
+
+// 전체 유저에 대한 단방향 특성을 가진 시스템 채널은 이 전용 함수를 통해 유저에게 메시지를 전달한다.
+func BroadcastSystemMsg(payload string) {
+	m := NewMessage(cms.PushdEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName(), systemUser.ChatProfileImageNo())
+
+	systemChannel.msgQueue.Enqueue(m)
+	gHub.sessions.each(func(s *FPushSession) {
+		if s != nil {
+			s.WriteMessage(m)
+		}
+	})
+}
+
+// 특정 유저에게만 보내는 시스템 메시지
+func BroadcastPersonalSystemMsg(userId cms.FUserId, payload string) {
+	m := NewMessage(cms.PushdEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName(), systemUser.ChatProfileImageNo())
+
+	s := GetSessionByUserId(userId)
+	s.WriteMessage(m)
+}
+
+func ReqRefreshChannel(user *FPushSession) {
+	m := NewMessage(cms.PushdEventTypeRefreshChannel, cms.ChatCategoryTypeSystem, systemChannel.ChanId, "", cms.UserIdInvalid, systemUser.UserName(), systemUser.ChatProfileImageNo())
+	user.WriteMessage(m)
+}
+
+func ReplaceChatMsg(haystack string) string {
+	return chatFilter.ReplaceAll(haystack)
+}
+
+func ContainsForbiddenText(text string) bool {
+	return nameFilter.IsForbidden(text)
+}
+
+func newHub() *FHub {
+	return &FHub{
+		sessions:   NewSafeSet[uint64, *FPushSession](),
+		channels:   NewSafeSet[cms.FChannelId, *fChannel](),
+		register:   make(chan *FPushSession),
+		unregister: make(chan *FPushSession),
+		broadcast:  make(chan *FMessage),
+		notify:     make(chan *FMessage),
+		exit:       make(chan *FMessage),
+		gIdGen:     sqflake.NewGen(gconf.SqflakeNodeId),
+	}
+}
+
+func (h *FHub) getSessionByHeader(c *gin.Context) *FPushSession {
+	idStr := c.Request.Header.Get(gconf.HeaderSessionIdKey)
+	if len(idStr) == 0 {
+		return nil
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		return nil
+	}
+
+	return h.getSession(id)
+}
+
+func (h *FHub) getSession(id uint64) *FPushSession {
+	if ret, ok := h.sessions.Get(id); ok {
+		return ret
+	}
+	return nil
+}
+
+func (h *FHub) getSessionByUserId(userId cms.FUserId) *FPushSession {
+	if s, ok := h.sessions.GetByCond(func(s *FPushSession) bool { return s.userId == userId }); ok {
+		return s
+	}
+
+	return nil
+}
+
+func generateId() uint64 {
+	return uint64(gHub.gIdGen.Next())
+}
+
+func (h *FHub) closed() bool {
+	return !h.open.Load()
+}
+
+func (h *FHub) sessionLen() int {
+	return h.sessions.Len()
+}
+
+func (h *FHub) channelLen() int {
+	return h.channels.Len()
+}
+
+func (h *FHub) registerUser(s *FPushSession) {
+	// get cache
+	s.Store = gCache.GetStore(s.UserId())
+	s.Store.Reset()
+
+	// create antispamlog
+	s.antiSpamLog = rtutil.NewSessionAntiSpamLog()
+
+	h.sessions.Add(s)
+}
+
+func (h *FHub) unregisterUser(id uint64) bool {
+	// Retrieve the session
+	s, ok := h.sessions.Get(id)
+	if !ok {
+		// Session not found
+		return false
+	}
+
+	s.Close()
+
+	// reset antispam log
+	rtutil.ReleaseSessionAntiSpamLog(s.antiSpamLog)
+	s.antiSpamLog = nil
+
+	// Remove user from all associated channels
+	removeUserFromChannels(s.UserId())
+
+	// remove cache
+	if s.Store != nil {
+		gCache.PutStore(s.UserId(), s.Store)
+	}
+
+	// Remove the session from the session set
+	return h.sessions.Del(id)
+}
+
+// 시스템 채널은 단방향이다.
+func AddUserIntoSystemChannel(user *FPushSession) bool {
+	if systemChannel.hasUser(user.userId) {
+		return false
+	}
+
+	systemChannel.msgQueue.Each(func(m *FMessage) {
+		user.PushMessageToBuffer(m)
+	})
+	systemChannel.add(user)
+	return true
+}
+
+func removeUserFromChannels(userId cms.FUserId) {
+	// 동적 양방향 채널에서 제거
+	gHub.channels.each(func(ch *fChannel) {
+		ch.del(userId)
+	})
+	// 정적 양방향 채널에서 제거
+	globalChannel.del(userId)
+	// 정적 단방향 채널에서 제거
+	systemChannel.del(userId)
+}

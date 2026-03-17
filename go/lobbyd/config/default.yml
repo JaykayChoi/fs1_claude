@@ -1,0 +1,347 @@
+log:
+  nodeId: 1
+  console:
+    level: info
+  file:
+    level: info
+    path: "./log/lobbyd-%Y-%m-%d-%H.log"  # rotation log file name with format
+    rotationTimeHour: 1                   # rotation time in hour
+    maxAgeDay: 7                          # max age in day
+
+cvar:
+  file: "default_cvar.yml"
+
+panic:
+  sentry:
+    enabled: false
+    dsn: ""
+  file:
+    path: "./log/panic-lobbyd-%Y-%m-%d-%H.log"
+    rotationTimeHour: 1                   
+    maxAgeDay: 7
+  console: true
+  test:
+    createTalent: false
+    devAccountPrefix: "fs1"
+    health: false
+
+shutdownTimeoutSec: 30  # graceful shutdown timeout in seconds
+
+locale: "kr"
+
+selfJWT:
+  enabled: false
+  issuer: "DivineEdge"
+  privateKeyFile: ".ssh/divine-edge-auth.pem"
+  publicKeyFile: ".ssh/divine-edge-auth.pub.pem"
+  refreshIntervalInMin: 43200
+
+player:     # web service for players
+  bindAddr: ":9001"
+  trustedProxies: []     # set load balancer IP address, make it empty for direct service
+  reqMethodSessionId: "header"    # header: session id is in the client's request's header
+                                  # json: session id is in the json body
+  sessionTimeoutSec: 180   # if the player is idle(no request) enough, session expires
+  idleTimeoutSec: 60      # if idle enough, player is disconnected (keep-alive timeout)
+  readHeaderTimeoutSec: 5 # the timeout for reading the request header
+  maxHeaderKb: 4          # max header size in kilobytes
+  preAcceptQueue: 0       # experimental: 
+                          # the number of pre-accepted connections before http server calls accept
+  compression:
+    enabled: true         # enable gzip compression
+    excludedPaths: ["/health"]     # paths not to compress
+    sizeThreshold: 256    # don't compress if the response size is less than this value in byte
+  cache:
+    enabled: true
+    timeoutHour: 120   # cache player data for 120 hours
+    maxEntries: 50000  # max entries in the cache
+  antiSpamLog:         # log unimportant and frequent requests at the specified interval
+    enabled: true
+    urls:
+      - path: "/health"
+        scope: "global"
+        intervalCount: 1000
+      - path: "/ping"
+        scope: "session"
+        intervalCount: 100
+  blockExceptGm: false  # true일 경우 로비서버 구동시 GM만 로그인가능. 운영툴이 이 플래그를 꺼줘야 일반 플레이어와 개발자가 로그인 가능
+  blockDevLogin: false
+  gmForceLowestRankScore: false  # true일 경우 랭킹 등록될 때 GM이 가장 낮은 점수로 세팅됨
+  intentionalDelayMs: 0  # 인위적인 지연시간 추가 (밀리초 단위), 디버깅 용도
+
+wdb:        # world database, only one database now
+  datasource: root:sq123$@/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+  maxOpenConns: 16     # http://go-database-sql.org/connection-pool.html
+  maxIdleConns: 16
+  maxLifeTimeSec: 180
+  maxIdleTimeSec: 150
+  batchInTransaction: true
+wredis:     # world redis https://pkg.go.dev/github.com/redis/go-redis/v9#Options
+  clustered: false
+  addr: localhost:6379
+  password: ""            # default no password
+  db: 0                   # default db
+  poolSize: 0             # if 0, default is 10 * runtime.GOMAXPROCS
+
+pushd:
+  enabled: false
+  bindAddr: "http://127.0.0.1:9021"
+  reqTimeoutMs: 1900      # request timeout in milliseconds
+
+gmService:
+  bindAddr: ":9011"
+  readTimeoutSec: 5
+  writeTimeoutSec: 10
+
+profile:
+  enabled: false
+  bindAddr: ":9031"
+
+metrics:
+  enabled: false
+  bindAddr: ":9032"
+  samplingRate: 10              # 1 out of 10 users are sampled
+  withProcessCollector: false
+  withGoCollector: false
+
+accountId:  # 9 digit number assigned to the account and open to the player 
+  range:    # random 1 digit + random and unique 8 digit (min ~ max)
+    min: 1
+    max: 99999999
+  maxZeroDigit: 6   # avoid too many zeroes in the id
+  fetchSize: 100    # fetch new id in bulk
+
+sqflake:
+  nodeId: 1
+
+mail:
+  removalThresholdDays: 7
+  capacity: 500
+
+cheatEnabled: false
+
+heroStat:
+  updateMode: "MaxHpOnly"    # combat power is max hp
+  debug: false
+  minUpdateIntervalSec: 60   # hero stat is calculated when winning adventure stage
+                             # winning boss stage saves hero stat if dirty
+                             # winning normal stage saves if dirty and this interval is passed
+gameRule:
+  checkMissingHangulGlyph: true
+  advGotoPrevAreaWhenLoseAtFirst: false # if true, when the player loses at the first stage of the area, 
+  advRepeatCurrentWhenLose: true
+  arenaPreSettlementMarginSec: 120
+  arenaPostSettlementMarginSec: 600
+  arenaShouldRewardWinner: true
+  arenaShouldRewardLoser: true
+  genNicknameAuto: true
+  useGlobalNicknamePolicy: true     # if true, auto nickname is "Lord" + number + alphanumeric
+                                     # also, you can use supported characters such as 
+                                     # Japanse, Chinese, and Spanish for nickname
+  globalSummonWinFirst: true
+  restrictChangeToFirstCluster: true # if true, player can change to server of cluster 1 
+                                     # only if the player has the hero in cluster 1
+  mateAdvRankingInCluster: false      # if false, ranking is per server, if true, per cluster
+  guildViceAssumeMasterAfterMin: 10080   # if the guild master is inactive(last logout),
+  guildMemberAssumeMasterAfterMin: 14400 # guild vice(7 days) or guild member(10 days)
+                                         # assume the master when login
+  dgTrainingFinishMarginSec: 1           # client can request as early as this margin time to finish dg training
+  useGmtForMonthDay: true     # if true, the day of month is determined by GMT, in china, set false
+comebackAccount:
+  normalRebateDiamondRate: 0.5
+  inactiveDays: 7
+  event:
+    enabled: false
+    rebateDiamondRate: 0.7
+    inactiveDays: 30
+    schedule:
+      start: "2025-10-01"
+      end: "2025-12-31"
+  
+itemDiffLog:
+  enabled: true
+  urlsExcluded:
+    - "/secure/adv/win"
+    - "/secure/talent/confirm"
+
+antiHack:
+  detectEnabled: true
+  punishEnabled: true
+  devAccountExcluded: true
+  ranking:
+    stage:
+      detectDisabled: true
+      isAscending: false
+      grayValue: 3                    # clear second
+      blackValue: 2
+    antMagic:
+      isAscending: true
+      grayValue: 300,000,000,000,000      # score
+      blackValue: 100,000,000,000,000,000
+    antPhysical:
+      isAscending: true
+      grayValue: 300,000,000,000,000
+      blackValue: 100,000,000,000,000,000
+    eventDg1:
+      isAscending: true
+      grayValue: 300,000,000,000,000
+      blackValue: 100,000,000,000,000,000
+    eventDg2:
+      isAscending: true
+      grayValue: 300,000,000,000,000
+      blackValue: 100,000,000,000,000,000
+    dgMain1:
+      isAscending: true
+      grayValue: 300,000,000,000,000
+      blackValue: 100,000,000,000,000,000
+    dgMain2:
+      isAscending: true
+      grayValue: 300,000,000,000,000
+      blackValue: 100,000,000,000,000,000
+ranking:
+  adv:
+    refreshIntervalSec: 60  # update ranking every 1 minute
+    breakTieWithinRank: 150 # first wredis with score, 
+                            # break tie within this rank with win time 
+    reloadWredisMode: disabled  # disabled: the server never reloads wredis from wdb
+                                # onCondition: when zcard is 0(empty), the server reloads
+                                # always: the server reloads wredis from wdb every time it starts
+  ant:
+    refreshIntervalSec: 60  # update ranking every 1 minute
+                            # breakTieWithinRank & reloadWredisAlways are ignored
+                            # no tie, no reload from db (ranking is weekly reset)
+    thresholdToRemoveOld: 5     # remove old ranking key of wredis 
+                                # if the reset counter is less than current - thresholdToRemoveOld
+  dg_main:
+    refreshIntervalSec: 60  # update ranking every 1 minute
+                            # breakTieWithinRank & reloadWredisAlways are ignored
+                            # no tie, no reload from db (ranking is weekly reset)
+    thresholdToRemoveOld: 5     # remove old ranking key of wredis 
+                                # if the reset counter is less than current - thresholdToRemoveOld
+  festival:
+    refreshIntervalSec: 60  # update ranking every 1 minute
+    breakTieWithinRank: 150 # first wredis with score, 
+                            # break tie within this rank with win time 
+    reloadWredisAlways: false   # if true, the server reloads wredis from wdb every time it starts
+                                # if false, when zcard is 0(empty), the server reloads 
+    thresholdToRemoveOld: 5     # remove old ranking key of wredis 
+                                # if the reset counter is less than current - thresholdToRemoveOld     
+  event:
+    refreshIntervalSec: 60  # update ranking every 1 minute
+    reloadWredisAlways: false   # if true, the server reloads wredis from wdb every time it starts
+                                # if false, when zcard is 0(empty), the server reloads 
+    thresholdToRemoveOld: 5     # remove old ranking key of wredis 
+                                # if the reset counter is less than current - thresholdToRemoveOld     
+  cluster:
+    refreshIntervalSec: 60
+    breakTieWithinRank: 150
+    reloadWredisAlways: false   
+    thresholdToRemoveOld: 5     
+                                  
+  clientMinRankingRefreshIntervalMarginSec: 1 # safety margin for the refresh interval
+resetCycle:
+  daily:
+    override: true
+    value: 9     # 5:00 AM
+  weekly:
+    override: false
+    value: 0     # Sunday 0, Monday 1, ..., Saturday 6
+  monthly:
+    override: false
+    value: 1     # 1st day of the month
+
+heroInitialItems:     # 0 amount raises an error
+  enabled: true
+  items:
+    # - "no": 3001        # gold
+    #   amount: 100
+    # - "no": 3002        # crystal
+    #   amount: 100
+    # - "no": 3011        # mon core
+    #   amount: 30
+    # - "no": 3051        # machi antenna1
+    #   amount: 5
+    # - "no": 3052        # machi antenna2
+    #   amount: 1
+    - "no": 3050        # dark energy
+      amount: 10
+    - "no": 8001        # chat default emoji
+      amount: 1
+    # - "no": 4904        # costume a2
+    #   amount: 1
+
+gemini:
+  apiKey: "AIzaSyCE4IJ3QY4A4_d-lSBo0iNvOBXtuq6kv98"
+  model: "gemini-2.5-flash"
+  parallel: 3                  # 1개당 2~5초, 대략 1-2초에 1개 처리 가능
+  reqQueueSize: 10
+  reqTimeoutSec: 40
+  cacheExpireHour: 240
+
+ad:
+  admob:
+    enabled: false
+    url: https://wb6sgno7fwgr4ovpyiytgubssu0qopat.lambda-url.ap-northeast-2.on.aws/
+    reqTimeoutMs: 1500    # request timeout in milliseconds
+  passCount: 1        # pass ad verification for first n times (> 0)
+  passDurationMin: 60 # after this minutes since last watched time, pass ad verification
+  notiMarginSec: 10   # verification is done comparing the time of the request(latest two) to lobbyd 
+                      # and the last noti time from AdMob
+
+iap:
+  enabled: false
+  apple:
+    keyId: "2R7XWGU3AU"
+    keyFile: ".ssh/fs1_appstore_2R7XWGU3AU.p8"
+    bundleId: "com.secondquest.fs1.dev"
+    issuerId: "b1b7c059-f52c-4982-8cf4-b8b976dc625e"
+    productIdPrefix: "fs1.ios"
+  google:
+    packageName: "com.secondquest.fs1"
+    keyFile: ".ssh/fs1_playstore_5015c17b93a7.json"
+    productIdPrefix: "fs1.aos"
+  oneStore:
+    enabled: false
+    clientId: "0001001338"
+    clientSecret: "NK9pynKd8jCb7ZeW8PrYj03XeVY8EraOXzZv27qU8TA="
+    productIdPrefix: "divineedge.kr.aos"
+    enableSandbox: true
+  galaxyStore:
+    enabled: false
+    packageName: "com.secondquest.fs1"
+    keyId: "1544fd9b-aa62-404c-b840-0958d9de5a9c"
+    keyFile: ".ssh/galaxystore_privateKey.pem"
+    productIdPrefix: "divineedge.kr.galaxy"
+
+appSealing:
+  enabled: false
+  credential: "035AE470C3D7DF7615040E331A38709472C0F9BDF2448F90EC620851697D17DD3F11B1A0685D71890D4DC2B6664B6B7DF0C751225684BCA7AF1F1761D9A3EF55C503FFC30C165727BFBDC340C82738F1D664CD9625B03470B98FEE08A487C1CA3C3B93DE4E641B4873CCF3C798A10AD04C40CCA239725532F879ADA3BD7DAF37"
+  iv: "269D7F6C148FEE0EBECC011B01F905CE"
+  key: "CC3BA17D28D18F710995A3224C37F6A4"
+
+ses:
+  aws:
+    profile: "" # EC2 instance에서는 IAM Role을 사용하고 .aws/config에는 region 정보만 있습니다.
+  email:
+    sender: "디바인엣지 <no-reply@secondquest.co.kr>"
+    templateName: "DivineEdgeEmailCodeKR"
+    codeLifeTimeInSec: 300
+
+sesForGlobal:         # above ses config + sender names and template names
+  enabled: true       # if false, only ses config is used
+  templateNamePrefix: "DivineEdgeEmailCode" # for zh-hans, it becomes "DivineEdgeEmailCodeZhHans"
+  senders:
+    ko: "디바인엣지 <no-reply@secondquest.co.kr>"
+    en: "Divine Edge <no-reply@secondquest.co.kr>"
+    es: "Divine Edge <no-reply@secondquest.co.kr>"
+    ja: "Divine Edge <no-reply@secondquest.co.kr>"
+    zh-hans: "Divine Edge <no-reply@secondquest.co.kr>"
+    zh-hant: "Divine Edge <no-reply@secondquest.co.kr>"
+
+version:
+  ios:
+    required: "2.0.262"
+  aos:
+    required: "2.0.262"
+  etc:
+    required: "2.0.262"

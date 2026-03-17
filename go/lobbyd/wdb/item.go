@@ -1,0 +1,327 @@
+package wdb
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"fs1/cms"
+	"fs1/common/dbe"
+	"fs1/common/timeop"
+	"fs1/common/zapper"
+	"fs1/lobbyd/genv"
+)
+
+type FItem struct {
+	Id     cms.FItemId
+	No     cms.FItemNo
+	Amount int
+	Lv     int
+	Opt    string
+}
+
+type FItemArr []*FItem
+
+// sql.ErrNoRows is filtered here
+func LoadInventory(userId cms.FUserId) (FItemArr, error) {
+	items, err := loadItems(userId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			items = make(FItemArr, 0)
+		} else {
+			return nil, err
+		}
+	}
+
+	vaults, err := loadVaults(userId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			vaults = make(FItemArr, 0)
+		} else {
+			return nil, err
+		}
+	}
+
+	items = append(items, vaults...)
+
+	return items, nil
+}
+
+func LoadDpTransformedItems(userId cms.FUserId) ([]cms.FItemNo, error) {
+	const query string = `SELECT items FROM dp_transformed_items WHERE user_id = ?`
+
+	itemNos := make([]cms.FItemNo, 0)
+	var itemsJson string
+
+	err := gDbe.QueryRow(query, userId).Scan(&itemsJson)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return itemNos, nil
+		}
+		return nil, err
+	}
+
+	err = json.Unmarshal([]byte(itemsJson), &itemNos)
+	if err != nil {
+		return nil, fmt.Errorf("failed to unmarshal dp_transformed_items: %w", err)
+	}
+
+	return itemNos, nil
+}
+
+func SaveDpTransformedItems(userId cms.FUserId, itemNos []cms.FItemNo) error {
+	const query string = `
+	INSERT INTO
+		dp_transformed_items (user_id, items)
+	VALUES
+	  (?, ?)
+	ON DUPLICATE KEY UPDATE
+	  items = VALUES(items),
+		updated_dt = CURRENT_TIMESTAMP()
+	`
+
+	itemsJson, err := json.Marshal(itemNos)
+	if err != nil {
+		return fmt.Errorf("failed to marshal dp_transformed_items: %w", err)
+	}
+
+	return gDbe.ModifyN(1, query, userId, itemsJson)
+}
+
+func LoadHuntRewards(userId cms.FUserId) (FItemArr, error) {
+	return loadAnyItems(userId, "hunt_rewards")
+}
+
+func deleteHuntRewardsBatch(userId cms.FUserId, batch dbe.IBatch) {
+	const query string = `DELETE FROM hunt_rewards WHERE user_id = ?`
+	batch.Modify(query, userId)
+}
+
+func SaveInventoryWithTrackDiff(userId cms.FUserId, diff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
+	if diff.OkCount == 0 {
+		return nil
+	}
+
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	if itemCnt := saveInventoryBatch(userId, diff, batch); itemCnt < 1 {
+		return nil
+	}
+
+	saveTrackDiffBatch(userId, trackDiff, batch)
+
+	return batch.End()
+}
+
+func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff) error {
+	return SaveInventoryWithTrackDiff(userId, diff, nil)
+}
+
+func SaveHuntRewardsBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
+	builder := dbe.NewInsUpdBuilder("hunt_rewards", []string{
+		"user_id", "item_id", "item_no", "amount"})
+
+	for _, action := range itemDiff.Actions {
+		if action.Err() != nil {
+			continue
+		}
+
+		switch action.Type() {
+		case genv.ItemActionTypeIncStack:
+			ia := action.(*genv.FItemActionIncStack)
+			builder.AddValues(userId, ia.Id, ia.No(), ia.Amount)
+		case genv.ItemActionTypeIncUnique:
+			ia := action.(*genv.FItemActionIncUnique)
+			for _, entry := range ia.Entries {
+				builder.AddValues(userId, entry.Id, ia.No(), 1)
+			}
+		}
+	}
+
+	builder.AddUpdate("amount = amount + VALUES(amount)")
+
+	if builder.RowCount() > 0 {
+		query, vals := builder.Build()
+		batch.ModifyN(builder.RowCount(), query, vals...)
+	}
+
+	return builder.RowCount()
+}
+
+func loadItems(userId cms.FUserId) (FItemArr, error) {
+	return loadAnyItems(userId, "items")
+}
+
+func loadAnyItems(userId cms.FUserId, table string) (FItemArr, error) {
+	ret := make(FItemArr, 0)
+
+	query := fmt.Sprintf(`
+	SELECT item_id, item_no, amount, lv, opt FROM %s WHERE user_id = ? ORDER BY item_no
+	`, table)
+
+	rows, err := gDbe.Query(query, userId)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		item := &FItem{}
+		err = rows.Scan(&item.Id, &item.No, &item.Amount, &item.Lv, &item.Opt)
+		if err != nil {
+			return nil, err
+		}
+		ret = append(ret, item)
+	}
+
+	return ret, rows.Err()
+}
+
+func loadVaults(userId cms.FUserId) (FItemArr, error) {
+	ret := make(FItemArr, 0)
+
+	const query string = `
+	SELECT item_id, item_no, amount FROM vaults WHERE user_id = ? ORDER BY item_no
+	`
+
+	rows, err := gDbe.Query(query, userId)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		vault := &FItem{}
+		err = rows.Scan(&vault.Id, &vault.No, &vault.Amount)
+		if err != nil {
+			return nil, err
+		}
+		ret = append(ret, vault)
+	}
+
+	return ret, rows.Err()
+}
+
+func saveInventoryBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
+	if genv.IsEmptyItemDiff(itemDiff) {
+		return 0
+	}
+
+	if itemDiff.State != genv.ItemDiffStateCreated {
+		genv.LogInvalidItemDiffState(itemDiff, userId)
+		return 0
+	}
+
+	itemDiff.State = genv.ItemDiffStateSaved
+
+	itemCnt := saveVaultsBatch(userId, itemDiff, batch)
+	itemCnt += saveItemsBatch(userId, itemDiff, batch)
+	return itemCnt
+}
+
+func saveItemsBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
+	builder := dbe.NewInsUpdBuilder("items", []string{
+		"user_id", "item_id", "item_no", "amount", "lv", "opt", "updated_dt"})
+
+	curTime := timeop.UnixSecNow()
+	deleteCount := 0
+	updateCount := 0
+
+	for _, action := range itemDiff.Actions {
+		if action.Err() != nil {
+			continue
+		}
+		if cms.IsVaultType(action.Row().ItemType) {
+			continue
+		}
+
+		switch action.Type() {
+		case genv.ItemActionTypeIncStack:
+			ia := action.(*genv.FItemActionIncStack)
+			builder.AddValues(userId, ia.Id, ia.No(), ia.Amount, ia.Lv, "{}", curTime)
+		case genv.ItemActionTypeDecStack:
+			ia := action.(*genv.FItemActionDecStack)
+			batch.ModifySingle("UPDATE items SET amount = amount - ?, updated_dt = ? WHERE user_id = ? AND item_id = ?",
+				ia.Amount, curTime, userId, ia.Id)
+			updateCount++
+		case genv.ItemActionTypeIncUnique:
+			ia := action.(*genv.FItemActionIncUnique)
+			for _, entry := range ia.Entries {
+				builder.AddValues(userId, entry.Id, ia.No(), 1, entry.Lv, entry.OptStr, curTime)
+			}
+		case genv.ItemActionTypeDecUnique:
+			ia := action.(*genv.FItemActionDecUnique)
+			for _, entry := range ia.Entries {
+				batch.ModifySingle("DELETE FROM items WHERE user_id = ? AND item_id = ?", userId, entry.Id)
+				deleteCount++
+			}
+		case genv.ItemActionTypeLvStack:
+			ia := action.(*genv.FItemActionLvStack)
+			builder.AddValues(userId, ia.Id, ia.No(), 0, ia.Lv, "{}", curTime)
+		case genv.ItemActionTypeLvUnique:
+			ia := action.(*genv.FItemActionLvUnique)
+			batch.ModifySingle("UPDATE items SET lv = ?, updated_dt = ? WHERE user_id = ? AND item_id = ?",
+				ia.Lv, curTime, userId, ia.Id)
+			updateCount++
+		case genv.ItemActionTypeOptUnique:
+			ia := action.(*genv.FItemActionOptUnique)
+			batch.ModifySingle("UPDATE items SET opt = ?, updated_dt = ? WHERE user_id = ? AND item_id = ?",
+				ia.OptStr, curTime, userId, ia.Id)
+			updateCount++
+		}
+	}
+
+	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
+	builder.AddUpdate("amount = amount + VALUES(amount)")
+	builder.AddUpdate("lv = VALUES(lv)")
+	builder.AddUpdate("opt = VALUES(opt)")
+
+	if builder.RowCount() > 0 {
+		query, vals := builder.Build()
+		batch.ModifyN(builder.RowCount(), query, vals...)
+	}
+
+	return deleteCount + updateCount + builder.RowCount()
+}
+
+func saveVaultsBatch(userId cms.FUserId, diff *genv.FItemDiff, batch dbe.IBatch) int {
+	builder := dbe.NewInsUpdBuilder("vaults", []string{
+		"user_id", "item_id", "item_no", "amount", "updated_dt"})
+
+	curTime := timeop.UnixSecNow()
+
+	for _, action := range diff.Actions {
+		if action.Err() != nil {
+			continue
+		}
+		if !cms.IsVaultType(action.Row().ItemType) {
+			continue
+		}
+		if cms.IsUniqueType(action.Row().ItemType) {
+			zapper.Error("No stackable vault", "UserId", int(userId), "ItemNo", action.No)
+			continue
+		}
+
+		switch action.Type() {
+		case genv.ItemActionTypeIncStack:
+			ia := action.(*genv.FItemActionIncStack)
+			builder.AddValues(userId, ia.Id, ia.No(), ia.Amount, curTime)
+		case genv.ItemActionTypeDecStack:
+			ia := action.(*genv.FItemActionDecStack)
+			builder.AddValues(userId, ia.Id, ia.No(), -ia.Amount, curTime)
+		}
+	}
+
+	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
+	builder.AddUpdate("amount = amount + VALUES(amount)")
+
+	if builder.RowCount() > 0 {
+		query, vals := builder.Build()
+		batch.ModifyN(builder.RowCount(), query, vals...)
+	}
+
+	return builder.RowCount()
+}

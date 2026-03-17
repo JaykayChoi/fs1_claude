@@ -1,0 +1,68 @@
+cvar:
+  file: "kr_live_cvar.yml"
+
+locale: "kr"
+
+panic:
+  sentry:
+    enabled: true
+    dsn: "https://da799daaf762597791ed4eb36732f396@o4508340322107392.ingest.us.sentry.io/4509754399588352"
+
+wdb:        # world database, only one database now
+  datasource: admin:sqit123$@tcp(review-mysql.jc.corp)/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+
+wredis:     # world redis
+  enabled: true
+  addr: review-redis.jc.corp:6379
+  password: ""       # default no password
+  db: 0              # default db
+
+pushd:
+  enabled: true
+  bindAddr: "http://review-pushd.jc.corp:9021"
+
+profile:
+  enabled: true
+  bindAddr: ":9031"
+
+metrics:
+  enabled: true
+
+cheatEnabled: true
+
+iap:
+  enabled: true
+  apple:
+    keyId: "2R7XWGU3AU"
+    keyFile: ".ssh/fs1_appstore_2R7XWGU3AU.p8"
+    bundleId: "com.secondquest.divineedge.kr"
+    issuerId: "b1b7c059-f52c-4982-8cf4-b8b976dc625e"
+    productIdPrefix: "divineedge.kr.ios"
+  google:
+    packageName: "com.secondquest.divineedge.kr"
+    keyFile: ".ssh/fs1_playstore_5015c17b93a7.json"
+    productIdPrefix: "divineedge.kr.aos"
+  oneStore:
+    enabled: true
+    enableSandbox: true
+  galaxyStore:
+    enabled: true
+    packageName: "com.secondquest.divineedge.kr"
+    keyId: "1544fd9b-aa62-404c-b840-0958d9de5a9c"
+    keyFile: ".ssh/galaxystore_privateKey.pem"
+    productIdPrefix: "divineedge.kr.galaxy"
+    
+ad:
+  admob:
+    enabled: false # 한국처럼 윈스토어 admax를 사용하는 환경에서는 검증을 하지 않는다
+
+selfJWT:
+  enabled: true
+
+ses:
+  aws:
+    profile: "" # EC2 instance에서는 IAM Role을 사용하고 .aws/config에는 region 정보만 있습니다.
+  email:
+    sender: "디바인엣지 <no-reply@secondquest.co.kr>"
+    templateName: "DivineEdgeEmailCodeKR"
+    codeLifeTimeInSec: 300

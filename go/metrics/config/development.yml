@@ -1,0 +1,6 @@
+log:
+  console:
+    level: debug
+es:
+  scrollContextDurationSec: 60
+  

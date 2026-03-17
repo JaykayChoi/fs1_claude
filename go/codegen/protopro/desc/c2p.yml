@@ -1,0 +1,27 @@
+version: 1
+genTypeEnum: true
+protocols:
+  - name: status
+    fields:
+  - name: fetch
+    fields:
+      - name: req_time
+        type: int64
+  - name: msg
+    fields:
+      - name: chan_id
+        type: cms.channel_id
+      - name: msg
+        type: string
+  - name: channels
+    fields:
+      - name: all
+        type: bool
+  - name: join
+    fields:
+      - name: chan_id
+        type: cms.channel_id
+  - name: leave
+    fields:
+      - name: chan_id
+        type: cms.channel_id

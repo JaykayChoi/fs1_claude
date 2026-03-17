@@ -1,0 +1,7 @@
+log:
+  console:
+    level: info
+  file:
+    level: info
+    rotationTimeHour: 1               # rotation time in hour
+    maxAgeDay: 20                     # max age in day

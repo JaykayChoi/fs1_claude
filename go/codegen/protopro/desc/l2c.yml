@@ -1,0 +1,2347 @@
+version: 4
+genTypeEnum: true
+includeFiles:
+  - co
+protocols:
+  - name: email_login
+    fields:
+      - name: email
+        type: string
+      - name: remain_time_sec
+        type: int32
+  - name: email_link
+    fields:
+      - name: email
+        type: string
+      - name: remain_time_sec
+        type: int32
+  - name: email_link_confirm
+    fields:
+      - name: email
+        type: string
+      - name: access_token
+        type: string
+  - name: login
+    fields:
+      - name: session_id
+        type: string
+      - name: account_id
+        type: cms.account_id
+      - name: user_id
+        type: cms.user_id
+      - name: apple_id
+        type: string
+      - name: google_id
+        type: string
+      - name: email
+        type: string
+      - name: access_token
+        type: string
+      - name: created
+        type: bool
+      - name: nickname
+        type: string
+      - name: nickname_change_count
+        type: int32
+#      - name: chat_profile_image_no
+#        type: cms.chat_profile_image_no
+      - name: account_created_us
+        type: cms.i64_id
+      - name: invitor_user_id
+        type: cms.user_id
+      - name: cached
+        type: bool
+      - name: session_timeout_sec
+        type: int32
+      - name: time_zone_utc_offset_in_sec
+        type: int32
+      - name: reset_cycle_hour
+        type: int32
+      - name: reset_cycle_weekday
+        type: int32
+      - name: reset_cycle_day
+        type: int32
+      - name: servers_per_cluster
+        type: int32
+      - name: server_locale
+        type: string
+      - name: client_cache_jsons
+        type: array.co.client_cache_json
+  - name: apple_link
+    fields:
+      - name: token
+        type: string
+      - name: apple_id
+        type: string
+      - name: links
+        type: array.co.account_summary
+  - name: apple_relink
+    fields:
+      - name: access_token
+        type: string
+      - name: apple_id
+        type: string
+      - name: reboot
+        type: bool
+  - name: auth_change_server
+    fields:
+  - name: auth_get_users
+    fields:
+      - name: users
+        type: array.co.user
+      - name: server_id # 마지막 서버 아이디
+        type: cms.server_id
+      - name: cluster_id # 마지막 서버의 클러스터 아이디
+        type: cms.cluster_id
+      - name: play_servers
+        type: array.co.play_server
+  - name: google_link
+    fields:
+      - name: token
+        type: string
+      - name: google_id
+        type: string
+      - name: links
+        type: array.co.account_summary
+  - name: google_relink
+    fields:
+      - name: access_token
+        type: string
+      - name: google_id
+        type: string
+      - name: reboot
+        type: bool
+  - name: verify
+    fields:
+      - name: status
+        type: string
+      - name: session_id
+        type: string
+      - name: account_id
+        type: cms.account_id
+      - name: dev_account
+        type: string
+      - name: created_device_id
+        type: string
+      - name: created_time
+        type: string
+      - name: created_platform
+        type: string
+      - name: cached
+        type: bool
+  - name: logout
+    fields:
+      - name: status
+        type: string
+  - name: delete_account
+    fields:
+  - name: pong
+    fields:
+      - name: client_us
+        type: cms.i64_id
+      - name: server_us
+        type: cms.i64_id
+  - name: register_nickname
+    fields:
+      - name: nickname
+        type: string
+      - name: nickname_change_count
+        type: int32
+#      - name: chat_profile_image_no
+#        type: cms.chat_profile_image_no
+  - name: change_nickname
+    fields:
+      - name: nickname
+        type: string
+      - name: nickname_change_count
+        type: int32
+      - name: item_diff
+        type: array.co.item
+  - name: register_chat
+    fields:
+  - name: change_profile
+    fields:
+#      - name: chat_profile_image_no
+#        type: cms.chat_profile_image_no
+  - name: get_servers_for_comeback
+    fields:
+      - name: config
+        type: co.comeback_config
+      - name: is_event_applied
+        type: bool
+      - name: servers
+        type: array.co.comeback_server
+  - name: confirm_server_for_comeback
+    fields:
+      - name: is_event_applied
+        type: bool
+      - name: comeback_server
+        type: co.comeback_server
+      - name: item_status
+        type: array.co.item
+  - name: service_status
+    fields:
+      - name: toggle_contents
+        type: array.co.toggle_content
+#      - name: forbidden_shop_nos
+#        type: array.cms.shop_no
+      - name: client_cache_jsons
+        type: array.co.client_cache_json
+  - name: cheat_complete_pass_quest
+    fields:
+#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+#      - name: quest_no
+#        type: cms.quest_no
+  - name: cheat_complete_quest
+    fields:
+#      - name: quest_pack_no
+#        type: cms.quest_pack_no
+#      - name: quest_no
+#        type: cms.quest_no
+  - name: cheat_item
+    fields:
+      - name: reward
+        type: co.reward_ex
+      - name: track_diff
+        type: co.track_diff
+  - name: cheat_new_unique_item
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: cheat_del_unique_item
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: cheat_new_season_pass
+    fields:
+#      - name: pass_group_no
+#        type: cms.pass_group_no
+      - name: item_status
+        type: array.co.item
+  - name: cheat_dark_lv_up
+    fields:
+      - name: lv
+        type: int32
+  - name: cheat_guide_quest_go_to
+    fields:
+#      - name: new_guide_quest_no
+#        type: cms.guide_quest_no
+  - name: cheat_day_mission_open_all
+    fields:
+#      - name: "no"
+#        type: cms.day_mission_pack_no
+#      - name: day_missions
+#        type: array.co.day_mission
+#      - name: quest_groups
+#        type: array.co.quest_group
+  - name: cheat_server_age
+    fields:
+      - name: server_id
+        type: cms.server_id
+      - name: age
+        type: int32
+  - name: cheat_set
+    fields:
+      - name: msg
+        type: string
+  - name: cheat_was_set
+    fields:
+#      - name: "no"
+#        type: cms.summon_was_pack_no
+      - name: lv
+        type: int32
+      - name: exp
+        type: int32
+  - name: cheat_lumi_set_exp
+    fields:
+      - name: exp               # only can be increased
+        type: int32
+  - name: cheat_ma_complete_create
+    fields:
+#    - name: maseki_alchemy
+#      type: co.maseki_alchemy
+  - name: cheat_ma_finish_create
+    fields:
+#    - name: maseki_alchemy
+#      type: co.maseki_alchemy
+    - name: item_status
+      type: array.co.item
+  - name: cheat_ma_enchant
+    fields:
+#    - name: maseki_alchemy
+#      type: co.maseki_alchemy
+  - name: cheat_job_complete_quest
+    fields:
+#      - name: quest_no          # 0(invalid no) means no quest to complete
+#        type: cms.job_quest_no
+  - name: cheat_event_step_forward
+    fields:
+      - name: ok
+        type: bool              # false if cheat fails (no event or to_step is not next step)
+      - name: error
+        type: string            # error message if ok is false
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+      - name: to_step
+        type: enum.event_step
+      - name: delay_sec
+        type: int32
+#      - name: events
+#        type: array.co.event
+  - name: cheat_mate_academy_lv
+    fields:
+      - name: lv
+        type: int32
+  - name: adv_status
+    fields:
+      - name: difficulty
+        type: int32
+#      - name: highest_stage_no
+#        type: cms.adv_stage_no
+      - name: highest_difficulty
+        type: int32
+      - name: highest_stage_us    # _us means unix second, 0 means 'not set(null)'
+        type: cms.i64_id
+      - name: rank                # 0 means 'not registered', use this in chat
+        type: int32
+#      - name: current_stage_no
+#        type: cms.adv_stage_no
+      - name: current_stage_us
+        type: cms.i64_id
+      - name: area_flag
+        type: int8
+#      - name: found_monsters
+#        type: array.co.found_mon
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+#      - name: summon_stage_no
+#        type: cms.adv_stage_no
+      - name: summon_stage_us
+        type: cms.i64_id
+#      - name: summon_spawn_waves
+#        type: array.co.spawn_wave
+      - name: summon_repeat_count
+        type: int32
+      - name: summon_drop_mult
+        type: int32
+#      - name: mate_adv
+#        type: co.adv
+#      - name: mad_daily_limits   # mad = mate adv drop
+#        type: array.co.mad_daily_limit
+  - name: adv_create
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: area_flag
+        type: int8
+      - name: difficulty
+        type: int32
+  - name: adv_win
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+      - name: is_new_area
+        type: bool
+#      - name: found_monsters
+#        type: array.co.found_mon
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: area_flag
+        type: int8
+      - name: difficulty
+        type: int32
+#      - name: highest_stage_no
+#        type: cms.adv_stage_no
+      - name: highest_stage_us
+        type: cms.i64_id
+      - name: highest_difficulty
+        type: int32
+      - name: rank
+        type: int32
+      - name: reward
+        type: co.reward
+      - name: track_diff
+        type: co.track_diff
+#      - name: mad_daily_limits   # mad = mate adv drop
+#        type: array.co.mad_daily_limit
+  - name: adv_lose
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: area_flag
+        type: int8
+      - name: difficulty
+        type: int32
+  - name: adv_move_to
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: area_flag
+        type: int8
+      - name: difficulty
+        type: int32
+  - name: adv_encounter_area_boss
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+      - name: is_new
+        type: bool
+      - name: encounter_us
+        type: cms.i64_id
+      - name: area_flag
+        type: int8
+  - name: adv_challenge_area_boss
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: area_flag
+        type: int8
+  - name: adv_summon_area_boss
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: repeat_count
+        type: int32
+      - name: drop_mult
+        type: int32
+  - name: adv_win_area_boss
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: found_monsters
+#        type: array.co.found_mon
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: repeat_count
+        type: int32
+      - name: drop_mult
+        type: int32
+      - name: reward
+        type: co.reward
+      - name: track_diff
+        type: co.track_diff
+  - name: adv_lose_area_boss
+    fields:
+  - name: dg_buy_facility
+    fields:
+#      - name: facility
+#        type: co.dg_facility
+      - name: item_status
+        type: array.co.item
+#      - name: ad_tickets
+#        type: array.co.content_ticket
+#      - name: item_tickets
+#        type: array.co.content_ticket
+  - name: dg_enchant_facility
+    fields:
+#      - name: facility
+#        type: co.dg_facility
+      - name: item_diff
+        type: array.co.item
+  - name: dg_enchant_shelter
+    fields:
+      - name: success
+        type: bool
+      - name: concentration
+        type: int32
+#      - name: attr
+#        type: co.dg_shelter_attr
+      - name: item_diff
+        type: array.co.item
+  - name: dg_join_ant_camping
+    fields:
+#      - name: ant_camper
+#        type: co.dg_ant_camper
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_ant_rewards
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: item_diff
+        type: array.co.item
+#      - name: quest_entry
+#        type: co.dg_quest_entry
+  - name: dg_estimate_ant_camping_rewards
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: slot
+        type: int32
+      - name: reward_infos
+        type: array.co.stack_drop_item
+  - name: dg_confirm_ant_camping_rewards
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+#      - name: campers
+#        type: array.co.dg_camper
+      - name: item_diff
+        type: array.co.item
+  - name: dg_status
+    fields:
+#      - name: dg_ant_status
+#        type: co.dg_ant_status
+#      - name: dg_main_status
+#        type: co.dg_main_status
+  - name: dg_enter_ant
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+#      - name: quest_entries
+#        type: array.co.dg_quest_entry
+#      - name: campers
+#        type: array.co.dg_camper
+#      - name: trainings
+#        type: array.co.dg_training
+#      - name: facilities
+#        type: array.co.dg_facility
+  - name: dg_enter_event
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: step
+        type: int32
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+  - name: dg_guild_raid_status
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: weekly_reset_counter
+        type: int32
+#      - name: guild_raid_no
+#        type: cms.guild_raid_no
+      - name: support_token_cnt
+        type: int32
+      - name: cur_acc_damage
+        type: float64
+      - name: win_acc_damage
+        type: float64
+#      - name: last_win_guild_raid_no
+#        type: cms.guild_raid_no
+      - name: last_win_us
+        type: cms.i64_id
+#      - name: rewarded_raid_no
+#        type: cms.guild_raid_no
+      - name: unrewarded_boss_cnt
+        type: int32
+#      - name: in_guild_rank
+#        type: array.co.guild_raid_score
+  - name: dg_fetch_guild_raid_clear_rewards
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: item_diff
+        type: array.co.item
+#      - name: last_win_guild_raid_no
+#        type: cms.guild_raid_no
+#      - name: rewarded_raid_no
+#        type: cms.guild_raid_no
+  - name: dg_enter_guild_raid
+    fields:
+      - name: need_re_enter
+        type: bool
+#      - name: guild_raid_no
+#        type: cms.guild_raid_no
+      - name: start_damage
+        type: float64
+#      - name: stage_no
+#        type: cms.dg_stage_no
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+  - name: dg_end_guild_raid
+    fields:
+      - name: item_diff
+        type: array.co.item
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: track_diff
+        type: co.track_diff
+      - name: support_token_cnt
+        type: int32
+      - name: is_killer
+        type: bool
+#      - name: next_raid_no
+#        type: cms.guild_raid_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: next_start_damage
+        type: float64
+      - name: win_acc_damage
+        type: float64
+      - name: unrewarded_boss_cnt
+        type: int32
+  - name: dg_enter_main
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: step
+        type: int32
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+  - name: dg_start_training
+    fields:
+#      - name: training
+#        type: co.dg_training
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_boost_training
+    fields:
+#      - name: training
+#        type: co.dg_training
+      - name: item_status
+        type: array.co.item
+#      - name: ad_tickets
+#        type: array.co.content_ticket
+#      - name: item_tickets
+#        type: array.co.content_ticket
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_instant_finish_training
+    fields:
+#      - name: training
+#        type: co.dg_training
+      - name: item_status
+        type: array.co.item
+#      - name: ad_tickets
+#        type: array.co.content_ticket
+#      - name: item_tickets
+#        type: array.co.content_ticket
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_finish_training
+    fields:
+      - name: success
+        type: bool
+#      - name: training
+#        type: co.dg_training
+      - name: item_status
+        type: array.co.item
+#      - name: ad_tickets
+#        type: array.co.content_ticket
+#      - name: item_tickets
+#        type: array.co.content_ticket
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_win_ant
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: reward
+        type: co.reward
+#      - name: quest_entries
+#        type: array.co.dg_quest_entry
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_win_event
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: step
+        type: int32
+      - name: highest_step
+        type: int32
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: reward
+        type: co.reward
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: ui_once
+        type: array.co.stack_drop_item
+      - name: ui_reward
+        type: array.co.stack_drop_item
+      - name: ui_drop
+        type: array.co.stack_drop_item
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_win_main
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: step
+        type: int32
+      - name: highest_step
+        type: int32
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: reward
+        type: co.reward
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: ui_once
+        type: array.co.stack_drop_item
+      - name: ui_reward
+        type: array.co.stack_drop_item
+      - name: ui_drop
+        type: array.co.stack_drop_item
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_sweep_ant
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: reward
+        type: co.reward
+#      - name: quest_entries
+#        type: array.co.dg_quest_entry
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_sweep_event
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+      - name: step
+        type: int32
+      - name: reward
+        type: co.reward
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: track_diff
+        type: co.track_diff
+      - name: ui_reward
+        type: array.co.stack_drop_item
+      - name: ui_drop
+        type: array.co.stack_drop_item
+  - name: dg_sweep_main
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+      - name: step
+        type: int32
+      - name: reward
+        type: co.reward
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: track_diff
+        type: co.track_diff
+      - name: ui_reward
+        type: array.co.stack_drop_item
+      - name: ui_drop
+        type: array.co.stack_drop_item
+  - name: dg_lose_ant
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: stage_us
+        type: cms.i64_id
+  - name: dg_lose_event
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: stage_us
+        type: cms.i64_id
+  - name: dg_lose_main
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: stage_us
+        type: cms.i64_id
+  - name: dg_start_reyja_play
+    fields:
+      - name: started_us
+        type: cms.i64_id
+  - name: dg_enter_event_raid
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+  - name: dg_enter_main_raid
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+  - name: dg_end_event_raid
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+      - name: score
+        type: co.dg_score
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_end_main_raid
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+      - name: score
+        type: co.dg_score
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_end_reyja_play
+    fields:
+      - name: score
+        type: co.dg_score
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_end_freyja
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: score
+        type: co.dg_score
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: dg_estimate_freyja_rewards
+    fields:
+#      - name: rewards
+#        type: array.co.dg_ant_challenge_reward
+  - name: dg_confirm_freyja_rewards
+    fields:
+#      - name: rewards
+#        type: array.co.dg_ant_challenge_reward
+      - name: item_diff
+        type: array.co.item
+  - name: dg_main_convert_ad_ticket
+    fields:
+#      - name: cat_no
+#        type: cms.dg_main_category_no
+      - name: item_status
+        type: array.co.item
+#      - name: ad_tickets
+#        type: array.co.content_ticket
+#      - name: item_tickets
+#        type: array.co.content_ticket
+  - name: equip_enchant
+    fields:
+      - name: item_status
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: equip_enchant_with_common
+    fields:
+      - name: item_status
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: equip_max_lv_enchant
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: equip_rewards
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: equip_set
+    fields:
+      - name: slot_type
+        type: enum.equip_slot_type
+#      - name: change
+#        type: co.equip_slot
+      - name: cp_sub                   # ignored if the slot is not weapon
+        type: co.cp_sub                # preset of cp_sub is -1 if ignored
+  - name: equip_unset
+    fields:
+      - name: slot_type
+        type: enum.equip_slot_type
+      - name: cp_sub                   # ignored if the slot is not weapon
+        type: co.cp_sub                # preset of cp_sub is -1 if ignored
+  - name: hero_status
+    fields:
+      - name: reg_server
+        type: co.reg_server
+      - name: lv
+        type: int32
+      - name: girl_combat_power
+        type: float64
+      - name: lord_combat_power
+        type: float64
+      - name: dark_lv
+        type: int32
+      - name: paid_installment
+        type: int32
+#      - name: talent_presets
+#        type: array.co.talent_preset
+#      - name: talent_auto_cfg
+#        type: co.talent_auto_cfg
+#      - name: equip
+#        type: array.co.equip_slot
+#      - name: weapon_mastery
+#        type: array.co.weapon_mastery_slots
+#      - name: maseki_alchemy
+#        type: co.maseki_alchemy
+      - name: lumi_lv
+        type: co.lumi_lv
+#      - name: collection
+#        type: array.co.collection_entry
+#      - name: skill_presets
+#        type: array.co.skill_preset
+      - name: combat_presets
+        type: array.co.combat_preset
+#      - name: maseki_presets
+#        type: array.co.maseki_preset
+      - name: lumi_presets
+        type: array.co.lumi_preset
+      - name: cp_contents
+        type: array.int32 # array index is enum.cp_content
+  - name: item_status
+    fields:
+      - name: items
+        type: array.co.item
+      - name: dp_transformed_items
+        type: array.cms.item_no
+  - name: item_combine
+    fields:
+      - name: item_diff
+        type: array.co.item
+  - name: item_change_lock
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: item_enchant_opt
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: item_dp_transform
+    fields:
+      - name: item_no
+        type: cms.item_no
+  - name: item_cancel_dp_transform
+    fields:
+      - name: item_no
+        type: cms.item_no
+  - name: item_unbox
+    fields:
+      - name: from_item_no
+        type: cms.item_no
+      - name: from_amount
+        type: int32
+      - name: item_status
+        type: array.co.item
+  - name: mate_status
+    fields:
+      - name: lv
+        type: int32
+      - name: duel_lv
+        type: int32
+#      - name: presets
+#        type: array.co.mate_preset
+#      - name: mates
+#        type: array.co.mate           # the client should the list of the mates with items 
+#                                      # and override the mate's properies with this
+      - name: mate_skills_count       # use this for the cost of learning a mate skill
+        type: int32
+  - name: mate_set_preset_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: mate_set_preset_flag
+    fields:
+      - name: preset
+        type: int32
+      - name: flag
+        type: int8
+  - name: mate_set_preset_slots
+    fields:
+      - name: preset
+        type: int32
+#      - name: girl_slots          # length should be 2 (in Const.xlsx)
+#        type: array.cms.mate_no
+#      - name: lord_slots
+#        type: array.cms.mate_no
+  - name: mate_wear_cos
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+#      - name: cos_no
+#        type: cms.mate_cos_no
+  - name: mate_buy_cos
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+#      - name: cos_no
+#        type: cms.mate_cos_no
+      - name: item_diff         # cost
+        type: array.co.item
+  - name: mate_set_sp_cool_sec
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: sp_cool_sec
+        type: int32
+  - name: mate_set_placement
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: placement
+        type: int32
+  - name: mate_learn_skill
+    fields:
+      - name: mate_skills_count
+        type: int32
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: mate_enchant_skill
+    fields:
+      - name: item_status
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: mate_reset_skill
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: mate_reset_skill_all
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: mate_set_skill_slot
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: slot
+        type: int32
+#      - name: skill_no
+#        type: cms.mate_skill_no
+      - name: from_slot           # -1 if not moved, otherwise the client should remove the skill
+        type: int32
+      - name: track_diff
+        type: co.track_diff
+  - name: mate_unset_skill_slot
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: slot
+        type: int32
+  - name: mate_enchant_gear
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: slot_type
+        type: enum.mate_gear_slot_type
+      - name: lv
+        type: int32
+      - name: item_status
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: mate_reset_gear
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: slot_type
+        type: enum.mate_gear_slot_type
+      - name: lv                        # always 1
+        type: int32
+      - name: item_status
+        type: array.co.item
+  - name: mate_reset_gear_all
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: mate_enchant
+    fields:
+      - name: item_status
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: mate_enchant_max_lv
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: mate_common_lv_up
+    fields:
+      - name: lv
+        type: int32
+      - name: item_status
+        type: array.co.item
+  - name: mate_duel_lv_up
+    fields:
+      - name: lv
+        type: int32
+      - name: item_status
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: hunt_status
+    fields:
+#      - name: area1_no
+#        type: cms.adv_area_no
+#      - name: area2_no
+#        type: cms.adv_area_no
+#      - name: area3_no
+#        type: cms.adv_area_no
+#      - name: current_stage_no
+#        type: cms.adv_stage_no
+      - name: current_stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: acc_rewards
+        type: array.co.item
+#      - name: hunt_cond_no
+#        type: cms.hunt_cond_no
+      - name: total_stage_count
+        type: int32
+      - name: reset_counter
+        type: int32
+      - name: remain_time_sec
+        type: int32
+      - name: hunt_state
+        type: enum.hunt_state
+#      - name: training_status
+#        type: co.hunt_training_status
+  - name: hunt_create
+    fields:
+      - name: reset_counter
+        type: int32
+#      - name: stage_no
+#        type: cms.adv_stage_no
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: items
+        type: array.co.item
+      - name: remain_time_sec
+        type: int32
+      - name: hunt_state
+        type: enum.hunt_state
+      - name: track_diff
+        type: co.track_diff
+  - name: hunt_change
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: remain_time_sec
+        type: int32
+      - name: hunt_state
+        type: enum.hunt_state
+  - name: hunt_win
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: reward
+        type: co.reward
+      - name: remain_time_sec
+        type: int32
+      - name: hunt_state
+        type: enum.hunt_state
+      - name: track_diff
+        type: co.track_diff
+  - name: hunt_lose
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: remain_time_sec
+        type: int32
+      - name: hunt_state
+        type: enum.hunt_state
+      - name: track_diff
+        type: co.track_diff
+  - name: hunt_pause
+    fields:
+      - name: remain_time_sec
+        type: int32
+      - name: hunt_state
+        type: enum.hunt_state
+  - name: hunt_resume
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stage_us
+        type: cms.i64_id
+#      - name: spawn_waves
+#        type: array.co.spawn_wave
+      - name: remain_time_sec
+        type: int32
+      - name: hunt_state
+        type: enum.hunt_state
+  - name: hunt_train
+    fields:
+      - name: grade
+        type: int32
+      - name: lv
+        type: int32
+#      - name: training
+#        type: co.hunt_training
+      - name: item_diff
+        type: array.co.item
+  - name: register_skill
+    fields:
+  - name: summon_status
+    fields:
+      - name: reset_counter
+        type: int32
+#      - name: wass
+#        type: array.co.was
+#      - name: globals
+#        type: array.co.summon_global
+  - name: summon_was_gazua
+    fields:
+#      - name: "no"
+#        type: cms.summon_was_pack_no
+#      - name: btn_no
+#        type: cms.summon_cost_no
+      - name: btn_count                   # new count increased by 1
+        type: int32
+      - name: btn_acc_count               # accumulated count (no reset)
+        type: int32
+      - name: display_results             # use this to display results
+        type: array.co.stack_drop_item    # one item(amount can be larger than one) per one try
+      - name: exchaged_results
+        type: array.co.exchanged_summon_item
+      - name: item_diff                   # use this to apply to inventory
+        type: array.co.item               # it includes costs and results
+#      - name: festival_diff
+#        type: array.co.festival
+      - name: lv
+        type: int32
+      - name: exp
+        type: int32
+      - name: track_diff
+        type: co.track_diff
+  - name: summon_was_exchange
+    fields:
+#      - name: "no"
+#        type: cms.summon_was_pack_no
+#      - name: btn_no
+#        type: cms.summon_cost_no
+      - name: item_diff
+        type: array.co.item
+  - name: summon_global_gazua
+    fields:
+#      - name: pack_no
+#        type: cms.summon_global_pack_no
+#      - name: summon_global
+#        type: co.summon_global
+#      - name: picks                       # picked(dice) index of SummonEvent in SummonEventPack
+#        type: array.co.summon_event_pick  # never forget to display bonus item from cms
+      - name: item_diff                   # use this to apply to inventory
+        type: array.co.item               # it includes costs and rewards(picks and bonus)
+      - name: track_diff
+        type: co.track_diff
+  - name: summon_global_select_summon_item
+    fields:
+#      - name: pack_no
+#        type: cms.summon_global_pack_no
+#      - name: selected_no
+#        type: cms.summon_event_item_no
+  - name: shop_hot_deal_open
+    fields:
+#      - name: hot_deals
+#        type: array.co.hot_deal
+  - name: shop_domino_deal_open
+    fields:
+#      - name: domino_deals
+#        type: array.co.domino_deal
+  - name: shop_status
+    fields:
+#      - name: shops
+#        type: array.co.shop
+#      - name: hot_deals
+#        type: array.co.hot_deal
+#      - name: domino_deals
+#        type: array.co.domino_deal
+      - name: iap_canceled
+        type: array.co.iap_purchase_info
+      - name: iap_finalized
+        type: array.co.iap_purchase_info
+#      - name: forbidden_shop_nos
+#        type: array.cms.shop_no
+  - name: shop_buy
+    fields:
+#      - name: shop
+#        type: co.shop
+      - name: item_status
+        type: array.co.item
+      - name: refesh_mail
+        type: bool
+      - name: iap_receipt
+        type: co.iap_receipt
+      - name: track_diff
+        type: co.track_diff
+#      - name: bought_hot_deal_pack_no
+#        type: cms.hot_deal_pack_no
+      - name: use_diamond
+        type: bool
+  - name: check_in_status
+    fields:
+#      - name: daily_check_ins
+#        type: array.co.daily_check_in
+#      - name: offline
+#        type: co.offline_reward
+#      - name: online
+#        type: array.co.time_reward
+      - name: next_check_in_sec       # call this API after this seconds
+        type: int32
+#      - name: ad_tickets
+#        type: array.co.content_ticket
+#      - name: item_tickets
+#        type: array.co.content_ticket
+      - name: item_ticket_status
+        type: array.co.item
+      - name: refresh_mail            # ranking rewards if any
+        type: bool
+      - name: track_diff
+        type: co.track_diff
+      - name: toggle_contents
+        type: array.co.toggle_content
+#      - name: roulettes
+#        type: array.co.roulette
+      - name: mate_adv_attack_mult
+        type: array.float64
+      - name: friends
+        type: array.co.friend
+  - name: check_in_get_daily_reward
+    fields:
+#      - name: daily_check_in
+#        type: co.daily_check_in
+      - name: item_diff
+        type: array.co.item
+  - name: check_in_get_online_reward
+    fields:
+#      - name: "no"
+#        type: cms.time_reward_pack_no
+      - name: item_diff
+        type: array.co.item
+      - name: duration_sec
+        type: int32
+      - name: track_diff
+        type: co.track_diff
+  - name: check_in_get_online_ad_reward
+    fields:
+#      - name: "no"
+#        type: cms.time_reward_pack_no
+#      - name: "ad_ticket"
+#        type: co.content_ticket
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: check_in_get_offline_ad_reward
+    fields:
+#      - name: "no"
+#        type: cms.time_reward_pack_no
+#      - name: "ad_ticket"
+#        type: co.content_ticket
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: check_in_spin_roulette
+    fields:
+#      - name: "pack_no"
+#        type: cms.roulette_pack_no
+#      - name: "no"
+#        type: cms.roulette_no
+      - name: "lucky"
+        type: bool
+      - name: display_results
+        type: array.co.stack_drop_item
+#      - name: "item_ticket"
+#        type: co.content_ticket
+      - name: item_status
+        type: array.co.item
+      - name: roulette_index
+        type: int32
+      - name: try_count
+        type: int32
+  - name: job_status
+    fields:
+#      - name: girl_job_no
+#        type: cms.job_no
+#      - name: lord_job_no
+#        type: cms.job_no
+#      - name: all_quest_packs
+#        type: array.co.job_quest_pack
+#      - name: unlocked_quest_packs
+#        type: array.co.job_quest_pack_detail
+#      - name: awak_entries
+#        type: array.co.job_awak_entry
+#      - name: awak_attr_groups
+#        type: array.co.job_awak_attr_group
+      - name: awak_enchant_count
+        type: int32
+      - name: awak_enchant_cost
+        type: int32
+  - name: job_reward_quest
+    fields:
+#      - name: quest
+#        type: co.job_quest
+      - name: rewards
+        type: array.co.item
+  - name: job_promote
+    fields:
+      - name: stance
+        type: enum.hero_stance
+#      - name: "no"
+#        type: cms.job_no
+#      - name: all_quest_packs
+#        type: array.co.job_quest_pack
+#      - name: unlocked_quest_packs
+#        type: array.co.job_quest_pack_detail
+  - name: job_reset
+    fields:
+      - name: stance
+        type: enum.hero_stance
+#      - name: "no"
+#        type: cms.job_no
+      - name: item_diff
+        type: array.co.item
+#      - name: awak_attr_groups
+#        type: array.co.job_awak_attr_group
+      - name: awak_enchant_cost
+        type: int32
+  - name: job_open_awak
+    fields:
+#      - name: "no"
+#        type: cms.job_awakening_no
+#      - name: attr_groups
+#        type: array.co.job_awak_attr_group
+      - name: item_diff
+        type: array.co.item
+  - name: job_enchant_awak
+    fields:
+#      - name: "no"
+#        type: cms.job_awakening_no
+#      - name: attr_groups
+#        type: array.co.job_awak_attr_group
+      - name: item_diff
+        type: array.co.item
+      - name: enchant_count   # accumulated count
+        type: int32
+      - name: enchant_cost    # accumulated cost
+        type: int32
+  - name: job_exchange_awak
+    fields:
+      - name: item_diff
+        type: array.co.item
+  - name: mail_status
+    fields:
+#      - name: mails
+#        type: array.co.mail
+      - name: more_mails_available
+        type: bool
+  - name: mail_receive_all_items
+    fields:
+#      - name: mails
+#        type: array.co.mail
+      - name: more_mails_available
+        type: bool
+      - name: item_status
+        type: array.co.item
+  - name: mail_receive_items
+    fields:
+#      - name: mail_state
+#        type: co.mail_state
+      - name: rewarded_us
+        type: cms.i64_id
+      - name: item_status
+        type: array.co.item
+  - name: mail_delete
+    fields:
+#      - name: mails
+#        type: array.co.mail
+      - name: more_mails_available
+        type: bool
+  - name: preset_set_cp_sub_type
+    fields:
+      - name: sub
+        type: co.cp_sub
+  - name: preset_set_cp_content
+    fields:
+      - name: content
+        type: co.cp_content
+      - name: combat_preset
+        type: co.combat_preset
+  - name: preset_set_cp_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: preset_set_maseki_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: preset_bind_maseki
+    fields:
+      - name: preset          # 0-base index in maseki preset, not in combat preset
+        type: int32
+      - name: slot_index      # 0-base index in maseki slots
+        type: int32 
+      - name: item_id
+        type: cms.item_id
+  - name: preset_unbind_maseki
+    fields:
+      - name: preset
+        type: int32
+      - name: slot_index
+        type: int32
+  - name: preset_decompose_maseki
+    fields:
+      - name: removed_at
+        type: array.co.maseki_pos
+      - name: display_results
+        type: array.co.stack_drop_item
+      - name: item_status
+        type: array.co.item 
+  - name: skill_enchant
+    fields:
+      - name: item_status
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: skill_max_lv_enchant
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: skill_set_preset
+    fields:
+#      - name: skill_preset
+#        type: co.skill_preset
+  - name: skill_set_preset_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: skill_unset_preset_name
+    fields:
+      - name: preset
+        type: int32
+  - name: skill_rewards
+    fields:
+      - name: item_status
+        type: array.co.item        
+  - name: social_battlefield_get_history
+    fields:
+#      - name: histories
+#        type: array.co.battlefield_history
+  - name: social_battlefield_status
+    fields:
+#      - name: my_spots
+#        type: array.co.battlefield_spot
+#      - name: zones
+#        type: array.co.battlefield_zone
+#      - name: results
+#        type: array.co.battlefield_result
+      - name: pvp_attack_mults
+        type: co.pvp_attack_mults
+  - name: social_battlefield_zone_status
+    fields:
+#      - name: spots
+#        type: array.co.battlefield_spot
+  - name: social_battlefield_try_place
+    fields:
+#      - name: "item_ticket"
+#        type: co.content_ticket
+      - name: item_diff
+        type: array.co.item
+#      - name: my_spots
+#        type: array.co.battlefield_spot
+#      - name: spots
+#        type: array.co.battlefield_spot
+#      - name: zones
+#        type: array.co.battlefield_zone
+      - name: is_rv_r
+        type: bool
+      - name: attacker_magic_hp
+        type: float64
+      - name: attacker_physical_hp
+        type: float64
+      - name: defender_magic_hp
+        type: float64
+      - name: defender_physical_hp
+        type: float64
+      # 상대방 정보
+      - name: basic
+        type: co.lookup_basic
+#      - name: preset
+#        type: co.lookup_preset
+#      - name: talent
+#        type: co.lookup_talent
+#      - name: mastery
+#        type: co.lookup_mastery
+#      - name: equip
+#        type: co.lookup_equip
+#      - name: skill
+#        type: co.lookup_skill
+#      - name: job
+#        type: co.lookup_job
+      - name: mate
+        type: co.lookup_mate
+#      - name: dg
+#        type: co.lookup_dg
+#      - name: maseki
+#        type: co.lookup_maseki
+  - name: social_battlefield_apply_result
+    fields:
+#      - name: battlefield_zone_no
+#        type: cms.battlefield_zone_no
+      - name: spot_index
+        type: int32
+      - name: win
+        type: bool
+      - name: stance
+        type: enum.stance_type
+#      - name: mate_no
+#        type: cms.mate_no
+#      - name: my_spots
+#        type: array.co.battlefield_spot
+#      - name: spots
+#        type: array.co.battlefield_spot
+#      - name: zones
+#        type: array.co.battlefield_zone
+  - name: social_battlefield_withdraw_mate
+    fields:
+#      - name: my_spots
+#        type: array.co.battlefield_spot
+#      - name: results
+#        type: array.co.battlefield_result
+      - name: item_diff
+        type: array.co.item
+  - name: social_register_ranking
+    fields:
+      - name: reg_server
+        type: co.reg_server
+  - name: social_get_adv_ranking
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+      - name: top_time_us               # if this value is DateTimeZeroUs, it means 'not set'
+        type: cms.i64_id                # client should use previous top ranking
+      - name: top_ranking
+        type: array.co.player_stage_rank
+      - name: my_rank
+        type: co.player_stage_rank
+  - name: social_get_ant_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+      - name: top_time_us               # if this value is DateTimeZeroUs, it means 'not set'
+        type: cms.i64_id                # client should use previous top ranking
+      - name: top_ranking
+        type: array.co.player_rank
+      - name: my_rank                   # 0 if not found
+        type: co.player_rank
+  - name: social_get_dg_main_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+      - name: top_time_us               # if this value is DateTimeZeroUs, it means 'not set'
+        type: cms.i64_id                # client should use previous top ranking
+      - name: top_ranking
+        type: array.co.player_rank
+      - name: my_rank                   # 0 if not found
+        type: co.player_rank
+  - name: social_get_guild_raid_user_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+      - name: top_time_us               # if this value is DateTimeZeroUs, it means 'not set'
+        type: cms.i64_id                # client should use previous top ranking
+      - name: top_ranking
+        type: array.co.player_rank
+      - name: my_rank                   # 0 if not found
+        type: co.player_rank
+  - name: social_get_event_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+      - name: top_time_us               
+        type: cms.i64_id                
+      - name: top_ranking
+        type: array.co.player_rank 
+      - name: my_rank                  
+        type: co.player_rank
+  - name: social_get_festival_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+      - name: top_time_us               
+        type: cms.i64_id                
+      - name: top_ranking
+        type: array.co.player_rank 
+      - name: my_rank                  
+        type: co.player_rank
+  - name: social_get_festival_stage_ranking
+    fields:
+      - name: top_time_us               
+        type: cms.i64_id                
+      - name: top_ranking
+        type: array.co.player_stage_rank 
+      - name: my_rank
+        type: co.player_stage_rank
+  - name: social_get_arena_ranking
+    fields:
+      - name: ranking_type
+        type: enum.ranking_type
+      - name: top_time_us               # if this value is DateTimeZeroUs, it means 'not set'
+        type: cms.i64_id                # client should use previous top ranking
+#      - name: top_ranking
+#        type: array.co.arena_rank
+#      - name: my_rank
+#        type: co.arena_rank
+  - name: social_guild_approve
+    fields:
+      - name: member
+        type: co.guild_member
+  - name: social_guild_bulk_buy
+    fields:
+      - name: guild
+        type: co.guild
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: social_guild_bulk_get_cashback
+    fields:
+      - name: item_diff
+        type: array.co.item
+  - name: social_guild_bulk_nego
+    fields:
+      - name: guild
+        type: co.guild
+      - name: track_diff
+        type: co.track_diff
+  - name: social_guild_change_join_policy
+    fields:
+      - name: join_policy
+        type: enum.guild_join_policy
+  - name: social_guild_change_master
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: social_guild_change_notice
+    fields:
+      - name: notice
+        type: string
+  - name: social_guild_change_vice
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: vice_user_ids
+        type: array.cms.user_id
+  - name: social_guild_create
+    fields:
+      - name: guild
+        type: co.guild
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: social_guild_disband
+    fields:
+  - name: social_guild_donate
+    fields:
+      - name: guild
+        type: co.guild
+      - name: item_diff
+        type: array.co.item
+      - name: donation_count
+        type: int32
+      - name: track_diff
+        type: co.track_diff
+  - name: social_guild_get_contribs
+    fields:
+      - name: contribs
+        type: array.co.guild_member_contrib
+  - name: social_guild_get_notice
+    fields:
+      - name: notice
+        type: string
+  - name: social_guild_join
+    fields:
+      - name: guild
+        type: co.guild
+  - name: social_guild_kick
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: social_guild_leave
+    fields:
+  - name: social_lookup_guild
+    fields:
+      - name: guild
+        type: co.guild
+  - name: social_guild_get_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+      - name: top_time_us               
+        type: cms.i64_id                
+#      - name: top_ranking
+#        type: array.co.guild_rank 
+#      - name: my_rank                  
+#        type: co.guild_rank
+  - name: social_guild_get_member_ranking
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+      - name: scores
+        type: array.co.guild_member_score
+  - name: social_guild_recommend
+    fields:
+      - name: guilds
+        type: array.co.guild
+  - name: social_guild_rename
+    fields:
+      - name: name
+        type: string
+  - name: social_guild_change_emblem
+    fields:
+#      - name: emblem_no
+#        type: cms.guild_emblem_no
+  - name: social_guild_reject
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: social_guild_search
+    fields:
+      - name: guilds
+        type: array.co.guild
+  - name: social_guild_status
+    fields:
+      - name: guild
+        type: co.guild
+      - name: donation_count
+        type: int32
+      - name: joined_today
+        type: bool
+      - name: bulk_cashback
+        type: int32 
+      - name: assumed_master
+        type: bool
+  - name: social_friend_accept
+    fields:
+      - name: invitor_user_id
+        type: cms.user_id
+      - name: item_status
+        type: array.co.item
+  - name: social_lookup_player
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: reg_server
+        type: co.reg_server
+      - name: is_online
+        type: bool
+      - name: guild_name
+        type: string
+#      - name: guild_emblem_no
+#        type: cms.guild_emblem_no
+      - name: basic
+        type: co.lookup_basic
+#      - name: preset
+#        type: co.lookup_preset
+#      - name: talent
+#        type: co.lookup_talent
+#      - name: mastery
+#        type: co.lookup_mastery
+#      - name: equip
+#        type: co.lookup_equip
+#      - name: skill
+#        type: co.lookup_skill
+#      - name: job
+#        type: co.lookup_job
+      - name: mate
+        type: co.lookup_mate
+#      - name: dg
+#        type: co.lookup_dg
+#      - name: maseki
+#        type: co.lookup_maseki
+  - name: social_translate_chat
+    fields:
+      - name: client_key
+        type: string
+      - name: target_message
+        type: string
+      - name: target_lang
+        type: enum.client_language
+  - name: talent_create
+    fields:
+#      - name: talent_candi
+#        type: co.talent
+  - name: talent_create_auto
+    fields:
+#      - name: talent_candi
+#        type: co.talent
+  - name: talent_create_auto_set
+    fields:
+      - name: grade
+        type: enum.talent_grade_type
+      - name: batch
+        type: int32
+      - name: property
+        type: co.talent_auto_cfg_property
+  - name: talent_confirm
+    fields:
+      - name: target_preset
+        type: int32
+      - name: reward
+        type: co.reward
+      - name: need_talent_update
+        type: bool
+      - name: track_diff
+        type: co.track_diff
+  - name: talent_dark_lv_up
+    fields:
+      - name: dark_lv
+        type: int32
+      - name: paid_installment
+        type: int32
+      - name: reward
+        type: co.reward
+  - name: talent_preset_name_set
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: talent_preset_name_unset
+    fields:
+      - name: preset
+        type: int32
+  - name: weapon_mastery_enchant
+    fields:
+      - name: mastery_type
+        type: enum.weapon_mastery_type
+      - name: mastery_slot
+        type: int32
+      - name: step
+        type: int32
+      - name: lv
+        type: int32
+      - name: paid_installment
+        type: int32
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: weapon_mastery_reset
+    fields:
+      - name: mastery_type
+        type: enum.weapon_mastery_type
+      - name: item_diff
+        type: array.co.item
+  - name: hero_maseki_alchemy_start_create
+    fields:
+#    - name: maseki_alchemy
+#      type: co.maseki_alchemy
+  - name: hero_maseki_alchemy_finish_create
+    fields:
+#    - name: maseki_alchemy
+#      type: co.maseki_alchemy
+    - name: item_status
+      type: array.co.item
+  - name: hero_maseki_alchemy_enchant
+    fields:
+#    - name: maseki_alchemy
+#      type: co.maseki_alchemy
+    - name: item_status
+      type: array.co.item
+  - name: hero_lumi_set_preset_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: hero_lumi_gazua
+    fields:
+      - name: lumi_lv
+        type: co.lumi_lv
+      - name: lumi_preset
+        type: co.lumi_preset
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: hero_lumi_change_lock
+    fields:
+      - name: preset
+        type: int32
+      - name: slot_index
+        type: int32
+      - name: locked
+        type: bool
+  - name: hero_lumi_get_lv_reward
+    fields:
+      - name: lumi_lv
+        type: co.lumi_lv
+      - name: item_diff
+        type: array.co.item
+  - name: hero_collection_unlock
+    fields:
+#      - name: entry
+#        type: co.collection_entry
+      - name: item_status
+        type: array.co.item
+  - name: hero_collection_enchant_star
+    fields:
+#      - name: entry
+#        type: co.collection_entry
+      - name: item_status
+        type: array.co.item
+  - name: hero_collection_enchant_lv
+    fields:
+#      - name: entry
+#        type: co.collection_entry
+      - name: item_status
+        type: array.co.item
+  - name: pvp_arena_register
+    fields:
+      - name: reg_server
+        type: co.reg_server
+  - name: pvp_arena_home
+    fields:
+      - name: reg_server
+        type: co.reg_server
+      - name: pre_settlement_margin_sec
+        type: int32
+      - name: post_settlement_margin_sec
+        type: int32
+#      - name: rankings
+#        type: array.co.arena_ranking    # top3 of all arenas(girl, lord currently)
+#      - name: ranking_records
+#        type: array.co.ranking_arena_records
+      - name: pvp_attack_mults
+        type: co.pvp_attack_mults
+  - name: pvp_arena_get_candidates
+    fields:
+      - name: top_time_us               # if this value is DateTimeZeroUs, it means 'not set'
+        type: cms.i64_id                # client should use previous top ranking
+#      - name: arena_pack_no
+#        type: cms.arena_pack_no
+#      - name: candidates
+#        type: array.co.arena_rank
+  - name: pvp_arena_enter
+    fields:
+#      - name: item_ticket
+#        type: co.content_ticket
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+#      - name: arena_pack_no
+#        type: cms.arena_pack_no
+      - name: user_id
+        type: cms.user_id
+      - name: basic
+        type: co.lookup_basic
+#      - name: preset
+#        type: co.lookup_preset
+#      - name: talent
+#        type: co.lookup_talent
+#      - name: mastery
+#        type: co.lookup_mastery
+#      - name: equip
+#        type: co.lookup_equip
+#      - name: skill
+#        type: co.lookup_skill
+#      - name: job
+#        type: co.lookup_job
+      - name: mate
+        type: co.lookup_mate
+#      - name: dg
+#        type: co.lookup_dg
+#      - name: maseki
+#        type: co.lookup_maseki
+  - name: pvp_arena_win
+    fields:
+#      - name: arena_pack_no
+#        type: cms.arena_pack_no
+      - name: user_id
+        type: cms.user_id
+#      - name: my_score_diff
+#        type: co.arena_score_diff
+#      - name: opp_score_diff
+#        type: co.arena_score_diff
+      - name: item_status
+        type: array.co.item
+  - name: pvp_arena_lose
+    fields:
+#      - name: arena_pack_no
+#        type: cms.arena_pack_no
+      - name: user_id
+        type: cms.user_id
+#      - name: my_score_diff
+#        type: co.arena_score_diff
+#      - name: opp_score_diff
+#        type: co.arena_score_diff
+      - name: item_status
+        type: array.co.item
+  - name: track_achievement_reward
+    fields:
+#      - name: pack_no
+#        type: cms.achv_quest_pack_no
+#      - name: quest_no
+#        type: cms.achv_quest_no
+      - name: item_diff
+        type: array.co.item
+      - name: lv
+        type: int32
+  - name: track_day_mission_get_clear_reward
+    fields:
+#      - name: pack_no
+#        type: cms.day_mission_pack_no
+      - name: item_diff
+        type: array.co.item
+  - name: track_event_gazua
+    fields:
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+#      - name: summon_pack_no
+#        type: cms.summon_event_pack_no
+#      - name: summon_event
+#        type: co.summon_event
+#      - name: picks                       # picked(dice) index of SummonEvent in SummonEventPack
+#        type: array.co.summon_event_pick  # never forget to display bonus item from cms
+      - name: item_diff                   # use this to apply to inventory
+        type: array.co.item               # it includes costs and rewards(picks and bonus)
+  - name: track_event_select_summon_item
+    fields:
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+#      - name: summon_pack_no
+#        type: cms.summon_event_pack_no
+#      - name: selected_no
+#        type: cms.summon_event_item_no
+  - name: track_event_get_summon_acc_reward
+    fields:
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+#      - name: summon_pack_no
+#        type: cms.summon_event_pack_no
+#      - name: acc_reward
+#        type: co.acc_reward
+      - name: item_diff
+        type: array.co.item
+  - name: track_event_pass_deposit
+    fields:
+#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+      - name: track_diff
+        type: co.track_diff
+      - name: item_diff
+        type: array.co.item
+  - name: track_festival_reward
+    fields:
+#      - name: festival_diff
+#        type: array.co.festival
+      - name: item_diff
+        type: array.co.item
+  - name: track_guide_quest_reward
+    fields:
+#      - name: new_guide_quest_no
+#        type: cms.guide_quest_no
+      - name: rewarded
+        type: bool
+      - name: item_diff
+        type: array.co.item
+  - name: track_hunt_wanted_quest_reward
+    fields:
+#      - name: "no"
+#        type: cms.hunt_wanted_no
+      - name: item_diff
+        type: array.co.item
+  - name: track_pass_get_acc_reward
+    fields:
+#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+#      - name: acc_reward
+#        type: co.acc_reward
+      - name: item_diff
+        type: array.co.item
+  - name: track_pass_get_reward
+    fields:
+#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+      - name: last_rewarded_lv
+        type: int32
+      - name: item_diff
+        type: array.co.item
+#      - name: rewarded_groups
+#        type: array.cms.pass_group_no
+  - name: track_pass_reward_quest
+    fields:
+#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+#      - name: quest_no
+#        type: cms.quest_no
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: track_quest_reward
+    fields:
+#      - name: quest_pack_no
+#        type: cms.quest_pack_no
+#      - name: quest_no
+#        type: cms.quest_no
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: track_quest_get_acc_reward
+    fields:
+#      - name: quest_pack_no
+#        type: cms.quest_pack_no
+#      - name: acc_reward
+#        type: co.acc_reward
+      - name: item_diff
+        type: array.co.item
+  - name: track_coupon_redeem
+    fields:
+      - name: redeem_code
+        type: string
+      - name: item_diff
+        type: array.co.item
+  - name: track_status
+    fields:
+#      - name: festivals
+#        type: array.co.festival
+#      - name: events
+#        type: array.co.event
+#      - name: passes
+#        type: array.co.pass
+#      - name: quest_groups
+#        type: array.co.quest_group
+      - name: daily_reset_timer # 다음번 daily reset 까지 남은 시간 (초)
+        type: int32
+      - name: play_tracks
+        type: array.co.play_track
+#      - name: guide_quest
+#        type: co.guide_quest
+#      - name: day_missions
+#        type: array.co.day_mission
+#      - name: hunt_wanted_quests
+#        type: array.co.hunt_wanted_quest
+#      - name: achievements
+#        type: array.co.achievement
+      - name: reg_server
+        type: co.reg_server

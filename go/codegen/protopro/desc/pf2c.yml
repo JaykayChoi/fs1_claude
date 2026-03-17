@@ -1,0 +1,15 @@
+version: 1
+genTypeEnum: true
+protocols:
+  - name: read
+    fields:
+      - name: preference
+        type: string
+      - name: last_modified_in_sec
+        type: int64
+  - name: write
+    fields:
+      - name: last_modified_in_sec
+        type: int64
+  - name: delete
+    fields:

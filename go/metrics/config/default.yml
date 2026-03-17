@@ -1,0 +1,20 @@
+log:
+  console:
+    level: info
+  file:
+    level: info
+    path: "./log/metrics-%Y-%m-%d-%H.log" # rotation log file name with format
+    rotationTimeHour: 1                   # rotation time in hour
+    maxAgeDay: 7                          # max age in day
+viewer:     # web service for viewers
+  bindAddr: "localhost:9051"
+es:
+  url: "http://10.26.114.14:9200/"
+  apiKey: "R1VZYXlaY0JhU0liLUQ1d294Umg6dG81aVVfOXZRWmllalRRQTExT3lGQQ=="
+  indexPrefix: "lobbyd-"
+  hitsSize: 1000
+  scrollContextDurationSec: 60
+  connectTimeoutSec: 5
+cache:
+  dir: "./cache_data"
+openBrowserAfterSec: 1 # if 0, do not open browser

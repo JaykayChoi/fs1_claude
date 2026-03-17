@@ -1,0 +1,28 @@
+# only int64 or int32 can be used
+
+- name: account
+  type: uint32
+- name: user
+  type: uint32
+- name: item
+  type: uint64
+- name: hero
+  type: uint32
+- name: channel
+  type: uint64
+- name: server
+  type: uint32
+- name: cluster
+  type: uint32
+- name: i64
+  type: int64
+  arithmetic: true
+- name: ui64
+  type: uint64
+  arithmetic: true
+- name: mail
+  type: uint64
+- name: pvp_info
+  type: uint32
+- name: guild
+  type: uint32

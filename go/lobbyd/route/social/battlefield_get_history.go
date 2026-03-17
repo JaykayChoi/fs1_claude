@@ -1,0 +1,52 @@
+package social
+
+import (
+	"fs1/lobbyd/route/rtutil"
+	"fs1/lobbyd/session"
+	"fs1/lobbyd/social/battlefield"
+	"fs1/lobbyd/wredis"
+	"fs1/proto/c2l"
+	"fs1/proto/l2c"
+	"fs1/serr"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+func handleBattlefieldGetHistory(c *gin.Context) {
+	packet := &c2l.FSocialBattlefieldGetHistory{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := session.Default(c)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
+		return
+	}
+
+	if err := battlefield.CheckDailyReset(); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	// 내 자리 만료 확인
+	cId := s.Store().Hero.RegServer.ClusterId
+	if err := battlefield.CheckExpiredUserSpots(cId, s.UserId()); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	histories, err := wredis.GetBattlefieldHistories(cId)
+	if err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	// resp
+	out := &l2c.FSocialBattlefieldGetHistory{
+		Histories: histories,
+	}
+
+	c.JSON(http.StatusOK, out)
+}

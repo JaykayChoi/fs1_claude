@@ -1,0 +1,57 @@
+package serr
+
+import "fmt"
+
+const (
+{{- range $index, $elem := .Error.Handles}}
+    Handle{{upper $elem}} EHandleType = {{$index}}
+{{- end}}
+)
+const HandleMax EHandleType = {{len .Error.Handles}}
+
+var gStrsHandle = [...]string{
+{{- range $index, $elem := .Error.Handles}}
+    "{{upper $elem}}",
+{{- end}}
+}
+
+func (this EHandleType) String() string {
+	if this >= 0 && this < HandleMax {
+		return gStrsHandle[this]
+	}
+
+	return fmt.Sprintf("EHandleType(%d)", this)
+}
+
+{{- $errors := .Error.Errors}}
+
+const (
+{{- range $index, $error := $errors}}
+    Code{{upper $error.Name}} ECodeType = {{$index}}
+{{- end}}
+)
+const CodeMax ECodeType = {{len $errors}}
+
+var gStrsCode = [...]string{
+{{- range $index, $error := $errors}}
+    "{{upper $error.Name}}",
+{{- end}}
+}
+
+func (this ECodeType) String() string {
+	if this >= 0 && this < CodeMax {
+		return gStrsCode[this]
+	}
+
+	return fmt.Sprintf("ECodeType(%d)", this)
+}
+
+var gErrorList = []*FError{
+{{- range $index, $error := $errors}}
+    {
+        Code{{upper $error.Name}},
+        Handle{{upper $error.Handle}},
+        nil,
+    },
+{{- end}}
+}

@@ -1,0 +1,692 @@
+# here, define the common struct used in the packets
+# In C++, "item" will be "FCoItem"
+# In Golang, "item" will be accessed by co.FItem
+
+genTypeEnum: false
+protocols:
+#  - name: error
+#    fields:
+#      - name: info
+#        type: error
+  - name: kv_pair
+    fields:
+      - name: key
+        type: string
+      - name: value
+        type: string
+  - name: login_client
+    fields:
+      - name: c_2_l_version
+        type: int32
+      - name: l_2_c_version
+        type: int32
+      - name: device_id
+        type: string
+      - name: platform
+        type: string
+      - name: app_version
+        type: string
+      - name: lang
+        type: enum.client_language
+      - name: region
+        type: string
+  - name: account_summary
+    fields:
+      - name: account_id
+        type: cms.account_id
+      - name: user_id
+        type: cms.user_id
+      - name: nickname
+        type: string
+      # - name: highest_stage_no
+      #   type: cms.adv_stage_no
+      - name: stage_difficulty
+        type: int32
+      - name: hero_lv
+        type: int32
+  - name: toggle_content
+    fields:
+      - name: content
+        type: enum.toggle_content
+      - name: enabled
+        type: bool
+  - name: client_cache_json
+    fields:
+      - name: name
+        type: enum.client_cache_json
+      - name: json_str
+        type: string
+  # - name: content_ticket
+  #   fields:
+  #     - name: "no"
+  #       type: cms.content_ticket_no
+  #     - name: amount
+  #       type: int32
+  #     - name: max_amount_boost
+  #       type: int32
+  #     - name: duration_boost
+  #       type: int32
+  #     - name: consumed_us
+  #       type: cms.i64_id
+  #     - name: reset_counter
+  #       type: int32
+  #     - name: reset_us
+  #       type: cms.i64_id
+  - name: dg_score
+    fields:
+      - name: highest_score
+        type: float64
+      - name: highest_lv
+        type: int32
+      - name: rank                # 0 means not ranked
+        type: int32
+      - name: reset_counter
+        type: int32
+      - name: has_pending_rewards
+        type: bool
+  - name: item
+    fields:
+      - name: id
+        type: cms.item_id
+      - name: "no"
+        type: cms.item_no
+      - name: amount
+        type: cms.i64_id
+      - name: lv
+        type: int32
+      - name: opt
+        type: string
+  - name: stack_drop_item
+    fields:
+      - name: "no"
+        type: cms.item_no
+      - name: amount
+        type: cms.i64_id
+  - name: exchanged_summon_item
+    fields:
+      - name: slot
+        type: int32
+      # - name: summon_item_no 
+      #   type: cms.summon_item_no
+  - name: lv_item
+    fields:
+      - name: "no"
+        type: cms.item_no
+      - name: lv
+        type: int32
+  - name: opt_item
+    fields:
+      - name: "no"
+        type: cms.item_no
+      - name: opt
+        type: string
+  - name: mon_drop_info
+    fields:
+      - name: items
+        type: array.co.item
+  - name: hero_stat
+    fields:
+      - name: stat_type
+        type: enum.hero_stat_type
+      - name: stat_val
+        type: float64
+  - name: lumi_slot
+    fields:
+      - name: locked
+        type: bool
+      - name: stat
+        type: co.hero_stat
+      - name: max_stat_val
+        type: float64
+      - name: grade
+        type: enum.stat_gacha_attr_grade
+  - name: lumi_preset
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+      - name: slots               # the length of slots may not be equal to the lv spec of lumi
+        type: array.co.lumi_slot  # after pray(gazua) fills the slots, the length equals to spec
+  - name: lumi_lv
+    fields:
+      - name: exp
+        type: int32
+      - name: rewarded_lv         # 0 means no rewarded lv
+        type: int32
+  - name: maseki_pos
+    fields:
+      - name: preset                # 0-based
+        type: int32
+      - name: slot_index            # 0-based
+        type: int32
+  # - name: collection_entry
+  #   fields:
+  #     - name: 'no'
+  #       type: cms.collection_no
+  #     - name: star
+  #       type: int32
+  #     - name: lv
+  #       type: int32
+  - name: iap_receipt
+    fields:
+      - name: iap_store
+        type: enum.iap_store
+      - name: transaction_id
+        type: string
+#  - name: iap_purchase_info
+#    fields:
+#      - name: shop_no
+#        type: cms.shop_no
+      - name: receipt
+        type: co.iap_receipt
+  # - name: shop
+  #   fields:
+  #     - name: no
+  #       type: cms.shop_no
+  #     - name: reset_counter
+  #       type: int32
+  #     - name: buy_count
+  #       type: int32
+  - name: reward
+    fields:
+      - name: ok_items
+        type: array.co.item
+      - name: ng_items
+        type: array.cms.item_no
+      - name: lv
+        type: int32
+  - name: reward_ex
+    fields:
+      - name: ok_item_status
+        type: array.co.item
+      - name: ng_items
+        type: array.cms.item_no
+      - name: lv
+        type: int32
+  # - name: unique_item_opt_sp  # ItemTypeSeasonPass
+  #   fields:
+  #     - name: "no"
+  #       type: cms.pass_pack_no
+  #     - name: start_us
+  #       type: cms.i64_id
+  - name: unique_item_opt_tc  # time contract:
+    fields:                   # ItemTypeDailyContract, ItemTypeWeeklyContract,
+      - name: start_us        # ItemTypeMonthlyContract
+        type: cms.i64_id
+      - name: end_us
+        type: cms.i64_id
+  - name: unique_item_opt_ms  # ItemTypeMaseki
+    fields:
+      - name: decompose_locked
+        type: bool
+      - name: enchant_locked
+        type: bool
+      - name: native
+        type: array.co.hero_stat
+      - name: bonus
+        type: array.co.hero_stat
+      - name: enchant
+        type: array.co.hero_stat
+  - name: local_text
+    fields:
+      - name: locale
+        type: string
+      - name: content
+        type: string
+  # - name: mail
+  #   fields:
+  #     - name: mail_id
+  #       type: cms.mail_id
+  #     - name: header_text_no
+  #       type: cms.text_no
+  #     - name: body_text_no
+  #       type: cms.text_no
+  #     - name: header_local_texts
+  #       type: array.co.local_text
+  #     - name: body_local_texts
+  #       type: array.co.local_text
+  #     - name: state
+  #       type: enum.mail_state
+  #     - name: attached_items
+  #       type: array.co.stack_drop_item
+  #     - name: sent_us
+  #       type: cms.i64_id
+  #     - name: rewarded_us
+  #       type: cms.i64_id
+  # - name: mail_state
+  #   fields:
+  #     - name: mail_id
+  #       type: cms.mail_id
+  #     - name: state
+  #       type: enum.mail_state
+  - name: talent_auto_cfg_property
+    fields:
+      - name: preset
+        type: int32
+      - name: use
+        type: bool
+      - name: cond1
+        type: array.enum.hero_stat_type
+      - name: cond2
+        type: array.enum.hero_stat_type
+      - name: cond3
+        type: array.enum.hero_stat_type
+  # - name: summon_btn
+  #   fields:
+  #     - name: "no"
+  #       type: cms.summon_cost_no
+  #     - name: count
+  #       type: int32
+  #     - name: acc_count
+  #       type: int32
+  # - name: was
+  #   fields:
+  #     - name: "no"
+  #       type: cms.summon_was_pack_no
+  #     - name: lv
+  #       type: int32
+  #     - name: exp
+  #       type: int32
+  #     - name: buttons
+  #       type: array.co.summon_btn
+  - name: cp_sub
+    fields:
+      - name: preset
+        type: int32
+      - name: sub_type
+        type: enum.cp_sub_type
+      - name: sub_preset
+        type: int32
+  - name: cp_content
+    fields:
+      - name: content_type
+        type: enum.cp_content
+      - name: preset
+        type: int32
+  - name: combat_preset
+    fields:
+      - name: preset
+        type: int32
+      - name: name        # if name is empty, the client should use default name
+        type: string
+      - name: sub_presets
+        type: array.int32 # array index is enum.cp_sub_type
+        go_tag: 'validate:"len=14"'
+  - name: reg_server
+    fields:
+      - name: server_id 
+        type: cms.server_id
+      - name: cluster_id
+        type: cms.cluster_id
+      - name: server_flag
+        type: int8
+      - name: server_age
+        type: int32
+  - name: play_server
+    fields:
+      - name: server_id 
+        type: cms.server_id
+      - name: cluster_id
+        type: cms.cluster_id
+  - name: player_stage_rank
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: nickname
+        type: string
+      - name: lv
+        type: int32
+      - name: rank
+        type: int32
+      - name: difficulty
+        type: int32
+      # - name: stage_no
+      #   type: cms.adv_stage_no
+      - name: win_time_us
+        type: cms.i64_id
+  - name: player_rank
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: nickname
+        type: string
+      - name: lv
+        type: int32
+      - name: rank
+        type: int32
+      - name: score
+        type: float64
+      - name: win_time_us
+        type: cms.i64_id
+  - name: pvp_attack_mults
+    fields:
+      - name: girl
+        type: array.float64
+      - name: lord
+        type: array.float64
+      - name: mate
+        type: array.float64
+  - name: chat_channel
+    fields:
+      # - name: chat_category_no
+      #   type: cms.chat_category_no
+      - name: chan_id
+        type: cms.channel_id
+      - name: chan_name
+        type: string
+  - name: chat_msg
+    fields:
+      - name: chan_id
+        type: cms.channel_id
+      - name: user_id
+        type: cms.user_id
+      - name: user_name
+        type: string
+      # - name: chat_profile_image_no
+      #   type: cms.chat_profile_image_no
+      - name: payload
+        type: string
+  - name: pushd_event
+    fields:
+      - name: type
+        type: enum.pushd_event_type
+      - name: msg
+        type: co.chat_msg
+  - name: weapon_mastery_slot
+    fields:
+      - name: mastery_slot
+        type: int32
+      - name: step
+        type: int32
+      - name: lv
+        type: int32
+      - name: paid_installment
+        type: int32
+  # - name: quest
+  #   fields:
+  #     - name: "no"
+  #       type: cms.quest_no
+  #     - name: state
+  #       type: enum.quest_state
+  #     - name: count
+  #       type: int32
+  # - name: quest_group
+  #   fields:
+  #     - name: pack_no
+  #       type: cms.quest_pack_no
+  #     - name: quests
+  #       type: array.co.quest
+  #     - name: acc_reward
+  #       type: co.acc_reward
+  # - name: pass_accum
+  #   fields:
+  #     - name: pack_no
+  #       type: cms.pass_pack_no
+  #     - name: pass_lv
+  #       type: int32
+  #     - name: acc_reward
+  #       type: co.acc_reward
+  #     - name: quests
+  #       type: array.co.quest
+  # - name: pass
+  #   fields:
+  #     - name: pack_no
+  #       type: cms.pass_pack_no
+  #     - name: last_rewarded_lv
+  #       type: int32
+  #     - name: rewarded_groups
+  #       type: array.cms.pass_group_no
+  #     - name: accum
+  #       type: co.pass_accum
+  - name: play_track
+    fields:
+      - name: key
+        type: string
+      - name: value
+        type: int32
+  # - name: day_mission
+  #   fields:
+  #     - name: pack_no
+  #       type: cms.day_mission_pack_no
+  #     - name: day
+  #       type: int32
+  #     - name: clear_rewarded
+  #       type: bool
+  #     - name: created_us
+  #       type: cms.i64_id
+  # - name: guide_quest
+  #   fields:
+  #     - name: "no"
+  #       type: cms.guide_quest_no
+  #     - name: count
+  #       type: int32
+  #     - name: rewarded
+  #       type: bool
+  # - name: achv_quest
+  #   fields:
+  #     - name: "no"
+  #       type: cms.achv_quest_no
+  #     - name: lv
+  #       type: int32
+  #     - name: count
+  #       type: int32
+  # - name: achievement
+  #   fields:
+  #     - name: pack_no
+  #       type: cms.achv_quest_pack_no
+  #     - name: quests
+  #       type: array.co.achv_quest
+  - name: track_diff
+    fields:
+      # - name: festival
+      #   type: array.co.festival
+      # - name: pass
+      #   type: array.co.pass_accum
+      # - name: quest_group
+      #   type: array.co.quest_group
+      # - name: play_track
+      #   type: array.co.play_track
+      # - name: guide_quest
+      #   type: co.guide_quest
+      # - name: hunt_wanted_quest
+      #   type: array.co.hunt_wanted_quest
+      # - name: achievement
+      #   type: array.co.achievement
+  - name: system_item_msg
+    fields:
+      - name: user_name
+        type: string
+      - name: item_no
+        type: cms.item_no
+      - name: item_amount
+        type: cms.i64_id
+      - name: server_id
+        type: cms.server_id
+#  - name: lost_battle_field_msg
+#    fields:
+#      - name: zone_no 
+#        type: cms.battlefield_zone_no
+  - name: assume_guild_master_msg
+    fields:
+      - name: old_master_id
+        type: cms.user_id
+      - name: old_master_name
+        type: string
+  - name: l10n_msg
+    fields:
+      - name: content
+        type: array.co.local_text    
+  - name: comeback_config
+    fields:
+      - name: normal_diamond_rate
+        type: float64
+      - name: event_enabled
+        type: bool
+      - name: event_diamond_rate
+        type: float64
+      - name: inactive_days
+        type: int32
+      - name: event_start_us
+        type: cms.i64_id
+      - name: event_end_us
+        type: cms.i64_id
+  - name: comeback_server
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: server_id
+        type: cms.server_id
+      - name: ban_status
+        type: enum.user_ban_status
+      - name: nickname
+        type: string
+      - name: level
+        type: int32
+      - name: last_login_us
+        type: cms.i64_id
+      - name: paid_cash
+        type: int32
+      - name: rebate_diamond
+        type: int32
+  - name: user
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: server_id
+        type: cms.server_id
+      - name: cluster_id
+        type: cms.cluster_id
+      - name: level
+        type: int32
+      - name: last_login_us
+        type: cms.i64_id
+      - name: ban_status
+        type: enum.user_ban_status
+  - name: friend
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: lv
+        type: int32
+  - name: user_guild
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: guild_donation_count
+        type: int32
+      - name: guild_donation_reset_counter
+        type: int32
+      - name: guild_bulk_cashback
+        type: int32
+      - name: guild_bulk_cashback_reset_counter
+        type: int32
+  - name: guild_member
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: nickname
+        type: string
+      - name: lv
+        type: int32
+      # - name: chat_profile_image_no
+      #   type: cms.chat_profile_image_no
+      - name: is_online
+        type: bool
+      - name: last_logout_us
+        type: cms.i64_id
+      - name: bulk_nego_price
+        type: int32
+      - name: bulk_buy_price
+        type: int32
+  - name: guild
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: server_id
+        type: cms.server_id
+      - name: name
+        type: string
+      - name: exp
+        type: int32
+      - name: level
+        type: int32
+      - name: master_user_id
+        type: cms.user_id
+      - name: join_policy
+        type: enum.guild_join_policy
+      - name: vice_user_ids
+        type: array.cms.user_id
+      # - name: guild_bulk_no
+      #   type: cms.guild_bulk_no
+      - name: bulk_price
+        type: int32
+      - name: bulk_daily_reset_counter
+        type: int32
+      # - name: emblem_no
+      #   type: cms.guild_emblem_no
+      - name: members
+        type: array.co.guild_member
+      - name: applicants
+        type: array.co.guild_member
+  - name: guild_member_contrib
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: total
+        type: int32
+      - name: weekly
+        type: int32
+  - name: guild_member_score
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: score
+        type: float64
+  
+
+  # these should be last
+  - name: lookup_basic
+    fields:
+      - name: nickname
+        type: string
+      - name: server_id
+        type: cms.server_id
+      - name: server_flag
+        type: int8
+      - name: lv
+        type: int32
+      - name: girl_combat_power
+        type: float64
+      - name: lord_combat_power
+        type: float64
+      # - name: chat_profile_image_no
+      #   type: cms.chat_profile_image_no
+      - name: guild_id
+        type: cms.guild_id
+      - name: last_logout_us
+        type: cms.i64_id
+  - name: lookup_mate
+    fields:
+      - name: lv
+        type: int32
+        go_tag: 'validate:"gt=0"'
+      - name: duel_lv
+        type: int32
+        go_tag: 'validate:"gt=0"'
+  - name: version_redirection
+    fields:
+      - name: review
+        type: string
+      - name: required
+        type: string
+      - name: recommended
+        type: string
+  - name: version_info
+    fields:
+      - name: ios 
+        type: co.version_redirection
+      - name: aos 
+        type: co.version_redirection 
+      - name: etc 
+        type: co.version_redirection

@@ -1,0 +1,43 @@
+item:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: item_type
+      type: ref.enum.item_type
+    - name: ui_info_type
+      type: ref.enum.ui_info_type
+    - name: inventory_category
+      type: ref.enum.inventory_category
+    - name: item_grade
+      type: ref.enum.item_grade
+    - name: name
+      type: text
+    - name: max_amount
+      type: int64
+    - name: image
+      type: name
+    - name: image_sub
+      type: name
+    - name: broadcasting
+      type: bool
+    - name: hide_on_reward_popup
+      type: bool
+    - name: use_not_drop_info
+      type: bool
+    - name: drop_prefab_name
+      type: name
+    - name: drop_prefab_skin
+      type: name
+    - name: item_box_no
+      type: backref.item_box
+      nullable: true
+item_box:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: exchange_ratio
+      type: int32
+    - name: exchange_item_no
+      type: ref.id.item.array

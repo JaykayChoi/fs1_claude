@@ -1,0 +1,14 @@
+urls:
+  review:
+    patch: "https://to/patch/server"
+    lobbyd: "https://to/review/server:9001"
+    chat: "https://lobby.fs1-secondquest.com"
+    preference: "https://lobby.fs1-secondquest.com"
+  live:
+    patch: "https://to/patch/server"
+    lobbyd: "https://lobby.fs1-secondquest.com"
+    chat: "https://lobby.fs1-secondquest.com"
+    preference: "https://lobby.fs1-secondquest.com"
+
+version:
+  useS3: false

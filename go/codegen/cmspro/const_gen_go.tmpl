@@ -1,0 +1,12 @@
+package cms
+
+{{range .ConstList}}
+{{$upperName := upper .Name -}}
+{{$typeName := .Type -}}
+// {{$upperName}}
+const (
+{{- range .Elems}}
+    {{upper .Name}} {{$typeName}} = {{.Value}};
+{{- end}}
+)
+{{end}}

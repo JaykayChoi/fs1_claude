@@ -1,0 +1,49 @@
+panic:
+  sentry:
+    enabled: true
+    dsn: "https://fdfadfed71e6e9592d875958236c2fc3@o4508340322107392.ingest.us.sentry.io/4508808806662144"
+
+player:
+  trustedProxies: ['172.31.0.0/16']
+wdb:        # world database, only one database now
+  datasource: admin:sqit123$@tcp(dev-mysql.jc.corp)/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+wredis:     # world redis
+  enabled: true
+  addr: dev-redis.jc.corp:6379
+  password: ""       # default no password
+  db: 1              # stage db
+pushd:
+  enabled: true
+  bindAddr: "http://stage-pushd.jc.corp:9021"
+
+cheatEnabled: true
+
+heroInitialItems:     # 0 amount raises an error
+  enabled: true
+  
+profile:
+  enabled: true
+  bindAddr: ":9031"
+
+metrics:
+  enabled: true
+
+iap:
+  enabled: true
+  apple:
+    keyId: "2R7XWGU3AU"
+    keyFile: ".ssh/fs1_appstore_2R7XWGU3AU.p8"
+    bundleId: "com.secondquest.divineedge.kr"
+    issuerId: "b1b7c059-f52c-4982-8cf4-b8b976dc625e"
+    productIdPrefix: "divineedge.kr.ios"
+  google:
+    packageName: "com.secondquest.divineedge.kr"
+    keyFile: ".ssh/fs1_playstore_5015c17b93a7.json"
+    productIdPrefix: "divineedge.kr.aos"
+  oneStore:
+    enabled: true
+    enableSandbox: true
+
+ad:
+  admob:
+    enabled: true

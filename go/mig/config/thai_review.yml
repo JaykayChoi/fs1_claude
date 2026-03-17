@@ -1,0 +1,6 @@
+database:
+  datasource: admin:sqit123$@tcp(review-mysql.jc-th.corp)/jcworld?parseTime=true&loc=Local
+redis:
+  addr: review-redis.jc-th.corp:6379
+  password: ""
+  db: 0

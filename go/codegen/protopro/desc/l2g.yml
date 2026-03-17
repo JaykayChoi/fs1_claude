@@ -1,0 +1,27 @@
+version: 1
+genTypeEnum: false
+includeFiles:
+  - gm
+protocols:
+  - name: get_block_except_gm
+    fields:
+      - name: enable
+        type: bool
+  - name: clear_block_except_gm
+    fields:
+  - name: kickout_account
+    fields:
+      - name: account_id
+        type: cms.account_id
+      - name: kicked_out
+        type: bool
+  - name: punish_ranking
+    fields: 
+      - name: user_id
+        type: cms.user_id
+      - name: server_id
+        type: cms.server_id
+#      - name: results
+#        type: array.gm.punish_ranking_result
+  - name: system_gm_msg
+    fields:

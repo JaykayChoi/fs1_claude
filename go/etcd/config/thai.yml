@@ -1,0 +1,32 @@
+player:     # endpoint information service for the players
+  locale: "th"
+
+s3:
+  profile: "default"
+  bucketName: "divine-edge-th-gmtool"
+  vFileName: "gm_version.json"
+  mFileName: "gm_maintenance.json"
+
+urls:
+  review:
+    patch: "https://to/patch/server"
+    lobbyd: "https://th-review-lb.fs1-secondquest.com"
+    chat: "https://th-review-lb.fs1-secondquest.com"
+    preference: "https://th-review-lb.fs1-secondquest.com"
+  live: 
+    patch: "https://to/patch/server"
+    lobbyd: "https://th-live-lb.fs1-secondquest.com"
+    chat: "https://th-live-lb.fs1-secondquest.com"
+    preference: "https://th-live-lb.fs1-secondquest.com"
+
+version:
+  useS3: true
+  
+maintenance: 
+  startCron: "0 8 * * 4"  # 태국 시간 기준으로 매주 목요일 오전 8시
+  durationInMin: 180    # shutdown 유지 시간 (3시간)
+
+kvForClient:
+  urlForCustomerSupport: "mailto:DivineEdge.SQ@gmail.com"
+  urlForGooglePlay: "https://play.google.com/store/apps/details?id=com.secondquest.fs1" # 태국
+  urlForAppStore: "https://apps.apple.com/app/id6711331716" # 태국

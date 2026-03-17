@@ -1,0 +1,11 @@
+trustedProxies: ['172.31.0.0/16']
+
+preference: # preference load/save service for players
+  s3:
+    enabled: true
+    profile: "" # EC2 instance에서는 IAM Role을 사용하고 .aws/config에는 region 정보만 있습니다.
+    bucketName: "divine-edge-kr-review-player-settings"
+  cache:
+    enabled: true
+    timeoutHour: 120   # cache player data for 120 hours
+    maxEntries: 50000  # max entries in the cache

@@ -1,0 +1,29 @@
+version: 1
+genTypeEnum: false
+includeFiles:
+  - co
+protocols:
+  - name: version_status
+    fields:
+      - name: bucket_name
+        type: string
+      - name: object_key
+        type: string
+      - name: version_info
+        type: co.version_info
+  - name: maintenance_status
+    fields:
+      - name: bucket_name
+        type: string
+      - name: object_key
+        type: string
+      - name: scheduled_on
+        type: bool
+      - name: scheduled_start_cron
+        type: string
+      - name: scheduled_duration_in_min
+        type: int32
+      - name: temporary_start
+        type: int64
+      - name: temporary_end
+        type: int64

@@ -1,0 +1,33 @@
+viewer:     # web service for viewers
+  bindAddr: "localhost:9041"
+adv:                      # adventure
+  stageInterval:
+    minSec: 10
+    maxSec: 20
+  winBossRate: 0.5
+  challengeBossRate: 0.3
+  summonBoss:
+    interval:
+      minSec: 30
+      maxSec: 60
+    maxTry: 10
+    winRate: 0.9
+hunt:
+  interval:
+    minSec: 60
+    maxSec: 120
+talent:
+  interval:
+    minSec: 50
+    maxSec: 60
+equip:
+  interval:
+    minSec: 40
+    maxSec: 50
+summonWas:
+  interval:
+    minSec: 60
+    maxSec: 70
+var:                        # can be changed in the runtime
+  logBotIndex: 99           # bot index to be allowed to log
+                            # -1 means all bots can log

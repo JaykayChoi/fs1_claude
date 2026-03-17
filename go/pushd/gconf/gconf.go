@@ -1,0 +1,117 @@
+package gconf
+
+import (
+	"flag"
+	"fs1/common/config"
+	"fs1/common/zapper"
+	"os"
+	"time"
+)
+
+const AppName string = "pushd"
+const AppShortName string = "PD"
+const HeaderSessionIdKey string = "X-Secret-Session"
+
+var CpuProfile string
+var BlockedTextPath string
+
+type FSvcConfig struct {
+	Name               string
+	BindAddr           string
+	TrustedProxies     []string
+	ReadHeaderTimeout  time.Duration
+	MaxHeaderBytes     int
+	PreAcceptQueue     int
+	FetchIntervalInSec int
+	FetchLoopInterval  time.Duration
+}
+
+type S3Config struct {
+	Enabled      bool
+	Profile      string
+	BucketName   string
+	LocalStorage string
+}
+
+var RunEnv string
+var ShutdownTimeout time.Duration
+var TrustedProxies []string
+var ChatSvcConfig FSvcConfig
+var NotiSvcConfig FSvcConfig
+var PrefSvcConfig FSvcConfig
+var PrefS3Config S3Config
+var PrefCacheEnabled bool
+var PrefCacheTimeout time.Duration
+var PrefCacheMaxEntries int
+var SqflakeNodeId int
+var GlobalAntiSpamLog []config.FAntiSpamEntry
+var SessionAntiSpamLog []config.FAntiSpamEntry
+
+func InitBeforeApp() {
+	flag.StringVar(&RunEnv, "env", "development", "Development or production run environment")
+	flag.StringVar(&CpuProfile, "cpuprofile", "", "write cpu profile to file")
+	usage := flag.Bool("help", false, "show usage")
+
+	flag.Parse()
+
+	if *usage {
+		flag.Usage()
+		os.Exit(0)
+	}
+}
+
+func InitAfterApp() error {
+	RunEnv = config.GetRunEnv()
+
+	globalAntiSpamLog, sessionAntiSpamLog, err := config.LoadAntiSpamLog("log")
+	if err != nil {
+		return err
+	}
+	GlobalAntiSpamLog = globalAntiSpamLog
+	SessionAntiSpamLog = sessionAntiSpamLog
+
+	ShutdownTimeout = time.Second * time.Duration(config.GetInt("shutdownTimeoutSec"))
+	TrustedProxies = config.GetStringSlice("trustedProxies")
+	// For the client
+	ChatSvcConfig.Name = "ChatSvc"
+	ChatSvcConfig.BindAddr = config.GetString("chat.bindAddr")
+	ChatSvcConfig.ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("chat.readHeaderTimeoutSec"))
+	ChatSvcConfig.MaxHeaderBytes = config.GetInt("chat.maxHeaderKb") << 10
+	ChatSvcConfig.PreAcceptQueue = config.GetInt("chat.preAcceptQueue")
+	ChatSvcConfig.FetchIntervalInSec = config.GetInt("chat.fetchIntervalInSec")
+	ChatSvcConfig.FetchLoopInterval = time.Duration(config.GetInt("chat.fetchLoopIntervalInMSec")) * time.Millisecond
+
+	// For the lobbyd
+	NotiSvcConfig.Name = "NotiSvc"
+	NotiSvcConfig.BindAddr = config.GetString("notify.bindAddr")
+	NotiSvcConfig.ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("notify.readHeaderTimeoutSec"))
+	NotiSvcConfig.MaxHeaderBytes = config.GetInt("notify.maxHeaderKb") << 10
+	NotiSvcConfig.PreAcceptQueue = config.GetInt("chat.preAcceptQueue")
+	// For the player
+	PrefSvcConfig.Name = "PrefSvc"
+	PrefSvcConfig.BindAddr = config.GetString("preference.bindAddr")
+	PrefSvcConfig.ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("preference.readHeaderTimeoutSec"))
+	PrefSvcConfig.MaxHeaderBytes = config.GetInt("preference.maxHeaderKb") << 10
+	PrefSvcConfig.PreAcceptQueue = config.GetInt("preference.preAcceptQueue")
+	PrefS3Config.Enabled = config.GetBool("preference.s3.enabled")
+	PrefS3Config.Profile = config.GetString("preference.s3.profile")
+	PrefS3Config.BucketName = config.GetString("preference.s3.bucketName")
+	PrefS3Config.LocalStorage = config.GetString("preference.s3.localStorage")
+	PrefCacheEnabled = config.GetBool("preference.cache.enabled")
+	PrefCacheTimeout = time.Hour * time.Duration(config.GetInt("preference.cache.timeoutHour"))
+	PrefCacheMaxEntries = config.GetInt("preference.cache.maxEntries")
+
+	if PrefS3Config.Enabled {
+		zapper.Info("S3 is enabled")
+	} else {
+		zapper.Info("S3 is disabled")
+	}
+
+	// For Id generator
+	SqflakeNodeId = config.GetInt("sqflake.nodeId")
+
+	// Word filter
+	BlockedTextPath = config.GetString("wordFilter.blockedTextPath")
+
+	return nil
+}

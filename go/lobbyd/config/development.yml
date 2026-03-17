@@ -1,0 +1,13 @@
+log:
+  console:
+    level: debug
+  file:
+    level: debug
+    rotationTimeHour: 24              # rotation time in hour
+    maxAgeDay: 7                      # max age in day
+
+cheatEnabled: true
+
+heroInitialItems:     # 0 amount raises an error
+  enabled: true
+

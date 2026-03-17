@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FS1 Metrics</title>
+    <link href="/static/bootstrap-5.3.6-dist/bootstrap.css" rel="stylesheet">
+  </head>
+  <body>
+    <h1 class="text-center mt-5">리텐션</h1>
+    <h3 class="text-center mt-5">D+0(100%)의 신규 사용자(NU)들을 기준으로 합니다</h3>
+    <div class="container mt-5">
+      <!-- Retention Table -->
+      <table class="table table-bordered text-center">
+        <thead>
+          <tr>
+            {{range $i, $d := .Dates}}
+              <th>{{$d}}<br><small>D+{{$i}}</small></th>
+            {{end}}
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Retentions}}
+            <tr>
+                {{range .}}
+                <td>{{if .PerStr}}{{.PerStr}}% <br> (<span style="color: blue;">{{.Count}}</span>) {{end}}</td>
+              {{end}}
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <h1 class="text-center mt-5">AU (Active Users) / NU (New Users)</h1>
+    <div class="container mt-5">
+      <!-- Active Users Table -->
+      <table class="table table-bordered text-center mb-4">
+        <thead>
+          <tr>
+            {{range $d := .Dates}}
+              <th>{{$d}}</th>
+            {{end}}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            {{range .ActiveUsers}}
+              <td>{{.}}</td>
+            {{end}}
+          </tr>
+          <tr>
+            {{range .NewUsers}}
+              <td style="color: blue;">{{.}}</td>
+            {{end}}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <script src="/static/bootstrap-5.3.6-dist/bootstrap.js"></script>
+  </body>
+</html>

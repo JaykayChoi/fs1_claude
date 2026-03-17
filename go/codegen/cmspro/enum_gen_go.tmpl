@@ -1,0 +1,67 @@
+package cms
+
+import (
+	"encoding/json"
+    "fmt"
+    "strconv"
+)
+
+{{range .EnumList}}
+{{$upperName := upper .Name -}}
+// E{{$upperName}} is enumeration
+type E{{$upperName}} uint8
+
+const (
+{{- range $index, $elem := .Elems}}
+    {{$upperName}}{{upper $elem}} E{{$upperName}} = {{$index}}
+{{- end}}
+)
+const {{$upperName}}Max E{{$upperName}} = {{len .Elems}}
+{{- if .GenInvalid}}
+const {{$upperName}}Invalid E{{$upperName}} = 255
+{{- end}}
+
+var g{{$upperName}}Values = map[string]E{{$upperName}}{
+{{- range $index, $elem := .Elems}}
+    "{{upper $elem}}": {{$upperName}}{{upper $elem}},
+{{- end}}
+}
+
+var g{{$upperName}}Names = map[E{{$upperName}}]string{
+{{- range $index, $elem := .Elems}}
+    {{$upperName}}{{upper $elem}}: "{{upper $elem}}",
+{{- end}}
+}
+
+func (this E{{$upperName}}) String() string {
+    if s, ok := g{{$upperName}}Names[this]; ok {
+        return s
+    }
+    return "E{{$upperName}}(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *E{{$upperName}}) Set(name string) error {
+    if e, ok := g{{$upperName}}Values[name]; ok {
+        *this = e
+        return nil
+    }
+    return fmt.Errorf("E{{$upperName}}: undefined enum name")
+}
+
+func (this E{{$upperName}}) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *E{{$upperName}}) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValid{{$upperName}}(val int32) bool {
+    return val >= int32({{$upperName}}{{upper (index .Elems 0)}}) && val < int32({{$upperName}}Max)
+}
+
+{{end}}

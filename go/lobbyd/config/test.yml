@@ -1,0 +1,5 @@
+wredis:     # world redis
+  enabled: true
+  addr: localhost:6379
+  password: ""       # default no password
+  db: 0              # default db

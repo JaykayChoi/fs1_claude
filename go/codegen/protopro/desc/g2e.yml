@@ -1,0 +1,7 @@
+version: 1
+genTypeEnum: false
+protocols:
+  - name: version_status
+    fields:
+  - name: maintenance_status
+    fields:

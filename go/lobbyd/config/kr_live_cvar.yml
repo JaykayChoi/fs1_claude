@@ -1,0 +1,30 @@
+allocServersPerCluster: 2
+allocPlayersPerServer: 30000
+allocServerCcuMinParam: 100
+allocServerCcuMultParam: 2
+maxDgTrainingCostItemsPerMob: 1500
+arenaTimeoutMultParam: 2.0
+arenaCandidatePoolSizeMultParam: 1.0
+arenaCandidatePoolExpireSec: 60
+arenaOppEarnedScoreRate: 0.7
+pvpGirlAttackMult: [0.3, 0.3, 0.3] # to girl, to lord, to mate
+pvpLordAttackMult: [0.7, 0.7, 0.7] # to girl, to lord, to mate
+pvpMateAttackMult: [0, 0, 0] # to girl, to lord, to mate
+mateAdvAttackMult: [0, 0, 0] # Reduces mate skill damage in mate adv: [c: input scale, p: exponent, a: output scale]
+requestBodyThresholdToLog: 256
+forbiddenShopNos: []
+rankingRaidTimeoutSec: 300
+toggleContents:
+  guildReyja: true
+  guildBulk: true
+  arena: true
+  battlefield: true
+  guildRaid: true
+  gameSpeed: true
+  skillOrder: true
+  mateAdv: true
+  academy: true
+  mateGear: true
+clientCacheJsons:
+  monStatAccCache: false
+  monStatIncCache: false

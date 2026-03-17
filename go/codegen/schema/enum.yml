@@ -1,0 +1,359 @@
+- name: account_type
+  elems: [player, developer, gm]
+- name: adv_type
+  elems: [hero, mate]
+- name: area_state_type
+  elems: [safe, neutral, conflict]
+- name: arena_candi_diff
+  elems: [very_easy, easy, normal, hard, very_hard, very_2_hard]
+- name: attribute_type
+  elems: [owned, equipped]
+- name: attribute_assign_type
+  elems: [hero, mate, all]
+- name: buff_debuff_type
+  elems: [neutral_buff, neutral_debuff, buff, debuff]
+- name: chat_category_type
+  elems: [system, server, cluster, global, guild]
+- name: client_language
+  elems: [none, ko, en, ja, es, zh_hans, zh_hant]
+- name: client_platform
+  elems: [n_a, i_o_s, a_o_s, win, mac, bot]
+- name: client_cache_json
+  elems: [mon_stat_acc_cache, mon_stat_inc_cache]
+- name: collection_type
+  elems: [statue, relic]
+- name: cond_hero_stance
+  elems: [girl, lord, all]
+- name: content_stat_type
+  elems: [none, offline_amount_incr, offline_max_time, online_amount_incr, online_max_time,
+    ant01_drop, ant01_enter, ant01_enter_duration, ant03_enter, ant03_enter_duration,
+    ant04_gain, ant05_enter, ant05_gain, ant07_enter, ant08_enter,
+    talia_create_duration_ratio, talia_create_gain, 
+    dg_main01_enter, dg_main02_enter, dg_main03_enter, dg_main04_enter, 
+    dg_main05_enter, dg_main06_enter, dg_main07_enter, dg_main08_enter]
+- name: content_ticket_type
+  elems: [item_regen, item_reset, ad_reset]
+- name: cp_sub_type
+  elems: [girl_talent, girl_skill, girl_weapon_look, girl_acc, girl_maseki, girl_lumi,
+    lord_talent, lord_skill, lord_weapon_look, lord_acc, lord_maseki, lord_lumi,
+    costume, mate]
+- name: cp_content
+  elems: [adv, ant, pvp,
+    evt1_ctg1_dg1, evt1_ctg1_dg2, evt1_ctg1_dg3, evt1_ctg1_dg4, evt1_ctg1_dg5,
+    evt1_ctg2_dg1, evt1_ctg2_dg2, evt1_ctg2_dg3, evt1_ctg2_dg4, evt1_ctg2_dg5,
+    evt1_ctg3_dg1, evt1_ctg3_dg2, evt1_ctg3_dg3, evt1_ctg3_dg4, evt1_ctg3_dg5,
+    evt1_ctg4_dg1, evt1_ctg4_dg2, evt1_ctg4_dg3, evt1_ctg4_dg4, evt1_ctg4_dg5,
+    evt1_ctg5_dg1, evt1_ctg5_dg2, evt1_ctg5_dg3, evt1_ctg5_dg4, evt1_ctg5_dg5,
+    evt2_ctg1_dg1, evt2_ctg1_dg2, evt2_ctg1_dg3, evt2_ctg1_dg4, evt2_ctg1_dg5,
+    evt2_ctg2_dg1, evt2_ctg2_dg2, evt2_ctg2_dg3, evt2_ctg2_dg4, evt2_ctg2_dg5,
+    evt2_ctg3_dg1, evt2_ctg3_dg2, evt2_ctg3_dg3, evt2_ctg3_dg4, evt2_ctg3_dg5,
+    evt2_ctg4_dg1, evt2_ctg4_dg2, evt2_ctg4_dg3, evt2_ctg4_dg4, evt2_ctg4_dg5,
+    evt2_ctg5_dg1, evt2_ctg5_dg2, evt2_ctg5_dg3, evt2_ctg5_dg4, evt2_ctg5_dg5,
+    main_ctg1_dg1, main_ctg1_dg2, main_ctg1_dg3, main_ctg1_dg4, main_ctg1_dg5, main_ctg1_dg6, main_ctg1_dg7, main_ctg1_dg8, main_ctg1_dg9, main_ctg1_dg10,
+    main_ctg2_dg1, main_ctg2_dg2, main_ctg2_dg3, main_ctg2_dg4, main_ctg2_dg5, main_ctg2_dg6, main_ctg2_dg7, main_ctg2_dg8, main_ctg2_dg9, main_ctg2_dg10,
+    main_ctg3_dg1, main_ctg3_dg2, main_ctg3_dg3, main_ctg3_dg4, main_ctg3_dg5, main_ctg3_dg6, main_ctg3_dg7, main_ctg3_dg8, main_ctg3_dg9, main_ctg3_dg10,
+    main_ctg4_dg1, main_ctg4_dg2, main_ctg4_dg3, main_ctg4_dg4, main_ctg4_dg5, main_ctg4_dg6, main_ctg4_dg7, main_ctg4_dg8, main_ctg4_dg9, main_ctg4_dg10,
+    main_ctg5_dg1, main_ctg5_dg2, main_ctg5_dg3, main_ctg5_dg4, main_ctg5_dg5, main_ctg5_dg6, main_ctg5_dg7, main_ctg5_dg8, main_ctg5_dg9, main_ctg5_dg10,
+    guild_raid, battle_field]
+- name: crowd_control
+  elems: [stun]
+- name: damage_effect_attribute
+  elems: [magic, physical]
+- name: display_per_time
+  elems: [min, hr]
+- name: elemental_attr_type  #ref Gameflag. Combat.Elemental.
+  elems: [none, fire, water, wind, brightness, darkness]
+- name: equip_category_type
+  elems: [n_a, wand, spellbook, orb, tiara, staff, one_handed_sword, battle_axe, rapier, katana,
+    two_handed_sword, dual_axe]
+- name: equip_slot_type
+  elems: [weapon_m, weapon_p, armor, divine_weapon_m, divine_weapon_p, costume_m, costume_p, acc_m, acc_p]
+- name: event_step
+  elems: [before_release, playable, play_expired, ui_expired]
+- name: event_btn_type
+  elems: [summon_event_pack, shop_pack, dg_event_pack, achv_quest_pack, pass_pack, quest_pack, 
+    ranking_pack]
+- name: festival_step
+  elems: [before_release, playable, play_expired, ui_expired]
+- name: festival_type
+  elems: [summon_skill, stage, summon_weapon, summon_armor, 
+    lumi, dg_training, weapon_mastery_magic, weapon_mastery_physical, summon_relic]
+- name: fire_mode
+  elems: [loop, combo, beam]
+- name: guide_finger_target
+  elems: [none, btn_create_talent, btn_create_talent_confirm, btn_challenge_area_boss, 
+    btn_summon_weapon_2, btn_equip, btn_summon_armor_2, btn_growth, btn_summon_skill_2, 
+    btn_skill_enchant, btn_skill_equip, btn_stance_change, skill_auto, btn_talent_auto_grade, 
+    mate_skill_auto, hero_move, btn_hunt, btn_dg_main, btn_dg_ant, btn_talia, btn_mate,
+    btn_pickup_summon, btn_mate_adv]
+- name: guild_join_policy
+  elems: [auto, approve]
+- name: guild_role
+  elems: [master, vice, member]
+- name: heal_effect_attribute
+  elems: [hp, hp_ratio, mp, mp_ratio, stamina, stamina_ratio, hp_attack_power]
+- name: hero_stance
+  elems: [girl, lord]
+- name: gm_ban_status
+  elems: [none, suspended, banned]
+- name: gm_mailed
+  elems: ["no", "yes", error, canceled]
+  server_only: true
+- name: user_ban_status
+  elems: [none, comeback]
+- name: hack_color
+  elems: [clean, gray, black]
+  server_only: true
+- name: hack_reason
+  elems: [none, gm, stage_time, dg_score]
+  server_only: true
+- name: hero_stat_type
+  elems: [none, max_hp, max_hp_ratio, regen_hp_in_sec, regen_hp_in_sec_ratio, heal_hp_after_stage_ratio,
+    heal_hp_afterkill_ratio, max_mp, max_mp_ratio, regen_mp_in_sec, regen_mp_in_sec_ratio,
+    heal_mp_after_stage_ratio, heal_mp_afterkill_ratio, magic_attack_power,
+    magic_attack_power_ratio, physical_attack_power, physical_attack_power_ratio, all_attack_power,
+    all_attack_power_ratio, magic_defence_power, magic_defence_power_ratio, physical_defence_power,
+    physical_defence_power_ratio, all_defence_power, all_defence_power_ratio, critical_probability,
+    critical_coefficient, critical_probability_res, critical_coefficient_res,
+    critical_probability_skill, critical_coefficient_skill, critical_probability_res_skill,
+    critical_coefficient_res_skill, accuracy, accuracy_ratio, perfect_accuracy, dodge, dodge_ratio, penetration_ratio,
+    vampiric_ratio, vampiric_res_ratio, attack_accuracy, attack_speed_ratio, move_speed_ratio,
+    cooldown, cooldown_ratio, magic_normal_atk_damage_done_ratio,
+    physical_normal_atk_damage_done_ratio, all_normal_atk_damage_done_ratio,
+    magic_normal_atk_damage_taken_ratio, physical_normal_atk_damage_taken_ratio,
+    all_normal_atk_damage_taken_ratio, magic_skill_damage_done_ratio,
+    physical_skill_damage_done_ratio, all_skill_damage_done_ratio,
+    magic_skill_damage_taken_ratio, physical_skill_damage_taken_ratio, all_skill_damage_taken_ratio,
+    magic_damage_done_ratio, physical_damage_done_ratio, all_damage_done_ratio,
+    magic_damage_taken_ratio, physical_damage_taken_ratio, all_damage_taken_ratio,
+    weakness_damage_done_ratio, weakness_damage_taken_ratio, normal_mon_damage_done_ratio,
+    normal_mon_damage_taken_ratio, boss_mon_damage_done_ratio, boss_mon_damage_taken_ratio,
+    break_damage_done_ratio, break_damage_taken_ratio, heal_hp_done_ratio, heal_hp_taken_ratio,
+    heal_mp_done_ratio, heal_mp_taken_ratio, heal_stamina_done_ratio, heal_stamina_taken_ratio, heal_all_done_ratio, heal_all_taken_ratio,
+    max_break_magic, max_break_physical, break_time, break_time_ratio, break_immune_time, stance_change,
+    stance_change_ratio, get_gold_ratio, fixed_max_hp, magic_normal_attack_count,
+    physical_normal_attack_count, break_magic, break_physical, max_stamina, regen_stamina_in_sec,
+    final_max_hp_ratio, final_all_attack_power_ratio, final_all_defence_power_ratio, final_all_damage_done_ratio,
+    enhanced_max_hp_ratio, enhanced_all_attack_power_ratio, enhanced_all_defence_power_ratio, enhanced_all_damage_done_ratio,
+    mate_rest_regen_hp_in_sec_ratio, mate_rest_regen_mp_in_sec_ratio, 
+    mate_all_normal_atk_damage_done_ratio, mate_all_skill_damage_done_ratio, mate_final_max_hp_ratio,
+    mate_all_damage_done_ratio, mate_all_damage_taken_ratio,
+    back_attack_damage_done_ratio, back_attack_damage_taken_ratio, increase_target_count, dark_power,
+    all_mate_max_hp, all_mate_max_hp_ratio, all_mate_all_attack_power, 
+    all_mate_all_attack_power_ratio, all_mate_all_defence_power, all_mate_all_defence_power_ratio, 
+    all_mate_magic_attack_power, all_mate_magic_attack_power_ratio, all_mate_physical_attack_power, 
+    all_mate_physical_attack_power_ratio, all_mate_magic_defence_power, 
+    all_mate_magic_defence_power_ratio, all_mate_physical_defence_power, 
+    all_mate_physical_defence_power_ratio, all_mate_critical_probability, 
+    all_mate_critical_coefficient, all_mate_critical_probability_skill, 
+    all_mate_critical_coefficient_skill, all_mate_attack_accuracy, all_mate_attack_speed_ratio, 
+    all_mate_heal_hp_done_ratio, all_mate_heal_hp_taken_ratio,
+    backlash_chance, backlash_resist_chance, backlash_damage_ratio, backlash_damage_resist_ratio, pvp_damage_taken_ratio,
+    combat_power] # combat_power should be tail.
+  gen_invalid: false
+- name: hero_stat_update_mode
+  elems: [none, max_hp_only, all]
+  server_only: true
+- name: hunt_state
+  elems: [ready, playing, paused, stopped, finished]
+- name: hunt_training_up_type
+  elems: [step, lv, grade]
+- name: item_grade
+  elems: [crude, common, uncommon, rare, epic, legendary, mythic, relic, ancient, ultimate,
+    eternal, divine]
+- name: item_type
+  elems: [none, money, material, monster, holyrelic, ticket, 
+    equip_weapon_magic, equip_weapon_physical, equip_armor_head, equip_armor_chest, equip_armor_leg, 
+    equip_armor_hand, equip_armor_foot, equip_accessories, equip_sub, equip_costume,
+    skill_public, skill_magic, skill_magic_passive, skill_physical, skill_physical_passive,
+    direct_drop, random_item, exp, mate_skill, mate, collection, mate_gear, item_box,
+    # place unique items at the end, don't mix with stack items
+    # start to define unique item with maseki
+    maseki, perm_contract, daily_contract, weekly_contract, monthly_contract, season_pass]
+- name: item_lock
+  elems: [decompose, enchant]
+- name: job_quest_pack_state
+  elems: [locked, unlocked, complete]
+- name: limited_sale_type
+  elems: [none, daily, weekly, monthly, forever, festival]
+- name: mail_origin
+  elems: [system, shop, ranking, gm]
+- name: mail_state
+  elems: [created, rewarded, deleted]
+- name: mate_gear_slot_type
+  elems: [weapon, chest, leg, acc]
+- name: mate_role_type
+  elems: [knight, archer, mage, healer, warrior, assassin]
+- name: mate_skill_category_type
+  elems: [magic, physical, support]
+- name: mate_skill_slot_type
+  elems: [normal, special]
+- name: mate_poten_type
+  elems: [f, d, c, b, a, s, s_s, s_s_s]
+- name: mon_not_found_grade
+  elems: [common, epic, legendary]
+- name: mon_race_type
+  elems: [none, human, beast, nature, spirit, undead, demon, machine, dragon, mazoku, sinzoku,
+    tenzin, masin]
+- name: mon_rarity
+  elems: [common, rare, unique, boss]
+- name: mon_weakness_type
+  elems: [none, magic, physical]
+- name: pass_type
+  elems: [get_item, spend_item, hero_lv, dark_lv, 
+    summon_weapon_lv, summon_armor_lv, summon_skill_lv, summon_relic_lv]
+- name: pass_ui_style
+  elems: [season, lv, event]
+- name: pawn_action
+  elems: [move, use_skill, skill_target, taken_damage]
+  use_script_name: true
+- name: pay_type
+  elems: [ad, item, cash, free]
+- name: pvp_attack_mult_kind
+  elems: [girl, lord, mate]
+- name: iap_store
+  elems: [none, apple, google, one_store, galaxy_store]
+- name: inventory_category
+  elems: [none, item, collection]
+- name: pushd_event_type
+  elems: [system_msg, chat_msg, fetch_canceled, fetch_timeout, refresh_channel]
+- name: quest_domain
+  elems: [global, dg_ant, dg_event, dg_main, adv, hunt]
+- name: quest_state
+  elems: [in_progress, complete, rewarded]
+- name: quest_type
+  elems: [hero_lv, dark_lv, create_talent, kill_area_boss, complete_quest_pack,
+    open_all_ja, acc_enchant_ja, 
+    summon_weapon, summon_armor, summon_skill, spend_item, 
+    kill_mon_variation_pack_no, kill_mon_variation_pack_no_adv, kill_mon_variation_pack_no_hunt,
+    kill_mon_grade, kill_mon_grade_adv, kill_mon_grade_hunt,
+    kill_mon_type, kill_mon_type_adv, kill_mon_type_hunt,
+    stage_clear, enchant_equip_weapon, enchant_equip_armor, enchant_skill,
+    dg_main_clear, select_job, confirm_talent_grade, dg_ant_training, dg_ant_camping, dg_ant_clear, 
+    stat_gacha_lv, stat_gacha_attr_grade, equip_skill_grade, get_time_reward, combat_power,
+    mate_learn_skill, mate_enchant_skill, mate_equip_skill, weapon_mastery_step, skill_auto,
+    stance_change, dg_event_clear, talent_auto_grade, mate_skill_auto, hero_move, 
+    hunt_enter, hunt_complete, mate_placement, spend_cash, get_item, spend_cash_like, 
+    guild_raid_kill, guild_donate, guild_bulk_nego, guild_join, invite_friend, invited_friend_lv,
+    mate_stage_clear, arena_enter]
+- name: ranking_category_skin_type
+  elems: [normal, event]
+- name: ranking_type
+  elems: [stage, ant_magic, ant_physical, 
+    festival_summon_skill, festival_stage, festival_summon_weapon, festival_summon_armor,
+    festival_lumi, festival_dg_training, festival_weapon_mastery_magic, festival_weapon_mastery_physical,
+    event_pass1, event_pass2, event_dg1, event_dg2, dg_main_1, dg_main_2, 
+    guild_reyja, guild_member_reyja, guild_raid,
+    arena_girl_daily, arena_girl_weekly, arena_lord_daily, arena_lord_weekly, guild_raid_user,
+    mate_stage, festival_summon_relic]
+- name: react_case
+  elems: [none, hit, cast_normal, dead, hp_ratio_less, mp_ratio_less, normal_cri, active_cri]
+- name: reset_content
+  elems: [hunt, summon, shop_daily, shop_weekly, shop_monthly, check_in_daily,
+    ticket_daily, ticket_weekly, ticket_monthly, adv_weekly, dg_weekly,
+    festival_summon_skill, festival_stage, festival_summon_weapon, festival_summon_armor, 
+    festival_lumi, festival_dg_training, festival_weapon_mastery_magic, festival_weapon_mastery_physical,
+    event1, event2, guild_daily, guild_contrib_weekly, arena_daily, arena_weekly,
+    battlefield_daily, guild_raid, festival_summon_relic, adv_daily]
+- name: reset_cycle
+  elems: [once, daily, weekly, monthly]
+- name: roulette_anim_type
+  elems: [idle, idle_no_item, touch, touch_lucky, touch_no_item, idle_spinning, stopping]
+- name: roulette_type
+  elems: [menu_luck, event_diamond, manekineko, event_collaboration]
+- name: shop_purpose
+  elems: [main, pass, festival, event1, event2, day_mission, hot_deal, dg_ant, hidden, guild]
+- name: shop_popup_type
+  elems: [package, bulk, snap, snap_package]
+- name: skill_effect
+  elems: [damage, heal, rush, summon, pulling, switch_stance]
+  use_script_name: true
+- name: skill_effect_area_origin
+  elems: [none, self, target, world, my_team_all, enemy_all, enemy_target_count, enemy_target_count_desc, enemy_random]
+- name: skill_effect_area_shape
+  elems: [circle, rectangle, forecourt]
+- name: skill_category_type
+  elems: [public, magic, physical]
+- name: skill_owner
+  elems: [hero, mate]
+- name: skill_type
+  elems: [normal, active, passive]
+- name: stage_state_type
+  elems: [adv_explored, adv_uncharted, boss, hunt_novice, hunt_intermediate, hunt_advanced, dungeon]
+- name: skill_target
+  elems: [self, my_team_all, enemy_all, enemy_target_count, enemy_target_count_desc, enemy_random]
+  use_script_name: true
+- name: skill_target_team
+  elems: [friendly, enemy]
+- name: stage_combat_type
+  elems: [normal, step, step_mate, raid, raid_mate, guild_raid]
+- name: stat_gacha_attr_grade
+  elems: [common, uncommon, rare, epic, legendary, mythic, relic, ancient, ultimate]
+- name: mon_spawn_type
+  elems: [boss, normal]
+- name: stat_view_type
+  elems: [primary, secondary]
+- name: summon_category_type
+  elems: [summon_weapon, summon_armor, summon_skill, summon_mon, summon_relic]
+- name: summon_grade_type
+  elems: [crude, common, uncommon, rare, epic, legendary, mythic, relic, ancient, ultimate,
+    eternal, divine]
+- name: summon_event_item_pack_type
+  elems: [replace, select]
+- name: talent_confirm_type
+  elems: [cancel, reject, accept]
+- name: talent_grade_type
+  elems: [crude, common, uncommon, rare, epic, legendary, mythic, relic, ancient, ultimate,
+    eternal, divine]
+- name: time_reward_type
+  elems: [online, offline]
+- name: toggle_content
+  elems: [guild_reyja, guild_bulk, arena, battlefield, guild_raid, game_speed, skill_order, 
+    mate_adv, academy, mate_gear]
+- name: top_level_widget_kind
+  elems: [none, find_boss_popup, find_boss, hunt, hunt_main, hunt_select, growth, equip, summon,
+    summon_result_weapon, summon_result_armor, summon_result_skill, summon_result_mon,
+    weapon_mastery, skill, mail, mate, dungeon_ant, dungeon_ant_entrance, dungeon_ant_egg,
+    shop, daily_reward, roulette, festival, event, event_summon, talia, pass, talia_entrance,
+    lumi, quest, guild, guild_join, arena, battlefield, roulette_diamond, inventory, roulette_maneki,
+    collection, summon_global, summon_result_relic, membership, invite_friend]
+- name: tracking_type
+  elems: [get_item, hero_lv, dark_lv, create_talent, kill_area_boss, complete_quest_pack,
+    open_all_ja, acc_enchant_ja, 
+    summon_weapon, summon_armor, summon_skill, spend_item, 
+    kill_mon_variation_pack_no, kill_mon_variation_pack_no_adv, kill_mon_variation_pack_no_hunt,
+    kill_mon_grade, kill_mon_grade_adv, kill_mon_grade_hunt,
+    kill_mon_type, kill_mon_type_adv, kill_mon_type_hunt, 
+    stage_clear, enchant_equip_weapon, enchant_equip_armor, enchant_skill, dg_main_clear,
+    select_job, confirm_talent_grade, dg_ant_training, dg_ant_camping, dg_ant_clear, 
+    stat_gacha_lv, stat_gacha_attr_grade, equip_skill_grade, get_time_reward, combat_power, 
+    mate_learn_skill, mate_enchant_skill, mate_equip_skill, weapon_mastery_step,
+    spend_item_lumi, spend_item_dg_training, 
+    spend_item_weapon_mastery_magic, spend_item_weapon_mastery_physical, skill_auto,
+    stance_change, dg_event_clear, talent_auto_grade, mate_skill_auto, hero_move,
+    hunt_enter, hunt_complete, mate_placement, spend_cash, spend_cash_like, 
+    guild_raid_kill, guild_donate, guild_bulk_nego, guild_join, 
+    summon_relic, mate_stage_clear, shop_buy, invite_friend, invited_friend_lv,
+    summon_weapon_lv, summon_armor_lv, summon_skill_lv, summon_relic_lv, arena_enter]
+- name: ui_info_type
+  elems: [none, weapon, cos, mate, item_box]
+- name: ui_trigger
+  elems: [equip_btn]
+- name: unlock_type
+  elems: [hero_lv, dark_lv, stage_clear, any_item, maseki_alchemy_grade, guide_quest_clear, guild_lv]
+- name: wave_combat
+  elems: [normal, time_attack_unique, time_attack_boss]
+- name: wave_type
+  elems: [normal, stage_boss, area_boss]
+- name: way_to_stage
+  elems: [adv, find]
+- name: weapon_mastery_type
+  elems: [magic, physical]
+- name: system_msg_type
+  elems: [gm, item, lostBattleField, assume_guild_master]
+- name: stance_type
+  elems: [none, girl, lord]
+- name: script_character_kind
+  elems: [any, girl, lord, mate, monster]
+- name: script_stage_kind
+  elems: [any, hero_adv, mate_adv]

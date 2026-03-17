@@ -1,0 +1,174 @@
+package cms
+
+import (
+    "fmt"
+    "time"
+)
+
+type ICmsTable interface {
+    KeyName() string
+}
+
+{{range $name, $info := .CmsStructs }}
+{{$idUpperName := upper $info.GetIdName -}}
+{{$upperName := upper $name -}}
+type F{{$upperName}}Row struct {
+    {{- range $info.Fields }}
+    {{upper .Name}} {{.GolangType}}
+    {{- end}}
+    {{- range $info.Fields }}
+    {{- if .IsFK}}
+        {{- if or .IsArray .IsSet}}
+    {{upper .Name}}Rows []*F{{upper .GetFKName}}Row
+        {{- else}}
+    {{upper .Name}}Row *F{{upper .GetFKName}}Row
+        {{- end}}
+    {{- end}}
+    {{- if .IsFR}}
+    {{upper .Name}}Rows []*F{{upper .GetFRName}}Row
+    {{- end}}
+    {{- end}}
+}
+
+func (this *F{{$upperName}}Row) IsInvalid() bool {
+    return this.{{$idUpperName}} == {{$upperName}}{{$idUpperName}}Invalid
+}
+
+type F{{$upperName}}Table map[F{{$upperName}}{{$idUpperName}}]*F{{$upperName}}Row
+
+func (this F{{$upperName}}Table) KeyName() string {
+    return "{{$idUpperName}}"
+}
+
+type F{{$upperName}}Arr []*F{{$upperName}}Row
+
+{{if $info.HasRefTarget}}
+    {{- range $info.Fields }}
+    {{- if .IsRefTarget}}
+type F{{$upperName}}{{upper .Name}}Table map[{{.GolangType}}][]*F{{$upperName}}Row
+    {{- end}}
+    {{- end}}
+{{end}}
+{{end}}
+
+// G prefix is omitted for cms tables
+// because exporting cms tables is major objective of this package
+
+{{range $name, $info := .CmsStructs -}}
+{{$upperName := upper $name -}}
+var {{$upperName}} = make(F{{$upperName}}Table)
+var {{$upperName}}Arr = make(F{{$upperName}}Arr, 0)
+{{end}}
+{{range $name, $info := .CmsStructs -}}
+{{$upperName := upper $name -}}
+{{if $info.HasRefTarget -}}
+    {{range $info.Fields -}}
+    {{if .IsRefTarget -}}
+var {{$upperName}}{{upper .Name}} = make(F{{$upperName}}{{upper .Name}}Table)
+    {{end -}}
+    {{end -}}
+{{end -}}
+{{end}}
+
+var gTables []ICmsTable
+var gArrs []interface{}
+
+func loadCms() error {
+    gTables = []ICmsTable{
+    {{range $name, $info := .CmsStructs -}}
+    {{if not $info.Dynamic -}}
+    {{$upperName := upper $name -}}
+        {{$upperName}},
+    {{end -}}
+    {{end}}
+    }
+
+    gArrs = []interface{}{
+    {{range $name, $info := .CmsStructs -}}
+    {{if not $info.Dynamic -}}
+    {{$upperName := upper $name -}}
+        &{{$upperName}}Arr,
+    {{end -}}
+    {{end}}
+    }
+
+    for i, t := range gTables {
+        if err := loadCSV(t, gArrs[i]); err != nil {
+            return err
+        }
+    }
+
+    {{range $name, $info := .CmsStructs -}}
+    {{$upperName := upper $name -}}
+    {{- if $info.HasRefTarget}}
+    for _, row := range {{$upperName}}Arr {
+        {{- range $info.Fields }}
+        {{- if .IsRefTarget}}
+        {{- $upperFieldName := upper .Name}}
+        {{- $dstMapName := upper (printf "$s_$s" $name .Name)}}
+        {{$dstMapName}}[row.{{$upperFieldName}}] = append({{$dstMapName}}[row.{{$upperFieldName}}], row)
+        {{- end}}
+        {{- end}}
+    }
+    {{- end}}
+    {{- end}}
+
+    {{range $name, $info := .CmsStructs }}
+    {{- if not $info.Dynamic | and (or $info.HasFR $info.HasValForFK)}}
+    {{- $upperName := upper $name }}
+    {{- $idUpperName := upper $info.GetIdName }}
+    for _, row := range {{$upperName}}Arr {
+        {{- range $info.Fields }}
+        {{- if not .CodeOnly | and .IsFK}}
+        {{- $upperFKName := upper .GetFKName}}
+        {{- $upperFieldName := upper .Name}}
+            {{- if or .IsArray .IsSet}}
+        for _, target := range row.{{$upperFieldName}} {
+                {{- if .IsNullable}}
+            if target == 0 {
+                row.{{$upperFieldName}}Rows = append(row.{{$upperFieldName}}Rows, nil)
+                continue
+            }
+                {{- end}}
+            if dst, ok := {{$upperFKName}}[target]; ok {
+                row.{{$upperFieldName}}Rows = append(row.{{$upperFieldName}}Rows, dst)
+            } else {
+                return fmt.Errorf("{{$upperName}} %d has invalid {{$upperFieldName}} %d", row.{{upper $info.GetIdName}}, target)
+            }
+        }
+            {{- else}}
+                {{- if .IsNullable}}
+        if row.{{$upperFieldName}} == 0 {
+            row.{{$upperFieldName}}Row = nil
+        } else
+                {{- end}}
+        {
+            if dst, ok := {{$upperFKName}}[row.{{$upperFieldName}}]; ok {
+                row.{{$upperFieldName}}Row = dst
+                {{- if .IsBackRef}}
+                dst.{{$upperName}}{{$idUpperName}} = append(dst.{{$upperName}}{{$idUpperName}}, row.{{$idUpperName}});
+                dst.{{$upperName}}{{$idUpperName}}Rows = append(dst.{{$upperName}}{{$idUpperName}}Rows, row);
+                {{- end}}
+            } else {
+                return fmt.Errorf("{{$upperName}} %d has invalid {{$upperFieldName}} %d", row.{{upper $info.GetIdName}}, row.{{$upperFieldName}})
+            }
+        }
+            {{- end}}
+        {{- end}}
+        {{- if .IsFR}}
+        {{- $upperFRName := upper .GetFRName}}
+        {{- $upperFRFieldName := upper .GetFRFieldName}}
+        {{- $upperFieldName := upper .Name}}
+        if dst, ok := {{$upperFRName}}{{$upperFRFieldName}}[row.{{$upperFieldName}}]; ok {
+            row.{{$upperFieldName}}Rows = dst
+        } else {
+            return fmt.Errorf("{{$upperName}} has invalid {{$upperFieldName}} $d", row.{{$upperFieldName}})
+        }
+        {{- end}}
+        {{- end}}
+    }
+    {{- end}}
+    {{- end}}
+
+    return nil
+}

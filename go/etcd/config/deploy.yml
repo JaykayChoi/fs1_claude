@@ -1,0 +1,17 @@
+urls:
+  review:
+    patch: "https://to/patch/server"
+    # 개발 서버는 리뷰 서버가 없음
+    lobbyd: "https://to/review/server:9001"
+    # 로드 밸런서가 분배해 주기떄문에 동일한 주소로 설정하고 있음
+    chat: "https://dev-lobby.fs1-secondquest.com"
+    preference: "https://dev-lobby.fs1-secondquest.com"
+  live:
+    patch: "https://to/patch/server"
+    # 로드 밸런서가 분배해 주기떄문에 동일한 주소로 설정하고 있음
+    lobbyd: "https://dev-lobby.fs1-secondquest.com"
+    chat: "https://dev-lobby.fs1-secondquest.com"
+    preference: "https://dev-lobby.fs1-secondquest.com"
+
+version:
+  useS3: false

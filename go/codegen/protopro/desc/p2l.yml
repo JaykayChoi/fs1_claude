@@ -1,0 +1,55 @@
+version: 1
+genTypeEnum: true
+includeFiles:
+  - co
+protocols:
+  - name: register_user
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: session_id
+        type: uint64
+  - name: unregister_user
+    fields:
+      - name: session_id
+        type: uint64
+  - name: change_profile
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: session_id
+        type: uint64
+  - name: join_guild_channel
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: guild_id
+        type: cms.guild_id
+  - name: leave_guild_channel
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: guild_id
+        type: cms.guild_id
+  - name: create_channel
+    fields:
+      - name: chat_channel
+        type: co.chat_channel
+  - name: delete_channel
+    fields:
+      - name: chanId
+        type: cms.channel_id
+  - name: check_forbidden_name
+    fields:
+      - name: passed
+        type: bool
+  - name: system_msg
+    fields:
+      - name: msg
+        type: string
+  - name: personal_msg
+    fields:
+      - name: user_id 
+        type: cms.user_id
+      - name: msg
+        type: string

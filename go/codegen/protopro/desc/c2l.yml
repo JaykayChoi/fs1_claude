@@ -1,0 +1,1432 @@
+version: 5
+genTypeEnum: true
+includeFiles:
+  - co
+protocols:
+  - name: email_login_auto
+    fields:
+      - name: access_token
+        type: string
+      - name: client
+        type: co.login_client
+  - name: email_login
+    fields:
+      - name: email 
+        type: string
+      - name: client
+        type: co.login_client
+  - name: email_login_confirm
+    fields:
+      - name: email
+        type: string
+      - name: code 
+        type: string
+      - name: client
+        type: co.login_client
+  - name: email_link
+    fields:
+      - name: email
+        type: string
+      - name: lang
+        type: enum.client_language
+  - name: email_link_confirm
+    fields:
+      - name: email
+        type: string
+      - name: code 
+        type: string
+  - name: apple_login
+    fields:
+      - name: id_token
+        type: string
+      - name: credential
+        type: string
+      - name: client
+        type: co.login_client
+  - name: apple_login_auto
+    fields:
+      - name: access_token
+        type: string
+      - name: client
+        type: co.login_client
+  - name: apple_link
+    fields:
+      - name: id_token
+        type: string
+  - name: apple_relink
+    fields:
+      - name: id_token
+        type: string
+      - name: account_id
+        type: cms.account_id
+  - name: auth_change_server
+    fields:
+      - name: server_id
+        type: cms.server_id
+  - name: auth_get_users
+    fields:
+  - name: google_login
+    fields:
+      - name: id_token
+        type: string
+      - name: client
+        type: co.login_client
+  - name: google_login_auto
+    fields:
+      - name: access_token
+        type: string
+      - name: client
+        type: co.login_client
+  - name: google_link
+    fields:
+      - name: id_token
+        type: string
+  - name: google_relink
+    fields:
+      - name: id_token
+        type: string
+      - name: account_id
+        type: cms.account_id
+  - name: dev_login
+    fields:
+      - name: account
+        type: string
+      - name: password
+        type: string
+      - name: credential
+        type: string
+      - name: client
+        type: co.login_client
+  - name: guest_login
+    fields:
+      - name: credential
+        type: string
+      - name: client
+        type: co.login_client
+  - name: verify
+    fields:
+  - name: logout
+    fields:
+  - name: delete_account
+    fields:
+  - name: ping
+    fields:
+      - name: current_us
+        type: cms.i64_id
+  - name: register_nickname
+    fields:
+      - name: nickname
+        type: string
+  - name: change_nickname
+    fields:
+      - name: nickname
+        type: string
+  - name: register_chat
+    fields:
+  - name: change_profile
+    fields:
+#      - name: chat_profile_image_no
+#        type: cms.chat_profile_image_no
+  - name: get_servers_for_comeback
+    fields:
+  - name: confirm_server_for_comeback
+    fields:
+      - name: is_event_applied
+        type: bool
+      - name: server_id
+        type: cms.server_id
+  - name: service_status
+    fields:
+  - name: cheat_item
+    fields:
+      - name: "no"
+        type: cms.item_no
+      - name: amount
+        type: cms.i64_id
+      - name: lv
+        type: int32
+  - name: cheat_new_unique_item
+    fields:
+      - name: "no"
+        type: cms.item_no
+  - name: cheat_del_unique_item
+    fields:
+      - name: id
+        type: cms.item_id
+  - name: cheat_new_season_pass
+    fields:
+#      - name: pass_group_no
+#        type: cms.pass_group_no
+  - name: cheat_dark_lv_up
+    fields:
+      - name: lv
+        type: int32
+  - name: cheat_adv_go_to
+    fields:
+      - name: difficulty
+        type: int32
+      - name: area_seq  # 1 base
+        type: int32
+      - name: stage_seq # 1 base
+        type: int32
+      - name: adv_type
+        type: enum.adv_type
+  - name: cheat_clear_hunt
+    fields:
+  - name: cheat_complete_pass_quest
+    fields:
+#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+#      - name: quest_no
+#        type: cms.quest_no
+  - name: cheat_complete_quest
+    fields:
+#      - name: quest_pack_no
+#        type: cms.quest_pack_no
+#      - name: quest_no
+#        type: cms.quest_no
+  - name: cheat_finish_hunt
+    fields:
+  - name: cheat_mail
+    fields:
+      - name: mail_no
+        type: int32
+      - name: send_cnt
+        type: int32
+  - name: cheat_guide_quest_go_to
+    fields:
+#      - name: quest_no
+#        type: cms.guide_quest_no
+  - name: cheat_day_mission_open_all
+    fields:
+#      - name: "no"
+#        type: cms.day_mission_pack_no
+  - name: cheat_server_age
+    fields:
+      - name: server_id
+        type: cms.server_id
+      - name: age
+        type: int32
+      - name: delay_sec
+        type: int32
+  - name: cheat_set_bool_var
+    fields:
+      - name: var
+        type: string
+      - name: "on"
+        type: bool
+  - name: cheat_reset_content
+    fields:
+      - name: content
+        type: enum.reset_content
+  - name: cheat_refresh_content
+    fields:
+      - name: content
+        type: enum.reset_content
+  - name: cheat_was_set_exp
+    fields:
+#      - name: "no"
+#        type: cms.summon_was_pack_no
+      - name: exp
+        type: int32
+  - name: cheat_was_set_pity
+    fields:
+#      - name: "no"
+#        type: cms.summon_was_pack_no
+      - name: pity_lv
+        type: int32
+      - name: pity_count
+        type: int32
+  - name: cheat_lumi_set_exp
+    fields:
+      - name: exp             # only can be increased
+        type: int32
+  - name: cheat_ma_complete_create
+    fields:
+  - name: cheat_ma_finish_create
+    fields:
+  - name: cheat_ma_enchant
+    fields:
+      - name: grade
+        type: int32
+      - name: lv
+        type: int32
+      - name: step
+        type: int32
+  - name: cheat_job_complete_quest
+    fields:
+      - name: stance
+        type: enum.hero_stance
+  - name: cheat_event_step_forward
+    fields:
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+      - name: to_step
+        type: enum.event_step
+      - name: delay_sec
+        type: int32
+  - name: cheat_mate_academy_lv
+    fields:
+      - name: lv
+        type: int32
+  - name: adv_status
+    fields:
+  - name: adv_create
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+  - name: adv_win
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stay
+        type: bool
+#      - name: wave_records
+#        type: array.co.wave_record
+      - name: girl_combat_power
+        type: float64
+      - name: lord_combat_power
+        type: float64
+      - name: repeat_area
+        type: bool
+  - name: adv_lose
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+#      - name: wave_no
+#        type: cms.adv_wave_no
+      - name: girl_combat_power
+        type: float64
+      - name: lord_combat_power
+        type: float64
+      - name: repeat_area
+        type: bool
+  - name: adv_move_to
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+      - name: difficulty
+        type: int32
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: go_to_last
+        type: bool
+  - name: adv_encounter_area_boss
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+#      - name: wave_no
+#        type: cms.adv_wave_no
+  - name: adv_challenge_area_boss
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+#      - name: stage_no
+#        type: cms.adv_stage_no
+#      - name: wave_no
+#        type: cms.adv_wave_no
+  - name: adv_summon_area_boss
+    fields:
+#      - name: mon_spawn_no
+#        type: cms.mon_spawn_no
+      - name: repeat_count
+        type: int32
+      - name: drop_mult
+        type: int32
+  - name: adv_win_area_boss
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+      - name: stay
+        type: bool
+#      - name: wave_records
+#        type: array.co.wave_record
+  - name: adv_lose_area_boss
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+#      - name: wave_no
+#        type: cms.adv_wave_no
+      - name: is_canceled
+        type: bool
+  - name: dg_status
+    fields:
+  - name: dg_start_training
+    fields:
+#      - name: training_no
+#        type: cms.dg_training_no
+  - name: dg_boost_training
+    fields:
+#      - name: training_no
+#        type: cms.dg_training_no
+  - name: dg_instant_finish_training
+    fields:
+#      - name: training_no
+#        type: cms.dg_training_no
+  - name: dg_finish_training
+    fields:
+#      - name: training_no
+#        type: cms.dg_training_no
+  - name: dg_enter_ant
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+  - name: dg_enter_event
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+      - name: step
+        type: int32
+  - name: dg_guild_raid_status
+    fields:
+  - name: dg_fetch_guild_raid_clear_rewards
+    fields:
+  - name: dg_enter_guild_raid
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: weekly_reset_counter
+        type: int32
+#      - name: guild_raid_no
+#        type: cms.guild_raid_no
+  - name: dg_end_guild_raid
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: weekly_reset_counter
+        type: int32
+#      - name: guild_raid_no
+#        type: cms.guild_raid_no
+      - name: damage
+        type: float64
+      - name: killed_by_me
+        type: bool
+  - name: dg_enter_main
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+      - name: step
+        type: int32
+  - name: dg_win_ant
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+#      - name: wave_records
+#        type: array.co.wave_record
+  - name: dg_win_event
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+#      - name: wave_records
+#        type: array.co.wave_record
+  - name: dg_win_main
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+#      - name: wave_records
+#        type: array.co.wave_record
+  - name: dg_sweep_ant
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+  - name: dg_sweep_event
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+      - name: step
+        type: int32
+  - name: dg_sweep_main
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+      - name: step
+        type: int32
+  - name: dg_lose_ant
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+#      - name: wave_no
+#        type: cms.dg_wave_no
+  - name: dg_lose_event
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+#      - name: wave_no
+#        type: cms.dg_wave_no
+  - name: dg_lose_main
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+#      - name: stage_no
+#        type: cms.dg_stage_no
+#      - name: wave_no
+#        type: cms.dg_wave_no
+  - name: dg_start_reyja_play
+    fields:
+      - name: started_us
+        type: cms.i64_id
+  - name: dg_enter_event_raid
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+  - name: dg_enter_main_raid
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+  - name: dg_end_event_raid
+    fields:
+#      - name: evt_templ_pack_no
+#        type: cms.event_template_pack_no
+#      - name: evt_cat_no
+#        type: cms.dg_event_category_no
+      - name: boss_lv
+        type: int32
+      - name: damage
+        type: float64
+  - name: dg_end_main_raid
+    fields:
+#      - name: main_cat_no
+#        type: cms.dg_main_category_no
+      - name: boss_lv
+        type: int32
+      - name: damage
+        type: float64
+  - name: dg_end_reyja_play
+    fields:
+      - name: reward_count
+        type: int32
+  - name: dg_end_freyja
+    fields:
+#      - name: act_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: boss_lv
+        type: int32
+      - name: damage
+        type: float64
+  - name: dg_estimate_freyja_rewards
+    fields:
+  - name: dg_confirm_freyja_rewards
+    fields:
+      - name: receive_all
+        type: bool
+      # receive_all이 참일 경우 아래 항목들은 사용하지 않음
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+#      - name: selected
+#        type: array.cms.challenge_reward_no
+  - name: dg_buy_facility
+    fields:
+#      - name: facility_no
+#        type: cms.dg_ant04_no
+  - name: dg_enchant_facility
+    fields:
+#      - name: facility_no
+#        type: cms.dg_ant_04_no
+  - name: dg_enchant_shelter
+    fields:
+  - name: dg_join_ant_camping
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: slot
+        type: int32
+#      - name: mate_no
+#        type: cms.mate_no
+  - name: dg_ant_rewards
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: quest_state
+        type: int32
+  - name: dg_estimate_ant_camping_rewards
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: slot
+        type: int32
+  - name: dg_confirm_ant_camping_rewards
+    fields:
+#      - name: ant_pack_no
+#        type: cms.dg_ant_pack_no
+      - name: slots
+        type: array.int32
+  - name: dg_main_convert_ad_ticket
+    fields:
+#      - name: cat_no
+#        type: cms.dg_main_category_no
+  - name: equip_enchant
+    fields:
+      - name: item_ids
+        type: array.cms.item_id
+      - name: till_end
+        type: bool
+  - name: equip_enchant_with_common
+    fields:
+      - name: item_id
+        type: cms.item_id
+  - name: equip_max_lv_enchant
+    fields:
+      - name: item_ids
+        type: array.cms.item_id
+      - name: till_end
+        type: bool
+  - name: equip_rewards
+    fields:
+      - name: item_ids
+        type: array.cms.item_id
+  - name: equip_set
+    fields:
+      - name: slot_type
+        type: enum.equip_slot_type
+#      - name: change
+#        type: co.equip_slot
+  - name: equip_unset
+    fields:
+      - name: slot_type
+        type: enum.equip_slot_type
+  - name: hero_status
+    fields:
+  - name: item_status
+    fields:
+  - name: item_combine
+    fields:
+      - name: recipe
+        type: int32
+      - name: try_cnt
+        type: int32
+  - name: item_change_lock
+    fields:
+      - name: item_id
+        type: cms.item_id
+      - name: item_lock
+        type: enum.item_lock
+      - name: locked
+        type: bool
+  - name: item_enchant_opt
+    fields:
+      - name: item_id
+        type: cms.item_id
+  - name: item_dp_transform
+    fields:
+      - name: item_no
+        type: cms.item_no
+  - name: item_cancel_dp_transform
+    fields:
+      - name: item_no
+        type: cms.item_no
+  - name: item_unbox
+    fields:
+      - name: from_item_no
+        type: cms.item_no
+      - name: from_amount
+        type: int32
+      - name: to_item_no
+        type: cms.item_no
+  - name: mate_status
+    fields:
+  - name: mate_set_preset_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: mate_set_preset_flag
+    fields:
+      - name: preset
+        type: int32
+      - name: flag                # bit 0: auto switch on/off
+        type: int8
+  - name: mate_set_preset_slots
+    fields:
+      - name: preset
+        type: int32
+#      - name: girl_slots          # length should be 2 (in Const.xlsx)
+#        type: array.cms.mate_no
+#      - name: lord_slots
+#        type: array.cms.mate_no
+  - name: mate_wear_cos
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+#      - name: cos_no
+#        type: cms.mate_cos_no
+  - name: mate_buy_cos
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+#      - name: cos_no
+#        type: cms.mate_cos_no
+  - name: mate_set_sp_cool_sec
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: sp_cool_sec
+        type: int32
+  - name: mate_set_placement
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: placement
+        type: int32
+  - name: mate_learn_skill
+    fields:
+  - name: mate_enchant_skill
+    fields:
+      - name: item_id
+        type: cms.item_id
+  - name: mate_reset_skill
+    fields:
+      - name: item_id
+        type: cms.item_id
+  - name: mate_reset_skill_all
+    fields:
+  - name: mate_set_skill_slot
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: slot            # 0 based index (0 ~ 2)
+        type: int32
+#      - name: skill_no
+#        type: cms.mate_skill_no
+  - name: mate_unset_skill_slot
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: slot
+        type: int32
+  - name: mate_enchant_gear
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: slot_type
+        type: enum.mate_gear_slot_type
+      - name: till_end
+        type: bool
+  - name: mate_reset_gear
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: slot_type
+        type: enum.mate_gear_slot_type
+  - name: mate_reset_gear_all
+    fields:
+  - name: mate_enchant
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: use_common_item
+        type: bool
+  - name: mate_enchant_max_lv
+    fields:
+#      - name: mate_no
+#        type: cms.mate_no
+  - name: mate_common_lv_up
+    fields:
+      - name: till_end
+        type: bool
+  - name: mate_duel_lv_up
+    fields:
+      - name: till_end
+        type: bool
+  - name: hunt_status
+    fields:
+  - name: hunt_create
+    fields:
+#      - name: area1_no
+#        type: cms.adv_area_no
+#      - name: area2_no
+#        type: cms.adv_area_no
+#      - name: area3_no
+#        type: cms.adv_area_no
+#      - name: hunt_cond_no
+#        type: cms.hunt_cond_no
+  - name: hunt_change
+    fields:
+#      - name: area1_no
+#        type: cms.adv_area_no
+#      - name: area2_no
+#        type: cms.adv_area_no
+#      - name: area3_no
+#        type: cms.adv_area_no
+  - name: hunt_win
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+#      - name: wave_records
+#        type: array.co.wave_record
+      - name: finish
+        type: bool
+      - name: girl_combat_power
+        type: float64
+      - name: lord_combat_power
+        type: float64
+  - name: hunt_lose
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+#      - name: wave_no
+#        type: cms.adv_wave_no
+      - name: finish
+        type: bool
+      - name: girl_combat_power
+        type: float64
+      - name: lord_combat_power
+        type: float64
+  - name: hunt_pause
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+  - name: hunt_resume
+    fields:
+#      - name: stage_no
+#        type: cms.adv_stage_no
+  - name: hunt_train
+    fields:
+#      - name: pack_no
+#        type: cms.hunt_training_pack_no
+  - name: mail_status
+    fields:
+  - name: mail_receive_all_items
+    fields:
+  - name: mail_receive_items
+    fields:
+      - name: mail_id
+        type: cms.mail_id
+  - name: mail_delete
+    fields:
+  - name: summon_status
+    fields:
+  - name: summon_was_gazua
+    fields:
+      - name: reset_counter
+        type: int32
+#      - name: "no"
+#        type: cms.summon_was_pack_no
+#      - name: btn_no
+#        type: cms.summon_cost_no
+      - name: btn_count # current count received from server
+        type: int32
+      - name: cost_amount
+        type: int32
+      - name: cost_amount2
+        type: int32
+  - name: summon_was_exchange
+    fields:
+      - name: reset_counter
+        type: int32
+#      - name: "no"
+#        type: cms.summon_was_pack_no
+#      - name: btn_no
+#        type: cms.summon_cost_no
+      - name: from
+        type: co.stack_drop_item
+      - name: to
+        type: co.stack_drop_item
+  - name: summon_global_gazua
+    fields:
+#      - name: pack_no
+#        type: cms.summon_global_pack_no
+      - name: cost_item_no
+        type: cms.item_no
+      - name: cost_amount
+        type: int32
+#      - name: selected_no
+#        type: cms.summon_event_item_no
+  - name: summon_global_select_summon_item
+    fields:
+#      - name: pack_no
+#        type: cms.summon_global_pack_no
+#      - name: selected_no
+#        type: cms.summon_event_item_no
+  - name: shop_hot_deal_open
+    fields:
+#      - name: pack_no
+#        type: cms.hot_deal_pack_no
+#      - name: "no"
+#        type: cms.hot_deal_no
+  - name: shop_domino_deal_open
+    fields:
+#      - name: pack_no
+#        type: cms.domino_deal_pack_no
+  - name: shop_status
+    fields:
+      - name: iap_purchase_infos
+        type: array.co.iap_purchase_info
+  - name: shop_buy
+    fields:
+#      - name: "no"
+#        type: cms.shop_no
+      - name: reset_counter
+        type: int32
+      - name: from_buy_count
+        type: int32
+      - name: to_buy_count
+        type: int32
+      - name: iap_receipt
+        type: co.iap_receipt
+      - name: use_diamond
+        type: bool
+  - name: check_in_status
+    fields:
+  - name: check_in_get_daily_reward
+    fields:
+#      - name: "no"
+#        type: cms.daily_reward_pack_no
+      - name: reset_counter
+        type: int32
+  - name: check_in_get_online_reward
+    fields:
+#      - name: "no"
+#        type: cms.time_reward_pack_no
+  - name: check_in_get_online_ad_reward
+    fields:
+#      - name: "no"
+#        type: cms.time_reward_pack_no
+#      - name: "ad_ticket_no"          # linked content_ticket_no in reward pack 
+#        type: cms.content_ticket_no
+  - name: check_in_get_offline_ad_reward
+    fields:
+#      - name: "no"
+#        type: cms.time_reward_pack_no
+#      - name: "ad_ticket_no"
+#        type: cms.content_ticket_no
+  - name: check_in_spin_roulette
+    fields:
+#      - name: "pack_no"
+#        type: cms.roulette_pack_no
+#      - name: "item_ticket_no"
+#        type: cms.content_ticket_no
+  - name: job_status
+    fields:
+  - name: job_reward_quest
+    fields:
+#      - name: "no"
+#        type: cms.job_quest_no
+  - name: job_promote
+    fields:
+      - name: stance
+        type: enum.hero_stance
+#      - name: "no"
+#        type: cms.job_no
+  - name: job_reset
+    fields:
+      - name: stance
+        type: enum.hero_stance
+  - name: job_open_awak
+    fields:
+  - name: job_enchant_awak
+    fields:
+#      - name: "no"
+#        type: cms.job_awakening_no
+  - name: job_exchange_awak
+    fields:
+      - name: from
+        type: co.stack_drop_item
+      - name: to
+        type: co.stack_drop_item
+  - name: preset_set_cp_sub_type
+    fields:
+      - name: sub
+        type: co.cp_sub
+  - name: preset_set_cp_content
+    fields:
+      - name: content
+        type: co.cp_content
+  - name: preset_set_cp_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: preset_set_maseki_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: preset_bind_maseki
+    fields:
+      - name: preset          # 0-base index in maseki preset, not in combat preset
+        type: int32
+      - name: slot_index      # 0-base index in maseki slots
+        type: int32 
+      - name: item_id
+        type: cms.item_id
+  - name: preset_unbind_maseki
+    fields:
+      - name: preset
+        type: int32
+      - name: slot_index
+        type: int32
+  - name: preset_decompose_maseki
+    fields:
+      - name: item_ids
+        type: array.cms.item_id 
+  - name: skill_enchant
+    fields:
+      - name: item_ids
+        type: array.cms.item_id
+      - name: till_end
+        type: bool
+  - name: skill_max_lv_enchant
+    fields:
+      - name: item_ids
+        type: array.cms.item_id
+      - name: till_end
+        type: bool
+  - name: skill_set_preset
+    fields:
+#      - name: skill_preset
+#        type: co.skill_preset
+  - name: skill_set_preset_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: skill_unset_preset_name
+    fields:
+      - name: preset
+        type: int32
+  - name: skill_rewards
+    fields:
+      - name: item_ids
+        type: array.cms.item_id
+  - name: social_battlefield_get_history
+    fields:  
+  - name: social_battlefield_status
+    fields:
+  - name: social_battlefield_zone_status
+    fields:
+#      - name: battlefield_zone_no
+#        type: cms.battlefield_zone_no
+  - name: social_battlefield_try_place
+    fields:
+#      - name: battlefield_zone_no
+#        type: cms.battlefield_zone_no
+      - name: spot_index
+        type: int32
+#      - name: mate_no
+#        type: cms.mate_no
+      - name: defender_user_id
+        type: cms.user_id
+  - name: social_battlefield_apply_result
+    fields:
+#      - name: battlefield_zone_no
+#        type: cms.battlefield_zone_no
+      - name: spot_index
+        type: int32
+      - name: win
+        type: bool
+#      - name: mate_no
+#        type: cms.mate_no
+  - name: social_battlefield_withdraw_mate
+    fields:
+#      - name: battlefield_zone_no
+#        type: cms.battlefield_zone_no
+#      - name: mate_no
+#        type: cms.mate_no
+  - name: social_register_ranking
+    fields:
+  - name: social_get_adv_ranking
+    fields:
+      - name: adv_type
+        type: enum.adv_type
+  - name: social_get_ant_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+  - name: social_get_dg_main_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+  - name: social_get_guild_raid_user_ranking
+    fields:
+  - name: social_get_event_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+#      - name: ranking_pack_no
+#        type: cms.ranking_pack_no
+  - name: social_get_festival_ranking
+    fields:
+      - name: ranking_type
+        type: enum.ranking_type
+  - name: social_get_festival_stage_ranking
+    fields:
+  - name: social_get_arena_ranking
+    fields:
+      - name: ranking_type
+        type: enum.ranking_type
+  - name: social_guild_approve
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: user_id
+        type: cms.user_id
+  - name: social_guild_bulk_buy
+    fields:
+  - name: social_guild_bulk_get_cashback
+    fields:
+  - name: social_guild_bulk_nego
+    fields:
+  - name: social_guild_change_join_policy
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: join_policy
+        type: enum.guild_join_policy
+  - name: social_guild_change_master
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: user_id
+        type: cms.user_id
+  - name: social_guild_change_notice
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: notice
+        type: string
+  - name: social_guild_change_vice
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: add_user_id
+        type: cms.user_id
+      - name: remove_user_id
+        type: cms.user_id
+  - name: social_guild_create
+    fields:
+      - name: guild_name
+        type: string
+      - name: join_policy
+        type: enum.guild_join_policy
+#      - name: emblem_no
+#        type: cms.guild_emblem_no
+  - name: social_guild_disband
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: social_guild_donate
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: social_guild_get_contribs
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: social_guild_get_notice
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: social_guild_join
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: social_guild_kick
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: user_id
+        type: cms.user_id
+  - name: social_guild_leave
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: social_lookup_guild
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: social_guild_get_ranking
+    fields:
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+  - name: social_guild_get_member_ranking
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+#      - name: pack_no
+#        type: cms.ranking_pack_no
+  - name: social_guild_recommend
+    fields:
+  - name: social_guild_rename
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: name
+        type: string
+  - name: social_guild_change_emblem
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+#      - name: emblem_no
+#        type: cms.guild_emblem_no
+  - name: social_guild_reject
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: user_id
+        type: cms.user_id
+  - name: social_guild_search
+    fields:
+      - name: text
+        type: string
+  - name: social_guild_status
+    fields:
+  - name: social_friend_accept # use social_lookup_player_by_nickname to get user_id
+    fields:
+      - name: invitor_user_id
+        type: cms.user_id
+  - name: social_lookup_player
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: social_lookup_player_by_nickname # response is l2c.social_lookup_player
+    fields:
+      - name: nickname
+        type: string
+  - name: social_translate_chat
+    fields:
+      - name: client_key
+        type: string
+      - name: message
+        type: string
+      - name: target_lang
+        type: enum.client_language
+  - name: talent_create
+    fields:
+  - name: talent_create_auto
+    fields:
+      - name: stance
+        type: enum.hero_stance
+  - name: talent_create_auto_set
+    fields:
+      - name: grade
+        type: enum.talent_grade_type
+      - name: batch
+        type: int32
+      - name: property
+        type: co.talent_auto_cfg_property
+  - name: talent_confirm
+    fields:
+      - name: stance
+        type: enum.hero_stance
+      - name: accept
+        type: enum.talent_confirm_type
+  - name: talent_dark_lv_up
+    fields:
+  - name: talent_preset_name_set
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: talent_preset_name_unset
+    fields:
+      - name: preset
+        type: int32
+  - name: weapon_mastery_enchant
+    fields:
+      - name: mastery_type
+        type: enum.weapon_mastery_type
+      - name: mastery_slot # 1 based index
+        type: int32
+      - name: item_amount
+        type: int32
+  - name: weapon_mastery_reset
+    fields:
+      - name: mastery_type
+        type: enum.weapon_mastery_type
+  - name: hero_maseki_alchemy_start_create
+    fields:
+  - name: hero_maseki_alchemy_finish_create
+    fields:
+  - name: hero_maseki_alchemy_enchant
+    fields:
+      - name: cur_grade
+        type: int32
+      - name: cur_lv
+        type: int32
+      - name: cur_step
+        type: int32
+  - name: hero_lumi_set_preset_name
+    fields:
+      - name: preset
+        type: int32
+      - name: name
+        type: string
+  - name: hero_lumi_gazua
+    fields:
+      - name: preset
+        type: int32
+      - name: num_unlocked_slots
+        type: int32
+  - name: hero_lumi_change_lock
+    fields:
+      - name: preset
+        type: int32
+      - name: slot_index
+        type: int32
+      - name: locked
+        type: bool
+  - name: hero_lumi_get_lv_reward
+    fields:
+      - name: lv_to_reward         # lv of cms stat_gacha,
+        type: int32                # you can get lv reward until current lv - 1
+  - name: hero_collection_unlock
+    fields:
+#      - name: 'no'
+#        type: cms.collection_no
+  - name: hero_collection_enchant_star
+    fields:
+#      - name: 'no'
+#        type: cms.collection_no
+  - name: hero_collection_enchant_lv
+    fields:
+#      - name: 'no'
+#        type: cms.collection_no
+  - name: pvp_arena_register
+    fields:
+      - name: girl_combat_power
+        type: float64
+      - name: lord_combat_power
+        type: float64
+  - name: pvp_arena_home
+    fields:
+      - name: girl_combat_power
+        type: float64
+      - name: lord_combat_power
+        type: float64
+  - name: pvp_arena_get_candidates
+    fields:
+#      - name: arena_pack_no
+#        type: cms.arena_pack_no
+  - name: pvp_arena_enter
+    fields:
+#      - name: arena_pack_no
+#        type: cms.arena_pack_no
+      - name: user_id
+        type: cms.user_id
+      - name: is_revenge
+        type: bool
+  - name: pvp_arena_win
+    fields:
+#      - name: arena_pack_no
+#        type: cms.arena_pack_no
+      - name: user_id
+        type: cms.user_id
+  - name: pvp_arena_lose
+    fields:
+#      - name: arena_pack_no
+#        type: cms.arena_pack_no
+      - name: user_id
+        type: cms.user_id
+  - name: track_achievement_reward
+    fields:
+#      - name: pack_no
+#        type: cms.achv_quest_pack_no
+#      - name: quest_no
+#        type: cms.achv_quest_no
+  - name: track_day_mission_get_clear_reward
+    fields:
+#      - name: pack_no
+#        type: cms.day_mission_pack_no
+  - name: track_event_gazua
+    fields:
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+#      - name: summon_pack_no
+#        type: cms.summon_event_pack_no
+      - name: cost_item_no
+        type: cms.item_no
+      - name: cost_amount
+        type: int32
+  - name: track_event_select_summon_item
+    fields:
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+#      - name: summon_pack_no
+#        type: cms.summon_event_pack_no
+#      - name: selected_no
+#        type: cms.summon_event_item_no
+  - name: track_event_get_summon_acc_reward
+    fields:
+#      - name: pack_no
+#        type: cms.event_template_pack_no
+#      - name: summon_pack_no
+#        type: cms.summon_event_pack_no
+  - name: track_event_pass_deposit
+    fields:
+#      - name: event_template_pack_no
+#        type: cms.event_template_pack_no
+      - name: amount
+        type: int32
+  - name: track_festival_reward
+    fields:
+#      - name: "no"
+#        type: cms.festival_schedule_no
+      - name: step
+        type: int32
+  - name: track_guide_quest_reward
+    fields:
+  - name: track_hunt_wanted_quest_reward
+    fields:
+#      - name: "no"
+#        type: cms.hunt_wanted_no
+  - name: track_pass_get_acc_reward
+    fields:
+      #VT|#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+  - name: track_pass_get_reward
+    fields:
+#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+  - name: track_pass_reward_quest
+    fields:
+#      - name: pass_pack_no
+#        type: cms.pass_pack_no
+#      - name: quest_no
+#        type: cms.quest_no
+  - name: track_quest_reward
+    fields:
+#      - name: quest_pack_no
+#        type: cms.quest_pack_no
+#      - name: quest_no
+#        type: cms.quest_no
+  - name: track_quest_get_acc_reward
+    fields:
+#      - name: quest_pack_no
+#        type: cms.quest_pack_no
+  - name: track_coupon_redeem
+    fields:
+      - name: redeem_code
+        type: string
+  - name: track_status
+    fields:

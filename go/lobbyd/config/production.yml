@@ -1,0 +1,21 @@
+log:
+  console:
+    level: info
+  file:
+    level: info
+    rotationTimeHour: 1               # rotation time in hour
+    maxAgeDay: 20                     # max age in day
+
+profile:
+  enabled: true
+  bindAddr: ":9031"
+
+iap:
+  enabled: true
+  oneStore:
+    enabled: true
+    enableSandbox: false
+
+ad:
+  admob:
+    enabled: true

@@ -1,0 +1,51 @@
+locale: "th"
+
+panic:
+  sentry:
+    enabled: true
+    dsn: "https://6085a7756dd474b442e0ae7875558272@o4508340322107392.ingest.us.sentry.io/4509546605510656"
+
+player: 
+  blockExceptGm: true
+  blockDevLogin: true
+
+wdb:        # world database, only one database now
+  datasource: admin:sqit123$@tcp(divine-edge-live.cluster-cxyikykwovl5.ap-southeast-7.rds.amazonaws.com)/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+
+wredis:     # world redis
+  clustered: true
+  addr: divine-edge-live.qcar2x.clustercfg.apse7.cache.amazonaws.com:6379
+  password: ""       # default no password
+  db: 0              # default db
+
+pushd:
+  enabled: true
+  bindAddr: "http://live-pushd.jc-th.corp:9021"
+
+profile:
+  enabled: true
+  bindAddr: ":9031"
+
+metrics:
+  enabled: true
+  samplingRate: 1             # all users are sampled
+
+iap:
+  enabled: true
+  apple:
+    keyId: "2R7XWGU3AU"
+    keyFile: ".ssh/fs1_appstore_2R7XWGU3AU.p8"
+    bundleId: "com.secondquest.fs1.dev"
+    issuerId: "b1b7c059-f52c-4982-8cf4-b8b976dc625e"
+    productIdPrefix: "fs1.ios"
+  google:
+    packageName: "com.secondquest.fs1"
+    keyFile: ".ssh/fs1_playstore_5015c17b93a7.json"
+    productIdPrefix: "fs1.aos"
+  oneStore:
+    enabled: false
+    
+ad:
+  admob:
+    enabled: true
+    url: https://60fwj7c7qf.execute-api.ap-southeast-7.amazonaws.com/live/handleGetAdMobTransactionInfo

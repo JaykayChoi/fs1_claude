@@ -1,0 +1,56 @@
+log:
+  nodeId: 1
+  console:
+    level: info
+  file:
+    level: info
+    path: "./log/pushd-%Y-%m-%d-%H.log"  # rotation log file name with format
+    rotationTimeHour: 1                   # rotation time in hour
+    maxAgeDay: 7                          # max age in day
+  antiSpamLog:         # log unimportant and frequent requests at the specified interval
+    enabled: true
+    urls:
+      - path: "/health"
+        scope: "global"
+        intervalCount: 1000
+      - path: "/chat/fetch"
+        scope: "session"
+        intervalCount: 100
+
+shutdownTimeoutSec: 5 # graceful shutdown timeout in seconds
+trustedProxies: []    # set load balancer IP address, make it empty for direct service
+
+notify:     # push notificaiton service for lobbyd
+  bindAddr: ":9021"
+  readHeaderTimeoutSec: 5 # the timeout for reading the request header
+  maxHeaderKb: 4          # max header size in kilobytes 
+  preAcceptQueue: 0
+
+chat:     # chat service for players
+  bindAddr: ":9022"
+  readHeaderTimeoutSec: 5 # the timeout for reading the request header
+  maxHeaderKb: 4          # max header size in kilobytes 
+  preAcceptQueue: 0
+  fetchIntervalInSec: 5  # elb의 idle timeout이 60s라서 이보다 작게 해야 한다.
+  fetchLoopIntervalInMSec: 10
+
+preference: # preference load/save service for players
+  bindAddr: ":9023"
+  readHeaderTimeoutSec: 5 # the timeout for reading the request header
+  maxHeaderKb: 4          # max header size in kilobytes 
+  preAcceptQueue: 0
+  s3:
+    enabled: false
+    profile: "default"
+    bucketName: "fs1-dev-player-settings"
+    localStorage: "s3_local_storage"
+  cache:
+    enabled: true
+    timeoutHour: 120   # cache player data for 120 hours
+    maxEntries: 50000  # max entries in the cache
+
+sqflake:
+  nodeId: 2
+
+wordFilter:
+  blockedTextPath: "../cms/data/BlockedText.csv"

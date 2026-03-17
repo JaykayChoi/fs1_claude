@@ -1,0 +1,41 @@
+package social
+
+import (
+	"fs1/lobbyd/route/rtutil"
+	"fs1/lobbyd/session"
+	"fs1/lobbyd/social/guild"
+	"fs1/proto/c2l"
+	"fs1/proto/l2c"
+	"fs1/serr"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+func handleGuildChangeVice(c *gin.Context) {
+	packet := &c2l.FSocialGuildChangeVice{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := session.Default(c)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
+		return
+	}
+
+	guild, err := guild.ChangeVice(packet.GuildId, s.UserId(), packet.AddUserId, packet.RemoveUserId)
+	if err != nil {
+		rtutil.JsonSerrFull(c, err)
+		return
+	}
+
+	s.Store().Hero.UserGuild.GuildId = guild.GuildId
+
+	// resp
+	out := &l2c.FSocialGuildChangeVice{
+		ViceUserIds: guild.ViceUserIds,
+	}
+
+	c.JSON(http.StatusOK, out)
+}

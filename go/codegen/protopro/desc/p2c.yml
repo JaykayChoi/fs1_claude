@@ -1,0 +1,31 @@
+version: 1
+genTypeEnum: true
+includeFiles:
+  - co
+protocols:
+  - name: status
+    fields:
+      - name: fetch_interval_in_sec
+        type: int32
+      - name: channels
+        type: array.co.chat_channel
+  - name: fetch
+    fields:
+      - name: req_time
+        type: int64
+      - name: events
+        type: array.co.pushd_event
+  - name: msg
+    fields:
+  - name: channels
+    fields:
+      - name: channels
+        type: array.co.chat_channel
+  - name: join
+    fields:
+      - name: channel
+        type: co.chat_channel
+  - name: leave
+    fields:
+      - name: chan_id
+        type: cms.channel_id

@@ -1,0 +1,73 @@
+log:
+  nodeId: 1
+  console:
+    level: info
+  file:
+    level: info
+    path: "./log/etcd-%Y-%m-%d-%H.log"  # rotation log file name with format
+    rotationTimeHour: 1                   # rotation time in hour
+    maxAgeDay: 7                          # max age in day
+  antiSpamLog:         # log unimportant and frequent requests at the specified interval
+    enabled: true
+    urls:
+      - path: "/health"
+        scope: "global"
+        intervalCount: 1000
+        
+shutdownTimeoutSec: 5  # graceful shutdown timeout in seconds
+trustedProxies: []    # set load balancer IP address, make it empty for direct service
+
+player:     # endpoint information service for the players
+  locale: "kr"
+  bindAddr: ":9000"
+  readHeaderTimeoutSec: 5 # the timeout for reading the request header
+  maxHeaderKb: 4          # max header size in kilobytes 
+  preAcceptQueue: 0
+
+gmService:  # api service for the GM tool
+  bindAddr: ":9010"
+  readHeaderTimeoutSec: 5
+  maxHeaderKb: 4
+
+s3:
+  profile: "default"
+  bucketName: "fs1-gmtool"
+  vFileName: "gm_version.json"
+  mFileName: "gm_maintenance.json"
+
+urls:
+  review:
+    patch: "https://to/patch/server"
+    lobbyd: "https://to/review/server:9001"
+    chat: "http://127.0.0.1:9022"
+    preference: "http://127.0.0.1:9023"
+  live:
+    patch: "https://to/patch/server"
+    lobbyd: "http://127.0.0.1:9001"
+    chat: "http://127.0.0.1:9022"
+    preference: "http://127.0.0.1:9023"
+
+version:
+  useS3: true
+  localFilePath: "./config"
+
+# 정기점검 내용을 기술합니다. 
+# 디폴트로 정기점검은 on 상태이며 운영툴에서 on/off 토글 가능합니다.
+# 임시점검 일정은 운영툴로 설정하고 config 파일에 저장하지 않습니다.
+# 정기점검과 임시점검은 병렬로 존재합니다.
+# crond 포멧
+# ┌───────────── 분 (0-59)
+# │ ┌───────────── 시 (0-23)
+# │ │ ┌───────────── 일 (1-31)
+# │ │ │ ┌───────────── 월 (1-12)
+# │ │ │ │ ┌───────────── 요일 (0-6) (일요일은 0)
+# │ │ │ │ │
+# * * * * *
+maintenance: 
+  startCron: "0 22 * * *"  # crond 포멧
+  durationInMin: 10    # shutdown 유지 시간 
+
+kvForClient:
+  urlForCustomerSupport: "mailto:DivineEdge.SQ@gmail.com"
+  urlForGooglePlay: "https://play.google.com/store/apps/details?id=com.secondquest.divineedge.kr"
+  urlForAppStore: "https://apps.apple.com/app/id6747015638" # KR

@@ -1,0 +1,34 @@
+log:
+  console:
+    level: info
+  file:
+    level: info
+    path: "./log/runner-%Y-%m-%d-%H.log" # rotation log file name with format
+    rotationTimeHour: 1                   # rotation time in hour
+    maxAgeDay: 7                          # max age in day
+repositoryPath: "C:\\work\\fs1_claude"
+git:
+  publicKeyPath: "C:\\Users\\jaykay\\.ssh\\id_rsa.pub"
+  privateKeyPath: "C:\\Users\\jaykay\\.ssh\\id_rsa"
+  commitCount: 20
+  hashLen: 10
+yml:
+  path: "./cmd"
+  default: "build.yml"
+run:
+  logPath: "./log/run"
+  cleanOnStart: true
+paths:  # !!Remark!! Weirdly, viper automatically converts maps keys to lowercase
+  gamepath: "C:\\work\\fs1_claude\\FS1"
+  unityenginepath: "C:\\Program Files\\Unity\\Hub\\Editor\\6000.3.8f1\\Editor"
+  devenvpath: "C:\\Program Files\\Microsoft Visual Studio\\2022\\Professional\\Common7\\IDE\\devenv.com"
+  lobbydpath: "C:\\work\\fs1_claude\\go\\lobbyd"
+  pushdpath: "C:\\work\\fs1_claude\\go\\pushd"
+  migpath: "C:\\work\\fs1_claude\\go\\mig"
+  cmstoolpath: "C:\\work\\fs1_claude\\go\\cmstool"
+  codegenpath: "C:\\work\\fs1_claude\\go\\codegen"
+  cmspath: "C:\\work\\fs1_claude\\go\\cms"
+  gopath: "C:\\work\\fs1_claude\\go"
+  unitypath: "C:\\work\\fs1_claude\\FS1"
+strs:
+  loginid: "jaykay"

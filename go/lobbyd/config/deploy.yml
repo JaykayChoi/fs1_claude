@@ -1,0 +1,45 @@
+player:     # web service for players
+  compression:
+    enabled: false         # enable gzip compression
+
+panic:
+  sentry:
+    enabled: true
+    dsn: "https://fdfadfed71e6e9592d875958236c2fc3@o4508340322107392.ingest.us.sentry.io/4508808806662144"
+
+wdb:        # world database, only one database now
+  datasource: admin:sqit123$@tcp(dev-mysql.jc.corp)/jcworld_dev?parseTime=true&loc=Local&clientFoundRows=true
+wredis:     # world redis
+  enabled: true
+  addr: dev-redis.jc.corp:6379
+  password: ""       # default no password
+  db: 0              # default db
+pushd:
+  enabled: true
+  bindAddr: "http://dev-pushd.jc.corp:9021"
+
+profile:
+  enabled: true
+  bindAddr: ":9031"
+
+metrics:
+  enabled: true
+
+cheatEnabled: true
+
+heroInitialItems:     # 0 amount raises an error
+  enabled: true
+
+iap:
+  enabled: true
+  galaxyStore:
+    enabled: true
+    packageName: "com.secondquest.divineedge.galaxy"
+
+ad:
+  admob:
+    enabled: false
+
+selfJWT:
+  enabled: true
+  refreshIntervalInMin: 10

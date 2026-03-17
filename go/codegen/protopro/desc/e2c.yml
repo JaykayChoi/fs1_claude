@@ -1,0 +1,31 @@
+version: 1
+genTypeEnum: true
+includeFiles:
+  - co
+protocols:
+  - name: status
+    fields:
+      - name: locale
+        type: string
+      - name: need_update
+        type: bool
+      - name: force_update
+        type: bool
+      - name: need_review
+        type: bool
+      - name: maintenance_on
+        type: bool
+      - name: maintenance_start
+        type: int64
+      - name: maintenance_end
+        type: int64
+      - name: patch_url
+        type: string
+      - name: server_url
+        type: string
+      - name: chat_url
+        type: string
+      - name: preference_url
+        type: string
+      - name: kv_for_client
+        type: array.co.kv_pair

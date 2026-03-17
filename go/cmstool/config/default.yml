@@ -1,0 +1,30 @@
+log:
+  console:
+    level: info
+  file:
+    level: info
+    path: "./log/cmstool-%Y-%m-%d-%H.log" # rotation log file name with format
+    rotationTimeHour: 1                   # rotation time in hour
+    maxAgeDay: 7                          # max age in day
+cms:
+  sourcePath: "../../excel"
+  serverPath: "./output/server"                       # temp output folder for server
+  clientPath: "./output/client"                       # temp output folder for client
+  unityPath: "./output/unity"                         # temp output folder for unity
+  serverDestPath: "../cms/data"                       # final destination for server
+  unityDestPath: "../../FS1/Assets/CmsRawData"  # final destination for unity
+
+
+# if set true, when empty key value is encounterd, reading the sheet stops
+# if set false, the whole sheet is read and processed
+stopReadingSheetOnEmptyKey: true
+
+# if set true, skips the row of the excel if the "Unused" column is set to TRUE
+skipRowOnUnusedSet: true
+
+# if set true, all time fields are treated as GMT and written as local time
+isTimeFieldGmt: true
+
+# forbidden words used by pushd
+# exports csv but do not generates source code
+blockedTextFile: "BlockedText.xlsx"

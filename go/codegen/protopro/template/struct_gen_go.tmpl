@@ -1,0 +1,73 @@
+package {{.FileName}}
+{{ $fileName := .CapitalizeFileName }}
+{{ $genTypeEnum := .GenTypeEnum }}
+
+import (
+{{- if eq $genTypeEnum true}}
+	"strconv"
+{{- end}}
+{{- if eq .UseCms true}}
+    "fs1/cms"
+{{- end}}
+{{- if eq .UseErr true}}
+    "fs1/serr"
+{{- end}}
+{{- range $i, $file := .IncludeFiles}}
+    "fs1/proto/{{$file}}"
+{{- end}}
+)
+
+{{- if ne .Version 0}}
+var ProtocolVersion int32 = {{.Version}}
+{{- end}}
+
+{{- if eq $genTypeEnum true}}
+type IPacket interface {
+	PacketType() E{{$fileName}}Type
+}
+
+type E{{$fileName}}Type int32
+
+const (
+{{- range $i, $packet := .ProtocolStructs}}
+{{$packetName := $packet.GolangName -}}
+{{$packetCamel := $packet.CamelName -}}
+    {{$fileName}}{{$packetCamel}} E{{$fileName}}Type = {{$i}}
+{{- end}}
+)
+
+const {{$fileName}}Max E{{$fileName}}Type = {{len .ProtocolStructs}}
+
+var g{{$fileName}}Names = [...]string{
+{{- range $i, $packet := .ProtocolStructs}}
+{{$packetName := $packet.GolangName -}}
+{{$packetCamel := $packet.CamelName -}}
+    "{{$packetCamel}}",
+{{- end}}
+}
+
+func (this E{{$fileName}}Type) String() string {
+	if this >= 0 && this < {{$fileName}}Max {
+		return g{{$fileName}}Names[this]
+	}
+    return "E{{$fileName}}Type(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+{{- end}}
+
+{{- range $i, $packet := .ProtocolStructs}}
+{{$packetName := $packet.GolangName -}}
+{{$packetCamel := $packet.CamelName -}}
+type {{$packetName}} struct {
+
+    {{- range $packet.Fields}}
+    {{upper .Name}} {{.GolangType}} {{.GolangTag}}
+    {{- end}}
+}
+
+{{- if eq $genTypeEnum true}}
+func (this *{{$packetName}}) PacketType() E{{$fileName}}Type {
+    return {{$fileName}}{{$packetCamel}}
+}
+{{- end}}
+
+{{end}}

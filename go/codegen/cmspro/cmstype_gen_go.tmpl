@@ -1,0 +1,46 @@
+package cms
+
+import (
+    "fmt"
+)
+
+{{range $name, $info := .CmsStructs}}
+{{- $upperName := upper (printf "f_%s_%s" $name $info.GetIdName) -}}
+{{- $upperPureName := upper (printf "%s_%s" $name $info.GetIdName) -}}
+// {{$name}}
+type {{$upperName}} {{$info.GetIdType}}
+const {{$upperPureName}}Invalid {{$upperName}} = 0
+func (this {{$upperName}}) String() string {
+    return fmt.Sprintf("%v", {{$info.GetIdType}}(this))
+}
+
+func (this {{$upperName}}) IsInvalid() bool {
+    return this == {{$upperPureName}}Invalid
+}
+
+func (this {{$upperName}}) MarshalJSON() ([]byte, error) {
+    {{- if eq $info.GetIdType "int64"}}
+	return intMarshalJSON(int64(this))
+    {{- else if eq $info.GetIdType "uint64"}}
+	return uintMarshalJSON(uint64(this))
+    {{- else if eq $info.GetIdType "uint32"}}
+	return uintMarshalJSON(uint64(this))
+    {{- else}}
+	return intMarshalJSON(int64(this))
+    {{- end}}
+}
+
+func (this *{{$upperName}}) UnmarshalJSON(data []byte) error {
+    {{- if eq $info.GetIdType "int64"}}
+	n, err := intUnmarshalJSON(data, 64)
+    {{- else if eq $info.GetIdType "uint64"}}
+	n, err := uintUnmarshalJSON(data, 64)
+    {{- else if eq $info.GetIdType "uint32"}}
+	n, err := uintUnmarshalJSON(data, 32)
+    {{- else}}
+	n, err := intUnmarshalJSON(data, 32)
+    {{- end}}
+	*this = {{$upperName}}(n)
+	return err
+}
+{{end}}

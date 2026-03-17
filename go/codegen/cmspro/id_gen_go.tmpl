@@ -1,0 +1,47 @@
+package cms
+
+import (
+    "fmt"
+)
+
+{{range .IdList}}
+{{- $upperName := upper (printf "f_%s_id" .Name) -}}
+// {{.Name}}
+type {{$upperName}} {{.Type}}
+
+const {{upper .Name}}IdInvalid {{$upperName}} = 0
+
+func (this {{$upperName}}) String() string {
+    return fmt.Sprintf("%v", {{.Type}}(this))
+}
+
+func (this {{$upperName}}) IsInvalid() bool {
+    return this == {{upper .Name}}IdInvalid
+}
+
+func (this {{$upperName}}) MarshalJSON() ([]byte, error) {
+    {{- if eq .Type "int64"}}
+	return intMarshalJSON(int64(this))
+    {{- else if eq .Type "uint64"}}
+	return uintMarshalJSON(uint64(this))
+    {{- else if eq .Type "uint32"}}
+	return uintMarshalJSON(uint64(this))
+    {{- else}}
+	return intMarshalJSON(int64(this))
+    {{- end}}
+}
+
+func (this *{{$upperName}}) UnmarshalJSON(data []byte) error {
+    {{- if eq .Type "int64"}}
+	n, err := intUnmarshalJSON(data, 64)
+    {{- else if eq .Type "uint64"}}
+	n, err := uintUnmarshalJSON(data, 64)
+    {{- else if eq .Type "uint32"}}
+	n, err := uintUnmarshalJSON(data, 32)
+    {{- else}}
+	n, err := intUnmarshalJSON(data, 32)
+    {{- end}}
+	*this = {{$upperName}}(n)
+	return err
+}
+{{end}}

@@ -1,0 +1,40 @@
+package social
+
+import (
+	"fs1/lobbyd/route/rtutil"
+	"fs1/lobbyd/session"
+	"fs1/lobbyd/social/guild"
+	"fs1/proto/c2l"
+	"fs1/proto/l2c"
+	"fs1/serr"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+func handleGuildRecommend(c *gin.Context) {
+	packet := &c2l.FSocialGuildRecommend{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := session.Default(c)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
+		return
+	}
+
+	// 길드 생성
+	guilds, err := guild.Recommend(s.Store().Hero.RegServer.ServerId)
+	if err != nil {
+		rtutil.JsonSerrFull(c, err)
+		return
+	}
+
+	// resp
+	out := &l2c.FSocialGuildRecommend{
+		Guilds: guilds,
+	}
+
+	c.JSON(http.StatusOK, out)
+}
