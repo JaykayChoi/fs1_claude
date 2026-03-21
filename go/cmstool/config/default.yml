@@ -7,7 +7,7 @@ log:
     rotationTimeHour: 1                   # rotation time in hour
     maxAgeDay: 7                          # max age in day
 cms:
-  sourcePath: "../../excel"
+  sourcePath: "../../fs1_design_docs/excel"
   serverPath: "./output/server"                       # temp output folder for server
   clientPath: "./output/client"                       # temp output folder for client
   unityPath: "./output/unity"                         # temp output folder for unity
