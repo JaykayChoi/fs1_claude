@@ -8,6 +8,7 @@ import (
 	"fs1/common/zapper"
 	"os"
 	"path"
+	"strings"
 	"text/template"
 
 	"github.com/iancoleman/strcase"
@@ -19,44 +20,80 @@ func Unity() error {
 	}
 
 	funcMap := template.FuncMap{
-		"upper": strcase.ToCamel,
-		"camel": strcase.ToLowerCamel,
-		"snake": strcase.ToScreamingSnake,
+		"upper":     strcase.ToCamel,
+		"camel":     strcase.ToLowerCamel,
+		"snake":     strcase.ToScreamingSnake,
+		"parseFunc": getParseFunctionName,
+		"add":       func(a, b int) int { return a + b },
 	}
 
 	tmpl := template.New("master").Funcs(funcMap)
 
 	// Generate traditional C# classes
-	if err := runUnityTemplate(tmpl, "cms_gen_cs.tmpl", "Cms.cs"); err != nil {
+	if err := runUnityTemplate(tmpl, "cms_gen_cs.tmpl", "Cms.cs", schema.GetSchemaForClient()); err != nil {
 		return fmt.Errorf("cannot generate Cms.cs: %w", err)
 	}
 
-	if err := runUnityTemplate(tmpl, "cmstype_gen_cs.tmpl", "CmsType.cs"); err != nil {
+	if err := runUnityTemplate(tmpl, "cmstype_gen_cs.tmpl", "CmsType.cs", schema.GetSchemaForClient()); err != nil {
 		return fmt.Errorf("cannot generate CmsType.cs: %w", err)
 	}
 
-	if err := runUnityTemplate(tmpl, "const_gen_cs.tmpl", "Const.cs"); err != nil {
+	if err := runUnityTemplate(tmpl, "const_gen_cs.tmpl", "Const.cs", schema.GetSchemaForClient()); err != nil {
 		return fmt.Errorf("cannot generate Const.cs: %w", err)
 	}
 
-	if err := runUnityTemplate(tmpl, "id_gen_cs.tmpl", "Id.cs"); err != nil {
+	if err := runUnityTemplate(tmpl, "id_gen_cs.tmpl", "Id.cs", schema.GetSchemaForClient()); err != nil {
 		return fmt.Errorf("cannot generate Id.cs: %w", err)
 	}
 
-	if err := runUnityTemplate(tmpl, "enum_gen_cs.tmpl", "Enum.cs"); err != nil {
+	if err := runUnityTemplate(tmpl, "enum_gen_cs.tmpl", "Enum.cs", schema.GetSchemaForClient()); err != nil {
 		return fmt.Errorf("cannot generate Enum.cs: %w", err)
 	}
 
-	clientSchema := schema.GetSchemaForClient()
-	for _, s := range clientSchema.CmsStructs {
-		if err := runUnityTableTemplate(tmpl, "cms_table_gen_cs.tmpl", fmt.Sprintf("Cms%sTable.cs", strcase.ToCamel(s.GetName())), s); err != nil {
-			return fmt.Errorf("cannot generate table file for %s: %w", s.GetName(), err)
+	// Generate CMS table classes
+	for _, structInfo := range schema.GetAll().CmsStructs {
+		if structInfo.Skip {
+			continue
+		}
+
+		if err := runUnityTemplate(tmpl, "cms_table_gen_cs.tmpl", "Cms"+strcase.ToCamel(structInfo.GetName())+"Table.cs", structInfo); err != nil {
+			return fmt.Errorf("cannot generate Cms%sTable.cs: %w", strcase.ToCamel(structInfo.GetName()), err)
 		}
 	}
 
 	if option.ShouldGenerateScriptableObjects() {
 		if err := generateScriptableObjects(); err != nil {
 			return fmt.Errorf("cannot generate ScriptableObjects: %w", err)
+		}
+
+		// Generate Unity Editor importer tool
+		if err := runUnityEditorTemplate(tmpl, "cms_importer_gen_cs_complete.tmpl", "CmsScriptableObjectImporter.cs"); err != nil {
+			return fmt.Errorf("cannot generate CmsScriptableObjectImporter.cs: %w", err)
+		}
+
+		// Generate Unity Editor batch mode verifier
+		if err := runUnityEditorTemplate(tmpl, "cms_batchmode_verifier_gen_cs.tmpl", "CmsBatchModeVerifier.cs"); err != nil {
+			return fmt.Errorf("cannot generate CmsBatchModeVerifier.cs: %w", err)
+		}
+
+		// Generate Unity Editor batch mode test runner
+		if err := runUnityEditorTemplate(tmpl, "cms_batchmode_testrunner_gen_cs.tmpl", "CmsBatchModeTestRunner.cs"); err != nil {
+			return fmt.Errorf("cannot generate CmsBatchModeTestRunner.cs: %w", err)
+		}
+
+		// Generate Unity Editor importer test
+		if err := runUnityEditorTemplate(tmpl, "cms_importer_test_gen_cs.tmpl", "CmsScriptableObjectImporterTest.cs"); err != nil {
+			return fmt.Errorf("cannot generate CmsScriptableObjectImporterTest.cs: %w", err)
+		}
+
+		// Generate Unity Editor asset loading test
+		if err := runUnityEditorTemplate(tmpl, "cms_test_asset_loading_gen_cs.tmpl", "TestAssetLoading.cs"); err != nil {
+			return fmt.Errorf("cannot generate TestAssetLoading.cs: %w", err)
+		}
+
+		// Generate Unity Editor run tests
+		if err := runUnityEditorTemplate(tmpl, "cms_run_tests_gen_cs.tmpl", "RunCmsTests.cs"); err != nil {
+			return fmt.Errorf("cannot generate RunCmsTests.cs: %w", err)
 		}
 	}
 
@@ -80,7 +117,7 @@ func generateScriptableObjects() error {
 	return nil
 }
 
-func runUnityTemplate(master *template.Template, tmplFileName string, dstFileName string) error {
+func runUnityTemplate(master *template.Template, tmplFileName string, dstFileName string, data interface{}) error {
 	tmplFilePath := path.Join(templatePath, tmplFileName)
 	master, err := master.ParseFiles(tmplFilePath)
 	if err != nil {
@@ -93,9 +130,7 @@ func runUnityTemplate(master *template.Template, tmplFileName string, dstFileNam
 		return err
 	}
 
-	clientSchema := schema.GetSchemaForClient()
-
-	if err := master.ExecuteTemplate(dstFile, tmplFileName, clientSchema); err != nil {
+	if err := master.ExecuteTemplate(dstFile, tmplFileName, data); err != nil {
 		return fmt.Errorf("template excute error: %w", err)
 	}
 
@@ -138,4 +173,88 @@ func runUnityTableTemplate(master *template.Template, tmplFileName string, dstFi
 
 	zapper.Info("Generated Table", "File", dstFilePath)
 	return nil
+}
+
+func runUnityEditorTemplate(master *template.Template, tmplFileName string, dstFileName string) error {
+	tmplFilePath := path.Join(templatePath, tmplFileName)
+	master, err := master.ParseFiles(tmplFilePath)
+	if err != nil {
+		return fmt.Errorf("cannot parse %s: %w", tmplFileName, err)
+	}
+
+	// Hardcoded editor path for now
+	editorDestPath := path.Join("..", "..", "unity_for_runner_test", "Assets", "Scripts", "Editor", "Cms")
+	dstFilePath := path.Join(editorDestPath, dstFileName)
+	dstFile, err := os.Create(dstFilePath)
+	if err != nil {
+		return err
+	}
+
+	clientSchema := schema.GetSchemaForClient()
+
+	if err := master.ExecuteTemplate(dstFile, tmplFileName, clientSchema); err != nil {
+		return fmt.Errorf("template execute error: %w", err)
+	}
+
+	if err := dstFile.Close(); err != nil {
+		return err
+	}
+
+	if err := crlf.NormalizeLineEnd(dstFilePath); err != nil {
+		return err
+	}
+
+	zapper.Info("Generated Editor Script", "File", dstFilePath)
+	return nil
+}
+
+func getParseFunctionName(csharpType string) string {
+	switch csharpType {
+	case "int":
+		return "ParseInt"
+	case "long":
+		return "ParseLong"
+	case "float":
+		return "ParseFloat"
+	case "double":
+		return "ParseDouble"
+	case "bool":
+		return "ParseBool"
+	case "string":
+		return "" // string은 파싱 함수 없이 직접 할당
+	case "DateTime":
+		return "ParseDateTime"
+	case "Vector2":
+		return "ParseVector2"
+	case "Vector3":
+		return "ParseVector3"
+	case "List<int>":
+		return "ParseIntList"
+	case "List<long>":
+		return "ParseLongList"
+	case "List<float>":
+		return "ParseFloatList"
+	case "List<double>":
+		return "ParseDoubleList"
+	case "List<string>":
+		return "" // List<string>은 파싱 함수 없이 직접 할당 (CSV에서 이미 파싱됨)
+	case "List<DateTime>":
+		return "ParseDateTimeList"
+	case "List<Vector2>":
+		return "ParseVector2List"
+	case "List<Vector3>":
+		return "ParseVector3List"
+	default:
+		// Enum 타입인 경우
+		if strings.HasPrefix(csharpType, "E") {
+			return "ParseEnum<" + csharpType + ">"
+		}
+		// List<Enum> 타입인 경우
+		if strings.HasPrefix(csharpType, "List<E") && strings.HasSuffix(csharpType, ">") {
+			// List<EItemType> -> ParseEnumList<EItemType>
+			return "ParseEnumList<" + strings.TrimPrefix(strings.TrimSuffix(csharpType, ">"), "List<") + ">"
+		}
+		// 기본적으로 Parse + 타입 이름
+		return "Parse" + strings.TrimPrefix(csharpType, "E")
+	}
 }

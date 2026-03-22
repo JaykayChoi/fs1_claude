@@ -12,23 +12,42 @@ using UnityEngine;
 namespace FS1.Cms
 {
     [Serializable]
+    public class CmsFacilityRow
+    {
+        public int No;
+        public int ItemNo;
+        public EFacilityType FacilityType;
+        public string Image;
+        
+        // Foreign Key References
+        public CmsItemRow ItemNoRow { get; set; }
+        
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+        
+        public FacilityNo GetCmsType()
+        {
+            return new FacilityNo(No);
+        }
+    }
+    [Serializable]
     public class CmsItemRow
     {
         public int No;
+        public string Name;
         public EItemType ItemType;
-        public EUiInfoType UiInfoType;
         public EInventoryCategory InventoryCategory;
         public EItemGrade ItemGrade;
-        public string Name;
         public long MaxAmount;
         public string Image;
-        public string ImageSub;
-        public bool Broadcasting;
-        public bool HideOnRewardPopup;
-        public bool UseNotDropInfo;
-        public string DropPrefabName;
-        public string DropPrefabSkin;
+        public string DescriptionText;
+        public string TooltipNameText;
+        public string TooltipDescriptionText;
         public int ItemBoxNo;
+        public bool Broadcasting;
+        public string BroadcastingText;
         
         // Foreign Key References
         public CmsItemBoxRow ItemBoxNoRow { get; set; }
@@ -49,7 +68,6 @@ namespace FS1.Cms
         public int No;
         public int ExchangeRatio;
         public List<int> ExchangeItemNo;
-        public List<int> ItemNo;
         
         // Foreign Key References
         public List<CmsItemRow> ExchangeItemNoRows { get; set; } = new List<CmsItemRow>();
@@ -73,6 +91,9 @@ namespace FS1.Cms
     public static class CmsManager
     {
         
+        private static CmsFacilityTable _facilityTable;
+        public static CmsFacilityTable FacilityTable => _facilityTable;
+        
         private static CmsItemTable _itemTable;
         public static CmsItemTable ItemTable => _itemTable;
         
@@ -93,6 +114,14 @@ namespace FS1.Cms
             try
             {
                 // Load all ScriptableObject tables from Resources
+                
+                _facilityTable = Resources.Load<CmsFacilityTable>("Cms/CmsFacilityTable");
+                if (_facilityTable == null)
+                {
+                    throw new Exception($"Failed to load FacilityTable from Resources/Cms/CmsFacilityTable");
+                }
+                _facilityTable.Initialize();
+                Debug.Log($"Loaded FacilityTable with {_facilityTable.GetAllRows().Count()} rows");
                 
                 _itemTable = Resources.Load<CmsItemTable>("Cms/CmsItemTable");
                 if (_itemTable == null)
@@ -121,6 +150,35 @@ namespace FS1.Cms
             }
         }
         
+        
+        public static CmsFacilityTable GetFacilityTable()
+        {
+            EnsureInitialized();
+            return _facilityTable;
+        }
+
+        public static CmsFacilityRow GetFacility(int id)
+        {
+            var table = GetFacilityTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsFacilityRow GetFacility(FacilityNo id)
+        {
+            return GetFacility(id.Value);
+        }
+
+        public static IEnumerable<CmsFacilityRow> GetAllFacilityRows()
+        {
+            var table = GetFacilityTable();
+            return table?.GetAllRows() ?? new List<CmsFacilityRow>();
+        }
+
+        public static bool ContainsFacility(int id)
+        {
+            var table = GetFacilityTable();
+            return table?.Contains(id) ?? false;
+        }
         
         public static CmsItemTable GetItemTable()
         {
@@ -191,6 +249,8 @@ namespace FS1.Cms
         
         public static void Clear()
         {
+            
+            _facilityTable = null;
             
             _itemTable = null;
             

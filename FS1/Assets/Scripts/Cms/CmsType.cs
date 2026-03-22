@@ -10,6 +10,53 @@ namespace FS1.Cms
 {
     
     
+    public struct FacilityNo : IEquatable<FacilityNo>
+    {
+        public int Value { get; }
+        
+        public FacilityNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(FacilityNo id) => id.Value;
+        public static implicit operator FacilityNo(int value) => new FacilityNo(value);
+        
+        public bool Equals(FacilityNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is FacilityNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(FacilityNo left, FacilityNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(FacilityNo left, FacilityNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+        public static FacilityNo Invalid => new FacilityNo(0);
+        public bool IsValid => Value != 0;
+    }
+    
+    
     public struct ItemNo : IEquatable<ItemNo>
     {
         public int Value { get; }

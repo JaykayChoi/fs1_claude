@@ -4,6 +4,29 @@ import (
 	"fmt"
 )
 
+// facility
+type FFacilityNo int32
+
+const FacilityNoInvalid FFacilityNo = 0
+
+func (this FFacilityNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FFacilityNo) IsInvalid() bool {
+	return this == FacilityNoInvalid
+}
+
+func (this FFacilityNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FFacilityNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FFacilityNo(n)
+	return err
+}
+
 // item
 type FItemNo int32
 

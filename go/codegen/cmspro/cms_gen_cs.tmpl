@@ -16,7 +16,11 @@ namespace FS1.Cms
     public class Cms{{upper $name}}Row
     {
         {{- range $info.Fields }}
+        {{- if not .IsFR}}
+        {{- if not .CodeOnly}}
         public {{.CSharpType}} {{upper .Name}};
+        {{- end}}
+        {{- end}}
         {{- end}}
         {{- if or $info.HasFK $info.HasFR}}
         
