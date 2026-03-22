@@ -41,7 +41,7 @@ func main() {
 
 func initFlag() {
 	flag.StringVar(&gRunEnv, "env", "development", "run environment of development or production")
-	flag.StringVar(&gOutput, "output", "all", "output of all, golang, or unity")
+	flag.StringVar(&gOutput, "output", "unity", "output of all, golang, or unity")
 	flag.StringVar(&gTarget, "target", "all", "target of all, cms or proto")
 	flag.BoolVar(&gScriptableObject, "scriptableobject", false, "generate Unity ScriptableObject assets")
 
@@ -92,5 +92,9 @@ func genProto() {
 
 	if err := protopro.Golang(); err != nil {
 		zapper.Fatal("Cannot produce protocol golang", "Error", err)
+	}
+
+	if err := protopro.Unity(); err != nil {
+		zapper.Fatal("Cannot produce protocol unity", "Error", err)
 	}
 }

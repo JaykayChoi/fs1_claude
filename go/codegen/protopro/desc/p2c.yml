@@ -19,7 +19,7 @@ protocols:
     fields:
   - name: channels
     fields:
-      - name: channels
+      - name: channel_list
         type: array.co.chat_channel
   - name: join
     fields:

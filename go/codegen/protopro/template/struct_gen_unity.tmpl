@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using FS1.Cms;
+
+{{ $fileName := .CapitalizeFileName }}
+{{ $genTypeEnum := .GenTypeEnum }}
+
+namespace FS1.Network
+{
+    {{- if ne .Version 0}}
+    public static class {{$fileName}}Protocol
+    {
+        public const int Version = {{.Version}};
+    }
+    {{- end}}
+
+    {{- if eq $genTypeEnum true}}
+    public enum E{{$fileName}}Type
+    {
+    {{- range $i, $packet := .ProtocolStructs}}
+    {{$packetCamel := $packet.CamelName -}}
+        {{$packetCamel}} = {{$i}},
+    {{- end}}
+    }
+
+    public static class E{{$fileName}}TypeExtensions
+    {
+        public const int Max = {{len .ProtocolStructs}};
+
+        public static bool IsValid(this E{{$fileName}}Type val)
+        {
+            return (int)val >= 0 && (int)val < Max;
+        }
+    }
+
+    public interface I{{$fileName}}Packet
+    {
+        E{{$fileName}}Type PacketType();
+    }
+    {{- end}}
+
+    {{- range $i, $packet := .ProtocolStructs}}
+    {{$packetCamel := $packet.CamelName -}}
+    [Serializable]
+    public class {{$packetCamel}}{{if eq $genTypeEnum true}} : I{{$fileName}}Packet{{end}}
+    {
+    {{- range $packet.Fields}}
+        public {{.CSharpType}} {{upper .Name}} { get; set; }
+    {{- end}}
+
+    {{- if eq $genTypeEnum true}}
+        public E{{$fileName}}Type PacketType()
+        {
+            return E{{$fileName}}Type.{{$packetCamel}};
+        }
+    {{- end}}
+    }
+    {{end}}
+}

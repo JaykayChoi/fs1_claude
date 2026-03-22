@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+
+namespace FS1.Network
+{
+    public enum EErrorHandle
+    {
+    {{- range $index, $elem := .Error.Handles}}
+        {{upper $elem}} = {{$index}},
+    {{- end}}
+    }
+
+    {{$errors := .Error.Errors}}
+    public enum EErrorCode
+    {
+    {{- range $index, $error := $errors}}
+        {{upper $error.Name}} = {{$index}},
+    {{- end}}
+    }
+
+    [Serializable]
+    public class Proto
+    {
+        public EErrorCode Code { get; set; }
+        public EErrorHandle Handle { get; set; }
+        public string Dev { get; set; }
+
+        public Proto()
+        {
+            Code = EErrorCode.NoError;
+            Handle = EErrorHandle.None;
+            Dev = "";
+        }
+    }
+
+    [Serializable]
+    public class ErrorInfo
+    {
+        public EErrorCode Code { get; set; }
+        public string CodeStr { get; set; }
+        public EErrorHandle Handle { get; set; }
+    }
+
+    public static class ErrorInfoHandler
+    {
+        private static readonly List<ErrorInfo> ErrorList = new List<ErrorInfo>
+        {
+    {{- range $index, $error := $errors}}
+            new ErrorInfo { Code = EErrorCode.{{upper $error.Name}}, CodeStr = "{{upper $error.Name}}", Handle = EErrorHandle.{{upper $error.Handle}} },
+    {{- end}}
+        };
+
+        public static ErrorInfo GetErrorInfo(EErrorCode errorCode)
+        {
+            int index = (int)errorCode;
+            if (index >= 0 && index < ErrorList.Count)
+            {
+                return ErrorList[index];
+            }
+            return new ErrorInfo { Code = errorCode, CodeStr = errorCode.ToString(), Handle = EErrorHandle.None };
+        }
+
+        public static string GetErrorCodeStr(EErrorCode errorCode)
+        {
+            return GetErrorInfo(errorCode).CodeStr;
+        }
+
+        public static EErrorHandle GetErrorHandle(EErrorCode errorCode)
+        {
+            return GetErrorInfo(errorCode).Handle;
+        }
+    }
+}

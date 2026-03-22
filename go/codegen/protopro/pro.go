@@ -16,15 +16,22 @@ import (
 const templatePath string = "./protopro/template"
 
 var gGolangDestPath string
+var gUnityDestPath string
 var gTmpl *template.Template
 var gGolangTargets []string
+var gUnityTargets []string
 
 func Init() (err error) {
 	if gGolangDestPath, err = initDestPath("protocol.golangDestPath"); err != nil {
 		return err
 	}
 
+	if gUnityDestPath, err = initDestPath("protocol.unityDestPath"); err != nil {
+		return err
+	}
+
 	gGolangTargets = config.GetStringSlice("protocol.golangTargets")
+	gUnityTargets = config.GetStringSlice("protocol.unityTargets")
 
 	if err = file.MkdirAll("../serr"); err != nil {
 		return err
@@ -45,7 +52,7 @@ func Init() (err error) {
 		},
 	})
 
-	zapper.Debug("Created folder", "Golang", gGolangDestPath)
+	zapper.Debug("Created folder", "Golang", gGolangDestPath, "Unity", gUnityDestPath)
 	return nil
 }
 

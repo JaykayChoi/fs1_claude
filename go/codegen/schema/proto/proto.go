@@ -66,6 +66,7 @@ type FFieldSchema struct {
 	Type       string
 	GolangTag  string `yaml:"go_tag"`
 	GolangType string
+	CSharpType string
 	SubType    string
 }
 
@@ -362,6 +363,44 @@ func postProcessProtocolFields(structSchema *FStructSchema) error {
 
 		if util.IsPrimitiveType(field.Type) {
 			field.GolangType = field.Type
+			field.CSharpType = field.Type
+			if util.IsFloat32(field.Type) {
+				field.CSharpType = "float"
+			} else if util.IsFloat64(field.Type) {
+				field.CSharpType = "double"
+			} else if util.IsText(field.Type) {
+				field.GolangType = "string"
+				field.CSharpType = "string"
+			} else if util.IsName(field.Type) {
+				field.GolangType = "string"
+				field.CSharpType = "string"
+			} else if util.IsString(field.Type) {
+				field.GolangType = "string"
+				field.CSharpType = "string"
+			} else if util.IsBool(field.Type) {
+				field.CSharpType = "bool"
+			} else if util.IsTime(field.Type) {
+				field.GolangType = "time.Time"
+				field.CSharpType = "DateTime"
+			} else if util.IsInt32(field.Type) {
+				field.CSharpType = "int"
+			} else if util.IsInt64(field.Type) {
+				field.CSharpType = "long"
+			} else if util.IsUint32(field.Type) {
+				field.CSharpType = "uint"
+			} else if util.IsUint64(field.Type) {
+				field.CSharpType = "ulong"
+			} else if util.IsInt8(field.Type) || util.IsInt16(field.Type) {
+				field.CSharpType = "short"
+			} else if util.IsUint8(field.Type) || util.IsUint16(field.Type) {
+				field.CSharpType = "ushort"
+			}
+		} else if util.IsVector3(field.Type) {
+			field.GolangType = "FVector"
+			field.CSharpType = "Vector3"
+		} else if util.IsVector2(field.Type) {
+			field.GolangType = "FVector2D"
+			field.CSharpType = "Vector2"
 		}
 
 		switch field.Kind {
@@ -370,25 +409,35 @@ func postProcessProtocolFields(structSchema *FStructSchema) error {
 		case FieldArray:
 			if util.IsPrimitiveType(field.Type) {
 				field.GolangType = util.GolangArrayType(field.GolangType)
+				field.CSharpType = util.CSharpArrayType(field.CSharpType)
 			} else {
 				golang := refTypeToLangTypes(field.Type, field.SubType)
 				field.GolangType = util.GolangArrayType(golang)
+				csharp := refTypeToCSharpTypes(field.Type, field.SubType)
+				field.CSharpType = util.CSharpArrayType(csharp)
 			}
 		case FieldSet:
 			if util.IsPrimitiveType(field.Type) {
 				field.GolangType = util.GolangSetType(field.GolangType)
+				field.CSharpType = util.CSharpSetType(field.CSharpType)
 			} else {
 				golang := refTypeToLangTypes(field.Type, field.SubType)
 				field.GolangType = util.GolangSetType(golang)
+				csharp := refTypeToCSharpTypes(field.Type, field.SubType)
+				field.CSharpType = util.CSharpSetType(csharp)
 			}
 		case FieldTable:
 			field.GolangType = refTypeToLangTypes(field.Type, field.SubType)
+			field.CSharpType = refTypeToCSharpTypes(field.Type, field.SubType)
 		case FieldEnum:
 			field.GolangType = refTypeToLangTypes("enum", field.Type)
+			field.CSharpType = refTypeToCSharpTypes("enum", field.Type)
 		case FieldCms:
 			field.GolangType = refTypeToLangTypes("cms", field.Type)
+			field.CSharpType = refTypeToCSharpTypes("cms", field.Type)
 		case FieldError:
 			field.GolangType = refTypeToLangTypes("error", "")
+			field.CSharpType = refTypeToCSharpTypes("error", "")
 		}
 	}
 	return nil
@@ -441,5 +490,17 @@ func refTypeToLangTypes(pri, sub string) string {
 		} else {
 			return pri + "." + "F" + strcase.ToCamel(sub)
 		}
+	}
+}
+
+func refTypeToCSharpTypes(pri, sub string) string {
+	if pri == "cms" {
+		return strcase.ToCamel(sub)
+	} else if pri == "enum" {
+		return "E" + strcase.ToCamel(sub)
+	} else if pri == "error" {
+		return "Proto"
+	} else {
+		return strcase.ToCamel(sub)
 	}
 }

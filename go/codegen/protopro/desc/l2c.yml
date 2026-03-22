@@ -283,8 +283,8 @@ protocols:
         type: string            # error message if ok is false
 #      - name: pack_no
 #        type: cms.event_template_pack_no
-      - name: to_step
-        type: enum.event_step
+      # - name: to_step
+      #   type: enum.event_step
       - name: delay_sec
         type: int32
 #      - name: events
@@ -331,8 +331,8 @@ protocols:
 #        type: array.co.mad_daily_limit
   - name: adv_create
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
       - name: stage_us
@@ -345,8 +345,8 @@ protocols:
         type: int32
   - name: adv_win
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
       - name: stage_us
@@ -377,8 +377,8 @@ protocols:
 #        type: array.co.mad_daily_limit
   - name: adv_lose
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
       - name: stage_us
@@ -391,8 +391,8 @@ protocols:
         type: int32
   - name: adv_move_to
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
       - name: stage_us
@@ -405,8 +405,8 @@ protocols:
         type: int32
   - name: adv_encounter_area_boss
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
       - name: is_new
         type: bool
       - name: encounter_us
@@ -415,8 +415,8 @@ protocols:
         type: int8
   - name: adv_challenge_area_boss
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
       - name: stage_us
@@ -939,16 +939,16 @@ protocols:
         type: array.co.item
   - name: equip_set
     fields:
-      - name: slot_type
-        type: enum.equip_slot_type
+      # - name: slot_type
+      #   type: enum.equip_slot_type
 #      - name: change
 #        type: co.equip_slot
       - name: cp_sub                   # ignored if the slot is not weapon
         type: co.cp_sub                # preset of cp_sub is -1 if ignored
   - name: equip_unset
     fields:
-      - name: slot_type
-        type: enum.equip_slot_type
+      # - name: slot_type
+      #   type: enum.equip_slot_type
       - name: cp_sub                   # ignored if the slot is not weapon
         type: co.cp_sub                # preset of cp_sub is -1 if ignored
   - name: hero_status
@@ -1126,8 +1126,8 @@ protocols:
     fields:
 #      - name: mate_no
 #        type: cms.mate_no
-      - name: slot_type
-        type: enum.mate_gear_slot_type
+      # - name: slot_type
+      #   type: enum.mate_gear_slot_type
       - name: lv
         type: int32
       - name: item_status
@@ -1138,8 +1138,8 @@ protocols:
     fields:
 #      - name: mate_no
 #        type: cms.mate_no
-      - name: slot_type
-        type: enum.mate_gear_slot_type
+      # - name: slot_type
+      #   type: enum.mate_gear_slot_type
       - name: lv                        # always 1
         type: int32
       - name: item_status
@@ -1196,8 +1196,8 @@ protocols:
         type: int32
       - name: remain_time_sec
         type: int32
-      - name: hunt_state
-        type: enum.hunt_state
+      # - name: hunt_state
+      #   type: enum.hunt_state
 #      - name: training_status
 #        type: co.hunt_training_status
   - name: hunt_create
@@ -1212,8 +1212,8 @@ protocols:
         type: array.co.item
       - name: remain_time_sec
         type: int32
-      - name: hunt_state
-        type: enum.hunt_state
+      # - name: hunt_state
+      #   type: enum.hunt_state
       - name: track_diff
         type: co.track_diff
   - name: hunt_change
@@ -1226,8 +1226,8 @@ protocols:
 #        type: array.co.spawn_wave
       - name: remain_time_sec
         type: int32
-      - name: hunt_state
-        type: enum.hunt_state
+      # - name: hunt_state
+      #   type: enum.hunt_state
   - name: hunt_win
     fields:
 #      - name: stage_no
@@ -1240,8 +1240,8 @@ protocols:
         type: co.reward
       - name: remain_time_sec
         type: int32
-      - name: hunt_state
-        type: enum.hunt_state
+      # - name: hunt_state
+      #   type: enum.hunt_state
       - name: track_diff
         type: co.track_diff
   - name: hunt_lose
@@ -1254,16 +1254,16 @@ protocols:
 #        type: array.co.spawn_wave
       - name: remain_time_sec
         type: int32
-      - name: hunt_state
-        type: enum.hunt_state
+      # - name: hunt_state
+      #   type: enum.hunt_state
       - name: track_diff
         type: co.track_diff
   - name: hunt_pause
     fields:
       - name: remain_time_sec
         type: int32
-      - name: hunt_state
-        type: enum.hunt_state
+      # - name: hunt_state
+      #   type: enum.hunt_state
   - name: hunt_resume
     fields:
 #      - name: stage_no
@@ -1274,8 +1274,8 @@ protocols:
 #        type: array.co.spawn_wave
       - name: remain_time_sec
         type: int32
-      - name: hunt_state
-        type: enum.hunt_state
+      # - name: hunt_state
+      #   type: enum.hunt_state
   - name: hunt_train
     fields:
       - name: grade
@@ -1492,8 +1492,8 @@ protocols:
         type: array.co.item
   - name: job_promote
     fields:
-      - name: stance
-        type: enum.hero_stance
+      # - name: stance
+      #   type: enum.hero_stance
 #      - name: "no"
 #        type: cms.job_no
 #      - name: all_quest_packs
@@ -1502,8 +1502,8 @@ protocols:
 #        type: array.co.job_quest_pack_detail
   - name: job_reset
     fields:
-      - name: stance
-        type: enum.hero_stance
+      # - name: stance
+      #   type: enum.hero_stance
 #      - name: "no"
 #        type: cms.job_no
       - name: item_diff
@@ -1705,8 +1705,8 @@ protocols:
         type: int32
       - name: win
         type: bool
-      - name: stance
-        type: enum.stance_type
+      # - name: stance
+      #   type: enum.stance_type
 #      - name: mate_no
 #        type: cms.mate_no
 #      - name: my_spots
@@ -1729,8 +1729,8 @@ protocols:
         type: co.reg_server
   - name: social_get_adv_ranking
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
       - name: top_time_us               # if this value is DateTimeZeroUs, it means 'not set'
         type: cms.i64_id                # client should use previous top ranking
       - name: top_ranking
@@ -1993,8 +1993,8 @@ protocols:
 #        type: co.talent
   - name: talent_create_auto_set
     fields:
-      - name: grade
-        type: enum.talent_grade_type
+      # - name: grade
+      #   type: enum.talent_grade_type
       - name: batch
         type: int32
       - name: property
@@ -2029,8 +2029,8 @@ protocols:
         type: int32
   - name: weapon_mastery_enchant
     fields:
-      - name: mastery_type
-        type: enum.weapon_mastery_type
+      # - name: mastery_type
+      #   type: enum.weapon_mastery_type
       - name: mastery_slot
         type: int32
       - name: step
@@ -2045,8 +2045,8 @@ protocols:
         type: co.track_diff
   - name: weapon_mastery_reset
     fields:
-      - name: mastery_type
-        type: enum.weapon_mastery_type
+      # - name: mastery_type
+      #   type: enum.weapon_mastery_type
       - name: item_diff
         type: array.co.item
   - name: hero_maseki_alchemy_start_create

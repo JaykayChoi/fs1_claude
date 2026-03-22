@@ -126,8 +126,8 @@ protocols:
         type: array.co.item
   - name: hero_stat
     fields:
-      - name: stat_type
-        type: enum.hero_stat_type
+      # - name: stat_type
+      #   type: enum.hero_stat_type
       - name: stat_val
         type: float64
   - name: lumi_slot
@@ -138,8 +138,8 @@ protocols:
         type: co.hero_stat
       - name: max_stat_val
         type: float64
-      - name: grade
-        type: enum.stat_gacha_attr_grade
+      # - name: grade
+      #   type: enum.stat_gacha_attr_grade
   - name: lumi_preset
     fields:
       - name: preset
@@ -174,8 +174,8 @@ protocols:
         type: enum.iap_store
       - name: transaction_id
         type: string
-#  - name: iap_purchase_info
-#    fields:
+  - name: iap_purchase_info
+    fields:
 #      - name: shop_no
 #        type: cms.shop_no
       - name: receipt
@@ -266,12 +266,12 @@ protocols:
         type: int32
       - name: use
         type: bool
-      - name: cond1
-        type: array.enum.hero_stat_type
-      - name: cond2
-        type: array.enum.hero_stat_type
-      - name: cond3
-        type: array.enum.hero_stat_type
+      # - name: cond1
+      #   type: array.enum.hero_stat_type
+      # - name: cond2
+      #   type: array.enum.hero_stat_type
+      # - name: cond3
+      #   type: array.enum.hero_stat_type
   # - name: summon_btn
   #   fields:
   #     - name: "no"
@@ -294,14 +294,14 @@ protocols:
     fields:
       - name: preset
         type: int32
-      - name: sub_type
-        type: enum.cp_sub_type
+      # - name: sub_type
+      #   type: enum.cp_sub_type
       - name: sub_preset
         type: int32
   - name: cp_content
     fields:
-      - name: content_type
-        type: enum.cp_content
+      # - name: content_type
+      #   type: enum.cp_content
       - name: preset
         type: int32
   - name: combat_preset
