@@ -320,14 +320,25 @@ Bats:
       # - cms test 실행
 
   -
+    Name: Cms full
+    OnError: Continue
+    Cmds:
+      - codegen 빌드
+      - cmstool 빌드
+      - codegen 실행
+      - cmstool 실행
+      - Unity 배치 모드로 ScriptableObject 생성
+      - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
+      - Unity 배치 모드로 ScriptableObject 검증
+      # - cms test 실행
+
+  -
     Name: Cms minimal fast
     OnError: Continue
     Cmds:
       - cmstool 실행
       - Unity 배치 모드로 ScriptableObject 생성
       - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
-      - Unity 배치 모드로 ScriptableObject 검증
-      # - cms test 실행
 
   -
     Name: Build Server and Run
