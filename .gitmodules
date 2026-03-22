@@ -1,4 +1,4 @@
-
 [submodule "fs1_design_docs"]
-	path = fs1_design_docs
-	url = https://github.com/JaykayChoi/fs1_design_docs.git
+    path = fs1_design_docs
+    url = https://github.com/JaykayChoi/fs1_design_docs.git
+    branch = master
