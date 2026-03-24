@@ -31,6 +31,10 @@ type FAllSchema struct {
 	Error     *FErrorSchema
 }
 
+func (this FAllSchema) GetNamespace() string {
+	return "FS1.Network.Error"
+}
+
 type FProtoSchema struct {
 	Version         int64            `yaml:"version"`
 	IncludeFiles    []string         `yaml:"includeFiles"`
@@ -46,6 +50,13 @@ func (this *FProtoSchema) CapitalizeFileName() string {
 		return this.FileName
 	}
 	return strings.ToUpper(string(this.FileName[0])) + this.FileName[1:]
+}
+
+func (this FProtoSchema) GetNamespace() string {
+	if this.FileName == "co" {
+		return "FS1.Network"
+	}
+	return "FS1.Network." + strcase.ToCamel(this.FileName)
 }
 
 type FStructSchema struct {

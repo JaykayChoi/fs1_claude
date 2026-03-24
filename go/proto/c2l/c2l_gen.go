@@ -846,7 +846,6 @@ type FCheatAdvGoTo struct {
 	Difficulty int32
 	AreaSeq    int32
 	StageSeq   int32
-	AdvType    cms.EAdvType
 }
 
 func (this *FCheatAdvGoTo) PacketType() EC2lType {
@@ -989,7 +988,6 @@ func (this *FCheatMaEnchant) PacketType() EC2lType {
 }
 
 type FCheatJobCompleteQuest struct {
-	Stance cms.EHeroStance
 }
 
 func (this *FCheatJobCompleteQuest) PacketType() EC2lType {
@@ -997,7 +995,6 @@ func (this *FCheatJobCompleteQuest) PacketType() EC2lType {
 }
 
 type FCheatEventStepForward struct {
-	ToStep   cms.EEventStep
 	DelaySec int32
 }
 
@@ -1021,7 +1018,6 @@ func (this *FAdvStatus) PacketType() EC2lType {
 }
 
 type FAdvCreate struct {
-	AdvType cms.EAdvType
 }
 
 func (this *FAdvCreate) PacketType() EC2lType {
@@ -1029,7 +1025,6 @@ func (this *FAdvCreate) PacketType() EC2lType {
 }
 
 type FAdvWin struct {
-	AdvType         cms.EAdvType
 	Stay            bool
 	GirlCombatPower float64
 	LordCombatPower float64
@@ -1041,7 +1036,6 @@ func (this *FAdvWin) PacketType() EC2lType {
 }
 
 type FAdvLose struct {
-	AdvType         cms.EAdvType
 	GirlCombatPower float64
 	LordCombatPower float64
 	RepeatArea      bool
@@ -1052,7 +1046,6 @@ func (this *FAdvLose) PacketType() EC2lType {
 }
 
 type FAdvMoveTo struct {
-	AdvType    cms.EAdvType
 	Difficulty int32
 	GoToLast   bool
 }
@@ -1062,7 +1055,6 @@ func (this *FAdvMoveTo) PacketType() EC2lType {
 }
 
 type FAdvEncounterAreaBoss struct {
-	AdvType cms.EAdvType
 }
 
 func (this *FAdvEncounterAreaBoss) PacketType() EC2lType {
@@ -1070,7 +1062,6 @@ func (this *FAdvEncounterAreaBoss) PacketType() EC2lType {
 }
 
 type FAdvChallengeAreaBoss struct {
-	AdvType cms.EAdvType
 }
 
 func (this *FAdvChallengeAreaBoss) PacketType() EC2lType {
@@ -1426,7 +1417,6 @@ func (this *FEquipRewards) PacketType() EC2lType {
 }
 
 type FEquipSet struct {
-	SlotType cms.EEquipSlotType
 }
 
 func (this *FEquipSet) PacketType() EC2lType {
@@ -1434,7 +1424,6 @@ func (this *FEquipSet) PacketType() EC2lType {
 }
 
 type FEquipUnset struct {
-	SlotType cms.EEquipSlotType
 }
 
 func (this *FEquipUnset) PacketType() EC2lType {
@@ -1465,9 +1454,8 @@ func (this *FItemCombine) PacketType() EC2lType {
 }
 
 type FItemChangeLock struct {
-	ItemId   cms.FItemId
-	ItemLock cms.EItemLock
-	Locked   bool
+	ItemId cms.FItemId
+	Locked bool
 }
 
 func (this *FItemChangeLock) PacketType() EC2lType {
@@ -1618,8 +1606,7 @@ func (this *FMateUnsetSkillSlot) PacketType() EC2lType {
 }
 
 type FMateEnchantGear struct {
-	SlotType cms.EMateGearSlotType
-	TillEnd  bool
+	TillEnd bool
 }
 
 func (this *FMateEnchantGear) PacketType() EC2lType {
@@ -1627,7 +1614,6 @@ func (this *FMateEnchantGear) PacketType() EC2lType {
 }
 
 type FMateResetGear struct {
-	SlotType cms.EMateGearSlotType
 }
 
 func (this *FMateResetGear) PacketType() EC2lType {
@@ -1899,7 +1885,6 @@ func (this *FJobRewardQuest) PacketType() EC2lType {
 }
 
 type FJobPromote struct {
-	Stance cms.EHeroStance
 }
 
 func (this *FJobPromote) PacketType() EC2lType {
@@ -1907,7 +1892,6 @@ func (this *FJobPromote) PacketType() EC2lType {
 }
 
 type FJobReset struct {
-	Stance cms.EHeroStance
 }
 
 func (this *FJobReset) PacketType() EC2lType {
@@ -2102,7 +2086,6 @@ func (this *FSocialRegisterRanking) PacketType() EC2lType {
 }
 
 type FSocialGetAdvRanking struct {
-	AdvType cms.EAdvType
 }
 
 func (this *FSocialGetAdvRanking) PacketType() EC2lType {
@@ -2406,7 +2389,6 @@ func (this *FTalentCreate) PacketType() EC2lType {
 }
 
 type FTalentCreateAuto struct {
-	Stance cms.EHeroStance
 }
 
 func (this *FTalentCreateAuto) PacketType() EC2lType {
@@ -2414,7 +2396,6 @@ func (this *FTalentCreateAuto) PacketType() EC2lType {
 }
 
 type FTalentCreateAutoSet struct {
-	Grade    cms.ETalentGradeType
 	Batch    int32
 	Property co.FTalentAutoCfgProperty
 }
@@ -2424,8 +2405,6 @@ func (this *FTalentCreateAutoSet) PacketType() EC2lType {
 }
 
 type FTalentConfirm struct {
-	Stance cms.EHeroStance
-	Accept cms.ETalentConfirmType
 }
 
 func (this *FTalentConfirm) PacketType() EC2lType {
@@ -2457,7 +2436,6 @@ func (this *FTalentPresetNameUnset) PacketType() EC2lType {
 }
 
 type FWeaponMasteryEnchant struct {
-	MasteryType cms.EWeaponMasteryType
 	MasterySlot int32
 	ItemAmount  int32
 }
@@ -2467,7 +2445,6 @@ func (this *FWeaponMasteryEnchant) PacketType() EC2lType {
 }
 
 type FWeaponMasteryReset struct {
-	MasteryType cms.EWeaponMasteryType
 }
 
 func (this *FWeaponMasteryReset) PacketType() EC2lType {

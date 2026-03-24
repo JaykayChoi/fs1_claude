@@ -77,15 +77,13 @@ type FMonDropInfo struct {
 }
 
 type FHeroStat struct {
-	StatType cms.EHeroStatType
-	StatVal  float64
+	StatVal float64
 }
 
 type FLumiSlot struct {
 	Locked     bool
 	Stat       FHeroStat
 	MaxStatVal float64
-	Grade      cms.EStatGachaAttrGrade
 }
 
 type FLumiPreset struct {
@@ -107,7 +105,10 @@ type FMasekiPos struct {
 type FIapReceipt struct {
 	IapStore      cms.EIapStore
 	TransactionId string
-	Receipt       FIapReceipt
+}
+
+type FIapPurchaseInfo struct {
+	Receipt FIapReceipt
 }
 
 type FReward struct {
@@ -143,20 +144,15 @@ type FLocalText struct {
 type FTalentAutoCfgProperty struct {
 	Preset int32
 	Use    bool
-	Cond1  []cms.EHeroStatType
-	Cond2  []cms.EHeroStatType
-	Cond3  []cms.EHeroStatType
 }
 
 type FCpSub struct {
 	Preset    int32
-	SubType   cms.ECpSubType
 	SubPreset int32
 }
 
 type FCpContent struct {
-	ContentType cms.ECpContent
-	Preset      int32
+	Preset int32
 }
 
 type FCombatPreset struct {

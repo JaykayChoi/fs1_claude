@@ -16,7 +16,7 @@ type EC2pType int32
 const (
 	C2pStatus   EC2pType = 0
 	C2pFetch    EC2pType = 1
-	C2pMsg      EC2pType = 2
+	C2pMessage  EC2pType = 2
 	C2pChannels EC2pType = 3
 	C2pJoin     EC2pType = 4
 	C2pLeave    EC2pType = 5
@@ -27,7 +27,7 @@ const C2pMax EC2pType = 6
 var gC2pNames = [...]string{
 	"Status",
 	"Fetch",
-	"Msg",
+	"Message",
 	"Channels",
 	"Join",
 	"Leave",
@@ -55,13 +55,13 @@ func (this *FFetch) PacketType() EC2pType {
 	return C2pFetch
 }
 
-type FMsg struct {
+type FMessage struct {
 	ChanId cms.FChannelId
 	Msg    string
 }
 
-func (this *FMsg) PacketType() EC2pType {
-	return C2pMsg
+func (this *FMessage) PacketType() EC2pType {
+	return C2pMessage
 }
 
 type FChannels struct {

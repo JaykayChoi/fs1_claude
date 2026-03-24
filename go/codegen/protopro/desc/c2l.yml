@@ -169,8 +169,8 @@ protocols:
         type: int32
       - name: stage_seq # 1 base
         type: int32
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
   - name: cheat_clear_hunt
     fields:
   - name: cheat_complete_pass_quest
@@ -255,14 +255,14 @@ protocols:
         type: int32
   - name: cheat_job_complete_quest
     fields:
-      - name: stance
-        type: enum.hero_stance
+      # - name: stance
+      #   type: enum.hero_stance
   - name: cheat_event_step_forward
     fields:
 #      - name: pack_no
 #        type: cms.event_template_pack_no
-      - name: to_step
-        type: enum.event_step
+      # - name: to_step
+      #   type: enum.event_step
       - name: delay_sec
         type: int32
   - name: cheat_mate_academy_lv
@@ -273,12 +273,12 @@ protocols:
     fields:
   - name: adv_create
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
   - name: adv_win
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
       - name: stay
@@ -293,8 +293,8 @@ protocols:
         type: bool
   - name: adv_lose
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
 #      - name: wave_no
@@ -307,8 +307,8 @@ protocols:
         type: bool
   - name: adv_move_to
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
       - name: difficulty
         type: int32
 #      - name: stage_no
@@ -317,16 +317,16 @@ protocols:
         type: bool
   - name: adv_encounter_area_boss
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
 #      - name: wave_no
 #        type: cms.adv_wave_no
   - name: adv_challenge_area_boss
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
 #      - name: stage_no
 #        type: cms.adv_stage_no
 #      - name: wave_no
@@ -602,14 +602,14 @@ protocols:
         type: array.cms.item_id
   - name: equip_set
     fields:
-      - name: slot_type
-        type: enum.equip_slot_type
+      # - name: slot_type
+      #   type: enum.equip_slot_type
 #      - name: change
 #        type: co.equip_slot
   - name: equip_unset
     fields:
-      - name: slot_type
-        type: enum.equip_slot_type
+      # - name: slot_type
+      #   type: enum.equip_slot_type
   - name: hero_status
     fields:
   - name: item_status
@@ -624,8 +624,8 @@ protocols:
     fields:
       - name: item_id
         type: cms.item_id
-      - name: item_lock
-        type: enum.item_lock
+      # - name: item_lock
+      #   type: enum.item_lock
       - name: locked
         type: bool
   - name: item_enchant_opt
@@ -724,16 +724,16 @@ protocols:
     fields:
 #      - name: mate_no
 #        type: cms.mate_no
-      - name: slot_type
-        type: enum.mate_gear_slot_type
+      # - name: slot_type
+      #   type: enum.mate_gear_slot_type
       - name: till_end
         type: bool
   - name: mate_reset_gear
     fields:
 #      - name: mate_no
 #        type: cms.mate_no
-      - name: slot_type
-        type: enum.mate_gear_slot_type
+      # - name: slot_type
+      #   type: enum.mate_gear_slot_type
   - name: mate_reset_gear_all
     fields:
   - name: mate_enchant
@@ -930,14 +930,14 @@ protocols:
 #        type: cms.job_quest_no
   - name: job_promote
     fields:
-      - name: stance
-        type: enum.hero_stance
+      # - name: stance
+      #   type: enum.hero_stance
 #      - name: "no"
 #        type: cms.job_no
   - name: job_reset
     fields:
-      - name: stance
-        type: enum.hero_stance
+      # - name: stance
+      #   type: enum.hero_stance
   - name: job_open_awak
     fields:
   - name: job_enchant_awak
@@ -1056,8 +1056,8 @@ protocols:
     fields:
   - name: social_get_adv_ranking
     fields:
-      - name: adv_type
-        type: enum.adv_type
+      # - name: adv_type
+      #   type: enum.adv_type
   - name: social_get_ant_ranking
     fields:
 #      - name: pack_no
@@ -1224,22 +1224,22 @@ protocols:
     fields:
   - name: talent_create_auto
     fields:
-      - name: stance
-        type: enum.hero_stance
+      # - name: stance
+      #   type: enum.hero_stance
   - name: talent_create_auto_set
     fields:
-      - name: grade
-        type: enum.talent_grade_type
+      # - name: grade
+      #   type: enum.talent_grade_type
       - name: batch
         type: int32
       - name: property
         type: co.talent_auto_cfg_property
   - name: talent_confirm
     fields:
-      - name: stance
-        type: enum.hero_stance
-      - name: accept
-        type: enum.talent_confirm_type
+      # - name: stance
+      #   type: enum.hero_stance
+      # - name: accept
+      #   type: enum.talent_confirm_type
   - name: talent_dark_lv_up
     fields:
   - name: talent_preset_name_set
@@ -1254,16 +1254,16 @@ protocols:
         type: int32
   - name: weapon_mastery_enchant
     fields:
-      - name: mastery_type
-        type: enum.weapon_mastery_type
+      # - name: mastery_type
+      #   type: enum.weapon_mastery_type
       - name: mastery_slot # 1 based index
         type: int32
       - name: item_amount
         type: int32
   - name: weapon_mastery_reset
     fields:
-      - name: mastery_type
-        type: enum.weapon_mastery_type
+      # - name: mastery_type
+      #   type: enum.weapon_mastery_type
   - name: hero_maseki_alchemy_start_create
     fields:
   - name: hero_maseki_alchemy_finish_create

@@ -67,7 +67,7 @@ func (this *FMsg) PacketType() EP2cType {
 }
 
 type FChannels struct {
-	Channels []co.FChatChannel
+	ChannelList []co.FChatChannel
 }
 
 func (this *FChannels) PacketType() EP2cType {

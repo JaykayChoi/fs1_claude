@@ -2,11 +2,15 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using FS1.Cms;
+using FS1.Network;
+{{- if .UseErr }}
+using FS1.Network.Error;
+{{- end }}
 
 {{ $fileName := .CapitalizeFileName }}
 {{ $genTypeEnum := .GenTypeEnum }}
 
-namespace FS1.Network
+namespace {{.GetNamespace}}
 {
     {{- if ne .Version 0}}
     public static class {{$fileName}}Protocol

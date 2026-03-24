@@ -888,7 +888,6 @@ func (this *FCheatJobCompleteQuest) PacketType() EL2cType {
 type FCheatEventStepForward struct {
 	Ok       bool
 	Error    string
-	ToStep   cms.EEventStep
 	DelaySec int32
 }
 
@@ -921,7 +920,6 @@ func (this *FAdvStatus) PacketType() EL2cType {
 }
 
 type FAdvCreate struct {
-	AdvType    cms.EAdvType
 	StageUs    cms.FI64Id
 	AreaFlag   int8
 	Difficulty int32
@@ -932,7 +930,6 @@ func (this *FAdvCreate) PacketType() EL2cType {
 }
 
 type FAdvWin struct {
-	AdvType           cms.EAdvType
 	StageUs           cms.FI64Id
 	IsNewArea         bool
 	AreaFlag          int8
@@ -949,7 +946,6 @@ func (this *FAdvWin) PacketType() EL2cType {
 }
 
 type FAdvLose struct {
-	AdvType    cms.EAdvType
 	StageUs    cms.FI64Id
 	AreaFlag   int8
 	Difficulty int32
@@ -960,7 +956,6 @@ func (this *FAdvLose) PacketType() EL2cType {
 }
 
 type FAdvMoveTo struct {
-	AdvType    cms.EAdvType
 	StageUs    cms.FI64Id
 	AreaFlag   int8
 	Difficulty int32
@@ -971,7 +966,6 @@ func (this *FAdvMoveTo) PacketType() EL2cType {
 }
 
 type FAdvEncounterAreaBoss struct {
-	AdvType     cms.EAdvType
 	IsNew       bool
 	EncounterUs cms.FI64Id
 	AreaFlag    int8
@@ -982,7 +976,6 @@ func (this *FAdvEncounterAreaBoss) PacketType() EL2cType {
 }
 
 type FAdvChallengeAreaBoss struct {
-	AdvType  cms.EAdvType
 	StageUs  cms.FI64Id
 	AreaFlag int8
 }
@@ -1414,8 +1407,7 @@ func (this *FEquipRewards) PacketType() EL2cType {
 }
 
 type FEquipSet struct {
-	SlotType cms.EEquipSlotType
-	CpSub    co.FCpSub
+	CpSub co.FCpSub
 }
 
 func (this *FEquipSet) PacketType() EL2cType {
@@ -1423,8 +1415,7 @@ func (this *FEquipSet) PacketType() EL2cType {
 }
 
 type FEquipUnset struct {
-	SlotType cms.EEquipSlotType
-	CpSub    co.FCpSub
+	CpSub co.FCpSub
 }
 
 func (this *FEquipUnset) PacketType() EL2cType {
@@ -1628,7 +1619,6 @@ func (this *FMateUnsetSkillSlot) PacketType() EL2cType {
 }
 
 type FMateEnchantGear struct {
-	SlotType   cms.EMateGearSlotType
 	Lv         int32
 	ItemStatus []co.FItem
 	TrackDiff  co.FTrackDiff
@@ -1639,7 +1629,6 @@ func (this *FMateEnchantGear) PacketType() EL2cType {
 }
 
 type FMateResetGear struct {
-	SlotType   cms.EMateGearSlotType
 	Lv         int32
 	ItemStatus []co.FItem
 }
@@ -1698,7 +1687,6 @@ type FHuntStatus struct {
 	TotalStageCount int32
 	ResetCounter    int32
 	RemainTimeSec   int32
-	HuntState       cms.EHuntState
 }
 
 func (this *FHuntStatus) PacketType() EL2cType {
@@ -1709,7 +1697,6 @@ type FHuntCreate struct {
 	ResetCounter  int32
 	Items         []co.FItem
 	RemainTimeSec int32
-	HuntState     cms.EHuntState
 	TrackDiff     co.FTrackDiff
 }
 
@@ -1720,7 +1707,6 @@ func (this *FHuntCreate) PacketType() EL2cType {
 type FHuntChange struct {
 	StageUs       cms.FI64Id
 	RemainTimeSec int32
-	HuntState     cms.EHuntState
 }
 
 func (this *FHuntChange) PacketType() EL2cType {
@@ -1731,7 +1717,6 @@ type FHuntWin struct {
 	StageUs       cms.FI64Id
 	Reward        co.FReward
 	RemainTimeSec int32
-	HuntState     cms.EHuntState
 	TrackDiff     co.FTrackDiff
 }
 
@@ -1742,7 +1727,6 @@ func (this *FHuntWin) PacketType() EL2cType {
 type FHuntLose struct {
 	StageUs       cms.FI64Id
 	RemainTimeSec int32
-	HuntState     cms.EHuntState
 	TrackDiff     co.FTrackDiff
 }
 
@@ -1752,7 +1736,6 @@ func (this *FHuntLose) PacketType() EL2cType {
 
 type FHuntPause struct {
 	RemainTimeSec int32
-	HuntState     cms.EHuntState
 }
 
 func (this *FHuntPause) PacketType() EL2cType {
@@ -1762,7 +1745,6 @@ func (this *FHuntPause) PacketType() EL2cType {
 type FHuntResume struct {
 	StageUs       cms.FI64Id
 	RemainTimeSec int32
-	HuntState     cms.EHuntState
 }
 
 func (this *FHuntResume) PacketType() EL2cType {
@@ -1948,7 +1930,6 @@ func (this *FJobRewardQuest) PacketType() EL2cType {
 }
 
 type FJobPromote struct {
-	Stance cms.EHeroStance
 }
 
 func (this *FJobPromote) PacketType() EL2cType {
@@ -1956,7 +1937,6 @@ func (this *FJobPromote) PacketType() EL2cType {
 }
 
 type FJobReset struct {
-	Stance          cms.EHeroStance
 	ItemDiff        []co.FItem
 	AwakEnchantCost int32
 }
@@ -2178,7 +2158,6 @@ func (this *FSocialBattlefieldTryPlace) PacketType() EL2cType {
 type FSocialBattlefieldApplyResult struct {
 	SpotIndex int32
 	Win       bool
-	Stance    cms.EStanceType
 }
 
 func (this *FSocialBattlefieldApplyResult) PacketType() EL2cType {
@@ -2202,7 +2181,6 @@ func (this *FSocialRegisterRanking) PacketType() EL2cType {
 }
 
 type FSocialGetAdvRanking struct {
-	AdvType    cms.EAdvType
 	TopTimeUs  cms.FI64Id
 	TopRanking []co.FPlayerStageRank
 	MyRank     co.FPlayerStageRank
@@ -2539,7 +2517,6 @@ func (this *FTalentCreateAuto) PacketType() EL2cType {
 }
 
 type FTalentCreateAutoSet struct {
-	Grade    cms.ETalentGradeType
 	Batch    int32
 	Property co.FTalentAutoCfgProperty
 }
@@ -2587,7 +2564,6 @@ func (this *FTalentPresetNameUnset) PacketType() EL2cType {
 }
 
 type FWeaponMasteryEnchant struct {
-	MasteryType     cms.EWeaponMasteryType
 	MasterySlot     int32
 	Step            int32
 	Lv              int32
@@ -2601,8 +2577,7 @@ func (this *FWeaponMasteryEnchant) PacketType() EL2cType {
 }
 
 type FWeaponMasteryReset struct {
-	MasteryType cms.EWeaponMasteryType
-	ItemDiff    []co.FItem
+	ItemDiff []co.FItem
 }
 
 func (this *FWeaponMasteryReset) PacketType() EL2cType {

@@ -7,7 +7,7 @@ protocols:
     fields:
       - name: req_time
         type: int64
-  - name: msg
+  - name: message
     fields:
       - name: chan_id
         type: cms.channel_id
