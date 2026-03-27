@@ -1,6 +1,6 @@
 ---
 name: Unity 클라이언트
-description: FS1/ Unity3d 클라이언트 기본 정보 및 구조
+description: FS1/ Unity 클라이언트 아키텍처 정보 — MVVM, VContainer, UI Toolkit
 type: project
 ---
 
@@ -8,22 +8,13 @@ type: project
 
 ## 기본 정보
 
-- **엔진:** Unity3D
-- **언어:** C#
-- **코딩 컨벤션:** 프로젝트 루트 `CSHARP_CONVENTION.md` 참조
+- **엔진:** Unity 6 (C#)
+- **아키텍처:** MVVM (Model - View - ViewModel)
+- **DI:** VContainer
+- **UI:** UI Toolkit (Screen UI) + UGUI (월드 스페이스 UI)
+- **비동기:** UniTask
+- **코딩 컨벤션:** `FS1/CSHARP_CONVENTION.md`
+- **아키텍처 문서:** `FS1/CLIENT_ARCHITECTURE.md`
 
-## 폴더 구조 (FS1/Assets/)
-
-| 폴더 | 설명 |
-|------|------|
-| `Scripts/` | C# 스크립트 |
-| `Art/` | 아트 에셋 |
-| `Scenes/` | 유니티 씬 |
-| `Resources/` | 런타임 로드 리소스 |
-| `Plugins/` | 외부 플러그인 |
-| `CmsRawData/` | CMS 원본 데이터 |
-| `Settings/` | 프로젝트 설정 |
-
-## 상세 내용
-
-Unity 클라이언트 개발 방향은 차후 별도 안내 예정.
+**Why:** 아키텍처 리뷰를 거쳐 MVVM + VContainer + UI Toolkit 조합으로 확정 (2026-03-27)
+**How to apply:** 클라이언트 작업 시 CLIENT_ARCHITECTURE.md를 참조하여 MVVM 패턴과 구현 파이프라인을 따를 것
