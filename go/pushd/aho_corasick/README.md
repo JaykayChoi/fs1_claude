@@ -1,3 +1,5 @@
+<!-- Claude: 현재 MEMORY.md/go.md/client.md에 연결되지 않은 문서. 차후 필요 시 go.md에 연결할 것. -->
+
 # aho-corasick
 Efficient string matching in Golang via the aho-corasick algorithm.
 

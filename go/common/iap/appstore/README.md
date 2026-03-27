@@ -1,3 +1,5 @@
+<!-- Claude: 현재 MEMORY.md/go.md/client.md에 연결되지 않은 문서. 차후 필요 시 go.md에 연결할 것. -->
+
 # Apple App Store Server Golang Library
 
 The Golang server library for the [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi) and [App Store Server Notifications](https://developer.apple.com/documentation/appstoreservernotifications).
