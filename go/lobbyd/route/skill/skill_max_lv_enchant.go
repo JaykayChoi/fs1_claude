@@ -1,5 +1,6 @@
 package skill
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -152,3 +153,4 @@ func transformSkill(skillItemRow *cms.FSkillItemRow, inAmount int, tillEnd bool)
 
 	return cost, ret, nil
 }
+*/

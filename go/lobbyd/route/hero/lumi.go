@@ -1,5 +1,6 @@
 package hero
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -484,3 +485,4 @@ func lumiGazuaSlot(yard *fLumiGazuaYard, slot *co.FLumiSlot) {
 	slot.MaxStatVal = float64(maxVal) * attrRow.Range
 	slot.Grade = ratioRow.Grade
 }
+*/

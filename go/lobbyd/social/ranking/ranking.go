@@ -1,5 +1,8 @@
 package ranking
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"fmt"
@@ -1215,20 +1218,20 @@ func reloadRedisAdvWithType(advType cms.EAdvType) error {
 	zapper.Debug("Reloading redis from MySQL", "AdvType", advType, "Key", rankingKey)
 
 	const queryFmt = `
-	SELECT 
-		h.user_id, 
-		n.nickname, 
-		u.server_id, 
-		u.server_flag, 
-		h.lv, 
-		a.highest_score, 
+	SELECT
+		h.user_id,
+		n.nickname,
+		u.server_id,
+		u.server_flag,
+		h.lv,
+		a.highest_score,
 		a.highest_stage_dt
-	FROM 
+	FROM
 		%s a
 	JOIN heroes h ON a.user_id = h.user_id
 	JOIN nicknames n ON a.user_id = n.user_id
 	JOIN users u ON a.user_id = u.user_id
-	WHERE 
+	WHERE
 		u.server_flag & 1 = 1 AND u.server_id > 0
 	`
 
@@ -1525,3 +1528,4 @@ func calcTruncatedRefreshTime(now time.Time, interval time.Duration) time.Time {
 	}
 	return nextRefresh.Add(marginToWaitForNewResetCounter)
 }
+*/

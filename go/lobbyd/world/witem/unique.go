@@ -1,5 +1,8 @@
 package witem
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"encoding/json"
 	"errors"
@@ -318,3 +321,4 @@ func warnInvalidUniqueItem(msg string, row *cms.FItemRow) {
 	gWarnedItems.Store(row.No, true)
 	zapper.Warn(msg, "ItemNo", row.No, "ItemType", row.ItemType.String(), "Name", row.Name)
 }
+*/

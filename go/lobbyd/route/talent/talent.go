@@ -1,5 +1,6 @@
 package talent
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -403,3 +404,4 @@ func decomposeTalent(c *gin.Context, s *session.FSession, grade cms.ETalentGrade
 
 	return nil
 }
+*/

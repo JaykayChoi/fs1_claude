@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -157,9 +160,9 @@ func GetTalentPresetInfo(userId cms.FUserId) (*genv.FTalentPresetInfo, error) {
 
 func UpsertTalentPresetName(userId cms.FUserId, preset int32, name string) error {
 	baseQuery := `
-		INSERT INTO talent_presets (user_id, name_%d) 
-		values (?, ?) 
-		ON DUPLICATE KEY UPDATE 
+		INSERT INTO talent_presets (user_id, name_%d)
+		values (?, ?)
+		ON DUPLICATE KEY UPDATE
 		name_%d = VALUES(name_%d), updated_dt = CURRENT_TIMESTAMP()
 	`
 	query := fmt.Sprintf(baseQuery, preset, preset, preset)
@@ -168,9 +171,9 @@ func UpsertTalentPresetName(userId cms.FUserId, preset int32, name string) error
 
 func UpsertTalentAutoCfg(userId cms.FUserId, grade cms.ETalentGradeType, batchCnt int32, cfg co.FTalentAutoCfgProperty) error {
 	baseQuery := `
-		INSERT INTO talent_presets (user_id, cfg_grade, cfg_batch, cfg_%d) 
+		INSERT INTO talent_presets (user_id, cfg_grade, cfg_batch, cfg_%d)
 		values (?, ?, ?, ?)
-		ON DUPLICATE KEY UPDATE 
+		ON DUPLICATE KEY UPDATE
 		cfg_grade = VALUES(cfg_grade), cfg_batch = VALUES(cfg_batch), cfg_%d = VALUES(cfg_%d), updated_dt = CURRENT_TIMESTAMP()
 	`
 	propertyJson, err := json.Marshal(cfg)
@@ -419,8 +422,9 @@ func initTalentPresetQueries() {
 
 func updateHeroDarkLvBatch(userId cms.FUserId, darkLv int32, paidInstallment int32, batch dbe.IBatch) {
 	const query string = `
-	UPDATE heroes SET dark_lv = ?, paid_installment = ?  
+	UPDATE heroes SET dark_lv = ?, paid_installment = ?
 	WHERE user_id = ?
 	`
 	batch.ModifySingle(query, darkLv, paidInstallment, userId)
 }
+*/

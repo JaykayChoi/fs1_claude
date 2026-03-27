@@ -1,5 +1,6 @@
 package talent
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -152,3 +153,4 @@ func handleConfirmTalent(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

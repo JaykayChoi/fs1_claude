@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"fs1/cms"
@@ -34,11 +37,11 @@ func LoadDgEvents(userId cms.FUserId, evtTemplPackRow *cms.FEventTemplatePackRow
 	ret := make(genv.FDgEventExs)
 
 	query := `
-		SELECT 
+		SELECT
 			evt_cat_no, finished_dt, highest_step, highest_lv, highest_score, reset_counter
-		FROM 
-			dg_events 
-		WHERE 
+		FROM
+			dg_events
+		WHERE
 			user_id = ? AND evt_templ_pack_no = ?
 		ORDER BY evt_cat_no
 	`
@@ -126,12 +129,12 @@ func EndDgEventScorePlay(dbEvtScore *FDbDgEventScore, itemDiff *genv.FItemDiff, 
 func winDgEventBatch(userId cms.FUserId, evtTemplPackNo cms.FEventTemplatePackNo, evtCatNo cms.FDgEventCategoryNo,
 	stageNo cms.FDgStageNo, highestLv int32, highestStep int32, finishedTime time.Time, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO 
-		dg_events(user_id, evt_templ_pack_no, evt_cat_no, stage_no, finished_dt, highest_lv, highest_step) 
+	INSERT INTO
+		dg_events(user_id, evt_templ_pack_no, evt_cat_no, stage_no, finished_dt, highest_lv, highest_step)
 	VALUES
-		(?, ?, ?, ?, ?, ?, ?) 
+		(?, ?, ?, ?, ?, ?, ?)
 	ON DUPLICATE KEY UPDATE
-		stage_no = VALUES(stage_no), 
+		stage_no = VALUES(stage_no),
 		finished_dt = VALUES(finished_dt),
 		highest_lv = VALUES(highest_lv),
 		highest_step = VALUES(highest_step);
@@ -151,10 +154,10 @@ func UpdateDgEventScore(evt *FDbDgEventScore) error {
 func updateDgEventScoreBatch(userId cms.FUserId, evtTemplPackNo cms.FEventTemplatePackNo, evtCatNo cms.FDgEventCategoryNo, score *co.FDgScore, batch dbe.IBatch) {
 
 	const query string = `
-	INSERT INTO 
-		dg_events(user_id, evt_templ_pack_no, evt_cat_no, highest_lv, highest_score, reset_counter) 
+	INSERT INTO
+		dg_events(user_id, evt_templ_pack_no, evt_cat_no, highest_lv, highest_score, reset_counter)
 	VALUES
-		(?, ?, ?, ?, ?, ?) 
+		(?, ?, ?, ?, ?, ?)
 	ON DUPLICATE KEY UPDATE
 		highest_lv = VALUES(highest_lv),
 		highest_score = VALUES(highest_score),
@@ -162,3 +165,4 @@ func updateDgEventScoreBatch(userId cms.FUserId, evtTemplPackNo cms.FEventTempla
 	`
 	batch.ModifyN(1, query, userId, evtTemplPackNo, evtCatNo, score.HighestLv, score.HighestScore, score.ResetCounter)
 }
+*/

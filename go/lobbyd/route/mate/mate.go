@@ -1,5 +1,8 @@
 package mate
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -306,3 +309,4 @@ func validatePresetSlots(c *gin.Context, s *session.FSession, slots []cms.FMateN
 
 	return true
 }
+*/

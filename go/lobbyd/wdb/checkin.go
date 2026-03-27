@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"fmt"
@@ -181,7 +184,7 @@ func InsertOnlineCheckIn(userId cms.FUserId, online *genv.FOnlineCheckIn) error 
 
 func ResetOnlineCheckIns(reset *FResetOnlineCheckIns) error {
 	const query string = `
-	UPDATE online_check_ins SET check_in_dt = ?, reward_count = reward_count + ?, 
+	UPDATE online_check_ins SET check_in_dt = ?, reward_count = reward_count + ?,
 		updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
@@ -194,7 +197,7 @@ func ResetOnlineCheckInWithOfflineReward(reset *FResetOnlineCheckIns,
 	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
 
 	const query string = `
-	UPDATE online_check_ins SET check_in_dt = ?, reward_count = reward_count + ?, 
+	UPDATE online_check_ins SET check_in_dt = ?, reward_count = reward_count + ?,
 		updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
@@ -216,7 +219,7 @@ func ResetOnlineCheckInWithOfflineReward(reset *FResetOnlineCheckIns,
 func RewardOnlineCheckIn(reward *FRewardOnlineCheckIn) error {
 
 	const query string = `
-	UPDATE online_check_ins SET reward_seed = ?, reward_count = 0, 
+	UPDATE online_check_ins SET reward_seed = ?, reward_count = 0,
 		updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ? AND pack_no = ?
 	`
@@ -603,3 +606,4 @@ func consumeItemTicketBatch(userId cms.FUserId, consume *FConsumeItemTicket,
 	batch.ModifySingle(update, consume.ConsumedTime,
 		consume.ResetCounter, consume.ResetTime, userId, consume.Row.No)
 }
+*/

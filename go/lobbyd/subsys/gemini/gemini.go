@@ -1,5 +1,8 @@
 package gemini
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"context"
 	"errors"
@@ -199,3 +202,4 @@ func parseResp(resp *genai.GenerateContentResponse) (string, error) {
 
 	return strings.TrimSpace(resp.Candidates[0].Content.Parts[0].Text), nil
 }
+*/

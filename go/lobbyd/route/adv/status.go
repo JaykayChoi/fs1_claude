@@ -1,5 +1,6 @@
 package adv
 
+/*
 import (
 	"errors"
 	"fmt"
@@ -203,3 +204,4 @@ func getRanking(s *session.FSession) (int, error) {
 
 	return player.Rank, nil
 }
+*/

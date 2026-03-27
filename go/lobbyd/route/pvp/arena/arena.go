@@ -1,5 +1,10 @@
 package pvp_arena
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
+package pvp_arena
+
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -159,3 +164,4 @@ func validateCommonArena(c *gin.Context) *session.FSession {
 
 	return s
 }
+*/

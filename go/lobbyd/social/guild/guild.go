@@ -1,5 +1,6 @@
 package guild
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -1373,3 +1374,4 @@ func fixGuildViceUsersOnInit(guild *FGuild) {
 			"GuildId", guild.GuildId, "Error", err)
 	}
 }
+*/

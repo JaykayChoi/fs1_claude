@@ -107,5 +107,5 @@ The only thing to care is character set
 Following command instructs maximum 4 bytes of utf8 and case insensitive ordering
 
 ```sql
-CREATE DATABASE jcworld CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+CREATE DATABASE fs1_game CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 ```

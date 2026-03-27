@@ -1,5 +1,6 @@
 package item
 
+/*
 import (
 	"errors"
 	"fmt"
@@ -243,3 +244,4 @@ func canDpTransformItem(row *cms.FItemRow) bool {
 
 	return false
 }
+*/

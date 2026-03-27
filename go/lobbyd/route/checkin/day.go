@@ -1,5 +1,6 @@
 package checkin
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/num"
@@ -208,3 +209,4 @@ func getNextDailyCheckInStep(day *genv.FDailyCheckIn) int {
 func getMaxDailyCheckInStep(day *genv.FDailyCheckIn) int {
 	return len(day.Row.DailyRewardNoRows)
 }
+*/

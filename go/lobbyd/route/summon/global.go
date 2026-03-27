@@ -1,5 +1,6 @@
 package summon
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -471,3 +472,4 @@ func applyGlobalGazua(yard *fGlobalGazuaYard) {
 
 	wtrack.ApplyTrackDiff(yard.s, yard.trackDiff)
 }
+*/

@@ -10,7 +10,7 @@ player:
   blockDevLogin: true
 
 wdb:        # world database, only one database now
-  datasource: admin:sqit123$@tcp(divine-edge-live.cluster-cxyikykwovl5.ap-southeast-7.rds.amazonaws.com)/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+  datasource: admin:sqit123$@tcp(divine-edge-live.cluster-cxyikykwovl5.ap-southeast-7.rds.amazonaws.com)/fs1_game?parseTime=true&loc=Local&clientFoundRows=true
 
 wredis:     # world redis
   clustered: true

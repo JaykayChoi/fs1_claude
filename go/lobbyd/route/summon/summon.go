@@ -1,5 +1,6 @@
 package summon
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -263,3 +264,4 @@ func validateWasPacket(c *gin.Context,
 		btn:     btn,
 	}
 }
+*/

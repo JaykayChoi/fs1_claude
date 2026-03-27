@@ -1,5 +1,6 @@
 package talent
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -106,3 +107,4 @@ func handleCreateTalentAuto(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

@@ -1,5 +1,6 @@
 package adv
 
+/*
 import (
 	"fs1/cms"
 	"fs1/lobbyd/genv"
@@ -31,3 +32,4 @@ func postProcessCommonOnStatus(s *session.FSession,
 	myAdvCommon.CurrentStageSpawns = yard.SpawnWaves
 	return nil
 }
+*/

@@ -1,5 +1,6 @@
 package summon
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -87,3 +88,4 @@ func validateExchangeCost(costRow *cms.FSummonCostRow, packet *c2l.FSummonWasExc
 
 	return true
 }
+*/

@@ -1,5 +1,6 @@
 package checkin
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -261,3 +262,4 @@ func toProtoDailyCheckIn(v1 *genv.FDailyCheckIn) co.FDailyCheckIn {
 		RewardedStep: int32(v1.RewardedStep),
 	}
 }
+*/

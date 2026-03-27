@@ -1,5 +1,8 @@
 package track
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -71,7 +74,7 @@ func handleQuestReward(c *gin.Context) {
 			return
 		}
 	}
-	
+
 	// quest 변경 사항
 	questGroupDiff, ok := trackDiff.QuestGroup.QuestGroupMap[yard.questPackRow.No]
 	if !ok {
@@ -162,3 +165,4 @@ func validateQuestReward(c *gin.Context, now time.Time,
 		itemDiff:     genv.NewItemDiff(),
 	}
 }
+*/

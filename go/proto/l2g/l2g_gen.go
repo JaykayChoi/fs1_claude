@@ -2,7 +2,6 @@ package l2g
 
 import (
 	"fs1/cms"
-	"fs1/proto/gm"
 )
 
 var ProtocolVersion int32 = 1

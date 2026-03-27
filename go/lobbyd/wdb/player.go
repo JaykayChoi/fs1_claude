@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"errors"
@@ -18,7 +21,7 @@ func RegisterNickname(userId cms.FUserId, nickname string, chatProfileImageNo cm
 
 func RegisterNicknameAuto(userId cms.FUserId, nickname string, chatProfileImageNo cms.FChatProfileImageNo) error {
 	query := `
-	INSERT INTO nicknames (user_id, nickname, nickname_change_count, chat_profile_image_no) 
+	INSERT INTO nicknames (user_id, nickname, nickname_change_count, chat_profile_image_no)
 		VALUES (?, ?, ?, ?)
 	`
 
@@ -27,7 +30,7 @@ func RegisterNicknameAuto(userId cms.FUserId, nickname string, chatProfileImageN
 
 func ChangeNickname(userId cms.FUserId, nickname string, changeCount int, itemDiff *genv.FItemDiff) error {
 	query := `
-	UPDATE nicknames SET nickname = ?, nickname_change_count = ?, 
+	UPDATE nicknames SET nickname = ?, nickname_change_count = ?,
 		updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
 	`
 
@@ -89,3 +92,4 @@ func GetProfile(userId cms.FUserId) (*genv.FUserProfile, error) {
 		return nil, err
 	}
 }
+*/

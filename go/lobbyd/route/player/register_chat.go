@@ -1,5 +1,6 @@
 package player
 
+/*
 import (
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/route/rtutil"
@@ -43,3 +44,4 @@ func handleRegisterChat(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

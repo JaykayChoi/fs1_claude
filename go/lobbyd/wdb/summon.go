@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -173,7 +176,7 @@ func getSummonLvs(userId cms.FUserId, mySummon *genv.FSummon) error {
 
 func getSummonWass(userId cms.FUserId, mySummon *genv.FSummon) error {
 	const query string = `
-	SELECT pack_no, reset_counter, 
+	SELECT pack_no, reset_counter,
 		btn1_count, btn2_count, btn3_count, btn4_count,
 		btn1_acc_count, btn2_acc_count, btn3_acc_count, btn4_acc_count
 	  FROM summon_wass WHERE user_id = ? ORDER BY pack_no
@@ -257,7 +260,7 @@ func getSummonGlobals(userId cms.FUserId, mySummon *genv.FSummon) error {
 
 func updateSummonWasBatch(save *FSaveSummonWas, batch dbe.IBatch) {
 	const query string = `
-	UPDATE summon_wass SET reset_counter = ?, 
+	UPDATE summon_wass SET reset_counter = ?,
 		btn1_count = ?, btn2_count = ?, btn3_count = ?, btn4_count = ?,
 		btn1_acc_count = ?, btn2_acc_count = ?, btn3_acc_count = ?, btn4_acc_count = ?,
 		updated_dt = CURRENT_TIMESTAMP()
@@ -273,8 +276,8 @@ func updateSummonWasBatch(save *FSaveSummonWas, batch dbe.IBatch) {
 
 func insertSummonWasBatch(save *FSaveSummonWas, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO summon_wass (user_id, pack_no, reset_counter, 
-		btn1_count, btn2_count, btn3_count, btn4_count, 
+	INSERT INTO summon_wass (user_id, pack_no, reset_counter,
+		btn1_count, btn2_count, btn3_count, btn4_count,
 		btn1_acc_count, btn2_acc_count, btn3_acc_count, btn4_acc_count)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
@@ -287,7 +290,7 @@ func insertSummonWasBatch(save *FSaveSummonWas, batch dbe.IBatch) {
 
 func updateSummonLvBatch(save *FSaveSummonWasLv, batch dbe.IBatch) {
 	const query string = `
-	UPDATE summon_lvs SET lv = ?, exp = ?, pity_count = ?, pity_lv = ?, 
+	UPDATE summon_lvs SET lv = ?, exp = ?, pity_count = ?, pity_lv = ?,
 		updated_dt = CURRENT_TIMESTAMP()
 		WHERE user_id = ? AND pack_no = ?
 	`
@@ -321,3 +324,4 @@ func updateSummonGlobalBatch(save *FSaveSummonGlobal, batch dbe.IBatch) {
 
 	batch.ModifySingle(query, string(sj), save.SelectedNo, save.UserId, save.PackNo)
 }
+*/

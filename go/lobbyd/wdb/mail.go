@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -82,9 +85,9 @@ func MoveDeletedMails() error {
 
 func MoveDeletedNotSystemMails(refDate time.Time) error {
 	queryInsert := `
-		INSERT INTO mail_histories 
+		INSERT INTO mail_histories
 			(user_id, mail_id, mail_origin, origin_no, origin_data, sent_dt, rewarded_dt, deleted_dt)
-		SELECT 
+		SELECT
 			m.user_id, m.mail_id, m.mail_origin, m.origin_no, m.origin_data,
 			m.sent_dt, m.rewarded_dt, m.deleted_dt
 		FROM mails m
@@ -110,9 +113,9 @@ func MoveDeletedNotSystemMails(refDate time.Time) error {
 // 삭제된 상태의 메일을 mail_histories 테이블로 이동시키고, mails 테이블에서 삭제합니다.
 func MoveDeletedSystemMailsWithSkipNos(skipNos []cms.FMailNo) error {
 	queryInsert := `
-		INSERT INTO mail_histories 
+		INSERT INTO mail_histories
 			(user_id, mail_id, mail_origin, origin_no, origin_data, sent_dt, rewarded_dt, deleted_dt)
-		SELECT 
+		SELECT
 			m.user_id, m.mail_id, m.mail_origin, m.origin_no, m.origin_data,
 			m.sent_dt, m.rewarded_dt, m.deleted_dt
 		FROM mails m
@@ -169,7 +172,7 @@ func GetAvailableSystemMailNos(refTime time.Time) []cms.FMailNo {
 func GetMails(userId cms.FUserId, mailbox *genv.FMailbox) error {
 	const query string = `
 	SELECT mail_id, mail_origin, origin_no, origin_data, state, sent_dt, rewarded_dt, deleted_dt
-	FROM mails 
+	FROM mails
 	WHERE user_id = ? ORDER BY sent_dt ASC
 	`
 	rows, err := gDbe.Query(query, userId)
@@ -239,8 +242,8 @@ func ReceiveMailAllItems(userId cms.FUserId, mailIds []cms.FMailId, diff *genv.F
 
 func DeleteMails(userId cms.FUserId, deletedTime time.Time) (int64, error) {
 	const query string = `
-	UPDATE mails 
-	SET state = ?, deleted_dt = ? 
+	UPDATE mails
+	SET state = ?, deleted_dt = ?
 	WHERE user_id = ? AND state = ?
 	`
 
@@ -256,8 +259,8 @@ func DeleteMail(userId cms.FUserId, mailId cms.FMailId, deletedTime time.Time) e
 
 func SendGmMail(gmMail *FGmMailToSend) error {
 	const query string = `
-	INSERT INTO gm_mails 
-		(user_id, headers, bodies, header_text_no, body_text_no, items, send_start_dt, send_expire_dt) 
+	INSERT INTO gm_mails
+		(user_id, headers, bodies, header_text_no, body_text_no, items, send_start_dt, send_expire_dt)
 	VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
 
@@ -289,8 +292,8 @@ func SendGmMail(gmMail *FGmMailToSend) error {
 func GetGmMails(userId cms.FUserId, lastBroadcastMailId int) ([]*genv.FGmMail, error) {
 	const query string = `
 	SELECT user_id, mail_id, headers, bodies, header_text_no, body_text_no, items, sent_dt
-	FROM gm_mails 
-	WHERE 
+	FROM gm_mails
+	WHERE
 	  (user_id = ? OR (user_id = 0 AND mail_id > ?)) AND
 		is_mailed = 0 AND
 		(send_start_dt <= CURRENT_TIMESTAMP() AND send_expire_dt >= CURRENT_TIMESTAMP())
@@ -369,8 +372,8 @@ func setMailItemsAsRewardedBatch(userId cms.FUserId, mailId cms.FMailId,
 	receivedTime time.Time, batch dbe.IBatch) {
 
 	const query = `
-	UPDATE mails 
-	SET state = ?, rewarded_dt = ? 
+	UPDATE mails
+	SET state = ?, rewarded_dt = ?
 	WHERE user_id = ? AND mail_id = ?;
 	`
 
@@ -387,8 +390,8 @@ func setMailAllItemsAsRewardedBatch(userId cms.FUserId, mailIds []cms.FMailId,
 	}
 
 	baseQuery := `
-	UPDATE mails 
-	SET state = ?, rewarded_dt = ? 
+	UPDATE mails
+	SET state = ?, rewarded_dt = ?
 	WHERE user_id = ? AND mail_id IN (%s)
 	`
 
@@ -425,7 +428,7 @@ func changeGmMailMailedBatch(userId cms.FUserId, mailId int, mailed cms.EGmMaile
 	batch dbe.IBatch) {
 
 	const query string = `
-	UPDATE gm_mails 
+	UPDATE gm_mails
 	SET is_mailed = ?, updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ? AND mail_id = ?
 	`
@@ -442,7 +445,7 @@ func changeGmMailMailedBatch(userId cms.FUserId, mailId int, mailed cms.EGmMaile
 
 func changeGmBroadcastMailMailedBatch(mailId int, mailed cms.EGmMailed, batch dbe.IBatch) {
 	const query string = `
-	UPDATE gm_mails 
+	UPDATE gm_mails
 	SET is_mailed = ?, updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = 0 AND mail_id = ?
 	`
@@ -453,7 +456,7 @@ func changeGmBroadcastMailMailedBatch(mailId int, mailed cms.EGmMailed, batch db
 func getGmMailById(id int) (*genv.FGmMail, error) {
 	const query string = `
 	SELECT user_id, headers, bodies, header_text_no, body_text_no, items, sent_dt
-	FROM gm_mails 
+	FROM gm_mails
 	WHERE mail_id = ?
 	`
 
@@ -583,3 +586,4 @@ func interpretMailOrigin(originType, originNo, originData int, mail *genv.FMailE
 
 	return nil
 }
+*/

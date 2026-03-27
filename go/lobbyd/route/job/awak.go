@@ -1,5 +1,6 @@
 package job
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/random"
@@ -226,3 +227,4 @@ func validateExchangeCost(packet *c2l.FJobExchangeAwak) bool {
 
 	return true
 }
+*/

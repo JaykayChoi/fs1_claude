@@ -1,5 +1,6 @@
 package skill
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -77,3 +78,4 @@ func isValidSkillItem(myInven *genv.FInven, id cms.FItemId) (*genv.FStackItem, *
 
 	return stackItem, skillItemRow, nil
 }
+*/

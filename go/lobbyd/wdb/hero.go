@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -320,7 +323,7 @@ func MaStartCreate(userId cms.FUserId,
 	myMa *genv.FMasekiAlchemy, startedTime, finishTime time.Time) error {
 
 	const query string = `
-	UPDATE maseki_alchemies SET create_started_dt = ?, create_finish_dt = ?, 
+	UPDATE maseki_alchemies SET create_started_dt = ?, create_finish_dt = ?,
 		updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
@@ -340,7 +343,7 @@ func MaStartCreate(userId cms.FUserId,
 func CheatMaCompleteCreate(userId cms.FUserId, myMa *genv.FMasekiAlchemy) (time.Time, error) {
 
 	const query string = `
-	UPDATE maseki_alchemies SET create_finish_dt = ?, 
+	UPDATE maseki_alchemies SET create_finish_dt = ?,
 		updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
@@ -370,7 +373,7 @@ func MaFinishCreate(userId cms.FUserId,
 	saveInventoryBatch(userId, itemDiff, batch)
 
 	const query string = `
-	UPDATE maseki_alchemies SET create_started_dt = NULL, create_finish_dt = NULL, 
+	UPDATE maseki_alchemies SET create_started_dt = NULL, create_finish_dt = NULL,
 		updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
@@ -468,7 +471,7 @@ func initHeroQueries() {
 	}
 
 	const queryGetHeroFmt string = `
-	SELECT lv, dark_lv, paid_installment, talent_rng_seed, 
+	SELECT lv, dark_lv, paid_installment, talent_rng_seed,
 		girl_combat_power, lord_combat_power, %s
 	FROM heroes
 	WHERE user_id = ?
@@ -504,3 +507,4 @@ func initLumiQueries() {
 	fields := strings.Join(presetParts, ", ")
 	gQueryGetLumi = fmt.Sprintf(queryGetLumiFmt, fields)
 }
+*/

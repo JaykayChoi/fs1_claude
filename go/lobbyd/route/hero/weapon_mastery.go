@@ -1,5 +1,6 @@
 package hero
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -122,3 +123,4 @@ func checkWeaponMasteryLvUpCost(masteryRow *cms.FWeaponMasteryRow, refundIg genv
 
 	return dirtyFlag, refundCost, oriCost, itemAmount, nil
 }
+*/

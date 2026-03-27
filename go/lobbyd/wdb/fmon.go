@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"fmt"
@@ -132,7 +135,7 @@ func saveFoundMonstersBatch(userId cms.FUserId,
 
 func FindAreaBoss(boss *FAreaBossToFind) error {
 	query := `
-	INSERT INTO found_monsters (user_id, mon_no, way, find_dt) VALUES 
+	INSERT INTO found_monsters (user_id, mon_no, way, find_dt) VALUES
 	(?, ?, ?, ?)
 	`
 	return gDbe.ModifySingle(query,
@@ -141,8 +144,8 @@ func FindAreaBoss(boss *FAreaBossToFind) error {
 
 func SummonAreaBoss(boss *FAreaBossToSummon) error {
 	const query string = `
-	UPDATE adventures SET  
-	summon_stage_no = ?, summon_stage_dt = ?, summon_stage_seed = ?, summon_repeat_count = ?, 
+	UPDATE adventures SET
+	summon_stage_no = ?, summon_stage_dt = ?, summon_stage_seed = ?, summon_repeat_count = ?,
 	summon_drop_mult = ?
 	WHERE user_id = ?
 	`
@@ -152,7 +155,7 @@ func SummonAreaBoss(boss *FAreaBossToSummon) error {
 
 func WinAreaBossToStay(boss *FAreaBossToWinToStay) error {
 	const query string = `
-	UPDATE adventures SET 
+	UPDATE adventures SET
 	summon_stage_no = ?, summon_stage_dt = ?, summon_stage_seed = ?, summon_repeat_count = ?
 	WHERE user_id = ?
 	`
@@ -177,7 +180,7 @@ func WinAreaBossToStay(boss *FAreaBossToWinToStay) error {
 
 func WinAreaBossToLeave(boss *FAreaBossToWinToLeave) error {
 	const query string = `
-	UPDATE adventures SET 
+	UPDATE adventures SET
 	summon_stage_no = 0, summon_stage_dt = NULL, summon_stage_seed = 0, summon_repeat_count = 0,
 	summon_drop_mult = 1
 	WHERE user_id = ?
@@ -201,7 +204,7 @@ func WinAreaBossToLeave(boss *FAreaBossToWinToLeave) error {
 
 func LoseAreaBoss(userId cms.FUserId) error {
 	const query string = `
-	UPDATE adventures SET 
+	UPDATE adventures SET
 	summon_stage_no = 0, summon_stage_dt = NULL, summon_stage_seed = 0, summon_repeat_count = 0,
 	summon_drop_mult = 1
 	WHERE user_id = ?
@@ -209,3 +212,4 @@ func LoseAreaBoss(userId cms.FUserId) error {
 
 	return gDbe.ModifySingle(query, userId)
 }
+*/

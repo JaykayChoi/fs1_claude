@@ -7,14 +7,14 @@ import (
 	"fs1/proto/l2p"
 )
 
-func RegisterUser(userId cms.FUserId, name string, chatProfileImageNo cms.FChatProfileImageNo, sessionId uint64, regServer *co.FRegServer, guildId cms.FGuildId) error {
+// FS1: ChatProfileImageNo CMS 미구현으로 파라미터 및 필드 제거
+func RegisterUser(userId cms.FUserId, name string, sessionId uint64, regServer *co.FRegServer, guildId cms.FGuildId) error {
 	packet := l2p.FRegisterUser{
-		UserId:             userId,
-		UserName:           name,
-		ChatProfileImageNo: chatProfileImageNo,
-		SessionId:          sessionId,
-		RegServer:          *regServer,
-		GuildId:            guildId,
+		UserId:    userId,
+		UserName:  name,
+		SessionId: sessionId,
+		RegServer: *regServer,
+		GuildId:   guildId,
 	}
 
 	return request("/register", packet, onRegisterUser)
@@ -27,12 +27,12 @@ func UnregisterUser(sessionId uint64) error {
 	return request("/unregister", packet, onUnegisterUser)
 }
 
-func ChangeProfile(userId cms.FUserId, name string, chatProfileImageNo cms.FChatProfileImageNo, sessionId uint64) error {
+// FS1: ChatProfileImageNo CMS 미구현으로 파라미터 및 필드 제거
+func ChangeProfile(userId cms.FUserId, name string, sessionId uint64) error {
 	packet := l2p.FChangeProfile{
-		UserId:             userId,
-		UserName:           name,
-		ChatProfileImageNo: chatProfileImageNo,
-		SessionId:          sessionId,
+		UserId:    userId,
+		UserName:  name,
+		SessionId: sessionId,
 	}
 
 	return request("/changeProfile", packet, onChangeProfile)
@@ -101,22 +101,23 @@ func getSystemMsgPayload(msgType cms.ESystemMsgType, jsonStr string) string {
 	return msgType.String() + ":" + jsonStr
 }
 
-func SendLostBattleField(userId cms.FUserId, zoneNo cms.FBattlefieldZoneNo) error {
-	msgLostBF := co.FLostBattleFieldMsg{
-		ZoneNo: zoneNo,
-	}
-
-	jsonData, err := json.Marshal(msgLostBF)
-	if err != nil {
-		return err
-	}
-
-	packet := l2p.FPersonalMsg{
-		UserId: userId,
-		Msg:    getSystemMsgPayload(cms.SystemMsgTypeLostBattleField, string(jsonData)),
-	}
-	return request("/personalMsg", packet, onSystemMsg)
-}
+// FS1: BattleField CMS 미구현으로 주석 처리
+// func SendLostBattleField(userId cms.FUserId, zoneNo cms.FBattlefieldZoneNo) error {
+// 	msgLostBF := co.FLostBattleFieldMsg{
+// 		ZoneNo: zoneNo,
+// 	}
+//
+// 	jsonData, err := json.Marshal(msgLostBF)
+// 	if err != nil {
+// 		return err
+// 	}
+//
+// 	packet := l2p.FPersonalMsg{
+// 		UserId: userId,
+// 		Msg:    getSystemMsgPayload(cms.SystemMsgTypeLostBattleField, string(jsonData)),
+// 	}
+// 	return request("/personalMsg", packet, onSystemMsg)
+// }
 
 func SendAssumeGuildMaster(userId, oldMasterId cms.FUserId, oldMasterName string) error {
 

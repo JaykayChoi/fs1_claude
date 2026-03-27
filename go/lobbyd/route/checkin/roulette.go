@@ -1,5 +1,6 @@
 package checkin
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -212,3 +213,4 @@ func gazuaRoulette(yard *fSpinRouletteYard) int {
 	weights := cms.GetRouletteWeights(yard.packRow, yard.roulette.TryCount+1)
 	return yard.s.Rng().Index10K(weights)
 }
+*/

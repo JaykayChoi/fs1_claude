@@ -1,5 +1,6 @@
 package item
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -245,3 +246,4 @@ func enchantMaseki(yard *fEnchantOptYard) *serr.FError {
 
 	return nil
 }
+*/

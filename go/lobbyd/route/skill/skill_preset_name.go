@@ -1,5 +1,6 @@
 package skill
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -110,3 +111,4 @@ func handleUnsetPresetName(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

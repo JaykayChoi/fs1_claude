@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -89,20 +92,20 @@ func LoadDgAnts(userId cms.FUserId) (genv.FDgAntExs, error) {
 	ret := make(genv.FDgAntExs)
 
 	const query string = `
-		SELECT 
-			ant_pack_no, stage_no, finished_dt, 
+		SELECT
+			ant_pack_no, stage_no, finished_dt,
 			highest_score, highest_lv, reset_counter, rewarded_challenges,
 			q0_state, q0_step, q0_count,
 			q1_state, q1_step, q1_count,
-			c0_mate_no, c0_seed, 
-			c1_mate_no, c1_seed, 
-			c2_mate_no, c2_seed, 
-			c3_mate_no, c3_seed, 
+			c0_mate_no, c0_seed,
+			c1_mate_no, c1_seed,
+			c2_mate_no, c2_seed,
+			c3_mate_no, c3_seed,
 			c4_mate_no, c4_seed
-		FROM 
-			dg_ants 
-		WHERE 
-			user_id = ? 
+		FROM
+			dg_ants
+		WHERE
+			user_id = ?
 		ORDER BY ant_pack_no
 	`
 
@@ -321,12 +324,12 @@ func clearDgAntCamperBatch(userId cms.FUserId, antPackNo cms.FDgAntPackNo, slot 
 
 func winDgAntBatch(dbDgAnt *FDgAntToWin, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO 
-		dg_ants(user_id, ant_pack_no, stage_no, finished_dt, q0_state, q0_step, q0_count, q1_state, q1_step, q1_count) 
+	INSERT INTO
+		dg_ants(user_id, ant_pack_no, stage_no, finished_dt, q0_state, q0_step, q0_count, q1_state, q1_step, q1_count)
 	VALUES
-		(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) 
+		(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	ON DUPLICATE KEY UPDATE
-		stage_no = VALUES(stage_no), 
+		stage_no = VALUES(stage_no),
 		finished_dt = VALUES(finished_dt),
 		q0_state = VALUES(q0_state),
 		q0_step = VALUES(q0_step),
@@ -344,10 +347,10 @@ func winDgAntBatch(dbDgAnt *FDgAntToWin, batch dbe.IBatch) {
 
 func winDgBasicAntBatch(dbDgAntBasicInfo *FDgAntBasicInfo, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO 
-		dg_ants(user_id, ant_pack_no, finished_dt) 
+	INSERT INTO
+		dg_ants(user_id, ant_pack_no, finished_dt)
 	VALUES
-		(?, ?, ?) 
+		(?, ?, ?)
 	ON DUPLICATE KEY UPDATE
 		finished_dt = VALUES(finished_dt)
 	`
@@ -360,10 +363,10 @@ func updateDgAntHighestScoreBatch(userId cms.FUserId, antPackNo cms.FDgAntPackNo
 	score *co.FDgScore, batch dbe.IBatch) {
 
 	const query string = `
-	INSERT INTO 
-		dg_ants(user_id, ant_pack_no, highest_score, highest_lv, reset_counter) 
+	INSERT INTO
+		dg_ants(user_id, ant_pack_no, highest_score, highest_lv, reset_counter)
 	VALUES
-		(?, ?, ?, ?, ?) 
+		(?, ?, ?, ?, ?)
 	ON DUPLICATE KEY UPDATE
 		highest_score = VALUES(highest_score),
 		highest_lv = VALUES(highest_lv),
@@ -376,10 +379,10 @@ func updateRewardedChallengesBatch(userId cms.FUserId, antPackNo cms.FDgAntPackN
 	rewardedChallengesJson []byte, batch dbe.IBatch) {
 
 	const query string = `
-	INSERT INTO 
-		dg_ants(user_id, ant_pack_no, rewarded_challenges) 
+	INSERT INTO
+		dg_ants(user_id, ant_pack_no, rewarded_challenges)
 	VALUES
-		(?, ?, ?) 
+		(?, ?, ?)
 	ON DUPLICATE KEY UPDATE
 		rewarded_challenges = VALUES(rewarded_challenges)
 	`
@@ -388,10 +391,10 @@ func updateRewardedChallengesBatch(userId cms.FUserId, antPackNo cms.FDgAntPackN
 
 func updateDgAntQuestBatch(slot int32, dgAntQuest *FDgAntQuest, batch dbe.IBatch) {
 	baseQuery := `
-	INSERT INTO 
-		dg_ants(user_id, ant_pack_no, q%d_state, q%d_step, q%d_count) 
+	INSERT INTO
+		dg_ants(user_id, ant_pack_no, q%d_state, q%d_step, q%d_count)
 	VALUES
-		(?, ?, ?, ?, ?) 
+		(?, ?, ?, ?, ?)
 	ON DUPLICATE KEY UPDATE
 		q%d_state = VALUES(q%d_state),
 		q%d_step = VALUES(q%d_step),
@@ -408,10 +411,10 @@ func upsertDgAntCamperBatch(userId cms.FUserId, antPackNo cms.FDgAntPackNo,
 	mate_no_str, seed_str := camperDbFieldNames(dbCamper.Slot)
 
 	queryBase := `
-	INSERT INTO 
-		dg_ants(user_id, ant_pack_no, %s, %s) 
+	INSERT INTO
+		dg_ants(user_id, ant_pack_no, %s, %s)
 	VALUES
-		(?, ?, ?, ?) 
+		(?, ?, ?, ?)
 	ON DUPLICATE KEY UPDATE
 		%s = VALUES(%s),
 		%s = VALUES(%s)
@@ -451,3 +454,4 @@ func parseChallengeRewards(jsonStr string) (genv.FDgChallengeRewards, error) {
 
 	return ret, nil
 }
+*/

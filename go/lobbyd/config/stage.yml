@@ -6,7 +6,7 @@ panic:
 player:
   trustedProxies: ['172.31.0.0/16']
 wdb:        # world database, only one database now
-  datasource: admin:sqit123$@tcp(dev-mysql.jc.corp)/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+  datasource: admin:sqit123$@tcp(dev-mysql.jc.corp)/fs1_game?parseTime=true&loc=Local&clientFoundRows=true
 wredis:     # world redis
   enabled: true
   addr: dev-redis.jc.corp:6379

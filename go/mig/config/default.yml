@@ -9,7 +9,7 @@ log:
 version: 1.0
 database:
   dialect: mysql # only mysql
-  datasource: root:sq123$@/jcworld?parseTime=true
+  datasource: root:sq123$@/fs1_game?parseTime=true
   dir: migrations
   table: migrations
 redis:

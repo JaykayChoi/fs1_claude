@@ -1,5 +1,6 @@
 package item
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -69,3 +70,4 @@ func handleUnsetEquip(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

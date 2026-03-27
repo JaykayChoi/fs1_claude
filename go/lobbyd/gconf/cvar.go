@@ -5,12 +5,10 @@ import (
 	"fs1/cms"
 	"fs1/codegen/schema/util"
 	"fs1/common/config"
-	"fs1/common/container"
 	"fs1/common/zapper"
 	"fs1/proto/co"
 	"os"
 	"path/filepath"
-	"slices"
 	"sync/atomic"
 	"time"
 
@@ -40,7 +38,7 @@ type FConfigVar struct {
 	ClientCacheJsons                map[string]bool `yaml:"clientCacheJsons"`
 
 	// converted fields
-	ForbiddenShopNoArr    []cms.FShopNo         `yaml:"-"`
+	// ForbiddenShopNoArr    []cms.FShopNo         `yaml:"-"`  // FS1: Shop CMS 미구현
 	ToggleContentArr      []bool                `yaml:"-"`
 	ProtoToggleContents   []co.FToggleContent   `yaml:"-"`
 	ProtoClientCacheJsons []co.FClientCacheJson `yaml:"-"`
@@ -94,9 +92,10 @@ func StopCvarWatcher() {
 	}
 }
 
-func IsShopForbidden(shopNo cms.FShopNo) bool {
-	return slices.Index(Var().ForbiddenShopNoArr, shopNo) != -1
-}
+// FS1: Shop CMS 미구현 - 차후 복원
+// func IsShopForbidden(shopNo cms.FShopNo) bool {
+// 	return slices.Index(Var().ForbiddenShopNoArr, shopNo) != -1
+// }
 
 func loadCvar() error {
 	if err := initCvarFilePath(); err != nil {
@@ -171,10 +170,11 @@ func loadCvarFile() error {
 
 func postLoadCvarFile(cvar *FConfigVar) error {
 	// forbidden shop no
-	cvar.ForbiddenShopNoArr = container.TransformSlice(cvar.ForbiddenShopNos,
-		func(num int) cms.FShopNo {
-			return cms.FShopNo(num)
-		})
+	// FS1: Shop CMS 미구현 - 차후 복원
+	// cvar.ForbiddenShopNoArr = container.TransformSlice(cvar.ForbiddenShopNos,
+	// 	func(num int) cms.FShopNo {
+	// 		return cms.FShopNo(num)
+	// 	})
 
 	// toggle contents
 	cvar.ToggleContentArr = make([]bool, cms.ToggleContentMax)
@@ -205,12 +205,13 @@ func postLoadCvarFile(cvar *FConfigVar) error {
 
 		entry := co.FClientCacheJson{Name: name}
 		if enabled {
-			jsonStr, err := cms.LoadClientCacheJson(name)
-			if err != nil {
-				return fmt.Errorf("failed to load client cache json %v: %w", name, err)
-			}
-			entry.JsonStr = jsonStr
-			zapper.Debug("Client cache json enabled", "Name", name, "Size", len(entry.JsonStr))
+			// FS1: LoadClientCacheJson CMS 미구현 - 차후 복원
+			// jsonStr, err := cms.LoadClientCacheJson(name)
+			// if err != nil {
+			// 	return fmt.Errorf("failed to load client cache json %v: %w", name, err)
+			// }
+			// entry.JsonStr = jsonStr
+			// zapper.Debug("Client cache json enabled", "Name", name, "Size", len(entry.JsonStr))
 		}
 		cvar.ProtoClientCacheJsons[name] = entry
 	}

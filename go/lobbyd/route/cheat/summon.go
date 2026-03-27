@@ -1,5 +1,6 @@
 package cheat
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -175,3 +176,4 @@ func getWas(c *gin.Context, s *session.FSession, no cms.FSummonWasPackNo) *fWas 
 		store:   was,
 	}
 }
+*/

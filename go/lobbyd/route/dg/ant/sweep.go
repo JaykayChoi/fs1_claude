@@ -1,5 +1,8 @@
 package dg_ant
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"errors"
 	"fmt"
@@ -246,3 +249,4 @@ func boostAnt01DropItemCntForSweep(antPackNo cms.FDgAntPackNo, hero *genv.FHero,
 func limitMaxDgTrainingCostItemsPerMob(src cms.FI64Id) cms.FI64Id {
 	return cms.FI64Id(num.Min(int(src), gconf.Var().MaxDgTrainingCostItemsPerMob))
 }
+*/

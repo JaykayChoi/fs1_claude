@@ -1,5 +1,8 @@
 package genv
 
+// FS1: 이전 프로젝트의 상점 시스템 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -557,3 +560,4 @@ func newJobAwakEntry(row *cms.FJobAwakeningRow, allGroups []*FJobAwakAttrGroup) 
 		Groups: groups,
 	}
 }
+*/

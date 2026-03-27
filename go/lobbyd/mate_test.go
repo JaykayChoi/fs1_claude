@@ -1,4 +1,8 @@
-package main
+﻿package main
+
+// FS1: 이전 프로젝트의 테스트 코드. 주석 처리된 패키지 의존으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 
 import (
 	"fs1/botm/kaiju"
@@ -798,3 +802,5 @@ func testBuyAndWearCos(t *testing.T, k *kaiju.FKaiju, myMate *genv.FMate) {
 		t.Fatal(color.Red("unexpected wearing cos"))
 	}
 }
+
+*/

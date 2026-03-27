@@ -1,5 +1,6 @@
 package player
 
+/*
 import (
 	"errors"
 	"fmt"
@@ -198,3 +199,4 @@ func CanApplyComebackEvent(s *session.FSession) bool {
 
 	return inactiveDays >= cfg.InactiveDays
 }
+*/

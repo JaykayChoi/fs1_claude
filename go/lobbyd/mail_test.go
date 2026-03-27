@@ -1,4 +1,8 @@
-package main
+﻿package main
+
+// FS1: 이전 프로젝트의 테스트 코드. 주석 처리된 패키지 의존으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 
 import (
 	"fmt"
@@ -973,3 +977,5 @@ func modifySentTimeOfMailRecord(userId cms.FUserId, mailNo cms.FMailNo, sentTime
 	const query string = `UPDATE mails SET sent_dt = ? WHERE user_id = ? AND mail_origin = 0 AND origin_no = ?`
 	return wdb.GetDbe().ModifySingle(query, sentTime, userId, mailNo)
 }
+
+*/

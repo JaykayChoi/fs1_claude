@@ -1,5 +1,6 @@
 package item
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -198,3 +199,4 @@ func getItemNoEnchantWithCommon(equipRow *cms.FEquipRow) cms.FItemNo {
 		return cms.ItemNoInvalid
 	}
 }
+*/

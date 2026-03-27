@@ -1,5 +1,6 @@
 package dg_main
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -189,3 +190,4 @@ func tryGetRank(userId cms.FUserId, myHero *genv.FHero, dgMain *genv.FDgMainEx) 
 	dgMain.Score.Rank = int32(rank)
 	return nil
 }
+*/

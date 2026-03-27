@@ -1,5 +1,8 @@
 package witem
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"fs1/cms"
 	"fs1/serr"
@@ -35,3 +38,4 @@ func EnchantItem(enchantPackRow *cms.FEquipEnchantPackRow, maxLv int, inLv int, 
 
 	return lv, cost, errCode
 }
+*/

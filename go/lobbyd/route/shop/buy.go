@@ -1,5 +1,6 @@
 package shop
 
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -554,3 +555,4 @@ func applyBuy(yard *fBuyYard) {
 		}
 	}
 }
+*/

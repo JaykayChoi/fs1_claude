@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"errors"
@@ -236,7 +239,7 @@ func BuyCos(userId cms.FUserId, itemDiff *genv.FItemDiff,
 	mate *genv.FMate, cosRow *cms.FMateCosRow) error {
 
 	const query string = `
-		UPDATE mates SET unlocked_coss = unlocked_coss | ?, wearing_cos = ?, 
+		UPDATE mates SET unlocked_coss = unlocked_coss | ?, wearing_cos = ?,
 			updated_dt = CURRENT_TIMESTAMP()
 		WHERE user_id = ? AND mate_no = ?
 	`
@@ -620,3 +623,4 @@ func loadMatesToLookup(userId cms.FUserId, mates []co.FViewMate) error {
 
 	return rows.Err()
 }
+*/

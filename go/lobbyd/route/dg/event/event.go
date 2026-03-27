@@ -1,5 +1,6 @@
 package dg_event
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -120,3 +121,4 @@ func getDgEventItemTicket(s *session.FSession, row *cms.FDgEventCategoryRow) (*g
 	}
 	return ticket, nil
 }
+*/

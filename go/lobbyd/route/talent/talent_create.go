@@ -1,5 +1,6 @@
 package talent
 
+/*
 import (
 	"fs1/cms"
 	"fs1/lobbyd/gconf"
@@ -75,3 +76,4 @@ func handleCreateTalent(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

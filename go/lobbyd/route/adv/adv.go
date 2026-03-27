@@ -1,5 +1,6 @@
 package adv
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -190,3 +191,4 @@ func shouldAdvRepeatArea(_ *genv.FAdvCommon, advType cms.EAdvType, repeatArea bo
 
 	return repeatArea
 }
+*/

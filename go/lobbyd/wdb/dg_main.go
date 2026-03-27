@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"fs1/cms"
@@ -32,11 +35,11 @@ func LoadDgMains(userId cms.FUserId) (genv.FDgMainExs, error) {
 	ret := make(genv.FDgMainExs)
 
 	query := `
-		SELECT 
+		SELECT
 			main_cat_no, finished_dt, highest_lv, highest_step, highest_score, reset_counter
-		FROM 
-			dg_mains 
-		WHERE 
+		FROM
+			dg_mains
+		WHERE
 			user_id = ?
 		ORDER BY main_cat_no
 	`
@@ -145,12 +148,12 @@ func ConvertAdTicket(userId cms.FUserId, itemDiff *genv.FItemDiff, dbConsume *FC
 
 func winDgMainBatch(userId cms.FUserId, mainCatNo cms.FDgMainCategoryNo, stageNo cms.FDgStageNo, highestLv int32, highestStep int32, finishedTime time.Time, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO 
-		dg_mains(user_id, main_cat_no, stage_no, finished_dt, highest_lv, highest_step) 
+	INSERT INTO
+		dg_mains(user_id, main_cat_no, stage_no, finished_dt, highest_lv, highest_step)
 	VALUES
-		(?, ?, ?, ?, ?, ?) 
+		(?, ?, ?, ?, ?, ?)
 	ON DUPLICATE KEY UPDATE
-		stage_no = VALUES(stage_no), 
+		stage_no = VALUES(stage_no),
 		finished_dt = VALUES(finished_dt),
 		highest_lv = VALUES(highest_lv),
 		highest_step = VALUES(highest_step);
@@ -162,10 +165,10 @@ func winDgMainBatch(userId cms.FUserId, mainCatNo cms.FDgMainCategoryNo, stageNo
 func updateDgMainScoreBatch(userId cms.FUserId, mainCatNo cms.FDgMainCategoryNo, score *co.FDgScore, batch dbe.IBatch) {
 
 	const query string = `
-	INSERT INTO 
-		dg_mains(user_id, main_cat_no, highest_lv, highest_score, reset_counter) 
+	INSERT INTO
+		dg_mains(user_id, main_cat_no, highest_lv, highest_score, reset_counter)
 	VALUES
-		(?, ?, ?, ?, ?) 
+		(?, ?, ?, ?, ?)
 	ON DUPLICATE KEY UPDATE
 		highest_score = VALUES(highest_score),
 		highest_lv = VALUES(highest_lv),
@@ -173,3 +176,4 @@ func updateDgMainScoreBatch(userId cms.FUserId, mainCatNo cms.FDgMainCategoryNo,
 	`
 	batch.ModifyN(1, query, userId, mainCatNo, score.HighestLv, score.HighestScore, score.ResetCounter)
 }
+*/

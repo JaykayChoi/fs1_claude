@@ -1,5 +1,6 @@
 package player
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -69,3 +70,4 @@ func handleChangeProfile(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

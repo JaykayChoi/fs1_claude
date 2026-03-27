@@ -1,5 +1,6 @@
 package hero
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -115,3 +116,4 @@ func calWeaponMasteryEnchantAccCost(wmRow *cms.FWeaponMasteryRow, step int32, lv
 
 	return ret
 }
+*/

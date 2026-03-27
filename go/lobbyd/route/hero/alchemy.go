@@ -1,5 +1,6 @@
 package hero
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/timeop"
@@ -256,3 +257,4 @@ func validateMaInProgress(c *gin.Context) *session.FSession {
 
 	return s
 }
+*/

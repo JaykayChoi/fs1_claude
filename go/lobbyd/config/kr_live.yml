@@ -20,7 +20,7 @@ player:
     maxEntries: 5000  # max entries in the cache, 500MB per 1K entries
 
 wdb:        # world database, only one database now
-  datasource: admin:sqit123$kr@tcp(live-mysql.jc.corp)/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+  datasource: admin:sqit123$kr@tcp(live-mysql.jc.corp)/fs1_game?parseTime=true&loc=Local&clientFoundRows=true
 
 wredis:     # world redis
   clustered: false

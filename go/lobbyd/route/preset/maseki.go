@@ -1,5 +1,6 @@
 package preset
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -419,3 +420,4 @@ func validateMaInProgress(c *gin.Context) *session.FSession {
 
 	return s
 }
+*/

@@ -1,5 +1,6 @@
 package cheat
 
+/*
 import (
 	"errors"
 	"fmt"
@@ -981,3 +982,4 @@ func shouldAdvGoForward(adv *genv.FAdvCommon, cheat *genv.FCheatAdvGoTo) bool {
 
 	return adv.CurrentStageRow.No < cheat.StageRow.No
 }
+*/

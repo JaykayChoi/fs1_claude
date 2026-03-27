@@ -1,5 +1,6 @@
 package skill
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -92,3 +93,4 @@ func handleEnchantSkill(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

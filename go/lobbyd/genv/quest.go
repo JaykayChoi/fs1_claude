@@ -1,5 +1,8 @@
 package genv
 
+// FS1: 이전 프로젝트의 퀘스트 시스템 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"encoding/binary"
 	"fs1/cms"
@@ -78,3 +81,4 @@ func (this *FQuestDiff) finalizeJob(job *FJobQuestDiff) {
 	count := &this.JobQuestCounts[job.QuestPack.Index]
 	PutQuestStateCount(job.QuestIndex, job.State, job.Count, state, count[:])
 }
+*/

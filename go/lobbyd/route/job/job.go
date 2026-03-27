@@ -1,5 +1,6 @@
 package job
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -312,3 +313,4 @@ func getOrCreateJobAwak(userId cms.FUserId) (*genv.FJobAwak, error) {
 
 	return myAwak, nil
 }
+*/

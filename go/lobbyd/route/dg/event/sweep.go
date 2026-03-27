@@ -1,5 +1,6 @@
 package dg_event
 
+/*
 import (
 	"errors"
 	"fmt"
@@ -164,3 +165,4 @@ func handleSweep(c *gin.Context) {
 	// 응답 패킷 전송
 	c.JSON(http.StatusOK, out)
 }
+*/

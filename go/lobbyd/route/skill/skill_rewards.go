@@ -1,5 +1,6 @@
 package skill
 
+/*
 import (
 	"fs1/cms"
 	"fs1/lobbyd/genv"
@@ -97,3 +98,4 @@ func getFirstSkillRewards(myInven *genv.FInven,
 
 	return changedSItems, rewards, nil
 }
+*/

@@ -1,5 +1,6 @@
 package dg_main
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -74,3 +75,4 @@ func handleConvertAdTicket(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

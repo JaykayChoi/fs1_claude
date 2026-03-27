@@ -1,5 +1,6 @@
 package guild
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -604,3 +605,4 @@ func applyGuildRaidDamage(dbProgress *wdb.FDBGuildRaidProgress, damage float64, 
 
 	return killed, remainedDamage
 }
+*/

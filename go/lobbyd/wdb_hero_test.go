@@ -1,5 +1,8 @@
 package main
 
+// FS1: 이전 프로젝트의 테스트 코드. 주석 처리된 패키지 의존으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"errors"
@@ -157,8 +160,9 @@ func testEquip(t *testing.T, userId cms.FUserId) {
 
 func updateHero(userId cms.FUserId, myHero *genv.FHero) error {
 	const query string = `
-	UPDATE heroes SET lv = ?, dark_lv = ?, paid_installment = ?  
+	UPDATE heroes SET lv = ?, dark_lv = ?, paid_installment = ?
 	WHERE user_id = ?
 	`
 	return wdb.GetDbe().ModifySingle(query, myHero.LvRow.Lv, myHero.DarkLv, myHero.PaidInstallment, userId)
 }
+*/

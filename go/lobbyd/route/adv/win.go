@@ -1,5 +1,6 @@
 package adv
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/timeop"
@@ -296,3 +297,4 @@ func applyDbMateAdvDropDailyLimit(store *genv.FStore, dbAdv *wdb.FAdvToWin) {
 
 	store.MateReg.Adv.DropDailyLimit = dbAdv.MateAdvDropDailyLimit
 }
+*/

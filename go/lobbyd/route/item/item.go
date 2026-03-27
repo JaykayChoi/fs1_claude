@@ -1,5 +1,6 @@
 package item
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -135,3 +136,4 @@ func isValidEquipItem(myInven *genv.FInven, id cms.FItemId) (*genv.FStackItem, *
 
 	return stackItem, equipRow, nil
 }
+*/

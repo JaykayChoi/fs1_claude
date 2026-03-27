@@ -1,5 +1,10 @@
 package hunt
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
+package hunt
+
 import (
 	"fmt"
 	"fs1/cms"
@@ -86,7 +91,7 @@ func handleResume(c *gin.Context) {
 		HuntState:     myHunt.HuntState,
 	}
 
-	rtutil.Log(c, 
+	rtutil.Log(c,
 		zapper.Int("CurrentStageNo", int(myHunt.CurrentStageRow.No)),
 		zapper.Int("RemainTimeSec", int(myHunt.RemainTimeInSec)),
 		zapper.String("HuntState", myHunt.HuntState.String()),
@@ -94,3 +99,4 @@ func handleResume(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

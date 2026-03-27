@@ -1,5 +1,6 @@
 package preset
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -275,3 +276,4 @@ func isValidCostume(myInven *genv.FInven, no cms.FEquipNo) bool {
 	return item.Row.EquipNoRow.EquipPackNoRow.Slot == cms.EquipSlotTypeCostumeM ||
 		item.Row.EquipNoRow.EquipPackNoRow.Slot == cms.EquipSlotTypeCostumeP
 }
+*/

@@ -1,5 +1,6 @@
 package adv
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -137,3 +138,4 @@ func applyCreateAdv(yard *fCreateAdvYard) {
 	yard.myAdvCommon.CurrentStageRng = yard.stageRng
 	yard.myAdvCommon.IsNewStage = genv.IsCommonHighestStageRenewal(yard.myAdvCommon)
 }
+*/

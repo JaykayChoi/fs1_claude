@@ -1,5 +1,6 @@
 package item
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/container"
@@ -54,3 +55,4 @@ func handleStatus(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

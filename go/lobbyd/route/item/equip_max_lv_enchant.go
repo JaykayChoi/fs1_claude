@@ -1,5 +1,6 @@
 package item
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -152,3 +153,4 @@ func transformEquip(equipRow *cms.FEquipRow, inAmount int, tillEnd bool) (int, *
 
 	return cost, ret, nil
 }
+*/

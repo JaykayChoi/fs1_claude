@@ -1,5 +1,6 @@
 package checkin
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -171,3 +172,4 @@ func setItemOfItemTicket(ticket *genv.FItemTicket, myInven *genv.FInven) error {
 
 	return nil
 }
+*/

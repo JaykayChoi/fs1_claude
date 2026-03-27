@@ -1,5 +1,8 @@
 package genv
 
+// FS1: 이전 프로젝트의 티켓 시스템 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"fs1/cms"
 	"time"
@@ -181,3 +184,4 @@ func newDefaultAdTickets() []*FAdTicket {
 func GetTicketContentStatEffect(stat *cms.FContentStat, typ cms.EContentStatType) int {
 	return int(stat[typ])
 }
+*/

@@ -1,5 +1,5 @@
 database:
-  datasource: admin:sqit123$@tcp(divine-edge-live.cluster-cxyikykwovl5.ap-southeast-7.rds.amazonaws.com)/jcworld?parseTime=true&loc=Local
+  datasource: admin:sqit123$@tcp(divine-edge-live.cluster-cxyikykwovl5.ap-southeast-7.rds.amazonaws.com)/fs1_game?parseTime=true&loc=Local
 redis:
   clustered: true
   addr: divine-edge-live.qcar2x.clustercfg.apse7.cache.amazonaws.com:6379

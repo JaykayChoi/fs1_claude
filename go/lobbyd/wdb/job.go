@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"errors"
@@ -100,7 +103,7 @@ func GetJob(userId cms.FUserId) (*genv.FJob, error) {
 
 func CreateJob(userId cms.FUserId, job *genv.FJob) error {
 	const query string = `
-	INSERT INTO jobs(user_id, girl_job_no, lord_job_no, quest_state_all, 
+	INSERT INTO jobs(user_id, girl_job_no, lord_job_no, quest_state_all,
 	  quest_state_0, quest_state_1, quest_count_0, quest_count_1)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 	`
@@ -289,8 +292,8 @@ func saveQuestBatch(userId cms.FUserId, questDiff *genv.FQuestDiff, batch dbe.IB
 	}
 
 	const query string = `
-	UPDATE jobs SET quest_state_0 = ?, quest_count_0 = ?, quest_state_1 = ?, quest_count_1 = ?, 
-	quest_state_2 = ?, quest_count_2 = ?, quest_state_3 = ?, quest_count_3 = ?, 
+	UPDATE jobs SET quest_state_0 = ?, quest_count_0 = ?, quest_state_1 = ?, quest_count_1 = ?,
+	quest_state_2 = ?, quest_count_2 = ?, quest_state_3 = ?, quest_count_3 = ?,
 	updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
@@ -303,3 +306,4 @@ func saveQuestBatch(userId cms.FUserId, questDiff *genv.FQuestDiff, batch dbe.IB
 		questDiff.JobQuestStates[3], questDiff.JobQuestCounts[3][:],
 		userId)
 }
+*/

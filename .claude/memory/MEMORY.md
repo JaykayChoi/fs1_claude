@@ -18,6 +18,14 @@
 ## Server (go/)
 
 - [go_server.md](go_server.md) — Go 서버 코딩 컨벤션 및 아키텍처 규칙
+- [go_folder_status.md](go_folder_status.md) — go/ 하위 폴더별 작업 상태 (수정 완료 vs 정리 필요)
+- `go/ADAPTED_FOLDERS.md` — 수정 완료 5개 폴더(cms,cmstool,codegen,proto,runner) 구조 문서
+
+## Feedback
+
+- [gen_files_rule.md](gen_files_rule.md) — *_gen.go 자동 생성 파일 직접 수정 금지 규칙
+- [feedback_no_mod_tidy.md](feedback_no_mod_tidy.md) — go mod tidy 등 의존성 변경 명령 무단 실행 금지
+- [feedback_memory_linkage.md](feedback_memory_linkage.md) — 새 파일 생성 시 MEMORY.md 연결점 필수
 
 ## Client (FS1/)
 

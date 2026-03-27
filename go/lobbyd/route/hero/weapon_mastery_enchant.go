@@ -1,5 +1,6 @@
 package hero
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -160,3 +161,4 @@ func handleEnchantWeaponMastery(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"fmt"
@@ -12,15 +15,15 @@ import (
 
 func GetDevAccount(account string) (*FAccount, error) {
 	const query string = `
-	SELECT 
-		account_id, dev_account, dev_password, 
-		apple_id, google_id, created_device_id, 
-		last_login_server_id, created_dt, created_platform, 
-		last_login_dt, last_logout_dt, acc_play_time_sec, account_type, 
-		ban_status, ban_start_dt, ban_end_dt, 
+	SELECT
+		account_id, dev_account, dev_password,
+		apple_id, google_id, created_device_id,
+		last_login_server_id, created_dt, created_platform,
+		last_login_dt, last_logout_dt, acc_play_time_sec, account_type,
+		ban_status, ban_start_dt, ban_end_dt,
 		hack_color, hack_reason,
 		comeback_dt, login_before_comeback_dt,
-		deleted_dt 
+		deleted_dt
 	  FROM accounts WHERE dev_account = ?
 	`
 
@@ -85,3 +88,4 @@ func CreateDevAccount(account *FAccountToCreate) error {
 		account.Platform, account.AccountType)
 	return err
 }
+*/

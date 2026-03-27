@@ -1,5 +1,6 @@
 package dg_event
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -122,3 +123,4 @@ func handleEnter(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

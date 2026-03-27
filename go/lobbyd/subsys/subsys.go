@@ -4,7 +4,6 @@ import (
 	"fs1/lobbyd/subsys/admob"
 	"fs1/lobbyd/subsys/apple"
 	"fs1/lobbyd/subsys/galaxystore"
-	"fs1/lobbyd/subsys/gemini"
 	"fs1/lobbyd/subsys/google"
 	"fs1/lobbyd/subsys/notifier"
 	"fs1/lobbyd/subsys/onestore"
@@ -41,9 +40,10 @@ func Init() error {
 		return err
 	}
 
-	if err := gemini.Init(); err != nil {
-		return err
-	}
+	// FS1: gemini.Init 주석 처리됨 (gemini 패키지 전체 주석 처리)
+	// if err := gemini.Init(); err != nil {
+	// 	return err
+	// }
 
 	return nil
 }

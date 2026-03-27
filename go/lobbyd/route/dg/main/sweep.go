@@ -1,5 +1,6 @@
 package dg_main
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -150,3 +151,4 @@ func handleSweep(c *gin.Context) {
 	// 응답 패킷 전송
 	c.JSON(http.StatusOK, out)
 }
+*/

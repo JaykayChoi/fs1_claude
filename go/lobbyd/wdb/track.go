@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -299,7 +302,7 @@ func GetFestivals(userId cms.FUserId, myTrack *genv.FTrack, serverAge int32) err
 
 func GetPasses(userId cms.FUserId, myTrack *genv.FTrack) error {
 	const query string = `
-	SELECT pack_no, lv, last_rewarded_lv, rewarded_groups, acc_reward, quests, quest_updated_dt 
+	SELECT pack_no, lv, last_rewarded_lv, rewarded_groups, acc_reward, quests, quest_updated_dt
 	FROM passes
 	WHERE user_id = ?
 	`
@@ -367,7 +370,7 @@ func GetPasses(userId cms.FUserId, myTrack *genv.FTrack) error {
 
 func GetQuests(userId cms.FUserId, myTrack *genv.FTrack) error {
 	const query string = `
-	SELECT pack_no, acc_reward, quests, quest_updated_dt 
+	SELECT pack_no, acc_reward, quests, quest_updated_dt
 	FROM quests
 	WHERE user_id = ?
 	`
@@ -445,7 +448,7 @@ func InsertDayMissionQuest(userId cms.FUserId, quest *genv.FQuestGroup,
 	const query2 = `
 	INSERT INTO day_missions (user_id, pack_no, day, day_added_dt, clear_rewarded, created_dt)
 	VALUES(?, ?, ?, ?, ?, ?)
-	ON DUPLICATE KEY UPDATE 
+	ON DUPLICATE KEY UPDATE
 		day = VALUES(day),
 		day_added_dt = VALUES(day_added_dt),
 		updated_dt = CURRENT_TIMESTAMP()
@@ -489,7 +492,7 @@ func SaveQuestGetAccReward(userId cms.FUserId, itemDiff *genv.FItemDiff,
 
 func GetPlayTracks(userId cms.FUserId, myTrack *genv.FTrack) error {
 	const query string = `
-	SELECT data 
+	SELECT data
 	FROM play_tracks
 	WHERE user_id = ?
 	`
@@ -523,7 +526,7 @@ func UpdatePlayTracks(userId cms.FUserId, playTracks map[string]int32) error {
 	const query = `
 	INSERT INTO play_tracks (user_id, data)
 	VALUES (?, ?)
-	ON DUPLICATE KEY UPDATE 
+	ON DUPLICATE KEY UPDATE
 		data = VALUES(data),
 		updated_dt = CURRENT_TIMESTAMP()
 	`
@@ -654,7 +657,7 @@ func SaveDayMissionClearReward(userId cms.FUserId, itemDiff *genv.FItemDiff,
 
 func GetHuntWantedQuests(userId cms.FUserId, myTrack *genv.FTrack) error {
 	const query string = `
-	SELECT data, quest_updated_dt 
+	SELECT data, quest_updated_dt
 	FROM hunt_wanted_quests
 	WHERE user_id = ?
 	`
@@ -691,7 +694,7 @@ func UpdateHuntWantedQuest(userId cms.FUserId, huntWantedQuests *genv.FHuntWante
 	const query = `
 	INSERT INTO hunt_wanted_quests (user_id, data, quest_updated_dt)
 	VALUES (?, ?, ?)
-	ON DUPLICATE KEY UPDATE 
+	ON DUPLICATE KEY UPDATE
 		data = VALUES(data),
 		quest_updated_dt = VALUES(quest_updated_dt),
 		updated_dt = CURRENT_TIMESTAMP()
@@ -1015,10 +1018,10 @@ func saveSummonEventBatch(save *FSaveSummonEvent, batch dbe.IBatch) {
 func updatePassAccumBatch(userId cms.FUserId, pass *genv.FPassAccum, batch dbe.IBatch) {
 	const query = `
 		UPDATE passes
-		SET 
+		SET
 			lv = ?,
-			acc_reward = ?, 
-			quests = ?, 
+			acc_reward = ?,
+			quests = ?,
 			quest_updated_dt = ?,
 			updated_dt = CURRENT_TIMESTAMP()
 		WHERE user_id = ? AND pack_no = ?
@@ -1043,9 +1046,9 @@ func updatePassAccumBatch(userId cms.FUserId, pass *genv.FPassAccum, batch dbe.I
 func updateQuestBatch(userId cms.FUserId, quest *genv.FQuestGroup, batch dbe.IBatch) {
 	const query = `
 		UPDATE quests
-		SET 
-			acc_reward = ?, 
-			quests = ?, 
+		SET
+			acc_reward = ?,
+			quests = ?,
 			quest_updated_dt = ?,
 			updated_dt = CURRENT_TIMESTAMP()
 		WHERE user_id = ? AND pack_no = ?
@@ -1094,9 +1097,9 @@ func updatePassRewardedBatch(userId cms.FUserId, passPackNo cms.FPassPackNo,
 	rewardedLv int, rewardedGroups []cms.FPassGroupNo, batch dbe.IBatch) {
 
 	const query = `
-	UPDATE passes SET 
-		last_rewarded_lv = ?, 
-		rewarded_groups = ?, 
+	UPDATE passes SET
+		last_rewarded_lv = ?,
+		rewarded_groups = ?,
 		updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ? AND pack_no = ?
 	`
@@ -1167,7 +1170,7 @@ func saveGuideQuestBatch(userId cms.FUserId, guideQuestNo cms.FGuideQuestNo, cou
 	const query = `
 	INSERT INTO guide_quests (user_id, no, count, rewarded)
 	VALUES (?, ?, ?, ?)
-	ON DUPLICATE KEY UPDATE 
+	ON DUPLICATE KEY UPDATE
 		no = ?, count = ?, rewarded = ?, updated_dt = CURRENT_TIMESTAMP()
 	`
 
@@ -1204,3 +1207,4 @@ func saveAchievementBatch(
 
 	batch.Modify(query, string(dj), updatedTime, userId, packNo)
 }
+*/

@@ -1,5 +1,6 @@
 package shop
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -306,3 +307,4 @@ func toProtoShop(v1 *genv.FShopEntry) co.FShop {
 		BuyCount:     int32(v1.BuyCount),
 	}
 }
+*/

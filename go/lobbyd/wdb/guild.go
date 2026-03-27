@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -22,7 +25,7 @@ type FGuild struct {
 
 func GetGuilds() ([]*FGuild, error) {
 	const query = `
-	SELECT guild_id, server_id, master_user_id, name, exp, join_policy, vice_user_ids, 
+	SELECT guild_id, server_id, master_user_id, name, exp, join_policy, vice_user_ids,
 	bulk_no, bulk_price, bulk_daily_reset_counter, emblem_no FROM guilds
 	`
 	rows, err := gDbe.Query(query)
@@ -84,10 +87,10 @@ func CreateGuild(serverId cms.FServerId, masterUserId cms.FUserId,
 	emblemNo cms.FGuildEmblemNo) (cms.FGuildId, error) {
 
 	const query = `
-	INSERT INTO guilds 
-	  (server_id, master_user_id, name, join_policy, 
+	INSERT INTO guilds
+	  (server_id, master_user_id, name, join_policy,
 	   bulk_no, bulk_price, bulk_daily_reset_counter, emblem_no, created_dt, updated_dt)
-	VALUES 
+	VALUES
 	  (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP())
 	`
 
@@ -181,3 +184,4 @@ func UpdateGuildBulkPrice(guildId cms.FGuildId, negoPrice int) error {
 	`
 	return gDbe.ModifySingle(query, negoPrice, guildId)
 }
+*/

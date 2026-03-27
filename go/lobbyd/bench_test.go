@@ -1,5 +1,8 @@
 package main
 
+// FS1: 이전 프로젝트의 테스트 코드. 주석 처리된 패키지 의존으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -15,55 +18,53 @@ import (
 	"time"
 )
 
-/*
-go test -v -run=^$  -bench BenchmarkAdvRanking -timeout 0 .
-
-clear database before running the benchmark
-
-Mac M2 Pro (12 core) - 1_000_000 accounts
-
-BenchmarkAdvRanking
-    bench_test.go:62: Creating 1000000 test accounts winning random 1~100 stages
-    bench_test.go:89: Setup done in 7m50.831247417s
-BenchmarkAdvRanking/GetAdvRank
-BenchmarkAdvRanking/GetAdvRank-12         	       3	 370518917 ns/op (370ms)
-BenchmarkAdvRanking/GetAdvRankParallel
-BenchmarkAdvRanking/GetAdvRankParallel-12 	      56	  72006161 ns/op (72ms)
-BenchmarkAdvRanking/RedisGetAdvRank
-BenchmarkAdvRanking/RedisGetAdvRank-12    	   51439	     22611 ns/op (0.02ms)
-BenchmarkAdvRanking/RedisGetAdvRankParallel
-BenchmarkAdvRanking/RedisGetAdvRankParallel-12         	  111278	     10708 ns/op (0.1ms)
-BenchmarkAdvRanking/HybridGetAdvRank
-BenchmarkAdvRanking/HybridGetAdvRank-12                	    2146	   1765028 ns/op (1.7ms)
-BenchmarkAdvRanking/HybridGetAdvRankParallel
-BenchmarkAdvRanking/HybridGetAdvRankParallel-12        	   10000	    499742 ns/op (0.5ms)
-    bench_test.go:179: Tear-down done in 1m17.941714709s
-PASS
-ok  	fs1/lobbyd	590.563s
-
---
-
-New version: database is not used for exact(no tie) ranking(HybridGetAdvRank)
-
-BenchmarkAdvRanking
-    bench_test.go:55: Creating 1000000 test accounts winning random 1~100 stages
-    bench_test.go:89: Setup done in 14m44.118660667s
-BenchmarkAdvRanking/GetAdvRank
-BenchmarkAdvRanking/GetAdvRank-12         	       1	6338060208 ns/op
-BenchmarkAdvRanking/GetAdvRankParallel
-BenchmarkAdvRanking/GetAdvRankParallel-12 	       1	8044694375 ns/op
-BenchmarkAdvRanking/RedisGetAdvRank
-BenchmarkAdvRanking/RedisGetAdvRank-12    	   49521	     23785 ns/op
-BenchmarkAdvRanking/RedisGetAdvRankParallel
-BenchmarkAdvRanking/RedisGetAdvRankParallel-12         	  105994	     11314 ns/op
-BenchmarkAdvRanking/HybridGetAdvRank
-BenchmarkAdvRanking/HybridGetAdvRank-12                	    8766	    181874 ns/op
-BenchmarkAdvRanking/HybridGetAdvRankParallel
-BenchmarkAdvRanking/HybridGetAdvRankParallel-12        	   16742	     89347 ns/op
-    bench_test.go:179: Tear-down done in 1m6.618810083s
-PASS
-ok  	fs1/lobbyd	1016.643s
-*/
+// go test -v -run=^$  -bench BenchmarkAdvRanking -timeout 0 .
+//
+// clear database before running the benchmark
+//
+// Mac M2 Pro (12 core) - 1_000_000 accounts
+//
+// BenchmarkAdvRanking
+//     bench_test.go:62: Creating 1000000 test accounts winning random 1~100 stages
+//     bench_test.go:89: Setup done in 7m50.831247417s
+// BenchmarkAdvRanking/GetAdvRank
+// BenchmarkAdvRanking/GetAdvRank-12         	       3	 370518917 ns/op (370ms)
+// BenchmarkAdvRanking/GetAdvRankParallel
+// BenchmarkAdvRanking/GetAdvRankParallel-12 	      56	  72006161 ns/op (72ms)
+// BenchmarkAdvRanking/RedisGetAdvRank
+// BenchmarkAdvRanking/RedisGetAdvRank-12    	   51439	     22611 ns/op (0.02ms)
+// BenchmarkAdvRanking/RedisGetAdvRankParallel
+// BenchmarkAdvRanking/RedisGetAdvRankParallel-12         	  111278	     10708 ns/op (0.1ms)
+// BenchmarkAdvRanking/HybridGetAdvRank
+// BenchmarkAdvRanking/HybridGetAdvRank-12                	    2146	   1765028 ns/op (1.7ms)
+// BenchmarkAdvRanking/HybridGetAdvRankParallel
+// BenchmarkAdvRanking/HybridGetAdvRankParallel-12        	   10000	    499742 ns/op (0.5ms)
+//     bench_test.go:179: Tear-down done in 1m17.941714709s
+// PASS
+// ok  	fs1/lobbyd	590.563s
+//
+// --
+//
+// New version: database is not used for exact(no tie) ranking(HybridGetAdvRank)
+//
+// BenchmarkAdvRanking
+//     bench_test.go:55: Creating 1000000 test accounts winning random 1~100 stages
+//     bench_test.go:89: Setup done in 14m44.118660667s
+// BenchmarkAdvRanking/GetAdvRank
+// BenchmarkAdvRanking/GetAdvRank-12         	       1	6338060208 ns/op
+// BenchmarkAdvRanking/GetAdvRankParallel
+// BenchmarkAdvRanking/GetAdvRankParallel-12 	       1	8044694375 ns/op
+// BenchmarkAdvRanking/RedisGetAdvRank
+// BenchmarkAdvRanking/RedisGetAdvRank-12    	   49521	     23785 ns/op
+// BenchmarkAdvRanking/RedisGetAdvRankParallel
+// BenchmarkAdvRanking/RedisGetAdvRankParallel-12         	  105994	     11314 ns/op
+// BenchmarkAdvRanking/HybridGetAdvRank
+// BenchmarkAdvRanking/HybridGetAdvRank-12                	    8766	    181874 ns/op
+// BenchmarkAdvRanking/HybridGetAdvRankParallel
+// BenchmarkAdvRanking/HybridGetAdvRankParallel-12        	   16742	     89347 ns/op
+//     bench_test.go:179: Tear-down done in 1m6.618810083s
+// PASS
+// ok  	fs1/lobbyd	1016.643s
 
 const testServerId cms.FServerId = 1
 
@@ -260,14 +261,14 @@ func prepareAdvRanking(winCount int) (cms.FAccountId, cms.FUserId, error) {
 func removeBenchAccounts() {
 	const query = `
 	DELETE FROM %s WHERE account_id
-		IN (SELECT account_id FROM accounts WHERE 
-		created_platform = "Bot" AND last_login_dt IS NULL)	
+		IN (SELECT account_id FROM accounts WHERE
+		created_platform = "Bot" AND last_login_dt IS NULL)
 	`
 	wdb.GetDbe().Modify(fmt.Sprintf(query, "guests"))
 	wdb.GetDbe().Modify(fmt.Sprintf(query, "nicknames"))
 	wdb.GetDbe().Modify(fmt.Sprintf(query, "heroes"))
 	wdb.GetDbe().Modify(fmt.Sprintf(query, "adventures"))
-	wdb.GetDbe().Modify(`DELETE FROM accounts WHERE created_platform = "Bot" 
+	wdb.GetDbe().Modify(`DELETE FROM accounts WHERE created_platform = "Bot"
 		AND last_login_dt IS NULL`)
 }
 
@@ -275,3 +276,4 @@ func prepareWredis() error {
 	wredis.Del(wredis.MakeAdvRankingKey(testServerId))
 	return ranking.ReloadRedisAdv()
 }
+*/

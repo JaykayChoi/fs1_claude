@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -83,7 +86,7 @@ func GetComebackServers(accountId cms.FAccountId,
 	const query string = `
 	SELECT u.user_id, u.server_id, u.ban_status, n.nickname, h.lv, u.last_login_dt, p.data
 	FROM users u, nicknames n, heroes h, play_tracks p
-	WHERE u.account_id = ? AND u.server_id != ? AND 
+	WHERE u.account_id = ? AND u.server_id != ? AND
 	  u.user_id = n.user_id AND
 		u.user_id = h.user_id AND
 		u.user_id = p.user_id
@@ -143,7 +146,7 @@ func ConfirmComebackServer(server *FComebackServer, itemDiff *genv.FItemDiff) er
 func UpdateUserGuildBulkReset(userId cms.FUserId, cashback int) error {
 	const query string = `
 	UPDATE users
-		SET 
+		SET
 			guild_bulk_nego_price = 0,
 			guild_bulk_bought_price = 0,
 			guild_bulk_cashback = guild_bulk_cashback + ?,
@@ -234,7 +237,7 @@ func UpdateUserGuildBulkBoughtPrice(userId cms.FUserId, boughtPrice int) error {
 
 func SaveGuildCashback(userId cms.FUserId, itemDiff *genv.FItemDiff) error {
 	const query string = `
-	UPDATE users SET guild_bulk_cashback = ?, 
+	UPDATE users SET guild_bulk_cashback = ?,
 	updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
@@ -342,12 +345,12 @@ func UpdateCombatPower(userId cms.FUserId, girlCombatPower, lordCombatPower floa
 
 func UpdateUserGuildId(userId cms.FUserId, guildId cms.FGuildId, guildDailyRc int) error {
 	const query string = `
-	UPDATE users SET 
-		guild_id = ?, 
-		guild_join_daily_reset_counter = ?, 
+	UPDATE users SET
+		guild_id = ?,
+		guild_join_daily_reset_counter = ?,
 		guild_bulk_nego_price = 0,
 		guild_bulk_bought_price = 0,
-		updated_dt = CURRENT_TIMESTAMP() 
+		updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
 	return gDbe.ModifySingle(query, guildId, guildDailyRc, userId)
@@ -370,7 +373,7 @@ func SaveDonation(userId cms.FUserId, itemDiff *genv.FItemDiff,
 	donationCount, resetCounter int32, trackDiff *genv.FTrackDiff) error {
 
 	const queryUser string = `
-	UPDATE users SET guild_donation_count = ?, guild_donation_reset_counter = ?, 
+	UPDATE users SET guild_donation_count = ?, guild_donation_reset_counter = ?,
 	updated_dt = CURRENT_TIMESTAMP()
 	WHERE user_id = ?
 	`
@@ -389,12 +392,12 @@ func SaveDonation(userId cms.FUserId, itemDiff *genv.FItemDiff,
 
 func GetGuildActiveMemberCount(guildId cms.FGuildId) (int32, error) {
 	const query string = `
-	SELECT COUNT(*) 
+	SELECT COUNT(*)
 		FROM users
 		WHERE guild_id = ?
 			AND (
-				last_login_dt > IFNULL(last_logout_dt, '1970-01-01') 
-				OR last_logout_dt >= NOW() - INTERVAL 2 DAY          
+				last_login_dt > IFNULL(last_logout_dt, '1970-01-01')
+				OR last_logout_dt >= NOW() - INTERVAL 2 DAY
 			);
 	`
 
@@ -439,3 +442,4 @@ func registerRankingRewardBatch(userId cms.FUserId, packNo cms.FRankingPackNo, b
 
 	batch.ModifySingle(query, userId, packNo)
 }
+*/

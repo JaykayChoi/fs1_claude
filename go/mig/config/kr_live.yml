@@ -1,5 +1,5 @@
 database:
-  datasource: admin:sqit123$kr@tcp(live-mysql.jc.corp)/jcworld?parseTime=true&loc=Local
+  datasource: admin:sqit123$kr@tcp(live-mysql.jc.corp)/fs1_game?parseTime=true&loc=Local
 redis:
   clustered: true
   addr: live-redis.jc.corp:6379

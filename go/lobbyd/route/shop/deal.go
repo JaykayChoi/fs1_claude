@@ -1,5 +1,6 @@
 package shop
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -209,3 +210,4 @@ func validateShopDominoDealOpen(c *gin.Context,
 		now:     now,
 	}
 }
+*/

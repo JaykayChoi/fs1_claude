@@ -1,5 +1,8 @@
 package lookup
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"encoding/json"
 	"fmt"
@@ -727,14 +730,14 @@ func TryRestoreLookupFieldByCommandLine() error {
 	zapper.Info("Restoring redis lookup field from database", "Field", field)
 
 	const query = `
-	SELECT 
-		u.user_id, 
-		u.server_id, 
+	SELECT
+		u.user_id,
+		u.server_id,
 		n.nickname
-	FROM 
+	FROM
 		users u
 	JOIN nicknames n ON u.user_id = n.user_id
-	WHERE 
+	WHERE
 		u.server_flag & 1 = 1
 	`
 
@@ -833,3 +836,4 @@ func restoreLookupField(job *fRestoreFieldJob) error {
 		return nil
 	}
 }
+*/

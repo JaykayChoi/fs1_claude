@@ -1,5 +1,6 @@
 package summon
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -483,3 +484,4 @@ func gazuaPityLvAfterTryOne(yard *fGazuaYard) error {
 	yard.resPityLv = newLv
 	return gazuaDecidePityLv(yard)
 }
+*/

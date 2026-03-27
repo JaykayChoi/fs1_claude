@@ -1,5 +1,6 @@
 package checkin
 
+/*
 import (
 	"fs1/cms"
 	"fs1/lobbyd/gconf"
@@ -95,3 +96,4 @@ func applyAdvRankCandi(_ *genv.FStore, myCandi *genv.FRankCandi, dbCandi *wdb.FR
 	myCandi.PrevRc = myCandi.RecentRc
 	myCandi.RecentRc = dbCandi.RecentRc
 }
+*/

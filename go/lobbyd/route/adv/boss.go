@@ -1,5 +1,6 @@
 package adv
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -425,3 +426,4 @@ func clearSummonStage(myAdv *genv.FAdv) {
 	myAdv.SummonRepeatCount = 0
 	myAdv.SummonDropMult = 1
 }
+*/

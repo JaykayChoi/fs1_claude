@@ -1,5 +1,6 @@
 package hero
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -208,3 +209,4 @@ func fetchDefaultEquip(myInven *genv.FInven) (*genv.FEquip, error) {
 	ret := genv.ToEquip(&world.DefaultEquipNos)
 	return ret, nil
 }
+*/

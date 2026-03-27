@@ -1,5 +1,6 @@
 package job
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -107,3 +108,4 @@ func handleRewardQuest(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

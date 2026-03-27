@@ -1,5 +1,6 @@
 package dg_event
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/num"
@@ -142,3 +143,4 @@ func handleWin(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

@@ -1,5 +1,6 @@
 package cheat
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -83,3 +84,4 @@ func handleMail(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

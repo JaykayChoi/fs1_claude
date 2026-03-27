@@ -1,5 +1,6 @@
 package wpvp
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -249,3 +250,4 @@ func calcOppEarnedScore(myEarnedScore int32) int32 {
 
 	return score
 }
+*/

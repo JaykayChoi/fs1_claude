@@ -70,7 +70,7 @@ player:     # web service for players
   intentionalDelayMs: 0  # 인위적인 지연시간 추가 (밀리초 단위), 디버깅 용도
 
 wdb:        # world database, only one database now
-  datasource: root:sq123$@/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+  datasource: root:sq123$@/fs1_game?parseTime=true&loc=Local&clientFoundRows=true
   maxOpenConns: 16     # http://go-database-sql.org/connection-pool.html
   maxIdleConns: 16
   maxLifeTimeSec: 180

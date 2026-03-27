@@ -5,19 +5,19 @@ import (
 	"fs1/common/app"
 	"fs1/common/websvc"
 	"fs1/common/zapper"
-	"fs1/lobbyd/aid"
+	// "fs1/lobbyd/aid"       // FS1: 주석 처리된 패키지
 	"fs1/lobbyd/gconf"
-	"fs1/lobbyd/gm"
+	// "fs1/lobbyd/gm"        // FS1: 주석 처리된 패키지
 	"fs1/lobbyd/plog"
-	"fs1/lobbyd/prom"
-	"fs1/lobbyd/route"
-	"fs1/lobbyd/session"
-	"fs1/lobbyd/social"
+	// "fs1/lobbyd/prom"      // FS1: 주석 처리된 패키지
+	// "fs1/lobbyd/route"     // FS1: 주석 처리된 패키지
+	// "fs1/lobbyd/session"   // FS1: 주석 처리된 패키지
+	// "fs1/lobbyd/social"    // FS1: 주석 처리된 패키지
 	"fs1/lobbyd/subsys"
-	"fs1/lobbyd/wdb"
-	"fs1/lobbyd/world"
-	"fs1/lobbyd/world/wtrack"
-	"fs1/lobbyd/wredis"
+	// "fs1/lobbyd/wdb"       // FS1: 주석 처리된 패키지
+	// "fs1/lobbyd/world"     // FS1: 주석 처리된 패키지
+	// "fs1/lobbyd/world/wtrack" // FS1: 주석 처리된 패키지
+	// "fs1/lobbyd/wredis"    // FS1: 주석 처리된 패키지
 
 	"github.com/google/uuid"
 
@@ -37,8 +37,9 @@ func main() {
 	initToServe()
 
 	startProfile()
-	gm.Start()
-	prom.Start()
+	// FS1: 주석 처리된 패키지 호출
+	// gm.Start()
+	// prom.Start()
 
 	serve()
 	cleanupAfterServe()
@@ -65,40 +66,42 @@ func initToServe() {
 		zapper.Fatal("Cannot initialize subsystems", "Error", err)
 	}
 
-	if err := wdb.Init(); err != nil {
-		zapper.Fatal("Cannot initialize world database", "Error", err)
-	}
+	// FS1: 주석 처리된 패키지 초기화 — 차후 복원 예정
+	// if err := wdb.Init(); err != nil {
+	// 	zapper.Fatal("Cannot initialize world database", "Error", err)
+	// }
 
-	if err := wredis.Init(); err != nil {
-		zapper.Fatal("Cannot initialize world redis", "Error", err)
-	}
+	// if err := wredis.Init(); err != nil {
+	// 	zapper.Fatal("Cannot initialize world redis", "Error", err)
+	// }
 
-	if err := aid.Init(); err != nil {
-		zapper.Fatal("Cannot initialize account id", "Error", err)
-	}
+	// if err := aid.Init(); err != nil {
+	// 	zapper.Fatal("Cannot initialize account id", "Error", err)
+	// }
 
 	if err := plog.Init(); err != nil {
 		zapper.Fatal("Cannot initialize panic log", "Error", err)
 	}
 
-	if err := world.Init(); err != nil {
-		zapper.Fatal("Cannot initialize world", "Error", err)
-	}
+	// if err := world.Init(); err != nil {
+	// 	zapper.Fatal("Cannot initialize world", "Error", err)
+	// }
 
-	if err := social.Init(); err != nil {
-		zapper.Fatal("Cannot initialize social", "Error", err)
-	}
+	// if err := social.Init(); err != nil {
+	// 	zapper.Fatal("Cannot initialize social", "Error", err)
+	// }
 
-	wtrack.Init()
+	// wtrack.Init()
 }
 
 func cleanupAfterServe() {
 	gconf.StopCvarWatcher()
-	session.Shutdown()
-	world.Shutdown()
-	aid.Shutdown()
-	social.Shutdown()
-	wdb.Cleanup()
+	// FS1: 주석 처리된 패키지 정리 — 차후 복원 예정
+	// session.Shutdown()
+	// world.Shutdown()
+	// aid.Shutdown()
+	// social.Shutdown()
+	// wdb.Cleanup()
 	app.Cleanup()
 }
 
@@ -115,8 +118,10 @@ func serve() {
 		RecoveryHandler:   plog.Recovery(),
 	})
 
-	route.Init(w)
-	w.RunUntilSiganl()
+	// FS1: route 패키지 주석 처리됨 — 차후 복원 예정
+	// route.Init(w)
+	_ = w
+	// w.RunUntilSiganl()
 }
 
 // https://go.dev/blog/pprof

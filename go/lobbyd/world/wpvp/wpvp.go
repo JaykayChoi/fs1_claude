@@ -1,5 +1,6 @@
 package wpvp
 
+/*
 import (
 	"errors"
 	"fmt"
@@ -340,3 +341,4 @@ func forceLoseArenaCombat(s *session.FSession) {
 		witem.ApplyToInventory(s, yard.ItemDiff())
 	}
 }
+*/

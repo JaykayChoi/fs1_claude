@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"errors"
@@ -13,32 +16,32 @@ import (
 
 func GetEmailAccount(email string) (*FAccount, error) {
 	const query string = `
-	SELECT 
+	SELECT
 		a.account_id,
-		a.apple_id, 
-		a.google_id, 
-		a.created_device_id, 
+		a.apple_id,
+		a.google_id,
+		a.created_device_id,
 		a.last_login_server_id,
-		a.created_dt, 
-		a.created_platform, 
-		a.last_login_dt, 
-		a.last_logout_dt, 
-		a.acc_play_time_sec, 
-		a.account_type, 
-		a.ban_status, 
+		a.created_dt,
+		a.created_platform,
+		a.last_login_dt,
+		a.last_logout_dt,
+		a.acc_play_time_sec,
+		a.account_type,
+		a.ban_status,
 		a.ban_start_dt,
 		a.ban_end_dt,
 		a.hack_color,
 		a.hack_reason,
 		a.comeback_dt,
 		a.login_before_comeback_dt,
-		a.deleted_dt  
-	FROM 
+		a.deleted_dt
+	FROM
 		email_accounts e
 		INNER JOIN accounts a
 	ON
 		e.account_id = a.account_id AND e.email = a.email
-	WHERE 
+	WHERE
 		e.email = ?`
 
 	res := &FAccount{}
@@ -141,3 +144,4 @@ func UpdateEmailLink(email string, accountId cms.FAccountId) error {
 	batch.ModifySingle(bQuery, accountId, email)
 	return batch.End()
 }
+*/

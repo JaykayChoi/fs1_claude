@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -104,7 +107,7 @@ func NewRaidClearRewards() *FRaidClearRewards {
 
 func LoadGuildRaidSetting(curWeeklyResetCounter int32) (cms.FGuildRaidPackNo, error) {
 	const query = `
-	SELECT guild_raid_pack_no FROM guild_raid_settings WHERE weekly_reset_counter = ? 
+	SELECT guild_raid_pack_no FROM guild_raid_settings WHERE weekly_reset_counter = ?
 	`
 
 	var grpn int
@@ -192,7 +195,7 @@ func InsertGuildRaidProgress(guildId cms.FGuildId, wrc int32, grNo cms.FGuildRai
 		DELETE FROM guild_raid_progresses WHERE guild_id = ? AND weekly_reset_counter < ?;
 	`
 	const queryInsert = `
-		INSERT INTO guild_raid_progresses(guild_id, weekly_reset_counter, guild_raid_no) 
+		INSERT INTO guild_raid_progresses(guild_id, weekly_reset_counter, guild_raid_no)
 		VALUES (?, ?, ?)
 	`
 	batch, err := gDbe.NewBatch()
@@ -354,24 +357,24 @@ func RefreshGuildRaidForTest(raidNo cms.FGuildRaidNo) error {
 	}
 
 	const queryRefreshRaidProgress = `
-	UPDATE guild_raid_progresses 
-		SET guild_raid_no = ?, 
-			support_token_cnt = 0, 
-			cur_acc_damage = 0, 
-			win_acc_damage = 0, 
-			last_win_guild_raid_no = 0, 
-			last_win_dt = NULL, 
+	UPDATE guild_raid_progresses
+		SET guild_raid_no = ?,
+			support_token_cnt = 0,
+			cur_acc_damage = 0,
+			win_acc_damage = 0,
+			last_win_guild_raid_no = 0,
+			last_win_dt = NULL,
 			updated_dt = CURRENT_TIMESTAMP();
 	`
 	const queryDelUsers = `
 	UPDATE guild_raid_users
-		SET acc_damage = 0, 
-			rewarded_guild_raid_no = 0, 
+		SET acc_damage = 0,
+			rewarded_guild_raid_no = 0,
 			updated_dt = CURRENT_TIMESTAMP();
 	`
 	const queryRefreshClearRewards = `
 	UPDATE guild_raid_clear_rewards
-		SET rewards = JSON_OBJECT(), 
+		SET rewards = JSON_OBJECT(),
 			updated_dt = CURRENT_TIMESTAMP();
 	`
 
@@ -384,14 +387,14 @@ func RefreshGuildRaidForTest(raidNo cms.FGuildRaidNo) error {
 
 func updateGuildRaidProgressBatch(record *FDBGuildRaidProgress, batch dbe.IBatch) {
 	const queryDamage = `
-	UPDATE guild_raid_progresses 
+	UPDATE guild_raid_progresses
 		SET cur_acc_damage = ?
-	WHERE 
+	WHERE
 		guild_id = ? AND weekly_reset_counter = ?
 	`
 
 	const queryWin = `
-	UPDATE guild_raid_progresses 
+	UPDATE guild_raid_progresses
 		SET guild_raid_no = ?, support_token_cnt = ?, cur_acc_damage = ?, win_acc_damage = ?, last_win_guild_raid_no = ?, last_win_dt = ?
 	WHERE guild_id = ? AND weekly_reset_counter = ?
 	`
@@ -447,9 +450,9 @@ func upsertGuildRaidUserBatch(ru *FDBGuildRaidUserBase, batch dbe.IBatch) error 
 	}
 
 	const query = `
-	INSERT INTO guild_raid_users 
+	INSERT INTO guild_raid_users
 		(guild_id, user_id, weekly_reset_counter, acc_damage, rewarded_guild_raid_no, updated_dt)
-	VALUES 
+	VALUES
 		(?, ?, ?, ?, ?, CURRENT_TIMESTAMP())
 	ON DUPLICATE KEY UPDATE
 		weekly_reset_counter = VALUES(weekly_reset_counter),
@@ -476,7 +479,7 @@ func upsertGuildRaidUserBatch(ru *FDBGuildRaidUserBase, batch dbe.IBatch) error 
 
 func updateRewardedGuildRaidNoBatch(guildId cms.FGuildId, userId cms.FUserId, rewardedGuildRaidNo cms.FGuildRaidNo, batch dbe.IBatch) error {
 	const query = `
-	UPDATE guild_raid_users 
+	UPDATE guild_raid_users
 	SET rewarded_guild_raid_no = ?, updated_dt = CURRENT_TIMESTAMP()
 	WHERE guild_id = ? AND user_id = ?
 	`
@@ -504,7 +507,7 @@ func upsertGuildRaidUserClearRewardsBatch(guidId cms.FGuildId, userId cms.FUserI
 	VALUES
 		(?, ?, ?, CURRENT_TIMESTAMP())
 	ON DUPLICATE KEY UPDATE
-		rewards = VALUES(rewards), 
+		rewards = VALUES(rewards),
 		updated_dt = CURRENT_TIMESTAMP()
 	`
 
@@ -565,3 +568,4 @@ func parseClearRewards(jsonStr string) (*FRaidClearRewards, error) {
 	ret.Rewards = fallbackMap
 	return ret, nil
 }
+*/

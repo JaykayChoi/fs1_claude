@@ -1,5 +1,6 @@
 package item
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -183,3 +184,4 @@ func isValidEquipType(row *cms.FEquipRow, slotType cms.EEquipSlotType) bool {
 	}
 	return row.EquipPackNoRow.Slot == slotType
 }
+*/

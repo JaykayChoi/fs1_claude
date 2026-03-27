@@ -199,7 +199,7 @@ var TimeZoneUtcOffsetInSec int32
 var ClientMinRankingRefreshInterval time.Duration
 var ClientMinRankingRefreshIntervalMargin time.Duration
 var HeroStatMinUpdateInterval time.Duration
-var HeroStatUpdateMode cms.EHeroStatUpdateMode
+// var HeroStatUpdateMode cms.EHeroStatUpdateMode // FS1: HeroStat CMS 미구현
 var HeroStatDebug bool
 var GlobalAntiSpamLog []config.FAntiSpamEntry
 var SessionAntiSpamLog []config.FAntiSpamEntry
@@ -372,9 +372,10 @@ func InitAfterApp() error {
 
 	HeroStatMinUpdateInterval = time.Second *
 		time.Duration(config.GetInt("heroStat.minUpdateIntervalSec"))
-	if err := HeroStatUpdateMode.Set(config.GetString("heroStat.updateMode")); err != nil {
-		return fmt.Errorf("invalid heroStat.updateMode: %w", err)
-	}
+	// FS1: HeroStatUpdateMode CMS 미구현 - 차후 복원
+	// if err := HeroStatUpdateMode.Set(config.GetString("heroStat.updateMode")); err != nil {
+	// 	return fmt.Errorf("invalid heroStat.updateMode: %w", err)
+	// }
 	HeroStatDebug = config.GetBool("heroStat.debug")
 
 	AdPassCount = config.GetInt("ad.passCount")
@@ -628,23 +629,24 @@ func loadSESConfig() error {
 		CodeLifeTime: codeLifeTimeInSec,
 	}
 
-	SesForGlobal.Enabled = config.GetBool("sesForGlobal.enabled")
-
-	globalTemplateNamePrefix := config.GetString("sesForGlobal.templateNamePrefix")
-	for lang := range cms.ClientLanguageMax {
-		if lang == cms.ClientLanguageNone {
-			continue
-		}
-
-		SesForGlobal.TemplateNames[lang] = globalTemplateNamePrefix + lang.String()
-
-		senderKey := fmt.Sprintf("sesForGlobal.senders.%s", cms.ClientLangCode[lang])
-		if !config.IsSet(senderKey) {
-			return fmt.Errorf("sesForGlobal sender for %s not set", cms.ClientLangCode[lang])
-		}
-
-		SesForGlobal.Senders[lang] = config.GetString(senderKey)
-	}
+	// FS1: SesForGlobal - cms.ClientLangCode 미구현으로 주석 처리. 차후 복원.
+	// SesForGlobal.Enabled = config.GetBool("sesForGlobal.enabled")
+	//
+	// globalTemplateNamePrefix := config.GetString("sesForGlobal.templateNamePrefix")
+	// for lang := range cms.ClientLanguageMax {
+	// 	if lang == cms.ClientLanguageNone {
+	// 		continue
+	// 	}
+	//
+	// 	SesForGlobal.TemplateNames[lang] = globalTemplateNamePrefix + lang.String()
+	//
+	// 	senderKey := fmt.Sprintf("sesForGlobal.senders.%s", cms.ClientLangCode[lang])
+	// 	if !config.IsSet(senderKey) {
+	// 		return fmt.Errorf("sesForGlobal sender for %s not set", cms.ClientLangCode[lang])
+	// 	}
+	//
+	// 	SesForGlobal.Senders[lang] = config.GetString(senderKey)
+	// }
 
 	return nil
 }

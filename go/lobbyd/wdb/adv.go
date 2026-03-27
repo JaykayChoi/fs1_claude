@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -165,14 +168,14 @@ func CreateAdv(userId cms.FUserId) error {
 
 func StartAdv(adv *FAdvToStart, advType cms.EAdvType) error {
 	const queryHero string = `
-	UPDATE adventures SET difficulty = 1, 
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ? 
+	UPDATE adventures SET difficulty = 1,
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?
 	WHERE user_id = ?
 	`
 
 	const queryMate string = `
-	UPDATE mate_adventures SET difficulty = 1, 
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ? 
+	UPDATE mate_adventures SET difficulty = 1,
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?
 	WHERE user_id = ?
 	`
 
@@ -190,26 +193,26 @@ func StartAdv(adv *FAdvToStart, advType cms.EAdvType) error {
 
 func WinAdv(adv *FAdvToWin) error {
 	const queryHeroNewArea string = `
-	UPDATE adventures SET difficulty = ?, area_flag = 0, area_boss_encounter_dt = NULL, 
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ? 
+	UPDATE adventures SET difficulty = ?, area_flag = 0, area_boss_encounter_dt = NULL,
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?
 	WHERE user_id = ?
 	`
 
 	const queryHeroSameArea string = `
-	UPDATE adventures SET difficulty = ?, 
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ? 
+	UPDATE adventures SET difficulty = ?,
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?
 	WHERE user_id = ?
 	`
 
 	const queryMateNewArea string = `
-	UPDATE mate_adventures SET difficulty = ?, area_flag = 0, area_boss_encounter_dt = NULL, 
+	UPDATE mate_adventures SET difficulty = ?, area_flag = 0, area_boss_encounter_dt = NULL,
 	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?, drop_daily_limit = ?
 	WHERE user_id = ?
 	`
 
 	const queryMateSameArea string = `
-	UPDATE mate_adventures SET difficulty = ?, 
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?, drop_daily_limit = ? 
+	UPDATE mate_adventures SET difficulty = ?,
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?, drop_daily_limit = ?
 	WHERE user_id = ?
 	`
 
@@ -262,14 +265,14 @@ func WinAdvRecordHighest(adv *FAdvToWinHigh) error {
 	const queryHeroNewArea string = `
 	UPDATE adventures SET difficulty = ?, area_flag = 0, area_boss_encounter_dt = NULL,
 	highest_stage_no = ?, highest_stage_dt = ?, highest_stage_diff = ?, highest_score = ?,
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ? 
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?
 	WHERE user_id = ?
 	`
 
 	const queryHeroSameArea string = `
-	UPDATE adventures SET difficulty = ?, 
+	UPDATE adventures SET difficulty = ?,
 	highest_stage_no = ?, highest_stage_dt = ?, highest_stage_diff = ?, highest_score = ?,
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ? 
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?
 	WHERE user_id = ?
 	`
 
@@ -281,7 +284,7 @@ func WinAdvRecordHighest(adv *FAdvToWinHigh) error {
 	`
 
 	const queryMateSameArea string = `
-	UPDATE mate_adventures SET difficulty = ?, 
+	UPDATE mate_adventures SET difficulty = ?,
 	highest_stage_no = ?, highest_stage_dt = ?, highest_stage_diff = ?, highest_score = ?,
 	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?, drop_daily_limit = ?
 	WHERE user_id = ?
@@ -335,12 +338,12 @@ func WinAdvRecordHighest(adv *FAdvToWinHigh) error {
 
 func EncounterAreaBoss(adv *FAdvToEncounterAreaBoss) error {
 	const queryHero string = `
-	UPDATE adventures SET 
+	UPDATE adventures SET
 	area_flag = ?, area_boss_encounter_dt = ?	WHERE user_id = ?
 	`
 
 	const queryMate string = `
-	UPDATE mate_adventures SET 
+	UPDATE mate_adventures SET
 	area_flag = ?, area_boss_encounter_dt = ?	WHERE user_id = ?
 	`
 
@@ -357,13 +360,13 @@ func EncounterAreaBoss(adv *FAdvToEncounterAreaBoss) error {
 func MoveToAdvStage(adv *FAdvToMove) error {
 	const queryHero string = `
 	UPDATE adventures SET difficulty = ?,
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ? 
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?
 	WHERE user_id = ?
 	`
 
 	const queryMate string = `
 	UPDATE mate_adventures SET difficulty = ?,
-	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ? 
+	current_stage_no = ?, current_stage_dt = ?, current_stage_seed = ?
 	WHERE user_id = ?
 	`
 
@@ -389,3 +392,4 @@ func getAdvStageRow(no int32) (*cms.FAdvStageRow, error) {
 
 	return nil, nil
 }
+*/

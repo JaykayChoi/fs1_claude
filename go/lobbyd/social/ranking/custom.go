@@ -1,5 +1,8 @@
 package ranking
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -229,3 +232,4 @@ func settleRankingTypeGuildMember(yard *fSettleRefreshYard) error {
 
 	return nil
 }
+*/

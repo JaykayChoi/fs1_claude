@@ -1,5 +1,6 @@
 package player
 
+/*
 import (
 	"github.com/gin-gonic/gin"
 )
@@ -12,3 +13,4 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/player/getServersForComeback", handleGetServersForComeback)
 	secure.POST("/player/confirmServerForComeback", handleConfirmServerForComeback)
 }
+*/

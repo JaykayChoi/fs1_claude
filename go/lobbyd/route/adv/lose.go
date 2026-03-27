@@ -1,5 +1,6 @@
 package adv
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -183,3 +184,4 @@ func determinNextStageOnLose(myAdv *genv.FAdvCommon, advType cms.EAdvType,
 	nextStage := getFirstStageOfArea(myAdv.CurrentStageRow)
 	return nextStage, myAdv.Difficulty
 }
+*/

@@ -1,5 +1,6 @@
 package wpvp
 
+/*
 import (
 	"errors"
 	"fmt"
@@ -357,3 +358,4 @@ func pickCandidatesFromHalfPool(pool []co.FArenaRank, count int) []int {
 	slices.Sort(indices[:count])
 	return indices[:count]
 }
+*/

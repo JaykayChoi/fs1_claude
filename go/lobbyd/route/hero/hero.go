@@ -1,5 +1,6 @@
 package hero
 
+/*
 import (
 	"database/sql"
 	"errors"
@@ -182,3 +183,4 @@ func validateHeroInProgress(c *gin.Context) *session.FSession {
 
 	return s
 }
+*/

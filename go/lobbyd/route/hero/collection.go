@@ -1,5 +1,6 @@
 package hero
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -301,3 +302,4 @@ func doEnchantCollection(yard *fCollectionEnchantYard) *serr.FError {
 func hasMaxStar(star int32, row *cms.FCollectionRow) bool {
 	return star >= int32(len(row.EnchantMaterialItemNoRows))
 }
+*/

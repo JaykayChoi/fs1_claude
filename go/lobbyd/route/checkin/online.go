@@ -1,5 +1,6 @@
 package checkin
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/num"
@@ -661,3 +662,4 @@ func getDurationOfTimeReward(count int) time.Duration {
 func protoDurationOfTimeRewardSec(count int) int32 {
 	return int32(count * gconf.TimeRewardIntervalSec)
 }
+*/

@@ -1,5 +1,6 @@
 package dg_main
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -51,3 +52,4 @@ func handleLose(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

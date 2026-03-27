@@ -1,7 +1,5 @@
 version: 1
 genTypeEnum: false
-includeFiles:
-  - gm
 protocols:
   - name: get_block_except_gm
     fields:

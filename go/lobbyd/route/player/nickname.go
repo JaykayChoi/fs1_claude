@@ -1,5 +1,6 @@
 package player
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -163,3 +164,4 @@ func propagateNicknameChange(s *session.FSession) {
 
 	ranking.UpdateArenaUserNickname(s)
 }
+*/

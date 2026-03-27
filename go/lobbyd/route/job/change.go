@@ -1,5 +1,6 @@
 package job
 
+/*
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -209,3 +210,4 @@ func validateResetPacket(c *gin.Context, packet *c2l.FJobReset) *fResetYard {
 		itemDiff:   itemDiff,
 	}
 }
+*/

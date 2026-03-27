@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -155,7 +158,7 @@ func getDominoDeals(userId cms.FUserId, shopStore *genv.FShop) error {
 
 func ResetShop(reset *FResetShop) error {
 	const query string = `
-	UPDATE shops SET reset_counter = ?, buy_count = 0, 
+	UPDATE shops SET reset_counter = ?, buy_count = 0,
 		updated_dt = CURRENT_TIMESTAMP()
 		WHERE user_id = ? AND shop_no = ?
 	`
@@ -245,16 +248,8 @@ func IsFinalizedGalaxyStoreReceipt(transactionId string) (bool, error) {
 }
 
 func updateToBuyShopBatch(buy *FBuyShop, batch dbe.IBatch) {
-	// const query string = `
-	// UPDATE shops SET buy_count = buy_count + ?, acc_buy_count = acc_buy_count + ?,
-	// 	updated_dt = CURRENT_TIMESTAMP()
-	// 	WHERE user_id = ? AND shop_no = ?
-	// `
-
-	// batch.ModifySingle(query, buy.BuyCount, buy.BuyCount, buy.UserId, buy.No)
-
 	const query string = `
-	UPDATE shops SET buy_count = ?, acc_buy_count = acc_buy_count + ?, 
+	UPDATE shops SET buy_count = ?, acc_buy_count = acc_buy_count + ?,
 		updated_dt = CURRENT_TIMESTAMP()
 		WHERE user_id = ? AND shop_no = ?
 	`
@@ -263,13 +258,6 @@ func updateToBuyShopBatch(buy *FBuyShop, batch dbe.IBatch) {
 }
 
 func insertToBuyShopBatch(buy *FBuyShop, batch dbe.IBatch) {
-	// const query string = `
-	// INSERT INTO shops (user_id, shop_no, reset_counter, buy_count, acc_buy_count)
-	// 	VALUES (?, ?, ?, ?, ?)
-	// `
-
-	// batch.ModifySingle(query, buy.UserId, buy.No, buy.ResetCounter, buy.BuyCount, buy.BuyCount)
-
 	const query string = `
 	INSERT INTO shops (user_id, shop_no, reset_counter, buy_count, acc_buy_count)
 		VALUES (?, ?, ?, ?, ?)
@@ -280,7 +268,7 @@ func insertToBuyShopBatch(buy *FBuyShop, batch dbe.IBatch) {
 
 func insertAppleReceiptBatch(userId cms.FUserId, iapInfo *FIap, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO apple_receipts(user_id, transaction_id, product_id, receipt) VALUES(?, ?, ?, ?) 
+	INSERT INTO apple_receipts(user_id, transaction_id, product_id, receipt) VALUES(?, ?, ?, ?)
 	`
 
 	batch.ModifySingle(query, userId, iapInfo.TransactionId, iapInfo.ProductId, iapInfo.Receipt)
@@ -288,7 +276,7 @@ func insertAppleReceiptBatch(userId cms.FUserId, iapInfo *FIap, batch dbe.IBatch
 
 func insertGoogleReceiptBatch(userId cms.FUserId, iapInfo *FIap, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO google_receipts(user_id, transaction_id, order_id, product_id, receipt) VALUES(?, ?, ?, ?, ?) 
+	INSERT INTO google_receipts(user_id, transaction_id, order_id, product_id, receipt) VALUES(?, ?, ?, ?, ?)
 	`
 
 	batch.ModifySingle(query, userId, iapInfo.TransactionId, iapInfo.OrderId, iapInfo.ProductId, iapInfo.Receipt)
@@ -296,7 +284,7 @@ func insertGoogleReceiptBatch(userId cms.FUserId, iapInfo *FIap, batch dbe.IBatc
 
 func insertOneStoreReceiptBatch(userId cms.FUserId, iapInfo *FIap, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO onestore_receipts(user_id, transaction_id, order_id, product_id, receipt) VALUES(?, ?, ?, ?, ?) 
+	INSERT INTO onestore_receipts(user_id, transaction_id, order_id, product_id, receipt) VALUES(?, ?, ?, ?, ?)
 	`
 
 	batch.ModifySingle(query, userId, iapInfo.TransactionId, iapInfo.OrderId, iapInfo.ProductId, iapInfo.Receipt)
@@ -304,7 +292,7 @@ func insertOneStoreReceiptBatch(userId cms.FUserId, iapInfo *FIap, batch dbe.IBa
 
 func insertGalaxyStoreReceiptBatch(userId cms.FUserId, iapInfo *FIap, batch dbe.IBatch) {
 	const query string = `
-	INSERT INTO galaxystore_receipts(user_id, transaction_id, order_id, product_id, receipt) VALUES(?, ?, ?, ?, ?) 
+	INSERT INTO galaxystore_receipts(user_id, transaction_id, order_id, product_id, receipt) VALUES(?, ?, ?, ?, ?)
 	`
 
 	batch.ModifySingle(query, userId, iapInfo.TransactionId, iapInfo.OrderId, iapInfo.ProductId, iapInfo.Receipt)
@@ -339,3 +327,4 @@ func updateHotDealBoughtBatch(userId cms.FUserId, packNo cms.FHotDealPackNo, bat
 	`
 	batch.ModifySingle(query, userId, packNo)
 }
+*/

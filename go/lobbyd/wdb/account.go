@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"fs1/cms"
@@ -144,9 +147,9 @@ func UpdateUserLastLoginDt(userId cms.FUserId) error {
 
 func GetUsers(accountId cms.FAccountId) ([]co.FUser, error) {
 	const query = `
-	SELECT 
-		u.user_id, 
-		u.server_id, 
+	SELECT
+		u.user_id,
+		u.server_id,
 		s.cluster_id,
 		h.lv,
 		u.last_login_dt,
@@ -190,7 +193,7 @@ func DetectHack(hack *FDetectedHack) error {
 	INSERT INTO
 	  detected_hacks (account_id, user_id, server_id, color, reason, comment, updated_dt)
 	VALUES
-		(?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP())			
+		(?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP())
 	ON DUPLICATE KEY UPDATE
 		user_id = VALUES(user_id),
 		server_id = VALUES(server_id),
@@ -207,3 +210,4 @@ func DetectHack(hack *FDetectedHack) error {
 
 	return nil
 }
+*/

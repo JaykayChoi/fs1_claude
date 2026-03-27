@@ -1,5 +1,6 @@
 package skill
 
+/*
 import (
 	"errors"
 	"fs1/cms"
@@ -74,3 +75,4 @@ func handleSetPreset(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

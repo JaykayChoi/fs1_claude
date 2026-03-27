@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"errors"
@@ -342,9 +345,9 @@ func RewardTopRanker(rank *FRewardTopRanker) error {
 	// if the player's previous reward isn't mailed, he misses the reward
 	// this call can be duplicated, so reward_rc is checked to avoid double rewarding
 	const query = `
-	UPDATE ranking_rewards 
+	UPDATE ranking_rewards
 	SET reward_rc = ?, reward_no = ?, rewarded_dt = CURRENT_TIMESTAMP(), is_mailed = 0
-	WHERE user_id = ? AND pack_no = ? AND 
+	WHERE user_id = ? AND pack_no = ? AND
 		(reward_no = 0 OR is_mailed = 1) AND
 		reward_rc < ?
 	`
@@ -374,15 +377,13 @@ func RewardBottomRankers(rank *FRewardBottomRankers) (int64, error) {
 	`
 	return gDbe.Modify(
 		query,
-		// — SET 절 파라미터 순서
-		rank.ResetCounter, // r.reward_rc = ?
-		rank.RewardNo,     // r.reward_no = ?
-		// — WHERE 절 파라미터 순서
-		rank.ServerId,     // a.server_id = ?
-		rank.PackNo,       // a.ranking_pack_no = ?
-		rank.ResetCounter, // a.recent_rc <= ?
-		rank.ResetCounter, // a.prev_rc <= ?
-		rank.ResetCounter, // r.reward_rc < ?
+		rank.ResetCounter,
+		rank.RewardNo,
+		rank.ServerId,
+		rank.PackNo,
+		rank.ResetCounter,
+		rank.ResetCounter,
+		rank.ResetCounter,
 	)
 }
 
@@ -879,23 +880,23 @@ func newAdvScoreConverter() *fAdvScoreConverter {
 
 func initSocialQueries() {
 	const fmtGetAdvRankings string = `
-	SELECT 
-		a.user_id, 
-		n.nickname, 
-		h.lv, 
-		a.highest_stage_dt, 
-		a.highest_score, 
+	SELECT
+		a.user_id,
+		n.nickname,
+		h.lv,
+		a.highest_stage_dt,
+		a.highest_score,
 		RANK() OVER (ORDER BY a.highest_score DESC, a.highest_stage_dt ASC) AS ranking
-	FROM 
+	FROM
 		adventures a
 	JOIN nicknames n ON a.user_id = n.user_id
 	JOIN heroes h ON a.user_id = h.user_id
 	JOIN users u ON a.user_id = u.user_id
-	WHERE 
-		u.server_id = ? 
-		AND u.server_flag & 1 = 1 
+	WHERE
+		u.server_id = ?
+		AND u.server_flag & 1 = 1
 		AND a.highest_score != 0
-	ORDER BY 
+	ORDER BY
 		ranking ASC
 	LIMIT %d
 	`
@@ -925,7 +926,7 @@ func getRankCandiToCheckIn(serverId cms.FServerId, userId cms.FUserId,
 	myCheckIn *genv.FCheckIn) error {
 
 	const query = `
-	SELECT ranking_pack_no, recent_rc, prev_rc FROM rank_candidates 
+	SELECT ranking_pack_no, recent_rc, prev_rc FROM rank_candidates
 	WHERE server_id = ? AND ranking_pack_no IN (?, ?) AND user_id = ?
 	`
 
@@ -1020,7 +1021,7 @@ func registerRankCandiBatch(userId cms.FUserId, serverId cms.FServerId,
 
 	const query = `
 	INSERT INTO rank_candidates(server_id, user_id, ranking_pack_no, recent_rc) VALUES(?, ?, ?, ?)
-	ON DUPLICATE KEY UPDATE 
+	ON DUPLICATE KEY UPDATE
 	  prev_rc = recent_rc, recent_rc = VALUES(recent_rc),
 		prev_dt = recent_dt, recent_dt = CURRENT_TIMESTAMP()
 	`
@@ -1102,7 +1103,7 @@ func GetAllBattlefields() ([]*FBattlefieldSpot, error) {
 	ret := make([]*FBattlefieldSpot, 0)
 
 	const query = `
-		SELECT 
+		SELECT
 			b.cluster_id,
 			b.zone_no,
 			b.spot_index,
@@ -1113,8 +1114,8 @@ func GetAllBattlefields() ([]*FBattlefieldSpot, error) {
 			h.girl_combat_power,
 			h.lord_combat_power,
 			IFNULL(n.nickname, '') AS user_name,
-			CASE 
-				WHEN IFNULL(u.guild_id, 0) = 0 THEN '' 
+			CASE
+				WHEN IFNULL(u.guild_id, 0) = 0 THEN ''
 				ELSE IFNULL(g.name, '')
 			END AS guild_name
 		FROM battlefields AS b
@@ -1370,3 +1371,4 @@ func SaveBattlefieldTryPlace(userId cms.FUserId, itemDiff *genv.FItemDiff,
 
 	return batch.End()
 }
+*/

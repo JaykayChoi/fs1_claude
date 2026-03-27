@@ -6,7 +6,7 @@ panic:
     dsn: "https://6085a7756dd474b442e0ae7875558272@o4508340322107392.ingest.us.sentry.io/4509546605510656"
 
 wdb:        # world database, only one database now
-  datasource: admin:sqit123$@tcp(review-mysql.jc-th.corp)/jcworld?parseTime=true&loc=Local&clientFoundRows=true
+  datasource: admin:sqit123$@tcp(review-mysql.jc-th.corp)/fs1_game?parseTime=true&loc=Local&clientFoundRows=true
 
 wredis:     # world redis
   enabled: true

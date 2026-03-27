@@ -1,5 +1,6 @@
 package cheat
 
+/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -252,3 +253,4 @@ func handleMaEnchant(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/

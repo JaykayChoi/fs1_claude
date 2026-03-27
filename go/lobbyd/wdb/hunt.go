@@ -1,5 +1,8 @@
 package wdb
 
+// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+
+/*
 import (
 	"database/sql"
 	"errors"
@@ -72,9 +75,9 @@ var lvUpHuntTrainingQuery string
 
 func GetHunt(userId cms.FUserId) (*genv.FHunt, error) {
 	const query string = `
-	SELECT area1_no, area2_no, area3_no, 
+	SELECT area1_no, area2_no, area3_no,
 		current_stage_no, current_stage_seed,
-		hunt_cond_no, reset_counter, total_stage_count, remain_time_sec, state 
+		hunt_cond_no, reset_counter, total_stage_count, remain_time_sec, state
 	  FROM hunts WHERE user_id = ?
 	`
 
@@ -128,8 +131,8 @@ func CreateHunt(start *FHuntToCreate) error {
 
 func WinHunt(win *FHuntToWin) error {
 	const query string = `
-	UPDATE hunts SET 
-	current_stage_no = ?, current_stage_seed = ?, total_stage_count = ?, remain_time_sec = ?, state = ? 
+	UPDATE hunts SET
+	current_stage_no = ?, current_stage_seed = ?, total_stage_count = ?, remain_time_sec = ?, state = ?
 	WHERE user_id = ? AND remain_time_sec >= ?
 	`
 	batch, err := gDbe.NewBatch()
@@ -150,7 +153,7 @@ func WinHunt(win *FHuntToWin) error {
 
 func MoveToHuntStage(move *FHuntToMove) error {
 	const query string = `
-	UPDATE hunts SET 
+	UPDATE hunts SET
 	current_stage_no = ?, current_stage_seed = ?, remain_time_sec = ?, state = ?
 	WHERE user_id = ? AND remain_time_sec >= ?
 	`
@@ -170,7 +173,7 @@ func MoveToHuntStage(move *FHuntToMove) error {
 
 func FinishHunts(userId cms.FUserId, huntState cms.EHuntState) error {
 	const query string = `
-	UPDATE hunts SET 
+	UPDATE hunts SET
 	updated_dt = CURRENT_TIMESTAMP(), remain_time_sec = 0, state = ?
 	WHERE user_id = ?
 	`
@@ -186,9 +189,9 @@ func DeleteHunts(userId cms.FUserId) error {
 
 func ChangeHunt(chg *FHuntChange) error {
 	const query string = `
-	UPDATE hunts SET 
+	UPDATE hunts SET
 	area1_no = ?, area2_no = ?, area3_no = ?,
-	current_stage_no = ?, current_stage_seed = ?, remain_time_sec = ? 
+	current_stage_no = ?, current_stage_seed = ?, remain_time_sec = ?
 	WHERE user_id = ? AND remain_time_sec >= ?
 	`
 	return gDbe.ModifySingle(query,
@@ -304,11 +307,11 @@ func lvUpHuntTraining(dbTraining *FDbHuntTraining, batch dbe.IBatch) {
 
 func stepUpHuntTraining(dbTraining *FDbHuntTraining, batch dbe.IBatch) {
 	baseQuery := `
-	INSERT INTO 
+	INSERT INTO
 		hunt_trainings (user_id, grade, lv, pack_no_%d, step_%d)
-	VALUES 
+	VALUES
 		(?, ?, ?, ?, ?)
-	ON DUPLICATE KEY UPDATE 
+	ON DUPLICATE KEY UPDATE
 		grade = VALUES(grade),
 		lv = VALUES(lv),
 		pack_no_%d = VALUES(pack_no_%d),
@@ -359,3 +362,4 @@ func initHuntTrainingQueries() {
 	gradeUpHuntTrainingQuery = fmt.Sprintf(baseUpdateQuery, getGradeUpColumns())
 	lvUpHuntTrainingQuery = fmt.Sprintf(baseUpdateQuery, getLvUpColumns())
 }
+*/
