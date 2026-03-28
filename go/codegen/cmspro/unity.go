@@ -50,6 +50,10 @@ func Unity() error {
 		return fmt.Errorf("cannot generate Enum.cs: %w", err)
 	}
 
+	if err := runUnityTemplate(tmpl, "cms_provider_gen_cs.tmpl", "CmsProvider.cs", schema.GetSchemaForClient()); err != nil {
+		return fmt.Errorf("cannot generate CmsProvider.cs: %w", err)
+	}
+
 	// Generate CMS table classes
 	for _, structInfo := range schema.GetAll().CmsStructs {
 		if structInfo.Skip {
