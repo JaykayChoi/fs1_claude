@@ -1,8 +1,5 @@
 package wdb
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"database/sql"
 	"fmt"
@@ -14,6 +11,7 @@ import (
 )
 
 func GetDevAccount(account string) (*FAccount, error) {
+	// FS1: 현재 DB에 없는 컬럼 제외 (hack_color, hack_reason, comeback_dt, login_before_comeback_dt)
 	const query string = `
 	SELECT
 		account_id, dev_account, dev_password,
@@ -21,8 +19,6 @@ func GetDevAccount(account string) (*FAccount, error) {
 		last_login_server_id, created_dt, created_platform,
 		last_login_dt, last_logout_dt, acc_play_time_sec, account_type,
 		ban_status, ban_start_dt, ban_end_dt,
-		hack_color, hack_reason,
-		comeback_dt, login_before_comeback_dt,
 		deleted_dt
 	  FROM accounts WHERE dev_account = ?
 	`
@@ -32,7 +28,7 @@ func GetDevAccount(account string) (*FAccount, error) {
 	accPlayTimeSec := int64(0)
 	var appleId, googleId sql.NullString
 	var banStartDt, banEndDt, lastLoginDt, lastLogoutDt sql.NullTime
-	var comebackDt, loginBeforeComebackDt, deletedDt sql.NullTime
+	var deletedDt sql.NullTime
 
 	err := gDbe.QueryRow(query, account).Scan(&res.Id,
 		&res.DevAccount, &res.DevPassword,
@@ -40,8 +36,6 @@ func GetDevAccount(account string) (*FAccount, error) {
 		&res.LastLoginServerId, &res.CreatedTime, &res.CreatedPlatform,
 		&lastLoginDt, &lastLogoutDt, &accPlayTimeSec, &res.AccountType,
 		&res.BanStatus, &banStartDt, &banEndDt,
-		&res.Hack.Color, &res.Hack.Reason,
-		&comebackDt, &loginBeforeComebackDt,
 		&deletedDt)
 	if err != nil {
 		return nil, err
@@ -65,8 +59,9 @@ func GetDevAccount(account string) (*FAccount, error) {
 	res.BanStartTime = dbe.ToTime(&banStartDt)
 	res.BanEndTime = dbe.ToTime(&banEndDt)
 	res.DeletedTime = dbe.ToTime(&deletedDt)
-	res.Comeback.ComebackTime = dbe.ToTime(&comebackDt)
-	res.Comeback.LoginBeforeComebackTime = dbe.ToTime(&loginBeforeComebackDt)
+	// FS1: DB에 comeback_dt, login_before_comeback_dt 컬럼 미존재
+	// res.Comeback.ComebackTime = dbe.ToTime(&comebackDt)
+	// res.Comeback.LoginBeforeComebackTime = dbe.ToTime(&loginBeforeComebackDt)
 
 	return res, nil
 }
@@ -88,4 +83,3 @@ func CreateDevAccount(account *FAccountToCreate) error {
 		account.Platform, account.AccountType)
 	return err
 }
-*/

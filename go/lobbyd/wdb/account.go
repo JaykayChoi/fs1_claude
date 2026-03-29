@@ -1,14 +1,8 @@
 package wdb
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
-	"database/sql"
 	"fs1/cms"
-	"fs1/common/dbe"
 	"fs1/lobbyd/genv"
-	"fs1/proto/co"
 	"time"
 
 	"github.com/google/uuid"
@@ -84,12 +78,13 @@ func Login(session genv.ISession) error {
 	WHERE account_id = ?
 	`
 
-	const queryComeback string = `
-	UPDATE accounts SET
-	  last_login_dt = CURRENT_TIMESTAMP(), last_login_device_id = ?, last_login_platform = ?,
-		comeback_dt = ?, login_before_comeback_dt = ?
-	WHERE account_id = ?
-	`
+	// FS1: DB에 comeback_dt, login_before_comeback_dt 컬럼 미존재로 comeback 쿼리 주석 처리
+	// const queryComeback string = `
+	// UPDATE accounts SET
+	//   last_login_dt = CURRENT_TIMESTAMP(), last_login_device_id = ?, last_login_platform = ?,
+	// 	comeback_dt = ?, login_before_comeback_dt = ?
+	// WHERE account_id = ?
+	// `
 
 	client := session.Client()
 	did, err := client.DeviceId.MarshalBinary()
@@ -97,11 +92,11 @@ func Login(session genv.ISession) error {
 		panic(err)
 	}
 
-	if session.AccountIsComeback() {
-		comeback := session.Comeback()
-		return gDbe.ModifySingle(queryComeback, did, client.Platform.String(),
-			comeback.ComebackTime, comeback.LoginBeforeComebackTime, session.AccountId())
-	}
+	// if session.AccountIsComeback() {
+	// 	comeback := session.Comeback()
+	// 	return gDbe.ModifySingle(queryComeback, did, client.Platform.String(),
+	// 		comeback.ComebackTime, comeback.LoginBeforeComebackTime, session.AccountId())
+	// }
 
 	return gDbe.ModifySingle(query, did, client.Platform.String(), session.AccountId())
 }
@@ -145,6 +140,7 @@ func UpdateUserLastLoginDt(userId cms.FUserId) error {
 	return gDbe.ModifySingle(query, userId)
 }
 
+/*
 func GetUsers(accountId cms.FAccountId) ([]co.FUser, error) {
 	const query = `
 	SELECT

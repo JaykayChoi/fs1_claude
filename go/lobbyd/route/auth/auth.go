@@ -1,18 +1,12 @@
 package auth
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"database/sql"
 	"errors"
 	"fmt"
 	"fs1/cms"
-	"fs1/common/dbe"
 	"fs1/common/num"
-	"fs1/common/random"
 	"fs1/common/websvc"
-	"fs1/common/zapper"
 	"fs1/proto/c2l"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
@@ -39,27 +33,29 @@ var (
 
 func Route(w *websvc.FWebSvc) {
 	w.Engine().POST("/login/dev", handleDevLogin)
-	w.Engine().POST("/login/guest", handleGuestLogin)
-	w.Engine().POST("/login/apple", handleAppleLogin)
-	w.Engine().POST("/login/appleAuto", handleAppleLoginAuto)
-	w.Engine().POST("/login/google", handleGoogleLogin)
-	w.Engine().POST("/login/googleAuto", handleGoogleLoginAuto)
-	w.Engine().POST("/login/emailAuto", handleEmailLoginAuto)
-	w.Engine().POST("/login/email", handleEmailLogin)
-	w.Engine().POST("/login/confirmEmail", handleEmailLoginConfirm)
+	// FS1: 이전 프로젝트 코드 주석 처리. 차후 복원 예정.
+	// w.Engine().POST("/login/guest", handleGuestLogin)
+	// w.Engine().POST("/login/apple", handleAppleLogin)
+	// w.Engine().POST("/login/appleAuto", handleAppleLoginAuto)
+	// w.Engine().POST("/login/google", handleGoogleLogin)
+	// w.Engine().POST("/login/googleAuto", handleGoogleLoginAuto)
+	// w.Engine().POST("/login/emailAuto", handleEmailLoginAuto)
+	// w.Engine().POST("/login/email", handleEmailLogin)
+	// w.Engine().POST("/login/confirmEmail", handleEmailLoginConfirm)
 	w.Engine().POST("/logout", handleLogout)
 }
 
 func SecureRoute(secure *gin.RouterGroup) {
-	secure.POST("/link/apple", handleAppleLink)
-	secure.POST("/link/google", handleGoogleLink)
-	secure.POST("/link/email", handleEmailLink)
-	secure.POST("/link/confirmEmail", handleEmailLinkConfirm)
-	secure.POST("/relink/apple", handleAppleRelink)
-	secure.POST("/relink/google", handleGoogleRelink)
-	secure.POST("/deleteAccount", handleDeleteAccount)
-	secure.POST("/auth/changeServer", handleAuthChangeServer)
-	secure.POST("/auth/getUsers", handleAuthGetUsers)
+	// FS1: 이전 프로젝트 코드 주석 처리. 차후 복원 예정.
+	// secure.POST("/link/apple", handleAppleLink)
+	// secure.POST("/link/google", handleGoogleLink)
+	// secure.POST("/link/email", handleEmailLink)
+	// secure.POST("/link/confirmEmail", handleEmailLinkConfirm)
+	// secure.POST("/relink/apple", handleAppleRelink)
+	// secure.POST("/relink/google", handleGoogleRelink)
+	// secure.POST("/deleteAccount", handleDeleteAccount)
+	// secure.POST("/auth/changeServer", handleAuthChangeServer)
+	// secure.POST("/auth/getUsers", handleAuthGetUsers)
 }
 
 func handleLogout(c *gin.Context) {
@@ -232,7 +228,7 @@ func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.
 		Created:                created,
 		Nickname:               s.Nickname(),
 		NicknameChangeCount:    int32(s.NicknameChangeCount()),
-		ChatProfileImageNo:     s.ChatProfileImageNo(),
+		// ChatProfileImageNo: s.ChatProfileImageNo(), // FS1: cms.FChatProfileImageNo 미생성
 		AccountCreatedUs:       cms.FI64Id(s.AccountCreatedTime().Unix()),
 		InvitorUserId:          friend.GetInvitorUserIdOfInvitee(s.UserId()),
 		Cached:                 s.Store().Cached(),
@@ -247,6 +243,12 @@ func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.
 	}
 }
 
+func createNicknameAuto(user *wdb.FUser) error {
+	// FS1: cms.DefaultChatProfileImageRow, cms.AutoNicknameMaxTry 등 미생성으로 비활성화
+	return nil
+}
+
+/*
 func createNicknameAuto(user *wdb.FUser) error {
 	if !gconf.GameRule.GenNicknameAuto {
 		return nil

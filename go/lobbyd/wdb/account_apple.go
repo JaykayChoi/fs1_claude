@@ -1,8 +1,5 @@
 package wdb
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"database/sql"
 	"errors"
@@ -181,9 +178,9 @@ func GetAppleAccountSummary(appleId string) (*co.FAccountSummary, bool, error) {
 		if difficulty.Valid {
 			res.StageDifficulty = difficulty.Int32
 		}
-		if stageNo.Valid {
-			res.HighestStageNo = cms.FAdvStageNo(stageNo.Int32)
-		}
+		// if stageNo.Valid {
+		// 	res.HighestStageNo = cms.FAdvStageNo(stageNo.Int32)
+		// }
 	}
 
 	return res, isDeleted, nil
@@ -215,4 +212,3 @@ func UpdateAppleLink(appleId string, accountId cms.FAccountId) error {
 	batch.ModifyN(1, cQuery, appleId, accountId)
 	return batch.End()
 }
-*/

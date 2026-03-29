@@ -1,8 +1,5 @@
 package route
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"bytes"
 	"encoding/json"
@@ -16,7 +13,7 @@ import (
 	"fs1/common/websvc"
 	"fs1/common/zapper"
 	"fs1/lobbyd/gconf"
-	"fs1/lobbyd/prom"
+	// "fs1/lobbyd/prom" // FS1: prom 패키지 주석 처리
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 )
@@ -64,9 +61,10 @@ func ginLogger(c *gin.Context) {
 	contentLength := c.Writer.Size()
 
 	s := session.Default(c)
-	if shouldSampleMetrics(s) {
-		prom.ObservePlayerRequest(path, c.Writer.Status(), latency, contentLength)
-	}
+	// if shouldSampleMetrics(s) {
+	// 	prom.ObservePlayerRequest(path, c.Writer.Status(), latency, contentLength)
+	// }
+	_ = s
 
 	if len(c.Errors) > 0 {
 		// Append error field if this is an erroneous request.
@@ -186,4 +184,3 @@ func getReqBodyJsonForHandled(body string, sizeThreshold int) *json.RawMessage {
 
 	return &bodyJson
 }
-*/

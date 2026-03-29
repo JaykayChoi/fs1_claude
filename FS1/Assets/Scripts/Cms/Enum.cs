@@ -912,17 +912,18 @@ namespace FS1.Cms
     {
         None = 0,
         Money = 1,
-        Material = 2,
-        Ticket = 3,
-        Exp = 4,
-        ItemBox = 5,
-        Maseki = 6,
-        PermContract = 7,
-        DailyContract = 8,
-        WeeklyContract = 9,
-        MonthlyContract = 10,
-        SeasonPass = 11,
-        Max = 12
+        Facility = 2,
+        Material = 3,
+        Ticket = 4,
+        Exp = 5,
+        ItemBox = 6,
+        Maseki = 7,
+        PermContract = 8,
+        DailyContract = 9,
+        WeeklyContract = 10,
+        MonthlyContract = 11,
+        SeasonPass = 12,
+        Max = 13
     }
 
     public static class EItemTypeExtensions
@@ -931,6 +932,7 @@ namespace FS1.Cms
         {
             { "None", EItemType.None },
             { "Money", EItemType.Money },
+            { "Facility", EItemType.Facility },
             { "Material", EItemType.Material },
             { "Ticket", EItemType.Ticket },
             { "Exp", EItemType.Exp },
@@ -947,6 +949,7 @@ namespace FS1.Cms
         {
             { EItemType.None, "None" },
             { EItemType.Money, "Money" },
+            { EItemType.Facility, "Facility" },
             { EItemType.Material, "Material" },
             { EItemType.Ticket, "Ticket" },
             { EItemType.Exp, "Exp" },
@@ -959,7 +962,7 @@ namespace FS1.Cms
             { EItemType.SeasonPass, "SeasonPass" },
         };
         
-        public const int Max = 12;
+        public const int Max = 13;
         
         public static bool IsValid(this EItemType value)
         {

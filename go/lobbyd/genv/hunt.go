@@ -1,7 +1,5 @@
 package genv
 
-// FS1: 이전 프로젝트의 사냥 시스템 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
 /*
 import (
 	"encoding/json"
@@ -29,11 +27,6 @@ type FHunt struct {
 	ResetCounter    int
 	RemainTimeInSec int32
 	TotalStageCount int
-	// HuntStateReady: 사냥 생성 가능
-	// HuntStatePlaying: 사냥 플레이 중
-	// HuntStatePaused: 시스템에 의한 중단, 재로그인시 사냥 상태로 시작되어야 함
-	// HuntStateStopped: 유저에 의한 중단, 재로그인시 모험 상태로 시작되어야 함
-	// HuntStateFinished: 사냥 완료
 	HuntState cms.EHuntState
 	// Accumulated hunt rewards
 	AccRewards *FHuntRewards
@@ -80,7 +73,6 @@ func NewHuntTrainingEx(packNo cms.FHuntTrainingPackNo) *FHuntTrainingEx {
 }
 
 func (this *FHuntTrainingInfo) SetTraining(training *FHuntTrainingEx) {
-	// 플레이중 언락되는 경우 Trainings가 없다.
 	if this.Trainings == nil {
 		this.Trainings = make(FHuntTrainings)
 	}
@@ -102,7 +94,6 @@ func (this *FHuntTrainingInfo) ToProto() co.FHuntTrainingStatus {
 		Trainings: make([]co.FHuntTraining, 0),
 	}
 
-	// 훈련이 언락 안되었으면 nil이다.
 	if this.Trainings != nil {
 		for _, tr := range this.Trainings {
 			ret.Trainings = append(ret.Trainings, tr.ToProto())

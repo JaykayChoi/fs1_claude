@@ -3,20 +3,9 @@ package kaiju
 import (
 	"encoding/json"
 	"fmt"
-	"fs1/cms"
-	"fs1/common/container"
 	"fs1/common/timeop"
-	"fs1/common/zapper"
-	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/genv"
-	"fs1/lobbyd/route/talent"
-	"fs1/lobbyd/wdb"
-	"fs1/lobbyd/world/witem"
-	"fs1/lobbyd/world/wjob"
-	"fs1/lobbyd/world/wmail"
-	"fs1/proto/co"
 	"fs1/proto/l2c"
-	"slices"
 	"strconv"
 	"time"
 )
@@ -43,9 +32,9 @@ func (this *FKaiju) onLogin() (l2c.IPacket, error) {
 
 	this.store = genv.NewStore()
 	this.store.UserProfile = &genv.FUserProfile{
-		Name:                packet.Nickname,
-		NameChangeCount:     int(packet.NicknameChangeCount),
-		ChatProfileImageRow: cms.GetChatProfileImageRow(packet.ChatProfileImageNo),
+		Name:            packet.Nickname,
+		NameChangeCount: int(packet.NicknameChangeCount),
+		// ChatProfileImageRow removed: cms.GetChatProfileImageRow not available
 	}
 
 	this.cfgSessionTimeout = time.Duration(packet.SessionTimeoutSec) * time.Second
@@ -102,6 +91,45 @@ func (this *FKaiju) onLogout() (l2c.IPacket, error) {
 }
 
 func (this *FKaiju) onDeleteAccount() (l2c.IPacket, error) {
+	packet := &l2c.FDeleteAccount{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	delete(this.header, gHeaderSessionIdKey)
+
+	this.store = nil
+	this.lastVerified = nil
+
+	return packet, nil
+}
+
+func (this *FKaiju) onRegisterNickname() (l2c.IPacket, error) {
+	packet := &l2c.FRegisterNickname{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	userProfile := this.store.UserProfile
+	userProfile.Name = packet.Nickname
+
+	return packet, nil
+}
+
+// COMMENTED OUT: All other onpacket handlers reference missing CMS/Proto/genv types.
+// onChangeNickname, onChangeProfile, onAuthChangeServer, onGetServersForComeback,
+// onConfirmServerForComeback, onItemStatus, onMateStatus, onMate*, onCheckIn*,
+// onShopBuy, onShopDominoDealOpen, onTrackEvent*, onTrackPass*, onCheat*,
+// onAdv*, onHeroStatus, onHuntStatus, onSummon*, onJob*, onMail*,
+// onItem*, onEquip*, onSkill*, onTalent*, onPreset*, onHeroMasekiAlchemy*,
+// onHeroLumi*, onHeroCollection*, onSocial*, onPvp*, onDg*,
+// and all helper functions (handleReward, applyItemStatus, applyItemDiff,
+// toStore*, fromProto*, loadMate*, loadLumi*, loadMaseki*, forceJobQuest, etc.)
+// are all commented out due to missing types.
+
+/*
+DELETED CODE - original onpacket handlers below, removed due to missing CMS/genv types:
+
 	packet := &l2c.FDeleteAccount{}
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
 		return nil, err
@@ -4198,3 +4226,4 @@ func getOrCreateEventIfnotExists(myTrack *genv.FTrack, evtTemplPackNo cms.FEvent
 
 	return evt
 }
+*/

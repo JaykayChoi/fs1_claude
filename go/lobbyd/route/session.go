@@ -1,8 +1,5 @@
 package route
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"fs1/cms"
 	"fs1/common/websvc"
@@ -13,39 +10,39 @@ import (
 	"time"
 
 	"fs1/lobbyd/gconf"
-	"fs1/lobbyd/route/adv"
 	"fs1/lobbyd/route/auth"
-	"fs1/lobbyd/route/cheat"
-	"fs1/lobbyd/route/checkin"
-	"fs1/lobbyd/route/dg"
-	"fs1/lobbyd/route/hero"
-	"fs1/lobbyd/route/hunt"
-	"fs1/lobbyd/route/item"
-	"fs1/lobbyd/route/job"
-	"fs1/lobbyd/route/mail"
-	"fs1/lobbyd/route/mate"
-	"fs1/lobbyd/route/player"
-	"fs1/lobbyd/route/preset"
-	"fs1/lobbyd/route/pvp"
 	"fs1/lobbyd/route/rtutil"
-	"fs1/lobbyd/route/shop"
-	"fs1/lobbyd/route/skill"
-	"fs1/lobbyd/route/social"
-	"fs1/lobbyd/route/summon"
-	"fs1/lobbyd/route/talent"
-	"fs1/lobbyd/route/track"
 	"fs1/lobbyd/session"
-	"fs1/lobbyd/world"
-	"fs1/lobbyd/world/wpvp"
+
+	// FS1: CMS/Proto 타입 미생성으로 게임 시스템 라우트 주석 처리. 차후 복원 예정.
+	// "fs1/lobbyd/route/adv"
+	// "fs1/lobbyd/route/cheat"
+	// "fs1/lobbyd/route/checkin"
+	// "fs1/lobbyd/route/dg"
+	// "fs1/lobbyd/route/hero"
+	// "fs1/lobbyd/route/hunt"
+	// "fs1/lobbyd/route/item"
+	// "fs1/lobbyd/route/job"
+	// "fs1/lobbyd/route/mail"
+	// "fs1/lobbyd/route/mate"
+	// "fs1/lobbyd/route/player"
+	// "fs1/lobbyd/route/preset"
+	// "fs1/lobbyd/route/pvp"
+	// "fs1/lobbyd/route/shop"
+	// "fs1/lobbyd/route/skill"
+	// "fs1/lobbyd/route/social"
+	// "fs1/lobbyd/route/summon"
+	// "fs1/lobbyd/route/talent"
+	// "fs1/lobbyd/route/track"
+	// "fs1/lobbyd/world/wpvp"
 
 	"github.com/gin-gonic/gin"
 )
 
 func RouteSession(w *websvc.FWebSvc) {
 	session.Init()
-
 	auth.Route(w)
-	social.Route(w)
+	// social.Route(w)
 	w.Engine().POST("/ping", handlePing)
 	w.Engine().POST("/serviceStatus", handleServiceStatus)
 
@@ -53,30 +50,30 @@ func RouteSession(w *websvc.FWebSvc) {
 	secure := w.Engine().Group("/secure", session.AuthRequired)
 	{
 		secure.POST("/verify", handleVerify)
-
 		auth.SecureRoute(secure)
 
-		adv.Route(secure)
-		hunt.Route(secure)
-		hero.Route(secure)
-		player.Route(secure)
-		item.Route(secure)
-		talent.Route(secure)
-		skill.Route(secure)
-		preset.Route(secure)
-		summon.Route(secure)
-		job.Route(secure)
-		social.SecureRoute(secure)
-		mail.Route(secure)
-		mate.Route(secure)
-		dg.Route(secure)
-		shop.Route(secure)
-		checkin.Route(secure)
-		track.Route(secure)
-		pvp.Route(secure)
+		// FS1: 게임 시스템 라우트 주석 처리. 차후 복원 예정.
+		// adv.Route(secure)
+		// hunt.Route(secure)
+		// hero.Route(secure)
+		// player.Route(secure)
+		// item.Route(secure)
+		// talent.Route(secure)
+		// skill.Route(secure)
+		// preset.Route(secure)
+		// summon.Route(secure)
+		// job.Route(secure)
+		// social.SecureRoute(secure)
+		// mail.Route(secure)
+		// mate.Route(secure)
+		// dg.Route(secure)
+		// shop.Route(secure)
+		// checkin.Route(secure)
+		// track.Route(secure)
+		// pvp.Route(secure)
 
 		if gconf.CheatEnabled {
-			cheat.Route(secure)
+			// cheat.Route(secure)
 		}
 	}
 
@@ -136,8 +133,8 @@ func handleServiceStatus(c *gin.Context) {
 	cvar := gconf.Var()
 
 	out := &l2c.FServiceStatus{
-		ToggleContents:   gconf.ToProtoToggleContents(),
-		ForbiddenShopNos: cvar.ForbiddenShopNoArr,
+		ToggleContents: gconf.ToProtoToggleContents(),
+		// ForbiddenShopNos: cvar.ForbiddenShopNoArr, // FS1: CMS 타입 미생성
 		ClientCacheJsons: cvar.ProtoClientCacheJsons,
 	}
 
@@ -145,26 +142,27 @@ func handleServiceStatus(c *gin.Context) {
 }
 
 func routerLogoutHandler(s *session.FSession) {
-	hero.OnLogout(s.AccountId(), s.UserId(), s.Store().Hero)
-	hunt.PauseHuntBySystem(s, s.Store().HuntContent.Hunt)
-	dg.OnLogout(s)
-	wpvp.OnLogout(s)
+	/*
+		hero.OnLogout(s.AccountId(), s.UserId(), s.Store().Hero)
+		hunt.PauseHuntBySystem(s, s.Store().HuntContent.Hunt)
+		dg.OnLogout(s)
+		wpvp.OnLogout(s)
 
-	// prevent test data from being saved
-	if !gconf.GoTestingStarted {
-		world.UpdateHeroStat(s, true)
-	}
-
-	if s.Store().ShouldNotCache() {
-		return
-	}
-
-	// reset store by logout here
-	if ranking := s.Store().Ranking; ranking != nil {
-		for i := range ranking.Entries {
-			ranking.Entries[i].MyRefreshTime = time.Time{}
-			ranking.Entries[i].TopRefreshTime = time.Time{}
+		// prevent test data from being saved
+		if !gconf.GoTestingStarted {
+			world.UpdateHeroStat(s, true)
 		}
-	}
+
+		if s.Store().ShouldNotCache() {
+			return
+		}
+
+		// reset store by logout here
+		if ranking := s.Store().Ranking; ranking != nil {
+			for i := range ranking.Entries {
+				ranking.Entries[i].MyRefreshTime = time.Time{}
+				ranking.Entries[i].TopRefreshTime = time.Time{}
+			}
+		}
+	*/
 }
-*/

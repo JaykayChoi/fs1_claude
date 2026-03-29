@@ -1,12 +1,7 @@
 package wdb
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"database/sql"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"fs1/cms"
 	"fs1/common/dbe"
@@ -24,18 +19,52 @@ type FUser struct {
 	LastBroadcastMailId int
 }
 
-type FComebackServer struct {
-	co.FComebackServer
+// type FComebackServer struct {
+// 	co.FComebackServer
 
-	PlayTracks map[string]int32
-}
+// 	PlayTracks map[string]int32
+// }
 
 // TODO jk: guild_donation_reset_counter rename to guild_donation_daily_reset_counter
+// func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
+// 	const query string = `
+// 	SELECT user_id, server_flag, last_logout_dt,
+// 		guild_id, guild_donation_count, guild_donation_reset_counter,
+// 		last_broadcast_mail_id
+// 	FROM users
+// 	WHERE account_id = ? AND server_id = ?
+// 	`
+
+// 	res := &FUser{}
+
+// 	var logoutTime sql.NullTime
+
+// 	err := gDbe.QueryRow(query, accountId, serverId).Scan(&res.Id, &res.RegServer.ServerFlag,
+// 		&logoutTime,
+// 		&res.UserGuild.GuildId,
+// 		&res.UserGuild.GuildDonationCount,
+// 		&res.UserGuild.GuildDonationResetCounter,
+// 		&res.LastBroadcastMailId,
+// 	)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+
+// 	if logoutTime.Valid {
+// 		res.LogoutTime = logoutTime.Time
+// 	}
+
+// 	if err = genv.GGetProtoRegServerFn(serverId, &res.RegServer); err != nil {
+// 		return nil, fmt.Errorf("failed to get reg server from last login server: %w", err)
+// 	}
+
+// 	return res, nil
+// }
+
 func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
+	// FS1: DB에 없는 컬럼 제외 (guild_id, guild_donation_count, guild_donation_reset_counter, last_broadcast_mail_id)
 	const query string = `
-	SELECT user_id, server_flag, last_logout_dt,
-		guild_id, guild_donation_count, guild_donation_reset_counter,
-		last_broadcast_mail_id
+	SELECT user_id, server_flag, last_logout_dt
 	FROM users
 	WHERE account_id = ? AND server_id = ?
 	`
@@ -46,10 +75,6 @@ func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
 
 	err := gDbe.QueryRow(query, accountId, serverId).Scan(&res.Id, &res.RegServer.ServerFlag,
 		&logoutTime,
-		&res.UserGuild.GuildId,
-		&res.UserGuild.GuildDonationCount,
-		&res.UserGuild.GuildDonationResetCounter,
-		&res.LastBroadcastMailId,
 	)
 	if err != nil {
 		return nil, err
@@ -80,178 +105,178 @@ func GetAccountIdByUserId(userId cms.FUserId) cms.FAccountId {
 	return cms.AccountIdInvalid
 }
 
-func GetComebackServers(accountId cms.FAccountId,
-	serverId cms.FServerId) ([]*FComebackServer, error) {
+// func GetComebackServers(accountId cms.FAccountId,
+// 	serverId cms.FServerId) ([]*FComebackServer, error) {
 
-	const query string = `
-	SELECT u.user_id, u.server_id, u.ban_status, n.nickname, h.lv, u.last_login_dt, p.data
-	FROM users u, nicknames n, heroes h, play_tracks p
-	WHERE u.account_id = ? AND u.server_id != ? AND
-	  u.user_id = n.user_id AND
-		u.user_id = h.user_id AND
-		u.user_id = p.user_id
-	`
+// 	const query string = `
+// 	SELECT u.user_id, u.server_id, u.ban_status, n.nickname, h.lv, u.last_login_dt, p.data
+// 	FROM users u, nicknames n, heroes h, play_tracks p
+// 	WHERE u.account_id = ? AND u.server_id != ? AND
+// 	  u.user_id = n.user_id AND
+// 		u.user_id = h.user_id AND
+// 		u.user_id = p.user_id
+// 	`
 
-	rows, err := gDbe.Query(query, accountId, serverId)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return []*FComebackServer{}, nil
-		}
-		return nil, err
-	}
-	defer rows.Close()
+// 	rows, err := gDbe.Query(query, accountId, serverId)
+// 	if err != nil {
+// 		if errors.Is(err, sql.ErrNoRows) {
+// 			return []*FComebackServer{}, nil
+// 		}
+// 		return nil, err
+// 	}
+// 	defer rows.Close()
 
-	var servers []*FComebackServer
-	for rows.Next() {
-		server := &FComebackServer{PlayTracks: make(map[string]int32)}
+// 	var servers []*FComebackServer
+// 	for rows.Next() {
+// 		server := &FComebackServer{PlayTracks: make(map[string]int32)}
 
-		var lastLoginTime time.Time
-		var dj string
+// 		var lastLoginTime time.Time
+// 		var dj string
 
-		err = rows.Scan(&server.UserId, &server.ServerId, &server.BanStatus,
-			&server.Nickname, &server.Level, &lastLoginTime, &dj)
-		if err != nil {
-			return nil, err
-		}
+// 		err = rows.Scan(&server.UserId, &server.ServerId, &server.BanStatus,
+// 			&server.Nickname, &server.Level, &lastLoginTime, &dj)
+// 		if err != nil {
+// 			return nil, err
+// 		}
 
-		if err := json.Unmarshal([]byte(dj), &server.PlayTracks); err != nil {
-			return nil, fmt.Errorf("failed to unmarshal play tracks: %w", err)
-		}
+// 		if err := json.Unmarshal([]byte(dj), &server.PlayTracks); err != nil {
+// 			return nil, fmt.Errorf("failed to unmarshal play tracks: %w", err)
+// 		}
 
-		server.LastLoginUs = cms.FI64Id(lastLoginTime.Unix())
+// 		server.LastLoginUs = cms.FI64Id(lastLoginTime.Unix())
 
-		servers = append(servers, server)
-	}
+// 		servers = append(servers, server)
+// 	}
 
-	return servers, rows.Err()
-}
+// 	return servers, rows.Err()
+// }
 
-func ConfirmComebackServer(server *FComebackServer, itemDiff *genv.FItemDiff) error {
-	const query string = `
-	UPDATE users SET ban_status = ?, updated_dt = CURRENT_TIMESTAMP()
-	WHERE user_id = ?
-	`
+// func ConfirmComebackServer(server *FComebackServer, itemDiff *genv.FItemDiff) error {
+// 	const query string = `
+// 	UPDATE users SET ban_status = ?, updated_dt = CURRENT_TIMESTAMP()
+// 	WHERE user_id = ?
+// 	`
 
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
+// 	batch, err := gDbe.NewBatch()
+// 	if err != nil {
+// 		return err
+// 	}
 
-	batch.ModifySingle(query, cms.UserBanStatusComeback, server.UserId)
-	saveInventoryBatch(server.UserId, itemDiff, batch)
+// 	batch.ModifySingle(query, cms.UserBanStatusComeback, server.UserId)
+// 	saveInventoryBatch(server.UserId, itemDiff, batch)
 
-	return batch.End()
-}
+// 	return batch.End()
+// }
 
-func UpdateUserGuildBulkReset(userId cms.FUserId, cashback int) error {
-	const query string = `
-	UPDATE users
-		SET
-			guild_bulk_nego_price = 0,
-			guild_bulk_bought_price = 0,
-			guild_bulk_cashback = guild_bulk_cashback + ?,
-			updated_dt = CURRENT_TIMESTAMP()
-		WHERE user_id = ?
-	`
-	_, err := gDbe.Modify(query, cashback, userId)
-	return err
-}
+// func UpdateUserGuildBulkReset(userId cms.FUserId, cashback int) error {
+// 	const query string = `
+// 	UPDATE users
+// 		SET
+// 			guild_bulk_nego_price = 0,
+// 			guild_bulk_bought_price = 0,
+// 			guild_bulk_cashback = guild_bulk_cashback + ?,
+// 			updated_dt = CURRENT_TIMESTAMP()
+// 		WHERE user_id = ?
+// 	`
+// 	_, err := gDbe.Modify(query, cashback, userId)
+// 	return err
+// }
 
-func GetUserGuildBulk(guildId cms.FGuildId, rc int) (map[cms.FUserId]int, map[cms.FUserId]int, error) {
-	const query = `
-	SELECT user_id, guild_bulk_nego_price, guild_bulk_bought_price FROM users WHERE guild_id = ? AND guild_bulk_nego_daily_reset_counter = ?
-	`
+// func GetUserGuildBulk(guildId cms.FGuildId, rc int) (map[cms.FUserId]int, map[cms.FUserId]int, error) {
+// 	const query = `
+// 	SELECT user_id, guild_bulk_nego_price, guild_bulk_bought_price FROM users WHERE guild_id = ? AND guild_bulk_nego_daily_reset_counter = ?
+// 	`
 
-	rows, err := gDbe.Query(query, guildId, rc)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-	negoPrices := make(map[cms.FUserId]int)
-	buyPrices := make(map[cms.FUserId]int)
-	for rows.Next() {
-		var userId cms.FUserId
-		var negoPrice, buyPrice int
-		err = rows.Scan(&userId, &negoPrice, &buyPrice)
-		if err != nil {
-			return nil, nil, err
-		}
-		negoPrices[userId] = negoPrice
-		buyPrices[userId] = buyPrice
-	}
+// 	rows, err := gDbe.Query(query, guildId, rc)
+// 	if err != nil {
+// 		return nil, nil, err
+// 	}
+// 	defer rows.Close()
+// 	negoPrices := make(map[cms.FUserId]int)
+// 	buyPrices := make(map[cms.FUserId]int)
+// 	for rows.Next() {
+// 		var userId cms.FUserId
+// 		var negoPrice, buyPrice int
+// 		err = rows.Scan(&userId, &negoPrice, &buyPrice)
+// 		if err != nil {
+// 			return nil, nil, err
+// 		}
+// 		negoPrices[userId] = negoPrice
+// 		buyPrices[userId] = buyPrice
+// 	}
 
-	return negoPrices, buyPrices, rows.Err()
-}
+// 	return negoPrices, buyPrices, rows.Err()
+// }
 
-func GetUserGuildJoinDailyResetCounter(guildId cms.FGuildId) (map[cms.FUserId]int32, error) {
-	const query = `
-	SELECT user_id, guild_join_daily_reset_counter FROM users WHERE guild_id = ?
-	`
+// func GetUserGuildJoinDailyResetCounter(guildId cms.FGuildId) (map[cms.FUserId]int32, error) {
+// 	const query = `
+// 	SELECT user_id, guild_join_daily_reset_counter FROM users WHERE guild_id = ?
+// 	`
 
-	rows, err := gDbe.Query(query, guildId)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
+// 	rows, err := gDbe.Query(query, guildId)
+// 	if err != nil {
+// 		return nil, err
+// 	}
+// 	defer rows.Close()
 
-	resetCounters := make(map[cms.FUserId]int32)
-	for rows.Next() {
-		var userId cms.FUserId
-		var resetCounter int32
-		err = rows.Scan(&userId, &resetCounter)
-		if err != nil {
-			return nil, err
-		}
-		resetCounters[userId] = resetCounter
-	}
+// 	resetCounters := make(map[cms.FUserId]int32)
+// 	for rows.Next() {
+// 		var userId cms.FUserId
+// 		var resetCounter int32
+// 		err = rows.Scan(&userId, &resetCounter)
+// 		if err != nil {
+// 			return nil, err
+// 		}
+// 		resetCounters[userId] = resetCounter
+// 	}
 
-	return resetCounters, rows.Err()
-}
+// 	return resetCounters, rows.Err()
+// }
 
-func UpdateUserGuildBulkNego(userId cms.FUserId, rc int, negoPrice int) error {
-	const query string = `
-	UPDATE users SET guild_bulk_nego_daily_reset_counter = ?, guild_bulk_nego_price = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
-	`
-	return gDbe.ModifySingle(query, rc, negoPrice, userId)
-}
+// func UpdateUserGuildBulkNego(userId cms.FUserId, rc int, negoPrice int) error {
+// 	const query string = `
+// 	UPDATE users SET guild_bulk_nego_daily_reset_counter = ?, guild_bulk_nego_price = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
+// 	`
+// 	return gDbe.ModifySingle(query, rc, negoPrice, userId)
+// }
 
-func GetUserGuildBulkCashback(userId cms.FUserId) (int, error) {
-	const query = `
-	SELECT guild_bulk_cashback FROM users WHERE user_id = ?
-	`
+// func GetUserGuildBulkCashback(userId cms.FUserId) (int, error) {
+// 	const query = `
+// 	SELECT guild_bulk_cashback FROM users WHERE user_id = ?
+// 	`
 
-	var cashback int
-	err := gDbe.QueryRow(query, userId).Scan(&cashback)
-	if err != nil {
-		return 0, err
-	}
-	return cashback, nil
-}
+// 	var cashback int
+// 	err := gDbe.QueryRow(query, userId).Scan(&cashback)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+// 	return cashback, nil
+// }
 
-func UpdateUserGuildBulkBoughtPrice(userId cms.FUserId, boughtPrice int) error {
-	const query = `
-	UPDATE users SET guild_bulk_bought_price = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
-	`
-	return gDbe.ModifySingle(query, boughtPrice, userId)
-}
+// func UpdateUserGuildBulkBoughtPrice(userId cms.FUserId, boughtPrice int) error {
+// 	const query = `
+// 	UPDATE users SET guild_bulk_bought_price = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
+// 	`
+// 	return gDbe.ModifySingle(query, boughtPrice, userId)
+// }
 
-func SaveGuildCashback(userId cms.FUserId, itemDiff *genv.FItemDiff) error {
-	const query string = `
-	UPDATE users SET guild_bulk_cashback = ?,
-	updated_dt = CURRENT_TIMESTAMP()
-	WHERE user_id = ?
-	`
+// func SaveGuildCashback(userId cms.FUserId, itemDiff *genv.FItemDiff) error {
+// 	const query string = `
+// 	UPDATE users SET guild_bulk_cashback = ?,
+// 	updated_dt = CURRENT_TIMESTAMP()
+// 	WHERE user_id = ?
+// 	`
 
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
+// 	batch, err := gDbe.NewBatch()
+// 	if err != nil {
+// 		return err
+// 	}
 
-	batch.ModifySingle(query, 0, userId)
-	saveInventoryBatch(userId, itemDiff, batch)
+// 	batch.ModifySingle(query, 0, userId)
+// 	saveInventoryBatch(userId, itemDiff, batch)
 
-	return batch.End()
-}
+// 	return batch.End()
+// }
 
 func GetUserAnyServer(accountId cms.FAccountId) (*FUser, error) {
 	const query string = `
@@ -300,48 +325,48 @@ func SetUserServerAndFlag(userId cms.FUserId, serverId cms.FServerId, serverFlag
 	return gDbe.ModifySingle(query, serverId, serverFlag, userId)
 }
 
-func RegisterRanking(ranking *FRegisterRanking) error {
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
+// func RegisterRanking(ranking *FRegisterRanking) error {
+// 	batch, err := gDbe.NewBatch()
+// 	if err != nil {
+// 		return err
+// 	}
 
-	rankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeStage].No
+// 	rankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeStage].No
 
-	updateServerFlagBatch(ranking.UserId, ranking.ServerFlag, batch)
-	registerRankCandiBatch(ranking.UserId, ranking.ServerId,
-		rankingPackNo, ranking.AdvResetCounter, batch)
-	registerRankingRewardBatch(ranking.UserId, rankingPackNo, batch)
+// 	updateServerFlagBatch(ranking.UserId, ranking.ServerFlag, batch)
+// 	registerRankCandiBatch(ranking.UserId, ranking.ServerId,
+// 		rankingPackNo, ranking.AdvResetCounter, batch)
+// 	registerRankingRewardBatch(ranking.UserId, rankingPackNo, batch)
 
-	return batch.End()
-}
+// 	return batch.End()
+// }
 
-func RegisterArena(arena *FRegisterArena) error {
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
+// func RegisterArena(arena *FRegisterArena) error {
+// 	batch, err := gDbe.NewBatch()
+// 	if err != nil {
+// 		return err
+// 	}
 
-	gwRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeArenaGirlWeekly].No
-	lwRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeArenaLordWeekly].No
-	gdRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeArenaGirlDaily].No
-	ldRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeArenaLordDaily].No
+// 	gwRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeArenaGirlWeekly].No
+// 	lwRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeArenaLordWeekly].No
+// 	gdRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeArenaGirlDaily].No
+// 	ldRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeArenaLordDaily].No
 
-	updateServerFlagBatch(arena.UserId, arena.ServerFlag, batch)
-	updateCombatPowerBatch(arena.UserId, arena.GirlCombatPower, arena.LordCombatPower, batch)
-	registerRankingRewardBatch(arena.UserId, gdRankingPackNo, batch)
-	registerRankingRewardBatch(arena.UserId, gwRankingPackNo, batch)
-	registerRankingRewardBatch(arena.UserId, ldRankingPackNo, batch)
-	registerRankingRewardBatch(arena.UserId, lwRankingPackNo, batch)
+// 	updateServerFlagBatch(arena.UserId, arena.ServerFlag, batch)
+// 	updateCombatPowerBatch(arena.UserId, arena.GirlCombatPower, arena.LordCombatPower, batch)
+// 	registerRankingRewardBatch(arena.UserId, gdRankingPackNo, batch)
+// 	registerRankingRewardBatch(arena.UserId, gwRankingPackNo, batch)
+// 	registerRankingRewardBatch(arena.UserId, ldRankingPackNo, batch)
+// 	registerRankingRewardBatch(arena.UserId, lwRankingPackNo, batch)
 
-	return batch.End()
-}
+// 	return batch.End()
+// }
 
-func UpdateCombatPower(userId cms.FUserId, girlCombatPower, lordCombatPower float64) error {
-	batch := gDbe.NewImmedate()
-	updateCombatPowerBatch(userId, girlCombatPower, lordCombatPower, batch)
-	return batch.End()
-}
+// func UpdateCombatPower(userId cms.FUserId, girlCombatPower, lordCombatPower float64) error {
+// 	batch := gDbe.NewImmedate()
+// 	updateCombatPowerBatch(userId, girlCombatPower, lordCombatPower, batch)
+// 	return batch.End()
+// }
 
 func UpdateUserGuildId(userId cms.FUserId, guildId cms.FGuildId, guildDailyRc int) error {
 	const query string = `
@@ -369,26 +394,26 @@ func GetUserGuildId(userId cms.FUserId) (cms.FGuildId, error) {
 	return guildId, nil
 }
 
-func SaveDonation(userId cms.FUserId, itemDiff *genv.FItemDiff,
-	donationCount, resetCounter int32, trackDiff *genv.FTrackDiff) error {
+// func SaveDonation(userId cms.FUserId, itemDiff *genv.FItemDiff,
+// 	donationCount, resetCounter int32, trackDiff *genv.FTrackDiff) error {
 
-	const queryUser string = `
-	UPDATE users SET guild_donation_count = ?, guild_donation_reset_counter = ?,
-	updated_dt = CURRENT_TIMESTAMP()
-	WHERE user_id = ?
-	`
+// 	const queryUser string = `
+// 	UPDATE users SET guild_donation_count = ?, guild_donation_reset_counter = ?,
+// 	updated_dt = CURRENT_TIMESTAMP()
+// 	WHERE user_id = ?
+// 	`
 
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
+// 	batch, err := gDbe.NewBatch()
+// 	if err != nil {
+// 		return err
+// 	}
 
-	batch.ModifySingle(queryUser, donationCount, resetCounter, userId)
-	saveInventoryBatch(userId, itemDiff, batch)
-	saveTrackDiffBatch(userId, trackDiff, batch)
+// 	batch.ModifySingle(queryUser, donationCount, resetCounter, userId)
+// 	saveInventoryBatch(userId, itemDiff, batch)
+// 	saveTrackDiffBatch(userId, trackDiff, batch)
 
-	return batch.End()
-}
+// 	return batch.End()
+// }
 
 func GetGuildActiveMemberCount(guildId cms.FGuildId) (int32, error) {
 	const query string = `
@@ -435,11 +460,10 @@ func updateCombatPowerBatch(userId cms.FUserId, girlCombatPower, lordCombatPower
 	batch.ModifySingle(query, girlCombatPower, lordCombatPower, userId)
 }
 
-func registerRankingRewardBatch(userId cms.FUserId, packNo cms.FRankingPackNo, batch dbe.IBatch) {
-	const query = `
-	INSERT INTO ranking_rewards(user_id, pack_no) VALUES(?, ?)
-	`
+// func registerRankingRewardBatch(userId cms.FUserId, packNo cms.FRankingPackNo, batch dbe.IBatch) {
+// 	const query = `
+// 	INSERT INTO ranking_rewards(user_id, pack_no) VALUES(?, ?)
+// 	`
 
-	batch.ModifySingle(query, userId, packNo)
-}
-*/
+// 	batch.ModifySingle(query, userId, packNo)
+// }

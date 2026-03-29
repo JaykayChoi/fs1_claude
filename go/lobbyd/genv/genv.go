@@ -1,9 +1,6 @@
 // global variables, constants, structs to remove package dependency
 package genv
 
-// FS1: 이전 프로젝트의 genv 초기화 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -26,8 +23,8 @@ type FComebackAccount struct {
 }
 
 type FRankGuildFields struct {
-	GuildName     string
-	GuildEmblemNo cms.FGuildEmblemNo
+	GuildName string
+	// GuildEmblemNo cms.FGuildEmblemNo // commented out: cms.FGuildEmblemNo not generated yet
 }
 
 type FRankUserGuild struct {
@@ -57,8 +54,8 @@ var GResetCounter func(content cms.EResetContent) int
 var GServerResetCounter func(serverId cms.FServerId, content cms.EResetContent) int
 var GConsumeAd func(s ISession) error
 var GWdbUpdatePlayTrack func(userId cms.FUserId, playTracks map[string]int32) error
-var GWdbUpdateHuntWantedQuest func(userId cms.FUserId, huntWantedQuest *FHuntWantedQuests) error
-var GWdbUpdateAchievement func(userId cms.FUserId, achievementMap map[cms.FAchvQuestPackNo]*FAchievement) error
+// var GWdbUpdateHuntWantedQuest func(userId cms.FUserId, huntWantedQuest *FHuntWantedQuests) error // FS1: FHuntWantedQuests 미정의
+// var GWdbUpdateAchievement func(userId cms.FUserId, achievementMap map[cms.FAchvQuestPackNo]*FAchievement) error // FS1: FAchvQuestPackNo 미생성
 var GGetRankGuildFields func(guildId cms.FGuildId) *FRankGuildFields
 var GGetGuildIds func() []cms.FGuildId
 var GGetGuildLv func(guildId cms.FGuildId) int
@@ -91,4 +88,3 @@ func ValidateGameClient(packet *co.FLoginClient) (*FGameClient, error) {
 		Region:   packet.Region,
 	}, nil
 }
-*/

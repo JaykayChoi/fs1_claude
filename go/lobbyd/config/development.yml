@@ -9,5 +9,5 @@ log:
 cheatEnabled: true
 
 heroInitialItems:     # 0 amount raises an error
-  enabled: true
+  enabled: false
 

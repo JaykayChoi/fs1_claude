@@ -1,8 +1,5 @@
 package session
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"bytes"
 	"fmt"
@@ -346,20 +343,21 @@ func (this *FSession) NicknameChangeCount() int {
 }
 
 func (this *FSession) SafeNickname() string {
-	if this.store == nil {
+	if this.store == nil || this.store.UserProfile == nil {
 		return ""
 	} else {
 		return this.store.UserProfile.Name
 	}
 }
 
-func (this *FSession) ChatProfileImageNo() cms.FChatProfileImageNo {
-	if this.store == nil {
-		return cms.DefaultChatProfileImageRow.No
-	} else {
-		return this.store.UserProfile.ChatProfileImageRow.No
-	}
-}
+// FS1: cms.FChatProfileImageNo 미생성으로 주석 처리
+// func (this *FSession) ChatProfileImageNo() cms.FChatProfileImageNo {
+// 	if this.store == nil {
+// 		return cms.DefaultChatProfileImageRow.No
+// 	} else {
+// 		return this.store.UserProfile.ChatProfileImageRow.No
+// 	}
+// }
 
 func (this *FSession) Region() string {
 	if this.client == nil {
@@ -500,9 +498,11 @@ func (this *FSession) onLogin() error {
 	if this.store.UserProfile == nil {
 		userProfile, err := wdb.GetProfile(this.UserId())
 		if err != nil {
-			return err
+			// FS1: nicknames 테이블 미존재 시 빈 프로필로 진행
+			this.store.UserProfile = &genv.FUserProfile{}
+		} else {
+			this.store.UserProfile = userProfile
 		}
-		this.store.UserProfile = userProfile
 	}
 
 	this.loginTime = timeop.UnixSecNow()
@@ -637,11 +637,11 @@ func (this *FSession) scheduleExpire() {
 }
 
 func (this *FSession) flushDirtyStore() {
-	if this.store == nil || this.store.Track == nil {
-		return
-	}
-
-	this.store.Track.FlushDirty(this.UserId())
+	// FS1: FStore.Track 필드 제거됨 (CMS 타입 미생성)
+	// if this.store == nil || this.store.Track == nil {
+	// 	return
+	// }
+	// this.store.Track.FlushDirty(this.UserId())
 }
 
 func (this *FManager) countCcu() int {
@@ -957,4 +957,3 @@ func getLogoutIntervalInSec(account *wdb.FAccount) int64 {
 	}
 	return 0
 }
-*/

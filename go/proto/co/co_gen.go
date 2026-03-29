@@ -2,7 +2,12 @@ package co
 
 import (
 	"fs1/cms"
+	"fs1/serr"
 )
+
+type FError struct {
+	Info serr.FProto
+}
 
 type FKvPair struct {
 	Key   string

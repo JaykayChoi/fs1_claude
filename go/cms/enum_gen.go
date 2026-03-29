@@ -849,22 +849,24 @@ type EItemType uint8
 const (
 	ItemTypeNone            EItemType = 0
 	ItemTypeMoney           EItemType = 1
-	ItemTypeMaterial        EItemType = 2
-	ItemTypeTicket          EItemType = 3
-	ItemTypeExp             EItemType = 4
-	ItemTypeItemBox         EItemType = 5
-	ItemTypeMaseki          EItemType = 6
-	ItemTypePermContract    EItemType = 7
-	ItemTypeDailyContract   EItemType = 8
-	ItemTypeWeeklyContract  EItemType = 9
-	ItemTypeMonthlyContract EItemType = 10
-	ItemTypeSeasonPass      EItemType = 11
+	ItemTypeFacility        EItemType = 2
+	ItemTypeMaterial        EItemType = 3
+	ItemTypeTicket          EItemType = 4
+	ItemTypeExp             EItemType = 5
+	ItemTypeItemBox         EItemType = 6
+	ItemTypeMaseki          EItemType = 7
+	ItemTypePermContract    EItemType = 8
+	ItemTypeDailyContract   EItemType = 9
+	ItemTypeWeeklyContract  EItemType = 10
+	ItemTypeMonthlyContract EItemType = 11
+	ItemTypeSeasonPass      EItemType = 12
 )
-const ItemTypeMax EItemType = 12
+const ItemTypeMax EItemType = 13
 
 var gItemTypeValues = map[string]EItemType{
 	"None":            ItemTypeNone,
 	"Money":           ItemTypeMoney,
+	"Facility":        ItemTypeFacility,
 	"Material":        ItemTypeMaterial,
 	"Ticket":          ItemTypeTicket,
 	"Exp":             ItemTypeExp,
@@ -880,6 +882,7 @@ var gItemTypeValues = map[string]EItemType{
 var gItemTypeNames = map[EItemType]string{
 	ItemTypeNone:            "None",
 	ItemTypeMoney:           "Money",
+	ItemTypeFacility:        "Facility",
 	ItemTypeMaterial:        "Material",
 	ItemTypeTicket:          "Ticket",
 	ItemTypeExp:             "Exp",

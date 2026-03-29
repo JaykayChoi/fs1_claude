@@ -4,10 +4,10 @@
 
 genTypeEnum: false
 protocols:
-#  - name: error
-#    fields:
-#      - name: info
-#        type: error
+  - name: error
+    fields:
+     - name: info
+       type: error
   - name: kv_pair
     fields:
       - name: key

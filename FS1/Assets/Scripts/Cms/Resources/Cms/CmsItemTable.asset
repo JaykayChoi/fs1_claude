@@ -18,7 +18,7 @@ MonoBehaviour:
     ItemType: 1
     InventoryCategory: 0
     ItemGrade: 0
-    MaxAmount: 0
+    MaxAmount: 900000000000000000
     Image: Item_1
     DescriptionText: 
     TooltipNameText: 
@@ -28,7 +28,7 @@ MonoBehaviour:
     BroadcastingText: 
   - No: 1000
     Name: "\uBC2D"
-    ItemType: 0
+    ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 200000000

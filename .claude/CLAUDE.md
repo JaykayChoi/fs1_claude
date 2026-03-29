@@ -90,3 +90,12 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - **코드 리뷰**: `code-reviewer` + `security-reviewer` 조합
 
 사용자가 명시적으로 팀 구성을 지정하면 그것을 따른다.
+
+### CMS/Codegen 파일 규칙
+- `cms/data/*.csv`, `*_gen.go`, codegen 출력 파일은 **직접 수정 금지**
+- 문제 발견 시 (enum 누락, CSV 파싱 오류, 타입 미생성 등) 내용과 선택지를 설명하고 **사용자 결정을 기다릴 것**
+- 사유: CMS 데이터와 codegen 파일은 사용자가 직접 관리하는 영역
+
+### 메모리 파일 규칙
+- `feedback` 타입 메모리 파일을 별도로 만들지 않음
+- 피드백/규칙은 `CLAUDE.md`에 직접 기록

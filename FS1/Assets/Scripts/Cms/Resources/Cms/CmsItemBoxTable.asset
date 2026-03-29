@@ -15,13 +15,4 @@ MonoBehaviour:
   rows:
   - No: 1
     ExchangeRatio: 1
-    ExchangeItemNo: 32c9000033c9000034c9000035c9000036c9000037c9000038c9000039c900003ac900003bc900003cc900003dc90000
-  - No: 2
-    ExchangeRatio: 1
-    ExchangeItemNo: 44c9000045c9000046c90000
-  - No: 3
-    ExchangeRatio: 1
-    ExchangeItemNo: 47c9000048c9000049c90000
-  - No: 4
-    ExchangeRatio: 1
-    ExchangeItemNo: 90c9000091c9000092c9000093c9000094c9000095c900009fc90000a0c90000a1c90000
+    ExchangeItemNo: e8030000

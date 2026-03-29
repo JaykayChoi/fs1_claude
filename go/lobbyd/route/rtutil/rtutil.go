@@ -1,8 +1,5 @@
 package rtutil
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"errors"
 	"fs1/lobbyd/genv"
@@ -50,54 +47,59 @@ func RevalidateStoreComplete(c *gin.Context, store *genv.FStore) bool {
 		return true
 	}
 
-	if store.Inven == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoInven)
-		return false
-	}
+	// FS1: FStore 필드 축소로 Hero만 체크. 나머지 게임 시스템은 CMS 타입 생성 후 복원 예정.
+	/*
+		if store.Inven == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoInven)
+			return false
+		}
+	*/
 	if store.Hero == nil {
 		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoHero)
 		return false
 	}
-	if store.MateReg == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoMate)
-		return false
-	}
-	if store.Job == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoJob)
-		return false
-	}
-	if store.JobAwak == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoJobAwak)
-		return false
-	}
-	if store.Summon == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoSummon)
-		return false
-	}
-	if store.Mailbox == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoMailbox)
-		return false
-	}
-	if store.Dungeon == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoDg)
-		return false
-	}
-	if store.Shop == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoShop)
-		return false
-	}
-	if store.CheckIn == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoCheckIn)
-		return false
-	}
-	if store.Track == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoTrack)
-		return false
-	}
-	if store.Adv == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoAdv)
-		return false
-	}
+	/*
+		if store.MateReg == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoMate)
+			return false
+		}
+		if store.Job == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoJob)
+			return false
+		}
+		if store.JobAwak == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoJobAwak)
+			return false
+		}
+		if store.Summon == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoSummon)
+			return false
+		}
+		if store.Mailbox == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoMailbox)
+			return false
+		}
+		if store.Dungeon == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoDg)
+			return false
+		}
+		if store.Shop == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoShop)
+			return false
+		}
+		if store.CheckIn == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoCheckIn)
+			return false
+		}
+		if store.Track == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoTrack)
+			return false
+		}
+		if store.Adv == nil {
+			JsonSerrWithError(c, serr.CodeInvalidState, GErrNoAdv)
+			return false
+		}
+	*/
 
 	store.IsComplete = true
 	return true
@@ -142,4 +144,3 @@ func JsonSerrFull(c *gin.Context, err *serr.FError) {
 	c.Error(err)
 	c.JSON(err.HttpCode(), out)
 }
-*/

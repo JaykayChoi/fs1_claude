@@ -216,7 +216,12 @@ func quoteCsv(cell string, schemaGen *fSchemaForGen) string {
 		if schema.GolangType == "bool" {
 			return strings.ToUpper(cell) // true -> TRUE
 		} else if util.IsInteger(schema.Type) {
-			return strings.Replace(cell, ",", "", -1)
+			cleaned := strings.Replace(cell, ",", "", -1)
+			// Excel stores numbers as float64, so large integers can appear as "900000000000000000.00"
+			if dotIdx := strings.Index(cleaned, "."); dotIdx != -1 {
+				cleaned = cleaned[:dotIdx]
+			}
+			return cleaned
 		} else if util.IsTime(schema.Type) {
 			return mustCmsToUnityTimeString(cell)
 		}

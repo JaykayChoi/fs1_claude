@@ -1,15 +1,10 @@
 // collections of global functions to assist kaiju
+// COMMENTED OUT: all functions reference missing CMS types
 package kaiju
 
-import (
-	"fs1/cms"
-	"fs1/common/num"
-	"fs1/common/random"
-	"fs1/lobbyd/gconf"
-	"fs1/lobbyd/genv"
-	"fs1/lobbyd/world/witem"
-	"fs1/proto/c2l"
-	"fs1/proto/co"
+/*
+DELETED CODE - original functions below, removed due to missing CMS/genv types:
+
 	"slices"
 	"time"
 )
@@ -785,3 +780,4 @@ func CheatToUnlock(kj *FKaiju, unlockRow *cms.FUnlockRow) error {
 
 	return kj.GetLastErr()
 }
+*/

@@ -3,12 +3,19 @@ using System.Collections.Generic;
 using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
+using FS1.Network.Error;
 
 
 
 
 namespace FS1.Network
 {
+    [Serializable]
+    public class Error
+    {
+        public Proto Info { get; set; }
+    }
+    
     [Serializable]
     public class KvPair
     {

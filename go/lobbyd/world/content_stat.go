@@ -1,6 +1,6 @@
 package world
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+// FS1: CMS 타입 미생성으로 주석 처리. 차후 복원 예정.
 
 /*
 import (
