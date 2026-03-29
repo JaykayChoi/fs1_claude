@@ -1,4 +1,4 @@
-<!-- Claude: 현재 MEMORY.md/go.md/client.md에 연결되지 않은 문서. 차후 필요 시 go.md에 연결할 것. -->
+<!-- Claude: Not currently linked from MEMORY.md/go.md/client.md. Link from go.md when needed. -->
 
 # Setup MySQL
 
@@ -36,7 +36,7 @@ You can see the guide after an installation, but you can see it again by the fol
 
     brew info php
 
-Note that it has the guide about httpd.conf file 
+Note that it has the guide about httpd.conf file
 
 ```
 To enable PHP in Apache add the following to httpd.conf and restart Apache:
@@ -75,8 +75,8 @@ restart Apache:
 
 ### apache2
 
-phpmyadmin requires a web server, and Mas has intrinsic apache2,
-but it is recommend to install another one by homebrew
+phpmyadmin requires a web server, and Mac has intrinsic apache2,
+but it is recommended to install another one by homebrew
 
     brew install httpd
 
@@ -88,7 +88,7 @@ edit `httpd.conf` in `/opt/homebrew/etc/httpd`
 - Change name to localhost
 
         ServerName localhost
-- Apply the guide you get aftger php installation, 
+- Apply the guide you get after php installation,
 search DirectoryIndex, append index.php, and add lines according to the guide
 - Apply the guide after phpmyadmin installation, add lines to the file
 
@@ -102,7 +102,7 @@ Login with root and the password you set in MySQL
 
 ## Database Setup
 
-You should create jacworld database by using phpmyadmin or by the query
+You should create the game database by using phpmyadmin or by the query
 
 The only thing to care is character set
 

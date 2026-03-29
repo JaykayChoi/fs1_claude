@@ -1,11 +1,11 @@
 # MySQL Schema
 
-> 이 파일은 `go/mig/migrations/` 마이그레이션 파일들의 최종 결과 스키마입니다.
-> 마지막 반영 마이그레이션: `20260327204248-accounts.sql`
+> This file represents the final schema result from `go/mig/migrations/` migration files.
+> Last applied migration: `20260327204248-accounts.sql`
 
 ## accounts
 
-계정 정보. 로그인 인증(dev/apple/google/email) 및 밴 상태 관리.
+Account information. Manages login authentication (dev/apple/google/email) and ban status.
 
 ```sql
 CREATE TABLE `accounts` (
@@ -37,7 +37,7 @@ CREATE TABLE `accounts` (
 
 ## users
 
-유저 정보. 하나의 계정이 여러 서버에 유저를 가질 수 있음.
+User information. A single account can have multiple users across different servers.
 
 ```sql
 CREATE TABLE `users` (
@@ -56,7 +56,7 @@ CREATE TABLE `users` (
 
 ## servers
 
-서버 목록. 클러스터별 서버 관리.
+Server list. Per-cluster server management.
 
 ```sql
 CREATE TABLE `servers` (
@@ -69,7 +69,7 @@ CREATE TABLE `servers` (
 );
 ```
 
-## 관계
+## Relationships
 
-- `users.account_id` → `accounts.account_id` (1:N, 한 계정 여러 서버 유저)
-- `users.server_id` → `servers.server_id` (N:1, 유저가 속한 서버)
+- `users.account_id` → `accounts.account_id` (1:N, one account can have multiple server users)
+- `users.server_id` → `servers.server_id` (N:1, server the user belongs to)

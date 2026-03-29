@@ -1,52 +1,52 @@
 ---
-name: 게임 컨셉
-description: FS1 게임의 장르, 핵심 시스템, 세계관 요약 (상세 내용은 fs1_design_docs/ 참조)
+name: Game Concept
+description: FS1 game genre, core systems, and worldbuilding summary (see fs1_design_docs/ for details)
 type: project
 ---
 
-# FS1 게임 컨셉 요약
+# FS1 Game Concept Summary
 
-> 상세 기획: `fs1_design_docs/01. Concept/Concept.md`
+> Detailed design: `fs1_design_docs/01. Concept/Concept.md`
 
-## 기본 정보
+## Basic Info
 
-- **장르:** 방치형 자동화 공업 마을 경영 시뮬레이션
-- **플랫폼:** Mobile / PC
-- **그래픽:** 2D 탑다운 직교 그리드 + Pseudo-3D 스프라이트 (열대 동화풍)
-- **참조 게임:** 명일방주:엔드필드, 에브리타운, 헤이데이, Factorio
+- **Genre:** Idle automation industrial town management simulation
+- **Platform:** Mobile / PC
+- **Graphics:** 2D top-down orthographic grid + Pseudo-3D sprites (tropical storybook style)
+- **Reference Games:** Arknights: Endfield, EverTown, Hay Day, Factorio
 
-## 핵심 시스템
+## Core Systems
 
-### 자동화 공업 (핵심)
-- 3단계 생산 체인: 원재료 → 가공 → 완제품
-- 컨베이어 벨트 + 수송 파이프 물류 시스템
-- 동력망 구축 (풍차/수차/증기발전기)
-- 24시간 무중단 방치형 생산
+### Automation Industry (Core)
+- 3-stage production chain: Raw materials → Processing → Finished goods
+- Conveyor belt + transport pipe logistics system
+- Power grid construction (windmill/waterwheel/steam generator)
+- 24/7 non-stop idle production
 
-### 섬 개방 시스템
-- 해안 평지 → 밀림 → 초원 → 암석지대 순차 개방
-- 구역마다 다른 자원·시설 해금
+### Island Unlock System
+- Sequential unlock: Coastal plains → Jungle → Grassland → Rocky terrain
+- Different resources and facilities per zone
 
-### 경제 시스템
-- 제한적 스킬 트리 (전문화 강제 → 유저 간 거래 활성화)
-- 거래소 (유저 간 P2P 거래)
-- 교역 컨텐츠 (NPC 상선 납품, 추후 해상 교역 확장)
+### Economy System
+- Limited skill tree (forced specialization → encourages player-to-player trading)
+- Marketplace (P2P player trading)
+- Trade content (NPC merchant ship deliveries, future maritime trade expansion)
 
-### 캐릭터 시스템
-- 인간형 캐릭터 (시나리오 진행으로 무료 해금)
-- 패시브 스킬 + 스탯으로 생산시설에 배치
-- SD 2.5~3등신 2D Spine 애니메이션
+### Character System
+- Human characters (unlocked free via scenario progression)
+- Passive skills + stats for production facility assignment
+- SD 2.5~3 head ratio 2D Spine animation
 
-### 소셜
-- 협력 납품, 친구 마을 방문
-- 계절 축제 '천하제일 장인 대회' (품질 경쟁)
+### Social
+- Cooperative deliveries, friend town visits
+- Seasonal festival "Grand Artisan Championship" (quality competition)
 
-## 세계관
-- AGI 혁명 + 화산 연쇄폭발 + 빙하기 이후 디스토피아
-- 폴리네시아 섬 배경
-- 멀티-스레드 서사 (반전/성장/관계/미스터리 유형)
+## Worldbuilding
+- Post-dystopia after AGI revolution + volcanic chain eruptions + ice age
+- Polynesian island setting
+- Multi-thread narrative (twist/growth/relationship/mystery types)
 
-## 기술 설계
-- 시스템: 100% 2D 직교 그리드, Y-Sorting 깊이 정렬
-- 건물/캐릭터 스프라이트는 45도 각도로 렌더링 (Pseudo-3D)
-- 물류 아이템: 타일 중심점 간 그리드 이동 + 시각적 보간
+## Technical Design
+- System: 100% 2D orthographic grid, Y-Sorting depth ordering
+- Building/character sprites rendered at 45-degree angle (Pseudo-3D)
+- Logistics items: grid movement between tile center points + visual interpolation

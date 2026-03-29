@@ -64,38 +64,44 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 <!-- OMC:END -->
 
-## FS1 프로젝트 규칙
+## FS1 Project Rules
 
-### 폴더 구조 및 제한
-| 폴더 | 설명 | 제한 |
-|------|------|------|
-| `fs1_design_docs/` | 기획 문서 (git submodule) | **파일 생성/수정 절대 금지** |
-| `FS1/` | Unity 클라이언트 | C# 컨벤션: `FS1/CSHARP_CONVENTION.md` |
-| `go/` | Go 서버 및 툴 | 코딩 가이드: `go/CODE.md`, `go/README.md` |
+### Folder Structure and Restrictions
+| Folder | Description | Restrictions |
+|--------|-------------|-------------|
+| `fs1_design_docs/` | Design documents (git submodule) | **NEVER create/modify files** |
+| `FS1/` | Unity client | C# convention: `FS1/CSHARP_CONVENTION.md` |
+| `go/` | Go server and tools | Coding guide: `go/CODE.md`, `go/README.md` |
 
-### 메모리 정책
-- 세션 시작 시 `.claude/memory/MEMORY.md` 인덱스만 자동 로드
-- 개별 메모리 파일은 작업 관련성이 있을 때만 읽기
-- 컨텍스트 효율을 위해 불필요한 문서 로딩 금지
+### Memory Policy
+- On session start, only auto-load `.claude/memory/MEMORY.md` index
+- Read individual memory files only when relevant to the current task
+- Do not load unnecessary documents for context efficiency
 
-### 자동 팀 구성
-실질적 작업 요청(코드 구현, 리팩토링, 디버깅, 리뷰 등) 시 작업 규모와 성격을 판단하여 `/oh-my-claudecode:team`을 자동으로 구성할 것.
+### Auto Team Composition
+When receiving substantial work requests (code implementation, refactoring, debugging, review, etc.), assess the scale and nature of the work to automatically compose `/oh-my-claudecode:team`.
 
-**판단 기준:**
-- **직접 처리**: 단순 질문, 설정 변경, 메모리 관리, 1개 파일 소규모 수정
-- **소규모 팀 (2~3)**: 2~3개 파일 수정, 단일 기능 구현 → `executor` 위주
-- **중규모 팀 (3~5)**: 다수 파일, 새 기능 개발 → `architect` + `executor` + `verifier` 조합
-- **대규모 팀 (5+)**: 아키텍처 변경, 대규모 리팩토링 → 역할별 전문 에이전트 풀 구성
-- **디버깅**: `debugger` + `tracer` 조합
-- **코드 리뷰**: `code-reviewer` + `security-reviewer` 조합
+**Criteria:**
+- **Direct handling**: Simple questions, config changes, memory management, minor edits to 1 file
+- **Small team (2~3)**: 2~3 file edits, single feature implementation → primarily `executor`
+- **Medium team (3~5)**: Multiple files, new feature development → `architect` + `executor` + `verifier` combo
+- **Large team (5+)**: Architecture changes, large-scale refactoring → specialized agent pool per role
+- **Debugging**: `debugger` + `tracer` combo
+- **Code review**: `code-reviewer` + `security-reviewer` combo
 
-사용자가 명시적으로 팀 구성을 지정하면 그것을 따른다.
+Follow the user's explicit team composition if specified.
 
-### CMS/Codegen 파일 규칙
-- `cms/data/*.csv`, `*_gen.go`, codegen 출력 파일은 **직접 수정 금지**
-- 문제 발견 시 (enum 누락, CSV 파싱 오류, 타입 미생성 등) 내용과 선택지를 설명하고 **사용자 결정을 기다릴 것**
-- 사유: CMS 데이터와 codegen 파일은 사용자가 직접 관리하는 영역
+### CMS/Codegen File Rules
+- `cms/data/*.csv`, `*_gen.go`, codegen output files are **NEVER directly modified**
+- When issues are found (missing enum, CSV parse error, ungenerated type, etc.), explain the issue with options and **wait for user decision**
+- Reason: CMS data and codegen files are managed directly by the user
 
-### 메모리 파일 규칙
-- `feedback` 타입 메모리 파일을 별도로 만들지 않음
-- 피드백/규칙은 `CLAUDE.md`에 직접 기록
+### Memory File Rules
+- Do not create separate `feedback` type memory files
+- Record feedback/rules directly in `CLAUDE.md`
+
+### MD File Writing Rules
+- All `.md` files written by Claude for record-keeping must be **written in English**
+- When writing an English file, **always create a Korean translation** in the same folder as `filename.kr.md`
+- `.kr.md` files are for user reference only; **Claude must NOT read `.kr.md` files** (excluded from reading targets)
+- When **modifying or creating** a `.md` file, **always update/create the corresponding `.kr.md` file** as well

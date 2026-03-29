@@ -1,88 +1,88 @@
 ---
-name: Go 서버
-description: go/ 서버 전체 정보 — 컨벤션, 아키텍처, DB 규칙, 작업 규칙, 폴더 상태
+name: Go Server
+description: go/ server overview — conventions, architecture, DB rules, work rules, folder status
 type: project
 ---
 
-# Go 서버 (go/)
+# Go Server (go/)
 
-> 상세: `go/CODE.md`, `go/README.md`
+> Details: `go/CODE.md`, `go/README.md`
 
-## 작업 규칙
+## Work Rules
 
-- `*_gen.go` 파일 직접 수정 금지 (codegen이 덮어씌움). 에러 시 참조하는 쪽을 수정하거나 codegen 스키마 수정 후 재실행
-- `go mod tidy`, `go get` 등 go.mod/go.sum 변경 명령은 사전 허락 없이 실행 금지. 컴파일은 `go build`만 사용
-- "mysql 스키마 정리해줘" 요청 시 `go/mig/migrations/` 파일을 파일명 오름차순으로 읽고 Up만 적용하여 `go/mysql_schema.md` 업데이트. 마지막 마이그레이션 파일명 기록
+- Never directly modify `*_gen.go` files (codegen overwrites them). On error, fix the referencing code or modify codegen schema and re-run
+- Never run `go mod tidy`, `go get`, or other go.mod/go.sum changing commands without prior approval. Use only `go build` for compilation
+- On "organize mysql schema" request: read `go/mig/migrations/` files in filename ascending order, apply Up only, update `go/mysql_schema.md`. Record last migration filename
 
-## 참고 문서
+## Reference Documents
 
-- `go/ADAPTED_FOLDERS.md` — 수정 완료 5개 폴더(cms,cmstool,codegen,proto,runner) 구조 문서
-- `go/mysql_schema.md` — MySQL 최종 스키마 (마이그레이션 결과). DB 작업 시 참조
-- `.claude/memory/codegen.md` — Codegen 파이프라인 상세 (스키마, 템플릿, 생성 방법)
+- `go/ADAPTED_FOLDERS.md` — Structure docs for 5 adapted folders (cms, cmstool, codegen, proto, runner)
+- `go/mysql_schema.md` — Final MySQL schema (migration result). Reference for DB work
+- `.claude/memory/codegen.md` — Codegen pipeline details (schema, templates, generation methods)
 
-## 폴더 상태
+## Folder Status
 
-이전 프로젝트(japchae)에서 파일을 가져온 것들이 섞여 있음. go.mod 모듈명 `japchae`→`fs1` 변경 완료.
+Contains files carried over from previous project (japchae). go.mod module name change `japchae`→`fs1` completed.
 
-**수정 완료:**
+**Adapted:**
 - `cms/`, `cmstool/`, `codegen/`, `proto/`, `runner/`
 
-**lobbyd 컴파일: 성공 (2026-03-27)**
-- 이전 프로젝트 CMS/Proto 참조 코드 ~200개 파일을 `/* */` 블록 주석 처리
-- 대상: genv/, wdb/, route/, world/, social/, session/, wredis/, aid/, prom/, gm/, hack/ 등
-- `// FS1:` 마커로 검색 가능. 새 기능 구현 시 참고하여 복원/재작성
+**lobbyd compilation: Success (2026-03-27)**
+- ~200 files with old project CMS/Proto references block-commented with `/* */`
+- Targets: genv/, wdb/, route/, world/, social/, session/, wredis/, aid/, prom/, gm/, hack/, etc.
+- Searchable via `// FS1:` marker. Reference when implementing new features to restore/rewrite
 
-**정리 필요:**
+**Needs cleanup:**
 - `botm/`, `botv/`, `common/`, `config/`, `etcd/`, `excel/`, `jcvm/`, `log/`, `metrics/`, `mig/`, `pushd/`, `rif/`, `serr/`
 
-## 폴더 구조
+## Folder Structure
 
-| 폴더 | 설명 |
-|------|------|
-| `lobbyd/` | 메인 게임 서버 |
-| `cms/` | CMS (기획 데이터) |
-| `cmstool/` | CMS 엑셀→CSV 도구 |
-| `codegen/` | 코드 자동 생성 |
-| `common/` | 공통 라이브러리 |
-| `proto/` | 프로토콜 정의 |
-| `runner/` | 서버 런처 |
-| `botm/`, `botv/` | 봇 |
-| `excel/` | 엑셀 처리 |
+| Folder | Description |
+|--------|-------------|
+| `lobbyd/` | Main game server |
+| `cms/` | CMS (design data) |
+| `cmstool/` | CMS Excel→CSV tool |
+| `codegen/` | Code auto-generation |
+| `common/` | Common library |
+| `proto/` | Protocol definitions |
+| `runner/` | Server launcher |
+| `botm/`, `botv/` | Bots |
+| `excel/` | Excel processing |
 
-## 코딩 스타일
+## Coding Style
 
-### 네이밍
-- 파일명: `snake_case`
-- interface: `i/I + CamelCase`, enum: `e/E + CamelCase`, 타입: `f/F + CamelCase`
-- 전역 변수: `g/G + CamelCase` (패키지로 묶으면 G 생략)
-- 전역 함수/상수: `CamelCase`, 지역 변수/함수: `camelCase`
-- 멤버 함수 내 self: `this`
+### Naming
+- Filenames: `snake_case`
+- Interface: `i/I + CamelCase`, Enum: `e/E + CamelCase`, Type: `f/F + CamelCase`
+- Global variables: `g/G + CamelCase` (omit G when grouped by package)
+- Global functions/constants: `CamelCase`, Local variables/functions: `camelCase`
+- Self reference in member functions: `this`
 
-### 에러
-- 소문자 시작, 래핑: `fmt.Errorf("cannot make X: %w", err)`
+### Errors
+- Start lowercase, wrap: `fmt.Errorf("cannot make X: %w", err)`
 
-### 로깅
-- zapper (JSON), 메시지 대문자 시작, 키 `CamelCase`
+### Logging
+- zapper (JSON), message starts uppercase, keys `CamelCase`
 
-## API 코딩 플로우
+## API Coding Flow
 
-1. 패킷 읽기 + 검증
-2. 세션 읽기 + 상태 검증 (`session.Default(c)`)
-3. DB 저장 (세션 건드리지 말 것)
-4. 세션 저장
-5. 패킷 전송
+1. Read packet + validate
+2. Read session + validate state (`session.Default(c)`)
+3. Save to DB (don't touch session)
+4. Save session
+5. Send packet
 
-## Store & Cache 패턴
+## Store & Cache Pattern
 
-- `session.FSession` → `genv.FStore` (플레이어 전체 게임 데이터 캐시)
-- Store 신규 필드는 반드시 **포인터** 타입
-- `status` API: nil이면 DB에서 로드, 아니면 캐시 반환
-- status 외 API: nil이면 `CodeInvalidState` (클라이언트가 status 먼저 호출해야 함)
+- `session.FSession` → `genv.FStore` (player's full game data cache)
+- New Store fields must be **pointer** types
+- `status` API: if nil, load from DB; otherwise return cache
+- Non-status APIs: if nil, return `CodeInvalidState` (client must call status first)
 
-## DB 규칙
+## DB Rules
 
-- 테이블: 복수형 + snake_case (예: `accounts`, `heroes`). user_/player_ 접두사 금지
-- 컬럼 접미사: `_id`(ID), `_no`(CMS 타입), `_dt`(datetime), `_sec`(초), `_ms`(밀리초)
-- DB 함수: `ModifySingle`(1행), `ModifyN`(N행), `Modify`(무관)
-- 시간: 서버/DB 로컬 타임존(`loc=Local`), 한국(`Asia/Seoul`). 클라이언트 통신은 Unix epoch(`_us`, `_um`). `dbe.UnixSecNow()` 사용
-- 트랜잭션 잠금 순서: accounts → guests → users → vaults → items → mails → shops → heroes → mates → equips → jobs → quests (전체는 go/CODE.md 참조)
+- Tables: plural + snake_case (e.g., `accounts`, `heroes`). No user_/player_ prefix
+- Column suffixes: `_id` (ID), `_no` (CMS type), `_dt` (datetime), `_sec` (seconds), `_ms` (milliseconds)
+- DB functions: `ModifySingle` (1 row), `ModifyN` (N rows), `Modify` (don't care)
+- Time: server/DB local timezone (`loc=Local`), Korea (`Asia/Seoul`). Client communication uses Unix epoch (`_us`, `_um`). Use `dbe.UnixSecNow()`
+- Transaction lock order: accounts → guests → users → vaults → items → mails → shops → heroes → mates → equips → jobs → quests (see go/CODE.md for full list)

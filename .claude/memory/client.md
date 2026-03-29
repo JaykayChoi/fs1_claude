@@ -1,22 +1,22 @@
 ---
-name: Unity 클라이언트 규칙
-description: FS1/ Unity 클라이언트 아키텍처, 컨벤션, 작업 규칙
+name: Unity Client Rules
+description: FS1/ Unity client architecture, conventions, and work rules
 type: feedback
 ---
 
-# Unity 클라이언트 규칙 (FS1/)
+# Unity Client Rules (FS1/)
 
-## 기본 정보
+## Basic Info
 
-- **엔진:** Unity 6 (C#)
-- **아키텍처:** MVVM (Model - View - ViewModel)
+- **Engine:** Unity 6 (C#)
+- **Architecture:** MVVM (Model - View - ViewModel)
 - **DI:** VContainer
-- **UI:** UI Toolkit (Screen UI) + UGUI (월드 스페이스 UI)
-- **비동기:** UniTask
-- **코딩 컨벤션:** `FS1/CSHARP_CONVENTION.md`
-- **아키텍처 문서:** `FS1/CLIENT_ARCHITECTURE.md`
+- **UI:** UI Toolkit (Screen UI) + UGUI (World Space UI)
+- **Async:** UniTask
+- **Coding Convention:** `FS1/CSHARP_CONVENTION.md`
+- **Architecture Doc:** `FS1/CLIENT_ARCHITECTURE.md`
 
-## 작업 규칙
+## Work Rules
 
-- 클라이언트 작업 시 `FS1/CLIENT_ARCHITECTURE.md`를 참조하여 MVVM 패턴과 구현 파이프라인을 따를 것
-- 아키텍처: MVVM + VContainer + UI Toolkit 조합으로 확정 (2026-03-27)
+- When working on client, follow MVVM patterns and implementation pipeline per `FS1/CLIENT_ARCHITECTURE.md`
+- Architecture: MVVM + VContainer + UI Toolkit combination confirmed (2026-03-27)
