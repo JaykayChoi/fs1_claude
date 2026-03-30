@@ -19,7 +19,7 @@ public async Task<NetworkResponse<L2C.ResponseType>> ReqSomething(
         Field2 = param2
     };
 
-    string url = NetworkConfig.ServerAddress + NetworkConfig.Routes.RouteName;
+    string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.RouteName;
     var response = await HttpTransport.PostAsync<C2L.RequestType, L2C.ResponseType>(
         url, packet, session.GetSessionHeaders());
 

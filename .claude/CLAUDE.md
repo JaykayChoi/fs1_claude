@@ -66,13 +66,6 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 ## FS1 Project Rules
 
-### Folder Structure and Restrictions
-| Folder | Description | Restrictions |
-|--------|-------------|-------------|
-| `fs1_design_docs/` | Design documents (git submodule) | **NEVER create/modify files** |
-| `FS1/` | Unity client | C# convention: `FS1/CSHARP_CONVENTION.md` |
-| `go/` | Go server and tools | Coding guide: `go/CODE.md`, `go/README.md` |
-
 ### Memory Policy
 - On session start, only auto-load `.claude/memory/MEMORY.md` index
 - Read individual memory files only when relevant to the current task
@@ -91,11 +84,6 @@ When receiving substantial work requests (code implementation, refactoring, debu
 
 Follow the user's explicit team composition if specified.
 
-### CMS/Codegen File Rules
-- `cms/data/*.csv`, `*_gen.go`, codegen output files are **NEVER directly modified**
-- When issues are found (missing enum, CSV parse error, ungenerated type, etc.), explain the issue with options and **wait for user decision**
-- Reason: CMS data and codegen files are managed directly by the user
-
 ### Memory File Rules
 - Do not create separate `feedback` type memory files
 - Record feedback/rules directly in `CLAUDE.md`
@@ -109,3 +97,17 @@ Follow the user's explicit team composition if specified.
 - When writing an English file, **always create a Korean translation** in the same folder as `filename.kr.md`
 - `.kr.md` files are for user reference only; **Claude must NOT read `.kr.md` files** (excluded from reading targets)
 - When **modifying or creating** a `.md` file, **always update/create the corresponding `.kr.md` file** as well
+
+
+
+### Folder Structure and Restrictions
+| Folder | Description | Restrictions |
+|--------|-------------|-------------|
+| `fs1_design_docs/` | Design documents (git submodule) | **NEVER create/modify files** |
+| `FS1/` | Unity client | C# convention: `FS1/CSHARP_CONVENTION.md` |
+| `go/` | Go server and tools | Coding guide: `go/CODE.md`, `go/README.md` |
+
+### CMS/Codegen File Rules
+- `cms/data/*.csv`, `*_gen.go`, codegen output files are **NEVER directly modified**
+- When issues are found (missing enum, CSV parse error, ungenerated type, etc.), explain the issue with options and **wait for user decision**
+- Reason: CMS data and codegen files are managed directly by the user

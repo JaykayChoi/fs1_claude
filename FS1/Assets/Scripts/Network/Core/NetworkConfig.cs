@@ -1,12 +1,45 @@
+using UnityEngine;
+
 namespace FS1.Network.Core
 {
-    public static class NetworkConfig
+    [CreateAssetMenu(fileName = "NetworkConfig", menuName = "FS1/Network Config")]
+    public class NetworkConfig : ScriptableObject
     {
-        public static string ServerAddress { get; set; } = "http://127.0.0.1:9001";
+        private static NetworkConfig instance;
 
-        public const int C2LProtocolVersion = 5;
-        public const int L2CProtocolVersion = 4;
+        public static NetworkConfig Instance
+        {
+            get
+            {
+                if (instance == null)
+                {
+                    instance = Resources.Load<NetworkConfig>("NetworkConfig");
+                    if (instance == null)
+                    {
+                        Debug.LogWarning("[NetworkConfig] Not found in Resources/. Creating runtime defaults.");
+                        instance = CreateInstance<NetworkConfig>();
+                    }
+                }
+                return instance;
+            }
+        }
 
+        [Header("Server")]
+        [SerializeField]
+        private string serverAddress = "http://127.0.0.1:9001";
+
+        [Header("Protocol")]
+        [SerializeField]
+        private int c2lProtocolVersion = 5;
+
+        [SerializeField]
+        private int l2cProtocolVersion = 4;
+
+        public string ServerAddress => serverAddress;
+        public int C2LProtocolVersion => c2lProtocolVersion;
+        public int L2CProtocolVersion => l2cProtocolVersion;
+
+        // Constants (not configurable per build)
         public const string SessionHeaderKey = "X-Secret-Session";
         public const string ContentTypeJson = "application/json";
         public const string UserAgentValue = "FS1-Unity-Client";

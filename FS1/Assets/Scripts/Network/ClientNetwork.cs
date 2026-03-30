@@ -83,7 +83,7 @@ namespace FS1.Network
                 Client = CreateLoginClient()
             };
 
-            string url = NetworkConfig.ServerAddress + NetworkConfig.Routes.LoginDev;
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.LoginDev;
             var response = await HttpTransport.PostAsync<DevLogin, Login>(url, packet);
 
             if (response.IsSuccess)
@@ -108,7 +108,7 @@ namespace FS1.Network
                 CurrentUs = new I64Id((long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000))
             };
 
-            string url = NetworkConfig.ServerAddress + NetworkConfig.Routes.Ping;
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.Ping;
             var response = await HttpTransport.PostAsync<Ping, Pong>(
                 url, packet, session.GetSessionHeaders());
 
@@ -146,8 +146,8 @@ namespace FS1.Network
         {
             return new LoginClient
             {
-                C2LVersion = NetworkConfig.C2LProtocolVersion,
-                L2CVersion = NetworkConfig.L2CProtocolVersion,
+                C2LVersion = NetworkConfig.Instance.C2LProtocolVersion,
+                L2CVersion = NetworkConfig.Instance.L2CProtocolVersion,
                 DeviceId = SystemInfo.deviceUniqueIdentifier,
                 Platform = "Bot",
                 AppVersion = Application.version,
