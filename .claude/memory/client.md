@@ -16,6 +16,13 @@ type: feedback
 - **Coding Convention:** `FS1/CSHARP_CONVENTION.md`
 - **Architecture Doc:** `FS1/CLIENT_ARCHITECTURE.md`
 
+## Network Framework (2026-03-30)
+
+- Details: [project_client_network.md](project_client_network.md)
+- Files: `FS1/Assets/Scripts/Network/Core/` (HttpTransport, NetworkSession, NetworkConfig) + `ClientNetwork.cs`
+- Pattern: HTTP POST + JSON via Newtonsoft.Json, C# Action events for responses
+- Currently communicates with lobbyd (localhost:9001), future: etcd, pushd
+
 ## Work Rules
 
 - When working on client, follow MVVM patterns and implementation pipeline per `FS1/CLIENT_ARCHITECTURE.md`

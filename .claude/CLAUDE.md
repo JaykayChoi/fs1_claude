@@ -100,6 +100,9 @@ Follow the user's explicit team composition if specified.
 - Do not create separate `feedback` type memory files
 - Record feedback/rules directly in `CLAUDE.md`
 
+### Git Rules
+- When the user says "깃에 올려줘" (push to git), **always commit AND push** (not just commit)
+
 ### MD File Writing Rules
 - All `.md` files written by Claude for record-keeping must be **written in English**
 - When writing an English file, **always create a Korean translation** in the same folder as `filename.kr.md`

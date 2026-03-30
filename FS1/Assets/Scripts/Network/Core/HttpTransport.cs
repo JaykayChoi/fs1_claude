@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
+using UnityEngine;
+using UnityEngine.Networking;
+using FS1.Network.Error;
+
+namespace FS1.Network.Core
+{
+    /// <summary>
+    /// Result of an HTTP request.
+    /// </summary>
+    public sealed class NetworkResponse<T>
+    {
+        public bool IsSuccess { get; set; }
+        public int StatusCode { get; set; }
+        public T Data { get; set; }
+        public Error ErrorData { get; set; }
+
+        public bool IsSessionExpired => StatusCode == 401;
+    }
+
+    /// <summary>
+    /// Low-level HTTP communication layer using UnityWebRequest.
+    /// All requests use POST with JSON bodies serialized via Newtonsoft.Json.
+    /// </summary>
+    public static class HttpTransport
+    {
+        private static readonly JsonSerializerSettings SerializerSettings = new JsonSerializerSettings
+        {
+            ContractResolver = new DefaultContractResolver(),
+        };
+
+        /// <summary>
+        /// Sends a POST request and deserializes the response body.
+        /// Must be called from the Unity main thread.
+        /// </summary>
+        public static async Task<NetworkResponse<TResp>> PostAsync<TReq, TResp>(
+            string url,
+            TReq request,
+            Dictionary<string, string> headers = null)
+        {
+            string requestBody = JsonConvert.SerializeObject(request, SerializerSettings);
+            byte[] bodyBytes = Encoding.UTF8.GetBytes(requestBody);
+
+            using UnityWebRequest webRequest = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST);
+            webRequest.uploadHandler = new UploadHandlerRaw(bodyBytes);
+            webRequest.downloadHandler = new DownloadHandlerBuffer();
+            webRequest.SetRequestHeader("Content-Type", "application/json");
+
+            if (headers != null)
+            {
+                foreach (KeyValuePair<string, string> header in headers)
+                {
+                    webRequest.SetRequestHeader(header.Key, header.Value);
+                }
+            }
+
+            await SendWebRequestAsync(webRequest);
+
+            int statusCode = (int)webRequest.responseCode;
+
+            if (statusCode == 200)
+            {
+                TResp data = JsonConvert.DeserializeObject<TResp>(
+                    webRequest.downloadHandler.text,
+                    SerializerSettings);
+                return new NetworkResponse<TResp>
+                {
+                    IsSuccess = true,
+                    StatusCode = statusCode,
+                    Data = data,
+                };
+            }
+
+            if (statusCode == 401)
+            {
+                return new NetworkResponse<TResp>
+                {
+                    IsSuccess = false,
+                    StatusCode = statusCode,
+                    ErrorData = new Error
+                    {
+                        Info = new Proto
+                        {
+                            Code = EErrorCode.InvalidAccessToken,
+                            Handle = EErrorHandle.Close,
+                            Dev = "Session expired (401 Unauthorized).",
+                        },
+                    },
+                };
+            }
+
+            if (statusCode >= 400 && statusCode < 500)
+            {
+                Error errorData = TryParseError(webRequest.downloadHandler.text);
+                return new NetworkResponse<TResp>
+                {
+                    IsSuccess = false,
+                    StatusCode = statusCode,
+                    ErrorData = errorData,
+                };
+            }
+
+            // 5xx or unexpected codes treated as server error.
+            return new NetworkResponse<TResp>
+            {
+                IsSuccess = false,
+                StatusCode = statusCode,
+                ErrorData = new Error
+                {
+                    Info = new Proto
+                    {
+                        Code = EErrorCode.General,
+                        Handle = EErrorHandle.Close,
+                        Dev = $"Server error: HTTP {statusCode}.",
+                    },
+                },
+            };
+        }
+
+        private static Task SendWebRequestAsync(UnityWebRequest webRequest)
+        {
+            var tcs = new TaskCompletionSource<bool>();
+            AsyncOperation operation = webRequest.SendWebRequest();
+            operation.completed += _ => tcs.SetResult(true);
+            return tcs.Task;
+        }
+
+        private static Error TryParseError(string responseText)
+        {
+            if (string.IsNullOrEmpty(responseText))
+            {
+                return new Error
+                {
+                    Info = new Proto
+                    {
+                        Code = EErrorCode.General,
+                        Handle = EErrorHandle.Close,
+                        Dev = "Empty error response body.",
+                    },
+                };
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<Error>(responseText, SerializerSettings);
+            }
+            catch (Exception ex)
+            {
+                return new Error
+                {
+                    Info = new Proto
+                    {
+                        Code = EErrorCode.General,
+                        Handle = EErrorHandle.Close,
+                        Dev = $"Failed to parse error response: {ex.Message}.",
+                    },
+                };
+            }
+        }
+    }
+}

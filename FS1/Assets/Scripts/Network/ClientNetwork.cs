@@ -1,0 +1,159 @@
+using System;
+using System.Threading.Tasks;
+using FS1.Cms;
+using FS1.Network.Core;
+using FS1.Network.C2L;
+using FS1.Network.L2C;
+using FS1.Network.Error;
+using UnityEngine;
+
+namespace FS1.Network
+{
+    public class ClientNetwork : MonoBehaviour
+    {
+        private static ClientNetwork instance;
+
+        public static ClientNetwork Instance
+        {
+            get
+            {
+                if (instance == null)
+                {
+                    var go = new GameObject("[ClientNetwork]");
+                    instance = go.AddComponent<ClientNetwork>();
+                    DontDestroyOnLoad(go);
+                }
+                return instance;
+            }
+        }
+
+        private NetworkSession session = new NetworkSession();
+        public NetworkSession Session => session;
+
+        private readonly NetworkEventBus eventBus = new NetworkEventBus();
+
+        // Shared events (not per-request)
+        public event Action OnSessionExpired;
+        public event Action<string> OnNetworkError;
+
+        // Global event bus for Store-like subscriptions
+        public void On<T>(Action<T> handler) => eventBus.Subscribe(handler);
+        public void Off<T>(Action<T> handler) => eventBus.Unsubscribe(handler);
+
+        private void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+
+        private void Update()
+        {
+            if (session.ShouldPing())
+            {
+                _ = ReqPing();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this)
+            {
+                eventBus.Clear();
+                instance = null;
+            }
+        }
+
+        // === Request Methods ===
+
+        public async Task<NetworkResponse<Login>> ReqDevLogin(
+            string account,
+            string password,
+            Action<Login> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new DevLogin
+            {
+                Account = account,
+                Password = password,
+                Client = CreateLoginClient()
+            };
+
+            string url = NetworkConfig.ServerAddress + NetworkConfig.Routes.LoginDev;
+            var response = await HttpTransport.PostAsync<DevLogin, Login>(url, packet);
+
+            if (response.IsSuccess)
+            {
+                session.StoreLoginData(response.Data);
+                onSuccess?.Invoke(response.Data);
+                eventBus.Publish(response.Data);
+                Debug.Log($"[ClientNetwork] Login success: AccountId={response.Data.AccountId}, Nickname={response.Data.Nickname}");
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+
+            return response;
+        }
+
+        private async Task ReqPing()
+        {
+            var packet = new Ping
+            {
+                CurrentUs = new I64Id((long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000))
+            };
+
+            string url = NetworkConfig.ServerAddress + NetworkConfig.Routes.Ping;
+            var response = await HttpTransport.PostAsync<Ping, Pong>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                session.ScheduleNextPing();
+            }
+        }
+
+        // === Shared Error Handling ===
+
+        private void HandleError<T>(
+            NetworkResponse<T> response,
+            Action<Proto> onError)
+        {
+            if (response.StatusCode == 401)
+            {
+                session.ClearSession();
+                OnSessionExpired?.Invoke();
+                Debug.LogWarning("[ClientNetwork] Session expired");
+            }
+            else if (response.ErrorData != null)
+            {
+                onError?.Invoke(response.ErrorData.Info);
+                Debug.LogWarning($"[ClientNetwork] Request error: {response.ErrorData.Info.Code}");
+            }
+            else
+            {
+                OnNetworkError?.Invoke($"HTTP {response.StatusCode}");
+                Debug.LogError($"[ClientNetwork] Network error: HTTP {response.StatusCode}");
+            }
+        }
+
+        private LoginClient CreateLoginClient()
+        {
+            return new LoginClient
+            {
+                C2LVersion = NetworkConfig.C2LProtocolVersion,
+                L2CVersion = NetworkConfig.L2CProtocolVersion,
+                DeviceId = SystemInfo.deviceUniqueIdentifier,
+                Platform = "Bot",
+                AppVersion = Application.version,
+                Lang = EClientLanguage.En,
+                Region = ""
+            };
+        }
+    }
+}
