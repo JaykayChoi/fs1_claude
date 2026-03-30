@@ -2,7 +2,7 @@ using UnityEngine;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.L2C;
-using FS1.Network.Error;
+using FS1.Network.Errors;
 using FS1.Network.Store;
 
 namespace FS1.Test

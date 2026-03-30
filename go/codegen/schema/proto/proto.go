@@ -32,7 +32,7 @@ type FAllSchema struct {
 }
 
 func (this FAllSchema) GetNamespace() string {
-	return "FS1.Network.Error"
+	return "FS1.Network.Errors"
 }
 
 type FProtoSchema struct {

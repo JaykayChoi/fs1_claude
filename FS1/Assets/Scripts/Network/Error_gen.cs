@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace FS1.Network.Error
+namespace FS1.Network.Errors
 {
     public enum EErrorHandle
     {

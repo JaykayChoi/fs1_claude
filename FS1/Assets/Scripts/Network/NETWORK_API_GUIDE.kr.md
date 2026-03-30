@@ -103,13 +103,6 @@ ClientNetwork.Instance.ReqSomething("a", 1,
 | `FS1.Network.C2L` | 클라이언트→로비 요청 패킷 (DevLogin, Ping 등) |
 | `FS1.Network.L2C` | 로비→클라이언트 응답 패킷 (Login, Pong 등) |
 | `FS1.Network` | 공통 타입 (LoginClient, Error) |
-| `FS1.Network.Error` | Proto, EErrorCode, EErrorHandle |
+| `FS1.Network.Errors` | Proto, EErrorCode, EErrorHandle |
 | `FS1.Network.Core` | 프레임워크 내부 (HttpTransport, NetworkSession 등) |
 | `FS1.Network.Store` | 데이터 저장소 (AccountStore) |
-
-## Error/네임스페이스 주의사항
-
-`FS1.Network.Error`는 클래스(Co_gen.cs)이면서 동시에 네임스페이스(Error_gen.cs)임. 항상:
-- `using FS1.Network.Error;`를 추가하여 Proto, EErrorCode, EErrorHandle 임포트
-- 클래스는 비한정 `Error`, 에러 상세 타입은 `Proto` 사용
-- `FS1.Network.Error.Proto`는 절대 쓰지 않음 (모호하여 컴파일 오류)

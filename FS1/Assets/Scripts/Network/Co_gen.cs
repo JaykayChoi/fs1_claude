@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
-using FS1.Network.Error;
+using FS1.Network.Errors;
 
 
 

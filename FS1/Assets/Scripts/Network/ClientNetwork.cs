@@ -4,7 +4,7 @@ using FS1.Cms;
 using FS1.Network.Core;
 using FS1.Network.C2L;
 using FS1.Network.L2C;
-using FS1.Network.Error;
+using FS1.Network.Errors;
 using UnityEngine;
 
 namespace FS1.Network
@@ -103,13 +103,13 @@ namespace FS1.Network
 
         private async Task ReqPing()
         {
-            var packet = new Ping
+            var packet = new C2L.Ping
             {
                 CurrentUs = new I64Id((long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000))
             };
 
             string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.Ping;
-            var response = await HttpTransport.PostAsync<Ping, Pong>(
+            var response = await HttpTransport.PostAsync<C2L.Ping, Pong>(
                 url, packet, session.GetSessionHeaders());
 
             if (response.IsSuccess)

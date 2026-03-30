@@ -6,7 +6,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using UnityEngine;
 using UnityEngine.Networking;
-using FS1.Network.Error;
+using FS1.Network.Errors;
 
 namespace FS1.Network.Core
 {

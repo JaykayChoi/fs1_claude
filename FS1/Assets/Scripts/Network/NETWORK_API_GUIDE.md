@@ -103,13 +103,6 @@ ClientNetwork.Instance.ReqSomething("a", 1,
 | `FS1.Network.C2L` | Client-to-Lobby request packets (DevLogin, Ping, etc.) |
 | `FS1.Network.L2C` | Lobby-to-Client response packets (Login, Pong, etc.) |
 | `FS1.Network` | Common types (LoginClient, Error) |
-| `FS1.Network.Error` | Proto, EErrorCode, EErrorHandle |
+| `FS1.Network.Errors` | Proto, EErrorCode, EErrorHandle |
 | `FS1.Network.Core` | Framework internals (HttpTransport, NetworkSession, etc.) |
 | `FS1.Network.Store` | Data stores (AccountStore) |
-
-## Error/Namespace Caveat
-
-`FS1.Network.Error` is both a class (in Co_gen.cs) and a namespace (Error_gen.cs). Always:
-- Add `using FS1.Network.Error;` to import Proto, EErrorCode, EErrorHandle
-- Use unqualified `Error` for the class, `Proto` for the error detail type
-- Never write `FS1.Network.Error.Proto` (ambiguous, won't compile)
