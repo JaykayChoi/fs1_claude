@@ -15,6 +15,7 @@ type: feedback
 - **Async:** UniTask
 - **Coding Convention:** `FS1/CSHARP_CONVENTION.md`
 - **Architecture Doc:** `FS1/CLIENT_ARCHITECTURE.md`
+- **UI Guide:** `FS1/UI_GUIDE.md`
 
 ## Network Framework (2026-03-30)
 

@@ -198,7 +198,7 @@ Server response error → Branch by EErrorHandle:
   ├─ None:  Ignore (ViewModel handles directly)
   ├─ Toast: UI toast message (non-blocking)
   ├─ Close: Close current screen + display error
-  └─ Lobby: Force navigate to lobby + reconnect
+  └─ Main: Force navigate to main + reconnect
 
 Network error → Separate handling:
   ├─ Timeout:     Show retry popup
@@ -210,7 +210,7 @@ Network error → Separate handling:
 
 | UI Type | Framework | Examples |
 |---------|-----------|---------|
-| Screen UI (menus, inventory, shop) | UI Toolkit | Lobby, hero details, mailbox |
+| Screen UI (menus, inventory, shop) | UI Toolkit | Hero details, inventory, mailbox |
 | Popup/Modal | UI Toolkit | Confirmation dialog, reward display |
 | World Space UI | UGUI | Damage text, health bar, minimap |
 | Complex animation UI | UGUI or custom | Gacha animation, card flip |
@@ -226,8 +226,8 @@ Network error → Separate handling:
 | Scene | Role |
 |-------|------|
 | Bootstrap | DI container initialization, CMS load, authentication check |
-| Lobby | Main UI hub (Additive loading for UI layer separation) |
-| Content | Gameplay: battles, dungeons, etc. |
+| Login | Authentication screen (ID/password, social login, etc.) |
+| Main | Main gameplay scene. All UI is overlaid on the game world (Additive loading for UI layer separation). No separate lobby screen exists; the game world itself is the main hub. |
 
 ## 9. Coding Rules for Agent AI
 

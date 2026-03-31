@@ -198,7 +198,7 @@ public class AppState
   ├─ None:  무시 (ViewModel에서 직접 처리)
   ├─ Toast: UI 토스트 메시지 (비차단)
   ├─ Close: 현재 화면 닫기 + 에러 표시
-  └─ Lobby: 로비로 강제 이동 + 재연결
+  └─ Main: 메인으로 강제 이동 + 재연결
 
 네트워크 에러 → 별도 처리:
   ├─ Timeout:     재시도 팝업 표시
@@ -210,7 +210,7 @@ public class AppState
 
 | UI 유형 | 프레임워크 | 예시 |
 |---------|-----------|------|
-| Screen UI (메뉴, 인벤토리, 상점) | UI Toolkit | 로비, 영웅 상세, 우편함 |
+| Screen UI (메뉴, 인벤토리, 상점) | UI Toolkit | 영웅 상세, 인벤토리, 우편함 |
 | 팝업/모달 | UI Toolkit | 확인 대화상자, 보상 표시 |
 | 월드 스페이스 UI | UGUI | 데미지 텍스트, 체력바, 미니맵 |
 | 복잡한 연출 UI | UGUI 또는 커스텀 | 가챠 연출, 카드 뒤집기 |
@@ -226,8 +226,8 @@ public class AppState
 | 씬 | 역할 |
 |----|------|
 | Bootstrap | DI 컨테이너 초기화, CMS 로드, 인증 확인 |
-| Lobby | 메인 UI 허브 (Additive 로딩으로 UI 레이어 분리) |
-| Content | 전투, 던전 등 게임플레이 |
+| Login | 인증 화면 (ID/비밀번호, 소셜 로그인 등) |
+| Main | 메인 게임플레이 씬. 모든 UI는 게임 월드 위에 오버레이 (Additive 로딩으로 UI 레이어 분리). 별도 로비 화면 없이 게임 월드 자체가 메인 허브. |
 
 ## 9. 에이전트 AI를 위한 코딩 규칙
 
