@@ -2,3 +2,4 @@
 .omc/
 *.backup.*
 old_client_unreal/*
+stitch_download/*
