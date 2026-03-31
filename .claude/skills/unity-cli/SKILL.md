@@ -155,7 +155,7 @@ When this skill triggers, also load the relevant knowledge skill based on the ta
 | 새 스크립트 템플릿 생성 | `/unity-dev-toolkit:unity-template-generator` |
 | C# 스크립트 품질 검증 | `/unity-dev-toolkit:unity-script-validator` |
 | 씬 퍼포먼스 분석 | `/unity-dev-toolkit:unity-scene-optimizer` |
-| ECS/DOTS 패턴 | `/game-development:unity-ecs-patterns` |
+<!-- | ECS/DOTS 패턴 | `/game-development:unity-ecs-patterns` | -->
 
 Always load the matching knowledge skill BEFORE starting implementation. Multiple skills can be loaded if the task spans several areas.
 

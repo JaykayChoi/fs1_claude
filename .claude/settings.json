@@ -11,7 +11,6 @@
     "dotnet-contribution@claude-code-workflows": true,
     "game-development@claude-code-workflows": true,
     "unity-dev-toolkit@dev-gom-plugins": true,
-    "unity-editor-toolkit@dev-gom-plugins": true,
     "context7@claude-plugins-official": true,
     "ralph-loop@claude-plugins-official": true,
     "skill-creator@claude-plugins-official": true,

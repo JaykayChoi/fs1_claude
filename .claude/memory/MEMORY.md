@@ -18,3 +18,4 @@
 ## Project
 
 - [game_concept.md](game_concept.md) — Game concept summary (genre, core systems, worldbuilding)
+- [TODO.md](TODO.md) — Active TODO list. Completed items are deleted, not checked off.
