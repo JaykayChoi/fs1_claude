@@ -5,95 +5,114 @@
     <ui:VisualElement name="login" class="login screen">
         <!-- Background -->
         <ui:VisualElement name="login__background" class="login__background" />
-        <ui:VisualElement name="login__background-overlay" class="login__background-overlay" />
+        <ui:VisualElement class="login__background-overlay" />
 
         <!-- Top Header -->
-        <ui:VisualElement name="login__header" class="login__header">
-            <ui:VisualElement class="login__brand">
-                <ui:Label text="&#x2618;" class="login__brand-icon" />
-                <ui:Label text="TROPICAL BLOOM" class="login__brand-text" />
-            </ui:VisualElement>
+        <ui:VisualElement class="login__header">
+            <ui:Label text="ISLE HARVEST" class="login__brand-text" />
             <ui:VisualElement class="login__header-actions">
-                <ui:Button name="login__language-button" class="login__header-button" text="&#x1F310;" />
-                <ui:Button name="login__settings-button" class="login__header-button" text="&#x2699;" />
+                <ui:Button name="login__language-button" class="login__header-icon" text="&#x1F310;" />
+                <ui:Button name="login__settings-button" class="login__header-icon" text="&#x2699;" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Login Card (Glass Panel) - Centered -->
+        <!-- Card Wrapper -->
         <ui:VisualElement class="login__card-wrapper">
+
+            <!-- Left Decoration Bubble -->
+            <ui:VisualElement class="login__bubble login__bubble--left">
+                <ui:Label text="&#x1F30A;" class="login__bubble-icon login__bubble-icon--wave" />
+                <ui:Label text="Perfect" class="login__bubble-value" />
+                <ui:Label text="SURF TODAY" class="login__bubble-label" />
+            </ui:VisualElement>
+
+            <!-- Central Card -->
             <ui:VisualElement name="login__card" class="login__card">
-                <!-- Brand -->
-                <ui:VisualElement class="login__card-brand">
-                    <ui:Label text="&#x2600;" class="login__card-brand-icon" />
-                    <ui:Label text="BLOOM" class="login__card-brand-text" />
+                <!-- Logo Circle + Brand -->
+                <ui:VisualElement class="login__logo-section">
+                    <ui:VisualElement class="login__logo-circle">
+                        <ui:Label text="&#x2600;" class="login__logo-icon" />
+                    </ui:VisualElement>
+                    <ui:Label text="BLOOM" class="login__title" />
+                    <ui:Label text="TROPICAL SIMULATION" class="login__subtitle" />
                 </ui:VisualElement>
-                <ui:Label text="Welcome back to your island paradise." class="login__welcome-text" />
 
                 <!-- Form -->
                 <ui:VisualElement class="login__form">
-                    <!-- Account field -->
+                    <!-- Farmer ID -->
                     <ui:VisualElement class="login__field">
-                        <ui:Label text="ISLANDER ID" class="login__field-label" />
-                        <ui:VisualElement name="login__account-wrapper" class="login__field-input-wrapper">
+                        <ui:Label text="FARMER ID" class="login__field-label" />
+                        <ui:VisualElement class="login__field-input-wrapper">
                             <ui:Label text="&#x1F464;" class="login__field-icon" />
                             <ui:TextField name="login__account-input" class="login__field-input" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <!-- Password field -->
+                    <!-- Passphrase -->
                     <ui:VisualElement class="login__field">
-                        <ui:Label text="PASSWORD" class="login__field-label" />
-                        <ui:VisualElement name="login__password-wrapper" class="login__field-input-wrapper">
+                        <ui:VisualElement class="login__field-header">
+                            <ui:Label text="PASSPHRASE" class="login__field-label" />
+                            <ui:Label name="login__forgot-link" text="Lost your key?" class="login__forgot-link" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="login__field-input-wrapper">
                             <ui:Label text="&#x1F512;" class="login__field-icon" />
                             <ui:TextField name="login__password-input" password="true" class="login__field-input" />
-                            <ui:Button name="login__password-toggle" class="login__password-toggle" text="&#x1F441;" />
                         </ui:VisualElement>
-                        <ui:Label name="login__forgot-link" text="Forgot Credentials?" class="login__forgot-link" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
-                <!-- Error message -->
+                <!-- Error -->
                 <ui:Label name="login__error-label" class="login__error" />
 
-                <!-- LOGIN button -->
+                <!-- Login Button -->
                 <ui:Button name="login__submit-button" class="login__submit-button">
-                    <ui:Label text="&#x25B6;" class="login__submit-button-icon" />
-                    <ui:Label text="LOGIN" class="login__submit-button-text" />
+                    <ui:Label text="LOGIN" class="login__submit-text" />
+                    <ui:Label text="&#x25B6;" class="login__submit-icon" />
                 </ui:Button>
 
-                <!-- Divider -->
-                <ui:VisualElement class="login__divider">
-                    <ui:VisualElement class="login__divider-line" />
-                    <ui:Label text="QUICK CONNECT" class="login__divider-text" />
-                    <ui:VisualElement class="login__divider-line" />
+                <!-- Social Section -->
+                <ui:VisualElement class="login__social-section">
+                    <ui:VisualElement class="login__divider">
+                        <ui:VisualElement class="login__divider-line" />
+                        <ui:Label text="CONNECT WITH" class="login__divider-text" />
+                        <ui:VisualElement class="login__divider-line" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="login__social">
+                        <ui:Button name="login__google-button" class="login__social-button">
+                            <ui:Label text="G" class="login__social-button-label" />
+                        </ui:Button>
+                        <ui:Button name="login__facebook-button" class="login__social-button">
+                            <ui:Label text="&#x1F310;" class="login__social-button-label" />
+                        </ui:Button>
+                        <ui:Button name="login__qr-button" class="login__social-button">
+                            <ui:Label text="QR" class="login__social-button-label" />
+                        </ui:Button>
+                    </ui:VisualElement>
                 </ui:VisualElement>
 
-                <!-- Social login -->
-                <ui:VisualElement class="login__social">
-                    <ui:Button name="login__google-button" class="login__social-button">
-                        <ui:Label text="G" class="login__social-button-label" />
-                    </ui:Button>
-                    <ui:Button name="login__facebook-button" class="login__social-button">
-                        <ui:Label text="f" class="login__social-button-label" />
-                    </ui:Button>
-                    <ui:Button name="login__qr-button" class="login__social-button">
-                        <ui:Label text="QR" class="login__social-button-label" />
-                    </ui:Button>
+                <!-- Footer Link -->
+                <ui:VisualElement class="login__signup">
+                    <ui:Label text="New to the island? " class="login__signup-text" />
+                    <ui:Label name="login__signup-link" text="Apply for a Residency" class="login__signup-link" />
                 </ui:VisualElement>
+            </ui:VisualElement>
 
-                <!-- Footer link -->
-                <ui:VisualElement style="flex-direction: row; justify-content: center; flex-wrap: wrap;">
-                    <ui:Label text="Don't have a plot yet? " class="login__footer-text" />
-                    <ui:Label name="login__signup-link" text="Apply for Citizenship" class="login__footer-link" />
-                </ui:VisualElement>
+            <!-- Right Decoration Bubble -->
+            <ui:VisualElement class="login__bubble login__bubble--right">
+                <ui:Label text="&#x1F331;" class="login__bubble-icon login__bubble-icon--plant" />
+                <ui:Label text="1.2k+" class="login__bubble-value" />
+                <ui:Label text="ACTIVE FARMERS" class="login__bubble-label" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Bottom bar -->
-        <ui:VisualElement class="login__bottom-bar">
-            <ui:Label text="V1.0.2" class="login__bottom-bar-text" />
-            <ui:Label text="PRIVACY POLICY" class="login__bottom-bar-text" />
-            <ui:Label text="TERMS OF SERVICE" class="login__bottom-bar-text" />
+        <!-- Footer -->
+        <ui:VisualElement class="login__footer">
+            <ui:Label text="&#x00A9; 2024 Tropical Simulation Studios" class="login__footer-copyright" />
+            <ui:VisualElement class="login__footer-links">
+                <ui:Label text="Privacy Policy" class="login__footer-link" />
+                <ui:Label text="Terms of Service" class="login__footer-link" />
+                <ui:Label text="Support" class="login__footer-link" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

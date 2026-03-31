@@ -67,12 +67,13 @@ namespace FS1.Views.Login
         {
             if (accountInput != null)
             {
-                accountInput.textEdition.placeholder = "Enter your ID";
+                accountInput.textEdition.placeholder = "Enter your unique ID";
             }
 
             if (passwordInput != null)
             {
-                passwordInput.textEdition.placeholder = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+                passwordInput.textEdition.placeholder =
+                    "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
             }
         }
 
