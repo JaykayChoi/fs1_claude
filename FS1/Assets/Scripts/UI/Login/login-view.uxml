@@ -7,34 +7,25 @@
         <ui:VisualElement name="login__background" class="login__background" />
         <ui:VisualElement class="login__background-overlay" />
 
-        <!-- Top Header -->
+        <!-- Top Header (icons only, right-aligned) -->
         <ui:VisualElement class="login__header">
-            <ui:Label text="ISLE HARVEST" class="login__brand-text" />
             <ui:VisualElement class="login__header-actions">
-                <ui:Button name="login__language-button" class="login__header-icon" text="&#x1F310;" />
-                <ui:Button name="login__settings-button" class="login__header-icon" text="&#x2699;" />
+                <ui:Button name="login__language-button" class="login__header-icon login__header-icon--first">
+                    <ui:VisualElement name="login__language-icon" class="login__header-icon-img" />
+                </ui:Button>
+                <ui:Button name="login__settings-button" class="login__header-icon">
+                    <ui:VisualElement name="login__settings-icon" class="login__header-icon-img" />
+                </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Card Wrapper -->
         <ui:VisualElement class="login__card-wrapper">
-
-            <!-- Left Decoration Bubble -->
-            <ui:VisualElement class="login__bubble login__bubble--left">
-                <ui:Label text="&#x1F30A;" class="login__bubble-icon login__bubble-icon--wave" />
-                <ui:Label text="Perfect" class="login__bubble-value" />
-                <ui:Label text="SURF TODAY" class="login__bubble-label" />
-            </ui:VisualElement>
-
             <!-- Central Card -->
             <ui:VisualElement name="login__card" class="login__card">
-                <!-- Logo Circle + Brand -->
+                <!-- Title -->
                 <ui:VisualElement class="login__logo-section">
-                    <ui:VisualElement class="login__logo-circle">
-                        <ui:Label text="&#x2600;" class="login__logo-icon" />
-                    </ui:VisualElement>
-                    <ui:Label text="BLOOM" class="login__title" />
-                    <ui:Label text="TROPICAL SIMULATION" class="login__subtitle" />
+                    <ui:Label text="FS1" class="login__title" />
                 </ui:VisualElement>
 
                 <!-- Form -->
@@ -78,15 +69,9 @@
                         <ui:VisualElement class="login__divider-line" />
                     </ui:VisualElement>
                     <ui:VisualElement class="login__social">
-                        <ui:Button name="login__google-button" class="login__social-button">
-                            <ui:Label text="G" class="login__social-button-label" />
-                        </ui:Button>
-                        <ui:Button name="login__facebook-button" class="login__social-button">
-                            <ui:Label text="&#x1F310;" class="login__social-button-label" />
-                        </ui:Button>
-                        <ui:Button name="login__qr-button" class="login__social-button">
-                            <ui:Label text="QR" class="login__social-button-label" />
-                        </ui:Button>
+                        <ui:Button name="login__google-button" class="login__social-circle" />
+                        <ui:Button name="login__apple-button" class="login__social-circle" />
+                        <ui:Button name="login__facebook-button" class="login__social-circle" />
                     </ui:VisualElement>
                 </ui:VisualElement>
 
@@ -96,23 +81,12 @@
                     <ui:Label name="login__signup-link" text="Apply for a Residency" class="login__signup-link" />
                 </ui:VisualElement>
             </ui:VisualElement>
-
-            <!-- Right Decoration Bubble -->
-            <ui:VisualElement class="login__bubble login__bubble--right">
-                <ui:Label text="&#x1F331;" class="login__bubble-icon login__bubble-icon--plant" />
-                <ui:Label text="1.2k+" class="login__bubble-value" />
-                <ui:Label text="ACTIVE FARMERS" class="login__bubble-label" />
-            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Footer -->
         <ui:VisualElement class="login__footer">
-            <ui:Label text="&#x00A9; 2024 Tropical Simulation Studios" class="login__footer-copyright" />
-            <ui:VisualElement class="login__footer-links">
-                <ui:Label text="Privacy Policy" class="login__footer-link" />
-                <ui:Label text="Terms of Service" class="login__footer-link" />
-                <ui:Label text="Support" class="login__footer-link" />
-            </ui:VisualElement>
+            <ui:Label text="v1.0.4" class="login__footer-version" />
+            <ui:Label text="&#x00A9; 2024 Isle Harvest Simulations" class="login__footer-copyright" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

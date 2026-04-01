@@ -6,11 +6,11 @@
 
 ### Core Flow
 ```
-Login → In-Game
+Login → Main(InGame)
 ```
 
 - **Login**: Initial authentication screen
-- **In-Game**: Primary gameplay screen (always present after login)
+- **Main**: Primary gameplay screen (always present after login)
 - **Main UI flow** (menus, features, etc.): TBD — will be defined as design progresses
 
 ### Build Targets
@@ -97,11 +97,13 @@ Assets/
 ├── Prefabs/
 │   └── UI/
 │       └── WorldSpace/      # UGUI prefabs (damage text, health bar)
-└── Art/
-    └── UI/
-        ├── Sprites/         # Sprite atlases
-        ├── Icons/           # Icon atlases
-        └── Fonts/           # Font assets
+└── Resources/
+    └── Art/
+        └── UI/
+            ├── Backgrounds/     # Background images (loaded via Resources.Load)
+            ├── Icons/           # Icon images (social login, header icons)
+            ├── Sprites/         # Sprite atlases
+            └── Fonts/           # Font assets
 ```
 
 ---
@@ -346,6 +348,11 @@ block-name__element-name--modifier-name
 - Avoid absolute positioning; prefer flex-based layouts
 - Use USS variables for theme values (colors, spacing, font sizes)
 - Unit: `px` for fixed sizes, `%` for responsive sizes
+
+**USS vs CSS Differences** (important pitfalls):
+- **Capsule/pill shape**: Do NOT use `border-radius: 9999px`. Unlike CSS (which clamps to `height/2`), Unity USS renders it as an ellipse. Always use exact `border-radius: height/2` (e.g., `height: 72px` → `border-radius: 36px`)
+- **No `linear-gradient()`**: USS does not support CSS gradients. Use a `Texture2D` created in C# and apply via `style.backgroundImage`
+- **Button defaults**: Unity `Button` has built-in `.unity-button` styles (border, background-image). Override with `.parent .unity-button { border-width: 0; background-image: none; }` to reset
 
 ### USS Variables (Theming)
 

@@ -10,7 +10,6 @@ namespace FS1.ViewModels.Login
         public ReactiveProperty<string> Account { get; } = new("");
         public ReactiveProperty<string> Password { get; } = new("");
         public ReactiveProperty<bool> IsLoading { get; } = new(false);
-        public ReactiveProperty<bool> IsPasswordVisible { get; } = new(false);
         public ReactiveProperty<string> ErrorMessage { get; } = new("");
 
         public async Task LoginAsync()
@@ -56,17 +55,11 @@ namespace FS1.ViewModels.Login
             }
         }
 
-        public void TogglePasswordVisibility()
-        {
-            IsPasswordVisible.Value = !IsPasswordVisible.Value;
-        }
-
         public override void Dispose()
         {
             Account.Dispose();
             Password.Dispose();
             IsLoading.Dispose();
-            IsPasswordVisible.Dispose();
             ErrorMessage.Dispose();
         }
     }

@@ -6,11 +6,11 @@
 
 ### 핵심 흐름
 ```
-로그인 → 인게임
+로그인 → 메인(InGame)
 ```
 
 - **로그인**: 최초 인증 화면
-- **인게임**: 로그인 후 항상 존재하는 주요 게임플레이 화면
+- **메인**: 로그인 후 항상 존재하는 주요 게임플레이 화면
 - **메인 UI 흐름** (메뉴, 기능 등): 미정 — 디자인 진행에 따라 결정 예정
 
 ### 빌드 타겟
@@ -97,11 +97,13 @@ Assets/
 ├── Prefabs/
 │   └── UI/
 │       └── WorldSpace/      # UGUI 프리팹 (데미지 텍스트, 체력바)
-└── Art/
-    └── UI/
-        ├── Sprites/         # 스프라이트 아틀라스
-        ├── Icons/           # 아이콘 아틀라스
-        └── Fonts/           # 폰트 에셋
+└── Resources/
+    └── Art/
+        └── UI/
+            ├── Backgrounds/     # 배경 이미지 (Resources.Load로 로드)
+            ├── Icons/           # 아이콘 이미지 (소셜 로그인, 헤더 아이콘)
+            ├── Sprites/         # 스프라이트 아틀라스
+            └── Fonts/           # 폰트 에셋
 ```
 
 ---
@@ -113,9 +115,9 @@ namespace FS1.UI              // UXML/USS 관련 유틸리티
 namespace FS1.ViewModels       // 모든 ViewModel
 namespace FS1.Views            // 모든 View Controller
 namespace FS1.Views.Login      // 로그인 View
-namespace FS1.Views.Main     // 인게임 View
+namespace FS1.Views.Main     // 메인 View
 namespace FS1.ViewModels.Login // 로그인 ViewModel
-namespace FS1.ViewModels.Main // 인게임 ViewModel
+namespace FS1.ViewModels.Main // 메인 ViewModel
 ```
 
 ---
@@ -346,6 +348,11 @@ block-name__element-name--modifier-name
 - 절대 위치 지양, flex 기반 레이아웃 선호
 - 테마 값(색상, 간격, 폰트 크기)에 USS 변수 사용
 - 단위: 고정 크기는 `px`, 반응형은 `%`
+
+**USS와 CSS의 차이점** (주의 사항):
+- **캡슐/pill 형태**: `border-radius: 9999px` 사용 금지. CSS와 달리 Unity USS는 타원으로 렌더링함. 항상 정확한 `border-radius: height/2` 사용 (예: `height: 72px` → `border-radius: 36px`)
+- **`linear-gradient()` 미지원**: USS는 CSS 그라데이션 미지원. C#에서 `Texture2D` 생성 후 `style.backgroundImage`로 적용
+- **Button 기본 스타일**: Unity `Button`은 내장 `.unity-button` 스타일(border, background-image)이 있음. `.parent .unity-button { border-width: 0; background-image: none; }`로 리셋 필요
 
 ### USS 변수 (테마)
 

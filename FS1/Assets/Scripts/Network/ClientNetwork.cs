@@ -68,6 +68,14 @@ namespace FS1.Network
             }
         }
 
+        private void OnApplicationQuit()
+        {
+            if (instance == this)
+            {
+                instance = null;
+            }
+        }
+
         // === Request Methods ===
 
         public async Task<NetworkResponse<Login>> ReqDevLogin(

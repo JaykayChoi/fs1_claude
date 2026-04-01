@@ -28,6 +28,8 @@ namespace FS1.Network.Store
         public UserId UserId => LoginData?.UserId ?? default;
         public string Nickname => LoginData?.Nickname ?? "";
 
+        private ClientNetwork clientNetworkRef;
+
         private void Awake()
         {
             if (instance != null && instance != this)
@@ -38,8 +40,9 @@ namespace FS1.Network.Store
             instance = this;
             DontDestroyOnLoad(gameObject);
 
-            ClientNetwork.Instance.On<Login>(HandleLogin);
-            ClientNetwork.Instance.OnSessionExpired += HandleSessionExpired;
+            clientNetworkRef = ClientNetwork.Instance;
+            clientNetworkRef.On<Login>(HandleLogin);
+            clientNetworkRef.OnSessionExpired += HandleSessionExpired;
         }
 
         private void HandleLogin(Login login)
@@ -58,11 +61,11 @@ namespace FS1.Network.Store
         {
             if (instance == this)
             {
-                var net = ClientNetwork.Instance;
-                if (net != null)
+                if (clientNetworkRef != null)
                 {
-                    net.Off<Login>(HandleLogin);
-                    net.OnSessionExpired -= HandleSessionExpired;
+                    clientNetworkRef.Off<Login>(HandleLogin);
+                    clientNetworkRef.OnSessionExpired -= HandleSessionExpired;
+                    clientNetworkRef = null;
                 }
                 instance = null;
             }

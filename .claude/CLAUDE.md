@@ -91,6 +91,7 @@ Follow the user's explicit team composition if specified.
 ### Git Rules
 - When the user says "깃에 올려줘" (push to git), **always commit AND push** (not just commit)
 - This project does **NOT use pull requests** and **always works on master branch**. Never create feature branches or PRs. Commit and push directly to master.
+- **Only commit/push when the user explicitly requests it.** Never auto-commit or push on your own initiative.
 
 ### MD File Writing Rules
 - All `.md` files written by Claude for record-keeping must be **written in English**

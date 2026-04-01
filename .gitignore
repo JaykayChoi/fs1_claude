@@ -3,3 +3,5 @@
 *.backup.*
 old_client_unreal/*
 stitch_download/*
+.stitch/*
+FS1/Assets/Screenshots/*
