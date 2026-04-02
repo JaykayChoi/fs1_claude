@@ -2,6 +2,6 @@
 .omc/
 *.backup.*
 old_client_unreal/*
-stitch_download/*
+reference/*
 .stitch/*
-FS1/Assets/Screenshots/*
+*/Screenshots/*

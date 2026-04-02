@@ -555,3 +555,25 @@ private void SetupItemList()
 - [ ] 모든 표시 텍스트에 로컬라이제이션 키 사용
 - [ ] 16:9 및 21:9 종횡비에서 테스트
 - [ ] 리스트 사용 시 ListView 가상화 검증 (500개 이상 아이템 테스트)
+
+---
+
+## 15. Unity-CLI에서 UI Toolkit 요소 확인하는 방법
+
+`unity-cli screenshot`은 `camera.Render()` → RenderTexture → ReadPixels 방식. **카메라 출력만 캡처**됨. UI Toolkit은 카메라 패스 이후 별도 오버레이로 렌더링되어 **포함되지 않음**.
+
+### UI Toolkit 요소 검증 방법
+
+`unity-cli exec`로 요소 속성을 직접 쿼리 (Play 모드 필요):
+
+```bash
+# 요소 위치, 크기, 배경
+unity-cli exec --usings "UnityEngine.UIElements" "
+var root = GameObject.Find(\"UI\").GetComponent<UIDocument>().rootVisualElement;
+var btn = root.Q<Button>(\"main-hud__menu-button\");
+var icon = root.Q<VisualElement>(\"main-hud__menu-icon\");
+return $\"btn: {btn?.resolvedStyle.width}x{btn?.resolvedStyle.height} pos({btn?.worldBound.x},{btn?.worldBound.y}) bg=rgba({btn?.resolvedStyle.backgroundColor.r},{btn?.resolvedStyle.backgroundColor.g},{btn?.resolvedStyle.backgroundColor.b},{btn?.resolvedStyle.backgroundColor.a}) iconLoaded={icon?.resolvedStyle.backgroundImage.texture != null}\";
+"
+```
+
+확인 가능 항목: position, size, background-color, background-image, opacity, display, visibility — 모두 `resolvedStyle`로 조회 가능.

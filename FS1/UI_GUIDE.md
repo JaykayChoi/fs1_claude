@@ -555,3 +555,25 @@ private void SetupItemList()
 - [ ] Use localization keys for all display text
 - [ ] Test at 16:9 and 21:9 aspect ratios
 - [ ] Verify ListView virtualization if using lists (500+ item test)
+
+---
+
+## 15. How to Verify UI Toolkit Elements via Unity-CLI
+
+`unity-cli screenshot` uses `camera.Render()` → RenderTexture → ReadPixels. This captures **camera output only**. UI Toolkit renders as a separate overlay after the camera pass, so it is **never included**.
+
+### How to Verify UI Toolkit Elements
+
+Use `unity-cli exec` to query element properties directly (requires Play mode):
+
+```bash
+# Element position, size, background
+unity-cli exec --usings "UnityEngine.UIElements" "
+var root = GameObject.Find(\"UI\").GetComponent<UIDocument>().rootVisualElement;
+var btn = root.Q<Button>(\"main-hud__menu-button\");
+var icon = root.Q<VisualElement>(\"main-hud__menu-icon\");
+return $\"btn: {btn?.resolvedStyle.width}x{btn?.resolvedStyle.height} pos({btn?.worldBound.x},{btn?.worldBound.y}) bg=rgba({btn?.resolvedStyle.backgroundColor.r},{btn?.resolvedStyle.backgroundColor.g},{btn?.resolvedStyle.backgroundColor.b},{btn?.resolvedStyle.backgroundColor.a}) iconLoaded={icon?.resolvedStyle.backgroundImage.texture != null}\";
+"
+```
+
+Check: position, size, background-color, background-image, opacity, display, visibility — all available via `resolvedStyle`.

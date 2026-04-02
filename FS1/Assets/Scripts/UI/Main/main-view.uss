@@ -1,0 +1,57 @@
+.main-hud {
+    flex-grow: 1;
+    width: 100%;
+    height: 100%;
+}
+
+.main-hud__top-right {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    align-items: flex-end;
+}
+
+.main-hud__button-row {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.main-hud__icon-button {
+    width: 64px;
+    height: 64px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    transition: scale 0.15s ease-out;
+}
+
+.main-hud__icon-button:hover {
+    scale: 1.1;
+}
+
+.main-hud__icon-button:active {
+    scale: 0.9;
+}
+
+.main-hud__icon {
+    width: 56px;
+    height: 56px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.main-hud__menu-column {
+    align-items: center;
+    margin-left: 16px;
+}
+
+.main-hud__menu-hint {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 1);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-top: 0;
+    letter-spacing: 1px;
+}

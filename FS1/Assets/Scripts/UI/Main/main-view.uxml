@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements"
+         editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="main-view.uss" />
+
+    <ui:VisualElement name="main-hud" class="main-hud screen" picking-mode="Ignore">
+        <ui:VisualElement class="main-hud__top-right" picking-mode="Ignore">
+            <ui:VisualElement class="main-hud__button-row" picking-mode="Ignore">
+                <ui:VisualElement class="main-hud__menu-column" picking-mode="Ignore">
+                    <ui:Button name="main-hud__bag-button" class="main-hud__icon-button">
+                        <ui:VisualElement name="main-hud__bag-icon" class="main-hud__icon" />
+                    </ui:Button>
+                    <ui:Label text="BAG" class="main-hud__menu-hint" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="main-hud__menu-column" picking-mode="Ignore">
+                    <ui:Button name="main-hud__menu-button" class="main-hud__icon-button">
+                        <ui:VisualElement name="main-hud__menu-icon" class="main-hud__icon" />
+                    </ui:Button>
+                    <ui:Label text="ESC" class="main-hud__menu-hint" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
