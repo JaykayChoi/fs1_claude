@@ -1,0 +1,624 @@
+fileFormatVersion: 2
+guid: ffa03ba9d5ce99d459b89f0666144e0b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -1673079465837679364
+    second: SDNPCAnim_Mari_0
+  - first:
+      213: 1139627027364257204
+    second: SDNPCAnim_Mari_1
+  - first:
+      213: 9153308499638259875
+    second: SDNPCAnim_Mari_2
+  - first:
+      213: -303291916407995264
+    second: SDNPCAnim_Mari_3
+  - first:
+      213: -5452255350582545610
+    second: SDNPCAnim_Mari_4
+  - first:
+      213: 508613489280132834
+    second: SDNPCAnim_Mari_5
+  - first:
+      213: -8947053183399785136
+    second: SDNPCAnim_Mari_6
+  - first:
+      213: -4211063287053236344
+    second: SDNPCAnim_Mari_7
+  - first:
+      213: -9148314512731561368
+    second: SDNPCAnim_Mari_8
+  - first:
+      213: -6660331110285451345
+    second: SDNPCAnim_Mari_9
+  - first:
+      213: 6663471456455785627
+    second: SDNPCAnim_Mari_10
+  - first:
+      213: 2854699290929835707
+    second: SDNPCAnim_Mari_11
+  - first:
+      213: 6944945241114792600
+    second: SDNPCAnim_Mari_12
+  - first:
+      213: 2627180783041401129
+    second: SDNPCAnim_Mari_13
+  - first:
+      213: 4672051736439048814
+    second: SDNPCAnim_Mari_14
+  - first:
+      213: -1271313789016285633
+    second: SDNPCAnim_Mari_15
+  - first:
+      213: 5433696263362337711
+    second: SDNPCAnim_Mari_16
+  - first:
+      213: -8750228219650757777
+    second: SDNPCAnim_Mari_17
+  - first:
+      213: 3077089394931712657
+    second: SDNPCAnim_Mari_18
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_0
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 488
+        width: 111
+        height: 160
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfcaeb5171708c8e0800000000000000
+      internalID: -1673079465837679364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_1
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 488
+        width: 111
+        height: 160
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bd1b7e4eb4c0df00800000000000000
+      internalID: 1139627027364257204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_2
+      rect:
+        serializedVersion: 2
+        x: 318
+        y: 488
+        width: 111
+        height: 160
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a090888595170f70800000000000000
+      internalID: 9153308499638259875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_3
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 488
+        width: 117
+        height: 160
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0840143eb9d7acbf0800000000000000
+      internalID: -303291916407995264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_4
+      rect:
+        serializedVersion: 2
+        x: 620
+        y: 488
+        width: 117
+        height: 160
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 633fdcb55a2b554b0800000000000000
+      internalID: -5452255350582545610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_5
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 326
+        width: 117
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e6a3841645fe0700800000000000000
+      internalID: 508613489280132834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_6
+      rect:
+        serializedVersion: 2
+        x: 170
+        y: 326
+        width: 117
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05d8de0888ea5d380800000000000000
+      internalID: -8947053183399785136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_7
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 326
+        width: 117
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 887c088604c4f85c0800000000000000
+      internalID: -4211063287053236344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_8
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 326
+        width: 117
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 862a517ab68aa0180800000000000000
+      internalID: -9148314512731561368
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_9
+      rect:
+        serializedVersion: 2
+        x: 615
+        y: 326
+        width: 125
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fafd3f4a420c193a0800000000000000
+      internalID: -6660331110285451345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_10
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 164
+        width: 125
+        height: 159
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9c700d2cf7697c50800000000000000
+      internalID: 6663471456455785627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_11
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 164
+        width: 125
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bbeae6851eded9720800000000000000
+      internalID: 2854699290929835707
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_12
+      rect:
+        serializedVersion: 2
+        x: 315
+        y: 164
+        width: 125
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 892df21a6e6616060800000000000000
+      internalID: 6944945241114792600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_13
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 164
+        width: 125
+        height: 159
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9215ae5b00f957420800000000000000
+      internalID: 2627180783041401129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_14
+      rect:
+        serializedVersion: 2
+        x: 615
+        y: 164
+        width: 125
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6a42bafc4676d040800000000000000
+      internalID: 4672051736439048814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_15
+      rect:
+        serializedVersion: 2
+        x: 19
+        y: 2
+        width: 110
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3ed0a738d26b5ee0800000000000000
+      internalID: -1271313789016285633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_16
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 2
+        width: 110
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fab541b66fd586b40800000000000000
+      internalID: 5433696263362337711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_17
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 2
+        width: 110
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6b2e108bc1f09680800000000000000
+      internalID: -8750228219650757777
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SDNPCAnim_Mari_18
+      rect:
+        serializedVersion: 2
+        x: 469
+        y: 2
+        width: 110
+        height: 161
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 192c607608404ba20800000000000000
+      internalID: 3077089394931712657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SDNPCAnim_Mari_0: -1673079465837679364
+      SDNPCAnim_Mari_1: 1139627027364257204
+      SDNPCAnim_Mari_10: 6663471456455785627
+      SDNPCAnim_Mari_11: 2854699290929835707
+      SDNPCAnim_Mari_12: 6944945241114792600
+      SDNPCAnim_Mari_13: 2627180783041401129
+      SDNPCAnim_Mari_14: 4672051736439048814
+      SDNPCAnim_Mari_15: -1271313789016285633
+      SDNPCAnim_Mari_16: 5433696263362337711
+      SDNPCAnim_Mari_17: -8750228219650757777
+      SDNPCAnim_Mari_18: 3077089394931712657
+      SDNPCAnim_Mari_2: 9153308499638259875
+      SDNPCAnim_Mari_3: -303291916407995264
+      SDNPCAnim_Mari_4: -5452255350582545610
+      SDNPCAnim_Mari_5: 508613489280132834
+      SDNPCAnim_Mari_6: -8947053183399785136
+      SDNPCAnim_Mari_7: -4211063287053236344
+      SDNPCAnim_Mari_8: -9148314512731561368
+      SDNPCAnim_Mari_9: -6660331110285451345
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

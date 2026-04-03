@@ -24,6 +24,14 @@ type: feedback
 - 패턴: Newtonsoft.Json 기반 HTTP POST + JSON, C# Action 이벤트로 응답 처리
 - 현재 lobbyd (localhost:9001)와 통신, 향후: etcd, pushd 추가 예정
 
+## 타일 & 스프라이트 규칙
+
+- 타일 크기: **64x64 px**, PPU=64 (1타일 = 1 Unity 유닛)
+- 모든 시설물/오브젝트: **NxM 타일** 단위로 제작, 픽셀 가로 = 타일 수 x 64px
+- 바닥 점유(충돌)와 스프라이트 크기 분리: 스프라이트는 높이만큼 바닥 점유 위로 확장
+- 렌더링: **Y-sort** (캐릭터가 건물 윗부분 뒤를 지나감)
+- 캐릭터: 캐릭터별 스프라이트 시트 1장, PPU=100 (Mari: 150x162 px)
+
 ## 작업 규칙
 
 - 클라이언트 작업 시 `FS1/CLIENT_ARCHITECTURE.md`를 참조하여 MVVM 패턴과 구현 파이프라인을 따를 것

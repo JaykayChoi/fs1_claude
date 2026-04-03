@@ -36,7 +36,11 @@ namespace FS1.Game.Player
         private float touchTimer;
         private bool facingLeft;
 
-        private const string BasePath = "Art/Characters/";
+        private const string SheetPath = "Art/Characters/SDNPCAnim_Mari";
+        private const int FrameWidth = 150;
+        private const int FrameHeight = 162;
+        private const int SheetColumns = 5;
+        private const float SpritePPU = 100f;
 
         private void Awake()
         {
@@ -62,30 +66,33 @@ namespace FS1.Game.Player
 
         private void LoadSprites()
         {
-            idleFrames = LoadFrames("mari-idle-", 3);
-            walkFrames = LoadFrames("mari-walk-", 6);
-            walkBackFrames = LoadFrames("mari-walk-back-", 6);
-            touchFrames = LoadFrames("mari-touch-", 4);
+            var texture = Resources.Load<Texture2D>(SheetPath);
+            if (texture == null) return;
+
+            int index = 0;
+            idleFrames = SliceFrames(texture, ref index, 3);
+            walkFrames = SliceFrames(texture, ref index, 6);
+            walkBackFrames = SliceFrames(texture, ref index, 6);
+            touchFrames = SliceFrames(texture, ref index, 4);
         }
 
-        private Sprite[] LoadFrames(string prefix, int count)
+        private Sprite[] SliceFrames(Texture2D texture, ref int index, int count)
         {
             var frames = new Sprite[count];
             for (int i = 0; i < count; i++)
             {
-                string path = BasePath + prefix + (i + 1).ToString("D2");
-                var texture = Resources.Load<Texture2D>(path);
-                if (texture != null)
-                {
-                    frames[i] = Sprite.Create(
-                        texture,
-                        new Rect(0, 0, texture.width, texture.height),
-                        new Vector2(0.5f, 0.5f),
-                        100
-                    );
-                }
+                int col = index % SheetColumns;
+                int row = index / SheetColumns;
+                float x = col * FrameWidth;
+                float y = texture.height - (row + 1) * FrameHeight;
+                frames[i] = Sprite.Create(
+                    texture,
+                    new Rect(x, y, FrameWidth, FrameHeight),
+                    new Vector2(0.5f, 0.5f),
+                    SpritePPU
+                );
+                index++;
             }
-
             return frames;
         }
 

@@ -24,6 +24,14 @@ type: feedback
 - Pattern: HTTP POST + JSON via Newtonsoft.Json, C# Action events for responses
 - Currently communicates with lobbyd (localhost:9001), future: etcd, pushd
 
+## Tile & Sprite Rules
+
+- Tile size: **64x64 px**, PPU=64 (1 tile = 1 Unity unit)
+- All facilities/objects: **NxM tile** units, pixel width = tile count x 64px
+- Footprint (collision) and sprite size are separate: sprite extends above footprint for height
+- Rendering: **Y-sort** (characters walk behind upper portion of buildings)
+- Character: sprite sheet per character, PPU=100 (Mari: 150x162 px)
+
 ## Work Rules
 
 - When working on client, follow MVVM patterns and implementation pipeline per `FS1/CLIENT_ARCHITECTURE.md`
