@@ -4,6 +4,51 @@ namespace FS1.Game.World
 {
     public static class IslandGenerator
     {
+        /// <summary>
+        /// Extracts TileType grid from a parsed IslandData asset.
+        /// </summary>
+        public static TileType[,] GenerateFromData(IslandDataAsset asset)
+        {
+            IslandData data = asset.Data;
+            int w = data.Width;
+            int h = data.Height;
+            var tiles = new TileType[w, h];
+
+            for (int x = 0; x < w; x++)
+            {
+                for (int y = 0; y < h; y++)
+                {
+                    tiles[x, y] = data.GetTile(x, y);
+                }
+            }
+
+            return tiles;
+        }
+
+        /// <summary>
+        /// Extracts ZoneType grid from a parsed IslandData asset.
+        /// </summary>
+        public static ZoneType[,] GetZoneData(IslandDataAsset asset)
+        {
+            IslandData data = asset.Data;
+            int w = data.Width;
+            int h = data.Height;
+            var zones = new ZoneType[w, h];
+
+            for (int x = 0; x < w; x++)
+            {
+                for (int y = 0; y < h; y++)
+                {
+                    zones[x, y] = data.GetZone(x, y);
+                }
+            }
+
+            return zones;
+        }
+
+        /// <summary>
+        /// Procedural fallback using Perlin noise.
+        /// </summary>
         public static TileType[,] Generate(int width, int height)
         {
             var tiles = new TileType[width, height];
@@ -32,7 +77,7 @@ namespace FS1.Game.World
 
                     if (elevation > 0.55f)
                     {
-                        tiles[x, y] = TileType.Grass;
+                        tiles[x, y] = TileType.GrassLush;
                     }
                     else if (elevation > 0.45f)
                     {

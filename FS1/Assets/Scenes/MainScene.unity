@@ -984,6 +984,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1855501840}
   - component: {fileID: 1855501839}
+  - component: {fileID: 1855501841}
+  - component: {fileID: 1855501842}
   m_Layer: 0
   m_Name: IslandBuilder
   m_TagString: Untagged
@@ -1003,8 +1005,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 97c1b7de7e90c4748b1eaa3fad469034, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.IslandTilemapBuilder
-  islandWidth: 64
-  islandHeight: 64
+  useAiGeneratedIsland: 0
+  islandDataAsset: {fileID: 0}
+  featureMapJson: {fileID: 4900000, guid: fe8e844969aa2d846aa649a291d18f9f, type: 3}
+  islandWidth: 128
+  islandHeight: 128
   groundTilemap: {fileID: 79763209}
   waterColliderTilemap: {fileID: 423413022}
 --- !u!4 &1855501840
@@ -1022,6 +1027,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1855501841
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1855501838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0a204a5e65cbeb499f09fb9c64e7aa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.IslandObjectSpawner
+  tilemapBuilder: {fileID: 1855501839}
+  featureMapJson: {fileID: 4900000, guid: fe8e844969aa2d846aa649a291d18f9f, type: 3}
+  objectsContainer: {fileID: 0}
+  treeDensity: 0.25
+  rockDensity: 0.08
+  grassDensity: 0.15
+--- !u!114 &1855501842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1855501838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87899af5e11a6fb4dba8ac44ff48e618, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.PassabilityManager
+  colliderTilemap: {fileID: 423413022}
 --- !u!1 &2074925453
 GameObject:
   m_ObjectHideFlags: 0

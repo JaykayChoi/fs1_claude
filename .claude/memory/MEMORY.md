@@ -19,4 +19,5 @@
 
 - [game_concept.md](game_concept.md) — Game concept summary (genre, core systems, worldbuilding)
 - [art.md](art.md) — Art pipeline rules, sprite conversion methods, asset references
+- [tile_grid_system.md](tile_grid_system.md) — Tile/grid spec, island design, passability, Y-sort, objects
 - [TODO.md](TODO.md) — Active TODO list. Completed items are deleted, not checked off.

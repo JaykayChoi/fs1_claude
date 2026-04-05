@@ -50,7 +50,8 @@ namespace FS1.Game.Player
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             var collider = GetComponent<CircleCollider2D>();
-            collider.radius = 0.4f;
+            collider.radius = 0.25f;
+            collider.offset = new Vector2(0f, -0.6f);
 
             spriteRenderer = GetComponent<SpriteRenderer>();
             if (spriteRenderer == null)
@@ -58,7 +59,7 @@ namespace FS1.Game.Player
                 spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
             }
 
-            spriteRenderer.sortingOrder = 10;
+            spriteRenderer.sortingLayerName = "Objects";
 
             LoadSprites();
             currentAnimation = idleFrames;
@@ -140,6 +141,10 @@ namespace FS1.Game.Player
             }
 
             UpdateAnimation();
+
+            // Y-sort: use foot position for sorting (pivot is center, feet are ~0.8 below).
+            float footY = transform.position.y - 0.8f;
+            spriteRenderer.sortingOrder = -(Mathf.RoundToInt(footY * 100f));
         }
 
         private void FixedUpdate()

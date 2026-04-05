@@ -33,6 +33,7 @@ namespace FS1.Game.Camera
         {
             cam = GetComponent<UnityEngine.Camera>();
             targetZoom = cam.orthographicSize;
+            // Y-sort handled via manual sortingOrder on each sprite.
         }
 
         private void LateUpdate()

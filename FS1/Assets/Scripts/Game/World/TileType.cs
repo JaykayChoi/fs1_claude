@@ -2,9 +2,23 @@ namespace FS1.Game.World
 {
     public enum TileType
     {
-        Grass,
+        GrassLush,
+        GrassSparse,
+        GrassFlowers,
+        Dirt,
+        FarmSoil,
         Sand,
+        RockyGround,
+        Jungle,
         Water,
-        DeepWater
+        DeepWater,
+        DirtPath,
+        StonePath,
+        WoodPlank,
+        Dock,
+        SlopeNorth,
+        SlopeSouth,
+        SlopeEast,
+        SlopeWest
     }
 }
