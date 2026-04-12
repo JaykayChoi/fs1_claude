@@ -47,22 +47,45 @@ namespace FS1.Game.World
         // Tracks which tile positions are already occupied.
         private readonly HashSet<Vector2Int> occupiedTiles = new HashSet<Vector2Int>();
 
-        private void Start()
+        private System.Collections.IEnumerator Start()
         {
+            while (tilemapBuilder == null || tilemapBuilder.TreeDensityGrid == null)
+            {
+                yield return null;
+            }
             SpawnObjects();
         }
 
         private void SpawnObjects()
         {
-            if (featureMapJson == null)
-            {
-                Debug.LogWarning("[IslandObjectSpawner] featureMapJson is not assigned.");
-                return;
-            }
-
             if (tilemapBuilder == null)
             {
                 Debug.LogWarning("[IslandObjectSpawner] tilemapBuilder is not assigned.");
+                return;
+            }
+
+            Debug.Log($"[ObjectSpawner] TreeDensityGrid={tilemapBuilder.TreeDensityGrid != null}");
+
+            if (objectsContainer == null)
+            {
+                var containerGo = new GameObject("Objects");
+                containerGo.transform.SetParent(transform, false);
+                objectsContainer = containerGo.transform;
+            }
+
+            occupiedTiles.Clear();
+
+            // When a zone map was used, spawn objects per-tile using the density grid.
+            if (tilemapBuilder.TreeDensityGrid != null)
+            {
+                SpawnFromDensityGrid(tilemapBuilder.TreeDensityGrid);
+                return;
+            }
+
+            // Fall back to feature map region-based spawning.
+            if (featureMapJson == null)
+            {
+                Debug.LogWarning("[IslandObjectSpawner] featureMapJson is not assigned.");
                 return;
             }
 
@@ -75,15 +98,6 @@ namespace FS1.Game.World
                 return;
             }
 
-            if (objectsContainer == null)
-            {
-                var containerGo = new GameObject("Objects");
-                containerGo.transform.SetParent(transform, false);
-                objectsContainer = containerGo.transform;
-            }
-
-            occupiedTiles.Clear();
-
             // The tilemap builder centers the island: tile (x,y) → world (x - halfW, y - halfH).
             int halfW = featureMap.width / 2;
             int halfH = featureMap.height / 2;
@@ -91,6 +105,49 @@ namespace FS1.Game.World
             foreach (FeatureRegion region in featureMap.regions)
             {
                 SpawnRegion(region, halfW, halfH);
+            }
+        }
+
+        private void SpawnFromDensityGrid(float[,] densityGrid)
+        {
+            int gridW = densityGrid.GetLength(0);
+            int gridH = densityGrid.GetLength(1);
+            int halfW = gridW / 2;
+            int halfH = gridH / 2;
+
+            // Pass 1: Trees (reserve adjacent tiles).
+            for (int gx = 0; gx < gridW; gx++)
+            {
+                for (int gy = 0; gy < gridH; gy++)
+                {
+                    float density = densityGrid[gx, gy];
+
+                    if (density < 0.05f)
+                    {
+                        continue;
+                    }
+
+                    var tilePos = new Vector2Int(gx - halfW, gy - halfH);
+                    TrySpawnTree(tilePos, density, null);
+                }
+            }
+
+            // Pass 2: Rocks and ground cover proportional to tree density.
+            for (int gx = 0; gx < gridW; gx++)
+            {
+                for (int gy = 0; gy < gridH; gy++)
+                {
+                    float density = densityGrid[gx, gy];
+
+                    if (density < 0.05f)
+                    {
+                        continue;
+                    }
+
+                    var tilePos = new Vector2Int(gx - halfW, gy - halfH);
+                    TrySpawnRock(tilePos, density * 0.3f);
+                    TrySpawnGrass(tilePos, false, density * 0.5f);
+                }
             }
         }
 
@@ -111,7 +168,6 @@ namespace FS1.Game.World
 
             bool isBeach = IsBeachRegion(region);
             bool isNearWater = isBeach || region.isNearWater;
-            int elevation = region.elevation;
 
             // Use per-region density directly. 0 means no spawning.
             float regionTreeDensity = region.treeDensity;
@@ -137,8 +193,7 @@ namespace FS1.Game.World
                     for (int y = yMin; y < yMax; y++)
                     {
                         var tilePos = new Vector2Int(x - halfW, y - halfH);
-                        TrySpawnTree(tilePos, elevation,
-                            regionTreeDensity, region.treeTypes);
+                        TrySpawnTree(tilePos, regionTreeDensity, region.treeTypes);
                     }
                 }
             }
@@ -149,16 +204,15 @@ namespace FS1.Game.World
                 for (int y = yMin; y < yMax; y++)
                 {
                     var tilePos = new Vector2Int(x - halfW, y - halfH);
-                    TrySpawnRock(tilePos, elevation, regionRockDensity);
-                    TrySpawnGrass(tilePos, elevation, isNearWater,
-                        regionGrassDensity);
-                    TrySpawnDebris(tilePos, elevation);
+                    TrySpawnRock(tilePos, regionRockDensity);
+                    TrySpawnGrass(tilePos, isNearWater, regionGrassDensity);
+                    TrySpawnDebris(tilePos);
                 }
             }
         }
 
         private void TrySpawnTree(
-            Vector2Int tilePos, int elevation,
+            Vector2Int tilePos,
             float density, string[] treeTypes)
         {
             if (Random.value > density)
@@ -177,10 +231,7 @@ namespace FS1.Game.World
                 return;
             }
 
-            string spritePath = SelectTreeSprite(elevation, treeTypes);
-            string objectType = SelectTreeType(elevation, treeTypes);
-
-            SpawnAt(tilePos, spritePath, objectType, HpTree, "axe",
+            SpawnAt(tilePos, "Art/Objects/obj-broadleaf-tree", "broadleaf-tree", HpTree, "axe",
                 new[] { "wood", "log" }, isTree: true, addCollider: true);
 
             // Reserve adjacent tiles so trees have at least 1-tile gap.
@@ -191,7 +242,7 @@ namespace FS1.Game.World
         }
 
         private void TrySpawnRock(
-            Vector2Int tilePos, int elevation, float density)
+            Vector2Int tilePos, float density)
         {
             if (Random.value > density)
             {
@@ -203,33 +254,15 @@ namespace FS1.Game.World
                 return;
             }
 
-            float roll = Random.value;
-            string spritePath;
-            string objectType;
+            string spritePath = "Art/Objects/obj-small-rock";
+            string objectType = "small-rock";
 
-            if (roll < 0.07f && elevation >= 3)
-            {
-                spritePath = "Art/Objects/obj-large-boulder";
-                objectType = "large-boulder";
-            }
-            else if (roll < 0.25f && elevation >= 2)
-            {
-                spritePath = "Art/Objects/obj-medium-boulder";
-                objectType = "medium-boulder";
-            }
-            else
-            {
-                spritePath = "Art/Objects/obj-small-rock";
-                objectType = "small-rock";
-            }
-
-            bool isBoulder = objectType == "large-boulder" || objectType == "medium-boulder";
             SpawnAt(tilePos, spritePath, objectType, HpRock, "pickaxe",
-                new[] { "stone" }, isTree: false, addCollider: isBoulder);
+                new[] { "stone" }, isTree: false, addCollider: false);
         }
 
         private void TrySpawnGrass(
-            Vector2Int tilePos, int elevation,
+            Vector2Int tilePos,
             bool isNearWater, float density)
         {
             if (Random.value > density)
@@ -251,7 +284,7 @@ namespace FS1.Game.World
                 spritePath = "Art/Objects/obj-reeds";
                 objectType = "reeds";
             }
-            else if (roll < 0.25f && elevation >= 1 && elevation <= 2)
+            else if (roll < 0.25f)
             {
                 spritePath = "Art/Objects/obj-bush";
                 objectType = "bush";
@@ -266,7 +299,7 @@ namespace FS1.Game.World
                 new[] { "fiber", "seed" }, isTree: false, addCollider: false);
         }
 
-        private void TrySpawnDebris(Vector2Int tilePos, int elevation)
+        private void TrySpawnDebris(Vector2Int tilePos)
         {
             // 5% chance of stump or fallen log in any land area.
             if (Random.value > 0.05f)
@@ -279,7 +312,7 @@ namespace FS1.Game.World
                 return;
             }
 
-            bool spawnLog = Random.value < 0.4f && elevation >= 1 && elevation <= 2;
+            bool spawnLog = Random.value < 0.4f;
 
             string spritePath;
             string objectType;
@@ -297,51 +330,6 @@ namespace FS1.Game.World
 
             SpawnAt(tilePos, spritePath, objectType, HpLog, "axe",
                 new[] { "wood" }, isTree: false, addCollider: false);
-        }
-
-        private static string SelectTreeSprite(
-            int elevation, string[] treeTypes)
-        {
-            // Use region-specific tree types if available.
-            if (treeTypes != null && treeTypes.Length > 0)
-            {
-                string picked = treeTypes[Random.Range(0, treeTypes.Length)];
-                return $"Art/Objects/obj-{picked}";
-            }
-
-            // Fallback: select by elevation.
-            if (elevation <= 1)
-            {
-                return "Art/Objects/obj-palm-tree";
-            }
-
-            if (elevation == 2)
-            {
-                return "Art/Objects/obj-broadleaf-tree";
-            }
-
-            return "Art/Objects/obj-pine-tree";
-        }
-
-        private static string SelectTreeType(
-            int elevation, string[] treeTypes)
-        {
-            if (treeTypes != null && treeTypes.Length > 0)
-            {
-                return treeTypes[Random.Range(0, treeTypes.Length)];
-            }
-
-            if (elevation <= 1)
-            {
-                return "palm-tree";
-            }
-
-            if (elevation == 2)
-            {
-                return "broadleaf-tree";
-            }
-
-            return "pine-tree";
         }
 
         private static bool IsWaterRegion(FeatureRegion region)
@@ -390,9 +378,6 @@ namespace FS1.Game.World
 
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
-
-            // Pivot is (0.5, 0) so sprite bottom-center aligns with tile.
-            // No offset needed — sprite naturally extends upward.
 
             sr.sortingLayerName = "Objects";
             // Y-sort: lower y (south) = higher order = drawn in front.

@@ -1,3 +1,5 @@
+// UNUSED: Superseded by ZoneMapParser. Never called in current codebase.
+// Kept as reference only.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -51,11 +53,8 @@ namespace FS1.Game.World
             // Pass 5: Split NPC land blobs into individual NpcLand1~20.
             SplitNpcLands(data);
 
-            // Pass 6: Derive TileType and elevation from ZoneType.
+            // Pass 6: Derive TileType from ZoneType.
             data.DeriveTilesFromZones();
-
-            // Pass 7: Insert slope tiles at elevation boundaries.
-            ElevationTransitionProcessor.Process(data);
 
             return data;
         }

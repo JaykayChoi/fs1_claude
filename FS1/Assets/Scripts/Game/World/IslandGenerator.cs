@@ -77,7 +77,7 @@ namespace FS1.Game.World
 
                     if (elevation > 0.55f)
                     {
-                        tiles[x, y] = TileType.GrassLush;
+                        tiles[x, y] = TileType.Grass;
                     }
                     else if (elevation > 0.45f)
                     {

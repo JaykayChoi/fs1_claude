@@ -1,3 +1,5 @@
+// UNUSED: Legacy feature map system. Superseded by passability.json + section rendering.
+// Data file moved to: backup/legacy-feature-map/
 using System;
 using System.Collections.Generic;
 
@@ -90,6 +92,12 @@ namespace FS1.Game.World
         /// True if this region borders water, enabling reed spawning.
         /// </summary>
         public bool isNearWater;
+
+        /// <summary>
+        /// True if this region is a ramp connecting two elevation levels.
+        /// Ramp tiles are passable regardless of elevation difference.
+        /// </summary>
+        public bool isRamp;
     }
 
     /// <summary>

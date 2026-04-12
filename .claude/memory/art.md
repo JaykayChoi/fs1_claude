@@ -69,6 +69,10 @@ Trees, rocks, bushes, tall grass are placed ON TOP of ground tiles as **faciliti
 ### Elevation
 4 levels (0=beach, 1=coastal, 2=jungle/grassland, 3=rocky). Slope tiles auto-placed at boundaries. Characters cannot jump.
 
+## AI Image Processing
+
+When using AI-generated images (Gemini, ChatGPT, etc.), **always read** `ai_image_processing.md` first for cropping, background removal, watermark handling, and resizing procedures.
+
 ## Asset Sources
 
 - **Original assets**: `reference/nami/art_from_unity/` (isometric quarter-view sprites from previous project)

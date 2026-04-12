@@ -19,9 +19,6 @@ namespace FS1.Game.World
         private TileType[] tiles;
 
         [SerializeField]
-        private int[] elevations;
-
-        [SerializeField]
         private Vector2Int playerStartPosition;
 
         [SerializeField]
@@ -38,7 +35,6 @@ namespace FS1.Game.World
             this.height = height;
             zones = new ZoneType[width * height];
             tiles = new TileType[width * height];
-            elevations = new int[width * height];
         }
 
         public ZoneType GetZone(int x, int y)
@@ -61,16 +57,6 @@ namespace FS1.Game.World
             tiles[y * width + x] = tile;
         }
 
-        public int GetElevation(int x, int y)
-        {
-            return elevations[y * width + x];
-        }
-
-        public void SetElevation(int x, int y, int elevation)
-        {
-            elevations[y * width + x] = elevation;
-        }
-
         public void SetPlayerStartPosition(Vector2Int position)
         {
             playerStartPosition = position;
@@ -82,14 +68,13 @@ namespace FS1.Game.World
         }
 
         /// <summary>
-        /// Derives TileType and elevation for every cell from its ZoneType.
+        /// Derives TileType for every cell from its ZoneType.
         /// </summary>
         public void DeriveTilesFromZones()
         {
             for (int i = 0; i < zones.Length; i++)
             {
                 tiles[i] = IslandConfig.ZoneToTile(zones[i]);
-                elevations[i] = IslandConfig.ZoneToElevation(zones[i]);
             }
         }
     }

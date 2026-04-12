@@ -1,3 +1,5 @@
+// UNUSED: Legacy feature map system. Superseded by passability.json + section rendering.
+// Data file moved to: backup/legacy-feature-map/
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -11,7 +13,6 @@ namespace FS1.Game.World
     {
         /// <summary>
         /// Generates a fully populated IslandData from a FeatureMapData definition.
-        /// Applies ElevationTransitionProcessor at the end.
         /// </summary>
         public static IslandData Generate(FeatureMapData map, int width, int height)
         {
@@ -31,8 +32,6 @@ namespace FS1.Game.World
             ApplyRegionTerrain(map, data, width, height);
             ApplyGlobalTerrain(map, data);
             SetSpecialPositions(map, data);
-            TerrainTransitionProcessor.Process(data);
-            ElevationTransitionProcessor.Process(data);
 
             return data;
         }
@@ -66,7 +65,6 @@ namespace FS1.Game.World
                 if (zone != ZoneType.PlayerExpand1)
                 {
                     FillRegion(data, region.rect, zone, width, height);
-                    FillElevation(data, region.rect, region.elevation, width, height);
                 }
             }
 
@@ -98,7 +96,6 @@ namespace FS1.Game.World
                     ZoneType expandZone = ZoneType.PlayerExpand1 + (expandIndex - 1);
                     FeatureRegion region = expandCandidates[i].region;
                     FillRegion(data, region.rect, expandZone, width, height);
-                    FillElevation(data, region.rect, region.elevation, width, height);
                 }
             }
         }
@@ -141,7 +138,7 @@ namespace FS1.Game.World
                         return ZoneType.ShallowWater;
                     }
 
-                    if (tileType == TileType.Sand && region.elevation == 0)
+                    if (tileType == TileType.Sand)
                     {
                         return ZoneType.Beach;
                     }
@@ -184,14 +181,9 @@ namespace FS1.Game.World
                 }
             }
 
-            // Default land with elevation → queue as player-expand candidate.
-            if (region.elevation >= 1)
-            {
-                expandCandidates.Add((region, ComputeCenter(region.rect)));
-                return ZoneType.PlayerExpand1;
-            }
-
-            return ZoneType.NpcLand1;
+            // Default land → queue as player-expand candidate.
+            expandCandidates.Add((region, ComputeCenter(region.rect)));
+            return ZoneType.PlayerExpand1;
         }
 
         private static void ApplyRegionTerrain(
@@ -272,26 +264,6 @@ namespace FS1.Game.World
                 for (int y = Mathf.Max(rect.y, 0); y < yEnd; y++)
                 {
                     data.SetZone(x, y, zone);
-                }
-            }
-        }
-
-        private static void FillElevation(
-            IslandData data, FeatureRect rect, int elevation, int width, int height)
-        {
-            if (rect == null)
-            {
-                return;
-            }
-
-            int xEnd = Mathf.Min(rect.x + rect.width, width);
-            int yEnd = Mathf.Min(rect.y + rect.height, height);
-
-            for (int x = Mathf.Max(rect.x, 0); x < xEnd; x++)
-            {
-                for (int y = Mathf.Max(rect.y, 0); y < yEnd; y++)
-                {
-                    data.SetElevation(x, y, elevation);
                 }
             }
         }

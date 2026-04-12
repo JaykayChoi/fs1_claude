@@ -56,6 +56,10 @@
 | Large Barn | 5x2 | 5x3 | 320x192 |
 | Main Building | 3x3 | 3x4 | 192x256 |
 
+## Related Documents
+
+- [ground_map_system.md](ground_map_system.md) — How to change ground map image or resize the map
+
 ## Island Design System
 
 ### AI Reference Art Pipeline
@@ -175,6 +179,15 @@ PassabilityManager manages tile blocking for water, objects, and buildings via a
 - **Objects/buildings**: footprint tiles written to the collider tilemap on spawn/placement
 - **Collider tilemap**: a separate invisible tilemap layer with TilemapCollider2D used exclusively for physics blocking
 - Passability is updated dynamically when clearable objects are removed or buildings are placed/demolished
+
+### Unblocking Tiles Under Objects (Dock, Bridge, etc.)
+
+Objects placed over water (dock, future bridge) need their tiles unblocked so the player can walk on them.
+
+- `IslandTilemapBuilder.UnblockDockTiles()` runs after `BlockImpassableTiles()` in `BuildIsland()`
+- Finds `GameObject.Find("Dock")`, gets `SpriteRenderer.bounds`, and calls `pm.SetPassable()` for each tile in the bounds
+- Uses `Mathf.RoundToInt` (not Floor/Ceil) to avoid unblocking extra tiles outside the sprite
+- Any new walkable-over-water object should follow the same pattern: find by name, get bounds, unblock
 
 ## Y-Sort Rendering
 

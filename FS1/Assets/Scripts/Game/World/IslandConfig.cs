@@ -68,14 +68,10 @@ namespace FS1.Game.World
 
         /// <summary>
         /// Maps a ZoneType to the corresponding TileType biome.
+        /// All land zones map to Grass; Beach maps to Sand; Dock maps to Dock; water zones map to Water/DeepWater.
         /// </summary>
         public static TileType ZoneToTile(ZoneType zone)
         {
-            if (IsNpcLand(zone))
-            {
-                return TileType.GrassLush;
-            }
-
             switch (zone)
             {
                 case ZoneType.DeepWater:
@@ -84,25 +80,10 @@ namespace FS1.Game.World
                     return TileType.Water;
                 case ZoneType.Beach:
                     return TileType.Sand;
-                case ZoneType.PlayerStart:
-                case ZoneType.PlayerExpand1:
-                case ZoneType.PlayerExpand2:
-                    return TileType.GrassLush;
-                case ZoneType.PlayerExpand3:
-                case ZoneType.PlayerExpand4:
-                    return TileType.Jungle;
-                case ZoneType.PlayerExpand5:
-                case ZoneType.PlayerExpand6:
-                    return TileType.GrassSparse;
-                case ZoneType.PlayerExpand7:
-                case ZoneType.PlayerExpand8:
-                    return TileType.RockyGround;
-                case ZoneType.SharedFacility:
-                    return TileType.GrassSparse;
                 case ZoneType.Dock:
                     return TileType.Dock;
                 default:
-                    return TileType.DeepWater;
+                    return TileType.Grass;
             }
         }
 
@@ -112,42 +93,6 @@ namespace FS1.Game.World
         public static bool IsNpcLand(ZoneType zone)
         {
             return zone >= ZoneType.NpcLand1 && zone <= ZoneType.NpcLand20;
-        }
-
-        /// <summary>
-        /// Maps a ZoneType to its base elevation level.
-        /// </summary>
-        public static int ZoneToElevation(ZoneType zone)
-        {
-            if (IsNpcLand(zone))
-            {
-                return 1;
-            }
-
-            switch (zone)
-            {
-                case ZoneType.DeepWater:
-                case ZoneType.ShallowWater:
-                    return -1;
-                case ZoneType.Beach:
-                case ZoneType.Dock:
-                    return 0;
-                case ZoneType.PlayerStart:
-                case ZoneType.PlayerExpand1:
-                case ZoneType.PlayerExpand2:
-                    return 1;
-                case ZoneType.PlayerExpand3:
-                case ZoneType.PlayerExpand4:
-                case ZoneType.PlayerExpand5:
-                case ZoneType.PlayerExpand6:
-                case ZoneType.SharedFacility:
-                    return 2;
-                case ZoneType.PlayerExpand7:
-                case ZoneType.PlayerExpand8:
-                    return 3;
-                default:
-                    return 0;
-            }
         }
 
         private static float ColorDistanceSq(Color a, Color b)

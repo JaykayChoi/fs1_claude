@@ -48,6 +48,16 @@ facility:
       type: ref.enum.facility_type
     - name: image
       type: name
+    - name: material_item_nos
+      type: ref.id.item.array
+    - name: material_item_qtys
+      type: int32.array
+    - name: width
+      type: int32
+    - name: height
+      type: int32
+    - name: sprite
+      type: name
   default_facility:
     export: all
     field:
@@ -55,9 +65,9 @@ facility:
         type: id.int32
       - name: facility_no
         type: ref.id.facility
-      - name: is_owned
-        type: bool
       - name: pos_x
         type: int32
       - name: pos_y
         type: int32
+      - name: is_owned
+        type: bool

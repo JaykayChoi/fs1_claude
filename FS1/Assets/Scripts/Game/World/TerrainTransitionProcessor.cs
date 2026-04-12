@@ -1,194 +1,322 @@
-using System;
+// UNUSED: This file is kept as a fallback for tile-based rendering
+// (IslandTilemapBuilder.useSectionRendering = false).
+// The active system uses section-based sprite rendering instead.
+// Required tile assets were moved to: backup/tile-based-ground-tiles/
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace FS1.Game.World
 {
     /// <summary>
-    /// Post-processes IslandData to blend terrain at region boundaries,
-    /// replacing hard edges with a probabilistic transition zone.
+    /// Places edge and corner tiles on the tilemap to create natural terrain transitions.
+    /// Checks 8 neighbors per tile and selects the correct directional edge/corner sprite.
     /// </summary>
     public static class TerrainTransitionProcessor
     {
-    private static readonly int[] DirX = { 0, 0, 1, -1 };
-    private static readonly int[] DirY = { 1, -1, 0, 0 };
+        // Priority: higher number = higher priority terrain.
+        private static readonly Dictionary<TileType, int> Priority =
+            new Dictionary<TileType, int>
+            {
+                { TileType.Grass,     0 },
+                { TileType.DirtPath,  1 },
+                { TileType.Dirt,      2 },
+                { TileType.Sand,      3 },
+                { TileType.Water,     4 },
+                { TileType.DeepWater, 5 },
+                { TileType.Cliff,     6 },
+            };
 
-    // Probability to replace with neighbor type at each distance from boundary.
-    private const float BlendChanceAt1 = 0.30f;
-    private const float BlendChanceAt2 = 0.15f;
+        // Cache of loaded edge tiles: key → Tile (null if not found).
+        private static readonly Dictionary<string, Tile> TileCache =
+            new Dictionary<string, Tile>();
 
-    /// <summary>
-    /// Scans all tiles and softens terrain boundaries with probabilistic blending.
-    /// Must be called after tile assignment but before ElevationTransitionProcessor.
-    /// </summary>
-    public static void Process(IslandData data)
-    {
-        int w = data.Width;
-        int h = data.Height;
+        private static bool cacheInitialized;
 
-        // Snapshot original tiles so decisions are based on the unmodified state.
-        var original = new TileType[w * h];
-        for (int i = 0; i < original.Length; i++)
+        /// <summary>
+        /// Iterates every tile in tileData and places edge/corner overlay tiles
+        /// on the tilemap where neighboring terrain differs and the pair is blendable.
+        /// </summary>
+        public static void ApplyEdgeTiles(
+            TileType[,] tileData, int width, int height,
+            Tilemap tilemap, int halfW, int halfH)
         {
-            original[i] = data.GetTile(i % w, i / w);
+            if (!cacheInitialized)
+            {
+                PreloadEdgeTiles();
+                cacheInitialized = true;
+            }
+
+            for (int x = 0; x < width; x++)
+            {
+                for (int y = 0; y < height; y++)
+                {
+                    TileType center = tileData[x, y];
+
+                    if (!Priority.ContainsKey(center))
+                    {
+                        continue;
+                    }
+
+                    // Sample 8 neighbors (clamp to border).
+                    TileType n  = Sample(tileData, x,     y + 1, width, height, center);
+                    TileType ne = Sample(tileData, x + 1, y + 1, width, height, center);
+                    TileType e  = Sample(tileData, x + 1, y,     width, height, center);
+                    TileType se = Sample(tileData, x + 1, y - 1, width, height, center);
+                    TileType s  = Sample(tileData, x,     y - 1, width, height, center);
+                    TileType sw = Sample(tileData, x - 1, y - 1, width, height, center);
+                    TileType w  = Sample(tileData, x - 1, y,     width, height, center);
+                    TileType nw = Sample(tileData, x - 1, y + 1, width, height, center);
+
+                    bool diffN  = IsHigherPriorityBlendable(center, n);
+                    bool diffNE = IsHigherPriorityBlendable(center, ne);
+                    bool diffE  = IsHigherPriorityBlendable(center, e);
+                    bool diffSE = IsHigherPriorityBlendable(center, se);
+                    bool diffS  = IsHigherPriorityBlendable(center, s);
+                    bool diffSW = IsHigherPriorityBlendable(center, sw);
+                    bool diffW  = IsHigherPriorityBlendable(center, w);
+                    bool diffNW = IsHigherPriorityBlendable(center, nw);
+
+                    string position = DeterminePosition(
+                        diffN, diffNE, diffE, diffSE,
+                        diffS, diffSW, diffW, diffNW);
+
+                    if (position == null)
+                    {
+                        continue;
+                    }
+
+                    // Determine the dominant neighbor for this tile.
+                    TileType other = DominantNeighbor(
+                        center, n, ne, e, se, s, sw, w, nw);
+
+                    string edgeKey = BuildEdgeKey(center, other, position);
+
+                    if (!TileCache.TryGetValue(edgeKey, out Tile edgeTile)
+                        || edgeTile == null)
+                    {
+                        continue;
+                    }
+
+                    var pos = new Vector3Int(x - halfW, y - halfH, 0);
+                    tilemap.SetTile(pos, edgeTile);
+                }
+            }
         }
 
-        var rng = new System.Random(42);
-
-        for (int x = 0; x < w; x++)
+        private static void PreloadEdgeTiles()
         {
-            for (int y = 0; y < h; y++)
+            // Blendable pairs: (base/lower-priority, other/higher-priority)
+            var pairs = new (TileType lower, TileType higher)[]
             {
-                TileType current = original[y * w + x];
+                (TileType.Grass,  TileType.Dirt),
+                (TileType.Grass,  TileType.DirtPath),
+                (TileType.Grass,  TileType.Sand),
+                (TileType.Sand,   TileType.Water),
+                (TileType.Water,  TileType.DeepWater),
+            };
 
-                if (IsSlope(current) || IsWater(current))
+            string[] positions =
+            {
+                "top", "bottom", "left", "right",
+                "outer-tl", "outer-tr", "outer-bl", "outer-br",
+                "inner-tl", "inner-tr", "inner-bl", "inner-br",
+            };
+
+            foreach ((TileType lower, TileType higher) in pairs)
+            {
+                string baseName = TileTypeName(lower);
+                string otherName = TileTypeName(higher);
+
+                foreach (string pos in positions)
                 {
-                    continue;
-                }
+                    string key = $"{baseName}-{otherName}-{pos}";
+                    string resourcePath = $"Art/Tiles/tile-edge-{key}";
+                    Texture2D texture = Resources.Load<Texture2D>(resourcePath);
 
-                // Find a blendable neighbor at distance 1.
-                TileType? blendTarget = FindBlendTarget(original, x, y, w, h, current);
-
-                if (blendTarget == null)
-                {
-                    continue;
-                }
-
-                // This tile is at distance 1 from a boundary — apply 30% blend.
-                if (rng.NextDouble() < BlendChanceAt1)
-                {
-                    data.SetTile(x, y, ResolveBlendTile(current, blendTarget.Value));
-                    continue;
-                }
-
-                // Check if this tile is at distance 2 (neighbor is at distance 1).
-                if (IsAtDistance2(original, x, y, w, h, current))
-                {
-                    if (rng.NextDouble() < BlendChanceAt2)
+                    if (texture != null)
                     {
-                        data.SetTile(x, y, ResolveBlendTile(current, blendTarget.Value));
+                        var tile = ScriptableObject.CreateInstance<Tile>();
+                        tile.sprite = Sprite.Create(
+                            texture,
+                            new Rect(0, 0, texture.width, texture.height),
+                            new Vector2(0.5f, 0.5f),
+                            texture.width);
+                        tile.color = Color.white;
+                        TileCache[key] = tile;
+                    }
+                    else
+                    {
+                        TileCache[key] = null;
                     }
                 }
             }
         }
-    }
 
-    /// <summary>
-    /// Returns a blendable neighbor tile type if this tile borders a different terrain,
-    /// or null if no blend applies.
-    /// </summary>
-    private static TileType? FindBlendTarget(
-        TileType[] original, int x, int y, int w, int h, TileType current)
-    {
-        for (int d = 0; d < 4; d++)
+        private static string DeterminePosition(
+            bool diffN, bool diffNE, bool diffE, bool diffSE,
+            bool diffS, bool diffSW, bool diffW, bool diffNW)
         {
-            int nx = x + DirX[d];
-            int ny = y + DirY[d];
-
-            if (nx < 0 || nx >= w || ny < 0 || ny >= h)
+            // Cardinal edges take priority over corners.
+            if (diffN && diffW && !diffE && !diffS)
             {
-                continue;
+                return "outer-tl";
             }
 
-            TileType neighbor = original[ny * w + nx];
-
-            if (neighbor == current)
+            if (diffN && diffE && !diffW && !diffS)
             {
-                continue;
+                return "outer-tr";
             }
 
-            if (CanBlend(current, neighbor))
+            if (diffS && diffW && !diffE && !diffN)
             {
-                return neighbor;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Returns true if this tile is exactly 2 tiles from a terrain boundary —
-    /// i.e., at least one cardinal neighbor is itself at distance 1.
-    /// </summary>
-    private static bool IsAtDistance2(
-        TileType[] original, int x, int y, int w, int h, TileType current)
-    {
-        for (int d = 0; d < 4; d++)
-        {
-            int nx = x + DirX[d];
-            int ny = y + DirY[d];
-
-            if (nx < 0 || nx >= w || ny < 0 || ny >= h)
-            {
-                continue;
+                return "outer-bl";
             }
 
-            TileType neighbor = original[ny * w + nx];
-
-            if (neighbor == current && FindBlendTarget(original, nx, ny, w, h, neighbor) != null)
+            if (diffS && diffE && !diffW && !diffN)
             {
-                return true;
+                return "outer-br";
+            }
+
+            if (diffN && !diffE && !diffS && !diffW)
+            {
+                return "top";
+            }
+
+            if (diffS && !diffN && !diffE && !diffW)
+            {
+                return "bottom";
+            }
+
+            if (diffW && !diffN && !diffS && !diffE)
+            {
+                return "left";
+            }
+
+            if (diffE && !diffN && !diffS && !diffW)
+            {
+                return "right";
+            }
+
+            // Inner corners: only the diagonal differs.
+            if (diffNW && !diffN && !diffW)
+            {
+                return "inner-tl";
+            }
+
+            if (diffNE && !diffN && !diffE)
+            {
+                return "inner-tr";
+            }
+
+            if (diffSW && !diffS && !diffW)
+            {
+                return "inner-bl";
+            }
+
+            if (diffSE && !diffS && !diffE)
+            {
+                return "inner-br";
+            }
+
+            return null;
+        }
+
+        private static TileType DominantNeighbor(
+            TileType center,
+            TileType n, TileType ne, TileType e, TileType se,
+            TileType s, TileType sw, TileType w, TileType nw)
+        {
+            TileType best = center;
+            int bestPriority = Priority.TryGetValue(center, out int cp) ? cp : -1;
+
+            TileType[] neighbors = { n, ne, e, se, s, sw, w, nw };
+
+            foreach (TileType neighbor in neighbors)
+            {
+                if (!CanBlend(center, neighbor))
+                {
+                    continue;
+                }
+
+                if (Priority.TryGetValue(neighbor, out int np) && np > bestPriority)
+                {
+                    bestPriority = np;
+                    best = neighbor;
+                }
+            }
+
+            return best;
+        }
+
+        private static string BuildEdgeKey(
+            TileType center, TileType other, string position)
+        {
+            // Base is the lower-priority tile (center), other is higher-priority.
+            string baseName = TileTypeName(center);
+            string otherName = TileTypeName(other);
+            return $"{baseName}-{otherName}-{position}";
+        }
+
+        private static bool IsHigherPriorityBlendable(TileType center, TileType neighbor)
+        {
+            if (!CanBlend(center, neighbor))
+            {
+                return false;
+            }
+
+            if (!Priority.TryGetValue(center, out int cp)
+                || !Priority.TryGetValue(neighbor, out int np))
+            {
+                return false;
+            }
+
+            return np > cp;
+        }
+
+        private static bool CanBlend(TileType a, TileType b)
+        {
+            if (a == b)
+            {
+                return false;
+            }
+
+            return IsPair(a, b, TileType.Grass, TileType.Dirt)
+                || IsPair(a, b, TileType.Grass, TileType.DirtPath)
+                || IsPair(a, b, TileType.Grass, TileType.Sand)
+                || IsPair(a, b, TileType.Sand,  TileType.Water)
+                || IsPair(a, b, TileType.Water,  TileType.DeepWater);
+        }
+
+        private static bool IsPair(TileType a, TileType b, TileType t1, TileType t2)
+        {
+            return (a == t1 && b == t2) || (a == t2 && b == t1);
+        }
+
+        private static TileType Sample(
+            TileType[,] data, int x, int y, int width, int height, TileType fallback)
+        {
+            if (x < 0 || x >= width || y < 0 || y >= height)
+            {
+                return fallback;
+            }
+
+            return data[x, y];
+        }
+
+        private static string TileTypeName(TileType type)
+        {
+            switch (type)
+            {
+                case TileType.Grass:     return "grass";
+                case TileType.Dirt:      return "dirt";
+                case TileType.DirtPath:  return "dirt";
+                case TileType.Sand:      return "sand";
+                case TileType.Water:     return "water";
+                case TileType.DeepWater: return "deepwater";
+                case TileType.Cliff:     return "cliff";
+                default:                 return type.ToString().ToLowerInvariant();
             }
         }
-
-        return false;
     }
-
-    /// <summary>
-    /// Determines whether two terrain types may be blended.
-    /// Returns false for pairs that should not transition (water boundaries, etc.).
-    /// </summary>
-    private static bool CanBlend(TileType a, TileType b)
-    {
-        // Never blend slopes.
-        if (IsSlope(a) || IsSlope(b))
-        {
-            return false;
-        }
-
-        // Never blend water/deep-water (handled by dedicated transition tiles).
-        if (IsWater(a) || IsWater(b))
-        {
-            return false;
-        }
-
-        // Sand only blends with GrassLush.
-        if (a == TileType.Sand || b == TileType.Sand)
-        {
-            return (a == TileType.GrassLush || b == TileType.GrassLush);
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// Resolves the actual tile to place when blending current toward target.
-    /// GrassLush <-> GrassSparse uses GrassFlowers as an intermediate.
-    /// </summary>
-    private static TileType ResolveBlendTile(TileType current, TileType target)
-    {
-        bool lushSparse =
-            (current == TileType.GrassLush && target == TileType.GrassSparse)
-            || (current == TileType.GrassSparse && target == TileType.GrassLush);
-
-        if (lushSparse)
-        {
-            return TileType.GrassFlowers;
-        }
-
-        return target;
-    }
-
-    private static bool IsWater(TileType tile)
-    {
-        return tile == TileType.Water || tile == TileType.DeepWater;
-    }
-
-    private static bool IsSlope(TileType tile)
-    {
-        return tile == TileType.SlopeNorth
-            || tile == TileType.SlopeSouth
-            || tile == TileType.SlopeEast
-            || tile == TileType.SlopeWest;
-    }
-}
 }

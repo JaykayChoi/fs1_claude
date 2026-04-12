@@ -1,0 +1,42 @@
+.console-command {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 360px;
+    background-color: rgba(0, 0, 0, 0.9);
+    padding: 12px;
+    flex-direction: column;
+}
+
+.console-command__output {
+    flex-grow: 1;
+    margin-bottom: 8px;
+}
+
+.console-command__output Label {
+    color: rgb(0, 255, 0);
+    font-size: 22px;
+    -unity-font-style: normal;
+    white-space: normal;
+    padding: 2px 6px;
+}
+
+.console-command__input {
+    height: 48px;
+    background-color: rgba(30, 30, 30, 0.95);
+    border-width: 2px;
+    border-color: rgb(0, 200, 0);
+    border-radius: 4px;
+    color: rgb(0, 255, 0);
+    font-size: 22px;
+    -unity-font-style: normal;
+}
+
+.console-command__input > .unity-text-field__input {
+    background-color: transparent;
+    border-width: 0;
+    color: rgb(0, 255, 0);
+    font-size: 22px;
+    --unity-cursor-color: rgb(0, 255, 0);
+}

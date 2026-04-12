@@ -18,12 +18,32 @@ namespace FS1.Game.World
         [SerializeField]
         private TextAsset featureMapJson;
 
+        [Tooltip("Assign a zone map image to parse terrain directly from colors.")]
+        [SerializeField]
+        private Texture2D zoneMapTexture;
+
+        [Tooltip("Pre-parsed passability JSON (replaces zoneMapTexture at runtime).")]
+        [SerializeField]
+        private TextAsset passabilityJson;
+
+        [Tooltip("Assign reference art map (e.g. map_v1) to extract tree positions.")]
+        [SerializeField]
+        private Texture2D treeSourceTexture;
+
         [Header("Procedural Fallback")]
         [SerializeField]
         private int islandWidth = 64;
 
         [SerializeField]
         private int islandHeight = 64;
+
+        [Header("Rendering")]
+        [Tooltip("Use pre-rendered section images instead of tile-based rendering.")]
+        [SerializeField]
+        private bool useSectionRendering;
+
+        [SerializeField]
+        private IslandSectionRenderer sectionRenderer;
 
         [Header("Tilemaps")]
         [SerializeField]
@@ -32,43 +52,27 @@ namespace FS1.Game.World
         [SerializeField]
         private Tilemap waterColliderTilemap;
 
-        private static readonly Color FallbackGrassLush =
-            new Color(0.35f, 0.65f, 0.25f);
-        private static readonly Color FallbackGrassSparse =
-            new Color(0.50f, 0.60f, 0.30f);
-        private static readonly Color FallbackGrassFlowers =
-            new Color(0.40f, 0.70f, 0.35f);
-        private static readonly Color FallbackDirt =
-            new Color(0.60f, 0.45f, 0.25f);
-        private static readonly Color FallbackFarmSoil =
-            new Color(0.40f, 0.28f, 0.15f);
-        private static readonly Color FallbackSand =
-            new Color(0.86f, 0.78f, 0.55f);
-        private static readonly Color FallbackRocky =
-            new Color(0.50f, 0.50f, 0.50f);
-        private static readonly Color FallbackJungle =
-            new Color(0.13f, 0.55f, 0.13f);
         private static readonly Color FallbackWater =
             new Color(0.35f, 0.65f, 0.85f);
         private static readonly Color FallbackDeepWater =
             new Color(0.12f, 0.25f, 0.55f);
+        private static readonly Color FallbackSand =
+            new Color(0.86f, 0.78f, 0.55f);
+        private static readonly Color FallbackGrass =
+            new Color(0.35f, 0.65f, 0.25f);
+        private static readonly Color FallbackDirt =
+            new Color(0.60f, 0.45f, 0.25f);
         private static readonly Color FallbackDirtPath =
             new Color(0.76f, 0.70f, 0.50f);
-        private static readonly Color FallbackStonePath =
-            new Color(0.55f, 0.55f, 0.55f);
-        private static readonly Color FallbackWoodPlank =
-            new Color(0.55f, 0.35f, 0.15f);
         private static readonly Color FallbackDock =
             new Color(0.55f, 0.27f, 0.07f);
-        private static readonly Color FallbackSlope =
-            new Color(0.60f, 0.55f, 0.40f);
+        private static readonly Color FallbackCliff =
+            new Color(0.35f, 0.30f, 0.25f);
+        private static readonly Color FallbackStairs =
+            new Color(0.55f, 0.50f, 0.45f);
 
         private ZoneType[,] zoneData;
 
-        /// <summary>
-        /// Variant tile sets per TileType index. Each entry is an array of
-        /// loaded variants (01~N). Single-element arrays have no variants.
-        /// </summary>
         private Tile[][] tileVariants;
 
         /// <summary>
@@ -76,7 +80,18 @@ namespace FS1.Game.World
         /// </summary>
         public ZoneType[,] ZoneData => zoneData;
 
-        private void Awake()
+        /// <summary>
+        /// Island data from feature map generation. Null if procedural mode.
+        /// </summary>
+        public IslandData FeatureIslandData { get; private set; }
+
+        /// <summary>
+        /// Per-tile tree density parsed from a zone map. Null unless a zone map
+        /// texture was used as the data source.
+        /// </summary>
+        public float[,] TreeDensityGrid { get; private set; }
+
+        private void Start()
         {
             BuildIsland();
         }
@@ -91,15 +106,41 @@ namespace FS1.Game.World
             int width;
             int height;
 
-            if (featureMapJson != null)
+            FeatureIslandData = null;
+            TreeDensityGrid = null;
+
+            if (passabilityJson != null)
+            {
+                width = islandWidth;
+                height = islandHeight;
+                tileData = LoadPassabilityJson(passabilityJson, width, height);
+                zoneData = null;
+            }
+            else if (zoneMapTexture != null)
+            {
+                width = islandWidth;
+                height = islandHeight;
+                (tileData, TreeDensityGrid) = ZoneMapParser.ParseWithDensity(
+                    zoneMapTexture, width, height);
+
+                // Override density with reference art map if provided.
+                if (treeSourceTexture != null)
+                {
+                    TreeDensityGrid = ZoneMapParser.ExtractTreeDensity(
+                        treeSourceTexture, width, height);
+                }
+
+                zoneData = null;
+            }
+            else if (featureMapJson != null)
             {
                 var mapData = UnityEngine.JsonUtility.FromJson<FeatureMapData>(
                     featureMapJson.text);
                 width = mapData.width > 0 ? mapData.width : islandWidth;
                 height = mapData.height > 0 ? mapData.height : islandHeight;
-                IslandData islandData = FeatureMapGenerator.Generate(mapData, width, height);
-                tileData = ExtractTileGrid(islandData, width, height);
-                zoneData = ExtractZoneGrid(islandData, width, height);
+                FeatureIslandData = FeatureMapGenerator.Generate(mapData, width, height);
+                tileData = ExtractTileGrid(FeatureIslandData, width, height);
+                zoneData = ExtractZoneGrid(FeatureIslandData, width, height);
             }
             else if (useAiGeneratedIsland && islandDataAsset != null
                 && islandDataAsset.Data != null)
@@ -117,29 +158,119 @@ namespace FS1.Game.World
                 height = islandHeight;
             }
 
-            tileVariants = CreateTileVariants();
-
             int halfW = width / 2;
             int halfH = height / 2;
 
-            for (int x = 0; x < width; x++)
+            if (useSectionRendering && sectionRenderer != null)
             {
-                for (int y = 0; y < height; y++)
+                // Disable tilemap visual; use pre-rendered section sprites.
+                var tilemapRenderer =
+                    groundTilemap.GetComponent<TilemapRenderer>();
+
+                if (tilemapRenderer != null)
                 {
-                    var pos = new Vector3Int(x - halfW, y - halfH, 0);
-                    TileType tileType = tileData[x, y];
-                    Tile[] variants = tileVariants[(int)tileType];
-                    Tile tile = variants[Random.Range(0, variants.Length)];
-                    groundTilemap.SetTile(pos, tile);
+                    tilemapRenderer.enabled = false;
+                }
+
+                sectionRenderer.BuildSections(width, height);
+            }
+            else
+            {
+                tileVariants = CreateTileVariants();
+                TerrainRuleTile[] ruleTiles =
+                    TerrainRuleTileFactory.CreateAll(tileVariants);
+
+                for (int x = 0; x < width; x++)
+                {
+                    for (int y = 0; y < height; y++)
+                    {
+                        var pos = new Vector3Int(x - halfW, y - halfH, 0);
+                        TileType tileType = tileData[x, y];
+                        groundTilemap.SetTile(pos, ruleTiles[(int)tileType]);
+                    }
+                }
+
+                groundTilemap.RefreshAllTiles();
+            }
+
+            // Block impassable tiles via PassabilityManager.
+            if (PassabilityManager.Instance != null)
+            {
+                PassabilityManager.Instance.BlockImpassableTiles(
+                    tileData, width, height, halfW, halfH);
+
+                UnblockDockTiles(PassabilityManager.Instance);
+            }
+        }
+
+        /// <summary>
+        /// Unblocks tiles under dock objects so the player can walk on them.
+        /// Finds all GameObjects named "Dock" and clears passability for
+        /// the area covered by their SpriteRenderer bounds.
+        /// </summary>
+        private static void UnblockDockTiles(PassabilityManager pm)
+        {
+            var dock = GameObject.Find("Dock");
+            if (dock == null)
+            {
+                return;
+            }
+
+            var sr = dock.GetComponent<SpriteRenderer>();
+            if (sr == null)
+            {
+                return;
+            }
+
+            Bounds bounds = sr.bounds;
+            int minX = Mathf.RoundToInt(bounds.min.x);
+            int minY = Mathf.RoundToInt(bounds.min.y);
+            int maxX = Mathf.RoundToInt(bounds.max.x);
+            int maxY = Mathf.RoundToInt(bounds.max.y);
+
+            for (int x = minX; x < maxX; x++)
+            {
+                for (int y = minY; y < maxY; y++)
+                {
+                    pm.SetPassable(x, y);
+                }
+            }
+        }
+
+        [System.Serializable]
+        private sealed class PassabilityData
+        {
+            public int width;
+            public int height;
+            public int[] tiles;
+        }
+
+        private static TileType[,] LoadPassabilityJson(
+            TextAsset json, int expectedW, int expectedH)
+        {
+            var data = JsonUtility.FromJson<PassabilityData>(json.text);
+            int w = data.width;
+            int h = data.height;
+
+            var grid = new TileType[expectedW, expectedH];
+
+            for (int x = 0; x < expectedW; x++)
+            {
+                for (int y = 0; y < expectedH; y++)
+                {
+                    if (x < w && y < h)
+                    {
+                        int index = x * h + y;
+                        grid[x, y] = (TileType)data.tiles[index];
+                    }
+                    else
+                    {
+                        grid[x, y] = TileType.DeepWater;
+                    }
                 }
             }
 
-            // Block water tiles via PassabilityManager.
-            if (PassabilityManager.Instance != null)
-            {
-                PassabilityManager.Instance.BlockWaterTiles(
-                    tileData, width, height, halfW, halfH);
-            }
+            return grid;
         }
 
         private static TileType[,] ExtractTileGrid(IslandData data, int width, int height)
@@ -172,53 +303,29 @@ namespace FS1.Game.World
             return grid;
         }
 
-        private static bool IsWaterTile(TileType tileType)
-        {
-            return tileType == TileType.Water
-                || tileType == TileType.DeepWater;
-        }
-
         private Tile[][] CreateTileVariants()
         {
             int count = System.Enum.GetValues(typeof(TileType)).Length;
             var variants = new Tile[count][];
 
-            variants[(int)TileType.GrassLush] =
-                CreateVariantTiles("Art/Tiles/tile-grass-lush", 4, FallbackGrassLush);
-            variants[(int)TileType.GrassSparse] =
-                CreateVariantTiles("Art/Tiles/tile-grass-sparse", 4, FallbackGrassSparse);
-            variants[(int)TileType.GrassFlowers] =
-                CreateVariantTiles("Art/Tiles/tile-grass-flowers", 4, FallbackGrassFlowers);
-            variants[(int)TileType.Dirt] =
-                CreateVariantTiles("Art/Tiles/tile-dirt", 4, FallbackDirt);
-            variants[(int)TileType.FarmSoil] =
-                CreateVariantTiles("Art/Tiles/tile-farm-soil", 4, FallbackFarmSoil);
+            variants[(int)TileType.Water] =
+                CreateVariantTiles("Art/Tiles/tile-water", 4, FallbackWater);
+            variants[(int)TileType.DeepWater] =
+                CreateVariantTiles("Art/Tiles/tile-deepwater", 4, FallbackDeepWater);
             variants[(int)TileType.Sand] =
                 CreateVariantTiles("Art/Tiles/tile-sand", 4, FallbackSand);
-            variants[(int)TileType.RockyGround] =
-                CreateVariantTiles("Art/Tiles/tile-rocky", 4, FallbackRocky);
-            variants[(int)TileType.Jungle] =
-                CreateVariantTiles("Art/Tiles/tile-jungle", 4, FallbackJungle);
-            variants[(int)TileType.Water] =
-                CreateVariantTiles("Art/Tiles/tile-water", 1, FallbackWater);
-            variants[(int)TileType.DeepWater] =
-                CreateVariantTiles("Art/Tiles/tile-deepwater", 1, FallbackDeepWater);
+            variants[(int)TileType.Grass] =
+                CreateVariantTiles("Art/Tiles/tile-grass-lush", 4, FallbackGrass);
+            variants[(int)TileType.Dirt] =
+                CreateVariantTiles("Art/Tiles/tile-dirt", 4, FallbackDirt);
             variants[(int)TileType.DirtPath] =
                 CreateVariantTiles("Art/Tiles/tile-dirt-path", 4, FallbackDirtPath);
-            variants[(int)TileType.StonePath] =
-                CreateVariantTiles("Art/Tiles/tile-stone-path", 4, FallbackStonePath);
-            variants[(int)TileType.WoodPlank] =
-                CreateVariantTiles("Art/Tiles/tile-wood-plank", 4, FallbackWoodPlank);
             variants[(int)TileType.Dock] =
-                CreateVariantTiles("Art/Tiles/tile-dock", 1, FallbackDock);
-            variants[(int)TileType.SlopeNorth] =
-                CreateVariantTiles("Art/Tiles/tile-slope-north", 1, FallbackSlope);
-            variants[(int)TileType.SlopeSouth] =
-                CreateVariantTiles("Art/Tiles/tile-slope-south", 1, FallbackSlope);
-            variants[(int)TileType.SlopeEast] =
-                CreateVariantTiles("Art/Tiles/tile-slope-east", 1, FallbackSlope);
-            variants[(int)TileType.SlopeWest] =
-                CreateVariantTiles("Art/Tiles/tile-slope-west", 1, FallbackSlope);
+                CreateVariantTiles("Art/Tiles/tile-wood-plank", 4, FallbackDock);
+            variants[(int)TileType.Cliff] =
+                CreateVariantTiles("Art/Tiles/tile-cliff", 4, FallbackCliff);
+            variants[(int)TileType.Stairs] =
+                CreateVariantTiles("Art/Tiles/tile-stairs-01", 1, FallbackStairs);
 
             return variants;
         }

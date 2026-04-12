@@ -65,28 +65,29 @@ namespace FS1.Game.World
         }
 
         /// <summary>
-        /// Blocks all water tiles during island build.
+        /// Blocks all impassable tiles during island build.
         /// Called by IslandTilemapBuilder after tile placement.
         /// </summary>
-        public void BlockWaterTiles(
+        public void BlockImpassableTiles(
             TileType[,] tileData, int width, int height, int halfW, int halfH)
         {
             for (int x = 0; x < width; x++)
             {
                 for (int y = 0; y < height; y++)
                 {
-                    if (IsWaterTile(tileData[x, y]))
+                    if (IsImpassableTile(tileData[x, y]))
                     {
-                        SetBlocked(x - halfW, y - halfH, "water");
+                        SetBlocked(x - halfW, y - halfH, "impassable");
                     }
                 }
             }
         }
 
-        private static bool IsWaterTile(TileType tileType)
+        private static bool IsImpassableTile(TileType tileType)
         {
             return tileType == TileType.Water
-                || tileType == TileType.DeepWater;
+                || tileType == TileType.DeepWater
+                || tileType == TileType.Cliff;
         }
 
         private void CreateBlockingTile()

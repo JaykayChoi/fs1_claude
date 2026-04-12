@@ -176,6 +176,15 @@ PassabilityManager가 전용 콜라이더 타일맵 레이어를 통해 물, 오
 - **콜라이더 타일맵**: TilemapCollider2D를 가진 별도의 보이지 않는 타일맵 레이어로 물리 차단 전담
 - 제거 가능 오브젝트가 제거되거나 건물이 배치/철거될 때 동적으로 업데이트
 
+### 오브젝트 아래 타일 패서빌리티 해제 (선착장, 다리 등)
+
+물 위에 배치된 오브젝트(선착장, 미래 다리)는 해당 타일의 블로킹을 해제해야 플레이어가 걸어갈 수 있음.
+
+- `IslandTilemapBuilder.UnblockDockTiles()`가 `BlockImpassableTiles()` 이후에 실행
+- `GameObject.Find("Dock")`으로 찾고, `SpriteRenderer.bounds`에서 영역 계산, `pm.SetPassable()` 호출
+- `Mathf.RoundToInt` 사용 (Floor/Ceil 사용 시 스프라이트 바깥 타일까지 해제됨)
+- 새로운 물 위 이동 가능 오브젝트도 같은 패턴 적용: 이름으로 찾기 → 바운드 계산 → 언블록
+
 ## Y-Sort 렌더링
 
 캐릭터와 오브젝트는 Y-sort를 통해 3/4 탑다운 뷰에서 깊이감을 표현합니다 (Stardew Valley 방식).

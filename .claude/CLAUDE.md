@@ -1,5 +1,5 @@
 <!-- OMC:START -->
-<!-- OMC:VERSION:4.9.1 -->
+<!-- OMC:VERSION:4.11.2 -->
 
 # oh-my-claudecode - Intelligent Multi-Agent Orchestration
 
@@ -64,6 +64,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 <!-- OMC:END -->
 
+<!-- User customizations -->
 ## FS1 Project Rules
 
 ### Memory Policy
@@ -107,6 +108,11 @@ Follow the user's explicit team composition if specified.
 | `fs1_design_docs/` | Design documents (git submodule) | **NEVER create/modify files** |
 | `FS1/` | Unity client | C# convention: `FS1/CSHARP_CONVENTION.md` |
 | `go/` | Go server and tools | Coding guide: `go/CODE.md`, `go/README.md` |
+
+### AI Image Generation Rules
+- Claude does **NOT generate images directly**. When new image assets are needed (tiles, sprites, UI art, etc.), **create a prompt and request the user to generate it**.
+- Provide the exact prompt text, target resolution, and output path.
+- Wait for the user to confirm the image is ready before processing/integrating it.
 
 ### CMS/Codegen File Rules
 - `cms/data/*.csv`, `*_gen.go`, codegen output files are **NEVER directly modified**
