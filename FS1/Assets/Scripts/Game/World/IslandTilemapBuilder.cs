@@ -201,6 +201,14 @@ namespace FS1.Game.World
 
                 UnblockDockTiles(PassabilityManager.Instance);
             }
+
+            // Spawn default facilities after passability is set up.
+            var facilitySpawner =
+                FindAnyObjectByType<DefaultFacilitySpawner>();
+            if (facilitySpawner != null)
+            {
+                facilitySpawner.SpawnFromBuilder();
+            }
         }
 
         /// <summary>

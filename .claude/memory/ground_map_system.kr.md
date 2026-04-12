@@ -61,6 +61,29 @@ islandWidth/islandHeight 값 변경. 이미지는 그대로, 타일 그리드 �
 | 카메라 배경색 | RGB(17, 55, 88) |
 | 오브젝트 스포너 | 비활성화 |
 
+## 시설물 배치
+
+시설물은 두 가지 소스에서 배치:
+- **DefaultFacility** (CMS) — CSV에 정의된 초기 배치 (나무, 기본 구조물)
+- **서버 데이터** — 플레이어가 설치하거나 퀘스트로 해금된 시설물 (예정)
+
+### 패서빌리티 규칙
+- `Facility.IsPassable = FALSE` → footprint 타일 차단 (나무, 건물)
+- `Facility.IsPassable = TRUE` → 통과 가능 (장식물 등)
+- 선착장은 항상 통과 가능 — `IslandTilemapBuilder.UnblockDockTiles()`에서 별도 처리 (DefaultFacility가 아닌 씬 오브젝트)
+
+### 나무 위치 생성 (일회성)
+초기 나무 배치 시 AI가 위치 참조 이미지(빨간 점) 생성 → `parse_tree_positions.py`로 좌표 추출. 일반적인 파이프라인이 아닌 나무 배치용 일회성 작업.
+
+### CMS 초기화
+- 정상 흐름: BootstrapScene → LoginScene → MainScene
+- 폴백: MainScene 직접 시작 시(개발 테스트) `DefaultFacilitySpawner`가 자체 초기화
+
+### Codegen: NonSerialized + ResolveForeignKeys
+- FK 참조 필드에 `[System.NonSerialized]` 사용 (순환 직렬화 방지)
+- `CmsManager.Initialize()`에서 `ResolveForeignKeys()` 호출하여 런타임에 FK 연결
+- 템플릿: `go/codegen/cmspro/cms_gen_cs.tmpl`
+
 ## 시행착오 (Implementation Gotchas)
 
 ### 패서빌리티 JSON Y축 반전

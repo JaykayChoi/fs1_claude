@@ -39,6 +39,7 @@ type FFacilityRow struct {
 	Width               int32
 	Height              int32
 	Sprite              string
+	IsPassable          bool
 	ItemNoRow           *FItemRow
 	MaterialItemNosRows []*FItemRow
 }

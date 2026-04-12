@@ -434,7 +434,7 @@ namespace FS1.Editor.Cms
         
         private static CmsFacilityRow ParseFacilityRow(string[] values)
         {
-            // facility.csv format: no,item_no,facility_type,image,material_item_nos,material_item_qtys,width,height,sprite
+            // facility.csv format: no,item_no,facility_type,image,material_item_nos,material_item_qtys,width,height,sprite,is_passable
             var row = new CmsFacilityRow
             {
                 
@@ -464,6 +464,9 @@ namespace FS1.Editor.Cms
                 
                 
                 Sprite = values[9],
+                
+                
+                IsPassable = ParseBool(values[10]),
                 
                 
             };

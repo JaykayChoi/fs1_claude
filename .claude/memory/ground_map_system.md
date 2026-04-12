@@ -144,6 +144,35 @@ return \"done\";
 | `tools/python/generate_passability.py` | Generates passability JSON from map image |
 | `tools/python/remove_watermark.py` | Gemini watermark removal utility |
 
+## Facility Placement
+
+Facilities on the map come from two sources:
+- **DefaultFacility** (CMS) — initial placement defined in CSV (trees, default structures)
+- **Server data** — player-placed or quest-unlocked facilities synced from server (planned)
+
+### DefaultFacility
+- `DefaultFacility.csv` — position + facility type (PosX/PosY = world coords, -96 to 95)
+- `Facility.csv` — facility definitions (Sprite, Width, Height, FacilityType, IsPassable)
+- `DefaultFacilitySpawner.cs` — loads CMS data at runtime, creates GameObjects with sprites
+- Sprites in `Resources/Art/Facility/{Sprite}.png`
+
+### Passability Rules
+- `Facility.IsPassable = FALSE` → footprint tiles are blocked (trees, buildings)
+- `Facility.IsPassable = TRUE` → player can walk through (decorations, etc.)
+- Dock is always passable — handled separately by `IslandTilemapBuilder.UnblockDockTiles()` (not a DefaultFacility, it's a scene object)
+
+### Tree Position Generation (one-time setup)
+For initial tree placement, AI generated a position reference image (red dots on map), then `tools/python/parse_tree_positions.py` extracted positions into DefaultFacility.csv. This is NOT the general pipeline — it was a one-time aid for tree placement.
+
+### CMS Initialization
+- Normal flow: BootstrapScene → LoginScene → MainScene
+- Fallback: If MainScene starts directly (dev testing), `DefaultFacilitySpawner` calls `CmsManager.Initialize()` itself
+
+### Codegen: NonSerialized + ResolveForeignKeys
+- FK reference fields in CMS Row classes use `[System.NonSerialized]` to prevent circular serialization (Item → ItemBox → Item cycle)
+- `CmsManager.Initialize()` calls `ResolveForeignKeys()` after loading all tables to link FK references at runtime
+- Template: `go/codegen/cmspro/cms_gen_cs.tmpl`
+
 ## Implementation Gotchas
 
 ### Passability JSON Y-Flip

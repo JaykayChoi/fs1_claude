@@ -21,7 +21,8 @@ namespace FS1.Cms
         public bool IsOwned;
         
         // Foreign Key References
-        public CmsFacilityRow FacilityNoRow { get; set; }
+        [System.NonSerialized]
+        public CmsFacilityRow FacilityNoRow;
         
         public bool IsInvalid()
         {
@@ -45,10 +46,13 @@ namespace FS1.Cms
         public int Width;
         public int Height;
         public string Sprite;
+        public bool IsPassable;
         
         // Foreign Key References
-        public CmsItemRow ItemNoRow { get; set; }
-        public List<CmsItemRow> MaterialItemNosRows { get; set; } = new List<CmsItemRow>();
+        [System.NonSerialized]
+        public CmsItemRow ItemNoRow;
+        [System.NonSerialized]
+        public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
         
         public bool IsInvalid()
         {
@@ -78,7 +82,8 @@ namespace FS1.Cms
         public string BroadcastingText;
         
         // Foreign Key References
-        public CmsItemBoxRow ItemBoxNoRow { get; set; }
+        [System.NonSerialized]
+        public CmsItemBoxRow ItemBoxNoRow;
         
         public bool IsInvalid()
         {
@@ -98,8 +103,10 @@ namespace FS1.Cms
         public List<int> ExchangeItemNo;
         
         // Foreign Key References
-        public List<CmsItemRow> ExchangeItemNoRows { get; set; } = new List<CmsItemRow>();
-        public List<CmsItemRow> ItemNoRows { get; set; } = new List<CmsItemRow>();
+        [System.NonSerialized]
+        public List<CmsItemRow> ExchangeItemNoRows = new List<CmsItemRow>();
+        [System.NonSerialized]
+        public List<CmsItemRow> ItemNoRows = new List<CmsItemRow>();
         
         public bool IsInvalid()
         {
@@ -178,7 +185,10 @@ namespace FS1.Cms
                 _itemBoxTable.Initialize();
                 Debug.Log($"Loaded ItemBoxTable with {_itemBoxTable.GetAllRows().Count()} rows");
                 
-                
+
+                // Resolve Foreign Key references
+                ResolveForeignKeys();
+
                 isInitialized = true;
                 Debug.Log("CMS Manager initialized successfully.");
             }
@@ -306,6 +316,42 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+
+        private static void ResolveForeignKeys()
+        {
+            foreach (var row in _defaultFacilityTable.GetAllRows())
+            {
+                {
+                    row.FacilityNoRow = _facilityTable.GetRow(row.FacilityNo);
+                }
+            }
+            foreach (var row in _facilityTable.GetAllRows())
+            {
+                {
+                    row.ItemNoRow = _itemTable.GetRow(row.ItemNo);
+                }
+                foreach (var target in row.MaterialItemNos)
+                {
+                    var fkRow = _itemTable.GetRow(target);
+                    if (fkRow != null) row.MaterialItemNosRows.Add(fkRow);
+                }
+            }
+            foreach (var row in _itemTable.GetAllRows())
+            {
+                if (row.ItemBoxNo != 0)
+                {
+                    row.ItemBoxNoRow = _itemBoxTable.GetRow(row.ItemBoxNo);
+                }
+            }
+            foreach (var row in _itemBoxTable.GetAllRows())
+            {
+                foreach (var target in row.ExchangeItemNo)
+                {
+                    var fkRow = _itemTable.GetRow(target);
+                    if (fkRow != null) row.ExchangeItemNoRows.Add(fkRow);
+                }
+            }
+        }
 
         private static void EnsureInitialized()
         {

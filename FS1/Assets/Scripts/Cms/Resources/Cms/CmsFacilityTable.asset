@@ -17,35 +17,39 @@ MonoBehaviour:
     ItemNo: 1000
     FacilityType: 0
     Image: Facility_1
-    MaterialItemNos: 
-    MaterialItemQtys: 
-    Width: 0
-    Height: 0
-    Sprite: 
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_BananaTree_1
+    IsPassable: 0
   - No: 2
     ItemNo: 1001
     FacilityType: 0
     Image: Facility_2
-    MaterialItemNos: 
-    MaterialItemQtys: 
-    Width: 0
-    Height: 0
-    Sprite: 
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_CoconutTree_1
+    IsPassable: 0
   - No: 3
     ItemNo: 1002
     FacilityType: 0
     Image: Facility_3
-    MaterialItemNos: 
-    MaterialItemQtys: 
-    Width: 0
-    Height: 0
-    Sprite: 
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_PalmTree_1
+    IsPassable: 0
   - No: 4
     ItemNo: 1003
     FacilityType: 0
     Image: Facility_4
-    MaterialItemNos: 
-    MaterialItemQtys: 
-    Width: 0
-    Height: 0
-    Sprite: 
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_PapayaTree_1
+    IsPassable: 0

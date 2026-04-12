@@ -58,6 +58,8 @@ facility:
       type: int32
     - name: sprite
       type: name
+    - name: is_passable
+      type: bool
 default_facility:
   export: all
   fields:

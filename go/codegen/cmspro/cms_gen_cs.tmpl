@@ -29,13 +29,16 @@ namespace FS1.Cms
         {{- range $info.Fields }}
         {{- if .IsFK}}
             {{- if .IsSequence}}
-        public List<Cms{{upper .GetFKName}}Row> {{upper .Name}}Rows { get; set; } = new List<Cms{{upper .GetFKName}}Row>();
+        [System.NonSerialized]
+        public List<Cms{{upper .GetFKName}}Row> {{upper .Name}}Rows = new List<Cms{{upper .GetFKName}}Row>();
             {{- else}}
-        public Cms{{upper .GetFKName}}Row {{upper .Name}}Row { get; set; }
+        [System.NonSerialized]
+        public Cms{{upper .GetFKName}}Row {{upper .Name}}Row;
             {{- end}}
         {{- end}}
         {{- if .IsFR}}
-        public List<Cms{{upper .GetFRName}}Row> {{upper .Name}}Rows { get; set; } = new List<Cms{{upper .GetFRName}}Row>();
+        [System.NonSerialized]
+        public List<Cms{{upper .GetFRName}}Row> {{upper .Name}}Rows = new List<Cms{{upper .GetFRName}}Row>();
         {{- end}}
         {{- end}}
         
@@ -83,7 +86,10 @@ namespace FS1.Cms
                 _{{camel $name}}Table.Initialize();
                 Debug.Log($"Loaded {{upper $name}}Table with {_{{camel $name}}Table.GetAllRows().Count()} rows");
                 {{end}}
-                
+
+                // Resolve Foreign Key references
+                ResolveForeignKeys();
+
                 isInitialized = true;
                 Debug.Log("CMS Manager initialized successfully.");
             }
@@ -124,6 +130,38 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         {{end}}
+
+        private static void ResolveForeignKeys()
+        {
+            {{- range $name, $info := .CmsStructs }}
+            {{- if or $info.HasFK $info.HasFR}}
+            {{- $upperName := upper $name }}
+            foreach (var row in _{{camel $name}}Table.GetAllRows())
+            {
+                {{- range $info.Fields }}
+                {{- if not .CodeOnly | and .IsFK}}
+                {{- $upperFKName := upper .GetFKName}}
+                {{- $upperFieldName := upper .Name}}
+                    {{- if .IsSequence}}
+                foreach (var target in row.{{$upperFieldName}})
+                {
+                    var fkRow = _{{camel .GetFKName}}Table.GetRow(target);
+                    if (fkRow != null) row.{{$upperFieldName}}Rows.Add(fkRow);
+                }
+                    {{- else}}
+                        {{- if .IsNullable}}
+                if (row.{{$upperFieldName}} != 0)
+                        {{- end}}
+                {
+                    row.{{$upperFieldName}}Row = _{{camel .GetFKName}}Table.GetRow(row.{{$upperFieldName}});
+                }
+                    {{- end}}
+                {{- end}}
+                {{- end}}
+            }
+            {{- end}}
+            {{- end}}
+        }
 
         private static void EnsureInitialized()
         {
