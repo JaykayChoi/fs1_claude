@@ -186,8 +186,8 @@ func runUnityEditorTemplate(master *template.Template, tmplFileName string, dstF
 		return fmt.Errorf("cannot parse %s: %w", tmplFileName, err)
 	}
 
-	// Hardcoded editor path for now
-	editorDestPath := path.Join("..", "..", "unity_for_runner_test", "Assets", "Scripts", "Editor", "Cms")
+	// Editor path is derived from gUnityDestPath (e.g., "../../FS1/Assets/Scripts/Cms" -> "../../FS1/Assets/Scripts/Editor/Cms")
+	editorDestPath := path.Join(path.Dir(gUnityDestPath), "Editor", "Cms")
 	dstFilePath := path.Join(editorDestPath, dstFileName)
 	dstFile, err := os.Create(dstFilePath)
 	if err != nil {

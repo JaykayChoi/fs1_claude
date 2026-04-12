@@ -57,7 +57,7 @@ Core tool that reads YAML schemas and generates Go/C# code. Handles both CMS and
 
 ```
 codegen/
-├── codegen.go              # CLI (flags: env, output, target, scriptableobject)
+├── codegen.go              # CLI (flags: env, output, target)
 ├── option/                 # Output/target selection (all/golang/unity, all/cms/proto)
 ├── cmspro/                 # CMS code generation
 │   ├── pro.go, golang.go, unity.go, unity_asset.go

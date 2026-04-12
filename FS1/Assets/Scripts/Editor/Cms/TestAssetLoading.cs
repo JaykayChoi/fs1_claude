@@ -14,13 +14,32 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 3 tables
+        /// AUTO-GENERATED from schema: 4 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
             Debug.Log("=== TESTING RESOURCES.LOAD IN BATCH MODE ===");
             Debug.Log("Application.isBatchMode: " + Application.isBatchMode);
             
+            
+            // Test DefaultFacilityTable loading
+            Debug.Log("\n1. Testing CmsDefaultFacilityTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var defaultFacilityTableResource = Resources.Load<CmsDefaultFacilityTable>("Cms/CmsDefaultFacilityTable");
+            Debug.Log("   Resources.Load result: " + (defaultFacilityTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var defaultFacilityTableAsset = AssetDatabase.LoadAssetAtPath<CmsDefaultFacilityTable>("Assets/Scripts/Cms/Resources/Cms/CmsDefaultFacilityTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (defaultFacilityTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var defaultFacilityFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsDefaultFacilityTable.asset");
+            Debug.Log("   Full path: " + defaultFacilityFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(defaultFacilityFullPath));
             
             // Test FacilityTable loading
             Debug.Log("\n1. Testing CmsFacilityTable loading...");
@@ -92,6 +111,19 @@ namespace FS1.Editor.Cms
             // Test 5: Try different resource paths
             Debug.Log("\n3. Testing different resource paths...");
             
+            var defaultFacilityTestPaths = new[] {
+                "Cms/CmsDefaultFacilityTable",
+                "Cms/DefaultFacilityTable",
+                "CmsDefaultFacilityTable",
+                "DefaultFacilityTable"
+            };
+            
+            foreach (var path in defaultFacilityTestPaths)
+            {
+                var testResource = Resources.Load<CmsDefaultFacilityTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var facilityTestPaths = new[] {
                 "Cms/CmsFacilityTable",
                 "Cms/FacilityTable",
@@ -151,7 +183,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (facilityTableResource != null || itemTableResource != null || itemBoxTableResource != null)
+            
+            
+            
+            
+            if (defaultFacilityTableResource != null || facilityTableResource != null || itemTableResource != null || itemBoxTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

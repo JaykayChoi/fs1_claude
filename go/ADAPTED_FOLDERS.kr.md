@@ -57,7 +57,7 @@ YAML 스키마를 읽어 Go/C# 코드를 생성하는 핵심 도구. CMS와 Prot
 
 ```
 codegen/
-├── codegen.go              # CLI (flag: env, output, target, scriptableobject)
+├── codegen.go              # CLI (flag: env, output, target)
 ├── option/                 # 출력/타겟 선택 (all/golang/unity, all/cms/proto)
 ├── cmspro/                 # CMS 코드 생성
 │   ├── pro.go, golang.go, unity.go, unity_asset.go

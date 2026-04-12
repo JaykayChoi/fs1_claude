@@ -20,6 +20,8 @@ namespace FS1.Editor.Cms
         
         TestCmsManagerInitialization();
         
+        TestDefaultFacilityDataAccess();
+        
         TestFacilityDataAccess();
         
         TestItemDataAccess();
@@ -51,9 +53,55 @@ namespace FS1.Editor.Cms
     }
     
     
+    static void TestDefaultFacilityDataAccess()
+    {
+        Debug.Log("\n[테스트 5] DefaultFacility 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allDefaultFacilityRows = CmsManager.GetAllDefaultFacilityRows();
+            Debug.Log("✓ GetAllDefaultFacilityRows() 성공: " + allDefaultFacilityRows.Count() + " 개 항목");
+            
+            var defaultFacility = CmsManager.GetDefaultFacility(1);
+            if (defaultFacility != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetDefaultFacility(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetDefaultFacility(1) 반환값 null (데이터 없음)");
+            }
+            
+            var defaultFacilityTable = CmsManager.GetDefaultFacilityTable();
+            Debug.Log("✓ GetDefaultFacilityTable() 성공: " + (defaultFacilityTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ DefaultFacility 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 4] Facility 데이터 접근");
+        Debug.Log("\n[테스트 5] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -65,6 +113,16 @@ namespace FS1.Editor.Cms
             var facility = CmsManager.GetFacility(1);
             if (facility != null)
             {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
                 
                 
                 
@@ -97,7 +155,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 4] Item 데이터 접근");
+        Debug.Log("\n[테스트 5] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -160,7 +218,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 4] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 5] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -205,8 +263,12 @@ namespace FS1.Editor.Cms
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 5] 메서드 이름 검증");
+        Debug.Log("\n[테스트 6] 메서드 이름 검증");
         
+        
+        Debug.Log("✓ CmsManager.GetAllDefaultFacilityRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetDefaultFacilityTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.DefaultFacilityTable - 올바른 속성 이름");
         
         Debug.Log("✓ CmsManager.GetAllFacilityRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetFacilityTable() - 올바른 메서드 이름");
@@ -222,6 +284,8 @@ namespace FS1.Editor.Cms
         
         
         Debug.Log("\n메서드 이름 변경 사항:");
+        
+        Debug.Log("   - GetAllDefaultFacilitys() → GetAllDefaultFacilityRows()");
         
         Debug.Log("   - GetAllFacilitys() → GetAllFacilityRows()");
         

@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 3 tables
+        /// AUTO-GENERATED from schema: 4 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -38,8 +38,36 @@ namespace FS1.Editor.Cms
                 
                 
                 
-                // 1. Verify FacilityTable asset
-                Debug.Log("1. Verifying CmsFacilityTable asset...");
+                // 1. Verify DefaultFacilityTable asset
+                Debug.Log("1. Verifying CmsDefaultFacilityTable asset...");
+                var defaultFacilityTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsDefaultFacilityTable.asset";
+                var defaultFacilityTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFacilityTable>(defaultFacilityTablePath);
+                
+                if (defaultFacilityTable == null)
+                {
+                    Debug.LogError("✗ CmsDefaultFacilityTable not found at: " + defaultFacilityTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsDefaultFacilityTable asset found at: " + defaultFacilityTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(defaultFacilityTablePath) + " bytes");
+                
+                // Initialize and check rows
+                defaultFacilityTable.Initialize();
+                var defaultFacilityRows = defaultFacilityTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsDefaultFacilityTable initialized: " + defaultFacilityRows.Count + " rows");
+                
+                if (defaultFacilityRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsDefaultFacilityTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 2. Verify FacilityTable asset
+                Debug.Log("2. Verifying CmsFacilityTable asset...");
                 var facilityTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsFacilityTable.asset";
                 var facilityTable = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>(facilityTablePath);
                 
@@ -66,8 +94,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 2. Verify ItemTable asset
-                Debug.Log("2. Verifying CmsItemTable asset...");
+                // 3. Verify ItemTable asset
+                Debug.Log("3. Verifying CmsItemTable asset...");
                 var itemTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsItemTable.asset";
                 var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(itemTablePath);
                 
@@ -94,8 +122,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 3. Verify ItemBoxTable asset
-                Debug.Log("3. Verifying CmsItemBoxTable asset...");
+                // 4. Verify ItemBoxTable asset
+                Debug.Log("4. Verifying CmsItemBoxTable asset...");
                 var itemBoxTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset";
                 var itemBoxTable = AssetDatabase.LoadAssetAtPath<CmsItemBoxTable>(itemBoxTablePath);
                 
@@ -123,9 +151,33 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("4. Checking specific data...");
+                Debug.Log("5. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("4. Checking specific data...");
+                Debug.Log("5. Checking specific data...");
+                
+                var sampleDefaultFacility = defaultFacilityTable.GetRow(1); // Using ID 1 as sample
+                if (sampleDefaultFacility == null)
+                {
+                    Debug.LogError("✗ DefaultFacility 1 not found in CmsDefaultFacilityTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ DefaultFacility 1 found");
+                
                 
                 var sampleFacility = facilityTable.GetRow(1); // Using ID 1 as sample
                 if (sampleFacility == null)
@@ -135,6 +187,16 @@ namespace FS1.Editor.Cms
                     return;
                 }
                 // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
                 
                 
                 
@@ -214,9 +276,19 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("5. Verifying asset GUIDs...");
+                Debug.Log("6. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("5. Verifying asset GUIDs...");
+                Debug.Log("6. Verifying asset GUIDs...");
+                
+                var defaultFacilityTableGuid = AssetDatabase.AssetPathToGUID(defaultFacilityTablePath);
+                Debug.Log("   CmsDefaultFacilityTable GUID: " + defaultFacilityTableGuid);
+                
+                if (defaultFacilityTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsDefaultFacilityTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
                 
                 var facilityTableGuid = AssetDatabase.AssetPathToGUID(facilityTablePath);
                 Debug.Log("   CmsFacilityTable GUID: " + facilityTableGuid);

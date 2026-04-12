@@ -18,7 +18,6 @@ const appShortName string = "CG"
 var gRunEnv string
 var gOutput string
 var gTarget string
-var gScriptableObject bool
 
 func main() {
 	initFlag()
@@ -33,8 +32,6 @@ func main() {
 
 	option.ChooseOutputfile(gOutput)
 	option.ChooseTarget(gTarget)
-	option.SetGenerateScriptableObjects(gScriptableObject)
-
 	genCms()
 	genProto()
 }
@@ -43,8 +40,6 @@ func initFlag() {
 	flag.StringVar(&gRunEnv, "env", "development", "run environment of development or production")
 	flag.StringVar(&gOutput, "output", "unity", "output of all, golang, or unity")
 	flag.StringVar(&gTarget, "target", "all", "target of all, cms or proto")
-	flag.BoolVar(&gScriptableObject, "scriptableobject", false, "generate Unity ScriptableObject assets")
-
 	usage := flag.Bool("help", false, "show usage")
 
 	flag.Parse()

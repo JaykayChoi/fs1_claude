@@ -26,8 +26,6 @@ var strsOutputChoice = [...]string{
 }
 
 var gOutputChoice EOutputChoice
-var gGenerateScriptableObjects bool
-
 func ChooseOutputfile(choice string) {
 	err := gOutputChoice.Set(choice)
 	if err != nil {
@@ -50,11 +48,7 @@ func ShouldOutputUnity() bool {
 }
 
 func ShouldGenerateScriptableObjects() bool {
-	return ShouldOutputUnity() && gGenerateScriptableObjects
-}
-
-func SetGenerateScriptableObjects(enabled bool) {
-	gGenerateScriptableObjects = enabled
+	return ShouldOutputUnity()
 }
 
 func (this EOutputChoice) String() string {
