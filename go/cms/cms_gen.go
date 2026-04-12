@@ -8,12 +8,39 @@ type ICmsTable interface {
 	KeyName() string
 }
 
+type FDefaultFacilityRow struct {
+	No            FDefaultFacilityNo
+	FacilityNo    FFacilityNo
+	PosX          int32
+	PosY          int32
+	IsOwned       bool
+	FacilityNoRow *FFacilityRow
+}
+
+func (this *FDefaultFacilityRow) IsInvalid() bool {
+	return this.No == DefaultFacilityNoInvalid
+}
+
+type FDefaultFacilityTable map[FDefaultFacilityNo]*FDefaultFacilityRow
+
+func (this FDefaultFacilityTable) KeyName() string {
+	return "No"
+}
+
+type FDefaultFacilityArr []*FDefaultFacilityRow
+
 type FFacilityRow struct {
-	No           FFacilityNo
-	ItemNo       FItemNo
-	FacilityType EFacilityType
-	Image        string
-	ItemNoRow    *FItemRow
+	No                  FFacilityNo
+	ItemNo              FItemNo
+	FacilityType        EFacilityType
+	Image               string
+	MaterialItemNos     []FItemNo
+	MaterialItemQtys    []int32
+	Width               int32
+	Height              int32
+	Sprite              string
+	ItemNoRow           *FItemRow
+	MaterialItemNosRows []*FItemRow
 }
 
 func (this *FFacilityRow) IsInvalid() bool {
@@ -81,6 +108,8 @@ type FItemBoxArr []*FItemBoxRow
 // G prefix is omitted for cms tables
 // because exporting cms tables is major objective of this package
 
+var DefaultFacility = make(FDefaultFacilityTable)
+var DefaultFacilityArr = make(FDefaultFacilityArr, 0)
 var Facility = make(FFacilityTable)
 var FacilityArr = make(FFacilityArr, 0)
 var Item = make(FItemTable)
@@ -93,12 +122,14 @@ var gArrs []interface{}
 
 func loadCms() error {
 	gTables = []ICmsTable{
+		DefaultFacility,
 		Facility,
 		Item,
 		ItemBox,
 	}
 
 	gArrs = []interface{}{
+		&DefaultFacilityArr,
 		&FacilityArr,
 		&ItemArr,
 		&ItemBoxArr,
@@ -110,12 +141,28 @@ func loadCms() error {
 		}
 	}
 
+	for _, row := range DefaultFacilityArr {
+		{
+			if dst, ok := Facility[row.FacilityNo]; ok {
+				row.FacilityNoRow = dst
+			} else {
+				return fmt.Errorf("DefaultFacility %d has invalid FacilityNo %d", row.No, row.FacilityNo)
+			}
+		}
+	}
 	for _, row := range FacilityArr {
 		{
 			if dst, ok := Item[row.ItemNo]; ok {
 				row.ItemNoRow = dst
 			} else {
 				return fmt.Errorf("Facility %d has invalid ItemNo %d", row.No, row.ItemNo)
+			}
+		}
+		for _, target := range row.MaterialItemNos {
+			if dst, ok := Item[target]; ok {
+				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
+			} else {
+				return fmt.Errorf("Facility %d has invalid MaterialItemNos %d", row.No, target)
 			}
 		}
 	}

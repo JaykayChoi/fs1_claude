@@ -11,6 +11,12 @@ namespace FS1.Cms
     public interface ICmsProvider
     {
 
+        CmsDefaultFacilityRow GetDefaultFacility(DefaultFacilityNo id);
+        CmsDefaultFacilityRow GetDefaultFacility(int id);
+        IEnumerable<CmsDefaultFacilityRow> GetAllDefaultFacilityRows();
+        bool ContainsDefaultFacility(DefaultFacilityNo id);
+        bool ContainsDefaultFacility(int id);
+
         CmsFacilityRow GetFacility(FacilityNo id);
         CmsFacilityRow GetFacility(int id);
         IEnumerable<CmsFacilityRow> GetAllFacilityRows();
@@ -32,6 +38,31 @@ namespace FS1.Cms
 
     public class CmsProvider : ICmsProvider
     {
+
+        public CmsDefaultFacilityRow GetDefaultFacility(DefaultFacilityNo id)
+        {
+            return CmsManager.GetDefaultFacility(id);
+        }
+
+        public CmsDefaultFacilityRow GetDefaultFacility(int id)
+        {
+            return CmsManager.GetDefaultFacility(id);
+        }
+
+        public IEnumerable<CmsDefaultFacilityRow> GetAllDefaultFacilityRows()
+        {
+            return CmsManager.GetAllDefaultFacilityRows();
+        }
+
+        public bool ContainsDefaultFacility(DefaultFacilityNo id)
+        {
+            return CmsManager.ContainsDefaultFacility(id.Value);
+        }
+
+        public bool ContainsDefaultFacility(int id)
+        {
+            return CmsManager.ContainsDefaultFacility(id);
+        }
 
         public CmsFacilityRow GetFacility(FacilityNo id)
         {

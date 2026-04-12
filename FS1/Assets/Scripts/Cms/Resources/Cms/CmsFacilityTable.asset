@@ -17,3 +17,35 @@ MonoBehaviour:
     ItemNo: 1000
     FacilityType: 0
     Image: Facility_1
+    MaterialItemNos: 
+    MaterialItemQtys: 
+    Width: 0
+    Height: 0
+    Sprite: 
+  - No: 2
+    ItemNo: 1001
+    FacilityType: 0
+    Image: Facility_2
+    MaterialItemNos: 
+    MaterialItemQtys: 
+    Width: 0
+    Height: 0
+    Sprite: 
+  - No: 3
+    ItemNo: 1002
+    FacilityType: 0
+    Image: Facility_3
+    MaterialItemNos: 
+    MaterialItemQtys: 
+    Width: 0
+    Height: 0
+    Sprite: 
+  - No: 4
+    ItemNo: 1003
+    FacilityType: 0
+    Image: Facility_4
+    MaterialItemNos: 
+    MaterialItemQtys: 
+    Width: 0
+    Height: 0
+    Sprite: 

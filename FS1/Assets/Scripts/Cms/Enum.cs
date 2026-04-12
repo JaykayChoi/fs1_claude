@@ -379,7 +379,7 @@ namespace FS1.Cms
     
     public enum EFacilityType : byte
     {
-        Farmland = 0,
+        Tree = 0,
         Max = 1
     }
 
@@ -387,12 +387,12 @@ namespace FS1.Cms
     {
         private static readonly Dictionary<string, EFacilityType> _nameToValue = new Dictionary<string, EFacilityType>(StringComparer.OrdinalIgnoreCase)
         {
-            { "Farmland", EFacilityType.Farmland },
+            { "Tree", EFacilityType.Tree },
         };
         
         private static readonly Dictionary<EFacilityType, string> _valueToName = new Dictionary<EFacilityType, string>
         {
-            { EFacilityType.Farmland, "Farmland" },
+            { EFacilityType.Tree, "Tree" },
         };
         
         public const int Max = 1;

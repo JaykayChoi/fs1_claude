@@ -1,2 +1,5 @@
-﻿OID,No,ItemNo,FacilityType,Image
-1,1,1000,Farmland,Facility_1
+﻿OID,No,ItemNo,FacilityType,Image,MaterialItemNos,MaterialItemQtys,Width,Height,Sprite
+1,1,1000,Tree,Facility_1,"(1)","(0)",1,1,Facility_BananaTree_1
+2,2,1001,Tree,Facility_2,"(1)","(0)",1,1,Facility_CoconutTree_1
+3,3,1002,Tree,Facility_3,"(1)","(0)",1,1,Facility_Eco_PalmTree_1
+4,4,1003,Tree,Facility_4,"(1)","(0)",1,1,Facility_PapayaTree_1

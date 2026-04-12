@@ -27,12 +27,51 @@ MonoBehaviour:
     Broadcasting: 0
     BroadcastingText: 
   - No: 1000
-    Name: "\uBC2D"
+    Name: "\uBC14\uB098\uB098 \uB098\uBB34"
     ItemType: 2
-    InventoryCategory: 1
+    InventoryCategory: 0
     ItemGrade: 0
-    MaxAmount: 200000000
+    MaxAmount: 0
     Image: Item_1000
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1001
+    Name: "\uCF54\uCF54\uB11B \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 0
+    Image: Item_1001
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1002
+    Name: "\uC57C\uC790 \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 0
+    Image: Item_1002
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1003
+    Name: "\uD30C\uD30C\uC57C \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 0
+    Image: Item_1003
     DescriptionText: 
     TooltipNameText: 
     TooltipDescriptionText: 

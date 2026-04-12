@@ -38,18 +38,6 @@ namespace FS1.Cms
     {
         public const int Value = 12;
     }
-    public static class AdvDifficultyMax
-    {
-        public const int Value = 300;
-    }
-    public static class BossSummonCost
-    {
-        public const int Value = 10;
-    }
-    public static class SummonBtnSeqMax
-    {
-        public const int Value = 4;
-    }
     public static class ResetCycleHour
     {
         public const int Value = 0;
@@ -61,126 +49,6 @@ namespace FS1.Cms
     public static class ResetCycleDay
     {
         public const int Value = 1;
-    }
-    public static class TimeAttackUniqueLimitSec
-    {
-        public const int Value = 30;
-    }
-    public static class TimeAttackBossLimitSec
-    {
-        public const int Value = 30;
-    }
-    public static class HuntCondCnt
-    {
-        public const int Value = 3;
-    }
-    public static class ItemCombineMachiCost
-    {
-        public const int Value = 2;
-    }
-    public static class BreakBuffId
-    {
-        public const int Value = 2;
-    }
-    public static class BreakImmuneBuffId
-    {
-        public const int Value = 22222222;
-    }
-    public static class ScriptBubbleBuffId
-    {
-        public const int Value = 95;
-    }
-    public static class ScriptBubbleFirstCool
-    {
-        public const int Value = 1;
-    }
-    public static class ScriptBubbleRunningCool
-    {
-        public const int Value = 17;
-    }
-    public static class GirlNormalSkillId
-    {
-        public const int Value = 1;
-    }
-    public static class LordNormalSkillId
-    {
-        public const int Value = 4;
-    }
-    public static class SkillBundleMax
-    {
-        public const int Value = 5;
-    }
-    public static class SkillSlotMax
-    {
-        public const int Value = 6;
-    }
-    public static class MateSlotMax
-    {
-        public const int Value = 2;
-    }
-    public static class MateSkillSlotMax
-    {
-        public const int Value = 5;
-    }
-    public static class MateCosMax
-    {
-        public const int Value = 32;
-    }
-    public static class MatePlacementMax
-    {
-        public const int Value = 15;
-    }
-    public static class MateSpCoolSecMax
-    {
-        public const int Value = 60;
-    }
-    public static class TalentSlotMax
-    {
-        public const int Value = 9;
-    }
-    public static class TalentBaseStatCnt
-    {
-        public const int Value = 5;
-    }
-    public static class TalentRandStatCnt
-    {
-        public const int Value = 5;
-    }
-    public static class TalentCreateCost
-    {
-        public const int Value = 1;
-    }
-    public static class TalentLevelDeltaMin
-    {
-        public const int Value = -2;
-    }
-    public static class TalentLevelDeltaMax
-    {
-        public const int Value = 1;
-    }
-    public static class TalentCreateCooltimeSec
-    {
-        public const int Value = 2;
-    }
-    public static class TalentAutoCondCnt
-    {
-        public const int Value = 3;
-    }
-    public static class PresetMax
-    {
-        public const int Value = 10;
-    }
-    public static class PresetLordOffset
-    {
-        public const int Value = 100;
-    }
-    public static class PresetNameMinLength
-    {
-        public const int Value = 1;
-    }
-    public static class PresetNameMaxLength
-    {
-        public const int Value = 10;
     }
     public static class PlayerPreferenceMaxLen
     {
@@ -194,54 +62,6 @@ namespace FS1.Cms
     {
         public const int Value = 50;
     }
-    public static class AllowedEnchantRandItemCnt
-    {
-        public const int Value = 100000;
-    }
-    public static class DgAnt04CampingMaxHour
-    {
-        public const int Value = 8;
-    }
-    public static class DgAnt04CampingMaxMateSlot
-    {
-        public const int Value = 5;
-    }
-    public static class DgAnt06AttrMaxLv
-    {
-        public const int Value = 400;
-    }
-    public static class TimeRewardIntervalSec
-    {
-        public const int Value = 600;
-    }
-    public static class TimeRewardAdBonusSec
-    {
-        public const int Value = 7200;
-    }
-    public static class MateCampingRecoveryFactor
-    {
-        public const int Value = 2147483647;
-    }
-    public static class MateCampingMinRecoverySec
-    {
-        public const int Value = 0;
-    }
-    public static class DgAnt02TrainingBoostSec
-    {
-        public const int Value = 1800;
-    }
-    public static class DgReyjaRewardMaxAddCnt
-    {
-        public const int Value = 1000;
-    }
-    public static class DgAnt06MaxConcentration
-    {
-        public const int Value = 3;
-    }
-    public static class RepeatableAccRewardsMax
-    {
-        public const int Value = 4;
-    }
     public static class BurstChatIntervalSec
     {
         public const int Value = 10;
@@ -249,26 +69,6 @@ namespace FS1.Cms
     public static class BurstChatLimit
     {
         public const int Value = 5;
-    }
-    public static class MasekiSlotMax
-    {
-        public const int Value = 7;
-    }
-    public static class MasekiUiMaxAmountPerSlot
-    {
-        public const int Value = 100;
-    }
-    public static class LumiSlotMax
-    {
-        public const int Value = 5;
-    }
-    public static class DailyQuestPackNo
-    {
-        public const int Value = 1;
-    }
-    public static class GuildDailyQuestPackNo
-    {
-        public const int Value = 3;
     }
     public static class RedeemCodeMinLength
     {
@@ -294,33 +94,17 @@ namespace FS1.Cms
     {
         public const int Value = 10;
     }
-    public static class DgAntTrainingInstantFinishMaxCost
-    {
-        public const int Value = 1000;
-    }
     public static class EmailCodeMaxTryCnt
     {
         public const int Value = 3;
     }
-    public static class GuildRaidClearRewardCntMax
+    public static class DefaultPosX
     {
-        public const int Value = 6;
+        public const int Value = 0;
     }
-    public static class GuildRaidTryCntPerDayMax
+    public static class DefaultPosY
     {
-        public const int Value = 2;
-    }
-    public static class BattlefieldOpeningHour
-    {
-        public const int Value = 1;
-    }
-    public static class BattlefieldMaxPlaceHourPerMate
-    {
-        public const int Value = 8;
-    }
-    public static class BattlefieldMaxPlaceSpotCount
-    {
-        public const int Value = 4;
+        public const int Value = 0;
     }
     
     

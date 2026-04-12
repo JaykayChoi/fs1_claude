@@ -12,15 +12,43 @@ using UnityEngine;
 namespace FS1.Cms
 {
     [Serializable]
+    public class CmsDefaultFacilityRow
+    {
+        public int No;
+        public int FacilityNo;
+        public int PosX;
+        public int PosY;
+        public bool IsOwned;
+        
+        // Foreign Key References
+        public CmsFacilityRow FacilityNoRow { get; set; }
+        
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+        
+        public DefaultFacilityNo GetCmsType()
+        {
+            return new DefaultFacilityNo(No);
+        }
+    }
+    [Serializable]
     public class CmsFacilityRow
     {
         public int No;
         public int ItemNo;
         public EFacilityType FacilityType;
         public string Image;
+        public List<int> MaterialItemNos;
+        public List<int> MaterialItemQtys;
+        public int Width;
+        public int Height;
+        public string Sprite;
         
         // Foreign Key References
         public CmsItemRow ItemNoRow { get; set; }
+        public List<CmsItemRow> MaterialItemNosRows { get; set; } = new List<CmsItemRow>();
         
         public bool IsInvalid()
         {
@@ -91,6 +119,9 @@ namespace FS1.Cms
     public static class CmsManager
     {
         
+        private static CmsDefaultFacilityTable _defaultFacilityTable;
+        public static CmsDefaultFacilityTable DefaultFacilityTable => _defaultFacilityTable;
+        
         private static CmsFacilityTable _facilityTable;
         public static CmsFacilityTable FacilityTable => _facilityTable;
         
@@ -114,6 +145,14 @@ namespace FS1.Cms
             try
             {
                 // Load all ScriptableObject tables from Resources
+                
+                _defaultFacilityTable = Resources.Load<CmsDefaultFacilityTable>("Cms/CmsDefaultFacilityTable");
+                if (_defaultFacilityTable == null)
+                {
+                    throw new Exception($"Failed to load DefaultFacilityTable from Resources/Cms/CmsDefaultFacilityTable");
+                }
+                _defaultFacilityTable.Initialize();
+                Debug.Log($"Loaded DefaultFacilityTable with {_defaultFacilityTable.GetAllRows().Count()} rows");
                 
                 _facilityTable = Resources.Load<CmsFacilityTable>("Cms/CmsFacilityTable");
                 if (_facilityTable == null)
@@ -150,6 +189,35 @@ namespace FS1.Cms
             }
         }
         
+        
+        public static CmsDefaultFacilityTable GetDefaultFacilityTable()
+        {
+            EnsureInitialized();
+            return _defaultFacilityTable;
+        }
+
+        public static CmsDefaultFacilityRow GetDefaultFacility(int id)
+        {
+            var table = GetDefaultFacilityTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsDefaultFacilityRow GetDefaultFacility(DefaultFacilityNo id)
+        {
+            return GetDefaultFacility(id.Value);
+        }
+
+        public static IEnumerable<CmsDefaultFacilityRow> GetAllDefaultFacilityRows()
+        {
+            var table = GetDefaultFacilityTable();
+            return table?.GetAllRows() ?? new List<CmsDefaultFacilityRow>();
+        }
+
+        public static bool ContainsDefaultFacility(int id)
+        {
+            var table = GetDefaultFacilityTable();
+            return table?.Contains(id) ?? false;
+        }
         
         public static CmsFacilityTable GetFacilityTable()
         {
@@ -249,6 +317,8 @@ namespace FS1.Cms
         
         public static void Clear()
         {
+            
+            _defaultFacilityTable = null;
             
             _facilityTable = null;
             

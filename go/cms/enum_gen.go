@@ -352,16 +352,16 @@ func IsValidContentTicketType(val int32) bool {
 type EFacilityType uint8
 
 const (
-	FacilityTypeFarmland EFacilityType = 0
+	FacilityTypeTree EFacilityType = 0
 )
 const FacilityTypeMax EFacilityType = 1
 
 var gFacilityTypeValues = map[string]EFacilityType{
-	"Farmland": FacilityTypeFarmland,
+	"Tree": FacilityTypeTree,
 }
 
 var gFacilityTypeNames = map[EFacilityType]string{
-	FacilityTypeFarmland: "Farmland",
+	FacilityTypeTree: "Tree",
 }
 
 func (this EFacilityType) String() string {
@@ -392,7 +392,7 @@ func (this *EFacilityType) UnmarshalJSON(data []byte) error {
 }
 
 func IsValidFacilityType(val int32) bool {
-	return val >= int32(FacilityTypeFarmland) && val < int32(FacilityTypeMax)
+	return val >= int32(FacilityTypeTree) && val < int32(FacilityTypeMax)
 }
 
 // EGuildJoinPolicy is enumeration
