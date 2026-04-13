@@ -28,6 +28,15 @@ item:
       type: bool
     - name: broadcasting_text
       type: text
+default_item:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: item_no
+      type: ref.id.item
+    - name: amount
+      type: int32
 item_box:
   export: all
   fields:
