@@ -2,6 +2,7 @@
 .omc/
 *.backup.*
 old_client_unreal/*
+old_go/*
 reference/*
 .stitch/*
 **/Screenshots/
