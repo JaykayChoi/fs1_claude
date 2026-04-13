@@ -12,7 +12,7 @@ type: project
 
 - `*_gen.go` 파일 직접 수정 금지 (codegen이 덮어씌움). 에러 시 참조하는 쪽을 수정하거나 codegen 스키마 수정 후 재실행
 - `go mod tidy`, `go get` 등 go.mod/go.sum 변경 명령은 사전 허락 없이 실행 금지. 컴파일은 `go build`만 사용
-- "mysql 스키마 정리해줘" 요청 시 `go/mig/migrations/` 파일을 파일명 오름차순으로 읽고 Up만 적용하여 `go/mysql_schema.md` 업데이트. 마지막 마이그레이션 파일명 기록
+- "디비 스키마 정리해줘" 요청 시 `go/mig/migrations/` 파일을 파일명 오름차순으로 읽고 Up만 적용하여 `go/mysql_schema.md` 업데이트. 마지막 마이그레이션 파일명 기록
 
 ## 참고 문서
 

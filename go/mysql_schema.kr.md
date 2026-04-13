@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > 이 파일은 `go/mig/migrations/` 마이그레이션 파일들의 최종 결과 스키마입니다.
-> 마지막 반영 마이그레이션: `20260327204248-accounts.sql`
+> 마지막 반영 마이그레이션: `20260413094751-create_vaults_and_items_table.sql`
 
 ## accounts
 
@@ -69,7 +69,43 @@ CREATE TABLE `servers` (
 );
 ```
 
+## vaults
+
+재화/스택형 아이템 보관함. 유저별 단순 수량 아이템(골드, 젬 등) 저장.
+
+```sql
+CREATE TABLE `vaults` (
+  `user_id` INT NOT NULL,
+  `item_id` BIGINT NOT NULL DEFAULT '0',
+  `item_no` INT NOT NULL,
+  `amount` BIGINT NOT NULL DEFAULT '0',
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`user_id`, `item_id`),
+  INDEX `idx_vaults_item_no` (`item_no`)
+);
+```
+
+## items
+
+장비/고유 아이템. 유저별 개별 아이템(레벨, 옵션 JSON 포함) 저장.
+
+```sql
+CREATE TABLE `items` (
+  `user_id` INT NOT NULL,
+  `item_id` BIGINT NOT NULL DEFAULT '0',
+  `item_no` INT NOT NULL,
+  `amount` BIGINT NOT NULL DEFAULT '0',
+  `lv` INT NOT NULL DEFAULT '0',
+  `opt` JSON NOT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`user_id`, `item_id`),
+  INDEX `idx_items_item_no` (`item_no`)
+);
+```
+
 ## 관계
 
 - `users.account_id` → `accounts.account_id` (1:N, 한 계정 여러 서버 유저)
 - `users.server_id` → `servers.server_id` (N:1, 유저가 속한 서버)
+- `vaults.user_id` → `users.user_id` (N:1, vault 행은 유저에 속함)
+- `items.user_id` → `users.user_id` (N:1, item 행은 유저에 속함)

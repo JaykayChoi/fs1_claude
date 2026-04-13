@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > This file represents the final schema result from `go/mig/migrations/` migration files.
-> Last applied migration: `20260327204248-accounts.sql`
+> Last applied migration: `20260413094751-create_vaults_and_items_table.sql`
 
 ## accounts
 
@@ -69,7 +69,43 @@ CREATE TABLE `servers` (
 );
 ```
 
+## vaults
+
+Currency/stackable items vault. Stores flat-amount items (gold, gems, etc.) per user.
+
+```sql
+CREATE TABLE `vaults` (
+  `user_id` INT NOT NULL,
+  `item_id` BIGINT NOT NULL DEFAULT '0',
+  `item_no` INT NOT NULL,
+  `amount` BIGINT NOT NULL DEFAULT '0',
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`user_id`, `item_id`),
+  INDEX `idx_vaults_item_no` (`item_no`)
+);
+```
+
+## items
+
+Equipment/unique items. Stores individual items with level and option JSON per user.
+
+```sql
+CREATE TABLE `items` (
+  `user_id` INT NOT NULL,
+  `item_id` BIGINT NOT NULL DEFAULT '0',
+  `item_no` INT NOT NULL,
+  `amount` BIGINT NOT NULL DEFAULT '0',
+  `lv` INT NOT NULL DEFAULT '0',
+  `opt` JSON NOT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`user_id`, `item_id`),
+  INDEX `idx_items_item_no` (`item_no`)
+);
+```
+
 ## Relationships
 
 - `users.account_id` → `accounts.account_id` (1:N, one account can have multiple server users)
 - `users.server_id` → `servers.server_id` (N:1, server the user belongs to)
+- `vaults.user_id` → `users.user_id` (N:1, vault rows belong to a user)
+- `items.user_id` → `users.user_id` (N:1, item rows belong to a user)

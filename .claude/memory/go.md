@@ -12,7 +12,7 @@ type: project
 
 - Never directly modify `*_gen.go` files (codegen overwrites them). On error, fix the referencing code or modify codegen schema and re-run
 - Never run `go mod tidy`, `go get`, or other go.mod/go.sum changing commands without prior approval. Use only `go build` for compilation
-- On "organize mysql schema" request: read `go/mig/migrations/` files in filename ascending order, apply Up only, update `go/mysql_schema.md`. Record last migration filename
+- On "디비 스키마 정리해줘" request: read `go/mig/migrations/` files in filename ascending order, apply Up only, update `go/mysql_schema.md`. Record last migration filename
 
 ## Reference Documents
 
