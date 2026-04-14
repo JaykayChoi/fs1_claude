@@ -56,19 +56,28 @@ public static class Routes
 
 ### Step 3 (if needed): Add Store Subscription
 
-If a Store needs to save this response data:
+If a Store needs to save this response data, subscribe in the constructor (VContainer injects `ClientNetwork`):
 
 ```csharp
-// In the Store's Awake()
-ClientNetwork.Instance.On<L2C.ResponseType>(HandleResponse);
-
-private void HandleResponse(L2C.ResponseType data)
+// In the Store's constructor
+public class SomeStore
 {
-    // Save data
-}
+    public SomeStore(ClientNetwork clientNetwork)
+    {
+        clientNetwork.On<L2C.ResponseType>(HandleResponse);
+    }
 
-// In the Store's OnDestroy()
-ClientNetwork.Instance.Off<L2C.ResponseType>(HandleResponse);
+    private void HandleResponse(L2C.ResponseType data)
+    {
+        // Save data
+    }
+}
+```
+
+Register the Store in `ProjectLifetimeScope`:
+
+```csharp
+builder.Register<SomeStore>(Lifetime.Singleton);
 ```
 
 ## Calling a Request
@@ -93,7 +102,7 @@ ClientNetwork.Instance.ReqSomething("a", 1,
 | `Network/Core/NetworkSession.cs` | Session state, ping (do not modify) |
 | `Network/Core/NetworkConfig.cs` | Server address, routes |
 | `Network/Core/NetworkEventBus.cs` | Type-based pub/sub (do not modify) |
-| `Network/Store/AccountStore.cs` | Login data storage via event bus |
+| `Models/AccountStore.cs` | Login data storage (VContainer singleton) |
 | `Network/*_gen.cs` | Auto-generated packets (do not modify) |
 
 ## Namespaces
@@ -105,4 +114,4 @@ ClientNetwork.Instance.ReqSomething("a", 1,
 | `FS1.Network` | Common types (LoginClient, Error) |
 | `FS1.Network.Errors` | Proto, EErrorCode, EErrorHandle |
 | `FS1.Network.Core` | Framework internals (HttpTransport, NetworkSession, etc.) |
-| `FS1.Network.Store` | Data stores (AccountStore) |
+| `FS1.Models` | Data stores (AccountStore) |

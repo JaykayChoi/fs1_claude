@@ -1,9 +1,8 @@
 using UnityEngine;
 using FS1.Network;
 using FS1.Network.Core;
-using FS1.Network.L2C;
 using FS1.Network.Errors;
-using FS1.Network.Store;
+using FS1.Network.L2C;
 
 namespace FS1.Test
 {
@@ -23,8 +22,6 @@ namespace FS1.Test
 
         private void Start()
         {
-            var store = AccountStore.Instance;
-
             ClientNetwork.Instance.OnSessionExpired += HandleSessionExpired;
             ClientNetwork.Instance.OnNetworkError += HandleNetworkError;
 
@@ -45,7 +42,6 @@ namespace FS1.Test
                 Debug.Log($"  SessionId: {result.Data.SessionId}");
                 Debug.Log($"  AccountId: {result.Data.AccountId}");
                 Debug.Log($"  Nickname: {result.Data.Nickname}");
-                Debug.Log($"  AccountStore.IsLoggedIn: {AccountStore.Instance.IsLoggedIn}");
             }
             else if (result.ErrorData != null)
             {
@@ -64,7 +60,6 @@ namespace FS1.Test
                     Debug.Log($"  SessionId: {login.SessionId}");
                     Debug.Log($"  AccountId: {login.AccountId}");
                     Debug.Log($"  Nickname: {login.Nickname}");
-                    Debug.Log($"  AccountStore.IsLoggedIn: {AccountStore.Instance.IsLoggedIn}");
                 },
                 onError: error =>
                 {

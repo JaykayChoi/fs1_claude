@@ -16,20 +16,18 @@
 ```
 Assets/Scripts/
 ├── Core/                    # 핵심 인프라
-│   ├── DI/                  # VContainer Lifetime Scope, Installer
-│   ├── Navigation/          # INavigationService, 화면 전환
+│   ├── DI/                  # VContainer LifetimeScope (ProjectLifetimeScope)
 │   ├── Base/                # ViewModelBase, ReactiveProperty<T>
-│   └── State/               # 글로벌 상태 (SessionState, AppState)
-├── Services/                # 서비스 인터페이스 및 구현
-│   ├── Network/             # INetworkService, HttpClient 래퍼
-│   ├── Cms/                 # ICmsProvider (CmsManager 래퍼)
-│   └── Resource/            # 리소스 로딩 추상화
-├── Models/                  # Domain Models (CMS + Server 데이터 결합)
+│   └── Utility/             # 헬퍼 클래스 (PlaceholderSprites 등)
+├── Models/                  # Store (AccountStore 등) — DI를 통한 서버 데이터 보관
 ├── ViewModels/              # 화면별 ViewModel
 ├── Views/                   # View Controller (MonoBehaviour)
 ├── UI/                      # UXML, USS 파일
-├── Cms/                     # (기존) 자동생성 - 수정 금지
-└── Network/                 # (기존) 자동생성 - 수정 금지
+├── Game/                    # 게임플레이 시스템 (World, Player, Camera, Debug)
+├── Cms/                     # 기획 데이터 (Excel → 자동생성 테이블 + 수동 CmsProvider)
+├── Network/                 # 서버 통신 (ClientNetwork, HTTP 전송, 프로토콜 DTO)
+├── Test/                    # 통합 및 단위 테스트
+└── Editor/                  # 에디터 전용 도구 및 임포터
 ```
 
 ## 3. 아키텍처 상세 (MVVM 기반)
@@ -105,89 +103,75 @@ public class ReactiveProperty<T> : IDisposable
 * **역할**: 애플리케이션의 핵심 비즈니스 로직, 상태, 데이터 액세스를 담당합니다.
 * **구성 요소**:
 
-#### Network Service (HTTP/REST)
+#### Network (ClientNetwork)
 
-서버와의 API 통신을 전담합니다. `Result<T>` 패턴으로 에러 처리를 캡슐화합니다.
+`ClientNetwork`은 VContainer에 등록된 MonoBehaviour 싱글톤입니다. HTTP POST + JSON을 통한 서버 통신, 세션 관리, 이벤트 발행을 담당합니다.
 
 ```csharp
-public interface INetworkService
-{
-    Task<Result<TResponse>> RequestAsync<TResponse>(object request,
-        CancellationToken ct = default);
-}
+// ViewModel에서 ClientNetwork를 직접 호출 (VContainer로 주입)
+var result = await clientNetwork.ReqDevLogin(account, password);
+if (result.IsSuccess) { /* result.Data */ }
 ```
+
+응답은 `NetworkEventBus`를 통해 Store 구독용으로 발행됩니다. 전체 요청/응답 패턴은 `Network/NETWORK_API_GUIDE.md` 참조.
 
 #### CMS Provider (정적 데이터)
 
-기존 `CmsManager` static 호출을 DI 가능하도록 래핑합니다. 자동 생성된 파일은 수정하지 않습니다.
+`CmsProvider`는 `CmsManager` static 호출을 래핑합니다. 자동 생성된 테이블 파일은 수정하지 않습니다.
 
 ```csharp
-public interface ICmsProvider
-{
-    CmsItemRow GetItem(ItemNo no);
-    CmsFacilityRow GetFacility(FacilityNo no);
-    CmsItemBoxRow GetItemBox(ItemBoxNo no);
-}
-
 public class CmsProvider : ICmsProvider
 {
     public CmsItemRow GetItem(ItemNo no) => CmsManager.GetItem(no);
-    // 기존 static 호출을 래핑
 }
 ```
 
 #### Domain Model
 
-서버 API의 동적 데이터(DTO)와 CMS의 정적 데이터를 결합하여 ViewModel이 소비할 수 있는 비즈니스 객체를 제공합니다. 기존 Type-safe ID(`ItemNo`, `FacilityNo` 등)를 그대로 활용합니다.
+서버 API의 동적 데이터(`*_gen.cs`의 DTO)와 CMS 정적 데이터를 결합합니다. 기존 Type-safe ID(`ItemNo`, `FacilityNo` 등)를 그대로 활용합니다.
 
-## 4. 네비게이션 시스템
+## 4. 네비게이션
 
-화면 간 이동, 파라미터 전달, 모달/팝업을 관리합니다.
+현재는 `SceneManager.LoadScene()`을 직접 호출하여 씬 전환합니다. 계획된 `INavigationService` 추상화는 Section 11 참조.
 
 ```csharp
-public interface INavigationService
-{
-    /// 지정한 ViewModel의 화면으로 이동
-    Task NavigateToAsync<TViewModel>(object parameter = null)
-        where TViewModel : ViewModelBase;
-
-    /// 이전 화면으로 복귀
-    Task GoBackAsync();
-
-    /// 팝업/모달 표시
-    Task ShowPopupAsync<TViewModel>(object parameter = null)
-        where TViewModel : ViewModelBase;
-
-    /// 팝업 닫기
-    Task ClosePopupAsync();
-}
+// 현재 패턴 — 직접 씬 로딩
+SceneManager.LoadScene("MainScene");
 ```
 
 **화면 유형:**
-* **Screen**: 전체 화면 전환 (Push/Pop 스택 기반)
-* **Popup/Modal**: 현재 화면 위에 오버레이
-* **Toast**: 비차단 알림 메시지
+* **Scene**: 전체 씬 전환 (Bootstrap → Login → Main)
+* **Popup/Modal**: 미구현 (계획됨)
+* **Toast**: 미구현 (계획됨)
 
 ## 5. 글로벌 상태 관리
 
-여러 화면에서 공유하는 상태를 DI로 관리합니다.
+여러 화면에서 공유하는 상태를 VContainer DI로 관리합니다. Store는 순수 C# 클래스로 싱글톤 등록합니다 — MonoBehaviour가 아닙니다.
 
 ```csharp
-public class SessionState
+// Models/AccountStore.cs — 로그인 데이터 보관, VContainer로 주입
+public class AccountStore
 {
-    public ReactiveProperty<bool> IsLoggedIn { get; } = new(false);
-    public AccountId AccountId { get; set; }
-    public UserId UserId { get; set; }
-    public string AuthToken { get; set; }
-    public string Nickname { get; set; }
-}
+    public Login LoginData { get; private set; }
+    public bool IsLoggedIn => LoginData != null;
+    public AccountId AccountId => LoginData?.AccountId ?? default;
+    public UserId UserId => LoginData?.UserId ?? default;
+    public string Nickname => LoginData?.Nickname ?? "";
 
-public class AppState
-{
-    public ReactiveProperty<bool> IsNetworkAvailable { get; } = new(true);
-    public ReactiveProperty<bool> IsInBackground { get; } = new(false);
+    public AccountStore(ClientNetwork clientNetwork)
+    {
+        clientNetwork.On<Login>(HandleLogin);
+        clientNetwork.OnSessionExpired += HandleSessionExpired;
+    }
 }
 ```
+
+`ProjectLifetimeScope`에 등록:
+```csharp
+builder.Register<AccountStore>(Lifetime.Singleton);
+```
+
+향후 Store (예: `ItemStore`, `PlayerStore`)도 동일 패턴: 생성자 주입, 싱글톤 등록.
 
 ## 6. 에러 핸들링 전략
 
@@ -198,7 +182,7 @@ public class AppState
   ├─ None:  무시 (ViewModel에서 직접 처리)
   ├─ Toast: UI 토스트 메시지 (비차단)
   ├─ Close: 현재 화면 닫기 + 에러 표시
-  └─ Main: 메인으로 강제 이동 + 재연결
+  └─ Lobby: 메인으로 강제 이동 + 재연결
 
 네트워크 에러 → 별도 처리:
   ├─ Timeout:     재시도 팝업 표시
@@ -248,11 +232,41 @@ public class AppState
 
 | Step | 내용 | 상세 |
 |------|------|------|
-| **0** | **인프라 셋업** | VContainer 설치, ReactiveProperty 구현, ViewModelBase 정의, INavigationService 구현, 프로젝트 폴더 구조 생성 |
-| **1** | 데이터 레이어 정의 | API DTO 확인 (기존 자동생성 활용), Domain Model 설계, CMS 데이터 매핑 전략 수립 |
-| **2** | Service 레이어 작성 | ICmsProvider 래퍼, INetworkService 인터페이스 및 구현체, 에러 핸들링 (Result<T>) |
-| **3** | ViewModel 작성 | Model 연동 로직, 상태 프로퍼티 (ReactiveProperty), View를 위한 이벤트 정의 |
-| **4** | View 레이어 작성 | UXML 구조 작성 및 USS 스타일링 |
-| **5** | View Controller 작성 및 바인딩 | UXML 로드, VisualElement 쿼리, ViewModel 이벤트 구독 및 연결 |
-| **6** | 네비게이션 연결 | 화면 간 이동 연결, 파라미터 전달, 딥링크 진입점 |
-| **7** | 통합 테스트 | E2E 플로우 검증, 에러 시나리오 테스트, ViewModel 단위 테스트 |
+| **0** | **인프라 셋업** | VContainer 설치, ReactiveProperty, ViewModelBase, ProjectLifetimeScope, 폴더 구조 |
+| **1** | 데이터 레이어 정의 | API DTO 확인 (기존 자동생성 활용), Models/에 Store 추가, LifetimeScope에 등록 |
+| **2** | ViewModel 작성 | Store/ClientNetwork를 생성자 주입, 상태 프로퍼티 (ReactiveProperty), View를 위한 이벤트 정의 |
+| **3** | View 레이어 작성 | UXML 구조 작성 및 USS 스타일링 |
+| **4** | View Controller 작성 및 바인딩 | UXML 로드, VisualElement 쿼리, ViewModel 이벤트 구독 및 연결 |
+| **5** | 네비게이션 연결 | SceneManager를 통한 화면 간 이동, 파라미터 전달 |
+| **6** | 통합 테스트 | E2E 플로우 검증, 에러 시나리오 테스트, 에디터 스모크 테스트 |
+
+## 11. 향후 아키텍처 진화
+
+프로젝트가 특정 복잡도 임계점에 도달했을 때 도입할 구조 변경.
+
+### Services 레이어 (`Services/`)
+
+**도입 시점:** ViewModel 단위 테스트에서 네트워크 호출 mock이 필요하거나, WebSocket 등 두 번째 transport가 HTTP와 병행 추가될 때.
+
+**내용:** `Services/` 폴더에 인터페이스 추상화 생성:
+- `Services/Network/INetworkService` — ClientNetwork를 인터페이스로 감싸기
+- `Services/Cms/ICmsProvider` — 이미 Cms/에 존재, 이쪽으로 이동
+- `Services/Resource/` — 리소스 로딩 추상화
+
+**지금 안 하는 이유:** ViewModel이 2개뿐. ClientNetwork이 이미 VContainer로 주입 가능. 인터페이스 레이어는 단순 pass-through 래퍼만 추가할 뿐 실질적 이득 없음.
+
+### Navigation 서비스 (`Core/Navigation/`)
+
+**도입 시점:** 화면이 3~4개 이상이 되거나, 파라미터 전달/백스택 관리/모달·팝업 레이어링이 필요할 때.
+
+**내용:** `INavigationService` 생성 — `NavigateToAsync<TViewModel>()`, `GoBackAsync()`, `ShowPopupAsync()`. 직접 `SceneManager.LoadScene()` 호출을 대체.
+
+**지금 안 하는 이유:** 씬이 3개(Bootstrap, Login, Main)뿐이고 단순 선형 플로우. 직접 씬 로딩으로 충분.
+
+### Result\<T\> 에러 패턴
+
+**도입 시점:** 다수의 API 엔드포인트에서 일관된 에러 처리와 재시도 로직이 필요하거나, ViewModel이 네트워크 에러/인증 에러/비즈니스 에러를 구분해야 할 때.
+
+**내용:** 기존 `NetworkResponse<T>`를 타입화된 에러 카테고리를 포함하는 `Result<T>`로 대체.
+
+**지금 안 하는 이유:** 현재 `NetworkResponse<T>`의 `IsSuccess`/`ErrorData`로 기존 요구사항 충족. API 호출이 소수.

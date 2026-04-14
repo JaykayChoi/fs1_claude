@@ -1,14 +1,23 @@
 using System.Threading.Tasks;
 using FS1.Cms;
+using FS1.Models;
 using FS1.Network;
-using FS1.Network.Store;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using VContainer;
 
 namespace FS1.Core
 {
     public class BootstrapController : MonoBehaviour
     {
+        private AccountStore accountStore;
+
+        [Inject]
+        public void Construct(AccountStore accountStore)
+        {
+            this.accountStore = accountStore;
+        }
+
         private async void Start()
         {
             Debug.Log("[Bootstrap] Initializing...");
@@ -16,7 +25,7 @@ namespace FS1.Core
             await InitializeCmsAsync();
             await InitializeNetworkAsync();
 
-            string nextScene = AccountStore.Instance.IsLoggedIn
+            string nextScene = accountStore.IsLoggedIn
                 ? "MainScene"
                 : "LoginScene";
 
@@ -37,7 +46,6 @@ namespace FS1.Core
 
         private Task InitializeNetworkAsync()
         {
-            // Ensures the singleton is created and DontDestroyOnLoad
             var _ = ClientNetwork.Instance;
             Debug.Log("[Bootstrap] Network initialized");
             return Task.CompletedTask;

@@ -252,7 +252,7 @@ private void OnDoorOpened()
 
 - `using` directives go **outside** namespace, at file top.
 - Sort: `System.*` first, then alphabetical.
-- Use file-scoped namespace declarations.
+- **Do NOT use file-scoped namespace** (`namespace X;`). Unity's C# compiler targets C# 9.0, which does not support this feature. Always use block-scoped namespace with braces.
 - Mirror folder structure: `MyGame.AI`, `MyGame.UI`.
 - Max 2-3 levels deep.
 
@@ -262,7 +262,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using MyGame.Utils;
 
-namespace MyGame.GameFlow;
+namespace MyGame.GameFlow
+{
+    public class MyClass
+    {
+    }
+}
 ```
 
 ## Other Rules

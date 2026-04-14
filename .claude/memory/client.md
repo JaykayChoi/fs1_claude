@@ -32,8 +32,13 @@ type: feedback
 - Rendering: **Y-sort** (characters walk behind upper portion of buildings)
 - Character: sprite sheet per character, PPU=100 (Mari: 150x162 px)
 
+## References
+
+- [EDITOR_TESTING.md](../EDITOR_TESTING.md) — Editor smoke test guide (Bootstrap → Login → MainScene → Movement)
+
 ## Work Rules
 
 - **Before writing or modifying any C# file: read `FS1/CSHARP_CONVENTION.md` first. No exceptions.**
-- When working on client, follow MVVM patterns and implementation pipeline per `FS1/CLIENT_ARCHITECTURE.md`
+- **Before any client work: read `FS1/CLIENT_ARCHITECTURE.md` first.** Follow MVVM patterns and implementation pipeline described there.
+- **If client work changes architecture** (folder structure, DI registration, new patterns, navigation, etc.), **update `CLIENT_ARCHITECTURE.md` and its `.kr.md` translation** to match. The doc must always reflect the actual codebase.
 - Architecture: MVVM + VContainer + UI Toolkit combination confirmed (2026-03-27)

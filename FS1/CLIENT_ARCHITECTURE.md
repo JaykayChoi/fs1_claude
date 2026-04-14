@@ -16,20 +16,18 @@
 ```
 Assets/Scripts/
 ├── Core/                    # Core infrastructure
-│   ├── DI/                  # VContainer Lifetime Scope, Installer
-│   ├── Navigation/          # INavigationService, screen transitions
+│   ├── DI/                  # VContainer LifetimeScope (ProjectLifetimeScope)
 │   ├── Base/                # ViewModelBase, ReactiveProperty<T>
-│   └── State/               # Global state (SessionState, AppState)
-├── Services/                # Service interfaces and implementations
-│   ├── Network/             # INetworkService, HttpClient wrapper
-│   ├── Cms/                 # ICmsProvider (CmsManager wrapper)
-│   └── Resource/            # Resource loading abstraction
-├── Models/                  # Domain Models (CMS + Server data combined)
+│   └── Utility/             # Helper classes (PlaceholderSprites, etc.)
+├── Models/                  # Stores (AccountStore, etc.) — server data persistence via DI
 ├── ViewModels/              # Per-screen ViewModel
 ├── Views/                   # View Controller (MonoBehaviour)
 ├── UI/                      # UXML, USS files
-├── Cms/                     # (Existing) Auto-generated - DO NOT MODIFY
-└── Network/                 # (Existing) Auto-generated - DO NOT MODIFY
+├── Game/                    # Gameplay systems (World, Player, Camera, Debug)
+├── Cms/                     # Design data (Excel → auto-generated tables + manual CmsProvider)
+├── Network/                 # Server communication (ClientNetwork, HTTP transport, protocol DTOs)
+├── Test/                    # Integration and unit tests
+└── Editor/                  # Editor-only tools and importers
 ```
 
 ## 3. Architecture Details (MVVM-Based)
@@ -105,89 +103,75 @@ public class ReactiveProperty<T> : IDisposable
 * **Role**: Handles core business logic, state, and data access.
 * **Components**:
 
-#### Network Service (HTTP/REST)
+#### Network (ClientNetwork)
 
-Handles all API communication with the server. Encapsulates error handling with the `Result<T>` pattern.
+`ClientNetwork` is a MonoBehaviour singleton registered into VContainer. It handles all server communication via HTTP POST + JSON, session management, and event publishing.
 
 ```csharp
-public interface INetworkService
-{
-    Task<Result<TResponse>> RequestAsync<TResponse>(object request,
-        CancellationToken ct = default);
-}
+// ViewModel calls ClientNetwork directly (injected via VContainer)
+var result = await clientNetwork.ReqDevLogin(account, password);
+if (result.IsSuccess) { /* result.Data */ }
 ```
+
+Responses are published via `NetworkEventBus` for Store subscriptions. See `Network/NETWORK_API_GUIDE.md` for the full request/response pattern.
 
 #### CMS Provider (Static Data)
 
-Wraps existing `CmsManager` static calls to make them DI-compatible. Auto-generated files are not modified.
+`CmsProvider` wraps `CmsManager` static calls. Auto-generated table files are not modified.
 
 ```csharp
-public interface ICmsProvider
-{
-    CmsItemRow GetItem(ItemNo no);
-    CmsFacilityRow GetFacility(FacilityNo no);
-    CmsItemBoxRow GetItemBox(ItemBoxNo no);
-}
-
 public class CmsProvider : ICmsProvider
 {
     public CmsItemRow GetItem(ItemNo no) => CmsManager.GetItem(no);
-    // Wraps existing static calls
 }
 ```
 
 #### Domain Model
 
-Combines server API dynamic data (DTOs) with CMS static data to provide business objects consumable by ViewModels. Leverages existing Type-safe IDs (`ItemNo`, `FacilityNo`, etc.) as-is.
+Combines server API dynamic data (DTOs from `*_gen.cs`) with CMS static data. Leverages existing Type-safe IDs (`ItemNo`, `FacilityNo`, etc.) as-is.
 
-## 4. Navigation System
+## 4. Navigation
 
-Manages screen transitions, parameter passing, and modals/popups.
+Currently uses direct `SceneManager.LoadScene()` calls for scene transitions. See Section 11 for the planned `INavigationService` abstraction.
 
 ```csharp
-public interface INavigationService
-{
-    /// Navigate to the screen of the specified ViewModel
-    Task NavigateToAsync<TViewModel>(object parameter = null)
-        where TViewModel : ViewModelBase;
-
-    /// Go back to previous screen
-    Task GoBackAsync();
-
-    /// Show popup/modal
-    Task ShowPopupAsync<TViewModel>(object parameter = null)
-        where TViewModel : ViewModelBase;
-
-    /// Close popup
-    Task ClosePopupAsync();
-}
+// Current pattern — direct scene loading
+SceneManager.LoadScene("MainScene");
 ```
 
-**Screen Types:**
-* **Screen**: Full screen transition (Push/Pop stack-based)
-* **Popup/Modal**: Overlay on current screen
-* **Toast**: Non-blocking notification message
+**Scene Types:**
+* **Scene**: Full scene transition (Bootstrap → Login → Main)
+* **Popup/Modal**: Not yet implemented (planned)
+* **Toast**: Not yet implemented (planned)
 
 ## 5. Global State Management
 
-Manages shared state across multiple screens via DI.
+Manages shared state across multiple screens via VContainer DI. Stores are plain C# classes registered as singletons — not MonoBehaviours.
 
 ```csharp
-public class SessionState
+// Models/AccountStore.cs — holds login data, injected via VContainer
+public class AccountStore
 {
-    public ReactiveProperty<bool> IsLoggedIn { get; } = new(false);
-    public AccountId AccountId { get; set; }
-    public UserId UserId { get; set; }
-    public string AuthToken { get; set; }
-    public string Nickname { get; set; }
-}
+    public Login LoginData { get; private set; }
+    public bool IsLoggedIn => LoginData != null;
+    public AccountId AccountId => LoginData?.AccountId ?? default;
+    public UserId UserId => LoginData?.UserId ?? default;
+    public string Nickname => LoginData?.Nickname ?? "";
 
-public class AppState
-{
-    public ReactiveProperty<bool> IsNetworkAvailable { get; } = new(true);
-    public ReactiveProperty<bool> IsInBackground { get; } = new(false);
+    public AccountStore(ClientNetwork clientNetwork)
+    {
+        clientNetwork.On<Login>(HandleLogin);
+        clientNetwork.OnSessionExpired += HandleSessionExpired;
+    }
 }
 ```
+
+Register in `ProjectLifetimeScope`:
+```csharp
+builder.Register<AccountStore>(Lifetime.Singleton);
+```
+
+Future stores (e.g., `ItemStore`, `PlayerStore`) follow the same pattern: constructor-injected, registered as singletons.
 
 ## 6. Error Handling Strategy
 
@@ -198,7 +182,7 @@ Server response error → Branch by EErrorHandle:
   ├─ None:  Ignore (ViewModel handles directly)
   ├─ Toast: UI toast message (non-blocking)
   ├─ Close: Close current screen + display error
-  └─ Main: Force navigate to main + reconnect
+  └─ Lobby: Force navigate to main + reconnect
 
 Network error → Separate handling:
   ├─ Timeout:     Show retry popup
@@ -248,11 +232,41 @@ When implementing features, do not write everything at once. Follow this order f
 
 | Step | Content | Details |
 |------|---------|---------|
-| **0** | **Infrastructure setup** | VContainer installation, ReactiveProperty implementation, ViewModelBase definition, INavigationService implementation, project folder structure creation |
-| **1** | Data layer definition | Verify API DTOs (use existing auto-generated), design Domain Models, establish CMS data mapping strategy |
-| **2** | Service layer implementation | ICmsProvider wrapper, INetworkService interface and implementation, error handling (Result<T>) |
-| **3** | ViewModel implementation | Model integration logic, state properties (ReactiveProperty), event definitions for View |
-| **4** | View layer implementation | UXML structure creation and USS styling |
-| **5** | View Controller implementation and binding | UXML loading, VisualElement queries, ViewModel event subscription and connection |
-| **6** | Navigation connection | Screen-to-screen navigation, parameter passing, deep link entry points |
-| **7** | Integration testing | E2E flow verification, error scenario testing, ViewModel unit testing |
+| **0** | **Infrastructure setup** | VContainer installation, ReactiveProperty, ViewModelBase, ProjectLifetimeScope, folder structure |
+| **1** | Data layer definition | Verify API DTOs (use existing auto-generated), add Stores to Models/, register in LifetimeScope |
+| **2** | ViewModel implementation | Inject Stores/ClientNetwork via constructor, state properties (ReactiveProperty), event definitions for View |
+| **3** | View layer implementation | UXML structure creation and USS styling |
+| **4** | View Controller implementation and binding | UXML loading, VisualElement queries, ViewModel event subscription and connection |
+| **5** | Navigation connection | Screen-to-screen navigation via SceneManager, parameter passing |
+| **6** | Integration testing | E2E flow verification, error scenario testing, editor smoke test |
+
+## 11. Future Architecture Evolutions
+
+Structural changes to introduce when the project reaches specific complexity thresholds.
+
+### Services Layer (`Services/`)
+
+**When:** ViewModel unit tests need to mock network calls, or a second transport (e.g., WebSocket for real-time) is added alongside HTTP.
+
+**What:** Create `Services/` folder with interface abstractions:
+- `Services/Network/INetworkService` — wraps ClientNetwork behind an interface
+- `Services/Cms/ICmsProvider` — already exists in Cms/, move here
+- `Services/Resource/` — resource loading abstraction
+
+**Why not now:** Only 2 ViewModels exist. ClientNetwork is already injectable via VContainer. The interface layer would only add pass-through wrappers with no practical benefit.
+
+### Navigation Service (`Core/Navigation/`)
+
+**When:** More than 3~4 screens exist, or screens need parameter passing, back-stack management, or modal/popup layering.
+
+**What:** Create `INavigationService` with `NavigateToAsync<TViewModel>()`, `GoBackAsync()`, `ShowPopupAsync()`. Replace direct `SceneManager.LoadScene()` calls.
+
+**Why not now:** Only 3 scenes (Bootstrap, Login, Main) with simple linear flow. Direct scene loading is sufficient.
+
+### Result\<T\> Error Pattern
+
+**When:** Multiple API endpoints need consistent error handling with retry logic, or ViewModels need to distinguish between network errors, auth errors, and business errors.
+
+**What:** Replace raw `NetworkResponse<T>` with `Result<T>` that encapsulates success/failure with typed error categories.
+
+**Why not now:** Current `NetworkResponse<T>` with `IsSuccess`/`ErrorData` covers existing needs. Only a few API calls exist.

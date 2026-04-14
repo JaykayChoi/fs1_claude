@@ -6,7 +6,8 @@
 
 ## 사전 조건
 
-- Unity Editor가 열려있고 FS1 프로젝트가 로드된 상태
+- Unity 6 Editor가 열려있고 FS1 프로젝트가 로드된 상태
+- Console에 컴파일 에러 없음
 - 서버가 실행 중 (아래 지침에 따라 직접 시작 가능)
 
 ## 서버 시작하기
@@ -24,22 +25,9 @@ curl http://127.0.0.1:9001/health
 # 기대값: 200 OK
 ```
 
-## 전체 플레이 플로우 실행
+## unity-cli를 사용한 로그인
 
-전체 플로우 테스트 시 반드시 **BootstrapScene** 에서 플레이를 시작합니다:
-
-1. 에디터에서 `BootstrapScene` 열기
-2. Play 버튼 누르기
-3. 자동으로 전환: `BootstrapScene → LoginScene → (로그인) → MainScene`
-
-### 로그인
-
-LoginScene UI에서 임의의 개발 계정 정보를 입력합니다 (최초 로그인 시 계정이 자동 생성됩니다):
-
-- **Account**: 2자 이상 아무 문자열, 예: `testdev`
-- **Password**: 2자 이상 아무 문자열, 예: `testpw`
-
-또는 `unity-cli`를 사용해 프로그래밍 방식으로 로그인 — 실제 버튼 클릭과 완전히 동일한 코드 경로를 탑니다:
+프로그래밍 방식으로 로그인 — 실제 버튼 클릭과 완전히 동일한 코드 경로:
 
 ```bash
 unity-cli exec "
@@ -53,14 +41,67 @@ return \"ok\";
 
 > **주의:** `ClientNetwork.Instance.ReqDevLogin()`을 직접 호출하지 마세요 — `LoginViewModel`을 우회하므로 `LoginSucceeded`가 발생하지 않아 씬 전환이 이루어지지 않습니다.
 
+## 스모크 테스트 (수동)
+
+클라이언트 주요 변경 후 핵심 게임 루프를 검증하기 위해 전체를 실행합니다.
+
+### Step 1 — Bootstrap Scene
+
+1. `Assets/Scenes/BootstrapScene.unity` 열기
+2. **Play** 버튼 클릭
+
+**Console 예상 출력 (순서대로):**
+```
+[Bootstrap] Initializing...
+[Bootstrap] CMS initialized
+[Bootstrap] Network initialized
+[Bootstrap] Loading LoginScene
+```
+
+**예상 결과:** LoginScene이 자동으로 로드됨 (로그인 상태 아님)
+
+### Step 2 — 개발용 로그인
+
+1. LoginScene UI에서 입력:
+   - **Account:** 2자 이상 아무 문자열, 예: `testdev`
+   - **Password:** 2자 이상 아무 문자열, 예: `testpw`
+2. **Login** 버튼 클릭
+
+최초 로그인 시 계정이 자동 생성됩니다.
+
+**Console 예상 출력:**
+```
+[AccountStore] Login saved: AccountId=..., Nickname=...
+```
+
+**예상 결과:** MainScene이 자동으로 로드됨
+
+### Step 3 — 캐릭터 이동
+
+1. 로그인 완료 후 MainScene에서
+2. **WASD** 또는 **방향키** 입력
+
+**예상 결과:**
+- 플레이어 캐릭터가 누른 방향으로 이동
+- 카메라가 캐릭터를 부드럽게 따라감
+
+### 통과 기준
+
+세 단계 모두 Unity Console에 **빨간 에러 없이** 완료되어야 합니다.
+
+| 결과 | 의미 |
+|------|------|
+| 빨간 에러 | **실패** — 머지 전 원인 파악 필요 |
+| 노란 경고 | 허용 (새로 생긴 경고라면 확인 권장) |
+| 빨간 에러 없음 | **통과** |
+
+Unity Editor에서 **Play** 버튼을 다시 클릭하면 Play Mode 종료.
+
 ## 로그인 후 상태 검증
 
 ```bash
 # 현재 씬 확인
 unity-cli exec "return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;"
-
-# 로그인 상태 확인
-unity-cli exec "return FS1.Network.Store.AccountStore.Instance.IsLoggedIn.ToString();"
 
 # 플레이어 이동 시스템 확인
 unity-cli exec "
@@ -81,3 +122,9 @@ return string.Format(\"mapEnabled={0} | moveEnabled={1} | inputIsActive={2}\",
 unity-cli console --type error
 unity-cli console --type error,warning --lines 20
 ```
+
+## 문제 해결
+
+- LoginScene 로드됐지만 로그인 실패: `lobbyd`가 `localhost:9001`에서 실행 중인지 확인
+- `[Bootstrap]` 메시지가 안 나타남: BootstrapScene에 `[ProjectLifetimeScope]` GameObject가 있고 `ProjectLifetimeScope` 컴포넌트가 붙어있는지 확인
+- Console 위치: Unity Editor 하단 (Window → General → Console)

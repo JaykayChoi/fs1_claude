@@ -4,7 +4,8 @@
 
 ## Prerequisites
 
-- Unity Editor open with FS1 project loaded
+- Unity 6 Editor open with FS1 project loaded
+- No compile errors in the Console
 - Server running (or start it manually per instructions below)
 
 ## Starting the Server
@@ -22,22 +23,9 @@ curl http://127.0.0.1:9001/health
 # Expected: 200 OK
 ```
 
-## Running the Full Play Flow
+## Login via unity-cli
 
-Always start play from **BootstrapScene** to test the complete flow:
-
-1. Open `BootstrapScene` in the editor
-2. Press Play
-3. The game automatically transitions: `BootstrapScene → LoginScene → (login) → MainScene`
-
-### Login
-
-On the LoginScene UI, enter any dev account credentials (account is created automatically on first login):
-
-- **Account**: any string (min 2 chars), e.g. `testdev`
-- **Password**: any string (min 2 chars), e.g. `testpw`
-
-Or use `unity-cli` to login programmatically — takes the exact same code path as a real button click:
+Login programmatically — takes the exact same code path as a real button click:
 
 ```bash
 unity-cli exec "
@@ -51,14 +39,67 @@ return \"ok\";
 
 > **Note:** Do NOT use `ClientNetwork.Instance.ReqDevLogin()` directly — it bypasses `LoginViewModel` and `LoginSucceeded` never fires, so the scene transition does not happen.
 
+## Smoke Test (Manual)
+
+Run this end-to-end after any significant client-side change to verify the core game loop.
+
+### Step 1 — Bootstrap Scene
+
+1. Open `Assets/Scenes/BootstrapScene.unity`
+2. Press **Play**
+
+**Expected Console output (in order):**
+```
+[Bootstrap] Initializing...
+[Bootstrap] CMS initialized
+[Bootstrap] Network initialized
+[Bootstrap] Loading LoginScene
+```
+
+**Expected result:** LoginScene loads automatically (player is not logged in).
+
+### Step 2 — Dev Login
+
+1. In the LoginScene UI, enter:
+   - **Account:** any string (min 2 chars), e.g. `testdev`
+   - **Password:** any string (min 2 chars), e.g. `testpw`
+2. Click the **Login** button
+
+Account is created automatically on first login.
+
+**Expected Console output:**
+```
+[AccountStore] Login saved: AccountId=..., Nickname=...
+```
+
+**Expected result:** MainScene loads automatically.
+
+### Step 3 — Character Movement
+
+1. In MainScene (after login completes)
+2. Press **WASD** or **Arrow keys**
+
+**Expected result:**
+- Player character moves in the pressed direction
+- Camera follows the character smoothly
+
+### Pass Criteria
+
+All three steps complete with **no red errors** in the Unity Console window.
+
+| Result | Meaning |
+|--------|---------|
+| Red error | **FAIL** — investigate before merging |
+| Yellow warning | Acceptable (investigate if new) |
+| No red errors | **PASS** |
+
+Press **Play** again in the Unity Editor to exit Play Mode.
+
 ## Verifying State After Login
 
 ```bash
 # Check current scene
 unity-cli exec "return UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;"
-
-# Check login state
-unity-cli exec "return FS1.Network.Store.AccountStore.Instance.IsLoggedIn.ToString();"
 
 # Check player movement system
 unity-cli exec "
@@ -79,3 +120,9 @@ return string.Format(\"mapEnabled={0} | moveEnabled={1} | inputIsActive={2}\",
 unity-cli console --type error
 unity-cli console --type error,warning --lines 20
 ```
+
+## Troubleshooting
+
+- If LoginScene loads but login fails: confirm `lobbyd` is running on `localhost:9001`
+- If `[Bootstrap]` messages don't appear: check that `[ProjectLifetimeScope]` GameObject exists in BootstrapScene with the `ProjectLifetimeScope` component attached
+- Console is at the bottom of the Unity Editor (Window → General → Console)

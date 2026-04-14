@@ -56,19 +56,28 @@ public static class Routes
 
 ### Step 3 (필요 시): Store 구독 추가
 
-Store에서 이 응답 데이터를 저장해야 할 경우:
+Store에서 이 응답 데이터를 저장해야 할 경우, 생성자에서 구독합니다 (VContainer가 `ClientNetwork` 주입):
 
 ```csharp
-// Store의 Awake()에서
-ClientNetwork.Instance.On<L2C.ResponseType>(HandleResponse);
-
-private void HandleResponse(L2C.ResponseType data)
+// Store의 생성자에서
+public class SomeStore
 {
-    // 데이터 저장
-}
+    public SomeStore(ClientNetwork clientNetwork)
+    {
+        clientNetwork.On<L2C.ResponseType>(HandleResponse);
+    }
 
-// Store의 OnDestroy()에서
-ClientNetwork.Instance.Off<L2C.ResponseType>(HandleResponse);
+    private void HandleResponse(L2C.ResponseType data)
+    {
+        // 데이터 저장
+    }
+}
+```
+
+`ProjectLifetimeScope`에 Store 등록:
+
+```csharp
+builder.Register<SomeStore>(Lifetime.Singleton);
 ```
 
 ## 요청 호출 방법
@@ -93,7 +102,7 @@ ClientNetwork.Instance.ReqSomething("a", 1,
 | `Network/Core/NetworkSession.cs` | 세션 상태, 핑 (수정하지 않음) |
 | `Network/Core/NetworkConfig.cs` | 서버 주소, 라우트 |
 | `Network/Core/NetworkEventBus.cs` | 타입 기반 pub/sub (수정하지 않음) |
-| `Network/Store/AccountStore.cs` | 이벤트 버스 기반 로그인 데이터 저장소 |
+| `Models/AccountStore.cs` | 로그인 데이터 저장소 (VContainer 싱글톤) |
 | `Network/*_gen.cs` | 자동 생성 패킷 (수정하지 않음) |
 
 ## 네임스페이스
@@ -105,4 +114,4 @@ ClientNetwork.Instance.ReqSomething("a", 1,
 | `FS1.Network` | 공통 타입 (LoginClient, Error) |
 | `FS1.Network.Errors` | Proto, EErrorCode, EErrorHandle |
 | `FS1.Network.Core` | 프레임워크 내부 (HttpTransport, NetworkSession 등) |
-| `FS1.Network.Store` | 데이터 저장소 (AccountStore) |
+| `FS1.Models` | 데이터 저장소 (AccountStore) |
