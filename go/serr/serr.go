@@ -26,7 +26,7 @@ var gHttpCodes = [HandleMax]int{
 	200, // HandleNone
 	499, // HandleToast
 	400, // HandleClose
-	498, // HandleLobby
+	498, // HandleLogin
 }
 
 func Get(code ECodeType) *FError {

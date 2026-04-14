@@ -182,7 +182,7 @@ builder.Register<AccountStore>(Lifetime.Singleton);
   ├─ None:  무시 (ViewModel에서 직접 처리)
   ├─ Toast: UI 토스트 메시지 (비차단)
   ├─ Close: 현재 화면 닫기 + 에러 표시
-  └─ Lobby: 메인으로 강제 이동 + 재연결
+  └─ Login: LoginScene으로 강제 이동 + 재연결
 
 네트워크 에러 → 별도 처리:
   ├─ Timeout:     재시도 팝업 표시

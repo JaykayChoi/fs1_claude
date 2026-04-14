@@ -1,4 +1,4 @@
-handles: [none, toast, close, lobby]
+handles: [none, toast, close, login]
 errors:
   - name: no_error          # unused but it is assigned 0 value
     handle: none
@@ -9,7 +9,7 @@ errors:
   - name: invalid_param     # packet parameter validation failed
     handle: close
   - name: account_password_mismatch     # when login
-    handle: lobby
+    handle: login
   - name: protocol_version_mismatch
     handle: close
   - name: invalid_app_version
@@ -237,13 +237,13 @@ errors:
   - name: guild_applicant_not_found
     handle: toast
   - name: guild_cannot_donate_more
-    handle: lobby
+    handle: login
   - name: guild_has_members
-    handle: lobby
+    handle: login
   - name: guild_master_cannot_join
-    handle: lobby
+    handle: login
   - name: guild_master_cannot_leave
-    handle: lobby
+    handle: login
   - name: guild_member_limit_exceeded
     handle: toast
   - name: guild_name_already_exists
@@ -251,9 +251,9 @@ errors:
   - name: guild_not_found
     handle: toast
   - name: guild_not_master
-    handle: lobby
+    handle: login
   - name: guild_not_member
-    handle: lobby
+    handle: login
   - name: guild_vice_user_limit_exceeded
     handle: toast
   - name: guild_bulk_already_nego
@@ -267,7 +267,7 @@ errors:
   - name: no_change 
     handle: toast
   - name: battlefield_out_of_sync 
-    handle: lobby
+    handle: login
   - name: battlefield_closed 
     handle: toast
   - name: battlefield_cannot_place_more
@@ -277,7 +277,7 @@ errors:
   - name: battlefield_in_combat_lock  
     handle: toast
   - name: battlefield_combat_lock_expired
-    handle: lobby
+    handle: login
   - name: battlefield_already_in_attack 
     handle: toast
   - name: battlefield_already_placed_mate 

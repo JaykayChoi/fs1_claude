@@ -182,7 +182,7 @@ Server response error → Branch by EErrorHandle:
   ├─ None:  Ignore (ViewModel handles directly)
   ├─ Toast: UI toast message (non-blocking)
   ├─ Close: Close current screen + display error
-  └─ Lobby: Force navigate to main + reconnect
+  └─ Login: Force navigate to LoginScene + reconnect
 
 Network error → Separate handling:
   ├─ Timeout:     Show retry popup
