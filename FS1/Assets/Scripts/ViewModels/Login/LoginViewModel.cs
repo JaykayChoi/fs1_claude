@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using FS1.Core.Base;
 using FS1.Network;
@@ -11,6 +12,7 @@ namespace FS1.ViewModels.Login
         public ReactiveProperty<string> Password { get; } = new("");
         public ReactiveProperty<bool> IsLoading { get; } = new(false);
         public ReactiveProperty<string> ErrorMessage { get; } = new("");
+        public event Action LoginSucceeded;
 
         public async Task LoginAsync()
         {
@@ -44,6 +46,7 @@ namespace FS1.ViewModels.Login
             if (result.IsSuccess)
             {
                 Debug.Log($"[LoginViewModel] Login success: {result.Data.Nickname}");
+                LoginSucceeded?.Invoke();
             }
             else if (result.ErrorData != null)
             {

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.ViewModels.Login;
 
@@ -145,6 +146,7 @@ namespace FS1.Views.Login
 
             viewModel.IsLoading.ValueChanged += OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged += OnErrorChanged;
+            viewModel.LoginSucceeded += OnLoginSuccessHandler;
         }
 
         private void UnbindEvents()
@@ -155,6 +157,7 @@ namespace FS1.Views.Login
 
             viewModel.IsLoading.ValueChanged -= OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged -= OnErrorChanged;
+            viewModel.LoginSucceeded -= OnLoginSuccessHandler;
         }
 
         private void OnAccountChanged(ChangeEvent<string> evt)
@@ -185,5 +188,19 @@ namespace FS1.Views.Login
             errorLabel.EnableInClassList(
                 "hidden", string.IsNullOrEmpty(error));
         }
+
+        private void OnLoginSuccessHandler()
+        {
+            SceneManager.LoadScene("MainScene");
+        }
+
+#if UNITY_EDITOR
+        public void DevLoginForCliTest(string account, string password)
+        {
+            accountInput.value = account;
+            passwordInput.value = password;
+            OnSubmitClicked();
+        }
+#endif
     }
 }

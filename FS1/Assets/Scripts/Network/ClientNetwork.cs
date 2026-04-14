@@ -11,19 +11,19 @@ namespace FS1.Network
 {
     public class ClientNetwork : MonoBehaviour
     {
-        private static ClientNetwork instance;
+        private static ClientNetwork Singleton;
 
         public static ClientNetwork Instance
         {
             get
             {
-                if (instance == null)
+                if (Singleton == null)
                 {
                     var go = new GameObject("[ClientNetwork]");
-                    instance = go.AddComponent<ClientNetwork>();
+                    Singleton = go.AddComponent<ClientNetwork>();
                     DontDestroyOnLoad(go);
                 }
-                return instance;
+                return Singleton;
             }
         }
 
@@ -42,12 +42,12 @@ namespace FS1.Network
 
         private void Awake()
         {
-            if (instance != null && instance != this)
+            if (Singleton != null && Singleton != this)
             {
                 Destroy(gameObject);
                 return;
             }
-            instance = this;
+            Singleton = this;
             DontDestroyOnLoad(gameObject);
         }
 
@@ -61,18 +61,18 @@ namespace FS1.Network
 
         private void OnDestroy()
         {
-            if (instance == this)
+            if (Singleton == this)
             {
                 eventBus.Clear();
-                instance = null;
+                Singleton = null;
             }
         }
 
         private void OnApplicationQuit()
         {
-            if (instance == this)
+            if (Singleton == this)
             {
-                instance = null;
+                Singleton = null;
             }
         }
 
@@ -202,12 +202,27 @@ namespace FS1.Network
             {
                 C2LVersion = NetworkConfig.Instance.C2LProtocolVersion,
                 L2CVersion = NetworkConfig.Instance.L2CProtocolVersion,
-                DeviceId = SystemInfo.deviceUniqueIdentifier,
+                DeviceId = GetDeviceUuid(),
                 Platform = "Bot",
                 AppVersion = Application.version,
                 Lang = EClientLanguage.En,
                 Region = ""
             };
+        }
+
+        private static string GetDeviceUuid()
+        {
+            const string Key = "DeviceUuid";
+            string stored = PlayerPrefs.GetString(Key, "");
+            if (!string.IsNullOrEmpty(stored))
+            {
+                return stored;
+            }
+
+            string generated = System.Guid.NewGuid().ToString();
+            PlayerPrefs.SetString(Key, generated);
+            PlayerPrefs.Save();
+            return generated;
         }
     }
 }

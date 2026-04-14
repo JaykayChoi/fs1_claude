@@ -34,5 +34,6 @@ type: feedback
 
 ## Work Rules
 
+- **Before writing or modifying any C# file: read `FS1/CSHARP_CONVENTION.md` first. No exceptions.**
 - When working on client, follow MVVM patterns and implementation pipeline per `FS1/CLIENT_ARCHITECTURE.md`
 - Architecture: MVVM + VContainer + UI Toolkit combination confirmed (2026-03-27)

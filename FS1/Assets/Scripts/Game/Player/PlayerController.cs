@@ -97,14 +97,18 @@ namespace FS1.Game.Player
             return frames;
         }
 
-        private void OnEnable()
+        private void Start()
         {
             var playerInput = GetComponent<PlayerInput>();
             if (playerInput != null)
             {
                 moveAction = playerInput.actions["Move"];
             }
+        }
 
+        private void OnEnable()
+        {
+            // Re-enable on re-activation (Start is only called once).
             moveAction?.Enable();
         }
 

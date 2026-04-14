@@ -1,5 +1,5 @@
 <!-- OMC:START -->
-<!-- OMC:VERSION:4.11.2 -->
+<!-- OMC:VERSION:4.11.6 -->
 
 # oh-my-claudecode - Intelligent Multi-Agent Orchestration
 
@@ -68,7 +68,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 ## FS1 Project Rules
 
 ### Memory Policy
-- On session start, only auto-load `.claude/memory/MEMORY.md` index
+- **On session start: MUST read `.claude/memory/MEMORY.md`** — this is not optional
 - Read individual memory files only when relevant to the current task
 - Do not load unnecessary documents for context efficiency
 
@@ -107,6 +107,7 @@ Follow the user's explicit team composition if specified.
 | `fs1_design_docs/` | Design documents (git submodule) | |
 | `FS1/` | Unity client | C# convention: `FS1/CSHARP_CONVENTION.md` |
 | `go/` | Go server and tools | Coding guide: `go/CODE.md`, `go/README.md` |
+
 
 ### AI Image Generation Rules
 - Claude does **NOT generate images directly**. When new image assets are needed (tiles, sprites, UI art, etc.), **create a prompt and request the user to generate it**.

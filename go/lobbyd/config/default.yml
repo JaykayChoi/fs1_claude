@@ -340,8 +340,8 @@ sesForGlobal:         # above ses config + sender names and template names
 
 version:
   ios:
-    required: "2.0.262"
+    required: "1.0.0"
   aos:
-    required: "2.0.262"
+    required: "1.0.0"
   etc:
-    required: "2.0.262"
+    required: "1.0.0"

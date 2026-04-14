@@ -10,8 +10,9 @@
 | `FS1/` | Unity 클라이언트 | C# 컨벤션: `FS1/CSHARP_CONVENTION.md` |
 | `go/` | Go 서버 및 툴 | 코딩 가이드: `go/CODE.md`, `go/README.md` |
 
+
 ### 메모리 정책
-- 세션 시작 시 `.claude/memory/MEMORY.md` 인덱스만 자동 로드
+- **세션 시작 시: `.claude/memory/MEMORY.md` 를 반드시 읽는다** — 선택 사항이 아님
 - 개별 메모리 파일은 작업 관련성이 있을 때만 읽기
 - 컨텍스트 효율을 위해 불필요한 문서 로딩 금지
 
