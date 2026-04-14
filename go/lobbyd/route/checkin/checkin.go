@@ -36,7 +36,7 @@ type fOnlineStatusYard struct {
 	c         *gin.Context
 	s         *session.FSession
 	checkIn   *genv.FCheckIn
-	hero      *genv.FHero
+	hero      *genv.FUser
 	TrackDiff *genv.FTrackDiff
 
 	// output
@@ -72,9 +72,9 @@ func handleStatus(c *gin.Context) {
 
 	s := session.Default(c)
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	if myHero == nil {
-		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, rtutil.GErrNoHero)
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, rtutil.GErrNoUser)
 		return
 	}
 
@@ -119,7 +119,7 @@ func handleStatus(c *gin.Context) {
 		s:       s,
 		checkIn: myCheckIn,
 		inven:   s.Store().Inven,
-		hero:    s.Store().Hero,
+		hero:    s.Store().User,
 	}
 
 	if err := checkAndResetItemTickets(itYard); err != nil {
@@ -136,7 +136,7 @@ func handleStatus(c *gin.Context) {
 		c:         c,
 		s:         s,
 		checkIn:   myCheckIn,
-		hero:      s.Store().Hero,
+		hero:      s.Store().User,
 		TrackDiff: genv.NewTrackDiff(s, cms.QuestDomainGlobal),
 	}
 

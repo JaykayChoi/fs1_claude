@@ -37,7 +37,7 @@ func handleSetEquip(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myEquip := myHero.Equip
 	myInven := s.Store().Inven
 	slotType := packet.SlotType
@@ -97,7 +97,7 @@ func handleSetEquip(c *gin.Context) {
 		// 의상과 장신구는 effect가 combat preset에 저장된다.
 		// 나머지 무기, 마왕기, 방어구는 effect가 equips 테이블에 저장된다.
 		if cms.IsCostumeEquipSlot(slotType) || cms.IsAccessoryEquipSlot(slotType) {
-			cpSub.Preset = s.Store().Hero.CpContents[cms.CpContentAdv]
+			cpSub.Preset = s.Store().User.CpContents[cms.CpContentAdv]
 			cpSub.SubType = cms.EquipSlotTypeToCpSubType(slotType)
 			cpSub.SubPreset = int32(packet.Change.EffectNo)
 			dbCp = world.PrepareDbCpSubTypeByContent(s, cms.CpContentAdv, cpSub.SubType, cpSub.SubPreset)
@@ -132,7 +132,7 @@ func handleSetEquip(c *gin.Context) {
 				dbEquipNo = packet.Change.LookNo
 			}
 		} else if !cms.IsArmorEquipSlot(slotType) && !cms.IsAccessoryEquipSlot(slotType) {
-			cpSub.Preset = s.Store().Hero.CpContents[cms.CpContentAdv]
+			cpSub.Preset = s.Store().User.CpContents[cms.CpContentAdv]
 			cpSub.SubType = cms.EquipSlotTypeToCpSubType(slotType)
 			cpSub.SubPreset = int32(packet.Change.LookNo)
 			dbCp = world.PrepareDbCpSubTypeByContent(s, cms.CpContentAdv, cpSub.SubType, cpSub.SubPreset)
@@ -157,7 +157,7 @@ func handleSetEquip(c *gin.Context) {
 		world.ApplyCpSubType(s, dbCp)
 	}
 	if packet.Change.EffectNo != cms.EquipNoInvalid {
-		world.SetHeroStatDirty(s, genv.HeroStatFlagEquip)
+		world.SetHeroStatDirty(s, genv.UserStatFlagEquip)
 	}
 
 	rtutil.Log(c,

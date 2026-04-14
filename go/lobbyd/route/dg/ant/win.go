@@ -51,7 +51,7 @@ func handleWin(c *gin.Context) {
 	}
 
 	killed := world.ProcKill(s, cms.QuestDomainDgAnt, ant.CurrentStageSpawns, packet.WaveRecords, ant.CurrentStageRng)
-	dbConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, killed.ItemDiff)
+	dbConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().User.ContentStat, killed.ItemDiff)
 	if code != serr.CodeNoError {
 		rtutil.JsonSerr(c, code)
 		return
@@ -82,12 +82,12 @@ func handleWin(c *gin.Context) {
 	wtrack.ApplyTrackDiff(s, killed.TrackDiff)
 
 	// 신규 개미굴 생성
-	if err := setNextStageSpawnInfos(ant, s.Store().Hero, s.Store().Inven); err != nil {
+	if err := setNextStageSpawnInfos(ant, s.Store().User, s.Store().Inven); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, err)
 		return
 	}
 
-	boostAnt01DropItemCnt(s.Store().Hero, ant)
+	boostAnt01DropItemCnt(s.Store().User, ant)
 
 	out := &l2c.FDgWinAnt{
 		AntPackNo:    antPackNo,

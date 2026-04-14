@@ -31,6 +31,6 @@ func Route(engine *gin.Engine) {
 func handleHealth(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"UpTime":       fmt.Sprintf("%v", time.Since(gStartTime)),
-		"Service Name": gconf.PlayerSvcName,
+		"Service Name": gconf.UserSvcName,
 	})
 }

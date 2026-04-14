@@ -137,7 +137,7 @@ func TestWdbHero(t *testing.T) {
 		defer removeTestAccount(accountId, userId)
 	}
 
-	_, err = wdb.GetHero(userId)
+	_, err = wdb.GetUser(userId)
 	if err == nil || !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("get hero unexpected: %v", err)
 		return
@@ -149,7 +149,7 @@ func TestWdbHero(t *testing.T) {
 		return
 	}
 
-	dbHero, err := wdb.GetHero(userId)
+	dbHero, err := wdb.GetUser(userId)
 	if err != nil {
 		t.Fatalf("create hero unexpected: %v", err)
 		return
@@ -307,7 +307,7 @@ func testSummonLoseAreaBoss(userId cms.FUserId) error {
 	}
 
 	myAdv, _ := wdb.GetAdv(userId)
-	myHero := genv.NewHero()
+	myHero := genv.NewUser()
 	myHero.MasekiAlchemy = genv.NewMasekiAlchemy()
 	yard := wmon.SpawnForStageBySummon(myAdv, myHero, genv.NewInventory())
 	if yard.Err != nil {

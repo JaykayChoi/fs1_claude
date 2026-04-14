@@ -100,7 +100,7 @@ func handleSetCpContent(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	ctype := packet.Content.ContentType
 	preset := packet.Content.Preset
@@ -134,10 +134,10 @@ func handleSetCpContent(c *gin.Context) {
 		}
 	}
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagCp)
+	world.SetHeroStatDirty(s, genv.UserStatFlagCp)
 
 	if ctype == cms.CpContentAdv {
-		world.ApplyCpToEquip(dbContent.Entry, s.Store().Hero.Equip)
+		world.ApplyCpToEquip(dbContent.Entry, s.Store().User.Equip)
 	}
 
 	out := &l2c.FPresetSetCpContent{
@@ -160,7 +160,7 @@ func handleSetCpName(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	preset := packet.Preset
 	if !cms.IsPresetInBounds(preset) {
@@ -182,7 +182,7 @@ func handleSetCpName(c *gin.Context) {
 	entry.IsLoaded = true
 	entry.Name = packet.Name
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagCp)
+	world.SetHeroStatDirty(s, genv.UserStatFlagCp)
 
 	out := &l2c.FPresetSetCpName{
 		Preset: preset,

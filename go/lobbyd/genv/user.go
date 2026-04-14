@@ -97,14 +97,18 @@ type FDetectedHack struct {
 // 	EnterTime time.Time
 
 // 	// logging
-// 	OppLp any // dependency problem: *lookup.FPlayer
+// 	OppLp any // dependency problem: *lookup.FUser
 // }
 
 // type FPvp struct {
 // 	Arena *FArena
 // }
 
-type FHero struct {
+type FUser struct {
+	// from FUserProfile
+	Name            string
+	NameChangeCount int
+
 	RegServer co.FRegServer
 	// LvRow           *cms.FHeroLvRow
 	// Pvp             *FPvp
@@ -155,19 +159,19 @@ const (
 )
 
 const (
-	HeroStatFlagBase = 1 << iota
-	HeroStatFlagTalent
-	HeroStatFlagEquip
-	HeroStatFlagJob
-	HeroStatFlagMastery
-	HeroStatFlagSkill
-	HeroStatFlagMate
-	HeroStatFlagCp
-	HeroStatFlagDg
-	HeroStatFlagMaseki
-	HeroStatFlagAll = HeroStatFlagBase | HeroStatFlagTalent | HeroStatFlagEquip |
-		HeroStatFlagJob | HeroStatFlagMastery | HeroStatFlagSkill | HeroStatFlagMate | HeroStatFlagCp |
-		HeroStatFlagDg | HeroStatFlagMaseki
+	UserStatFlagBase = 1 << iota
+	UserStatFlagTalent
+	UserStatFlagEquip
+	UserStatFlagJob
+	UserStatFlagMastery
+	UserStatFlagSkill
+	UserStatFlagMate
+	UserStatFlagCp
+	UserStatFlagDg
+	UserStatFlagMaseki
+	UserStatFlagAll = UserStatFlagBase | UserStatFlagTalent | UserStatFlagEquip |
+		UserStatFlagJob | UserStatFlagMastery | UserStatFlagSkill | UserStatFlagMate | UserStatFlagCp |
+		UserStatFlagDg | UserStatFlagMaseki
 )
 
 const (
@@ -179,8 +183,8 @@ const (
 		ContentStatFlagItem
 )
 
-func NewHero() *FHero {
-	// ret := &FHero{
+func NewUser() *FUser {
+	// ret := &FUser{
 	// 	Pvp: &FPvp{
 	// 		Arena: &FArena{
 	// 			RankingType: cms.RankingTypeMax,
@@ -194,7 +198,7 @@ func NewHero() *FHero {
 	// ret.TalentStatus.TalentRndSeed = ret.TalentStatus.Rng.State()
 	// return ret
 
-	return &FHero{}
+	return &FUser{}
 }
 
 // // NewWeaponMastery creates a new instance of FWeaponMastery and initializes its slots.
@@ -351,23 +355,23 @@ func NewHero() *FHero {
 // 	}
 // }
 
-// func (this *FHero) GetGoldRatio() int32 {
+// func (this *FUser) GetGoldRatio() int32 {
 // 	return int32(this.Stat[cms.HeroStatTypeGetGoldRatio])
 // }
 
-func (this *FHero) IsLookupSavedAll() bool {
+func (this *FUser) IsLookupSavedAll() bool {
 	return this.RegServer.ServerFlag&ServerFlagLookupSavedAll != 0
 }
 
-func (this *FHero) IsRegisteredRanking() bool {
+func (this *FUser) IsRegisteredRanking() bool {
 	return this.RegServer.ServerFlag&ServerFlagRegisteredRanking != 0
 }
 
-func (this *FHero) IsRegisteredArena() bool {
+func (this *FUser) IsRegisteredArena() bool {
 	return this.RegServer.ServerFlag&ServerFlagRegisteredArena != 0
 }
 
-// func (this *FHero) EmplaceTalent(talent *co.FTalent) {
+// func (this *FUser) EmplaceTalent(talent *co.FTalent) {
 // 	if talent == nil {
 // 		return
 // 	}
@@ -376,37 +380,37 @@ func (this *FHero) IsRegisteredArena() bool {
 // 	talentPreset.Talents[talent.Slot] = talent
 // }
 
-// func (this *FHero) CancelTalentCreation() {
+// func (this *FUser) CancelTalentCreation() {
 // 	this.TalentStatus.TalentCandi = nil
 // 	this.TalentStatus.GradesOfDroppedTalents = []cms.ETalentGradeType{}
 // 	this.TalentStatus.lastReqTime = time.Time{}
 // }
 
-func (this *FHero) CombatPower() float64 {
+func (this *FUser) CombatPower() float64 {
 	// return this.Stat[cms.HeroStatTypeCombatPower]
 	return 0
 }
 
-func (this *FHero) CombatPowerLogField() zapper.Field {
+func (this *FUser) CombatPowerLogField() zapper.Field {
 	// return this.Stat.LargeToLogField(cms.HeroStatTypeCombatPower)
 	return zapper.Float64("CombatPower", 0)
 }
 
-// func (this *FHero) ClientCombatPowerLogField() zapper.Field {
+// func (this *FUser) ClientCombatPowerLogField() zapper.Field {
 // 	return zapper.String("ClientCombatPower",
 // 		num.FormatLargeFloat64(this.GirlCombatPower+this.LordCombatPower))
 // }
 
-// func (this *FHero) GetCpEntryByContent(content cms.ECpContent) *FCpEntry {
+// func (this *FUser) GetCpEntryByContent(content cms.ECpContent) *FCpEntry {
 // 	preset := this.CpContents[content]
 // 	return this.GetCpEntry(preset)
 // }
 
-// func (this *FHero) GetCpEntry(preset int32) *FCpEntry {
+// func (this *FUser) GetCpEntry(preset int32) *FCpEntry {
 // 	return &this.CombatPreset.Entries[preset]
 // }
 
-// func (this *FHero) GetCurrentTalentPreset(stance cms.EHeroStance) int32 {
+// func (this *FUser) GetCurrentTalentPreset(stance cms.EHeroStance) int32 {
 // 	cpEntry := this.GetCpEntryByContent(cms.CpContentAdv)
 
 // 	subPresetType := cms.CpSubTypeGirlTalent
@@ -420,7 +424,7 @@ func (this *FHero) CombatPowerLogField() zapper.Field {
 // 	return talentPreset
 // }
 
-// func (this *FHero) GetCurrentMasekiPreset(stance cms.EHeroStance) int32 {
+// func (this *FUser) GetCurrentMasekiPreset(stance cms.EHeroStance) int32 {
 // 	cpEntry := this.GetCpEntryByContent(cms.CpContentAdv)
 
 // 	subPresetType := cms.CpSubTypeGirlMaseki
@@ -431,7 +435,7 @@ func (this *FHero) CombatPowerLogField() zapper.Field {
 // 	return cpEntry.SubPresets[subPresetType]
 // }
 
-// func (this *FHero) GetCurrentLumiPreset(stance cms.EHeroStance) int32 {
+// func (this *FUser) GetCurrentLumiPreset(stance cms.EHeroStance) int32 {
 // 	cpEntry := this.GetCpEntryByContent(cms.CpContentAdv)
 
 // 	subPresetType := cms.CpSubTypeGirlLumi

@@ -15,14 +15,14 @@ import (
 func refreshRanking(s *session.FSession) (bool, error) {
 	store := s.Store()
 	userId := s.UserId()
-	serverId := store.Hero.RegServer.ServerId
+	serverId := store.User.RegServer.ServerId
 	myCheckIn := store.CheckIn
 
 	myCheckIn.Ranking.AdvRankCandi = genv.FRankCandi{}
 	myCheckIn.Ranking.MateAdvRankCandi = genv.FRankCandi{}
 	myCheckIn.Ranking.RewardMap = make(map[cms.FRankingPackNo]*genv.FRankingReward)
 
-	if !store.Hero.IsRegisteredRanking() {
+	if !store.User.IsRegisteredRanking() {
 		return false, nil
 	}
 
@@ -47,7 +47,7 @@ func refreshRanking(s *session.FSession) (bool, error) {
 		mateStageRankingPackNo := cms.RankingPackRowsByType[cms.RankingTypeMateStage].No
 		if dbCandi := prepareAdvRankCandi(store, &myCheckIn.Ranking.MateAdvRankCandi); dbCandi != nil {
 			if gconf.GameRule.MateAdvRankingInCluster {
-				dbCandi.ServerId = cms.FServerId(store.Hero.RegServer.ClusterId)
+				dbCandi.ServerId = cms.FServerId(store.User.RegServer.ClusterId)
 			}
 			if err := wdb.RegisterRankCandi(userId, mateStageRankingPackNo, dbCandi); err != nil {
 				return false, err
@@ -87,7 +87,7 @@ func prepareAdvRankCandi(store *genv.FStore, myCandi *genv.FRankCandi) *wdb.FRan
 	}
 
 	return &wdb.FRankCandi{
-		ServerId: store.Hero.RegServer.ServerId,
+		ServerId: store.User.RegServer.ServerId,
 		RecentRc: resetCounter,
 	}
 }

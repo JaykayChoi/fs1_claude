@@ -91,7 +91,6 @@ Follow the user's explicit team composition if specified.
 
 ### Git Rules
 - When the user says "깃에 올려줘" (push to git), **always commit AND push** (not just commit)
-- This project does **NOT use pull requests** and **always works on master branch**. Never create feature branches or PRs. Commit and push directly to master.
 - **Only commit/push when the user explicitly requests it.** Never auto-commit or push on your own initiative.
 
 ### MD File Writing Rules
@@ -105,7 +104,7 @@ Follow the user's explicit team composition if specified.
 ### Folder Structure and Restrictions
 | Folder | Description | Restrictions |
 |--------|-------------|-------------|
-| `fs1_design_docs/` | Design documents (git submodule) | **NEVER create/modify files** |
+| `fs1_design_docs/` | Design documents (git submodule) | |
 | `FS1/` | Unity client | C# convention: `FS1/CSHARP_CONVENTION.md` |
 | `go/` | Go server and tools | Coding guide: `go/CODE.md`, `go/README.md` |
 
@@ -115,6 +114,5 @@ Follow the user's explicit team composition if specified.
 - Wait for the user to confirm the image is ready before processing/integrating it.
 
 ### CMS/Codegen File Rules
-- `cms/data/*.csv`, `*_gen.go`, codegen output files are **NEVER directly modified**
 - When issues are found (missing enum, CSV parse error, ungenerated type, etc.), explain the issue with options and **wait for user decision**
 - Reason: CMS data and codegen files are managed directly by the user

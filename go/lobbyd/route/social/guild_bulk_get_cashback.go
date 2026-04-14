@@ -36,7 +36,7 @@ func handleGuildBulkGetCashback(c *gin.Context) {
 		return
 	}
 
-	amt := s.Store().Hero.UserGuild.GuildBulkCashback
+	amt := s.Store().User.UserGuild.GuildBulkCashback
 	if amt <= 0 {
 		rtutil.JsonSerr(c, serr.CodeNoRewardToGet)
 		return
@@ -63,7 +63,7 @@ func handleGuildBulkGetCashback(c *gin.Context) {
 
 	// update memory
 	witem.ApplyToInventory(s, itemDiff)
-	s.Store().Hero.UserGuild.GuildBulkCashback = 0
+	s.Store().User.UserGuild.GuildBulkCashback = 0
 
 	// resp
 	out := &l2c.FSocialGuildBulkGetCashback{

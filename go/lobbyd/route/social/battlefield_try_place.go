@@ -74,7 +74,7 @@ func handleBattlefieldTryPlace(c *gin.Context) {
 	}
 
 	itemDiff := genv.NewItemDiff()
-	dbTicketConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, itemDiff)
+	dbTicketConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().User.ContentStat, itemDiff)
 	if code != serr.CodeNoError {
 		rtutil.JsonSerr(c, code)
 		return
@@ -93,15 +93,15 @@ func handleBattlefieldTryPlace(c *gin.Context) {
 	}
 
 	// 배치 시도
-	cId := s.Store().Hero.RegServer.ClusterId
-	serverId := s.Store().Hero.RegServer.ServerId
+	cId := s.Store().User.RegServer.ClusterId
+	serverId := s.Store().User.RegServer.ServerId
 	guildName := ""
 	guild := guild.GetGuildByUser(s.UserId())
 	if guild != nil {
 		guildName = guild.Name
 	}
-	chatProfileImageNo := s.Store().UserProfile.ChatProfileImageRow.No
-	combatPower := (s.Store().Hero.GirlCombatPower + s.Store().Hero.LordCombatPower) / 2
+	chatProfileImageNo := s.Store().User.ChatProfileImageRow.No
+	combatPower := (s.Store().User.GirlCombatPower + s.Store().User.LordCombatPower) / 2
 	if err := battlefield.TryPlace(cId, packet.BattlefieldZoneNo, int(packet.SpotIndex),
 		s.UserId(), s.Nickname(), serverId, packet.MateNo, guildName, chatProfileImageNo,
 		combatPower, packet.DefenderUserId); err != nil {
@@ -137,7 +137,7 @@ func handleBattlefieldTryPlace(c *gin.Context) {
 	}
 
 	if packet.DefenderUserId != cms.UserIdInvalid {
-		lp, err := lookup.GetPlayer(packet.DefenderUserId)
+		lp, err := lookup.GetUser(packet.DefenderUserId)
 		if err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodePlayerNotFound, err)
 			return

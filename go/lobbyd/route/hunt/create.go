@@ -175,7 +175,7 @@ func handleCreate(c *gin.Context) {
 	myHunt.RemainTimeInSec = huntCondRow.LimitTime
 	myHunt.HuntState = cms.HuntStatePlaying
 
-	yard := wmon.SpawnForStageByHunt(myHunt, s.Store().Hero, s.Store().Inven)
+	yard := wmon.SpawnForStageByHunt(myHunt, s.Store().User, s.Store().Inven)
 	if yard.Err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, yard.Err)
 		return

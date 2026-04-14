@@ -23,16 +23,16 @@ func GmPunishAll(userId cms.FUserId, serverId cms.FServerId) []gm.FPunishRanking
 	// RankingTypeStage: if fails, don't coninue with other rankings
 	res := &results[cms.RankingTypeStage]
 
-	player, err := wredis.GetAdvRank(userId, serverId)
+	user, err := wredis.GetAdvRank(userId, serverId)
 	if err != nil {
 		setPunishResultError(res, err)
 		return results
 	}
-	if err := wredis.SaveAdv(userId, serverId, GAdvMinScore, player.WinTime); err != nil {
+	if err := wredis.SaveAdv(userId, serverId, GAdvMinScore, user.WinTime); err != nil {
 		setPunishResultError(res, err)
 		return results
 	}
-	setPunishResultSuccess(res, player.PlayerRank(), float64(GAdvMinScore))
+	setPunishResultSuccess(res, user.PlayerRank(), float64(GAdvMinScore))
 
 	// RankingTypeAntMagic
 	res = &results[cms.RankingTypeAntMagic]
@@ -135,11 +135,11 @@ func setPunishResultError(res *gm.FPunishRankingResult, err error) {
 }
 
 func setPunishResultSuccess(res *gm.FPunishRankingResult,
-	player *wdb.FBasePlayerRank, newScore float64) {
+	user *wdb.FBasePlayerRank, newScore float64) {
 
 	res.Success = true
 	res.Comment = fmt.Sprintf("Success: Old Rank %d, Old Score %.0f, New Score %.0f",
-		player.Rank, player.Score, newScore)
+		user.Rank, user.Score, newScore)
 }
 
 func gmPunishAnt(userId cms.FUserId, serverId cms.FServerId, res *gm.FPunishRankingResult) {
@@ -155,19 +155,19 @@ func gmPunishAnt(userId cms.FUserId, serverId cms.FServerId, res *gm.FPunishRank
 
 	resetCounter := genv.GResetCounter(cms.ResetContentDgWeekly)
 
-	player, err := wredis.GetAntRank(userId, serverId, packNo, resetCounter)
+	user, err := wredis.GetAntRank(userId, serverId, packNo, resetCounter)
 	if err != nil {
 		setPunishResultError(res, err)
 		return
 	}
 
-	err = wredis.SaveAnt(userId, serverId, packNo, resetCounter, GDamageMinScore, player.WinTime)
+	err = wredis.SaveAnt(userId, serverId, packNo, resetCounter, GDamageMinScore, user.WinTime)
 	if err != nil {
 		setPunishResultError(res, err)
 		return
 	}
 
-	setPunishResultSuccess(res, player.PlayerRank(), GDamageMinScore)
+	setPunishResultSuccess(res, user.PlayerRank(), GDamageMinScore)
 }
 
 func gmPunishFestival(userId cms.FUserId, serverId cms.FServerId, res *gm.FPunishRankingResult) {
@@ -184,7 +184,7 @@ func gmPunishFestival(userId cms.FUserId, serverId cms.FServerId, res *gm.FPunis
 	}
 
 	resetCounter := genv.GServerResetCounter(serverId, resetContent)
-	player, err := wredis.GetFestivalRank(userId, serverId, resetContent, resetCounter)
+	user, err := wredis.GetFestivalRank(userId, serverId, resetContent, resetCounter)
 	if err != nil {
 		setPunishResultError(res, err)
 		return
@@ -196,14 +196,14 @@ func gmPunishFestival(userId cms.FUserId, serverId cms.FServerId, res *gm.FPunis
 		return
 	}
 
-	setPunishResultSuccess(res, player.PlayerRank(), float64(score))
+	setPunishResultSuccess(res, user.PlayerRank(), float64(score))
 }
 
 func gmPunishFestivalStage(userId cms.FUserId, serverId cms.FServerId,
 	res *gm.FPunishRankingResult) {
 
 	resetCounter := genv.GServerResetCounter(serverId, cms.ResetContentFestivalStage)
-	player, err := wredis.GetFestivalStageRank(userId, serverId,
+	user, err := wredis.GetFestivalStageRank(userId, serverId,
 		cms.ResetContentFestivalStage, resetCounter)
 	if err != nil {
 		setPunishResultError(res, err)
@@ -216,13 +216,13 @@ func gmPunishFestivalStage(userId cms.FUserId, serverId cms.FServerId,
 		return
 	}
 
-	setPunishResultSuccess(res, player.PlayerRank(), float64(GAdvMinScore))
+	setPunishResultSuccess(res, user.PlayerRank(), float64(GAdvMinScore))
 }
 
 func gmPunishEvent(userId cms.FUserId, serverId cms.FServerId, resetCounter int,
 	res *gm.FPunishRankingResult) {
 
-	player, err := wredis.GetEventRank(userId, serverId, res.RankingType, resetCounter)
+	user, err := wredis.GetEventRank(userId, serverId, res.RankingType, resetCounter)
 	if err != nil {
 		setPunishResultError(res, err)
 		return
@@ -235,13 +235,13 @@ func gmPunishEvent(userId cms.FUserId, serverId cms.FServerId, resetCounter int,
 		return
 	}
 
-	setPunishResultSuccess(res, player.PlayerRank(), score)
+	setPunishResultSuccess(res, user.PlayerRank(), score)
 }
 
 func gmPunishDgEvent(userId cms.FUserId, serverId cms.FServerId, resetCounter int,
 	res *gm.FPunishRankingResult) {
 
-	player, err := wredis.GetEventRank(userId, serverId, res.RankingType, resetCounter)
+	user, err := wredis.GetEventRank(userId, serverId, res.RankingType, resetCounter)
 	if err != nil {
 		setPunishResultError(res, err)
 		return
@@ -252,23 +252,23 @@ func gmPunishDgEvent(userId cms.FUserId, serverId cms.FServerId, resetCounter in
 		return
 	}
 
-	setPunishResultSuccess(res, player.PlayerRank(), GDamageMinScore)
+	setPunishResultSuccess(res, user.PlayerRank(), GDamageMinScore)
 }
 
 func gmPunishDgMain(userId cms.FUserId, serverId cms.FServerId, res *gm.FPunishRankingResult) {
 	resetCounter := genv.GResetCounter(cms.ResetContentDgWeekly)
-	player, err := wredis.GetDgMainRank(userId, serverId, res.RankingType, resetCounter)
+	user, err := wredis.GetDgMainRank(userId, serverId, res.RankingType, resetCounter)
 	if err != nil {
 		setPunishResultError(res, err)
 		return
 	}
 
 	if err := wredis.SaveDgMain(userId, serverId, res.RankingType, resetCounter, GDamageMinScore,
-		player.WinTime); err != nil {
+		user.WinTime); err != nil {
 		setPunishResultError(res, err)
 		return
 	}
 
-	setPunishResultSuccess(res, player.PlayerRank(), GDamageMinScore)
+	setPunishResultSuccess(res, user.PlayerRank(), GDamageMinScore)
 }
 */

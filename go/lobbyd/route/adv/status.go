@@ -43,7 +43,7 @@ func handleStatus(c *gin.Context) {
 	}
 
 	myAdv := s.Store().Adv
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	out := &l2c.FAdvStatus{
 		Difficulty:        int32(myAdv.Difficulty),
@@ -89,7 +89,7 @@ func handleStatus(c *gin.Context) {
 		out.SummonStageNo = myAdv.SummonStageRow.No
 
 		if len(myAdv.SummonStageSpawns) == 0 {
-			yard := wmon.SpawnForStageBySummon(myAdv, s.Store().Hero, s.Store().Inven)
+			yard := wmon.SpawnForStageBySummon(myAdv, s.Store().User, s.Store().Inven)
 			if yard.Err != nil {
 				rtutil.JsonSerrWithError(c, serr.CodeGeneral, yard.Err)
 				return
@@ -137,14 +137,14 @@ func handleStatus(c *gin.Context) {
 }
 
 func finalizeStoreComplete(c *gin.Context, s *session.FSession, out *l2c.FAdvStatus) bool {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if myHero.CombatPower() == 0 {
 		world.ResetHeroStat(s)
 	}
 
 	guildId := guild.GetGuildIdByUser(s.UserId())
-	s.Store().Hero.UserGuild.GuildId = guildId
+	s.Store().User.UserGuild.GuildId = guildId
 
 	if gconf.IsPushdEnabled {
 		if err := notifier.RegisterUser(s.UserId(), s.Nickname(), s.ChatProfileImageNo(), s.NumId(),
@@ -170,16 +170,16 @@ func finalizeStoreComplete(c *gin.Context, s *session.FSession, out *l2c.FAdvSta
 
 func getRanking(s *session.FSession) (int, error) {
 	userId := s.UserId()
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myAdv := s.Store().Adv
 
 	if !myHero.IsRegisteredRanking() {
 		return 0, nil
 	}
 
-	player, err := ranking.GetAdvRank(userId, myHero.RegServer.ServerId)
+	user, err := ranking.GetAdvRank(userId, myHero.RegServer.ServerId)
 	if err == nil {
-		return player.Rank, nil
+		return user.Rank, nil
 	}
 
 	if !errors.Is(err, wredis.GErrNil) {
@@ -197,11 +197,11 @@ func getRanking(s *session.FSession) (int, error) {
 	}
 
 	// try again
-	player, err = ranking.GetAdvRank(userId, myHero.RegServer.ServerId)
+	user, err = ranking.GetAdvRank(userId, myHero.RegServer.ServerId)
 	if err != nil {
 		return 0, err
 	}
 
-	return player.Rank, nil
+	return user.Rank, nil
 }
 */

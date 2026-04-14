@@ -55,6 +55,10 @@ namespace FS1.Network.Core
             public const string Logout = "/logout";
             public const string Verify = "/secure/verify";
             public const string ServiceStatus = "/serviceStatus";
+
+            public const string CheatItem = "/secure/cheat/item";
+            public const string CheatNewUniqueItem = "/secure/cheat/newUniqueItem";
+            public const string CheatDelUniqueItem = "/secure/cheat/delUniqueItem";
         }
     }
 }

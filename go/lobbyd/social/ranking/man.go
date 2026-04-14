@@ -218,7 +218,7 @@ func (this *FManager[T]) refreshServer(serverId cms.FServerId,
 			"WinTime", base.WinTime,
 		}
 		keysAndValues = append(keysAndValues, ranker.LogKeysAndValues()...)
-		zapper.Info("1st Player", keysAndValues...)
+		zapper.Info("1st User", keysAndValues...)
 	}
 
 	return new, nil
@@ -383,7 +383,7 @@ func (this *FManager[T]) loadTopRankingBreakTie(
 
 		ranker, err := this.newPlayer(strMember, top[i].Score)
 		if err != nil {
-			return nil, fmt.Errorf("new player: %w", err)
+			return nil, fmt.Errorf("new user: %w", err)
 		}
 		ranking = append(ranking, ranker)
 	}
@@ -441,7 +441,7 @@ func (this *FManager[T]) loadTopOrAllRanking(yard *fSettleYard[T]) ([]T, error) 
 
 		ranker, err := this.newPlayer(strMember, top[i].Score)
 		if err != nil {
-			return nil, fmt.Errorf("new player: %w", err)
+			return nil, fmt.Errorf("new user: %w", err)
 		}
 
 		ranker.PlayerRank().Rank = i + 1

@@ -69,7 +69,7 @@ func handleResume(c *gin.Context) {
 	myHunt.HuntState = cms.HuntStatePlaying
 
 	if len(myHunt.CurrentStageSpawns) == 0 {
-		yard := wmon.SpawnForStageByHunt(myHunt, s.Store().Hero, s.Store().Inven)
+		yard := wmon.SpawnForStageByHunt(myHunt, s.Store().User, s.Store().Inven)
 		if yard.Err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, yard.Err)
 			return

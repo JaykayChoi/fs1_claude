@@ -23,7 +23,7 @@ type FDgSpawnYard struct {
 	rng            *random.FGen
 	foundMonMap    genv.FMonToFoundMap
 	monItemMap     genv.FMonToFindItemMap
-	hero           *genv.FHero
+	hero           *genv.FUser
 	stageStateType cms.EStageStateType // Is this stage is new one for item drop
 
 	// intermediate
@@ -55,7 +55,7 @@ type fDgSpawnWeightYard struct {
 	parent *FDgSpawnYard
 }
 
-func SpawnForStageByDg(curStageRow *cms.FDgStageRow, rng *random.FGen, myHero *genv.FHero, myInven *genv.FInven) *FDgSpawnYard {
+func SpawnForStageByDg(curStageRow *cms.FDgStageRow, rng *random.FGen, myHero *genv.FUser, myInven *genv.FInven) *FDgSpawnYard {
 	countWaves := len(curStageRow.DgWaveNoRows)
 	yard := &FDgSpawnYard{
 		stage:          curStageRow,

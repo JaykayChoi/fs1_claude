@@ -156,7 +156,7 @@ type FSesForGlobal struct {
 
 const AppName string = "lobbyd"
 const AppShortName string = "LD"
-const PlayerSvcName string = "Player"
+const UserSvcName string = "User"
 const GmSvcName string = "GmService"
 const HeaderSessionIdKey string = "X-Secret-Session"
 const AdBonusCount = int(cms.TimeRewardAdBonusSec / cms.TimeRewardIntervalSec)
@@ -173,7 +173,7 @@ var PanicTestCreateTalent bool
 var PanicTestDevAccountPrefix string
 var PanicTestHealth bool
 var ShutdownTimeout time.Duration
-var PlayerBindAddr string
+var UserBindAddr string
 var TrustedProxies []string
 var ReqMethodSessionId EReqMethodSessionId
 var SessionTimeout time.Duration
@@ -198,16 +198,16 @@ var CheatEnabled bool
 var TimeZoneUtcOffsetInSec int32
 var ClientMinRankingRefreshInterval time.Duration
 var ClientMinRankingRefreshIntervalMargin time.Duration
-var HeroStatMinUpdateInterval time.Duration
-// var HeroStatUpdateMode cms.EHeroStatUpdateMode // FS1: HeroStat CMS 미구현
-var HeroStatDebug bool
+var UserStatMinUpdateInterval time.Duration
+// var UserStatUpdateMode cms.EHeroStatUpdateMode // FS1: HeroStat CMS 미구현
+var UserStatDebug bool
 var GlobalAntiSpamLog []config.FAntiSpamEntry
 var SessionAntiSpamLog []config.FAntiSpamEntry
 var TalentCreateCooltime time.Duration
 var MailConfig FMailConfig
 var BlockExceptGm atomic.Bool
 var GmForceLowestRankScore atomic.Bool
-var PlayerIntentionalDelay time.Duration
+var UserIntentionalDelay time.Duration
 var ResetCycleHour int
 var ResetCycleWeekday time.Weekday
 var ResetCycleDay int
@@ -292,29 +292,29 @@ func InitAfterApp() error {
 
 	ShutdownTimeout = time.Second * time.Duration(config.GetInt("shutdownTimeoutSec"))
 
-	PlayerBindAddr = config.GetString("player.bindAddr")
-	TrustedProxies = config.GetStringSlice("player.trustedProxies")
-	ReqMethodSessionId, err = toReqMethodSessionId(config.GetString("player.reqMethodSessionId"))
+	UserBindAddr = config.GetString("user.bindAddr")
+	TrustedProxies = config.GetStringSlice("user.trustedProxies")
+	ReqMethodSessionId, err = toReqMethodSessionId(config.GetString("user.reqMethodSessionId"))
 	if err != nil {
 		return err
 	}
-	SessionTimeout = time.Second * time.Duration(config.GetInt("player.sessionTimeoutSec"))
-	IdleTimeout = time.Second * time.Duration(config.GetInt("player.idleTimeoutSec"))
-	ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("player.readHeaderTimeoutSec"))
-	MaxHeaderBytes = config.GetInt("player.maxHeaderKb") << 10
-	PreAcceptQueue = config.GetInt("player.preAcceptQueue")
-	CompressionEnabled = config.GetBool("player.compression.enabled")
-	CompressionExcludedPaths = config.GetStringSlice("player.compression.excludedPaths")
-	CompressionSizeThreshold = config.GetInt("player.compression.sizeThreshold")
-	CacheEnabled = config.GetBool("player.cache.enabled")
-	CacheTimeout = time.Hour * time.Duration(config.GetInt("player.cache.timeoutHour"))
-	CacheMaxEntries = config.GetInt("player.cache.maxEntries")
-	BlockExceptGm.Store(config.GetBool("player.blockExceptGm"))
-	BlockDevLogin.Store(config.GetBool("player.blockDevLogin"))
-	GmForceLowestRankScore.Store(config.GetBool("player.gmForceLowestRankScore"))
-	PlayerIntentionalDelay = time.Millisecond * time.Duration(config.GetInt("player.intentionalDelayMs"))
+	SessionTimeout = time.Second * time.Duration(config.GetInt("user.sessionTimeoutSec"))
+	IdleTimeout = time.Second * time.Duration(config.GetInt("user.idleTimeoutSec"))
+	ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("user.readHeaderTimeoutSec"))
+	MaxHeaderBytes = config.GetInt("user.maxHeaderKb") << 10
+	PreAcceptQueue = config.GetInt("user.preAcceptQueue")
+	CompressionEnabled = config.GetBool("user.compression.enabled")
+	CompressionExcludedPaths = config.GetStringSlice("user.compression.excludedPaths")
+	CompressionSizeThreshold = config.GetInt("user.compression.sizeThreshold")
+	CacheEnabled = config.GetBool("user.cache.enabled")
+	CacheTimeout = time.Hour * time.Duration(config.GetInt("user.cache.timeoutHour"))
+	CacheMaxEntries = config.GetInt("user.cache.maxEntries")
+	BlockExceptGm.Store(config.GetBool("user.blockExceptGm"))
+	BlockDevLogin.Store(config.GetBool("user.blockDevLogin"))
+	GmForceLowestRankScore.Store(config.GetBool("user.gmForceLowestRankScore"))
+	UserIntentionalDelay = time.Millisecond * time.Duration(config.GetInt("user.intentionalDelayMs"))
 
-	globalAntiSpamLog, sessionAntiSpamLog, err := config.LoadAntiSpamLog("player")
+	globalAntiSpamLog, sessionAntiSpamLog, err := config.LoadAntiSpamLog("user")
 	if err != nil {
 		return err
 	}
@@ -370,13 +370,13 @@ func InitAfterApp() error {
 	ClientMinRankingRefreshIntervalMargin =
 		time.Duration(config.GetInt("ranking.clientMinRankingRefreshIntervalMarginSec")) * time.Second
 
-	HeroStatMinUpdateInterval = time.Second *
+	UserStatMinUpdateInterval = time.Second *
 		time.Duration(config.GetInt("heroStat.minUpdateIntervalSec"))
-	// FS1: HeroStatUpdateMode CMS 미구현 - 차후 복원
-	// if err := HeroStatUpdateMode.Set(config.GetString("heroStat.updateMode")); err != nil {
+	// FS1: UserStatUpdateMode CMS 미구현 - 차후 복원
+	// if err := UserStatUpdateMode.Set(config.GetString("heroStat.updateMode")); err != nil {
 	// 	return fmt.Errorf("invalid heroStat.updateMode: %w", err)
 	// }
-	HeroStatDebug = config.GetBool("heroStat.debug")
+	UserStatDebug = config.GetBool("heroStat.debug")
 
 	AdPassCount = config.GetInt("ad.passCount")
 	AdPassDuration = time.Duration(config.GetInt("ad.passDurationMin")) * time.Minute
@@ -499,7 +499,7 @@ func InitAfterCms() error {
 		return err
 	}
 
-	if err := loadHeroInitialItems(); err != nil {
+	if err := loadUserInitialItems(); err != nil {
 		return err
 	}
 
@@ -518,7 +518,7 @@ func InitAfterCms() error {
 		"PanicTestHealth", PanicTestHealth,
 		"PanicTestCreateTalent", PanicTestCreateTalent,
 		"PanicTestDevAccountPrefix", PanicTestDevAccountPrefix,
-		"PlayerIntentionalDelay", PlayerIntentionalDelay,
+		"UserIntentionalDelay", UserIntentionalDelay,
 	)
 
 	zapper.Debug("Config in detail",

@@ -20,14 +20,14 @@ type fItemTicketStatusYard struct {
 	s       *session.FSession
 	checkIn *genv.FCheckIn
 	inven   *genv.FInven
-	hero    *genv.FHero
+	hero    *genv.FUser
 
 	// output
 	itemDiff *genv.FItemDiff
 	dbResets []*wdb.FResetItemTicket // reset or created tickets
 }
 
-func checkAndResetAdTickets(userId cms.FUserId, myCheckIn *genv.FCheckIn, myHero *genv.FHero) error {
+func checkAndResetAdTickets(userId cms.FUserId, myCheckIn *genv.FCheckIn, myHero *genv.FUser) error {
 	for _, ticket := range myCheckIn.AdTickets {
 		dbReset := wticket.PrepareResetAd(ticket, &myHero.ContentStat)
 		if dbReset == nil {
@@ -101,7 +101,7 @@ func resetExistingItemTickets(yard *fItemTicketStatusYard) error {
 		}
 
 		dbReset := wticket.PrepareResetItem(ticket,
-			yard.c, yard.s, &yard.s.Store().Hero.ContentStat, yard.itemDiff)
+			yard.c, yard.s, &yard.s.Store().User.ContentStat, yard.itemDiff)
 		if dbReset == nil {
 			continue
 		}

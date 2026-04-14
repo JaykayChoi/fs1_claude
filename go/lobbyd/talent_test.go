@@ -28,15 +28,15 @@ func TestHeroDarkLvUp(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.DarkLv != 1 {
 		t.Fatal(color.Red("Hero dark level must be 1"))
 	}
@@ -62,18 +62,18 @@ func TestHeroDarkLvUpToMaxLv(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	curDarkLv := k.Store().Hero.DarkLv
+	curDarkLv := k.Store().User.DarkLv
 	for curDarkLv < cms.MaxDarkLevel {
 		testDarkLvUpSuccess(t, k, curDarkLv)
-		curDarkLv = k.Store().Hero.DarkLv
+		curDarkLv = k.Store().User.DarkLv
 	}
 
 	reqCost, _ := kaiju.DarkLvUpCost(cms.MaxDarkLevel)
@@ -109,15 +109,15 @@ func TestTalent(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.TalentStatus.TalentCandi != nil {
 		t.Fatal(color.Red("Talent candidate must be null"))
 	}
@@ -166,15 +166,15 @@ func TestTalentAutoCreation(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.TalentStatus.TalentCandi != nil {
 		t.Fatal(color.Red("Talent candidate must be null"))
 	}
@@ -272,7 +272,7 @@ func TestTalentAutoCfgSet(t *testing.T) {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	preset := 1
 	stance := cms.HeroStanceLord
 
@@ -359,15 +359,15 @@ func TestTalentCandidate(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	if k.Store().Hero.TalentStatus.TalentCandi != nil {
+	if k.Store().User.TalentStatus.TalentCandi != nil {
 		t.Fatal(color.Red("Talent candidate must be null"))
 	}
 
@@ -382,7 +382,7 @@ func TestTalentCandidate(t *testing.T) {
 		t.Fatalf(color.Red("Talent create failed: %v"), k.GetLastErr())
 	}
 
-	beforeCand := *(k.Store().Hero.TalentStatus.TalentCandi)
+	beforeCand := *(k.Store().User.TalentStatus.TalentCandi)
 
 	k.Logout()
 
@@ -398,7 +398,7 @@ func TestTalentCandidate(t *testing.T) {
 		t.Fatalf(color.Red("Talent create failed: %v"), k.GetLastErr())
 	}
 
-	afterCand := *(k2.Store().Hero.TalentStatus.TalentCandi)
+	afterCand := *(k2.Store().User.TalentStatus.TalentCandi)
 
 	if !reflect.DeepEqual(beforeCand, afterCand) {
 		t.Fatal(color.Red("Talent random number generator mangement error"))
@@ -425,15 +425,15 @@ func TestTalentPresetName(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.TalentStatus.TalentCandi != nil {
 		t.Fatal(color.Red("Talent candidate must be null"))
 	}
@@ -474,7 +474,7 @@ func TestTalentPresetName(t *testing.T) {
 	if err != nil {
 		t.Fatalf(color.Red("%v"), err)
 	}
-	myHero = k2.Store().Hero
+	myHero = k2.Store().User
 	retName = myHero.TalentStatus.PresetInfo.TalentPresets[0].Name
 	if retName != presetName {
 		t.Fatalf(color.Red("Preset name mismatch. %s != %s"), retName, presetName)
@@ -491,8 +491,8 @@ func testDarkLvFailure(t *testing.T, k *kaiju.FKaiju) {
 func testDarkLvUpSuccess(t *testing.T, k *kaiju.FKaiju, darkLv int) {
 	reqCost, reqPaidInstallment := kaiju.DarkLvUpCost(darkLv)
 
-	prevPaidInstallment := k.Store().Hero.PaidInstallment
-	prevDarkLv := k.Store().Hero.DarkLv
+	prevPaidInstallment := k.Store().User.PaidInstallment
+	prevDarkLv := k.Store().User.DarkLv
 
 	for i := prevPaidInstallment; i < reqPaidInstallment; i++ {
 		k.CheatItem(cms.ItemNoGold, reqCost)
@@ -506,7 +506,7 @@ func testDarkLvUpSuccess(t *testing.T, k *kaiju.FKaiju, darkLv int) {
 		}
 	}
 
-	if k.Store().Hero.DarkLv != prevDarkLv+1 {
+	if k.Store().User.DarkLv != prevDarkLv+1 {
 		t.Fatal(color.Red("DarkLv up failed"))
 	}
 }
@@ -528,7 +528,7 @@ func testCreateTalent(t *testing.T, k *kaiju.FKaiju, prepareCostAmount int,
 
 	countBefore := k.CountItem(cms.ItemNoDarkEnergy)
 
-	myHero := k.GetHero()
+	myHero := k.GetUser()
 	preset := myHero.GetCurrentTalentPreset(stance)
 	talentPreset := myHero.TalentStatus.PresetInfo.TalentPresets[preset]
 
@@ -630,8 +630,8 @@ func checkTalentCountInPreset(t *testing.T, k *kaiju.FKaiju, stance cms.EHeroSta
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	preset := k.GetHero().GetCurrentTalentPreset(stance)
-	talentPreset := k.Store().Hero.TalentStatus.PresetInfo.TalentPresets[preset]
+	preset := k.GetUser().GetCurrentTalentPreset(stance)
+	talentPreset := k.Store().User.TalentStatus.PresetInfo.TalentPresets[preset]
 	curTalentLen := len(talentPreset.Talents)
 
 	if curTalentLen != targetCnt {

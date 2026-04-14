@@ -26,7 +26,7 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-type FPlayer struct {
+type FUser struct {
 	co.FLookupBasic
 	Preset  json.RawMessage
 	Talent  json.RawMessage
@@ -46,7 +46,7 @@ type fDecodeParam struct {
 	dbCtx        *wdb.FLookupCtx
 }
 
-type fDecodePlayerFieldFn func(*fDecodeParam, *FPlayer) error
+type fDecodePlayerFieldFn func(*fDecodeParam, *FUser) error
 type fGetDbPlayerFieldFn[T any] func(*wdb.FLookupCtx, T) error
 
 type fPlayerBasicField struct {
@@ -74,27 +74,27 @@ var gAllPlayerFields []string // gDbSyncPlayerFields + gMarshaledPlayerFields
 var gAllPlayerDecoders []fDecodePlayerFieldFn
 
 var gPlayerBasicFields = [...]fPlayerBasicField{
-	{wredis.GNicknameField, encPlayerNickname, decPlayerNickname, encBasicPlayerNickname},
-	{wredis.GServerIdField, encPlayerServerId, decPlayerServerId, encBasicPlayerServerId},
-	{wredis.GServerFlagField, encPlayerServerFlag, decPlayerServerFlag, encBasicPlayerServerFlag},
-	{wredis.GLvField, encPlayerLv, decPlayerLv, encBasicPlayerLv},
-	{wredis.GGirlCombatPowerField, encPlayerGirlCombatPower, decPlayerGirlCombatPower, encBasicPlayerGirlCombatPower},
-	{wredis.GLordCombatPowerField, encPlayerLordCombatPower, decPlayerLordCombatPower, encBasicPlayerLordCombatPower},
-	{wredis.GChatProfileImageNoField, encPlayerCpin, decPlayerCpin, encBasicPlayerCpin},
-	{wredis.GGuildIdField, encPlayerGuildId, decPlayerGuildId, encBasicPlayerGuildId},
-	{wredis.GLastLogoutUsField, encPlayerLastLogoutUs, decPlayerLastLogoutUs, encBasicPlayerLastLogoutUs},
+	{wredis.GNicknameField, encPlayerNickname, decUserNickname, encBasicUserNickname},
+	{wredis.GServerIdField, encPlayerServerId, decUserServerId, encBasicUserServerId},
+	{wredis.GServerFlagField, encPlayerServerFlag, decUserServerFlag, encBasicUserServerFlag},
+	{wredis.GLvField, encPlayerLv, decUserLv, encBasicUserLv},
+	{wredis.GGirlCombatPowerField, encPlayerGirlCombatPower, decUserGirlCombatPower, encBasicUserGirlCombatPower},
+	{wredis.GLordCombatPowerField, encPlayerLordCombatPower, decUserLordCombatPower, encBasicUserLordCombatPower},
+	{wredis.GChatProfileImageNoField, encPlayerCpin, decUserCpin, encBasicUserCpin},
+	{wredis.GGuildIdField, encPlayerGuildId, decUserGuildId, encBasicUserGuildId},
+	{wredis.GLastLogoutUsField, encPlayerLastLogoutUs, decUserLastLogoutUs, encBasicUserLastLogoutUs},
 }
 
 var gPlayerComplexFields = [...]fPlayerComplexField{
-	{"preset", genv.HeroStatFlagCp, encPlayerPreset, decPlayerPreset},
-	{"talent", genv.HeroStatFlagTalent, encPlayerTalent, decPlayerTalent},
-	{"mastery", genv.HeroStatFlagMastery, encPlayerMastery, decPlayerMastery},
-	{"equip", genv.HeroStatFlagEquip, encPlayerEquip, decPlayerEquip},
-	{"skill", genv.HeroStatFlagSkill, encPlayerSkill, decPlayerSkill},
-	{"job", genv.HeroStatFlagJob, encPlayerJob, decPlayerJob},
-	{"mate", genv.HeroStatFlagMate, encPlayerMate, decPlayerMate},
-	{"dg", genv.HeroStatFlagDg, encPlayerDg, decPlayerDg},
-	{"maseki", genv.HeroStatFlagMaseki, encPlayerMaseki, decPlayerMaseki},
+	{"preset", genv.UserStatFlagCp, encPlayerPreset, decUserPreset},
+	{"talent", genv.UserStatFlagTalent, encPlayerTalent, decUserTalent},
+	{"mastery", genv.UserStatFlagMastery, encPlayerMastery, decUserMastery},
+	{"equip", genv.UserStatFlagEquip, encPlayerEquip, decUserEquip},
+	{"skill", genv.UserStatFlagSkill, encPlayerSkill, decUserSkill},
+	{"job", genv.UserStatFlagJob, encPlayerJob, decUserJob},
+	{"mate", genv.UserStatFlagMate, encPlayerMate, decUserMate},
+	{"dg", genv.UserStatFlagDg, encPlayerDg, decUserDg},
+	{"maseki", genv.UserStatFlagMaseki, encPlayerMaseki, decUserMaseki},
 }
 
 var gPlayerBasicFieldNames []string
@@ -118,10 +118,10 @@ func Init() error {
 			if strings.HasSuffix(dbField, "_dt") && strings.HasSuffix(redisField, "_us") {
 				// e.g. last_logout_dt -> last_logout_us
 				if dbField[:len(dbField)-3] != redisField[:len(redisField)-3] {
-					return fmt.Errorf("invalid player lookup field: %s", v.field)
+					return fmt.Errorf("invalid user lookup field: %s", v.field)
 				}
 			} else {
-				return fmt.Errorf("invalid player lookup field: %s", v.field)
+				return fmt.Errorf("invalid user lookup field: %s", v.field)
 			}
 		}
 		gPlayerBasicFieldNames = append(gPlayerBasicFieldNames, v.field)
@@ -145,9 +145,9 @@ func SaveAll(s genv.ISession) error {
 
 func SaveDirtyComplexFields(s genv.ISession) error {
 	store := s.Store()
-	flags := store.Hero.DirtyStatFlags
+	flags := store.User.DirtyStatFlags
 
-	if flags == 0 || flags == genv.HeroStatFlagBase {
+	if flags == 0 || flags == genv.UserStatFlagBase {
 		return nil
 	}
 
@@ -167,7 +167,7 @@ func SaveDirtyComplexFields(s genv.ISession) error {
 	return wredis.HSet(wredis.MakeHeroKey(s.UserId()), args...)
 }
 
-func SaveStat(userId cms.FUserId, myHero *genv.FHero) error {
+func SaveStat(userId cms.FUserId, myHero *genv.FUser) error {
 	return wredis.HSet(wredis.MakeHeroKey(userId), wredis.GLvField, myHero.LvRow.Lv)
 }
 
@@ -209,7 +209,7 @@ func SaveCombatPower(userId cms.FUserId, girlCombatPower, lordCombatPower float6
 	)
 }
 
-func SaveBasicPlayer(userId cms.FUserId, store *genv.FStore) error {
+func SaveBasicUser(userId cms.FUserId, store *genv.FStore) error {
 	args := make([]interface{}, 0, len(gPlayerBasicFields)*2)
 
 	for _, v := range gPlayerBasicFields {
@@ -219,57 +219,57 @@ func SaveBasicPlayer(userId cms.FUserId, store *genv.FStore) error {
 	return wredis.HSet(wredis.MakeHeroKey(userId), args...)
 }
 
-func GetBasicPlayer(userId cms.FUserId) (*co.FLookupBasic, error) {
+func GetBasicUser(userId cms.FUserId) (*co.FLookupBasic, error) {
 	vals, err := wredis.HMGet(wredis.MakeHeroKey(userId), gPlayerBasicFieldNames...)
 	if err != nil {
-		return nil, fmt.Errorf("get basic player from redis failed: %w", err)
+		return nil, fmt.Errorf("get basic user from redis failed: %w", err)
 	}
 
 	if len(vals) != len(gPlayerBasicFieldNames) {
 		return nil, fmt.Errorf("invalid values length: %d", len(vals))
 	}
 
-	player := &FPlayer{}
+	user := &FUser{}
 	param := &fDecodeParam{}
 
 	for i, v := range gPlayerBasicFields {
 		param.field = v.field
 		param.val = vals[i]
-		if err := v.valDecoder(param, player); err != nil {
+		if err := v.valDecoder(param, user); err != nil {
 			return recoverBasicPlayerFromDb(userId)
 		}
 	}
 
-	return &player.FLookupBasic, nil
+	return &user.FLookupBasic, nil
 }
 
 func GetGuildMember(userId cms.FUserId, member *co.FGuildMember) {
 	member.UserId = userId
 
-	player, err := GetBasicPlayer(userId)
+	user, err := GetBasicUser(userId)
 	if err != nil {
 		return
 	}
 
-	member.Nickname = player.Nickname
-	member.Lv = int32(player.Lv)
-	member.ChatProfileImageNo = player.ChatProfileImageNo
+	member.Nickname = user.Nickname
+	member.Lv = int32(user.Lv)
+	member.ChatProfileImageNo = user.ChatProfileImageNo
 	member.IsOnline = session.IsOnlineByUserId(userId)
-	member.LastLogoutUs = player.LastLogoutUs
+	member.LastLogoutUs = user.LastLogoutUs
 }
 
-func GetPlayer(userId cms.FUserId) (*FPlayer, error) {
+func GetUser(userId cms.FUserId) (*FUser, error) {
 	vals, err := wredis.HMGet(wredis.MakeHeroKey(userId), gAllPlayerFields...)
 	if err != nil {
-		return nil, fmt.Errorf("get player from redis failed: %w", err)
+		return nil, fmt.Errorf("get user from redis failed: %w", err)
 	}
 
 	if len(vals) != len(gAllPlayerFields) {
-		return nil, fmt.Errorf("player from redis has invalid values length: %d", len(vals))
+		return nil, fmt.Errorf("user from redis has invalid values length: %d", len(vals))
 	}
 
 	_, isIdentified := gIdentifiedPlayers.Load(userId)
-	player := &FPlayer{}
+	user := &FUser{}
 	param := &fDecodeParam{
 		isIdentified: isIdentified,
 		dbCtx: &wdb.FLookupCtx{
@@ -281,12 +281,12 @@ func GetPlayer(userId cms.FUserId) (*FPlayer, error) {
 		fn := gAllPlayerDecoders[i]
 		param.field = gAllPlayerFields[i]
 		param.val = vals[i]
-		if err := fn(param, player); err != nil {
+		if err := fn(param, user); err != nil {
 			if i < len(gPlayerBasicFields) {
-				if basicPlayer, err := recoverBasicPlayerFromDb(userId); err != nil {
-					return nil, fmt.Errorf("get player failed: %w", err)
+				if basicUser, err := recoverBasicPlayerFromDb(userId); err != nil {
+					return nil, fmt.Errorf("get user failed: %w", err)
 				} else {
-					player.FLookupBasic = *basicPlayer
+					user.FLookupBasic = *basicUser
 					i = len(gPlayerBasicFields)
 					continue
 				}
@@ -297,11 +297,11 @@ func GetPlayer(userId cms.FUserId) (*FPlayer, error) {
 	}
 
 	gIdentifiedPlayers.Store(userId, true)
-	return player, nil
+	return user, nil
 }
 
 func recoverBasicPlayerFromDb(userId cms.FUserId) (*co.FLookupBasic, error) {
-	player, err := wdb.LookupBasic(userId)
+	user, err := wdb.LookupBasic(userId)
 	if err != nil {
 		return nil, fmt.Errorf("recover failed to lookup db: %w", err)
 	}
@@ -309,14 +309,14 @@ func recoverBasicPlayerFromDb(userId cms.FUserId) (*co.FLookupBasic, error) {
 	args := make([]interface{}, 0, len(gPlayerBasicFields)*2)
 
 	for _, v := range gPlayerBasicFields {
-		args = append(args, v.field, v.valBasicEncoder(player))
+		args = append(args, v.field, v.valBasicEncoder(user))
 	}
 
 	if err := wredis.HSet(wredis.MakeHeroKey(userId), args...); err != nil {
 		return nil, fmt.Errorf("recover failed to run redis hset: %w", err)
 	}
 
-	return player, nil
+	return user, nil
 }
 
 func saveAll(userId cms.FUserId, store *genv.FStore) error {
@@ -338,75 +338,75 @@ func saveAll(userId cms.FUserId, store *genv.FStore) error {
 }
 
 func encPlayerNickname(store *genv.FStore) interface{} {
-	return store.UserProfile.Name
+	return store.User.Name
 }
 
 func encPlayerServerId(store *genv.FStore) interface{} {
-	return int(store.Hero.RegServer.ServerId)
+	return int(store.User.RegServer.ServerId)
 }
 
 func encPlayerServerFlag(store *genv.FStore) interface{} {
-	return store.Hero.RegServer.ServerFlag
+	return store.User.RegServer.ServerFlag
 }
 
 func encPlayerLv(store *genv.FStore) interface{} {
-	return store.Hero.LvRow.Lv
+	return store.User.LvRow.Lv
 }
 
 func encPlayerGirlCombatPower(store *genv.FStore) interface{} {
-	return fmt.Sprintf("%.0f", store.Hero.GirlCombatPower)
+	return fmt.Sprintf("%.0f", store.User.GirlCombatPower)
 }
 
 func encPlayerLordCombatPower(store *genv.FStore) interface{} {
-	return fmt.Sprintf("%.0f", store.Hero.LordCombatPower)
+	return fmt.Sprintf("%.0f", store.User.LordCombatPower)
 }
 
 func encPlayerCpin(store *genv.FStore) interface{} {
-	return int(store.UserProfile.ChatProfileImageRow.No)
+	return int(store.User.ChatProfileImageRow.No)
 }
 
 func encPlayerGuildId(store *genv.FStore) interface{} {
-	return int(store.Hero.UserGuild.GuildId)
+	return int(store.User.UserGuild.GuildId)
 }
 
 func encPlayerLastLogoutUs(store *genv.FStore) interface{} {
-	return int(store.Hero.LastLogoutTime.Unix())
+	return int(store.User.LastLogoutTime.Unix())
 }
 
-func encBasicPlayerNickname(player *co.FLookupBasic) interface{} {
-	return player.Nickname
+func encBasicUserNickname(user *co.FLookupBasic) interface{} {
+	return user.Nickname
 }
 
-func encBasicPlayerServerId(player *co.FLookupBasic) interface{} {
-	return int(player.ServerId)
+func encBasicUserServerId(user *co.FLookupBasic) interface{} {
+	return int(user.ServerId)
 }
 
-func encBasicPlayerServerFlag(player *co.FLookupBasic) interface{} {
-	return player.ServerFlag
+func encBasicUserServerFlag(user *co.FLookupBasic) interface{} {
+	return user.ServerFlag
 }
 
-func encBasicPlayerLv(player *co.FLookupBasic) interface{} {
-	return player.Lv
+func encBasicUserLv(user *co.FLookupBasic) interface{} {
+	return user.Lv
 }
 
-func encBasicPlayerGirlCombatPower(player *co.FLookupBasic) interface{} {
-	return fmt.Sprintf("%.0f", player.GirlCombatPower)
+func encBasicUserGirlCombatPower(user *co.FLookupBasic) interface{} {
+	return fmt.Sprintf("%.0f", user.GirlCombatPower)
 }
 
-func encBasicPlayerLordCombatPower(player *co.FLookupBasic) interface{} {
-	return fmt.Sprintf("%.0f", player.LordCombatPower)
+func encBasicUserLordCombatPower(user *co.FLookupBasic) interface{} {
+	return fmt.Sprintf("%.0f", user.LordCombatPower)
 }
 
-func encBasicPlayerCpin(player *co.FLookupBasic) interface{} {
-	return int(player.ChatProfileImageNo)
+func encBasicUserCpin(user *co.FLookupBasic) interface{} {
+	return int(user.ChatProfileImageNo)
 }
 
-func encBasicPlayerGuildId(player *co.FLookupBasic) interface{} {
-	return int(player.GuildId)
+func encBasicUserGuildId(user *co.FLookupBasic) interface{} {
+	return int(user.GuildId)
 }
 
-func encBasicPlayerLastLogoutUs(player *co.FLookupBasic) interface{} {
-	return int(player.LastLogoutUs)
+func encBasicUserLastLogoutUs(user *co.FLookupBasic) interface{} {
+	return int(user.LastLogoutUs)
 }
 
 func encPlayerComplex[T any](field string, obj T) ([]byte, error) {
@@ -418,7 +418,7 @@ func encPlayerComplex[T any](field string, obj T) ([]byte, error) {
 }
 
 func encPlayerPreset(store *genv.FStore) ([]byte, error) {
-	myHero := store.Hero
+	myHero := store.User
 
 	preset := &co.FLookupPreset{
 		CombatPresets: genv.ToProtoCombatPresets(myHero.CombatPreset),
@@ -429,7 +429,7 @@ func encPlayerPreset(store *genv.FStore) ([]byte, error) {
 }
 
 func encPlayerTalent(store *genv.FStore) ([]byte, error) {
-	myHero := store.Hero
+	myHero := store.User
 
 	talent := &co.FLookupTalent{
 		TalentPresets: genv.ToProtoTalentPresets(myHero.TalentStatus.PresetInfo.TalentPresets),
@@ -440,7 +440,7 @@ func encPlayerTalent(store *genv.FStore) ([]byte, error) {
 }
 
 func encPlayerMastery(store *genv.FStore) ([]byte, error) {
-	myHero := store.Hero
+	myHero := store.User
 	myInven := store.Inven
 
 	myHuntTrainingInfo := store.HuntContent.TrainingInfo
@@ -457,7 +457,7 @@ func encPlayerMastery(store *genv.FStore) ([]byte, error) {
 }
 
 func encPlayerEquip(store *genv.FStore) ([]byte, error) {
-	myHero := store.Hero
+	myHero := store.User
 
 	equip := &co.FLookupEquip{
 		Slots: genv.ToProtoEquip(myHero.Equip),
@@ -468,7 +468,7 @@ func encPlayerEquip(store *genv.FStore) ([]byte, error) {
 }
 
 func encPlayerSkill(store *genv.FStore) ([]byte, error) {
-	myHero := store.Hero
+	myHero := store.User
 
 	skill := &co.FLookupSkill{
 		Presets: genv.ToProtoSkillPresets(*myHero.SkillPresets),
@@ -512,99 +512,99 @@ func encPlayerDg(store *genv.FStore) ([]byte, error) {
 }
 
 func encPlayerMaseki(store *genv.FStore) ([]byte, error) {
-	myMa := store.Hero.MasekiAlchemy
+	myMa := store.User.MasekiAlchemy
 	maseki := &co.FLookupMaseki{
 		AlchemyGrade: int32(myMa.Grade),
 		AlchemyLv:    int32(myMa.Lv),
 		AlchemyStep:  int32(myMa.Step),
-		Presets:      genv.ToProtoViewMasekiPresets(store.Hero.MasekiPresets.Presets[:]),
+		Presets:      genv.ToProtoViewMasekiPresets(store.User.MasekiPresets.Presets[:]),
 	}
 
 	return encPlayerComplex("maseki", maseki)
 }
 
-func decPlayerNickname(param *fDecodeParam, player *FPlayer) error {
+func decUserNickname(param *fDecodeParam, user *FUser) error {
 	if len(param.val) == 0 {
 		return fmt.Errorf("empty nickname")
 	}
 
-	player.Nickname = param.val
+	user.Nickname = param.val
 	return nil
 }
 
-func decPlayerServerId(param *fDecodeParam, player *FPlayer) error {
+func decUserServerId(param *fDecodeParam, user *FUser) error {
 	if sid, err := strconv.Atoi(param.val); err != nil {
 		return fmt.Errorf("redis server_id to int: %w", err)
 	} else {
-		player.ServerId = cms.FServerId(sid)
+		user.ServerId = cms.FServerId(sid)
 	}
 	return nil
 }
 
-func decPlayerServerFlag(param *fDecodeParam, player *FPlayer) error {
+func decUserServerFlag(param *fDecodeParam, user *FUser) error {
 	if sflag, err := strconv.Atoi(param.val); err != nil {
 		return fmt.Errorf("redis server_flag to int: %w", err)
 	} else {
-		player.ServerFlag = int8(sflag)
+		user.ServerFlag = int8(sflag)
 	}
 	return nil
 }
 
-func decPlayerLv(param *fDecodeParam, player *FPlayer) error {
+func decUserLv(param *fDecodeParam, user *FUser) error {
 	if lv, err := strconv.Atoi(param.val); err != nil {
 		return fmt.Errorf("redis lv to int: %w", err)
 	} else {
-		player.Lv = int32(lv)
+		user.Lv = int32(lv)
 	}
 	return nil
 }
 
-func decPlayerGirlCombatPower(param *fDecodeParam, player *FPlayer) error {
+func decUserGirlCombatPower(param *fDecodeParam, user *FUser) error {
 	if cp, err := strconv.ParseFloat(param.val, 64); err != nil {
 		return fmt.Errorf("redis combat_power to float64: %w", err)
 	} else {
-		player.GirlCombatPower = cp
+		user.GirlCombatPower = cp
 	}
 	return nil
 }
 
-func decPlayerLordCombatPower(param *fDecodeParam, player *FPlayer) error {
+func decUserLordCombatPower(param *fDecodeParam, user *FUser) error {
 	if cp, err := strconv.ParseFloat(param.val, 64); err != nil {
 		return fmt.Errorf("redis combat_power to float64: %w", err)
 	} else {
-		player.LordCombatPower = cp
+		user.LordCombatPower = cp
 	}
 	return nil
 }
 
-func decPlayerCpin(param *fDecodeParam, player *FPlayer) error {
+func decUserCpin(param *fDecodeParam, user *FUser) error {
 	if cpin, err := strconv.Atoi(param.val); err != nil {
 		return fmt.Errorf("redis chat_profile_image_no to int: %w", err)
 	} else {
-		player.ChatProfileImageNo = cms.FChatProfileImageNo(cpin)
+		user.ChatProfileImageNo = cms.FChatProfileImageNo(cpin)
 	}
 	return nil
 }
 
-func decPlayerGuildId(param *fDecodeParam, player *FPlayer) error {
+func decUserGuildId(param *fDecodeParam, user *FUser) error {
 	if gid, err := strconv.Atoi(param.val); err != nil {
 		return fmt.Errorf("redis guild_id to int: %w", err)
 	} else {
-		player.GuildId = cms.FGuildId(gid)
+		user.GuildId = cms.FGuildId(gid)
 	}
 	return nil
 }
 
-func decPlayerLastLogoutUs(param *fDecodeParam, player *FPlayer) error {
+func decUserLastLogoutUs(param *fDecodeParam, user *FUser) error {
 	if lastLogoutUs, err := strconv.Atoi(param.val); err != nil {
 		return fmt.Errorf("redis last_logout_us to int: %w", err)
 	} else {
-		player.LastLogoutUs = cms.FI64Id(lastLogoutUs)
+		user.LastLogoutUs = cms.FI64Id(lastLogoutUs)
 	}
 	return nil
 }
 
-func decPlayerComplex[T any](param *fDecodeParam, obj T,
+func decUserComplex[T any](param *fDecodeParam, obj T,
 	dbFn fGetDbPlayerFieldFn[T]) (json.RawMessage, error) {
 
 	raw := json.RawMessage(param.val)
@@ -634,83 +634,83 @@ func decPlayerComplex[T any](param *fDecodeParam, obj T,
 	}
 }
 
-func decPlayerPreset(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupPreset{}, wdb.LookupPreset); err != nil {
+func decUserPreset(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupPreset{}, wdb.LookupPreset); err != nil {
 		return err
 	} else {
-		player.Preset = raw
+		user.Preset = raw
 		return nil
 	}
 }
 
-func decPlayerTalent(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupTalent{}, wdb.LookupTalent); err != nil {
+func decUserTalent(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupTalent{}, wdb.LookupTalent); err != nil {
 		return err
 	} else {
-		player.Talent = raw
+		user.Talent = raw
 		return nil
 	}
 }
 
-func decPlayerMastery(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupMastery{}, wdb.LookupMastery); err != nil {
+func decUserMastery(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupMastery{}, wdb.LookupMastery); err != nil {
 		return err
 	} else {
-		player.Mastery = raw
+		user.Mastery = raw
 		return nil
 	}
 }
 
-func decPlayerEquip(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupEquip{}, wdb.LookupEquip); err != nil {
+func decUserEquip(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupEquip{}, wdb.LookupEquip); err != nil {
 		return err
 	} else {
-		player.Equip = raw
+		user.Equip = raw
 		return nil
 	}
 }
 
-func decPlayerSkill(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupSkill{}, wdb.LookupSkill); err != nil {
+func decUserSkill(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupSkill{}, wdb.LookupSkill); err != nil {
 		return err
 	} else {
-		player.Skill = raw
+		user.Skill = raw
 		return nil
 	}
 }
 
-func decPlayerJob(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupJob{}, wdb.LookupJob); err != nil {
+func decUserJob(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupJob{}, wdb.LookupJob); err != nil {
 		return err
 	} else {
-		player.Job = raw
+		user.Job = raw
 		return nil
 	}
 }
 
-func decPlayerMate(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupMate{}, wdb.LookupMate); err != nil {
+func decUserMate(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupMate{}, wdb.LookupMate); err != nil {
 		return err
 	} else {
-		player.Mate = raw
+		user.Mate = raw
 		return nil
 	}
 }
 
-func decPlayerDg(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupDg{}, wdb.LookupDg); err != nil {
+func decUserDg(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupDg{}, wdb.LookupDg); err != nil {
 		return err
 	} else {
-		player.Dg = raw
+		user.Dg = raw
 		return nil
 	}
 }
 
-func decPlayerMaseki(param *fDecodeParam, player *FPlayer) error {
-	if raw, err := decPlayerComplex(param, &co.FLookupMaseki{}, wdb.LookupMaseki); err != nil {
+func decUserMaseki(param *fDecodeParam, user *FUser) error {
+	if raw, err := decUserComplex(param, &co.FLookupMaseki{}, wdb.LookupMaseki); err != nil {
 		return err
 	} else {
-		player.Maseki = raw
+		user.Maseki = raw
 		return nil
 	}
 }

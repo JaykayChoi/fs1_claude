@@ -70,12 +70,12 @@ func validateAfterHome(c *gin.Context, arenaPackNo cms.FArenaPackNo) *fAfterHome
 		return nil
 	}
 
-	if !s.Store().Hero.IsRegisteredArena() {
+	if !s.Store().User.IsRegisteredArena() {
 		rtutil.JsonSerr(c, serr.CodeDisqualifiedForRanking)
 		return nil
 	}
 
-	myArena := s.Store().Hero.Pvp.Arena
+	myArena := s.Store().User.Pvp.Arena
 	if myArena.RankingRecords == nil {
 		rtutil.JsonSerrWithError(c, serr.CodeContentReset, errors.New("no ranking records"))
 		return nil

@@ -44,7 +44,7 @@ func handleStatus(c *gin.Context) {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 			return
 		}
-		if err = postDgEventLoad(s.UserId(), s.Store().Hero, myTrack); err != nil {
+		if err = postDgEventLoad(s.UserId(), s.Store().User, myTrack); err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 			return
 		}
@@ -53,7 +53,7 @@ func handleStatus(c *gin.Context) {
 	}
 
 	// update server age (server age 위치를 hero에서 track으로 이동해야 할지 고민)
-	heroStore := s.Store().Hero
+	heroStore := s.Store().User
 	if heroStore != nil {
 		heroStore.RegServer.ServerAge = int32(server.GetAge(heroStore.RegServer.ServerId, now))
 	} else {
@@ -136,7 +136,7 @@ func handleStatus(c *gin.Context) {
 	}
 
 	rtutil.Log(c,
-		zapper.Int("ServerAge", int(s.Store().Hero.RegServer.ServerAge)),
+		zapper.Int("ServerAge", int(s.Store().User.RegServer.ServerAge)),
 	)
 
 	c.JSON(http.StatusOK, out)
@@ -146,7 +146,7 @@ func getOrCreateTrack(s *session.FSession) (*genv.FTrack, error) {
 	return wtrack.GetTrack(s.UserId(), s)
 }
 
-func postDgEventLoad(userId cms.FUserId, myHero *genv.FHero, myTrack *genv.FTrack) error {
+func postDgEventLoad(userId cms.FUserId, myHero *genv.FUser, myTrack *genv.FTrack) error {
 	for _, evt := range myTrack.EventMap {
 		for _, dgEvt := range evt.Dungeon {
 			tryResetAndGetRank(userId, myHero, dgEvt)
@@ -155,7 +155,7 @@ func postDgEventLoad(userId cms.FUserId, myHero *genv.FHero, myTrack *genv.FTrac
 	return nil
 }
 
-func tryResetAndGetRank(userId cms.FUserId, myHero *genv.FHero, dgEvt *genv.FDgEventEx) error {
+func tryResetAndGetRank(userId cms.FUserId, myHero *genv.FUser, dgEvt *genv.FDgEventEx) error {
 	resetCounter := world.ResetCounter(dgEvt.EvtTemplPackRow.ResetContent)
 	if int(dgEvt.Score.ResetCounter) == resetCounter {
 		return tryGetRank(userId, myHero, dgEvt)
@@ -177,7 +177,7 @@ func tryResetAndGetRank(userId cms.FUserId, myHero *genv.FHero, dgEvt *genv.FDgE
 	return nil
 }
 
-func tryGetRank(userId cms.FUserId, myHero *genv.FHero, dgEvt *genv.FDgEventEx) error {
+func tryGetRank(userId cms.FUserId, myHero *genv.FUser, dgEvt *genv.FDgEventEx) error {
 	if dgEvt.EvtTemplPackRow.DgRankingPackNoRow == nil {
 		return nil
 	}

@@ -1,0 +1,86 @@
+package cms
+
+import (
+	"errors"
+	"fs1/common/timeop"
+	"math"
+)
+
+const (
+	ItemTypeUniqueBegin = ItemTypeMaseki     // EItemType = 7
+	ItemTypeUniqueEnd   = ItemTypeSeasonPass // EItemType = 12
+)
+
+// FS1: const_gen.go에 미생성된 상수. CMS 데이터 설정 후 const_gen.go로 이동 예정.
+const (
+	TimeRewardAdBonusSec  int32 = 7200
+	TimeRewardIntervalSec int32 = 600
+	TalentCreateCooltimeSec int32 = 2
+)
+
+var gErrItemInvalidAmount = errors.New("invalid amount")
+var gErrItemMaxAmount = errors.New("maximum amount exceeded")
+var gErrItemInsufficient = errors.New("insufficient amount")
+
+// IsVaultType: Money와 Exp는 vaults 테이블에 저장
+func IsVaultType(itemType EItemType) bool {
+	return itemType == ItemTypeMoney || itemType == ItemTypeExp
+}
+
+// IsUniqueType: Maseki ~ SeasonPass
+func IsUniqueType(itemType EItemType) bool {
+	return itemType >= ItemTypeUniqueBegin && itemType <= ItemTypeUniqueEnd
+}
+
+// IsSimpleUniqueItemOpt: SeasonPass만 별도 생성 필요, 나머지는 단순 생성 가능
+func IsSimpleUniqueItemOpt(itemRow *FItemRow) bool {
+	return itemRow.ItemType != ItemTypeSeasonPass
+}
+
+// GetItemMaxAmount: MaxAmount=0이면 무제한
+func GetItemMaxAmount(row *FItemRow) int {
+	if row.MaxAmount == 0 {
+		return math.MaxInt
+	}
+	return int(row.MaxAmount)
+}
+
+// CanIncItemAmount: 아이템 수량 증가 가능 여부
+func CanIncItemAmount(owned, amount, maxAmount int) error {
+	if amount <= 0 {
+		return gErrItemInvalidAmount
+	}
+	if owned > maxAmount {
+		return gErrItemMaxAmount
+	}
+	candi := owned + amount
+	if candi <= owned {
+		return gErrItemMaxAmount
+	}
+	return nil
+}
+
+// CanDecItemAmount: 아이템 수량 감소 가능 여부
+func CanDecItemAmount(owned, amount int) error {
+	if amount <= 0 {
+		return gErrItemInvalidAmount
+	}
+	if owned < amount {
+		return gErrItemInsufficient
+	}
+	return nil
+}
+
+// GetTimeContractDurationSec: 시간 계약 아이템의 지속 시간(초)
+func GetTimeContractDurationSec(itemType EItemType) int64 {
+	switch itemType {
+	case ItemTypeDailyContract:
+		return timeop.DayInSeconds
+	case ItemTypeWeeklyContract:
+		return timeop.WeekInSeconds
+	case ItemTypeMonthlyContract:
+		return timeop.MonthInSeconds
+	default:
+		return 0
+	}
+}

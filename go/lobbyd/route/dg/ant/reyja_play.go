@@ -67,7 +67,7 @@ func handleEndReyjaPlay(c *gin.Context) {
 	if s == nil {
 		return
 	}
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	ticket, err := getAntItemTicket(s, ant)
 	if err != nil {
@@ -85,7 +85,7 @@ func handleEndReyjaPlay(c *gin.Context) {
 		TrackDiff: genv.NewTrackDiff(s, cms.QuestDomainGlobal),
 	}
 
-	dbConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, itemDiff)
+	dbConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().User.ContentStat, itemDiff)
 	if code != serr.CodeNoError {
 		rtutil.JsonSerr(c, code)
 		return
@@ -167,7 +167,7 @@ func saveRayjaRanking(s *session.FSession, resetCounter int, score float64) erro
 	}
 
 	guildId := guild.GetGuildIdByUser(s.UserId())
-	s.Store().Hero.UserGuild.GuildId = guildId
+	s.Store().User.UserGuild.GuildId = guildId
 
 	if guildId.IsInvalid() {
 		return nil

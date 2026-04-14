@@ -74,7 +74,7 @@ func handleSetMasekiName(c *gin.Context) {
 		return
 	}
 
-	entry := &s.Store().Hero.MasekiPresets.Presets[packet.Preset]
+	entry := &s.Store().User.MasekiPresets.Presets[packet.Preset]
 	if err := wdb.SaveMasekiPresetName(s.UserId(), entry, packet.Name); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
@@ -83,7 +83,7 @@ func handleSetMasekiName(c *gin.Context) {
 	entry.IsLoaded = true
 	entry.Name = packet.Name
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMaseki)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMaseki)
 
 	rtutil.Log(c, zapper.Int("Preset", int(packet.Preset)), zapper.String("Name", packet.Name))
 
@@ -107,7 +107,7 @@ func handleBindMaseki(c *gin.Context) {
 		return
 	}
 
-	entry := &s.Store().Hero.MasekiPresets.Presets[packet.Preset]
+	entry := &s.Store().User.MasekiPresets.Presets[packet.Preset]
 	slot := int(packet.SlotIndex)
 	if err := wdb.SaveMasekiPresetSlot(s.UserId(), entry, slot, packet.ItemId); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
@@ -118,7 +118,7 @@ func handleBindMaseki(c *gin.Context) {
 	entry.Items[slot] = item.ToUniqueItem()
 	entry.IsLoaded = true
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMaseki)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMaseki)
 
 	rtutil.Log(c, zapper.Int("itemId", int(packet.ItemId)),
 		zapper.Int("ItemNo", int(item.GetRow().No)),
@@ -145,7 +145,7 @@ func handleUnbindMaseki(c *gin.Context) {
 		return
 	}
 
-	entry := &s.Store().Hero.MasekiPresets.Presets[packet.Preset]
+	entry := &s.Store().User.MasekiPresets.Presets[packet.Preset]
 	slot := int(packet.SlotIndex)
 
 	// for logging
@@ -164,7 +164,7 @@ func handleUnbindMaseki(c *gin.Context) {
 	entry.Items[slot] = nil
 	entry.IsLoaded = true
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMaseki)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMaseki)
 
 	rtutil.Log(c, zapper.Int("itemId", int(itemId)),
 		zapper.Int("ItemNo", int(itemNo)),
@@ -197,7 +197,7 @@ func handleDecomposeMaseki(c *gin.Context) {
 
 	var removedAt []co.FMasekiPos
 	var displayItems []co.FStackDropItem
-	myPresets := s.Store().Hero.MasekiPresets.Presets[:]
+	myPresets := s.Store().User.MasekiPresets.Presets[:]
 	itemDiff := genv.NewItemDiff()
 
 	for _, itemId := range packet.ItemIds {
@@ -259,7 +259,7 @@ func handleDecomposeMaseki(c *gin.Context) {
 	}
 
 	if len(removedAt) > 0 {
-		world.SetHeroStatDirty(s, genv.HeroStatFlagMaseki)
+		world.SetHeroStatDirty(s, genv.UserStatFlagMaseki)
 	}
 
 	rtutil.Log(c, zapper.Int("Count", len(packet.ItemIds)), zapper.Int("RemovedSlots", len(removedAt)))
@@ -340,7 +340,7 @@ func validateUnbindMaseki(c *gin.Context, packet *c2l.FPresetUnbindMaseki) *sess
 		return nil
 	}
 
-	entry := &s.Store().Hero.MasekiPresets.Presets[packet.Preset]
+	entry := &s.Store().User.MasekiPresets.Presets[packet.Preset]
 	if entry.Slots[packet.SlotIndex] == cms.ItemIdInvalid {
 		rtutil.JsonSerr(c, serr.CodeAlreadyUnequipped)
 		return nil

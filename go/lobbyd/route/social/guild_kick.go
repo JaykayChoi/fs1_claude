@@ -42,9 +42,9 @@ func handleGuildKick(c *gin.Context) {
 	ranking.UpdateArenaUserGuild(guild.NewRankUserEmptyGuild(packet.UserId))
 
 	if s.UserId() == packet.UserId {
-		s.Store().Hero.UserGuild.GuildId = cms.GuildIdInvalid
+		s.Store().User.UserGuild.GuildId = cms.GuildIdInvalid
 	} else {
-		s.Store().Hero.UserGuild.GuildId = guildId
+		s.Store().User.UserGuild.GuildId = guildId
 	}
 
 	// resp

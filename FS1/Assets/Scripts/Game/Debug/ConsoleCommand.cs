@@ -1,9 +1,13 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using FS1.Cms;
 using FS1.Game.Player;
 using FS1.Game.World;
+using FS1.Network;
+using FS1.Network.Core;
 
 namespace GameDebug
 {
@@ -181,6 +185,9 @@ namespace GameDebug
                 case "grid":
                     CmdGrid();
                     break;
+                case "cheat":
+                    _ = CmdCheatAsync(parts);
+                    break;
                 default:
                     Log($"Unknown command: {cmd}. Type 'help'.");
                     break;
@@ -190,12 +197,14 @@ namespace GameDebug
         private void CmdHelp()
         {
             Log("=== Console Commands ===");
-            Log("help          - Show this help");
-            Log("move <x> <y>  - Teleport to tile (x, y)");
-            Log("infotile      - Show current tile info");
-            Log("unlimitzoom   - Remove zoom-out limit");
-            Log("speed <value> - Set player move speed");
-            Log("grid          - Toggle tile grid overlay");
+            Log("help                           - Show this help");
+            Log("move <x> <y>                   - Teleport to tile (x, y)");
+            Log("infotile                       - Show current tile info");
+            Log("unlimitzoom                    - Remove zoom-out limit");
+            Log("speed <value>                  - Set player move speed");
+            Log("grid                           - Toggle tile grid overlay");
+            Log("cheat item <no> <amount> [lv]  - Give stack item");
+            Log("cheat uitem <no>               - Give unique item");
         }
 
         private void CmdMove(string[] parts)
@@ -407,6 +416,85 @@ namespace GameDebug
             }
 
             Log(info);
+        }
+
+        private async Task CmdCheatAsync(string[] parts)
+        {
+            if (parts.Length < 2)
+            {
+                Log("Usage: cheat item <no> <amount> [lv] | cheat uitem <no>");
+                return;
+            }
+
+            switch (parts[1].ToLowerInvariant())
+            {
+                case "item":
+                    await CmdCheatItem(parts);
+                    break;
+                case "uitem":
+                    await CmdCheatUItem(parts);
+                    break;
+                default:
+                    Log($"Unknown cheat sub-command: {parts[1]}. Use: item, uitem");
+                    break;
+            }
+        }
+
+        private async Task CmdCheatItem(string[] parts)
+        {
+            if (parts.Length < 4
+                || !int.TryParse(parts[2], out int no)
+                || !long.TryParse(parts[3], out long amount))
+            {
+                Log("Usage: cheat item <no> <amount> [lv]");
+                return;
+            }
+
+            int lv = 0;
+            if (parts.Length >= 5 && !int.TryParse(parts[4], out lv))
+            {
+                Log("Usage: cheat item <no> <amount> [lv]");
+                return;
+            }
+
+            var response = await ClientNetwork.Instance.ReqCheatItem(no, amount, lv);
+            if (response.IsSuccess)
+            {
+                var items = response.Data.Reward?.OkItemStatus;
+                if (items != null && items.Count > 0)
+                {
+                    foreach (var item in items)
+                        Log($"  +item No={item.No} Amount={item.Amount} Lv={item.Lv}");
+                }
+                else
+                {
+                    Log("cheat item OK");
+                }
+            }
+        }
+
+        private async Task CmdCheatUItem(string[] parts)
+        {
+            if (parts.Length < 3 || !int.TryParse(parts[2], out int no))
+            {
+                Log("Usage: cheat uitem <no>");
+                return;
+            }
+
+            var response = await ClientNetwork.Instance.ReqCheatNewUniqueItem(no);
+            if (response.IsSuccess)
+            {
+                var items = response.Data.ItemStatus;
+                if (items != null && items.Count > 0)
+                {
+                    foreach (var item in items)
+                        Log($"  +uitem No={item.No} Id={item.Id}");
+                }
+                else
+                {
+                    Log("cheat uitem OK");
+                }
+            }
         }
 
         private void Log(string message)

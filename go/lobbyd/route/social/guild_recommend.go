@@ -28,7 +28,7 @@ func handleGuildRecommend(c *gin.Context) {
 	}
 
 	// 길드 생성
-	guilds, err := guild.Recommend(s.Store().Hero.RegServer.ServerId)
+	guilds, err := guild.Recommend(s.Store().User.RegServer.ServerId)
 	if err != nil {
 		rtutil.JsonSerrFull(c, err)
 		return

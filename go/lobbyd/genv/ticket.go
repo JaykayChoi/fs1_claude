@@ -80,7 +80,7 @@ func (this *FAdTicket) GetDurationBoost() int {
 	return 0
 }
 
-func (this *FAdTicket) SetDurationBoost(myHero *FHero, duration int) {
+func (this *FAdTicket) SetDurationBoost(myUser *FUser, duration int) {
 }
 
 func (this *FAdTicket) GetAmount() int {

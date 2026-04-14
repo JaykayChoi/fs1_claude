@@ -43,7 +43,7 @@ func handleStatus(c *gin.Context) {
 	}
 
 	out := &e2c.FStatus{
-		Locale:           gconf.PlayerSvcConfig.Locale,
+		Locale:           gconf.UserSvcConfig.Locale,
 		NeedUpdate:       needUpdate,
 		ForceUpdate:      forceUpdate,
 		NeedReview:       needReview,

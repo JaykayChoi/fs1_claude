@@ -54,7 +54,7 @@ func handleLose(c *gin.Context) {
 		zapper.Int("WaveNo", int(packet.WaveNo)),
 		zapper.Int("NextDifficulty", nextDifficulty),
 		zapper.Int("NextStageNo", int(nextStage.No)),
-		s.Store().Hero.ClientCombatPowerLogField(),
+		s.Store().User.ClientCombatPowerLogField(),
 	)
 
 	out := &l2c.FAdvLose{

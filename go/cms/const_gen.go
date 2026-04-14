@@ -52,3 +52,8 @@ const (
 const (
 	DateTimeZeroUs int64 = -62135596800
 )
+
+// Item
+const (
+	ItemNoGold FItemNo = 1
+)

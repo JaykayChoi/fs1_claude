@@ -111,7 +111,7 @@ func IsShopInEventPeriod(row *cms.FShopRow, myTrack *genv.FTrack) bool {
 func RegisterDgEventRanking(s *session.FSession, eventTemplatePackRow *cms.FEventTemplatePackRow,
 	score float64, resetCount int) error {
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	// 랭킹 등록이 안 된 상태라면 무시
 	if !myHero.IsRegisteredRanking() {

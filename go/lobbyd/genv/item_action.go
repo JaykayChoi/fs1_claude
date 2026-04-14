@@ -1,6 +1,5 @@
 package genv
 
-/*
 import (
 	"fmt"
 	"fs1/cms"
@@ -248,4 +247,3 @@ func (this *FItemActionIncUnique) GetAmount() int {
 func (this *FItemActionDecUnique) GetAmount() int {
 	return len(this.Entries)
 }
-*/

@@ -28,7 +28,7 @@ func handleDarkLvUp(c *gin.Context) {
 	if s == nil {
 		return
 	}
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myInven := s.Store().Inven
 
 	if myHero.DarkLv == cms.MaxDarkLevel {
@@ -67,7 +67,7 @@ func handleDarkLvUp(c *gin.Context) {
 
 	rtutil.Log(c, zapper.Int("DarkLv", int(newDarkLv)), zapper.Int("PaidInstallment", int(paidInstallment)))
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagTalent)
+	world.SetHeroStatDirty(s, genv.UserStatFlagTalent)
 
 	c.JSON(http.StatusOK, out)
 }

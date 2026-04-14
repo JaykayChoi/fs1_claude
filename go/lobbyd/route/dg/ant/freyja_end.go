@@ -43,7 +43,7 @@ func handleEndFreyja(c *gin.Context) {
 		return
 	}
 
-	TryResetWeeklyAndGetRank(s.UserId(), s.Store().Hero, s.Store().Dungeon)
+	TryResetWeeklyAndGetRank(s.UserId(), s.Store().User, s.Store().Dungeon)
 
 	if packet.Damage == 0 {
 		rtutil.JsonSerr(c, serr.CodeDgZeroDamageError)
@@ -81,7 +81,7 @@ func handleEndFreyja(c *gin.Context) {
 	var dbConsume *wdb.FConsumeItemTicket
 	if needItemTicket {
 		var code serr.ECodeType
-		dbConsume, code = wticket.PrepareConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, itemDiff)
+		dbConsume, code = wticket.PrepareConsumeItem(ticket, c, s, &s.Store().User.ContentStat, itemDiff)
 		if code != serr.CodeNoError {
 			rtutil.JsonSerr(c, code)
 			return
@@ -117,7 +117,7 @@ func handleEndFreyja(c *gin.Context) {
 
 	if dbAntScore.NeedToUpdate {
 		wdb.InsertIgnoreDgAntRankingReward(s.UserId(), ant.AntPackNo)
-		rank, err := ranking.GetMyAntRank(s.UserId(), s.Store().Hero.RegServer.ServerId,
+		rank, err := ranking.GetMyAntRank(s.UserId(), s.Store().User.RegServer.ServerId,
 			ant.AntPackNo, resetCounter)
 		if err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)

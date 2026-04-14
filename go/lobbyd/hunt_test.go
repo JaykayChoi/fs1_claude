@@ -30,8 +30,8 @@ func TestHuntAreaApi(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	deleteHunt(k.UserId())
 
@@ -169,8 +169,8 @@ func TestHuntClearAfterTimeout(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	deleteHunt(k.UserId())
 
@@ -245,8 +245,8 @@ func TestHuntTimeout(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	deleteHunt(k.UserId())
 
@@ -341,8 +341,8 @@ func TestHuntPause(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	deleteHunt(k.UserId())
 
@@ -474,8 +474,8 @@ func TestHuntDailyReset(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	deleteHunt(k.UserId())
 
@@ -584,8 +584,8 @@ func TestHuntRewards(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	deleteHunt(k.UserId())
 
@@ -676,8 +676,8 @@ func TestHuntTraining(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {

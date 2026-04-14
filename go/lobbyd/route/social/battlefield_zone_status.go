@@ -33,7 +33,7 @@ func handleBattlefieldZoneStatus(c *gin.Context) {
 	}
 
 	// 해당 구역 자리 만료 확인
-	cId := s.Store().Hero.RegServer.ClusterId
+	cId := s.Store().User.RegServer.ClusterId
 	if err := battlefield.CheckExpiredZoneSpots(cId, packet.BattlefieldZoneNo); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return

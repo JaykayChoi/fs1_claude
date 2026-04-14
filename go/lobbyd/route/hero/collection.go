@@ -50,7 +50,7 @@ func handleCollectionUnlock(c *gin.Context) {
 		return
 	}
 
-	myCollection := yard.s.Store().Hero.Collection
+	myCollection := yard.s.Store().User.Collection
 	myInven := yard.s.Store().Inven
 
 	if err := wdb.UnlockCollection(yard.s.UserId(), yard.row.No, yard.itemDiff); err != nil {
@@ -62,7 +62,7 @@ func handleCollectionUnlock(c *gin.Context) {
 	myCollection.Entries[yard.row.No] = entry
 	witem.ApplyToInventory(yard.s, yard.itemDiff)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMastery)
 
 	rtutil.Log(c, zapper.Int("Star", int(entry.Star)), zapper.Int("Lv", int(entry.Lv)))
 
@@ -94,7 +94,7 @@ func handleCollectionEnchantStar(c *gin.Context) {
 		return
 	}
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMastery)
 
 	rtutil.Log(c, zapper.Int("Star", int(entry.Star)), zapper.Int("Lv", int(entry.Lv)))
 
@@ -126,7 +126,7 @@ func handleCollectionEnchantLv(c *gin.Context) {
 		return
 	}
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMastery)
 
 	rtutil.Log(c, zapper.Int("Star", int(entry.Star)), zapper.Int("Lv", int(entry.Lv)))
 
@@ -152,7 +152,7 @@ func validateCollectionUnlock(c *gin.Context,
 		return nil
 	}
 
-	myCollection := s.Store().Hero.Collection
+	myCollection := s.Store().User.Collection
 	if _, ok := myCollection.Entries[packet.No]; ok {
 		rtutil.JsonSerr(c, serr.CodeAlreadyUnlocked)
 		return nil
@@ -271,7 +271,7 @@ func validateCollectionEnchant(c *gin.Context, no cms.FCollectionNo) *fCollectio
 		return nil
 	}
 
-	myCollection := s.Store().Hero.Collection
+	myCollection := s.Store().User.Collection
 	entry, ok := myCollection.Entries[no]
 	if !ok {
 		rtutil.JsonSerr(c, serr.CodeUnlockFirst)
@@ -291,7 +291,7 @@ func doEnchantCollection(yard *fCollectionEnchantYard) *serr.FError {
 		return serr.New(serr.CodeGeneral, err)
 	}
 
-	myCollection := yard.s.Store().Hero.Collection
+	myCollection := yard.s.Store().User.Collection
 
 	myCollection.Entries[yard.row.No] = yard.entry
 	witem.ApplyToInventory(yard.s, yard.itemDiff)

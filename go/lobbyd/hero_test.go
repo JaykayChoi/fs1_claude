@@ -41,7 +41,7 @@ func TestEnchantWeaponMastery(t *testing.T) {
 
 	k.ContinueOnNoError(func() { kaiju.CheatToUnlock(k, cms.WeaponMasteryUnlockRow) })
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.WeaponMastery == nil {
 		t.Fatal(color.Red("Weapon mastery is nil"))
 	}
@@ -80,7 +80,7 @@ func TestEnchantWeaponMasteryByOneShot(t *testing.T) {
 
 	k.ContinueOnNoError(func() { kaiju.CheatToUnlock(k, cms.WeaponMasteryUnlockRow) })
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.WeaponMastery == nil {
 		t.Fatal(color.Red("Weapon mastery is nil"))
 	}
@@ -119,7 +119,7 @@ func TestResetWeaponMastery(t *testing.T) {
 
 	k.ContinueOnNoError(func() { kaiju.CheatToUnlock(k, cms.WeaponMasteryUnlockRow) })
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.WeaponMastery == nil {
 		t.Fatal(color.Red("Weapon mastery is nil"))
 	}
@@ -231,7 +231,7 @@ func TestEmptyResetWeaponMastery(t *testing.T) {
 
 	k.ContinueOnNoError(func() { kaiju.CheatToUnlock(k, cms.WeaponMasteryUnlockRow) })
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.WeaponMastery == nil {
 		t.Fatal(color.Red("Weapon mastery is nil"))
 	}
@@ -271,7 +271,7 @@ func TestMasekiAlchemyCreate(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	myMa := k.Store().Hero.MasekiAlchemy
+	myMa := k.Store().User.MasekiAlchemy
 	if !myMa.CreateFinishTime.IsZero() {
 		t.Fatal(color.Red("Maseki alchemy create is already in progress"))
 	}
@@ -280,7 +280,7 @@ func TestMasekiAlchemyCreate(t *testing.T) {
 
 	kaiju.CheatToUnlock(k, cms.TaliaMasekiAlchemyPackRow.UnlockNoRow)
 	k.HeroMasekiAlchemyStartCreate()
-	myMa = k.Store().Hero.MasekiAlchemy
+	myMa = k.Store().User.MasekiAlchemy
 	if myMa.CreateFinishTime.IsZero() {
 		t.Fatalf(color.Red("Maseki alchemy create is not in progress: %v"), k.GetLastErr())
 	}
@@ -290,7 +290,7 @@ func TestMasekiAlchemyCreate(t *testing.T) {
 		t.Fatal(color.Red("%v"), err)
 	}
 
-	myMa = k2.Store().Hero.MasekiAlchemy
+	myMa = k2.Store().User.MasekiAlchemy
 	if myMa.CreateFinishTime.IsZero() {
 		t.Fatal(color.Red("Maseki alchemy create is not in progress after login"))
 	}
@@ -298,7 +298,7 @@ func TestMasekiAlchemyCreate(t *testing.T) {
 	time.Sleep(createDurationSec * time.Second)
 
 	k2.HeroMasekiAlchemyFinishCreate()
-	myMa = k2.Store().Hero.MasekiAlchemy
+	myMa = k2.Store().User.MasekiAlchemy
 	if !myMa.CreateFinishTime.IsZero() {
 		t.Fatalf(color.Red("Maseki alchemy create is not finished: %v"), k2.GetLastErr())
 	}
@@ -383,7 +383,7 @@ ALL_STEP_UP:
 	for i, grade := range cms.MaEnchantRows {
 		for j, lv := range grade {
 			for k, step := range lv {
-				myMa := kj.Store().Hero.MasekiAlchemy
+				myMa := kj.Store().User.MasekiAlchemy
 				t.Logf("%v Current step: %d %d %d", nowString(), myMa.Grade, myMa.Lv, myMa.Step)
 
 				if myMa.Grade != i+1 {
@@ -442,7 +442,7 @@ func TestLumi(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	myLumi := k.Store().Hero.Lumi
+	myLumi := k.Store().User.Lumi
 	if myLumi.Exp != 0 {
 		t.Fatal(color.Red("Lumi exp is not zero"))
 	}
@@ -466,7 +466,7 @@ func TestLumi(t *testing.T) {
 	if err != nil {
 		t.Fatalf(color.Red("%v"), err)
 	}
-	myLumi = k2.Store().Hero.Lumi
+	myLumi = k2.Store().User.Lumi
 	gachaRow = cms.GetLumiLvByExp(int(myLumi.Exp))
 	slots := myLumi.Presets[0].Slots
 	if len(slots) != int(gachaRow.NumOpenSlots) {
@@ -530,7 +530,7 @@ func TestLumiReward(t *testing.T) {
 		t.Fatalf(color.Red("Lumi set exp failed: %v"), k.GetLastErr())
 	}
 
-	myLumi := k.Store().Hero.Lumi
+	myLumi := k.Store().User.Lumi
 	myLv := int(cms.GetLumiLvByExp(int(myLumi.Exp)).Lv)
 	rewardedItems := make(map[cms.FItemNo]*gconf.FItem)
 
@@ -574,7 +574,7 @@ func TestLumiLevels(t *testing.T) {
 
 	kaiju.CheatToUnlock(k, cms.LumiStatGachaPackRow.UnlockNoRow)
 
-	myLumi := k.Store().Hero.Lumi
+	myLumi := k.Store().User.Lumi
 	const maxLog = 5
 	logCounter := maxLog
 
@@ -636,7 +636,7 @@ func TestCollection(t *testing.T) {
 		t.Fatalf(color.Red("Collection unlock failed: %v"), k.GetLastErr())
 	}
 
-	entry, ok := k.Store().Hero.Collection.Entries[testRow.No]
+	entry, ok := k.Store().User.Collection.Entries[testRow.No]
 	if !ok {
 		t.Fatal(color.Red("Collection entry is nil"))
 	}
@@ -659,7 +659,7 @@ func TestCollection(t *testing.T) {
 			t.Fatalf(color.Red("Collection enchant failed: %v"), k.GetLastErr())
 		}
 
-		entry := k.Store().Hero.Collection.Entries[testRow.No]
+		entry := k.Store().User.Collection.Entries[testRow.No]
 		if entry.Star != i+1 || entry.Lv != 1 {
 			t.Fatalf(color.Red("Collection entry star mismatch: %d"), entry.Star)
 		}
@@ -674,7 +674,7 @@ func TestCollection(t *testing.T) {
 			t.Fatalf(color.Red("Collection enchant failed: %v"), k.GetLastErr())
 		}
 
-		entry := k.Store().Hero.Collection.Entries[testRow.No]
+		entry := k.Store().User.Collection.Entries[testRow.No]
 		if entry.Lv != i+1 || entry.Star != maxStar {
 			t.Fatalf(color.Red("Collection entry lv mismatch: %d"), entry.Lv)
 		}
@@ -685,7 +685,7 @@ func TestCollection(t *testing.T) {
 		t.Fatal(color.Red("%v"), err)
 	}
 
-	entry, ok = k2.Store().Hero.Collection.Entries[testRow.No]
+	entry, ok = k2.Store().User.Collection.Entries[testRow.No]
 	if !ok {
 		t.Fatal(color.Red("Collection entry is nil"))
 	}
@@ -695,7 +695,7 @@ func TestCollection(t *testing.T) {
 }
 
 func testEnchantWeaponMasterySuccess(t *testing.T, k *kaiju.FKaiju, masteryType cms.EWeaponMasteryType, masterySlot int32) {
-	weaponMasterySlot := k.Store().Hero.WeaponMastery[masteryType][masterySlot]
+	weaponMasterySlot := k.Store().User.WeaponMastery[masteryType][masterySlot]
 	masteryRow := cms.GetWeaponMastery(masteryType, masterySlot)
 	enchantPackRow := cms.GetWeaponMastery(masteryType, masterySlot).EnchantPackNoRow
 	maxStep := enchantPackRow.MaxStep
@@ -722,7 +722,7 @@ func testEnchantWeaponMasterySuccess(t *testing.T, k *kaiju.FKaiju, masteryType 
 					t.Fatalf(color.Red("enchanting weapon mastery failed: %v"), k.GetLastErr())
 				}
 
-				checkWeaponMasterySlotOfDB(t, k.UserId(), masteryType, masterySlot, k.Store().Hero.WeaponMastery[masteryType][masterySlot])
+				checkWeaponMasterySlotOfDB(t, k.UserId(), masteryType, masterySlot, k.Store().User.WeaponMastery[masteryType][masterySlot])
 
 				if weaponMasterySlot.Step != prevStep {
 					t.Fatal(color.Red("step must not be changed."))
@@ -742,7 +742,7 @@ func testEnchantWeaponMasterySuccess(t *testing.T, k *kaiju.FKaiju, masteryType 
 				t.Fatalf(color.Red("weapon mastery level up failed: %v"), k.GetLastErr())
 			}
 
-			checkWeaponMasterySlotOfDB(t, k.UserId(), masteryType, masterySlot, k.Store().Hero.WeaponMastery[masteryType][masterySlot])
+			checkWeaponMasterySlotOfDB(t, k.UserId(), masteryType, masterySlot, k.Store().User.WeaponMastery[masteryType][masterySlot])
 
 			if j == int(maxLv) {
 				if weaponMasterySlot.Step != prevStep+1 {
@@ -767,7 +767,7 @@ func testEnchantWeaponMasterySuccess(t *testing.T, k *kaiju.FKaiju, masteryType 
 }
 
 func testEnchantWeaponMasterySuccessByOneShot(t *testing.T, k *kaiju.FKaiju, masteryType cms.EWeaponMasteryType, masterySlot int32) {
-	weaponMasterySlot := k.Store().Hero.WeaponMastery[masteryType][masterySlot]
+	weaponMasterySlot := k.Store().User.WeaponMastery[masteryType][masterySlot]
 	masteryRow := cms.GetWeaponMastery(masteryType, masterySlot)
 	enchantPackRow := cms.GetWeaponMastery(masteryType, masterySlot).EnchantPackNoRow
 
@@ -787,7 +787,7 @@ func testEnchantWeaponMasterySuccessByOneShot(t *testing.T, k *kaiju.FKaiju, mas
 		t.Fatalf(color.Red("enchanting weapon mastery failed: %v"), k.GetLastErr())
 	}
 
-	checkWeaponMasterySlotOfDB(t, k.UserId(), masteryType, masterySlot, k.Store().Hero.WeaponMastery[masteryType][masterySlot])
+	checkWeaponMasterySlotOfDB(t, k.UserId(), masteryType, masterySlot, k.Store().User.WeaponMastery[masteryType][masterySlot])
 
 	if weaponMasterySlot.Step != maxStep {
 		t.Fatal(color.Red("weapon mastery must be reached at max step: %d != %d"), weaponMasterySlot.Step, maxStep)
@@ -820,7 +820,7 @@ func checkWeaponMasterySlotOfDB(t *testing.T, userId cms.FUserId,
 }
 
 func testLumiGazua(t *testing.T, k *kaiju.FKaiju) {
-	myLumi := k.Store().Hero.Lumi
+	myLumi := k.Store().User.Lumi
 	oldExp := myLumi.Exp
 	oldSlots := myLumi.Presets[0].Slots
 	gachaRow := cms.GetLumiLvByExp(int(oldExp))

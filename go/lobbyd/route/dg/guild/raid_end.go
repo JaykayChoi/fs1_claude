@@ -89,7 +89,7 @@ func handleEndRaid(c *gin.Context) {
 	}
 
 	var code serr.ECodeType
-	dbConsume, code = wticket.PrepareConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, itemDiff)
+	dbConsume, code = wticket.PrepareConsumeItem(ticket, c, s, &s.Store().User.ContentStat, itemDiff)
 	if code != serr.CodeNoError {
 		rtutil.JsonSerr(c, code)
 		return
@@ -116,8 +116,8 @@ func handleEndRaid(c *gin.Context) {
 	// 랭킹 저장
 	if packet.Damage > 0 {
 		isBossKilled = packet.KilledByMe && curRaidRow != rDamageResult.NextGuildRaidRow
-		clusterId := s.Store().Hero.RegServer.ClusterId
-		serverId := s.Store().Hero.RegServer.ServerId
+		clusterId := s.Store().User.RegServer.ClusterId
+		serverId := s.Store().User.RegServer.ServerId
 		guildScore := rDamageResult.WinAccDamage + rDamageResult.NextStartDamage
 		wredis.SaveGuildRaid(g.GuildId, clusterId, int(dgGuildRaid.WeeklyResetCounter), guildScore, rDamageResult.LastWinTime)
 		wredis.SaveGuildRaidUser(s.UserId(), int(serverId), int(g.GuildId), clusterId, int(dgGuildRaid.WeeklyResetCounter), s.Nickname(), 0, rDamageResult.UserScore)
@@ -177,7 +177,7 @@ func handleEndRaid(c *gin.Context) {
 	spawnWaves := make([]co.FSpawnWave, 0)
 	if rDamageResult.NextGuildRaidRow != nil {
 		var err error
-		stageRow, spawnWaves, err = getStageSpawnInfos(rDamageResult.NextGuildRaidRow, s.Store().Hero, s.Store().Inven)
+		stageRow, spawnWaves, err = getStageSpawnInfos(rDamageResult.NextGuildRaidRow, s.Store().User, s.Store().Inven)
 		if err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 			return

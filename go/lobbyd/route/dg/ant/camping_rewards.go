@@ -47,7 +47,7 @@ func handleEstimateCampingRewards(c *gin.Context) {
 	if s == nil {
 		return
 	}
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	camper := ant.Campers[packet.Slot]
 	if camper == nil {
@@ -93,7 +93,7 @@ func handleConfirmCampingRewards(c *gin.Context) {
 	if s == nil {
 		return
 	}
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myDungeon := s.Store().Dungeon
 
 	if len(packet.Slots) == 0 {
@@ -175,7 +175,7 @@ func handleConfirmCampingRewards(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-func getAnt04CampRewards(myHero *genv.FHero, camper *genv.FCamper, curTime time.Time) (map[cms.FItemNo]*gconf.FItem, *random.FGen) {
+func getAnt04CampRewards(myHero *genv.FUser, camper *genv.FCamper, curTime time.Time) (map[cms.FItemNo]*gconf.FItem, *random.FGen) {
 	rng := dbe.NewRng(camper.Rng.State())
 	ret := make(map[cms.FItemNo]*gconf.FItem)
 

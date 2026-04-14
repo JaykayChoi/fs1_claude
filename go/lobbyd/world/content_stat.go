@@ -13,7 +13,7 @@ import (
 )
 
 func UpdateContentStat(s genv.ISession, flags int) {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	updateContentStatByTraining(s.Store(), flags)
 	updateContentStatByFacility(s.Store(), flags)
@@ -35,7 +35,7 @@ func UpdateContentStat(s genv.ISession, flags int) {
 func GetContentStatWithOneMoreTraining(s genv.ISession,
 	training *wdb.FDbDgTraining) *cms.FContentStat {
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	var stat cms.FContentStat
 	stat.Assign(&myHero.ContentStat)
@@ -59,7 +59,7 @@ func GetContentStatWithOneMoreTraining(s genv.ISession,
 func GetContentStatWithOneMoreFacility(s genv.ISession,
 	facility *wdb.FDbDgFacility) *cms.FContentStat {
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	var stat cms.FContentStat
 	stat.Assign(&myHero.ContentStat)
@@ -85,7 +85,7 @@ func updateContentStatByTraining(store *genv.FStore, flags int) {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	myDungeon := store.Dungeon
 
 	stat := &myHero.TrainingContentStat
@@ -108,7 +108,7 @@ func updateContentStatByFacility(store *genv.FStore, flags int) {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	myDungeon := store.Dungeon
 
 	stat := &myHero.FacilityContentStat
@@ -124,8 +124,8 @@ func updateContentStatByMa(store *genv.FStore, flags int) {
 		return
 	}
 
-	myHero := store.Hero
-	myMa := store.Hero.MasekiAlchemy
+	myHero := store.User
+	myMa := store.User.MasekiAlchemy
 
 	stat := &myHero.MaContentStat
 	stat.Clear()
@@ -142,7 +142,7 @@ func updateContentStatByItem(store *genv.FStore, flags int) {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.ItemContentStat
 	stat.Clear()
 

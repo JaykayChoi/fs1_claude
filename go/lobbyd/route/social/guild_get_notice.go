@@ -29,7 +29,7 @@ func handleGuildGetNotice(c *gin.Context) {
 	}
 
 	guildId := guild.GetGuildIdByUser(s.UserId())
-	s.Store().Hero.UserGuild.GuildId = guildId
+	s.Store().User.UserGuild.GuildId = guildId
 
 	if guildId.IsInvalid() || guildId != packet.GuildId {
 		rtutil.JsonSerr(c, serr.CodeGuildNotMember)

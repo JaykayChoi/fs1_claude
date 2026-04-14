@@ -45,7 +45,7 @@ func handleRegister(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if myHero.IsRegisteredArena() {
 		rtutil.JsonSerr(c, serr.CodeInvalidParamIgnored)
@@ -86,7 +86,7 @@ func handleHome(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if !myHero.IsRegisteredArena() {
 		if err := lookup.SaveAll(s); err != nil {

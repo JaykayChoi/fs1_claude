@@ -48,7 +48,7 @@ func getGuildRaidItemTicket(s *session.FSession, row *cms.FGuildRaidPackRow) (*g
 	return ticket, nil
 }
 
-func getStageSpawnInfos(guildRaidRow *cms.FGuildRaidRow, myHero *genv.FHero, myInven *genv.FInven) (*cms.FDgStageRow, []co.FSpawnWave, error) {
+func getStageSpawnInfos(guildRaidRow *cms.FGuildRaidRow, myHero *genv.FUser, myInven *genv.FInven) (*cms.FDgStageRow, []co.FSpawnWave, error) {
 	stageRow := cms.GetFirstDgGuildRaidStage(guildRaidRow)
 	if stageRow == nil {
 		return nil, make([]co.FSpawnWave, 0), nil

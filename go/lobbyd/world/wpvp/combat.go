@@ -40,7 +40,7 @@ func HandleArenaCombatResult(s *session.FSession,
 		packRow: packRow,
 		isWin:   isWin,
 		oppId:   oppId,
-		myArena: s.Store().Hero.Pvp.Arena,
+		myArena: s.Store().User.Pvp.Arena,
 	}
 
 	defer resetArena(yard.myArena)
@@ -153,7 +153,7 @@ func (this *FArenaCombatYard) RankingType() cms.ERankingType {
 }
 
 func (this *FArenaCombatYard) ClusterId() cms.FClusterId {
-	return this.s.Store().Hero.RegServer.ClusterId
+	return this.s.Store().User.RegServer.ClusterId
 }
 
 func (this *FArenaCombatYard) UserId() cms.FUserId {

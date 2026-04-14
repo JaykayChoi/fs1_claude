@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 4 tables
+    /// AUTO-GENERATED from schema: 5 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,12 +42,18 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 4f; // 4 tables
+                float step = 1f / 5f; // 5 tables
                 
                 
                 // Import default_facility table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_facility table...", progress);
                 ImportCsvToScriptableObject<CmsDefaultFacilityTable, CmsDefaultFacilityRow>("DefaultFacility", ParseDefaultFacilityRow);
+                progress += step;
+                
+                
+                // Import default_item table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_item table...", progress);
+                ImportCsvToScriptableObject<CmsDefaultItemTable, CmsDefaultItemRow>("DefaultItem", ParseDefaultItemRow);
                 progress += step;
                 
                 
@@ -74,7 +80,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 4));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 5));
             }
             catch (Exception ex)
             {
@@ -100,6 +106,14 @@ namespace FS1.Editor.Cms
                     {
                         defaultFacilityTable.ClearRows();
                         EditorUtility.SetDirty(defaultFacilityTable);
+                    }
+                    
+                    // Clear default_item table
+                    var defaultItemTable = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>(ResourcesCmsPath + "CmsDefaultItemTable.asset");
+                    if (defaultItemTable != null)
+                    {
+                        defaultItemTable.ClearRows();
+                        EditorUtility.SetDirty(defaultItemTable);
                     }
                     
                     // Clear facility table
@@ -130,7 +144,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 4));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 5));
                 }
                 catch (Exception ex)
                 {
@@ -156,6 +170,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ DefaultFacility.csv found: {0}", defaultFacilityCsvPath));
+                }
+                
+                var defaultItemCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "DefaultItem.csv"));
+                if (!File.Exists(defaultItemCsvPath))
+                {
+                    Debug.LogError(string.Format("DefaultItem.csv not found at: {0}", defaultItemCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DefaultItem.csv found: {0}", defaultItemCsvPath));
                 }
                 
                 var facilityCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Facility.csv"));
@@ -199,6 +223,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ DefaultFacilityTable.asset found with {0} rows", defaultFacilityTable.GetAllRows().Count()));
+                }
+                
+                var defaultItemTable = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>(ResourcesCmsPath + "CmsDefaultItemTable.asset");
+                if (defaultItemTable == null)
+                {
+                    Debug.LogError(string.Format("DefaultItemTable.asset not found at: {0}CmsDefaultItemTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DefaultItemTable.asset found with {0} rows", defaultItemTable.GetAllRows().Count()));
                 }
                 
                 var facilityTable = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>(ResourcesCmsPath + "CmsFacilityTable.asset");
@@ -268,6 +302,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing default_facility table...");
                 ImportCsvToScriptableObjectBatchMode<CmsDefaultFacilityTable, CmsDefaultFacilityRow>("DefaultFacility", ParseDefaultFacilityRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing default_item table...");
+                ImportCsvToScriptableObjectBatchMode<CmsDefaultItemTable, CmsDefaultItemRow>("DefaultItem", ParseDefaultItemRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing facility table...");
                 ImportCsvToScriptableObjectBatchMode<CmsFacilityTable, CmsFacilityRow>("Facility", ParseFacilityRow);
                 
@@ -281,7 +318,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 4 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 5 tables.");
             }
             catch (Exception ex)
             {
@@ -324,6 +361,27 @@ namespace FS1.Editor.Cms
                             serializedObject.ApplyModifiedPropertiesWithoutUndo();
                             EditorUtility.SetDirty(defaultFacilityTable);
                             Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDefaultFacilityTable");
+                        }
+                    }
+                }
+                
+                // Fix script references for default_item table
+                var defaultItemTablePath = ResourcesCmsPath + "CmsDefaultItemTable.asset";
+                var defaultItemTable = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>(defaultItemTablePath);
+                
+                if (defaultItemTable != null)
+                {
+                    var serializedObject = new SerializedObject(defaultItemTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(defaultItemTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(defaultItemTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDefaultItemTable");
                         }
                     }
                 }
@@ -395,7 +453,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 4 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 5 tables.");
             }
             catch (Exception ex)
             {
@@ -425,6 +483,27 @@ namespace FS1.Editor.Cms
                 
                 
                 IsOwned = ParseBool(values[5]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsDefaultItemRow ParseDefaultItemRow(string[] values)
+        {
+            // default_item.csv format: no,item_no,amount
+            var row = new CmsDefaultItemRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                ItemNo = ParseInt(values[2]),
+                
+                
+                Amount = ParseInt(values[3]),
                 
                 
             };

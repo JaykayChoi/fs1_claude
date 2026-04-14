@@ -54,7 +54,7 @@ func handleEnchantGear(c *gin.Context) {
 	witem.ApplyToInventory(yard.s, yard.itemDiff)
 	wtrack.ApplyTrackDiff(yard.s, yard.trackDiff)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("NewLv", int(yard.newLv)))
 
@@ -111,7 +111,7 @@ func handleResetGear(c *gin.Context) {
 
 	witem.ApplyToInventory(yard.s, itemDiff)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("NewLv", 1))
 
@@ -183,7 +183,7 @@ func handleResetGearAll(c *gin.Context) {
 
 	witem.ApplyToInventory(s, itemDiff)
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("ResetMateCount", resetMateCount))
 

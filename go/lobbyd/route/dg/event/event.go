@@ -63,7 +63,7 @@ func validateDgEventProgress(c *gin.Context, evtTemplPackNo cms.FEventTemplatePa
 	return s, evt, dgEvtCatRow
 }
 
-func setNextStageSpawnInfos(evt *genv.FDgEventEx, myHero *genv.FHero, myInven *genv.FInven) error {
+func setNextStageSpawnInfos(evt *genv.FDgEventEx, myHero *genv.FUser, myInven *genv.FInven) error {
 	firstStage := cms.GetFirstDgEventStage(evt.EvtCategoryRow)
 
 	stageRow := firstStage
@@ -93,7 +93,7 @@ func setNextStageSpawnInfos(evt *genv.FDgEventEx, myHero *genv.FHero, myInven *g
 	return nil
 }
 
-func setRaidStage(evt *genv.FDgEventEx, myHero *genv.FHero, myInven *genv.FInven) error {
+func setRaidStage(evt *genv.FDgEventEx, myHero *genv.FUser, myInven *genv.FInven) error {
 	nextStage := cms.GetFirstDgEventStage(evt.EvtCategoryRow)
 	if nextStage == nil {
 		return fmt.Errorf("No available stage")

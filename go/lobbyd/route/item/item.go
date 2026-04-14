@@ -49,7 +49,7 @@ func validateEquipInProgress(c *gin.Context) *session.FSession {
 		return nil
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if myHero.Equip == nil {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
@@ -60,13 +60,13 @@ func validateEquipInProgress(c *gin.Context) *session.FSession {
 }
 
 func giveInitialItems(c *gin.Context, s *session.FSession) error {
-	if len(gconf.HeroInitialItems) == 0 {
+	if len(gconf.UserInitialItems) == 0 {
 		return nil
 	}
 
 	itemDiff := genv.NewItemDiff()
 
-	for _, v := range gconf.HeroInitialItems {
+	for _, v := range gconf.UserInitialItems {
 		witem.IncItemGroupToDiff(s, &genv.FItem{
 			Row:    v.Row,
 			Amount: v.Amount,

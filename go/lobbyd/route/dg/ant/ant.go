@@ -50,7 +50,7 @@ func Route(secure *gin.RouterGroup) {
 }
 
 // Dungeon이 없으면 생성하고 디비에서 Ants가 있다면 이를 로딩한다.
-func GetDgAnts(userId cms.FUserId, myHero *genv.FHero, myInven *genv.FInven, myDungeon *genv.FDungeon) error {
+func GetDgAnts(userId cms.FUserId, myHero *genv.FUser, myInven *genv.FInven, myDungeon *genv.FDungeon) error {
 	ants, err := wdb.LoadDgAnts(userId)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
@@ -118,7 +118,7 @@ func GetDgAnts(userId cms.FUserId, myHero *genv.FHero, myInven *genv.FInven, myD
 	return nil
 }
 
-func PostAntLoad(s *session.FSession, myHero *genv.FHero, myDungeon *genv.FDungeon) error {
+func PostAntLoad(s *session.FSession, myHero *genv.FUser, myDungeon *genv.FDungeon) error {
 	TryResetWeeklyAndGetRank(s.UserId(), myHero, myDungeon)
 
 	lvUpTrainings := make(map[cms.FDgTrainingNo]*wdb.FDbDgTraining)
@@ -146,7 +146,7 @@ func PostAntLoad(s *session.FSession, myHero *genv.FHero, myDungeon *genv.FDunge
 			myDungeon.Trainings[trainingNo] = cand
 		}
 		// hero state는 dirty flag만 켠다.
-		world.SetHeroStatDirty(s, genv.HeroStatFlagDg)
+		world.SetHeroStatDirty(s, genv.UserStatFlagDg)
 	}
 
 	// status시리즈 중에서 checkIn status가 제일 마지막에 호출되고 거기서 ticket에 대한 content stat을 적용하므로 여기서는 skip한다.
@@ -203,7 +203,7 @@ func validateAntProgress(c *gin.Context, antPackNo cms.FDgAntPackNo) (*session.F
 	return s, ant
 }
 
-func setNextStageSpawnInfos(curAnt *genv.FDgAntEx, myHero *genv.FHero, myInven *genv.FInven) error {
+func setNextStageSpawnInfos(curAnt *genv.FDgAntEx, myHero *genv.FUser, myInven *genv.FInven) error {
 	var nextStage *cms.FDgStageRow
 	if curAnt.CurrentStageRow == nil {
 		nextStage = cms.GetFirstAntStage(curAnt.AntPackNo)
@@ -235,7 +235,7 @@ func setNextStageSpawnInfos(curAnt *genv.FDgAntEx, myHero *genv.FHero, myInven *
 	return nil
 }
 
-func setCurrentStageSpawnInfo(curAnt *genv.FDgAntEx, myHero *genv.FHero, myInven *genv.FInven) error {
+func setCurrentStageSpawnInfo(curAnt *genv.FDgAntEx, myHero *genv.FUser, myInven *genv.FInven) error {
 	curAnt.CurrentStageRow = cms.DgStage[curAnt.StageNo]
 	yard := wdg.SpawnForStageByDg(curAnt.CurrentStageRow, curAnt.CurrentStageRng, myHero, myInven)
 	if yard.Err != nil {
@@ -277,7 +277,7 @@ func isCampingAllowed(antPackNo cms.FDgAntPackNo, slot int32) bool {
 	return antPackNo == cms.FDgAntPackNo(4) && isValidAnt04CampingSlot(slot)
 }
 
-func TryResetWeeklyAndGetRank(userId cms.FUserId, myHero *genv.FHero,
+func TryResetWeeklyAndGetRank(userId cms.FUserId, myHero *genv.FUser,
 	myDungeon *genv.FDungeon) error {
 
 	resetCounter := world.ResetCounter(cms.ResetContentDgWeekly)
@@ -314,7 +314,7 @@ func TryResetWeeklyAndGetRank(userId cms.FUserId, myHero *genv.FHero,
 	return nil
 }
 
-func tryGetRank(userId cms.FUserId, myHero *genv.FHero, ant *genv.FDgAntEx) error {
+func tryGetRank(userId cms.FUserId, myHero *genv.FUser, ant *genv.FDgAntEx) error {
 	if !cms.IsQueenDgAnt(ant.AntPackNo) {
 		return nil
 	}

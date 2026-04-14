@@ -84,7 +84,7 @@ func handleEnchantFacility(c *gin.Context) {
 
 	// facility update에서는 content stat의 변화가 없다.
 	// hero state는 dirty flag만 켠다.
-	world.SetHeroStatDirty(s, genv.HeroStatFlagDg)
+	world.SetHeroStatDirty(s, genv.UserStatFlagDg)
 
 	out := &l2c.FDgEnchantFacility{
 		Facility: cand.FDgFacility,

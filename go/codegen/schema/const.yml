@@ -8,3 +8,6 @@
 - name: int64
   type: int64
   file: const
+- name: item
+  type: cms.item_no
+  file: const

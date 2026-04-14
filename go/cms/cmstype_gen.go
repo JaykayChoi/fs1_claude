@@ -27,6 +27,29 @@ func (this *FDefaultFacilityNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// default_item
+type FDefaultItemNo int32
+
+const DefaultItemNoInvalid FDefaultItemNo = 0
+
+func (this FDefaultItemNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FDefaultItemNo) IsInvalid() bool {
+	return this == DefaultItemNoInvalid
+}
+
+func (this FDefaultItemNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FDefaultItemNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FDefaultItemNo(n)
+	return err
+}
+
 // facility
 type FFacilityNo int32
 

@@ -18,61 +18,61 @@ type fLogItem struct {
 	Amount int
 }
 
-var HeroInitialItems = []FItem{}
+var UserInitialItems = []FItem{}
 
-func loadHeroInitialItems() error {
-	isEnabled := config.GetBool("heroInitialItems.enabled")
+func loadUserInitialItems() error {
+	isEnabled := config.GetBool("userInitialItems.enabled")
 	if !isEnabled {
-		zapper.Debug("Hero initial items", "Enabled", false)
+		zapper.Debug("User initial items", "Enabled", false)
 		return nil
 	}
 
-	cfg := config.Get("heroInitialItems.items")
+	cfg := config.Get("userInitialItems.items")
 	if cfg == nil {
-		return fmt.Errorf("config heroInitialItems not found")
+		return fmt.Errorf("config userInitialItems not found")
 	}
 
 	items, ok := cfg.([]interface{})
 	if !ok {
-		return fmt.Errorf("config heroInitialItems not an array")
+		return fmt.Errorf("config userInitialItems not an array")
 	}
 
 	for _, item := range items {
 		// Assuming each item is a map with "no" and "amount" keys
 		itemMap, ok := item.(map[string]interface{})
 		if !ok {
-			return fmt.Errorf("config heroInitialItems item not a map")
+			return fmt.Errorf("config userInitialItems item not a map")
 		}
 
 		no, ok := itemMap["no"].(int)
 		if !ok {
-			return fmt.Errorf("config heroInitialItems item no not an int")
+			return fmt.Errorf("config userInitialItems item no not an int")
 		}
 
 		amount, ok := itemMap["amount"].(int)
 		if !ok {
-			return fmt.Errorf("config heroInitialItems item amount not an int")
+			return fmt.Errorf("config userInitialItems item amount not an int")
 		}
 
 		row := cms.Item[cms.FItemNo(no)]
 		if row == nil {
-			return fmt.Errorf("config heroInitialItems item no %d not found", no)
+			return fmt.Errorf("config userInitialItems item no %d not found", no)
 		}
 
-		HeroInitialItems = append(HeroInitialItems, FItem{Row: row, Amount: amount})
+		UserInitialItems = append(UserInitialItems, FItem{Row: row, Amount: amount})
 	}
 
-	logItems := make([]fLogItem, len(HeroInitialItems))
-	for i := range HeroInitialItems {
+	logItems := make([]fLogItem, len(UserInitialItems))
+	for i := range UserInitialItems {
 		logItems[i] = fLogItem{
-			No:     HeroInitialItems[i].Row.No,
-			Name:   HeroInitialItems[i].Row.Name,
-			Amount: HeroInitialItems[i].Amount,
+			No:     UserInitialItems[i].Row.No,
+			Name:   UserInitialItems[i].Row.Name,
+			Amount: UserInitialItems[i].Amount,
 		}
 	}
 
-	zapper.Info("Hero initial items", "Enabled", true,
-		"Count", len(HeroInitialItems), "Items", logItems)
+	zapper.Info("User initial items", "Enabled", true,
+		"Count", len(UserInitialItems), "Items", logItems)
 
 	return nil
 }

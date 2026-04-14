@@ -28,7 +28,7 @@ func TestHero(t *testing.T) {
 
 func testHero(t *testing.T, userId cms.FUserId) {
 	// Attempt to retrieve the hero for the specified userId
-	_, err := wdb.GetHero(userId)
+	_, err := wdb.GetUser(userId)
 
 	// Check if the error indicates no rows found
 	if !errors.Is(err, sql.ErrNoRows) {
@@ -42,7 +42,7 @@ func testHero(t *testing.T, userId cms.FUserId) {
 	}
 
 	// Verify that the hero was correctly loaded
-	myHero, err := wdb.GetHero(userId)
+	myHero, err := wdb.GetUser(userId)
 	if err != nil {
 		t.Fatalf("Failed to load Hero: %v", err)
 	}
@@ -61,7 +61,7 @@ func testHero(t *testing.T, userId cms.FUserId) {
 	}
 
 	// Verify that the hero was correctly updated
-	loadedHero, err := wdb.GetHero(userId)
+	loadedHero, err := wdb.GetUser(userId)
 	if err != nil {
 		t.Fatalf("Failed to load Hero: %v", err)
 	}
@@ -158,7 +158,7 @@ func testEquip(t *testing.T, userId cms.FUserId) {
 	}
 }
 
-func updateHero(userId cms.FUserId, myHero *genv.FHero) error {
+func updateHero(userId cms.FUserId, myHero *genv.FUser) error {
 	const query string = `
 	UPDATE heroes SET lv = ?, dark_lv = ?, paid_installment = ?
 	WHERE user_id = ?

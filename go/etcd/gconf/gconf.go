@@ -34,7 +34,7 @@ type FSvcConfig struct {
 	PreAcceptQueue    int
 }
 
-type FPlayerSvcConfig struct {
+type FUserSvcConfig struct {
 	Locale string
 	FSvcConfig
 }
@@ -59,7 +59,7 @@ type FSvcUrls struct {
 var RunEnv string
 var ShutdownTimeout time.Duration
 var TrustedProxies []string
-var PlayerSvcConfig FPlayerSvcConfig
+var UserSvcConfig FUserSvcConfig
 var GmSvcConfig FSvcConfig
 var S3Config FS3Config
 var MaintenanceSchedule FMaintenanceSchedule
@@ -91,15 +91,15 @@ func InitAfterApp() error {
 	GlobalAntiSpamLog = globalAntiSpamLog
 
 	ShutdownTimeout = time.Second * time.Duration(config.GetInt("shutdownTimeoutSec"))
-	TrustedProxies = config.GetStringSlice("player.trustedProxies")
+	TrustedProxies = config.GetStringSlice("user.trustedProxies")
 
 	// For the client
-	PlayerSvcConfig.Name = "EtcSvc"
-	PlayerSvcConfig.Locale = config.GetString("player.locale")
-	PlayerSvcConfig.BindAddr = config.GetString("player.bindAddr")
-	PlayerSvcConfig.ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("player.readHeaderTimeoutSec"))
-	PlayerSvcConfig.MaxHeaderBytes = config.GetInt("player.maxHeaderKb") << 10
-	PlayerSvcConfig.PreAcceptQueue = config.GetInt("player.preAcceptQueue")
+	UserSvcConfig.Name = "EtcSvc"
+	UserSvcConfig.Locale = config.GetString("user.locale")
+	UserSvcConfig.BindAddr = config.GetString("user.bindAddr")
+	UserSvcConfig.ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("user.readHeaderTimeoutSec"))
+	UserSvcConfig.MaxHeaderBytes = config.GetInt("user.maxHeaderKb") << 10
+	UserSvcConfig.PreAcceptQueue = config.GetInt("user.preAcceptQueue")
 	// For GM tool
 	GmSvcConfig.Name = "GmSvc"
 	GmSvcConfig.BindAddr = config.GetString("gmService.bindAddr")

@@ -113,7 +113,7 @@ func handleWin(c *gin.Context) {
 
 	applyDbMateAdvDropDailyLimit(s.Store(), dbAdv)
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	yard := wmon.SpawnForStageByAdv(s.Store(), packet.AdvType)
 	if yard.Err != nil {
@@ -148,9 +148,9 @@ func handleWin(c *gin.Context) {
 	world.MakeReward(s, killed, &out.Reward)
 
 	if myHero.IsRegisteredRanking() {
-		player, err := ranking.GetAdvRankByType(packet.AdvType, s.UserId(), &myHero.RegServer)
+		user, err := ranking.GetAdvRankByType(packet.AdvType, s.UserId(), &myHero.RegServer)
 		if err == nil {
-			out.Rank = int32(player.Rank)
+			out.Rank = int32(user.Rank)
 		} else if packet.AdvType == cms.AdvTypeHero {
 			// mate ranking can be missing
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
@@ -174,7 +174,7 @@ func handleWin(c *gin.Context) {
 }
 
 func saveRanking(s *session.FSession, colorVal float64, advType cms.EAdvType) error {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if !myHero.IsRegisteredRanking() {
 		return nil

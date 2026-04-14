@@ -40,7 +40,7 @@ func handleSweep(c *gin.Context) {
 		return
 	}
 	myInven := s.Store().Inven
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if ok := wunlock.IsDgMainUnlocked(cms.DgMainCategory[mainCatNo], s.Store()); !ok {
 		rtutil.JsonSerr(c, serr.CodeUnlockFirst)
@@ -78,7 +78,7 @@ func handleSweep(c *gin.Context) {
 		wmon.ProcKillImpl(spawnWaves, world.NewKillDelegateWithDiff(s, killed.ItemDiff, killed.TrackDiff), killed, i == stageCnt-1)
 	}
 
-	dbConsume, code := wticket.PrepareMultipleConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, killed.ItemDiff, 1)
+	dbConsume, code := wticket.PrepareMultipleConsumeItem(ticket, c, s, &s.Store().User.ContentStat, killed.ItemDiff, 1)
 	if code != serr.CodeNoError {
 		rtutil.JsonSerr(c, code)
 		return

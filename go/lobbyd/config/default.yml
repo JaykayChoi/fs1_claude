@@ -36,7 +36,7 @@ selfJWT:
   publicKeyFile: ".ssh/divine-edge-auth.pub.pem"
   refreshIntervalInMin: 43200
 
-player:     # web service for players
+user:     # web service for players
   bindAddr: ":9001"
   trustedProxies: []     # set load balancer IP address, make it empty for direct service
   reqMethodSessionId: "header"    # header: session id is in the client's request's header

@@ -247,7 +247,7 @@ func loadConsts() error {
 			consts[i].Type = modifiedType
 			consts[i].isCms = true
 			// C#에서는 해당 CMS 타입 사용
-			consts[i].CSharpType = modifiedType
+			consts[i].CSharpType = strcase.ToCamel(typePart[1])
 		}
 
 		fileEntry, ok := fileDic[fileName]

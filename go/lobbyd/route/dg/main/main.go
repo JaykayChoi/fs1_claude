@@ -42,7 +42,7 @@ func OnLogout(s *session.FSession) {
 }
 
 // Dungeon이 없으면 생성하고 디비에서 Ants가 있다면 이를 로딩한다.
-func GetDgMains(userId cms.FUserId, myHero *genv.FHero, myInven *genv.FInven, myDungeon *genv.FDungeon) error {
+func GetDgMains(userId cms.FUserId, myHero *genv.FUser, myInven *genv.FInven, myDungeon *genv.FDungeon) error {
 	dgMains, err := wdb.LoadDgMains(userId)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
@@ -52,7 +52,7 @@ func GetDgMains(userId cms.FUserId, myHero *genv.FHero, myInven *genv.FInven, my
 	return nil
 }
 
-func PostDgMainLoad(s *session.FSession, myHero *genv.FHero, myDungeon *genv.FDungeon) {
+func PostDgMainLoad(s *session.FSession, myHero *genv.FUser, myDungeon *genv.FDungeon) {
 	tryResetWeeklyAndGetRank(s.UserId(), myHero, myDungeon)
 }
 
@@ -79,7 +79,7 @@ func validateDgMainProgress(c *gin.Context, mainCatNo cms.FDgMainCategoryNo) (*s
 	return s, evt
 }
 
-func setNextStageSpawnInfos(dgMain *genv.FDgMainEx, myHero *genv.FHero, myInven *genv.FInven) error {
+func setNextStageSpawnInfos(dgMain *genv.FDgMainEx, myHero *genv.FUser, myInven *genv.FInven) error {
 	firstStage := cms.GetFirstDgMainStage(dgMain.MainCategoryRow)
 
 	stageRow := firstStage
@@ -109,7 +109,7 @@ func setNextStageSpawnInfos(dgMain *genv.FDgMainEx, myHero *genv.FHero, myInven 
 	return nil
 }
 
-func setRaidStage(dgMain *genv.FDgMainEx, myHero *genv.FHero, myInven *genv.FInven) error {
+func setRaidStage(dgMain *genv.FDgMainEx, myHero *genv.FUser, myInven *genv.FInven) error {
 	nextStage := cms.GetFirstDgMainStage(dgMain.MainCategoryRow)
 	if nextStage == nil {
 		panic("No available stage")
@@ -138,7 +138,7 @@ func getDgMainItemTicket(s *session.FSession, row *cms.FDgMainCategoryRow) (*gen
 	return ticket, nil
 }
 
-func tryResetWeeklyAndGetRank(userId cms.FUserId, myHero *genv.FHero,
+func tryResetWeeklyAndGetRank(userId cms.FUserId, myHero *genv.FUser,
 	myDungeon *genv.FDungeon) error {
 
 	resetCounter := world.ResetCounter(cms.ResetContentDgWeekly)
@@ -169,7 +169,7 @@ func tryResetWeeklyAndGetRank(userId cms.FUserId, myHero *genv.FHero,
 	return nil
 }
 
-func tryGetRank(userId cms.FUserId, myHero *genv.FHero, dgMain *genv.FDgMainEx) error {
+func tryGetRank(userId cms.FUserId, myHero *genv.FUser, dgMain *genv.FDgMainEx) error {
 	if dgMain.MainCategoryRow.RankingPackNoRow == nil {
 		return nil
 	}

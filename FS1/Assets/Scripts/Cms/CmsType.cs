@@ -57,6 +57,53 @@ namespace FS1.Cms
     }
     
     
+    public struct DefaultItemNo : IEquatable<DefaultItemNo>
+    {
+        public int Value { get; }
+        
+        public DefaultItemNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(DefaultItemNo id) => id.Value;
+        public static implicit operator DefaultItemNo(int value) => new DefaultItemNo(value);
+        
+        public bool Equals(DefaultItemNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is DefaultItemNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(DefaultItemNo left, DefaultItemNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(DefaultItemNo left, DefaultItemNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+        public static DefaultItemNo Invalid => new DefaultItemNo(0);
+        public bool IsValid => Value != 0;
+    }
+    
+    
     public struct FacilityNo : IEquatable<FacilityNo>
     {
         public int Value { get; }

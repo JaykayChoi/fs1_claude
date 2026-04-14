@@ -18,8 +18,8 @@ import (
 // )
 
 // type IPlayerRank interface {
-// 	PlayerRank() *FBasePlayerRank
-// 	Init(*FBasePlayerRank)
+// 	PlayerRank() *FBaseUserRank
+// 	Init(*FBaseUserRank)
 // 	LogKeysAndValues() []any
 // }
 
@@ -38,7 +38,7 @@ type FServer struct {
 	CreatedDt  time.Time
 }
 
-// type FBasePlayerRank struct {
+// type FBaseUserRank struct {
 // 	UserId   cms.FUserId
 // 	Nickname string
 // 	Lv       int
@@ -48,14 +48,14 @@ type FServer struct {
 // }
 
 // type FPlayerStageRank struct {
-// 	*FBasePlayerRank
+// 	*FBaseUserRank
 // 	Uint64Score uint64
 // 	Difficulty  int
 // 	Stage       cms.FAdvStageNo
 // }
 
-// type FPlayerRank struct {
-// 	*FBasePlayerRank
+// type FUserRank struct {
+// 	*FBaseUserRank
 // }
 
 // type FBaseClusterRank struct {
@@ -315,7 +315,7 @@ func UpdateServerPopulation(server *FServer) error {
 // 	`
 
 // 	rank := &FPlayerStageRank{
-// 		FBasePlayerRank: &FBasePlayerRank{UserId: userId},
+// 		FBaseUserRank: &FBaseUserRank{UserId: userId},
 // 	}
 // 	err := gDbe.QueryRow(query, userId).Scan(&rank.Nickname, &rank.Lv, &rank.WinTime,
 // 		&rank.Uint64Score, &rank.Rank)
@@ -663,7 +663,7 @@ func UpdateServerPopulation(server *FServer) error {
 // 	difficulty, stage := ConvertFromAdvScore(uint64Score)
 
 // 	return &FPlayerStageRank{
-// 		FBasePlayerRank: &FBasePlayerRank{
+// 		FBaseUserRank: &FBaseUserRank{
 // 			UserId:   v1.UserId,
 // 			Nickname: v1.Nickname,
 // 			Rank:     v1.Rank,
@@ -677,12 +677,12 @@ func UpdateServerPopulation(server *FServer) error {
 // 	}
 // }
 
-// func (this *FPlayerStageRank) PlayerRank() *FBasePlayerRank {
-// 	return this.FBasePlayerRank
+// func (this *FPlayerStageRank) PlayerRank() *FBaseUserRank {
+// 	return this.FBaseUserRank
 // }
 
-// func (this *FPlayerStageRank) Init(rank *FBasePlayerRank) {
-// 	this.FBasePlayerRank = rank
+// func (this *FPlayerStageRank) Init(rank *FBaseUserRank) {
+// 	this.FBaseUserRank = rank
 // 	this.Uint64Score = uint64(rank.Score)
 // 	this.Difficulty, this.Stage = ConvertFromAdvScore(this.Uint64Score)
 // }
@@ -694,15 +694,15 @@ func UpdateServerPopulation(server *FServer) error {
 // 	}
 // }
 
-// func (this *FPlayerRank) PlayerRank() *FBasePlayerRank {
-// 	return this.FBasePlayerRank
+// func (this *FUserRank) PlayerRank() *FBaseUserRank {
+// 	return this.FBaseUserRank
 // }
 
-// func (this *FPlayerRank) Init(rank *FBasePlayerRank) {
-// 	this.FBasePlayerRank = rank
+// func (this *FUserRank) Init(rank *FBaseUserRank) {
+// 	this.FBaseUserRank = rank
 // }
 
-// func (this *FPlayerRank) LogKeysAndValues() []any {
+// func (this *FUserRank) LogKeysAndValues() []any {
 // 	return []any{
 // 		"Score", num.FormatLargeFloat64(this.Score),
 // 	}

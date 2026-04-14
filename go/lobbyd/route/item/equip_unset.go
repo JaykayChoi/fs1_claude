@@ -32,7 +32,7 @@ func handleUnsetEquip(c *gin.Context) {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myEquip := myHero.Equip
 	slotType := packet.SlotType
 

@@ -1,6 +1,5 @@
 package item
 
-/*
 import (
 	"fs1/cms"
 	"fs1/common/container"
@@ -14,6 +13,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+func RouteStatus(secure *gin.RouterGroup) {
+	secure.POST("/item/status", handleStatus)
+}
 
 func handleStatus(c *gin.Context) {
 	s := session.Default(c)
@@ -29,17 +32,18 @@ func handleStatus(c *gin.Context) {
 		s.Store().Inven = myInven
 	}
 
-	// Provide initial items for the newly created hero
-	if len(myInven.MapByItemId) == 0 {
-		if err := giveInitialItems(c, s); err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
-			return
-		}
-		if err := giveBasicEquipItems(c, s); err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
-			return
-		}
-	}
+	// FS1: giveInitialItems, giveBasicEquipItems 미구현 (item.go /* */ 블록 안).
+	// 구현 시 아래 초기 아이템 지급 로직 복원.
+	// if len(myInven.MapByItemId) == 0 {
+	// 	if err := giveInitialItems(c, s); err != nil {
+	// 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+	// 		return
+	// 	}
+	// 	if err := giveBasicEquipItems(c, s); err != nil {
+	// 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+	// 		return
+	// 	}
+	// }
 
 	out := &l2c.FItemStatus{
 		Items:              witem.MapToProtoItems(myInven.MapByItemId),
@@ -47,12 +51,11 @@ func handleStatus(c *gin.Context) {
 	}
 
 	goldAmount := witem.CountByNo(myInven, cms.ItemNoGold)
-	crystalAmount := witem.CountByNo(myInven, cms.ItemNoCrystal)
-	darkEnergyAmount := witem.CountByNo(myInven, cms.ItemNoDarkEnergy)
+	// FS1: cms.ItemNoCrystal, cms.ItemNoDarkEnergy 미정의. const 추가 시 복원.
+	// crystalAmount := witem.CountByNo(myInven, cms.ItemNoCrystal)
+	// darkEnergyAmount := witem.CountByNo(myInven, cms.ItemNoDarkEnergy)
 
-	rtutil.Log(c, zapper.Int("Gold", goldAmount), zapper.Int("Crystal", crystalAmount),
-		zapper.Int("DarkEnergy", darkEnergyAmount))
+	rtutil.Log(c, zapper.Int("Gold", goldAmount))
 
 	c.JSON(http.StatusOK, out)
 }
-*/

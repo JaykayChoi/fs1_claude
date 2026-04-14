@@ -28,7 +28,7 @@ func handleCreateTalentAutoSet(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	talentStatus := myHero.TalentStatus
 
 	// TODO: Check Cooltime

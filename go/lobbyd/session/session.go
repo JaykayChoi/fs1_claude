@@ -169,8 +169,8 @@ func IsOnlineByUserId(userId cms.FUserId) bool {
 }
 
 func Handler(c *gin.Context) {
-	if gconf.PlayerIntentionalDelay > 0 {
-		time.Sleep(gconf.PlayerIntentionalDelay)
+	if gconf.UserIntentionalDelay > 0 {
+		time.Sleep(gconf.UserIntentionalDelay)
 	}
 
 	session := gManager.getByReq(c)
@@ -314,9 +314,10 @@ func (this *FSession) RegServer() *co.FRegServer {
 	return &this.user.RegServer
 }
 
-func (this *FSession) UserGuild() *co.FUserGuild {
-	return &this.user.UserGuild
-}
+// FS1: users 테이블에 guild 컬럼 미구현으로 주석 유지
+// func (this *FSession) UserGuild() *co.FUserGuild {
+// 	return &this.user.UserGuild
+// }
 
 func (this *FSession) Hack() *genv.FDetectedHack {
 	return &this.account.Hack
@@ -326,27 +327,28 @@ func (this *FSession) UserLastLogoutTime() time.Time {
 	return this.user.LogoutTime
 }
 
-func (this *FSession) UserLastBroadcastMailId() int {
-	return this.user.LastBroadcastMailId
-}
+// FS1: users 테이블에 last_broadcast_mail_id 컬럼 미구현으로 주석 유지
+// func (this *FSession) UserLastBroadcastMailId() int {
+// 	return this.user.LastBroadcastMailId
+// }
 
-func (this *FSession) SetUserLastBroadcastMailId(mailId int) {
-	this.user.LastBroadcastMailId = mailId
-}
+// func (this *FSession) SetUserLastBroadcastMailId(mailId int) {
+// 	this.user.LastBroadcastMailId = mailId
+// }
 
 func (this *FSession) Nickname() string {
-	return this.store.UserProfile.Name
+	return this.store.User.Name
 }
 
 func (this *FSession) NicknameChangeCount() int {
-	return this.store.UserProfile.NameChangeCount
+	return this.store.User.NameChangeCount
 }
 
 func (this *FSession) SafeNickname() string {
-	if this.store == nil || this.store.UserProfile == nil {
+	if this.store == nil || this.store.User == nil {
 		return ""
 	} else {
-		return this.store.UserProfile.Name
+		return this.store.User.Name
 	}
 }
 
@@ -355,7 +357,7 @@ func (this *FSession) SafeNickname() string {
 // 	if this.store == nil {
 // 		return cms.DefaultChatProfileImageRow.No
 // 	} else {
-// 		return this.store.UserProfile.ChatProfileImageRow.No
+// 		return this.store.User.ChatProfileImageRow.No
 // 	}
 // }
 
@@ -495,13 +497,16 @@ func (this *FSession) onLogin() error {
 	}
 
 	this.store = gCache.GetStore(this.AccountId())
-	if this.store.UserProfile == nil {
+	if this.store.User == nil {
+		this.store.User = genv.NewUser()
+	}
+	if this.store.User.Name == "" {
 		userProfile, err := wdb.GetProfile(this.UserId())
 		if err != nil {
 			// FS1: nicknames 테이블 미존재 시 빈 프로필로 진행
-			this.store.UserProfile = &genv.FUserProfile{}
 		} else {
-			this.store.UserProfile = userProfile
+			this.store.User.Name = userProfile.Name
+			this.store.User.NameChangeCount = userProfile.NameChangeCount
 		}
 	}
 

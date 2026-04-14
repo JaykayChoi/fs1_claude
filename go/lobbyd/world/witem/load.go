@@ -1,15 +1,10 @@
 package witem
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"fs1/cms"
-	"fs1/common/container"
 	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/wdb"
-	"fs1/proto/co"
 )
 
 func LoadInventory(userId cms.FUserId) (*genv.FInven, error) {
@@ -26,15 +21,15 @@ func LoadInventory(userId cms.FUserId) (*genv.FInven, error) {
 
 	zapper.Debug("LoadInventory", "UserId", int(userId), "InvenCount", len(inven.MapByItemId))
 
-	var itemNos []cms.FItemNo
-	itemNos, err = wdb.LoadDpTransformedItems(userId)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, no := range itemNos {
-		inven.DpTransformedItems[no] = true
-	}
+	// FS1: dp_transformed_items 테이블 미사용. 필요 시 복원.
+	// var itemNos []cms.FItemNo
+	// itemNos, err = wdb.LoadDpTransformedItems(userId)
+	// if err != nil {
+	// 	return nil, err
+	// }
+	// for _, no := range itemNos {
+	// 	inven.DpTransformedItems[no] = true
+	// }
 
 	return inven, nil
 }
@@ -68,6 +63,8 @@ func LoadInventoryFromDbItems(userId cms.FUserId, items wdb.FItemArr) *genv.FInv
 	return inven
 }
 
+// FS1: LoadHuntRewards는 co.FItem 의존으로 주석 유지
+/*
 func LoadHuntRewards(userId cms.FUserId) (*genv.FHuntRewards, error) {
 	// Load data from DB
 	items, err := wdb.LoadHuntRewards(userId)
@@ -88,6 +85,7 @@ func LoadHuntRewards(userId cms.FUserId) (*genv.FHuntRewards, error) {
 
 	return huntRewards, nil
 }
+*/
 
 func loadStackItem(inven *genv.FInven, dbItem *wdb.FItem, row *cms.FItemRow) {
 	item := &genv.FStackItem{
@@ -100,17 +98,20 @@ func loadStackItem(inven *genv.FInven, dbItem *wdb.FItem, row *cms.FItemRow) {
 	inven.MapByItemId[item.Id] = item
 	inven.MapByItemNo[item.Row.No] = item
 
-	if row.EquipNoRow != nil {
-		inven.MapByEquipNo[row.EquipNo] = item
-	} else if row.SkillItemNoRow != nil {
-		inven.MapBySkillItemNo[row.SkillItemNo] = item
-	} else if row.MateSkillNoRow != nil {
-		inven.MapByMateSkillNo[row.MateSkillNo] = item
-	} else if row.MateNoRow != nil {
-		inven.MapByMateNo[row.MateNo] = genv.NewMate(item)
-	} else if row.MonToFindNoRow != nil {
-		inven.MapByMonToFindNo[row.MonToFindNo] = item
-	}
+	// FS1: 장비/스킬/동료 타입 미구현으로 보조 맵 할당 주석 유지
+	/*
+		if row.EquipNoRow != nil {
+			inven.MapByEquipNo[row.EquipNo] = item
+		} else if row.SkillItemNoRow != nil {
+			inven.MapBySkillItemNo[row.SkillItemNo] = item
+		} else if row.MateSkillNoRow != nil {
+			inven.MapByMateSkillNo[row.MateSkillNo] = item
+		} else if row.MateNoRow != nil {
+			inven.MapByMateNo[row.MateNo] = genv.NewMate(item)
+		} else if row.MonToFindNoRow != nil {
+			inven.MapByMonToFindNo[row.MonToFindNo] = item
+		}
+	*/
 }
 
 func loadUniqueItemGroup(inven *genv.FInven, row *cms.FItemRow) *genv.FUniqueItemGroup {
@@ -170,4 +171,3 @@ func loadUniqueItemsOfGroup(inven *genv.FInven, items wdb.FItemArr, ug *genv.FUn
 
 	return len(items)
 }
-*/

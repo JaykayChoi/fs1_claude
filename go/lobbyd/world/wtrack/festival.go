@@ -18,7 +18,7 @@ func accumulateToFestivalDiff(s genv.ISession, festivalType cms.EFestivalType, a
 	trackDiff *genv.FTrackDiff) {
 
 	track := s.Store().Track
-	serverAge := s.Store().Hero.RegServer.ServerAge
+	serverAge := s.Store().User.RegServer.ServerAge
 	for _, row := range cms.FestivalScheduleByType {
 		if row.FestivalPackNoRow.FestivalType != festivalType {
 			continue
@@ -61,14 +61,14 @@ func applyFestivalDiff(s *session.FSession, diff *genv.FFestivalDiff) {
 }
 
 func RegisterFestivalStageRankingIfNeeded(s *session.FSession) error {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	// 랭킹 등록이 안 된 상태라면 무시
 	if !myHero.IsRegisteredRanking() {
 		return nil
 	}
 
-	serverAge := s.Store().Hero.RegServer.ServerAge
+	serverAge := s.Store().User.RegServer.ServerAge
 
 	for _, row := range cms.FestivalScheduleByType {
 		if row.FestivalPackNoRow.FestivalType != cms.FestivalTypeStage {
@@ -90,7 +90,7 @@ func RegisterFestivalStageRankingIfNeeded(s *session.FSession) error {
 
 func RegisterFestivalRanking(
 	s *session.FSession, festivalScheduleRow *cms.FFestivalScheduleRow, score uint64) error {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	// 랭킹 등록이 안 된 상태라면 무시
 	if !myHero.IsRegisteredRanking() {
@@ -106,7 +106,7 @@ func RegisterFestivalRanking(
 	}
 
 	userId := s.UserId()
-	serverAge := s.Store().Hero.RegServer.ServerAge
+	serverAge := s.Store().User.RegServer.ServerAge
 	endDate := cms.GetFestivalEndDate(festivalScheduleRow, int32(serverAge), gconf.ResetCycleHour, time.Now())
 
 	// 정산까지 몇 초나 남았는지 계산하여 시간 점수로 사용
@@ -134,12 +134,12 @@ func ApplyFestivalRewardedStep(
 
 func RefreshFestival(s *session.FSession, myTrack *genv.FTrack) error {
 	// remove expired festival
-	serverAge := s.Store().Hero.RegServer.ServerAge
+	serverAge := s.Store().User.RegServer.ServerAge
 	for _, myFestival := range myTrack.FestivalScheduleMap {
 		scheduleRow := myFestival.Row
 		resetContent, _ := cms.MapFestivalTypeToResetContent(scheduleRow.FestivalPackNoRow.FestivalType)
 		if cms.IsFestivalExpired(scheduleRow, serverAge) ||
-			myFestival.ResetCounter != genv.GServerResetCounter(s.Store().Hero.RegServer.ServerId, resetContent) {
+			myFestival.ResetCounter != genv.GServerResetCounter(s.Store().User.RegServer.ServerId, resetContent) {
 
 			delete(myTrack.FestivalScheduleMap, scheduleRow.No)
 			err := wdb.DeleteFestival(s.UserId(), scheduleRow.No)
@@ -157,7 +157,7 @@ func RefreshFestival(s *session.FSession, myTrack *genv.FTrack) error {
 
 		if _, ok := myTrack.FestivalScheduleMap[scheduleRow.No]; !ok {
 			myFestivalSchedule := genv.NewDefaultFestivalSchedule(
-				scheduleRow, s.Store().Hero.RegServer.ServerId)
+				scheduleRow, s.Store().User.RegServer.ServerId)
 			myTrack.FestivalScheduleMap[scheduleRow.No] = myFestivalSchedule
 
 			err := wdb.InsertFestival(s.UserId(), myFestivalSchedule.Row.No, myFestivalSchedule.ResetCounter)
@@ -171,7 +171,7 @@ func RefreshFestival(s *session.FSession, myTrack *genv.FTrack) error {
 }
 
 func IsShopInFestivalPeriod(row *cms.FShopRow, s *session.FSession) bool {
-	serverAge := s.Store().Hero.RegServer.ServerAge
+	serverAge := s.Store().User.RegServer.ServerAge
 	for _, myFestival := range s.Store().Track.FestivalScheduleMap {
 		if cms.IsFestivalExpired(myFestival.Row, serverAge) {
 			continue

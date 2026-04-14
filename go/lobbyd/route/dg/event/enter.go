@@ -101,7 +101,7 @@ func handleEnter(c *gin.Context) {
 	evt.PrepareRewards(s)
 	evt.StartTime = time.Now()
 
-	if err := setNextStageSpawnInfos(evt, s.Store().Hero, myInven); err != nil {
+	if err := setNextStageSpawnInfos(evt, s.Store().User, myInven); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, err)
 		return
 	}

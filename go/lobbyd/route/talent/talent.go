@@ -37,7 +37,7 @@ func MakeTalentReward(s *session.FSession, itemDiff *genv.FItemDiff, questDiff *
 
 	reward.OkItems = witem.ItemDiffToProtoItems(s, itemDiff)
 	reward.NgItems = itemDiff.OverflowItems
-	reward.Lv = s.Store().Hero.LvRow.Lv
+	reward.Lv = s.Store().User.LvRow.Lv
 	reward.JobQuests = wjob.QuestDiffToProto(questDiff)
 }
 
@@ -295,7 +295,7 @@ func validateTalentInProgress(c *gin.Context) *session.FSession {
 		return nil
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if myHero.TalentStatus == nil || myHero.TalentStatus.PresetInfo.TalentPresets == nil {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)

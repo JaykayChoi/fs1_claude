@@ -27,15 +27,15 @@ func TestEquip(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	myHero := k.Store().Hero
+	myHero := k.Store().User
 	if myHero.TalentStatus.TalentCandi != nil {
 		t.Fatal(color.Red("Talent candidate must be null"))
 	}
@@ -96,8 +96,8 @@ func TestFirstEquipRewards(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
@@ -154,8 +154,8 @@ func TestEquipEnchant(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
@@ -221,8 +221,8 @@ func TestEquipEnchant(t *testing.T) {
 }
 
 func TestEquipEnchantWithCommon(t *testing.T) {
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k, err := prepareDevToPlay()
 	if err != nil {

@@ -53,7 +53,7 @@ func handleWearCos(c *gin.Context) {
 	yard.mate.IsLoaded = true
 	yard.mate.WearingCos = packet.CosNo
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("CosNo", int(packet.CosNo)))
 
@@ -87,7 +87,7 @@ func handleBuyCos(c *gin.Context) {
 	yard.mate.UnlockedCoss = append(yard.mate.UnlockedCoss, packet.CosNo)
 	yard.mate.WearingCos = packet.CosNo
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("CosNo", int(packet.CosNo)))
 

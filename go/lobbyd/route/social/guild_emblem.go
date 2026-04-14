@@ -42,7 +42,7 @@ func handleGuildChangeEmblem(c *gin.Context) {
 		return
 	}
 
-	s.Store().Hero.UserGuild.GuildId = protoGuild.GuildId
+	s.Store().User.UserGuild.GuildId = protoGuild.GuildId
 
 	userGuild := guild.NewRankUserGuildWithProto(cms.UserIdInvalid, &protoGuild)
 	for _, member := range protoGuild.Members {

@@ -34,7 +34,7 @@ func handleBattlefieldGetHistory(c *gin.Context) {
 	}
 
 	// 내 자리 만료 확인
-	cId := s.Store().Hero.RegServer.ClusterId
+	cId := s.Store().User.RegServer.ClusterId
 	if err := battlefield.CheckExpiredUserSpots(cId, s.UserId()); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return

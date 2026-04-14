@@ -558,7 +558,7 @@ func TestComeback(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	initialServerId := k.Store().Hero.RegServer.ServerId
+	initialServerId := k.Store().User.RegServer.ServerId
 
 	t.Logf("%v server id: %d", nowString(), initialServerId)
 
@@ -608,7 +608,7 @@ func TestComeback(t *testing.T) {
 		t.Fatalf(color.Red("%v"), err)
 	}
 
-	movedServerId := k2.Store().Hero.RegServer.ServerId
+	movedServerId := k2.Store().User.RegServer.ServerId
 	t.Logf("%v moved to server id: %d", nowString(), movedServerId)
 	if movedServerId != 1 {
 		t.Fatalf(color.Red("unexpected server id: %d"), movedServerId)
@@ -730,9 +730,9 @@ func TestFriend(t *testing.T) {
 			t.Fatalf(color.Red("cannot find friend userId: %d"), invitorFriend.UserId)
 		}
 
-		if invitorFriend.Lv != friends[index].GetHero().LvRow.Lv {
+		if invitorFriend.Lv != friends[index].GetUser().LvRow.Lv {
 			t.Fatalf(color.Red("invitor friend lv mismatch: %d vs %d"),
-				invitorFriend.Lv, friends[index].GetHero().LvRow.Lv)
+				invitorFriend.Lv, friends[index].GetUser().LvRow.Lv)
 		}
 
 		t.Logf("%v invitor friend: userId %d, lv %d",

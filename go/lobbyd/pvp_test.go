@@ -90,7 +90,7 @@ func TestArena(t *testing.T) {
 	}
 
 	k2, _ := prepareDevCloneToPlay(k)
-	myHero := k2.GetHero()
+	myHero := k2.GetUser()
 	if myHero.RegServer.ServerFlag&genv.ServerFlagRegisteredArena == 0 {
 		t.Fatalf(color.Red("server flag is not set when re-login: %v"), myHero.RegServer.ServerFlag)
 	}
@@ -124,7 +124,7 @@ func TestAdvCombatPower(t *testing.T) {
 	})
 
 	k2, _ := prepareDevCloneToPlay(k)
-	myHero := k2.GetHero()
+	myHero := k2.GetUser()
 	if myHero.GirlCombatPower != girlCombatPower {
 		t.Fatalf(color.Red("combat power mismatch when re-login: %v != %v"),
 			myHero.GirlCombatPower, girlCombatPower)
@@ -196,7 +196,7 @@ func TestArenaCandidates(t *testing.T) {
 
 	for i := range kaijuArr {
 		k := kaijuArr[i]
-		myArena := k.GetHero().Pvp.Arena
+		myArena := k.GetUser().Pvp.Arena
 		k.PvpArenaHome()
 		k.ContinueOnNoError(func() { k.CheatItem(ticketItemRow.No, 100) })
 		k.ContinueOnNoError(func() { k.PvpArenaGetCandidates(rtype) })
@@ -207,7 +207,7 @@ func TestArenaCandidates(t *testing.T) {
 	}
 
 	testRecord0 := &fKaijuCombatTry{0, 1, true, rtype}
-	k0Arena := kaijuArr[0].GetHero().Pvp.Arena
+	k0Arena := kaijuArr[0].GetUser().Pvp.Arena
 	combatArena(t, testRecord0, kaijuArr)
 
 	if len(k0Arena.Candidates) != countKaiju-2 {
@@ -233,7 +233,7 @@ func TestArenaCandidates(t *testing.T) {
 	}
 
 	testRecord4 := &fKaijuCombatTry{4, 1, false, rtype}
-	k4Arena := kaijuArr[4].GetHero().Pvp.Arena
+	k4Arena := kaijuArr[4].GetUser().Pvp.Arena
 	combatArena(t, testRecord4, kaijuArr)
 	// two can be rematched, one cannot
 	if len(k4Arena.Candidates) != countKaiju-2 {
@@ -309,7 +309,7 @@ func TestArenaRevenge(t *testing.T) {
 
 	for i := range kaijuArr {
 		k := kaijuArr[i]
-		myArena := k.GetHero().Pvp.Arena
+		myArena := k.GetUser().Pvp.Arena
 		k.PvpArenaHome()
 		k.ContinueOnNoError(func() { k.CheatItem(ticketItemRow.No, 100) })
 		k.ContinueOnNoError(func() { k.PvpArenaGetCandidates(rtype) })
@@ -321,7 +321,7 @@ func TestArenaRevenge(t *testing.T) {
 
 	testRecord := &fKaijuCombatTry{0, 1, true, rtype}
 	k0 := kaijuArr[0]
-	k0Arena := k0.GetHero().Pvp.Arena
+	k0Arena := k0.GetUser().Pvp.Arena
 	combatArena(t, testRecord, kaijuArr)
 
 	if len(k0Arena.Candidates) != countKaiju-2 {
@@ -462,7 +462,7 @@ func testAfterRegister(t *testing.T, kaijuArr []*kaiju.FKaiju) {
 		k.UserId(), waitDuration)
 	time.Sleep(waitDuration)
 
-	myHero := k.GetHero()
+	myHero := k.GetUser()
 	myArena := myHero.Pvp.Arena
 
 	prevTicketCount := k.CountItem(ticketItemRow.No)
@@ -677,7 +677,7 @@ func validateArenaRank(t *testing.T, k *kaiju.FKaiju, rtype cms.ERankingType,
 func validateCombatRecord(t *testing.T, k *kaiju.FKaiju, rtype cms.ERankingType,
 	combatCount int, isWin bool) {
 
-	myArena := k.GetHero().Pvp.Arena
+	myArena := k.GetUser().Pvp.Arena
 
 	if len(myArena.RankingRecords[rtype]) != combatCount {
 		t.Fatalf(color.Red("expected %d ranking records, got %d"),
@@ -705,7 +705,7 @@ func combatArena(t *testing.T, try *fKaijuCombatTry, kaijuArr []*kaiju.FKaiju) {
 	k1 := kaijuArr[try.kaiju1]
 	k2 := kaijuArr[try.kaiju2]
 
-	k1Arena := k1.GetHero().Pvp.Arena
+	k1Arena := k1.GetUser().Pvp.Arena
 
 	index := -1
 	for i := range k1Arena.Candidates {
@@ -747,7 +747,7 @@ func onlyStartCombatArena(t *testing.T, try *fKaijuCombatTry, kaijuArr []*kaiju.
 	k1 := kaijuArr[try.kaiju1]
 	k2 := kaijuArr[try.kaiju2]
 
-	k1Arena := k1.GetHero().Pvp.Arena
+	k1Arena := k1.GetUser().Pvp.Arena
 
 	index := -1
 	for i := range k1Arena.Candidates {
@@ -769,7 +769,7 @@ func onlyStartCombatArena(t *testing.T, try *fKaijuCombatTry, kaijuArr []*kaiju.
 }
 
 func logArenaCandidates(t *testing.T, k *kaiju.FKaiju) {
-	myArena := k.GetHero().Pvp.Arena
+	myArena := k.GetUser().Pvp.Arena
 	candidates := myArena.Candidates
 	for _, c := range candidates {
 		t.Logf("%v candi user id %v: rank %v: score %v", nowString(), c.UserId, c.Rank, c.Score)
@@ -777,7 +777,7 @@ func logArenaCandidates(t *testing.T, k *kaiju.FKaiju) {
 }
 
 func logArenaRecords(k *kaiju.FKaiju, t *testing.T, rtype cms.ERankingType, expectedCount int) {
-	myArena := k.GetHero().Pvp.Arena
+	myArena := k.GetUser().Pvp.Arena
 
 	records := myArena.RankingRecords[rtype]
 

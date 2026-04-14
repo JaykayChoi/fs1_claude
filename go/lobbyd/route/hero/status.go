@@ -36,19 +36,19 @@ func handleStatus(c *gin.Context) {
 
 	var newlyCreated bool
 
-	if s.Store().Hero == nil {
+	if s.Store().User == nil {
 		var err error
-		s.Store().Hero, newlyCreated, err = getOrCreateHero(s)
+		s.Store().User, newlyCreated, err = getOrCreateHero(s)
 		if err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 			return
 		}
 	} else {
-		randSeed := s.Store().Hero.TalentStatus.TalentRndSeed
+		randSeed := s.Store().User.TalentStatus.TalentRndSeed
 		if randSeed != nil {
-			s.Store().Hero.TalentStatus.Rng.SetState(randSeed)
+			s.Store().User.TalentStatus.Rng.SetState(randSeed)
 		}
-		updateHeroBySession(s.Store().Hero, s)
+		updateHeroBySession(s.Store().User, s)
 	}
 
 	if !fixHeroLvByExp(c, s) {
@@ -59,7 +59,7 @@ func handleStatus(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	// pvp
 	if err := wpvp.RefreshStore(s); err != nil {

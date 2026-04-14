@@ -55,7 +55,7 @@ func GetDgAnt03Reward(qEntry *co.FDgQuestEntry) (int32, int32, []*genv.FItem, bo
 	return retStep, retCnt, retItems, found
 }
 
-func GetReyjaReward(myHero *genv.FHero, startTime time.Time, reqAddCnt int32) (int32, *genv.FItem) {
+func GetReyjaReward(myHero *genv.FUser, startTime time.Time, reqAddCnt int32) (int32, *genv.FItem) {
 	ratio := myHero.ContentStat[cms.ContentStatTypeAnt05Gain]
 	elapsedTime := timeop.UnixSecElapsed(startTime)
 	confirmedAddCnt := num.Clamp(reqAddCnt, 0, cms.DgReyjaRewardMaxAddCnt)

@@ -28,7 +28,7 @@ func handleGuildSearch(c *gin.Context) {
 	}
 
 	// 길드 검색
-	guilds, err := guild.Search(s.Store().Hero.RegServer.ServerId, packet.Text)
+	guilds, err := guild.Search(s.Store().User.RegServer.ServerId, packet.Text)
 	if err != nil {
 		rtutil.JsonSerrFull(c, err)
 		return

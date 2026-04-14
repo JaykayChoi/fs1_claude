@@ -39,7 +39,7 @@ func handleGuildChangeNotice(c *gin.Context) {
 		return
 	}
 
-	s.Store().Hero.UserGuild.GuildId = packet.GuildId
+	s.Store().User.UserGuild.GuildId = packet.GuildId
 
 	// resp
 	out := &l2c.FSocialGuildChangeNotice{

@@ -50,7 +50,7 @@ func handleConvertAdTicket(c *gin.Context) {
 		return
 	}
 
-	dbConsume, code := wticket.PrepareConsumeAd(adTicket, s, &s.Store().Hero.ContentStat)
+	dbConsume, code := wticket.PrepareConsumeAd(adTicket, s, &s.Store().User.ContentStat)
 	if code != serr.CodeNoError {
 		rtutil.JsonSerr(c, code)
 		return

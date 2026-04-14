@@ -38,9 +38,9 @@ func handleAppleLink(c *gin.Context) {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	if myHero == nil {
-		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, rtutil.GErrNoHero)
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, rtutil.GErrNoUser)
 		return
 	}
 

@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 4 tables
+    /// AUTO-GENERATED from schema: 5 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -32,6 +32,11 @@ namespace FS1.Editor.Cms
             var defaultFacilityCsvPath = Path.Combine(csvDataPath, "DefaultFacility.csv");
             var defaultFacilityCsvExists = File.Exists(defaultFacilityCsvPath);
             Debug.Log("DefaultFacility.csv 존재: " + defaultFacilityCsvExists + " (" + defaultFacilityCsvPath + ")");
+            
+            // DefaultItem.csv 파일 존재 확인
+            var defaultItemCsvPath = Path.Combine(csvDataPath, "DefaultItem.csv");
+            var defaultItemCsvExists = File.Exists(defaultItemCsvPath);
+            Debug.Log("DefaultItem.csv 존재: " + defaultItemCsvExists + " (" + defaultItemCsvPath + ")");
             
             // Facility.csv 파일 존재 확인
             var facilityCsvPath = Path.Combine(csvDataPath, "Facility.csv");
@@ -59,6 +64,11 @@ namespace FS1.Editor.Cms
             var defaultFacilityTablePath = resourcesCmsPath + "CmsDefaultFacilityTable.asset";
             var defaultFacilityTableExists = File.Exists(defaultFacilityTablePath);
             Debug.Log("CmsDefaultFacilityTable.asset 존재: " + defaultFacilityTableExists + " (" + defaultFacilityTablePath + ")");
+            
+            // DefaultItemTable.asset 파일 확인
+            var defaultItemTablePath = resourcesCmsPath + "CmsDefaultItemTable.asset";
+            var defaultItemTableExists = File.Exists(defaultItemTablePath);
+            Debug.Log("CmsDefaultItemTable.asset 존재: " + defaultItemTableExists + " (" + defaultItemTablePath + ")");
             
             // FacilityTable.asset 파일 확인
             var facilityTablePath = resourcesCmsPath + "CmsFacilityTable.asset";
@@ -98,7 +108,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!defaultFacilityCsvExists && facilityCsvExists && itemCsvExists && itemBoxCsvExists)
+            
+            
+            
+            
+            if (!defaultFacilityCsvExists && defaultItemCsvExists && facilityCsvExists && itemCsvExists && itemBoxCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -178,6 +192,31 @@ namespace FS1.Editor.Cms
                 {
                     var lines = File.ReadAllLines(defaultFacilityCsvPath);
                     Debug.Log("DefaultFacility.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
+            var defaultItemCsvPath = Path.Combine(csvDataPath, "DefaultItem.csv");
+            
+            if (File.Exists(defaultItemCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(defaultItemCsvPath);
+                    Debug.Log("DefaultItem.csv 파일 읽기 성공: " + lines.Length + " 줄");
                     
                     if (lines.Length > 0)
                     {
@@ -302,6 +341,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseDefaultItemRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseDefaultItemRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseDefaultItemRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseDefaultItemRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseFacilityRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseFacilityRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -391,6 +453,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var defaultFacilityGetAllMethod = defaultFacilityTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (defaultFacilityGetAllMethod != null));
+            
+            // CmsDefaultItemTable 타입 확인
+            var defaultItemTableType = typeof(CmsDefaultItemTable);
+            Debug.Log("  CmsDefaultItemTable 타입: " + defaultItemTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var defaultItemClearMethod = defaultItemTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (defaultItemClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var defaultItemAddMethod = defaultItemTableType.GetMethod("AddRow", new[] { typeof(CmsDefaultItemRow) });
+            Debug.Log("  AddRow 메서드: " + (defaultItemAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var defaultItemGetAllMethod = defaultItemTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (defaultItemGetAllMethod != null));
             
             // CmsFacilityTable 타입 확인
             var facilityTableType = typeof(CmsFacilityTable);

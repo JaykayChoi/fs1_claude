@@ -35,14 +35,14 @@ func handleGuildJoin(c *gin.Context) {
 		return
 	}
 
-	guildToJoin, err := guild.Join(s.Store().Hero.RegServer.ServerId, packet.GuildId, s.UserId())
+	guildToJoin, err := guild.Join(s.Store().User.RegServer.ServerId, packet.GuildId, s.UserId())
 	if err != nil {
 		rtutil.JsonSerrFull(c, err)
 		return
 	}
 
 	if guildToJoin.JoinPolicy == cms.GuildJoinPolicyAuto {
-		s.Store().Hero.UserGuild.GuildId = guildToJoin.GuildId
+		s.Store().User.UserGuild.GuildId = guildToJoin.GuildId
 		joinGuildChannel(s.UserId(), packet.GuildId)
 		guild.AddGuildRaidUser(packet.GuildId, s.UserId())
 		ranking.UpdateArenaUserGuild(guild.NewRankUserGuildWithProto(s.UserId(), &guildToJoin))

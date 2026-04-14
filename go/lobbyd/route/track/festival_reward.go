@@ -108,7 +108,7 @@ func validateFestivalRewardPacket(c *gin.Context,
 		return nil
 	}
 
-	serverAge := s.Store().Hero.RegServer.ServerAge
+	serverAge := s.Store().User.RegServer.ServerAge
 	if cms.IsFestivalExpired(scheduleRow, serverAge) {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, gErrInvalidFestivalSchedule)
 		return nil

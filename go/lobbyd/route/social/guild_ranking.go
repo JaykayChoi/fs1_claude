@@ -49,7 +49,7 @@ func handleGuildGetRanking(c *gin.Context) {
 		return
 	}
 
-	myHero := yard.s.Store().Hero
+	myHero := yard.s.Store().User
 	myClusterId := myHero.RegServer.ClusterId
 
 	myRank := guild.NewGuildRankByUser(yard.s.UserId())
@@ -159,7 +159,7 @@ func handleGetGuildRaidUserRanking(c *gin.Context) {
 		return
 	}
 
-	myClusterId := yard.s.Store().Hero.RegServer.ClusterId
+	myClusterId := yard.s.Store().User.RegServer.ClusterId
 	resetCounter := world.ResetCounter(cms.ResetContentGuildRaid)
 
 	myRank, err := ranking.GetClusterRank(yard.s.UserId(), myClusterId, rtype, resetCounter)
@@ -182,7 +182,7 @@ func handleGetGuildRaidUserRanking(c *gin.Context) {
 
 	out := &l2c.FSocialGetGuildRaidUserRanking{
 		PackNo: cms.GuildRaidUserRankingPackNo,
-		MyRank: clusterRankToProtoPlayerRank(myRank),
+		MyRank: clusterRankToProtoUserRank(myRank),
 	}
 
 	clusterRanking := ranking.GetClusterRanking(myClusterId, rtype)
@@ -193,7 +193,7 @@ func handleGetGuildRaidUserRanking(c *gin.Context) {
 
 	if clusterRanking.RefreshTime != yard.entry.TopRefreshTime {
 		out.TopTimeUs = cms.FI64Id(clusterRanking.RefreshTime.Unix())
-		out.TopRanking = container.TransformSlice(top, clusterRankToProtoPlayerRank)
+		out.TopRanking = container.TransformSlice(top, clusterRankToProtoUserRank)
 	} else {
 		out.TopTimeUs = cms.FI64Id(cms.DateTimeZeroUs)
 	}
@@ -218,7 +218,7 @@ func toProtoGuildRank(v1 *wdb.FGuildRank, scoreDivisor int) co.FGuildRank {
 	}
 }
 
-func clusterRankToProtoPlayerRank(v1 *wdb.FClusterRank) co.FPlayerRank {
+func clusterRankToProtoUserRank(v1 *wdb.FClusterRank) co.FPlayerRank {
 	return co.FPlayerRank{
 		UserId:    v1.UserId,
 		Nickname:  v1.Nickname,

@@ -105,8 +105,8 @@ func cleanupAfterServe() {
 
 func serve() {
 	w := websvc.Init(&websvc.FDesc{
-		Name:              gconf.PlayerSvcName,
-		BindAddr:          gconf.PlayerBindAddr,
+		Name:              gconf.UserSvcName,
+		BindAddr:          gconf.UserBindAddr,
 		ShutdownTimeout:   gconf.ShutdownTimeout,
 		IdleTimeout:       gconf.IdleTimeout,
 		ReadHeaderTimeout: gconf.ReadHeaderTimeout,

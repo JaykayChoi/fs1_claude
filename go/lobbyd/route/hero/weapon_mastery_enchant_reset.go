@@ -59,9 +59,9 @@ func handleResetWeaponMastery(c *gin.Context) {
 	}
 
 	witem.ApplyToInventory(s, itemDiff)
-	s.Store().Hero.WeaponMastery.Reset(packet.MasteryType)
+	s.Store().User.WeaponMastery.Reset(packet.MasteryType)
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMastery)
 
 	out := &l2c.FWeaponMasteryReset{
 		MasteryType: packet.MasteryType,

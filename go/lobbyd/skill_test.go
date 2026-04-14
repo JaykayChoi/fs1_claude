@@ -28,8 +28,8 @@ func TestFirstSkillRewards(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
@@ -75,8 +75,8 @@ func TestSkillEnchant(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
@@ -253,8 +253,8 @@ func TestSetSkillPreset(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
@@ -279,7 +279,7 @@ func TestSetSkillPreset(t *testing.T) {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	skillPreset := (*k.Store().Hero.SkillPresets)[reqSkillPreset.Preset]
+	skillPreset := (*k.Store().User.SkillPresets)[reqSkillPreset.Preset]
 	resSlotVal := skillPreset.Slots[2]
 	if resSlotVal != skillItem.No {
 		t.Fatalf(color.Red("slot update failed: %d != %d"), int(resSlotVal), int(skillItem.No))
@@ -300,8 +300,8 @@ func TestSetSkillPresetName(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	k.ReqStatus()
 	if k.GetLastErr() != nil {
@@ -331,7 +331,7 @@ func TestSetSkillPresetName(t *testing.T) {
 		t.Fatalf(color.Red("Call status: %v"), k.GetLastErr())
 	}
 
-	skillPreset := (*k.Store().Hero.SkillPresets)[reqSkillPreset.Preset]
+	skillPreset := (*k.Store().User.SkillPresets)[reqSkillPreset.Preset]
 	if reqName != skillPreset.Name {
 		t.Fatalf(color.Red("slot preset name mismatch: %s != %s"), reqName, skillPreset.Name)
 	}

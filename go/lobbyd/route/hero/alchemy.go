@@ -125,7 +125,7 @@ func handleMasekiAlchemyEnchant(c *gin.Context) {
 
 	witem.ApplyToInventory(yard.s, yard.itemDiff)
 	world.UpdateContentStat(yard.s, genv.ContentStatFlagMa)
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMaseki)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMaseki)
 
 	rtutil.Log(c, zapper.Int("Grade", yard.ma.Grade), zapper.Int("Lv", yard.ma.Lv),
 		zapper.Int("Step", yard.ma.Step))
@@ -144,7 +144,7 @@ func validateMaStartCreate(c *gin.Context) *fMaStartCreateYard {
 		return nil
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myMa := myHero.MasekiAlchemy
 	if !myMa.CreateFinishTime.IsZero() {
 		rtutil.JsonSerr(c, serr.CodeAlreadyStarted)
@@ -173,7 +173,7 @@ func validateMaFinishCreate(c *gin.Context) *fMaFinishCreateYard {
 		return nil
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myMa := myHero.MasekiAlchemy
 	if myMa.CreateFinishTime.IsZero() {
 		rtutil.JsonSerr(c, serr.CodeNotStarted)
@@ -204,7 +204,7 @@ func validateMaEnchant(c *gin.Context, packet *c2l.FHeroMasekiAlchemyEnchant) *f
 		return nil
 	}
 
-	myMa := s.Store().Hero.MasekiAlchemy
+	myMa := s.Store().User.MasekiAlchemy
 	if myMa.Grade != int(packet.CurGrade) {
 		rtutil.JsonSerr(c, serr.CodeInvalidParamIgnored)
 		return nil
@@ -239,7 +239,7 @@ func validateMaEnchant(c *gin.Context, packet *c2l.FHeroMasekiAlchemyEnchant) *f
 
 	return &fMaEnchantYard{
 		s:        s,
-		ma:       s.Store().Hero.MasekiAlchemy,
+		ma:       s.Store().User.MasekiAlchemy,
 		itemDiff: itemDiff,
 	}
 }

@@ -50,7 +50,7 @@ func handleEnterRaid(c *gin.Context) {
 	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myInven := s.Store().Inven
 
 	if ok := wunlock.IsDgMainUnlocked(mainCatRow, s.Store()); !ok {
@@ -153,7 +153,7 @@ func handleEndRaid(c *gin.Context) {
 	var dbConsume *wdb.FConsumeItemTicket
 	if needTicket {
 		var code serr.ECodeType
-		dbConsume, code = wticket.PrepareConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, itemDiff)
+		dbConsume, code = wticket.PrepareConsumeItem(ticket, c, s, &s.Store().User.ContentStat, itemDiff)
 		if code != serr.CodeNoError {
 			rtutil.JsonSerr(c, code)
 			return
@@ -194,7 +194,7 @@ func handleEndRaid(c *gin.Context) {
 			return
 		}
 		wdb.InsertIgnoreRankingReward(s.UserId(), dgMain.MainCategoryRow.RankingPackNoRow.No)
-		rank, err := ranking.GetMyDgMainRank(s.UserId(), s.Store().Hero.RegServer.ServerId,
+		rank, err := ranking.GetMyDgMainRank(s.UserId(), s.Store().User.RegServer.ServerId,
 			dbDgMainScore.MainCatRow.RankingPackNoRow, int(dbDgMainScore.Score.ResetCounter))
 		if err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)

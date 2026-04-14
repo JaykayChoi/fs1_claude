@@ -2,6 +2,7 @@ package world
 
 import (
 	"fs1/lobbyd/genv"
+	"fs1/lobbyd/world/witem"
 )
 
 // type FKIllDelegate struct {
@@ -10,34 +11,35 @@ import (
 // 	trackDiff *genv.FTrackDiff
 // }
 
-// type FItemApplyListener struct {
-// 	s                   genv.ISession
-// 	diff                *genv.FItemDiff
-// 	countEquipItems     int
-// 	countSkillItems     int
-// 	countMateItems      int
-// 	countMateSkillItems int
-// 	heroStatFlag        int
-// 	contentStatFlag     int
-// }
+type FItemApplyListener struct {
+	s               genv.ISession
+	diff            *genv.FItemDiff
+	heroStatFlag    int
+	contentStatFlag int
+	// FS1: MapByEquipNo 등 미구현으로 count 비교 불가. 구현 시 아래 필드 복원.
+	// countEquipItems     int
+	// countSkillItems     int
+	// countMateItems      int
+	// countMateSkillItems int
+}
 
 // var gErrUnknownItem = errors.New("unknown item")
 // var gErrCannotVerifyAdMob = errors.New("cannot verify admob notification")
 
 // var gCpSubTypeToHeroStatFlag = [...]int{
-// 	genv.HeroStatFlagTalent,  // cms.CpSubTypeGirlTalent
+// 	genv.UserStatFlagTalent,  // cms.CpSubTypeGirlTalent
 // 	0,                        // cms.CpSubTypeGirlSkill
-// 	genv.HeroStatFlagEquip,   // cms.CpSubTypeGirlWeaponLook
-// 	genv.HeroStatFlagEquip,   // cms.CpSubTypeGirlAcc
-// 	genv.HeroStatFlagMaseki,  // cms.CpSubTypeGirlMaseki
-// 	genv.HeroStatFlagMastery, // cms.CpSubTypeGirlLumi
-// 	genv.HeroStatFlagTalent,  // cms.CpSubTypeLordTalent
+// 	genv.UserStatFlagEquip,   // cms.CpSubTypeGirlWeaponLook
+// 	genv.UserStatFlagEquip,   // cms.CpSubTypeGirlAcc
+// 	genv.UserStatFlagMaseki,  // cms.CpSubTypeGirlMaseki
+// 	genv.UserStatFlagMastery, // cms.CpSubTypeGirlLumi
+// 	genv.UserStatFlagTalent,  // cms.CpSubTypeLordTalent
 // 	0,                        // cms.CpSubTypeLordSkill
-// 	genv.HeroStatFlagEquip,   // cms.CpSubTypeLordWeaponLook
-// 	genv.HeroStatFlagEquip,   // cms.CpSubTypeLordAcc
-// 	genv.HeroStatFlagMaseki,  // cms.CpSubTypeLordMaseki
-// 	genv.HeroStatFlagMastery, // cms.CpSubTypeLordLumi
-// 	genv.HeroStatFlagEquip,   // cms.CpSubTypeCostume
+// 	genv.UserStatFlagEquip,   // cms.CpSubTypeLordWeaponLook
+// 	genv.UserStatFlagEquip,   // cms.CpSubTypeLordAcc
+// 	genv.UserStatFlagMaseki,  // cms.CpSubTypeLordMaseki
+// 	genv.UserStatFlagMastery, // cms.CpSubTypeLordLumi
+// 	genv.UserStatFlagEquip,   // cms.CpSubTypeCostume
 // 	0,                        // cms.CpSubTypeMate
 // }
 
@@ -59,7 +61,7 @@ func Init() error {
 	// genv.GWdbUpdateHuntWantedQuest = wdb.UpdateHuntWantedQuest
 	// genv.GWdbUpdateAchievement = wdb.UpdateAchievement
 
-	// witem.Init(NewItemApplyListener)
+	witem.Init(NewItemApplyListener)
 	// wmail.Init()
 	// prepareDefaultEquips()
 
@@ -107,21 +109,26 @@ func Shutdown() {
 // 	}
 // }
 
-// func NewItemApplyListener(s genv.ISession, diff *genv.FItemDiff) witem.IApplyListener {
-// 	countEquipItems := len(s.Store().Inven.MapByEquipNo)
-// 	countSkillItems := len(s.Store().Inven.MapBySkillItemNo)
-// 	countMateItems := len(s.Store().Inven.MapByMateNo)
-// 	countMateSkillItems := len(s.Store().Inven.MapByMateSkillNo)
+func NewItemApplyListener(s genv.ISession, diff *genv.FItemDiff) witem.IApplyListener {
+	return &FItemApplyListener{
+		s:    s,
+		diff: diff,
+	}
 
-// 	return &FItemApplyListener{
-// 		s:                   s,
-// 		diff:                diff,
-// 		countEquipItems:     countEquipItems,
-// 		countSkillItems:     countSkillItems,
-// 		countMateItems:      countMateItems,
-// 		countMateSkillItems: countMateSkillItems,
-// 	}
-// }
+	// countEquipItems := len(s.Store().Inven.MapByEquipNo)
+	// countSkillItems := len(s.Store().Inven.MapBySkillItemNo)
+	// countMateItems := len(s.Store().Inven.MapByMateNo)
+	// countMateSkillItems := len(s.Store().Inven.MapByMateSkillNo)
+
+	// return &FItemApplyListener{
+	// 	s:                   s,
+	// 	diff:                diff,
+	// 	countEquipItems:     countEquipItems,
+	// 	countSkillItems:     countSkillItems,
+	// 	countMateItems:      countMateItems,
+	// 	countMateSkillItems: countMateSkillItems,
+	// }
+}
 
 // func ApplyKilledToStore(s *session.FSession, killed *genv.FMonKillInfo) {
 // 	witem.ApplyToInventory(s, killed.ItemDiff)
@@ -173,7 +180,7 @@ func Shutdown() {
 // }
 
 // func MakeEmptyReward(s *session.FSession, reward *co.FReward) {
-// 	reward.Lv = s.Store().Hero.LvRow.Lv
+// 	reward.Lv = s.Store().User.LvRow.Lv
 // }
 
 // func MakeReward(s *session.FSession, killed *genv.FMonKillInfo, reward *co.FReward) {
@@ -184,14 +191,14 @@ func Shutdown() {
 // func MakeRewardEx(s *session.FSession, killed *genv.FMonKillInfo, reward *co.FRewardEx) {
 // 	reward.OkItemStatus = witem.DiffToProtoStatus(s, killed.ItemDiff, s.Store().Inven)
 // 	reward.NgItems = killed.ItemDiff.OverflowItems
-// 	reward.Lv = s.Store().Hero.LvRow.Lv
+// 	reward.Lv = s.Store().User.LvRow.Lv
 // 	reward.JobQuests = wjob.QuestDiffToProto(killed.TrackDiff.JobQuest)
 // }
 
 // func MakeRewardBasic(s *session.FSession, itemDiff *genv.FItemDiff, reward *co.FReward) {
 // 	reward.OkItems = witem.ItemDiffToProtoItems(s, itemDiff)
 // 	reward.NgItems = itemDiff.OverflowItems
-// 	reward.Lv = s.Store().Hero.LvRow.Lv
+// 	reward.Lv = s.Store().User.LvRow.Lv
 // }
 
 // func GetCommonByAdvType(advType cms.EAdvType, store *genv.FStore) *genv.FAdvCommon {
@@ -291,7 +298,7 @@ func Shutdown() {
 // func PrepareDbCpSubTypeByContent(s genv.ISession, content cms.ECpContent,
 // 	subType cms.ECpSubType, subPreset int32) *wdb.FCpSubTypeToSave {
 
-// 	cpEntry := s.Store().Hero.GetCpEntryByContent(content)
+// 	cpEntry := s.Store().User.GetCpEntryByContent(content)
 // 	return &wdb.FCpSubTypeToSave{
 // 		UserId:    s.UserId(),
 // 		Entry:     cpEntry,
@@ -303,7 +310,7 @@ func Shutdown() {
 // func PrepareDbCpSubTypeByPreset(s genv.ISession, preset int32,
 // 	targetType cms.ECpSubType, targetVal int32) *wdb.FCpSubTypeToSave {
 
-// 	cpEntry := s.Store().Hero.GetCpEntry(preset)
+// 	cpEntry := s.Store().User.GetCpEntry(preset)
 // 	return &wdb.FCpSubTypeToSave{
 // 		UserId:    s.UserId(),
 // 		Entry:     cpEntry,
@@ -315,8 +322,8 @@ func Shutdown() {
 // func PrepareDbCpContent(s genv.ISession, ctype cms.ECpContent,
 // 	targetPreset int32) *wdb.FCpContentToSave {
 
-// 	curEntry := s.Store().Hero.GetCpEntryByContent(ctype)
-// 	targetEntry := s.Store().Hero.GetCpEntry(targetPreset)
+// 	curEntry := s.Store().User.GetCpEntryByContent(ctype)
+// 	targetEntry := s.Store().User.GetCpEntry(targetPreset)
 
 // 	dbContent := &wdb.FCpContentToSave{
 // 		UserId:  s.UserId(),
@@ -344,7 +351,7 @@ func Shutdown() {
 // 	entry.IsLoaded = true
 // 	entry.SubPresets[subType.SubType] = subType.SubPreset
 
-// 	flags := genv.HeroStatFlagCp
+// 	flags := genv.UserStatFlagCp
 // 	flags |= gCpSubTypeToHeroStatFlag[subType.SubType]
 
 // 	SetHeroStatDirty(s, flags)
@@ -549,71 +556,75 @@ func Shutdown() {
 // 	witem.FinalizeDropToDiff(this.s, this.itemDiff)
 // }
 
-// func (this *FItemApplyListener) OnAction(action genv.IItemAction) error {
-// 	itemRow := action.AppliedGroup().GetRow()
+func (this *FItemApplyListener) OnAction(action genv.IItemAction) error {
+	// FS1: CMS에 ContentStatPackNoRow, EquipNoRow, SkillItemNoRow, MateNoRow, MateSkillNoRow 미구현.
+	// FS1: cms.ItemNoExp, cms.GetHeroLvByExp, genv.GFriendLvUp 미구현.
+	// 구현 시 아래 로직 복원.
+	// 	itemRow := action.AppliedGroup().GetRow()
 
-// 	switch action.Type() {
-// 	case genv.ItemActionTypeIncUnique:
-// 		if itemRow.ContentStatPackNoRow != nil {
-// 			this.contentStatFlag |= genv.ContentStatFlagItem
-// 		}
-// 	case genv.ItemActionTypeLvStack:
-// 		if itemRow.EquipNoRow != nil {
-// 			this.heroStatFlag |= genv.HeroStatFlagEquip
-// 		} else if itemRow.SkillItemNoRow != nil {
-// 			this.heroStatFlag |= genv.HeroStatFlagSkill
-// 		} else if itemRow.MateNoRow != nil {
-// 			this.heroStatFlag |= genv.HeroStatFlagMate
-// 		} else if itemRow.MateSkillNoRow != nil {
-// 			this.heroStatFlag |= genv.HeroStatFlagMate
-// 		}
-// 	}
+	// 	switch action.Type() {
+	// 	case genv.ItemActionTypeIncUnique:
+	// 		if itemRow.ContentStatPackNoRow != nil {
+	// 			this.contentStatFlag |= genv.ContentStatFlagItem
+	// 		}
+	// 	case genv.ItemActionTypeLvStack:
+	// 		if itemRow.EquipNoRow != nil {
+	// 			this.heroStatFlag |= genv.UserStatFlagEquip
+	// 		} else if itemRow.SkillItemNoRow != nil {
+	// 			this.heroStatFlag |= genv.UserStatFlagSkill
+	// 		} else if itemRow.MateNoRow != nil {
+	// 			this.heroStatFlag |= genv.UserStatFlagMate
+	// 		} else if itemRow.MateSkillNoRow != nil {
+	// 			this.heroStatFlag |= genv.UserStatFlagMate
+	// 		}
+	// 	}
 
-// 	switch itemRow.No {
-// 	case cms.ItemNoExp:
-// 		// weakness: no transaction with items
-// 		hero := this.s.Store().Hero
-// 		oldLevel := hero.LvRow.Lv
-// 		newLvRow := cms.GetHeroLvByExp(action.AppliedGroup().GetAmount())
-// 		if oldLevel == newLvRow.Lv {
-// 			break
-// 		}
-// 		hero.LvRow = newLvRow
-// 		this.heroStatFlag |= genv.HeroStatFlagBase
+	// 	switch itemRow.No {
+	// 	case cms.ItemNoExp:
+	// 		// weakness: no transaction with items
+	// 		hero := this.s.Store().User
+	// 		oldLevel := hero.LvRow.Lv
+	// 		newLvRow := cms.GetHeroLvByExp(action.AppliedGroup().GetAmount())
+	// 		if oldLevel == newLvRow.Lv {
+	// 			break
+	// 		}
+	// 		hero.LvRow = newLvRow
+	// 		this.heroStatFlag |= genv.UserStatFlagBase
 
-// 		genv.GFriendLvUp(this.s.UserId(), int(newLvRow.Lv))
-// 	}
+	// 		genv.GFriendLvUp(this.s.UserId(), int(newLvRow.Lv))
+	// 	}
 
-// 	return nil
-// }
+	return nil
+}
 
-// func (this *FItemApplyListener) OnComplete() error {
-// 	countEquipItemsAfter := len(this.s.Store().Inven.MapByEquipNo)
-// 	if this.countEquipItems != countEquipItemsAfter {
-// 		this.heroStatFlag |= genv.HeroStatFlagEquip
-// 	}
-// 	countSkillItemsAfter := len(this.s.Store().Inven.MapBySkillItemNo)
-// 	if this.countSkillItems != countSkillItemsAfter {
-// 		this.heroStatFlag |= genv.HeroStatFlagSkill
-// 	}
-// 	countMateItemsAfter := len(this.s.Store().Inven.MapByMateNo)
-// 	if this.countMateItems != countMateItemsAfter {
-// 		this.heroStatFlag |= genv.HeroStatFlagMate
-// 	}
-// 	countMateSkillItemsAfter := len(this.s.Store().Inven.MapByMateSkillNo)
-// 	if this.countMateSkillItems != countMateSkillItemsAfter {
-// 		this.heroStatFlag |= genv.HeroStatFlagMate
-// 	}
-// 	if this.heroStatFlag != 0 {
-// 		SetHeroStatDirty(this.s, this.heroStatFlag)
-// 	}
+func (this *FItemApplyListener) OnComplete() error {
+	// FS1: FInven.MapByEquipNo 등 미구현. 구현 시 아래 count 비교 로직 복원.
+	// 	countEquipItemsAfter := len(this.s.Store().Inven.MapByEquipNo)
+	// 	if this.countEquipItems != countEquipItemsAfter {
+	// 		this.heroStatFlag |= genv.UserStatFlagEquip
+	// 	}
+	// 	countSkillItemsAfter := len(this.s.Store().Inven.MapBySkillItemNo)
+	// 	if this.countSkillItems != countSkillItemsAfter {
+	// 		this.heroStatFlag |= genv.UserStatFlagSkill
+	// 	}
+	// 	countMateItemsAfter := len(this.s.Store().Inven.MapByMateNo)
+	// 	if this.countMateItems != countMateItemsAfter {
+	// 		this.heroStatFlag |= genv.UserStatFlagMate
+	// 	}
+	// 	countMateSkillItemsAfter := len(this.s.Store().Inven.MapByMateSkillNo)
+	// 	if this.countMateSkillItems != countMateSkillItemsAfter {
+	// 		this.heroStatFlag |= genv.UserStatFlagMate
+	// 	}
+	// 	if this.heroStatFlag != 0 {
+	// 		SetHeroStatDirty(this.s, this.heroStatFlag)
+	// 	}
 
-// 	if this.contentStatFlag != 0 {
-// 		UpdateContentStat(this.s, this.contentStatFlag)
-// 	}
+	// 	if this.contentStatFlag != 0 {
+	// 		UpdateContentStat(this.s, this.contentStatFlag)
+	// 	}
 
-// 	return nil
-// }
+	return nil
+}
 
 // func prepareDefaultEquips() {
 // 	// We assume that the EquipPack.No == EquipPack.Slot, and actually it is.

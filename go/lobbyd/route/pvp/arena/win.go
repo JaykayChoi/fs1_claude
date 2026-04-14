@@ -98,8 +98,8 @@ func logArenaCombat(c *gin.Context, yard *wpvp.FArenaCombatYard) {
 	oppScoreDiff := &yard.OppArenaRecord().MyScoreDiff
 
 	s := yard.Session()
-	myHero := s.Store().Hero
-	myArena := s.Store().Hero.Pvp.Arena
+	myHero := s.Store().User
+	myArena := s.Store().User.Pvp.Arena
 
 	mySkillPreset := getHeroSkillPresetByRankingType(myHero, yard.RankingType())
 	mySkillNames := getSkillNamesToLog(mySkillPreset)
@@ -115,7 +115,7 @@ func logArenaCombat(c *gin.Context, yard *wpvp.FArenaCombatYard) {
 		zapper.String("MySkillSlots", mySkillNames),
 	)
 
-	lp, ok := myArena.OppLp.(*lookup.FPlayer)
+	lp, ok := myArena.OppLp.(*lookup.FUser)
 	if !ok {
 		return
 	}
@@ -156,7 +156,7 @@ func logArenaCombat(c *gin.Context, yard *wpvp.FArenaCombatYard) {
 	rtutil.Log(c, zapper.String("OppSkillSlots", oppSkillNames))
 }
 
-func getHeroSkillPresetByRankingType(myHero *genv.FHero, rtype cms.ERankingType) *co.FSkillPreset {
+func getHeroSkillPresetByRankingType(myHero *genv.FUser, rtype cms.ERankingType) *co.FSkillPreset {
 	var cpSubType cms.ECpSubType
 	if rtype == cms.RankingTypeArenaGirlWeekly {
 		cpSubType = cms.CpSubTypeGirlSkill

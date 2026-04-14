@@ -196,8 +196,8 @@ func TestChatProfileImageAPI(t *testing.T) {
 		return
 	}
 
-	if k2.Store().UserProfile.ChatProfileImageRow.No != chatProfileImageRow.No {
-		t.Fatalf(color.Red("ChatProfileImageNo mismatch: %d != %d"), k2.Store().UserProfile.ChatProfileImageRow.No, chatProfileImageRow.No)
+	if k2.Store().User.ChatProfileImageRow.No != chatProfileImageRow.No {
+		t.Fatalf(color.Red("ChatProfileImageNo mismatch: %d != %d"), k2.Store().User.ChatProfileImageRow.No, chatProfileImageRow.No)
 	}
 }
 
@@ -242,7 +242,7 @@ func TestGuild(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	myGuild := k.GetHero().UserGuild
+	myGuild := k.GetUser().UserGuild
 	if !myGuild.GuildId.IsInvalid() {
 		t.Fatalf(color.Red("guild id should be invalid: %v"), myGuild.GuildId)
 	}
@@ -266,7 +266,7 @@ func TestGuild(t *testing.T) {
 	}
 
 	k2, _ := prepareDevCloneToPlay(k)
-	myGuild = k2.GetHero().UserGuild
+	myGuild = k2.GetUser().UserGuild
 	if myGuild.GuildId.IsInvalid() {
 		t.Fatalf(color.Red("guild id should be valid: %v"), myGuild.GuildId)
 	}
@@ -282,7 +282,7 @@ func TestGuild(t *testing.T) {
 	}
 
 	k3, _ := prepareDevCloneToPlay(k)
-	myGuild = k3.GetHero().UserGuild
+	myGuild = k3.GetUser().UserGuild
 	if !myGuild.GuildId.IsInvalid() {
 		t.Fatalf(color.Red("guild id should be invalid: %v"), myGuild.GuildId)
 	}
@@ -293,7 +293,7 @@ func TestGuild(t *testing.T) {
 	}
 
 	k4, _ := prepareDevCloneToPlay(k)
-	myGuild = k4.GetHero().UserGuild
+	myGuild = k4.GetUser().UserGuild
 	if myGuild.GuildId.IsInvalid() {
 		t.Fatalf(color.Red("guild id should be valid: %v"), myGuild.GuildId)
 	}
@@ -314,7 +314,7 @@ func TestGuildAssumeMaster(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	myGuild := k.GetHero().UserGuild
+	myGuild := k.GetUser().UserGuild
 
 	kaiju.CheatToUnlock(k, cms.GuildUnlockRow)
 	k.ContinueOnNoError(func() { k.CheatItem(cms.ItemNoGuildCreateCost, int(cms.GuildCreateCost)) })
@@ -379,7 +379,7 @@ func TestAdvRankingAndLookupPlayer(t *testing.T) {
 	wmType := cms.WeaponMasteryTypeMagic
 	wmSlot := int32(1)
 	wmRow := cms.GetWeaponMastery(wmType, wmSlot)
-	heroWmSlot := k.Store().Hero.WeaponMastery[wmType][wmSlot]
+	heroWmSlot := k.Store().User.WeaponMastery[wmType][wmSlot]
 	wmEncRow := cms.GetWeaponMasteryEnchant(wmRow, heroWmSlot.Step, heroWmSlot.Lv)
 
 	k.ContinueOnNoError(func() { kaiju.CheatToUnlock(k, cms.WeaponMasteryUnlockRow) })
@@ -696,7 +696,7 @@ func TestCombatPreset(t *testing.T) {
 	}
 
 	k2.PresetUnbindMaseki(3, masekiSlot)
-	if k2.GetHero().MasekiPresets.Presets[3].Slots[masekiSlot] != cms.ItemIdInvalid {
+	if k2.GetUser().MasekiPresets.Presets[3].Slots[masekiSlot] != cms.ItemIdInvalid {
 		t.Fatalf("preset unbind maseki failed: %v", k2.GetLastErr())
 	}
 }
@@ -856,7 +856,7 @@ func TestSettleGuildReyjaMany(t *testing.T) {
 
 				var guildId cms.FGuildId
 				if j != 0 {
-					guildId = kaijuArr[guildIndex*countGuildMembers].GetHero().UserGuild.GuildId
+					guildId = kaijuArr[guildIndex*countGuildMembers].GetUser().UserGuild.GuildId
 				}
 
 				var err error
@@ -890,7 +890,7 @@ func TestSettleGuildReyjaMany(t *testing.T) {
 	time.Sleep(gconf.AntRanking.RefreshInterval)
 
 	lastKaiju := kaijuArr[len(kaijuArr)-1]
-	guildId := lastKaiju.GetHero().UserGuild.GuildId
+	guildId := lastKaiju.GetUser().UserGuild.GuildId
 	rankingPackRow := cms.RankingPackRowsByType[cms.RankingTypeGuildReyja]
 	lastKaiju.SocialGuildGetRanking(rankingPackRow.No)
 	if err := lastKaiju.GetLastErr(); err != nil {
@@ -1638,7 +1638,7 @@ func TestFestivalRanking(t *testing.T) {
 			continue
 		}
 
-		serverAge := k.Store().Hero.RegServer.ServerAge
+		serverAge := k.Store().User.RegServer.ServerAge
 		if cms.IsFestivalExpired(scheduleRow, serverAge) {
 			// 만료된 경우 유효한 날짜로 서버 나이를 조정한다
 			startServerAge := scheduleRow.FirstOpenDay
@@ -1650,7 +1650,7 @@ func TestFestivalRanking(t *testing.T) {
 				startServerAge = scheduleRow.SecondOpenDay
 			}
 
-			k.CheatServerAge(k.Store().Hero.RegServer.ServerId, startServerAge)
+			k.CheatServerAge(k.Store().User.RegServer.ServerId, startServerAge)
 			if k.GetLastErr() != nil {
 				t.Fatalf(color.Red("cheat server age: %v"), k.GetLastErr())
 			}
@@ -1715,13 +1715,13 @@ func TestSettleFestivalRankingSingle(t *testing.T) {
 	}
 
 	// 모든 테스트 가능한 페스티벌 타입 테스트
-	serverId := k.Store().Hero.RegServer.ServerId
+	serverId := k.Store().User.RegServer.ServerId
 	for festivalType, scheduleRow := range filterValidFestivalSchedules(t) {
 		rankingType, _ := cms.MapFestivalTypeToRankingType(festivalType)
 
 		t.Logf("%v testing festival type %v", nowString(), festivalType)
 
-		serverAge := k.Store().Hero.RegServer.ServerAge
+		serverAge := k.Store().User.RegServer.ServerAge
 		if cms.IsFestivalExpired(scheduleRow, serverAge) {
 			// 만료된 경우 유효한 날짜로 서버 나이를 조정한다
 			startServerAge := scheduleRow.FirstOpenDay
@@ -1812,7 +1812,7 @@ func TestSettleFestivalRankingMany(t *testing.T) {
 		t.Fatal(color.Red("prepare kaiju failed"))
 	}
 
-	serverId := kaijuArr[0].Store().Hero.RegServer.ServerId
+	serverId := kaijuArr[0].Store().User.RegServer.ServerId
 
 	// 모든 테스트 가능한 페스티벌 타입 테스트
 	for festivalType, scheduleRow := range filterValidFestivalSchedules(t) {
@@ -1820,7 +1820,7 @@ func TestSettleFestivalRankingMany(t *testing.T) {
 
 		t.Logf("%v testing festival type %v", nowString(), festivalType)
 
-		serverAge := kaijuArr[0].Store().Hero.RegServer.ServerAge
+		serverAge := kaijuArr[0].Store().User.RegServer.ServerAge
 		if cms.IsFestivalExpired(scheduleRow, serverAge) {
 			// 만료된 경우 유효한 날짜로 서버 나이를 조정한다
 			startServerAge := scheduleRow.FirstOpenDay
@@ -2346,7 +2346,7 @@ func hasRankingRewardMail(k *kaiju.FKaiju, rankingType cms.ERankingType, t *test
 }
 
 func validateCombatPreset(k *kaiju.FKaiju, masekiSlot int32) error {
-	myHero := k.GetHero()
+	myHero := k.GetUser()
 
 	if myHero.CombatPreset.Entries[1].SubPresets[cms.CpSubTypeGirlSkill] != 2 {
 		return fmt.Errorf("preset set sub type failed")
@@ -2383,8 +2383,8 @@ func validateCombatPreset(k *kaiju.FKaiju, masekiSlot int32) error {
 
 func validateLookupPlayer(k *kaiju.FKaiju) error {
 	lp := k.LastL2cPacket().(*l2c.FSocialLookupPlayer)
-	if lp.RegServer.ServerId != k.GetHero().RegServer.ServerId {
-		return fmt.Errorf("unexpected server: %v != %v", lp.RegServer.ServerId, k.GetHero().RegServer.ServerId)
+	if lp.RegServer.ServerId != k.GetUser().RegServer.ServerId {
+		return fmt.Errorf("unexpected server: %v != %v", lp.RegServer.ServerId, k.GetUser().RegServer.ServerId)
 	}
 	if len(lp.Preset.CombatPresets) != int(cms.PresetMax) {
 		return fmt.Errorf("unexpected preset count: %v", len(lp.Preset.CombatPresets))

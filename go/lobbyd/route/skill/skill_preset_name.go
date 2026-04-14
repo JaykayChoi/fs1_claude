@@ -40,7 +40,7 @@ func handleSetPresetName(c *gin.Context) {
 		return
 	}
 
-	mySkillPresets := s.Store().Hero.SkillPresets
+	mySkillPresets := s.Store().User.SkillPresets
 	skillPreset := (*mySkillPresets)[packet.Preset]
 
 	if skillPreset == nil {
@@ -59,7 +59,7 @@ func handleSetPresetName(c *gin.Context) {
 	skillPreset.Name = packet.Name
 	(*mySkillPresets)[packet.Preset] = skillPreset
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagSkill)
+	world.SetHeroStatDirty(s, genv.UserStatFlagSkill)
 
 	out := &l2c.FSkillSetPresetName{
 		Preset: skillPreset.Preset,
@@ -87,7 +87,7 @@ func handleUnsetPresetName(c *gin.Context) {
 		return
 	}
 
-	mySkillPresets := s.Store().Hero.SkillPresets
+	mySkillPresets := s.Store().User.SkillPresets
 	skillPreset := (*mySkillPresets)[packet.Preset]
 
 	if skillPreset == nil {
@@ -103,7 +103,7 @@ func handleUnsetPresetName(c *gin.Context) {
 
 	skillPreset.Name = ""
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagSkill)
+	world.SetHeroStatDirty(s, genv.UserStatFlagSkill)
 
 	out := &l2c.FSkillUnsetPresetName{
 		Preset: skillPreset.Preset,

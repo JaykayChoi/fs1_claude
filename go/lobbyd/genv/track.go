@@ -474,9 +474,9 @@ func UpdatePassLvForNonAccum(s ISession, passPackNo cms.FPassPackNo) {
 
 	switch pass.Row.PassType {
 	case cms.PassTypeHeroLv:
-		pass.Accum.PassLv = int(s.Store().Hero.LvRow.Lv)
+		pass.Accum.PassLv = int(s.Store().User.LvRow.Lv)
 	case cms.PassTypeDarkLv:
-		pass.Accum.PassLv = s.Store().Hero.DarkLv
+		pass.Accum.PassLv = s.Store().User.DarkLv
 	case cms.PassTypeSummonWeaponLv:
 		lv := GetWasSummonLv(s, cms.SummonCategoryTypeSummonWeapon)
 		if lv == 0 {

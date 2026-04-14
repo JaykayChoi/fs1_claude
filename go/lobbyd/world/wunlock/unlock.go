@@ -202,7 +202,7 @@ func isUnlocked(unlockRow *cms.FUnlockRow, store *genv.FStore) bool {
 	if unlockRow == nil {
 		return true // 언락이 필요 없는 경우
 	}
-	serverAge := store.Hero.RegServer.ServerAge
+	serverAge := store.User.RegServer.ServerAge
 	if unlockRow.OpenDays > serverAge {
 		return false
 	}
@@ -210,17 +210,17 @@ func isUnlocked(unlockRow *cms.FUnlockRow, store *genv.FStore) bool {
 }
 
 func isUnlockedHeroLv(unlockRow *cms.FUnlockRow, store *genv.FStore) bool {
-	if store.Hero == nil {
+	if store.User == nil {
 		return false
 	}
-	return store.Hero.LvRow.Lv >= unlockRow.ConditionValue1
+	return store.User.LvRow.Lv >= unlockRow.ConditionValue1
 }
 
 func isUnlockedDarkLv(unlockRow *cms.FUnlockRow, store *genv.FStore) bool {
-	if store.Hero == nil {
+	if store.User == nil {
 		return false
 	}
-	return store.Hero.DarkLv >= int(unlockRow.ConditionValue1)
+	return store.User.DarkLv >= int(unlockRow.ConditionValue1)
 }
 
 func isUnlockedStageClear(unlockRow *cms.FUnlockRow, store *genv.FStore) bool {
@@ -255,16 +255,16 @@ func isUnlockedAnyItem(unlockRow *cms.FUnlockRow, store *genv.FStore) bool {
 }
 
 func isUnlockedMasekiAlchemyGrade(unlockRow *cms.FUnlockRow, store *genv.FStore) bool {
-	if store.Hero == nil || store.Hero.MasekiAlchemy == nil {
+	if store.User == nil || store.User.MasekiAlchemy == nil {
 		return false
 	}
 
-	if store.Hero.MasekiAlchemy.Grade < int(unlockRow.ConditionValue1) {
+	if store.User.MasekiAlchemy.Grade < int(unlockRow.ConditionValue1) {
 		return false
 	}
 
 	if int(unlockRow.ConditionValue2) > 0 {
-		return store.Hero.MasekiAlchemy.Grade <= int(unlockRow.ConditionValue2)
+		return store.User.MasekiAlchemy.Grade <= int(unlockRow.ConditionValue2)
 	}
 
 	return true
@@ -279,11 +279,11 @@ func isUnlockedGuideQuestClear(unlockRow *cms.FUnlockRow, store *genv.FStore) bo
 }
 
 func isUnlockedGuildLv(unlockRow *cms.FUnlockRow, store *genv.FStore) bool {
-	if store.Hero == nil || store.Hero.UserGuild == nil || store.Hero.UserGuild.GuildId.IsInvalid() {
+	if store.User == nil || store.User.UserGuild == nil || store.User.UserGuild.GuildId.IsInvalid() {
 		return false
 	}
 
-	lv := genv.GGetGuildLv(store.Hero.UserGuild.GuildId)
+	lv := genv.GGetGuildLv(store.User.UserGuild.GuildId)
 	return lv >= int(unlockRow.ConditionValue1)
 }
 */

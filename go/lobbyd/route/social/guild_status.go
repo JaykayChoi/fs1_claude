@@ -36,7 +36,7 @@ func handleGuildStatus(c *gin.Context) {
 	}
 
 	guildId := guild.GetGuildIdByUser(s.UserId())
-	s.Store().Hero.UserGuild.GuildId = guildId
+	s.Store().User.UserGuild.GuildId = guildId
 
 	if guildId.IsInvalid() {
 		c.JSON(http.StatusOK, &l2c.FSocialGuildStatus{})
@@ -53,19 +53,19 @@ func handleGuildStatus(c *gin.Context) {
 		}
 
 		// 공동 구매 캐시백 로드
-		if s.Store().Hero.UserGuild.GuildBulkCashbackResetCounter != int32(guildDailyRc) {
+		if s.Store().User.UserGuild.GuildBulkCashbackResetCounter != int32(guildDailyRc) {
 			cashback, err := wdb.GetUserGuildBulkCashback(s.UserId())
 			if err != nil {
 				rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 				return
 			}
-			s.Store().Hero.UserGuild.GuildBulkCashback = int32(cashback)
-			s.Store().Hero.UserGuild.GuildBulkCashbackResetCounter = int32(guildDailyRc)
+			s.Store().User.UserGuild.GuildBulkCashback = int32(cashback)
+			s.Store().User.UserGuild.GuildBulkCashbackResetCounter = int32(guildDailyRc)
 		}
 	}
 
 	// get guild
-	retGuild := guild.GetProtoGuild(s.Store().Hero.RegServer.ServerId, guildId)
+	retGuild := guild.GetProtoGuild(s.Store().User.RegServer.ServerId, guildId)
 	if retGuild.GuildId.IsInvalid() {
 		rtutil.JsonSerr(c, serr.CodeGuildNotFound)
 		return
@@ -74,8 +74,8 @@ func handleGuildStatus(c *gin.Context) {
 	assumedMaster := tryAssumeMaster(s.UserId(), &retGuild)
 
 	// resp
-	donateCount := s.Store().Hero.UserGuild.GuildDonationCount
-	if s.Store().Hero.UserGuild.GuildDonationResetCounter != int32(guildDailyRc) {
+	donateCount := s.Store().User.UserGuild.GuildDonationCount
+	if s.Store().User.UserGuild.GuildDonationResetCounter != int32(guildDailyRc) {
 		donateCount = 0
 	}
 	joinedToday := false
@@ -93,7 +93,7 @@ func handleGuildStatus(c *gin.Context) {
 		Guild:         retGuild,
 		DonationCount: donateCount,
 		JoinedToday:   joinedToday,
-		BulkCashback:  s.Store().Hero.UserGuild.GuildBulkCashback,
+		BulkCashback:  s.Store().User.UserGuild.GuildBulkCashback,
 		AssumedMaster: assumedMaster,
 	}
 

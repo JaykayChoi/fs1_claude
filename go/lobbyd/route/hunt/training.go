@@ -108,7 +108,7 @@ func handleTraining(c *gin.Context) {
 	myHuntTrainingInfo.SetTraining(cand)
 	myHuntTrainingInfo.ResetStep(dbTraining.UpType)
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMastery)
 
 	out := &l2c.FHuntTrain{
 		Grade:    myHuntTrainingInfo.Grade,

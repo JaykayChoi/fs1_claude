@@ -100,7 +100,7 @@ func handleSpinRoulette(c *gin.Context) {
 		yard.s.Store().CheckIn.Roulettes[yard.packRow.No] = yard.roulette
 
 		if yard.packRow.RouletteType == cms.RouletteTypeEventDiamond {
-			notifier.SendItemBroadcasting(yard.s.Store().UserProfile.Name, rouletteRow.ItemNo, amount,
+			notifier.SendItemBroadcasting(yard.s.Store().User.Name, rouletteRow.ItemNo, amount,
 				yard.s.ServerId())
 		}
 
@@ -161,7 +161,7 @@ func validateSpinRoulettePacket(c *gin.Context,
 	}
 
 	itemDiff := genv.NewItemDiff()
-	dbConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, itemDiff)
+	dbConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().User.ContentStat, itemDiff)
 
 	if code != serr.CodeNoError {
 		rtutil.JsonSerr(c, code)

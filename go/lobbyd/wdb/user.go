@@ -2,9 +2,9 @@ package wdb
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"fs1/cms"
-	"fs1/common/dbe"
 	"fs1/lobbyd/genv"
 	"fs1/proto/co"
 	"time"
@@ -12,11 +12,11 @@ import (
 
 // user table
 type FUser struct {
-	Id                  cms.FUserId
-	RegServer           co.FRegServer
-	LogoutTime          time.Time
-	UserGuild           co.FUserGuild
-	LastBroadcastMailId int
+	Id         cms.FUserId
+	RegServer  co.FRegServer
+	LogoutTime time.Time
+	// UserGuild           co.FUserGuild
+	// LastBroadcastMailId int
 }
 
 // type FComebackServer struct {
@@ -70,7 +70,6 @@ func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
 	`
 
 	res := &FUser{}
-
 	var logoutTime sql.NullTime
 
 	err := gDbe.QueryRow(query, accountId, serverId).Scan(&res.Id, &res.RegServer.ServerFlag,
@@ -91,19 +90,19 @@ func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
 	return res, nil
 }
 
-func GetAccountIdByUserId(userId cms.FUserId) cms.FAccountId {
-	const query string = `
-	SELECT account_id FROM users where user_id = ?
-	`
+// func GetAccountIdByUserId(userId cms.FUserId) cms.FAccountId {
+// 	const query string = `
+// 	SELECT account_id FROM users where user_id = ?
+// 	`
 
-	var accountId cms.FAccountId
-	err := gDbe.QueryRow(query, userId).Scan(&accountId)
-	if err == nil {
-		return accountId
-	}
+// 	var accountId cms.FAccountId
+// 	err := gDbe.QueryRow(query, userId).Scan(&accountId)
+// 	if err == nil {
+// 		return accountId
+// 	}
 
-	return cms.AccountIdInvalid
-}
+// 	return cms.AccountIdInvalid
+// }
 
 // func GetComebackServers(accountId cms.FAccountId,
 // 	serverId cms.FServerId) ([]*FComebackServer, error) {
@@ -278,26 +277,26 @@ func GetAccountIdByUserId(userId cms.FUserId) cms.FAccountId {
 // 	return batch.End()
 // }
 
-func GetUserAnyServer(accountId cms.FAccountId) (*FUser, error) {
-	const query string = `
-	SELECT user_id, server_id, server_flag
-	FROM users
-	WHERE account_id = ?
-	`
+// func GetUserAnyServer(accountId cms.FAccountId) (*FUser, error) {
+// 	const query string = `
+// 	SELECT user_id, server_id, server_flag
+// 	FROM users
+// 	WHERE account_id = ?
+// 	`
 
-	res := &FUser{}
-	err := gDbe.QueryRow(query, accountId).Scan(&res.Id,
-		&res.RegServer.ServerId, &res.RegServer.ServerFlag)
-	if err != nil {
-		return nil, err
-	}
+// 	res := &FUser{}
+// 	err := gDbe.QueryRow(query, accountId).Scan(&res.Id,
+// 		&res.RegServer.ServerId, &res.RegServer.ServerFlag)
+// 	if err != nil {
+// 		return nil, err
+// 	}
 
-	if err = genv.GGetProtoRegServerFn(res.RegServer.ServerId, &res.RegServer); err != nil {
-		return nil, fmt.Errorf("failed to get reg server from users: %w", err)
-	}
+// 	if err = genv.GGetProtoRegServerFn(res.RegServer.ServerId, &res.RegServer); err != nil {
+// 		return nil, fmt.Errorf("failed to get reg server from users: %w", err)
+// 	}
 
-	return res, nil
-}
+// 	return res, nil
+// }
 
 func CreateUser(accountId cms.FAccountId, serverId cms.FServerId) error {
 	const query string = `
@@ -309,21 +308,21 @@ func CreateUser(accountId cms.FAccountId, serverId cms.FServerId) error {
 	return err
 }
 
-func SetUserServerFlag(userId cms.FUserId, serverFlag int8) error {
-	const query = `
-	UPDATE users SET server_flag = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
-	`
+// func SetUserServerFlag(userId cms.FUserId, serverFlag int8) error {
+// 	const query = `
+// 	UPDATE users SET server_flag = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
+// 	`
 
-	return gDbe.ModifySingle(query, serverFlag, userId)
-}
+// 	return gDbe.ModifySingle(query, serverFlag, userId)
+// }
 
-func SetUserServerAndFlag(userId cms.FUserId, serverId cms.FServerId, serverFlag int8) error {
-	const query = `
-	UPDATE users SET server_id = ?, server_flag = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
-	`
+// func SetUserServerAndFlag(userId cms.FUserId, serverId cms.FServerId, serverFlag int8) error {
+// 	const query = `
+// 	UPDATE users SET server_id = ?, server_flag = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
+// 	`
 
-	return gDbe.ModifySingle(query, serverId, serverFlag, userId)
-}
+// 	return gDbe.ModifySingle(query, serverId, serverFlag, userId)
+// }
 
 // func RegisterRanking(ranking *FRegisterRanking) error {
 // 	batch, err := gDbe.NewBatch()
@@ -368,31 +367,31 @@ func SetUserServerAndFlag(userId cms.FUserId, serverId cms.FServerId, serverFlag
 // 	return batch.End()
 // }
 
-func UpdateUserGuildId(userId cms.FUserId, guildId cms.FGuildId, guildDailyRc int) error {
-	const query string = `
-	UPDATE users SET
-		guild_id = ?,
-		guild_join_daily_reset_counter = ?,
-		guild_bulk_nego_price = 0,
-		guild_bulk_bought_price = 0,
-		updated_dt = CURRENT_TIMESTAMP()
-	WHERE user_id = ?
-	`
-	return gDbe.ModifySingle(query, guildId, guildDailyRc, userId)
-}
+// func UpdateUserGuildId(userId cms.FUserId, guildId cms.FGuildId, guildDailyRc int) error {
+// 	const query string = `
+// 	UPDATE users SET
+// 		guild_id = ?,
+// 		guild_join_daily_reset_counter = ?,
+// 		guild_bulk_nego_price = 0,
+// 		guild_bulk_bought_price = 0,
+// 		updated_dt = CURRENT_TIMESTAMP()
+// 	WHERE user_id = ?
+// 	`
+// 	return gDbe.ModifySingle(query, guildId, guildDailyRc, userId)
+// }
 
-func GetUserGuildId(userId cms.FUserId) (cms.FGuildId, error) {
-	const query string = `
-	SELECT guild_id FROM users WHERE user_id = ?
-	`
+// func GetUserGuildId(userId cms.FUserId) (cms.FGuildId, error) {
+// 	const query string = `
+// 	SELECT guild_id FROM users WHERE user_id = ?
+// 	`
 
-	var guildId cms.FGuildId
-	err := gDbe.QueryRow(query, userId).Scan(&guildId)
-	if err != nil {
-		return 0, err
-	}
-	return guildId, nil
-}
+// 	var guildId cms.FGuildId
+// 	err := gDbe.QueryRow(query, userId).Scan(&guildId)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+// 	return guildId, nil
+// }
 
 // func SaveDonation(userId cms.FUserId, itemDiff *genv.FItemDiff,
 // 	donationCount, resetCounter int32, trackDiff *genv.FTrackDiff) error {
@@ -415,50 +414,50 @@ func GetUserGuildId(userId cms.FUserId) (cms.FGuildId, error) {
 // 	return batch.End()
 // }
 
-func GetGuildActiveMemberCount(guildId cms.FGuildId) (int32, error) {
-	const query string = `
-	SELECT COUNT(*)
-		FROM users
-		WHERE guild_id = ?
-			AND (
-				last_login_dt > IFNULL(last_logout_dt, '1970-01-01')
-				OR last_logout_dt >= NOW() - INTERVAL 2 DAY
-			);
-	`
+// func GetGuildActiveMemberCount(guildId cms.FGuildId) (int32, error) {
+// 	const query string = `
+// 	SELECT COUNT(*)
+// 		FROM users
+// 		WHERE guild_id = ?
+// 			AND (
+// 				last_login_dt > IFNULL(last_logout_dt, '1970-01-01')
+// 				OR last_logout_dt >= NOW() - INTERVAL 2 DAY
+// 			);
+// 	`
 
-	var count int32
-	err := gDbe.QueryRow(query, guildId).Scan(&count)
-	if err != nil {
-		return 0, err
-	}
-	return count, nil
-}
+// 	var count int32
+// 	err := gDbe.QueryRow(query, guildId).Scan(&count)
+// 	if err != nil {
+// 		return 0, err
+// 	}
+// 	return count, nil
+// }
 
-func updateLastBroadcastMailIdBatch(userId cms.FUserId, mailId int, batch dbe.IBatch) {
-	const query string = `
-	UPDATE users SET last_broadcast_mail_id = ? WHERE user_id = ?
-	`
+// func updateLastBroadcastMailIdBatch(userId cms.FUserId, mailId int, batch dbe.IBatch) {
+// 	const query string = `
+// 	UPDATE users SET last_broadcast_mail_id = ? WHERE user_id = ?
+// 	`
 
-	batch.ModifySingle(query, mailId, userId)
-}
+// 	batch.ModifySingle(query, mailId, userId)
+// }
 
-func updateServerFlagBatch(userId cms.FUserId, serverFlag int8, batch dbe.IBatch) {
-	const query string = `
-	UPDATE users SET server_flag = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
-	`
+// func updateServerFlagBatch(userId cms.FUserId, serverFlag int8, batch dbe.IBatch) {
+// 	const query string = `
+// 	UPDATE users SET server_flag = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
+// 	`
 
-	batch.ModifySingle(query, serverFlag, userId)
-}
+// 	batch.ModifySingle(query, serverFlag, userId)
+// }
 
-func updateCombatPowerBatch(userId cms.FUserId, girlCombatPower, lordCombatPower float64,
-	batch dbe.IBatch) {
+// func updateCombatPowerBatch(userId cms.FUserId, girlCombatPower, lordCombatPower float64,
+// 	batch dbe.IBatch) {
 
-	const query string = `
-	UPDATE heroes SET girl_combat_power = ?, lord_combat_power = ? WHERE user_id = ?
-	`
+// 	const query string = `
+// 	UPDATE heroes SET girl_combat_power = ?, lord_combat_power = ? WHERE user_id = ?
+// 	`
 
-	batch.ModifySingle(query, girlCombatPower, lordCombatPower, userId)
-}
+// 	batch.ModifySingle(query, girlCombatPower, lordCombatPower, userId)
+// }
 
 // func registerRankingRewardBatch(userId cms.FUserId, packNo cms.FRankingPackNo, batch dbe.IBatch) {
 // 	const query = `
@@ -467,3 +466,94 @@ func updateCombatPowerBatch(userId cms.FUserId, girlCombatPower, lordCombatPower
 
 // 	batch.ModifySingle(query, userId, packNo)
 // }
+
+func RegisterNickname(userId cms.FUserId, nickname string /*, chatProfileImageNo cms.FChatProfileImageNo*/) error {
+	query := `
+	INSERT INTO nicknames (user_id, nickname)
+		VALUES (?, ?)
+	`
+
+	return gDbe.ModifySingle(query, userId, nickname)
+}
+
+// func ChangeNickname(userId cms.FUserId, nickname string, changeCount int, itemDiff *genv.FItemDiff) error {
+// 	query := `
+// 	UPDATE nicknames SET nickname = ?, nickname_change_count = ?,
+// 		updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
+// 	`
+
+// 	if genv.IsEmptyItemDiff(itemDiff) {
+// 		return gDbe.ModifySingle(query, nickname, changeCount, userId)
+// 	}
+
+// 	batch, err := gDbe.NewBatch()
+// 	if err != nil {
+// 		return err
+// 	}
+
+// 	batch.ModifySingle(query, nickname, changeCount, userId)
+
+// 	saveInventoryBatch(userId, itemDiff, batch)
+
+// 	return batch.End()
+// }
+
+func GetUserIdByNickname(nickname string) cms.FUserId {
+	const query string = `
+	SELECT user_id FROM nicknames where nickname = ?
+	`
+
+	var userId cms.FUserId
+	err := gDbe.QueryRow(query, nickname).Scan(&userId)
+	if err == nil {
+		return userId
+	}
+
+	return cms.UserIdInvalid
+}
+
+// func ChangeChatProfileImage(userId cms.FUserId, chatProfileImageNo cms.FChatProfileImageNo) error {
+// 	query := `
+// 	UPDATE nicknames SET chat_profile_image_no = ?, updated_dt = CURRENT_TIMESTAMP() WHERE user_id = ?
+// 	`
+
+// 	return gDbe.ModifySingle(query, chatProfileImageNo, userId)
+// }
+
+func GetProfile(userId cms.FUserId) (*genv.FUserProfile, error) {
+	// const query string = `
+	// SELECT nickname, nickname_change_count, chat_profile_image_no FROM nicknames where user_id = ?
+	// `
+
+	// nickname := ""
+	// nicknameChangeCount := 0
+	// chatProfileImageNo := cms.DefaultChatProfileImageRow.No
+
+	// err := gDbe.QueryRow(query, userId).Scan(&nickname, &nicknameChangeCount, &chatProfileImageNo)
+	// if err == nil || errors.Is(err, sql.ErrNoRows) {
+	// 	return &genv.FUserProfile{
+	// 		Name:                nickname,
+	// 		NameChangeCount:     nicknameChangeCount,
+	// 		ChatProfileImageRow: cms.GetChatProfileImageRow(chatProfileImageNo),
+	// 	}, nil
+	// } else {
+	// 	return nil, err
+	// }
+
+	const query string = `
+	SELECT nickname, nickname_change_count FROM nicknames where user_id = ?
+	`
+
+	nickname := ""
+	nicknameChangeCount := 0
+
+	err := gDbe.QueryRow(query, userId).Scan(&nickname, &nicknameChangeCount)
+	if err == nil || errors.Is(err, sql.ErrNoRows) {
+		return &genv.FUserProfile{
+			Name:            nickname,
+			NameChangeCount: nicknameChangeCount,
+		}, nil
+	} else {
+		return nil, err
+	}
+}

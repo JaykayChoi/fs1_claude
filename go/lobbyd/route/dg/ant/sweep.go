@@ -61,7 +61,7 @@ func handleSweep(c *gin.Context) {
 		return
 	}
 	myInven := s.Store().Inven
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if ok := wunlock.IsDgAntUnlocked(antPackNo, s.Store()); !ok {
 		rtutil.JsonSerr(c, serr.CodeUnlockFirst)
@@ -131,7 +131,7 @@ func handleSweep(c *gin.Context) {
 			return
 		}
 
-		dbConsume, code = wticket.PrepareMultipleConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, itemDiff, sweepCnt)
+		dbConsume, code = wticket.PrepareMultipleConsumeItem(ticket, c, s, &s.Store().User.ContentStat, itemDiff, sweepCnt)
 		if code != serr.CodeNoError {
 			rtutil.JsonSerr(c, code)
 			return
@@ -175,7 +175,7 @@ func handleSweep(c *gin.Context) {
 		}
 
 		killed := wmon.ProcKill(spawnWaves, world.NewKillDelegate(s, cms.QuestDomainDgAnt, ant.CurrentStageRng))
-		dbConsume, code = wticket.PrepareMultipleConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, killed.ItemDiff, ticket.GetAmount())
+		dbConsume, code = wticket.PrepareMultipleConsumeItem(ticket, c, s, &s.Store().User.ContentStat, killed.ItemDiff, ticket.GetAmount())
 		if code != serr.CodeNoError {
 			rtutil.JsonSerr(c, code)
 			return
@@ -220,7 +220,7 @@ func handleSweep(c *gin.Context) {
 }
 
 // 컨텐츠 스텟에 의한 개미굴 01에서의 마정석 갯수 증가
-func boostAnt01DropItemCntForSweep(antPackNo cms.FDgAntPackNo, hero *genv.FHero, yard *wdg.FDgSpawnYard) {
+func boostAnt01DropItemCntForSweep(antPackNo cms.FDgAntPackNo, hero *genv.FUser, yard *wdg.FDgSpawnYard) {
 	if antPackNo != cms.FirstFloorAntPackNo {
 		return
 	}

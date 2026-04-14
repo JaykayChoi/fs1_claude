@@ -25,7 +25,7 @@ import (
 
 type fGetOnlineRewardYard struct {
 	s        *session.FSession
-	hero     *genv.FHero
+	hero     *genv.FUser
 	online   *genv.FOnlineCheckIn
 	accCount int
 	itemDiff *genv.FItemDiff
@@ -33,7 +33,7 @@ type fGetOnlineRewardYard struct {
 
 type fGetOnlineAdRewardYard struct {
 	s         *session.FSession
-	hero      *genv.FHero
+	hero      *genv.FUser
 	online    *genv.FOnlineCheckIn
 	adTicket  *genv.FAdTicket
 	dbConsume *wdb.FConsumeAdTicket
@@ -42,7 +42,7 @@ type fGetOnlineAdRewardYard struct {
 
 type fGetOfflineAdRewardYard struct {
 	s         *session.FSession
-	hero      *genv.FHero
+	hero      *genv.FUser
 	offline   *cms.FTimeRewardPackRow
 	adTicket  *genv.FAdTicket
 	dbConsume *wdb.FConsumeAdTicket
@@ -241,8 +241,8 @@ func validateGetOnlineRewardPacket(c *gin.Context,
 		return nil
 	}
 
-	if s.Store().Hero == nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, rtutil.GErrNoHero)
+	if s.Store().User == nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, rtutil.GErrNoUser)
 		return nil
 	}
 
@@ -259,7 +259,7 @@ func validateGetOnlineRewardPacket(c *gin.Context,
 
 	return &fGetOnlineRewardYard{
 		s:        s,
-		hero:     s.Store().Hero,
+		hero:     s.Store().User,
 		online:   online,
 		accCount: online.AccCount,
 		itemDiff: genv.NewItemDiff(),
@@ -277,8 +277,8 @@ func validateGetOnlineAdRewardPacket(c *gin.Context,
 		return nil
 	}
 
-	if s.Store().Hero == nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, rtutil.GErrNoHero)
+	if s.Store().User == nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, rtutil.GErrNoUser)
 		return nil
 	}
 
@@ -300,7 +300,7 @@ func validateGetOnlineAdRewardPacket(c *gin.Context,
 
 	return &fGetOnlineAdRewardYard{
 		s:         s,
-		hero:      s.Store().Hero,
+		hero:      s.Store().User,
 		online:    online,
 		adTicket:  vYard.adTicket,
 		dbConsume: vYard.dbConsume,
@@ -319,8 +319,8 @@ func validateGetOfflineAdRewardPacket(c *gin.Context,
 		return nil
 	}
 
-	if s.Store().Hero == nil {
-		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, rtutil.GErrNoHero)
+	if s.Store().User == nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, rtutil.GErrNoUser)
 		return nil
 	}
 
@@ -347,7 +347,7 @@ func validateGetOfflineAdRewardPacket(c *gin.Context,
 
 	return &fGetOfflineAdRewardYard{
 		s:         s,
-		hero:      s.Store().Hero,
+		hero:      s.Store().User,
 		offline:   offline,
 		adTicket:  vYard.adTicket,
 		dbConsume: vYard.dbConsume,
@@ -364,7 +364,7 @@ func validateAdTicket(yard *fValidateAdTicketYard) (serr.ECodeType, error) {
 
 	//TODO: verify if Ad is watched
 
-	dbConsume, code := wticket.PrepareConsumeAd(adTicket, yard.s, &yard.s.Store().Hero.ContentStat)
+	dbConsume, code := wticket.PrepareConsumeAd(adTicket, yard.s, &yard.s.Store().User.ContentStat)
 
 	if code != serr.CodeNoError {
 		return code, nil
@@ -567,7 +567,7 @@ func newDbResetOnlineCheckIn(yard *fOnlineStatusYard) *wdb.FResetOnlineCheckIns 
 	}
 }
 
-func rollOnlineCheckInReward(online *genv.FOnlineCheckIn, hero *genv.FHero) {
+func rollOnlineCheckInReward(online *genv.FOnlineCheckIn, hero *genv.FUser) {
 	maxDurationBonus := int(hero.ContentStat[cms.ContentStatTypeOnlineMaxTime])
 	amountRatio := hero.ContentStat[cms.ContentStatTypeOnlineAmountIncr]
 	online.MaxDurationSec = int(online.Row.MaxDuration) + maxDurationBonus
@@ -579,7 +579,7 @@ func rollOnlineCheckInReward(online *genv.FOnlineCheckIn, hero *genv.FHero) {
 	}
 }
 
-func rollTimeRewardPack(rng *random.FGen, hero *genv.FHero, packRow *cms.FTimeRewardPackRow,
+func rollTimeRewardPack(rng *random.FGen, hero *genv.FUser, packRow *cms.FTimeRewardPackRow,
 	amountRatio float64, items map[cms.FItemNo]*gconf.FItem) {
 
 	index := num.Clamp(hero.DarkLv, 1, len(packRow.TimeRewardNoRows))

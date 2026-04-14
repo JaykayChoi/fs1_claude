@@ -411,7 +411,7 @@ func GetClusterPlayerFields[T wdb.IClusterRank](fields []string, rankers []T) er
 		}
 
 		if err := rankers[i].ParseRedisFields(fieldVals); err != nil {
-			return fmt.Errorf("parsing cluster player fields: %w", err)
+			return fmt.Errorf("parsing cluster user fields: %w", err)
 		}
 	}
 
@@ -421,16 +421,16 @@ func GetClusterPlayerFields[T wdb.IClusterRank](fields []string, rankers []T) er
 func GetAdvRank(userId cms.FUserId, serverId cms.FServerId) (*wdb.FPlayerStageRank, error) {
 	rankingKey := MakeAdvRankingKey(serverId)
 
-	player, err := getRank(rankingKey, userId, GAdvRankerHeroFields)
+	user, err := getRank(rankingKey, userId, GAdvRankerHeroFields)
 	if err != nil {
 		return nil, err
 	}
 
-	uint64Score := uint64(player.Score)
+	uint64Score := uint64(user.Score)
 	difficulty, stage := wdb.ConvertFromAdvScore(uint64Score)
 
 	return &wdb.FPlayerStageRank{
-		FBasePlayerRank: player,
+		FBaseUserRank: user,
 		Uint64Score:     uint64Score,
 		Difficulty:      difficulty,
 		Stage:           stage,
@@ -440,16 +440,16 @@ func GetAdvRank(userId cms.FUserId, serverId cms.FServerId) (*wdb.FPlayerStageRa
 func GetMateAdvRank(userId cms.FUserId, serverId cms.FServerId) (*wdb.FPlayerStageRank, error) {
 	rankingKey := MakeMateAdvRankingKey(serverId)
 
-	player, err := getRank(rankingKey, userId, GMateAdvRankerHeroFields)
+	user, err := getRank(rankingKey, userId, GMateAdvRankerHeroFields)
 	if err != nil {
 		return nil, err
 	}
 
-	uint64Score := uint64(player.Score)
+	uint64Score := uint64(user.Score)
 	difficulty, stage := wdb.ConvertFromAdvScore(uint64Score)
 
 	return &wdb.FPlayerStageRank{
-		FBasePlayerRank: player,
+		FBaseUserRank: user,
 		Uint64Score:     uint64Score,
 		Difficulty:      difficulty,
 		Stage:           stage,
@@ -472,7 +472,7 @@ func GetMateAdvRankInCluster(rank *wdb.FClusterRank, clusterId cms.FClusterId) e
 }
 
 func GetAntRank(userId cms.FUserId, serverId cms.FServerId,
-	packNo cms.FDgAntPackNo, resetCounter int) (*wdb.FPlayerRank, error) {
+	packNo cms.FDgAntPackNo, resetCounter int) (*wdb.FUserRank, error) {
 
 	rankingKey := MakeAntRankingKey(serverId, packNo, resetCounter)
 
@@ -483,12 +483,12 @@ func GetAntRank(userId cms.FUserId, serverId cms.FServerId,
 		fields = GPAntRankerHeroFields
 	}
 
-	player, err := getRank(rankingKey, userId, fields)
+	user, err := getRank(rankingKey, userId, fields)
 	if err != nil {
 		return nil, err
 	}
 
-	return &wdb.FPlayerRank{FBasePlayerRank: player}, nil
+	return &wdb.FUserRank{FBaseUserRank: user}, nil
 }
 
 func GetMyAntRank(userId cms.FUserId, serverId cms.FServerId,
@@ -508,16 +508,16 @@ func GetMyAntRank(userId cms.FUserId, serverId cms.FServerId,
 }
 
 func GetDgMainRank(userId cms.FUserId, serverId cms.FServerId,
-	rankingType cms.ERankingType, resetCounter int) (*wdb.FPlayerRank, error) {
+	rankingType cms.ERankingType, resetCounter int) (*wdb.FUserRank, error) {
 
 	rankingKey := MakeDgMainRankingKey(serverId, rankingType, resetCounter)
 
-	player, err := getRank(rankingKey, userId, GCommonRankerHeroFields)
+	user, err := getRank(rankingKey, userId, GCommonRankerHeroFields)
 	if err != nil {
 		return nil, err
 	}
 
-	return &wdb.FPlayerRank{FBasePlayerRank: player}, nil
+	return &wdb.FUserRank{FBaseUserRank: user}, nil
 }
 
 func GetMyDgMainRank(userId cms.FUserId, serverId cms.FServerId,
@@ -537,16 +537,16 @@ func GetMyDgMainRank(userId cms.FUserId, serverId cms.FServerId,
 }
 
 func GetFestivalRank(userId cms.FUserId, serverId cms.FServerId,
-	resetContent cms.EResetContent, resetCounter int) (*wdb.FPlayerRank, error) {
+	resetContent cms.EResetContent, resetCounter int) (*wdb.FUserRank, error) {
 
 	rankingKey := MakeFestivalRankingKey(serverId, resetContent, resetCounter)
 
-	player, err := getRank(rankingKey, userId, GCommonRankerHeroFields)
+	user, err := getRank(rankingKey, userId, GCommonRankerHeroFields)
 	if err != nil {
 		return nil, err
 	}
 
-	return &wdb.FPlayerRank{FBasePlayerRank: player}, nil
+	return &wdb.FUserRank{FBaseUserRank: user}, nil
 }
 
 func GetMyFestivalRank(userId cms.FUserId, serverId cms.FServerId,
@@ -570,16 +570,16 @@ func GetFestivalStageRank(userId cms.FUserId, serverId cms.FServerId,
 
 	rankingKey := MakeFestivalRankingKey(serverId, resetContent, resetCounter)
 
-	player, err := getRank(rankingKey, userId, GAdvRankerHeroFields)
+	user, err := getRank(rankingKey, userId, GAdvRankerHeroFields)
 	if err != nil {
 		return nil, err
 	}
 
-	uint64Score := uint64(player.Score)
+	uint64Score := uint64(user.Score)
 	difficulty, stage := wdb.ConvertFromAdvScore(uint64Score)
 
 	return &wdb.FPlayerStageRank{
-		FBasePlayerRank: player,
+		FBaseUserRank: user,
 		Uint64Score:     uint64Score,
 		Difficulty:      difficulty,
 		Stage:           stage,
@@ -587,16 +587,16 @@ func GetFestivalStageRank(userId cms.FUserId, serverId cms.FServerId,
 }
 
 func GetEventRank(userId cms.FUserId, serverId cms.FServerId,
-	rankingType cms.ERankingType, resetCounter int) (*wdb.FPlayerRank, error) {
+	rankingType cms.ERankingType, resetCounter int) (*wdb.FUserRank, error) {
 
 	rankingKey := MakeEventRankingKey(serverId, rankingType, resetCounter)
 
-	player, err := getRank(rankingKey, userId, GCommonRankerHeroFields)
+	user, err := getRank(rankingKey, userId, GCommonRankerHeroFields)
 	if err != nil {
 		return nil, err
 	}
 
-	return &wdb.FPlayerRank{FBasePlayerRank: player}, nil
+	return &wdb.FUserRank{FBaseUserRank: user}, nil
 }
 
 func GetMyEventRank(userId cms.FUserId, serverId cms.FServerId,
@@ -1061,7 +1061,7 @@ func makeArenaFinishedUmField(rankingType cms.ERankingType) string {
 }
 
 func getRank(rankingKey string, userId cms.FUserId,
-	fields []string) (*wdb.FBasePlayerRank, error) {
+	fields []string) (*wdb.FBaseUserRank, error) {
 
 	heroKey := MakeHeroKey(userId)
 
@@ -1073,20 +1073,20 @@ func getRank(rankingKey string, userId cms.FUserId,
 		return nil, err
 	}
 
-	player := &wdb.FBasePlayerRank{UserId: userId}
+	user := &wdb.FBaseUserRank{UserId: userId}
 
-	if err := parseHeroForRanker(getCmd, player); err != nil {
+	if err := parseHeroForRanker(getCmd, user); err != nil {
 		return nil, err
 	}
 
 	rank := rankCmd.Val()
-	player.Rank = int(rank.Rank) + 1 // 0-based to 1-based
-	player.Score = rank.Score
+	user.Rank = int(rank.Rank) + 1 // 0-based to 1-based
+	user.Score = rank.Score
 
-	return player, nil
+	return user, nil
 }
 
-func parseHeroForRanker(cmd *redis.SliceCmd, ranker *wdb.FBasePlayerRank) error {
+func parseHeroForRanker(cmd *redis.SliceCmd, ranker *wdb.FBaseUserRank) error {
 	fieldVals, err := sliceCmdValToStrings(cmd.Val())
 	if err != nil {
 		return err

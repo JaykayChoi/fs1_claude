@@ -1,17 +1,9 @@
 package witem
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
-	"fmt"
 	"fs1/cms"
-	"fs1/common/num"
-	"fs1/common/random"
-	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/genv"
 	"fs1/proto/co"
-	"math"
 )
 
 func HandleDropToDiff(s genv.ISession, drop *co.FMonDropInfo, diff *genv.FItemDiff) {
@@ -27,7 +19,7 @@ func HandleDropToDiff(s genv.ISession, drop *co.FMonDropInfo, diff *genv.FItemDi
 				continue
 			}
 		}
-		prepareItemActionInc(s, &genv.FItem{
+		IncItemGroupToDiff(s, &genv.FItem{
 			Row:    row,
 			Amount: int(src.Amount),
 			Lv:     int(src.Lv),
@@ -36,6 +28,7 @@ func HandleDropToDiff(s genv.ISession, drop *co.FMonDropInfo, diff *genv.FItemDi
 	}
 }
 
+/*
 func FinalizeDropToDiff(s genv.ISession, diff *genv.FItemDiff) {
 	for _, action := range diff.Actions {
 		if finalizeItemActionInc(s, action, diff) {
@@ -43,7 +36,7 @@ func FinalizeDropToDiff(s genv.ISession, diff *genv.FItemDiff) {
 		}
 	}
 }
-
+*/
 // stack item:
 // src.Opt is ignored for stack item
 // src.Lv is ignored for random item
@@ -71,8 +64,24 @@ func IncItemGroupToDiff(s genv.ISession, src *genv.FItem, diff *genv.FItemDiff) 
 			}
 		}
 	}
+
+	// 아래 코드는 claude 가 임의로 작성해준건데 필요없으면 제거.
+	// FS1: simplified IncItemGroupToDiff without RandomItem/CollectionConversion support
+	// incAction := prepareItemActionIncSingle(src, diff)
+	// if incAction.action == nil {
+	// 	return
+	// }
+	// if incAction.action.Err() != nil {
+	// 	return
+	// }
+	// if finalizeItemActionInc(s, incAction.action, diff) {
+	// 	if incAction.isCreated {
+	// 		diff.OkCount++
+	// 	}
+	// }
 }
 
+/*
 func Drop(stageStateType cms.EStageStateType, contentTypeNo cms.FContentTypeNo, monRow *cms.FMonRow,
 	myHero *genv.FHero, rng *random.FGen, dropCount int, difficulty int) *co.FMonDropInfo {
 

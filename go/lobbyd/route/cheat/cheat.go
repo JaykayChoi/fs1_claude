@@ -1,29 +1,20 @@
 package cheat
 
-/*
 import (
 	"errors"
 	"fmt"
 	"fs1/cms"
-	"fs1/common/num"
 	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
-	"fs1/lobbyd/social/guild"
-	"fs1/lobbyd/social/server"
 	"fs1/lobbyd/wdb"
-	"fs1/lobbyd/world"
-	"fs1/lobbyd/world/whunt"
 	"fs1/lobbyd/world/witem"
-	"fs1/lobbyd/world/wtrack"
-	"fs1/lobbyd/world/wunlock"
 	"fs1/proto/c2l"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -34,29 +25,31 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/cheat/item", handleItem)
 	secure.POST("/cheat/newUniqueItem", handleNewUniqueItem)
 	secure.POST("/cheat/delUniqueItem", handleDelUniqueItem)
-	secure.POST("/cheat/newSeasonPass", handleNewSeasonPass)
-	secure.POST("/cheat/darkLvUp", handleDarkLvUp)
-	secure.POST("/cheat/advGoTo", handleAdvGoTo)
 	secure.POST("/cheat/setBoolVar", handleSetBoolVar)
-	secure.POST("/cheat/clearHunt", handleClearHunt)
-	secure.POST("/cheat/finishHunt", handleFinishHunt)
-	secure.POST("/cheat/wasSetExp", handleWasSetExp)
-	secure.POST("/cheat/wasSetPity", handleWasSetPity)
-	secure.POST("/cheat/lumiSetExp", handleLumiSetExp)
-	secure.POST("/cheat/maCompleteCreate", handleMaCompleteCreate)
-	secure.POST("/cheat/maFinishCreate", handleMaFinishCreate)
-	secure.POST("/cheat/maEnchant", handleMaEnchant)
-	secure.POST("/cheat/resetContent", handleResetContent)
-	secure.POST("/cheat/refreshContent", handleRefreshContent)
-	secure.POST("/cheat/jobCompleteQuest", handleJobCompleteQuest)
-	secure.POST("/cheat/eventStepForward", handleEventStepForward)
-	secure.POST("/cheat/serverAge", handleServerAge)
-	secure.POST("/cheat/mail", handleMail)
-	secure.POST("/cheat/completePassQuest", handleCompletePassQuest)
-	secure.POST("/cheat/completeQuest", handleCompleteQuest)
-	secure.POST("/cheat/guideQuestGoTo", handleGuideQuestGoTo)
-	secure.POST("/cheat/dayMissionOpenAll", handleDayMissionOpenAll)
-	secure.POST("/cheat/mateAcademyLv", handleMateAcademyLv)
+
+	// FS1: 나머지 cheat 핸들러는 의존 모듈 미구현으로 주석 유지
+	// secure.POST("/cheat/newSeasonPass", handleNewSeasonPass)
+	// secure.POST("/cheat/darkLvUp", handleDarkLvUp)
+	// secure.POST("/cheat/advGoTo", handleAdvGoTo)
+	// secure.POST("/cheat/clearHunt", handleClearHunt)
+	// secure.POST("/cheat/finishHunt", handleFinishHunt)
+	// secure.POST("/cheat/wasSetExp", handleWasSetExp)
+	// secure.POST("/cheat/wasSetPity", handleWasSetPity)
+	// secure.POST("/cheat/lumiSetExp", handleLumiSetExp)
+	// secure.POST("/cheat/maCompleteCreate", handleMaCompleteCreate)
+	// secure.POST("/cheat/maFinishCreate", handleMaFinishCreate)
+	// secure.POST("/cheat/maEnchant", handleMaEnchant)
+	// secure.POST("/cheat/resetContent", handleResetContent)
+	// secure.POST("/cheat/refreshContent", handleRefreshContent)
+	// secure.POST("/cheat/jobCompleteQuest", handleJobCompleteQuest)
+	// secure.POST("/cheat/eventStepForward", handleEventStepForward)
+	// secure.POST("/cheat/serverAge", handleServerAge)
+	// secure.POST("/cheat/mail", handleMail)
+	// secure.POST("/cheat/completePassQuest", handleCompletePassQuest)
+	// secure.POST("/cheat/completeQuest", handleCompleteQuest)
+	// secure.POST("/cheat/guideQuestGoTo", handleGuideQuestGoTo)
+	// secure.POST("/cheat/dayMissionOpenAll", handleDayMissionOpenAll)
+	// secure.POST("/cheat/mateAcademyLv", handleMateAcademyLv)
 }
 
 func handleItem(c *gin.Context) {
@@ -76,24 +69,25 @@ func handleItem(c *gin.Context) {
 		return
 	}
 
-	trackDiff := genv.NewTrackDiff(s, cms.QuestDomainGlobal)
-	if packet.Amount > 0 {
-		wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, int(packet.Amount), int(packet.No), 0,
-			trackDiff)
-	} else {
-		wtrack.AccumulateToDiff(s, cms.TrackingTypeSpendItem, int(packet.Amount), int(packet.No), 0,
-			trackDiff)
-	}
+	// trackDiff := genv.NewTrackDiff(s, cms.QuestDomainGlobal)
+	// if packet.Amount > 0 {
+	// 	wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, int(packet.Amount), int(packet.No), 0,
+	// 		trackDiff)
+	// } else {
+	// 	wtrack.AccumulateToDiff(s, cms.TrackingTypeSpendItem, int(packet.Amount), int(packet.No), 0,
+	// 		trackDiff)
+	// }
 
 	userId := s.UserId()
 
-	if err := wdb.SaveInventoryWithTrackDiff(userId, itemDiff, trackDiff); err != nil {
+	// FS1: wtrack 미구현으로 SaveInventory 사용 (track diff 없이 저장)
+	if err := wdb.SaveInventory(userId, itemDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
 
 	witem.ApplyToInventory(s, itemDiff)
-	wtrack.ApplyTrackDiff(s, trackDiff)
+	// wtrack.ApplyTrackDiff(s, trackDiff)
 
 	rtutil.Log(c, zapper.Int("ItemNo", int(packet.No)), zapper.Int("Amount", int(packet.Amount)),
 		zapper.Int("Lv", int(int(packet.Lv))))
@@ -101,9 +95,11 @@ func handleItem(c *gin.Context) {
 	out := &l2c.FCheatItem{
 		Reward: co.FRewardEx{
 			OkItemStatus: witem.DiffToProtoStatus(s, itemDiff, s.Store().Inven),
-			Lv:           s.Store().Hero.LvRow.Lv,
+			// FS1: Hero.LvRow 미구현으로 Lv 생략 (0으로 전송)
+			// Lv:           s.Store().Hero.LvRow.Lv,
 		},
-		TrackDiff: genv.ToProtoTrackDiff(trackDiff),
+		// FS1: TrackDiff 미구현으로 생략
+		// TrackDiff: genv.ToProtoTrackDiff(trackDiff),
 	}
 
 	c.JSON(http.StatusOK, out)
@@ -221,6 +217,8 @@ func handleDelUniqueItem(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
+// FS1: handleNewSeasonPass 등 나머지 핸들러는 의존 모듈 미구현으로 주석 유지
+/*
 func handleNewSeasonPass(c *gin.Context) {
 	packet := &c2l.FCheatNewSeasonPass{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -887,6 +885,7 @@ func handleMateAcademyLv(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/
 
 func validateCheatInProgress(c *gin.Context) *session.FSession {
 	s := session.Default(c)
@@ -928,11 +927,15 @@ func makeStackItemDiff(c *gin.Context, s *session.FSession,
 		// currently negative lv is not used
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, fmt.Errorf("negative lv is not allowed"))
 		return nil
-	} else if lv > 0 && !cms.CanItemHaveLv(itemRow, int32(lv)) {
-		rtutil.JsonSerrWithError(c, serr.CodeInvalidParamIgnored, fmt.Errorf("lv is not valid for %d",
-			itemRow.No))
-		return nil
 	}
+	// FS1: cms.CanItemHaveLv 미구현으로 주석 유지
+	/*
+		} else if lv > 0 && !cms.CanItemHaveLv(itemRow, int32(lv)) {
+			rtutil.JsonSerrWithError(c, serr.CodeInvalidParamIgnored, fmt.Errorf("lv is not valid for %d",
+				itemRow.No))
+			return nil
+		}
+	*/
 
 	myInven := s.Store().Inven
 	itemDiff := genv.NewItemDiff()
@@ -971,6 +974,7 @@ func makeStackItemDiff(c *gin.Context, s *session.FSession,
 	return itemDiff
 }
 
+/*
 func shouldAdvGoForward(adv *genv.FAdvCommon, cheat *genv.FCheatAdvGoTo) bool {
 	if adv.Difficulty < cheat.Difficulty {
 		return true

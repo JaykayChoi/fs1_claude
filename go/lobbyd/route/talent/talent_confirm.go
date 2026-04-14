@@ -36,7 +36,7 @@ func handleConfirmTalent(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myInven := s.Store().Inven
 	talentStatus := myHero.TalentStatus
 
@@ -146,7 +146,7 @@ func handleConfirmTalent(c *gin.Context) {
 	if toBeSavedTalent != nil {
 		out.NeedTalentUpdate = true
 		out.TargetPreset = int32(collectPreset)
-		world.SetHeroStatDirty(s, genv.HeroStatFlagTalent)
+		world.SetHeroStatDirty(s, genv.UserStatFlagTalent)
 
 		rtutil.Log(c, zapper.Int("NewTalent", int(toBeSavedTalent.No)))
 	}

@@ -40,7 +40,7 @@ func handleGuildLeave(c *gin.Context) {
 	guild.RemoveGuildRaidUser(packet.GuildId, s.UserId())
 	ranking.UpdateArenaUserGuild(guild.NewRankUserEmptyGuild(s.UserId()))
 
-	s.Store().Hero.UserGuild.GuildId = cms.GuildIdInvalid
+	s.Store().User.UserGuild.GuildId = cms.GuildIdInvalid
 
 	// resp
 	out := &l2c.FSocialGuildLeave{}

@@ -7,6 +7,8 @@ import "fs1/lobbyd/gconf"
 // 	AreaFlagNone          = 0
 // )
 
+// FUserProfile is used as a data-transfer type from DB (wdb.GetProfile).
+// Its fields have been integrated into FUser in the store.
 type FUserProfile struct {
 	Name            string
 	NameChangeCount int
@@ -286,9 +288,6 @@ type FStore struct {
 	cached         bool
 	shouldNotCache bool
 
-	// set by login
-	UserProfile *FUserProfile
-
 	// set by final status request(adv)
 	IsComplete bool
 
@@ -299,8 +298,8 @@ type FStore struct {
 	// PendingTrackDiffs []FPendingTrackDiff
 
 	// should not be nil after all status requests
-	// Inven   *FInven
-	Hero *FHero
+	Inven *FInven
+	User  *FUser
 	// MateReg *FMateReg
 	// Job     *FJob
 	// JobAwak *FJobAwak

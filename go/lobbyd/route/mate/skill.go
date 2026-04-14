@@ -155,7 +155,7 @@ func handleResetSkill(c *gin.Context) {
 
 	witem.ApplyToInventory(yard.s, yard.itemDiff)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	out := &l2c.FMateResetSkillAll{
 		ItemStatus: witem.DiffToProtoStatus(yard.s, yard.itemDiff, yard.s.Store().Inven),
@@ -213,7 +213,7 @@ func handleResetSkillAll(c *gin.Context) {
 
 	witem.ApplyToInventory(s, itemDiff)
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("ResetSkillCount", resetSkillCount))
 
@@ -257,7 +257,7 @@ func handleSetSkillSlot(c *gin.Context) {
 	}
 	wtrack.ApplyTrackDiff(yard.s, trackDiff)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("MateNo", int(packet.MateNo)))
 
@@ -292,7 +292,7 @@ func handleUnsetSkillSlot(c *gin.Context) {
 	yard.mate.IsLoaded = true
 	yard.mate.SkillSlots[packet.Slot] = cms.MateSkillNoInvalid
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("MateNo", int(packet.MateNo)))
 

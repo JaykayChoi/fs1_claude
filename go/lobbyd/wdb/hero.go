@@ -35,7 +35,7 @@ var gQueryGetHero string
 var gQueryGetHeroCpContents string
 var gQueryGetLumi string
 
-func GetHero(userId cms.FUserId) (*genv.FHero, error) {
+func GetUser(userId cms.FUserId) (*genv.FUser, error) {
 	var lv, darkLv, paidInstallment int
 	var girlCombatPower, lordCombatPower float64
 	var seed []byte
@@ -53,7 +53,7 @@ func GetHero(userId cms.FUserId) (*genv.FHero, error) {
 		return nil, err
 	}
 
-	myHero := genv.NewHero()
+	myHero := genv.NewUser()
 	myHero.LvRow, err = cms.GetHeroLv(lv)
 	if err != nil {
 		return nil, err
@@ -413,7 +413,7 @@ func CheatMaEnchant(userId cms.FUserId, myMa *genv.FMasekiAlchemy, grade, lv, st
 	return batch.End()
 }
 
-func UpdateHeroLookupStat(userId cms.FUserId, myHero *genv.FHero) error {
+func UpdateHeroLookupStat(userId cms.FUserId, myHero *genv.FUser) error {
 	const query string = `UPDATE heroes SET lv = ? WHERE user_id = ?`
 	return gDbe.ModifySingle(query, myHero.LvRow.Lv, userId)
 }

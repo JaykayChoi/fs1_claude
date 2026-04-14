@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > This file represents the final schema result from `go/mig/migrations/` migration files.
-> Last applied migration: `20260413094751-create_vaults_and_items_table.sql`
+> Last applied migration: `20260414140648-create_apple_google_guest_table.sql`
 
 ## accounts
 
@@ -103,9 +103,68 @@ CREATE TABLE `items` (
 );
 ```
 
+## nicknames
+
+User nickname and chat profile. One per user.
+
+```sql
+CREATE TABLE `nicknames` (
+  `user_id` INT UNSIGNED NOT NULL,
+  `nickname` VARCHAR(24) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+  `nickname_change_count` INT NOT NULL DEFAULT '0',
+  `chat_profile_image_no` INT NOT NULL DEFAULT '0',
+  `created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
+  `updated_dt` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`user_id`),
+  UNIQUE KEY `nickname` (`nickname`)
+);
+```
+
+## apple_accounts
+
+Apple login mapping. Links Apple ID to account.
+
+```sql
+CREATE TABLE `apple_accounts` (
+  `apple_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+  `account_id` INT NOT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`apple_id`)
+);
+```
+
+## google_accounts
+
+Google login mapping. Links Google ID to account.
+
+```sql
+CREATE TABLE `google_accounts` (
+  `google_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+  `account_id` INT NOT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`google_id`)
+);
+```
+
+## guests
+
+Guest login mapping. Links device ID to account.
+
+```sql
+CREATE TABLE `guests` (
+  `device_id` BINARY(16) NOT NULL,
+  `account_id` INT NOT NULL,
+  PRIMARY KEY (`device_id`)
+);
+```
+
 ## Relationships
 
 - `users.account_id` → `accounts.account_id` (1:N, one account can have multiple server users)
 - `users.server_id` → `servers.server_id` (N:1, server the user belongs to)
 - `vaults.user_id` → `users.user_id` (N:1, vault rows belong to a user)
 - `items.user_id` → `users.user_id` (N:1, item rows belong to a user)
+- `nicknames.user_id` → `users.user_id` (1:1, one nickname per user)
+- `apple_accounts.account_id` → `accounts.account_id` (N:1, apple login to account)
+- `google_accounts.account_id` → `accounts.account_id` (N:1, google login to account)
+- `guests.account_id` → `accounts.account_id` (N:1, guest device to account)

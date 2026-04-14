@@ -33,7 +33,7 @@ func handleGuildChangeVice(c *gin.Context) {
 		return
 	}
 
-	s.Store().Hero.UserGuild.GuildId = guild.GuildId
+	s.Store().User.UserGuild.GuildId = guild.GuildId
 
 	// resp
 	out := &l2c.FSocialGuildChangeVice{

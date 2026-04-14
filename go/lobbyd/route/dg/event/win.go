@@ -88,7 +88,7 @@ func handleWin(c *gin.Context) {
 			witem.IncItemGroupToDiff(s, rewardItem, killed.ItemDiff)
 		}
 
-		dbConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().Hero.ContentStat, killed.ItemDiff)
+		dbConsume, code := wticket.PrepareConsumeItem(ticket, c, s, &s.Store().User.ContentStat, killed.ItemDiff)
 		if code != serr.CodeNoError {
 			rtutil.JsonSerr(c, code)
 			return
@@ -114,7 +114,7 @@ func handleWin(c *gin.Context) {
 	}
 
 	// 다음 스테이지 설정
-	if err := setNextStageSpawnInfos(evt, s.Store().Hero, s.Store().Inven); err != nil {
+	if err := setNextStageSpawnInfos(evt, s.Store().User, s.Store().Inven); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, err)
 		return
 	}

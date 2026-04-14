@@ -29,8 +29,8 @@ func handleStatus(c *gin.Context) {
 	s := session.Default(c)
 
 	// spawn code requires hero and inven
-	if s.Store().Hero == nil {
-		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, rtutil.GErrNoHero)
+	if s.Store().User == nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, rtutil.GErrNoUser)
 		return
 	}
 	if s.Store().Inven == nil {
@@ -118,7 +118,7 @@ func handleStatus(c *gin.Context) {
 
 	// 보상이 캐시가 안되어 있는 경우 동일한 보상을 재 생성
 	if len(myHunt.CurrentStageSpawns) == 0 {
-		yard := wmon.SpawnForStageByHunt(myHunt, s.Store().Hero, s.Store().Inven)
+		yard := wmon.SpawnForStageByHunt(myHunt, s.Store().User, s.Store().Inven)
 		if yard.Err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, yard.Err)
 			return

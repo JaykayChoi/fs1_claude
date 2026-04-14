@@ -112,7 +112,7 @@ func handleDpTransform(c *gin.Context) {
 
 	transMap[targetItemRow.No] = true
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMastery)
 
 	out := &l2c.FItemDpTransform{
 		ItemNo: packet.ItemNo,
@@ -172,7 +172,7 @@ func handleCancelDpTransform(c *gin.Context) {
 
 	delete(transMap, targetItemRow.No)
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMastery)
 
 	out := &l2c.FItemDpTransform{
 		ItemNo: packet.ItemNo,

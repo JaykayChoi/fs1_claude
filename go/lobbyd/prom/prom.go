@@ -42,19 +42,19 @@ var (
 
 	gStoreCacheSizeDesc = prometheus.NewDesc(
 		"lobbyd_store_cache_size",
-		"Number of players in store cache",
+		"Number of users in store cache",
 		nil, nil,
 	)
 
 	gStoreCacheReqCountDesc = prometheus.NewDesc(
 		"lobbyd_store_cache_request_count",
-		"Number of requests to player store cache",
+		"Number of requests to user store cache",
 		nil, nil,
 	)
 
 	gStoreCacheHitRatioDesc = prometheus.NewDesc(
 		"lobbyd_store_cache_hit_ratio",
-		"Hit ratio of player store cache",
+		"Hit ratio of user store cache",
 		nil, nil,
 	)
 )
@@ -87,7 +87,7 @@ func Start() {
 	}()
 }
 
-func ObservePlayerRequest(path string, status int, latency time.Duration, size int) {
+func ObserveUserRequest(path string, status int, latency time.Duration, size int) {
 	if gMetrics == nil {
 		return
 	}
@@ -121,7 +121,7 @@ func registerMetrics(reg *prometheus.Registry) {
 			prometheus.CounterOpts{
 				Namespace: "lobbyd",
 				Name:      "request_count",
-				Help:      "Number of requests to player service",
+				Help:      "Number of requests to user service",
 			},
 			[]string{"status", "path"},
 		),
@@ -129,7 +129,7 @@ func registerMetrics(reg *prometheus.Registry) {
 			prometheus.CounterOpts{
 				Namespace: "lobbyd",
 				Name:      "request_latency_ms",
-				Help:      "Latency of requests to player service in milliseconds",
+				Help:      "Latency of requests to user service in milliseconds",
 			},
 			[]string{"status", "path"},
 		),
@@ -137,7 +137,7 @@ func registerMetrics(reg *prometheus.Registry) {
 			prometheus.CounterOpts{
 				Namespace: "lobbyd",
 				Name:      "response_size_bytes",
-				Help:      "Size of responses from player service in bytes",
+				Help:      "Size of responses from user service in bytes",
 			},
 			[]string{"status", "path"},
 		),

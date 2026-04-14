@@ -122,7 +122,7 @@ func handleWin(c *gin.Context) {
 	myHunt.HuntState = dbHunt.HuntState
 
 	// Fetch new monster spawners
-	yard := wmon.SpawnForStageByHunt(myHunt, s.Store().Hero, s.Store().Inven)
+	yard := wmon.SpawnForStageByHunt(myHunt, s.Store().User, s.Store().Inven)
 	if yard.Err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, yard.Err)
 		return
@@ -143,7 +143,7 @@ func handleWin(c *gin.Context) {
 		zapper.Int("CurrentStageNo", int(myHunt.CurrentStageRow.No)),
 		zapper.Int("RemainTimeSec", int(myHunt.RemainTimeInSec)),
 		zapper.String("HuntState", myHunt.HuntState.String()),
-		s.Store().Hero.ClientCombatPowerLogField(),
+		s.Store().User.ClientCombatPowerLogField(),
 	)
 
 	c.JSON(http.StatusOK, out)

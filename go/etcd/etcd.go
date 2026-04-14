@@ -58,13 +58,13 @@ func main() {
 
 func initSvcs() []*websvc.FWebSvc {
 	ew := websvc.Init(&websvc.FDesc{
-		Name:              gconf.PlayerSvcConfig.Name,
-		BindAddr:          gconf.PlayerSvcConfig.BindAddr,
+		Name:              gconf.UserSvcConfig.Name,
+		BindAddr:          gconf.UserSvcConfig.BindAddr,
 		ShutdownTimeout:   gconf.ShutdownTimeout,
-		ReadHeaderTimeout: gconf.PlayerSvcConfig.ReadHeaderTimeout,
-		ReadTimeout:       gconf.PlayerSvcConfig.ReadHeaderTimeout * 2,
-		MaxHeaderBytes:    gconf.PlayerSvcConfig.MaxHeaderBytes,
-		PreAcceptQueue:    gconf.PlayerSvcConfig.PreAcceptQueue,
+		ReadHeaderTimeout: gconf.UserSvcConfig.ReadHeaderTimeout,
+		ReadTimeout:       gconf.UserSvcConfig.ReadHeaderTimeout * 2,
+		MaxHeaderBytes:    gconf.UserSvcConfig.MaxHeaderBytes,
+		PreAcceptQueue:    gconf.UserSvcConfig.PreAcceptQueue,
 		RouterCb: func(engine *gin.Engine) {
 			endpoint.Route(engine)
 		},

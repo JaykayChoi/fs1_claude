@@ -230,7 +230,7 @@ func handleSummonAreaBoss(c *gin.Context) {
 	myAdv.SummonRepeatCount = dbBoss.RepeatCount
 	myAdv.SummonDropMult = dbBoss.DropMult
 
-	yard := wmon.SpawnForStageBySummon(myAdv, s.Store().Hero, s.Store().Inven)
+	yard := wmon.SpawnForStageBySummon(myAdv, s.Store().User, s.Store().Inven)
 	if yard.Err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, yard.Err)
 		return
@@ -322,7 +322,7 @@ func handleWinAreaBoss(c *gin.Context) {
 		myAdv.SummonStageRow = nextStage
 		myAdv.SummonStageTime = dbBoss.StageTime
 
-		yard := wmon.SpawnForStageBySummon(myAdv, s.Store().Hero, s.Store().Inven)
+		yard := wmon.SpawnForStageBySummon(myAdv, s.Store().User, s.Store().Inven)
 		if yard.Err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, yard.Err)
 			return

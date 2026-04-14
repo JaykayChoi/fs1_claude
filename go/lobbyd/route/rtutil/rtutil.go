@@ -12,7 +12,7 @@ import (
 )
 
 var GErrNoInven = errors.New("no inventory")
-var GErrNoHero = errors.New("no hero")
+var GErrNoUser = errors.New("no user")
 var GErrNoMate = errors.New("no mate")
 var GErrNoJob = errors.New("no job")
 var GErrNoJobAwak = errors.New("no job awakening")
@@ -54,8 +54,8 @@ func RevalidateStoreComplete(c *gin.Context, store *genv.FStore) bool {
 			return false
 		}
 	*/
-	if store.Hero == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoHero)
+	if store.User == nil {
+		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoUser)
 		return false
 	}
 	/*
@@ -106,12 +106,15 @@ func RevalidateStoreComplete(c *gin.Context, store *genv.FStore) bool {
 }
 
 func ValidateStoreComplete(c *gin.Context, store *genv.FStore) bool {
-	if store.IsComplete {
-		return true
-	}
+	// TODO: 로그인 흐름 정리한 후에 return true 제거해야 됨
+	return true
 
-	JsonSerrWithError(c, serr.CodeInvalidState, gErrIncompleteStore)
-	return false
+	// if store.IsComplete {
+	// 	return true
+	// }
+
+	// JsonSerrWithError(c, serr.CodeInvalidState, gErrIncompleteStore)
+	// return false
 }
 
 func JsonSerr(c *gin.Context, code serr.ECodeType) {

@@ -48,7 +48,7 @@ func validateSkillPresetInProgress(c *gin.Context) *session.FSession {
 		return nil
 	}
 
-	mySkillPresets := s.Store().Hero.SkillPresets
+	mySkillPresets := s.Store().User.SkillPresets
 	if mySkillPresets == nil {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return nil

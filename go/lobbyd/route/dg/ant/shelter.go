@@ -151,7 +151,7 @@ func handleEnchantShelter(c *gin.Context) {
 	myDungeon.Shelter.Attrs[sAttrToUpdate.No] = cand
 
 	// hero state는 dirty flag만 켠다.
-	world.SetHeroStatDirty(s, genv.HeroStatFlagDg)
+	world.SetHeroStatDirty(s, genv.UserStatFlagDg)
 
 	rtutil.Log(
 		c,

@@ -1,8 +1,5 @@
 package wdb
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"database/sql"
 	"encoding/json"
@@ -100,6 +97,8 @@ func deleteHuntRewardsBatch(userId cms.FUserId, batch dbe.IBatch) {
 	batch.Modify(query, userId)
 }
 
+// FS1: genv.FTrackDiff 미구현으로 주석 유지 (genv/track.go 주석 처리됨)
+/*
 func SaveInventoryWithTrackDiff(userId cms.FUserId, diff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
 	if diff.OkCount == 0 {
 		return nil
@@ -118,9 +117,23 @@ func SaveInventoryWithTrackDiff(userId cms.FUserId, diff *genv.FItemDiff, trackD
 
 	return batch.End()
 }
+*/
 
 func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff) error {
-	return SaveInventoryWithTrackDiff(userId, diff, nil)
+	if diff.OkCount == 0 {
+		return nil
+	}
+
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	if itemCnt := saveInventoryBatch(userId, diff, batch); itemCnt < 1 {
+		return nil
+	}
+
+	return batch.End()
 }
 
 func SaveHuntRewardsBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
@@ -304,7 +317,7 @@ func saveVaultsBatch(userId cms.FUserId, diff *genv.FItemDiff, batch dbe.IBatch)
 			continue
 		}
 		if cms.IsUniqueType(action.Row().ItemType) {
-			zapper.Error("No stackable vault", "UserId", int(userId), "ItemNo", action.No)
+			zapper.Error("No stackable vault", "UserId", int(userId), "ItemNo", action.No())
 			continue
 		}
 
@@ -328,4 +341,3 @@ func saveVaultsBatch(userId cms.FUserId, diff *genv.FItemDiff, batch dbe.IBatch)
 
 	return builder.RowCount()
 }
-*/

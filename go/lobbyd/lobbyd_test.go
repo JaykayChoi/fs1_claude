@@ -475,8 +475,8 @@ func TestMain(m *testing.M) {
 	gconf.IsPushdEnabled = false
 
 	gWebSvc = websvc.Init(&websvc.FDesc{
-		Name:            gconf.PlayerSvcName,
-		BindAddr:        gconf.PlayerBindAddr,
+		Name:            gconf.UserSvcName,
+		BindAddr:        gconf.UserBindAddr,
 		ShutdownTimeout: gconf.ShutdownTimeout,
 	})
 
@@ -598,12 +598,10 @@ func prepareAfterLogin(k *kaiju.FKaiju) (*kaiju.FKaiju, error) {
 		}
 	}
 
-	/*
-		k.ReqStatus()
-		if k.GetLastErr() != nil {
-			return k, fmt.Errorf("req status failed: %v", k.GetLastErr())
-		}
-	*/
+	k.ReqStatus()
+	if k.GetLastErr() != nil {
+		return k, fmt.Errorf("req status failed: %v", k.GetLastErr())
+	}
 
 	return k, nil
 }

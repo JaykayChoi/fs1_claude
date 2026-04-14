@@ -62,7 +62,7 @@ func ginLogger(c *gin.Context) {
 
 	s := session.Default(c)
 	// if shouldSampleMetrics(s) {
-	// 	prom.ObservePlayerRequest(path, c.Writer.Status(), latency, contentLength)
+	// 	prom.ObserveUserRequest(path, c.Writer.Status(), latency, contentLength)
 	// }
 	_ = s
 

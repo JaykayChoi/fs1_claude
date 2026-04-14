@@ -183,4 +183,12 @@ namespace FS1.Cms
         public const long Value = -62135596800L;
     }
     
+    
+    
+    // Item
+    public static class ItemNoGold
+    {
+        public static readonly ItemNo Value = new ItemNo(1);
+    }
+    
 }

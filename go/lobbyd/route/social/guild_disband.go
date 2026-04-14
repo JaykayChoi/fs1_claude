@@ -40,10 +40,10 @@ func handleGuildDisband(c *gin.Context) {
 		rtutil.Log(c, zapper.Int("guildId", int(packet.GuildId)))
 	}
 
-	leaveGuildChannel(s.UserId(), s.Store().Hero.UserGuild.GuildId)
-	guild.RemoveGuildRaidUser(s.Store().Hero.UserGuild.GuildId, s.UserId())
+	leaveGuildChannel(s.UserId(), s.Store().User.UserGuild.GuildId)
+	guild.RemoveGuildRaidUser(s.Store().User.UserGuild.GuildId, s.UserId())
 
-	s.Store().Hero.UserGuild.GuildId = cms.GuildIdInvalid
+	s.Store().User.UserGuild.GuildId = cms.GuildIdInvalid
 
 	ranking.UpdateArenaUserGuild(guild.NewRankUserEmptyGuild(s.UserId()))
 

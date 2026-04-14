@@ -49,7 +49,7 @@ func EnchantMaseki(itemRow *cms.FItemRow, rng *random.FGen, opt *co.FUniqueItemO
 }
 
 func CreateMasekiByAlchemy(c *gin.Context, s *session.FSession) (*genv.FItemDiff, *serr.FError) {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myMa := myHero.MasekiAlchemy
 	itemDiff := genv.NewItemDiff()
 

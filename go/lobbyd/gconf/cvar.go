@@ -19,7 +19,7 @@ import (
 // config variables to change at runtime
 type FConfigVar struct {
 	AllocServersPerCluster          int             `yaml:"allocServersPerCluster"`
-	AllocPlayersPerServer           int             `yaml:"allocPlayersPerServer"`
+	AllocUsersPerServer           int             `yaml:"allocPlayersPerServer"`
 	AllocServerCcuMinParam          int             `yaml:"allocServerCcuMinParam"`
 	AllocServerCcuMultParam         int             `yaml:"allocServerCcuMultParam"`
 	MaxDgTrainingCostItemsPerMob    int             `yaml:"maxDgTrainingCostItemsPerMob"`
@@ -145,7 +145,7 @@ func loadCvarFile() error {
 	zapper.Info("Loaded cvar file",
 		"File", gCvarFilePath,
 		"AllocServersPerCluster", cvar.AllocServersPerCluster,
-		"AllocPlayersPerServer", cvar.AllocPlayersPerServer,
+		"AllocUsersPerServer", cvar.AllocUsersPerServer,
 		"AllocServerCcuMinParam", cvar.AllocServerCcuMinParam,
 		"AllocServerCcuMultParam", cvar.AllocServerCcuMultParam,
 		"MaxDgTrainingCostItemsPerMob", cvar.MaxDgTrainingCostItemsPerMob,

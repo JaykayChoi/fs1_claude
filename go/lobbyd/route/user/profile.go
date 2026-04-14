@@ -1,4 +1,4 @@
-package player
+package user
 
 /*
 import (
@@ -56,7 +56,7 @@ func handleChangeProfile(c *gin.Context) {
 		return
 	}
 
-	s.Store().UserProfile.ChatProfileImageRow = row
+	s.Store().User.ChatProfileImageRow = row
 
 	ranking.UpdateArenaUserChatProfile(s)
 

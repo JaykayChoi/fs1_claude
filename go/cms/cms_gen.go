@@ -29,6 +29,25 @@ func (this FDefaultFacilityTable) KeyName() string {
 
 type FDefaultFacilityArr []*FDefaultFacilityRow
 
+type FDefaultItemRow struct {
+	No        FDefaultItemNo
+	ItemNo    FItemNo
+	Amount    int32
+	ItemNoRow *FItemRow
+}
+
+func (this *FDefaultItemRow) IsInvalid() bool {
+	return this.No == DefaultItemNoInvalid
+}
+
+type FDefaultItemTable map[FDefaultItemNo]*FDefaultItemRow
+
+func (this FDefaultItemTable) KeyName() string {
+	return "No"
+}
+
+type FDefaultItemArr []*FDefaultItemRow
+
 type FFacilityRow struct {
 	No                  FFacilityNo
 	ItemNo              FItemNo
@@ -111,6 +130,8 @@ type FItemBoxArr []*FItemBoxRow
 
 var DefaultFacility = make(FDefaultFacilityTable)
 var DefaultFacilityArr = make(FDefaultFacilityArr, 0)
+var DefaultItem = make(FDefaultItemTable)
+var DefaultItemArr = make(FDefaultItemArr, 0)
 var Facility = make(FFacilityTable)
 var FacilityArr = make(FFacilityArr, 0)
 var Item = make(FItemTable)
@@ -124,6 +145,7 @@ var gArrs []interface{}
 func loadCms() error {
 	gTables = []ICmsTable{
 		DefaultFacility,
+		DefaultItem,
 		Facility,
 		Item,
 		ItemBox,
@@ -131,6 +153,7 @@ func loadCms() error {
 
 	gArrs = []interface{}{
 		&DefaultFacilityArr,
+		&DefaultItemArr,
 		&FacilityArr,
 		&ItemArr,
 		&ItemBoxArr,
@@ -148,6 +171,15 @@ func loadCms() error {
 				row.FacilityNoRow = dst
 			} else {
 				return fmt.Errorf("DefaultFacility %d has invalid FacilityNo %d", row.No, row.FacilityNo)
+			}
+		}
+	}
+	for _, row := range DefaultItemArr {
+		{
+			if dst, ok := Item[row.ItemNo]; ok {
+				row.ItemNoRow = dst
+			} else {
+				return fmt.Errorf("DefaultItem %d has invalid ItemNo %d", row.No, row.ItemNo)
 			}
 		}
 	}

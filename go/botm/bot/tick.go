@@ -262,7 +262,7 @@ func (this *FBot) tickTalent(delta time.Duration) {
 	}
 
 	candiStr := "None"
-	if candi := this.kj.GetHero().TalentStatus.TalentCandi; candi != nil {
+	if candi := this.kj.GetUser().TalentStatus.TalentCandi; candi != nil {
 		candiStr = fmt.Sprintf("Grade(%s)/Lv(%d)/Slot(%d)",
 			candi.Grade.String(), candi.Level, candi.Slot)
 	}
@@ -497,7 +497,7 @@ func (this *FBot) actWinSummonAreaBoss() {
 }
 
 func (this *FBot) actDarkLvUp() bool {
-	darkLv := this.kj.GetHero().DarkLv
+	darkLv := this.kj.GetUser().DarkLv
 	if darkLv >= cms.MaxDarkLevel {
 		return false
 	}
@@ -514,8 +514,8 @@ func (this *FBot) actDarkLvUp() bool {
 		return false
 	}
 
-	darkLv = this.kj.GetHero().DarkLv
-	installment := this.kj.GetHero().PaidInstallment
+	darkLv = this.kj.GetUser().DarkLv
+	installment := this.kj.GetUser().PaidInstallment
 	this.debug("DarkLvUp", "Lv", darkLv, "Installment", installment, "Cost", cost)
 	return true
 }
@@ -544,7 +544,7 @@ func (this *FBot) actCreateTalent() (bool, int) {
 				return false, 0
 			}
 		}
-		cost = int(this.kj.GetHero().TalentStatus.PresetInfo.AutoCfgs.Batch)
+		cost = int(this.kj.GetUser().TalentStatus.PresetInfo.AutoCfgs.Batch)
 		if count < cost {
 			return false, 0
 		}

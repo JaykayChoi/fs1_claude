@@ -55,7 +55,7 @@ func Init() error {
 // 		FFriend: &wdb.FFriend{
 // 			UserId:           inviteeUserId,
 // 			AccountId:        inviteeAccountId,
-// 			Lv:               int(s.Store().Hero.LvRow.Lv),
+// 			Lv:               int(s.Store().User.LvRow.Lv),
 // 			InvitorUserId:    invitorUserId,
 // 			InvitorAccountId: invitorAccountId,
 // 		},

@@ -92,7 +92,7 @@ func handleLumiSetExp(c *gin.Context) {
 		return
 	}
 
-	myLumi := s.Store().Hero.Lumi
+	myLumi := s.Store().User.Lumi
 	if packet.Exp <= myLumi.Exp {
 		rtutil.JsonSerr(c, serr.CodeInvalidParamIgnored)
 		return
@@ -133,7 +133,7 @@ func handleMaCompleteCreate(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myMa := myHero.MasekiAlchemy
 	if myMa.CreateFinishTime.IsZero() {
 		rtutil.JsonSerr(c, serr.CodeNotStarted)
@@ -169,7 +169,7 @@ func handleMaFinishCreate(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myMa := myHero.MasekiAlchemy
 	if myMa.CreateFinishTime.IsZero() {
 		rtutil.JsonSerr(c, serr.CodeNotStarted)
@@ -229,7 +229,7 @@ func handleMaEnchant(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myMa := myHero.MasekiAlchemy
 
 	if err := wdb.CheatMaEnchant(s.UserId(), myMa, grade, lv, step); err != nil {
@@ -243,7 +243,7 @@ func handleMaEnchant(c *gin.Context) {
 	myMa.Step = step
 
 	world.UpdateContentStat(s, genv.ContentStatFlagMa)
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMaseki)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMaseki)
 
 	rtutil.Log(c, zapper.Int("Grade", grade), zapper.Int("Lv", lv), zapper.Int("Step", step))
 

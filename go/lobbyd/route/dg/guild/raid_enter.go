@@ -80,7 +80,7 @@ func handleEnterRaid(c *gin.Context) {
 		}
 	}
 
-	stageRow, spawnWaves, err := getStageSpawnInfos(dgGuildRaid.GuildRaidRow, s.Store().Hero, s.Store().Inven)
+	stageRow, spawnWaves, err := getStageSpawnInfos(dgGuildRaid.GuildRaidRow, s.Store().User, s.Store().Inven)
 	if err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return

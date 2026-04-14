@@ -123,7 +123,7 @@ func GetOrAddServer(accountId cms.FAccountId) (cms.FServerId, error) {
 	gMutex.Lock()
 	defer gMutex.Unlock()
 
-	if gLastServer.population >= gconf.Var().AllocPlayersPerServer {
+	if gLastServer.population >= gconf.Var().AllocUsersPerServer {
 		if err := createNextServer(); err != nil {
 			return 0, err
 		}

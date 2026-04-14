@@ -30,7 +30,7 @@ func Init() {
 
 func GetTrack(userId cms.FUserId, s *session.FSession) (*genv.FTrack, error) {
 	myTrack := genv.NewTrack()
-	serverAge := s.Store().Hero.RegServer.ServerAge
+	serverAge := s.Store().User.RegServer.ServerAge
 	if err := wdb.GetFestivals(userId, myTrack, serverAge); err != nil {
 		return nil, err
 	}
@@ -551,10 +551,10 @@ func GetNonAccumulatingValue(s *session.FSession, trackingType cms.ETrackingType
 	cond1, cond2 int32, questPackNo cms.FQuestPackNo) (int32, bool) {
 
 	trackStore := s.Store().Track
-	heroStore := s.Store().Hero
+	heroStore := s.Store().User
 	jobStore := s.Store().Job
 	myInven := s.Store().Inven
-	myLumi := s.Store().Hero.Lumi
+	myLumi := s.Store().User.Lumi
 	mateReg := s.Store().MateReg
 
 	switch trackingType {
@@ -682,7 +682,7 @@ func GetNonAccumulatingValue(s *session.FSession, trackingType cms.ETrackingType
 		}
 		return 0, true
 	case cms.TrackingTypeGuildJoin:
-		if s.Store().Hero.UserGuild.GuildId.IsInvalid() {
+		if s.Store().User.UserGuild.GuildId.IsInvalid() {
 			return 0, true
 		}
 		return 1, true

@@ -37,7 +37,7 @@ func handleGuildDonate(c *gin.Context) {
 	}
 
 	// 기부 가능한지 확인
-	userGuild := s.Store().Hero.UserGuild
+	userGuild := s.Store().User.UserGuild
 	newDonationCount := userGuild.GuildDonationCount + 1
 	worldResetCounter := int32(world.ResetCounter(cms.ResetContentGuildDaily))
 	if userGuild.GuildDonationResetCounter != worldResetCounter {
@@ -110,8 +110,8 @@ func handleGuildDonate(c *gin.Context) {
 	}
 
 	// update memory
-	s.Store().Hero.UserGuild.GuildDonationCount = newDonationCount
-	s.Store().Hero.UserGuild.GuildDonationResetCounter = worldResetCounter
+	s.Store().User.UserGuild.GuildDonationCount = newDonationCount
+	s.Store().User.UserGuild.GuildDonationResetCounter = worldResetCounter
 	witem.ApplyToInventory(s, itemDiff)
 	wtrack.ApplyTrackDiff(s, trackDiff)
 
@@ -128,7 +128,7 @@ func handleGuildDonate(c *gin.Context) {
 		return
 	}
 
-	s.Store().Hero.UserGuild.GuildId = myGuild.GuildId
+	s.Store().User.UserGuild.GuildId = myGuild.GuildId
 
 	// resp
 	out := &l2c.FSocialGuildDonate{

@@ -44,15 +44,15 @@ func handleBattlefieldApplyResult(c *gin.Context) {
 	}
 
 	// 배치 시도
-	cId := s.Store().Hero.RegServer.ClusterId
-	serverId := s.Store().Hero.RegServer.ServerId
+	cId := s.Store().User.RegServer.ClusterId
+	serverId := s.Store().User.RegServer.ServerId
 	guildName := ""
 	guild := guild.GetGuildByUser(s.UserId())
 	if guild != nil {
 		guildName = guild.Name
 	}
-	chatProfileImageNo := s.Store().UserProfile.ChatProfileImageRow.No
-	combatPower := (s.Store().Hero.GirlCombatPower + s.Store().Hero.LordCombatPower) / 2
+	chatProfileImageNo := s.Store().User.ChatProfileImageRow.No
+	combatPower := (s.Store().User.GirlCombatPower + s.Store().User.LordCombatPower) / 2
 	if err := battlefield.ApplyResult(cId, packet.BattlefieldZoneNo,
 		int(packet.SpotIndex), s.UserId(), s.Nickname(), serverId,
 		guildName, packet.MateNo, chatProfileImageNo, combatPower, packet.Win); err != nil {

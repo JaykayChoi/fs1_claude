@@ -36,7 +36,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/hero/collection/enchantLv", handleCollectionEnchantLv)
 }
 
-func OnLogout(accountId cms.FAccountId, userId cms.FUserId, myHero *genv.FHero) {
+func OnLogout(accountId cms.FAccountId, userId cms.FUserId, myHero *genv.FUser) {
 	if myHero == nil {
 		return
 	}
@@ -48,10 +48,10 @@ func OnLogout(accountId cms.FAccountId, userId cms.FUserId, myHero *genv.FHero) 
 	myHero.CancelTalentCreation()
 }
 
-func getOrCreateHero(s *session.FSession) (*genv.FHero, bool, error) {
+func getOrCreateHero(s *session.FSession) (*genv.FUser, bool, error) {
 	userId := s.UserId()
 
-	hero, err := wdb.GetHero(userId)
+	hero, err := wdb.GetUser(userId)
 	if err == nil {
 		updateHeroBySession(hero, s)
 		return hero, false, nil
@@ -66,7 +66,7 @@ func getOrCreateHero(s *session.FSession) (*genv.FHero, bool, error) {
 		return nil, false, err
 	}
 
-	myHero := genv.NewHero()
+	myHero := genv.NewUser()
 	myHero.LvRow, err = cms.GetHeroLv(1)
 	myHero.DarkLv = 1
 	if err != nil {
@@ -78,7 +78,7 @@ func getOrCreateHero(s *session.FSession) (*genv.FHero, bool, error) {
 	return myHero, true, err
 }
 
-func updateHeroBySession(myHero *genv.FHero, s *session.FSession) {
+func updateHeroBySession(myHero *genv.FUser, s *session.FSession) {
 	myHero.RegServer = *s.RegServer()
 	myHero.UserGuild = s.UserGuild()
 	myHero.LastLogoutTime = s.UserLastLogoutTime()
@@ -91,7 +91,7 @@ func fixHeroLvByExp(c *gin.Context, s *session.FSession) bool {
 		return false
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	expItem, ok := myInven.MapByItemNo[cms.ItemNoExp]
 	if !ok {
@@ -122,16 +122,16 @@ func fixHeroLvByExp(c *gin.Context, s *session.FSession) bool {
 }
 
 func fixHeroRedisFields(c *gin.Context, s *session.FSession) bool {
-	if s.Store().Hero.RegServer.ServerId.IsInvalid() {
+	if s.Store().User.RegServer.ServerId.IsInvalid() {
 		return true
 	}
 
-	lp, err := lookup.GetBasicPlayer(s.UserId())
+	lp, err := lookup.GetBasicUser(s.UserId())
 	if err == nil && !shouldFixHeroRedisFields(lp, s) {
 		return true
 	}
 
-	if err := lookup.SaveBasicPlayer(s.UserId(), s.Store()); err != nil {
+	if err := lookup.SaveBasicUser(s.UserId(), s.Store()); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return false
 	}
@@ -140,7 +140,7 @@ func fixHeroRedisFields(c *gin.Context, s *session.FSession) bool {
 }
 
 func shouldFixHeroRedisFields(lp *co.FLookupBasic, s *session.FSession) bool {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if lp.Lv != myHero.LvRow.Lv {
 		return true

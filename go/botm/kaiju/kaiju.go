@@ -176,10 +176,10 @@ func (this *FKaiju) ServerId() cms.FServerId {
 	if this.store == nil {
 		return 0
 	}
-	if this.store.Hero == nil {
+	if this.store.User == nil {
 		return 0
 	}
-	return this.store.Hero.RegServer.ServerId
+	return this.store.User.RegServer.ServerId
 }
 
 func (this *FKaiju) NumServerId() int {
@@ -259,7 +259,10 @@ func (this *FKaiju) UserProfile() *genv.FUserProfile {
 		return nil
 	}
 
-	return this.store.UserProfile
+	return &genv.FUserProfile{
+		Name:            this.store.User.Name,
+		NameChangeCount: this.store.User.NameChangeCount,
+	}
 }
 
 func (this *FKaiju) Nickname() string {
@@ -267,7 +270,7 @@ func (this *FKaiju) Nickname() string {
 		return ""
 	}
 
-	return this.store.UserProfile.Name
+	return this.store.User.Name
 }
 
 // func (this *FKaiju) GetAdv() *genv.FAdv {
@@ -298,21 +301,21 @@ func (this *FKaiju) Nickname() string {
 // 	return this.store.HuntContent.Hunt
 // }
 
-func (this *FKaiju) GetHero() *genv.FHero {
+func (this *FKaiju) GetUser() *genv.FUser {
 	if this.store == nil {
 		return nil
 	}
 
-	return this.store.Hero
+	return this.store.User
 }
 
-// func (this *FKaiju) GetInven() *genv.FInven {
-// 	if this.store == nil {
-// 		return nil
-// 	}
+func (this *FKaiju) GetInven() *genv.FInven {
+	if this.store == nil {
+		return nil
+	}
 
-// 	return this.store.Inven
-// }
+	return this.store.Inven
+}
 
 // func (this *FKaiju) GetSummon() *genv.FSummon {
 // 	if this.store == nil {
@@ -367,7 +370,7 @@ func (this *FKaiju) GetHero() *genv.FHero {
 // }
 
 // func (this *FKaiju) HeroLv() int {
-// 	myHero := this.GetHero()
+// 	myHero := this.GetUser()
 // 	if myHero == nil {
 // 		return 0
 // 	}
@@ -425,19 +428,19 @@ func (this *FKaiju) LastVerified() *l2c.FVerify {
 	return this.lastVerified
 }
 
-// func (this *FKaiju) CountItem(no cms.FItemNo) int {
-// 	myInven := this.GetInven()
-// 	if myInven == nil {
-// 		return 0
-// 	}
+func (this *FKaiju) CountItem(no cms.FItemNo) int {
+	myInven := this.GetInven()
+	if myInven == nil {
+		return 0
+	}
 
-// 	ig := myInven.MapByItemNo[no]
-// 	if ig == nil {
-// 		return 0
-// 	}
+	ig := myInven.MapByItemNo[no]
+	if ig == nil {
+		return 0
+	}
 
-// 	return ig.GetAmount()
-// }
+	return ig.GetAmount()
+}
 
 // func (this *FKaiju) GetItemById(id cms.FItemId) genv.IItem {
 // 	myInven := this.GetInven()
@@ -489,8 +492,8 @@ func (this *FKaiju) LastVerified() *l2c.FVerify {
 // // it clones only fields set until login
 func (this *FKaiju) CloneSession() *FKaiju {
 	store := genv.NewStore()
-	store.UserProfile = &genv.FUserProfile{
-		Name: this.store.UserProfile.Name,
+	store.User = &genv.FUser{
+		Name: this.store.User.Name,
 	}
 
 	return &FKaiju{
@@ -659,7 +662,7 @@ func (this *FKaiju) RegisterNickname(name string) {
 		Nickname: name,
 	}
 
-	this.request("/secure/player/registerNickname", packet, this.onRegisterNickname)
+	this.request("/secure/user/registerNickname", packet, this.onRegisterNickname)
 }
 
 // func (this *FKaiju) ChangeNickname(name string) {
@@ -667,7 +670,7 @@ func (this *FKaiju) RegisterNickname(name string) {
 // 		Nickname: name,
 // 	}
 
-// 	this.request("/secure/player/changeNickname", packet, this.onChangeNickname)
+// 	this.request("/secure/user/changeNickname", packet, this.onChangeNickname)
 // }
 
 // func (this *FKaiju) ChangeProfile(chatProfileImageNo cms.FChatProfileImageNo) {
@@ -675,7 +678,7 @@ func (this *FKaiju) RegisterNickname(name string) {
 // 		ChatProfileImageNo: chatProfileImageNo,
 // 	}
 
-// 	this.request("/secure/player/changeProfile", packet, this.onChangeProfile)
+// 	this.request("/secure/user/changeProfile", packet, this.onChangeProfile)
 // }
 
 // func (this *FKaiju) AuthChangeServer(serverId cms.FServerId) {
@@ -689,7 +692,7 @@ func (this *FKaiju) RegisterNickname(name string) {
 // func (this *FKaiju) PlayerGetServersForComeback() {
 // 	packet := &c2l.FGetServersForComeback{}
 
-// 	this.request("/secure/player/getServersForComeback", packet, this.onGetServersForComeback)
+// 	this.request("/secure/user/getServersForComeback", packet, this.onGetServersForComeback)
 // }
 
 // func (this *FKaiju) PlayerConfirmServerForComeback(isEventApplied bool, serverId cms.FServerId) {
@@ -698,115 +701,116 @@ func (this *FKaiju) RegisterNickname(name string) {
 // 		ServerId:       serverId,
 // 	}
 
-// 	this.request("/secure/player/confirmServerForComeback", packet, this.onConfirmServerForComeback)
+// 	this.request("/secure/user/confirmServerForComeback", packet, this.onConfirmServerForComeback)
 // }
 
-// func (this *FKaiju) ReqStatus() {
-// 	this.ItemStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+func (this *FKaiju) ReqStatus() {
+	this.ItemStatus()
+	if this.GetLastErr() != nil {
+		return
+	}
 
-// 	this.HeroStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// FS1: 아래 Status 함수들 미구현. 구현 시 주석 해제.
+	// this.HeroStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.MateStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// this.MateStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.JobStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// this.JobStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.HuntStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// this.HuntStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.SummonStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// this.SummonStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.MailStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// this.MailStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.ShopStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// this.ShopStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.ReqDgStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// this.ReqDgStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.TrackStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// this.TrackStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	// this depends on content stat
-// 	this.CheckInStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// // this depends on content stat
+	// this.CheckInStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	// this should be last
-// 	this.AdvStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// // this should be last
+	// this.AdvStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	// exceptional requests to do more like a client
-// 	this.TrackStatus()
-// 	if this.GetLastErr() != nil {
-// 		return
-// 	}
+	// // exceptional requests to do more like a client
+	// this.TrackStatus()
+	// if this.GetLastErr() != nil {
+	// 	return
+	// }
 
-// 	this.SocialGuildStatus()
-// }
+	// this.SocialGuildStatus()
+}
 
-// func (this *FKaiju) CheatItem(no cms.FItemNo, amount int) {
-// 	packet := &c2l.FCheatItem{
-// 		No:     no,
-// 		Amount: cms.FI64Id(amount),
-// 	}
+func (this *FKaiju) CheatItem(no cms.FItemNo, amount int) {
+	packet := &c2l.FCheatItem{
+		No:     no,
+		Amount: cms.FI64Id(amount),
+	}
 
-// 	this.request("/secure/cheat/item", packet, this.onCheatItem)
-// }
+	this.request("/secure/cheat/item", packet, this.onCheatItem)
+}
 
-// func (this *FKaiju) CheatItemLv(no cms.FItemNo, amount int, lv int) {
-// 	packet := &c2l.FCheatItem{
-// 		No:     no,
-// 		Amount: cms.FI64Id(amount),
-// 		Lv:     int32(lv),
-// 	}
+func (this *FKaiju) CheatItemLv(no cms.FItemNo, amount int, lv int) {
+	packet := &c2l.FCheatItem{
+		No:     no,
+		Amount: cms.FI64Id(amount),
+		Lv:     int32(lv),
+	}
 
-// 	this.request("/secure/cheat/item", packet, this.onCheatItem)
-// }
+	this.request("/secure/cheat/item", packet, this.onCheatItem)
+}
 
-// func (this *FKaiju) CheatNewUniqueItem(no cms.FItemNo) {
-// 	packet := &c2l.FCheatNewUniqueItem{
-// 		No: no,
-// 	}
+func (this *FKaiju) CheatNewUniqueItem(no cms.FItemNo) {
+	packet := &c2l.FCheatNewUniqueItem{
+		No: no,
+	}
 
-// 	this.request("/secure/cheat/newUniqueItem", packet, this.onCheatNewUniqueItem)
-// }
+	this.request("/secure/cheat/newUniqueItem", packet, this.onCheatNewUniqueItem)
+}
 
-// func (this *FKaiju) CheatDelUniqueItem(id cms.FItemId) {
-// 	packet := &c2l.FCheatDelUniqueItem{
-// 		Id: id,
-// 	}
+func (this *FKaiju) CheatDelUniqueItem(id cms.FItemId) {
+	packet := &c2l.FCheatDelUniqueItem{
+		Id: id,
+	}
 
-// 	this.request("/secure/cheat/delUniqueItem", packet, this.onCheatDelUniqueItem)
-// }
+	this.request("/secure/cheat/delUniqueItem", packet, this.onCheatDelUniqueItem)
+}
 
 // func (this *FKaiju) CheatNewSeasonPass(passGroupNo cms.FPassGroupNo) {
 // 	packet := &c2l.FCheatNewSeasonPass{
@@ -974,8 +978,8 @@ func (this *FKaiju) RegisterNickname(name string) {
 // 		LordCombatPower: lordCombatPower,
 // 	}
 
-// 	this.store.Hero.GirlCombatPower = girlCombatPower
-// 	this.store.Hero.LordCombatPower = lordCombatPower
+// 	this.store.User.GirlCombatPower = girlCombatPower
+// 	this.store.User.LordCombatPower = lordCombatPower
 
 // 	this.request("/secure/adv/win", packet, this.onAdvWin)
 // }
@@ -1293,7 +1297,7 @@ func (this *FKaiju) RegisterNickname(name string) {
 
 // func (this *FKaiju) SocialGuildDisband() {
 // 	packet := &c2l.FSocialGuildDisband{
-// 		GuildId: this.store.Hero.UserGuild.GuildId,
+// 		GuildId: this.store.User.UserGuild.GuildId,
 // 	}
 
 // 	this.request("/secure/social/guild/disband", packet, this.onSocialGuildDisband)
@@ -1344,11 +1348,11 @@ func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 	return this.lastL2cPacket
 }
 
-// func (this *FKaiju) ItemStatus() {
-// 	packet := &c2l.FItemStatus{}
+func (this *FKaiju) ItemStatus() {
+	packet := &c2l.FItemStatus{}
 
-// 	this.request("/secure/item/status", packet, this.onItemStatus)
-// }
+	this.request("/secure/item/status", packet, this.onItemStatus)
+}
 
 // func (this *FKaiju) MateStatus() {
 // 	packet := &c2l.FMateStatus{}
@@ -1733,7 +1737,7 @@ func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 // }
 
 // func (this *FKaiju) HeroMasekiAlchemyEnchant() {
-// 	myMa := this.store.Hero.MasekiAlchemy
+// 	myMa := this.store.User.MasekiAlchemy
 // 	packet := &c2l.FHeroMasekiAlchemyEnchant{
 // 		CurGrade: int32(myMa.Grade),
 // 		CurLv:    int32(myMa.Lv),
@@ -1773,7 +1777,7 @@ func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 
 // func (this *FKaiju) HeroLumiGetLvReward() {
 // 	packet := &c2l.FHeroLumiGetLvReward{
-// 		LvToReward: this.store.Hero.Lumi.RewardedLv + 1,
+// 		LvToReward: this.store.User.Lumi.RewardedLv + 1,
 // 	}
 
 // 	this.request("/secure/hero/lumi/getLvReward", packet, this.onHeroLumiGetLvReward)
@@ -2257,16 +2261,16 @@ func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 // 		LordCombatPower: lordCombatPower,
 // 	}
 
-// 	this.store.Hero.GirlCombatPower = girlCombatPower
-// 	this.store.Hero.LordCombatPower = lordCombatPower
+// 	this.store.User.GirlCombatPower = girlCombatPower
+// 	this.store.User.LordCombatPower = lordCombatPower
 
 // 	this.request("/secure/pvp/arena/register", packet, this.onPvpArenaRegister)
 // }
 
 // func (this *FKaiju) PvpArenaHome() {
 // 	packet := &c2l.FPvpArenaHome{
-// 		GirlCombatPower: this.store.Hero.GirlCombatPower,
-// 		LordCombatPower: this.store.Hero.LordCombatPower,
+// 		GirlCombatPower: this.store.User.GirlCombatPower,
+// 		LordCombatPower: this.store.User.LordCombatPower,
 // 	}
 
 // 	this.request("/secure/pvp/arena/home", packet, this.onPvpArenaHome)
@@ -2281,7 +2285,7 @@ func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 // }
 
 // func (this *FKaiju) PvpArenaEnter(oppIndex int) {
-// 	myArena := this.store.Hero.Pvp.Arena
+// 	myArena := this.store.User.Pvp.Arena
 // 	rankingPackRow := cms.RankingPackRowsByType[myArena.RankingType]
 // 	packet := &c2l.FPvpArenaEnter{
 // 		ArenaPackNo: rankingPackRow.ArenaPackNo,
@@ -2294,7 +2298,7 @@ func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 // }
 
 // func (this *FKaiju) PvpArenaEnterByOppId(oppId cms.FUserId) {
-// 	myArena := this.store.Hero.Pvp.Arena
+// 	myArena := this.store.User.Pvp.Arena
 // 	rankingPackRow := cms.RankingPackRowsByType[myArena.RankingType]
 // 	packet := &c2l.FPvpArenaEnter{
 // 		ArenaPackNo: rankingPackRow.ArenaPackNo,
@@ -2308,7 +2312,7 @@ func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 // }
 
 // func (this *FKaiju) PvpArenaWin() {
-// 	myArena := this.store.Hero.Pvp.Arena
+// 	myArena := this.store.User.Pvp.Arena
 // 	rankingPackRow := cms.RankingPackRowsByType[myArena.RankingType]
 // 	packet := &c2l.FPvpArenaWin{
 // 		ArenaPackNo: rankingPackRow.ArenaPackNo,
@@ -2319,7 +2323,7 @@ func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 // }
 
 // func (this *FKaiju) PvpArenaLose() {
-// 	myArena := this.store.Hero.Pvp.Arena
+// 	myArena := this.store.User.Pvp.Arena
 // 	rankingPackRow := cms.RankingPackRowsByType[myArena.RankingType]
 // 	packet := &c2l.FPvpArenaLose{
 // 		ArenaPackNo: rankingPackRow.ArenaPackNo,

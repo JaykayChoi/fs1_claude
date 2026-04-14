@@ -60,7 +60,7 @@ func handlePromote(c *gin.Context) {
 
 	wjob.ApplyPromote(myJob, dbPromote)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagJob)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagJob)
 
 	out := &l2c.FJobPromote{
 		Stance:             packet.Stance,
@@ -99,7 +99,7 @@ func handleReset(c *gin.Context) {
 	witem.ApplyToInventory(yard.s, yard.itemDiff)
 	wjob.ApplyReset(myJob, myAwak, dbReset)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagJob)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagJob)
 
 	out := l2c.FJobReset{
 		Stance:          packet.Stance,
@@ -119,7 +119,7 @@ func validatePromotePacket(c *gin.Context, packet *c2l.FJobPromote) *fPromoteYar
 		return nil
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myJob := s.Store().Job
 
 	jobRow, questPack := wjob.GetJobByStance(myJob, packet.Stance)

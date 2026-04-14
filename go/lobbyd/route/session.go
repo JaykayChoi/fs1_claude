@@ -16,16 +16,17 @@ import (
 
 	// FS1: CMS/Proto 타입 미생성으로 게임 시스템 라우트 주석 처리. 차후 복원 예정.
 	// "fs1/lobbyd/route/adv"
-	// "fs1/lobbyd/route/cheat"
+	"fs1/lobbyd/route/cheat"
+	"fs1/lobbyd/route/user"
 	// "fs1/lobbyd/route/checkin"
 	// "fs1/lobbyd/route/dg"
 	// "fs1/lobbyd/route/hero"
 	// "fs1/lobbyd/route/hunt"
-	// "fs1/lobbyd/route/item"
+	"fs1/lobbyd/route/item"
 	// "fs1/lobbyd/route/job"
 	// "fs1/lobbyd/route/mail"
 	// "fs1/lobbyd/route/mate"
-	// "fs1/lobbyd/route/player"
+	// "fs1/lobbyd/route/user"
 	// "fs1/lobbyd/route/preset"
 	// "fs1/lobbyd/route/pvp"
 	// "fs1/lobbyd/route/shop"
@@ -56,7 +57,8 @@ func RouteSession(w *websvc.FWebSvc) {
 		// adv.Route(secure)
 		// hunt.Route(secure)
 		// hero.Route(secure)
-		// player.Route(secure)
+		user.Route(secure)
+		item.RouteStatus(secure)
 		// item.Route(secure)
 		// talent.Route(secure)
 		// skill.Route(secure)
@@ -73,7 +75,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		// pvp.Route(secure)
 
 		if gconf.CheatEnabled {
-			// cheat.Route(secure)
+			cheat.Route(secure)
 		}
 	}
 
@@ -143,7 +145,7 @@ func handleServiceStatus(c *gin.Context) {
 
 func routerLogoutHandler(s *session.FSession) {
 	/*
-		hero.OnLogout(s.AccountId(), s.UserId(), s.Store().Hero)
+		hero.OnLogout(s.AccountId(), s.UserId(), s.Store().User)
 		hunt.PauseHuntBySystem(s, s.Store().HuntContent.Hunt)
 		dg.OnLogout(s)
 		wpvp.OnLogout(s)

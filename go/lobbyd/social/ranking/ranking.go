@@ -49,8 +49,8 @@ type fRefreshRankingRes[T wdb.IPlayerRank] struct {
 	err       error
 }
 
-type fRefreshAntRes = fRefreshRankingRes[*wdb.FPlayerRank]
-type fRefreshAdvRes = fRefreshRankingRes[*wdb.FPlayerStageRank]
+type fRefreshAntRes = fRefreshRankingRes[*wdb.FUserRank]
+type fRefreshAdvRes = fRefreshRankingRes[*wdb.FUserStageRank]
 
 type fSettleAdvYard struct {
 	serverId        cms.FServerId
@@ -59,7 +59,7 @@ type fSettleAdvYard struct {
 	oldResetCounter int
 	curResetCounter int
 	cfgTopCount     int
-	top             []*wdb.FPlayerStageRank
+	top             []*wdb.FUserStageRank
 }
 
 const GGeneralMinScore = 1
@@ -76,8 +76,8 @@ var GNewGuildMemberScore func(guildId cms.FGuildId) []co.FGuildMemberScore
 var gWg sync.WaitGroup
 var gQuitCh chan struct{}
 
-var gManagers map[cms.ERankingType]*FManager[*wdb.FPlayerRank]
-var gStageManagers map[cms.ERankingType]*FManager[*wdb.FPlayerStageRank]
+var gManagers map[cms.ERankingType]*FManager[*wdb.FUserRank]
+var gStageManagers map[cms.ERankingType]*FManager[*wdb.FUserStageRank]
 var gClusterManagers map[cms.ERankingType]*FClusterManager[*wdb.FClusterRank]
 var gGuildManagers map[cms.ERankingType]*FClusterManager[*wdb.FGuildRank]
 var gRefreshManagers map[cms.ERankingType]*FRefreshManager
@@ -88,8 +88,8 @@ func Init() error {
 
 	gQuitCh = make(chan struct{})
 
-	gManagers = map[cms.ERankingType]*FManager[*wdb.FPlayerRank]{}
-	gStageManagers = map[cms.ERankingType]*FManager[*wdb.FPlayerStageRank]{}
+	gManagers = map[cms.ERankingType]*FManager[*wdb.FUserRank]{}
+	gStageManagers = map[cms.ERankingType]*FManager[*wdb.FUserStageRank]{}
 	gClusterManagers = map[cms.ERankingType]*FClusterManager[*wdb.FClusterRank]{}
 	gGuildManagers = map[cms.ERankingType]*FClusterManager[*wdb.FGuildRank]{}
 	gRefreshManagers = map[cms.ERankingType]*FRefreshManager{}
@@ -151,7 +151,7 @@ func Shutdown() {
 }
 
 func GetServerRanking(serverId cms.FServerId,
-	rankingType cms.ERankingType) *FServerRanking[*wdb.FPlayerRank] {
+	rankingType cms.ERankingType) *FServerRanking[*wdb.FUserRank] {
 
 	man, ok := gManagers[rankingType]
 	if !ok {
@@ -167,7 +167,7 @@ func GetServerRanking(serverId cms.FServerId,
 }
 
 func GetStageServerRanking(serverId cms.FServerId,
-	rankingType cms.ERankingType) *FServerRanking[*wdb.FPlayerStageRank] {
+	rankingType cms.ERankingType) *FServerRanking[*wdb.FUserStageRank] {
 
 	man, ok := gStageManagers[rankingType]
 	if !ok {
@@ -199,7 +199,7 @@ func GetClusterGuildRanking(clusterId cms.FClusterId,
 }
 
 func Register(userId cms.FUserId, store *genv.FStore) error {
-	myHero := store.Hero
+	myHero := store.User
 	myAdv := store.Adv
 	myRankingCheckIn := &store.CheckIn.Ranking
 
@@ -226,7 +226,7 @@ func Register(userId cms.FUserId, store *genv.FStore) error {
 func RegisterArena(userId cms.FUserId, store *genv.FStore,
 	girlCombatPower, lordCombatPower float64) error {
 
-	myHero := store.Hero
+	myHero := store.User
 
 	dbRanking := wdb.FRegisterArena{
 		UserId:          userId,
@@ -254,8 +254,8 @@ func RegisterArena(userId cms.FUserId, store *genv.FStore,
 	gClusterProviders[cms.RankingTypeArenaGirlWeekly].Register(clusterId, resetCounter, girlRank)
 	gClusterProviders[cms.RankingTypeArenaLordWeekly].Register(clusterId, resetCounter, lordRank)
 
-	redisGirlCombatPower := fmt.Sprintf("%.0f", store.Hero.GirlCombatPower)
-	redisLordCombatPower := fmt.Sprintf("%.0f", store.Hero.LordCombatPower)
+	redisGirlCombatPower := fmt.Sprintf("%.0f", store.User.GirlCombatPower)
+	redisLordCombatPower := fmt.Sprintf("%.0f", store.User.LordCombatPower)
 
 	return wredis.SaveAllArenas(userId, myHero.RegServer.ClusterId, resetCounter,
 		girlScore, lordScore,
@@ -265,7 +265,7 @@ func RegisterArena(userId cms.FUserId, store *genv.FStore,
 }
 
 func ReregisterArena(userId cms.FUserId, store *genv.FStore, resetCounter int) error {
-	myHero := store.Hero
+	myHero := store.User
 
 	girlScore, lordScore := cms.GetArenaBaseScores()
 
@@ -282,7 +282,7 @@ func ReregisterArena(userId cms.FUserId, store *genv.FStore, resetCounter int) e
 
 func SaveAdv(s *session.FSession, colorVal float64) error {
 	userId := s.UserId()
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	serverId := myHero.RegServer.ServerId
 	myAdv := s.Store().Adv
 
@@ -310,7 +310,7 @@ func SaveAdvWithType(advType cms.EAdvType, s *session.FSession, colorVal float64
 	// mate
 
 	userId := s.UserId()
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	serverId := myHero.RegServer.ServerId
 	clusterId := myHero.RegServer.ClusterId
 	myAdv := s.Store().MateReg.Adv
@@ -349,7 +349,7 @@ func SaveArenaCombat(yard provider.IArenaCombatYard) error {
 }
 
 func UpdateArenaUserNickname(s *session.FSession) {
-	if !s.Store().Hero.IsRegisteredArena() {
+	if !s.Store().User.IsRegisteredArena() {
 		return
 	}
 
@@ -361,7 +361,7 @@ func UpdateArenaUserNickname(s *session.FSession) {
 }
 
 func UpdateArenaUserCombatPower(s *session.FSession) {
-	if !s.Store().Hero.IsRegisteredArena() {
+	if !s.Store().User.IsRegisteredArena() {
 		return
 	}
 
@@ -373,7 +373,7 @@ func UpdateArenaUserCombatPower(s *session.FSession) {
 }
 
 func UpdateArenaUserChatProfile(s *session.FSession) {
-	if !s.Store().Hero.IsRegisteredArena() {
+	if !s.Store().User.IsRegisteredArena() {
 		return
 	}
 
@@ -402,7 +402,7 @@ func GetArenaRecords(userId cms.FUserId, rtype cms.ERankingType) []co.FArenaReco
 }
 
 func SaveAnt(s *session.FSession, dbAnt *wdb.FDgAntScore) error {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	userId := dbAnt.UserId
 	serverId := myHero.RegServer.ServerId
 	packNo := dbAnt.AntPackNo
@@ -429,7 +429,7 @@ func SaveEvent(s *session.FSession,
 	rankingType cms.ERankingType, oriScore int, timeScore int, resetCounter int) error {
 
 	userId := s.UserId()
-	serverId := s.Store().Hero.RegServer.ServerId
+	serverId := s.Store().User.RegServer.ServerId
 
 	// 기획상 이벤트 기간이 최대 23일이라 하였기 때문에 발생할 일은 없지만 혹시 모르니 가드
 	if timeScore >= GScoreShiftForSoftTieBreak {
@@ -448,7 +448,7 @@ func SaveDgEvent(s *session.FSession,
 	rankingType cms.ERankingType, score float64, resetCounter int) error {
 
 	userId := s.UserId()
-	serverId := s.Store().Hero.RegServer.ServerId
+	serverId := s.Store().User.RegServer.ServerId
 
 	switch rankingType {
 	case cms.RankingTypeEventDg1:
@@ -470,7 +470,7 @@ func SaveFestival(s *session.FSession,
 	resetContent cms.EResetContent, oriScore uint64, timeScore uint64) error {
 
 	userId := s.UserId()
-	serverId := s.Store().Hero.RegServer.ServerId
+	serverId := s.Store().User.RegServer.ServerId
 	resetCounter := genv.GServerResetCounter(serverId, resetContent)
 
 	if timeScore >= GScoreShiftForSoftTieBreak {
@@ -484,7 +484,7 @@ func SaveFestival(s *session.FSession,
 
 func SaveFestivalStage(s *session.FSession) error {
 	userId := s.UserId()
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	serverId := myHero.RegServer.ServerId
 	myAdv := s.Store().Adv
 	resetContent := cms.ResetContentFestivalStage
@@ -506,30 +506,30 @@ func IncGuildReyja(s *session.FSession, resetCounter int, score float64) error {
 		score = GGeneralMinScore
 	}
 
-	guildId := s.Store().Hero.UserGuild.GuildId
-	clusterId := s.Store().Hero.RegServer.ClusterId
+	guildId := s.Store().User.UserGuild.GuildId
+	clusterId := s.Store().User.RegServer.ClusterId
 
 	return wredis.IncGuildReyja(s.UserId(), guildId, clusterId, resetCounter, score, time.Now())
 }
 
-func GetAdvRank(userId cms.FUserId, serverId cms.FServerId) (*wdb.FPlayerStageRank, error) {
-	player, err := wredis.GetAdvRank(userId, serverId)
+func GetAdvRank(userId cms.FUserId, serverId cms.FServerId) (*wdb.FUserStageRank, error) {
+	user, err := wredis.GetAdvRank(userId, serverId)
 	if err != nil {
 		return nil, err
 	}
 
-	if player.Rank <= gconf.AdvRanking.BreakTieWithinRank {
-		err = breakTie(wredis.MakeAdvRankingKey(serverId), wredis.GHighestStageUmField, player)
+	if user.Rank <= gconf.AdvRanking.BreakTieWithinRank {
+		err = breakTie(wredis.MakeAdvRankingKey(serverId), wredis.GHighestStageUmField, user)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	return player, nil
+	return user, nil
 }
 
 func GetAdvRankByType(advType cms.EAdvType, userId cms.FUserId,
-	regServer *co.FRegServer) (*wdb.FPlayerStageRank, error) {
+	regServer *co.FRegServer) (*wdb.FUserStageRank, error) {
 
 	serverId := regServer.ServerId
 	clusterId := regServer.ClusterId
@@ -546,32 +546,32 @@ func GetAdvRankByType(advType cms.EAdvType, userId cms.FUserId,
 		if err != nil {
 			return nil, err
 		}
-		player := wdb.ClusterToStageRank(rank)
+		user := wdb.ClusterToStageRank(rank)
 
-		if player.Rank <= gconf.AdvRanking.BreakTieWithinRank {
+		if user.Rank <= gconf.AdvRanking.BreakTieWithinRank {
 			err = breakTie(wredis.MakeMateAdvRankingKeyInCluster(clusterId),
-				wredis.GMateHighestStageUmField, player)
+				wredis.GMateHighestStageUmField, user)
 			if err != nil {
 				return nil, err
 			}
 		}
 
-		return player, nil
+		return user, nil
 	}
 
-	player, err := wredis.GetMateAdvRank(userId, serverId)
+	user, err := wredis.GetMateAdvRank(userId, serverId)
 	if err != nil {
 		return nil, err
 	}
 
-	if player.Rank <= gconf.AdvRanking.BreakTieWithinRank {
-		err = breakTie(wredis.MakeMateAdvRankingKey(serverId), wredis.GMateHighestStageUmField, player)
+	if user.Rank <= gconf.AdvRanking.BreakTieWithinRank {
+		err = breakTie(wredis.MakeMateAdvRankingKey(serverId), wredis.GMateHighestStageUmField, user)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	return player, nil
+	return user, nil
 }
 
 func GetClusterRank(userId cms.FUserId, clusterId cms.FClusterId,
@@ -611,7 +611,7 @@ func GetClusterRanking(clusterId cms.FClusterId,
 }
 
 func GetAntRank(userId cms.FUserId, serverId cms.FServerId,
-	packNo cms.FDgAntPackNo, resetCounter int) (*wdb.FPlayerRank, error) {
+	packNo cms.FDgAntPackNo, resetCounter int) (*wdb.FUserRank, error) {
 
 	return wredis.GetAntRank(userId, serverId, packNo, resetCounter)
 }
@@ -623,7 +623,7 @@ func GetMyAntRank(userId cms.FUserId, serverId cms.FServerId,
 }
 
 func GetFestivalRank(userId cms.FUserId, serverId cms.FServerId,
-	festivalType cms.EFestivalType, resetCounter int) (*wdb.FPlayerRank, error) {
+	festivalType cms.EFestivalType, resetCounter int) (*wdb.FUserRank, error) {
 
 	resetContent, _ := cms.MapFestivalTypeToResetContent(festivalType)
 	return wredis.GetFestivalRank(userId, serverId, resetContent, resetCounter)
@@ -637,7 +637,7 @@ func GetMyFestivalRank(userId cms.FUserId, serverId cms.FServerId,
 }
 
 func GetFestivalStageRank(userId cms.FUserId, serverId cms.FServerId,
-	resetCounter int) (*wdb.FPlayerStageRank, error) {
+	resetCounter int) (*wdb.FUserStageRank, error) {
 
 	return wredis.GetFestivalStageRank(userId, serverId, cms.ResetContentFestivalStage, resetCounter)
 }
@@ -653,7 +653,7 @@ func GetMyEventRank(userId cms.FUserId, serverId cms.FServerId,
 }
 
 func GetEventRank(userId cms.FUserId, serverId cms.FServerId,
-	rankPackRow *cms.FRankingPackRow, resetCounter int) (*wdb.FPlayerRank, error) {
+	rankPackRow *cms.FRankingPackRow, resetCounter int) (*wdb.FUserRank, error) {
 	if rankPackRow == nil {
 		return nil, nil
 	}
@@ -773,22 +773,22 @@ func initAdv() error {
 		return err
 	}
 
-	man := &FManager[*wdb.FPlayerStageRank]{}
+	man := &FManager[*wdb.FUserStageRank]{}
 	gStageManagers[cms.RankingTypeStage] = man
 
-	newPlayerFn := func(base *wdb.FBasePlayerRank) *wdb.FPlayerStageRank {
-		player := &wdb.FPlayerStageRank{}
-		player.Init(base)
-		return player
+	newUserFn := func(base *wdb.FBasePlayerRank) *wdb.FUserStageRank {
+		user := &wdb.FUserStageRank{}
+		user.Init(base)
+		return user
 	}
 
-	if err := man.init(&fInitManParam[*wdb.FPlayerStageRank]{
+	if err := man.init(&fInitManParam[*wdb.FUserStageRank]{
 		conf:           &gconf.AdvRanking,
 		rankingType:    cms.RankingTypeStage,
 		resetContent:   cms.ResetContentAdvWeekly,
 		keyScorePolicy: eKeyScorePolicyBreakTieKeepRank,
 		heroFields:     wredis.GAdvRankerHeroFields,
-		newPlayerFn:    newPlayerFn,
+		newUserFn:    newUserFn,
 		cmpPlayerFn:    cmpPlayerStageRank,
 	}); err != nil {
 		return err
@@ -805,23 +805,23 @@ func initAdv() error {
 			resetContent:   cms.ResetContentAdvWeekly,
 			keyScorePolicy: eKeyScorePolicyBreakTieKeepRank,
 			playerFields:   wredis.GMateAdvClusterFields,
-			newPlayerFn:    provider.NewClusterRank,
+			newUserFn:    provider.NewClusterRank,
 			cmpPlayerFn:    provider.CmpClusterRank,
 		}); err != nil {
 			return err
 		}
 	} else {
-		mateMan := &FManager[*wdb.FPlayerStageRank]{}
+		mateMan := &FManager[*wdb.FUserStageRank]{}
 		gStageManagers[cms.RankingTypeMateStage] = mateMan
 
-		if err := mateMan.init(&fInitManParam[*wdb.FPlayerStageRank]{
+		if err := mateMan.init(&fInitManParam[*wdb.FUserStageRank]{
 			name:           wredis.GMateAdvRankingName,
 			conf:           &gconf.AdvRanking,
 			rankingType:    cms.RankingTypeMateStage,
 			resetContent:   cms.ResetContentAdvWeekly,
 			keyScorePolicy: eKeyScorePolicyBreakTieKeepRank,
 			heroFields:     wredis.GMateAdvRankerHeroFields,
-			newPlayerFn:    newPlayerFn,
+			newUserFn:    newUserFn,
 			cmpPlayerFn:    cmpPlayerStageRank,
 		}); err != nil {
 			return err
@@ -839,39 +839,39 @@ func initAnt() error {
 		return err
 	}
 
-	pAntMan := &FManager[*wdb.FPlayerRank]{}
-	mAntMan := &FManager[*wdb.FPlayerRank]{}
+	pAntMan := &FManager[*wdb.FUserRank]{}
+	mAntMan := &FManager[*wdb.FUserRank]{}
 
 	gManagers[cms.RankingTypeAntPhysical] = pAntMan
 	gManagers[cms.RankingTypeAntMagic] = mAntMan
 
-	newPlayerFn := func(base *wdb.FBasePlayerRank) *wdb.FPlayerRank {
-		player := &wdb.FPlayerRank{}
-		player.Init(base)
-		return player
+	newUserFn := func(base *wdb.FBasePlayerRank) *wdb.FUserRank {
+		user := &wdb.FUserRank{}
+		user.Init(base)
+		return user
 	}
 
-	if err := mAntMan.init(&fInitManParam[*wdb.FPlayerRank]{
+	if err := mAntMan.init(&fInitManParam[*wdb.FUserRank]{
 		name:           wredis.MakeAntRankingName(cms.FreyjaMAntPackNo),
 		conf:           &gconf.AntRanking,
 		rankingType:    cms.RankingTypeAntMagic,
 		resetContent:   cms.ResetContentDgWeekly,
 		keyScorePolicy: eKeyScorePolicyIgnoreTieResetRank,
 		heroFields:     wredis.GMAntRankerHeroFields,
-		newPlayerFn:    newPlayerFn,
+		newUserFn:    newUserFn,
 		cmpPlayerFn:    cmpPlayerRank,
 	}); err != nil {
 		return err
 	}
 
-	if err := pAntMan.init(&fInitManParam[*wdb.FPlayerRank]{
+	if err := pAntMan.init(&fInitManParam[*wdb.FUserRank]{
 		name:           wredis.MakeAntRankingName(cms.FreyjaPAntPackNo),
 		conf:           &gconf.AntRanking,
 		rankingType:    cms.RankingTypeAntPhysical,
 		resetContent:   cms.ResetContentDgWeekly,
 		keyScorePolicy: eKeyScorePolicyIgnoreTieResetRank,
 		heroFields:     wredis.GPAntRankerHeroFields,
-		newPlayerFn:    newPlayerFn,
+		newUserFn:    newUserFn,
 		cmpPlayerFn:    cmpPlayerRank,
 	}); err != nil {
 		return err
@@ -881,10 +881,10 @@ func initAnt() error {
 }
 
 func initFestival() error {
-	newPlayerFn := func(base *wdb.FBasePlayerRank) *wdb.FPlayerRank {
-		player := &wdb.FPlayerRank{}
-		player.Init(base)
-		return player
+	newUserFn := func(base *wdb.FBasePlayerRank) *wdb.FUserRank {
+		user := &wdb.FUserRank{}
+		user.Init(base)
+		return user
 	}
 
 	for festivalType := range cms.FestivalScheduleByType {
@@ -908,16 +908,16 @@ func initFestival() error {
 			continue
 		}
 
-		man := &FManager[*wdb.FPlayerRank]{}
+		man := &FManager[*wdb.FUserRank]{}
 
-		if err := man.init(&fInitManParam[*wdb.FPlayerRank]{
+		if err := man.init(&fInitManParam[*wdb.FUserRank]{
 			name:           wredis.MakeFestivalRankingName(resetContent),
 			conf:           &gconf.FestivalRanking,
 			rankingType:    rankingType,
 			resetContent:   resetContent,
 			keyScorePolicy: eKeyScorePolicyIgnoreTieResetRank,
 			heroFields:     wredis.GCommonRankerHeroFields,
-			newPlayerFn:    newPlayerFn,
+			newUserFn:    newUserFn,
 			cmpPlayerFn:    cmpPlayerRank,
 		}); err != nil {
 			return err
@@ -930,7 +930,7 @@ func initFestival() error {
 }
 
 func initFestivalStage() error {
-	man := &FManager[*wdb.FPlayerStageRank]{}
+	man := &FManager[*wdb.FUserStageRank]{}
 
 	_, bIsValidSchedule := cms.FestivalScheduleByType[cms.FestivalTypeStage]
 	if !bIsValidSchedule {
@@ -941,20 +941,20 @@ func initFestivalStage() error {
 		return nil
 	}
 
-	newPlayerFn := func(base *wdb.FBasePlayerRank) *wdb.FPlayerStageRank {
-		player := &wdb.FPlayerStageRank{}
-		player.Init(base)
-		return player
+	newUserFn := func(base *wdb.FBasePlayerRank) *wdb.FUserStageRank {
+		user := &wdb.FUserStageRank{}
+		user.Init(base)
+		return user
 	}
 
-	if err := man.init(&fInitManParam[*wdb.FPlayerStageRank]{
+	if err := man.init(&fInitManParam[*wdb.FUserStageRank]{
 		name:           wredis.MakeFestivalRankingName(cms.ResetContentFestivalStage),
 		conf:           &gconf.FestivalRanking,
 		rankingType:    cms.RankingTypeFestivalStage,
 		resetContent:   cms.ResetContentFestivalStage,
 		keyScorePolicy: eKeyScorePolicyBreakTieResetRank,
 		heroFields:     wredis.GAdvRankerHeroFields,
-		newPlayerFn:    newPlayerFn,
+		newUserFn:    newUserFn,
 		cmpPlayerFn:    cmpPlayerStageRank,
 	}); err != nil {
 		return err
@@ -966,10 +966,10 @@ func initFestivalStage() error {
 }
 
 func initEvent() error {
-	newPlayerFn := func(base *wdb.FBasePlayerRank) *wdb.FPlayerRank {
-		player := &wdb.FPlayerRank{}
-		player.Init(base)
-		return player
+	newUserFn := func(base *wdb.FBasePlayerRank) *wdb.FUserRank {
+		user := &wdb.FUserRank{}
+		user.Init(base)
+		return user
 	}
 
 	for resetContent, packRow := range cms.ValidEventTemplatePackByResetContent {
@@ -978,15 +978,15 @@ func initEvent() error {
 			if packRow.ResetContent == cms.ResetContentEvent2 {
 				rankingType = cms.RankingTypeEventPass2
 			}
-			man := &FManager[*wdb.FPlayerRank]{}
-			if err := man.init(&fInitManParam[*wdb.FPlayerRank]{
+			man := &FManager[*wdb.FUserRank]{}
+			if err := man.init(&fInitManParam[*wdb.FUserRank]{
 				name:           wredis.MakeEventRankingName(rankingType),
 				conf:           &gconf.EventRanking,
 				rankingType:    rankingType,
 				resetContent:   resetContent,
 				keyScorePolicy: eKeyScorePolicyIgnoreTieResetRank,
 				heroFields:     wredis.GCommonRankerHeroFields,
-				newPlayerFn:    newPlayerFn,
+				newUserFn:    newUserFn,
 				cmpPlayerFn:    cmpPlayerRank,
 			}); err != nil {
 				return err
@@ -999,15 +999,15 @@ func initEvent() error {
 			if packRow.ResetContent == cms.ResetContentEvent2 {
 				rankingType = cms.RankingTypeEventDg2
 			}
-			man := &FManager[*wdb.FPlayerRank]{}
-			if err := man.init(&fInitManParam[*wdb.FPlayerRank]{
+			man := &FManager[*wdb.FUserRank]{}
+			if err := man.init(&fInitManParam[*wdb.FUserRank]{
 				name:           wredis.MakeEventRankingName(rankingType),
 				conf:           &gconf.EventRanking,
 				rankingType:    rankingType,
 				resetContent:   resetContent,
 				keyScorePolicy: eKeyScorePolicyIgnoreTieResetRank,
 				heroFields:     wredis.GCommonRankerHeroFields,
-				newPlayerFn:    newPlayerFn,
+				newUserFn:    newUserFn,
 				cmpPlayerFn:    cmpPlayerRank,
 			}); err != nil {
 				return err
@@ -1047,7 +1047,7 @@ func initGuild() error {
 		resetContent:   cms.ResetContentDgWeekly,
 		keyScorePolicy: eKeyScorePolicyBreakTieResetRank,
 		playerFields:   wredis.GGuildReyjaPlayerFields,
-		newPlayerFn:    GNewGuildRank,
+		newUserFn:    GNewGuildRank,
 		cmpPlayerFn:    cmpGuildRank,
 	}); err != nil {
 		return err
@@ -1117,7 +1117,7 @@ func initArena() error {
 		resetContent:   cms.ResetContentArenaDaily,
 		keyScorePolicy: eKeyScorePolicyBreakTieResetRank,
 		playerFields:   wredis.GArenaGirlPlayerFields,
-		newPlayerFn:    provider.NewClusterRank,
+		newUserFn:    provider.NewClusterRank,
 		cmpPlayerFn:    provider.CmpClusterRank,
 	}); err != nil {
 		return err
@@ -1138,7 +1138,7 @@ func initArena() error {
 		playerFields:   wredis.GArenaGirlPlayerFields,
 		child:          agdm,
 		provider:       agp,
-		newPlayerFn:    provider.NewClusterRank,
+		newUserFn:    provider.NewClusterRank,
 		cmpPlayerFn:    provider.CmpClusterRank,
 	}); err != nil {
 		return err
@@ -1154,7 +1154,7 @@ func initArena() error {
 		resetContent:   cms.ResetContentArenaDaily,
 		keyScorePolicy: eKeyScorePolicyBreakTieResetRank,
 		playerFields:   wredis.GArenaLordPlayerFields,
-		newPlayerFn:    provider.NewClusterRank,
+		newUserFn:    provider.NewClusterRank,
 		cmpPlayerFn:    provider.CmpClusterRank,
 	}); err != nil {
 		return err
@@ -1175,7 +1175,7 @@ func initArena() error {
 		playerFields:   wredis.GArenaLordPlayerFields,
 		child:          aldm,
 		provider:       alp,
-		newPlayerFn:    provider.NewClusterRank,
+		newUserFn:    provider.NewClusterRank,
 		cmpPlayerFn:    provider.CmpClusterRank,
 	}); err != nil {
 		return err
@@ -1366,10 +1366,10 @@ func saveReloadAdv(job *fReloadAdvJob) error {
 	return nil
 }
 
-// player is in/out parameter
-func breakTie(key, umField string, player *wdb.FPlayerStageRank) error {
-	userId := player.UserId
-	rankerIds, err := wredis.ZRangeBySameScore(key, player.Uint64Score)
+// user is in/out parameter
+func breakTie(key, umField string, user *wdb.FUserStageRank) error {
+	userId := user.UserId
+	rankerIds, err := wredis.ZRangeBySameScore(key, user.Uint64Score)
 	if err != nil {
 		return err
 	}
@@ -1391,7 +1391,7 @@ func breakTie(key, umField string, player *wdb.FPlayerStageRank) error {
 		if ranker.id == myId {
 			myOrgIndex = i
 			ranker.mine = true
-			ranker.breaker = player.WinTime.UnixMilli()
+			ranker.breaker = user.WinTime.UnixMilli()
 		} else {
 			if umVal, err := wredis.HGetInt(heroKey, umField); err != nil {
 				return fmt.Errorf("get um field: %w", err)
@@ -1416,11 +1416,11 @@ func breakTie(key, umField string, player *wdb.FPlayerStageRank) error {
 		return elem.mine
 	})
 
-	player.Rank = player.Rank + myNewIndex - myOrgIndex
+	user.Rank = user.Rank + myNewIndex - myOrgIndex
 	return nil
 }
 
-func cmpPlayerStageRank(a, b *wdb.FPlayerStageRank) int {
+func cmpPlayerStageRank(a, b *wdb.FUserStageRank) int {
 	if a.Uint64Score > b.Uint64Score {
 		return -1
 	}
@@ -1433,7 +1433,7 @@ func cmpPlayerStageRank(a, b *wdb.FPlayerStageRank) int {
 	return 1
 }
 
-func cmpPlayerRank(a, b *wdb.FPlayerRank) int {
+func cmpPlayerRank(a, b *wdb.FUserRank) int {
 	if a.Score > b.Score {
 		return -1
 	}

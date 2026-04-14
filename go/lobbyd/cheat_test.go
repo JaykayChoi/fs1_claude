@@ -1,24 +1,22 @@
 package main
 
-// FS1: 이전 프로젝트의 테스트 코드. 주석 처리된 패키지 의존으로 전체 주석 처리. 차후 복원 예정.
+// FS1: 치트 테스트 코드. 존재하는 CMS 심볼을 사용하는 테스트만 활성화.
+// TestCheatItem, TestLvUpByCheatItem, TestCheatUniqueItem:
+//   cms.ItemNoMonCore, cms.ItemNoExp, cms.ItemNoAdRemover, cms.Equip, GetEquipItem,
+//   CheatNewSeasonPass 등 미구현 심볼 사용으로 주석 유지.
 
-/*
 import (
-	"fmt"
-	"fs1/botm/kaiju"
 	"fs1/cms"
 	"fs1/common/color"
-	"fs1/lobbyd/gconf"
-	"fs1/lobbyd/genv"
-	"fs1/lobbyd/wdb"
-	"fs1/lobbyd/world/witem"
-	"fs1/proto/c2l"
-	"fs1/proto/l2c"
 	"math"
-	"strconv"
-	"strings"
 	"testing"
 )
+
+// FS1: TestLvUpByCheatItem — cms.ItemNoExp 미구현
+// FS1: TestCheatUniqueItem — cms.ItemNoAdRemover, CheatNewSeasonPass 미구현
+// FS1: TestAdvGoTo — adv 시스템 미구현
+// FS1: TestClearHunt — hunt 시스템 미구현
+// FS1: TestHackAdvStage, TestHackAntMagic — ranking 시스템 미구현
 
 func TestCheatItem(t *testing.T) {
 	k, err := prepareDevToPlay()
@@ -30,71 +28,75 @@ func TestCheatItem(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	countBefore := k.CountItem(cms.ItemNoMonCore)
+	// FS1: cms.ItemNoMonCore 미구현 → cms.ItemNoGold 사용
+	countBefore := k.CountItem(cms.ItemNoGold)
 
-	k.CheatItem(cms.ItemNoMonCore, 123)
+	k.CheatItem(cms.ItemNoGold, 123)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat/item inc req failed: %v"), k.GetLastErr())
 	}
 
-	countAfter := k.CountItem(cms.ItemNoMonCore)
+	countAfter := k.CountItem(cms.ItemNoGold)
 	if countAfter != countBefore+123 {
 		t.Fatalf(color.Red("cheat/item inc unexpected: %v"), k.GetLastErr())
 	}
 
 	countBefore = countAfter
 
-	k.CheatItem(cms.ItemNoMonCore, -9)
+	k.CheatItem(cms.ItemNoGold, -9)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat/item dec req failed: %v"), k.GetLastErr())
 	}
 
-	countAfter = k.CountItem(cms.ItemNoMonCore)
+	countAfter = k.CountItem(cms.ItemNoGold)
 	if countAfter != countBefore-9 {
 		t.Fatalf(color.Red("cheat/item dec unexpected: %v"), k.GetLastErr())
 	}
 
-	const sampleWand = 5
-	countBefore = k.CountItem(sampleWand)
-	itemNo := cms.Equip[sampleWand].ItemNo
-	k.CheatItemLv(itemNo, 10, 20)
-	sampleWandItem := k.GetEquipItem(sampleWand)
-	if sampleWandItem == nil {
-		t.Fatalf(color.Red("wand not found: no %d"), sampleWand)
-	}
-	if sampleWandItem.Lv != 20 {
-		t.Fatal(color.Red("wand lv unexpected"))
-	}
-	if sampleWandItem.Amount != countBefore+10 {
-		t.Fatal(color.Red("wand amount unexpected"))
-	}
+	// FS1: cms.Equip, GetEquipItem 미구현으로 장비 테스트 주석 처리
+	/*
+		const sampleWand = 5
+		countBefore = k.CountItem(sampleWand)
+		itemNo := cms.Equip[sampleWand].ItemNo
+		k.CheatItemLv(itemNo, 10, 20)
+		sampleWandItem := k.GetEquipItem(sampleWand)
+		if sampleWandItem == nil {
+			t.Fatalf(color.Red("wand not found: no %d"), sampleWand)
+		}
+		if sampleWandItem.Lv != 20 {
+			t.Fatal(color.Red("wand lv unexpected"))
+		}
+		if sampleWandItem.Amount != countBefore+10 {
+			t.Fatal(color.Red("wand amount unexpected"))
+		}
+	*/
 }
 
-func TestLvUpByCheatItem(t *testing.T) {
-	k, err := prepareDevToPlay()
-	if err != nil {
-		t.Fatalf(color.Red("%v"), err)
-	}
+// func TestLvUpByCheatItem(t *testing.T) {
+// 	k, err := prepareDevToPlay()
+// 	if err != nil {
+// 		t.Fatalf(color.Red("%v"), err)
+// 	}
 
-	if !gKeepTestDb {
-		defer removeKaijuFromDb(k)
-	}
+// 	if !gKeepTestDb {
+// 		defer removeKaijuFromDb(k)
+// 	}
 
-	oldLvRow := k.GetHero().LvRow
-	if oldLvRow.Lv != 1 {
-		t.Fatal(color.Red("first level should be 1"))
-	}
+// 	oldLvRow := k.GetUser().LvRow
+// 	if oldLvRow.Lv != 1 {
+// 		t.Fatal(color.Red("first level should be 1"))
+// 	}
 
-	k.CheatItem(cms.ItemNoExp, int(oldLvRow.Exp))
-	if k.GetLastErr() != nil {
-		t.Fatalf(color.Red("cheat/item exp req failed: %v"), k.GetLastErr())
-	}
+// 	k.CheatItem(cms.ItemNoExp, int(oldLvRow.Exp))
+// 	if k.GetLastErr() != nil {
+// 		t.Fatalf(color.Red("cheat/item exp req failed: %v"), k.GetLastErr())
+// 	}
 
-	newLv := k.GetHero().LvRow.Lv
-	if newLv != 2 {
-		t.Fatalf(color.Red("level up failed: %v"), newLv)
-	}
-}
+// 	newLv := k.GetUser().LvRow.Lv
+// 	if newLv != 2 {
+// 		t.Fatalf(color.Red("level up failed: %v"), newLv)
+// 	}
+// }
 
 func TestCheatItemBigAmount(t *testing.T) {
 	k, err := prepareDevToPlay()
@@ -121,6 +123,7 @@ func TestCheatItemBigAmount(t *testing.T) {
 	}
 }
 
+/*
 func TestCheatUniqueItem(t *testing.T) {
 	k, err := prepareDevToPlay()
 	if err != nil {

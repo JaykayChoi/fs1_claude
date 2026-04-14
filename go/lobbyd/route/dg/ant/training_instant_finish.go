@@ -111,7 +111,7 @@ func handleInstantFinishTraining(c *gin.Context) {
 	// content state는 즉시 업데이트한다.
 	world.UpdateContentStat(s, genv.ContentStatFlagTraining)
 	// hero state는 dirty flag만 켠다.
-	world.SetHeroStatDirty(s, genv.HeroStatFlagDg)
+	world.SetHeroStatDirty(s, genv.UserStatFlagDg)
 	// 퀘스트
 	wtrack.ApplyTrackDiff(s, trackDiff)
 

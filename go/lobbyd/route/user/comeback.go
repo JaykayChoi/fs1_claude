@@ -1,4 +1,4 @@
-package player
+package user
 
 /*
 import (
@@ -39,7 +39,7 @@ func handleGetServersForComeback(c *gin.Context) {
 
 	isEventApplied := CanApplyComebackEvent(s)
 
-	dbServers, err := wdb.GetComebackServers(s.AccountId(), s.Store().Hero.RegServer.ServerId)
+	dbServers, err := wdb.GetComebackServers(s.AccountId(), s.Store().User.RegServer.ServerId)
 	if err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
@@ -78,7 +78,7 @@ func handleConfirmServerForComeback(c *gin.Context) {
 		return
 	}
 
-	dbServers, err := wdb.GetComebackServers(s.AccountId(), s.Store().Hero.RegServer.ServerId)
+	dbServers, err := wdb.GetComebackServers(s.AccountId(), s.Store().User.RegServer.ServerId)
 	if err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return

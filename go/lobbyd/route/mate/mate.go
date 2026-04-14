@@ -121,7 +121,7 @@ func handleSetPresetName(c *gin.Context) {
 	entry.Name = packet.Name
 	entry.IsLoaded = true
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.String("Name", packet.Name))
 
@@ -156,7 +156,7 @@ func handleSetPresetFlag(c *gin.Context) {
 	entry.IsLoaded = true
 	entry.Flag = packet.Flag
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Bool("AutoSwitch", packet.Flag&genv.MatePresetFlagAutoSwitch != 0))
 
@@ -193,7 +193,7 @@ func handleSetPresetSlots(c *gin.Context) {
 	copy(entry.GirlSlots, packet.GirlSlots)
 	copy(entry.LordSlots, packet.LordSlots)
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMate)
 
 	out := &l2c.FMateSetPresetSlots{
 		Preset:    packet.Preset,

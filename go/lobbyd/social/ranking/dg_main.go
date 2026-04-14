@@ -14,7 +14,7 @@ import (
 )
 
 func SaveDgMain(s *session.FSession, dbMain *wdb.FDbDgMainScore) error {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	rankingPackRow := dbMain.MainCatRow.RankingPackNoRow
 	if rankingPackRow == nil {
 		return nil
@@ -52,7 +52,7 @@ func GetMyDgMainRank(userId cms.FUserId, serverId cms.FServerId,
 }
 
 func GetDgMainRank(userId cms.FUserId, serverId cms.FServerId,
-	rankPackRow *cms.FRankingPackRow, resetCounter int) (*wdb.FPlayerRank, error) {
+	rankPackRow *cms.FRankingPackRow, resetCounter int) (*wdb.FUserRank, error) {
 	if rankPackRow == nil {
 		return nil, nil
 	}
@@ -88,16 +88,16 @@ func initDgMain() error {
 }
 
 func initDgMainImpl(rankingType cms.ERankingType, heroFields []string) error {
-	man := &FManager[*wdb.FPlayerRank]{}
+	man := &FManager[*wdb.FUserRank]{}
 	gManagers[rankingType] = man
 
-	newPlayerFn := func(base *wdb.FBasePlayerRank) *wdb.FPlayerRank {
-		player := &wdb.FPlayerRank{}
-		player.Init(base)
-		return player
+	newPlayerFn := func(base *wdb.FBasePlayerRank) *wdb.FUserRank {
+		user := &wdb.FUserRank{}
+		user.Init(base)
+		return user
 	}
 
-	if err := man.init(&fInitManParam[*wdb.FPlayerRank]{
+	if err := man.init(&fInitManParam[*wdb.FUserRank]{
 		name:           wredis.MakeDgMainRankingName(rankingType),
 		conf:           &gconf.DgMainRanking,
 		rankingType:    rankingType,

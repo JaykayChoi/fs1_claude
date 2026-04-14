@@ -1,4 +1,4 @@
-package player
+package user
 
 /*
 import (
@@ -24,17 +24,17 @@ func handleRegisterChat(c *gin.Context) {
 
 	s := session.Default(c)
 
-	if len(s.Store().UserProfile.Name) == 0 {
+	if len(s.Store().User.Name) == 0 {
 		rtutil.JsonSerr(c, serr.CodeInvalidNickname)
 		return
 	}
 
 	guildId := guild.GetGuildIdByUser(s.UserId())
-	s.Store().Hero.UserGuild.GuildId = guildId
+	s.Store().User.UserGuild.GuildId = guildId
 
 	if gconf.IsPushdEnabled {
 		if err := notifier.RegisterUser(s.UserId(), s.Nickname(), s.ChatProfileImageNo(), s.NumId(),
-			&s.Store().Hero.RegServer, guildId); err != nil {
+			&s.Store().User.RegServer, guildId); err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodePushdError, err)
 			return
 		}

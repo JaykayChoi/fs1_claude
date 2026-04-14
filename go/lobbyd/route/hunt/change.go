@@ -93,7 +93,7 @@ func handleChange(c *gin.Context) {
 	myHunt.CurrentStageRng = stageRng
 	myHunt.RemainTimeInSec = remainTimeInSec
 
-	yard := wmon.SpawnForStageByHunt(myHunt, s.Store().Hero, s.Store().Inven)
+	yard := wmon.SpawnForStageByHunt(myHunt, s.Store().User, s.Store().Inven)
 	if yard.Err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, yard.Err)
 		return

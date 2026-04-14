@@ -1,6 +1,5 @@
 package cheat
 
-/*
 import (
 	"fs1/common/zapper"
 	"fs1/lobbyd/gconf"
@@ -66,4 +65,3 @@ func handleSetBoolVar(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
-*/

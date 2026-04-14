@@ -139,7 +139,7 @@ func handleEnchantWeaponMastery(c *gin.Context) {
 	witem.ApplyToInventory(s, itemDiff)
 	wtrack.ApplyTrackDiff(s, trackDiff)
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMastery)
 
 	rtutil.Log(
 		c,

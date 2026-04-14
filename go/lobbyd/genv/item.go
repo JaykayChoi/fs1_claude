@@ -1,10 +1,8 @@
 package genv
 
-/*
 import (
 	"fmt"
 	"fs1/cms"
-	"fs1/common/num"
 	"fs1/common/random"
 	"fs1/common/zapper"
 	"fs1/proto/co"
@@ -93,22 +91,22 @@ type FItemIdMap map[cms.FItemId]IItem
 // FStackItem or FUniqueItemGroup
 type FItemNoMap map[cms.FItemNo]IItemGroup
 
-// owned equip items, equip item should be stack item
+// FS1: 장비/스킬/동료 타입 미구현으로 주석 유지
+/*
 type FEquipItemMap map[cms.FEquipNo]*FStackItem
-
-// working same as equip item
 type FSkillItemMap map[cms.FSkillItemNo]*FStackItem
 type FMateSkillItemMap map[cms.FMateSkillNo]*FStackItem
 type FMonToFindItemMap map[cms.FMonToFindNo]*FStackItem
+*/
 
 type FInven struct {
-	MapByItemId        FItemIdMap
-	MapByItemNo        FItemNoMap
-	MapByEquipNo       FEquipItemMap
-	MapBySkillItemNo   FSkillItemMap
-	MapByMateSkillNo   FMateSkillItemMap
-	MapByMateNo        FMateItemMap
-	MapByMonToFindNo   FMonToFindItemMap
+	MapByItemId FItemIdMap
+	MapByItemNo FItemNoMap
+	// MapByEquipNo     FEquipItemMap      // FS1: FEquipNo 미구현
+	// MapBySkillItemNo FSkillItemMap      // FS1: FSkillItemNo 미구현
+	// MapByMateSkillNo FMateSkillItemMap  // FS1: FMateSkillNo 미구현
+	// MapByMateNo      FMateItemMap       // FS1: FMateNo 미구현 (genv/mate.go에서 별도 관리)
+	// MapByMonToFindNo FMonToFindItemMap  // FS1: FMonToFindNo 미구현
 	DpTransformedItems map[cms.FItemNo]bool
 }
 
@@ -116,6 +114,8 @@ type FHuntRewards struct {
 	Items []co.FItem
 }
 
+// FS1: 장비/스킬/동료 타입 미구현으로 주석 유지
+/*
 type FEquipSlotEx struct {
 	co.FEquipSlot
 	EffectRow *cms.FEquipRow
@@ -130,6 +130,7 @@ type FMateAdvDropDailyLimit struct {
 	ResetCounter int
 	DropCounts   map[cms.FMateAdvDropDailyLimitPackNo]int
 }
+*/
 
 var gStrsItemDiffState = [...]string{
 	"Created",
@@ -160,11 +161,6 @@ func NewInventory() *FInven {
 	return &FInven{
 		MapByItemId:        make(FItemIdMap),
 		MapByItemNo:        make(FItemNoMap),
-		MapByEquipNo:       make(FEquipItemMap),
-		MapBySkillItemNo:   make(FSkillItemMap),
-		MapByMateSkillNo:   make(FMateSkillItemMap),
-		MapByMateNo:        make(FMateItemMap),
-		MapByMonToFindNo:   make(FMonToFindItemMap),
 		DpTransformedItems: make(map[cms.FItemNo]bool),
 	}
 }
@@ -173,6 +169,8 @@ func NewHuntRewards() *FHuntRewards {
 	return &FHuntRewards{}
 }
 
+// FS1: 장비/스킬/동료 타입 미구현으로 주석 유지
+/*
 func NewEquip() *FEquip {
 	return &FEquip{}
 }
@@ -192,6 +190,7 @@ func IsCommonHighestStageRenewal(adv *FAdvCommon) bool {
 
 	return adv.CurrentStageRow.No > adv.HighestStageNo
 }
+*/
 
 func IsEmptyItemDiff(itemDiff *FItemDiff) bool {
 	return len(itemDiff.Actions) == 0 || itemDiff.OkCount == 0
@@ -382,6 +381,8 @@ func (this *FUniqueItemGroup) IsVaultType() bool {
 	return false
 }
 
+// FS1: 장비/스킬/동료 타입 미구현으로 주석 유지
+/*
 func (this *FEquipSlotEx) ClearLook() {
 	this.LookNo = cms.EquipNoInvalid
 	this.LookRow = nil

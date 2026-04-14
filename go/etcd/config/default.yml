@@ -17,7 +17,7 @@ log:
 shutdownTimeoutSec: 5  # graceful shutdown timeout in seconds
 trustedProxies: []    # set load balancer IP address, make it empty for direct service
 
-player:     # endpoint information service for the players
+user:     # endpoint information service for the players
   locale: "kr"
   bindAddr: ":9000"
   readHeaderTimeoutSec: 5 # the timeout for reading the request header

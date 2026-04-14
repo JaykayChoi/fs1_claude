@@ -10,8 +10,6 @@ type: project
 
 ## Work Rules
 
-- Never directly modify `*_gen.go` files (codegen overwrites them). On error, fix the referencing code or modify codegen schema and re-run
-- Never run `go mod tidy`, `go get`, or other go.mod/go.sum changing commands without prior approval. Use only `go build` for compilation
 - On "디비 스키마 정리해줘" request: read `go/mig/migrations/` files in filename ascending order, apply Up only, update `go/mysql_schema.md`. Record last migration filename
 
 ## Reference Documents
@@ -19,6 +17,22 @@ type: project
 - `go/ADAPTED_FOLDERS.md` — Structure docs for 5 adapted folders (cms, cmstool, codegen, proto, runner)
 - `go/mysql_schema.md` — Final MySQL schema (migration result). Reference for DB work
 - `.claude/memory/codegen.md` — Codegen pipeline details (schema, templates, generation methods)
+- `.claude/memory/go_legacy_reference.md` — **MUST READ**: Differences between japchae (old project) and FS1. Read before working with old_go or restoring legacy commented code.
+- `.claude/memory/go_legacy_restoration.md` — Preferred approach for restoring commented-out legacy code (diff minimization, call-site preservation, internal commenting)
+
+## old_go/ — Previous Project Reference
+
+**Location**: `C:/work/fs1_claude/old_go/` (git-ignored, reference only)
+
+Previous project (japchae) Go source — identical structure to `go/` but with old module name `japchae`.
+Reference when restoring commented-out code that needs helper functions or patterns.
+
+Key reference files:
+- `old_go/cms/support_item.go` — `IsUniqueType`, `IsVaultType`, `IsSimpleUniqueItemOpt`, `GetTimeContractDurationSec`, `GetItemMaxAmount`, `CanIncItemAmount`, `CanDecItemAmount`, equip slot helpers
+- `old_go/cms/support.go` — general CMS helpers
+- `old_go/cms/support_adv.go`, `support_hunt.go`, `support_track.go`, etc. — domain-specific helpers
+
+**When copying**: change module import `japchae/` → `fs1/`, remove `.go` extension from imports if present.
 
 ## Folder Status
 

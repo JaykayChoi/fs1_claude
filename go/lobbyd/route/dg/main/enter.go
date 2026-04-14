@@ -84,7 +84,7 @@ func handleEnter(c *gin.Context) {
 
 	dgMain.PrepareRewards(s)
 	dgMain.StartTime = time.Now()
-	if err := setNextStageSpawnInfos(dgMain, s.Store().Hero, myInven); err != nil {
+	if err := setNextStageSpawnInfos(dgMain, s.Store().User, myInven); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidState, err)
 		return
 	}

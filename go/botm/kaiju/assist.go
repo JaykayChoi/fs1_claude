@@ -133,7 +133,7 @@ func PickEquipSet(kj *FKaiju) (*c2l.FEquipSet, *cms.FEquipRow) {
 	for _, item := range kj.GetInven().MapByEquipNo {
 		equipRow := item.Row.EquipNoRow
 		equipSlot := equipRow.EquipPackNoRow.Slot
-		existing := kj.GetHero().Equip.EquipSlot[equipSlot]
+		existing := kj.GetUser().Equip.EquipSlot[equipSlot]
 		if existing == nil || existing.EffectNo < equipRow.No {
 			return &c2l.FEquipSet{
 				SlotType: equipSlot,
@@ -258,7 +258,7 @@ func PickFirstOwnedMasekiItem(kj *FKaiju) genv.IItem {
 }
 
 func PickArenaRevengeTarget(kj *FKaiju, rtype cms.ERankingType) cms.FUserId {
-	myArena := kj.GetHero().Pvp.Arena
+	myArena := kj.GetUser().Pvp.Arena
 
 	records := myArena.RankingRecords[rtype]
 
@@ -273,7 +273,7 @@ func PickArenaRevengeTarget(kj *FKaiju, rtype cms.ERankingType) cms.FUserId {
 }
 
 func GatherMaContentStat(kj *FKaiju, typ cms.EContentStatType) float64 {
-	myMa := kj.Store().Hero.MasekiAlchemy
+	myMa := kj.Store().User.MasekiAlchemy
 	index := cms.GetMaEnchantIndex(myMa.Grade, myMa.Lv, myMa.Step)
 	maStat := cms.MaEnchantToStat[index]
 	sum := float64(0)
@@ -287,7 +287,7 @@ func GatherMaContentStat(kj *FKaiju, typ cms.EContentStatType) float64 {
 }
 
 func DecideConfirmTalent(kj *FKaiju) cms.ETalentConfirmType {
-	myHero := kj.GetHero()
+	myHero := kj.GetUser()
 	status := myHero.TalentStatus
 	candi := myHero.TalentStatus.TalentCandi
 	if candi == nil {
@@ -317,7 +317,7 @@ func DecideConfirmTalent(kj *FKaiju) cms.ETalentConfirmType {
 }
 
 func DecideCreateTalentAutoCfg(kj *FKaiju) *c2l.FTalentCreateAutoSet {
-	myHero := kj.GetHero()
+	myHero := kj.GetUser()
 	autoCfgs := myHero.TalentStatus.PresetInfo.AutoCfgs
 	packet := PickCreateTalentAutoCfg(cms.HeroStanceGirl, 0, myHero.DarkLv)
 
@@ -712,9 +712,9 @@ func PickVipCouponToRedeem() *cms.FVipCouponCodeRow {
 }
 
 func CheatToUnlock(kj *FKaiju, unlockRow *cms.FUnlockRow) error {
-	serverAge := kj.store.Hero.RegServer.ServerAge
+	serverAge := kj.store.User.RegServer.ServerAge
 	if serverAge < unlockRow.OpenDays {
-		kj.CheatServerAge(kj.store.Hero.RegServer.ServerId, unlockRow.OpenDays)
+		kj.CheatServerAge(kj.store.User.RegServer.ServerId, unlockRow.OpenDays)
 		if kj.GetLastErr() != nil {
 			return kj.GetLastErr()
 		}
@@ -727,13 +727,13 @@ func CheatToUnlock(kj *FKaiju, unlockRow *cms.FUnlockRow) error {
 
 	switch unlockRow.UnlockType {
 	case cms.UnlockTypeHeroLv:
-		if kj.GetHero().LvRow.Lv >= unlockRow.ConditionValue1 {
+		if kj.GetUser().LvRow.Lv >= unlockRow.ConditionValue1 {
 			return nil
 		}
 		lvRow, _ := cms.GetHeroLv(int(unlockRow.ConditionValue1))
 		kj.ContinueOnNoError(func() { kj.CheatItem(cms.ItemNoExp, int(lvRow.ExpAcc)) })
 	case cms.UnlockTypeDarkLv:
-		if kj.GetHero().DarkLv >= int(unlockRow.ConditionValue1) {
+		if kj.GetUser().DarkLv >= int(unlockRow.ConditionValue1) {
 			return nil
 		}
 		kj.ContinueOnNoError(func() { kj.CheatDarkLvUp(int(unlockRow.ConditionValue1)) })
@@ -763,7 +763,7 @@ func CheatToUnlock(kj *FKaiju, unlockRow *cms.FUnlockRow) error {
 		}
 		kj.ContinueOnNoError(func() { kj.CheatItem(startItemNo, 1) })
 	case cms.UnlockTypeMasekiAlchemyGrade:
-		curGrade := kj.GetHero().MasekiAlchemy.Grade
+		curGrade := kj.GetUser().MasekiAlchemy.Grade
 		targetGrade := int(unlockRow.ConditionValue1)
 		if curGrade >= targetGrade {
 			return nil

@@ -33,7 +33,7 @@ func handleGuildChangeJoinPolicy(c *gin.Context) {
 		return
 	}
 
-	s.Store().Hero.UserGuild.GuildId = guildId
+	s.Store().User.UserGuild.GuildId = guildId
 
 	// resp
 	out := &l2c.FSocialGuildChangeJoinPolicy{

@@ -76,7 +76,7 @@ func handleLumiSetPresetName(c *gin.Context) {
 		return
 	}
 
-	myLumi := s.Store().Hero.Lumi
+	myLumi := s.Store().User.Lumi
 
 	ensureLumiPresetSlots(&myLumi.Presets[packet.Preset])
 	dbPreset := myLumi.Presets[packet.Preset] // copy
@@ -90,7 +90,7 @@ func handleLumiSetPresetName(c *gin.Context) {
 	myLumi.Presets[packet.Preset].Name = packet.Name
 	myLumi.IsLoaded = true
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMastery)
 
 	rtutil.Log(c, zapper.Int("Preset", int(packet.Preset)), zapper.String("Name", packet.Name))
 
@@ -138,7 +138,7 @@ func handleLumiGazua(c *gin.Context) {
 	applyLumiGazua(yard)
 	wtrack.ApplyTrackDiff(yard.s, yard.trackDiff)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMastery)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMastery)
 
 	myLv := int(cms.GetLumiLvByExp(int(yard.lumi.Exp)).Lv)
 
@@ -168,7 +168,7 @@ func handleLumiChangeLock(c *gin.Context) {
 		return
 	}
 
-	myLumi := s.Store().Hero.Lumi
+	myLumi := s.Store().User.Lumi
 
 	dbPreset := myLumi.Presets[packet.Preset]
 	dbPreset.Slots[packet.SlotIndex].Locked = packet.Locked
@@ -247,7 +247,7 @@ func validateLumiGazuaPacket(c *gin.Context, packet *c2l.FHeroLumiGazua) *fLumiG
 		return nil
 	}
 
-	myLumi := s.Store().Hero.Lumi
+	myLumi := s.Store().User.Lumi
 
 	gachaRow := cms.GetLumiLvByExp(int(myLumi.Exp))
 	numOpenSlots := int(gachaRow.NumOpenSlots)
@@ -290,7 +290,7 @@ func validateLumiChangeLock(c *gin.Context, packet *c2l.FHeroLumiChangeLock) *se
 		return nil
 	}
 
-	myLumi := s.Store().Hero.Lumi
+	myLumi := s.Store().User.Lumi
 
 	gachaRow := cms.GetLumiLvByExp(int(myLumi.Exp))
 	if packet.SlotIndex < 0 || packet.SlotIndex >= gachaRow.NumOpenSlots {
@@ -326,7 +326,7 @@ func validateLumiGetLvReward(c *gin.Context,
 		return nil
 	}
 
-	myLumi := s.Store().Hero.Lumi
+	myLumi := s.Store().User.Lumi
 	myLv := cms.GetLumiLvByExp(int(myLumi.Exp)).Lv
 	if packet.LvToReward >= myLv || packet.LvToReward < 1 {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, gErrInvalidLumiLv)

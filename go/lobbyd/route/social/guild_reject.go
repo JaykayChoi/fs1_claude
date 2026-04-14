@@ -39,7 +39,7 @@ func handleGuildReject(c *gin.Context) {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 	}
 
-	s.Store().Hero.UserGuild.GuildId = guildId
+	s.Store().User.UserGuild.GuildId = guildId
 
 	// resp
 	out := &l2c.FSocialGuildReject{

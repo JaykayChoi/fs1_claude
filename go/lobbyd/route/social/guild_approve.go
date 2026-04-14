@@ -35,7 +35,7 @@ func handleGuildApprove(c *gin.Context) {
 		return
 	}
 
-	s.Store().Hero.UserGuild.GuildId = userGuild.GuildId
+	s.Store().User.UserGuild.GuildId = userGuild.GuildId
 
 	joinGuildChannel(packet.UserId, packet.GuildId)
 	guild.AddGuildRaidUser(packet.GuildId, packet.UserId)

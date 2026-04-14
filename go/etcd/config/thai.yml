@@ -1,4 +1,4 @@
-player:     # endpoint information service for the players
+user:     # endpoint information service for the players
   locale: "th"
 
 s3:

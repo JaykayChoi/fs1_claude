@@ -100,7 +100,7 @@ func handleLose(c *gin.Context) {
 	myHunt.RemainTimeInSec = remainTimeInSec
 	myHunt.HuntState = dbHunt.HuntState
 
-	sYard := wmon.SpawnForStageByHunt(myHunt, s.Store().Hero, s.Store().Inven)
+	sYard := wmon.SpawnForStageByHunt(myHunt, s.Store().User, s.Store().Inven)
 	if sYard.Err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, sYard.Err)
 		return
@@ -123,7 +123,7 @@ func handleLose(c *gin.Context) {
 		zapper.Int("CurrentStageNo", int(myHunt.CurrentStageRow.No)),
 		zapper.Int("RemainTimeSec", int(myHunt.RemainTimeInSec)),
 		zapper.String("HuntState", myHunt.HuntState.String()),
-		s.Store().Hero.ClientCombatPowerLogField(),
+		s.Store().User.ClientCombatPowerLogField(),
 	)
 
 	c.JSON(http.StatusOK, out)

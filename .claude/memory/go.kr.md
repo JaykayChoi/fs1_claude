@@ -19,6 +19,7 @@ type: project
 - `go/ADAPTED_FOLDERS.md` — 수정 완료 5개 폴더(cms,cmstool,codegen,proto,runner) 구조 문서
 - `go/mysql_schema.md` — MySQL 최종 스키마 (마이그레이션 결과). DB 작업 시 참조
 - `.claude/memory/codegen.md` — Codegen 파이프라인 상세 (스키마, 템플릿, 생성 방법)
+- `.claude/memory/go_legacy_reference.md` — **필독**: 이전 프로젝트(japchae)와 FS1 차이점. old_go/레거시 코드 복원 시 반드시 참조
 
 ## 폴더 상태
 

@@ -61,8 +61,8 @@ func TestDgGuildRaid(t *testing.T) {
 		t.Fatalf(color.Red("create guild: %v"), k2.GetLastErr())
 	}
 	defer func() {
-		wdb.GetDbe().Modify("DELETE FROM guilds WHERE guild_id = ?", k2.Store().Hero.UserGuild.GuildId)
-		removeRedisHashGuildRaidRanking(k2.Store().Hero.UserGuild.GuildId)
+		wdb.GetDbe().Modify("DELETE FROM guilds WHERE guild_id = ?", k2.Store().User.UserGuild.GuildId)
+		removeRedisHashGuildRaidRanking(k2.Store().User.UserGuild.GuildId)
 	}()
 
 	k2.ReqDgGuildRaidStatus()

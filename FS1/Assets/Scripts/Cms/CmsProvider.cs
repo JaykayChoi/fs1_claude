@@ -17,6 +17,12 @@ namespace FS1.Cms
         bool ContainsDefaultFacility(DefaultFacilityNo id);
         bool ContainsDefaultFacility(int id);
 
+        CmsDefaultItemRow GetDefaultItem(DefaultItemNo id);
+        CmsDefaultItemRow GetDefaultItem(int id);
+        IEnumerable<CmsDefaultItemRow> GetAllDefaultItemRows();
+        bool ContainsDefaultItem(DefaultItemNo id);
+        bool ContainsDefaultItem(int id);
+
         CmsFacilityRow GetFacility(FacilityNo id);
         CmsFacilityRow GetFacility(int id);
         IEnumerable<CmsFacilityRow> GetAllFacilityRows();
@@ -62,6 +68,31 @@ namespace FS1.Cms
         public bool ContainsDefaultFacility(int id)
         {
             return CmsManager.ContainsDefaultFacility(id);
+        }
+
+        public CmsDefaultItemRow GetDefaultItem(DefaultItemNo id)
+        {
+            return CmsManager.GetDefaultItem(id);
+        }
+
+        public CmsDefaultItemRow GetDefaultItem(int id)
+        {
+            return CmsManager.GetDefaultItem(id);
+        }
+
+        public IEnumerable<CmsDefaultItemRow> GetAllDefaultItemRows()
+        {
+            return CmsManager.GetAllDefaultItemRows();
+        }
+
+        public bool ContainsDefaultItem(DefaultItemNo id)
+        {
+            return CmsManager.ContainsDefaultItem(id.Value);
+        }
+
+        public bool ContainsDefaultItem(int id)
+        {
+            return CmsManager.ContainsDefaultItem(id);
         }
 
         public CmsFacilityRow GetFacility(FacilityNo id)

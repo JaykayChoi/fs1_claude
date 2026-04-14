@@ -3,9 +3,14 @@ package kaiju
 import (
 	"encoding/json"
 	"fmt"
+	"fs1/common/container"
 	"fs1/common/timeop"
 	"fs1/lobbyd/genv"
+	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/witem"
+	"fs1/proto/co"
 	"fs1/proto/l2c"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -31,10 +36,9 @@ func (this *FKaiju) onLogin() (l2c.IPacket, error) {
 	this.isAccountCreated = packet.Created
 
 	this.store = genv.NewStore()
-	this.store.UserProfile = &genv.FUserProfile{
+	this.store.User = &genv.FUser{
 		Name:            packet.Nickname,
 		NameChangeCount: int(packet.NicknameChangeCount),
-		// ChatProfileImageRow removed: cms.GetChatProfileImageRow not available
 	}
 
 	this.cfgSessionTimeout = time.Duration(packet.SessionTimeoutSec) * time.Second
@@ -110,8 +114,7 @@ func (this *FKaiju) onRegisterNickname() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	userProfile := this.store.UserProfile
-	userProfile.Name = packet.Nickname
+	this.store.User.Name = packet.Nickname
 
 	return packet, nil
 }
@@ -219,8 +222,7 @@ func (this *FKaiju) onRegisterNickname() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	userProfile := this.store.UserProfile
-	userProfile.Name = packet.Nickname
+	this.store.User.Name = packet.Nickname
 
 	return packet, nil
 }
@@ -231,9 +233,8 @@ func (this *FKaiju) onChangeNickname() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	userProfile := this.store.UserProfile
-	userProfile.Name = packet.Nickname
-	userProfile.NameChangeCount = int(packet.NicknameChangeCount)
+	this.store.User.Name = packet.Nickname
+	this.store.User.NameChangeCount = int(packet.NicknameChangeCount)
 
 	return packet, this.applyItemDiff(packet.ItemDiff)
 }
@@ -244,7 +245,7 @@ func (this *FKaiju) onChangeProfile() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.UserProfile.ChatProfileImageRow = cms.GetChatProfileImageRow(packet.ChatProfileImageNo)
+	this.store.User.ChatProfileImageRow = cms.GetChatProfileImageRow(packet.ChatProfileImageNo)
 
 	return packet, nil
 }
@@ -280,6 +281,7 @@ func (this *FKaiju) onConfirmServerForComeback() (l2c.IPacket, error) {
 
 	return packet, this.applyItemStatus(packet.ItemStatus)
 }
+*/
 
 func (this *FKaiju) onItemStatus() (l2c.IPacket, error) {
 	packet := &l2c.FItemStatus{}
@@ -310,6 +312,7 @@ func (this *FKaiju) onItemStatus() (l2c.IPacket, error) {
 	return packet, nil
 }
 
+/*
 func (this *FKaiju) onMateStatus() (l2c.IPacket, error) {
 	packet := &l2c.FMateStatus{}
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
@@ -800,7 +803,7 @@ func (this *FKaiju) onCheatDarkLvUp() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.Hero.DarkLv = int(packet.Lv)
+	this.store.User.DarkLv = int(packet.Lv)
 	return packet, nil
 }
 
@@ -862,8 +865,8 @@ func (this *FKaiju) onCheatServerAge() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	if packet.ServerId == this.store.Hero.RegServer.ServerId {
-		this.store.Hero.RegServer.ServerAge = packet.Age
+	if packet.ServerId == this.store.User.RegServer.ServerId {
+		this.store.User.RegServer.ServerAge = packet.Age
 	}
 
 	return packet, nil
@@ -888,7 +891,7 @@ func (this *FKaiju) onCheatLumiSetExp() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myLumi := this.store.Hero.Lumi
+	myLumi := this.store.User.Lumi
 	myLumi.Exp = packet.Exp
 
 	return packet, nil
@@ -900,7 +903,7 @@ func (this *FKaiju) onCheatMaCompleteCreate() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.MasekiAlchemy = toStoreMasekiAlchemy(&packet.MasekiAlchemy)
 
 	return packet, nil
@@ -912,7 +915,7 @@ func (this *FKaiju) onCheatMaFinishCreate() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.MasekiAlchemy = toStoreMasekiAlchemy(&packet.MasekiAlchemy)
 
 	return packet, this.applyItemStatus(packet.ItemStatus)
@@ -924,7 +927,7 @@ func (this *FKaiju) onCheatMaEnchant() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.MasekiAlchemy = toStoreMasekiAlchemy(&packet.MasekiAlchemy)
 	return packet, nil
 }
@@ -1164,7 +1167,7 @@ func (this *FKaiju) onHeroStatus() (l2c.IPacket, error) {
 	}
 
 	var err error
-	myHero := genv.NewHero()
+	myHero := genv.NewUser()
 	myHero.RegServer = packet.RegServer
 	if myHero.LvRow, err = cms.GetHeroLv(int(packet.Lv)); err != nil {
 		return nil, err
@@ -1210,7 +1213,7 @@ func (this *FKaiju) onHeroStatus() (l2c.IPacket, error) {
 	copy(myHero.CpContents, packet.CpContents)
 	myHero.CombatPreset = toStoreCombatPreset(packet.CombatPresets)
 
-	this.store.Hero = myHero
+	this.store.User = myHero
 	return packet, nil
 }
 
@@ -1402,7 +1405,7 @@ func (this *FKaiju) onTalentDarkLevelUp() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 
 	myHero.DarkLv = int(packet.DarkLv)
 	myHero.PaidInstallment = int(packet.PaidInstallment)
@@ -1415,7 +1418,7 @@ func (this *FKaiju) onTalentCreate() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	if packet.TalentCandi.No != cms.TalentNoInvalid {
 		myHero.TalentStatus.TalentCandi = &packet.TalentCandi
 	} else {
@@ -1431,7 +1434,7 @@ func (this *FKaiju) onTalentCreateAuto() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 
 	if packet.TalentCandi.No != cms.TalentNoInvalid {
 		myHero.TalentStatus.TalentCandi = &packet.TalentCandi
@@ -1448,7 +1451,7 @@ func (this *FKaiju) onTalentCreateAutoSet() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	talentStatus := this.store.Hero.TalentStatus
+	talentStatus := this.store.User.TalentStatus
 	if talentStatus.PresetInfo.AutoCfgs == nil {
 		talentStatus.PresetInfo.AutoCfgs = genv.NewFTalentAutoCfgEx()
 	}
@@ -1466,7 +1469,7 @@ func (this *FKaiju) onTalentConfirm() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	if packet.NeedTalentUpdate && myHero.TalentStatus.TalentCandi != nil {
 		myHero.TalentStatus.TalentCandi.Preset = packet.TargetPreset
 		myHero.EmplaceTalent(myHero.TalentStatus.TalentCandi)
@@ -1486,7 +1489,7 @@ func (this *FKaiju) onTalentSetPresetName() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 
 	talentPreset := myHero.TalentStatus.PresetInfo.TalentPresets[packet.Preset]
 	talentPreset.Name = packet.Name
@@ -1500,7 +1503,7 @@ func (this *FKaiju) onTalentUnsetPresetName() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 
 	talentPreset := myHero.TalentStatus.PresetInfo.TalentPresets[packet.Preset]
 	talentPreset.Name = ""
@@ -1822,7 +1825,7 @@ func (this *FKaiju) onPresetSetCpContent() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.CpContents[packet.Content.ContentType] = packet.Content.Preset
 	myHero.CombatPreset.Entries[packet.CombatPreset.Preset].FCombatPreset = packet.CombatPreset
 
@@ -1835,7 +1838,7 @@ func (this *FKaiju) onPresetSetCpName() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.CombatPreset.Entries[packet.Preset].Name = packet.Name
 
 	return packet, nil
@@ -1847,7 +1850,7 @@ func (this *FKaiju) onPresetSetMasekiName() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.MasekiPresets.Presets[packet.Preset].Name = packet.Name
 
 	return packet, nil
@@ -1859,7 +1862,7 @@ func (this *FKaiju) onPresetBindMaseki() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	presets := this.store.Hero.MasekiPresets.Presets[:]
+	presets := this.store.User.MasekiPresets.Presets[:]
 	presets[packet.Preset].Slots[packet.SlotIndex] = packet.ItemId
 
 	return packet, nil
@@ -1870,7 +1873,7 @@ func (this *FKaiju) onPresetUnbindMaseki() (l2c.IPacket, error) {
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
 		return nil, err
 	}
-	presets := this.store.Hero.MasekiPresets.Presets[:]
+	presets := this.store.User.MasekiPresets.Presets[:]
 	presets[packet.Preset].Slots[packet.SlotIndex] = cms.ItemIdInvalid
 
 	return packet, nil
@@ -1883,7 +1886,7 @@ func (this *FKaiju) onPresetDecomposeMaseki() (l2c.IPacket, error) {
 	}
 
 	for _, pos := range packet.RemovedAt {
-		presets := this.store.Hero.MasekiPresets.Presets[:]
+		presets := this.store.User.MasekiPresets.Presets[:]
 		presets[pos.Preset].Slots[pos.SlotIndex] = cms.ItemIdInvalid
 	}
 
@@ -1895,7 +1898,7 @@ func (this *FKaiju) onSocialRegisterRanking() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.Hero.RegServer = packet.RegServer
+	this.store.User.RegServer = packet.RegServer
 
 	return packet, nil
 }
@@ -2053,7 +2056,7 @@ func (this *FKaiju) onSocialGuildStatus() (l2c.IPacket, error) {
 
 	this.lastGuildStatus = packet
 
-	this.store.Hero.UserGuild = &co.FUserGuild{
+	this.store.User.UserGuild = &co.FUserGuild{
 		GuildId:            packet.Guild.GuildId,
 		GuildDonationCount: packet.DonationCount,
 	}
@@ -2067,7 +2070,7 @@ func (this *FKaiju) onSocialGuildCreate() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.Hero.UserGuild.GuildId = packet.Guild.GuildId
+	this.store.User.UserGuild.GuildId = packet.Guild.GuildId
 
 	return packet, this.applyItemDiff(packet.ItemDiff)
 }
@@ -2078,7 +2081,7 @@ func (this *FKaiju) onSocialGuildJoin() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.Hero.UserGuild.GuildId = packet.Guild.GuildId
+	this.store.User.UserGuild.GuildId = packet.Guild.GuildId
 
 	return packet, nil
 }
@@ -2098,8 +2101,8 @@ func (this *FKaiju) onSocialGuildDisband() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.Hero.UserGuild.GuildId = cms.GuildIdInvalid
-	this.store.Hero.UserGuild.GuildDonationCount = 0
+	this.store.User.UserGuild.GuildId = cms.GuildIdInvalid
+	this.store.User.UserGuild.GuildDonationCount = 0
 
 	return packet, nil
 }
@@ -2171,7 +2174,7 @@ func (this *FKaiju) onSetEquip() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myEquip := this.store.Hero.Equip
+	myEquip := this.store.User.Equip
 	myEquip.EquipSlot[packet.SlotType] = genv.ToEquipSlot(&packet.Change)
 	this.applyCpSub(&packet.CpSub)
 
@@ -2215,7 +2218,7 @@ func (this *FKaiju) onEnchantWeaponMastery() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myWeaponMastery := this.store.Hero.WeaponMastery
+	myWeaponMastery := this.store.User.WeaponMastery
 	if myWeaponMastery == nil {
 		err := fmt.Errorf("WeaponMastery of Kaiju is nil.")
 		return nil, err
@@ -2241,7 +2244,7 @@ func (this *FKaiju) onResetWeaponMastery() (l2c.IPacket, error) {
 		return nil, fmt.Errorf("invalid weapon mastery: %d", packet.MasteryType)
 	}
 
-	this.store.Hero.WeaponMastery.Reset(packet.MasteryType)
+	this.store.User.WeaponMastery.Reset(packet.MasteryType)
 	this.applyItemDiff(packet.ItemDiff)
 
 	return packet, nil
@@ -2253,7 +2256,7 @@ func (this *FKaiju) onHeroMasekiAlchemyStartCreate() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.MasekiAlchemy = toStoreMasekiAlchemy(&packet.MasekiAlchemy)
 
 	return packet, nil
@@ -2265,7 +2268,7 @@ func (this *FKaiju) onHeroMasekiAlchemyFinishCreate() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.MasekiAlchemy = toStoreMasekiAlchemy(&packet.MasekiAlchemy)
 
 	return packet, this.applyItemStatus(packet.ItemStatus)
@@ -2277,7 +2280,7 @@ func (this *FKaiju) onHeroMasekiAlchemyEnchant() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.MasekiAlchemy = toStoreMasekiAlchemy(&packet.MasekiAlchemy)
 
 	return packet, this.applyItemStatus(packet.ItemStatus)
@@ -2289,7 +2292,7 @@ func (this *FKaiju) onHeroLumiSetPresetName() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.Lumi.Presets[packet.Preset].Name = packet.Name
 
 	return packet, nil
@@ -2301,7 +2304,7 @@ func (this *FKaiju) onHeroLumiGazua() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.Lumi.Presets[packet.LumiPreset.Preset] = packet.LumiPreset
 	myHero.Lumi.FLumiLv = packet.LumiLv
 
@@ -2314,7 +2317,7 @@ func (this *FKaiju) onHeroLumiChangeLock() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.Lumi.Presets[packet.Preset].Slots[packet.SlotIndex].Locked = packet.Locked
 
 	return packet, nil
@@ -2326,7 +2329,7 @@ func (this *FKaiju) onHeroLumiGetLvReward() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.Lumi.FLumiLv = packet.LumiLv
 
 	return packet, this.applyItemDiff(packet.ItemDiff)
@@ -2338,7 +2341,7 @@ func (this *FKaiju) onHeroCollectionUnlock() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.Collection.Entries[packet.Entry.No] = packet.Entry
 
 	return packet, this.applyItemStatus(packet.ItemStatus)
@@ -2350,7 +2353,7 @@ func (this *FKaiju) onHeroCollectionEnchantStar() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.Collection.Entries[packet.Entry.No] = packet.Entry
 
 	return packet, this.applyItemStatus(packet.ItemStatus)
@@ -2362,7 +2365,7 @@ func (this *FKaiju) onHeroCollectionEnchantLv() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	myHero.Collection.Entries[packet.Entry.No] = packet.Entry
 
 	return packet, this.applyItemStatus(packet.ItemStatus)
@@ -2405,7 +2408,7 @@ func (this *FKaiju) onSkillSetPreset() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	mySkillPresets := this.Store().Hero.SkillPresets
+	mySkillPresets := this.Store().User.SkillPresets
 	(*mySkillPresets)[packet.SkillPreset.Preset] = &packet.SkillPreset
 
 	return packet, nil
@@ -2417,7 +2420,7 @@ func (this *FKaiju) onSkillSetPresetName() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	mySkillPresets := this.Store().Hero.SkillPresets
+	mySkillPresets := this.Store().User.SkillPresets
 	skillPreset := (*mySkillPresets)[packet.Preset]
 	skillPreset.Name = packet.Name
 
@@ -2430,7 +2433,7 @@ func (this *FKaiju) onSkillUnsetPresetName() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	mySkillPresets := this.Store().Hero.SkillPresets
+	mySkillPresets := this.Store().User.SkillPresets
 	skillPreset := (*mySkillPresets)[packet.Preset]
 	skillPreset.Name = ""
 
@@ -3383,7 +3386,7 @@ func (this *FKaiju) onPvpArenaRegister() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.Hero.RegServer = packet.RegServer
+	this.store.User.RegServer = packet.RegServer
 
 	return packet, nil
 }
@@ -3394,13 +3397,13 @@ func (this *FKaiju) onPvpArenaHome() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.Hero.RegServer = packet.RegServer
+	this.store.User.RegServer = packet.RegServer
 
 	if packet.PreSettlementMarginSec <= 0 || packet.PostSettlementMarginSec <= 0 {
 		panic("invalid margin seconds in pvp arena home")
 	}
 
-	myArena := this.store.Hero.Pvp.Arena
+	myArena := this.store.User.Pvp.Arena
 	myArena.RankingRecords = make(map[cms.ERankingType][]co.FArenaRecord)
 
 	for _, rr := range packet.RankingRecords {
@@ -3416,7 +3419,7 @@ func (this *FKaiju) onPvpArenaGetCandidates() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	myArena := this.store.Hero.Pvp.Arena
+	myArena := this.store.User.Pvp.Arena
 	myArena.RankingType = cms.ArenaPack[packet.ArenaPackNo].RankingPackNoRow.RankingType
 	myArena.Candidates = packet.Candidates
 
@@ -3429,7 +3432,7 @@ func (this *FKaiju) onPvpArenaEnter() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	this.store.Hero.Pvp.Arena.EnterTime = time.Now()
+	this.store.User.Pvp.Arena.EnterTime = time.Now()
 	return packet, this.applyItemDiff(packet.ItemDiff)
 }
 
@@ -3464,7 +3467,7 @@ func (this *FKaiju) handleReward(reward *co.FReward) error {
 	if err != nil {
 		return err
 	}
-	this.store.Hero.LvRow = lvRow
+	this.store.User.LvRow = lvRow
 
 	if err = this.applyJobQuests(reward.JobQuests); err != nil {
 		return err
@@ -3478,7 +3481,7 @@ func (this *FKaiju) handleRewardEx(reward *co.FRewardEx) error {
 	if err != nil {
 		return err
 	}
-	this.store.Hero.LvRow = lvRow
+	this.store.User.LvRow = lvRow
 
 	if err = this.applyJobQuests(reward.JobQuests); err != nil {
 		return err
@@ -3737,7 +3740,7 @@ func (this *FKaiju) applyCpSub(sub *co.FCpSub) {
 		return
 	}
 
-	myHero := this.store.Hero
+	myHero := this.store.User
 	entry := &myHero.CombatPreset.Entries[sub.Preset]
 	entry.SubPresets[sub.SubType] = sub.SubPreset
 }

@@ -723,7 +723,7 @@ func TestDgAnt05(t *testing.T) {
 	}
 
 	additionalBearItemCnt := int32(10)
-	_, expectedRewardItem := wdg.GetReyjaReward(k.Store().Hero, time.Now(), additionalBearItemCnt)
+	_, expectedRewardItem := wdg.GetReyjaReward(k.Store().User, time.Now(), additionalBearItemCnt)
 
 	k.ReqDgEndReyjaPlay(additionalBearItemCnt)
 	if k.GetLastErr() != nil {

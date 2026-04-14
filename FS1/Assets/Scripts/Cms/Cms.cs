@@ -35,6 +35,27 @@ namespace FS1.Cms
         }
     }
     [Serializable]
+    public class CmsDefaultItemRow
+    {
+        public int No;
+        public int ItemNo;
+        public int Amount;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsItemRow ItemNoRow;
+        
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+        
+        public DefaultItemNo GetCmsType()
+        {
+            return new DefaultItemNo(No);
+        }
+    }
+    [Serializable]
     public class CmsFacilityRow
     {
         public int No;
@@ -129,6 +150,9 @@ namespace FS1.Cms
         private static CmsDefaultFacilityTable _defaultFacilityTable;
         public static CmsDefaultFacilityTable DefaultFacilityTable => _defaultFacilityTable;
         
+        private static CmsDefaultItemTable _defaultItemTable;
+        public static CmsDefaultItemTable DefaultItemTable => _defaultItemTable;
+        
         private static CmsFacilityTable _facilityTable;
         public static CmsFacilityTable FacilityTable => _facilityTable;
         
@@ -160,6 +184,14 @@ namespace FS1.Cms
                 }
                 _defaultFacilityTable.Initialize();
                 Debug.Log($"Loaded DefaultFacilityTable with {_defaultFacilityTable.GetAllRows().Count()} rows");
+                
+                _defaultItemTable = Resources.Load<CmsDefaultItemTable>("Cms/CmsDefaultItemTable");
+                if (_defaultItemTable == null)
+                {
+                    throw new Exception($"Failed to load DefaultItemTable from Resources/Cms/CmsDefaultItemTable");
+                }
+                _defaultItemTable.Initialize();
+                Debug.Log($"Loaded DefaultItemTable with {_defaultItemTable.GetAllRows().Count()} rows");
                 
                 _facilityTable = Resources.Load<CmsFacilityTable>("Cms/CmsFacilityTable");
                 if (_facilityTable == null)
@@ -226,6 +258,35 @@ namespace FS1.Cms
         public static bool ContainsDefaultFacility(int id)
         {
             var table = GetDefaultFacilityTable();
+            return table?.Contains(id) ?? false;
+        }
+        
+        public static CmsDefaultItemTable GetDefaultItemTable()
+        {
+            EnsureInitialized();
+            return _defaultItemTable;
+        }
+
+        public static CmsDefaultItemRow GetDefaultItem(int id)
+        {
+            var table = GetDefaultItemTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsDefaultItemRow GetDefaultItem(DefaultItemNo id)
+        {
+            return GetDefaultItem(id.Value);
+        }
+
+        public static IEnumerable<CmsDefaultItemRow> GetAllDefaultItemRows()
+        {
+            var table = GetDefaultItemTable();
+            return table?.GetAllRows() ?? new List<CmsDefaultItemRow>();
+        }
+
+        public static bool ContainsDefaultItem(int id)
+        {
+            var table = GetDefaultItemTable();
             return table?.Contains(id) ?? false;
         }
         
@@ -325,6 +386,12 @@ namespace FS1.Cms
                     row.FacilityNoRow = _facilityTable.GetRow(row.FacilityNo);
                 }
             }
+            foreach (var row in _defaultItemTable.GetAllRows())
+            {
+                {
+                    row.ItemNoRow = _itemTable.GetRow(row.ItemNo);
+                }
+            }
             foreach (var row in _facilityTable.GetAllRows())
             {
                 {
@@ -365,6 +432,8 @@ namespace FS1.Cms
         {
             
             _defaultFacilityTable = null;
+            
+            _defaultItemTable = null;
             
             _facilityTable = null;
             

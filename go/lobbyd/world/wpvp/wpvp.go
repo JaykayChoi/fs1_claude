@@ -25,7 +25,7 @@ type FClusterRanking = ranking.FClusterRanking[*wdb.FClusterRank]
 
 // not critical if failed
 func SaveClientCombatPower(s *session.FSession, girlCombatPower, lordCombatPower float64) {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	if girlCombatPower <= 0 {
 		girlCombatPower = myHero.GirlCombatPower
 	}
@@ -58,7 +58,7 @@ func OnLogout(s *session.FSession) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	if myHero == nil {
 		return
 	}
@@ -75,7 +75,7 @@ func OnCheckIn(s *session.FSession) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	if myHero == nil {
 		return
 	}
@@ -111,7 +111,7 @@ func RefreshStore(s *session.FSession) error {
 	}
 
 	store := s.Store()
-	myHero := store.Hero
+	myHero := store.User
 
 	// arena
 	if !myHero.IsRegisteredArena() {
@@ -163,7 +163,7 @@ func GetArenaRanking(s *session.FSession,
 	resetCounter int, maxTopCount int, out *co.FArenaRanking) *serr.FError {
 
 	rtype := out.RankingType
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myClusterId := myHero.RegServer.ClusterId
 	myRank, err := ranking.GetClusterRank(s.UserId(), myClusterId, rtype, resetCounter)
 	if err != nil {
@@ -223,7 +223,7 @@ func resetArena(myArena *genv.FArena) {
 }
 
 func resetArenaOnLogout(s *session.FSession) {
-	myArena := s.Store().Hero.Pvp.Arena
+	myArena := s.Store().User.Pvp.Arena
 
 	defer resetArena(myArena)
 
@@ -236,7 +236,7 @@ func resetArenaOnLogout(s *session.FSession) {
 }
 
 func loseArenaCombatIfTimeout(s *session.FSession) bool {
-	myArena := s.Store().Hero.Pvp.Arena
+	myArena := s.Store().User.Pvp.Arena
 
 	if !hasPendingArenaCombat(s) {
 		return false
@@ -253,7 +253,7 @@ func loseArenaCombatIfTimeout(s *session.FSession) bool {
 }
 
 func hasPendingArenaCombat(s *session.FSession) bool {
-	myArena := s.Store().Hero.Pvp.Arena
+	myArena := s.Store().User.Pvp.Arena
 
 	if myArena.OppId.IsInvalid() {
 		return false
@@ -291,7 +291,7 @@ func hasPendingArenaCombat(s *session.FSession) bool {
 }
 
 func forceLoseArenaCombat(s *session.FSession) {
-	myArena := s.Store().Hero.Pvp.Arena
+	myArena := s.Store().User.Pvp.Arena
 	rankingPackRow := cms.RankingPackRowsByType[myArena.RankingType]
 
 	yard := &FArenaCombatYard{
@@ -299,7 +299,7 @@ func forceLoseArenaCombat(s *session.FSession) {
 		packRow: rankingPackRow,
 		isWin:   false,
 		oppId:   myArena.OppId,
-		myArena: s.Store().Hero.Pvp.Arena,
+		myArena: s.Store().User.Pvp.Arena,
 	}
 
 	err := procCombat(yard)

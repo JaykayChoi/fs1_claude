@@ -61,7 +61,7 @@ func handleSetSpCoolSec(c *gin.Context) {
 	yard.mate.IsLoaded = true
 	yard.mate.SpCoolSec = packet.SpCoolSec
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("SpCoolSec", int(packet.SpCoolSec)))
 
@@ -92,7 +92,7 @@ func handleSetPlacement(c *gin.Context) {
 	yard.mate.IsLoaded = true
 	yard.mate.Placement = packet.Placement
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("Placement", int(packet.Placement)))
 
@@ -231,7 +231,7 @@ func handleCommonLvUp(c *gin.Context) {
 	witem.ApplyToInventory(s, itemDiff)
 	myMateReg.LvRow = newLvRow
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(s, genv.UserStatFlagMate)
 
 	out := &l2c.FMateCommonLvUp{
 		Lv:         newLvRow.Lv,
@@ -266,7 +266,7 @@ func handleDuelLvUp(c *gin.Context) {
 	witem.ApplyToInventory(yard.s, yard.itemDiff)
 	wtrack.ApplyTrackDiff(yard.s, yard.trackDiff)
 
-	world.SetHeroStatDirty(yard.s, genv.HeroStatFlagMate)
+	world.SetHeroStatDirty(yard.s, genv.UserStatFlagMate)
 
 	rtutil.Log(c, zapper.Int("NewLv", int(yard.newLv)))
 

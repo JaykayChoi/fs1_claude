@@ -34,7 +34,7 @@ func handleSetPreset(c *gin.Context) {
 	}
 
 	myInven := s.Store().Inven
-	mySkillPresets := s.Store().Hero.SkillPresets
+	mySkillPresets := s.Store().User.SkillPresets
 
 	// check validity of parameter
 
@@ -67,7 +67,7 @@ func handleSetPreset(c *gin.Context) {
 
 	(*mySkillPresets)[packet.SkillPreset.Preset] = &packet.SkillPreset
 
-	world.SetHeroStatDirty(s, genv.HeroStatFlagSkill)
+	world.SetHeroStatDirty(s, genv.UserStatFlagSkill)
 
 	out := &l2c.FSkillSetPreset{
 		SkillPreset: *((*mySkillPresets)[packet.SkillPreset.Preset]),

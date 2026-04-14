@@ -40,8 +40,8 @@ func TestItemCombine(t *testing.T) {
 		t.Fatalf("login failed: %v", k.GetLastErr())
 	}
 
-	DisableHeroInitialItems()
-	defer RestoreHeroInitialItems()
+	DisableUserInitialItems()
+	defer RestoreUserInitialItems()
 
 	if !gKeepTestDb {
 		defer removeKaijuFromDb(k)
@@ -286,10 +286,10 @@ func TestMaseki(t *testing.T) {
 	k2.PresetBindMaseki(0, slot, item.GetId())
 	k2.PresetBindMaseki(5, slot, item.GetId())
 	k2.PresetDecomposeMaseki(item.GetId())
-	if k2.GetHero().MasekiPresets.Presets[0].Slots[slot] != cms.ItemIdInvalid {
+	if k2.GetUser().MasekiPresets.Presets[0].Slots[slot] != cms.ItemIdInvalid {
 		t.Fatalf(color.Red("maseki item decompose failed: %v"), k2.GetLastErr())
 	}
-	if k2.GetHero().MasekiPresets.Presets[5].Slots[slot] != cms.ItemIdInvalid {
+	if k2.GetUser().MasekiPresets.Presets[5].Slots[slot] != cms.ItemIdInvalid {
 		t.Fatalf(color.Red("maseki item decompose failed: %v"), k2.GetLastErr())
 	}
 
@@ -1287,7 +1287,7 @@ func testMonDropByAdv(t *testing.T, k *kaiju.FKaiju, curStage *cms.FAdvStageRow)
 	}
 
 	// Prepare reward
-	yard := wmon.TestSpawnForStageByAdv(myAdv, k.Store().Hero, k.Store().Inven)
+	yard := wmon.TestSpawnForStageByAdv(myAdv, k.Store().User, k.Store().Inven)
 	if yard.Err != nil {
 		t.Fatalf("stage %d: %v", myAdv.CurrentStageRow.No, yard.Err)
 	}

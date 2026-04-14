@@ -31,7 +31,7 @@ type FSpawnYard struct {
 	rng            *random.FGen
 	foundMonMap    genv.FMonToFoundMap
 	monItemMap     genv.FMonToFindItemMap
-	hero           *genv.FHero
+	hero           *genv.FUser
 	stageStateType cms.EStageStateType // Is this stage is new one for item drop
 
 	// input only for adv
@@ -187,7 +187,7 @@ func SpawnForStageByAdv(store *genv.FStore, advType cms.EAdvType) *FSpawnYard {
 		mateAdvDropCounts = maps.Clone(limit.DropCounts)
 	}
 
-	yard := newSpawnYardForAdv(myAdvCommon, store.Adv.FoundMonMap, store.Hero, store.Inven)
+	yard := newSpawnYardForAdv(myAdvCommon, store.Adv.FoundMonMap, store.User, store.Inven)
 	yard.advType = advType
 	yard.mateAdvDropCounts = mateAdvDropCounts
 	spawnForStage(yard)
@@ -196,7 +196,7 @@ func SpawnForStageByAdv(store *genv.FStore, advType cms.EAdvType) *FSpawnYard {
 
 // for testing
 func TestSpawnForStageByAdv(myAdv *genv.FAdv,
-	myHero *genv.FHero, myInven *genv.FInven) *FSpawnYard {
+	myHero *genv.FUser, myInven *genv.FInven) *FSpawnYard {
 
 	yard := newSpawnYardForAdv(&myAdv.FAdvCommon, myAdv.FoundMonMap, myHero, myInven)
 	yard.advType = cms.AdvTypeHero
@@ -204,20 +204,20 @@ func TestSpawnForStageByAdv(myAdv *genv.FAdv,
 	return yard
 }
 
-func SpawnForStageBySummon(myAdv *genv.FAdv, myHero *genv.FHero, myInven *genv.FInven) *FSpawnYard {
+func SpawnForStageBySummon(myAdv *genv.FAdv, myHero *genv.FUser, myInven *genv.FInven) *FSpawnYard {
 	yard := newSpawnYardForSummon(myAdv, myHero, myInven)
 	spawnForStage(yard)
 	return yard
 }
 
-func SpawnForStageByHunt(myHunt *genv.FHunt, myHero *genv.FHero, myInven *genv.FInven) *FSpawnYard {
+func SpawnForStageByHunt(myHunt *genv.FHunt, myHero *genv.FUser, myInven *genv.FInven) *FSpawnYard {
 	yard := newSpawnYardForHunt(myHunt, myHero, myInven)
 	spawnForStage(yard)
 	return yard
 }
 
 func newSpawnYardForAdv(myAdv *genv.FAdvCommon, foundMonMap genv.FMonToFoundMap,
-	myHero *genv.FHero, myInven *genv.FInven) *FSpawnYard {
+	myHero *genv.FUser, myInven *genv.FInven) *FSpawnYard {
 
 	stage := myAdv.CurrentStageRow
 	countWaves := len(stage.AdvWaveNoRows)
@@ -245,7 +245,7 @@ func newSpawnYardForAdv(myAdv *genv.FAdvCommon, foundMonMap genv.FMonToFoundMap,
 	return yard
 }
 
-func newSpawnYardForSummon(myAdv *genv.FAdv, myHero *genv.FHero, myInven *genv.FInven) *FSpawnYard {
+func newSpawnYardForSummon(myAdv *genv.FAdv, myHero *genv.FUser, myInven *genv.FInven) *FSpawnYard {
 	stage := myAdv.SummonStageRow
 	countWaves := len(stage.AdvWaveNoRows)
 
@@ -274,7 +274,7 @@ func newSpawnYardForSummon(myAdv *genv.FAdv, myHero *genv.FHero, myInven *genv.F
 	return yard
 }
 
-func newSpawnYardForHunt(myHunt *genv.FHunt, myHero *genv.FHero, myInven *genv.FInven) *FSpawnYard {
+func newSpawnYardForHunt(myHunt *genv.FHunt, myHero *genv.FUser, myInven *genv.FInven) *FSpawnYard {
 
 	stage := myHunt.CurrentStageRow
 	countWaves := len(stage.AdvWaveNoRows)

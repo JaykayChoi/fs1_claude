@@ -56,7 +56,7 @@ func handleBattlefieldWithdrawMate(c *gin.Context) {
 	}
 
 	// 철수 시도
-	cId := s.Store().Hero.RegServer.ClusterId
+	cId := s.Store().User.RegServer.ClusterId
 	if durationMin == 0 {
 		zoneRow := cms.BattlefieldZone[packet.BattlefieldZoneNo]
 		if !zoneRow.PlaceCancelable {

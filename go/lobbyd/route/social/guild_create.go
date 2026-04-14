@@ -79,7 +79,7 @@ func handleGuildCreate(c *gin.Context) {
 		emblemNo = cms.GuildEmblemArr[dice].No
 	}
 
-	newGuild, err := guild.Create(s.Store().Hero.RegServer.ServerId, s.UserId(),
+	newGuild, err := guild.Create(s.Store().User.RegServer.ServerId, s.UserId(),
 		packet.GuildName, packet.JoinPolicy, emblemNo)
 	if err != nil {
 		rtutil.JsonSerrFull(c, err)
@@ -119,7 +119,7 @@ func handleGuildCreate(c *gin.Context) {
 	witem.ApplyToInventory(s, itemDiff)
 	wtrack.ApplyTrackDiff(s, trackDiff)
 
-	s.Store().Hero.UserGuild.GuildId = newGuild.GuildId
+	s.Store().User.UserGuild.GuildId = newGuild.GuildId
 
 	joinGuildChannel(s.UserId(), newGuild.GuildId)
 	guild.AddGuildRaidUser(newGuild.GuildId, s.UserId())

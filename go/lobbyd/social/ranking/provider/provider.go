@@ -108,7 +108,7 @@ func NewClusterRankWith(userId cms.FUserId, store *genv.FStore,
 		Score:    float64(score),
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	guildId := myHero.UserGuild.GuildId
 
 	guildFields := genv.GGetRankGuildFields(guildId)
@@ -119,7 +119,7 @@ func NewClusterRankWith(userId cms.FUserId, store *genv.FStore,
 			FBaseClusterRank: base,
 			UserId:           userId,
 			ServerId:         myHero.RegServer.ServerId,
-			Nickname:         store.UserProfile.Name,
+			Nickname:         store.User.Name,
 			CombatPower:      combatPower,
 			WinTime:          time.Now(),
 		}
@@ -132,7 +132,7 @@ func NewClusterRankWith(userId cms.FUserId, store *genv.FStore,
 		GuildId:          guildId,
 		GuildName:        guildFields.GuildName,
 		GuildEmblemNo:    guildFields.GuildEmblemNo,
-		Nickname:         store.UserProfile.Name,
+		Nickname:         store.User.Name,
 		CombatPower:      combatPower,
 		WinTime:          time.Now(),
 	}
@@ -350,7 +350,7 @@ func (this *FClusterProvider) UpdateUserNickname(s *session.FSession) error {
 		return fmt.Errorf("no user found for %v", s.UserId())
 	}
 
-	user.Nickname = s.Store().UserProfile.Name
+	user.Nickname = s.Store().User.Name
 
 	return nil
 }
@@ -364,7 +364,7 @@ func (this *FClusterProvider) UpdateUserCombatPower(s *session.FSession) error {
 		return fmt.Errorf("no user found for %v", s.UserId())
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	switch this.rtype {
 	case cms.RankingTypeArenaGirlWeekly:
 		user.CombatPower = myHero.GirlCombatPower

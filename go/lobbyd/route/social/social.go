@@ -126,7 +126,7 @@ func handleRegisterRanking(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	if myHero.RegServer.ServerId.IsInvalid() {
 		rtutil.JsonSerr(c, serr.CodeRegisterServerFirst)
 		return
@@ -186,7 +186,7 @@ func handleGetAdvRanking(c *gin.Context) {
 		return
 	}
 
-	myHero := yard.s.Store().Hero
+	myHero := yard.s.Store().User
 	myRank, err := ranking.GetAdvRankByType(advType, yard.s.UserId(), &myHero.RegServer)
 	if err != nil {
 		if !errors.Is(err, wredis.GErrNil) {
@@ -257,7 +257,7 @@ func handleGetAntRanking(c *gin.Context) {
 		return
 	}
 
-	myHero := yard.s.Store().Hero
+	myHero := yard.s.Store().User
 	myServerId := myHero.RegServer.ServerId
 	resetCounter := world.ResetCounter(cms.ResetContentDgWeekly)
 	myRank, err := ranking.GetAntRank(yard.s.UserId(), myServerId, antPackNo, resetCounter)
@@ -269,7 +269,7 @@ func handleGetAntRanking(c *gin.Context) {
 		myRank = &wdb.FPlayerRank{
 			FBasePlayerRank: &wdb.FBasePlayerRank{
 				UserId:   yard.s.UserId(),
-				Nickname: yard.s.Store().UserProfile.Name,
+				Nickname: yard.s.Store().User.Name,
 				Lv:       int(myHero.LvRow.Lv),
 			},
 		}
@@ -321,7 +321,7 @@ func handleGetDgMainRanking(c *gin.Context) {
 		return
 	}
 
-	myHero := yard.s.Store().Hero
+	myHero := yard.s.Store().User
 	myServerId := myHero.RegServer.ServerId
 	resetCounter := world.ResetCounter(cms.ResetContentDgWeekly)
 	myRank, err := ranking.GetDgMainRank(yard.s.UserId(), myServerId, mainCatRow.RankingPackNoRow, resetCounter)
@@ -333,7 +333,7 @@ func handleGetDgMainRanking(c *gin.Context) {
 		myRank = &wdb.FPlayerRank{
 			FBasePlayerRank: &wdb.FBasePlayerRank{
 				UserId:   yard.s.UserId(),
-				Nickname: yard.s.Store().UserProfile.Name,
+				Nickname: yard.s.Store().User.Name,
 				Lv:       int(myHero.LvRow.Lv),
 			},
 		}
@@ -384,7 +384,7 @@ func handleGetFestivalRanking(c *gin.Context) {
 		return
 	}
 
-	myHero := yard.s.Store().Hero
+	myHero := yard.s.Store().User
 	serverId := myHero.RegServer.ServerId
 	resetContent, _ := cms.MapFestivalTypeToResetContent(festivalType)
 	resetCounter := world.ServerResetCounter(serverId, resetContent)
@@ -397,7 +397,7 @@ func handleGetFestivalRanking(c *gin.Context) {
 		myRank = &wdb.FPlayerRank{
 			FBasePlayerRank: &wdb.FBasePlayerRank{
 				UserId:   yard.s.UserId(),
-				Nickname: yard.s.Store().UserProfile.Name,
+				Nickname: yard.s.Store().User.Name,
 				Lv:       int(myHero.LvRow.Lv),
 			},
 		}
@@ -438,7 +438,7 @@ func handleGetFestivalStageRanking(c *gin.Context) {
 		return
 	}
 
-	myHero := yard.s.Store().Hero
+	myHero := yard.s.Store().User
 	serverId := myHero.RegServer.ServerId
 	resetCounter := world.ServerResetCounter(serverId, cms.ResetContentFestivalStage)
 	myRank, err := ranking.GetFestivalStageRank(yard.s.UserId(), serverId, resetCounter)
@@ -498,7 +498,7 @@ func handleGetEventRanking(c *gin.Context) {
 		return
 	}
 
-	myHero := yard.s.Store().Hero
+	myHero := yard.s.Store().User
 	myServerId := myHero.RegServer.ServerId
 	resetContent := eventTemplatePackRow.ResetContent
 	resetCounter := world.ResetCounter(resetContent)
@@ -511,7 +511,7 @@ func handleGetEventRanking(c *gin.Context) {
 		myRank = &wdb.FPlayerRank{
 			FBasePlayerRank: &wdb.FBasePlayerRank{
 				UserId:   yard.s.UserId(),
-				Nickname: yard.s.Store().UserProfile.Name,
+				Nickname: yard.s.Store().User.Name,
 				Lv:       int(myHero.LvRow.Lv),
 			},
 		}
@@ -564,7 +564,7 @@ func handleGetArenaRanking(c *gin.Context) {
 		return
 	}
 
-	if !yard.s.Store().Hero.IsRegisteredArena() {
+	if !yard.s.Store().User.IsRegisteredArena() {
 		rtutil.JsonSerr(c, serr.CodeDisqualifiedForRanking)
 		return
 	}
@@ -572,7 +572,7 @@ func handleGetArenaRanking(c *gin.Context) {
 	packRow := cms.RankingPackRowsByType[rtype]
 	cfgTopCount := int(packRow.MaxTopRankersCount)
 
-	myHero := yard.s.Store().Hero
+	myHero := yard.s.Store().User
 	myClusterId := myHero.RegServer.ClusterId
 	resetCounter := world.ResetCounter(cms.ResetContentArenaWeekly)
 
@@ -651,7 +651,7 @@ func handleLookupPlayerByNickname(c *gin.Context) {
 }
 
 func commonLookupPlayer(c *gin.Context, s *session.FSession, userId cms.FUserId) {
-	lp, err := lookup.GetPlayer(userId)
+	lp, err := lookup.GetUser(userId)
 	if err != nil {
 		if errors.Is(err, wredis.GErrNil) || errors.Is(err, sql.ErrNoRows) {
 			rtutil.JsonSerrWithError(c, serr.CodePlayerNotFound, gErrNoLookup)
@@ -675,7 +675,7 @@ func commonLookupPlayer(c *gin.Context, s *session.FSession, userId cms.FUserId)
 			guildName = guildFields.GuildName
 			guildEmblemNo = guildFields.GuildEmblemNo
 		} else {
-			zapper.Error("guild not found in lookup player", "GuildId", lp.GuildId, "UserId", userId)
+			zapper.Error("guild not found in lookup user", "GuildId", lp.GuildId, "UserId", userId)
 		}
 	}
 
@@ -711,7 +711,7 @@ func validateGetRanking(c *gin.Context, rankingType cms.ERankingType) *fGetRanki
 		return nil
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if !myHero.IsRegisteredRanking() {
 		rtutil.JsonSerr(c, serr.CodeDisqualifiedForRanking)
@@ -758,8 +758,8 @@ func newPlayerStageRank(s *session.FSession) *wdb.FPlayerStageRank {
 	return &wdb.FPlayerStageRank{
 		FBasePlayerRank: &wdb.FBasePlayerRank{
 			UserId:   s.UserId(),
-			Nickname: s.Store().UserProfile.Name,
-			Lv:       int(s.Store().Hero.LvRow.Lv),
+			Nickname: s.Store().User.Name,
+			Lv:       int(s.Store().User.LvRow.Lv),
 		},
 	}
 }

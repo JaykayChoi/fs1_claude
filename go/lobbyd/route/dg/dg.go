@@ -40,7 +40,7 @@ func handleStatus(c *gin.Context) {
 	s := session.Default(c)
 
 	myInven := s.Store().Inven
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	if myInven == nil || myHero == nil {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return

@@ -24,7 +24,7 @@ import (
 type fAwakValidationYard struct {
 	s     *session.FSession
 	inven *genv.FInven
-	hero  *genv.FHero
+	hero  *genv.FUser
 	awak  *genv.FJobAwak
 	job   *genv.FJob
 }
@@ -74,7 +74,7 @@ func handleOpenAwak(c *gin.Context) {
 	witem.ApplyToInventory(vYard.s, itemDiff)
 	wjob.ApplyOpenAwak(vYard.awak, dbAwak)
 
-	world.SetHeroStatDirty(vYard.s, genv.HeroStatFlagJob)
+	world.SetHeroStatDirty(vYard.s, genv.UserStatFlagJob)
 
 	out := &l2c.FJobOpenAwak{
 		No:         entry.Row.No,
@@ -134,7 +134,7 @@ func handleEnchantAwak(c *gin.Context) {
 
 	rtutil.Log(c, zapper.Int("Lv", entry.Groups[0].Lv))
 
-	world.SetHeroStatDirty(vYard.s, genv.HeroStatFlagJob)
+	world.SetHeroStatDirty(vYard.s, genv.UserStatFlagJob)
 
 	out := &l2c.FJobEnchantAwak{
 		No:           entry.Row.No,
@@ -194,7 +194,7 @@ func validateAwak(c *gin.Context) *fAwakValidationYard {
 	}
 
 	myInven := s.Store().Inven
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myAwak := s.Store().JobAwak
 	myJob := s.Store().Job
 

@@ -30,7 +30,7 @@ func handleCreateTalentAuto(c *gin.Context) {
 		return
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	talentStatus := myHero.TalentStatus
 
 	if talentStatus.PresetInfo.AutoCfgs == nil {

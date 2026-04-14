@@ -44,7 +44,7 @@ type FClusterManager[T wdb.IClusterRank] struct {
 	child             *FClusterManager[T]
 	provider          provider.IClusterProvider[T]
 	isSettling        sync.Map // key: clusterId, value: bool
-	newPlayerFn       func(*wdb.FBaseClusterRank) T
+	newUserFn       func(*wdb.FBaseClusterRank) T
 	cmpPlayerFn       func(T, T) int
 	settleFn          func(*fSettleClusterYard[T])
 	refreshByPolicyFn func(clusterId cms.FClusterId) (*FClusterRanking[T], error)
@@ -59,7 +59,7 @@ type fInitClusterManParam[T wdb.IClusterRank] struct {
 	playerFields   []string
 	child          *FClusterManager[T]
 	provider       provider.IClusterProvider[T]
-	newPlayerFn    func(*wdb.FBaseClusterRank) T
+	newUserFn    func(*wdb.FBaseClusterRank) T
 	cmpPlayerFn    func(T, T) int
 }
 
@@ -95,7 +95,7 @@ func (this *FClusterManager[T]) init(param *fInitClusterManParam[T]) error {
 	this.playerFields = param.playerFields
 	this.child = param.child
 	this.provider = param.provider
-	this.newPlayerFn = param.newPlayerFn
+	this.newUserFn = param.newUserFn
 	this.cmpPlayerFn = param.cmpPlayerFn
 
 	switch param.keyScorePolicy {
@@ -237,7 +237,7 @@ func (this *FClusterManager[T]) refreshCluster(clusterId cms.FClusterId,
 			"PlayerId", int(base.Uint32Id),
 		}
 		keysAndValues = append(keysAndValues, ranker.LogKeysAndValues()...)
-		zapper.Info("1st Player", keysAndValues...)
+		zapper.Info("1st User", keysAndValues...)
 	}
 
 	return new, nil
@@ -441,9 +441,9 @@ func (this *FClusterManager[T]) loadTopOrAllRanking(yard *fSettleClusterYard[T],
 			return nil, fmt.Errorf("top member is not string")
 		}
 
-		ranker, err := this.newPlayer(strMember, top[i].Score)
+		ranker, err := this.newUser(strMember, top[i].Score)
 		if err != nil {
-			return nil, fmt.Errorf("new player: %w", err)
+			return nil, fmt.Errorf("new user: %w", err)
 		}
 
 		ranker.ClusterRank().Rank = i + 1
@@ -451,7 +451,7 @@ func (this *FClusterManager[T]) loadTopOrAllRanking(yard *fSettleClusterYard[T],
 	}
 
 	if err := wredis.GetClusterPlayerFields(this.playerFields, ranking); err != nil {
-		return nil, fmt.Errorf("player fields: %w", err)
+		return nil, fmt.Errorf("user fields: %w", err)
 	}
 
 	return ranking, nil
@@ -572,14 +572,14 @@ func (this *FClusterManager[T]) loadTopRankingBreakTie(
 			return nil, fmt.Errorf("top member is not string")
 		}
 
-		ranker, err := this.newPlayer(strMember, top[i].Score)
+		ranker, err := this.newUser(strMember, top[i].Score)
 		if err != nil {
-			return nil, fmt.Errorf("new player: %w", err)
+			return nil, fmt.Errorf("new user: %w", err)
 		}
 		ranking = append(ranking, ranker)
 	}
 	for i := 0; i < bottomCount; i++ {
-		ranker, err := this.newPlayer(bottom[i], orgBottomScore)
+		ranker, err := this.newUser(bottom[i], orgBottomScore)
 		if err != nil {
 			return nil, err
 		}
@@ -591,7 +591,7 @@ func (this *FClusterManager[T]) loadTopRankingBreakTie(
 			// 레디스에 값이 없을 때는 에러처리가 아닌 빈 값을 반환
 			return []T{}, nil
 		} else {
-			return nil, fmt.Errorf("player fields: %w", err)
+			return nil, fmt.Errorf("user fields: %w", err)
 		}
 	}
 
@@ -665,7 +665,7 @@ func (this *FClusterManager[T]) finishSettle(yard *fSettleClusterYard[T]) error 
 	return err
 }
 
-func (this *FClusterManager[T]) newPlayer(playerIdStr string, score float64) (T, error) {
+func (this *FClusterManager[T]) newUser(playerIdStr string, score float64) (T, error) {
 	playerId, err := strconv.Atoi(playerIdStr)
 	if err != nil {
 		var zero T
@@ -677,7 +677,7 @@ func (this *FClusterManager[T]) newPlayer(playerIdStr string, score float64) (T,
 		Score:    score,
 	}
 
-	return this.newPlayerFn(base), nil
+	return this.newUserFn(base), nil
 }
 
 func (this *FClusterManager[T]) isTopChanged(old, new *FClusterRanking[T]) bool {

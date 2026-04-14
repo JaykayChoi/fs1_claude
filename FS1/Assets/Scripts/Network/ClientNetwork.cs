@@ -126,6 +126,52 @@ namespace FS1.Network
             }
         }
 
+        // === Cheat Requests ===
+
+        public async Task<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
+            ItemNo no, long amount, int lv = 0,
+            Action<L2C.CheatItem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.CheatItem { No = no, Amount = amount, Lv = lv };
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.CheatItem;
+            var response = await HttpTransport.PostAsync<C2L.CheatItem, L2C.CheatItem>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                onSuccess?.Invoke(response.Data);
+                eventBus.Publish(response.Data);
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+            return response;
+        }
+
+        public async Task<NetworkResponse<L2C.CheatNewUniqueItem>> ReqCheatNewUniqueItem(
+            ItemNo no,
+            Action<L2C.CheatNewUniqueItem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.CheatNewUniqueItem { No = no };
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.CheatNewUniqueItem;
+            var response = await HttpTransport.PostAsync<C2L.CheatNewUniqueItem, L2C.CheatNewUniqueItem>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                onSuccess?.Invoke(response.Data);
+                eventBus.Publish(response.Data);
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+            return response;
+        }
+
         // === Shared Error Handling ===
 
         private void HandleError<T>(

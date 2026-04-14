@@ -32,7 +32,7 @@ func handleEstimateFreyjaRewards(c *gin.Context) {
 		return
 	}
 	myDungeon := s.Store().Dungeon
-	TryResetWeeklyAndGetRank(s.UserId(), s.Store().Hero, myDungeon)
+	TryResetWeeklyAndGetRank(s.UserId(), s.Store().User, myDungeon)
 
 	out := &l2c.FDgEstimateFreyjaRewards{
 		Rewards: myDungeon.ToProtoAntChallengeRewards(),
@@ -52,7 +52,7 @@ func handleConfirmFreyjaRewards(c *gin.Context) {
 		return
 	}
 	myDungeon := s.Store().Dungeon
-	TryResetWeeklyAndGetRank(s.UserId(), s.Store().Hero, myDungeon)
+	TryResetWeeklyAndGetRank(s.UserId(), s.Store().User, myDungeon)
 
 	toBeRewardedChallenges := make([]wdb.FDgAntToBeRewardedChallenge, 0)
 

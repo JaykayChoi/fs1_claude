@@ -49,7 +49,7 @@ func validateWeaponMasteryInProgress(c *gin.Context) (*session.FSession, *genv.F
 		return nil, nil
 	}
 
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if myHero.WeaponMastery == nil {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)

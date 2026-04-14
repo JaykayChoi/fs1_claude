@@ -20,21 +20,21 @@ import (
 // called by final step of loading (adv/status)
 // it does not save lookup stat to db, redis
 func ResetHeroStat(s genv.ISession) {
-	if gconf.HeroStatUpdateMode == cms.HeroStatUpdateModeNone {
+	if gconf.UserStatUpdateMode == cms.HeroStatUpdateModeNone {
 		return
 	}
 
-	if s.Store().Hero.CombatPower() != 0 {
+	if s.Store().User.CombatPower() != 0 {
 		return
 	}
 
-	updateHeroStatFirst(s.Store(), genv.HeroStatFlagAll)
+	updateHeroStatFirst(s.Store(), genv.UserStatFlagAll)
 	updateHeroStatSecond(s.Store())
-	s.Store().Hero.LastUpdated = time.Now()
+	s.Store().User.LastUpdated = time.Now()
 }
 
 func UpdateHeroStat(s genv.ISession, force bool) {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 
 	if myHero == nil {
 		return
@@ -42,7 +42,7 @@ func UpdateHeroStat(s genv.ISession, force bool) {
 	if myHero.DirtyStatFlags == 0 {
 		return
 	}
-	if !force && time.Since(myHero.LastUpdated) < gconf.HeroStatMinUpdateInterval {
+	if !force && time.Since(myHero.LastUpdated) < gconf.UserStatMinUpdateInterval {
 		return
 	}
 
@@ -55,7 +55,7 @@ func UpdateHeroStat(s genv.ISession, force bool) {
 		}
 	}
 
-	if gconf.HeroStatUpdateMode != cms.HeroStatUpdateModeNone {
+	if gconf.UserStatUpdateMode != cms.HeroStatUpdateModeNone {
 		updateHeroStatFirst(s.Store(), myHero.DirtyStatFlags)
 		updateHeroStatSecond(s.Store())
 	}
@@ -67,7 +67,7 @@ func UpdateHeroStat(s genv.ISession, force bool) {
 // called when hero stat needs to be updated
 // saves data to db(lv), redis
 func SetHeroStatDirty(s genv.ISession, flags int) {
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	if myHero == nil {
 		// item status may give initial equipments and will trigger this before hero is ready
 		return
@@ -75,7 +75,7 @@ func SetHeroStatDirty(s genv.ISession, flags int) {
 
 	myHero.DirtyStatFlags |= flags
 
-	if flags&genv.HeroStatFlagBase == 0 {
+	if flags&genv.UserStatFlagBase == 0 {
 		return
 	}
 
@@ -88,7 +88,7 @@ func SetHeroStatDirty(s genv.ISession, flags int) {
 	}
 }
 
-func SaveLookupStat(userId cms.FUserId, myHero *genv.FHero) error {
+func SaveLookupStat(userId cms.FUserId, myHero *genv.FUser) error {
 	if err := wdb.UpdateHeroLookupStat(userId, myHero); err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func SaveLookupStat(userId cms.FUserId, myHero *genv.FHero) error {
 
 // only compute for girl stance, now
 func updateHeroStatFirst(store *genv.FStore, flags int) {
-	myHero := store.Hero
+	myHero := store.User
 
 	updateHeroStatFirstBase(store, flags)
 	updateHeroStatFirstMastery(store, flags)
@@ -129,11 +129,11 @@ func updateHeroStatFirst(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstBase(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagBase == 0 {
+	if flags&genv.UserStatFlagBase == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	lvRow := myHero.LvRow
 
 	stat := &myHero.BaseStat // array should be referenced by pointer
@@ -150,11 +150,11 @@ func updateHeroStatFirstBase(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstTalent(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagTalent == 0 {
+	if flags&genv.UserStatFlagTalent == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.TalentStat
 	stat.Clear()
 
@@ -177,11 +177,11 @@ func updateHeroStatFirstTalent(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstEquip(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagEquip == 0 {
+	if flags&genv.UserStatFlagEquip == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.EquipStat
 	stat.Clear()
 
@@ -239,11 +239,11 @@ func updateHeroStatFirstEquip(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstSkill(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagSkill == 0 {
+	if flags&genv.UserStatFlagSkill == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.SkillStat
 	stat.Clear()
 
@@ -262,11 +262,11 @@ func updateHeroStatFirstSkill(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstJob(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagJob == 0 {
+	if flags&genv.UserStatFlagJob == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.JobStat
 	stat.Clear()
 
@@ -306,11 +306,11 @@ func updateHeroStatFirstJob(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstMastery(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagMastery == 0 {
+	if flags&genv.UserStatFlagMastery == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.MasteryStat
 	stat.Clear()
 
@@ -328,7 +328,7 @@ func updateHeroStatFirstMastery(store *genv.FStore, flags int) {
 	stat[cms.HeroStatTypeMaxHpRatio] = totalBonus
 
 	// shrine of luminess
-	myLumi := store.Hero.Lumi
+	myLumi := store.User.Lumi
 	preset := myHero.GetCurrentLumiPreset(cms.HeroStanceGirl)
 	slots := myLumi.Presets[preset].Slots
 	for i := range slots {
@@ -354,11 +354,11 @@ func updateHeroStatFirstMastery(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstMate(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagMate == 0 {
+	if flags&genv.UserStatFlagMate == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.MateStat
 	stat.Clear()
 
@@ -400,11 +400,11 @@ func updateHeroStatFirstMate(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstDg(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagDg == 0 {
+	if flags&genv.UserStatFlagDg == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	myDungeon := store.Dungeon
 
 	stat := &myHero.DgStat
@@ -435,19 +435,19 @@ func updateHeroStatFirstDg(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatFirstMaseki(store *genv.FStore, flags int) {
-	if flags&genv.HeroStatFlagMaseki == 0 {
+	if flags&genv.UserStatFlagMaseki == 0 {
 		return
 	}
 
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.MasekiStat
 	stat.Clear()
 
-	myMa := store.Hero.MasekiAlchemy
+	myMa := store.User.MasekiAlchemy
 
 	index := cms.GetMaEnchantIndex(myMa.Grade, myMa.Lv, myMa.Step)
 	maStat := cms.MaEnchantToStat[index]
-	for _, s := range maStat.Hero {
+	for _, s := range maStat.User {
 		stat[s.Type] += s.Val
 	}
 
@@ -464,14 +464,14 @@ func updateHeroStatFirstMaseki(store *genv.FStore, flags int) {
 }
 
 func updateHeroStatSecond(store *genv.FStore) {
-	myHero := store.Hero
+	myHero := store.User
 	stat := &myHero.Stat
 
 	stat[cms.HeroStatTypeMaxHp] = math.RoundToEven(
 		stat[cms.HeroStatTypeMaxHp] * (1 + stat[cms.HeroStatTypeMaxHpRatio]) *
 			(1 + stat[cms.HeroStatTypeFinalMaxHpRatio]))
 
-	if gconf.HeroStatUpdateMode == cms.HeroStatUpdateModeMaxHpOnly {
+	if gconf.UserStatUpdateMode == cms.HeroStatUpdateModeMaxHpOnly {
 		stat[cms.HeroStatTypeCombatPower] = stat[cms.HeroStatTypeMaxHp]
 		debugHeroHp("Final", myHero, stat)
 		return
@@ -534,16 +534,16 @@ func applyBoundMasekiStat(item *genv.FUniqueItem, stat *cms.FHeroStat) {
 	}
 }
 
-func debugHeroStat(_ *genv.FHero, msg string, keysAndValues ...interface{}) {
-	if !gconf.HeroStatDebug {
+func debugHeroStat(_ *genv.FUser, msg string, keysAndValues ...interface{}) {
+	if !gconf.UserStatDebug {
 		return
 	}
 
 	zapper.Debug(msg, keysAndValues...)
 }
 
-func debugHeroHp(msg string, _ *genv.FHero, stat *cms.FHeroStat, fields ...zapper.Field) {
-	if !gconf.HeroStatDebug {
+func debugHeroHp(msg string, _ *genv.FUser, stat *cms.FHeroStat, fields ...zapper.Field) {
+	if !gconf.UserStatDebug {
 		return
 	}
 

@@ -45,7 +45,7 @@ func handleEnter(c *gin.Context) {
 		return
 	}
 	myInven := s.Store().Inven
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myDungeon := s.Store().Dungeon
 
 	if ok := wunlock.IsDgAntUnlocked(antPackNo, s.Store()); !ok {
@@ -64,7 +64,7 @@ func handleEnter(c *gin.Context) {
 
 	// ant status에서 로딩한 데이터에는 스테이지 정보가 들어 있지 않으므로 설정 필요
 	if ant.CurrentStageRow == nil && needBattleStage {
-		if err := setNextStageSpawnInfos(ant, s.Store().Hero, myInven); err != nil {
+		if err := setNextStageSpawnInfos(ant, s.Store().User, myInven); err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeInvalidState, err)
 			return
 		}
@@ -110,7 +110,7 @@ func handleEnter(c *gin.Context) {
 
 // 컨텐츠 스텟에 의한 개미굴 01에서의 마정석 갯수 증가
 // TODO: DgStatus에서 content stat이 계산이 안된상 호출되어 부스팅이 누락되는 경우가 있어 실제 입장시 계산하고 있다. content stat 계산이 먼저 될수 있다고 스폰하는 함수 안으로 옮기고 IsDropItemCntBoosted를 삭제할 수 있다.
-func boostAnt01DropItemCnt(myHero *genv.FHero, ant *genv.FDgAntEx) {
+func boostAnt01DropItemCnt(myHero *genv.FUser, ant *genv.FDgAntEx) {
 	if ant.AntPackNo != cms.FirstFloorAntPackNo {
 		return
 	}

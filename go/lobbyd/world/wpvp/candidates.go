@@ -38,7 +38,7 @@ type fArenaCandiYard struct {
 // out.MyRank is not set
 func GetArenaCandidates(s *session.FSession, out *co.FArenaRanking) *serr.FError {
 	rtype := out.RankingType
-	myHero := s.Store().Hero
+	myHero := s.Store().User
 	myClusterId := myHero.RegServer.ClusterId
 	myArena := myHero.Pvp.Arena
 

@@ -68,14 +68,14 @@ func handleEnter(c *gin.Context) {
 	}
 
 	dbConsume, code := wticket.PrepareConsumeItem(ticket, c, yard.s,
-		&yard.s.Store().Hero.ContentStat, itemDiff)
+		&yard.s.Store().User.ContentStat, itemDiff)
 	if code != serr.CodeNoError {
 		rtutil.JsonSerr(c, code)
 		return
 	}
 
-	myArena := yard.s.Store().Hero.Pvp.Arena
-	lp, srr := wpvp.GetArenaPlayerToEnter(myArena, yard.packRow.RankingType, packet.UserId,
+	myArena := yard.s.Store().User.Pvp.Arena
+	lp, srr := wpvp.GetArenaUserToEnter(myArena, yard.packRow.RankingType, packet.UserId,
 		packet.IsRevenge)
 
 	if srr != nil {
