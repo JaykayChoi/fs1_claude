@@ -16,7 +16,7 @@
     "skill-creator@claude-plugins-official": true,
     "coderabbit@claude-plugins-official": true,
     "hookify@claude-plugins-official": true,
-    "greptile@claude-plugins-official": true,
+    "greptile@claude-plugins-official": false,
     "serena@claude-plugins-official": true
   }
 }
