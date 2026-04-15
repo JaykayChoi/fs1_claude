@@ -499,10 +499,6 @@ func InitAfterCms() error {
 		return err
 	}
 
-	if err := loadUserInitialItems(); err != nil {
-		return err
-	}
-
 	ClientMinRankingRefreshInterval = time.Duration(cms.RankingRefreshIntervalSec) * time.Second
 
 	TalentCreateCooltime = time.Duration(cms.TalentCreateCooltimeSec) * time.Second

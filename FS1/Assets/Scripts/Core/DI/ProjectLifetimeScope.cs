@@ -16,6 +16,9 @@ namespace FS1.Core.DI
             // AccountStore is now a plain C# class — VContainer owns its lifetime
             builder.Register<AccountStore>(Lifetime.Singleton);
 
+            // ItemStore stores inventory data received from server
+            builder.Register<ItemStore>(Lifetime.Singleton);
+
             // Inject into BootstrapController (found in this scene's hierarchy)
             builder.RegisterComponentInHierarchy<BootstrapController>();
         }

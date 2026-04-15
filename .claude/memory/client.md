@@ -40,5 +40,6 @@ type: feedback
 
 - **Before writing or modifying any C# file: read `FS1/CSHARP_CONVENTION.md` first. No exceptions.**
 - **Before any client work: read `FS1/CLIENT_ARCHITECTURE.md` first.** Follow MVVM patterns and implementation pipeline described there.
+- **Before client testing or editing test flows: read `.claude/EDITOR_TESTING.md` first.**
 - **If client work changes architecture** (folder structure, DI registration, new patterns, navigation, etc.), **update `CLIENT_ARCHITECTURE.md` and its `.kr.md` translation** to match. The doc must always reflect the actual codebase.
 - Architecture: MVVM + VContainer + UI Toolkit combination confirmed (2026-03-27)

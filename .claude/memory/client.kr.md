@@ -35,4 +35,5 @@ type: feedback
 ## 작업 규칙
 
 - 클라이언트 작업 시 `FS1/CLIENT_ARCHITECTURE.md`를 참조하여 MVVM 패턴과 구현 파이프라인을 따를 것
+- **클라이언트 테스트 또는 테스트 흐름 수정 전: `.claude/EDITOR_TESTING.md`를 먼저 읽을 것**
 - 아키텍처: MVVM + VContainer + UI Toolkit 조합으로 확정 (2026-03-27)

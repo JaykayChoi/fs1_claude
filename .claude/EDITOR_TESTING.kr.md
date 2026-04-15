@@ -123,6 +123,22 @@ unity-cli console --type error
 unity-cli console --type error,warning --lines 20
 ```
 
+## 고유 계정 ID 사용
+
+테스트에서 **신규 계정**이 필요한 경우 (예: 초기 아이템 지급 확인, 최초 로그인 흐름 테스트), 고유 계정 ID를 사용하여 DB 충돌을 방지합니다:
+
+```csharp
+// C# (Unity)
+string account = System.Guid.NewGuid().ToString("N").Substring(0, 8);
+```
+
+```go
+// Go 서버 테스트
+account := random.Alphabet(6)
+```
+
+모든 테스트에 필요한 것은 아닙니다 — 깨끗한 계정 상태에 의존하는 테스트에서만 사용합니다.
+
 ## 문제 해결
 
 - LoginScene 로드됐지만 로그인 실패: `lobbyd`가 `localhost:9001`에서 실행 중인지 확인

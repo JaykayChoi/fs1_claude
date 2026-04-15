@@ -72,6 +72,10 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - Read individual memory files only when relevant to the current task
 - Do not load unnecessary documents for context efficiency
 
+### Agent Spawning Rules
+- **Before spawning agents for a specific domain** (client, server, etc.), the lead MUST read the relevant memory files first (e.g., `.claude/memory/client.md` for Unity work) and embed key rules/references in the agent's prompt
+- Agents do not read memory files on their own — the lead is responsible for propagating context
+
 ### Auto Team Composition
 When receiving substantial work requests (code implementation, refactoring, debugging, review, etc.), assess the scale and nature of the work to automatically compose `/oh-my-claudecode:team`.
 
@@ -100,6 +104,9 @@ Follow the user's explicit team composition if specified.
 - When **modifying or creating** a `.md` file, **always update/create the corresponding `.kr.md` file** as well
 
 
+
+### MD File Duplicate Prevention
+- When creating `.md` files, **always search for existing files with similar names** (case-insensitive, across `.claude/`, `FS1/`, project root) before creating new ones — update existing files instead of creating duplicates
 
 ### Folder Structure and Restrictions
 | Folder | Description | Restrictions |

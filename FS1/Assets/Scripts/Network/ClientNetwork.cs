@@ -126,6 +126,30 @@ namespace FS1.Network
             }
         }
 
+        // === Status Requests ===
+
+        public async Task<NetworkResponse<L2C.ItemStatus>> ReqItemStatus(
+            Action<L2C.ItemStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.ItemStatus();
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.ItemStatus;
+            var response = await HttpTransport.PostAsync<C2L.ItemStatus, L2C.ItemStatus>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                onSuccess?.Invoke(response.Data);
+                eventBus.Publish(response.Data);
+                Debug.Log($"[ClientNetwork] ItemStatus loaded: {response.Data.Items?.Count ?? 0} items");
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+            return response;
+        }
+
         // === Cheat Requests ===
 
         public async Task<NetworkResponse<L2C.CheatItem>> ReqCheatItem(

@@ -15,7 +15,7 @@ namespace FS1.Network.Core
             var valueProp = objectType.GetProperty("Value");
             if (valueProp == null) return false;
             var t = valueProp.PropertyType;
-            return t == typeof(uint) || t == typeof(ulong) || t == typeof(long);
+            return t == typeof(int) || t == typeof(uint) || t == typeof(ulong) || t == typeof(long);
         }
 
         public override object ReadJson(
@@ -28,7 +28,8 @@ namespace FS1.Network.Core
             if (reader.TokenType == JsonToken.String)
             {
                 string s = (string)reader.Value;
-                if (valueType == typeof(uint)) numeric = uint.Parse(s);
+                if (valueType == typeof(int)) numeric = int.Parse(s);
+                else if (valueType == typeof(uint)) numeric = uint.Parse(s);
                 else if (valueType == typeof(ulong)) numeric = ulong.Parse(s);
                 else numeric = long.Parse(s);
             }
@@ -38,7 +39,8 @@ namespace FS1.Network.Core
             }
             else
             {
-                numeric = valueType == typeof(uint) ? (object)0u
+                numeric = valueType == typeof(int) ? (object)0
+                        : valueType == typeof(uint) ? (object)0u
                         : valueType == typeof(ulong) ? (object)0ul
                         : (object)0L;
             }

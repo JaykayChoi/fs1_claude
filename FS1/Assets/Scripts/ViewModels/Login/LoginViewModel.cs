@@ -13,6 +13,7 @@ namespace FS1.ViewModels.Login
         public ReactiveProperty<bool> IsLoading { get; } = new(false);
         public ReactiveProperty<string> ErrorMessage { get; } = new("");
         public event Action LoginSucceeded;
+        public event Action AllStatusLoaded;
 
         public async Task LoginAsync()
         {
@@ -41,21 +42,35 @@ namespace FS1.ViewModels.Login
 
             var result = await ClientNetwork.Instance.ReqDevLogin(account, password);
 
-            IsLoading.Value = false;
-
             if (result.IsSuccess)
             {
                 Debug.Log($"[LoginViewModel] Login success: {result.Data.Nickname}");
                 LoginSucceeded?.Invoke();
-            }
-            else if (result.ErrorData != null)
-            {
-                ErrorMessage.Value = $"Login failed: {result.ErrorData.Info.Code}";
+
+                await LoadAllStatusAsync();
+
+                IsLoading.Value = false;
+                AllStatusLoaded?.Invoke();
             }
             else
             {
-                ErrorMessage.Value = "Network error. Please try again.";
+                IsLoading.Value = false;
+
+                if (result.ErrorData != null)
+                {
+                    ErrorMessage.Value = $"Login failed: {result.ErrorData.Info.Code}";
+                }
+                else
+                {
+                    ErrorMessage.Value = "Network error. Please try again.";
+                }
             }
+        }
+
+        private async Task LoadAllStatusAsync()
+        {
+            await ClientNetwork.Instance.ReqItemStatus();
+            // TODO: Add more status requests here as needed (e.g., HeroStatus, QuestStatus)
         }
 
         public override void Dispose()

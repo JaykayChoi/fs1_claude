@@ -121,6 +121,22 @@ unity-cli console --type error
 unity-cli console --type error,warning --lines 20
 ```
 
+## Using Unique Account IDs
+
+When a test requires a **fresh account** (e.g., verifying initial item distribution, testing first-login flows), use a unique account ID to avoid DB conflicts:
+
+```csharp
+// C# (Unity)
+string account = System.Guid.NewGuid().ToString("N").Substring(0, 8);
+```
+
+```go
+// Go server test
+account := random.Alphabet(6)
+```
+
+This is not needed for every test — only when the test depends on a clean account state.
+
 ## Troubleshooting
 
 - If LoginScene loads but login fails: confirm `lobbyd` is running on `localhost:9001`

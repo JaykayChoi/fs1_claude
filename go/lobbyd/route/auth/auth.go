@@ -17,10 +17,12 @@ import (
 
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/genv"
+	"fs1/lobbyd/route/item"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/social/friend"
 	"fs1/lobbyd/social/server"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/witem"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -212,6 +214,15 @@ func getOrCreateUser(account *wdb.FAccount) (*wdb.FUser, bool, error) {
 	}
 
 	return user, true, nil
+}
+
+func setupNewUser(c *gin.Context, s *session.FSession) error {
+	inven, err := witem.LoadInventory(s.UserId())
+	if err != nil {
+		return err
+	}
+	s.Store().Inven = inven
+	return item.GiveInitialItems(c, s)
 }
 
 func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.FLogin {

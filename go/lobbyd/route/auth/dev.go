@@ -86,6 +86,13 @@ func handleDevLogin(c *gin.Context) {
 		return
 	}
 
+	if bIsUserCreated {
+		if err := setupNewUser(c, s); err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			return
+		}
+	}
+
 	out := newLoginPacket(s, created || bIsUserCreated, "")
 	c.JSON(http.StatusOK, out)
 }

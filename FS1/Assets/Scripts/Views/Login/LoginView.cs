@@ -146,7 +146,7 @@ namespace FS1.Views.Login
 
             viewModel.IsLoading.ValueChanged += OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged += OnErrorChanged;
-            viewModel.LoginSucceeded += OnLoginSuccessHandler;
+            viewModel.AllStatusLoaded += OnAllStatusLoadedHandler;
         }
 
         private void UnbindEvents()
@@ -157,7 +157,7 @@ namespace FS1.Views.Login
 
             viewModel.IsLoading.ValueChanged -= OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged -= OnErrorChanged;
-            viewModel.LoginSucceeded -= OnLoginSuccessHandler;
+            viewModel.AllStatusLoaded -= OnAllStatusLoadedHandler;
         }
 
         private void OnAccountChanged(ChangeEvent<string> evt)
@@ -189,7 +189,7 @@ namespace FS1.Views.Login
                 "hidden", string.IsNullOrEmpty(error));
         }
 
-        private void OnLoginSuccessHandler()
+        private void OnAllStatusLoadedHandler()
         {
             SceneManager.LoadScene("MainScene");
         }

@@ -4,14 +4,13 @@ import (
 	"fs1/botm/kaiju"
 	"fs1/cms"
 	"fs1/lobbyd/aid"
-	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/wdb"
 	"testing"
 
 	"github.com/google/uuid"
 )
 
-var gUserInitialItemsOri = []gconf.FItem{}
+// initial items now come from cms.DefaultItemArr (no longer gconf)
 
 func TestBatchFail(t *testing.T) {
 	dbe := wdb.GetDbe()
@@ -113,16 +112,8 @@ func TestBatchFail(t *testing.T) {
 // 	return id, user.Id, err
 // }
 
-func DisableUserInitialItems() {
-	gUserInitialItemsOri = gconf.UserInitialItems
-	gconf.UserInitialItems = []gconf.FItem{}
-}
-
-func RestoreUserInitialItems() {
-	if gUserInitialItemsOri != nil {
-		gconf.UserInitialItems = gUserInitialItemsOri
-	}
-}
+// DisableUserInitialItems / RestoreUserInitialItems removed:
+// initial items now come from cms.DefaultItemArr at account creation time.
 
 func removeKaijuFromDb(k *kaiju.FKaiju) {
 	accountId := k.AccountId()

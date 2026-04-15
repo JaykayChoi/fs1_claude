@@ -32,19 +32,6 @@ func handleStatus(c *gin.Context) {
 		s.Store().Inven = myInven
 	}
 
-	// FS1: giveInitialItems, giveBasicEquipItems 미구현 (item.go /* */ 블록 안).
-	// 구현 시 아래 초기 아이템 지급 로직 복원.
-	// if len(myInven.MapByItemId) == 0 {
-	// 	if err := giveInitialItems(c, s); err != nil {
-	// 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
-	// 		return
-	// 	}
-	// 	if err := giveBasicEquipItems(c, s); err != nil {
-	// 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
-	// 		return
-	// 	}
-	// }
-
 	out := &l2c.FItemStatus{
 		Items:              witem.MapToProtoItems(myInven.MapByItemId),
 		DpTransformedItems: container.MapKeyToSlice(myInven.DpTransformedItems),
