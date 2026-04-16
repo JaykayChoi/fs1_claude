@@ -21,7 +21,10 @@ namespace FS1.Cms
         
         public static implicit operator int(DefaultFacilityNo id) => id.Value;
         public static implicit operator DefaultFacilityNo(int value) => new DefaultFacilityNo(value);
-        
+
+        public static DefaultFacilityNo Invalid => new DefaultFacilityNo(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(DefaultFacilityNo other)
         {
             return Value == other.Value;
@@ -52,8 +55,6 @@ namespace FS1.Cms
             return !left.Equals(right);
         }
         
-        public static DefaultFacilityNo Invalid => new DefaultFacilityNo(0);
-        public bool IsValid => Value != 0;
     }
     
     
@@ -68,7 +69,10 @@ namespace FS1.Cms
         
         public static implicit operator int(DefaultItemNo id) => id.Value;
         public static implicit operator DefaultItemNo(int value) => new DefaultItemNo(value);
-        
+
+        public static DefaultItemNo Invalid => new DefaultItemNo(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(DefaultItemNo other)
         {
             return Value == other.Value;
@@ -99,8 +103,6 @@ namespace FS1.Cms
             return !left.Equals(right);
         }
         
-        public static DefaultItemNo Invalid => new DefaultItemNo(0);
-        public bool IsValid => Value != 0;
     }
     
     
@@ -115,7 +117,10 @@ namespace FS1.Cms
         
         public static implicit operator int(FacilityNo id) => id.Value;
         public static implicit operator FacilityNo(int value) => new FacilityNo(value);
-        
+
+        public static FacilityNo Invalid => new FacilityNo(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(FacilityNo other)
         {
             return Value == other.Value;
@@ -146,8 +151,6 @@ namespace FS1.Cms
             return !left.Equals(right);
         }
         
-        public static FacilityNo Invalid => new FacilityNo(0);
-        public bool IsValid => Value != 0;
     }
     
     
@@ -162,7 +165,10 @@ namespace FS1.Cms
         
         public static implicit operator int(ItemNo id) => id.Value;
         public static implicit operator ItemNo(int value) => new ItemNo(value);
-        
+
+        public static ItemNo Invalid => new ItemNo(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(ItemNo other)
         {
             return Value == other.Value;
@@ -193,8 +199,6 @@ namespace FS1.Cms
             return !left.Equals(right);
         }
         
-        public static ItemNo Invalid => new ItemNo(0);
-        public bool IsValid => Value != 0;
     }
     
     
@@ -209,7 +213,10 @@ namespace FS1.Cms
         
         public static implicit operator int(ItemBoxNo id) => id.Value;
         public static implicit operator ItemBoxNo(int value) => new ItemBoxNo(value);
-        
+
+        public static ItemBoxNo Invalid => new ItemBoxNo(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(ItemBoxNo other)
         {
             return Value == other.Value;
@@ -240,8 +247,6 @@ namespace FS1.Cms
             return !left.Equals(right);
         }
         
-        public static ItemBoxNo Invalid => new ItemBoxNo(0);
-        public bool IsValid => Value != 0;
     }
     
 }

@@ -10,9 +10,6 @@ using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
 
-
-
-
 namespace FS1.Network.C2P
 {
     public static class C2pProtocol
@@ -21,12 +18,12 @@ namespace FS1.Network.C2P
     }
     public enum EC2pType
     {
-    Status = 0,
-    Fetch = 1,
-    Message = 2,
-    Channels = 3,
-    Join = 4,
-    Leave = 5,
+        Status = 0,
+        Fetch = 1,
+        Message = 2,
+        Channels = 3,
+        Join = 4,
+        Leave = 5,
     }
 
     public static class EC2pTypeExtensions
@@ -43,6 +40,7 @@ namespace FS1.Network.C2P
     {
         EC2pType PacketType();
     }
+
     [Serializable]
     public class Status : IC2pPacket
     {
@@ -51,7 +49,7 @@ namespace FS1.Network.C2P
             return EC2pType.Status;
         }
     }
-    
+
     [Serializable]
     public class Fetch : IC2pPacket
     {
@@ -61,7 +59,7 @@ namespace FS1.Network.C2P
             return EC2pType.Fetch;
         }
     }
-    
+
     [Serializable]
     public class Message : IC2pPacket
     {
@@ -72,7 +70,7 @@ namespace FS1.Network.C2P
             return EC2pType.Message;
         }
     }
-    
+
     [Serializable]
     public class Channels : IC2pPacket
     {
@@ -82,7 +80,7 @@ namespace FS1.Network.C2P
             return EC2pType.Channels;
         }
     }
-    
+
     [Serializable]
     public class Join : IC2pPacket
     {
@@ -92,7 +90,7 @@ namespace FS1.Network.C2P
             return EC2pType.Join;
         }
     }
-    
+
     [Serializable]
     public class Leave : IC2pPacket
     {
@@ -102,5 +100,4 @@ namespace FS1.Network.C2P
             return EC2pType.Leave;
         }
     }
-    
 }

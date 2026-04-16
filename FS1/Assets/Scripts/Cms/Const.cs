@@ -9,7 +9,6 @@ namespace FS1.Cms
     
     
     
-    // Int32
     public static class ChatSendCooltimeMsec
     {
         public const int Value = 500;
@@ -109,7 +108,6 @@ namespace FS1.Cms
     
     
     
-    // Float32
     public static class GameSpeedX2
     {
         public const float Value = 1.5f;
@@ -177,7 +175,6 @@ namespace FS1.Cms
     
     
     
-    // Int64
     public static class DateTimeZeroUs
     {
         public const long Value = -62135596800L;
@@ -185,7 +182,6 @@ namespace FS1.Cms
     
     
     
-    // Item
     public static class ItemNoGold
     {
         public static readonly ItemNo Value = new ItemNo(1);

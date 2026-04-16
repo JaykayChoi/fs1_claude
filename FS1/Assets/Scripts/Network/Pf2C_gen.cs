@@ -10,9 +10,6 @@ using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
 
-
-
-
 namespace FS1.Network.Pf2C
 {
     public static class Pf2cProtocol
@@ -21,9 +18,9 @@ namespace FS1.Network.Pf2C
     }
     public enum EPf2cType
     {
-    Read = 0,
-    Write = 1,
-    Delete = 2,
+        Read = 0,
+        Write = 1,
+        Delete = 2,
     }
 
     public static class EPf2cTypeExtensions
@@ -40,6 +37,7 @@ namespace FS1.Network.Pf2C
     {
         EPf2cType PacketType();
     }
+
     [Serializable]
     public class Read : IPf2cPacket
     {
@@ -50,7 +48,7 @@ namespace FS1.Network.Pf2C
             return EPf2cType.Read;
         }
     }
-    
+
     [Serializable]
     public class Write : IPf2cPacket
     {
@@ -60,7 +58,7 @@ namespace FS1.Network.Pf2C
             return EPf2cType.Write;
         }
     }
-    
+
     [Serializable]
     public class Delete : IPf2cPacket
     {
@@ -69,5 +67,4 @@ namespace FS1.Network.Pf2C
             return EPf2cType.Delete;
         }
     }
-    
 }

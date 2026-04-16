@@ -11,6 +11,7 @@ using UnityEngine;
 
 namespace FS1.Cms
 {
+
     [Serializable]
     public class CmsDefaultFacilityRow
     {
@@ -28,12 +29,13 @@ namespace FS1.Cms
         {
             return No == 0;
         }
-        
+
         public DefaultFacilityNo GetCmsType()
         {
             return new DefaultFacilityNo(No);
         }
     }
+
     [Serializable]
     public class CmsDefaultItemRow
     {
@@ -49,12 +51,13 @@ namespace FS1.Cms
         {
             return No == 0;
         }
-        
+
         public DefaultItemNo GetCmsType()
         {
             return new DefaultItemNo(No);
         }
     }
+
     [Serializable]
     public class CmsFacilityRow
     {
@@ -79,12 +82,13 @@ namespace FS1.Cms
         {
             return No == 0;
         }
-        
+
         public FacilityNo GetCmsType()
         {
             return new FacilityNo(No);
         }
     }
+
     [Serializable]
     public class CmsItemRow
     {
@@ -110,12 +114,13 @@ namespace FS1.Cms
         {
             return No == 0;
         }
-        
+
         public ItemNo GetCmsType()
         {
             return new ItemNo(No);
         }
     }
+
     [Serializable]
     public class CmsItemBoxRow
     {
@@ -133,37 +138,33 @@ namespace FS1.Cms
         {
             return No == 0;
         }
-        
+
         public ItemBoxNo GetCmsType()
         {
             return new ItemBoxNo(No);
         }
     }
-    
 
-
-    ///////////////////////////////////////////////////////////////////////////////
-    // Cms Manager for ScriptableObject
     public static class CmsManager
     {
         
-        private static CmsDefaultFacilityTable _defaultFacilityTable;
-        public static CmsDefaultFacilityTable DefaultFacilityTable => _defaultFacilityTable;
+        private static CmsDefaultFacilityTable defaultFacilityTable;
+        public static CmsDefaultFacilityTable DefaultFacilityTable => defaultFacilityTable;
         
-        private static CmsDefaultItemTable _defaultItemTable;
-        public static CmsDefaultItemTable DefaultItemTable => _defaultItemTable;
+        private static CmsDefaultItemTable defaultItemTable;
+        public static CmsDefaultItemTable DefaultItemTable => defaultItemTable;
         
-        private static CmsFacilityTable _facilityTable;
-        public static CmsFacilityTable FacilityTable => _facilityTable;
+        private static CmsFacilityTable facilityTable;
+        public static CmsFacilityTable FacilityTable => facilityTable;
         
-        private static CmsItemTable _itemTable;
-        public static CmsItemTable ItemTable => _itemTable;
+        private static CmsItemTable itemTable;
+        public static CmsItemTable ItemTable => itemTable;
         
-        private static CmsItemBoxTable _itemBoxTable;
-        public static CmsItemBoxTable ItemBoxTable => _itemBoxTable;
+        private static CmsItemBoxTable itemBoxTable;
+        public static CmsItemBoxTable ItemBoxTable => itemBoxTable;
         
         
-        private static bool isInitialized = false;
+        private static bool isInitialized;
         
         public static void Initialize()
         {
@@ -177,45 +178,45 @@ namespace FS1.Cms
             {
                 // Load all ScriptableObject tables from Resources
                 
-                _defaultFacilityTable = Resources.Load<CmsDefaultFacilityTable>("Cms/CmsDefaultFacilityTable");
-                if (_defaultFacilityTable == null)
+                defaultFacilityTable = Resources.Load<CmsDefaultFacilityTable>("Cms/CmsDefaultFacilityTable");
+                if (defaultFacilityTable == null)
                 {
                     throw new Exception($"Failed to load DefaultFacilityTable from Resources/Cms/CmsDefaultFacilityTable");
                 }
-                _defaultFacilityTable.Initialize();
-                Debug.Log($"Loaded DefaultFacilityTable with {_defaultFacilityTable.GetAllRows().Count()} rows");
+                defaultFacilityTable.Initialize();
+                Debug.Log($"Loaded DefaultFacilityTable with {defaultFacilityTable.GetAllRows().Count()} rows");
                 
-                _defaultItemTable = Resources.Load<CmsDefaultItemTable>("Cms/CmsDefaultItemTable");
-                if (_defaultItemTable == null)
+                defaultItemTable = Resources.Load<CmsDefaultItemTable>("Cms/CmsDefaultItemTable");
+                if (defaultItemTable == null)
                 {
                     throw new Exception($"Failed to load DefaultItemTable from Resources/Cms/CmsDefaultItemTable");
                 }
-                _defaultItemTable.Initialize();
-                Debug.Log($"Loaded DefaultItemTable with {_defaultItemTable.GetAllRows().Count()} rows");
+                defaultItemTable.Initialize();
+                Debug.Log($"Loaded DefaultItemTable with {defaultItemTable.GetAllRows().Count()} rows");
                 
-                _facilityTable = Resources.Load<CmsFacilityTable>("Cms/CmsFacilityTable");
-                if (_facilityTable == null)
+                facilityTable = Resources.Load<CmsFacilityTable>("Cms/CmsFacilityTable");
+                if (facilityTable == null)
                 {
                     throw new Exception($"Failed to load FacilityTable from Resources/Cms/CmsFacilityTable");
                 }
-                _facilityTable.Initialize();
-                Debug.Log($"Loaded FacilityTable with {_facilityTable.GetAllRows().Count()} rows");
+                facilityTable.Initialize();
+                Debug.Log($"Loaded FacilityTable with {facilityTable.GetAllRows().Count()} rows");
                 
-                _itemTable = Resources.Load<CmsItemTable>("Cms/CmsItemTable");
-                if (_itemTable == null)
+                itemTable = Resources.Load<CmsItemTable>("Cms/CmsItemTable");
+                if (itemTable == null)
                 {
                     throw new Exception($"Failed to load ItemTable from Resources/Cms/CmsItemTable");
                 }
-                _itemTable.Initialize();
-                Debug.Log($"Loaded ItemTable with {_itemTable.GetAllRows().Count()} rows");
+                itemTable.Initialize();
+                Debug.Log($"Loaded ItemTable with {itemTable.GetAllRows().Count()} rows");
                 
-                _itemBoxTable = Resources.Load<CmsItemBoxTable>("Cms/CmsItemBoxTable");
-                if (_itemBoxTable == null)
+                itemBoxTable = Resources.Load<CmsItemBoxTable>("Cms/CmsItemBoxTable");
+                if (itemBoxTable == null)
                 {
                     throw new Exception($"Failed to load ItemBoxTable from Resources/Cms/CmsItemBoxTable");
                 }
-                _itemBoxTable.Initialize();
-                Debug.Log($"Loaded ItemBoxTable with {_itemBoxTable.GetAllRows().Count()} rows");
+                itemBoxTable.Initialize();
+                Debug.Log($"Loaded ItemBoxTable with {itemBoxTable.GetAllRows().Count()} rows");
                 
 
                 // Resolve Foreign Key references
@@ -235,7 +236,7 @@ namespace FS1.Cms
         public static CmsDefaultFacilityTable GetDefaultFacilityTable()
         {
             EnsureInitialized();
-            return _defaultFacilityTable;
+            return defaultFacilityTable;
         }
 
         public static CmsDefaultFacilityRow GetDefaultFacility(int id)
@@ -264,7 +265,7 @@ namespace FS1.Cms
         public static CmsDefaultItemTable GetDefaultItemTable()
         {
             EnsureInitialized();
-            return _defaultItemTable;
+            return defaultItemTable;
         }
 
         public static CmsDefaultItemRow GetDefaultItem(int id)
@@ -293,7 +294,7 @@ namespace FS1.Cms
         public static CmsFacilityTable GetFacilityTable()
         {
             EnsureInitialized();
-            return _facilityTable;
+            return facilityTable;
         }
 
         public static CmsFacilityRow GetFacility(int id)
@@ -322,7 +323,7 @@ namespace FS1.Cms
         public static CmsItemTable GetItemTable()
         {
             EnsureInitialized();
-            return _itemTable;
+            return itemTable;
         }
 
         public static CmsItemRow GetItem(int id)
@@ -351,7 +352,7 @@ namespace FS1.Cms
         public static CmsItemBoxTable GetItemBoxTable()
         {
             EnsureInitialized();
-            return _itemBoxTable;
+            return itemBoxTable;
         }
 
         public static CmsItemBoxRow GetItemBox(int id)
@@ -380,41 +381,41 @@ namespace FS1.Cms
 
         private static void ResolveForeignKeys()
         {
-            foreach (var row in _defaultFacilityTable.GetAllRows())
+            foreach (var row in defaultFacilityTable.GetAllRows())
             {
                 {
-                    row.FacilityNoRow = _facilityTable.GetRow(row.FacilityNo);
+                    row.FacilityNoRow = facilityTable.GetRow(row.FacilityNo);
                 }
             }
-            foreach (var row in _defaultItemTable.GetAllRows())
+            foreach (var row in defaultItemTable.GetAllRows())
             {
                 {
-                    row.ItemNoRow = _itemTable.GetRow(row.ItemNo);
+                    row.ItemNoRow = itemTable.GetRow(row.ItemNo);
                 }
             }
-            foreach (var row in _facilityTable.GetAllRows())
+            foreach (var row in facilityTable.GetAllRows())
             {
                 {
-                    row.ItemNoRow = _itemTable.GetRow(row.ItemNo);
+                    row.ItemNoRow = itemTable.GetRow(row.ItemNo);
                 }
                 foreach (var target in row.MaterialItemNos)
                 {
-                    var fkRow = _itemTable.GetRow(target);
+                    var fkRow = itemTable.GetRow(target);
                     if (fkRow != null) row.MaterialItemNosRows.Add(fkRow);
                 }
             }
-            foreach (var row in _itemTable.GetAllRows())
+            foreach (var row in itemTable.GetAllRows())
             {
                 if (row.ItemBoxNo != 0)
                 {
-                    row.ItemBoxNoRow = _itemBoxTable.GetRow(row.ItemBoxNo);
+                    row.ItemBoxNoRow = itemBoxTable.GetRow(row.ItemBoxNo);
                 }
             }
-            foreach (var row in _itemBoxTable.GetAllRows())
+            foreach (var row in itemBoxTable.GetAllRows())
             {
                 foreach (var target in row.ExchangeItemNo)
                 {
-                    var fkRow = _itemTable.GetRow(target);
+                    var fkRow = itemTable.GetRow(target);
                     if (fkRow != null) row.ExchangeItemNoRows.Add(fkRow);
                 }
             }
@@ -431,15 +432,15 @@ namespace FS1.Cms
         public static void Clear()
         {
             
-            _defaultFacilityTable = null;
+            defaultFacilityTable = null;
             
-            _defaultItemTable = null;
+            defaultItemTable = null;
             
-            _facilityTable = null;
+            facilityTable = null;
             
-            _itemTable = null;
+            itemTable = null;
             
-            _itemBoxTable = null;
+            itemBoxTable = null;
             
             isInitialized = false;
             Debug.Log("CMS Manager cleared.");

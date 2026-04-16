@@ -10,9 +10,6 @@ using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
 
-
-
-
 namespace FS1.Network.E2C
 {
     public static class E2cProtocol
@@ -21,7 +18,7 @@ namespace FS1.Network.E2C
     }
     public enum EE2cType
     {
-    Status = 0,
+        Status = 0,
     }
 
     public static class EE2cTypeExtensions
@@ -38,6 +35,7 @@ namespace FS1.Network.E2C
     {
         EE2cType PacketType();
     }
+
     [Serializable]
     public class Status : IE2cPacket
     {
@@ -58,5 +56,4 @@ namespace FS1.Network.E2C
             return EE2cType.Status;
         }
     }
-    
 }

@@ -9,7 +9,6 @@ namespace FS1.Cms
     {{range .ConstList}}
     {{$const := .}}
     {{$upperName := upper .Name}}
-    // {{$upperName}}
     {{- range .Elems}}
     public static class {{upper .Name}}
     {

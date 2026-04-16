@@ -9,8 +9,9 @@ using System.Collections.Generic;
 
 namespace FS1.Cms
 {
-    {{range .EnumList}}
-    {{$upperName := upper .Name}}
+{{- range .EnumList}}
+{{- $upperName := upper .Name}}
+
     public enum E{{$upperName}} : byte
     {
         {{- range $index, $elem := .Elems}}
@@ -26,14 +27,14 @@ namespace FS1.Cms
 
     public static class E{{$upperName}}Extensions
     {
-        private static readonly Dictionary<string, E{{$upperName}}> _nameToValue = new Dictionary<string, E{{$upperName}}>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, E{{$upperName}}> nameToValue = new Dictionary<string, E{{$upperName}}>(StringComparer.OrdinalIgnoreCase)
         {
             {{- range $index, $elem := .Elems}}
             { "{{upper $elem}}", E{{$upperName}}.{{upper $elem}} },
             {{- end}}
         };
         
-        private static readonly Dictionary<E{{$upperName}}, string> _valueToName = new Dictionary<E{{$upperName}}, string>
+        private static readonly Dictionary<E{{$upperName}}, string> valueToName = new Dictionary<E{{$upperName}}, string>
         {
             {{- range $index, $elem := .Elems}}
             { E{{$upperName}}.{{upper $elem}}, "{{upper $elem}}" },
@@ -57,17 +58,17 @@ namespace FS1.Cms
         
         public static string ToName(this E{{$upperName}} value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out E{{$upperName}} value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static E{{$upperName}} Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }

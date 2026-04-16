@@ -8,9 +8,7 @@ using System;
 
 namespace FS1.Cms
 {
-    
-    
-    // account
+
     public struct AccountId : IEquatable<AccountId>
     {
         public uint Value { get; }
@@ -22,7 +20,10 @@ namespace FS1.Cms
         
         public static implicit operator uint(AccountId id) => id.Value;
         public static implicit operator AccountId(uint value) => new AccountId(value);
-        
+
+        public static AccountId Invalid => new AccountId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(AccountId other)
         {
             return Value == other.Value;
@@ -52,13 +53,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static AccountId Invalid => new AccountId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // user
+
     public struct UserId : IEquatable<UserId>
     {
         public uint Value { get; }
@@ -70,7 +67,10 @@ namespace FS1.Cms
         
         public static implicit operator uint(UserId id) => id.Value;
         public static implicit operator UserId(uint value) => new UserId(value);
-        
+
+        public static UserId Invalid => new UserId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(UserId other)
         {
             return Value == other.Value;
@@ -100,13 +100,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static UserId Invalid => new UserId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // item
+
     public struct ItemId : IEquatable<ItemId>
     {
         public ulong Value { get; }
@@ -118,7 +114,10 @@ namespace FS1.Cms
         
         public static implicit operator ulong(ItemId id) => id.Value;
         public static implicit operator ItemId(ulong value) => new ItemId(value);
-        
+
+        public static ItemId Invalid => new ItemId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(ItemId other)
         {
             return Value == other.Value;
@@ -148,13 +147,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static ItemId Invalid => new ItemId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // hero
+
     public struct HeroId : IEquatable<HeroId>
     {
         public uint Value { get; }
@@ -166,7 +161,10 @@ namespace FS1.Cms
         
         public static implicit operator uint(HeroId id) => id.Value;
         public static implicit operator HeroId(uint value) => new HeroId(value);
-        
+
+        public static HeroId Invalid => new HeroId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(HeroId other)
         {
             return Value == other.Value;
@@ -196,13 +194,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static HeroId Invalid => new HeroId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // channel
+
     public struct ChannelId : IEquatable<ChannelId>
     {
         public ulong Value { get; }
@@ -214,7 +208,10 @@ namespace FS1.Cms
         
         public static implicit operator ulong(ChannelId id) => id.Value;
         public static implicit operator ChannelId(ulong value) => new ChannelId(value);
-        
+
+        public static ChannelId Invalid => new ChannelId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(ChannelId other)
         {
             return Value == other.Value;
@@ -244,13 +241,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static ChannelId Invalid => new ChannelId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // server
+
     public struct ServerId : IEquatable<ServerId>
     {
         public uint Value { get; }
@@ -262,7 +255,10 @@ namespace FS1.Cms
         
         public static implicit operator uint(ServerId id) => id.Value;
         public static implicit operator ServerId(uint value) => new ServerId(value);
-        
+
+        public static ServerId Invalid => new ServerId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(ServerId other)
         {
             return Value == other.Value;
@@ -292,13 +288,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static ServerId Invalid => new ServerId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // cluster
+
     public struct ClusterId : IEquatable<ClusterId>
     {
         public uint Value { get; }
@@ -310,7 +302,10 @@ namespace FS1.Cms
         
         public static implicit operator uint(ClusterId id) => id.Value;
         public static implicit operator ClusterId(uint value) => new ClusterId(value);
-        
+
+        public static ClusterId Invalid => new ClusterId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(ClusterId other)
         {
             return Value == other.Value;
@@ -340,13 +335,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static ClusterId Invalid => new ClusterId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // i64
+
     public struct I64Id : IEquatable<I64Id>
     {
         public long Value { get; }
@@ -358,7 +349,10 @@ namespace FS1.Cms
         
         public static implicit operator long(I64Id id) => id.Value;
         public static implicit operator I64Id(long value) => new I64Id(value);
-        
+
+        public static I64Id Invalid => new I64Id(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(I64Id other)
         {
             return Value == other.Value;
@@ -407,13 +401,9 @@ namespace FS1.Cms
         {
             return new I64Id(left.Value - right);
         }
-        
-        public static I64Id Invalid => new I64Id(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // ui64
+
     public struct Ui64Id : IEquatable<Ui64Id>
     {
         public ulong Value { get; }
@@ -425,7 +415,10 @@ namespace FS1.Cms
         
         public static implicit operator ulong(Ui64Id id) => id.Value;
         public static implicit operator Ui64Id(ulong value) => new Ui64Id(value);
-        
+
+        public static Ui64Id Invalid => new Ui64Id(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(Ui64Id other)
         {
             return Value == other.Value;
@@ -474,13 +467,9 @@ namespace FS1.Cms
         {
             return new Ui64Id(left.Value - right);
         }
-        
-        public static Ui64Id Invalid => new Ui64Id(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // mail
+
     public struct MailId : IEquatable<MailId>
     {
         public ulong Value { get; }
@@ -492,7 +481,10 @@ namespace FS1.Cms
         
         public static implicit operator ulong(MailId id) => id.Value;
         public static implicit operator MailId(ulong value) => new MailId(value);
-        
+
+        public static MailId Invalid => new MailId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(MailId other)
         {
             return Value == other.Value;
@@ -522,13 +514,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static MailId Invalid => new MailId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // pvp_info
+
     public struct PvpInfoId : IEquatable<PvpInfoId>
     {
         public uint Value { get; }
@@ -540,7 +528,10 @@ namespace FS1.Cms
         
         public static implicit operator uint(PvpInfoId id) => id.Value;
         public static implicit operator PvpInfoId(uint value) => new PvpInfoId(value);
-        
+
+        public static PvpInfoId Invalid => new PvpInfoId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(PvpInfoId other)
         {
             return Value == other.Value;
@@ -570,13 +561,9 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static PvpInfoId Invalid => new PvpInfoId(0);
-        public bool IsValid => Value != 0;
     }
     
-    
-    // guild
+
     public struct GuildId : IEquatable<GuildId>
     {
         public uint Value { get; }
@@ -588,7 +575,10 @@ namespace FS1.Cms
         
         public static implicit operator uint(GuildId id) => id.Value;
         public static implicit operator GuildId(uint value) => new GuildId(value);
-        
+
+        public static GuildId Invalid => new GuildId(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals(GuildId other)
         {
             return Value == other.Value;
@@ -618,9 +608,6 @@ namespace FS1.Cms
         {
             return !left.Equals(right);
         }
-        
-        public static GuildId Invalid => new GuildId(0);
-        public bool IsValid => Value != 0;
     }
     
 }

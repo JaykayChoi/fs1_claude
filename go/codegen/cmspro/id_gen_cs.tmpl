@@ -8,9 +8,9 @@ using System;
 
 namespace FS1.Cms
 {
-    {{range .IdList}}
-    {{$upperName := upper (printf "%s_id" .Name)}}
-    // {{.Name}}
+{{- range .IdList}}
+{{- $upperName := upper (printf "%s_id" .Name)}}
+
     public struct {{$upperName}} : IEquatable<{{$upperName}}>
     {
         public {{.CSharpType}} Value { get; }
@@ -22,7 +22,10 @@ namespace FS1.Cms
         
         public static implicit operator {{.CSharpType}}({{$upperName}} id) => id.Value;
         public static implicit operator {{$upperName}}({{.CSharpType}} value) => new {{$upperName}}(value);
-        
+
+        public static {{$upperName}} Invalid => new {{$upperName}}(0);
+        public bool IsValid => Value != 0;
+
         public bool Equals({{$upperName}} other)
         {
             return Value == other.Value;
@@ -74,9 +77,6 @@ namespace FS1.Cms
             return new {{$upperName}}(left.Value - right);
         }
         {{- end}}
-        
-        public static {{$upperName}} Invalid => new {{$upperName}}(0);
-        public bool IsValid => Value != 0;
     }
     {{end}}
 }

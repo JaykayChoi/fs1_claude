@@ -11,7 +11,8 @@ using UnityEngine;
 
 namespace FS1.Cms
 {
-    {{range $name, $info := .CmsStructs -}}
+{{- range $name, $info := .CmsStructs}}
+
     [Serializable]
     public class Cms{{upper $name}}Row
     {
@@ -46,25 +47,22 @@ namespace FS1.Cms
         {
             return {{upper $info.GetIdName}} == 0;
         }
-        
+
         public {{upper (printf "%s_%s" $name $info.GetIdName)}} GetCmsType()
         {
             return new {{upper (printf "%s_%s" $name $info.GetIdName)}}({{upper $info.GetIdName}});
         }
     }
-    {{end}}
+    {{- end}}
 
-
-    ///////////////////////////////////////////////////////////////////////////////
-    // Cms Manager for ScriptableObject
     public static class CmsManager
     {
         {{range $name, $info := .CmsStructs}}
-        private static Cms{{upper $name}}Table _{{camel $name}}Table;
-        public static Cms{{upper $name}}Table {{upper $name}}Table => _{{camel $name}}Table;
+        private static Cms{{upper $name}}Table {{camel $name}}Table;
+        public static Cms{{upper $name}}Table {{upper $name}}Table => {{camel $name}}Table;
         {{end}}
         
-        private static bool isInitialized = false;
+        private static bool isInitialized;
         
         public static void Initialize()
         {
@@ -78,13 +76,13 @@ namespace FS1.Cms
             {
                 // Load all ScriptableObject tables from Resources
                 {{range $name, $info := .CmsStructs}}
-                _{{camel $name}}Table = Resources.Load<Cms{{upper $name}}Table>("Cms/Cms{{upper $name}}Table");
-                if (_{{camel $name}}Table == null)
+                {{camel $name}}Table = Resources.Load<Cms{{upper $name}}Table>("Cms/Cms{{upper $name}}Table");
+                if ({{camel $name}}Table == null)
                 {
                     throw new Exception($"Failed to load {{upper $name}}Table from Resources/Cms/Cms{{upper $name}}Table");
                 }
-                _{{camel $name}}Table.Initialize();
-                Debug.Log($"Loaded {{upper $name}}Table with {_{{camel $name}}Table.GetAllRows().Count()} rows");
+                {{camel $name}}Table.Initialize();
+                Debug.Log($"Loaded {{upper $name}}Table with {{ "{" }}{{camel $name}}Table.GetAllRows().Count()} rows");
                 {{end}}
 
                 // Resolve Foreign Key references
@@ -104,7 +102,7 @@ namespace FS1.Cms
         public static Cms{{upper $name}}Table Get{{upper $name}}Table()
         {
             EnsureInitialized();
-            return _{{camel $name}}Table;
+            return {{camel $name}}Table;
         }
 
         public static Cms{{upper $name}}Row Get{{upper $name}}(int id)
@@ -136,7 +134,7 @@ namespace FS1.Cms
             {{- range $name, $info := .CmsStructs }}
             {{- if or $info.HasFK $info.HasFR}}
             {{- $upperName := upper $name }}
-            foreach (var row in _{{camel $name}}Table.GetAllRows())
+            foreach (var row in {{camel $name}}Table.GetAllRows())
             {
                 {{- range $info.Fields }}
                 {{- if not .CodeOnly | and .IsFK}}
@@ -145,7 +143,7 @@ namespace FS1.Cms
                     {{- if .IsSequence}}
                 foreach (var target in row.{{$upperFieldName}})
                 {
-                    var fkRow = _{{camel .GetFKName}}Table.GetRow(target);
+                    var fkRow = {{camel .GetFKName}}Table.GetRow(target);
                     if (fkRow != null) row.{{$upperFieldName}}Rows.Add(fkRow);
                 }
                     {{- else}}
@@ -153,7 +151,7 @@ namespace FS1.Cms
                 if (row.{{$upperFieldName}} != 0)
                         {{- end}}
                 {
-                    row.{{$upperFieldName}}Row = _{{camel .GetFKName}}Table.GetRow(row.{{$upperFieldName}});
+                    row.{{$upperFieldName}}Row = {{camel .GetFKName}}Table.GetRow(row.{{$upperFieldName}});
                 }
                     {{- end}}
                 {{- end}}
@@ -174,7 +172,7 @@ namespace FS1.Cms
         public static void Clear()
         {
             {{range $name, $info := .CmsStructs}}
-            _{{camel $name}}Table = null;
+            {{camel $name}}Table = null;
             {{end}}
             isInitialized = false;
             Debug.Log("CMS Manager cleared.");

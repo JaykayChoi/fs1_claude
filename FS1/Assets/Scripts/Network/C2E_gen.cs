@@ -10,9 +10,6 @@ using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
 
-
-
-
 namespace FS1.Network.C2E
 {
     public static class C2eProtocol
@@ -21,7 +18,7 @@ namespace FS1.Network.C2E
     }
     public enum EC2eType
     {
-    Status = 0,
+        Status = 0,
     }
 
     public static class EC2eTypeExtensions
@@ -38,6 +35,7 @@ namespace FS1.Network.C2E
     {
         EC2eType PacketType();
     }
+
     [Serializable]
     public class Status : IC2ePacket
     {
@@ -48,5 +46,4 @@ namespace FS1.Network.C2E
             return EC2eType.Status;
         }
     }
-    
 }

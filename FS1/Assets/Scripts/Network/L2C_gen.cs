@@ -10,9 +10,6 @@ using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
 
-
-
-
 namespace FS1.Network.L2C
 {
     public static class L2cProtocol
@@ -21,261 +18,261 @@ namespace FS1.Network.L2C
     }
     public enum EL2cType
     {
-    EmailLogin = 0,
-    EmailLink = 1,
-    EmailLinkConfirm = 2,
-    Login = 3,
-    AppleLink = 4,
-    AppleRelink = 5,
-    AuthChangeServer = 6,
-    AuthGetUsers = 7,
-    GoogleLink = 8,
-    GoogleRelink = 9,
-    Verify = 10,
-    Logout = 11,
-    DeleteAccount = 12,
-    Pong = 13,
-    RegisterNickname = 14,
-    ChangeNickname = 15,
-    RegisterChat = 16,
-    ChangeProfile = 17,
-    GetServersForComeback = 18,
-    ConfirmServerForComeback = 19,
-    ServiceStatus = 20,
-    CheatCompletePassQuest = 21,
-    CheatCompleteQuest = 22,
-    CheatItem = 23,
-    CheatNewUniqueItem = 24,
-    CheatDelUniqueItem = 25,
-    CheatNewSeasonPass = 26,
-    CheatDarkLvUp = 27,
-    CheatGuideQuestGoTo = 28,
-    CheatDayMissionOpenAll = 29,
-    CheatServerAge = 30,
-    CheatSet = 31,
-    CheatWasSet = 32,
-    CheatLumiSetExp = 33,
-    CheatMaCompleteCreate = 34,
-    CheatMaFinishCreate = 35,
-    CheatMaEnchant = 36,
-    CheatJobCompleteQuest = 37,
-    CheatEventStepForward = 38,
-    CheatMateAcademyLv = 39,
-    AdvStatus = 40,
-    AdvCreate = 41,
-    AdvWin = 42,
-    AdvLose = 43,
-    AdvMoveTo = 44,
-    AdvEncounterAreaBoss = 45,
-    AdvChallengeAreaBoss = 46,
-    AdvSummonAreaBoss = 47,
-    AdvWinAreaBoss = 48,
-    AdvLoseAreaBoss = 49,
-    DgBuyFacility = 50,
-    DgEnchantFacility = 51,
-    DgEnchantShelter = 52,
-    DgJoinAntCamping = 53,
-    DgAntRewards = 54,
-    DgEstimateAntCampingRewards = 55,
-    DgConfirmAntCampingRewards = 56,
-    DgStatus = 57,
-    DgEnterAnt = 58,
-    DgEnterEvent = 59,
-    DgGuildRaidStatus = 60,
-    DgFetchGuildRaidClearRewards = 61,
-    DgEnterGuildRaid = 62,
-    DgEndGuildRaid = 63,
-    DgEnterMain = 64,
-    DgStartTraining = 65,
-    DgBoostTraining = 66,
-    DgInstantFinishTraining = 67,
-    DgFinishTraining = 68,
-    DgWinAnt = 69,
-    DgWinEvent = 70,
-    DgWinMain = 71,
-    DgSweepAnt = 72,
-    DgSweepEvent = 73,
-    DgSweepMain = 74,
-    DgLoseAnt = 75,
-    DgLoseEvent = 76,
-    DgLoseMain = 77,
-    DgStartReyjaPlay = 78,
-    DgEnterEventRaid = 79,
-    DgEnterMainRaid = 80,
-    DgEndEventRaid = 81,
-    DgEndMainRaid = 82,
-    DgEndReyjaPlay = 83,
-    DgEndFreyja = 84,
-    DgEstimateFreyjaRewards = 85,
-    DgConfirmFreyjaRewards = 86,
-    DgMainConvertAdTicket = 87,
-    EquipEnchant = 88,
-    EquipEnchantWithCommon = 89,
-    EquipMaxLvEnchant = 90,
-    EquipRewards = 91,
-    EquipSet = 92,
-    EquipUnset = 93,
-    HeroStatus = 94,
-    ItemStatus = 95,
-    ItemCombine = 96,
-    ItemChangeLock = 97,
-    ItemEnchantOpt = 98,
-    ItemDpTransform = 99,
-    ItemCancelDpTransform = 100,
-    ItemUnbox = 101,
-    MateStatus = 102,
-    MateSetPresetName = 103,
-    MateSetPresetFlag = 104,
-    MateSetPresetSlots = 105,
-    MateWearCos = 106,
-    MateBuyCos = 107,
-    MateSetSpCoolSec = 108,
-    MateSetPlacement = 109,
-    MateLearnSkill = 110,
-    MateEnchantSkill = 111,
-    MateResetSkill = 112,
-    MateResetSkillAll = 113,
-    MateSetSkillSlot = 114,
-    MateUnsetSkillSlot = 115,
-    MateEnchantGear = 116,
-    MateResetGear = 117,
-    MateResetGearAll = 118,
-    MateEnchant = 119,
-    MateEnchantMaxLv = 120,
-    MateCommonLvUp = 121,
-    MateDuelLvUp = 122,
-    HuntStatus = 123,
-    HuntCreate = 124,
-    HuntChange = 125,
-    HuntWin = 126,
-    HuntLose = 127,
-    HuntPause = 128,
-    HuntResume = 129,
-    HuntTrain = 130,
-    RegisterSkill = 131,
-    SummonStatus = 132,
-    SummonWasGazua = 133,
-    SummonWasExchange = 134,
-    SummonGlobalGazua = 135,
-    SummonGlobalSelectSummonItem = 136,
-    ShopHotDealOpen = 137,
-    ShopDominoDealOpen = 138,
-    ShopStatus = 139,
-    ShopBuy = 140,
-    CheckInStatus = 141,
-    CheckInGetDailyReward = 142,
-    CheckInGetOnlineReward = 143,
-    CheckInGetOnlineAdReward = 144,
-    CheckInGetOfflineAdReward = 145,
-    CheckInSpinRoulette = 146,
-    JobStatus = 147,
-    JobRewardQuest = 148,
-    JobPromote = 149,
-    JobReset = 150,
-    JobOpenAwak = 151,
-    JobEnchantAwak = 152,
-    JobExchangeAwak = 153,
-    MailStatus = 154,
-    MailReceiveAllItems = 155,
-    MailReceiveItems = 156,
-    MailDelete = 157,
-    PresetSetCpSubType = 158,
-    PresetSetCpContent = 159,
-    PresetSetCpName = 160,
-    PresetSetMasekiName = 161,
-    PresetBindMaseki = 162,
-    PresetUnbindMaseki = 163,
-    PresetDecomposeMaseki = 164,
-    SkillEnchant = 165,
-    SkillMaxLvEnchant = 166,
-    SkillSetPreset = 167,
-    SkillSetPresetName = 168,
-    SkillUnsetPresetName = 169,
-    SkillRewards = 170,
-    SocialBattlefieldGetHistory = 171,
-    SocialBattlefieldStatus = 172,
-    SocialBattlefieldZoneStatus = 173,
-    SocialBattlefieldTryPlace = 174,
-    SocialBattlefieldApplyResult = 175,
-    SocialBattlefieldWithdrawMate = 176,
-    SocialRegisterRanking = 177,
-    SocialGetAdvRanking = 178,
-    SocialGetAntRanking = 179,
-    SocialGetDgMainRanking = 180,
-    SocialGetGuildRaidUserRanking = 181,
-    SocialGetEventRanking = 182,
-    SocialGetFestivalRanking = 183,
-    SocialGetFestivalStageRanking = 184,
-    SocialGetArenaRanking = 185,
-    SocialGuildApprove = 186,
-    SocialGuildBulkBuy = 187,
-    SocialGuildBulkGetCashback = 188,
-    SocialGuildBulkNego = 189,
-    SocialGuildChangeJoinPolicy = 190,
-    SocialGuildChangeMaster = 191,
-    SocialGuildChangeNotice = 192,
-    SocialGuildChangeVice = 193,
-    SocialGuildCreate = 194,
-    SocialGuildDisband = 195,
-    SocialGuildDonate = 196,
-    SocialGuildGetContribs = 197,
-    SocialGuildGetNotice = 198,
-    SocialGuildJoin = 199,
-    SocialGuildKick = 200,
-    SocialGuildLeave = 201,
-    SocialLookupGuild = 202,
-    SocialGuildGetRanking = 203,
-    SocialGuildGetMemberRanking = 204,
-    SocialGuildRecommend = 205,
-    SocialGuildRename = 206,
-    SocialGuildChangeEmblem = 207,
-    SocialGuildReject = 208,
-    SocialGuildSearch = 209,
-    SocialGuildStatus = 210,
-    SocialFriendAccept = 211,
-    SocialLookupPlayer = 212,
-    SocialTranslateChat = 213,
-    TalentCreate = 214,
-    TalentCreateAuto = 215,
-    TalentCreateAutoSet = 216,
-    TalentConfirm = 217,
-    TalentDarkLvUp = 218,
-    TalentPresetNameSet = 219,
-    TalentPresetNameUnset = 220,
-    WeaponMasteryEnchant = 221,
-    WeaponMasteryReset = 222,
-    HeroMasekiAlchemyStartCreate = 223,
-    HeroMasekiAlchemyFinishCreate = 224,
-    HeroMasekiAlchemyEnchant = 225,
-    HeroLumiSetPresetName = 226,
-    HeroLumiGazua = 227,
-    HeroLumiChangeLock = 228,
-    HeroLumiGetLvReward = 229,
-    HeroCollectionUnlock = 230,
-    HeroCollectionEnchantStar = 231,
-    HeroCollectionEnchantLv = 232,
-    PvpArenaRegister = 233,
-    PvpArenaHome = 234,
-    PvpArenaGetCandidates = 235,
-    PvpArenaEnter = 236,
-    PvpArenaWin = 237,
-    PvpArenaLose = 238,
-    TrackAchievementReward = 239,
-    TrackDayMissionGetClearReward = 240,
-    TrackEventGazua = 241,
-    TrackEventSelectSummonItem = 242,
-    TrackEventGetSummonAccReward = 243,
-    TrackEventPassDeposit = 244,
-    TrackFestivalReward = 245,
-    TrackGuideQuestReward = 246,
-    TrackHuntWantedQuestReward = 247,
-    TrackPassGetAccReward = 248,
-    TrackPassGetReward = 249,
-    TrackPassRewardQuest = 250,
-    TrackQuestReward = 251,
-    TrackQuestGetAccReward = 252,
-    TrackCouponRedeem = 253,
-    TrackStatus = 254,
+        EmailLogin = 0,
+        EmailLink = 1,
+        EmailLinkConfirm = 2,
+        Login = 3,
+        AppleLink = 4,
+        AppleRelink = 5,
+        AuthChangeServer = 6,
+        AuthGetUsers = 7,
+        GoogleLink = 8,
+        GoogleRelink = 9,
+        Verify = 10,
+        Logout = 11,
+        DeleteAccount = 12,
+        Pong = 13,
+        RegisterNickname = 14,
+        ChangeNickname = 15,
+        RegisterChat = 16,
+        ChangeProfile = 17,
+        GetServersForComeback = 18,
+        ConfirmServerForComeback = 19,
+        ServiceStatus = 20,
+        CheatCompletePassQuest = 21,
+        CheatCompleteQuest = 22,
+        CheatItem = 23,
+        CheatNewUniqueItem = 24,
+        CheatDelUniqueItem = 25,
+        CheatNewSeasonPass = 26,
+        CheatDarkLvUp = 27,
+        CheatGuideQuestGoTo = 28,
+        CheatDayMissionOpenAll = 29,
+        CheatServerAge = 30,
+        CheatSet = 31,
+        CheatWasSet = 32,
+        CheatLumiSetExp = 33,
+        CheatMaCompleteCreate = 34,
+        CheatMaFinishCreate = 35,
+        CheatMaEnchant = 36,
+        CheatJobCompleteQuest = 37,
+        CheatEventStepForward = 38,
+        CheatMateAcademyLv = 39,
+        AdvStatus = 40,
+        AdvCreate = 41,
+        AdvWin = 42,
+        AdvLose = 43,
+        AdvMoveTo = 44,
+        AdvEncounterAreaBoss = 45,
+        AdvChallengeAreaBoss = 46,
+        AdvSummonAreaBoss = 47,
+        AdvWinAreaBoss = 48,
+        AdvLoseAreaBoss = 49,
+        DgBuyFacility = 50,
+        DgEnchantFacility = 51,
+        DgEnchantShelter = 52,
+        DgJoinAntCamping = 53,
+        DgAntRewards = 54,
+        DgEstimateAntCampingRewards = 55,
+        DgConfirmAntCampingRewards = 56,
+        DgStatus = 57,
+        DgEnterAnt = 58,
+        DgEnterEvent = 59,
+        DgGuildRaidStatus = 60,
+        DgFetchGuildRaidClearRewards = 61,
+        DgEnterGuildRaid = 62,
+        DgEndGuildRaid = 63,
+        DgEnterMain = 64,
+        DgStartTraining = 65,
+        DgBoostTraining = 66,
+        DgInstantFinishTraining = 67,
+        DgFinishTraining = 68,
+        DgWinAnt = 69,
+        DgWinEvent = 70,
+        DgWinMain = 71,
+        DgSweepAnt = 72,
+        DgSweepEvent = 73,
+        DgSweepMain = 74,
+        DgLoseAnt = 75,
+        DgLoseEvent = 76,
+        DgLoseMain = 77,
+        DgStartReyjaPlay = 78,
+        DgEnterEventRaid = 79,
+        DgEnterMainRaid = 80,
+        DgEndEventRaid = 81,
+        DgEndMainRaid = 82,
+        DgEndReyjaPlay = 83,
+        DgEndFreyja = 84,
+        DgEstimateFreyjaRewards = 85,
+        DgConfirmFreyjaRewards = 86,
+        DgMainConvertAdTicket = 87,
+        EquipEnchant = 88,
+        EquipEnchantWithCommon = 89,
+        EquipMaxLvEnchant = 90,
+        EquipRewards = 91,
+        EquipSet = 92,
+        EquipUnset = 93,
+        HeroStatus = 94,
+        ItemStatus = 95,
+        ItemCombine = 96,
+        ItemChangeLock = 97,
+        ItemEnchantOpt = 98,
+        ItemDpTransform = 99,
+        ItemCancelDpTransform = 100,
+        ItemUnbox = 101,
+        MateStatus = 102,
+        MateSetPresetName = 103,
+        MateSetPresetFlag = 104,
+        MateSetPresetSlots = 105,
+        MateWearCos = 106,
+        MateBuyCos = 107,
+        MateSetSpCoolSec = 108,
+        MateSetPlacement = 109,
+        MateLearnSkill = 110,
+        MateEnchantSkill = 111,
+        MateResetSkill = 112,
+        MateResetSkillAll = 113,
+        MateSetSkillSlot = 114,
+        MateUnsetSkillSlot = 115,
+        MateEnchantGear = 116,
+        MateResetGear = 117,
+        MateResetGearAll = 118,
+        MateEnchant = 119,
+        MateEnchantMaxLv = 120,
+        MateCommonLvUp = 121,
+        MateDuelLvUp = 122,
+        HuntStatus = 123,
+        HuntCreate = 124,
+        HuntChange = 125,
+        HuntWin = 126,
+        HuntLose = 127,
+        HuntPause = 128,
+        HuntResume = 129,
+        HuntTrain = 130,
+        RegisterSkill = 131,
+        SummonStatus = 132,
+        SummonWasGazua = 133,
+        SummonWasExchange = 134,
+        SummonGlobalGazua = 135,
+        SummonGlobalSelectSummonItem = 136,
+        ShopHotDealOpen = 137,
+        ShopDominoDealOpen = 138,
+        ShopStatus = 139,
+        ShopBuy = 140,
+        CheckInStatus = 141,
+        CheckInGetDailyReward = 142,
+        CheckInGetOnlineReward = 143,
+        CheckInGetOnlineAdReward = 144,
+        CheckInGetOfflineAdReward = 145,
+        CheckInSpinRoulette = 146,
+        JobStatus = 147,
+        JobRewardQuest = 148,
+        JobPromote = 149,
+        JobReset = 150,
+        JobOpenAwak = 151,
+        JobEnchantAwak = 152,
+        JobExchangeAwak = 153,
+        MailStatus = 154,
+        MailReceiveAllItems = 155,
+        MailReceiveItems = 156,
+        MailDelete = 157,
+        PresetSetCpSubType = 158,
+        PresetSetCpContent = 159,
+        PresetSetCpName = 160,
+        PresetSetMasekiName = 161,
+        PresetBindMaseki = 162,
+        PresetUnbindMaseki = 163,
+        PresetDecomposeMaseki = 164,
+        SkillEnchant = 165,
+        SkillMaxLvEnchant = 166,
+        SkillSetPreset = 167,
+        SkillSetPresetName = 168,
+        SkillUnsetPresetName = 169,
+        SkillRewards = 170,
+        SocialBattlefieldGetHistory = 171,
+        SocialBattlefieldStatus = 172,
+        SocialBattlefieldZoneStatus = 173,
+        SocialBattlefieldTryPlace = 174,
+        SocialBattlefieldApplyResult = 175,
+        SocialBattlefieldWithdrawMate = 176,
+        SocialRegisterRanking = 177,
+        SocialGetAdvRanking = 178,
+        SocialGetAntRanking = 179,
+        SocialGetDgMainRanking = 180,
+        SocialGetGuildRaidUserRanking = 181,
+        SocialGetEventRanking = 182,
+        SocialGetFestivalRanking = 183,
+        SocialGetFestivalStageRanking = 184,
+        SocialGetArenaRanking = 185,
+        SocialGuildApprove = 186,
+        SocialGuildBulkBuy = 187,
+        SocialGuildBulkGetCashback = 188,
+        SocialGuildBulkNego = 189,
+        SocialGuildChangeJoinPolicy = 190,
+        SocialGuildChangeMaster = 191,
+        SocialGuildChangeNotice = 192,
+        SocialGuildChangeVice = 193,
+        SocialGuildCreate = 194,
+        SocialGuildDisband = 195,
+        SocialGuildDonate = 196,
+        SocialGuildGetContribs = 197,
+        SocialGuildGetNotice = 198,
+        SocialGuildJoin = 199,
+        SocialGuildKick = 200,
+        SocialGuildLeave = 201,
+        SocialLookupGuild = 202,
+        SocialGuildGetRanking = 203,
+        SocialGuildGetMemberRanking = 204,
+        SocialGuildRecommend = 205,
+        SocialGuildRename = 206,
+        SocialGuildChangeEmblem = 207,
+        SocialGuildReject = 208,
+        SocialGuildSearch = 209,
+        SocialGuildStatus = 210,
+        SocialFriendAccept = 211,
+        SocialLookupPlayer = 212,
+        SocialTranslateChat = 213,
+        TalentCreate = 214,
+        TalentCreateAuto = 215,
+        TalentCreateAutoSet = 216,
+        TalentConfirm = 217,
+        TalentDarkLvUp = 218,
+        TalentPresetNameSet = 219,
+        TalentPresetNameUnset = 220,
+        WeaponMasteryEnchant = 221,
+        WeaponMasteryReset = 222,
+        HeroMasekiAlchemyStartCreate = 223,
+        HeroMasekiAlchemyFinishCreate = 224,
+        HeroMasekiAlchemyEnchant = 225,
+        HeroLumiSetPresetName = 226,
+        HeroLumiGazua = 227,
+        HeroLumiChangeLock = 228,
+        HeroLumiGetLvReward = 229,
+        HeroCollectionUnlock = 230,
+        HeroCollectionEnchantStar = 231,
+        HeroCollectionEnchantLv = 232,
+        PvpArenaRegister = 233,
+        PvpArenaHome = 234,
+        PvpArenaGetCandidates = 235,
+        PvpArenaEnter = 236,
+        PvpArenaWin = 237,
+        PvpArenaLose = 238,
+        TrackAchievementReward = 239,
+        TrackDayMissionGetClearReward = 240,
+        TrackEventGazua = 241,
+        TrackEventSelectSummonItem = 242,
+        TrackEventGetSummonAccReward = 243,
+        TrackEventPassDeposit = 244,
+        TrackFestivalReward = 245,
+        TrackGuideQuestReward = 246,
+        TrackHuntWantedQuestReward = 247,
+        TrackPassGetAccReward = 248,
+        TrackPassGetReward = 249,
+        TrackPassRewardQuest = 250,
+        TrackQuestReward = 251,
+        TrackQuestGetAccReward = 252,
+        TrackCouponRedeem = 253,
+        TrackStatus = 254,
     }
 
     public static class EL2cTypeExtensions
@@ -292,6 +289,7 @@ namespace FS1.Network.L2C
     {
         EL2cType PacketType();
     }
+
     [Serializable]
     public class EmailLogin : IL2cPacket
     {
@@ -302,7 +300,7 @@ namespace FS1.Network.L2C
             return EL2cType.EmailLogin;
         }
     }
-    
+
     [Serializable]
     public class EmailLink : IL2cPacket
     {
@@ -313,7 +311,7 @@ namespace FS1.Network.L2C
             return EL2cType.EmailLink;
         }
     }
-    
+
     [Serializable]
     public class EmailLinkConfirm : IL2cPacket
     {
@@ -324,7 +322,7 @@ namespace FS1.Network.L2C
             return EL2cType.EmailLinkConfirm;
         }
     }
-    
+
     [Serializable]
     public class Login : IL2cPacket
     {
@@ -354,7 +352,7 @@ namespace FS1.Network.L2C
             return EL2cType.Login;
         }
     }
-    
+
     [Serializable]
     public class AppleLink : IL2cPacket
     {
@@ -366,7 +364,7 @@ namespace FS1.Network.L2C
             return EL2cType.AppleLink;
         }
     }
-    
+
     [Serializable]
     public class AppleRelink : IL2cPacket
     {
@@ -378,7 +376,7 @@ namespace FS1.Network.L2C
             return EL2cType.AppleRelink;
         }
     }
-    
+
     [Serializable]
     public class AuthChangeServer : IL2cPacket
     {
@@ -387,7 +385,7 @@ namespace FS1.Network.L2C
             return EL2cType.AuthChangeServer;
         }
     }
-    
+
     [Serializable]
     public class AuthGetUsers : IL2cPacket
     {
@@ -400,7 +398,7 @@ namespace FS1.Network.L2C
             return EL2cType.AuthGetUsers;
         }
     }
-    
+
     [Serializable]
     public class GoogleLink : IL2cPacket
     {
@@ -412,7 +410,7 @@ namespace FS1.Network.L2C
             return EL2cType.GoogleLink;
         }
     }
-    
+
     [Serializable]
     public class GoogleRelink : IL2cPacket
     {
@@ -424,7 +422,7 @@ namespace FS1.Network.L2C
             return EL2cType.GoogleRelink;
         }
     }
-    
+
     [Serializable]
     public class Verify : IL2cPacket
     {
@@ -441,7 +439,7 @@ namespace FS1.Network.L2C
             return EL2cType.Verify;
         }
     }
-    
+
     [Serializable]
     public class Logout : IL2cPacket
     {
@@ -451,7 +449,7 @@ namespace FS1.Network.L2C
             return EL2cType.Logout;
         }
     }
-    
+
     [Serializable]
     public class DeleteAccount : IL2cPacket
     {
@@ -460,7 +458,7 @@ namespace FS1.Network.L2C
             return EL2cType.DeleteAccount;
         }
     }
-    
+
     [Serializable]
     public class Pong : IL2cPacket
     {
@@ -471,7 +469,7 @@ namespace FS1.Network.L2C
             return EL2cType.Pong;
         }
     }
-    
+
     [Serializable]
     public class RegisterNickname : IL2cPacket
     {
@@ -482,7 +480,7 @@ namespace FS1.Network.L2C
             return EL2cType.RegisterNickname;
         }
     }
-    
+
     [Serializable]
     public class ChangeNickname : IL2cPacket
     {
@@ -494,7 +492,7 @@ namespace FS1.Network.L2C
             return EL2cType.ChangeNickname;
         }
     }
-    
+
     [Serializable]
     public class RegisterChat : IL2cPacket
     {
@@ -503,7 +501,7 @@ namespace FS1.Network.L2C
             return EL2cType.RegisterChat;
         }
     }
-    
+
     [Serializable]
     public class ChangeProfile : IL2cPacket
     {
@@ -512,7 +510,7 @@ namespace FS1.Network.L2C
             return EL2cType.ChangeProfile;
         }
     }
-    
+
     [Serializable]
     public class GetServersForComeback : IL2cPacket
     {
@@ -524,7 +522,7 @@ namespace FS1.Network.L2C
             return EL2cType.GetServersForComeback;
         }
     }
-    
+
     [Serializable]
     public class ConfirmServerForComeback : IL2cPacket
     {
@@ -536,7 +534,7 @@ namespace FS1.Network.L2C
             return EL2cType.ConfirmServerForComeback;
         }
     }
-    
+
     [Serializable]
     public class ServiceStatus : IL2cPacket
     {
@@ -547,7 +545,7 @@ namespace FS1.Network.L2C
             return EL2cType.ServiceStatus;
         }
     }
-    
+
     [Serializable]
     public class CheatCompletePassQuest : IL2cPacket
     {
@@ -556,7 +554,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatCompletePassQuest;
         }
     }
-    
+
     [Serializable]
     public class CheatCompleteQuest : IL2cPacket
     {
@@ -565,7 +563,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatCompleteQuest;
         }
     }
-    
+
     [Serializable]
     public class CheatItem : IL2cPacket
     {
@@ -576,7 +574,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatItem;
         }
     }
-    
+
     [Serializable]
     public class CheatNewUniqueItem : IL2cPacket
     {
@@ -586,7 +584,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatNewUniqueItem;
         }
     }
-    
+
     [Serializable]
     public class CheatDelUniqueItem : IL2cPacket
     {
@@ -596,7 +594,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatDelUniqueItem;
         }
     }
-    
+
     [Serializable]
     public class CheatNewSeasonPass : IL2cPacket
     {
@@ -606,7 +604,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatNewSeasonPass;
         }
     }
-    
+
     [Serializable]
     public class CheatDarkLvUp : IL2cPacket
     {
@@ -616,7 +614,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatDarkLvUp;
         }
     }
-    
+
     [Serializable]
     public class CheatGuideQuestGoTo : IL2cPacket
     {
@@ -625,7 +623,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatGuideQuestGoTo;
         }
     }
-    
+
     [Serializable]
     public class CheatDayMissionOpenAll : IL2cPacket
     {
@@ -634,7 +632,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatDayMissionOpenAll;
         }
     }
-    
+
     [Serializable]
     public class CheatServerAge : IL2cPacket
     {
@@ -645,7 +643,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatServerAge;
         }
     }
-    
+
     [Serializable]
     public class CheatSet : IL2cPacket
     {
@@ -655,7 +653,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatSet;
         }
     }
-    
+
     [Serializable]
     public class CheatWasSet : IL2cPacket
     {
@@ -666,7 +664,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatWasSet;
         }
     }
-    
+
     [Serializable]
     public class CheatLumiSetExp : IL2cPacket
     {
@@ -676,7 +674,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatLumiSetExp;
         }
     }
-    
+
     [Serializable]
     public class CheatMaCompleteCreate : IL2cPacket
     {
@@ -685,7 +683,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatMaCompleteCreate;
         }
     }
-    
+
     [Serializable]
     public class CheatMaFinishCreate : IL2cPacket
     {
@@ -695,7 +693,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatMaFinishCreate;
         }
     }
-    
+
     [Serializable]
     public class CheatMaEnchant : IL2cPacket
     {
@@ -704,7 +702,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatMaEnchant;
         }
     }
-    
+
     [Serializable]
     public class CheatJobCompleteQuest : IL2cPacket
     {
@@ -713,7 +711,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatJobCompleteQuest;
         }
     }
-    
+
     [Serializable]
     public class CheatEventStepForward : IL2cPacket
     {
@@ -725,7 +723,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatEventStepForward;
         }
     }
-    
+
     [Serializable]
     public class CheatMateAcademyLv : IL2cPacket
     {
@@ -735,7 +733,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheatMateAcademyLv;
         }
     }
-    
+
     [Serializable]
     public class AdvStatus : IL2cPacket
     {
@@ -753,7 +751,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvStatus;
         }
     }
-    
+
     [Serializable]
     public class AdvCreate : IL2cPacket
     {
@@ -765,7 +763,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvCreate;
         }
     }
-    
+
     [Serializable]
     public class AdvWin : IL2cPacket
     {
@@ -783,7 +781,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvWin;
         }
     }
-    
+
     [Serializable]
     public class AdvLose : IL2cPacket
     {
@@ -795,7 +793,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvLose;
         }
     }
-    
+
     [Serializable]
     public class AdvMoveTo : IL2cPacket
     {
@@ -807,7 +805,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvMoveTo;
         }
     }
-    
+
     [Serializable]
     public class AdvEncounterAreaBoss : IL2cPacket
     {
@@ -819,7 +817,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvEncounterAreaBoss;
         }
     }
-    
+
     [Serializable]
     public class AdvChallengeAreaBoss : IL2cPacket
     {
@@ -830,7 +828,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvChallengeAreaBoss;
         }
     }
-    
+
     [Serializable]
     public class AdvSummonAreaBoss : IL2cPacket
     {
@@ -842,7 +840,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvSummonAreaBoss;
         }
     }
-    
+
     [Serializable]
     public class AdvWinAreaBoss : IL2cPacket
     {
@@ -856,7 +854,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvWinAreaBoss;
         }
     }
-    
+
     [Serializable]
     public class AdvLoseAreaBoss : IL2cPacket
     {
@@ -865,7 +863,7 @@ namespace FS1.Network.L2C
             return EL2cType.AdvLoseAreaBoss;
         }
     }
-    
+
     [Serializable]
     public class DgBuyFacility : IL2cPacket
     {
@@ -875,7 +873,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgBuyFacility;
         }
     }
-    
+
     [Serializable]
     public class DgEnchantFacility : IL2cPacket
     {
@@ -885,7 +883,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEnchantFacility;
         }
     }
-    
+
     [Serializable]
     public class DgEnchantShelter : IL2cPacket
     {
@@ -897,7 +895,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEnchantShelter;
         }
     }
-    
+
     [Serializable]
     public class DgJoinAntCamping : IL2cPacket
     {
@@ -907,7 +905,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgJoinAntCamping;
         }
     }
-    
+
     [Serializable]
     public class DgAntRewards : IL2cPacket
     {
@@ -917,7 +915,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgAntRewards;
         }
     }
-    
+
     [Serializable]
     public class DgEstimateAntCampingRewards : IL2cPacket
     {
@@ -928,7 +926,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEstimateAntCampingRewards;
         }
     }
-    
+
     [Serializable]
     public class DgConfirmAntCampingRewards : IL2cPacket
     {
@@ -938,7 +936,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgConfirmAntCampingRewards;
         }
     }
-    
+
     [Serializable]
     public class DgStatus : IL2cPacket
     {
@@ -947,7 +945,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgStatus;
         }
     }
-    
+
     [Serializable]
     public class DgEnterAnt : IL2cPacket
     {
@@ -957,7 +955,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEnterAnt;
         }
     }
-    
+
     [Serializable]
     public class DgEnterEvent : IL2cPacket
     {
@@ -968,7 +966,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEnterEvent;
         }
     }
-    
+
     [Serializable]
     public class DgGuildRaidStatus : IL2cPacket
     {
@@ -984,7 +982,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgGuildRaidStatus;
         }
     }
-    
+
     [Serializable]
     public class DgFetchGuildRaidClearRewards : IL2cPacket
     {
@@ -995,7 +993,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgFetchGuildRaidClearRewards;
         }
     }
-    
+
     [Serializable]
     public class DgEnterGuildRaid : IL2cPacket
     {
@@ -1006,7 +1004,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEnterGuildRaid;
         }
     }
-    
+
     [Serializable]
     public class DgEndGuildRaid : IL2cPacket
     {
@@ -1022,7 +1020,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEndGuildRaid;
         }
     }
-    
+
     [Serializable]
     public class DgEnterMain : IL2cPacket
     {
@@ -1033,7 +1031,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEnterMain;
         }
     }
-    
+
     [Serializable]
     public class DgStartTraining : IL2cPacket
     {
@@ -1044,7 +1042,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgStartTraining;
         }
     }
-    
+
     [Serializable]
     public class DgBoostTraining : IL2cPacket
     {
@@ -1055,7 +1053,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgBoostTraining;
         }
     }
-    
+
     [Serializable]
     public class DgInstantFinishTraining : IL2cPacket
     {
@@ -1066,7 +1064,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgInstantFinishTraining;
         }
     }
-    
+
     [Serializable]
     public class DgFinishTraining : IL2cPacket
     {
@@ -1078,7 +1076,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgFinishTraining;
         }
     }
-    
+
     [Serializable]
     public class DgWinAnt : IL2cPacket
     {
@@ -1090,7 +1088,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgWinAnt;
         }
     }
-    
+
     [Serializable]
     public class DgWinEvent : IL2cPacket
     {
@@ -1107,7 +1105,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgWinEvent;
         }
     }
-    
+
     [Serializable]
     public class DgWinMain : IL2cPacket
     {
@@ -1124,7 +1122,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgWinMain;
         }
     }
-    
+
     [Serializable]
     public class DgSweepAnt : IL2cPacket
     {
@@ -1135,7 +1133,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgSweepAnt;
         }
     }
-    
+
     [Serializable]
     public class DgSweepEvent : IL2cPacket
     {
@@ -1149,7 +1147,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgSweepEvent;
         }
     }
-    
+
     [Serializable]
     public class DgSweepMain : IL2cPacket
     {
@@ -1163,7 +1161,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgSweepMain;
         }
     }
-    
+
     [Serializable]
     public class DgLoseAnt : IL2cPacket
     {
@@ -1173,7 +1171,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgLoseAnt;
         }
     }
-    
+
     [Serializable]
     public class DgLoseEvent : IL2cPacket
     {
@@ -1183,7 +1181,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgLoseEvent;
         }
     }
-    
+
     [Serializable]
     public class DgLoseMain : IL2cPacket
     {
@@ -1193,7 +1191,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgLoseMain;
         }
     }
-    
+
     [Serializable]
     public class DgStartReyjaPlay : IL2cPacket
     {
@@ -1203,7 +1201,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgStartReyjaPlay;
         }
     }
-    
+
     [Serializable]
     public class DgEnterEventRaid : IL2cPacket
     {
@@ -1213,7 +1211,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEnterEventRaid;
         }
     }
-    
+
     [Serializable]
     public class DgEnterMainRaid : IL2cPacket
     {
@@ -1223,7 +1221,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEnterMainRaid;
         }
     }
-    
+
     [Serializable]
     public class DgEndEventRaid : IL2cPacket
     {
@@ -1235,7 +1233,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEndEventRaid;
         }
     }
-    
+
     [Serializable]
     public class DgEndMainRaid : IL2cPacket
     {
@@ -1247,7 +1245,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEndMainRaid;
         }
     }
-    
+
     [Serializable]
     public class DgEndReyjaPlay : IL2cPacket
     {
@@ -1259,7 +1257,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEndReyjaPlay;
         }
     }
-    
+
     [Serializable]
     public class DgEndFreyja : IL2cPacket
     {
@@ -1271,7 +1269,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEndFreyja;
         }
     }
-    
+
     [Serializable]
     public class DgEstimateFreyjaRewards : IL2cPacket
     {
@@ -1280,7 +1278,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgEstimateFreyjaRewards;
         }
     }
-    
+
     [Serializable]
     public class DgConfirmFreyjaRewards : IL2cPacket
     {
@@ -1290,7 +1288,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgConfirmFreyjaRewards;
         }
     }
-    
+
     [Serializable]
     public class DgMainConvertAdTicket : IL2cPacket
     {
@@ -1300,7 +1298,7 @@ namespace FS1.Network.L2C
             return EL2cType.DgMainConvertAdTicket;
         }
     }
-    
+
     [Serializable]
     public class EquipEnchant : IL2cPacket
     {
@@ -1311,7 +1309,7 @@ namespace FS1.Network.L2C
             return EL2cType.EquipEnchant;
         }
     }
-    
+
     [Serializable]
     public class EquipEnchantWithCommon : IL2cPacket
     {
@@ -1322,7 +1320,7 @@ namespace FS1.Network.L2C
             return EL2cType.EquipEnchantWithCommon;
         }
     }
-    
+
     [Serializable]
     public class EquipMaxLvEnchant : IL2cPacket
     {
@@ -1332,7 +1330,7 @@ namespace FS1.Network.L2C
             return EL2cType.EquipMaxLvEnchant;
         }
     }
-    
+
     [Serializable]
     public class EquipRewards : IL2cPacket
     {
@@ -1342,7 +1340,7 @@ namespace FS1.Network.L2C
             return EL2cType.EquipRewards;
         }
     }
-    
+
     [Serializable]
     public class EquipSet : IL2cPacket
     {
@@ -1352,7 +1350,7 @@ namespace FS1.Network.L2C
             return EL2cType.EquipSet;
         }
     }
-    
+
     [Serializable]
     public class EquipUnset : IL2cPacket
     {
@@ -1362,7 +1360,7 @@ namespace FS1.Network.L2C
             return EL2cType.EquipUnset;
         }
     }
-    
+
     [Serializable]
     public class HeroStatus : IL2cPacket
     {
@@ -1381,7 +1379,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroStatus;
         }
     }
-    
+
     [Serializable]
     public class ItemStatus : IL2cPacket
     {
@@ -1392,7 +1390,7 @@ namespace FS1.Network.L2C
             return EL2cType.ItemStatus;
         }
     }
-    
+
     [Serializable]
     public class ItemCombine : IL2cPacket
     {
@@ -1402,7 +1400,7 @@ namespace FS1.Network.L2C
             return EL2cType.ItemCombine;
         }
     }
-    
+
     [Serializable]
     public class ItemChangeLock : IL2cPacket
     {
@@ -1412,7 +1410,7 @@ namespace FS1.Network.L2C
             return EL2cType.ItemChangeLock;
         }
     }
-    
+
     [Serializable]
     public class ItemEnchantOpt : IL2cPacket
     {
@@ -1422,7 +1420,7 @@ namespace FS1.Network.L2C
             return EL2cType.ItemEnchantOpt;
         }
     }
-    
+
     [Serializable]
     public class ItemDpTransform : IL2cPacket
     {
@@ -1432,7 +1430,7 @@ namespace FS1.Network.L2C
             return EL2cType.ItemDpTransform;
         }
     }
-    
+
     [Serializable]
     public class ItemCancelDpTransform : IL2cPacket
     {
@@ -1442,7 +1440,7 @@ namespace FS1.Network.L2C
             return EL2cType.ItemCancelDpTransform;
         }
     }
-    
+
     [Serializable]
     public class ItemUnbox : IL2cPacket
     {
@@ -1454,7 +1452,7 @@ namespace FS1.Network.L2C
             return EL2cType.ItemUnbox;
         }
     }
-    
+
     [Serializable]
     public class MateStatus : IL2cPacket
     {
@@ -1466,7 +1464,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateStatus;
         }
     }
-    
+
     [Serializable]
     public class MateSetPresetName : IL2cPacket
     {
@@ -1477,7 +1475,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateSetPresetName;
         }
     }
-    
+
     [Serializable]
     public class MateSetPresetFlag : IL2cPacket
     {
@@ -1488,7 +1486,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateSetPresetFlag;
         }
     }
-    
+
     [Serializable]
     public class MateSetPresetSlots : IL2cPacket
     {
@@ -1498,7 +1496,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateSetPresetSlots;
         }
     }
-    
+
     [Serializable]
     public class MateWearCos : IL2cPacket
     {
@@ -1507,7 +1505,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateWearCos;
         }
     }
-    
+
     [Serializable]
     public class MateBuyCos : IL2cPacket
     {
@@ -1517,7 +1515,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateBuyCos;
         }
     }
-    
+
     [Serializable]
     public class MateSetSpCoolSec : IL2cPacket
     {
@@ -1527,7 +1525,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateSetSpCoolSec;
         }
     }
-    
+
     [Serializable]
     public class MateSetPlacement : IL2cPacket
     {
@@ -1537,7 +1535,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateSetPlacement;
         }
     }
-    
+
     [Serializable]
     public class MateLearnSkill : IL2cPacket
     {
@@ -1549,7 +1547,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateLearnSkill;
         }
     }
-    
+
     [Serializable]
     public class MateEnchantSkill : IL2cPacket
     {
@@ -1560,7 +1558,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateEnchantSkill;
         }
     }
-    
+
     [Serializable]
     public class MateResetSkill : IL2cPacket
     {
@@ -1570,7 +1568,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateResetSkill;
         }
     }
-    
+
     [Serializable]
     public class MateResetSkillAll : IL2cPacket
     {
@@ -1580,7 +1578,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateResetSkillAll;
         }
     }
-    
+
     [Serializable]
     public class MateSetSkillSlot : IL2cPacket
     {
@@ -1592,7 +1590,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateSetSkillSlot;
         }
     }
-    
+
     [Serializable]
     public class MateUnsetSkillSlot : IL2cPacket
     {
@@ -1602,7 +1600,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateUnsetSkillSlot;
         }
     }
-    
+
     [Serializable]
     public class MateEnchantGear : IL2cPacket
     {
@@ -1614,7 +1612,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateEnchantGear;
         }
     }
-    
+
     [Serializable]
     public class MateResetGear : IL2cPacket
     {
@@ -1625,7 +1623,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateResetGear;
         }
     }
-    
+
     [Serializable]
     public class MateResetGearAll : IL2cPacket
     {
@@ -1635,7 +1633,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateResetGearAll;
         }
     }
-    
+
     [Serializable]
     public class MateEnchant : IL2cPacket
     {
@@ -1646,7 +1644,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateEnchant;
         }
     }
-    
+
     [Serializable]
     public class MateEnchantMaxLv : IL2cPacket
     {
@@ -1656,7 +1654,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateEnchantMaxLv;
         }
     }
-    
+
     [Serializable]
     public class MateCommonLvUp : IL2cPacket
     {
@@ -1667,7 +1665,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateCommonLvUp;
         }
     }
-    
+
     [Serializable]
     public class MateDuelLvUp : IL2cPacket
     {
@@ -1679,7 +1677,7 @@ namespace FS1.Network.L2C
             return EL2cType.MateDuelLvUp;
         }
     }
-    
+
     [Serializable]
     public class HuntStatus : IL2cPacket
     {
@@ -1693,7 +1691,7 @@ namespace FS1.Network.L2C
             return EL2cType.HuntStatus;
         }
     }
-    
+
     [Serializable]
     public class HuntCreate : IL2cPacket
     {
@@ -1706,7 +1704,7 @@ namespace FS1.Network.L2C
             return EL2cType.HuntCreate;
         }
     }
-    
+
     [Serializable]
     public class HuntChange : IL2cPacket
     {
@@ -1717,7 +1715,7 @@ namespace FS1.Network.L2C
             return EL2cType.HuntChange;
         }
     }
-    
+
     [Serializable]
     public class HuntWin : IL2cPacket
     {
@@ -1730,7 +1728,7 @@ namespace FS1.Network.L2C
             return EL2cType.HuntWin;
         }
     }
-    
+
     [Serializable]
     public class HuntLose : IL2cPacket
     {
@@ -1742,7 +1740,7 @@ namespace FS1.Network.L2C
             return EL2cType.HuntLose;
         }
     }
-    
+
     [Serializable]
     public class HuntPause : IL2cPacket
     {
@@ -1752,7 +1750,7 @@ namespace FS1.Network.L2C
             return EL2cType.HuntPause;
         }
     }
-    
+
     [Serializable]
     public class HuntResume : IL2cPacket
     {
@@ -1763,7 +1761,7 @@ namespace FS1.Network.L2C
             return EL2cType.HuntResume;
         }
     }
-    
+
     [Serializable]
     public class HuntTrain : IL2cPacket
     {
@@ -1775,7 +1773,7 @@ namespace FS1.Network.L2C
             return EL2cType.HuntTrain;
         }
     }
-    
+
     [Serializable]
     public class RegisterSkill : IL2cPacket
     {
@@ -1784,7 +1782,7 @@ namespace FS1.Network.L2C
             return EL2cType.RegisterSkill;
         }
     }
-    
+
     [Serializable]
     public class SummonStatus : IL2cPacket
     {
@@ -1794,7 +1792,7 @@ namespace FS1.Network.L2C
             return EL2cType.SummonStatus;
         }
     }
-    
+
     [Serializable]
     public class SummonWasGazua : IL2cPacket
     {
@@ -1811,7 +1809,7 @@ namespace FS1.Network.L2C
             return EL2cType.SummonWasGazua;
         }
     }
-    
+
     [Serializable]
     public class SummonWasExchange : IL2cPacket
     {
@@ -1821,7 +1819,7 @@ namespace FS1.Network.L2C
             return EL2cType.SummonWasExchange;
         }
     }
-    
+
     [Serializable]
     public class SummonGlobalGazua : IL2cPacket
     {
@@ -1832,7 +1830,7 @@ namespace FS1.Network.L2C
             return EL2cType.SummonGlobalGazua;
         }
     }
-    
+
     [Serializable]
     public class SummonGlobalSelectSummonItem : IL2cPacket
     {
@@ -1841,7 +1839,7 @@ namespace FS1.Network.L2C
             return EL2cType.SummonGlobalSelectSummonItem;
         }
     }
-    
+
     [Serializable]
     public class ShopHotDealOpen : IL2cPacket
     {
@@ -1850,7 +1848,7 @@ namespace FS1.Network.L2C
             return EL2cType.ShopHotDealOpen;
         }
     }
-    
+
     [Serializable]
     public class ShopDominoDealOpen : IL2cPacket
     {
@@ -1859,7 +1857,7 @@ namespace FS1.Network.L2C
             return EL2cType.ShopDominoDealOpen;
         }
     }
-    
+
     [Serializable]
     public class ShopStatus : IL2cPacket
     {
@@ -1870,7 +1868,7 @@ namespace FS1.Network.L2C
             return EL2cType.ShopStatus;
         }
     }
-    
+
     [Serializable]
     public class ShopBuy : IL2cPacket
     {
@@ -1884,7 +1882,7 @@ namespace FS1.Network.L2C
             return EL2cType.ShopBuy;
         }
     }
-    
+
     [Serializable]
     public class CheckInStatus : IL2cPacket
     {
@@ -1900,7 +1898,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheckInStatus;
         }
     }
-    
+
     [Serializable]
     public class CheckInGetDailyReward : IL2cPacket
     {
@@ -1910,7 +1908,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheckInGetDailyReward;
         }
     }
-    
+
     [Serializable]
     public class CheckInGetOnlineReward : IL2cPacket
     {
@@ -1922,7 +1920,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheckInGetOnlineReward;
         }
     }
-    
+
     [Serializable]
     public class CheckInGetOnlineAdReward : IL2cPacket
     {
@@ -1933,7 +1931,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheckInGetOnlineAdReward;
         }
     }
-    
+
     [Serializable]
     public class CheckInGetOfflineAdReward : IL2cPacket
     {
@@ -1944,7 +1942,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheckInGetOfflineAdReward;
         }
     }
-    
+
     [Serializable]
     public class CheckInSpinRoulette : IL2cPacket
     {
@@ -1958,7 +1956,7 @@ namespace FS1.Network.L2C
             return EL2cType.CheckInSpinRoulette;
         }
     }
-    
+
     [Serializable]
     public class JobStatus : IL2cPacket
     {
@@ -1969,7 +1967,7 @@ namespace FS1.Network.L2C
             return EL2cType.JobStatus;
         }
     }
-    
+
     [Serializable]
     public class JobRewardQuest : IL2cPacket
     {
@@ -1979,7 +1977,7 @@ namespace FS1.Network.L2C
             return EL2cType.JobRewardQuest;
         }
     }
-    
+
     [Serializable]
     public class JobPromote : IL2cPacket
     {
@@ -1988,7 +1986,7 @@ namespace FS1.Network.L2C
             return EL2cType.JobPromote;
         }
     }
-    
+
     [Serializable]
     public class JobReset : IL2cPacket
     {
@@ -1999,7 +1997,7 @@ namespace FS1.Network.L2C
             return EL2cType.JobReset;
         }
     }
-    
+
     [Serializable]
     public class JobOpenAwak : IL2cPacket
     {
@@ -2009,7 +2007,7 @@ namespace FS1.Network.L2C
             return EL2cType.JobOpenAwak;
         }
     }
-    
+
     [Serializable]
     public class JobEnchantAwak : IL2cPacket
     {
@@ -2021,7 +2019,7 @@ namespace FS1.Network.L2C
             return EL2cType.JobEnchantAwak;
         }
     }
-    
+
     [Serializable]
     public class JobExchangeAwak : IL2cPacket
     {
@@ -2031,7 +2029,7 @@ namespace FS1.Network.L2C
             return EL2cType.JobExchangeAwak;
         }
     }
-    
+
     [Serializable]
     public class MailStatus : IL2cPacket
     {
@@ -2041,7 +2039,7 @@ namespace FS1.Network.L2C
             return EL2cType.MailStatus;
         }
     }
-    
+
     [Serializable]
     public class MailReceiveAllItems : IL2cPacket
     {
@@ -2052,7 +2050,7 @@ namespace FS1.Network.L2C
             return EL2cType.MailReceiveAllItems;
         }
     }
-    
+
     [Serializable]
     public class MailReceiveItems : IL2cPacket
     {
@@ -2063,7 +2061,7 @@ namespace FS1.Network.L2C
             return EL2cType.MailReceiveItems;
         }
     }
-    
+
     [Serializable]
     public class MailDelete : IL2cPacket
     {
@@ -2073,7 +2071,7 @@ namespace FS1.Network.L2C
             return EL2cType.MailDelete;
         }
     }
-    
+
     [Serializable]
     public class PresetSetCpSubType : IL2cPacket
     {
@@ -2083,7 +2081,7 @@ namespace FS1.Network.L2C
             return EL2cType.PresetSetCpSubType;
         }
     }
-    
+
     [Serializable]
     public class PresetSetCpContent : IL2cPacket
     {
@@ -2094,7 +2092,7 @@ namespace FS1.Network.L2C
             return EL2cType.PresetSetCpContent;
         }
     }
-    
+
     [Serializable]
     public class PresetSetCpName : IL2cPacket
     {
@@ -2105,7 +2103,7 @@ namespace FS1.Network.L2C
             return EL2cType.PresetSetCpName;
         }
     }
-    
+
     [Serializable]
     public class PresetSetMasekiName : IL2cPacket
     {
@@ -2116,7 +2114,7 @@ namespace FS1.Network.L2C
             return EL2cType.PresetSetMasekiName;
         }
     }
-    
+
     [Serializable]
     public class PresetBindMaseki : IL2cPacket
     {
@@ -2128,7 +2126,7 @@ namespace FS1.Network.L2C
             return EL2cType.PresetBindMaseki;
         }
     }
-    
+
     [Serializable]
     public class PresetUnbindMaseki : IL2cPacket
     {
@@ -2139,7 +2137,7 @@ namespace FS1.Network.L2C
             return EL2cType.PresetUnbindMaseki;
         }
     }
-    
+
     [Serializable]
     public class PresetDecomposeMaseki : IL2cPacket
     {
@@ -2151,7 +2149,7 @@ namespace FS1.Network.L2C
             return EL2cType.PresetDecomposeMaseki;
         }
     }
-    
+
     [Serializable]
     public class SkillEnchant : IL2cPacket
     {
@@ -2162,7 +2160,7 @@ namespace FS1.Network.L2C
             return EL2cType.SkillEnchant;
         }
     }
-    
+
     [Serializable]
     public class SkillMaxLvEnchant : IL2cPacket
     {
@@ -2172,7 +2170,7 @@ namespace FS1.Network.L2C
             return EL2cType.SkillMaxLvEnchant;
         }
     }
-    
+
     [Serializable]
     public class SkillSetPreset : IL2cPacket
     {
@@ -2181,7 +2179,7 @@ namespace FS1.Network.L2C
             return EL2cType.SkillSetPreset;
         }
     }
-    
+
     [Serializable]
     public class SkillSetPresetName : IL2cPacket
     {
@@ -2192,7 +2190,7 @@ namespace FS1.Network.L2C
             return EL2cType.SkillSetPresetName;
         }
     }
-    
+
     [Serializable]
     public class SkillUnsetPresetName : IL2cPacket
     {
@@ -2202,7 +2200,7 @@ namespace FS1.Network.L2C
             return EL2cType.SkillUnsetPresetName;
         }
     }
-    
+
     [Serializable]
     public class SkillRewards : IL2cPacket
     {
@@ -2212,7 +2210,7 @@ namespace FS1.Network.L2C
             return EL2cType.SkillRewards;
         }
     }
-    
+
     [Serializable]
     public class SocialBattlefieldGetHistory : IL2cPacket
     {
@@ -2221,7 +2219,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialBattlefieldGetHistory;
         }
     }
-    
+
     [Serializable]
     public class SocialBattlefieldStatus : IL2cPacket
     {
@@ -2231,7 +2229,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialBattlefieldStatus;
         }
     }
-    
+
     [Serializable]
     public class SocialBattlefieldZoneStatus : IL2cPacket
     {
@@ -2240,7 +2238,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialBattlefieldZoneStatus;
         }
     }
-    
+
     [Serializable]
     public class SocialBattlefieldTryPlace : IL2cPacket
     {
@@ -2257,7 +2255,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialBattlefieldTryPlace;
         }
     }
-    
+
     [Serializable]
     public class SocialBattlefieldApplyResult : IL2cPacket
     {
@@ -2268,7 +2266,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialBattlefieldApplyResult;
         }
     }
-    
+
     [Serializable]
     public class SocialBattlefieldWithdrawMate : IL2cPacket
     {
@@ -2278,7 +2276,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialBattlefieldWithdrawMate;
         }
     }
-    
+
     [Serializable]
     public class SocialRegisterRanking : IL2cPacket
     {
@@ -2288,7 +2286,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialRegisterRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGetAdvRanking : IL2cPacket
     {
@@ -2300,7 +2298,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGetAdvRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGetAntRanking : IL2cPacket
     {
@@ -2312,7 +2310,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGetAntRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGetDgMainRanking : IL2cPacket
     {
@@ -2324,7 +2322,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGetDgMainRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGetGuildRaidUserRanking : IL2cPacket
     {
@@ -2336,7 +2334,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGetGuildRaidUserRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGetEventRanking : IL2cPacket
     {
@@ -2348,7 +2346,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGetEventRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGetFestivalRanking : IL2cPacket
     {
@@ -2360,7 +2358,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGetFestivalRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGetFestivalStageRanking : IL2cPacket
     {
@@ -2372,7 +2370,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGetFestivalStageRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGetArenaRanking : IL2cPacket
     {
@@ -2383,7 +2381,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGetArenaRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildApprove : IL2cPacket
     {
@@ -2393,7 +2391,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildApprove;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildBulkBuy : IL2cPacket
     {
@@ -2405,7 +2403,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildBulkBuy;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildBulkGetCashback : IL2cPacket
     {
@@ -2415,7 +2413,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildBulkGetCashback;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildBulkNego : IL2cPacket
     {
@@ -2426,7 +2424,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildBulkNego;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildChangeJoinPolicy : IL2cPacket
     {
@@ -2436,7 +2434,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildChangeJoinPolicy;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildChangeMaster : IL2cPacket
     {
@@ -2446,7 +2444,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildChangeMaster;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildChangeNotice : IL2cPacket
     {
@@ -2456,7 +2454,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildChangeNotice;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildChangeVice : IL2cPacket
     {
@@ -2467,7 +2465,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildChangeVice;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildCreate : IL2cPacket
     {
@@ -2479,7 +2477,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildCreate;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildDisband : IL2cPacket
     {
@@ -2488,7 +2486,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildDisband;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildDonate : IL2cPacket
     {
@@ -2501,7 +2499,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildDonate;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildGetContribs : IL2cPacket
     {
@@ -2511,7 +2509,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildGetContribs;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildGetNotice : IL2cPacket
     {
@@ -2521,7 +2519,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildGetNotice;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildJoin : IL2cPacket
     {
@@ -2531,7 +2529,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildJoin;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildKick : IL2cPacket
     {
@@ -2541,7 +2539,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildKick;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildLeave : IL2cPacket
     {
@@ -2550,7 +2548,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildLeave;
         }
     }
-    
+
     [Serializable]
     public class SocialLookupGuild : IL2cPacket
     {
@@ -2560,7 +2558,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialLookupGuild;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildGetRanking : IL2cPacket
     {
@@ -2570,7 +2568,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildGetRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildGetMemberRanking : IL2cPacket
     {
@@ -2581,7 +2579,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildGetMemberRanking;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildRecommend : IL2cPacket
     {
@@ -2591,7 +2589,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildRecommend;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildRename : IL2cPacket
     {
@@ -2601,7 +2599,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildRename;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildChangeEmblem : IL2cPacket
     {
@@ -2610,7 +2608,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildChangeEmblem;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildReject : IL2cPacket
     {
@@ -2620,7 +2618,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildReject;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildSearch : IL2cPacket
     {
@@ -2630,7 +2628,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildSearch;
         }
     }
-    
+
     [Serializable]
     public class SocialGuildStatus : IL2cPacket
     {
@@ -2644,7 +2642,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialGuildStatus;
         }
     }
-    
+
     [Serializable]
     public class SocialFriendAccept : IL2cPacket
     {
@@ -2655,7 +2653,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialFriendAccept;
         }
     }
-    
+
     [Serializable]
     public class SocialLookupPlayer : IL2cPacket
     {
@@ -2670,7 +2668,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialLookupPlayer;
         }
     }
-    
+
     [Serializable]
     public class SocialTranslateChat : IL2cPacket
     {
@@ -2682,7 +2680,7 @@ namespace FS1.Network.L2C
             return EL2cType.SocialTranslateChat;
         }
     }
-    
+
     [Serializable]
     public class TalentCreate : IL2cPacket
     {
@@ -2691,7 +2689,7 @@ namespace FS1.Network.L2C
             return EL2cType.TalentCreate;
         }
     }
-    
+
     [Serializable]
     public class TalentCreateAuto : IL2cPacket
     {
@@ -2700,7 +2698,7 @@ namespace FS1.Network.L2C
             return EL2cType.TalentCreateAuto;
         }
     }
-    
+
     [Serializable]
     public class TalentCreateAutoSet : IL2cPacket
     {
@@ -2711,7 +2709,7 @@ namespace FS1.Network.L2C
             return EL2cType.TalentCreateAutoSet;
         }
     }
-    
+
     [Serializable]
     public class TalentConfirm : IL2cPacket
     {
@@ -2724,7 +2722,7 @@ namespace FS1.Network.L2C
             return EL2cType.TalentConfirm;
         }
     }
-    
+
     [Serializable]
     public class TalentDarkLvUp : IL2cPacket
     {
@@ -2736,7 +2734,7 @@ namespace FS1.Network.L2C
             return EL2cType.TalentDarkLvUp;
         }
     }
-    
+
     [Serializable]
     public class TalentPresetNameSet : IL2cPacket
     {
@@ -2747,7 +2745,7 @@ namespace FS1.Network.L2C
             return EL2cType.TalentPresetNameSet;
         }
     }
-    
+
     [Serializable]
     public class TalentPresetNameUnset : IL2cPacket
     {
@@ -2757,7 +2755,7 @@ namespace FS1.Network.L2C
             return EL2cType.TalentPresetNameUnset;
         }
     }
-    
+
     [Serializable]
     public class WeaponMasteryEnchant : IL2cPacket
     {
@@ -2772,7 +2770,7 @@ namespace FS1.Network.L2C
             return EL2cType.WeaponMasteryEnchant;
         }
     }
-    
+
     [Serializable]
     public class WeaponMasteryReset : IL2cPacket
     {
@@ -2782,7 +2780,7 @@ namespace FS1.Network.L2C
             return EL2cType.WeaponMasteryReset;
         }
     }
-    
+
     [Serializable]
     public class HeroMasekiAlchemyStartCreate : IL2cPacket
     {
@@ -2791,7 +2789,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroMasekiAlchemyStartCreate;
         }
     }
-    
+
     [Serializable]
     public class HeroMasekiAlchemyFinishCreate : IL2cPacket
     {
@@ -2801,7 +2799,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroMasekiAlchemyFinishCreate;
         }
     }
-    
+
     [Serializable]
     public class HeroMasekiAlchemyEnchant : IL2cPacket
     {
@@ -2811,7 +2809,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroMasekiAlchemyEnchant;
         }
     }
-    
+
     [Serializable]
     public class HeroLumiSetPresetName : IL2cPacket
     {
@@ -2822,7 +2820,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroLumiSetPresetName;
         }
     }
-    
+
     [Serializable]
     public class HeroLumiGazua : IL2cPacket
     {
@@ -2835,7 +2833,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroLumiGazua;
         }
     }
-    
+
     [Serializable]
     public class HeroLumiChangeLock : IL2cPacket
     {
@@ -2847,7 +2845,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroLumiChangeLock;
         }
     }
-    
+
     [Serializable]
     public class HeroLumiGetLvReward : IL2cPacket
     {
@@ -2858,7 +2856,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroLumiGetLvReward;
         }
     }
-    
+
     [Serializable]
     public class HeroCollectionUnlock : IL2cPacket
     {
@@ -2868,7 +2866,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroCollectionUnlock;
         }
     }
-    
+
     [Serializable]
     public class HeroCollectionEnchantStar : IL2cPacket
     {
@@ -2878,7 +2876,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroCollectionEnchantStar;
         }
     }
-    
+
     [Serializable]
     public class HeroCollectionEnchantLv : IL2cPacket
     {
@@ -2888,7 +2886,7 @@ namespace FS1.Network.L2C
             return EL2cType.HeroCollectionEnchantLv;
         }
     }
-    
+
     [Serializable]
     public class PvpArenaRegister : IL2cPacket
     {
@@ -2898,7 +2896,7 @@ namespace FS1.Network.L2C
             return EL2cType.PvpArenaRegister;
         }
     }
-    
+
     [Serializable]
     public class PvpArenaHome : IL2cPacket
     {
@@ -2911,7 +2909,7 @@ namespace FS1.Network.L2C
             return EL2cType.PvpArenaHome;
         }
     }
-    
+
     [Serializable]
     public class PvpArenaGetCandidates : IL2cPacket
     {
@@ -2921,7 +2919,7 @@ namespace FS1.Network.L2C
             return EL2cType.PvpArenaGetCandidates;
         }
     }
-    
+
     [Serializable]
     public class PvpArenaEnter : IL2cPacket
     {
@@ -2935,7 +2933,7 @@ namespace FS1.Network.L2C
             return EL2cType.PvpArenaEnter;
         }
     }
-    
+
     [Serializable]
     public class PvpArenaWin : IL2cPacket
     {
@@ -2946,7 +2944,7 @@ namespace FS1.Network.L2C
             return EL2cType.PvpArenaWin;
         }
     }
-    
+
     [Serializable]
     public class PvpArenaLose : IL2cPacket
     {
@@ -2957,7 +2955,7 @@ namespace FS1.Network.L2C
             return EL2cType.PvpArenaLose;
         }
     }
-    
+
     [Serializable]
     public class TrackAchievementReward : IL2cPacket
     {
@@ -2968,7 +2966,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackAchievementReward;
         }
     }
-    
+
     [Serializable]
     public class TrackDayMissionGetClearReward : IL2cPacket
     {
@@ -2978,7 +2976,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackDayMissionGetClearReward;
         }
     }
-    
+
     [Serializable]
     public class TrackEventGazua : IL2cPacket
     {
@@ -2988,7 +2986,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackEventGazua;
         }
     }
-    
+
     [Serializable]
     public class TrackEventSelectSummonItem : IL2cPacket
     {
@@ -2997,7 +2995,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackEventSelectSummonItem;
         }
     }
-    
+
     [Serializable]
     public class TrackEventGetSummonAccReward : IL2cPacket
     {
@@ -3007,7 +3005,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackEventGetSummonAccReward;
         }
     }
-    
+
     [Serializable]
     public class TrackEventPassDeposit : IL2cPacket
     {
@@ -3018,7 +3016,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackEventPassDeposit;
         }
     }
-    
+
     [Serializable]
     public class TrackFestivalReward : IL2cPacket
     {
@@ -3028,7 +3026,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackFestivalReward;
         }
     }
-    
+
     [Serializable]
     public class TrackGuideQuestReward : IL2cPacket
     {
@@ -3039,7 +3037,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackGuideQuestReward;
         }
     }
-    
+
     [Serializable]
     public class TrackHuntWantedQuestReward : IL2cPacket
     {
@@ -3049,7 +3047,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackHuntWantedQuestReward;
         }
     }
-    
+
     [Serializable]
     public class TrackPassGetAccReward : IL2cPacket
     {
@@ -3059,7 +3057,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackPassGetAccReward;
         }
     }
-    
+
     [Serializable]
     public class TrackPassGetReward : IL2cPacket
     {
@@ -3070,7 +3068,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackPassGetReward;
         }
     }
-    
+
     [Serializable]
     public class TrackPassRewardQuest : IL2cPacket
     {
@@ -3081,7 +3079,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackPassRewardQuest;
         }
     }
-    
+
     [Serializable]
     public class TrackQuestReward : IL2cPacket
     {
@@ -3092,7 +3090,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackQuestReward;
         }
     }
-    
+
     [Serializable]
     public class TrackQuestGetAccReward : IL2cPacket
     {
@@ -3102,7 +3100,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackQuestGetAccReward;
         }
     }
-    
+
     [Serializable]
     public class TrackCouponRedeem : IL2cPacket
     {
@@ -3113,7 +3111,7 @@ namespace FS1.Network.L2C
             return EL2cType.TrackCouponRedeem;
         }
     }
-    
+
     [Serializable]
     public class TrackStatus : IL2cPacket
     {
@@ -3125,5 +3123,4 @@ namespace FS1.Network.L2C
             return EL2cType.TrackStatus;
         }
     }
-    
 }

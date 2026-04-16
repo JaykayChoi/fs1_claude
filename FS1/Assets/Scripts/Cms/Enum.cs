@@ -9,8 +9,7 @@ using System.Collections.Generic;
 
 namespace FS1.Cms
 {
-    
-    
+
     public enum EAccountType : byte
     {
         Player = 0,
@@ -21,14 +20,14 @@ namespace FS1.Cms
 
     public static class EAccountTypeExtensions
     {
-        private static readonly Dictionary<string, EAccountType> _nameToValue = new Dictionary<string, EAccountType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EAccountType> nameToValue = new Dictionary<string, EAccountType>(StringComparer.OrdinalIgnoreCase)
         {
             { "Player", EAccountType.Player },
             { "Developer", EAccountType.Developer },
             { "Gm", EAccountType.Gm },
         };
         
-        private static readonly Dictionary<EAccountType, string> _valueToName = new Dictionary<EAccountType, string>
+        private static readonly Dictionary<EAccountType, string> valueToName = new Dictionary<EAccountType, string>
         {
             { EAccountType.Player, "Player" },
             { EAccountType.Developer, "Developer" },
@@ -49,17 +48,17 @@ namespace FS1.Cms
         
         public static string ToName(this EAccountType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EAccountType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EAccountType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -67,7 +66,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EChatCategoryType : byte
     {
         System = 0,
@@ -80,7 +79,7 @@ namespace FS1.Cms
 
     public static class EChatCategoryTypeExtensions
     {
-        private static readonly Dictionary<string, EChatCategoryType> _nameToValue = new Dictionary<string, EChatCategoryType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EChatCategoryType> nameToValue = new Dictionary<string, EChatCategoryType>(StringComparer.OrdinalIgnoreCase)
         {
             { "System", EChatCategoryType.System },
             { "Server", EChatCategoryType.Server },
@@ -89,7 +88,7 @@ namespace FS1.Cms
             { "Guild", EChatCategoryType.Guild },
         };
         
-        private static readonly Dictionary<EChatCategoryType, string> _valueToName = new Dictionary<EChatCategoryType, string>
+        private static readonly Dictionary<EChatCategoryType, string> valueToName = new Dictionary<EChatCategoryType, string>
         {
             { EChatCategoryType.System, "System" },
             { EChatCategoryType.Server, "Server" },
@@ -112,17 +111,17 @@ namespace FS1.Cms
         
         public static string ToName(this EChatCategoryType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EChatCategoryType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EChatCategoryType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -130,7 +129,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EClientLanguage : byte
     {
         None = 0,
@@ -145,7 +144,7 @@ namespace FS1.Cms
 
     public static class EClientLanguageExtensions
     {
-        private static readonly Dictionary<string, EClientLanguage> _nameToValue = new Dictionary<string, EClientLanguage>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EClientLanguage> nameToValue = new Dictionary<string, EClientLanguage>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EClientLanguage.None },
             { "Ko", EClientLanguage.Ko },
@@ -156,7 +155,7 @@ namespace FS1.Cms
             { "ZhHant", EClientLanguage.ZhHant },
         };
         
-        private static readonly Dictionary<EClientLanguage, string> _valueToName = new Dictionary<EClientLanguage, string>
+        private static readonly Dictionary<EClientLanguage, string> valueToName = new Dictionary<EClientLanguage, string>
         {
             { EClientLanguage.None, "None" },
             { EClientLanguage.Ko, "Ko" },
@@ -181,17 +180,17 @@ namespace FS1.Cms
         
         public static string ToName(this EClientLanguage value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EClientLanguage value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EClientLanguage Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -199,7 +198,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EClientPlatform : byte
     {
         NA = 0,
@@ -213,7 +212,7 @@ namespace FS1.Cms
 
     public static class EClientPlatformExtensions
     {
-        private static readonly Dictionary<string, EClientPlatform> _nameToValue = new Dictionary<string, EClientPlatform>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EClientPlatform> nameToValue = new Dictionary<string, EClientPlatform>(StringComparer.OrdinalIgnoreCase)
         {
             { "NA", EClientPlatform.NA },
             { "IOS", EClientPlatform.IOS },
@@ -223,7 +222,7 @@ namespace FS1.Cms
             { "Bot", EClientPlatform.Bot },
         };
         
-        private static readonly Dictionary<EClientPlatform, string> _valueToName = new Dictionary<EClientPlatform, string>
+        private static readonly Dictionary<EClientPlatform, string> valueToName = new Dictionary<EClientPlatform, string>
         {
             { EClientPlatform.NA, "NA" },
             { EClientPlatform.IOS, "IOS" },
@@ -247,17 +246,17 @@ namespace FS1.Cms
         
         public static string ToName(this EClientPlatform value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EClientPlatform value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EClientPlatform Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -265,7 +264,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EClientCacheJson : byte
     {
         MonStatAccCache = 0,
@@ -275,13 +274,13 @@ namespace FS1.Cms
 
     public static class EClientCacheJsonExtensions
     {
-        private static readonly Dictionary<string, EClientCacheJson> _nameToValue = new Dictionary<string, EClientCacheJson>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EClientCacheJson> nameToValue = new Dictionary<string, EClientCacheJson>(StringComparer.OrdinalIgnoreCase)
         {
             { "MonStatAccCache", EClientCacheJson.MonStatAccCache },
             { "MonStatIncCache", EClientCacheJson.MonStatIncCache },
         };
         
-        private static readonly Dictionary<EClientCacheJson, string> _valueToName = new Dictionary<EClientCacheJson, string>
+        private static readonly Dictionary<EClientCacheJson, string> valueToName = new Dictionary<EClientCacheJson, string>
         {
             { EClientCacheJson.MonStatAccCache, "MonStatAccCache" },
             { EClientCacheJson.MonStatIncCache, "MonStatIncCache" },
@@ -301,17 +300,17 @@ namespace FS1.Cms
         
         public static string ToName(this EClientCacheJson value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EClientCacheJson value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EClientCacheJson Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -319,7 +318,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EContentTicketType : byte
     {
         ItemRegen = 0,
@@ -330,14 +329,14 @@ namespace FS1.Cms
 
     public static class EContentTicketTypeExtensions
     {
-        private static readonly Dictionary<string, EContentTicketType> _nameToValue = new Dictionary<string, EContentTicketType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EContentTicketType> nameToValue = new Dictionary<string, EContentTicketType>(StringComparer.OrdinalIgnoreCase)
         {
             { "ItemRegen", EContentTicketType.ItemRegen },
             { "ItemReset", EContentTicketType.ItemReset },
             { "AdReset", EContentTicketType.AdReset },
         };
         
-        private static readonly Dictionary<EContentTicketType, string> _valueToName = new Dictionary<EContentTicketType, string>
+        private static readonly Dictionary<EContentTicketType, string> valueToName = new Dictionary<EContentTicketType, string>
         {
             { EContentTicketType.ItemRegen, "ItemRegen" },
             { EContentTicketType.ItemReset, "ItemReset" },
@@ -358,17 +357,17 @@ namespace FS1.Cms
         
         public static string ToName(this EContentTicketType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EContentTicketType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EContentTicketType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -376,7 +375,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EFacilityType : byte
     {
         Tree = 0,
@@ -385,12 +384,12 @@ namespace FS1.Cms
 
     public static class EFacilityTypeExtensions
     {
-        private static readonly Dictionary<string, EFacilityType> _nameToValue = new Dictionary<string, EFacilityType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EFacilityType> nameToValue = new Dictionary<string, EFacilityType>(StringComparer.OrdinalIgnoreCase)
         {
             { "Tree", EFacilityType.Tree },
         };
         
-        private static readonly Dictionary<EFacilityType, string> _valueToName = new Dictionary<EFacilityType, string>
+        private static readonly Dictionary<EFacilityType, string> valueToName = new Dictionary<EFacilityType, string>
         {
             { EFacilityType.Tree, "Tree" },
         };
@@ -409,17 +408,17 @@ namespace FS1.Cms
         
         public static string ToName(this EFacilityType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EFacilityType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EFacilityType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -427,7 +426,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EGuildJoinPolicy : byte
     {
         Auto = 0,
@@ -437,13 +436,13 @@ namespace FS1.Cms
 
     public static class EGuildJoinPolicyExtensions
     {
-        private static readonly Dictionary<string, EGuildJoinPolicy> _nameToValue = new Dictionary<string, EGuildJoinPolicy>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EGuildJoinPolicy> nameToValue = new Dictionary<string, EGuildJoinPolicy>(StringComparer.OrdinalIgnoreCase)
         {
             { "Auto", EGuildJoinPolicy.Auto },
             { "Approve", EGuildJoinPolicy.Approve },
         };
         
-        private static readonly Dictionary<EGuildJoinPolicy, string> _valueToName = new Dictionary<EGuildJoinPolicy, string>
+        private static readonly Dictionary<EGuildJoinPolicy, string> valueToName = new Dictionary<EGuildJoinPolicy, string>
         {
             { EGuildJoinPolicy.Auto, "Auto" },
             { EGuildJoinPolicy.Approve, "Approve" },
@@ -463,17 +462,17 @@ namespace FS1.Cms
         
         public static string ToName(this EGuildJoinPolicy value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EGuildJoinPolicy value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EGuildJoinPolicy Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -481,7 +480,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EGuildRole : byte
     {
         Master = 0,
@@ -492,14 +491,14 @@ namespace FS1.Cms
 
     public static class EGuildRoleExtensions
     {
-        private static readonly Dictionary<string, EGuildRole> _nameToValue = new Dictionary<string, EGuildRole>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EGuildRole> nameToValue = new Dictionary<string, EGuildRole>(StringComparer.OrdinalIgnoreCase)
         {
             { "Master", EGuildRole.Master },
             { "Vice", EGuildRole.Vice },
             { "Member", EGuildRole.Member },
         };
         
-        private static readonly Dictionary<EGuildRole, string> _valueToName = new Dictionary<EGuildRole, string>
+        private static readonly Dictionary<EGuildRole, string> valueToName = new Dictionary<EGuildRole, string>
         {
             { EGuildRole.Master, "Master" },
             { EGuildRole.Vice, "Vice" },
@@ -520,17 +519,17 @@ namespace FS1.Cms
         
         public static string ToName(this EGuildRole value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EGuildRole value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EGuildRole Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -538,7 +537,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EGmBanStatus : byte
     {
         None = 0,
@@ -549,14 +548,14 @@ namespace FS1.Cms
 
     public static class EGmBanStatusExtensions
     {
-        private static readonly Dictionary<string, EGmBanStatus> _nameToValue = new Dictionary<string, EGmBanStatus>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EGmBanStatus> nameToValue = new Dictionary<string, EGmBanStatus>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EGmBanStatus.None },
             { "Suspended", EGmBanStatus.Suspended },
             { "Banned", EGmBanStatus.Banned },
         };
         
-        private static readonly Dictionary<EGmBanStatus, string> _valueToName = new Dictionary<EGmBanStatus, string>
+        private static readonly Dictionary<EGmBanStatus, string> valueToName = new Dictionary<EGmBanStatus, string>
         {
             { EGmBanStatus.None, "None" },
             { EGmBanStatus.Suspended, "Suspended" },
@@ -577,17 +576,17 @@ namespace FS1.Cms
         
         public static string ToName(this EGmBanStatus value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EGmBanStatus value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EGmBanStatus Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -595,7 +594,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EGmMailed : byte
     {
         No = 0,
@@ -607,7 +606,7 @@ namespace FS1.Cms
 
     public static class EGmMailedExtensions
     {
-        private static readonly Dictionary<string, EGmMailed> _nameToValue = new Dictionary<string, EGmMailed>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EGmMailed> nameToValue = new Dictionary<string, EGmMailed>(StringComparer.OrdinalIgnoreCase)
         {
             { "No", EGmMailed.No },
             { "Yes", EGmMailed.Yes },
@@ -615,7 +614,7 @@ namespace FS1.Cms
             { "Canceled", EGmMailed.Canceled },
         };
         
-        private static readonly Dictionary<EGmMailed, string> _valueToName = new Dictionary<EGmMailed, string>
+        private static readonly Dictionary<EGmMailed, string> valueToName = new Dictionary<EGmMailed, string>
         {
             { EGmMailed.No, "No" },
             { EGmMailed.Yes, "Yes" },
@@ -637,17 +636,17 @@ namespace FS1.Cms
         
         public static string ToName(this EGmMailed value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EGmMailed value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EGmMailed Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -655,7 +654,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EUserBanStatus : byte
     {
         None = 0,
@@ -665,13 +664,13 @@ namespace FS1.Cms
 
     public static class EUserBanStatusExtensions
     {
-        private static readonly Dictionary<string, EUserBanStatus> _nameToValue = new Dictionary<string, EUserBanStatus>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EUserBanStatus> nameToValue = new Dictionary<string, EUserBanStatus>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EUserBanStatus.None },
             { "Comeback", EUserBanStatus.Comeback },
         };
         
-        private static readonly Dictionary<EUserBanStatus, string> _valueToName = new Dictionary<EUserBanStatus, string>
+        private static readonly Dictionary<EUserBanStatus, string> valueToName = new Dictionary<EUserBanStatus, string>
         {
             { EUserBanStatus.None, "None" },
             { EUserBanStatus.Comeback, "Comeback" },
@@ -691,17 +690,17 @@ namespace FS1.Cms
         
         public static string ToName(this EUserBanStatus value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EUserBanStatus value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EUserBanStatus Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -709,7 +708,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EHackColor : byte
     {
         Clean = 0,
@@ -720,14 +719,14 @@ namespace FS1.Cms
 
     public static class EHackColorExtensions
     {
-        private static readonly Dictionary<string, EHackColor> _nameToValue = new Dictionary<string, EHackColor>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EHackColor> nameToValue = new Dictionary<string, EHackColor>(StringComparer.OrdinalIgnoreCase)
         {
             { "Clean", EHackColor.Clean },
             { "Gray", EHackColor.Gray },
             { "Black", EHackColor.Black },
         };
         
-        private static readonly Dictionary<EHackColor, string> _valueToName = new Dictionary<EHackColor, string>
+        private static readonly Dictionary<EHackColor, string> valueToName = new Dictionary<EHackColor, string>
         {
             { EHackColor.Clean, "Clean" },
             { EHackColor.Gray, "Gray" },
@@ -748,17 +747,17 @@ namespace FS1.Cms
         
         public static string ToName(this EHackColor value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EHackColor value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EHackColor Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -766,7 +765,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EHackReason : byte
     {
         None = 0,
@@ -778,7 +777,7 @@ namespace FS1.Cms
 
     public static class EHackReasonExtensions
     {
-        private static readonly Dictionary<string, EHackReason> _nameToValue = new Dictionary<string, EHackReason>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EHackReason> nameToValue = new Dictionary<string, EHackReason>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EHackReason.None },
             { "Gm", EHackReason.Gm },
@@ -786,7 +785,7 @@ namespace FS1.Cms
             { "DgScore", EHackReason.DgScore },
         };
         
-        private static readonly Dictionary<EHackReason, string> _valueToName = new Dictionary<EHackReason, string>
+        private static readonly Dictionary<EHackReason, string> valueToName = new Dictionary<EHackReason, string>
         {
             { EHackReason.None, "None" },
             { EHackReason.Gm, "Gm" },
@@ -808,17 +807,17 @@ namespace FS1.Cms
         
         public static string ToName(this EHackReason value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EHackReason value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EHackReason Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -826,7 +825,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EItemGrade : byte
     {
         Common = 0,
@@ -845,7 +844,7 @@ namespace FS1.Cms
 
     public static class EItemGradeExtensions
     {
-        private static readonly Dictionary<string, EItemGrade> _nameToValue = new Dictionary<string, EItemGrade>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EItemGrade> nameToValue = new Dictionary<string, EItemGrade>(StringComparer.OrdinalIgnoreCase)
         {
             { "Common", EItemGrade.Common },
             { "Uncommon", EItemGrade.Uncommon },
@@ -860,7 +859,7 @@ namespace FS1.Cms
             { "Divine", EItemGrade.Divine },
         };
         
-        private static readonly Dictionary<EItemGrade, string> _valueToName = new Dictionary<EItemGrade, string>
+        private static readonly Dictionary<EItemGrade, string> valueToName = new Dictionary<EItemGrade, string>
         {
             { EItemGrade.Common, "Common" },
             { EItemGrade.Uncommon, "Uncommon" },
@@ -889,17 +888,17 @@ namespace FS1.Cms
         
         public static string ToName(this EItemGrade value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EItemGrade value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EItemGrade Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -907,7 +906,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EItemType : byte
     {
         None = 0,
@@ -928,7 +927,7 @@ namespace FS1.Cms
 
     public static class EItemTypeExtensions
     {
-        private static readonly Dictionary<string, EItemType> _nameToValue = new Dictionary<string, EItemType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EItemType> nameToValue = new Dictionary<string, EItemType>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EItemType.None },
             { "Money", EItemType.Money },
@@ -945,7 +944,7 @@ namespace FS1.Cms
             { "SeasonPass", EItemType.SeasonPass },
         };
         
-        private static readonly Dictionary<EItemType, string> _valueToName = new Dictionary<EItemType, string>
+        private static readonly Dictionary<EItemType, string> valueToName = new Dictionary<EItemType, string>
         {
             { EItemType.None, "None" },
             { EItemType.Money, "Money" },
@@ -976,17 +975,17 @@ namespace FS1.Cms
         
         public static string ToName(this EItemType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EItemType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EItemType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -994,7 +993,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum ELimitedSaleType : byte
     {
         None = 0,
@@ -1008,7 +1007,7 @@ namespace FS1.Cms
 
     public static class ELimitedSaleTypeExtensions
     {
-        private static readonly Dictionary<string, ELimitedSaleType> _nameToValue = new Dictionary<string, ELimitedSaleType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, ELimitedSaleType> nameToValue = new Dictionary<string, ELimitedSaleType>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", ELimitedSaleType.None },
             { "Daily", ELimitedSaleType.Daily },
@@ -1018,7 +1017,7 @@ namespace FS1.Cms
             { "Festival", ELimitedSaleType.Festival },
         };
         
-        private static readonly Dictionary<ELimitedSaleType, string> _valueToName = new Dictionary<ELimitedSaleType, string>
+        private static readonly Dictionary<ELimitedSaleType, string> valueToName = new Dictionary<ELimitedSaleType, string>
         {
             { ELimitedSaleType.None, "None" },
             { ELimitedSaleType.Daily, "Daily" },
@@ -1042,17 +1041,17 @@ namespace FS1.Cms
         
         public static string ToName(this ELimitedSaleType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out ELimitedSaleType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static ELimitedSaleType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1060,7 +1059,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EPayType : byte
     {
         Ad = 0,
@@ -1072,7 +1071,7 @@ namespace FS1.Cms
 
     public static class EPayTypeExtensions
     {
-        private static readonly Dictionary<string, EPayType> _nameToValue = new Dictionary<string, EPayType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EPayType> nameToValue = new Dictionary<string, EPayType>(StringComparer.OrdinalIgnoreCase)
         {
             { "Ad", EPayType.Ad },
             { "Item", EPayType.Item },
@@ -1080,7 +1079,7 @@ namespace FS1.Cms
             { "Free", EPayType.Free },
         };
         
-        private static readonly Dictionary<EPayType, string> _valueToName = new Dictionary<EPayType, string>
+        private static readonly Dictionary<EPayType, string> valueToName = new Dictionary<EPayType, string>
         {
             { EPayType.Ad, "Ad" },
             { EPayType.Item, "Item" },
@@ -1102,17 +1101,17 @@ namespace FS1.Cms
         
         public static string ToName(this EPayType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EPayType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EPayType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1120,7 +1119,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EIapStore : byte
     {
         None = 0,
@@ -1133,7 +1132,7 @@ namespace FS1.Cms
 
     public static class EIapStoreExtensions
     {
-        private static readonly Dictionary<string, EIapStore> _nameToValue = new Dictionary<string, EIapStore>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EIapStore> nameToValue = new Dictionary<string, EIapStore>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EIapStore.None },
             { "Apple", EIapStore.Apple },
@@ -1142,7 +1141,7 @@ namespace FS1.Cms
             { "GalaxyStore", EIapStore.GalaxyStore },
         };
         
-        private static readonly Dictionary<EIapStore, string> _valueToName = new Dictionary<EIapStore, string>
+        private static readonly Dictionary<EIapStore, string> valueToName = new Dictionary<EIapStore, string>
         {
             { EIapStore.None, "None" },
             { EIapStore.Apple, "Apple" },
@@ -1165,17 +1164,17 @@ namespace FS1.Cms
         
         public static string ToName(this EIapStore value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EIapStore value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EIapStore Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1183,7 +1182,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EInventoryCategory : byte
     {
         None = 0,
@@ -1195,7 +1194,7 @@ namespace FS1.Cms
 
     public static class EInventoryCategoryExtensions
     {
-        private static readonly Dictionary<string, EInventoryCategory> _nameToValue = new Dictionary<string, EInventoryCategory>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EInventoryCategory> nameToValue = new Dictionary<string, EInventoryCategory>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EInventoryCategory.None },
             { "Facility", EInventoryCategory.Facility },
@@ -1203,7 +1202,7 @@ namespace FS1.Cms
             { "Collection", EInventoryCategory.Collection },
         };
         
-        private static readonly Dictionary<EInventoryCategory, string> _valueToName = new Dictionary<EInventoryCategory, string>
+        private static readonly Dictionary<EInventoryCategory, string> valueToName = new Dictionary<EInventoryCategory, string>
         {
             { EInventoryCategory.None, "None" },
             { EInventoryCategory.Facility, "Facility" },
@@ -1225,17 +1224,17 @@ namespace FS1.Cms
         
         public static string ToName(this EInventoryCategory value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EInventoryCategory value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EInventoryCategory Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1243,7 +1242,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EPushdEventType : byte
     {
         SystemMsg = 0,
@@ -1256,7 +1255,7 @@ namespace FS1.Cms
 
     public static class EPushdEventTypeExtensions
     {
-        private static readonly Dictionary<string, EPushdEventType> _nameToValue = new Dictionary<string, EPushdEventType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EPushdEventType> nameToValue = new Dictionary<string, EPushdEventType>(StringComparer.OrdinalIgnoreCase)
         {
             { "SystemMsg", EPushdEventType.SystemMsg },
             { "ChatMsg", EPushdEventType.ChatMsg },
@@ -1265,7 +1264,7 @@ namespace FS1.Cms
             { "RefreshChannel", EPushdEventType.RefreshChannel },
         };
         
-        private static readonly Dictionary<EPushdEventType, string> _valueToName = new Dictionary<EPushdEventType, string>
+        private static readonly Dictionary<EPushdEventType, string> valueToName = new Dictionary<EPushdEventType, string>
         {
             { EPushdEventType.SystemMsg, "SystemMsg" },
             { EPushdEventType.ChatMsg, "ChatMsg" },
@@ -1288,17 +1287,17 @@ namespace FS1.Cms
         
         public static string ToName(this EPushdEventType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EPushdEventType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EPushdEventType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1306,7 +1305,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EQuestDomain : byte
     {
         Global = 0,
@@ -1315,12 +1314,12 @@ namespace FS1.Cms
 
     public static class EQuestDomainExtensions
     {
-        private static readonly Dictionary<string, EQuestDomain> _nameToValue = new Dictionary<string, EQuestDomain>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EQuestDomain> nameToValue = new Dictionary<string, EQuestDomain>(StringComparer.OrdinalIgnoreCase)
         {
             { "Global", EQuestDomain.Global },
         };
         
-        private static readonly Dictionary<EQuestDomain, string> _valueToName = new Dictionary<EQuestDomain, string>
+        private static readonly Dictionary<EQuestDomain, string> valueToName = new Dictionary<EQuestDomain, string>
         {
             { EQuestDomain.Global, "Global" },
         };
@@ -1339,17 +1338,17 @@ namespace FS1.Cms
         
         public static string ToName(this EQuestDomain value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EQuestDomain value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EQuestDomain Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1357,7 +1356,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EQuestState : byte
     {
         InProgress = 0,
@@ -1368,14 +1367,14 @@ namespace FS1.Cms
 
     public static class EQuestStateExtensions
     {
-        private static readonly Dictionary<string, EQuestState> _nameToValue = new Dictionary<string, EQuestState>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EQuestState> nameToValue = new Dictionary<string, EQuestState>(StringComparer.OrdinalIgnoreCase)
         {
             { "InProgress", EQuestState.InProgress },
             { "Complete", EQuestState.Complete },
             { "Rewarded", EQuestState.Rewarded },
         };
         
-        private static readonly Dictionary<EQuestState, string> _valueToName = new Dictionary<EQuestState, string>
+        private static readonly Dictionary<EQuestState, string> valueToName = new Dictionary<EQuestState, string>
         {
             { EQuestState.InProgress, "InProgress" },
             { EQuestState.Complete, "Complete" },
@@ -1396,17 +1395,17 @@ namespace FS1.Cms
         
         public static string ToName(this EQuestState value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EQuestState value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EQuestState Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1414,7 +1413,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EQuestType : byte
     {
         HeroLv = 0,
@@ -1481,7 +1480,7 @@ namespace FS1.Cms
 
     public static class EQuestTypeExtensions
     {
-        private static readonly Dictionary<string, EQuestType> _nameToValue = new Dictionary<string, EQuestType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EQuestType> nameToValue = new Dictionary<string, EQuestType>(StringComparer.OrdinalIgnoreCase)
         {
             { "HeroLv", EQuestType.HeroLv },
             { "DarkLv", EQuestType.DarkLv },
@@ -1544,7 +1543,7 @@ namespace FS1.Cms
             { "ArenaEnter", EQuestType.ArenaEnter },
         };
         
-        private static readonly Dictionary<EQuestType, string> _valueToName = new Dictionary<EQuestType, string>
+        private static readonly Dictionary<EQuestType, string> valueToName = new Dictionary<EQuestType, string>
         {
             { EQuestType.HeroLv, "HeroLv" },
             { EQuestType.DarkLv, "DarkLv" },
@@ -1621,17 +1620,17 @@ namespace FS1.Cms
         
         public static string ToName(this EQuestType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EQuestType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EQuestType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1639,7 +1638,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum ERankingCategorySkinType : byte
     {
         Normal = 0,
@@ -1649,13 +1648,13 @@ namespace FS1.Cms
 
     public static class ERankingCategorySkinTypeExtensions
     {
-        private static readonly Dictionary<string, ERankingCategorySkinType> _nameToValue = new Dictionary<string, ERankingCategorySkinType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, ERankingCategorySkinType> nameToValue = new Dictionary<string, ERankingCategorySkinType>(StringComparer.OrdinalIgnoreCase)
         {
             { "Normal", ERankingCategorySkinType.Normal },
             { "Event", ERankingCategorySkinType.Event },
         };
         
-        private static readonly Dictionary<ERankingCategorySkinType, string> _valueToName = new Dictionary<ERankingCategorySkinType, string>
+        private static readonly Dictionary<ERankingCategorySkinType, string> valueToName = new Dictionary<ERankingCategorySkinType, string>
         {
             { ERankingCategorySkinType.Normal, "Normal" },
             { ERankingCategorySkinType.Event, "Event" },
@@ -1675,17 +1674,17 @@ namespace FS1.Cms
         
         public static string ToName(this ERankingCategorySkinType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out ERankingCategorySkinType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static ERankingCategorySkinType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1693,7 +1692,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum ERankingType : byte
     {
         Stage = 0,
@@ -1728,7 +1727,7 @@ namespace FS1.Cms
 
     public static class ERankingTypeExtensions
     {
-        private static readonly Dictionary<string, ERankingType> _nameToValue = new Dictionary<string, ERankingType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, ERankingType> nameToValue = new Dictionary<string, ERankingType>(StringComparer.OrdinalIgnoreCase)
         {
             { "Stage", ERankingType.Stage },
             { "AntMagic", ERankingType.AntMagic },
@@ -1759,7 +1758,7 @@ namespace FS1.Cms
             { "FestivalSummonRelic", ERankingType.FestivalSummonRelic },
         };
         
-        private static readonly Dictionary<ERankingType, string> _valueToName = new Dictionary<ERankingType, string>
+        private static readonly Dictionary<ERankingType, string> valueToName = new Dictionary<ERankingType, string>
         {
             { ERankingType.Stage, "Stage" },
             { ERankingType.AntMagic, "AntMagic" },
@@ -1804,17 +1803,17 @@ namespace FS1.Cms
         
         public static string ToName(this ERankingType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out ERankingType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static ERankingType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1822,7 +1821,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EResetContent : byte
     {
         Hunt = 0,
@@ -1859,7 +1858,7 @@ namespace FS1.Cms
 
     public static class EResetContentExtensions
     {
-        private static readonly Dictionary<string, EResetContent> _nameToValue = new Dictionary<string, EResetContent>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EResetContent> nameToValue = new Dictionary<string, EResetContent>(StringComparer.OrdinalIgnoreCase)
         {
             { "Hunt", EResetContent.Hunt },
             { "Summon", EResetContent.Summon },
@@ -1892,7 +1891,7 @@ namespace FS1.Cms
             { "AdvDaily", EResetContent.AdvDaily },
         };
         
-        private static readonly Dictionary<EResetContent, string> _valueToName = new Dictionary<EResetContent, string>
+        private static readonly Dictionary<EResetContent, string> valueToName = new Dictionary<EResetContent, string>
         {
             { EResetContent.Hunt, "Hunt" },
             { EResetContent.Summon, "Summon" },
@@ -1939,17 +1938,17 @@ namespace FS1.Cms
         
         public static string ToName(this EResetContent value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EResetContent value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EResetContent Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -1957,7 +1956,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EResetCycle : byte
     {
         Once = 0,
@@ -1969,7 +1968,7 @@ namespace FS1.Cms
 
     public static class EResetCycleExtensions
     {
-        private static readonly Dictionary<string, EResetCycle> _nameToValue = new Dictionary<string, EResetCycle>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EResetCycle> nameToValue = new Dictionary<string, EResetCycle>(StringComparer.OrdinalIgnoreCase)
         {
             { "Once", EResetCycle.Once },
             { "Daily", EResetCycle.Daily },
@@ -1977,7 +1976,7 @@ namespace FS1.Cms
             { "Monthly", EResetCycle.Monthly },
         };
         
-        private static readonly Dictionary<EResetCycle, string> _valueToName = new Dictionary<EResetCycle, string>
+        private static readonly Dictionary<EResetCycle, string> valueToName = new Dictionary<EResetCycle, string>
         {
             { EResetCycle.Once, "Once" },
             { EResetCycle.Daily, "Daily" },
@@ -1999,17 +1998,17 @@ namespace FS1.Cms
         
         public static string ToName(this EResetCycle value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EResetCycle value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EResetCycle Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -2017,7 +2016,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EShopPurpose : byte
     {
         Main = 0,
@@ -2035,7 +2034,7 @@ namespace FS1.Cms
 
     public static class EShopPurposeExtensions
     {
-        private static readonly Dictionary<string, EShopPurpose> _nameToValue = new Dictionary<string, EShopPurpose>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EShopPurpose> nameToValue = new Dictionary<string, EShopPurpose>(StringComparer.OrdinalIgnoreCase)
         {
             { "Main", EShopPurpose.Main },
             { "Pass", EShopPurpose.Pass },
@@ -2049,7 +2048,7 @@ namespace FS1.Cms
             { "Guild", EShopPurpose.Guild },
         };
         
-        private static readonly Dictionary<EShopPurpose, string> _valueToName = new Dictionary<EShopPurpose, string>
+        private static readonly Dictionary<EShopPurpose, string> valueToName = new Dictionary<EShopPurpose, string>
         {
             { EShopPurpose.Main, "Main" },
             { EShopPurpose.Pass, "Pass" },
@@ -2077,17 +2076,17 @@ namespace FS1.Cms
         
         public static string ToName(this EShopPurpose value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EShopPurpose value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EShopPurpose Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -2095,7 +2094,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EShopPopupType : byte
     {
         Package = 0,
@@ -2107,7 +2106,7 @@ namespace FS1.Cms
 
     public static class EShopPopupTypeExtensions
     {
-        private static readonly Dictionary<string, EShopPopupType> _nameToValue = new Dictionary<string, EShopPopupType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EShopPopupType> nameToValue = new Dictionary<string, EShopPopupType>(StringComparer.OrdinalIgnoreCase)
         {
             { "Package", EShopPopupType.Package },
             { "Bulk", EShopPopupType.Bulk },
@@ -2115,7 +2114,7 @@ namespace FS1.Cms
             { "SnapPackage", EShopPopupType.SnapPackage },
         };
         
-        private static readonly Dictionary<EShopPopupType, string> _valueToName = new Dictionary<EShopPopupType, string>
+        private static readonly Dictionary<EShopPopupType, string> valueToName = new Dictionary<EShopPopupType, string>
         {
             { EShopPopupType.Package, "Package" },
             { EShopPopupType.Bulk, "Bulk" },
@@ -2137,17 +2136,17 @@ namespace FS1.Cms
         
         public static string ToName(this EShopPopupType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EShopPopupType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EShopPopupType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -2155,7 +2154,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EToggleContent : byte
     {
         GuildReyja = 0,
@@ -2173,7 +2172,7 @@ namespace FS1.Cms
 
     public static class EToggleContentExtensions
     {
-        private static readonly Dictionary<string, EToggleContent> _nameToValue = new Dictionary<string, EToggleContent>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EToggleContent> nameToValue = new Dictionary<string, EToggleContent>(StringComparer.OrdinalIgnoreCase)
         {
             { "GuildReyja", EToggleContent.GuildReyja },
             { "GuildBulk", EToggleContent.GuildBulk },
@@ -2187,7 +2186,7 @@ namespace FS1.Cms
             { "MateGear", EToggleContent.MateGear },
         };
         
-        private static readonly Dictionary<EToggleContent, string> _valueToName = new Dictionary<EToggleContent, string>
+        private static readonly Dictionary<EToggleContent, string> valueToName = new Dictionary<EToggleContent, string>
         {
             { EToggleContent.GuildReyja, "GuildReyja" },
             { EToggleContent.GuildBulk, "GuildBulk" },
@@ -2215,17 +2214,17 @@ namespace FS1.Cms
         
         public static string ToName(this EToggleContent value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EToggleContent value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EToggleContent Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -2233,7 +2232,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum ETopLevelWidgetKind : byte
     {
         None = 0,
@@ -2284,7 +2283,7 @@ namespace FS1.Cms
 
     public static class ETopLevelWidgetKindExtensions
     {
-        private static readonly Dictionary<string, ETopLevelWidgetKind> _nameToValue = new Dictionary<string, ETopLevelWidgetKind>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, ETopLevelWidgetKind> nameToValue = new Dictionary<string, ETopLevelWidgetKind>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", ETopLevelWidgetKind.None },
             { "FindBossPopup", ETopLevelWidgetKind.FindBossPopup },
@@ -2331,7 +2330,7 @@ namespace FS1.Cms
             { "InviteFriend", ETopLevelWidgetKind.InviteFriend },
         };
         
-        private static readonly Dictionary<ETopLevelWidgetKind, string> _valueToName = new Dictionary<ETopLevelWidgetKind, string>
+        private static readonly Dictionary<ETopLevelWidgetKind, string> valueToName = new Dictionary<ETopLevelWidgetKind, string>
         {
             { ETopLevelWidgetKind.None, "None" },
             { ETopLevelWidgetKind.FindBossPopup, "FindBossPopup" },
@@ -2392,17 +2391,17 @@ namespace FS1.Cms
         
         public static string ToName(this ETopLevelWidgetKind value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out ETopLevelWidgetKind value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static ETopLevelWidgetKind Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -2410,7 +2409,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum ETrackingType : byte
     {
         GetItem = 0,
@@ -2487,7 +2486,7 @@ namespace FS1.Cms
 
     public static class ETrackingTypeExtensions
     {
-        private static readonly Dictionary<string, ETrackingType> _nameToValue = new Dictionary<string, ETrackingType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, ETrackingType> nameToValue = new Dictionary<string, ETrackingType>(StringComparer.OrdinalIgnoreCase)
         {
             { "GetItem", ETrackingType.GetItem },
             { "HeroLv", ETrackingType.HeroLv },
@@ -2560,7 +2559,7 @@ namespace FS1.Cms
             { "ArenaEnter", ETrackingType.ArenaEnter },
         };
         
-        private static readonly Dictionary<ETrackingType, string> _valueToName = new Dictionary<ETrackingType, string>
+        private static readonly Dictionary<ETrackingType, string> valueToName = new Dictionary<ETrackingType, string>
         {
             { ETrackingType.GetItem, "GetItem" },
             { ETrackingType.HeroLv, "HeroLv" },
@@ -2647,17 +2646,17 @@ namespace FS1.Cms
         
         public static string ToName(this ETrackingType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out ETrackingType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static ETrackingType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -2665,7 +2664,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum EUnlockType : byte
     {
         HeroLv = 0,
@@ -2680,7 +2679,7 @@ namespace FS1.Cms
 
     public static class EUnlockTypeExtensions
     {
-        private static readonly Dictionary<string, EUnlockType> _nameToValue = new Dictionary<string, EUnlockType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EUnlockType> nameToValue = new Dictionary<string, EUnlockType>(StringComparer.OrdinalIgnoreCase)
         {
             { "HeroLv", EUnlockType.HeroLv },
             { "DarkLv", EUnlockType.DarkLv },
@@ -2691,7 +2690,7 @@ namespace FS1.Cms
             { "GuildLv", EUnlockType.GuildLv },
         };
         
-        private static readonly Dictionary<EUnlockType, string> _valueToName = new Dictionary<EUnlockType, string>
+        private static readonly Dictionary<EUnlockType, string> valueToName = new Dictionary<EUnlockType, string>
         {
             { EUnlockType.HeroLv, "HeroLv" },
             { EUnlockType.DarkLv, "DarkLv" },
@@ -2716,17 +2715,17 @@ namespace FS1.Cms
         
         public static string ToName(this EUnlockType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out EUnlockType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static EUnlockType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }
@@ -2734,7 +2733,7 @@ namespace FS1.Cms
         }
     }
     
-    
+
     public enum ESystemMsgType : byte
     {
         Gm = 0,
@@ -2746,7 +2745,7 @@ namespace FS1.Cms
 
     public static class ESystemMsgTypeExtensions
     {
-        private static readonly Dictionary<string, ESystemMsgType> _nameToValue = new Dictionary<string, ESystemMsgType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, ESystemMsgType> nameToValue = new Dictionary<string, ESystemMsgType>(StringComparer.OrdinalIgnoreCase)
         {
             { "Gm", ESystemMsgType.Gm },
             { "Item", ESystemMsgType.Item },
@@ -2754,7 +2753,7 @@ namespace FS1.Cms
             { "AssumeGuildMaster", ESystemMsgType.AssumeGuildMaster },
         };
         
-        private static readonly Dictionary<ESystemMsgType, string> _valueToName = new Dictionary<ESystemMsgType, string>
+        private static readonly Dictionary<ESystemMsgType, string> valueToName = new Dictionary<ESystemMsgType, string>
         {
             { ESystemMsgType.Gm, "Gm" },
             { ESystemMsgType.Item, "Item" },
@@ -2776,17 +2775,17 @@ namespace FS1.Cms
         
         public static string ToName(this ESystemMsgType value)
         {
-            return _valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
         public static bool TryParse(string name, out ESystemMsgType value)
         {
-            return _nameToValue.TryGetValue(name, out value);
+            return nameToValue.TryGetValue(name, out value);
         }
         
         public static ESystemMsgType Parse(string name)
         {
-            if (_nameToValue.TryGetValue(name, out var value))
+            if (nameToValue.TryGetValue(name, out var value))
             {
                 return value;
             }

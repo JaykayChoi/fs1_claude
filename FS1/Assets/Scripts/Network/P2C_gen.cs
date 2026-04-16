@@ -10,9 +10,6 @@ using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
 
-
-
-
 namespace FS1.Network.P2C
 {
     public static class P2cProtocol
@@ -21,12 +18,12 @@ namespace FS1.Network.P2C
     }
     public enum EP2cType
     {
-    Status = 0,
-    Fetch = 1,
-    Msg = 2,
-    Channels = 3,
-    Join = 4,
-    Leave = 5,
+        Status = 0,
+        Fetch = 1,
+        Msg = 2,
+        Channels = 3,
+        Join = 4,
+        Leave = 5,
     }
 
     public static class EP2cTypeExtensions
@@ -43,6 +40,7 @@ namespace FS1.Network.P2C
     {
         EP2cType PacketType();
     }
+
     [Serializable]
     public class Status : IP2cPacket
     {
@@ -53,7 +51,7 @@ namespace FS1.Network.P2C
             return EP2cType.Status;
         }
     }
-    
+
     [Serializable]
     public class Fetch : IP2cPacket
     {
@@ -64,7 +62,7 @@ namespace FS1.Network.P2C
             return EP2cType.Fetch;
         }
     }
-    
+
     [Serializable]
     public class Msg : IP2cPacket
     {
@@ -73,7 +71,7 @@ namespace FS1.Network.P2C
             return EP2cType.Msg;
         }
     }
-    
+
     [Serializable]
     public class Channels : IP2cPacket
     {
@@ -83,7 +81,7 @@ namespace FS1.Network.P2C
             return EP2cType.Channels;
         }
     }
-    
+
     [Serializable]
     public class Join : IP2cPacket
     {
@@ -93,7 +91,7 @@ namespace FS1.Network.P2C
             return EP2cType.Join;
         }
     }
-    
+
     [Serializable]
     public class Leave : IP2cPacket
     {
@@ -103,5 +101,4 @@ namespace FS1.Network.P2C
             return EP2cType.Leave;
         }
     }
-    
 }

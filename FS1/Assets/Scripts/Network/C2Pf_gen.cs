@@ -10,9 +10,6 @@ using UnityEngine;
 using FS1.Cms;
 using FS1.Network;
 
-
-
-
 namespace FS1.Network.C2Pf
 {
     public static class C2pfProtocol
@@ -21,9 +18,9 @@ namespace FS1.Network.C2Pf
     }
     public enum EC2pfType
     {
-    Read = 0,
-    Write = 1,
-    Delete = 2,
+        Read = 0,
+        Write = 1,
+        Delete = 2,
     }
 
     public static class EC2pfTypeExtensions
@@ -40,6 +37,7 @@ namespace FS1.Network.C2Pf
     {
         EC2pfType PacketType();
     }
+
     [Serializable]
     public class Read : IC2pfPacket
     {
@@ -48,7 +46,7 @@ namespace FS1.Network.C2Pf
             return EC2pfType.Read;
         }
     }
-    
+
     [Serializable]
     public class Write : IC2pfPacket
     {
@@ -58,7 +56,7 @@ namespace FS1.Network.C2Pf
             return EC2pfType.Write;
         }
     }
-    
+
     [Serializable]
     public class Delete : IC2pfPacket
     {
@@ -67,5 +65,4 @@ namespace FS1.Network.C2Pf
             return EC2pfType.Delete;
         }
     }
-    
 }
