@@ -124,3 +124,14 @@ Follow the user's explicit team composition if specified.
 ### CMS/Codegen File Rules
 - When issues are found (missing enum, CSV parse error, ungenerated type, etc.), explain the issue with options and **wait for user decision**
 - Reason: CMS data and codegen files are managed directly by the user
+
+### Knowledge Graphs (graphify)
+This project has two knowledge graphs:
+- **Unity client** (`FS1/Assets/Scripts`): `graphify-out_unity/`
+- **Go server** (`go/lobbyd`, `go/cms`, `go/common`, `go/proto`): `graphify-out_lobbyd/`
+
+Rules:
+- Before answering Unity/client architecture questions, read `graphify-out_unity/GRAPH_REPORT.md`
+- Before answering Go server architecture questions, read `graphify-out_lobbyd/GRAPH_REPORT.md`
+- After modifying Unity code, run `graphify FS1/Assets/Scripts --update` to keep the Unity graph current
+- After modifying Go server code, run `graphify go/lobbyd --update` (or relevant subdir) to keep the server graph current

@@ -34,7 +34,6 @@
 사용자가 명시적으로 팀 구성을 지정하면 그것을 따른다.
 
 ### CMS/Codegen 파일 규칙
-- `cms/data/*.csv`, `*_gen.go`, codegen 출력 파일은 **직접 수정 금지**
 - 문제 발견 시 (enum 누락, CSV 파싱 오류, 타입 미생성 등) 내용과 선택지를 설명하고 **사용자 결정을 기다릴 것**
 - 사유: CMS 데이터와 codegen 파일은 사용자가 직접 관리하는 영역
 
@@ -54,3 +53,14 @@
 
 ### MD 파일 중복 방지
 - `.md` 파일 생성 시 **기존에 유사한 이름의 파일이 있는지** 대소문자 무관으로 검색 (`.claude/`, `FS1/`, 프로젝트 루트) — 중복 생성 대신 기존 파일을 업데이트할 것
+
+### 지식 그래프 (graphify)
+이 프로젝트는 두 개의 지식 그래프를 유지합니다:
+- **Unity 클라이언트** (`FS1/Assets/Scripts`): `graphify-out_unity/`
+- **Go 서버** (`go/lobbyd`, `go/cms`, `go/common`, `go/proto`): `graphify-out_lobbyd/`
+
+규칙:
+- Unity/클라이언트 아키텍처 질문 전 → `graphify-out_unity/GRAPH_REPORT.md` 읽기
+- Go 서버 아키텍처 질문 전 → `graphify-out_lobbyd/GRAPH_REPORT.md` 읽기
+- Unity 코드 수정 후 → `graphify FS1/Assets/Scripts --update`
+- Go 서버 코드 수정 후 → `graphify go/lobbyd --update` (또는 해당 서브디렉토리)

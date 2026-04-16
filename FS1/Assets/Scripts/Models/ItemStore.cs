@@ -14,6 +14,7 @@ namespace FS1.Models
         public ItemStore(ClientNetwork clientNetwork)
         {
             clientNetwork.On<ItemStatus>(HandleItemStatus);
+            clientNetwork.OnSessionExpired += HandleSessionExpired;
         }
 
         private void HandleItemStatus(ItemStatus data)
@@ -21,6 +22,13 @@ namespace FS1.Models
             Items = data.Items ?? new List<Item>();
             DpTransformedItems = data.DpTransformedItems ?? new List<ItemNo>();
             Debug.Log($"[ItemStore] Items loaded: {Items.Count}");
+        }
+
+        private void HandleSessionExpired()
+        {
+            Items = new List<Item>();
+            DpTransformedItems = new List<ItemNo>();
+            Debug.Log("[ItemStore] Session expired, data cleared");
         }
     }
 }

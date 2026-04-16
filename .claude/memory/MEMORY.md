@@ -9,6 +9,7 @@
 3. **In-project reference docs follow the same rule** — project docs like `go/mysql_schema.md` are linked from `go.md`/`client.md`
 4. **When creating a new memory file** — read the relevant category hub first (go.md/client.md), add link to its reference section. Only add to MEMORY.md for new top-level categories
 5. **When deciding where to record** — check not only `.claude/memory/` files but also project docs linked from hubs (go/CODE.md, go/ADAPTED_FOLDERS.md, FS1/CLIENT_ARCHITECTURE.md, etc.) to avoid duplication and find the right location
+6. **Language rule (applies to ALL edits, not just new files)** — all `.md` memory files must be written in English. Always create/update the corresponding `.kr.md` translation alongside. This applies to inline edits of existing files too, not just new file creation.
 
 ## Required Reading Per Task
 
@@ -21,3 +22,7 @@
 - [art.md](art.md) — Art pipeline rules, sprite conversion methods, asset references
 - [tile_grid_system.md](tile_grid_system.md) — Tile/grid spec, island design, passability, Y-sort, objects
 - [TODO.md](TODO.md) — Active TODO list. Completed items are deleted, not checked off.
+- [graphify_pipeline.md](graphify_pipeline.md) — Graphify rebuild rules (two targets, known pitfalls, chunk sizes)
+  - **READ WHEN:** user explicitly requests "update the graph" (클라/서버/둘 다 그래프 업데이트해줘)
+  - **DO NOT READ:** during normal coding, debugging, or any other task
+  - **Always use --update (incremental)** — never do a full rebuild unless asked
