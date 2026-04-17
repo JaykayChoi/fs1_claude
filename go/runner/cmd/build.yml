@@ -287,6 +287,69 @@ Cmds:
         Type: Path
         Arg: "{pushdpath}\\pushd.exe"
 
+  -
+    Name: git submodule update
+    Dir: "{gopath}\\.."
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "git"
+      - Type: Str
+        Arg: submodule
+      - Type: Str
+        Arg: update
+      - Type: Str
+        Arg: --remote
+  -
+    Name: open code
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_claude.code-workspace"
+  -
+    Name: open code go
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_claude_go.code-workspace"
+  -
+    Name: open code design docs
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_design_docs.code-workspace"
+
 Bats:
   -
     Name: Run All
@@ -323,6 +386,7 @@ Bats:
     Name: Cms full
     OnError: Continue
     Cmds:
+      - git submodule update
       - codegen 빌드
       - cmstool 빌드
       - codegen 실행
