@@ -73,8 +73,6 @@ namespace FS1.Game.World
 
         private ZoneType[,] zoneData;
 
-        private Tile[][] tileVariants;
-
         /// <summary>
         /// Zone data for use by expansion system. Null if procedural mode.
         /// </summary>
@@ -161,7 +159,9 @@ namespace FS1.Game.World
             int halfW = width / 2;
             int halfH = height / 2;
 
-            if (useSectionRendering && sectionRenderer != null)
+            bool shouldUseSectionRendering = useSectionRendering;
+
+            if (shouldUseSectionRendering && sectionRenderer != null)
             {
                 // Disable tilemap visual; use pre-rendered section sprites.
                 var tilemapRenderer =
@@ -173,24 +173,6 @@ namespace FS1.Game.World
                 }
 
                 sectionRenderer.BuildSections(width, height);
-            }
-            else
-            {
-                tileVariants = CreateTileVariants();
-                TerrainRuleTile[] ruleTiles =
-                    TerrainRuleTileFactory.CreateAll(tileVariants);
-
-                for (int x = 0; x < width; x++)
-                {
-                    for (int y = 0; y < height; y++)
-                    {
-                        var pos = new Vector3Int(x - halfW, y - halfH, 0);
-                        TileType tileType = tileData[x, y];
-                        groundTilemap.SetTile(pos, ruleTiles[(int)tileType]);
-                    }
-                }
-
-                groundTilemap.RefreshAllTiles();
             }
 
             // Block impassable tiles via PassabilityManager.
@@ -207,7 +189,8 @@ namespace FS1.Game.World
                 FindAnyObjectByType<DefaultFacilitySpawner>();
             if (facilitySpawner != null)
             {
-                facilitySpawner.SpawnFromBuilder();
+                var grid = groundTilemap.layoutGrid;
+                facilitySpawner.SpawnFromBuilder(grid);
             }
         }
 

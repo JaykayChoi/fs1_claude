@@ -302,6 +302,8 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
                 var sampleItemBox = itemBoxTable.GetRow(1); // Using ID 1 as sample
                 if (sampleItemBox == null)
                 {

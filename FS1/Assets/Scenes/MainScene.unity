@@ -675,6 +675,8 @@ MonoBehaviour:
   maxZoom: 20
   zoomSpeed: 64
   zoomSmoothSpeed: 8
+  gameConfig: {fileID: 11400000, guid: 70a08b43d17af944ba3a62c2f5e5d947, type: 2}
+  dragPanSpeed: 0.01
 --- !u!81 &1226090299
 AudioListener:
   m_ObjectHideFlags: 0
@@ -1070,6 +1072,8 @@ MonoBehaviour:
   idleAnimationFps: 2
   walkAnimationFps: 6
   touchAnimationFps: 4
+  gameConfig: {fileID: 11400000, guid: 70a08b43d17af944ba3a62c2f5e5d947, type: 2}
+  autoMover: {fileID: 0}
 --- !u!58 &1390840530
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -1261,6 +1265,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1654080932}
   - component: {fileID: 1654080933}
+  - component: {fileID: 1654080934}
   m_Layer: 0
   m_Name: Grid
   m_TagString: Untagged
@@ -1297,6 +1302,18 @@ Grid:
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 0
   m_CellSwizzle: 0
+--- !u!114 &1654080934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1654080931}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4005c264c0a8f8344b8b8e91eb3a9923, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.RuntimeGridSwitcher
 --- !u!1 &1855501838
 GameObject:
   m_ObjectHideFlags: 0

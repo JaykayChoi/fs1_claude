@@ -378,23 +378,47 @@ namespace FS1.Cms
 
     public enum EFacilityType : byte
     {
-        Tree = 0,
-        Max = 1
+        Cropland = 0,
+        Tree = 1,
+        Barn = 2,
+        Mine = 3,
+        Factory = 4,
+        Decoration = 5,
+        House = 6,
+        Ship = 7,
+        Marketplace = 8,
+        Max = 9
     }
 
     public static class EFacilityTypeExtensions
     {
         private static readonly Dictionary<string, EFacilityType> nameToValue = new Dictionary<string, EFacilityType>(StringComparer.OrdinalIgnoreCase)
         {
+            { "Cropland", EFacilityType.Cropland },
             { "Tree", EFacilityType.Tree },
+            { "Barn", EFacilityType.Barn },
+            { "Mine", EFacilityType.Mine },
+            { "Factory", EFacilityType.Factory },
+            { "Decoration", EFacilityType.Decoration },
+            { "House", EFacilityType.House },
+            { "Ship", EFacilityType.Ship },
+            { "Marketplace", EFacilityType.Marketplace },
         };
         
         private static readonly Dictionary<EFacilityType, string> valueToName = new Dictionary<EFacilityType, string>
         {
+            { EFacilityType.Cropland, "Cropland" },
             { EFacilityType.Tree, "Tree" },
+            { EFacilityType.Barn, "Barn" },
+            { EFacilityType.Mine, "Mine" },
+            { EFacilityType.Factory, "Factory" },
+            { EFacilityType.Decoration, "Decoration" },
+            { EFacilityType.House, "House" },
+            { EFacilityType.Ship, "Ship" },
+            { EFacilityType.Marketplace, "Marketplace" },
         };
         
-        public const int Max = 1;
+        public const int Max = 9;
         
         public static bool IsValid(this EFacilityType value)
         {

@@ -5,22 +5,22 @@ namespace FS1.Network.Core
     [CreateAssetMenu(fileName = "NetworkConfig", menuName = "FS1/Network Config")]
     public class NetworkConfig : ScriptableObject
     {
-        private static NetworkConfig Singleton;
+        private static NetworkConfig singleton;
 
         public static NetworkConfig Instance
         {
             get
             {
-                if (Singleton == null)
+                if (singleton == null)
                 {
-                    Singleton = Resources.Load<NetworkConfig>("NetworkConfig");
-                    if (Singleton == null)
+                    singleton = Resources.Load<NetworkConfig>("NetworkConfig");
+                    if (singleton == null)
                     {
                         Debug.LogWarning("[NetworkConfig] Not found in Resources/. Creating runtime defaults.");
-                        Singleton = CreateInstance<NetworkConfig>();
+                        singleton = CreateInstance<NetworkConfig>();
                     }
                 }
-                return Singleton;
+                return singleton;
             }
         }
 

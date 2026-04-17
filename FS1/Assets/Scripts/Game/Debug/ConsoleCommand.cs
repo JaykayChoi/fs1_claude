@@ -30,6 +30,7 @@ namespace GameDebug
         public static bool IsOpen { get; private set; }
         private readonly List<string> outputLines = new List<string>();
         private bool prevBackquote;
+        private GameObject gridOverlay;
 
         private void OnEnable()
         {
@@ -286,8 +287,6 @@ namespace GameDebug
             }
         }
 
-        private GameObject gridOverlay;
-
         private void CmdGrid()
         {
             if (gridOverlay != null)
@@ -321,6 +320,63 @@ namespace GameDebug
             int halfH = mapH / 2;
 
             gridOverlay = new GameObject("DebugGridOverlay");
+
+            var grid = FindAnyObjectByType<Grid>();
+            bool isIsometric = grid != null
+                && grid.cellLayout == GridLayout.CellLayout.Isometric;
+
+            if (isIsometric)
+            {
+                DrawIsometricGrid(mapW, mapH, halfW, halfH, grid);
+            }
+            else
+            {
+                DrawRectangleGrid(mapW, mapH, halfW, halfH);
+            }
+
+            Log($"Grid overlay ON ({mapW}x{mapH} tiles, {(isIsometric ? "isometric" : "rectangle")})");
+        }
+
+        private void DrawIsometricGrid(
+            int mapW, int mapH, int halfW, int halfH, Grid grid)
+        {
+            // Two sets of parallel diagonal lines form the diamond grid.
+            // Set 1: lines along grid X-axis (constant Y rows)
+            for (int y = 0; y <= mapH; y++)
+            {
+                Vector3 start = grid.CellToWorld(new Vector3Int(-halfW, y - halfH, 0));
+                Vector3 end = grid.CellToWorld(new Vector3Int(mapW - halfW, y - halfH, 0));
+                CreateGridLine(start, end);
+            }
+
+            // Set 2: lines along grid Y-axis (constant X columns)
+            for (int x = 0; x <= mapW; x++)
+            {
+                Vector3 start = grid.CellToWorld(new Vector3Int(x - halfW, -halfH, 0));
+                Vector3 end = grid.CellToWorld(new Vector3Int(x - halfW, mapH - halfH, 0));
+                CreateGridLine(start, end);
+            }
+        }
+
+        private void CreateGridLine(Vector3 start, Vector3 end)
+        {
+            var lineGo = new GameObject("GridLine");
+            lineGo.transform.SetParent(gridOverlay.transform);
+            var lr = lineGo.AddComponent<LineRenderer>();
+            lr.material = new Material(Shader.Find("Sprites/Default"));
+            lr.startColor = new Color(1f, 1f, 1f, 0.15f);
+            lr.endColor = new Color(1f, 1f, 1f, 0.15f);
+            lr.startWidth = 0.02f;
+            lr.endWidth = 0.02f;
+            lr.sortingLayerName = "Objects";
+            lr.sortingOrder = 9999;
+            lr.positionCount = 2;
+            lr.SetPositions(new[] { start, end });
+        }
+
+        private void DrawRectangleGrid(
+            int mapW, int mapH, int halfW, int halfH)
+        {
             var lr = gridOverlay.AddComponent<LineRenderer>();
             lr.material = new Material(Shader.Find("Sprites/Default"));
             lr.startColor = new Color(1f, 1f, 1f, 0.15f);
@@ -330,14 +386,12 @@ namespace GameDebug
             lr.sortingLayerName = "Objects";
             lr.sortingOrder = 9999;
 
-            // Build grid lines as positions
             var positions = new System.Collections.Generic.List<Vector3>();
             float minX = -halfW;
             float maxX = mapW - halfW;
             float minY = -halfH;
             float maxY = mapH - halfH;
 
-            // Horizontal lines (zigzag pattern to draw all in one LineRenderer)
             for (int y = 0; y <= mapH; y++)
             {
                 float wy = y - halfH;
@@ -353,7 +407,6 @@ namespace GameDebug
                 }
             }
 
-            // Vertical lines
             for (int x = 0; x <= mapW; x++)
             {
                 float wx = x - halfW;
@@ -371,8 +424,6 @@ namespace GameDebug
 
             lr.positionCount = positions.Count;
             lr.SetPositions(positions.ToArray());
-
-            Log($"Grid overlay ON ({mapW}x{mapH} tiles)");
         }
 
         private void CmdInfoTile()
@@ -464,7 +515,9 @@ namespace GameDebug
                 if (items != null && items.Count > 0)
                 {
                     foreach (var item in items)
+                    {
                         Log($"  +item No={item.No} Amount={item.Amount} Lv={item.Lv}");
+                    }
                 }
                 else
                 {
@@ -488,7 +541,9 @@ namespace GameDebug
                 if (items != null && items.Count > 0)
                 {
                     foreach (var item in items)
+                    {
                         Log($"  +uitem No={item.No} Id={item.Id}");
+                    }
                 }
                 else
                 {

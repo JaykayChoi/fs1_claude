@@ -35,8 +35,7 @@ namespace FS1.Game.World
         [Tooltip("Probability of spawning grass/bush on each eligible tile.")]
         private float grassDensity = 0.15f;
 
-        // World-space size of one tile in Unity units.
-        private const float TileSize = 1f;
+        private Grid grid;
 
         // Default HP values per object category.
         private const int HpTree = 5;
@@ -62,6 +61,12 @@ namespace FS1.Game.World
             {
                 Debug.LogWarning("[IslandObjectSpawner] tilemapBuilder is not assigned.");
                 return;
+            }
+
+            grid = tilemapBuilder.GetComponentInParent<Grid>();
+            if (grid == null)
+            {
+                grid = Object.FindAnyObjectByType<Grid>();
             }
 
             Debug.Log($"[ObjectSpawner] TreeDensityGrid={tilemapBuilder.TreeDensityGrid != null}");
@@ -370,18 +375,24 @@ namespace FS1.Game.World
             var go = new GameObject(objectType);
             go.transform.SetParent(objectsContainer, false);
 
-            // Center sprite on tile. Tile (x,y) occupies world (x, y) to (x+1, y+1).
-            // Pivot (0.5, 0) means bottom-center of sprite is at this position.
-            float wx = tilePos.x * TileSize + 0.5f;
-            float wy = tilePos.y * TileSize;
-            go.transform.position = new Vector3(wx, wy, 0f);
+            // Isometric: CellToWorld returns the bottom vertex of the cell — sprite
+            // pivot (0.5, 0) aligns there naturally.
+            // Rectangle (TopDown): CellToWorld returns bottom-left, so shift half a
+            // cell in X to put the sprite's pivot on the horizontal center of the cell.
+            var cellPos = new Vector3Int(tilePos.x, tilePos.y, 0);
+            Vector3 worldPos = grid.CellToWorld(cellPos);
+            if (grid.cellLayout != GridLayout.CellLayout.Isometric)
+            {
+                worldPos.x += grid.cellSize.x * 0.5f;
+            }
+            go.transform.position = worldPos;
 
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
 
             sr.sortingLayerName = "Objects";
             // Y-sort: lower y (south) = higher order = drawn in front.
-            sr.sortingOrder = -(tilePos.y * 100);
+            sr.sortingOrder = -(int)(go.transform.position.y * 100f);
 
             if (addCollider && PassabilityManager.Instance != null)
             {

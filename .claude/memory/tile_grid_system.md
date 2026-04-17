@@ -6,9 +6,11 @@
 |---|---|---|
 | Tile Image Size | **64x64 px** | RGBA, transparent background |
 | Pixels Per Unit (PPU) | **64** | 1 tile = 1 Unity unit |
-| Grid Cell Size | **1 x 1** | Unity Tilemap default grid |
-| Camera | **Orthographic** | size = 10 |
-| View Style | **2D top-down orthographic grid + Pseudo-3D sprites (3/4 view)** | Stardew Valley style |
+| Grid Cell Size | **1 x 0.5** | Isometric diamond (2:1 ratio) |
+| Grid Cell Layout | **Isometric** | Unity `Grid.cellLayout = Isometric`, switched at play via `PlayModeGridSwitcher` |
+| Camera | **Orthographic** | size = 10 (flat 2D camera; isometric look comes from grid + sprite composition, not camera rotation) |
+| View Style | **2D quarter-view (isometric) diamond grid + isometric-composed sprites** | Primary view per `FS1/CLIENT_ARCHITECTURE.md` §12 |
+| Legacy TopDown | Code-only maintenance mode | `GameConfig.viewMode == TopDown` remains functional but receives no new features |
 | Rendering | **Y-sort** | Characters walk behind upper portion of buildings |
 
 ## Character
@@ -22,10 +24,12 @@
 
 ## Camera Visible Area (Orthographic Size = 10)
 
-| Resolution | Horizontal (tiles) | Vertical (tiles) |
+Tile counts below are **isometric cells** (diamonds at cellSize 1 × 0.5). Because the isometric cell is half-height, vertical cell count roughly doubles compared to the old square grid.
+
+| Resolution | Horizontal (cells) | Vertical (cells) |
 |---|---|---|
-| 1920x1080 (16:9) | ~35.6 | 20 |
-| 1080x1920 (9:16, mobile portrait) | ~11.25 | 20 |
+| 1920x1080 (16:9) | ~35.6 | 40 |
+| 1080x1920 (9:16, mobile portrait) | ~11.25 | 40 |
 
 ## 64x64 Tile Size Rationale
 
@@ -66,10 +70,10 @@
 
 The island is designed using a two-stage AI-assisted pipeline:
 
-1. **Reference Art Map**: AI generates a detailed, beautiful Stardew Valley-style top-down island illustration
+1. **Reference Art Map**: AI generates a detailed island illustration composed for isometric quarter-view (Hay Day / classic isometric farm-sim style)
    - This is NOT used directly in-game — it serves as a visual reference
    - Shows terrain variety, tree/rock placement, elevation, paths, NPC settlements, etc.
-   - Reference: `reference/stardew_valley/` for style targets
+   - Style reference: `reference/stardew_valley/` is **legacy top-down** — kept for feature technique reference (translucent occlusion etc.), not for view style targets
 
 2. **Claude Analysis → Feature Map**: Claude analyzes the reference art to extract:
    - Region types (meadow, forest, rocky, beach, water, etc.)
@@ -191,7 +195,7 @@ Objects placed over water (dock, future bridge) need their tiles unblocked so th
 
 ## Y-Sort Rendering
 
-Characters and objects use Y-sort to simulate depth in the 3/4 top-down view (Stardew Valley style).
+Characters and objects use Y-sort to simulate depth in the isometric quarter-view composition.
 
 - **sortingOrder** is set manually: `sortingOrder = -(int)(y * 100)`
 - Character uses **foot position** as Y reference (not center): offset applied at `(0, -0.6)` relative to sprite center

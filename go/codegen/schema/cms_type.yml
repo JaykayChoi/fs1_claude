@@ -52,7 +52,7 @@ facility:
     - name: "no"
       type: id.int32
     - name: item_no
-      type: ref.id.item
+      type: backref.item
     - name: facility_type
       type: ref.enum.facility_type
     - name: image

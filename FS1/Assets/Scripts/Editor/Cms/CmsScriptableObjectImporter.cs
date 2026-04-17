@@ -599,6 +599,7 @@ namespace FS1.Editor.Cms
                 BroadcastingText = values[13],
                 
                 
+                
             };
             
             return row;

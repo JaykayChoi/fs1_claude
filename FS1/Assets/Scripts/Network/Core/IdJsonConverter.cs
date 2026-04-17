@@ -11,9 +11,16 @@ namespace FS1.Network.Core
     {
         public override bool CanConvert(Type objectType)
         {
-            if (!objectType.IsValueType) return false;
+            if (!objectType.IsValueType)
+            {
+                return false;
+            }
+
             var valueProp = objectType.GetProperty("Value");
-            if (valueProp == null) return false;
+            if (valueProp == null)
+            {
+                return false;
+            }
             var t = valueProp.PropertyType;
             return t == typeof(int) || t == typeof(uint) || t == typeof(ulong) || t == typeof(long);
         }

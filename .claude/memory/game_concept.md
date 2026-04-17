@@ -12,7 +12,7 @@ type: project
 
 - **Genre:** Idle automation industrial town management simulation
 - **Platform:** Mobile / PC
-- **Graphics:** 2D top-down orthographic grid + Pseudo-3D sprites (tropical storybook style)
+- **Graphics:** 2D quarter-view (isometric) diamond grid + isometric-composed sprites (tropical storybook style)
 - **Reference Games:** Arknights: Endfield, EverTown, Hay Day, Factorio
 
 ## Core Systems
@@ -47,6 +47,6 @@ type: project
 - Multi-thread narrative (twist/growth/relationship/mystery types)
 
 ## Technical Design
-- System: 100% 2D orthographic grid, Y-Sorting depth ordering
-- Building/character sprites rendered at 45-degree angle (Pseudo-3D)
+- System: 2D isometric (2:1) diamond grid, Y-Sorting depth ordering
+- Building/character sprites composed for isometric quarter-view (3/4 angle aligned to diamond grid)
 - Logistics items: grid movement between tile center points + visual interpolation

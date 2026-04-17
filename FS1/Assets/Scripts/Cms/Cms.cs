@@ -109,6 +109,8 @@ namespace FS1.Cms
         // Foreign Key References
         [System.NonSerialized]
         public CmsItemBoxRow ItemBoxNoRow;
+        [System.NonSerialized]
+        public List<CmsFacilityRow> FacilityNoRows = new List<CmsFacilityRow>();
         
         public bool IsInvalid()
         {

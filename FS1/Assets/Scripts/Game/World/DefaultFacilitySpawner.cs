@@ -14,12 +14,15 @@ namespace FS1.Game.World
         private const string SpritePath = "Art/Facility/";
 
         private bool spawned;
+        private Grid grid;
 
         /// <summary>
         /// Called by IslandTilemapBuilder after passability is set up.
         /// </summary>
-        public void SpawnFromBuilder()
+        public void SpawnFromBuilder(Grid grid)
         {
+            this.grid = grid;
+
             if (spawned)
             {
                 return;
@@ -78,15 +81,25 @@ namespace FS1.Game.World
             var go = new GameObject(
                 $"Facility_{facility.Sprite}_{defaultRow.No}");
             go.transform.SetParent(transform, false);
-            go.transform.position = new Vector3(
-                defaultRow.PosX + 0.5f,
-                defaultRow.PosY,
-                0f);
+
+            var cellPos = new Vector3Int(defaultRow.PosX, defaultRow.PosY, 0);
+            Vector3 worldPos = grid.CellToWorld(cellPos);
+
+            // Isometric: CellToWorld returns the bottom vertex of cell (PosX, PosY),
+            // which is also the bottom vertex of the NxM footprint diamond. Sprite
+            // pivot (0.5, 0) aligns there without offset.
+            // Rectangle (TopDown): CellToWorld returns bottom-left of cell. Center the
+            // sprite horizontally on the NxM footprint by offsetting by Width/2 cells.
+            if (grid.cellLayout != GridLayout.CellLayout.Isometric)
+            {
+                worldPos.x += facility.Width * grid.cellSize.x * 0.5f;
+            }
+            go.transform.position = worldPos;
 
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.sortingLayerName = "Objects";
-            sr.sortingOrder = -(int)(defaultRow.PosY * 100);
+            sr.sortingOrder = -(int)(go.transform.position.y * 100);
 
             // Block footprint tiles if facility is not passable.
             if (!facility.IsPassable && PassabilityManager.Instance != null)

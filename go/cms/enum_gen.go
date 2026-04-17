@@ -358,16 +358,40 @@ func IsValidContentTicketType(val int32) bool {
 type EFacilityType uint8
 
 const (
-	FacilityTypeTree EFacilityType = 0
+	FacilityTypeCropland    EFacilityType = 0
+	FacilityTypeTree        EFacilityType = 1
+	FacilityTypeBarn        EFacilityType = 2
+	FacilityTypeMine        EFacilityType = 3
+	FacilityTypeFactory     EFacilityType = 4
+	FacilityTypeDecoration  EFacilityType = 5
+	FacilityTypeHouse       EFacilityType = 6
+	FacilityTypeShip        EFacilityType = 7
+	FacilityTypeMarketplace EFacilityType = 8
 )
-const FacilityTypeMax EFacilityType = 1
+const FacilityTypeMax EFacilityType = 9
 
 var gFacilityTypeValues = map[string]EFacilityType{
-	"Tree": FacilityTypeTree,
+	"Cropland":    FacilityTypeCropland,
+	"Tree":        FacilityTypeTree,
+	"Barn":        FacilityTypeBarn,
+	"Mine":        FacilityTypeMine,
+	"Factory":     FacilityTypeFactory,
+	"Decoration":  FacilityTypeDecoration,
+	"House":       FacilityTypeHouse,
+	"Ship":        FacilityTypeShip,
+	"Marketplace": FacilityTypeMarketplace,
 }
 
 var gFacilityTypeNames = map[EFacilityType]string{
-	FacilityTypeTree: "Tree",
+	FacilityTypeCropland:    "Cropland",
+	FacilityTypeTree:        "Tree",
+	FacilityTypeBarn:        "Barn",
+	FacilityTypeMine:        "Mine",
+	FacilityTypeFactory:     "Factory",
+	FacilityTypeDecoration:  "Decoration",
+	FacilityTypeHouse:       "House",
+	FacilityTypeShip:        "Ship",
+	FacilityTypeMarketplace: "Marketplace",
 }
 
 func (this EFacilityType) String() string {
@@ -398,7 +422,7 @@ func (this *EFacilityType) UnmarshalJSON(data []byte) error {
 }
 
 func IsValidFacilityType(val int32) bool {
-	return val >= int32(FacilityTypeTree) && val < int32(FacilityTypeMax)
+	return val >= int32(FacilityTypeCropland) && val < int32(FacilityTypeMax)
 }
 
 // EGuildJoinPolicy is enumeration

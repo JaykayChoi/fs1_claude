@@ -11,7 +11,7 @@
 - name: content_ticket_type
   elems: [item_regen, item_reset, ad_reset]
 - name: facility_type
-  elems: [tree]
+  elems: [cropland, tree, barn, mine, factory, decoration, house, ship, marketplace]
 - name: guild_join_policy
   elems: [auto, approve]
 - name: guild_role

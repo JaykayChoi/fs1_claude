@@ -8,14 +8,15 @@ type: reference
 
 ## Art Style
 
-- **View**: 2D top-down orthographic grid + Pseudo-3D sprites
-- **Reference games**: Stardew Valley, RPG Maker style
+- **View**: 2D quarter-view (isometric) diamond grid + isometric-composed sprites
+- **Reference games**: 에브리타운, classic isometric farm-sims (see `FS1/CLIENT_ARCHITECTURE.md` §12 for policy)
 - **Tone**: Cute, hand-painted, soft pastel colors
+- **Legacy TopDown**: the old "2D top-down orthographic + Pseudo-3D (3/4 view) / Stardew Valley style" policy is deprecated. Code path still works but is not the art target.
 
 ## Tile Spec
 
 - Tile: 64x64 px, PPU=64 (1 tile = 1 Unity unit)
-- Grid: orthographic square grid (NOT isometric diamond)
+- Grid: **isometric diamond grid** (cellSize 1 × 0.5, 2:1 ratio)
 - Full spec: `tile_grid_system.md` (`.claude/memory/`)
 
 ## Character Spec
@@ -29,19 +30,19 @@ type: reference
 
 - All facilities: **NxM tile** units, pixel width = tile count x 64px
 - No width/height restrictions
-- **Footprint (collision) and sprite size are separate** (Stardew Valley style)
+- **Footprint (collision) and sprite size are separate**
   - Footprint: base tiles that are impassable (e.g. 2x2)
   - Sprite: can extend above footprint for roof/height (e.g. 2x2 footprint, 2x3 sprite)
   - Characters walk behind the upper portion (Y-sort rendering)
-- **3/4 perspective**: front wall visible + roof from slight overhead angle + slight side depth
+- **Isometric quarter-view composition**: sprites drawn at a 3/4 angle aligned to the isometric diamond grid — front walls and roof visible from the isometric camera angle, diamond-aligned depth
 
 ## Island Art Pipeline (AI-Generated)
 
 Two-stage AI-assisted pipeline:
 
-1. **Reference Art Map**: AI generates a detailed Stardew Valley-style island illustration (NOT used in-game directly)
+1. **Reference Art Map**: AI generates a detailed island illustration composed for isometric quarter-view (NOT used in-game directly)
    - Shows terrain variety, tree/rock placement, elevation, paths, NPC settlements
-   - Reference images: `reference/stardew_valley/`
+   - `reference/stardew_valley/` is **legacy top-down reference** — kept only for feature techniques (e.g. translucent occlusion), not for view style
 2. **Claude Analysis → Feature Map**: Claude analyzes the art to extract region types, object densities, elevation
 3. **Procedural Generation**: Code uses feature map for tile variants + object spawning
 
@@ -76,4 +77,4 @@ When using AI-generated images (Gemini, ChatGPT, etc.), **always read** `ai_imag
 ## Asset Sources
 
 - **Original assets**: `reference/nami/art_from_unity/` (isometric quarter-view sprites from previous project)
-- These need conversion to top-down orthographic before use
+- These are **already aligned with the current view policy** (isometric quarter-view) — usable as-is, no conversion needed

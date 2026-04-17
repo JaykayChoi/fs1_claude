@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using FS1.Core.Config;
 
 namespace FS1.Game.Player
 {
@@ -36,6 +37,12 @@ namespace FS1.Game.Player
         private float touchTimer;
         private bool facingLeft;
 
+        [SerializeField]
+        private GameConfig gameConfig;
+
+        [SerializeField]
+        private AutoCharacterMover autoMover;
+
         private const string SheetPath = "Art/Characters/SDNPCAnim_Mari";
         private const int FrameWidth = 150;
         private const int FrameHeight = 162;
@@ -68,7 +75,10 @@ namespace FS1.Game.Player
         private void LoadSprites()
         {
             var texture = Resources.Load<Texture2D>(SheetPath);
-            if (texture == null) return;
+            if (texture == null)
+            {
+                return;
+            }
 
             int index = 0;
             idleFrames = SliceFrames(texture, ref index, 3);
@@ -153,12 +163,8 @@ namespace FS1.Game.Player
 
         private void FixedUpdate()
         {
-            if (moveAction == null)
-            {
-                return;
-            }
-
-            moveInput = moveAction.ReadValue<Vector2>();
+            Vector2 rawInput = GetRawMoveInput();
+            moveInput = ApplyViewRemapping(rawInput);
 
             if (moveInput.sqrMagnitude > 0.01f)
             {
@@ -166,6 +172,45 @@ namespace FS1.Game.Player
                 var newPosition = rb.position + moveInput * moveSpeed * Time.fixedDeltaTime;
                 rb.MovePosition(newPosition);
             }
+        }
+
+        // Auto: autoMover 방향 사용 (키보드 입력 차단). Manual: InputAction 사용.
+        private Vector2 GetRawMoveInput()
+        {
+            if (gameConfig != null
+                && gameConfig.controlMode == ControlMode.Auto)
+            {
+                return autoMover != null
+                    ? autoMover.GetMoveDirection()
+                    : Vector2.zero;
+            }
+
+            if (moveAction == null)
+            {
+                return Vector2.zero;
+            }
+
+            return moveAction.ReadValue<Vector2>();
+        }
+
+        // QuarterView: WASD → isometric 2:1 grid axis
+        // W(0,1)→NE(0.5,0.25)  A(-1,0)→NW(-0.5,0.25)
+        // S(0,-1)→SW(-0.5,-0.25)  D(1,0)→SE(0.5,-0.25)
+        private Vector2 ApplyViewRemapping(Vector2 input)
+        {
+            if (input.sqrMagnitude < 0.01f)
+            {
+                return input;
+            }
+
+            if (gameConfig == null || gameConfig.viewMode != ViewMode.QuarterView)
+            {
+                return input;
+            }
+
+            float wx = (input.x + input.y) * 0.5f;
+            float wy = (input.y - input.x) * 0.25f;
+            return new Vector2(wx, wy).normalized;
         }
 
         private void UpdateAnimation()

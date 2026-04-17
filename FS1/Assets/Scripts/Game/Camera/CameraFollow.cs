@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using FS1.Core.Config;
 
 namespace FS1.Game.Camera
 {
@@ -26,8 +27,18 @@ namespace FS1.Game.Camera
         [SerializeField]
         private float zoomSmoothSpeed = 8f;
 
+        [SerializeField]
+        private GameConfig gameConfig;
+
+        [SerializeField]
+        private float dragPanSpeed = 0.01f;
+
         private UnityEngine.Camera cam;
         private float targetZoom;
+        private Vector2 dragPanOrigin;
+        private bool isDragPanning;
+        private float previousPinchDistance;
+        private bool isPinching;
 
         private void Awake()
         {
@@ -38,7 +49,14 @@ namespace FS1.Game.Camera
 
         private void LateUpdate()
         {
-            if (target != null)
+            bool isHayDay = gameConfig != null
+                && gameConfig.controlMode == ControlMode.Auto;
+
+            if (isHayDay)
+            {
+                HandleDragPan();
+            }
+            else if (target != null)
             {
                 var desiredPosition = target.position + offset;
                 var smoothed = Vector3.Lerp(
@@ -72,9 +90,6 @@ namespace FS1.Game.Camera
                 targetZoom = Mathf.Clamp(targetZoom, minZoom, maxZoom);
             }
         }
-
-        private float previousPinchDistance;
-        private bool isPinching;
 
         private void HandlePinchZoom()
         {
@@ -114,6 +129,57 @@ namespace FS1.Game.Camera
             targetZoom -= delta * zoomSpeed * 0.01f;
             targetZoom = Mathf.Clamp(targetZoom, minZoom, maxZoom);
             previousPinchDistance = currentDistance;
+        }
+
+        private void HandleDragPan()
+        {
+            // 마우스 드래그 패닝
+            if (Mouse.current != null)
+            {
+                if (Mouse.current.leftButton.wasPressedThisFrame)
+                {
+                    dragPanOrigin = Mouse.current.position.ReadValue();
+                    isDragPanning = true;
+                }
+
+                if (isDragPanning && Mouse.current.leftButton.isPressed)
+                {
+                    Vector2 current = Mouse.current.position.ReadValue();
+                    Vector2 delta = current - dragPanOrigin;
+                    transform.position -= (Vector3)(delta * dragPanSpeed);
+                    dragPanOrigin = current;
+                }
+
+                if (Mouse.current.leftButton.wasReleasedThisFrame)
+                {
+                    isDragPanning = false;
+                }
+            }
+
+            // 터치 단일 핑거 드래그 (2핑거는 핀치줌에 사용 중)
+            if (Touchscreen.current != null && Touchscreen.current.touches.Count == 1)
+            {
+                var touch = Touchscreen.current.touches[0];
+                var phase = touch.phase.ReadValue();
+
+                if (phase == UnityEngine.InputSystem.TouchPhase.Began)
+                {
+                    dragPanOrigin = touch.position.ReadValue();
+                    isDragPanning = true;
+                }
+                else if (isDragPanning && phase == UnityEngine.InputSystem.TouchPhase.Moved)
+                {
+                    Vector2 current = touch.position.ReadValue();
+                    Vector2 delta = current - dragPanOrigin;
+                    transform.position -= (Vector3)(delta * dragPanSpeed);
+                    dragPanOrigin = current;
+                }
+                else if (phase == UnityEngine.InputSystem.TouchPhase.Ended
+                    || phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+                {
+                    isDragPanning = false;
+                }
+            }
         }
     }
 }

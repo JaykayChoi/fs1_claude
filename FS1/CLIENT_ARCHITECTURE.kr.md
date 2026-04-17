@@ -270,3 +270,17 @@ builder.Register<AccountStore>(Lifetime.Singleton);
 **내용:** 기존 `NetworkResponse<T>`를 타입화된 에러 카테고리를 포함하는 `Result<T>`로 대체.
 
 **지금 안 하는 이유:** 현재 `NetworkResponse<T>`의 `IsSuccess`/`ErrorData`로 기존 요구사항 충족. API 호출이 소수.
+
+## 12. 뷰 모드 정책
+
+클라이언트는 두 가지 뷰 모드(`GameConfig.ViewMode`)를 지원한다: `TopDown`, `QuarterView`.
+
+- **TopDown**: 현재 상태 유지. 회귀(regression) 발생 시 수정.
+- **QuarterView** (2:1 비율 isometric 다이아몬드 그리드): **앞으로의 모든 신규 개발은 이 모드를 기본(primary)으로 한다.** 신규 시설물, UI 배치 로직, 입력 처리, 게임플레이 시스템은 QuarterView를 기준으로 설계·테스트한다.
+
+### 규칙
+
+- 신규 spawner/배치/충돌 시스템은 `Grid.CellToWorld()`(그리드 레이아웃 인지) 사용 — 하드코딩된 cell→world 계산 금지.
+- 방향에 의존하는 입력 처리는 isometric 그리드 축에 맞춘다(`PlayerController.ApplyViewRemapping` 참고). 화면 기준 45° 대각선이 아님.
+- 시설물·캐릭터 스프라이트는 isometric(쿼터뷰) 구성을 기준으로 한다. 탑다운 전용 아트는 레거시로 간주.
+- `TopDown`은 유지보수 모드 — 회귀 발생 시에만 수정하고, TopDown 전용 신규 기능은 추가하지 않는다.

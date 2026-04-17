@@ -270,3 +270,17 @@ Structural changes to introduce when the project reaches specific complexity thr
 **What:** Replace raw `NetworkResponse<T>` with `Result<T>` that encapsulates success/failure with typed error categories.
 
 **Why not now:** Current `NetworkResponse<T>` with `IsSuccess`/`ErrorData` covers existing needs. Only a few API calls exist.
+
+## 12. View Mode Policy
+
+The client supports two view modes (`GameConfig.ViewMode`): `TopDown` and `QuarterView`.
+
+- **TopDown**: kept working for now; no regressions allowed.
+- **QuarterView** (isometric diamond grid, 2:1 ratio): **all new development going forward targets this mode as the primary view**. New facilities, UI placement logic, input handling, and gameplay systems must be designed and tested against QuarterView first.
+
+### Rules
+
+- When adding a new spawner/placement/collision system, use `Grid.CellToWorld()` (grid-layout aware) — never hardcoded cell-to-world math.
+- When adding input handling that depends on direction, align with isometric grid axes (see `PlayerController.ApplyViewRemapping`), not 45° screen diagonals.
+- Sprites/art for facilities and characters should target isometric (quarter-view) composition. Top-down-only art is considered legacy.
+- `TopDown` support is maintenance only — fix regressions if they appear, but do not add new TopDown-exclusive features.

@@ -95,7 +95,9 @@ type FItemRow struct {
 	ItemBoxNo              FItemBoxNo
 	Broadcasting           bool
 	BroadcastingText       string
+	FacilityNo             []FFacilityNo
 	ItemBoxNoRow           *FItemBoxRow
+	FacilityNoRows         []*FFacilityRow
 }
 
 func (this *FItemRow) IsInvalid() bool {
@@ -193,6 +195,8 @@ func loadCms() error {
 		{
 			if dst, ok := Item[row.ItemNo]; ok {
 				row.ItemNoRow = dst
+				dst.FacilityNo = append(dst.FacilityNo, row.No)
+				dst.FacilityNoRows = append(dst.FacilityNoRows, row)
 			} else {
 				return fmt.Errorf("Facility %d has invalid ItemNo %d", row.No, row.ItemNo)
 			}

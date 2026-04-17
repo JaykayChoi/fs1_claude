@@ -6,9 +6,11 @@
 |---|---|---|
 | 타일 이미지 크기 | **64x64 px** | RGBA, 투명 배경 |
 | Pixels Per Unit (PPU) | **64** | 1타일 = 1 Unity 유닛 |
-| Grid Cell Size | **1 x 1** | Unity Tilemap 기본 그리드 |
-| 카메라 | **Orthographic** | size = 10 |
-| 뷰 방식 | **2D 탑다운 직교 그리드 + Pseudo-3D 스프라이트 (3/4 뷰)** | Stardew Valley 스타일 |
+| Grid Cell Size | **1 x 0.5** | Isometric 다이아몬드 (2:1 비율) |
+| Grid Cell Layout | **Isometric** | Unity `Grid.cellLayout = Isometric`, Play 진입 시 `PlayModeGridSwitcher`가 자동 전환 |
+| 카메라 | **Orthographic** | size = 10 (평면 2D 카메라; isometric 연출은 그리드/스프라이트 구성에서 발생, 카메라 회전 없음) |
+| 뷰 방식 | **2D 쿼터뷰(isometric) 다이아몬드 그리드 + isometric 구성 스프라이트** | 기본 뷰 정책은 `FS1/CLIENT_ARCHITECTURE.md` §12 참조 |
+| 레거시 TopDown | 코드 유지보수 모드 | `GameConfig.viewMode == TopDown`은 계속 동작하지만 신규 기능 미추가 |
 | 렌더링 | **Y-sort** | 캐릭터가 건물 윗부분 뒤를 지나감 |
 
 ## 캐릭터
@@ -22,10 +24,12 @@
 
 ## 카메라 가시 영역 (Orthographic Size = 10 기준)
 
-| 해상도 | 가로 (타일) | 세로 (타일) |
+아래 셀 수는 **isometric 셀**(cellSize 1 × 0.5의 다이아몬드) 기준입니다. isometric 셀은 세로가 절반이므로 기존 사각 그리드 대비 세로 셀 수가 약 2배가 됩니다.
+
+| 해상도 | 가로 (셀) | 세로 (셀) |
 |---|---|---|
-| 1920x1080 (16:9) | ~35.6 | 20 |
-| 1080x1920 (9:16, 모바일 세로) | ~11.25 | 20 |
+| 1920x1080 (16:9) | ~35.6 | 40 |
+| 1080x1920 (9:16, 모바일 세로) | ~11.25 | 40 |
 
 ## 64x64 타일 선정 근거
 
@@ -62,10 +66,10 @@
 
 섬은 2단계 AI 보조 파이프라인으로 디자인됩니다:
 
-1. **레퍼런스 아트맵**: AI가 Stardew Valley 스타일의 디테일한 탑다운 섬 일러스트 생성
+1. **레퍼런스 아트맵**: AI가 쿼터뷰(isometric) 구도에 맞춘 디테일한 섬 일러스트 생성 (Hay Day / 고전 isometric 농장 시뮬 스타일)
    - 인게임에 직접 사용하지 않음 — 시각적 레퍼런스 역할
    - 지형 다양성, 나무/바위 배치, 고도, 길, NPC 정착지 등 표현
-   - 스타일 참조: `reference/stardew_valley/`
+   - 스타일 참조: `reference/stardew_valley/`는 **레거시 탑다운 참조** — 뷰 스타일이 아닌 기능 기법(투명 가려짐 등) 참조용으로만 유지
 
 2. **Claude 분석 → 특성 맵 추출**: Claude가 레퍼런스 아트를 분석하여 추출:
    - 영역 유형 (초원, 숲, 암석, 해변, 물 등)
@@ -187,7 +191,7 @@ PassabilityManager가 전용 콜라이더 타일맵 레이어를 통해 물, 오
 
 ## Y-Sort 렌더링
 
-캐릭터와 오브젝트는 Y-sort를 통해 3/4 탑다운 뷰에서 깊이감을 표현합니다 (Stardew Valley 방식).
+캐릭터와 오브젝트는 Y-sort를 통해 쿼터뷰(isometric) 구도에서 깊이감을 표현합니다.
 
 - **sortingOrder** 수동 설정: `sortingOrder = -(int)(y * 100)`
 - 캐릭터는 **발 위치**를 Y 기준으로 사용 (중앙 아님): 스프라이트 중심 대비 `(0, -0.6)` 오프셋 적용
