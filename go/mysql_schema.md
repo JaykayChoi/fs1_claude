@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > This file represents the final schema result from `go/mig/migrations/` migration files.
-> Last applied migration: `20260414140648-create_apple_google_guest_table.sql`
+> Last applied migration: `20260417153927-create_facilities_table.sql`
 
 ## accounts
 
@@ -158,6 +158,29 @@ CREATE TABLE `guests` (
 );
 ```
 
+## facilities
+
+Island facilities. Stores facility state, production info, position, and options per user.
+
+```sql
+CREATE TABLE `facilities` (
+  `user_id` INT NOT NULL,
+  `facility_id` BIGINT NOT NULL DEFAULT '0',
+  `facility_no` INT NOT NULL,
+  `state` TINYINT NOT NULL DEFAULT '0',
+  `producingItemNo` INT NOT NULL DEFAULT '0',
+  `producingItemAmount` INT NOT NULL DEFAULT '0',
+  `pos_x` INT NOT NULL DEFAULT '0',
+  `pos_y` INT NOT NULL DEFAULT '0',
+  `end_dt` DATETIME DEFAULT NULL,
+  `opt` JSON NOT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`user_id`, `facility_id`),
+  INDEX `idx_facilities_facility_no` (`facility_no`)
+);
+```
+
 ## Relationships
 
 - `users.account_id` → `accounts.account_id` (1:N, one account can have multiple server users)
@@ -168,3 +191,4 @@ CREATE TABLE `guests` (
 - `apple_accounts.account_id` → `accounts.account_id` (N:1, apple login to account)
 - `google_accounts.account_id` → `accounts.account_id` (N:1, google login to account)
 - `guests.account_id` → `accounts.account_id` (N:1, guest device to account)
+- `facilities.user_id` → `users.user_id` (N:1, facility rows belong to a user)

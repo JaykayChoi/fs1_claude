@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > 이 파일은 `go/mig/migrations/` 마이그레이션 파일들의 최종 결과 스키마입니다.
-> 마지막 반영 마이그레이션: `20260413094751-create_vaults_and_items_table.sql`
+> 마지막 반영 마이그레이션: `20260417153927-create_facilities_table.sql`
 
 ## accounts
 
@@ -103,9 +103,92 @@ CREATE TABLE `items` (
 );
 ```
 
+## nicknames
+
+유저 닉네임 및 채팅 프로필. 유저당 하나.
+
+```sql
+CREATE TABLE `nicknames` (
+  `user_id` INT UNSIGNED NOT NULL,
+  `nickname` VARCHAR(24) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+  `nickname_change_count` INT NOT NULL DEFAULT '0',
+  `chat_profile_image_no` INT NOT NULL DEFAULT '0',
+  `created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
+  `updated_dt` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`user_id`),
+  UNIQUE KEY `nickname` (`nickname`)
+);
+```
+
+## apple_accounts
+
+Apple 로그인 매핑. Apple ID와 계정 연결.
+
+```sql
+CREATE TABLE `apple_accounts` (
+  `apple_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+  `account_id` INT NOT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`apple_id`)
+);
+```
+
+## google_accounts
+
+Google 로그인 매핑. Google ID와 계정 연결.
+
+```sql
+CREATE TABLE `google_accounts` (
+  `google_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+  `account_id` INT NOT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`google_id`)
+);
+```
+
+## guests
+
+게스트 로그인 매핑. 디바이스 ID와 계정 연결.
+
+```sql
+CREATE TABLE `guests` (
+  `device_id` BINARY(16) NOT NULL,
+  `account_id` INT NOT NULL,
+  PRIMARY KEY (`device_id`)
+);
+```
+
+## facilities
+
+섬에 배치된 시설물. 유저별 시설 상태, 생산 정보, 위치, 옵션 저장.
+
+```sql
+CREATE TABLE `facilities` (
+  `user_id` INT NOT NULL,
+  `facility_id` BIGINT NOT NULL DEFAULT '0',
+  `facility_no` INT NOT NULL,
+  `state` TINYINT NOT NULL DEFAULT '0',
+  `producingItemNo` INT NOT NULL DEFAULT '0',
+  `producingItemAmount` INT NOT NULL DEFAULT '0',
+  `pos_x` INT NOT NULL DEFAULT '0',
+  `pos_y` INT NOT NULL DEFAULT '0',
+  `end_dt` DATETIME DEFAULT NULL,
+  `opt` JSON NOT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`user_id`, `facility_id`),
+  INDEX `idx_facilities_facility_no` (`facility_no`)
+);
+```
+
 ## 관계
 
 - `users.account_id` → `accounts.account_id` (1:N, 한 계정 여러 서버 유저)
 - `users.server_id` → `servers.server_id` (N:1, 유저가 속한 서버)
 - `vaults.user_id` → `users.user_id` (N:1, vault 행은 유저에 속함)
 - `items.user_id` → `users.user_id` (N:1, item 행은 유저에 속함)
+- `nicknames.user_id` → `users.user_id` (1:1, 유저당 닉네임 하나)
+- `apple_accounts.account_id` → `accounts.account_id` (N:1, apple 로그인→계정)
+- `google_accounts.account_id` → `accounts.account_id` (N:1, google 로그인→계정)
+- `guests.account_id` → `accounts.account_id` (N:1, 게스트 디바이스→계정)
+- `facilities.user_id` → `users.user_id` (N:1, 시설 행은 유저에 속함)
