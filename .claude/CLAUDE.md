@@ -96,6 +96,9 @@ Follow the user's explicit team composition if specified.
 ### Git Rules
 - When the user says "깃에 올려줘" (push to git), **always commit AND push** (not just commit)
 - **Only commit/push when the user explicitly requests it.** Never auto-commit or push on your own initiative.
+- **Submodule handling on push:**
+  - **Commit hash change** (e.g. `-Subproject commit ffed303...` → `+Subproject commit b619e3e...`): **include in the commit**. This is an intentional submodule HEAD move that must be recorded.
+  - **`-dirty` suffix only** (no hash change): **exclude from the commit**. This indicates uncommitted changes inside the submodule — those must be committed from within the submodule repo first, not captured as a dirty pointer.
 
 ### MD File Writing Rules
 - All `.md` files written by Claude for record-keeping must be **written in English**

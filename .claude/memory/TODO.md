@@ -13,6 +13,7 @@ Completed items are deleted from this file, not checked off.
 ## Future Tasks
 
 - **Sprite Atlas 도입**: Draw Call 이슈 발생 시 적용
+- **MD ↔ .kr.md 번역 동기화 훅**: Claude가 `.md` 수정 시 `.kr.md` 업데이트를 누락하지 않도록 PostToolUse/Stop 훅 추가. 상세: [hook_md_translation_sync_plan.md](hook_md_translation_sync_plan.md)
 
 ## Network Security (프로덕션 전 필수)
 

@@ -11,3 +11,4 @@
 ## 미래 작업
 
 - **Sprite Atlas 도입**: 아이템 아이콘/UI 스프라이트가 30~50개 이상 늘어나거나 Draw Call 이슈 발생 시, Unity Sprite Atlas를 폴더 단위(`Art/UI/Icons/`, `Art/UI/Common/`)로 적용. 캐릭터는 시트 방식 유지.
+- **MD ↔ .kr.md 번역 동기화 훅**: Claude가 `.md` 수정 시 `.kr.md` 업데이트를 누락하지 않도록 PostToolUse/Stop 훅 추가. 상세: [hook_md_translation_sync_plan.kr.md](hook_md_translation_sync_plan.kr.md)
