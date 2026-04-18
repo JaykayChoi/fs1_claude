@@ -376,6 +376,66 @@ namespace FS1.Cms
     }
     
 
+    public enum EFacilityState : byte
+    {
+        Inventory = 0,
+        Placed = 1,
+        Building = 2,
+        Producing = 3,
+        Max = 4
+    }
+
+    public static class EFacilityStateExtensions
+    {
+        private static readonly Dictionary<string, EFacilityState> nameToValue = new Dictionary<string, EFacilityState>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Inventory", EFacilityState.Inventory },
+            { "Placed", EFacilityState.Placed },
+            { "Building", EFacilityState.Building },
+            { "Producing", EFacilityState.Producing },
+        };
+        
+        private static readonly Dictionary<EFacilityState, string> valueToName = new Dictionary<EFacilityState, string>
+        {
+            { EFacilityState.Inventory, "Inventory" },
+            { EFacilityState.Placed, "Placed" },
+            { EFacilityState.Building, "Building" },
+            { EFacilityState.Producing, "Producing" },
+        };
+        
+        public const int Max = 4;
+        
+        public static bool IsValid(this EFacilityState value)
+        {
+            return value < EFacilityState.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EFacilityState value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EFacilityState value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EFacilityState Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
     public enum EFacilityType : byte
     {
         Cropland = 0,

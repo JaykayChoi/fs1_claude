@@ -17,6 +17,7 @@ import (
 	// FS1: CMS/Proto 타입 미생성으로 게임 시스템 라우트 주석 처리. 차후 복원 예정.
 	// "fs1/lobbyd/route/adv"
 	"fs1/lobbyd/route/cheat"
+	"fs1/lobbyd/route/facility"
 	"fs1/lobbyd/route/user"
 	// "fs1/lobbyd/route/checkin"
 	// "fs1/lobbyd/route/dg"
@@ -59,6 +60,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		// hero.Route(secure)
 		user.Route(secure)
 		item.RouteStatus(secure)
+		facility.RouteStatus(secure)
 		// item.Route(secure)
 		// talent.Route(secure)
 		// skill.Route(secure)

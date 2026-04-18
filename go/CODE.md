@@ -73,6 +73,7 @@ Locking or accessing order of all the tables is defined here. If you make a new 
 6. nicknames
 7. **vaults**
 8. **items**
+9. **facilities**
 
 ## other cautions of database
 

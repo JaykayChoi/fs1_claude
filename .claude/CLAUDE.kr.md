@@ -19,6 +19,7 @@
 ### 에이전트 스폰 규칙
 - **특정 도메인**(클라이언트, 서버 등)의 에이전트를 스폰하기 전에, 리드가 관련 메모리 파일을 먼저 읽고 (예: Unity 작업 시 `.claude/memory/client.md`) 핵심 규칙/참조를 에이전트 프롬프트에 포함해야 함
 - 에이전트는 메모리 파일을 스스로 읽지 않음 — 리드가 컨텍스트 전달 책임
+- brownfield 작업에서 exploration 류 서브에이전트 spawn 시: "지식 그래프" 섹션의 `GRAPH_REPORT.md` pre-read 규칙 참조
 
 ### 자동 팀 구성
 실질적 작업 요청(코드 구현, 리팩토링, 디버깅, 리뷰 등) 시 작업 규모와 성격을 판단하여 `/oh-my-claudecode:team`을 자동으로 구성할 것.
@@ -34,8 +35,9 @@
 사용자가 명시적으로 팀 구성을 지정하면 그것을 따른다.
 
 ### CMS/Codegen 파일 규칙
-- 문제 발견 시 (enum 누락, CSV 파싱 오류, 타입 미생성 등) 내용과 선택지를 설명하고 **사용자 결정을 기다릴 것**
-- 사유: CMS 데이터와 codegen 파일은 사용자가 직접 관리하는 영역
+- Claude는 **codegen을 직접 실행 가능** (예: `go/codegen/codegen.exe`, `graphify` 등)
+- 자동 생성 출력물을 변경하려면 **소스 스키마/디스크립터를 수정** (예: `go/codegen/schema/id.yml`, `go/codegen/protopro/desc/*.yml`) 후 codegen 재실행
+- CMS 데이터 변경이 필요한 문제 발견 시 (enum 값 누락, CSV 파싱 오류 등) 내용과 선택지를 설명하고 **사용자 결정을 기다릴 것** — CMS 데이터 CSV/Excel 파일은 사용자가 직접 관리
 
 ### 메모리 파일 규칙
 - `feedback` 타입 메모리 파일을 별도로 만들지 않음
@@ -63,7 +65,17 @@
 - **Go 서버** (`go/lobbyd`, `go/cms`, `go/common`, `go/proto`): `graphify-out_lobbyd/`
 
 규칙:
-- Unity/클라이언트 아키텍처 질문 전 → `graphify-out_unity/GRAPH_REPORT.md` 읽기
-- Go 서버 아키텍처 질문 전 → `graphify-out_lobbyd/GRAPH_REPORT.md` 읽기
+- **다음 예외 중 하나라도 해당하면 `GRAPH_REPORT.md` 읽기를 건너뜀:**
+  - 현재 세션에서 이미 해당 리포트를 읽었고, 그 이후 `/compact`, `/clear`, 자동 컨텍스트 컴팩션이 발생하지 않은 경우
+  - 단일 파일 사소한 편집 (rename, 오타, 한 파일 tweak)
+  - config / memory / TODO 수정
+  - 건드릴 파일/서브시스템에 대한 최근 세션 컨텍스트가 있는 경우
+- **예외에 해당하지 않으면, 다음 중 하나일 때 Grep 으로 코드베이스를 훑기 전에 `GRAPH_REPORT.md` 를 한 번 통독:**
+  - Unity/클라이언트 또는 Go/서버 아키텍처 질문에 답변할 때
+  - 3+ 파일을 건드리는 brownfield 기능 구현
+  - 현재 세션에서 처음 다루는 익숙하지 않은 서브시스템
+- `explore` 류 서브에이전트를 spawn 한다면, 리포트를 다시 읽게 하지 말고 핵심 발견 내용을 프롬프트에 담아 전달.
+- 비용 감각: `GRAPH_REPORT.md` 한 번 읽기 ≪ 같은 아키텍처 지식을 Grep/Read 50+ 번으로 재구성
 - Unity 코드 수정 후 → `graphify FS1/Assets/Scripts --update`
 - Go 서버 코드 수정 후 → `graphify go/lobbyd --update` (또는 해당 서브디렉토리)
+- 그래프 재빌드/업데이트 방법: `.claude/memory/graphify_update_rule.md` (사용자가 업데이트 요청 시에만 필요)

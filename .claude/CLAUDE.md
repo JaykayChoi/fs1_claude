@@ -75,6 +75,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 ### Agent Spawning Rules
 - **Before spawning agents for a specific domain** (client, server, etc.), the lead MUST read the relevant memory files first (e.g., `.claude/memory/client.md` for Unity work) and embed key rules/references in the agent's prompt
 - Agents do not read memory files on their own — the lead is responsible for propagating context
+- For exploration-style subagents on brownfield work, see Knowledge Graphs section for the `GRAPH_REPORT.md` pre-read requirement
 
 ### Auto Team Composition
 When receiving substantial work requests (code implementation, refactoring, debugging, review, etc.), assess the scale and nature of the work to automatically compose `/oh-my-claudecode:team`.
@@ -125,8 +126,9 @@ Follow the user's explicit team composition if specified.
 - Wait for the user to confirm the image is ready before processing/integrating it.
 
 ### CMS/Codegen File Rules
-- When issues are found (missing enum, CSV parse error, ungenerated type, etc.), explain the issue with options and **wait for user decision**
-- Reason: CMS data and codegen files are managed directly by the user
+- Claude **CAN run codegen** directly (e.g. `go/codegen/codegen.exe`, `graphify`, etc.)
+- To change auto-generated output, **edit the source schema/descriptor** (e.g. `go/codegen/schema/id.yml`, `go/codegen/protopro/desc/*.yml`) and re-run codegen
+- When issues are found that require CMS data changes (missing enum value, CSV parse error, etc.), explain the issue with options and **wait for user decision** — CMS data CSV/Excel files are managed directly by the user
 
 ### Knowledge Graphs (graphify)
 This project has two knowledge graphs:
@@ -134,7 +136,17 @@ This project has two knowledge graphs:
 - **Go server** (`go/lobbyd`, `go/cms`, `go/common`, `go/proto`): `graphify-out_lobbyd/`
 
 Rules:
-- Before answering Unity/client architecture questions, read `graphify-out_unity/GRAPH_REPORT.md`
-- Before answering Go server architecture questions, read `graphify-out_lobbyd/GRAPH_REPORT.md`
+- **Skip `GRAPH_REPORT.md` reading if ANY of these exceptions apply:**
+  - Already read the relevant report earlier in this session AND no `/compact`, `/clear`, or automatic context compaction has happened since
+  - Trivial single-file edit (rename, typo, one-file tweak)
+  - Config, memory, or TODO tweak
+  - You have recent session context for the exact file/subsystem being touched
+- **If no exception applies, read `GRAPH_REPORT.md` (single pass) before Grep-walking the codebase when ANY of these hold:**
+  - Answering Unity/client OR Go/server architecture questions
+  - Implementing a brownfield feature that touches 3+ files
+  - Touching an unfamiliar subsystem (first time in this session)
+- If spawning an `explore`-style subagent, pass the relevant report findings in its prompt instead of having the subagent re-read the report.
+- Cost intuition: one `GRAPH_REPORT.md` read ≪ 50+ Grep/Read round-trips to reconstruct the same architecture knowledge
 - After modifying Unity code, run `graphify FS1/Assets/Scripts --update` to keep the Unity graph current
 - After modifying Go server code, run `graphify go/lobbyd --update` (or relevant subdir) to keep the server graph current
+- How to rebuild/update the graph: `.claude/memory/graphify_update_rule.md` (only needed when user requests update)

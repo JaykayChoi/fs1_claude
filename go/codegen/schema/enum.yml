@@ -10,6 +10,8 @@
   elems: [mon_stat_acc_cache, mon_stat_inc_cache]
 - name: content_ticket_type
   elems: [item_regen, item_reset, ad_reset]
+- name: facility_state
+  elems: [inventory, placed, building, producing]
 - name: facility_type
   elems: [cropland, tree, barn, mine, factory, decoration, house, ship, marketplace]
 - name: guild_join_policy

@@ -1,6 +1,9 @@
-# Graphify Pipeline — FS1 Project
+# Graphify Update Rule — FS1 Project
 
-Two knowledge graphs are maintained for this project.
+How to (re)build the two knowledge graphs for this project.
+
+> **When to QUERY `GRAPH_REPORT.md`** (decision checklist for consulting the graph during normal sessions) lives in the root `CLAUDE.md` → "Knowledge Graphs (graphify)" section.
+> This file covers only **how to rebuild / update** the graph, which is only needed when the user explicitly asks to update.
 
 ## Targets
 

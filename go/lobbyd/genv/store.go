@@ -298,8 +298,9 @@ type FStore struct {
 	// PendingTrackDiffs []FPendingTrackDiff
 
 	// should not be nil after all status requests
-	Inven *FInven
-	User  *FUser
+	Inven    *FInven
+	User     *FUser
+	Facility *FFacility // loaded by facility.handleStatus; updated by write APIs
 	// MateReg *FMateReg
 	// Job     *FJob
 	// JobAwak *FJobAwak

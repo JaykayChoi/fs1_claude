@@ -403,12 +403,19 @@ Bats:
       - cmstool 실행
       - Unity 배치 모드로 ScriptableObject 생성
       - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
-
+  
   -
     Name: Build Server and Run
     OnError: continue
     Cmds:
       - 데이터베이스 마이그레이터 빌드
       - 데이터베이스 업 마이그레이션
+      - 로비서버 빌드
+      - 로비서버 실행
+
+  -
+    Name: Build Server and Run minimal fast
+    OnError: continue
+    Cmds:
       - 로비서버 빌드
       - 로비서버 실행

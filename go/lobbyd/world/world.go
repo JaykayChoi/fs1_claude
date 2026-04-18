@@ -2,6 +2,7 @@ package world
 
 import (
 	"fs1/lobbyd/genv"
+	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
 )
 
@@ -62,6 +63,7 @@ func Init() error {
 	// genv.GWdbUpdateAchievement = wdb.UpdateAchievement
 
 	witem.Init(NewItemApplyListener)
+	wfacility.Init()
 	// wmail.Init()
 	// prepareDefaultEquips()
 

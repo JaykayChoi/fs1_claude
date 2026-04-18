@@ -84,6 +84,19 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class Facility
+    {
+        public FacilityId Id { get; set; }
+        public FacilityNo No { get; set; }
+        public EFacilityState State { get; set; }
+        public int PosX { get; set; }
+        public int PosY { get; set; }
+        public ItemNo ProducingItemNo { get; set; }
+        public int ProducingItemAmount { get; set; }
+        public I64Id EndUs { get; set; }
+    }
+
+    [Serializable]
     public class StackDropItem
     {
         public ItemNo No { get; set; }

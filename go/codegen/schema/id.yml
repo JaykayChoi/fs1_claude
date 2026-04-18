@@ -26,3 +26,5 @@
   type: uint32
 - name: guild
   type: uint32
+- name: facility
+  type: uint64

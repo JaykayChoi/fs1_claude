@@ -70,6 +70,7 @@ namespace FS1.ViewModels.Login
         private async Task LoadAllStatusAsync()
         {
             await ClientNetwork.Instance.ReqItemStatus();
+            await ClientNetwork.Instance.ReqFacilityStatus();
             // TODO: Add more status requests here as needed (e.g., HeroStatus, QuestStatus)
         }
 

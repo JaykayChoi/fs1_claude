@@ -64,6 +64,17 @@ type FItem struct {
 	Opt    string
 }
 
+type FFacility struct {
+	Id                  cms.FFacilityId
+	No                  cms.FFacilityNo
+	State               cms.EFacilityState
+	PosX                int32
+	PosY                int32
+	ProducingItemNo     cms.FItemNo
+	ProducingItemAmount int32
+	EndUs               cms.FI64Id
+}
+
 type FStackDropItem struct {
 	No     cms.FItemNo
 	Amount cms.FI64Id

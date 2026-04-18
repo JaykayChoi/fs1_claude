@@ -354,6 +354,62 @@ func IsValidContentTicketType(val int32) bool {
 	return val >= int32(ContentTicketTypeItemRegen) && val < int32(ContentTicketTypeMax)
 }
 
+// EFacilityState is enumeration
+type EFacilityState uint8
+
+const (
+	FacilityStateInventory EFacilityState = 0
+	FacilityStatePlaced    EFacilityState = 1
+	FacilityStateBuilding  EFacilityState = 2
+	FacilityStateProducing EFacilityState = 3
+)
+const FacilityStateMax EFacilityState = 4
+
+var gFacilityStateValues = map[string]EFacilityState{
+	"Inventory": FacilityStateInventory,
+	"Placed":    FacilityStatePlaced,
+	"Building":  FacilityStateBuilding,
+	"Producing": FacilityStateProducing,
+}
+
+var gFacilityStateNames = map[EFacilityState]string{
+	FacilityStateInventory: "Inventory",
+	FacilityStatePlaced:    "Placed",
+	FacilityStateBuilding:  "Building",
+	FacilityStateProducing: "Producing",
+}
+
+func (this EFacilityState) String() string {
+	if s, ok := gFacilityStateNames[this]; ok {
+		return s
+	}
+	return "EFacilityState(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EFacilityState) Set(name string) error {
+	if e, ok := gFacilityStateValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EFacilityState: undefined enum name")
+}
+
+func (this EFacilityState) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EFacilityState) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidFacilityState(val int32) bool {
+	return val >= int32(FacilityStateInventory) && val < int32(FacilityStateMax)
+}
+
 // EFacilityType is enumeration
 type EFacilityType uint8
 

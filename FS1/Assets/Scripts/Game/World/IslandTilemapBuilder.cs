@@ -184,9 +184,9 @@ namespace FS1.Game.World
                 UnblockDockTiles(PassabilityManager.Instance);
             }
 
-            // Spawn default facilities after passability is set up.
+            // Spawn facilities (CMS IsOwned=false + server-owned via FacilityStore)
             var facilitySpawner =
-                FindAnyObjectByType<DefaultFacilitySpawner>();
+                FindAnyObjectByType<FacilitySpawner>();
             if (facilitySpawner != null)
             {
                 var grid = groundTilemap.layoutGrid;

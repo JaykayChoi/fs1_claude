@@ -22,7 +22,4 @@
 - [art.md](art.md) — Art pipeline rules, sprite conversion methods, asset references
 - [tile_grid_system.md](tile_grid_system.md) — Tile/grid spec, island design, passability, Y-sort, objects
 - [TODO.md](TODO.md) — Active TODO list. Completed items are deleted, not checked off.
-- [graphify_pipeline.md](graphify_pipeline.md) — Graphify rebuild rules (two targets, known pitfalls, chunk sizes)
-  - **READ WHEN:** user explicitly requests "update the graph" (클라/서버/둘 다 그래프 업데이트해줘)
-  - **DO NOT READ:** during normal coding, debugging, or any other task
-  - **Always use --update (incremental)** — never do a full rebuild unless asked
+- [graphify_update_rule.md](graphify_update_rule.md) — Graph rebuild/update mechanics. Read only when user explicitly requests a graph update.

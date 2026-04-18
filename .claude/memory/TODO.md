@@ -14,6 +14,8 @@ Completed items are deleted from this file, not checked off.
 
 - **Sprite Atlas 도입**: Draw Call 이슈 발생 시 적용
 - **MD ↔ .kr.md 번역 동기화 훅**: Claude가 `.md` 수정 시 `.kr.md` 업데이트를 누락하지 않도록 PostToolUse/Stop 훅 추가. 상세: [hook_md_translation_sync_plan.md](hook_md_translation_sync_plan.md)
+- **graphify 리마인더 훅**: 세션 내 `GRAPH_REPORT.md` 를 아직 읽지 않은 상태에서 brownfield 작업 신호(3+ 파일 편집 패턴, 미확인 서브시스템 Grep 연쇄 등)가 감지될 때 1회만 리마인더 주입. 세션당 1회 조건을 준수 (이미 읽었으면 재알림 금지). 결정 체크리스트는 `.claude/CLAUDE.md` "Knowledge Graphs" 섹션 참조
+- **graphify currency 자동 체크**: 마지막 `graphify --update` 이후 해당 target 경로에 대한 커밋 수가 임계치(예: 20커밋)를 넘으면 `graphify --update` 제안. 구현: git log 파싱 + `graphify-out_*/manifest.json` 의 업데이트 타임스탬프 비교. SessionStart 훅 또는 `/graphify` 슬래시 명령 앞단
 
 ## Network Security (프로덕션 전 필수)
 

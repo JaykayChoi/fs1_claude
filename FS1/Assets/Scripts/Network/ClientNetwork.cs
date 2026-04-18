@@ -150,6 +150,28 @@ namespace FS1.Network
             return response;
         }
 
+        public async Task<NetworkResponse<L2C.FacilityStatus>> ReqFacilityStatus(
+            Action<L2C.FacilityStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.FacilityStatus();
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.FacilityStatus;
+            var response = await HttpTransport.PostAsync<C2L.FacilityStatus, L2C.FacilityStatus>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                onSuccess?.Invoke(response.Data);
+                eventBus.Publish(response.Data);
+                Debug.Log($"[ClientNetwork] FacilityStatus loaded: {response.Data.Facilities?.Count ?? 0} facilities");
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+            return response;
+        }
+
         // === Cheat Requests ===
 
         public async Task<NetworkResponse<L2C.CheatItem>> ReqCheatItem(

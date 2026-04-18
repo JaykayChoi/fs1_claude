@@ -285,3 +285,26 @@ func (this *FGuildId) UnmarshalJSON(data []byte) error {
 	*this = FGuildId(n)
 	return err
 }
+
+// facility
+type FFacilityId uint64
+
+const FacilityIdInvalid FFacilityId = 0
+
+func (this FFacilityId) String() string {
+	return fmt.Sprintf("%v", uint64(this))
+}
+
+func (this FFacilityId) IsInvalid() bool {
+	return this == FacilityIdInvalid
+}
+
+func (this FFacilityId) MarshalJSON() ([]byte, error) {
+	return uintMarshalJSON(uint64(this))
+}
+
+func (this *FFacilityId) UnmarshalJSON(data []byte) error {
+	n, err := uintUnmarshalJSON(data, 64)
+	*this = FFacilityId(n)
+	return err
+}

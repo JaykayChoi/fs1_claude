@@ -436,8 +436,25 @@ namespace GameDebug
             }
 
             Vector3 pos = player.transform.position;
-            int tx = Mathf.FloorToInt(pos.x);
-            int ty = Mathf.FloorToInt(pos.y);
+
+            // This project uses an isometric grid (cellSize ~= (1, 0.5)).
+            // Naive FloorToInt(pos.x/y) works for rectangular grids but gives
+            // the wrong tile for isometric — use grid.WorldToCell to convert.
+            Grid grid = FindAnyObjectByType<Grid>();
+            Vector3Int cell;
+            if (grid != null)
+            {
+                cell = grid.WorldToCell(pos);
+            }
+            else
+            {
+                cell = new Vector3Int(
+                    Mathf.FloorToInt(pos.x),
+                    Mathf.FloorToInt(pos.y),
+                    0);
+            }
+            int tx = cell.x;
+            int ty = cell.y;
 
             string info = $"Tile ({tx}, {ty})";
 

@@ -1,0 +1,190 @@
+package wdb
+
+import (
+	"database/sql"
+	"errors"
+	"fs1/cms"
+	"fs1/common/dbe"
+	"fs1/common/timeop"
+	"fs1/common/zapper"
+	"fs1/lobbyd/genv"
+	"fs1/lobbyd/world/wfacility"
+)
+
+// LoadFacility reads every facility row owned by the user from DB and builds
+// a populated *genv.FFacility collection. sql.ErrNoRows returns an empty
+// collection (not nil), mirroring witem.LoadInventory's behavior.
+func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
+	const query string = `
+	SELECT facility_id, facility_no, state, producingItemNo, producingItemAmount, pos_x, pos_y, end_dt, opt
+	FROM facilities WHERE user_id = ? ORDER BY facility_id
+	`
+
+	ret := genv.NewFacility()
+	rows, err := gDbe.Query(query, userId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ret, nil
+		}
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		item := &genv.FFacilityItem{}
+		var endDt sql.NullTime
+		if err := rows.Scan(&item.Id, &item.No, &item.State, &item.ProducingItemNo,
+			&item.ProducingItemAmount, &item.PosX, &item.PosY, &endDt, &item.Opt); err != nil {
+			return nil, err
+		}
+		item.EndTime = dbe.ToTime(&endDt)
+		ret.Add(item)
+	}
+
+	return ret, rows.Err()
+}
+
+// CountFacilities returns the number of facility rows the user owns.
+// Used by GiveInitialFacilities for idempotency.
+func CountFacilities(userId cms.FUserId) (int, error) {
+	const query string = `SELECT COUNT(*) FROM facilities WHERE user_id = ?`
+	var n int
+	if err := gDbe.QueryRow(query, userId).Scan(&n); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	return n, nil
+}
+
+// SaveFacilities persists a batch of facility items for seeding
+// (DefaultFacility IsOwned=true) via direct batch INSERT.
+func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
+	if len(items) == 0 {
+		return nil
+	}
+
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	builder := dbe.NewInsUpdBuilder("facilities", []string{
+		"user_id", "facility_id", "facility_no", "state",
+		"producingItemNo", "producingItemAmount",
+		"pos_x", "pos_y", "end_dt", "opt", "updated_dt",
+	})
+
+	curTime := timeop.UnixSecNow()
+
+	for _, f := range items {
+		opt := f.Opt
+		if opt == "" {
+			opt = "{}"
+		}
+		var endDt interface{}
+		if !f.EndTime.IsZero() {
+			endDt = f.EndTime
+		} else {
+			endDt = nil
+		}
+		builder.AddValues(userId, f.Id, f.No, f.State,
+			f.ProducingItemNo, f.ProducingItemAmount,
+			f.PosX, f.PosY, endDt, opt, curTime)
+	}
+
+	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
+
+	if builder.RowCount() == 0 {
+		return nil
+	}
+
+	query, vals := builder.Build()
+	batch.ModifyN(builder.RowCount(), query, vals...)
+
+	return batch.End()
+}
+
+// saveFacilitiesBatch handles ItemType=Facility actions from an ItemDiff.
+// Each stacked/unique entry becomes one row with a freshly generated facility_id.
+// state=Inventory until the user places the facility on a tile.
+//
+// Mirrors saveVaultsBatch in structure but uses positive filter (IsFacilityType).
+//
+// RDB access order: this runs AFTER vaults and items in saveInventoryBatch
+// because the table lock order is defined in go/CODE.md as accounts → users →
+// vaults → items → facilities. DO NOT reorder these calls without updating CODE.md.
+func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
+	builder := dbe.NewInsUpdBuilder("facilities", []string{
+		"user_id", "facility_id", "facility_no", "state",
+		"producingItemNo", "producingItemAmount",
+		"pos_x", "pos_y", "end_dt", "opt", "updated_dt",
+	})
+
+	curTime := timeop.UnixSecNow()
+	deleteCount := 0
+
+	for _, action := range itemDiff.Actions {
+		if action.Err() != nil {
+			continue
+		}
+		row := action.Row()
+		if !cms.IsFacilityType(row.ItemType) {
+			continue
+		}
+
+		// A Facility-type FItemRow maps to one or more CMS facility definitions
+		// via FacilityNo[]. Use the first entry; warn and skip if missing.
+		if len(row.FacilityNo) == 0 {
+			zapper.Warn("Facility item has no FacilityNo mapping",
+				"UserId", int(userId), "ItemNo", row.No)
+			continue
+		}
+		facilityNo := row.FacilityNo[0]
+
+		switch action.Type() {
+		case genv.ItemActionTypeIncStack:
+			ia := action.(*genv.FItemActionIncStack)
+			// Each unit becomes one facility row with its own id.
+			for i := 0; i < ia.Amount; i++ {
+				facilityId := wfacility.GenId()
+				builder.AddValues(userId, facilityId, facilityNo,
+					cms.FacilityStateInventory, cms.FItemNo(0), int32(0),
+					int32(0), int32(0), nil, "{}", curTime)
+			}
+		case genv.ItemActionTypeIncUnique:
+			ia := action.(*genv.FItemActionIncUnique)
+			for range ia.Entries {
+				facilityId := wfacility.GenId()
+				builder.AddValues(userId, facilityId, facilityNo,
+					cms.FacilityStateInventory, cms.FItemNo(0), int32(0),
+					int32(0), int32(0), nil, "{}", curTime)
+			}
+		case genv.ItemActionTypeDecStack:
+			ia := action.(*genv.FItemActionDecStack)
+			batch.ModifySingle("DELETE FROM facilities WHERE user_id = ? AND facility_id = ?",
+				userId, ia.Id)
+			deleteCount++
+		case genv.ItemActionTypeDecUnique:
+			ia := action.(*genv.FItemActionDecUnique)
+			for _, entry := range ia.Entries {
+				batch.ModifySingle("DELETE FROM facilities WHERE user_id = ? AND facility_id = ?",
+					userId, entry.Id)
+				deleteCount++
+			}
+		default:
+			zapper.Warn("Unsupported facility action type",
+				"UserId", int(userId), "ItemNo", action.No(), "ActionType", action.Type())
+		}
+	}
+
+	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
+
+	if builder.RowCount() > 0 {
+		query, vals := builder.Build()
+		batch.ModifyN(builder.RowCount(), query, vals...)
+	}
+
+	return deleteCount + builder.RowCount()
+}

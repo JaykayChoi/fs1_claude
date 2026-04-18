@@ -995,6 +995,10 @@ protocols:
         type: array.co.item
       - name: dp_transformed_items
         type: array.cms.item_no
+  - name: facility_status
+    fields:
+      - name: facilities
+        type: array.co.facility
   - name: item_combine
     fields:
       - name: item_diff

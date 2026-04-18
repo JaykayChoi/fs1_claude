@@ -96,6 +96,24 @@ protocols:
         type: int32
       - name: opt
         type: string
+  - name: facility
+    fields:
+      - name: id
+        type: cms.facility_id
+      - name: "no"
+        type: cms.facility_no
+      - name: state
+        type: enum.facility_state
+      - name: pos_x
+        type: int32
+      - name: pos_y
+        type: int32
+      - name: producing_item_no
+        type: cms.item_no
+      - name: producing_item_amount
+        type: int32
+      - name: end_us
+        type: cms.i64_id
   - name: stack_drop_item
     fields:
       - name: "no"

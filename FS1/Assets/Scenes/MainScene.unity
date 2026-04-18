@@ -1222,7 +1222,7 @@ GameObject:
   - component: {fileID: 1575229288}
   - component: {fileID: 1575229287}
   m_Layer: 0
-  m_Name: DefaultFacilitySpawner
+  m_Name: FacilitySpawner
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1238,8 +1238,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5bcfa1708ae2a2d43b6227449d0551d0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.DefaultFacilitySpawner
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.FacilitySpawner
 --- !u!4 &1575229288
 Transform:
   m_ObjectHideFlags: 0

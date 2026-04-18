@@ -610,4 +610,51 @@ namespace FS1.Cms
         }
     }
     
+
+    public struct FacilityId : IEquatable<FacilityId>
+    {
+        public ulong Value { get; }
+        
+        public FacilityId(ulong value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator ulong(FacilityId id) => id.Value;
+        public static implicit operator FacilityId(ulong value) => new FacilityId(value);
+
+        public static FacilityId Invalid => new FacilityId(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(FacilityId other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is FacilityId other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(FacilityId left, FacilityId right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(FacilityId left, FacilityId right)
+        {
+            return !left.Equals(right);
+        }
+    }
+    
 }
