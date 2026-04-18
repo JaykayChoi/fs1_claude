@@ -172,7 +172,9 @@ namespace FS1.Game.World
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.sortingLayerName = "Objects";
-            sr.sortingOrder = -(int)(go.transform.position.y * 100);
+            sr.sortingOrder = facility.IsPassable
+                ? -(int)(go.transform.position.y * 100) - 10000
+                : -(int)(go.transform.position.y * 100);
 
             // Block footprint tiles if facility is not passable.
             // The collision tilemap is iso (cellSize 1x0.5), matching the
