@@ -116,21 +116,52 @@ return \"done\";
 - **Larger map** (e.g. 128→192): island appears bigger, more tiles, lower px/tile (may look blurrier)
 - **Smaller map** (e.g. 128→96): island appears smaller, fewer tiles, higher px/tile (sharper)
 - PPU is auto-calculated: `sectionTextureWidth / (mapWidth / gridCols)`
-- **Must regenerate passability JSON** with the new grid dimensions
 - Camera background color should match deep ocean: `(17, 55, 88)`
+- After changing size, **also update `FLAT_WORLD_W/H` in `tools/python/generate_passability.py`** to match the new islandWidth/islandHeight.
+- Then run the passability script. **Pass 3× the map size** as the iso grid resolution so the iso diamond covers the full flat rect:
 
-## Current Values (as of 2026-04-12)
+```bash
+# e.g. map size 48 → iso grid 144 (= 3 * 48)
+/c/Python314/python tools/python/generate_passability.py \
+    reference/260409/map_v4_v2.png \
+    144 144 \
+    FS1/Assets/Resources/Data/passability.json
+```
+
+Why 3×? Iso cellSize is (1, 0.5) so the diamond fits the full rect only when `halfW + halfH ≥ 3 × mapHalf`. For a square iso grid (halfW = halfH), that means iso grid dim ≥ 3× map dim.
+
+## Collision Architecture
+
+- **Collision tilemap**: Runtime-created `IsoCollisionGrid` (Isometric layout, cellSize 1×0.5) with `CompositeCollider2D` on `Rigidbody2D (Static)`. Created in `PassabilityManager.SetupIsoColliderTilemap()`.
+- **Passability data**: iso cell grid, sampled from the source image via `generate_passability.py`. Cell (x, y) in JSON maps to iso grid cell (x - halfW, y - halfH).
+- **Facility collision**: Each footprint cell blocks one iso cell via `SetBlocked(posX+dx, posY+dy)` (CMS Width/Height define footprint).
+- **Character collider**: `CircleCollider2D`, radius 0.05, offset (0, -0.3). Small radius keeps the circle well inside one iso diamond (inradius 0.224) so the character does not bleed into adjacent blocked cells via CompositeCollider2D polygon edges.
+- **Blocking tile sprite**: 64×32 px (matches iso cell 1×0.5 world) so per-tile collider does not extend past the cell.
+
+## Debug Console (MainScene)
+
+- `grid` — toggle iso grid overlay
+- `collision` — toggle red diamond overlay for all blocked iso cells
+- `colvis` — toggle red circle showing the player's CircleCollider2D
+- `radius <value>` — set player collider radius at runtime
+- `coloffset <y>` — set player collider Y offset at runtime
+- `noclip` — toggle player collision off/on
+- `poslog` — toggle position log (foot position, 5×5 blocked cell grid, Physics2D hits)
+- `infotile` — show foot's iso cell and 4-neighbour blocked state
+
+## Current Values (as of 2026-04-19)
 
 | Item | Value |
 |------|-------|
 | Ground map source | `reference/260409/map_v4_v2.png` (8192×8192, upscaled with Upscayl) |
-| Passability data | `Resources/Data/passability.json` (192×192 grid, ~200KB) |
-| Map size | 192×192 tiles |
+| Passability data | `Resources/Data/passability.json` (144×144 iso grid) |
+| Map size | 48×48 tiles (flat world) |
 | Section grid | 4×4 = 16 sections |
 | Section resolution | 2048×2048 px each |
-| PPU per section | 2048 / 48 ≈ 42.67 |
+| PPU per section | 2048 / (48/4) ≈ 170.67 |
 | Camera background | RGB(17, 55, 88) |
 | Object spawner | Disabled |
+| Player collider | CircleCollider2D radius 0.05, offset (0, -0.3) |
 
 ## Key Files
 

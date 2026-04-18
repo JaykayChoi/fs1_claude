@@ -46,20 +46,53 @@ islandWidth/islandHeight 값 변경. 이미지는 그대로, 타일 그리드 �
 
 - **큰 맵** (128→192): 섬이 크게 보임, 타일당 px 감소 (흐릿할 수 있음)
 - **작은 맵** (128→96): 섬이 작게 보임, 타일당 px 증가 (선명)
-- PPU 자동 계산, **패서빌리티 JSON 재생성 필수** (새 그리드 크기로)
+- PPU 자동 계산
 - 카메라 배경색: RGB(17, 55, 88)
+- 크기 변경 후 **`tools/python/generate_passability.py` 안의 `FLAT_WORLD_W/H`**도 새 islandWidth에 맞게 수정.
+- 그 다음 패서빌리티 스크립트를 **맵 크기의 3배**로 실행 (iso 다이아몬드가 평면 rect 전체를 감싸려면):
 
-## 현재 값 (2026-04-12 기준)
+```bash
+# 예: 맵 48 → iso 그리드 144 (= 3 * 48)
+/c/Python314/python tools/python/generate_passability.py \
+    reference/260409/map_v4_v2.png \
+    144 144 \
+    FS1/Assets/Resources/Data/passability.json
+```
+
+왜 3×? iso cellSize가 (1, 0.5)라 다이아몬드가 평면 rect 전체를 담으려면 `halfW + halfH ≥ 3 × mapHalf` 필요. 정사각 iso 그리드면 iso dim ≥ 3 × map dim.
+
+## 충돌 구조
+
+- **충돌 타일맵**: 런타임 생성 `IsoCollisionGrid` (Isometric, cellSize 1×0.5) + `CompositeCollider2D` on `Rigidbody2D (Static)`. `PassabilityManager.SetupIsoColliderTilemap()`에서 생성.
+- **패서빌리티 데이터**: iso cell grid. `generate_passability.py`가 원본 이미지에서 샘플링. JSON cell (x, y) → iso 그리드 cell (x - halfW, y - halfH).
+- **시설물 충돌**: footprint cell 하나당 iso cell 하나 블록, `SetBlocked(posX+dx, posY+dy)` (CMS Width/Height = footprint).
+- **캐릭터 콜라이더**: `CircleCollider2D`, radius 0.05, offset (0, -0.3). 반경이 iso diamond inradius(0.224)보다 훨씬 작아야 인접 blocked cell과 CompositeCollider2D 폴리곤 엣지에서 phantom collision 안 남.
+- **블로킹 타일 스프라이트**: 64×32 px (iso cell 1×0.5 월드와 일치). 64×64이면 콜라이더가 cell보다 커짐.
+
+## 디버그 콘솔 (MainScene)
+
+- `grid` — iso grid 오버레이 토글
+- `collision` — 모든 blocked iso cell의 빨간 다이아몬드 오버레이 토글
+- `colvis` — 플레이어 CircleCollider2D 빨간 원 토글
+- `radius <값>` — 플레이어 콜라이더 반경 런타임 변경
+- `coloffset <y>` — 플레이어 콜라이더 Y offset 런타임 변경
+- `noclip` — 플레이어 충돌 끄기/켜기
+- `poslog` — 위치 로그 토글 (발 위치, 5×5 blocked cell grid, Physics2D hits)
+- `infotile` — 발의 iso cell 및 4방향 이웃 blocked 상태
+
+## 현재 값 (2026-04-19 기준)
 
 | 항목 | 값 |
 |------|-----|
 | 그라운드 맵 소스 | `reference/260409/map_v4_v2.png` (8192×8192, Upscayl 처리) |
-| 패서빌리티 데이터 | `Resources/Data/passability.json` (192×192 그리드, ~200KB) |
-| 맵 크기 | 192×192 타일 |
+| 패서빌리티 데이터 | `Resources/Data/passability.json` (144×144 iso 그리드) |
+| 맵 크기 | 48×48 타일 (flat 월드) |
 | 섹션 그리드 | 4×4 = 16개 |
 | 섹션 해상도 | 2048×2048 px |
+| PPU per section | 2048 / (48/4) ≈ 170.67 |
 | 카메라 배경색 | RGB(17, 55, 88) |
 | 오브젝트 스포너 | 비활성화 |
+| 플레이어 콜라이더 | CircleCollider2D radius 0.05, offset (0, -0.3) |
 
 ## 시설물 배치
 

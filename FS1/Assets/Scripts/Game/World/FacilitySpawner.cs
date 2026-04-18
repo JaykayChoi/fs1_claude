@@ -175,18 +175,25 @@ namespace FS1.Game.World
             sr.sortingOrder = -(int)(go.transform.position.y * 100);
 
             // Block footprint tiles if facility is not passable.
+            // The collision tilemap is iso (cellSize 1x0.5), matching the
+            // game's iso grid axes. Placing tiles at iso grid cells directly
+            // produces diamond colliders at the correct iso world positions.
             if (!facility.IsPassable && PassabilityManager.Instance != null)
             {
+                int blockedCount = 0;
                 for (int dx = 0; dx < facility.Width; dx++)
                 {
                     for (int dy = 0; dy < facility.Height; dy++)
                     {
                         PassabilityManager.Instance.SetBlocked(
-                            posX + dx,
-                            posY + dy,
-                            "facility");
+                            posX + dx, posY + dy, "facility");
+                        blockedCount++;
                     }
                 }
+                Debug.Log(
+                    $"[FacilitySpawner] {facility.Sprite} at ({posX},{posY}) "
+                    + $"W={facility.Width} H={facility.Height} "
+                    + $"blocked {blockedCount} cells");
             }
         }
     }

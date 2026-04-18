@@ -109,8 +109,13 @@ namespace FS1.Game.World
 
             if (passabilityJson != null)
             {
-                width = islandWidth;
-                height = islandHeight;
+                // Passability JSON carries its own dimensions (may differ from
+                // islandWidth/Height — e.g. a larger iso grid covering the
+                // whole island rather than just a central diamond).
+                var passData = JsonUtility.FromJson<PassabilityData>(
+                    passabilityJson.text);
+                width = passData.width;
+                height = passData.height;
                 tileData = LoadPassabilityJson(passabilityJson, width, height);
                 zoneData = null;
             }
@@ -172,7 +177,9 @@ namespace FS1.Game.World
                     tilemapRenderer.enabled = false;
                 }
 
-                sectionRenderer.BuildSections(width, height);
+                // Sections always render at islandWidth/Height world scale,
+                // independent of the passability grid resolution.
+                sectionRenderer.BuildSections(islandWidth, islandHeight);
             }
 
             // Block impassable tiles via PassabilityManager.

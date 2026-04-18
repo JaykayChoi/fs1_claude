@@ -66,7 +66,7 @@ namespace FS1.Game.World
             grid = tilemapBuilder.GetComponentInParent<Grid>();
             if (grid == null)
             {
-                grid = Object.FindAnyObjectByType<Grid>();
+                grid = PassabilityManager.FindMainGameGrid();
             }
 
             Debug.Log($"[ObjectSpawner] TreeDensityGrid={tilemapBuilder.TreeDensityGrid != null}");

@@ -57,8 +57,12 @@ namespace FS1.Game.Player
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             var collider = GetComponent<CircleCollider2D>();
-            collider.radius = 0.25f;
-            collider.offset = new Vector2(0f, -0.6f);
+            // Tiny radius so the character fits well inside a single iso cell
+            // (cellSize 1x0.5 → diamond inradius ≈ 0.224). Larger radii bleed
+            // into adjacent diamonds via CompositeCollider2D and block legit
+            // moves. Offset positions the circle at the visual feet location.
+            collider.radius = 0.05f;
+            collider.offset = new Vector2(0f, -0.3f);
 
             spriteRenderer = GetComponent<SpriteRenderer>();
             if (spriteRenderer == null)

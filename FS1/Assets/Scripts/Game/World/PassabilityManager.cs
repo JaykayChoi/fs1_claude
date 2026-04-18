@@ -10,6 +10,12 @@ namespace FS1.Game.World
     /// </summary>
     public sealed class PassabilityManager : MonoBehaviour
     {
+        /// <summary>
+        /// GameObject name for the runtime-created collision Grid.
+        /// Other code looking up the main game Grid should skip this one.
+        /// </summary>
+        public const string FlatCollisionGridName = "IsoCollisionGrid";
+
         [SerializeField]
         private Tilemap colliderTilemap;
 
@@ -20,10 +26,70 @@ namespace FS1.Game.World
         /// </summary>
         public static PassabilityManager Instance { get; private set; }
 
+        /// <summary>
+        /// Finds the main game Grid (the isometric/rectangle game grid set up
+        /// by RuntimeGridSwitcher), skipping the runtime flat collision grid.
+        /// Use this instead of FindAnyObjectByType&lt;Grid&gt;() everywhere in
+        /// gameplay code, because two Grids now exist in the scene.
+        /// </summary>
+        public static Grid FindMainGameGrid()
+        {
+            Grid[] grids = Object.FindObjectsByType<Grid>(FindObjectsSortMode.None);
+            foreach (Grid g in grids)
+            {
+                if (g.gameObject.name != FlatCollisionGridName)
+                {
+                    return g;
+                }
+            }
+            return null;
+        }
+
         private void Awake()
         {
             Instance = this;
+            SetupIsoColliderTilemap();
             CreateBlockingTile();
+        }
+
+        /// <summary>
+        /// Replaces the scene's colliderTilemap with a runtime-created
+        /// Isometric-layout tilemap. Placing a blocking tile at grid cell
+        /// (x, y) produces a diamond collider at the iso world position
+        /// matching the game's iso grid (the same grid the character moves
+        /// along). CompositeCollider2D is used to merge adjacent diamonds
+        /// into a single smooth shape, avoiding the corner-snag artefacts
+        /// that TilemapCollider2D alone produces on isometric tiles.
+        /// </summary>
+        private void SetupIsoColliderTilemap()
+        {
+            if (colliderTilemap != null)
+            {
+                colliderTilemap.gameObject.SetActive(false);
+            }
+
+            var gridGo = new GameObject(FlatCollisionGridName);
+            var grid = gridGo.AddComponent<Grid>();
+            grid.cellLayout = GridLayout.CellLayout.Isometric;
+            grid.cellSize = new Vector3(1f, 0.5f, 0f);
+
+            var tilemapGo = new GameObject("IsoCollisionTilemap");
+            tilemapGo.transform.SetParent(gridGo.transform, false);
+
+            colliderTilemap = tilemapGo.AddComponent<Tilemap>();
+
+            // Order matters for Composite + Tilemap collider setup:
+            // Rigidbody2D first (static), then Tilemap/TilemapCollider2D,
+            // then CompositeCollider2D, then set usedByComposite.
+            var rb = tilemapGo.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Static;
+
+            var tilemapCollider = tilemapGo.AddComponent<TilemapCollider2D>();
+
+            var composite = tilemapGo.AddComponent<CompositeCollider2D>();
+            composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
+
+            tilemapCollider.usedByComposite = true;
         }
 
         private void OnDestroy()
@@ -65,6 +131,18 @@ namespace FS1.Game.World
         }
 
         /// <summary>
+        /// Returns the cell bounds of all tiles currently blocked. Use this
+        /// to iterate every blocked tile, including ones outside the nominal
+        /// passability grid (e.g. facility footprints that spill past the
+        /// island edges).
+        /// </summary>
+        public BoundsInt GetBlockedBounds()
+        {
+            colliderTilemap.CompressBounds();
+            return colliderTilemap.cellBounds;
+        }
+
+        /// <summary>
         /// Blocks all impassable tiles during island build.
         /// Called by IslandTilemapBuilder after tile placement.
         /// </summary>
@@ -92,10 +170,17 @@ namespace FS1.Game.World
 
         private void CreateBlockingTile()
         {
+            // Sprite must match the iso cell world footprint (cellSize 1x0.5)
+            // at PPU=64 → 64x32 px. A 64x64 sprite would produce a 1x1 world
+            // collider, i.e. twice the iso cell height, which bleeds past the
+            // blocked cell into adjacent passable cells when CompositeCollider2D
+            // merges shapes.
             blockingTile = ScriptableObject.CreateInstance<Tile>();
-            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            const int spriteW = 64;
+            const int spriteH = 32;
+            var tex = new Texture2D(spriteW, spriteH, TextureFormat.RGBA32, false);
             var clear = new Color32(0, 0, 0, 0);
-            var pixels = new Color32[64 * 64];
+            var pixels = new Color32[spriteW * spriteH];
             for (int i = 0; i < pixels.Length; i++)
             {
                 pixels[i] = clear;
@@ -103,7 +188,7 @@ namespace FS1.Game.World
             tex.SetPixels32(pixels);
             tex.Apply();
             blockingTile.sprite = Sprite.Create(
-                tex, new Rect(0, 0, 64, 64),
+                tex, new Rect(0, 0, spriteW, spriteH),
                 new Vector2(0.5f, 0.5f), 64f);
             blockingTile.colliderType = Tile.ColliderType.Grid;
         }

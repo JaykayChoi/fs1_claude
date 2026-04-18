@@ -31,6 +31,11 @@ namespace GameDebug
         private readonly List<string> outputLines = new List<string>();
         private bool prevBackquote;
         private GameObject gridOverlay;
+        private GameObject collisionOverlay;
+        private bool posLogEnabled;
+        private Vector3 lastLoggedFootPos;
+        private float lastPosLogTime;
+        private GameObject colliderVisualizer;
 
         private void OnEnable()
         {
@@ -85,6 +90,93 @@ namespace GameDebug
             {
                 SubmitInput();
             }
+
+            if (posLogEnabled)
+            {
+                TickPosLog();
+            }
+
+            TickColliderVisualizer();
+        }
+
+        private void TickPosLog()
+        {
+            PlayerController player = FindPlayer();
+            if (player == null)
+            {
+                return;
+            }
+            Grid grid = PassabilityManager.FindMainGameGrid();
+
+            var col = player.GetComponent<CircleCollider2D>();
+            Vector3 transformPos = player.transform.position;
+            Vector3 footPos = transformPos
+                + (col != null ? (Vector3)col.offset : Vector3.zero);
+            float radius = col != null ? col.radius : 0f;
+
+            Vector3Int cell = grid != null
+                ? grid.WorldToCell(footPos)
+                : new Vector3Int(
+                    Mathf.FloorToInt(footPos.x),
+                    Mathf.FloorToInt(footPos.y),
+                    0);
+
+            // Log when foot moves >= 0.05 world units, OR at least once per
+            // second regardless (so a stuck character still produces output).
+            float moveDelta = Vector3.Distance(footPos, lastLoggedFootPos);
+            bool moved = moveDelta >= 0.05f;
+            bool timeElapsed = Time.time - lastPosLogTime >= 1f;
+            if (!moved && !timeElapsed)
+            {
+                return;
+            }
+            lastLoggedFootPos = footPos;
+            lastPosLogTime = Time.time;
+
+            PassabilityManager pm = PassabilityManager.Instance;
+
+            // Show blocked status of ALL iso cells within a 5x5 grid around
+            // the character's center cell. This catches cells whose diamond
+            // edges the character circle might touch but that 9-point sampling
+            // would miss.
+            string overlap = "";
+            if (pm != null)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int dy = 2; dy >= -2; dy--)
+                {
+                    for (int dx = -2; dx <= 2; dx++)
+                    {
+                        int cx = cell.x + dx;
+                        int cy = cell.y + dy;
+                        bool b = pm.IsBlocked(cx, cy);
+                        sb.Append(b ? "X" : ".");
+                    }
+                    sb.Append(" ");
+                }
+                overlap = sb.ToString();
+            }
+
+            // Ask Physics2D what colliders the character's circle actually
+            // touches. This bypasses the passability abstraction and tells
+            // us the true physics picture.
+            var hits = Physics2D.OverlapCircleAll(footPos, radius);
+            var hitSb = new System.Text.StringBuilder();
+            foreach (var h in hits)
+            {
+                if (h.gameObject == player.gameObject)
+                {
+                    continue;
+                }
+                hitSb.Append($" [{h.gameObject.name}:{h.GetType().Name}]");
+            }
+            string physicsHits = hitSb.Length == 0
+                ? " (none)"
+                : hitSb.ToString();
+
+            Log($"foot=({footPos.x:F2},{footPos.y:F2}) r={radius:F2} "
+                + $"centerCell=({cell.x},{cell.y}) overlap:{overlap}"
+                + $" physics:{physicsHits}");
         }
 
         private void SubmitInput()
@@ -186,6 +278,24 @@ namespace GameDebug
                 case "grid":
                     CmdGrid();
                     break;
+                case "collision":
+                    CmdCollision();
+                    break;
+                case "noclip":
+                    CmdNoClip();
+                    break;
+                case "poslog":
+                    CmdPosLog();
+                    break;
+                case "radius":
+                    CmdRadius(parts);
+                    break;
+                case "colvis":
+                    CmdColVis();
+                    break;
+                case "coloffset":
+                    CmdColOffset(parts);
+                    break;
                 case "cheat":
                     _ = CmdCheatAsync(parts);
                     break;
@@ -204,6 +314,12 @@ namespace GameDebug
             Log("unlimitzoom                    - Remove zoom-out limit");
             Log("speed <value>                  - Set player move speed");
             Log("grid                           - Toggle tile grid overlay");
+            Log("collision                      - Toggle blocked tile overlay (red)");
+            Log("noclip                         - Toggle player collision off/on");
+            Log("poslog                         - Toggle continuous position logging");
+            Log("radius <value>                 - Set player CircleCollider2D radius");
+            Log("colvis                         - Toggle red circle visualizing player collider");
+            Log("coloffset <y>                  - Set player CircleCollider2D Y offset");
             Log("cheat item <no> <amount> [lv]  - Give stack item");
             Log("cheat uitem <no>               - Give unique item");
         }
@@ -321,7 +437,7 @@ namespace GameDebug
 
             gridOverlay = new GameObject("DebugGridOverlay");
 
-            var grid = FindAnyObjectByType<Grid>();
+            var grid = PassabilityManager.FindMainGameGrid();
             bool isIsometric = grid != null
                 && grid.cellLayout == GridLayout.CellLayout.Isometric;
 
@@ -426,6 +542,256 @@ namespace GameDebug
             lr.SetPositions(positions.ToArray());
         }
 
+        private void CmdCollision()
+        {
+            if (collisionOverlay != null)
+            {
+                Object.Destroy(collisionOverlay);
+                collisionOverlay = null;
+                Log("Collision overlay OFF");
+                return;
+            }
+
+            PassabilityManager pm = PassabilityManager.Instance;
+            if (pm == null)
+            {
+                Log("PassabilityManager not found.");
+                return;
+            }
+
+            IslandTilemapBuilder builder =
+                FindAnyObjectByType<IslandTilemapBuilder>();
+            if (builder == null)
+            {
+                Log("Builder not found.");
+                return;
+            }
+
+            var wField = builder.GetType().GetField(
+                "islandWidth",
+                System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.Instance);
+            var hField = builder.GetType().GetField(
+                "islandHeight",
+                System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.Instance);
+
+            int mapW = (int)wField.GetValue(builder);
+            int mapH = (int)hField.GetValue(builder);
+
+            // Collision tilemap is iso. Draw a diamond for each blocked cell
+            // using the main game grid's CellToWorld (iso). Iterate a generous
+            // fixed range that covers any reasonable facility/passability
+            // cell, including ones outside the main passability grid.
+            Grid mainGrid = PassabilityManager.FindMainGameGrid();
+            const int IterRange = 150;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            int blockedCount = 0;
+
+            for (int x = -IterRange; x < IterRange; x++)
+            {
+                for (int y = -IterRange; y < IterRange; y++)
+                {
+                    if (!pm.IsBlocked(x, y))
+                    {
+                        continue;
+                    }
+
+                    Vector3 vs;
+                    Vector3 ve;
+                    Vector3 vn;
+                    Vector3 vw;
+
+                    if (mainGrid != null
+                        && mainGrid.cellLayout == GridLayout.CellLayout.Isometric)
+                    {
+                        vs = mainGrid.CellToWorld(new Vector3Int(x, y, 0));
+                        ve = mainGrid.CellToWorld(new Vector3Int(x + 1, y, 0));
+                        vn = mainGrid.CellToWorld(new Vector3Int(x + 1, y + 1, 0));
+                        vw = mainGrid.CellToWorld(new Vector3Int(x, y + 1, 0));
+                    }
+                    else
+                    {
+                        vs = new Vector3(x, y, 0f);
+                        ve = new Vector3(x + 1f, y, 0f);
+                        vn = new Vector3(x + 1f, y + 1f, 0f);
+                        vw = new Vector3(x, y + 1f, 0f);
+                    }
+
+                    int baseIndex = vertices.Count;
+                    vertices.Add(vs);
+                    vertices.Add(ve);
+                    vertices.Add(vn);
+                    vertices.Add(vw);
+                    triangles.Add(baseIndex);
+                    triangles.Add(baseIndex + 1);
+                    triangles.Add(baseIndex + 2);
+                    triangles.Add(baseIndex);
+                    triangles.Add(baseIndex + 2);
+                    triangles.Add(baseIndex + 3);
+                    blockedCount++;
+                }
+            }
+
+            collisionOverlay = new GameObject("DebugCollisionOverlay");
+            var mesh = new Mesh();
+            mesh.vertices = vertices.ToArray();
+            mesh.triangles = triangles.ToArray();
+            mesh.RecalculateNormals();
+
+            collisionOverlay.AddComponent<MeshFilter>().mesh = mesh;
+            var mr = collisionOverlay.AddComponent<MeshRenderer>();
+            var mat = new Material(Shader.Find("Sprites/Default"));
+            mat.color = new Color(1f, 0f, 0f, 0.35f);
+            mr.material = mat;
+            mr.sortingLayerName = "Objects";
+            mr.sortingOrder = 9998;
+
+            Log($"Collision overlay ON ({blockedCount} blocked tiles)");
+        }
+
+        private void CmdColOffset(string[] parts)
+        {
+            if (parts.Length < 2
+                || !float.TryParse(parts[1], out float y))
+            {
+                Log("Usage: coloffset <y>");
+                return;
+            }
+            PlayerController player = FindPlayer();
+            if (player == null)
+            {
+                Log("Player not found.");
+                return;
+            }
+            var col = player.GetComponent<CircleCollider2D>();
+            if (col == null)
+            {
+                Log("CircleCollider2D not found.");
+                return;
+            }
+            col.offset = new Vector2(0f, y);
+            Log($"Player collider offset set to (0, {y})");
+        }
+
+        private void CmdColVis()
+        {
+            if (colliderVisualizer != null)
+            {
+                Object.Destroy(colliderVisualizer);
+                colliderVisualizer = null;
+                Log("Collider visualizer OFF");
+                return;
+            }
+
+            PlayerController player = FindPlayer();
+            if (player == null)
+            {
+                Log("Player not found.");
+                return;
+            }
+            var col = player.GetComponent<CircleCollider2D>();
+            if (col == null)
+            {
+                Log("CircleCollider2D not found.");
+                return;
+            }
+
+            colliderVisualizer = new GameObject("DebugColliderVisualizer");
+            var lr = colliderVisualizer.AddComponent<LineRenderer>();
+            lr.material = new Material(Shader.Find("Sprites/Default"));
+            lr.startColor = new Color(1f, 0f, 0f, 0.9f);
+            lr.endColor = new Color(1f, 0f, 0f, 0.9f);
+            lr.startWidth = 0.03f;
+            lr.endWidth = 0.03f;
+            lr.sortingLayerName = "Objects";
+            lr.sortingOrder = 10000;
+            lr.loop = true;
+            const int segments = 32;
+            lr.positionCount = segments;
+            Log("Collider visualizer ON (red circle tracks player feet)");
+        }
+
+        private void TickColliderVisualizer()
+        {
+            if (colliderVisualizer == null)
+            {
+                return;
+            }
+            PlayerController player = FindPlayer();
+            if (player == null)
+            {
+                return;
+            }
+            var col = player.GetComponent<CircleCollider2D>();
+            if (col == null)
+            {
+                return;
+            }
+            Vector3 center = player.transform.position + (Vector3)col.offset;
+            float r = col.radius;
+            var lr = colliderVisualizer.GetComponent<LineRenderer>();
+            int segments = lr.positionCount;
+            for (int i = 0; i < segments; i++)
+            {
+                float ang = (float)i / segments * Mathf.PI * 2f;
+                Vector3 p = center
+                    + new Vector3(Mathf.Cos(ang) * r, Mathf.Sin(ang) * r, 0f);
+                lr.SetPosition(i, p);
+            }
+        }
+
+        private void CmdRadius(string[] parts)
+        {
+            if (parts.Length < 2
+                || !float.TryParse(parts[1], out float r))
+            {
+                Log("Usage: radius <value>");
+                return;
+            }
+            PlayerController player = FindPlayer();
+            if (player == null)
+            {
+                Log("Player not found.");
+                return;
+            }
+            var col = player.GetComponent<CircleCollider2D>();
+            if (col == null)
+            {
+                Log("CircleCollider2D not found.");
+                return;
+            }
+            col.radius = r;
+            Log($"Player collider radius set to {r}");
+        }
+
+        private void CmdNoClip()
+        {
+            PlayerController player = FindPlayer();
+            if (player == null)
+            {
+                Log("Player not found.");
+                return;
+            }
+            var col = player.GetComponent<CircleCollider2D>();
+            if (col == null)
+            {
+                Log("Player CircleCollider2D not found.");
+                return;
+            }
+            col.enabled = !col.enabled;
+            Log($"NoClip {(col.enabled ? "OFF (collision ON)" : "ON (collision OFF)")}");
+        }
+
+        private void CmdPosLog()
+        {
+            posLogEnabled = !posLogEnabled;
+            lastLoggedFootPos = new Vector3(float.NaN, float.NaN, 0f);
+            lastPosLogTime = -999f;
+            Log($"Position logging {(posLogEnabled ? "ON" : "OFF")}");
+        }
+
         private void CmdInfoTile()
         {
             PlayerController player = FindPlayer();
@@ -435,12 +801,16 @@ namespace GameDebug
                 return;
             }
 
-            Vector3 pos = player.transform.position;
+            // Use the collider center (feet) — that's what physics collides
+            // with, not the sprite center stored in transform.position.
+            var col = player.GetComponent<CircleCollider2D>();
+            Vector3 pos = player.transform.position
+                + (col != null ? (Vector3)col.offset : Vector3.zero);
 
             // This project uses an isometric grid (cellSize ~= (1, 0.5)).
             // Naive FloorToInt(pos.x/y) works for rectangular grids but gives
             // the wrong tile for isometric — use grid.WorldToCell to convert.
-            Grid grid = FindAnyObjectByType<Grid>();
+            Grid grid = PassabilityManager.FindMainGameGrid();
             Vector3Int cell;
             if (grid != null)
             {
@@ -456,12 +826,16 @@ namespace GameDebug
             int tx = cell.x;
             int ty = cell.y;
 
-            string info = $"Tile ({tx}, {ty})";
+            string info = $"Foot ({pos.x:F2},{pos.y:F2}) Tile ({tx}, {ty})";
 
             PassabilityManager pm = PassabilityManager.Instance;
             if (pm != null)
             {
-                info += $" | blocked={pm.IsBlocked(tx, ty)}";
+                info += $" | blocked={pm.IsBlocked(tx, ty)}"
+                    + $" N={pm.IsBlocked(tx, ty + 1)}"
+                    + $" S={pm.IsBlocked(tx, ty - 1)}"
+                    + $" E={pm.IsBlocked(tx + 1, ty)}"
+                    + $" W={pm.IsBlocked(tx - 1, ty)}";
             }
 
             IslandTilemapBuilder builder =
