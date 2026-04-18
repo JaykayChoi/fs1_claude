@@ -14,12 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsDefaultFacilityTable
   rows:
   - No: 1
-    FacilityNo: 186
+    FacilityNo: 334
     PosX: -19
     PosY: -25
     IsOwned: 1
   - No: 2
-    FacilityNo: 1
+    FacilityNo: 168
     PosX: -5
     PosY: -5
+    IsOwned: 0
+  - No: 3
+    FacilityNo: 302
+    PosX: -1
+    PosY: -1
     IsOwned: 0

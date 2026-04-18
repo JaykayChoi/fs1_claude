@@ -1015,6 +1015,266 @@ MonoBehaviour:
     Broadcasting: 0
     BroadcastingText: 
   - No: 1076
+    Name: "\uC544\uB124\uBAA8\uB124"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Anemone
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1077
+    Name: "\uD551\uD06C \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PinkChristmasTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1078
+    Name: "\uACE0\uAE09 \uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_AdvancedLollipopTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1079
+    Name: "\uCEE4\uB2E4\uB780 \uCE74\uB124\uC774\uC158 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_BigCarnationGarden
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1080
+    Name: "\uCE74\uB124\uC774\uC158 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_CarnationGarden
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1081
+    Name: "\uC7A5\uBBF8 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_RoseGarden
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1082
+    Name: "\uB208 \uC313\uC778 \uAD11\uB300\uBC84\uC12F"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyFlyAgaric
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1083
+    Name: "\uBBFC\uB4E4\uB808 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_DandelionGraden
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1084
+    Name: "\uC218\uC120\uD654"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Narcissus
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1085
+    Name: "\uD32C\uC9C0 \uD654\uBD84"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PansyFlowerPot
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1086
+    Name: "\uAC1C\uB098\uB9AC \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ForsythiaKoreana
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1087
+    Name: "\uC720\uCC44\uAF43 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_RapeFlower
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1088
+    Name: "\uACA8\uC6B8 \uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_WinterMetasequoiaTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1089
+    Name: "\uACE0\uAE09 \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_AdvancedChristmasTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1090
+    Name: "\uB208 \uC313\uC778 \uC804\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyAbiesholophyllaTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1091
+    Name: "\uB77C\uC77C\uB77D"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Lilac
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1092
+    Name: "\uBCF5\uC22D\uC544\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PeachTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1093
+    Name: "\uBD84\uD64D\uBC9A\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PinkCherryBlossom
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1094
+    Name: "\uC624\uB3D9\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PaulowniaTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1095
+    Name: "\uD504\uB9AC\uBBAC\uB7EC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Primula
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1096
     Name: "\uD574\uBC14\uB77C\uAE30"
     ItemType: 2
     InventoryCategory: 0
@@ -1027,7 +1287,20 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1077
+  - No: 1097
+    Name: "\uD654\uC774\uD2B8 \uCD08\uCF54\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_WhiteChocoTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1098
     Name: "\uC57C\uC0DD \uC218\uD480"
     ItemType: 2
     InventoryCategory: 0
@@ -1040,7 +1313,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1078
+  - No: 1099
     Name: "\uD070 \uB3C8\uB098\uBB34\uD480"
     ItemType: 2
     InventoryCategory: 0
@@ -1053,7 +1326,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1079
+  - No: 1100
     Name: "\uC791\uC740 \uB3C8\uB098\uBB34\uD480"
     ItemType: 2
     InventoryCategory: 0
@@ -1066,7 +1339,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1080
+  - No: 1101
     Name: "\uAC15\uC544\uC9C0\uD480"
     ItemType: 2
     InventoryCategory: 0
@@ -1079,7 +1352,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1081
+  - No: 1102
     Name: "\uC0AC\uCCA0\uC465"
     ItemType: 2
     InventoryCategory: 0
@@ -1092,7 +1365,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1082
+  - No: 1103
     Name: "\uC5B4\uB9B0 \uAC08\uB300"
     ItemType: 2
     InventoryCategory: 0
@@ -1105,7 +1378,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1083
+  - No: 1104
     Name: "\uAC08\uB300"
     ItemType: 2
     InventoryCategory: 0
@@ -1118,7 +1391,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1084
+  - No: 1105
     Name: "\uC791\uC740 \uACE0\uBAA9\uAE30\uB465"
     ItemType: 2
     InventoryCategory: 0
@@ -1131,7 +1404,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1085
+  - No: 1106
     Name: "\uD070 \uACE0\uBAA9\uAE30\uB465"
     ItemType: 2
     InventoryCategory: 0
@@ -1144,7 +1417,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1086
+  - No: 1107
     Name: "\uAE08\uD638 \uC120\uC778\uC7A5"
     ItemType: 2
     InventoryCategory: 0
@@ -1157,7 +1430,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1087
+  - No: 1108
     Name: "\uACF5\uC791 \uC120\uC778\uC7A5"
     ItemType: 2
     InventoryCategory: 0
@@ -1170,7 +1443,20 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1088
+  - No: 1109
+    Name: "\uB208 \uC313\uC778 \uC54C\uAD11\uB300\uBC84\uC12F"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_DeathAngel
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1110
     Name: "\uAD6D\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1183,7 +1469,20 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1089
+  - No: 1111
+    Name: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChristmasTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1112
     Name: "\uBD84\uD64D \uC57C\uC0DD\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1196,7 +1495,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1090
+  - No: 1113
     Name: "\uD478\uB978 \uC57C\uC0DD\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1209,7 +1508,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1091
+  - No: 1114
     Name: "\uC791\uC740 \uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 0
@@ -1222,7 +1521,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1092
+  - No: 1115
     Name: "\uC57C\uC0DD\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1235,7 +1534,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1093
+  - No: 1116
     Name: "\uB178\uB780\uC0C9 \uAD6D\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1248,7 +1547,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1094
+  - No: 1117
     Name: "\uB178\uB780\uC0C9 \uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 0
@@ -1261,7 +1560,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1095
+  - No: 1118
     Name: "\uC8FC\uD669\uC0C9 \uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 0
@@ -1274,7 +1573,20 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1096
+  - No: 1119
+    Name: "\uB208 \uC313\uC778 \uB3D9\uBC31\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyCamellia
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1120
     Name: "\uBCF4\uB77C\uC0C9 \uAD6D\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1287,7 +1599,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1097
+  - No: 1121
     Name: "\uB178\uB780\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1300,7 +1612,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1098
+  - No: 1122
     Name: "\uCF54\uC2A4\uBAA8\uC2A4 \uD654\uB2E8 2"
     ItemType: 2
     InventoryCategory: 0
@@ -1313,7 +1625,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1099
+  - No: 1123
     Name: "\uBD89\uC740\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1326,7 +1638,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1100
+  - No: 1124
     Name: "\uB2E4\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1339,7 +1651,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1101
+  - No: 1125
     Name: "\uD558\uC580\uC0C9 \uAD6D\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 0
@@ -1352,7 +1664,33 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1102
+  - No: 1126
+    Name: "\uB208 \uC313\uC778 \uC791\uC740 \uD5A5\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowySmallJuniperTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1127
+    Name: "\uCD08\uCF54 \uBC84\uC12F"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChocoMushroom
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1128
     Name: "\uD65C\uC5FD\uC218"
     ItemType: 2
     InventoryCategory: 0
@@ -1365,7 +1703,20 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1103
+  - No: 1129
+    Name: "\uB208 \uC313\uC778 \uD5A5\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyJuniperTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1130
     Name: "\uC815\uC6D0\uC218"
     ItemType: 2
     InventoryCategory: 0
@@ -1378,7 +1729,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1104
+  - No: 1131
     Name: "\uAD6C\uC0C1\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 0
@@ -1391,7 +1742,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1105
+  - No: 1132
     Name: "\uBC9A\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
     ItemType: 2
     InventoryCategory: 0
@@ -1404,7 +1755,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1106
+  - No: 1133
     Name: "\uCF54\uC2A4\uBAA8\uC2A4 \uD654\uB2E8 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1417,7 +1768,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1107
+  - No: 1134
     Name: "\uC57C\uC790\uC218"
     ItemType: 2
     InventoryCategory: 0
@@ -1430,7 +1781,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1108
+  - No: 1135
     Name: "\uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 0
@@ -1443,7 +1794,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1109
+  - No: 1136
     Name: "\uAC08\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
     ItemType: 2
     InventoryCategory: 0
@@ -1456,7 +1807,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1110
+  - No: 1137
     Name: "\uB2E8\uD48D\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 0
@@ -1469,7 +1820,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1111
+  - No: 1138
     Name: "\uC740\uD589\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 0
@@ -1482,7 +1833,98 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1112
+  - No: 1139
+    Name: "\uAE08\uB0AD\uD654"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Dicentra
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1140
+    Name: "\uB5A1\uAC08\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Oak
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1141
+    Name: "\uBB18\uBAA9"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Sapling
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1142
+    Name: "\uBBFC\uB4E4\uB808"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Dandelion
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1143
+    Name: "\uB9C9\uB300\uC0AC\uD0D5 \uAF43"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LollipopFlower
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1144
+    Name: "\uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LollipopTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1145
+    Name: "\uBC24\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChestnutTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1146
     Name: "\uBC84\uB4DC\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 0
@@ -1495,7 +1937,46 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1113
+  - No: 1147
+    Name: "\uC0AC\uCCA0\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SpindleTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1148
+    Name: "\uC19C\uC0AC\uD0D5 \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_CottonCandyTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1149
+    Name: "\uC790\uBAA9\uB828"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_MagnoliaLiliflora
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1150
     Name: "\uC790\uC791\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 0
@@ -1508,7 +1989,228 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1114
+  - No: 1151
+    Name: "\uCCA0\uCB49 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_AzaleasGarden
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1152
+    Name: "\uD32C\uC9C0 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PansyGarden
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1153
+    Name: "\uD638\uB450\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_WalnetTree
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1154
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad1
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1155
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 2"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad2
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1156
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 3"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad3
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1157
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 4"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad4
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1158
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 5"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad5
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1159
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 6"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad6
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1160
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 7"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad7
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1161
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad8
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1162
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 9"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad9
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1163
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 10"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad10
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1164
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 11"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad11
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1165
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 12"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad12
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1166
+    Name: "\uB208 \uC313\uC778 \uBB3C\uAE38 13"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWaterRoad13
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1167
+    Name: "\uB098\uBE44 \uD0C0\uC77C"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ButterflyTile
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1168
     Name: "\uAC08\uC0C9 \uD759\uAE38 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1521,7 +2223,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1115
+  - No: 1169
     Name: "\uAC80\uC740\uC0C9 \uD759\uAE38 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1534,7 +2236,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1116
+  - No: 1170
     Name: "\uD1B5\uB098\uBB34 \uAE38 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1547,7 +2249,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1117
+  - No: 1171
     Name: "\uD558\uC580\uC0C9 \uB3CC\uAE38 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1560,7 +2262,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1118
+  - No: 1172
     Name: "\uC6D0\uD615 \uB3CC\uAE38 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1573,7 +2275,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1119
+  - No: 1173
     Name: "\uBB3C\uAE38 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1586,7 +2288,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1120
+  - No: 1174
     Name: "\uBB3C\uAE38 2"
     ItemType: 2
     InventoryCategory: 0
@@ -1599,7 +2301,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1121
+  - No: 1175
     Name: "\uBB3C\uAE38 3"
     ItemType: 2
     InventoryCategory: 0
@@ -1612,7 +2314,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1122
+  - No: 1176
     Name: "\uBB3C\uAE38 4"
     ItemType: 2
     InventoryCategory: 0
@@ -1625,7 +2327,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1123
+  - No: 1177
     Name: "\uBB3C\uAE38 5"
     ItemType: 2
     InventoryCategory: 0
@@ -1638,7 +2340,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1124
+  - No: 1178
     Name: "\uBB3C\uAE38 6"
     ItemType: 2
     InventoryCategory: 0
@@ -1651,7 +2353,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1125
+  - No: 1179
     Name: "\uBB3C\uAE38 7"
     ItemType: 2
     InventoryCategory: 0
@@ -1664,7 +2366,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1126
+  - No: 1180
     Name: "\uBB3C\uAE38 8"
     ItemType: 2
     InventoryCategory: 0
@@ -1677,7 +2379,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1127
+  - No: 1181
     Name: "\uBB3C\uAE38 9"
     ItemType: 2
     InventoryCategory: 0
@@ -1690,7 +2392,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1128
+  - No: 1182
     Name: "\uBB3C\uAE38 10"
     ItemType: 2
     InventoryCategory: 0
@@ -1703,7 +2405,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1129
+  - No: 1183
     Name: "\uBB3C\uAE38 11"
     ItemType: 2
     InventoryCategory: 0
@@ -1716,7 +2418,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1130
+  - No: 1184
     Name: "\uBB3C\uAE38 12"
     ItemType: 2
     InventoryCategory: 0
@@ -1729,7 +2431,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1131
+  - No: 1185
     Name: "\uBB3C\uAE38 13"
     ItemType: 2
     InventoryCategory: 0
@@ -1742,7 +2444,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1132
+  - No: 1186
     Name: "\uBB3C\uAE38 14"
     ItemType: 2
     InventoryCategory: 0
@@ -1755,7 +2457,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1133
+  - No: 1187
     Name: "\uBB3C\uAE38 15"
     ItemType: 2
     InventoryCategory: 0
@@ -1768,7 +2470,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1134
+  - No: 1188
     Name: "\uC9C4\uD55C\uC0C9 \uB3CC\uAE38 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1781,7 +2483,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1135
+  - No: 1189
     Name: "\uB300\uB9AC\uC11D \uB3CC\uAE38 1"
     ItemType: 2
     InventoryCategory: 0
@@ -1794,7 +2496,267 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1136
+  - No: 1190
+    Name: "\uBB34\uB2F9\uBC8C\uB808 \uD0C0\uC77C"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_HarmoniaAxyridisTile
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1191
+    Name: "\uC791\uC740 \uBC14\uC704 \uB3CC\uAE38"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SmallStoneRoad
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1192
+    Name: "\uD070 \uBC14\uC704 \uB3CC\uAE38"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_BigStoneRoad
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1193
+    Name: "\uC9D5\uAC80\uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SteppingStoneBridge
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1194
+    Name: "\uC124\uB0A0 \uC120\uBB3C\uC138\uD2B8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LunarNewYearGiftSet
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1195
+    Name: "\uC591 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SheepIceSculpture
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1196
+    Name: "\uB9C9\uB300\uACFC\uC790"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnackStick
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1197
+    Name: "\uACE0\uAE09 \uAC00\uC871 \uB3D9\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_AdvancedFamilyStatue
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1198
+    Name: "\uC0AC\uB791\uC758 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LovelyWelcomeSign
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1199
+    Name: "\uC544\uCE58\uD615 \uB3CC\uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ArchStoneBridge
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1200
+    Name: "\uAC00\uC871 \uB3D9\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_FamilyStatue
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1201
+    Name: "\uC5B4\uB9B0\uC774 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChildrenWelcomeSign
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1202
+    Name: "\uAC00\uC871 \uBCA4\uCE58"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_FamilyBench
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1203
+    Name: "\uCEE4\uD50C \uBCA4\uCE58"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_CoupleBench
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1204
+    Name: "\uC77C\uC790\uD615 \uB3CC\uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_StraightLineStoneBridge
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1205
+    Name: "\uACE0\uAE09 \uACA8\uC6B8 \uC591\uCD08"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_AdvancedWinterCandle
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1206
+    Name: "\uACE0\uAE09 \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_AdvancedChristmasWelcomeSign
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1207
+    Name: "\uB208\uC0AC\uB78C \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowManCrystalBall
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1208
+    Name: "\uC2E0\uB144 \uD658\uC601 \uD48D\uC120"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_NewYearBalloon
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1209
+    Name: "\uB110\uB6F0\uAE30\uC591"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_NeolttwigiSheep
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1210
     Name: "\uACE0\uAE09 \uBC1C\uB80C\uD0C0\uC778 \uC120\uBB3C\uC138\uD2B8"
     ItemType: 2
     InventoryCategory: 0
@@ -1807,7 +2769,189 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1137
+  - No: 1211
+    Name: "\uB208 \uC313\uC778 \uACE0\uAE09 \uC6D0\uD615 \uD0C1\uC790"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyAdvancedRoundTable
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1212
+    Name: "\uB208\uC0AC\uB78C \uB0A8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowManMale
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1213
+    Name: "\uB208\uC0AC\uB78C \uC5EC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowManFemale
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1214
+    Name: "\uB208\uC0AC\uB78C \uAC00\uC871"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowManFamily
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1215
+    Name: "\uB5A1\uAD6D \uAC00\uB9C8\uC1A5"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_RiceCakeSoupIronPot
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1216
+    Name: "\uBC30 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ShipIceSculpture
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1217
+    Name: "\uC0B0\uD0C0\uAC00 \uB2E4\uB140\uAC04 \uC591\uB9D0"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SantaCameSocks
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1218
+    Name: "\uC5BC\uC74C \uB09A\uC2DC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_IceFishing
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1219
+    Name: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uB798\uBE57"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_EasterEggRabbit
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1220
+    Name: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_EasterEggGarden
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1221
+    Name: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uBCBD\uB09C\uB85C"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChristmasFirePlace
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1222
+    Name: "\uB208 \uC313\uC778 \uC791\uC740 \uB3CC\uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowySmallStoneBridge
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1223
+    Name: "\uB8E8\uB3CC\uD504 \uB208\uC370\uB9E4"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_Rudolphsleigh
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1224
+    Name: "\uC124\uB0A0 \uCC28\uB840\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LunarNewYearMemorialTable
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1225
     Name: "\uC7A5\uAD70\uD130"
     ItemType: 2
     InventoryCategory: 0
@@ -1820,7 +2964,46 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1138
+  - No: 1226
+    Name: "\uD638\uBC15\uB9C8\uCC28 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PumpkinCarriageIceSculpture
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1227
+    Name: "\uD558\uC580 \uC591\uB5BC \uBAA9\uC7A5"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SheepFence
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1228
+    Name: "\uAC80\uC740 \uC591\uB5BC \uBAA9\uC7A5"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_BlackSheepFence
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1229
     Name: "\uC815\uAD00\uBC31\uB828\uC9C0"
     ItemType: 2
     InventoryCategory: 0
@@ -1833,7 +3016,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1139
+  - No: 1230
     Name: "\uC791\uC740 \uC6B0\uCCB4\uD1B5"
     ItemType: 2
     InventoryCategory: 0
@@ -1846,7 +3029,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1140
+  - No: 1231
     Name: "\uD658\uC601 \uD33B\uB9D0"
     ItemType: 2
     InventoryCategory: 0
@@ -1859,7 +3042,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1141
+  - No: 1232
     Name: "\uCCAB\uD0A4\uC2A4 \uD33B\uB9D0"
     ItemType: 2
     InventoryCategory: 0
@@ -1872,7 +3055,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1142
+  - No: 1233
     Name: "\uD070 \uBC14\uC704"
     ItemType: 2
     InventoryCategory: 0
@@ -1885,7 +3068,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1143
+  - No: 1234
     Name: "\uC774\uB07C\uC11D"
     ItemType: 2
     InventoryCategory: 0
@@ -1898,7 +3081,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1144
+  - No: 1235
     Name: "\uC791\uACE0 \uC5B4\uB450\uC6B4 \uBC14\uC704"
     ItemType: 2
     InventoryCategory: 0
@@ -1911,7 +3094,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1145
+  - No: 1236
     Name: "\uC791\uACE0 \uBC1D\uC740 \uBC14\uC704"
     ItemType: 2
     InventoryCategory: 0
@@ -1924,7 +3107,20 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1146
+  - No: 1237
+    Name: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChristmasWelcomeSign
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1238
     Name: "2\uAE38 \uC774\uC815\uD45C"
     ItemType: 2
     InventoryCategory: 0
@@ -1937,7 +3133,46 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1147
+  - No: 1239
+    Name: "2015\uB144 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_2015WelcomeSign
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1240
+    Name: "2015\uB144 \uD658\uC601 \uD604\uC218\uB9C9"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_2015WelcomeBanner
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1241
+    Name: "\uB208 \uC313\uC778 \uC6D0\uD615 \uD0C1\uC790"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyRoundTable
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1242
     Name: "3\uAE38 \uC774\uC815\uD45C"
     ItemType: 2
     InventoryCategory: 0
@@ -1950,20 +3185,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1148
-    Name: "\uBB34\uB2AC\uC11D"
-    ItemType: 2
-    InventoryCategory: 0
-    ItemGrade: 0
-    MaxAmount: 10000
-    Image: Icon_Facility_Eco_PatternedStone
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingText: 
-  - No: 1149
+  - No: 1243
     Name: "\uB208\uC0AC\uB78C \uB3D9\uC0C1"
     ItemType: 2
     InventoryCategory: 0
@@ -1976,7 +3198,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1150
+  - No: 1244
     Name: "\uC0B0\uC218\uACBD\uC11D"
     ItemType: 2
     InventoryCategory: 0
@@ -1989,7 +3211,20 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1151
+  - No: 1245
+    Name: "\uBB34\uB2AC\uC11D"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PatternedStone
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1246
     Name: "\uC0C9\uCC44\uC11D"
     ItemType: 2
     InventoryCategory: 0
@@ -2002,7 +3237,98 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1152
+  - No: 1247
+    Name: "\uC124\uB0A0 \uBCF5\uC138\uD2B8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LunarNewYearLuckySet
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1248
+    Name: "\uACA8\uC6B8 \uC591\uCD08"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_WinterCandle
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1249
+    Name: "\uB300\uBA38\uB9AC \uB208\uC0AC\uB78C"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowManBald
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1250
+    Name: "\uBC00\uC9DA\uBAA8\uC790 \uB208\uC0AC\uB78C"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowManStrawHat
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1251
+    Name: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uC591\uB9D0"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChristmasSocks
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1252
+    Name: "\uBC29\uD328\uC5F0"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ShieldKite
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1253
+    Name: "\uB208 \uC313\uC778 \uC791\uC740 \uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowySmallBridge
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1254
     Name: "\uBD89\uC740 \uC9C0\uBD95 \uAC8C\uC2DC\uD310"
     ItemType: 2
     InventoryCategory: 0
@@ -2015,7 +3341,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1153
+  - No: 1255
     Name: "\uC9C4\uD55C \uB098\uBB34 \uAC8C\uC2DC\uD310"
     ItemType: 2
     InventoryCategory: 0
@@ -2028,7 +3354,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1154
+  - No: 1256
     Name: "\uBC1C\uB80C\uD0C0\uC778 \uC120\uBB3C\uC138\uD2B8"
     ItemType: 2
     InventoryCategory: 0
@@ -2041,7 +3367,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1155
+  - No: 1257
     Name: "\uD5C8\uC218\uC544\uBE44"
     ItemType: 2
     InventoryCategory: 0
@@ -2054,7 +3380,33 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1156
+  - No: 1258
+    Name: "\uBCBD\uB09C\uB85C"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_FirePlace
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1259
+    Name: "\uACF0 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_BearIceSculpture
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1260
     Name: "\uD558\uB298 \uC5F0\uBABB"
     ItemType: 2
     InventoryCategory: 0
@@ -2067,7 +3419,163 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1157
+  - No: 1261
+    Name: "\uBC31\uC870 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SwanIceSculpture
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1262
+    Name: "\uB5A1 \uC808\uAD6C"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_RiceCakeLargeMortar
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1263
+    Name: "\uC0AC\uD0D5 \uC758\uC790"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_CandyChair
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1264
+    Name: "\uC124\uB0A0 \uC544\uCE68\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LunarNewYearBreakfastTable
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1265
+    Name: "\uC2A4\uB178\uC6B0 \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowCrystalBall
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1266
+    Name: "\uC678\uB85C\uC6B4 \uB8E8\uB3CC\uD504 \uB208\uC370\uB9E4"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LonelyRudolphsleigh
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1267
+    Name: "\uC6A9 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_DragonIceSculpture
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1268
+    Name: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uBC14\uAD6C\uB2C8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_EasterEggBasket
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1269
+    Name: "\uCC38\uB098\uBB34 \uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_OakBridge
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1270
+    Name: "\uC0DD\uD06C\uB9BC \uACFC\uC790\uC9D1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_FreshCreamSnackHouse
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1271
+    Name: "\uC0AC\uB791\uC774 \uD53C\uB294 \uC885\uD0D1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LovelyBelfry
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1272
+    Name: "\uC0AC\uB791\uC774 \uD53C\uB294 \uC9D1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LovelyHouse
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1273
     Name: "\uACE0\uD48D\uC2A4\uB7F0 \uC885\uD0D1"
     ItemType: 2
     InventoryCategory: 0
@@ -2080,7 +3588,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1158
+  - No: 1274
     Name: "\uD574\uBC14\uB77C\uAE30 \uD48D\uCC28"
     ItemType: 2
     InventoryCategory: 0
@@ -2093,7 +3601,33 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1159
+  - No: 1275
+    Name: "\uAD81\uC804 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_PalaceIceSculpture
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1276
+    Name: "\uC2DC\uBCA0\uB9AC\uC548 \uD5C8\uC2A4\uD0A4 \uC774\uAE00\uB8E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SiberianHuskyIgloo
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1277
     Name: "\uD478\uB978\uBE5B \uC720\uB9AC\uC628\uC2E4"
     ItemType: 2
     InventoryCategory: 0
@@ -2106,7 +3640,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1160
+  - No: 1278
     Name: "\uB808\uB4DC\uB8E8\uD504 \uCF54\uD2F0\uC9C0"
     ItemType: 2
     InventoryCategory: 0
@@ -2119,7 +3653,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1161
+  - No: 1279
     Name: "\uBE14\uB8E8\uB8E8\uD504 \uCF54\uD2F0\uC9C0"
     ItemType: 2
     InventoryCategory: 0
@@ -2132,7 +3666,33 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1162
+  - No: 1280
+    Name: "\uCD08\uCF54\uB9BF \uACFC\uC790\uC9D1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChocolateSnackHouse
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1281
+    Name: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uC0B0\uC7A5"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChristmasMountainCabin
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1282
     Name: "\uC6B0\uB4E0\uD558\uC6B0\uC2A4"
     ItemType: 2
     InventoryCategory: 0
@@ -2145,7 +3705,33 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1163
+  - No: 1283
+    Name: "\uC791\uC740 \uC774\uAE00\uB8E8"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SmallIgloo
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1284
+    Name: "\uB208 \uC313\uC778 \uC0B0\uC7A5"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyMountainCabin
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1285
     Name: "\uCCAB\uD0A4\uC2A4 \uC7A5\uC18C"
     ItemType: 2
     InventoryCategory: 0
@@ -2158,7 +3744,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1164
+  - No: 1286
     Name: "2\uB2E8 \uBD84\uC218"
     ItemType: 2
     InventoryCategory: 0
@@ -2171,7 +3757,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1165
+  - No: 1287
     Name: "\uB3CC\uD0D1 \uBD84\uC218"
     ItemType: 2
     InventoryCategory: 0
@@ -2184,7 +3770,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1166
+  - No: 1288
     Name: "\uD070 \uC6C0\uB9C9\uC9D1"
     ItemType: 2
     InventoryCategory: 0
@@ -2197,7 +3783,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1167
+  - No: 1289
     Name: "\uC791\uC740 \uC6C0\uB9C9\uC9D1"
     ItemType: 2
     InventoryCategory: 0
@@ -2210,7 +3796,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1168
+  - No: 1290
     Name: "\uB465\uADFC \uCD08\uAC00\uC9C0\uBD95 \uC815\uC790"
     ItemType: 2
     InventoryCategory: 0
@@ -2223,7 +3809,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1169
+  - No: 1291
     Name: "\uCD08\uAC00\uC9C0\uBD95 \uC815\uC790"
     ItemType: 2
     InventoryCategory: 0
@@ -2236,7 +3822,241 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1170
+  - No: 1292
+    Name: "\uC81C\uC57C\uC758 \uC885"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_WatchNightBell
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1293
+    Name: "\uCD08\uCF54 \uBE44\uC2A4\uD0B7 \uACFC\uC790\uC9D1"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_ChocoBiscuitSnackHouse
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1294
+    Name: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWall1
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1295
+    Name: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWall2
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1296
+    Name: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWall3
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1297
+    Name: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uD558)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWall4
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1298
+    Name: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWall5
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1299
+    Name: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyWall6
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1300
+    Name: "\uB208 \uC313\uC778 \uCCA0\uC81C \uC7A5\uC2DD \uB2F4\uBCBC\uB77D(\uC55E1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyOrnamentalWall1
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1301
+    Name: "\uB208 \uC313\uC778 \uCCA0\uC81C \uC7A5\uC2DD \uB2F4\uBCBC\uB77D(\uC55E2)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_SnowyOrnamentalWall2
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1302
+    Name: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_MuntinStoneWall1
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1303
+    Name: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_MuntinStoneWall2
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1304
+    Name: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_MuntinStoneWall3
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1305
+    Name: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uD558)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_MuntinStoneWall4
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1306
+    Name: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_MuntinStoneWall5
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1307
+    Name: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_MuntinStoneWall6
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1308
+    Name: "\uAE34 \uCC3D\uC0B4 \uB3CC\uB2F4 (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LongMuntinStoneWall1
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1309
+    Name: "\uAE34 \uCC3D\uC0B4 \uB3CC\uB2F4 (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LongMuntinStoneWall2
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1310
     Name: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC"
     ItemType: 2
     InventoryCategory: 0
@@ -2249,7 +4069,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1171
+  - No: 1311
     Name: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uC0C1)"
     ItemType: 2
     InventoryCategory: 0
@@ -2262,7 +4082,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1172
+  - No: 1312
     Name: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uD558)"
     ItemType: 2
     InventoryCategory: 0
@@ -2275,7 +4095,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1173
+  - No: 1313
     Name: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uC88C)"
     ItemType: 2
     InventoryCategory: 0
@@ -2288,7 +4108,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1174
+  - No: 1314
     Name: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
     ItemType: 2
     InventoryCategory: 0
@@ -2301,7 +4121,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1175
+  - No: 1315
     Name: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC"
     ItemType: 2
     InventoryCategory: 0
@@ -2314,7 +4134,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1176
+  - No: 1316
     Name: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC0C1)"
     ItemType: 2
     InventoryCategory: 0
@@ -2327,7 +4147,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1177
+  - No: 1317
     Name: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uD558)"
     ItemType: 2
     InventoryCategory: 0
@@ -2340,7 +4160,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1178
+  - No: 1318
     Name: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC88C)"
     ItemType: 2
     InventoryCategory: 0
@@ -2353,7 +4173,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1179
+  - No: 1319
     Name: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
     ItemType: 2
     InventoryCategory: 0
@@ -2366,7 +4186,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1180
+  - No: 1320
     Name: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC"
     ItemType: 2
     InventoryCategory: 0
@@ -2379,7 +4199,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1181
+  - No: 1321
     Name: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uC0C1)"
     ItemType: 2
     InventoryCategory: 0
@@ -2392,7 +4212,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1182
+  - No: 1322
     Name: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uD558)"
     ItemType: 2
     InventoryCategory: 0
@@ -2405,7 +4225,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1183
+  - No: 1323
     Name: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uC88C)"
     ItemType: 2
     InventoryCategory: 0
@@ -2418,7 +4238,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1184
+  - No: 1324
     Name: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
     ItemType: 2
     InventoryCategory: 0
@@ -2431,7 +4251,111 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1185
+  - No: 1325
+    Name: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LogFence1
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1326
+    Name: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LogFence2
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1327
+    Name: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LogFence3
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1328
+    Name: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uD558)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LogFence4
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1329
+    Name: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LogFence5
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1330
+    Name: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LogFence6
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1331
+    Name: "\uAE34 \uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LongLogFence1
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1332
+    Name: "\uAE34 \uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 10000
+    Image: Icon_Facility_Eco_LongLogFence2
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 1333
     Name: "\uB9C8\uC744\uD68C\uAD00 1\uB2E8\uACC4"
     ItemType: 2
     InventoryCategory: 0
@@ -2444,7 +4368,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1186
+  - No: 1334
     Name: "\uB9C8\uC744\uD68C\uAD00 2\uB2E8\uACC4"
     ItemType: 2
     InventoryCategory: 0
@@ -2457,7 +4381,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1187
+  - No: 1335
     Name: "\uB9C8\uC744\uD68C\uAD00 3\uB2E8\uACC4"
     ItemType: 2
     InventoryCategory: 0
@@ -2470,7 +4394,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1188
+  - No: 1336
     Name: "\uB9C8\uC744\uD68C\uAD00 4\uB2E8\uACC4"
     ItemType: 2
     InventoryCategory: 0
@@ -2483,7 +4407,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1189
+  - No: 1337
     Name: "\uB9C8\uC744\uD68C\uAD00 5\uB2E8\uACC4"
     ItemType: 2
     InventoryCategory: 0
@@ -2496,7 +4420,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1190
+  - No: 1338
     Name: "\uB9C8\uC744\uD68C\uAD00 6\uB2E8\uACC4"
     ItemType: 2
     InventoryCategory: 0
@@ -2509,7 +4433,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1191
+  - No: 1339
     Name: "\uBB34\uC5ED\uC120"
     ItemType: 2
     InventoryCategory: 0
@@ -2522,7 +4446,7 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
-  - No: 1192
+  - No: 1340
     Name: "\uBB34\uC5ED \uC13C\uD130"
     ItemType: 2
     InventoryCategory: 0

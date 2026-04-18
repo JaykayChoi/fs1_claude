@@ -33,6 +33,9 @@ namespace FS1.Game.Camera
         [SerializeField]
         private float dragPanSpeed = 0.01f;
 
+        [SerializeField]
+        private float defaultZoom = 6f;
+
         private UnityEngine.Camera cam;
         private float targetZoom;
         private Vector2 dragPanOrigin;
@@ -43,7 +46,8 @@ namespace FS1.Game.Camera
         private void Awake()
         {
             cam = GetComponent<UnityEngine.Camera>();
-            targetZoom = cam.orthographicSize;
+            targetZoom = defaultZoom;
+            cam.orthographicSize = defaultZoom;
             // Y-sort handled via manual sortingOrder on each sprite.
         }
 

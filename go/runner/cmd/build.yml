@@ -400,6 +400,7 @@ Bats:
     Name: Cms minimal fast
     OnError: Continue
     Cmds:
+      - git submodule update
       - cmstool 실행
       - Unity 배치 모드로 ScriptableObject 생성
       - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정

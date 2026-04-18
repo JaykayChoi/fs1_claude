@@ -47,7 +47,7 @@ namespace FS1.Game.Player
         private const int FrameWidth = 150;
         private const int FrameHeight = 162;
         private const int SheetColumns = 5;
-        private const float SpritePPU = 100f;
+        private const float SpritePPU = 200f;
 
         private void Awake()
         {

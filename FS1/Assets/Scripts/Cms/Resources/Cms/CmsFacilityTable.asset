@@ -38,9 +38,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_AppleTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: 5e100000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 17040000
+    Width: 1
+    Height: 1
     Sprite: Facility_AppleTree_1
     IsPassable: 0
   - No: 4
@@ -58,9 +58,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_BananaTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: b11a0000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: ac060000
+    Width: 1
+    Height: 1
     Sprite: Facility_BananaTree_1
     IsPassable: 0
   - No: 6
@@ -68,9 +68,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_OliveTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: 01270000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: c0090000
+    Width: 1
+    Height: 1
     Sprite: Facility_OliveTree_1
     IsPassable: 0
   - No: 7
@@ -88,9 +88,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_CoffeeTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: 9c3f0000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: e70f0000
+    Width: 1
+    Height: 1
     Sprite: Facility_CoffeeTree_1
     IsPassable: 0
   - No: 9
@@ -98,9 +98,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_CoconutTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: ab500000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 2b140000
+    Width: 1
+    Height: 1
     Sprite: Facility_CoconutTree_1
     IsPassable: 0
   - No: 10
@@ -118,9 +118,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_AcaciaTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: b4700000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 2d1c0000
+    Width: 1
+    Height: 1
     Sprite: Facility_AcaciaTree_1
     IsPassable: 0
   - No: 12
@@ -138,9 +138,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_AlmondTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: b1a40000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 2c290000
+    Width: 1
+    Height: 1
     Sprite: Facility_AlmondTree_1
     IsPassable: 0
   - No: 14
@@ -148,9 +148,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_CacaoTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: 68bd0000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 5a2f0000
+    Width: 1
+    Height: 1
     Sprite: Facility_CacaoTree_1
     IsPassable: 0
   - No: 15
@@ -158,9 +158,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_CherryTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: 89e00000
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 22380000
+    Width: 1
+    Height: 1
     Sprite: Facility_CherryTree_1
     IsPassable: 0
   - No: 16
@@ -178,9 +178,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_MulBerryTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: c1190100
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 70460000
+    Width: 1
+    Height: 1
     Sprite: Facility_MulBerryTree_1
     IsPassable: 0
   - No: 18
@@ -188,9 +188,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_PapayaTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: 002e0100
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 804b0000
+    Width: 1
+    Height: 1
     Sprite: Facility_PapayaTree_1
     IsPassable: 0
   - No: 19
@@ -198,9 +198,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_MangoTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: d3420100
-    Width: 2
-    Height: 2
+    MaterialItemQtys: b5500000
+    Width: 1
+    Height: 1
     Sprite: Facility_MangoTree_1
     IsPassable: 0
   - No: 20
@@ -208,9 +208,9 @@ MonoBehaviour:
     FacilityType: 1
     Image: Facility_UI_GrapeFruitTree
     MaterialItemNos: 01000000
-    MaterialItemQtys: 37580100
-    Width: 2
-    Height: 2
+    MaterialItemQtys: 0e560000
+    Width: 1
+    Height: 1
     Sprite: Facility_GrapeFruitTree_1
     IsPassable: 0
   - No: 21
@@ -776,6 +776,206 @@ MonoBehaviour:
   - No: 77
     ItemNo: 1076
     FacilityType: 5
+    Image: Facility_UI_Eco_Anemone
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_Anemone_1
+    IsPassable: 0
+  - No: 78
+    ItemNo: 1077
+    FacilityType: 5
+    Image: Facility_UI_Eco_PinkChristmasTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_PinkChristmasTree_1
+    IsPassable: 0
+  - No: 79
+    ItemNo: 1078
+    FacilityType: 5
+    Image: Facility_UI_Eco_AdvancedLollipopTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_AdvancedLollipopTree_1
+    IsPassable: 0
+  - No: 80
+    ItemNo: 1079
+    FacilityType: 5
+    Image: Facility_UI_Eco_BigCarnationGarden
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_BigCarnationGarden_1
+    IsPassable: 0
+  - No: 81
+    ItemNo: 1080
+    FacilityType: 5
+    Image: Facility_UI_Eco_CarnationGarden
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 70580000
+    Width: 1
+    Height: 2
+    Sprite: Facility_Eco_CarnationGarden_1
+    IsPassable: 0
+  - No: 82
+    ItemNo: 1081
+    FacilityType: 5
+    Image: Facility_UI_Eco_RoseGarden
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_RoseGarden_1
+    IsPassable: 0
+  - No: 83
+    ItemNo: 1082
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyFlyAgaric
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyFlyAgaric_1
+    IsPassable: 0
+  - No: 84
+    ItemNo: 1083
+    FacilityType: 5
+    Image: Facility_UI_Eco_DandelionGraden
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_DandelionGraden_1
+    IsPassable: 0
+  - No: 85
+    ItemNo: 1084
+    FacilityType: 5
+    Image: Facility_UI_Eco_Narcissus
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_Narcissus_1
+    IsPassable: 0
+  - No: 86
+    ItemNo: 1085
+    FacilityType: 5
+    Image: Facility_UI_Eco_PansyFlowerPot
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_PansyFlowerPot_1
+    IsPassable: 0
+  - No: 87
+    ItemNo: 1086
+    FacilityType: 5
+    Image: Facility_UI_Eco_ForsythiaKoreana
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 2
+    Sprite: Facility_Eco_ForsythiaKoreana_1
+    IsPassable: 0
+  - No: 88
+    ItemNo: 1087
+    FacilityType: 5
+    Image: Facility_UI_Eco_RapeFlower
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 1
+    Sprite: Facility_Eco_RapeFlower_1
+    IsPassable: 0
+  - No: 89
+    ItemNo: 1088
+    FacilityType: 5
+    Image: Facility_UI_Eco_WinterMetasequoiaTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_WinterMetasequoiaTree_1
+    IsPassable: 0
+  - No: 90
+    ItemNo: 1089
+    FacilityType: 5
+    Image: Facility_UI_Eco_AdvancedChristmasTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_AdvancedChristmasTree_1
+    IsPassable: 0
+  - No: 91
+    ItemNo: 1090
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyAbiesholophyllaTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnowyAbiesholophyllaTree_1
+    IsPassable: 0
+  - No: 92
+    ItemNo: 1091
+    FacilityType: 5
+    Image: Facility_UI_Eco_Lilac
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_Lilac_1
+    IsPassable: 0
+  - No: 93
+    ItemNo: 1092
+    FacilityType: 5
+    Image: Facility_UI_Eco_PeachTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_PeachTree_1
+    IsPassable: 0
+  - No: 94
+    ItemNo: 1093
+    FacilityType: 5
+    Image: Facility_UI_Eco_PinkCherryBlossom
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_PinkCherryBlossom_1
+    IsPassable: 0
+  - No: 95
+    ItemNo: 1094
+    FacilityType: 5
+    Image: Facility_UI_Eco_PaulowniaTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_PaulowniaTree_1
+    IsPassable: 0
+  - No: 96
+    ItemNo: 1095
+    FacilityType: 5
+    Image: Facility_UI_Eco_Primula
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_Primula_1
+    IsPassable: 0
+  - No: 97
+    ItemNo: 1096
+    FacilityType: 5
     Image: Facility_UI_Eco_SunFlower
     MaterialItemNos: 01000000
     MaterialItemQtys: 00000000
@@ -783,8 +983,18 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_SunFlower_1
     IsPassable: 0
-  - No: 78
-    ItemNo: 1077
+  - No: 98
+    ItemNo: 1097
+    FacilityType: 5
+    Image: Facility_UI_Eco_WhiteChocoTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_WhiteChocoTree_1
+    IsPassable: 0
+  - No: 99
+    ItemNo: 1098
     FacilityType: 5
     Image: Facility_UI_Eco_Bush
     MaterialItemNos: 01000000
@@ -793,8 +1003,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_Bush_1
     IsPassable: 0
-  - No: 79
-    ItemNo: 1078
+  - No: 100
+    ItemNo: 1099
     FacilityType: 5
     Image: Facility_UI_Eco_BigTobiraGrass
     MaterialItemNos: 01000000
@@ -803,8 +1013,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_BigTobiraGrass_1
     IsPassable: 0
-  - No: 80
-    ItemNo: 1079
+  - No: 101
+    ItemNo: 1100
     FacilityType: 5
     Image: Facility_UI_Eco_SmallTobiraGrass
     MaterialItemNos: 01000000
@@ -813,8 +1023,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_SmallTobiraGrass_1
     IsPassable: 0
-  - No: 81
-    ItemNo: 1080
+  - No: 102
+    ItemNo: 1101
     FacilityType: 5
     Image: Facility_UI_Eco_FoxtailGrass
     MaterialItemNos: 01000000
@@ -823,8 +1033,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_FoxtailGrass_1
     IsPassable: 0
-  - No: 82
-    ItemNo: 1081
+  - No: 103
+    ItemNo: 1102
     FacilityType: 5
     Image: Facility_UI_Eco_MugwortGrass
     MaterialItemNos: 01000000
@@ -833,8 +1043,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_MugwortGrass_1
     IsPassable: 0
-  - No: 83
-    ItemNo: 1082
+  - No: 104
+    ItemNo: 1103
     FacilityType: 5
     Image: Facility_UI_Eco_SmallReedGrass
     MaterialItemNos: 01000000
@@ -843,8 +1053,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_SmallReedGrass_1
     IsPassable: 0
-  - No: 84
-    ItemNo: 1083
+  - No: 105
+    ItemNo: 1104
     FacilityType: 5
     Image: Facility_UI_Eco_Reed
     MaterialItemNos: 01000000
@@ -853,8 +1063,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_Reed_1
     IsPassable: 0
-  - No: 85
-    ItemNo: 1084
+  - No: 106
+    ItemNo: 1105
     FacilityType: 5
     Image: Facility_UI_Eco_SmallOldTreeColumn
     MaterialItemNos: 01000000
@@ -863,8 +1073,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_SmallOldTreeColumn_1
     IsPassable: 0
-  - No: 86
-    ItemNo: 1085
+  - No: 107
+    ItemNo: 1106
     FacilityType: 5
     Image: Facility_UI_Eco_BigOldTreeColumn
     MaterialItemNos: 01000000
@@ -873,8 +1083,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_BigOldTreeColumn_1
     IsPassable: 0
-  - No: 87
-    ItemNo: 1086
+  - No: 108
+    ItemNo: 1107
     FacilityType: 5
     Image: Facility_UI_Eco_EchinoCactus
     MaterialItemNos: 01000000
@@ -883,8 +1093,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_EchinoCactus_1
     IsPassable: 0
-  - No: 88
-    ItemNo: 1087
+  - No: 109
+    ItemNo: 1108
     FacilityType: 5
     Image: Facility_UI_Eco_OrchidCactus
     MaterialItemNos: 01000000
@@ -893,8 +1103,18 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_OrchidCactus_1
     IsPassable: 0
-  - No: 89
-    ItemNo: 1088
+  - No: 110
+    ItemNo: 1109
+    FacilityType: 5
+    Image: Facility_UI_Eco_DeathAngel
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 58070000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_DeathAngel_1
+    IsPassable: 0
+  - No: 111
+    ItemNo: 1110
     FacilityType: 5
     Image: Facility_UI_Eco_ChrysanthemumGarden
     MaterialItemNos: 01000000
@@ -903,8 +1123,18 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_ChrysanthemumGarden_1
     IsPassable: 0
-  - No: 90
-    ItemNo: 1089
+  - No: 112
+    ItemNo: 1111
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChristmasTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: c6070000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_ChristmasTree
+    IsPassable: 0
+  - No: 113
+    ItemNo: 1112
     FacilityType: 5
     Image: Facility_UI_Eco_PinkWildFlowerGarden
     MaterialItemNos: 01000000
@@ -913,8 +1143,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_PinkWildFlowerGarden_1
     IsPassable: 0
-  - No: 91
-    ItemNo: 1090
+  - No: 114
+    ItemNo: 1113
     FacilityType: 5
     Image: Facility_UI_Eco_BlueWildFlowerGarden
     MaterialItemNos: 01000000
@@ -923,8 +1153,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_BlueWildFlowerGarden_1
     IsPassable: 0
-  - No: 92
-    ItemNo: 1091
+  - No: 115
+    ItemNo: 1114
     FacilityType: 5
     Image: Facility_UI_Eco_SmallMushroom
     MaterialItemNos: 01000000
@@ -933,8 +1163,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_SmallMushroom_1
     IsPassable: 0
-  - No: 93
-    ItemNo: 1092
+  - No: 116
+    ItemNo: 1115
     FacilityType: 5
     Image: Facility_UI_Eco_WildFlowerGarden
     MaterialItemNos: 01000000
@@ -943,8 +1173,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WildFlowerGarden_1
     IsPassable: 0
-  - No: 94
-    ItemNo: 1093
+  - No: 117
+    ItemNo: 1116
     FacilityType: 5
     Image: Facility_UI_Eco_YellowChrysanthemumGarden
     MaterialItemNos: 01000000
@@ -953,8 +1183,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_YellowChrysanthemumGarden_1
     IsPassable: 0
-  - No: 95
-    ItemNo: 1094
+  - No: 118
+    ItemNo: 1117
     FacilityType: 5
     Image: Facility_UI_Eco_YellowMushroom
     MaterialItemNos: 01000000
@@ -963,8 +1193,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_YellowMushroom_1
     IsPassable: 0
-  - No: 96
-    ItemNo: 1095
+  - No: 119
+    ItemNo: 1118
     FacilityType: 5
     Image: Facility_UI_Eco_OrangeMushroom
     MaterialItemNos: 01000000
@@ -973,8 +1203,18 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_OrangeMushroom_1
     IsPassable: 0
-  - No: 97
-    ItemNo: 1096
+  - No: 120
+    ItemNo: 1119
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyCamellia
+    MaterialItemNos: 01000000
+    MaterialItemQtys: f40b0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyCamellia_1
+    IsPassable: 0
+  - No: 121
+    ItemNo: 1120
     FacilityType: 5
     Image: Facility_UI_Eco_PurpleChrysanthemumGarden
     MaterialItemNos: 01000000
@@ -983,8 +1223,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_PurpleChrysanthemumGarden_1
     IsPassable: 0
-  - No: 98
-    ItemNo: 1097
+  - No: 122
+    ItemNo: 1121
     FacilityType: 5
     Image: Facility_UI_Eco_YellowTulipGarden
     MaterialItemNos: 01000000
@@ -993,8 +1233,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_YellowTulipGarden_1
     IsPassable: 0
-  - No: 99
-    ItemNo: 1098
+  - No: 123
+    ItemNo: 1122
     FacilityType: 5
     Image: Facility_UI_Eco_CosmosGarden2
     MaterialItemNos: 01000000
@@ -1003,8 +1243,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_CosmosGarden2_1
     IsPassable: 0
-  - No: 100
-    ItemNo: 1099
+  - No: 124
+    ItemNo: 1123
     FacilityType: 5
     Image: Facility_UI_Eco_RedTulipGarden
     MaterialItemNos: 01000000
@@ -1013,8 +1253,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_RedTulipGarden_1
     IsPassable: 0
-  - No: 101
-    ItemNo: 1100
+  - No: 125
+    ItemNo: 1124
     FacilityType: 5
     Image: Facility_UI_Eco_ManyTulipGarden
     MaterialItemNos: 01000000
@@ -1023,8 +1263,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_ManyTulipGarden_1
     IsPassable: 0
-  - No: 102
-    ItemNo: 1101
+  - No: 126
+    ItemNo: 1125
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteChrysanthemumGarden
     MaterialItemNos: 01000000
@@ -1033,8 +1273,28 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_WhiteChrysanthemumGarden_1
     IsPassable: 0
-  - No: 103
-    ItemNo: 1102
+  - No: 127
+    ItemNo: 1126
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowySmallJuniperTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: ea3d0000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnowySmallJuniperTree_1
+    IsPassable: 0
+  - No: 128
+    ItemNo: 1127
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChocoMushroom
+    MaterialItemNos: 01000000
+    MaterialItemQtys: c6430000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_ChocoMushroom_1
+    IsPassable: 0
+  - No: 129
+    ItemNo: 1128
     FacilityType: 5
     Image: Facility_UI_Eco_BroadleavedTree
     MaterialItemNos: 01000000
@@ -1043,8 +1303,18 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_BroadleavedTree_1
     IsPassable: 0
-  - No: 104
-    ItemNo: 1103
+  - No: 130
+    ItemNo: 1129
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyJuniperTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: a64a0000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnowyJuniperTree_1
+    IsPassable: 0
+  - No: 131
+    ItemNo: 1130
     FacilityType: 5
     Image: Facility_UI_Eco_GardenTree
     MaterialItemNos: 01000000
@@ -1053,8 +1323,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_GardenTree_1
     IsPassable: 0
-  - No: 105
-    ItemNo: 1104
+  - No: 132
+    ItemNo: 1131
     FacilityType: 5
     Image: Facility_UI_Eco_AbieskoreanaTree
     MaterialItemNos: 01000000
@@ -1063,8 +1333,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_AbieskoreanaTree_1
     IsPassable: 0
-  - No: 106
-    ItemNo: 1105
+  - No: 133
+    ItemNo: 1132
     FacilityType: 5
     Image: Facility_UI_Eco_CherryBlossomsBroadLeavedTree
     MaterialItemNos: 01000000
@@ -1073,8 +1343,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_CherryBlossomsBroadLeavedTree_1
     IsPassable: 0
-  - No: 107
-    ItemNo: 1106
+  - No: 134
+    ItemNo: 1133
     FacilityType: 5
     Image: Facility_UI_Eco_CosmosGarden1
     MaterialItemNos: 01000000
@@ -1083,8 +1353,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_CosmosGarden1_1
     IsPassable: 0
-  - No: 108
-    ItemNo: 1107
+  - No: 135
+    ItemNo: 1134
     FacilityType: 5
     Image: Facility_UI_Eco_PalmTree
     MaterialItemNos: 01000000
@@ -1093,8 +1363,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_PalmTree_1
     IsPassable: 0
-  - No: 109
-    ItemNo: 1108
+  - No: 136
+    ItemNo: 1135
     FacilityType: 5
     Image: Facility_UI_Eco_MetasequoiaTree
     MaterialItemNos: 01000000
@@ -1103,8 +1373,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_MetasequoiaTree_1
     IsPassable: 0
-  - No: 110
-    ItemNo: 1109
+  - No: 137
+    ItemNo: 1136
     FacilityType: 5
     Image: Facility_UI_Eco_BrownBroadLeavedTree
     MaterialItemNos: 01000000
@@ -1113,8 +1383,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_BrownBroadLeavedTree_1
     IsPassable: 0
-  - No: 111
-    ItemNo: 1110
+  - No: 138
+    ItemNo: 1137
     FacilityType: 5
     Image: Facility_UI_Eco_MapleTree
     MaterialItemNos: 01000000
@@ -1123,8 +1393,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_MapleTree_1
     IsPassable: 0
-  - No: 112
-    ItemNo: 1111
+  - No: 139
+    ItemNo: 1138
     FacilityType: 5
     Image: Facility_UI_Eco_GingkoTree
     MaterialItemNos: 01000000
@@ -1133,8 +1403,78 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_GingkoTree_1
     IsPassable: 0
-  - No: 113
-    ItemNo: 1112
+  - No: 140
+    ItemNo: 1139
+    FacilityType: 5
+    Image: Facility_UI_Eco_Dicentra
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_Dicentra_1
+    IsPassable: 0
+  - No: 141
+    ItemNo: 1140
+    FacilityType: 5
+    Image: Facility_UI_Eco_Oak
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_Oak_1
+    IsPassable: 0
+  - No: 142
+    ItemNo: 1141
+    FacilityType: 5
+    Image: Facility_UI_Eco_Sapling
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_Sapling_1
+    IsPassable: 0
+  - No: 143
+    ItemNo: 1142
+    FacilityType: 5
+    Image: Facility_UI_Eco_Dandelion
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_Dandelion_1
+    IsPassable: 0
+  - No: 144
+    ItemNo: 1143
+    FacilityType: 5
+    Image: Facility_UI_Eco_LollipopFlower
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_LollipopFlower_1
+    IsPassable: 0
+  - No: 145
+    ItemNo: 1144
+    FacilityType: 5
+    Image: Facility_UI_Eco_LollipopTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_LollipopTree_1
+    IsPassable: 0
+  - No: 146
+    ItemNo: 1145
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChestnutTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_ChestnutTree_1
+    IsPassable: 0
+  - No: 147
+    ItemNo: 1146
     FacilityType: 5
     Image: Facility_UI_Eco_WillowTree
     MaterialItemNos: 01000000
@@ -1143,8 +1483,38 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_WillowTree_1
     IsPassable: 0
-  - No: 114
-    ItemNo: 1113
+  - No: 148
+    ItemNo: 1147
+    FacilityType: 5
+    Image: Facility_UI_Eco_SpindleTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SpindleTree_1
+    IsPassable: 0
+  - No: 149
+    ItemNo: 1148
+    FacilityType: 5
+    Image: Facility_UI_Eco_CottonCandyTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_CottonCandyTree_1
+    IsPassable: 0
+  - No: 150
+    ItemNo: 1149
+    FacilityType: 5
+    Image: Facility_UI_Eco_MagnoliaLiliflora
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_MagnoliaLiliflora_1
+    IsPassable: 0
+  - No: 151
+    ItemNo: 1150
     FacilityType: 5
     Image: Facility_UI_Eco_BirchTree
     MaterialItemNos: 01000000
@@ -1153,8 +1523,178 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_BirchTree_1
     IsPassable: 0
-  - No: 115
-    ItemNo: 1114
+  - No: 152
+    ItemNo: 1151
+    FacilityType: 5
+    Image: Facility_UI_Eco_AzaleasGarden
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_AzaleasGarden_1
+    IsPassable: 0
+  - No: 153
+    ItemNo: 1152
+    FacilityType: 5
+    Image: Facility_UI_Eco_PansyGarden
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_PansyGarden_1
+    IsPassable: 0
+  - No: 154
+    ItemNo: 1153
+    FacilityType: 5
+    Image: Facility_UI_Eco_WalnetTree
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_WalnetTree_1
+    IsPassable: 0
+  - No: 155
+    ItemNo: 1154
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad1
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad1_1
+    IsPassable: 1
+  - No: 156
+    ItemNo: 1155
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad2
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad2_1
+    IsPassable: 1
+  - No: 157
+    ItemNo: 1156
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad3
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad3_1
+    IsPassable: 1
+  - No: 158
+    ItemNo: 1157
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad4
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad4_1
+    IsPassable: 1
+  - No: 159
+    ItemNo: 1158
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad5
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad5_1
+    IsPassable: 1
+  - No: 160
+    ItemNo: 1159
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad6
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad6_1
+    IsPassable: 1
+  - No: 161
+    ItemNo: 1160
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad7
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad7_1
+    IsPassable: 1
+  - No: 162
+    ItemNo: 1161
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad8
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad8_1
+    IsPassable: 1
+  - No: 163
+    ItemNo: 1162
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad9
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad9_1
+    IsPassable: 1
+  - No: 164
+    ItemNo: 1163
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad10
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad10_1
+    IsPassable: 1
+  - No: 165
+    ItemNo: 1164
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad11
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad11_1
+    IsPassable: 1
+  - No: 166
+    ItemNo: 1165
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad12
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad12_1
+    IsPassable: 1
+  - No: 167
+    ItemNo: 1166
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWaterRoad13
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWaterRoad13_1
+    IsPassable: 1
+  - No: 168
+    ItemNo: 1167
+    FacilityType: 5
+    Image: Facility_UI_Eco_ButterflyTile
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_ButterflyTile_1
+    IsPassable: 1
+  - No: 169
+    ItemNo: 1168
     FacilityType: 5
     Image: Facility_UI_Eco_BrownDirtRoad1
     MaterialItemNos: 01000000
@@ -1162,9 +1702,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_BrownDirtRoad1_1
-    IsPassable: 0
-  - No: 116
-    ItemNo: 1115
+    IsPassable: 1
+  - No: 170
+    ItemNo: 1169
     FacilityType: 5
     Image: Facility_UI_Eco_BlackDirtRoad1
     MaterialItemNos: 01000000
@@ -1172,9 +1712,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_BlackDirtRoad1_1
-    IsPassable: 0
-  - No: 117
-    ItemNo: 1116
+    IsPassable: 1
+  - No: 171
+    ItemNo: 1170
     FacilityType: 5
     Image: Facility_UI_Eco_LogRoad1
     MaterialItemNos: 01000000
@@ -1182,9 +1722,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_LogRoad1_1
-    IsPassable: 0
-  - No: 118
-    ItemNo: 1117
+    IsPassable: 1
+  - No: 172
+    ItemNo: 1171
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStoneRoad1
     MaterialItemNos: 01000000
@@ -1192,9 +1732,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WhiteStoneRoad1_1
-    IsPassable: 0
-  - No: 119
-    ItemNo: 1118
+    IsPassable: 1
+  - No: 173
+    ItemNo: 1172
     FacilityType: 5
     Image: Facility_UI_Eco_RoundStoneRoad1
     MaterialItemNos: 01000000
@@ -1202,9 +1742,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_RoundStoneRoad1_1
-    IsPassable: 0
-  - No: 120
-    ItemNo: 1119
+    IsPassable: 1
+  - No: 174
+    ItemNo: 1173
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad1
     MaterialItemNos: 01000000
@@ -1212,9 +1752,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad1_1
-    IsPassable: 0
-  - No: 121
-    ItemNo: 1120
+    IsPassable: 1
+  - No: 175
+    ItemNo: 1174
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad2
     MaterialItemNos: 01000000
@@ -1222,9 +1762,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad2_1
-    IsPassable: 0
-  - No: 122
-    ItemNo: 1121
+    IsPassable: 1
+  - No: 176
+    ItemNo: 1175
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad3
     MaterialItemNos: 01000000
@@ -1232,9 +1772,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad3_1
-    IsPassable: 0
-  - No: 123
-    ItemNo: 1122
+    IsPassable: 1
+  - No: 177
+    ItemNo: 1176
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad4
     MaterialItemNos: 01000000
@@ -1242,9 +1782,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad4_1
-    IsPassable: 0
-  - No: 124
-    ItemNo: 1123
+    IsPassable: 1
+  - No: 178
+    ItemNo: 1177
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad5
     MaterialItemNos: 01000000
@@ -1252,9 +1792,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad5_1
-    IsPassable: 0
-  - No: 125
-    ItemNo: 1124
+    IsPassable: 1
+  - No: 179
+    ItemNo: 1178
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad6
     MaterialItemNos: 01000000
@@ -1262,9 +1802,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad6_1
-    IsPassable: 0
-  - No: 126
-    ItemNo: 1125
+    IsPassable: 1
+  - No: 180
+    ItemNo: 1179
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad7
     MaterialItemNos: 01000000
@@ -1272,9 +1812,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad7_1
-    IsPassable: 0
-  - No: 127
-    ItemNo: 1126
+    IsPassable: 1
+  - No: 181
+    ItemNo: 1180
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad8
     MaterialItemNos: 01000000
@@ -1282,9 +1822,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad8_1
-    IsPassable: 0
-  - No: 128
-    ItemNo: 1127
+    IsPassable: 1
+  - No: 182
+    ItemNo: 1181
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad9
     MaterialItemNos: 01000000
@@ -1292,9 +1832,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad9_1
-    IsPassable: 0
-  - No: 129
-    ItemNo: 1128
+    IsPassable: 1
+  - No: 183
+    ItemNo: 1182
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad10
     MaterialItemNos: 01000000
@@ -1302,9 +1842,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad10_1
-    IsPassable: 0
-  - No: 130
-    ItemNo: 1129
+    IsPassable: 1
+  - No: 184
+    ItemNo: 1183
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad11
     MaterialItemNos: 01000000
@@ -1312,9 +1852,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad11_1
-    IsPassable: 0
-  - No: 131
-    ItemNo: 1130
+    IsPassable: 1
+  - No: 185
+    ItemNo: 1184
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad12
     MaterialItemNos: 01000000
@@ -1322,9 +1862,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad12_1
-    IsPassable: 0
-  - No: 132
-    ItemNo: 1131
+    IsPassable: 1
+  - No: 186
+    ItemNo: 1185
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad13
     MaterialItemNos: 01000000
@@ -1332,9 +1872,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad13_1
-    IsPassable: 0
-  - No: 133
-    ItemNo: 1132
+    IsPassable: 1
+  - No: 187
+    ItemNo: 1186
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad14
     MaterialItemNos: 01000000
@@ -1342,9 +1882,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad14_1
-    IsPassable: 0
-  - No: 134
-    ItemNo: 1133
+    IsPassable: 1
+  - No: 188
+    ItemNo: 1187
     FacilityType: 5
     Image: Facility_UI_Eco_WaterRoad15
     MaterialItemNos: 01000000
@@ -1352,9 +1892,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_WaterRoad15_1
-    IsPassable: 0
-  - No: 135
-    ItemNo: 1134
+    IsPassable: 1
+  - No: 189
+    ItemNo: 1188
     FacilityType: 5
     Image: Facility_UI_Eco_ThickStoneRoad1
     MaterialItemNos: 01000000
@@ -1362,9 +1902,9 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_ThickStoneRoad1_1
-    IsPassable: 0
-  - No: 136
-    ItemNo: 1135
+    IsPassable: 1
+  - No: 190
+    ItemNo: 1189
     FacilityType: 5
     Image: Facility_UI_Eco_MarbleStoneRoad1
     MaterialItemNos: 01000000
@@ -1372,9 +1912,209 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Eco_MarbleStoneRoad1_1
+    IsPassable: 1
+  - No: 191
+    ItemNo: 1190
+    FacilityType: 5
+    Image: Facility_UI_Eco_HarmoniaAxyridisTile
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_HarmoniaAxyridisTile_1
+    IsPassable: 1
+  - No: 192
+    ItemNo: 1191
+    FacilityType: 5
+    Image: Facility_UI_Eco_SmallStoneRoad
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SmallStoneRoad_1
+    IsPassable: 1
+  - No: 193
+    ItemNo: 1192
+    FacilityType: 5
+    Image: Facility_UI_Eco_BigStoneRoad
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_BigStoneRoad_1
+    IsPassable: 1
+  - No: 194
+    ItemNo: 1193
+    FacilityType: 5
+    Image: Facility_UI_Eco_SteppingStoneBridge
+    MaterialItemNos: 01000000
+    MaterialItemQtys: d4610100
+    Width: 4
+    Height: 2
+    Sprite: Facility_Eco_SteppingStoneBridge
+    IsPassable: 1
+  - No: 195
+    ItemNo: 1194
+    FacilityType: 5
+    Image: Facility_UI_Eco_LunarNewYearGiftSet
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_LunarNewYearGiftSet_1
     IsPassable: 0
-  - No: 137
-    ItemNo: 1136
+  - No: 196
+    ItemNo: 1195
+    FacilityType: 5
+    Image: Facility_UI_Eco_SheepIceSculpture
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 1
+    Sprite: Facility_Eco_SheepIceSculpture_1
+    IsPassable: 0
+  - No: 197
+    ItemNo: 1196
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnackStick
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnackStick_1
+    IsPassable: 0
+  - No: 198
+    ItemNo: 1197
+    FacilityType: 5
+    Image: Facility_UI_Eco_AdvancedFamilyStatue
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_AdvancedFamilyStatue_1
+    IsPassable: 0
+  - No: 199
+    ItemNo: 1198
+    FacilityType: 5
+    Image: Facility_UI_Eco_LovelyWelcomeSign
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 1
+    Sprite: Facility_Eco_LovelyWelcomeSign_1
+    IsPassable: 0
+  - No: 200
+    ItemNo: 1199
+    FacilityType: 5
+    Image: Facility_UI_Eco_ArchStoneBridge
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 4
+    Sprite: Facility_Eco_ArchStoneBridge_1
+    IsPassable: 0
+  - No: 201
+    ItemNo: 1200
+    FacilityType: 5
+    Image: Facility_UI_Eco_FamilyStatue
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_FamilyStatue_1
+    IsPassable: 0
+  - No: 202
+    ItemNo: 1201
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChildrenWelcomeSign
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 70580000
+    Width: 1
+    Height: 2
+    Sprite: Facility_Eco_ChildrenWelcomeSign_1
+    IsPassable: 0
+  - No: 203
+    ItemNo: 1202
+    FacilityType: 5
+    Image: Facility_UI_Eco_FamilyBench
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_FamilyBench_1
+    IsPassable: 0
+  - No: 204
+    ItemNo: 1203
+    FacilityType: 5
+    Image: Facility_UI_Eco_CoupleBench
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_CoupleBench_1
+    IsPassable: 0
+  - No: 205
+    ItemNo: 1204
+    FacilityType: 5
+    Image: Facility_UI_Eco_StraightLineStoneBridge
+    MaterialItemNos: 01000000
+    MaterialItemQtys: d4610100
+    Width: 4
+    Height: 2
+    Sprite: Facility_Eco_StraightLineStoneBridge_1
+    IsPassable: 0
+  - No: 206
+    ItemNo: 1205
+    FacilityType: 5
+    Image: Facility_UI_Eco_AdvancedWinterCandle
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_AdvancedWinterCandle_1
+    IsPassable: 0
+  - No: 207
+    ItemNo: 1206
+    FacilityType: 5
+    Image: Facility_UI_Eco_AdvancedChristmasWelcomeSign
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_AdvancedChristmasWelcomeSign
+    IsPassable: 0
+  - No: 208
+    ItemNo: 1207
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowManCrystalBall
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowManCrystalBall_1
+    IsPassable: 0
+  - No: 209
+    ItemNo: 1208
+    FacilityType: 5
+    Image: Facility_UI_Eco_NewYearBalloon
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 2
+    Sprite: Facility_Eco_NewYearBalloon
+    IsPassable: 0
+  - No: 210
+    ItemNo: 1209
+    FacilityType: 5
+    Image: Facility_UI_Eco_NeolttwigiSheep
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 1
+    Sprite: Facility_Eco_NeolttwigiSheep
+    IsPassable: 0
+  - No: 211
+    ItemNo: 1210
     FacilityType: 5
     Image: Facility_UI_Eco_AdvancedBallantinesGiftSet
     MaterialItemNos: 01000000
@@ -1383,8 +2123,148 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_AdvancedBallantinesGiftSet_1
     IsPassable: 0
-  - No: 138
-    ItemNo: 1137
+  - No: 212
+    ItemNo: 1211
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyAdvancedRoundTable
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnowyAdvancedRoundTable_1
+    IsPassable: 0
+  - No: 213
+    ItemNo: 1212
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowManMale
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnowManMale_1
+    IsPassable: 0
+  - No: 214
+    ItemNo: 1213
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowManFemale
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnowManFemale_1
+    IsPassable: 0
+  - No: 215
+    ItemNo: 1214
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowManFamily
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnowManFamily_1
+    IsPassable: 0
+  - No: 216
+    ItemNo: 1215
+    FacilityType: 5
+    Image: Facility_UI_Eco_RiceCakeSoupIronPot
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_RiceCakeSoupIronPot
+    IsPassable: 0
+  - No: 217
+    ItemNo: 1216
+    FacilityType: 5
+    Image: Facility_UI_Eco_ShipIceSculpture
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 4
+    Height: 1
+    Sprite: Facility_Eco_ShipIceSculpture_1
+    IsPassable: 0
+  - No: 218
+    ItemNo: 1217
+    FacilityType: 5
+    Image: Facility_UI_Eco_SantaCameSocks
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SantaCameSocks
+    IsPassable: 0
+  - No: 219
+    ItemNo: 1218
+    FacilityType: 5
+    Image: Facility_UI_Eco_IceFishing
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_IceFishing
+    IsPassable: 0
+  - No: 220
+    ItemNo: 1219
+    FacilityType: 5
+    Image: Facility_UI_Eco_EasterEggRabbit
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_EasterEggRabbit_1
+    IsPassable: 0
+  - No: 221
+    ItemNo: 1220
+    FacilityType: 5
+    Image: Facility_UI_Eco_EasterEggGarden
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_EasterEggGarden_1
+    IsPassable: 0
+  - No: 222
+    ItemNo: 1221
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChristmasFirePlace
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_ChristmasFirePlace_1
+    IsPassable: 0
+  - No: 223
+    ItemNo: 1222
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowySmallStoneBridge
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_SnowySmallStoneBridge_1
+    IsPassable: 0
+  - No: 224
+    ItemNo: 1223
+    FacilityType: 5
+    Image: Facility_UI_Eco_Rudolphsleigh
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_Rudolphsleigh_1
+    IsPassable: 0
+  - No: 225
+    ItemNo: 1224
+    FacilityType: 5
+    Image: Facility_UI_Eco_LunarNewYearMemorialTable
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_LunarNewYearMemorialTable_1
+    IsPassable: 0
+  - No: 226
+    ItemNo: 1225
     FacilityType: 5
     Image: Facility_UI_Eco_GeneralJangseung
     MaterialItemNos: 01000000
@@ -1393,8 +2273,38 @@ MonoBehaviour:
     Height: 3
     Sprite: Facility_Eco_GeneralJangseung_1
     IsPassable: 0
-  - No: 139
-    ItemNo: 1138
+  - No: 227
+    ItemNo: 1226
+    FacilityType: 5
+    Image: Facility_UI_Eco_PumpkinCarriageIceSculpture
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_PumpkinCarriageIceSculpture_1
+    IsPassable: 0
+  - No: 228
+    ItemNo: 1227
+    FacilityType: 5
+    Image: Facility_UI_Eco_SheepFence
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 3
+    Sprite: Facility_Eco_SheepFence_1
+    IsPassable: 0
+  - No: 229
+    ItemNo: 1228
+    FacilityType: 5
+    Image: Facility_UI_Eco_BlackSheepFence
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 3
+    Sprite: Facility_Eco_BlackSheepFence_1
+    IsPassable: 0
+  - No: 230
+    ItemNo: 1229
     FacilityType: 5
     Image: Facility_UI_Eco_WaitAndSeePond
     MaterialItemNos: 01000000
@@ -1403,8 +2313,8 @@ MonoBehaviour:
     Height: 4
     Sprite: Facility_Eco_WaitAndSeePond_1
     IsPassable: 0
-  - No: 140
-    ItemNo: 1139
+  - No: 231
+    ItemNo: 1230
     FacilityType: 5
     Image: Facility_UI_Eco_SmallLetterBox
     MaterialItemNos: 01000000
@@ -1413,8 +2323,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_SmallLetterBox_1
     IsPassable: 0
-  - No: 141
-    ItemNo: 1140
+  - No: 232
+    ItemNo: 1231
     FacilityType: 5
     Image: Facility_UI_Eco_WelcomeSign
     MaterialItemNos: 01000000
@@ -1423,8 +2333,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WelcomeSign_1
     IsPassable: 0
-  - No: 142
-    ItemNo: 1141
+  - No: 233
+    ItemNo: 1232
     FacilityType: 5
     Image: Facility_UI_Eco_FirstKissSign
     MaterialItemNos: 01000000
@@ -1433,8 +2343,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_FirstKissSign_1
     IsPassable: 0
-  - No: 143
-    ItemNo: 1142
+  - No: 234
+    ItemNo: 1233
     FacilityType: 5
     Image: Facility_UI_Eco_BigStone
     MaterialItemNos: 01000000
@@ -1443,8 +2353,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_BigStone_1
     IsPassable: 0
-  - No: 144
-    ItemNo: 1143
+  - No: 235
+    ItemNo: 1234
     FacilityType: 5
     Image: Facility_UI_Eco_MossStone
     MaterialItemNos: 01000000
@@ -1453,8 +2363,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_MossStone_1
     IsPassable: 0
-  - No: 145
-    ItemNo: 1144
+  - No: 236
+    ItemNo: 1235
     FacilityType: 5
     Image: Facility_UI_Eco_SmallDarkStone
     MaterialItemNos: 01000000
@@ -1463,8 +2373,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_SmallDarkStone_1
     IsPassable: 0
-  - No: 146
-    ItemNo: 1145
+  - No: 237
+    ItemNo: 1236
     FacilityType: 5
     Image: Facility_UI_Eco_SmallLightStone
     MaterialItemNos: 01000000
@@ -1473,8 +2383,18 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_SmallLightStone_1
     IsPassable: 0
-  - No: 147
-    ItemNo: 1146
+  - No: 238
+    ItemNo: 1237
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChristmasWelcomeSign
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 9a060000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_ChristmasWelcomeSign
+    IsPassable: 0
+  - No: 239
+    ItemNo: 1238
     FacilityType: 5
     Image: Facility_UI_Eco_TwoWaySignPost
     MaterialItemNos: 01000000
@@ -1483,8 +2403,38 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_TwoWaySignPost_1
     IsPassable: 0
-  - No: 148
-    ItemNo: 1147
+  - No: 240
+    ItemNo: 1239
+    FacilityType: 5
+    Image: Facility_UI_Eco_2015WelcomeSign
+    MaterialItemNos: 01000000
+    MaterialItemQtys: f4060000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_2015WelcomeSign_1
+    IsPassable: 0
+  - No: 241
+    ItemNo: 1240
+    FacilityType: 5
+    Image: Facility_UI_Eco_2015WelcomeBanner
+    MaterialItemNos: 01000000
+    MaterialItemQtys: fe150000
+    Width: 3
+    Height: 1
+    Sprite: Facility_Eco_2015WelcomeBanner_1
+    IsPassable: 0
+  - No: 242
+    ItemNo: 1241
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyRoundTable
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 561d0000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SnowyRoundTable_1
+    IsPassable: 0
+  - No: 243
+    ItemNo: 1242
     FacilityType: 5
     Image: Facility_UI_Eco_ThreeWaySignPost
     MaterialItemNos: 01000000
@@ -1493,18 +2443,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_ThreeWaySignPost_1
     IsPassable: 0
-  - No: 149
-    ItemNo: 1148
-    FacilityType: 5
-    Image: Facility_UI_Eco_PatternedStone
-    MaterialItemNos: 01000000
-    MaterialItemQtys: c6070000
-    Width: 1
-    Height: 1
-    Sprite: Facility_Eco_PatternedStone_1
-    IsPassable: 0
-  - No: 150
-    ItemNo: 1149
+  - No: 244
+    ItemNo: 1243
     FacilityType: 5
     Image: Facility_UI_Eco_SnowManStatue
     MaterialItemNos: 01000000
@@ -1513,8 +2453,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_SnowManStatue_1
     IsPassable: 0
-  - No: 151
-    ItemNo: 1150
+  - No: 245
+    ItemNo: 1244
     FacilityType: 5
     Image: Facility_UI_Eco_MountainWaterStone
     MaterialItemNos: 01000000
@@ -1523,8 +2463,18 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_MountainWaterStone_1
     IsPassable: 0
-  - No: 152
-    ItemNo: 1151
+  - No: 246
+    ItemNo: 1245
+    FacilityType: 5
+    Image: Facility_UI_Eco_PatternedStone
+    MaterialItemNos: 01000000
+    MaterialItemQtys: c6070000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_PatternedStone_1
+    IsPassable: 0
+  - No: 247
+    ItemNo: 1246
     FacilityType: 5
     Image: Facility_UI_Eco_ColoredStone
     MaterialItemNos: 01000000
@@ -1533,8 +2483,78 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_ColoredStone_1
     IsPassable: 0
-  - No: 153
-    ItemNo: 1152
+  - No: 248
+    ItemNo: 1247
+    FacilityType: 5
+    Image: Facility_UI_Eco_LunarNewYearLuckySet
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 32230000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_LunarNewYearLuckySet_1
+    IsPassable: 0
+  - No: 249
+    ItemNo: 1248
+    FacilityType: 5
+    Image: Facility_UI_Eco_WinterCandle
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 74090000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_WinterCandle
+    IsPassable: 0
+  - No: 250
+    ItemNo: 1249
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowManBald
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 74090000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowManBald_1
+    IsPassable: 0
+  - No: 251
+    ItemNo: 1250
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowManStrawHat
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 280a0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowManStrawHat_1
+    IsPassable: 0
+  - No: 252
+    ItemNo: 1251
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChristmasSocks
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 280a0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_ChristmasSocks
+    IsPassable: 0
+  - No: 253
+    ItemNo: 1252
+    FacilityType: 5
+    Image: Facility_UI_Eco_ShieldKite
+    MaterialItemNos: 01000000
+    MaterialItemQtys: fa0a0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_ShieldKite
+    IsPassable: 0
+  - No: 254
+    ItemNo: 1253
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowySmallBridge
+    MaterialItemNos: 01000000
+    MaterialItemQtys: da5c0000
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_SnowySmallBridge_1
+    IsPassable: 0
+  - No: 255
+    ItemNo: 1254
     FacilityType: 5
     Image: Facility_UI_Eco_RedRoofBoard
     MaterialItemNos: 01000000
@@ -1543,8 +2563,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_RedRoofBoard_1
     IsPassable: 0
-  - No: 154
-    ItemNo: 1153
+  - No: 256
+    ItemNo: 1255
     FacilityType: 5
     Image: Facility_UI_Eco_ThickRoofBoard
     MaterialItemNos: 01000000
@@ -1553,8 +2573,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_ThickRoofBoard_1
     IsPassable: 0
-  - No: 155
-    ItemNo: 1154
+  - No: 257
+    ItemNo: 1256
     FacilityType: 5
     Image: Facility_UI_Eco_BallantinesGiftSet
     MaterialItemNos: 01000000
@@ -1563,8 +2583,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_BallantinesGiftSet_1
     IsPassable: 0
-  - No: 156
-    ItemNo: 1155
+  - No: 258
+    ItemNo: 1257
     FacilityType: 5
     Image: Facility_UI_Eco_Scarecrow
     MaterialItemNos: 01000000
@@ -1573,8 +2593,28 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_Scarecrow_1
     IsPassable: 0
-  - No: 157
-    ItemNo: 1156
+  - No: 259
+    ItemNo: 1258
+    FacilityType: 5
+    Image: Facility_UI_Eco_FirePlace
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 0a2d0000
+    Width: 2
+    Height: 1
+    Sprite: Facility_Eco_FirePlace
+    IsPassable: 0
+  - No: 260
+    ItemNo: 1259
+    FacilityType: 5
+    Image: Facility_UI_Eco_BearIceSculpture
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 60630000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_BearIceSculpture_1
+    IsPassable: 0
+  - No: 261
+    ItemNo: 1260
     FacilityType: 5
     Image: Facility_UI_Eco_SkyPond
     MaterialItemNos: 01000000
@@ -1583,8 +2623,128 @@ MonoBehaviour:
     Height: 4
     Sprite: Facility_Eco_SkyPond_1
     IsPassable: 0
-  - No: 158
-    ItemNo: 1157
+  - No: 262
+    ItemNo: 1261
+    FacilityType: 5
+    Image: Facility_UI_Eco_SwanIceSculpture
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 54420000
+    Width: 2
+    Height: 1
+    Sprite: Facility_Eco_SwanIceSculpture_1
+    IsPassable: 0
+  - No: 263
+    ItemNo: 1262
+    FacilityType: 5
+    Image: Facility_UI_Eco_RiceCakeLargeMortar
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_RiceCakeLargeMortar_1
+    IsPassable: 0
+  - No: 264
+    ItemNo: 1263
+    FacilityType: 5
+    Image: Facility_UI_Eco_CandyChair
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_CandyChair_1
+    IsPassable: 0
+  - No: 265
+    ItemNo: 1264
+    FacilityType: 5
+    Image: Facility_UI_Eco_LunarNewYearBreakfastTable
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_LunarNewYearBreakfastTable_1
+    IsPassable: 0
+  - No: 266
+    ItemNo: 1265
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowCrystalBall
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowCrystalBall
+    IsPassable: 0
+  - No: 267
+    ItemNo: 1266
+    FacilityType: 5
+    Image: Facility_UI_Eco_LonelyRudolphsleigh
+    MaterialItemNos: 01000000
+    MaterialItemQtys: b2840000
+    Width: 3
+    Height: 1
+    Sprite: Facility_Eco_LonelyRudolphsleigh
+    IsPassable: 0
+  - No: 268
+    ItemNo: 1267
+    FacilityType: 5
+    Image: Facility_UI_Eco_DragonIceSculpture
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_DragonIceSculpture_1
+    IsPassable: 0
+  - No: 269
+    ItemNo: 1268
+    FacilityType: 5
+    Image: Facility_UI_Eco_EasterEggBasket
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_EasterEggBasket_1
+    IsPassable: 0
+  - No: 270
+    ItemNo: 1269
+    FacilityType: 5
+    Image: Facility_UI_Eco_OakBridge
+    MaterialItemNos: 01000000
+    MaterialItemQtys: d4610100
+    Width: 2
+    Height: 4
+    Sprite: Facility_Eco_OakBridge_1
+    IsPassable: 0
+  - No: 271
+    ItemNo: 1270
+    FacilityType: 5
+    Image: Facility_UI_Eco_FreshCreamSnackHouse
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_Eco_FreshCreamSnackHouse_1
+    IsPassable: 0
+  - No: 272
+    ItemNo: 1271
+    FacilityType: 5
+    Image: Facility_UI_Eco_LovelyBelfry
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_LovelyBelfry_1
+    IsPassable: 0
+  - No: 273
+    ItemNo: 1272
+    FacilityType: 5
+    Image: Facility_UI_Eco_LovelyHouse
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_LovelyHouse_1
+    IsPassable: 0
+  - No: 274
+    ItemNo: 1273
     FacilityType: 5
     Image: Facility_UI_Eco_AntiqueBelfry
     MaterialItemNos: 01000000
@@ -1593,8 +2753,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_AntiqueBelfry_1
     IsPassable: 0
-  - No: 159
-    ItemNo: 1158
+  - No: 275
+    ItemNo: 1274
     FacilityType: 5
     Image: Facility_UI_Eco_SunFlowerWindmill
     MaterialItemNos: 01000000
@@ -1603,8 +2763,28 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_SunFlowerWindmill_1
     IsPassable: 0
-  - No: 160
-    ItemNo: 1159
+  - No: 276
+    ItemNo: 1275
+    FacilityType: 5
+    Image: Facility_UI_Eco_PalaceIceSculpture
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_PalaceIceSculpture_1
+    IsPassable: 0
+  - No: 277
+    ItemNo: 1276
+    FacilityType: 5
+    Image: Facility_UI_Eco_SiberianHuskyIgloo
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_SiberianHuskyIgloo_1
+    IsPassable: 0
+  - No: 278
+    ItemNo: 1277
     FacilityType: 5
     Image: Facility_UI_Eco_BlueGlasshouse
     MaterialItemNos: 01000000
@@ -1613,8 +2793,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_BlueGlasshouse_1
     IsPassable: 0
-  - No: 161
-    ItemNo: 1160
+  - No: 279
+    ItemNo: 1278
     FacilityType: 5
     Image: Facility_UI_Eco_RedRoofCottage
     MaterialItemNos: 01000000
@@ -1623,8 +2803,8 @@ MonoBehaviour:
     Height: 3
     Sprite: Facility_Eco_RedRoofCottage_1
     IsPassable: 0
-  - No: 162
-    ItemNo: 1161
+  - No: 280
+    ItemNo: 1279
     FacilityType: 5
     Image: Facility_UI_Eco_BlueRoofCottage
     MaterialItemNos: 01000000
@@ -1633,8 +2813,28 @@ MonoBehaviour:
     Height: 3
     Sprite: Facility_Eco_BlueRoofCottage_1
     IsPassable: 0
-  - No: 163
-    ItemNo: 1162
+  - No: 281
+    ItemNo: 1280
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChocolateSnackHouse
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 3
+    Sprite: Facility_Eco_ChocolateSnackHouse_1
+    IsPassable: 0
+  - No: 282
+    ItemNo: 1281
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChristmasMountainCabin
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 3
+    Height: 3
+    Sprite: Facility_Eco_ChristmasMountainCabin_1
+    IsPassable: 0
+  - No: 283
+    ItemNo: 1282
     FacilityType: 5
     Image: Facility_UI_Eco_WoodenHouse
     MaterialItemNos: 01000000
@@ -1643,8 +2843,28 @@ MonoBehaviour:
     Height: 3
     Sprite: Facility_Eco_WoodenHouse_1
     IsPassable: 0
-  - No: 164
-    ItemNo: 1163
+  - No: 284
+    ItemNo: 1283
+    FacilityType: 5
+    Image: Facility_UI_Eco_SmallIgloo
+    MaterialItemNos: 01000000
+    MaterialItemQtys: f4330000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_SmallIgloo_1
+    IsPassable: 0
+  - No: 285
+    ItemNo: 1284
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyMountainCabin
+    MaterialItemNos: 01000000
+    MaterialItemQtys: da5c0000
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_SnowyMountainCabin
+    IsPassable: 0
+  - No: 286
+    ItemNo: 1285
     FacilityType: 5
     Image: Facility_UI_Eco_FirstKissPlace
     MaterialItemNos: 01000000
@@ -1653,8 +2873,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_FirstKissPlace_1
     IsPassable: 0
-  - No: 165
-    ItemNo: 1164
+  - No: 287
+    ItemNo: 1286
     FacilityType: 5
     Image: Facility_UI_Eco_TwoStepFountain
     MaterialItemNos: 01000000
@@ -1663,8 +2883,8 @@ MonoBehaviour:
     Height: 3
     Sprite: Facility_Eco_TwoStepFountain_1
     IsPassable: 0
-  - No: 166
-    ItemNo: 1165
+  - No: 288
+    ItemNo: 1287
     FacilityType: 5
     Image: Facility_UI_Eco_StonePagodaFountain
     MaterialItemNos: 01000000
@@ -1673,8 +2893,8 @@ MonoBehaviour:
     Height: 4
     Sprite: Facility_Eco_StonePagodaFountain_1
     IsPassable: 0
-  - No: 167
-    ItemNo: 1166
+  - No: 289
+    ItemNo: 1288
     FacilityType: 5
     Image: Facility_UI_Eco_BigPrehistoricHouse
     MaterialItemNos: 01000000
@@ -1683,8 +2903,8 @@ MonoBehaviour:
     Height: 3
     Sprite: Facility_Eco_BigPrehistoricHouse_1
     IsPassable: 0
-  - No: 168
-    ItemNo: 1167
+  - No: 290
+    ItemNo: 1289
     FacilityType: 5
     Image: Facility_UI_Eco_SmallPrehistoricHouse
     MaterialItemNos: 01000000
@@ -1693,8 +2913,8 @@ MonoBehaviour:
     Height: 3
     Sprite: Facility_Eco_SmallPrehistoricHouse_1
     IsPassable: 0
-  - No: 169
-    ItemNo: 1168
+  - No: 291
+    ItemNo: 1290
     FacilityType: 5
     Image: Facility_UI_Eco_RoundThatchedRoofPavilion
     MaterialItemNos: 01000000
@@ -1703,8 +2923,8 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_RoundThatchedRoofPavilion_1
     IsPassable: 0
-  - No: 170
-    ItemNo: 1169
+  - No: 292
+    ItemNo: 1291
     FacilityType: 5
     Image: Facility_UI_Eco_ThatchedRoofPavilion
     MaterialItemNos: 01000000
@@ -1713,8 +2933,188 @@ MonoBehaviour:
     Height: 2
     Sprite: Facility_Eco_ThatchedRoofPavilion_1
     IsPassable: 0
-  - No: 171
-    ItemNo: 1170
+  - No: 293
+    ItemNo: 1292
+    FacilityType: 5
+    Image: Facility_UI_Eco_WatchNightBell
+    MaterialItemNos: 01000000
+    MaterialItemQtys: eab00000
+    Width: 2
+    Height: 2
+    Sprite: Facility_Eco_WatchNightBell_1
+    IsPassable: 0
+  - No: 294
+    ItemNo: 1293
+    FacilityType: 5
+    Image: Facility_UI_Eco_ChocoBiscuitSnackHouse
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 5a090100
+    Width: 3
+    Height: 2
+    Sprite: Facility_Eco_ChocoBiscuitSnackHouse_1
+    IsPassable: 0
+  - No: 295
+    ItemNo: 1294
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWall1
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWall1_1
+    IsPassable: 0
+  - No: 296
+    ItemNo: 1295
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWall2
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWall2_1
+    IsPassable: 0
+  - No: 297
+    ItemNo: 1296
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWall3
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWall3_1
+    IsPassable: 0
+  - No: 298
+    ItemNo: 1297
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWall4
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWall4_1
+    IsPassable: 0
+  - No: 299
+    ItemNo: 1298
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWall5
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWall5_1
+    IsPassable: 0
+  - No: 300
+    ItemNo: 1299
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyWall6
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_SnowyWall6_1
+    IsPassable: 0
+  - No: 301
+    ItemNo: 1300
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyOrnamentalWall1
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 2
+    Sprite: Facility_Eco_SnowyOrnamentalWall1_1
+    IsPassable: 0
+  - No: 302
+    ItemNo: 1301
+    FacilityType: 5
+    Image: Facility_UI_Eco_SnowyOrnamentalWall2
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 1
+    Sprite: Facility_Eco_SnowyOrnamentalWall2_1
+    IsPassable: 0
+  - No: 303
+    ItemNo: 1302
+    FacilityType: 5
+    Image: Facility_UI_Eco_MuntinStoneWall1
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_MuntinStoneWall1_1
+    IsPassable: 0
+  - No: 304
+    ItemNo: 1303
+    FacilityType: 5
+    Image: Facility_UI_Eco_MuntinStoneWall2
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_MuntinStoneWall2_1
+    IsPassable: 0
+  - No: 305
+    ItemNo: 1304
+    FacilityType: 5
+    Image: Facility_UI_Eco_MuntinStoneWall3
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_MuntinStoneWall3_1
+    IsPassable: 0
+  - No: 306
+    ItemNo: 1305
+    FacilityType: 5
+    Image: Facility_UI_Eco_MuntinStoneWall4
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_MuntinStoneWall4_1
+    IsPassable: 0
+  - No: 307
+    ItemNo: 1306
+    FacilityType: 5
+    Image: Facility_UI_Eco_MuntinStoneWall5
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_MuntinStoneWall5_1
+    IsPassable: 0
+  - No: 308
+    ItemNo: 1307
+    FacilityType: 5
+    Image: Facility_UI_Eco_MuntinStoneWall6
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_MuntinStoneWall6_1
+    IsPassable: 0
+  - No: 309
+    ItemNo: 1308
+    FacilityType: 5
+    Image: Facility_UI_Eco_LongMuntinStoneWall1
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 1
+    Height: 2
+    Sprite: Facility_Eco_LongMuntinStoneWall1_1
+    IsPassable: 0
+  - No: 310
+    ItemNo: 1309
+    FacilityType: 5
+    Image: Facility_UI_Eco_LongMuntinStoneWall2
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 00000000
+    Width: 2
+    Height: 1
+    Sprite: Facility_Eco_LongMuntinStoneWall2_1
+    IsPassable: 0
+  - No: 311
+    ItemNo: 1310
     FacilityType: 5
     Image: Facility_UI_Eco_BrownStakeFence1
     MaterialItemNos: 01000000
@@ -1723,8 +3123,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_BrownStakeFence1_1
     IsPassable: 0
-  - No: 172
-    ItemNo: 1171
+  - No: 312
+    ItemNo: 1311
     FacilityType: 5
     Image: Facility_UI_Eco_BrownStakeFence3
     MaterialItemNos: 01000000
@@ -1733,8 +3133,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_BrownStakeFence3_1
     IsPassable: 0
-  - No: 173
-    ItemNo: 1172
+  - No: 313
+    ItemNo: 1312
     FacilityType: 5
     Image: Facility_UI_Eco_BrownStakeFence4
     MaterialItemNos: 01000000
@@ -1743,8 +3143,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_BrownStakeFence4_1
     IsPassable: 0
-  - No: 174
-    ItemNo: 1173
+  - No: 314
+    ItemNo: 1313
     FacilityType: 5
     Image: Facility_UI_Eco_BrownStakeFence5
     MaterialItemNos: 01000000
@@ -1753,8 +3153,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_BrownStakeFence5_1
     IsPassable: 0
-  - No: 175
-    ItemNo: 1174
+  - No: 315
+    ItemNo: 1314
     FacilityType: 5
     Image: Facility_UI_Eco_BrownStakeFence2
     MaterialItemNos: 01000000
@@ -1763,8 +3163,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_BrownStakeFence2_1
     IsPassable: 0
-  - No: 176
-    ItemNo: 1175
+  - No: 316
+    ItemNo: 1315
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStoneFence1
     MaterialItemNos: 01000000
@@ -1773,8 +3173,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStoneFence1_1
     IsPassable: 0
-  - No: 177
-    ItemNo: 1176
+  - No: 317
+    ItemNo: 1316
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStoneFence3
     MaterialItemNos: 01000000
@@ -1783,8 +3183,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStoneFence3_1
     IsPassable: 0
-  - No: 178
-    ItemNo: 1177
+  - No: 318
+    ItemNo: 1317
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStoneFence4
     MaterialItemNos: 01000000
@@ -1793,8 +3193,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStoneFence4_1
     IsPassable: 0
-  - No: 179
-    ItemNo: 1178
+  - No: 319
+    ItemNo: 1318
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStoneFence5
     MaterialItemNos: 01000000
@@ -1803,8 +3203,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStoneFence5_1
     IsPassable: 0
-  - No: 180
-    ItemNo: 1179
+  - No: 320
+    ItemNo: 1319
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStoneFence2
     MaterialItemNos: 01000000
@@ -1813,8 +3213,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStoneFence2_1
     IsPassable: 0
-  - No: 181
-    ItemNo: 1180
+  - No: 321
+    ItemNo: 1320
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStepFence1
     MaterialItemNos: 01000000
@@ -1823,8 +3223,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStepFence1_1
     IsPassable: 0
-  - No: 182
-    ItemNo: 1181
+  - No: 322
+    ItemNo: 1321
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStepFence3
     MaterialItemNos: 01000000
@@ -1833,8 +3233,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStepFence3_1
     IsPassable: 0
-  - No: 183
-    ItemNo: 1182
+  - No: 323
+    ItemNo: 1322
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStepFence4
     MaterialItemNos: 01000000
@@ -1843,8 +3243,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStepFence4_1
     IsPassable: 0
-  - No: 184
-    ItemNo: 1183
+  - No: 324
+    ItemNo: 1323
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStepFence5
     MaterialItemNos: 01000000
@@ -1853,8 +3253,8 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStepFence5_1
     IsPassable: 0
-  - No: 185
-    ItemNo: 1184
+  - No: 325
+    ItemNo: 1324
     FacilityType: 5
     Image: Facility_UI_Eco_WhiteStepFence2
     MaterialItemNos: 01000000
@@ -1863,8 +3263,88 @@ MonoBehaviour:
     Height: 1
     Sprite: Facility_Eco_WhiteStepFence2_1
     IsPassable: 0
-  - No: 186
-    ItemNo: 1185
+  - No: 326
+    ItemNo: 1325
+    FacilityType: 5
+    Image: Facility_UI_Eco_LogFence1
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_LogFence1_1
+    IsPassable: 0
+  - No: 327
+    ItemNo: 1326
+    FacilityType: 5
+    Image: Facility_UI_Eco_LogFence2
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_LogFence2_1
+    IsPassable: 0
+  - No: 328
+    ItemNo: 1327
+    FacilityType: 5
+    Image: Facility_UI_Eco_LogFence3
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_LogFence3_1
+    IsPassable: 0
+  - No: 329
+    ItemNo: 1328
+    FacilityType: 5
+    Image: Facility_UI_Eco_LogFence4
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_LogFence4_1
+    IsPassable: 0
+  - No: 330
+    ItemNo: 1329
+    FacilityType: 5
+    Image: Facility_UI_Eco_LogFence5
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_LogFence5_1
+    IsPassable: 0
+  - No: 331
+    ItemNo: 1330
+    FacilityType: 5
+    Image: Facility_UI_Eco_LogFence6
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 382c0000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Eco_LogFence6_1
+    IsPassable: 0
+  - No: 332
+    ItemNo: 1331
+    FacilityType: 5
+    Image: Facility_UI_Eco_LongLogFence1
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 70580000
+    Width: 1
+    Height: 2
+    Sprite: Facility_Eco_LongLogFence1_1
+    IsPassable: 0
+  - No: 333
+    ItemNo: 1332
+    FacilityType: 5
+    Image: Facility_UI_Eco_LongLogFence2
+    MaterialItemNos: 01000000
+    MaterialItemQtys: 70580000
+    Width: 2
+    Height: 1
+    Sprite: Facility_Eco_LongLogFence2_1
+    IsPassable: 0
+  - No: 334
+    ItemNo: 1333
     FacilityType: 6
     Image: Facility_UI_TownHall1
     MaterialItemNos: 01000000
@@ -1873,8 +3353,8 @@ MonoBehaviour:
     Height: 4
     Sprite: Facility_TownHall1_1
     IsPassable: 0
-  - No: 187
-    ItemNo: 1186
+  - No: 335
+    ItemNo: 1334
     FacilityType: 6
     Image: Facility_UI_TownHall2
     MaterialItemNos: 01000000
@@ -1883,8 +3363,8 @@ MonoBehaviour:
     Height: 4
     Sprite: Facility_TownHall2_1
     IsPassable: 0
-  - No: 188
-    ItemNo: 1187
+  - No: 336
+    ItemNo: 1335
     FacilityType: 6
     Image: Facility_UI_TownHall3
     MaterialItemNos: 01000000
@@ -1893,8 +3373,8 @@ MonoBehaviour:
     Height: 4
     Sprite: Facility_TownHall3_1
     IsPassable: 0
-  - No: 189
-    ItemNo: 1188
+  - No: 337
+    ItemNo: 1336
     FacilityType: 6
     Image: Facility_UI_TownHall4
     MaterialItemNos: 01000000
@@ -1903,8 +3383,8 @@ MonoBehaviour:
     Height: 4
     Sprite: Facility_TownHall4_1
     IsPassable: 0
-  - No: 190
-    ItemNo: 1189
+  - No: 338
+    ItemNo: 1337
     FacilityType: 6
     Image: Facility_UI_TownHall5
     MaterialItemNos: 01000000
@@ -1913,28 +3393,28 @@ MonoBehaviour:
     Height: 4
     Sprite: Facility_TownHall5_1
     IsPassable: 0
-  - No: 191
-    ItemNo: 1190
+  - No: 339
+    ItemNo: 1338
     FacilityType: 6
     Image: Facility_UI_TownHall6
     MaterialItemNos: 01000000
     MaterialItemQtys: c0cf6a00
     Width: 4
     Height: 4
-    Sprite: 
+    Sprite: Facility_TownHall5_1
     IsPassable: 0
-  - No: 192
-    ItemNo: 1191
+  - No: 340
+    ItemNo: 1339
     FacilityType: 7
     Image: Facility_UI_TradeShip
     MaterialItemNos: 01000000
     MaterialItemQtys: 00000000
-    Width: 5
+    Width: 2
     Height: 10
     Sprite: Facility_TradeShip2
     IsPassable: 0
-  - No: 193
-    ItemNo: 1192
+  - No: 341
+    ItemNo: 1340
     FacilityType: 8
     Image: Facility_UI_TradeCenter
     MaterialItemNos: 01000000
