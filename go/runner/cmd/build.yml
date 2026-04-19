@@ -378,6 +378,12 @@ Cmds:
         Arg: --remote
 
 Bats:
+  - Name: Run startup
+    OnError: Continue
+    Cmds:
+      - exec cmd
+      - open unity
+      - open code
   -
     Name: Run All
     OnError: Continue
