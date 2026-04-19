@@ -16,6 +16,67 @@ Cmds:
       - Type: Str
         Arg: cmd.exe
   -
+    Name: open unity
+    Dir: "{unityenginepath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      - Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+  -
+    Name: open code
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_claude.code-workspace"
+  -
+    Name: open code go
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_claude_go.code-workspace"
+  -
+    Name: open code design docs
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_design_docs.code-workspace"
+  -
     Name: cmstool 빌드
     Dir: "{cmstoolpath}"
     Wait: true
@@ -315,54 +376,6 @@ Cmds:
         Arg: update
       - Type: Str
         Arg: --remote
-  -
-    Name: open code
-    Dir: "{gopath}"
-    Wait: false
-    Args:
-      -
-        Type: Path
-        Arg: "cmd.exe"
-      - Type: Str
-        Arg: /c
-      - Type: Str
-        Arg: start
-      - Type: Str
-        Arg: ""
-      - Type: Path
-        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_claude.code-workspace"
-  -
-    Name: open code go
-    Dir: "{gopath}"
-    Wait: false
-    Args:
-      -
-        Type: Path
-        Arg: "cmd.exe"
-      - Type: Str
-        Arg: /c
-      - Type: Str
-        Arg: start
-      - Type: Str
-        Arg: ""
-      - Type: Path
-        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_claude_go.code-workspace"
-  -
-    Name: open code design docs
-    Dir: "{gopath}"
-    Wait: false
-    Args:
-      -
-        Type: Path
-        Arg: "cmd.exe"
-      - Type: Str
-        Arg: /c
-      - Type: Str
-        Arg: start
-      - Type: Str
-        Arg: ""
-      - Type: Path
-        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_design_docs.code-workspace"
 
 Bats:
   -
