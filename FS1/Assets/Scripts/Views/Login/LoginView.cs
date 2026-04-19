@@ -172,6 +172,24 @@ namespace FS1.Views.Login
 
         private async void OnSubmitClicked()
         {
+#if UNITY_EDITOR
+            if (string.IsNullOrEmpty(accountInput.value))
+            {
+                (string cachedAccount, string cachedPassword) = DevLoginCache.Load();
+                if (!string.IsNullOrEmpty(cachedAccount))
+                {
+                    accountInput.SetValueWithoutNotify(cachedAccount);
+                    passwordInput.SetValueWithoutNotify(cachedPassword);
+                    viewModel.Account.Value = cachedAccount;
+                    viewModel.Password.Value = cachedPassword;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(viewModel.Account.Value))
+            {
+                DevLoginCache.Save(viewModel.Account.Value, viewModel.Password.Value);
+            }
+#endif
             await viewModel.LoginAsync();
         }
 
