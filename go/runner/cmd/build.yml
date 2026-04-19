@@ -2,6 +2,20 @@
 Cmds:
 
   -
+    Name: exec cmd
+    Dir: "{gopath}\\.."
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: cmd.exe
+  -
     Name: cmstool 빌드
     Dir: "{cmstoolpath}"
     Wait: true
