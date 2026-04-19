@@ -76,8 +76,8 @@ def classify_hsv(r, g, b):
 # islandHeight in Unity). The iso passability grid can be larger than this,
 # but each iso cell is mapped to the image via this flat extent. Overridable
 # via the optional 5th and 6th CLI arguments (flat_w flat_h).
-FLAT_WORLD_W = 48
-FLAT_WORLD_H = 48
+FLAT_WORLD_W = 60
+FLAT_WORLD_H = 60
 
 
 def sample_tile(pixels, src_w, src_h, x, y, target_w, target_h):

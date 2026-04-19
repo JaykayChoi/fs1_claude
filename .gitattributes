@@ -13,7 +13,6 @@
 *.mid filter=lfs diff=lfs merge=lfs -text
 *.midi filter=lfs diff=lfs merge=lfs -text
 *.mpc filter=lfs diff=lfs merge=lfs -text
-
 # Video Formats
 *.mp4 filter=lfs diff=lfs merge=lfs -text
 *.webm filter=lfs diff=lfs merge=lfs -text
@@ -31,7 +30,6 @@
 *.asf filter=lfs diff=lfs merge=lfs -text
 *.f4v filter=lfs diff=lfs merge=lfs -text
 *.rmvb filter=lfs diff=lfs merge=lfs -text
-
 # Image & Texture Formats
 *.psd filter=lfs diff=lfs merge=lfs -text
 *.tga filter=lfs diff=lfs merge=lfs -text
@@ -45,14 +43,12 @@
 *.dds filter=lfs diff=lfs merge=lfs -text
 *.gif filter=lfs diff=lfs merge=lfs -text
 *.bmp filter=lfs diff=lfs merge=lfs -text
-
 # Font & Binary Formats
 *.ttf filter=lfs diff=lfs merge=lfs -text
 *.otf filter=lfs diff=lfs merge=lfs -text
 *.ico filter=lfs diff=lfs merge=lfs -text
 *.syso filter=lfs diff=lfs merge=lfs -text
 *.cer filter=lfs diff=lfs merge=lfs -text
-
 # 3D Model & Asset Formats
 *.fbx filter=lfs diff=lfs merge=lfs -text
 *.obj filter=lfs diff=lfs merge=lfs -text
@@ -67,3 +63,4 @@
 *.stl filter=lfs diff=lfs merge=lfs -text
 *.glb filter=lfs diff=lfs merge=lfs -text
 *.gltf filter=lfs diff=lfs merge=lfs -text
+FS1/Assets/Resources/Data/passability.json filter=lfs diff=lfs merge=lfs -text

@@ -202,9 +202,16 @@ namespace FS1.Game.World
         }
 
         /// <summary>
-        /// Unblocks tiles under dock objects so the player can walk on them.
-        /// Finds all GameObjects named "Dock" and clears passability for
-        /// the area covered by their SpriteRenderer bounds.
+        /// Unblocks iso cells under dock objects so the player can walk on them.
+        /// The Dock sprite lives in world (flat) space; we convert its world-space
+        /// AABB into iso cell coordinates using the isometric inverse transform
+        /// (cellSize 1×0.5):
+        ///     world.x = (gx - gy) * 0.5
+        ///     world.y = (gx + gy) * 0.25
+        /// so    gx = wx + 2*wy, gy = -wx + 2*wy.
+        /// An AABB in world space maps to a rotated rectangle in cell space, so
+        /// we take the cell-index bounding box over the 4 AABB corners and keep
+        /// only the cells whose world centers actually fall inside the AABB.
         /// </summary>
         private static void UnblockDockTiles(PassabilityManager pm)
         {
@@ -221,16 +228,36 @@ namespace FS1.Game.World
             }
 
             Bounds bounds = sr.bounds;
-            int minX = Mathf.RoundToInt(bounds.min.x);
-            int minY = Mathf.RoundToInt(bounds.min.y);
-            int maxX = Mathf.RoundToInt(bounds.max.x);
-            int maxY = Mathf.RoundToInt(bounds.max.y);
+            float minWx = bounds.min.x;
+            float maxWx = bounds.max.x;
+            float minWy = bounds.min.y;
+            float maxWy = bounds.max.y;
 
-            for (int x = minX; x < maxX; x++)
+            // Cell indices at the 4 AABB corners.
+            float gx0 = minWx + 2f * minWy;
+            float gx1 = minWx + 2f * maxWy;
+            float gx2 = maxWx + 2f * minWy;
+            float gx3 = maxWx + 2f * maxWy;
+            float gy0 = -minWx + 2f * minWy;
+            float gy1 = -minWx + 2f * maxWy;
+            float gy2 = -maxWx + 2f * minWy;
+            float gy3 = -maxWx + 2f * maxWy;
+
+            int minGx = Mathf.FloorToInt(Mathf.Min(Mathf.Min(gx0, gx1), Mathf.Min(gx2, gx3)));
+            int maxGx = Mathf.CeilToInt(Mathf.Max(Mathf.Max(gx0, gx1), Mathf.Max(gx2, gx3)));
+            int minGy = Mathf.FloorToInt(Mathf.Min(Mathf.Min(gy0, gy1), Mathf.Min(gy2, gy3)));
+            int maxGy = Mathf.CeilToInt(Mathf.Max(Mathf.Max(gy0, gy1), Mathf.Max(gy2, gy3)));
+
+            for (int gx = minGx; gx <= maxGx; gx++)
             {
-                for (int y = minY; y < maxY; y++)
+                for (int gy = minGy; gy <= maxGy; gy++)
                 {
-                    pm.SetPassable(x, y);
+                    float wx = (gx - gy) * 0.5f;
+                    float wy = (gx + gy) * 0.25f;
+                    if (wx >= minWx && wx <= maxWx && wy >= minWy && wy <= maxWy)
+                    {
+                        pm.SetPassable(gx, gy);
+                    }
                 }
             }
         }

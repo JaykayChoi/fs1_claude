@@ -177,17 +177,33 @@ PassabilityManager가 전용 콜라이더 타일맵 레이어를 통해 물, 오
 
 - **물 타일**: 타일맵 수준에서 이동 불가 처리
 - **오브젝트/건물**: 스폰/배치 시 콜라이더 타일맵에 바닥 점유 타일 기록
-- **콜라이더 타일맵**: TilemapCollider2D를 가진 별도의 보이지 않는 타일맵 레이어로 물리 차단 전담
+- **콜라이더 타일맵**: TilemapCollider2D + CompositeCollider2D를 가진 별도의 보이지 않는 타일맵 레이어로 물리 차단 전담
 - 제거 가능 오브젝트가 제거되거나 건물이 배치/철거될 때 동적으로 업데이트
+
+### 맵 크기 변경
+
+> **규칙: `islandWidth`, `islandHeight`는 반드시 4의 배수여야 함 (예: 60, 64, 68).**
+>
+> **이유:** `IslandSectionRenderer.BuildSections()`에서 `gridCols = 4`로 `tilesPerCol = mapWidth / gridCols` 정수 나눗셈을 사용. `mapWidth`가 4로 나누어떨어지지 않으면 4개 섹션이 `mapWidth`보다 적은 world unit만 덮는 반면, `halfW = mapWidth/2`는 원래 값 유지. 결과: 렌더링된 맵 이미지가 밀려남 (예: `mapWidth=62` → 섹션이 ±31이 아닌 −31~+29 덮어서 중심 (−1, −1)로 이동). passability grid는 (0, 0) 중심을 유지하므로 collision이 맵 대비 **오른쪽/위로 밀려 보임**.
+>
+> **적용:** `MainScene.unity`의 `IslandTilemapBuilder` 컴포넌트 또는 절차적 fallback에서 `islandWidth`/`islandHeight`를 수정할 때 `{..., 56, 60, 64, 68, 72, ...}` 중에서 선택. `tools/python/generate_passability.py`의 `FLAT_WORLD_W`/`FLAT_WORLD_H`도 같은 값으로 맞추고 `passability.json`을 재생성.
+
+### Passability Grid 크기 제한
+
+> **규칙: passability grid dim ≤ 약 2 × islandWidth (맵별 경험값).**
+>
+> **이유:** Unity의 `TilemapCollider2D`가 iso 레이아웃 (`cellSize 1×0.5`)에서 맵 크기에 따라 달라지는 특정 grid-size 임계값에서 wrap-around 버그 발생. 검증된 안전 max: `islandWidth=60 → grid 120`, `islandWidth=64 → grid 148`. 임계값 초과 시 iso 다이아몬드 우상단 타일들이 좌하단으로 이동해 나타남. `CompositeCollider2D`를 완전히 제거해도 재현됨 → 버그는 `TilemapCollider2D` 또는 `Tilemap` 코어 내부.
+>
+> **적용:** passability grid 크기를 보수적으로 선택 (`2 × islandWidth` 또는 경험 검증된 약간 큰 값). 상세 조사 내용과 대안 접근법은 `unsolved_problem/iso_tilemap_collider_wrap_bug.md` 참조.
 
 ### 오브젝트 아래 타일 패서빌리티 해제 (선착장, 다리 등)
 
-물 위에 배치된 오브젝트(선착장, 미래 다리)는 해당 타일의 블로킹을 해제해야 플레이어가 걸어갈 수 있음.
+물 위에 배치된 오브젝트(선착장, 미래 다리)는 해당 iso 셀의 블로킹을 해제해야 플레이어가 걸어갈 수 있음.
 
 - `IslandTilemapBuilder.UnblockDockTiles()`가 `BlockImpassableTiles()` 이후에 실행
-- `GameObject.Find("Dock")`으로 찾고, `SpriteRenderer.bounds`에서 영역 계산, `pm.SetPassable()` 호출
-- `Mathf.RoundToInt` 사용 (Floor/Ceil 사용 시 스프라이트 바깥 타일까지 해제됨)
-- 새로운 물 위 이동 가능 오브젝트도 같은 패턴 적용: 이름으로 찾기 → 바운드 계산 → 언블록
+- `GameObject.Find("Dock")`으로 찾고, `SpriteRenderer.bounds` (월드 공간 AABB) 획득. AABB의 4개 코너를 iso 셀 좌표로 변환 (`gx = wx + 2·wy`, `gy = −wx + 2·wy`) 후 셀 바운딩 박스를 순회하며 **셀의 월드 중심이 실제 AABB 안에 있는 셀만** `pm.SetPassable()` 호출
+- **월드 공간 bounds 좌표를 iso 셀 인덱스처럼 직접 사용하면 안 됨** — Dock과 무관한 위치에 다이아몬드 모양 통과 가능 구멍 생성 (2026-04-19 수정된 과거 버그)
+- 새로운 물 위 이동 가능 오브젝트도 같은 패턴 적용: 이름으로 찾기 → 월드 AABB 획득 → iso 셀로 변환
 
 ## Y-Sort 렌더링
 

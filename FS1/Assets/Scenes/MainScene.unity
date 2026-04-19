@@ -1352,8 +1352,8 @@ MonoBehaviour:
   zoneMapTexture: {fileID: 0}
   passabilityJson: {fileID: 4900000, guid: baf5740d1e6349e43bd7951399219008, type: 3}
   treeSourceTexture: {fileID: 0}
-  islandWidth: 48
-  islandHeight: 48
+  islandWidth: 60
+  islandHeight: 60
   useSectionRendering: 1
   sectionRenderer: {fileID: 1855501843}
   groundTilemap: {fileID: 79763209}

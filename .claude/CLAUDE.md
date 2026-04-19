@@ -107,6 +107,11 @@ Follow the user's explicit team composition if specified.
 - `.kr.md` files are for user reference only; **Claude must NOT read `.kr.md` files** (excluded from reading targets)
 - When **modifying or creating** a `.md` file, **always update/create the corresponding `.kr.md` file** as well
 
+> **STOP CHECK — after every `.md` file Edit or Write:**
+> Ask yourself: "Did I create/update the corresponding `.kr.md`?"
+> If NO → do it NOW before moving on.
+> Do NOT rationalize with "this is just a config file" or "I'll do it later" — the rule applies to every `.md` Claude touches.
+
 
 
 ### MD File Duplicate Prevention
@@ -145,6 +150,12 @@ Rules:
   - Answering Unity/client OR Go/server architecture questions
   - Implementing a brownfield feature that touches 3+ files
   - Touching an unfamiliar subsystem (first time in this session)
+
+> **STOP CHECK — enforce this before the very first Grep or Read on Unity/Go code:**
+> Ask yourself: "Have I read GRAPH_REPORT.md this session for this domain?"
+> If NO → read it NOW, before any Grep/Read.
+> Do NOT rationalize with "I'll just find one file quickly" or "this is a small lookup" — those are the exact thoughts that cause skipping. The check costs one read; skipping costs 5–10 round-trips.
+
 - If spawning an `explore`-style subagent, pass the relevant report findings in its prompt instead of having the subagent re-read the report.
 - Cost intuition: one `GRAPH_REPORT.md` read ≪ 50+ Grep/Read round-trips to reconstruct the same architecture knowledge
 - After modifying Unity code, run `graphify FS1/Assets/Scripts --update` to keep the Unity graph current

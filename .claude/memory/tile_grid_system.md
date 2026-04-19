@@ -181,17 +181,33 @@ PassabilityManager manages tile blocking for water, objects, and buildings via a
 
 - **Water tiles**: marked impassable at the tilemap level
 - **Objects/buildings**: footprint tiles written to the collider tilemap on spawn/placement
-- **Collider tilemap**: a separate invisible tilemap layer with TilemapCollider2D used exclusively for physics blocking
+- **Collider tilemap**: a separate invisible tilemap layer with TilemapCollider2D + CompositeCollider2D used exclusively for physics blocking
 - Passability is updated dynamically when clearable objects are removed or buildings are placed/demolished
+
+### Changing Map Size
+
+> **Rule: `islandWidth` and `islandHeight` MUST be multiples of 4 (e.g. 60, 64, 68).**
+>
+> **Why:** `IslandSectionRenderer.BuildSections()` uses integer division `tilesPerCol = mapWidth / gridCols` with `gridCols = 4`. When `mapWidth` is not divisible by 4, the 4 sections cover fewer world units than `mapWidth`, while `halfW = mapWidth/2` stays at the full value. Result: the rendered map image is shifted (e.g. `mapWidth=62` → sections span −31 to +29 instead of ±31, shifting center to (−1, −1)). The passability grid stays centered at (0, 0), so collision visibly drifts right/up relative to the map.
+>
+> **How to apply:** when editing `islandWidth`/`islandHeight` in `MainScene.unity` (`IslandTilemapBuilder` component) or procedural fallbacks, pick values from `{..., 56, 60, 64, 68, 72, ...}`. Also update `FLAT_WORLD_W`/`FLAT_WORLD_H` in `tools/python/generate_passability.py` to the same value before regenerating `passability.json`.
+
+### Passability Grid Size Limit
+
+> **Rule: passability grid dim ≤ ~2 × islandWidth (empirical per-map max).**
+>
+> **Why:** Unity's `TilemapCollider2D` on an iso layout (`cellSize 1×0.5`) exhibits a wrap-around bug at a grid-size threshold that depends on map size. Tested safe maxes: `islandWidth=60 → grid 120`, `islandWidth=64 → grid 148`. Above the threshold, tiles at the upper-right of the iso diamond visually relocate to the lower-left. Confirmed reproducible even with `CompositeCollider2D` removed, so the bug is in `TilemapCollider2D` or `Tilemap` core.
+>
+> **How to apply:** pick the passability grid size conservatively (`2 × islandWidth` or slightly more if empirically verified). Full details, investigation, and alternative approaches documented in `unsolved_problem/iso_tilemap_collider_wrap_bug.md`.
 
 ### Unblocking Tiles Under Objects (Dock, Bridge, etc.)
 
-Objects placed over water (dock, future bridge) need their tiles unblocked so the player can walk on them.
+Objects placed over water (dock, future bridge) need their iso cells unblocked so the player can walk on them.
 
 - `IslandTilemapBuilder.UnblockDockTiles()` runs after `BlockImpassableTiles()` in `BuildIsland()`
-- Finds `GameObject.Find("Dock")`, gets `SpriteRenderer.bounds`, and calls `pm.SetPassable()` for each tile in the bounds
-- Uses `Mathf.RoundToInt` (not Floor/Ceil) to avoid unblocking extra tiles outside the sprite
-- Any new walkable-over-water object should follow the same pattern: find by name, get bounds, unblock
+- Finds `GameObject.Find("Dock")`, gets `SpriteRenderer.bounds` (world-space AABB), converts AABB corners to iso cell coords via `gx = wx + 2·wy`, `gy = −wx + 2·wy`, then iterates the cell bounding box and calls `pm.SetPassable()` for cells whose world centers lie inside the AABB
+- **Do NOT treat world-space bounds coordinates as iso cell indices directly** — that creates a misaligned diamond-shaped passable hole far from the Dock (historic bug, fixed 2026-04-19)
+- Any new walkable-over-water object should follow the same pattern: find by name, get world AABB, convert to iso cells
 
 ## Y-Sort Rendering
 
