@@ -77,19 +77,6 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - Agents do not read memory files on their own — the lead is responsible for propagating context
 - For exploration-style subagents on brownfield work, see Knowledge Graphs section for the `GRAPH_REPORT.md` pre-read requirement
 
-### Auto Team Composition
-When receiving substantial work requests (code implementation, refactoring, debugging, review, etc.), assess the scale and nature of the work to automatically compose `/oh-my-claudecode:team`.
-
-**Criteria:**
-- **Direct handling**: Simple questions, config changes, memory management, minor edits to 1 file
-- **Small team (2~3)**: 2~3 file edits, single feature implementation → primarily `executor`
-- **Medium team (3~5)**: Multiple files, new feature development → `architect` + `executor` + `verifier` combo
-- **Large team (5+)**: Architecture changes, large-scale refactoring → specialized agent pool per role
-- **Debugging**: `debugger` + `tracer` combo
-- **Code review**: `code-reviewer` + `security-reviewer` combo
-
-Follow the user's explicit team composition if specified.
-
 ### Memory File Rules
 - Do not create separate `feedback` type memory files
 - Record feedback/rules directly in `CLAUDE.md`

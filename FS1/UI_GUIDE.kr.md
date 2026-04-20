@@ -353,6 +353,14 @@ block-name__element-name--modifier-name
 - **캡슐/pill 형태**: `border-radius: 9999px` 사용 금지. CSS와 달리 Unity USS는 타원으로 렌더링함. 항상 정확한 `border-radius: height/2` 사용 (예: `height: 72px` → `border-radius: 36px`)
 - **`linear-gradient()` 미지원**: USS는 CSS 그라데이션 미지원. C#에서 `Texture2D` 생성 후 `style.backgroundImage`로 적용
 - **Button 기본 스타일**: Unity `Button`은 내장 `.unity-button` 스타일(border, background-image)이 있음. `.parent .unity-button { border-width: 0; background-image: none; }`로 리셋 필요
+- **`Button` 요소에서 `gap` 신뢰 불가**: flex `Button` 컨테이너의 `gap`이 자식 요소 사이에 제대로 적용되지 않을 수 있음. 대신 자식 요소에 `margin-left` 사용:
+  ```css
+  /* 피할 것: Button 부모에 gap */
+  .my-button { gap: 14px; }
+
+  /* 권장: 자식에 margin */
+  .my-button__text-area { margin-left: 14px; }
+  ```
 
 ### USS 변수 (테마)
 

@@ -21,19 +21,6 @@
 - 에이전트는 메모리 파일을 스스로 읽지 않음 — 리드가 컨텍스트 전달 책임
 - brownfield 작업에서 exploration 류 서브에이전트 spawn 시: "지식 그래프" 섹션의 `GRAPH_REPORT.md` pre-read 규칙 참조
 
-### 자동 팀 구성
-실질적 작업 요청(코드 구현, 리팩토링, 디버깅, 리뷰 등) 시 작업 규모와 성격을 판단하여 `/oh-my-claudecode:team`을 자동으로 구성할 것.
-
-**판단 기준:**
-- **직접 처리**: 단순 질문, 설정 변경, 메모리 관리, 1개 파일 소규모 수정
-- **소규모 팀 (2~3)**: 2~3개 파일 수정, 단일 기능 구현 → `executor` 위주
-- **중규모 팀 (3~5)**: 다수 파일, 새 기능 개발 → `architect` + `executor` + `verifier` 조합
-- **대규모 팀 (5+)**: 아키텍처 변경, 대규모 리팩토링 → 역할별 전문 에이전트 풀 구성
-- **디버깅**: `debugger` + `tracer` 조합
-- **코드 리뷰**: `code-reviewer` + `security-reviewer` 조합
-
-사용자가 명시적으로 팀 구성을 지정하면 그것을 따른다.
-
 ### CMS/Codegen 파일 규칙
 - Claude는 **codegen을 직접 실행 가능** (예: `go/codegen/codegen.exe`, `graphify` 등)
 - 자동 생성 출력물을 변경하려면 **소스 스키마/디스크립터를 수정** (예: `go/codegen/schema/id.yml`, `go/codegen/protopro/desc/*.yml`) 후 codegen 재실행

@@ -69,5 +69,34 @@
         <!-- Place Facility button (bottom-right) -->
         <ui:Button name="main-hud__construct-button" class="main-hud__construct-btn" />
 
+        <!-- Build Catalog (shown when construct button clicked) -->
+        <ui:VisualElement name="main-hud__build-catalog" class="main-hud__build-catalog hidden">
+            <!-- Back button (far left, full height) -->
+            <ui:Button name="main-hud__build-catalog-back" class="main-hud__build-catalog-back">
+                <ui:Label class="main-hud__build-catalog-back-icon" text="&#xAB;" picking-mode="Ignore" />
+            </ui:Button>
+            <!-- Right section: category tabs row + item cards row -->
+            <ui:VisualElement class="main-hud__build-catalog-right" picking-mode="Ignore">
+                <!-- Category tabs -->
+                <ui:ScrollView name="main-hud__build-catalog-cat-scroll"
+                               class="main-hud__build-catalog-cat-scroll"
+                               horizontal-scroller-visibility="Hidden"
+                               vertical-scroller-visibility="Hidden"
+                               mode="Horizontal">
+                    <ui:VisualElement name="main-hud__build-catalog-cat-list" class="main-hud__build-catalog-cat-list">
+                    </ui:VisualElement>
+                </ui:ScrollView>
+                <!-- Item cards -->
+                <ui:ScrollView name="main-hud__build-catalog-item-scroll"
+                               class="main-hud__build-catalog-item-scroll"
+                               horizontal-scroller-visibility="Hidden"
+                               vertical-scroller-visibility="Hidden"
+                               mode="Horizontal">
+                    <ui:VisualElement name="main-hud__build-catalog-list" class="main-hud__build-catalog-list">
+                    </ui:VisualElement>
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
     </ui:VisualElement>
 </ui:UXML>

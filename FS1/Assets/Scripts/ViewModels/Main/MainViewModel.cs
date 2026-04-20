@@ -5,6 +5,7 @@ namespace FS1.ViewModels.Main
     public sealed class MainViewModel : ViewModelBase
     {
         public ReactiveProperty<bool> IsMenuOpen { get; } = new ReactiveProperty<bool>(false);
+        public ReactiveProperty<bool> IsBuildCatalogOpen { get; } = new ReactiveProperty<bool>(false);
         public ReactiveProperty<string> Gold { get; } = new ReactiveProperty<string>("0");
         public ReactiveProperty<string> GemCount { get; } = new ReactiveProperty<string>("0");
         public ReactiveProperty<string> Labor { get; } = new ReactiveProperty<string>("0/0");
@@ -36,6 +37,12 @@ namespace FS1.ViewModels.Main
 
         public void OnConstructClicked()
         {
+            IsBuildCatalogOpen.Value = true;
+        }
+
+        public void OnBuildCatalogBackClicked()
+        {
+            IsBuildCatalogOpen.Value = false;
         }
 
         public void OnChatSendClicked()
@@ -45,6 +52,7 @@ namespace FS1.ViewModels.Main
         public override void Dispose()
         {
             IsMenuOpen.Dispose();
+            IsBuildCatalogOpen.Dispose();
             Gold.Dispose();
             GemCount.Dispose();
             Labor.Dispose();

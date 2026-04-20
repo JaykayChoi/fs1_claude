@@ -353,6 +353,14 @@ block-name__element-name--modifier-name
 - **Capsule/pill shape**: Do NOT use `border-radius: 9999px`. Unlike CSS (which clamps to `height/2`), Unity USS renders it as an ellipse. Always use exact `border-radius: height/2` (e.g., `height: 72px` → `border-radius: 36px`)
 - **No `linear-gradient()`**: USS does not support CSS gradients. Use a `Texture2D` created in C# and apply via `style.backgroundImage`
 - **Button defaults**: Unity `Button` has built-in `.unity-button` styles (border, background-image). Override with `.parent .unity-button { border-width: 0; background-image: none; }` to reset
+- **`gap` unreliable on `Button` elements**: `gap` on a flex `Button` container may not apply correctly between its children. Use `margin-left` on the child element instead:
+  ```css
+  /* Avoid: gap on Button parent */
+  .my-button { gap: 14px; }
+
+  /* Prefer: margin on child */
+  .my-button__text-area { margin-left: 14px; }
+  ```
 
 ### USS Variables (Theming)
 

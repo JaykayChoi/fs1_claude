@@ -297,3 +297,249 @@
 .main-hud__construct-btn:active {
     scale: 0.92;
 }
+
+/* ── Build Catalog panel (bottom, full-width) ───────── */
+.main-hud__build-catalog {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 260px;
+    flex-direction: row;
+    align-items: stretch;
+    background-color: rgba(28, 32, 36, 0.82);
+    border-top-width: 2px;
+    border-color: rgba(255, 242, 200, 0.85);
+}
+
+/* Back (<<) button — full height, left strip */
+.main-hud__build-catalog-back {
+    width: 88px;
+    min-width: 88px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-width: 0;
+    border-right-width: 1px;
+    border-color: rgba(230, 220, 190, 0.28);
+    padding: 0;
+    margin: 0;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.12s ease-out;
+}
+
+.main-hud__build-catalog-back:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.main-hud__build-catalog-back:active {
+    background-color: rgba(255, 255, 255, 0.12);
+    scale: 0.9;
+}
+
+.main-hud__build-catalog-back-icon {
+    font-size: 52px;
+    color: rgb(184, 176, 154);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* Right column: category tabs + item cards stacked */
+.main-hud__build-catalog-right {
+    flex-grow: 1;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+/* ── Category tabs row ── */
+.main-hud__build-catalog-cat-scroll {
+    height: 72px;
+    min-height: 72px;
+    border-bottom-width: 1px;
+    border-color: rgba(230, 220, 190, 0.28);
+}
+
+.main-hud__build-catalog-cat-list {
+    flex-direction: row;
+    align-items: stretch;
+    height: 72px;
+    padding: 8px 10px 0 10px;
+}
+
+.build-catalog-tab {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 24px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-width: 0;
+    border-right-width: 1px;
+    border-color: rgba(230, 220, 190, 0.28);
+    border-bottom-width: 3px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    margin: 0;
+    border-radius: 0;
+    transition: background-color 0.12s ease-out;
+}
+
+.build-catalog-tab:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
+.build-catalog-tab__icon {
+    font-size: 26px;
+    color: rgb(184, 176, 154);
+    -unity-text-align: middle-center;
+    picking-mode: Ignore;
+}
+
+.build-catalog-tab__label {
+    font-size: 26px;
+    color: rgb(184, 176, 154);
+    white-space: nowrap;
+    picking-mode: Ignore;
+}
+
+.build-catalog-tab--selected {
+    background-color: rgba(255, 242, 200, 0.08);
+    border-bottom-color: rgb(243, 196, 74);
+}
+
+.build-catalog-tab--selected .build-catalog-tab__icon {
+    color: rgb(244, 236, 216);
+}
+
+.build-catalog-tab--selected .build-catalog-tab__label {
+    color: rgb(244, 236, 216);
+    -unity-font-style: bold;
+}
+
+/* ── Item cards row ── */
+.main-hud__build-catalog-item-scroll {
+    flex-grow: 1;
+}
+
+.main-hud__build-catalog-list {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px 18px 16px;
+}
+
+/* Individual building card */
+.build-catalog-card {
+    min-width: 300px;
+    height: 128px;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    background-color: rgba(20, 24, 28, 0.55);
+    background-image: none;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: rgba(230, 220, 190, 0.4);
+    padding: 12px 18px 12px 12px;
+    overflow: hidden;
+    transition: scale 0.12s ease-out, border-color 0.12s ease-out;
+}
+
+.build-catalog-card:hover {
+    border-color: rgba(255, 242, 200, 0.85);
+    scale: 1.02;
+}
+
+.build-catalog-card:active {
+    scale: 0.97;
+}
+
+/* Icon tile — SQUARE */
+.build-catalog-card__icon-wrap {
+    width: 96px;
+    height: 96px;
+    min-width: 96px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgba(230, 220, 190, 0.35);
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.build-catalog-card__icon-emoji {
+    font-size: 48px;
+    -unity-text-align: middle-center;
+    picking-mode: Ignore;
+}
+
+.build-catalog-card__badge {
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    min-width: 28px;
+    height: 24px;
+    border-radius: 4px;
+    background-color: rgba(0, 0, 0, 0.6);
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+}
+
+.build-catalog-card__badge-label {
+    font-size: 20px;
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    picking-mode: Ignore;
+}
+
+/* Text area */
+.build-catalog-card__info {
+    flex-grow: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    margin-left: 14px;  /* 아이콘과 이름+가격 간에 간격 */
+}
+
+.build-catalog-card__name {
+    font-size: 28px;
+    color: rgb(244, 236, 216);
+    -unity-font-style: bold;
+    white-space: normal;
+    picking-mode: Ignore;
+}
+
+.build-catalog-card__cost-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Circular gold coin badge */
+.build-catalog-card__coin-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background-color: rgb(243, 196, 74);
+    border-width: 1px;
+    border-color: rgb(138, 90, 19);
+    align-items: center;
+    justify-content: center;
+}
+
+.build-catalog-card__coin-label {
+    font-size: 20px;
+    color: rgb(90, 59, 8);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    picking-mode: Ignore;
+}
+
+.build-catalog-card__cost-label {
+    font-size: 26px;
+    color: rgb(184, 176, 154);
+    picking-mode: Ignore;
+}
