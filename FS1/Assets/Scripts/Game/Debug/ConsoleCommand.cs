@@ -616,8 +616,8 @@ namespace GameDebug
             lr.sortingLayerName = "Objects";
             lr.sortingOrder = 10000;
             lr.loop = true;
-            const int segments = 32;
-            lr.positionCount = segments;
+            const int Segments = 32;
+            lr.positionCount = Segments;
             Log("Collider visualizer ON (red circle tracks player feet)");
         }
 
