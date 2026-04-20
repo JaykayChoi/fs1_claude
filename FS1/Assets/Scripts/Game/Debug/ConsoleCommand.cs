@@ -263,6 +263,7 @@ namespace GameDebug
                     CmdHelp();
                     break;
                 case "move":
+                case "tp":
                     CmdMove(parts);
                     break;
                 case "infotile":
@@ -295,8 +296,11 @@ namespace GameDebug
                 case "coloffset":
                     CmdColOffset(parts);
                     break;
-                case "cheat":
-                    _ = CmdCheatAsync(parts);
+                case "item":
+                    _ = CmdCheatItem(parts);
+                    break;
+                case "uitem":
+                    _ = CmdCheatUItem(parts);
                     break;
                 default:
                     Log($"Unknown command: {cmd}. Type 'help'.");
@@ -308,7 +312,7 @@ namespace GameDebug
         {
             Log("=== Console Commands ===");
             Log("help                           - Show this help");
-            Log("move <x> <y>                   - Teleport to tile (x, y)");
+            Log("move <x> <y> / tp <x> <y>     - Teleport to tile (x, y)");
             Log("infotile                       - Show current tile info");
             Log("unlimitzoom                    - Remove zoom-out limit");
             Log("speed <value>                  - Set player move speed");
@@ -319,8 +323,8 @@ namespace GameDebug
             Log("radius <value>                 - Set player CircleCollider2D radius");
             Log("colvis                         - Toggle red circle visualizing player collider");
             Log("coloffset <y>                  - Set player CircleCollider2D Y offset");
-            Log("cheat item <no> <amount> [lv]  - Give stack item");
-            Log("cheat uitem <no>               - Give unique item");
+            Log("item <no> <amount> [lv]        - Give stack item");
+            Log("uitem <no>                     - Give unique item");
         }
 
         private void CmdMove(string[] parts)
@@ -757,42 +761,20 @@ namespace GameDebug
             Log(info);
         }
 
-        private async Task CmdCheatAsync(string[] parts)
-        {
-            if (parts.Length < 2)
-            {
-                Log("Usage: cheat item <no> <amount> [lv] | cheat uitem <no>");
-                return;
-            }
-
-            switch (parts[1].ToLowerInvariant())
-            {
-                case "item":
-                    await CmdCheatItem(parts);
-                    break;
-                case "uitem":
-                    await CmdCheatUItem(parts);
-                    break;
-                default:
-                    Log($"Unknown cheat sub-command: {parts[1]}. Use: item, uitem");
-                    break;
-            }
-        }
-
         private async Task CmdCheatItem(string[] parts)
         {
-            if (parts.Length < 4
-                || !int.TryParse(parts[2], out int no)
-                || !long.TryParse(parts[3], out long amount))
+            if (parts.Length < 3
+                || !int.TryParse(parts[1], out int no)
+                || !long.TryParse(parts[2], out long amount))
             {
-                Log("Usage: cheat item <no> <amount> [lv]");
+                Log("Usage: item <no> <amount> [lv]");
                 return;
             }
 
             int lv = 0;
-            if (parts.Length >= 5 && !int.TryParse(parts[4], out lv))
+            if (parts.Length >= 4 && !int.TryParse(parts[3], out lv))
             {
-                Log("Usage: cheat item <no> <amount> [lv]");
+                Log("Usage: item <no> <amount> [lv]");
                 return;
             }
 
@@ -816,9 +798,9 @@ namespace GameDebug
 
         private async Task CmdCheatUItem(string[] parts)
         {
-            if (parts.Length < 3 || !int.TryParse(parts[2], out int no))
+            if (parts.Length < 2 || !int.TryParse(parts[1], out int no))
             {
-                Log("Usage: cheat uitem <no>");
+                Log("Usage: uitem <no>");
                 return;
             }
 
