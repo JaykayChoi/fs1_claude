@@ -34,6 +34,7 @@ type: project
 명시적 제외:
 
 - `fs1_design_docs/**` (서브모듈, 별도 관리)
+- `.omc/specs/**`, `.omc/plans/**`, `.omc/drafts/**`, `.omc/logs/**`, `.omc/research/**`, `.omc/tmp/**` (OMC 워크플로우 아티팩트 — deep-interview 출력물, planner / ralplan / autopilot 계획서; 스킬이 소비하는 단기 아티팩트)
 - 자동 생성 파일 (표준 헤더 마커로 탐지)
 - `.kr.md` 접미사를 가진 파일 자체 (`.kr.kr.md` 방지)
 - 캐시/벤더 디렉토리 내 `README.md`

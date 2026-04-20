@@ -1,6 +1,10 @@
 """
+TopDown (Rectangle grid) passability generator.
 Parse a map image into a passability JSON file for runtime use.
 Uses HSV-based classification (more robust than palette matching for painted/illustrated maps).
+
+This is the PRIMARY version for the TopDown Rectangle-grid layout (cellSize 1x1).
+The QuarterView (isometric) variant is archived in generate_passability_qv.py.
 
 Usage:
     python generate_passability.py <map_image> <width> <height> <output_json>
@@ -8,13 +12,22 @@ Usage:
 Example:
     python generate_passability.py reference/260409/map_v4_v2.png 60 60 FS1/Assets/Resources/Data/passability.json
 
-HSV thresholds derived from map_v4_v2.png color sampling:
-  Grass:      H 60-150, S>0.5,  V>0.6  (yellow-green, H~76)
-  Sand:       H 20-60,  S>0.35, V>0.45 (warm yellow, H~38-45)
-  Water:      H 150-185,S>0.3,  V>0.45 (cyan-teal, H~158-184)
-  DeepWater:  H 185-220,S>0.65, V>0.3  (dark blue-cyan, H~185-212)
-  Pale land:  low S (<0.20), high V (>0.5) -> Grass (fog/mist on land)
+Rectangle-grid coordinate mapping:
+    Each tile (gx, gy) is a 1x1 axis-aligned cell at integer world coordinates.
+    World position of cell center: (gx - halfW + 0.5, gy - halfH + 0.5)
+    No 4-multiple constraint needed (iso collider wrap bug does not apply to Rectangle grid).
+
+HSV thresholds derived from map_v4_v2.png / map_v5.png sampling:
   Very dark:  V<0.30 -> DeepWater
+  Water hue first (checked before low-sat fallback so pale shallow water isn't
+                   miscategorized as grass):
+    H 150-185, S>=0.15 -> Water (cyan-teal incl. shallow/pale)
+    H 185-220, S>=0.15 -> DeepWater (dark blue-cyan)
+    H 150-185, V<0.55  -> DeepWater (darker shoreline water)
+  Pale land:  S<0.15, V>0.5  -> Grass (true fog/mist, very low sat)
+  Grass:      H 60-150         -> Grass (yellow-green)
+  Sand:       H 20-60          -> Sand (warm yellow/orange)
+  Wrap:       anything else    -> DeepWater
 """
 
 import sys
@@ -49,16 +62,18 @@ def classify_hsv(r, g, b):
     if v < 0.30:
         return DEEP_WATER
 
-    # Low saturation → pale land (fog, mist, haze over grass)
-    if s < 0.20:
-        return GRASS if v > 0.50 else DEEP_WATER
-
-    # Blue-cyan-teal range: water or deep water
-    if 150.0 <= h_deg <= 220.0:
+    # Blue-cyan-teal hue range: water or deep water
+    # Check BEFORE low-saturation fallback so pale/shallow water (S ~0.15–0.25)
+    # isn't misclassified as grass.
+    if 150.0 <= h_deg <= 220.0 and s >= 0.15:
         # Darker or more blue-shifted → deep water
         if h_deg >= 185.0 or v < 0.55:
             return DEEP_WATER
         return WATER
+
+    # Very low saturation → pale land (fog, mist, haze over grass)
+    if s < 0.15:
+        return GRASS if v > 0.50 else DEEP_WATER
 
     # Yellow-green → grass
     if 60.0 <= h_deg < 150.0:
@@ -73,34 +88,30 @@ def classify_hsv(r, g, b):
 
 
 # Flat world extent covered by the section renderer (matches islandWidth /
-# islandHeight in Unity). The iso passability grid can be larger than this,
-# but each iso cell is mapped to the image via this flat extent. Overridable
-# via the optional 5th and 6th CLI arguments (flat_w flat_h).
-FLAT_WORLD_W = 60
-FLAT_WORLD_H = 60
+# islandHeight in Unity). Overridable via optional 5th and 6th CLI arguments
+# (flat_w flat_h).
+FLAT_WORLD_W = 80
+FLAT_WORLD_H = 80
 
 
 def sample_tile(pixels, src_w, src_h, x, y, target_w, target_h):
-    """Sample the dominant tile type for iso grid cell (x, y) in a target_w x
-    target_h iso passability grid. Iso cell index (x, y) represents the
-    iso grid cell at (x - target_w/2, y - target_h/2). That cell has world
-    position via the isometric CellToWorld transform (cellSize 1, 0.5):
-        world.x = (cellX - cellY) * 0.5
-        world.y = (cellX + cellY) * 0.25
+    """Sample the dominant tile type for Rectangle grid cell (x, y) in a
+    target_w x target_h passability grid.
+
+    Rectangle-grid math (cellSize 1x1):
+        cell center in grid-local coords: (x - halfW + 0.5, y - halfH + 0.5)
+        This maps directly to world space (no isometric transform needed).
     The world position is mapped to an image pixel through the section
-    renderer's flat-rect placement (world extent = FLAT_WORLD_W × FLAT_WORLD_H).
+    renderer's flat-rect placement (world extent = FLAT_WORLD_W x FLAT_WORLD_H).
     """
-    iso_half_w = target_w * 0.5
-    iso_half_h = target_h * 0.5
+    half_w = target_w * 0.5
+    half_h = target_h * 0.5
 
-    cell_x = x - iso_half_w + 0.5
-    cell_y = y - iso_half_h + 0.5
+    # World position of this cell's center (Rectangle grid: 1:1 mapping)
+    wx = x - half_w + 0.5
+    wy = y - half_h + 0.5
 
-    # Iso world position (diamond center)
-    wx = (cell_x - cell_y) * 0.5
-    wy = (cell_x + cell_y) * 0.25
-
-    # Flat world (image placement) -> image pixel (Y-flip).
+    # Flat world (image placement) -> image pixel (Y-flip: Unity Y-up, image Y-down)
     flat_half_w = FLAT_WORLD_W * 0.5
     flat_half_h = FLAT_WORLD_H * 0.5
     img_scale_x = src_w / FLAT_WORLD_W
@@ -109,10 +120,10 @@ def sample_tile(pixels, src_w, src_h, x, y, target_w, target_h):
     cx = (wx + flat_half_w) * img_scale_x
     cy = (flat_half_h - wy) * img_scale_y
 
-    # Sub-sample in an area sized to one iso cell's world footprint
-    # (1 × 0.5 world units), scaled to image pixels.
+    # Sub-sample in an area sized to one Rectangle cell's world footprint
+    # (1 x 1 world units), scaled to image pixels.
     sub_w = img_scale_x * 1.0
-    sub_h = img_scale_y * 0.5
+    sub_h = img_scale_y * 1.0
 
     votes = {}
     steps = (-0.35, -0.175, 0.0, 0.175, 0.35)
@@ -152,14 +163,17 @@ def main():
     target_h = int(sys.argv[3])
     out_path = sys.argv[4]
 
+    if len(sys.argv) >= 7:
+        global FLAT_WORLD_W, FLAT_WORLD_H
+        FLAT_WORLD_W = int(sys.argv[5])
+        FLAT_WORLD_H = int(sys.argv[6])
+
     img = Image.open(map_path).convert("RGB")
     pixels = np.array(img)
     src_h, src_w = pixels.shape[:2]
-    scale_x = src_w / target_w
-    scale_y = src_h / target_h
-    print(f"Source: {src_w}x{src_h}, Target grid: {target_w}x{target_h}")
+    print(f"Source: {src_w}x{src_h}, Target grid: {target_w}x{target_h}, Flat world: {FLAT_WORLD_W}x{FLAT_WORLD_H}")
 
-    # Classify each tile using HSV (sampled at iso cell positions)
+    # Classify each tile using HSV (sampled at Rectangle cell positions)
     tiles = np.zeros((target_w, target_h), dtype=int)
     for y in range(target_h):
         for x in range(target_w):
@@ -167,9 +181,14 @@ def main():
                 pixels, src_w, src_h, x, y, target_w, target_h)
 
     # Majority vote cleanup (3x3 neighborhood)
+    # Preserve water: small ponds/streams (1–2 cells) would otherwise get
+    # overridden by surrounding grass. Once a cell is classified Water or
+    # DeepWater, keep it as water — this biases toward safer collision.
     cleaned = np.copy(tiles)
     for x in range(target_w):
         for y in range(target_h):
+            if tiles[x, y] in (WATER, DEEP_WATER):
+                continue
             counts = {}
             for dx in range(-1, 2):
                 for dy in range(-1, 2):

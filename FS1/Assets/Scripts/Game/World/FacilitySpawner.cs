@@ -157,16 +157,7 @@ namespace FS1.Game.World
 
             var cellPos = new Vector3Int(posX, posY, 0);
             Vector3 worldPos = grid.CellToWorld(cellPos);
-
-            // Isometric: CellToWorld returns the bottom vertex of cell (PosX, PosY),
-            // which is also the bottom vertex of the NxM footprint diamond. Sprite
-            // pivot (0.5, 0) aligns there without offset.
-            // Rectangle (TopDown): CellToWorld returns bottom-left of cell. Center the
-            // sprite horizontally on the NxM footprint by offsetting by Width/2 cells.
-            if (grid.cellLayout != GridLayout.CellLayout.Isometric)
-            {
-                worldPos.x += facility.Width * grid.cellSize.x * 0.5f;
-            }
+            worldPos.x += facility.Width * grid.cellSize.x * 0.5f;
             go.transform.position = worldPos;
 
             var sr = go.AddComponent<SpriteRenderer>();
@@ -176,10 +167,6 @@ namespace FS1.Game.World
                 ? -(int)(go.transform.position.y * 100) - 10000
                 : -(int)(go.transform.position.y * 100);
 
-            // Block footprint tiles if facility is not passable.
-            // The collision tilemap is iso (cellSize 1x0.5), matching the
-            // game's iso grid axes. Placing tiles at iso grid cells directly
-            // produces diamond colliders at the correct iso world positions.
             if (!facility.IsPassable && PassabilityManager.Instance != null)
             {
                 int blockedCount = 0;

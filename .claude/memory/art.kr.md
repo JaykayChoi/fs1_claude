@@ -8,10 +8,10 @@ type: reference
 
 ## 아트 스타일
 
-- **뷰**: 2D 쿼터뷰(isometric) 다이아몬드 그리드 + isometric 구성 스프라이트
-- **레퍼런스 게임**: 에브리타운, 고전 isometric 농장 시뮬 (정책은 `FS1/CLIENT_ARCHITECTURE.md` §12 참조)
+- **뷰**: 2D 탑다운 + pseudo-3D (3/4 뷰) — 건물은 지붕 + 정면벽이 약간의 틸트로 함께 보임; 지면은 평면 사각 그리드
+- **레퍼런스 게임**: Stardew Valley, Hay Day — 아늑한 탑다운 농장 시뮬
 - **톤**: 귀여운, 핸드페인팅, 부드러운 파스텔 색상
-- **레거시 TopDown**: 이전의 "2D 탑다운 직교 + Pseudo-3D(3/4 뷰) / Stardew Valley 스타일" 정책은 폐기. 코드 경로는 동작하지만 아트 타깃 아님.
+- **아카이브 쿼터뷰**: 이전 isometric 다이아몬드 그리드 스타일은 `*QV.cs` 접미사 + `MainSceneQV.unity` 전용으로만 보존. 신규 에셋을 QV 스타일로 작업 금지. 전환 이력은 `.omc/plans/topdown-restoration-plan.md` 참조.
 
 ## 타일 사양
 
@@ -22,19 +22,18 @@ type: reference
 ## 캐릭터 사양
 
 - 스프라이트 시트: 캐릭터당 1장
-- 프레임 크기: 150x162 px, PPU=100
+- 프레임 크기: 150x162 px, PPU=200
 - Mari 시트: 750x648 (5열 x 4행, 19프레임)
 - 애니메이션 순서: idle(3) → walk(6) → walk_back(6) → touch(4)
 
 ## 시설물/오브젝트 사양
 
-- 모든 시설물: **NxM 타일** 단위, 픽셀 가로 = 타일 수 x 64px
-- 가로세로 제한 없음
-- **바닥 점유(충돌)와 스프라이트 크기 분리**
-  - 바닥 점유: 이동 불가인 기본 타일 (예: 2x2)
-  - 스프라이트: 지붕/높이만큼 바닥 점유 위로 확장 가능 (예: 바닥 2x2, 스프라이트 2x3)
-  - 캐릭터가 건물 윗부분 뒤를 지나감 (Y-sort 렌더링)
-- **쿼터뷰(isometric) 구성**: 다이아몬드 그리드에 정렬된 3/4 앵글 — isometric 카메라 각도에서 정면 벽과 지붕이 보이며, 다이아몬드 정렬 깊이감
+- 모든 시설물: **NxM 타일** 단위, 스프라이트 픽셀 크기 = `widthTiles × 64` × `depthTiles × 64`
+- **TopDown (현행):** 스프라이트가 푸트프린트를 정확히 채움 — 푸트프린트 위쪽 높이 확장 없음. 3/4 틸트는 아트워크 자체에 녹여 표현 (스프라이트 바닥 가장자리에 정면벽 노출).
+- **앵커**: pivot `(0.5, 0)` (bottom-center), 푸트프린트 바닥 행 중앙에 정렬. 전체 규약: [facility_anchor_convention.md](facility_anchor_convention.md).
+- **Y-sort**: pivot y 가 큰 건물(화면 위쪽) 뒤로 캐릭터가 지나감.
+- **QV 아카이브**: `facility_anchor_convention.md` 의 레거시 isometric 규칙(다이아몬드 그리드 + 높이 확장 스프라이트) 참조. 신규 아트에는 사용 금지.
+- **신규 시설 스프라이트용 AI 프롬프트 템플릿**: [facility_sprite_prompt_template.md](facility_sprite_prompt_template.md)
 
 ## 섬 아트 파이프라인 (AI 생성)
 

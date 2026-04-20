@@ -6,11 +6,11 @@
 |---|---|---|
 | 타일 이미지 크기 | **64x64 px** | RGBA, 투명 배경 |
 | Pixels Per Unit (PPU) | **64** | 1타일 = 1 Unity 유닛 |
-| Grid Cell Size | **1 x 0.5** | Isometric 다이아몬드 (2:1 비율) |
-| Grid Cell Layout | **Isometric** | Unity `Grid.cellLayout = Isometric`, Play 진입 시 `PlayModeGridSwitcher`가 자동 전환 |
-| 카메라 | **Orthographic** | size = 10 (평면 2D 카메라; isometric 연출은 그리드/스프라이트 구성에서 발생, 카메라 회전 없음) |
-| 뷰 방식 | **2D 쿼터뷰(isometric) 다이아몬드 그리드 + isometric 구성 스프라이트** | 기본 뷰 정책은 `FS1/CLIENT_ARCHITECTURE.md` §12 참조 |
-| 레거시 TopDown | 코드 유지보수 모드 | `GameConfig.viewMode == TopDown`은 계속 동작하지만 신규 기능 미추가 |
+| Grid Cell Size | **1 x 1** (TopDown) / **1 x 0.5** (QV 아카이브) | TopDown = 정사각 / QV = isometric 다이아몬드 (2:1) |
+| Grid Cell Layout | **Rectangle** (TopDown) / **Isometric** (QV 아카이브) | 씬 레벨에서 저작; `RuntimeGridSwitcher`는 삭제됨 |
+| 카메라 | **Orthographic** | size = 10 |
+| 뷰 방식 | **2D 탑다운(Rectangle 그리드) — 주 뷰** | 쿼터뷰는 `*QV.cs` 접미사 + `MainSceneQV.unity` 로 동결 아카이브 (2026-04-19) |
+| 아카이브 정책 | `*QV` 타입은 `[System.Obsolete(...)]` + `#pragma warning disable 618` 부착 — 확장 금지; 신규 기능은 모두 탑다운만 |
 | 렌더링 | **Y-sort** | 캐릭터가 건물 윗부분 뒤를 지나감 |
 
 ## 캐릭터
@@ -18,7 +18,7 @@
 | 항목 | 값 |
 |---|---|
 | 스프라이트 크기 | 150x162 px (시트: 750x648, 5열x4행) |
-| PPU | 100 |
+| PPU | 200 |
 | 타일 대비 크기 | 약 1.5 x 1.6 타일 |
 | 관리 방식 | 캐릭터별 스프라이트 시트 1장 |
 
@@ -59,6 +59,13 @@
 | 유리온실 | 2x2 | 2x3 | 128x192 |
 | 대형 축사 | 5x2 | 5x3 | 320x192 |
 | 메인 건물 | 3x3 | 3x4 | 192x256 |
+
+## 관련 문서
+
+- [ground_map_system.md](ground_map_system.md) — 지면 맵 이미지 변경 / 맵 크기 조정 방법
+- [facility_anchor_convention.md](facility_anchor_convention.md) — TopDown 사각 그리드 스프라이트 pivot + 월드 배치 규약 (QV 아카이브 규약 포함)
+- [facility_sprite_prompt_template.md](facility_sprite_prompt_template.md) — TopDown 시설 스프라이트 AI 생성 프롬프트 템플릿
+- [ai_image_postprocessing.md](ai_image_postprocessing.md) — AI 이미지 후처리 (알파 스트리핑, 크롭/fit, 푸트프린트 추정)
 
 ## 섬 디자인 시스템
 

@@ -31,7 +31,6 @@ namespace FS1.Editor
             if (config == null)
             {
                 config = ScriptableObject.CreateInstance<GameConfig>();
-                config.viewMode = ViewMode.QuarterView;
                 config.controlMode = ControlMode.Manual;
                 AssetDatabase.CreateAsset(config, AssetPath);
                 AssetDatabase.SaveAssets();

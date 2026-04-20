@@ -30,7 +30,6 @@ namespace GameDebug
         public static bool IsOpen { get; private set; }
         private readonly List<string> outputLines = new List<string>();
         private bool prevBackquote;
-        private GameObject gridOverlay;
         private GameObject collisionOverlay;
         private bool posLogEnabled;
         private Vector3 lastLoggedFootPos;
@@ -135,10 +134,10 @@ namespace GameDebug
 
             PassabilityManager pm = PassabilityManager.Instance;
 
-            // Show blocked status of ALL iso cells within a 5x5 grid around
-            // the character's center cell. This catches cells whose diamond
-            // edges the character circle might touch but that 9-point sampling
-            // would miss.
+            // Show blocked status of ALL cells within a 5x5 grid around
+            // the character's center cell. Catches neighboring cells the
+            // character circle might touch but that 9-point sampling would
+            // miss.
             string overlap = "";
             if (pm != null)
             {
@@ -405,10 +404,20 @@ namespace GameDebug
 
         private void CmdGrid()
         {
-            if (gridOverlay != null)
+            ConsoleCommandGridOverlay rect =
+                FindFirstObjectByType<ConsoleCommandGridOverlay>();
+#pragma warning disable 618
+            ConsoleCommandGridOverlayQV iso =
+                FindFirstObjectByType<ConsoleCommandGridOverlayQV>();
+#pragma warning restore 618
+
+            bool isActive = (rect != null && rect.IsActive)
+                || (iso != null && iso.IsActive);
+
+            if (isActive)
             {
-                Object.Destroy(gridOverlay);
-                gridOverlay = null;
+                rect?.Destroy();
+                iso?.Destroy();
                 Log("Grid overlay OFF");
                 return;
             }
@@ -435,111 +444,23 @@ namespace GameDebug
             int halfW = mapW / 2;
             int halfH = mapH / 2;
 
-            gridOverlay = new GameObject("DebugGridOverlay");
+            Grid grid = PassabilityManager.FindMainGameGrid();
 
-            var grid = PassabilityManager.FindMainGameGrid();
-            bool isIsometric = grid != null
-                && grid.cellLayout == GridLayout.CellLayout.Isometric;
-
-            if (isIsometric)
+            if (rect != null)
             {
-                DrawIsometricGrid(mapW, mapH, halfW, halfH, grid);
-            }
-            else
-            {
-                DrawRectangleGrid(mapW, mapH, halfW, halfH);
+                rect.Draw(mapW, mapH, halfW, halfH, grid);
+                Log($"Grid overlay ON ({mapW}x{mapH} tiles, rectangle)");
+                return;
             }
 
-            Log($"Grid overlay ON ({mapW}x{mapH} tiles, {(isIsometric ? "isometric" : "rectangle")})");
-        }
-
-        private void DrawIsometricGrid(
-            int mapW, int mapH, int halfW, int halfH, Grid grid)
-        {
-            // Two sets of parallel diagonal lines form the diamond grid.
-            // Set 1: lines along grid X-axis (constant Y rows)
-            for (int y = 0; y <= mapH; y++)
+            if (iso != null)
             {
-                Vector3 start = grid.CellToWorld(new Vector3Int(-halfW, y - halfH, 0));
-                Vector3 end = grid.CellToWorld(new Vector3Int(mapW - halfW, y - halfH, 0));
-                CreateGridLine(start, end);
+                iso.Draw(mapW, mapH, halfW, halfH, grid);
+                Log($"Grid overlay ON ({mapW}x{mapH} tiles, isometric)");
+                return;
             }
 
-            // Set 2: lines along grid Y-axis (constant X columns)
-            for (int x = 0; x <= mapW; x++)
-            {
-                Vector3 start = grid.CellToWorld(new Vector3Int(x - halfW, -halfH, 0));
-                Vector3 end = grid.CellToWorld(new Vector3Int(x - halfW, mapH - halfH, 0));
-                CreateGridLine(start, end);
-            }
-        }
-
-        private void CreateGridLine(Vector3 start, Vector3 end)
-        {
-            var lineGo = new GameObject("GridLine");
-            lineGo.transform.SetParent(gridOverlay.transform);
-            var lr = lineGo.AddComponent<LineRenderer>();
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startColor = new Color(1f, 1f, 1f, 0.15f);
-            lr.endColor = new Color(1f, 1f, 1f, 0.15f);
-            lr.startWidth = 0.02f;
-            lr.endWidth = 0.02f;
-            lr.sortingLayerName = "Objects";
-            lr.sortingOrder = 9999;
-            lr.positionCount = 2;
-            lr.SetPositions(new[] { start, end });
-        }
-
-        private void DrawRectangleGrid(
-            int mapW, int mapH, int halfW, int halfH)
-        {
-            var lr = gridOverlay.AddComponent<LineRenderer>();
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startColor = new Color(1f, 1f, 1f, 0.15f);
-            lr.endColor = new Color(1f, 1f, 1f, 0.15f);
-            lr.startWidth = 0.02f;
-            lr.endWidth = 0.02f;
-            lr.sortingLayerName = "Objects";
-            lr.sortingOrder = 9999;
-
-            var positions = new System.Collections.Generic.List<Vector3>();
-            float minX = -halfW;
-            float maxX = mapW - halfW;
-            float minY = -halfH;
-            float maxY = mapH - halfH;
-
-            for (int y = 0; y <= mapH; y++)
-            {
-                float wy = y - halfH;
-                if (y % 2 == 0)
-                {
-                    positions.Add(new Vector3(minX, wy, 0));
-                    positions.Add(new Vector3(maxX, wy, 0));
-                }
-                else
-                {
-                    positions.Add(new Vector3(maxX, wy, 0));
-                    positions.Add(new Vector3(minX, wy, 0));
-                }
-            }
-
-            for (int x = 0; x <= mapW; x++)
-            {
-                float wx = x - halfW;
-                if (x % 2 == 0)
-                {
-                    positions.Add(new Vector3(wx, minY, 0));
-                    positions.Add(new Vector3(wx, maxY, 0));
-                }
-                else
-                {
-                    positions.Add(new Vector3(wx, maxY, 0));
-                    positions.Add(new Vector3(wx, minY, 0));
-                }
-            }
-
-            lr.positionCount = positions.Count;
-            lr.SetPositions(positions.ToArray());
+            Debug.LogWarning("[ConsoleCommand] No grid overlay helper found in scene");
         }
 
         private void CmdCollision()
@@ -579,11 +500,6 @@ namespace GameDebug
             int mapW = (int)wField.GetValue(builder);
             int mapH = (int)hField.GetValue(builder);
 
-            // Collision tilemap is iso. Draw a diamond for each blocked cell
-            // using the main game grid's CellToWorld (iso). Iterate a generous
-            // fixed range that covers any reasonable facility/passability
-            // cell, including ones outside the main passability grid.
-            Grid mainGrid = PassabilityManager.FindMainGameGrid();
             const int IterRange = 150;
             var vertices = new System.Collections.Generic.List<Vector3>();
             var triangles = new System.Collections.Generic.List<int>();
@@ -598,26 +514,10 @@ namespace GameDebug
                         continue;
                     }
 
-                    Vector3 vs;
-                    Vector3 ve;
-                    Vector3 vn;
-                    Vector3 vw;
-
-                    if (mainGrid != null
-                        && mainGrid.cellLayout == GridLayout.CellLayout.Isometric)
-                    {
-                        vs = mainGrid.CellToWorld(new Vector3Int(x, y, 0));
-                        ve = mainGrid.CellToWorld(new Vector3Int(x + 1, y, 0));
-                        vn = mainGrid.CellToWorld(new Vector3Int(x + 1, y + 1, 0));
-                        vw = mainGrid.CellToWorld(new Vector3Int(x, y + 1, 0));
-                    }
-                    else
-                    {
-                        vs = new Vector3(x, y, 0f);
-                        ve = new Vector3(x + 1f, y, 0f);
-                        vn = new Vector3(x + 1f, y + 1f, 0f);
-                        vw = new Vector3(x, y + 1f, 0f);
-                    }
+                    Vector3 vs = new Vector3(x, y, 0f);
+                    Vector3 ve = new Vector3(x + 1f, y, 0f);
+                    Vector3 vn = new Vector3(x + 1f, y + 1f, 0f);
+                    Vector3 vw = new Vector3(x, y + 1f, 0f);
 
                     int baseIndex = vertices.Count;
                     vertices.Add(vs);
@@ -807,9 +707,6 @@ namespace GameDebug
             Vector3 pos = player.transform.position
                 + (col != null ? (Vector3)col.offset : Vector3.zero);
 
-            // This project uses an isometric grid (cellSize ~= (1, 0.5)).
-            // Naive FloorToInt(pos.x/y) works for rectangular grids but gives
-            // the wrong tile for isometric — use grid.WorldToCell to convert.
             Grid grid = PassabilityManager.FindMainGameGrid();
             Vector3Int cell;
             if (grid != null)

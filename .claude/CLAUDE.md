@@ -107,10 +107,16 @@ Follow the user's explicit team composition if specified.
 - `.kr.md` files are for user reference only; **Claude must NOT read `.kr.md` files** (excluded from reading targets)
 - When **modifying or creating** a `.md` file, **always update/create the corresponding `.kr.md` file** as well
 
+> **Exceptions — NO `.kr.md` required for these paths:**
+> - `.omc/specs/**` (deep-interview outputs)
+> - `.omc/plans/**` (planner / ralplan / autopilot plans)
+> - `.omc/drafts/**`, `.omc/logs/**`, `.omc/research/**`, `.omc/tmp/**` (OMC workflow artifacts)
+> - `fs1_design_docs/**` (submodule, separately managed)
+
 > **STOP CHECK — after every `.md` file Edit or Write:**
-> Ask yourself: "Did I create/update the corresponding `.kr.md`?"
+> Ask yourself: "Is this path in the exceptions above? If not, did I create/update the corresponding `.kr.md`?"
 > If NO → do it NOW before moving on.
-> Do NOT rationalize with "this is just a config file" or "I'll do it later" — the rule applies to every `.md` Claude touches.
+> Do NOT rationalize with "this is just a config file" or "I'll do it later" — the rule applies to every `.md` Claude touches outside the exception paths.
 
 
 

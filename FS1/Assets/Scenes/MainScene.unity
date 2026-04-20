@@ -516,7 +516,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 01614664b831546d2ae94a42149d80ac, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.UI.InputSystemUIInputModule
   m_SendPointerHoverToParent: 1
   m_MoveRepeatDelay: 0.5
@@ -547,7 +547,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
   m_FirstSelected: {fileID: 0}
   m_sendNavigationEvents: 1
@@ -595,7 +595,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 7ef615da68882f646945d306cc995361, type: 2}
   m_ParentUI: {fileID: 0}
@@ -633,7 +633,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cbe491b7a09d72648a1d951c5bd12e3e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameDebug.ConsoleCommand
   uiDocument: {fileID: 0}
 --- !u!1 &1226090297
@@ -666,7 +666,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d6121478c5db55647bd9f61087fbb10f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.Camera.CameraFollow
   target: {fileID: 1390840533}
   smoothSpeed: 5
@@ -677,6 +677,7 @@ MonoBehaviour:
   zoomSmoothSpeed: 8
   gameConfig: {fileID: 11400000, guid: 70a08b43d17af944ba3a62c2f5e5d947, type: 2}
   dragPanSpeed: 0.01
+  defaultZoom: 6
 --- !u!81 &1226090299
 AudioListener:
   m_ObjectHideFlags: 0
@@ -761,7 +762,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -795,216 +796,6 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!213 &1256834468
-Sprite:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name:
-  m_Rect:
-    serializedVersion: 2
-    x: 0
-    y: 0
-    width: 256
-    height: 384
-  m_Offset: {x: 0, y: 0}
-  m_Border: {x: 0, y: 0, z: 0, w: 0}
-  m_PixelsToUnits: 64
-  m_Pivot: {x: 0.5, y: 0.5}
-  m_Extrude: 0
-  m_IsPolygon: 0
-  m_PackingTag:
-  m_RenderDataKey:
-    00000000000000000000000000000000: 0
-  m_AtlasTags: []
-  m_SpriteAtlas: {fileID: 0}
-  m_RD:
-    serializedVersion: 3
-    texture: {fileID: 2800000, guid: 551152230fbb38947b98a45596d07c21, type: 3}
-    alphaTexture: {fileID: 0}
-    secondaryTextures: []
-    m_SubMeshes:
-    - serializedVersion: 2
-      firstByte: 0
-      indexCount: 105
-      topology: 0
-      baseVertex: 0
-      firstVertex: 0
-      vertexCount: 37
-      localAABB:
-        m_Center: {x: 0, y: 0, z: 0}
-        m_Extent: {x: 0, y: 0, z: 0}
-    m_IndexBuffer: 240023000200220002002300010002002200210010000f001d001e001f0020001f001e000d000c001d001b001d000c001a001b000c001e001d001b001c001b001a001900180017000500170018001600170005000600160005001400160006001500160014001300150014001200130014001000130012001100100012000e00100011000f0010000e000d000f000e0008000d000e000c000d0008000b000c00080009000b0008000a0009000800070002000500000005000200060005000000040003000100000001000300020001000000
-    m_VertexData:
-      serializedVersion: 3
-      m_VertexCount: 37
-      m_Channels:
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 3
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 1
-        offset: 0
-        format: 0
-        dimension: 2
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      m_DataSize: 744
-      _typelessdata: 0000fabf00004040000000000000fcbf0000983f000000000000fabf0000a0be00000000000000c000003d4000000000000000c00000e43f000000000000f8bf0000f0bf000000000000bebf00004040000000000000fabf000082bf000000000000f83f00004040000000000000004000000940000000000000004000003c40000000000000f83f00000540000000000000f83f0000203f000000000000c03f000040c0000000000000b83f00004040000000000000b83f00003dc0000000000000b23f000033c0000000000000aa3f00003640000000000000b0bf00003440000000000000b0bf000034c0000000000000b2bf00003c40000000000000b4bf00003ec0000000000000bcbf000040c0000000000000febf000040c000000000000000c00000f6bf00000000000000c000003ec000000000000000400000103f000000000000fa3f0000a8be0000000000000040000088be000000000000fa3f000040c0000000000000fa3f0000eebf000000000000004000003dc000000000000000400000f6bf000000000000b23f000037c0000000000000fcbf00006c3f00000000000000c000002c3f00000000000000c0000088be00000000000000000000403c0000803f0000003cabaa323f0000403c5555e53e0000000000007e3f0000000000004c3f0000803c0000403e0000043e0000803f0000403c5555a93e00007c3f0000803f0000803f55555b3f0000803f55557d3f00007c3fabaa583f00007c3fabaa1a3f0000603f0000000000005c3f0000803f00005c3f0000003c0000593fabaa0a3d0000553f5555793f0000203e0000783f0000203e0000003d00001c3e55557d3f0000183eabaaaa3b0000083e000000000000803b00000000000000000000383e00000000abaaaa3b0000803f0000183f00007d3f0000e43e0000803f5555e93e00007d3f0000000000007d3fabaa423e0000803f0000003c0000803f0000383e0000593f0000c03c0000003c5555273f00000000abaa1c3f000000005555e93e
-    m_Bindpose: []
-    textureRect:
-      serializedVersion: 2
-      x: 0
-      y: 0
-      width: 256
-      height: 384
-    textureRectOffset: {x: 0, y: 0}
-    atlasRectOffset: {x: -1, y: -1}
-    settingsRaw: 64
-    uvTransform: {x: 64, y: 128, z: 64, w: 192}
-    downscaleMultiplier: 1
-  m_AtlasRD:
-    serializedVersion: 3
-    texture: {fileID: 2800000, guid: 551152230fbb38947b98a45596d07c21, type: 3}
-    alphaTexture: {fileID: 0}
-    secondaryTextures: []
-    m_SubMeshes:
-    - serializedVersion: 2
-      firstByte: 0
-      indexCount: 105
-      topology: 0
-      baseVertex: 0
-      firstVertex: 0
-      vertexCount: 37
-      localAABB:
-        m_Center: {x: 0, y: 0, z: 0}
-        m_Extent: {x: 0, y: 0, z: 0}
-    m_IndexBuffer: 240023000200220002002300010002002200210010000f001d001e001f0020001f001e000d000c001d001b001d000c001a001b000c001e001d001b001c001b001a001900180017000500170018001600170005000600160005001400160006001500160014001300150014001200130014001000130012001100100012000e00100011000f0010000e000d000f000e0008000d000e000c000d0008000b000c00080009000b0008000a0009000800070002000500000005000200060005000000040003000100000001000300020001000000
-    m_VertexData:
-      serializedVersion: 3
-      m_VertexCount: 37
-      m_Channels:
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 3
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 1
-        offset: 0
-        format: 0
-        dimension: 2
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      - stream: 0
-        offset: 0
-        format: 0
-        dimension: 0
-      m_DataSize: 744
-      _typelessdata: 0000fabf00004040000000000000fcbf0000983f000000000000fabf0000a0be00000000000000c000003d4000000000000000c00000e43f000000000000f8bf0000f0bf000000000000bebf00004040000000000000fabf000082bf000000000000f83f00004040000000000000004000000940000000000000004000003c40000000000000f83f00000540000000000000f83f0000203f000000000000c03f000040c0000000000000b83f00004040000000000000b83f00003dc0000000000000b23f000033c0000000000000aa3f00003640000000000000b0bf00003440000000000000b0bf000034c0000000000000b2bf00003c40000000000000b4bf00003ec0000000000000bcbf000040c0000000000000febf000040c000000000000000c00000f6bf00000000000000c000003ec000000000000000400000103f000000000000fa3f0000a8be0000000000000040000088be000000000000fa3f000040c0000000000000fa3f0000eebf000000000000004000003dc000000000000000400000f6bf000000000000b23f000037c0000000000000fcbf00006c3f00000000000000c000002c3f00000000000000c0000088be00000000000000000000403c0000803f0000003cabaa323f0000403c5555e53e0000000000007e3f0000000000004c3f0000803c0000403e0000043e0000803f0000403c5555a93e00007c3f0000803f0000803f55555b3f0000803f55557d3f00007c3fabaa583f00007c3fabaa1a3f0000603f0000000000005c3f0000803f00005c3f0000003c0000593fabaa0a3d0000553f5555793f0000203e0000783f0000203e0000003d00001c3e55557d3f0000183eabaaaa3b0000083e000000000000803b00000000000000000000383e00000000abaaaa3b0000803f0000183f00007d3f0000e43e0000803f5555e93e00007d3f0000000000007d3fabaa423e0000803f0000003c0000803f0000383e0000593f0000c03c0000003c5555273f00000000abaa1c3f000000005555e93e
-    m_Bindpose: []
-    textureRect:
-      serializedVersion: 2
-      x: 0
-      y: 0
-      width: 256
-      height: 384
-    textureRectOffset: {x: 0, y: 0}
-    atlasRectOffset: {x: -1, y: -1}
-    settingsRaw: 64
-    uvTransform: {x: 64, y: 128, z: 64, w: 192}
-    downscaleMultiplier: 1
-  m_PhysicsShape: []
-  m_Bones: []
-  m_ScriptableObjects: []
-  m_SpriteID:
 --- !u!1 &1390840527
 GameObject:
   m_ObjectHideFlags: 0
@@ -1036,7 +827,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
   m_Actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_NotificationBehavior: 0
@@ -1052,7 +843,7 @@ MonoBehaviour:
       m_Calls: []
   m_ActionEvents: []
   m_NeverAutoSwitchControlSchemes: 0
-  m_DefaultControlScheme:
+  m_DefaultControlScheme: 
   m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
@@ -1066,12 +857,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7dfaac720080f8e4cb0bd633929e339f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.Player.PlayerController
   moveSpeed: 3
   idleAnimationFps: 2
   walkAnimationFps: 6
   touchAnimationFps: 4
+  useIsometricInput: 0
   gameConfig: {fileID: 11400000, guid: 70a08b43d17af944ba3a62c2f5e5d947, type: 2}
   autoMover: {fileID: 0}
 --- !u!58 &1390840530
@@ -1238,7 +1030,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5bcfa1708ae2a2d43b6227449d0551d0, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.FacilitySpawner
 --- !u!4 &1575229288
 Transform:
@@ -1311,9 +1103,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1654080931}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4005c264c0a8f8344b8b8e91eb3a9923, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.RuntimeGridSwitcher
+  m_Script: {fileID: 11500000, guid: 2d72062d29f75544e89e02b8ca854a78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameDebug.ConsoleCommandGridOverlay
 --- !u!1 &1855501838
 GameObject:
   m_ObjectHideFlags: 0
@@ -1344,7 +1136,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 97c1b7de7e90c4748b1eaa3fad469034, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.IslandTilemapBuilder
   useAiGeneratedIsland: 0
   islandDataAsset: {fileID: 0}
@@ -1352,8 +1144,8 @@ MonoBehaviour:
   zoneMapTexture: {fileID: 0}
   passabilityJson: {fileID: 4900000, guid: baf5740d1e6349e43bd7951399219008, type: 3}
   treeSourceTexture: {fileID: 0}
-  islandWidth: 60
-  islandHeight: 60
+  islandWidth: 80
+  islandHeight: 80
   useSectionRendering: 1
   sectionRenderer: {fileID: 1855501843}
   groundTilemap: {fileID: 79763209}
@@ -1383,7 +1175,7 @@ MonoBehaviour:
   m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c0a204a5e65cbeb499f09fb9c64e7aa2, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.IslandObjectSpawner
   tilemapBuilder: {fileID: 1855501839}
   featureMapJson: {fileID: 4900000, guid: fe8e844969aa2d846aa649a291d18f9f, type: 3}
@@ -1401,7 +1193,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 87899af5e11a6fb4dba8ac44ff48e618, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.PassabilityManager
   colliderTilemap: {fileID: 423413022}
 --- !u!114 &1855501843
@@ -1414,7 +1206,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 86e52377043d0c74c8af6f49e9627fe7, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.IslandSectionRenderer
   gridCols: 4
   gridRows: 4
@@ -1446,7 +1238,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 675efa52c2b0c5219c8d3a31401e3080, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Views.Main.MainView
 --- !u!114 &2074925455
 MonoBehaviour:
@@ -1458,7 +1250,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 7ef615da68882f646945d306cc995361, type: 2}
   m_ParentUI: {fileID: 0}
@@ -1552,7 +1344,7 @@ SpriteRenderer:
   m_SortingLayer: 1
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 1256834468}
+  m_Sprite: {fileID: 21300000, guid: 551152230fbb38947b98a45596d07c21, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1571,8 +1363,8 @@ Transform:
   m_GameObject: {fileID: 2082074235}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 13, y: -1, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 8, y: 0, z: 0}
+  m_LocalScale: {x: 0.5, y: 0.6666667, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}

@@ -6,11 +6,11 @@
 |---|---|---|
 | Tile Image Size | **64x64 px** | RGBA, transparent background |
 | Pixels Per Unit (PPU) | **64** | 1 tile = 1 Unity unit |
-| Grid Cell Size | **1 x 0.5** | Isometric diamond (2:1 ratio) |
-| Grid Cell Layout | **Isometric** | Unity `Grid.cellLayout = Isometric`, switched at play via `PlayModeGridSwitcher` |
-| Camera | **Orthographic** | size = 10 (flat 2D camera; isometric look comes from grid + sprite composition, not camera rotation) |
-| View Style | **2D quarter-view (isometric) diamond grid + isometric-composed sprites** | Primary view per `FS1/CLIENT_ARCHITECTURE.md` §12 |
-| Legacy TopDown | Code-only maintenance mode | `GameConfig.viewMode == TopDown` remains functional but receives no new features |
+| Grid Cell Size | **1 x 1** (TopDown) / **1 x 0.5** (QV archive) | TopDown = square; QV = isometric diamond (2:1) |
+| Grid Cell Layout | **Rectangle** (TopDown) / **Isometric** (QV archive) | Authored at scene level; `RuntimeGridSwitcher` deleted |
+| Camera | **Orthographic** | size = 10 |
+| View Style | **2D TopDown (Rectangle grid) — primary** | QuarterView lives under `*QV.cs` suffix + `MainSceneQV.unity` as frozen archive (2026-04-19) |
+| Archive policy | `*QV` types carry `[System.Obsolete(...)]` and `#pragma warning disable 618` — do NOT extend; all new features go on TopDown only |
 | Rendering | **Y-sort** | Characters walk behind upper portion of buildings |
 
 ## Character
@@ -18,8 +18,8 @@
 | Item | Value |
 |---|---|
 | Sprite Size | 150x162 px (sheet: 750x648, 5 cols x 4 rows) |
-| PPU | 100 |
-| Size Relative to Tile | ~1.5 x 1.6 tiles |
+| PPU | 200 |
+| Size Relative to Tile | ~0.75 x 0.8 tiles |
 | Management | 1 sprite sheet per character |
 
 ## Camera Visible Area (Orthographic Size = 10)
@@ -63,6 +63,9 @@ Tile counts below are **isometric cells** (diamonds at cellSize 1 × 0.5). Becau
 ## Related Documents
 
 - [ground_map_system.md](ground_map_system.md) — How to change ground map image or resize the map
+- [facility_anchor_convention.md](facility_anchor_convention.md) — Sprite pivot + world-placement rules for TopDown rectangular grid (and QV archive)
+- [facility_sprite_prompt_template.md](facility_sprite_prompt_template.md) — AI image-generation prompt template for TopDown facility sprites
+- [ai_image_postprocessing.md](ai_image_postprocessing.md) — AI image post-processing (alpha stripping, crop/fit, footprint inference)
 
 ## Island Design System
 

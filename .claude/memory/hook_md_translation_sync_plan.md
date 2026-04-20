@@ -34,6 +34,7 @@ Files under these paths require `.kr.md` pairs:
 Explicitly excluded:
 
 - `fs1_design_docs/**` (submodule, separately managed)
+- `.omc/specs/**`, `.omc/plans/**`, `.omc/drafts/**`, `.omc/logs/**`, `.omc/research/**`, `.omc/tmp/**` (OMC workflow artifacts — deep-interview outputs, planner / ralplan / autopilot plans; transient skill-consumed artifacts)
 - Auto-generated files (detected via a standard header marker)
 - Files with `.kr.md` suffix themselves (never require a `.kr.kr.md`)
 - `**/README.md` living inside a dependency cache or vendored copy

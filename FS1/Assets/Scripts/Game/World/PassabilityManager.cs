@@ -27,10 +27,9 @@ namespace FS1.Game.World
         public static PassabilityManager Instance { get; private set; }
 
         /// <summary>
-        /// Finds the main game Grid (the isometric/rectangle game grid set up
-        /// by RuntimeGridSwitcher), skipping the runtime flat collision grid.
+        /// Finds the main game Grid, skipping the runtime flat collision grid.
         /// Use this instead of FindAnyObjectByType&lt;Grid&gt;() everywhere in
-        /// gameplay code, because two Grids now exist in the scene.
+        /// gameplay code, because two Grids exist in the scene.
         /// </summary>
         public static Grid FindMainGameGrid()
         {
@@ -52,15 +51,6 @@ namespace FS1.Game.World
             CreateBlockingTile();
         }
 
-        /// <summary>
-        /// Replaces the scene's colliderTilemap with a runtime-created
-        /// Isometric-layout tilemap. Placing a blocking tile at grid cell
-        /// (x, y) produces a diamond collider at the iso world position
-        /// matching the game's iso grid (the same grid the character moves
-        /// along). CompositeCollider2D is used to merge adjacent diamonds
-        /// into a single smooth shape, avoiding the corner-snag artefacts
-        /// that TilemapCollider2D alone produces on isometric tiles.
-        /// </summary>
         private void SetupIsoColliderTilemap()
         {
             if (colliderTilemap != null)
@@ -69,9 +59,7 @@ namespace FS1.Game.World
             }
 
             var gridGo = new GameObject(FlatCollisionGridName);
-            var grid = gridGo.AddComponent<Grid>();
-            grid.cellLayout = GridLayout.CellLayout.Isometric;
-            grid.cellSize = new Vector3(1f, 0.5f, 0f);
+            gridGo.AddComponent<Grid>();
 
             var tilemapGo = new GameObject("IsoCollisionTilemap");
             tilemapGo.transform.SetParent(gridGo.transform, false);
@@ -170,14 +158,9 @@ namespace FS1.Game.World
 
         private void CreateBlockingTile()
         {
-            // Sprite must match the iso cell world footprint (cellSize 1x0.5)
-            // at PPU=64 → 64x32 px. A 64x64 sprite would produce a 1x1 world
-            // collider, i.e. twice the iso cell height, which bleeds past the
-            // blocked cell into adjacent passable cells when CompositeCollider2D
-            // merges shapes.
             blockingTile = ScriptableObject.CreateInstance<Tile>();
             const int spriteW = 64;
-            const int spriteH = 32;
+            const int spriteH = 64;
             var tex = new Texture2D(spriteW, spriteH, TextureFormat.RGBA32, false);
             var clear = new Color32(0, 0, 0, 0);
             var pixels = new Color32[spriteW * spriteH];

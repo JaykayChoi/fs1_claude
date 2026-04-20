@@ -427,6 +427,7 @@ Bats:
       - Unity 배치 모드로 ScriptableObject 생성
       - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
       - Unity 배치 모드로 ScriptableObject 검증
+      - open unity
       # - cms test 실행
 
   -
@@ -437,6 +438,7 @@ Bats:
       - cmstool 실행
       - Unity 배치 모드로 ScriptableObject 생성
       - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
+      - open unity
   
   -
     Name: Build Server and Run

@@ -56,8 +56,14 @@
 - `.kr.md` 파일은 사용자 참고용이며, **Claude는 `.kr.md` 파일을 읽지 않음** (읽기 대상에서 제외)
 - `.md` 파일을 **수정하거나 새로 생성할 때 반드시 대응하는 `.kr.md` 파일도 함께 업데이트/생성**할 것
 
+> **예외 — 아래 경로는 `.kr.md` 불필요:**
+> - `.omc/specs/**` (deep-interview 출력물)
+> - `.omc/plans/**` (planner / ralplan / autopilot 계획서)
+> - `.omc/drafts/**`, `.omc/logs/**`, `.omc/research/**`, `.omc/tmp/**` (OMC 워크플로우 아티팩트)
+> - `fs1_design_docs/**` (서브모듈, 별도 관리)
+
 > **STOP CHECK — `.md` 파일 Edit 또는 Write 후 매번 확인:**
-> "대응하는 `.kr.md`를 생성/업데이트했는가?"
+> "이 경로가 위 예외에 해당하는가? 아니면 대응 `.kr.md`를 생성/업데이트했는가?"
 > 아니오 → 지금 바로 할 것.
 > "이건 그냥 config 파일이라서" 또는 "나중에 할게" 같은 합리화 금지 — Claude가 건드리는 모든 `.md`에 적용되는 규칙.
 

@@ -8,10 +8,10 @@ type: reference
 
 ## Art Style
 
-- **View**: 2D quarter-view (isometric) diamond grid + isometric-composed sprites
-- **Reference games**: 에브리타운, classic isometric farm-sims (see `FS1/CLIENT_ARCHITECTURE.md` §12 for policy)
+- **View**: 2D top-down + pseudo-3D (3/4 view) — buildings show roof AND front wall with slight angle; ground is flat rectangular grid
+- **Reference games**: Stardew Valley, Hay Day — cozy farm-sim top-down
 - **Tone**: Cute, hand-painted, soft pastel colors
-- **Legacy TopDown**: the old "2D top-down orthographic + Pseudo-3D (3/4 view) / Stardew Valley style" policy is deprecated. Code path still works but is not the art target.
+- **Archived QuarterView**: the previous isometric diamond grid style is preserved under `*QV.cs` suffix + `MainSceneQV.unity` only. Do NOT author new assets in QV style. See `.omc/plans/topdown-restoration-plan.md` for the pivot history.
 
 ## Tile Spec
 
@@ -22,19 +22,18 @@ type: reference
 ## Character Spec
 
 - Sprite sheet: 1 sheet per character
-- Frame size: 150x162 px, PPU=100
+- Frame size: 150x162 px, PPU=200
 - Mari sheet: 750x648 (5 cols x 4 rows, 19 frames)
 - Animation order: idle(3) → walk(6) → walk_back(6) → touch(4)
 
 ## Facility/Object Spec
 
-- All facilities: **NxM tile** units, pixel width = tile count x 64px
-- No width/height restrictions
-- **Footprint (collision) and sprite size are separate**
-  - Footprint: base tiles that are impassable (e.g. 2x2)
-  - Sprite: can extend above footprint for roof/height (e.g. 2x2 footprint, 2x3 sprite)
-  - Characters walk behind the upper portion (Y-sort rendering)
-- **Isometric quarter-view composition**: sprites drawn at a 3/4 angle aligned to the isometric diamond grid — front walls and roof visible from the isometric camera angle, diamond-aligned depth
+- All facilities: **NxM tile** units, sprite pixel size = `widthTiles × 64` by `depthTiles × 64`
+- **TopDown (current):** sprite fills the footprint exactly — no height extension above footprint. 3/4 tilt is baked into the artwork itself (front wall visible at the sprite's bottom edge).
+- **Anchor**: pivot `(0.5, 0)` (bottom-center) aligned to the footprint's bottom row center. Full rules: [facility_anchor_convention.md](facility_anchor_convention.md).
+- **Y-sort**: characters walk behind buildings whose pivot y is greater (further up on screen).
+- **QV archive:** see `facility_anchor_convention.md` for the legacy isometric rule (footprint with height-extended sprite on diamond grid). Do not use for new art.
+- **AI prompt template** for new facility sprites: [facility_sprite_prompt_template.md](facility_sprite_prompt_template.md)
 
 ## Island Art Pipeline (AI-Generated)
 

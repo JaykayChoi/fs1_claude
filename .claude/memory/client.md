@@ -30,7 +30,7 @@ type: feedback
 - All facilities/objects: **NxM tile** units, pixel width = tile count x 64px
 - Footprint (collision) and sprite size are separate: sprite extends above footprint for height
 - Rendering: **Y-sort** (characters walk behind upper portion of buildings)
-- Character: sprite sheet per character, PPU=100 (Mari: 150x162 px)
+- Character: sprite sheet per character, PPU=200 (Mari: 150x162 px)
 
 ## References
 

@@ -38,6 +38,9 @@ namespace FS1.Game.Player
         private bool facingLeft;
 
         [SerializeField]
+        private bool useIsometricInput;
+
+        [SerializeField]
         private GameConfig gameConfig;
 
         [SerializeField]
@@ -57,10 +60,10 @@ namespace FS1.Game.Player
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             var collider = GetComponent<CircleCollider2D>();
-            // Tiny radius so the character fits well inside a single iso cell
-            // (cellSize 1x0.5 → diamond inradius ≈ 0.224). Larger radii bleed
-            // into adjacent diamonds via CompositeCollider2D and block legit
-            // moves. Offset positions the circle at the visual feet location.
+            // Small radius to keep the character well inside a single tile
+            // (Rectangle cellSize 1x1). Offset positions the circle at the
+            // visual feet location so Y-sort and collision match the tile
+            // under the character's feet rather than their center.
             collider.radius = 0.05f;
             collider.offset = new Vector2(0f, -0.3f);
 
@@ -197,9 +200,6 @@ namespace FS1.Game.Player
             return moveAction.ReadValue<Vector2>();
         }
 
-        // QuarterView: WASD → isometric 2:1 grid axis
-        // W(0,1)→NE(0.5,0.25)  A(-1,0)→NW(-0.5,0.25)
-        // S(0,-1)→SW(-0.5,-0.25)  D(1,0)→SE(0.5,-0.25)
         private Vector2 ApplyViewRemapping(Vector2 input)
         {
             if (input.sqrMagnitude < 0.01f)
@@ -207,7 +207,7 @@ namespace FS1.Game.Player
                 return input;
             }
 
-            if (gameConfig == null || gameConfig.viewMode != ViewMode.QuarterView)
+            if (!useIsometricInput)
             {
                 return input;
             }

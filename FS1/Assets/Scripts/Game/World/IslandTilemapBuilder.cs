@@ -110,8 +110,8 @@ namespace FS1.Game.World
             if (passabilityJson != null)
             {
                 // Passability JSON carries its own dimensions (may differ from
-                // islandWidth/Height — e.g. a larger iso grid covering the
-                // whole island rather than just a central diamond).
+                // islandWidth/Height when the generator is run with a
+                // different target grid size).
                 var passData = JsonUtility.FromJson<PassabilityData>(
                     passabilityJson.text);
                 width = passData.width;
@@ -188,7 +188,7 @@ namespace FS1.Game.World
                 PassabilityManager.Instance.BlockImpassableTiles(
                     tileData, width, height, halfW, halfH);
 
-                UnblockDockTiles(PassabilityManager.Instance);
+                UnblockDockTiles(PassabilityManager.Instance, groundTilemap.layoutGrid);
             }
 
             // Spawn facilities (CMS IsOwned=false + server-owned via FacilityStore)
@@ -201,19 +201,7 @@ namespace FS1.Game.World
             }
         }
 
-        /// <summary>
-        /// Unblocks iso cells under dock objects so the player can walk on them.
-        /// The Dock sprite lives in world (flat) space; we convert its world-space
-        /// AABB into iso cell coordinates using the isometric inverse transform
-        /// (cellSize 1×0.5):
-        ///     world.x = (gx - gy) * 0.5
-        ///     world.y = (gx + gy) * 0.25
-        /// so    gx = wx + 2*wy, gy = -wx + 2*wy.
-        /// An AABB in world space maps to a rotated rectangle in cell space, so
-        /// we take the cell-index bounding box over the 4 AABB corners and keep
-        /// only the cells whose world centers actually fall inside the AABB.
-        /// </summary>
-        private static void UnblockDockTiles(PassabilityManager pm)
+        private static void UnblockDockTiles(PassabilityManager pm, Grid grid)
         {
             var dock = GameObject.Find("Dock");
             if (dock == null)
@@ -228,33 +216,21 @@ namespace FS1.Game.World
             }
 
             Bounds bounds = sr.bounds;
-            float minWx = bounds.min.x;
-            float maxWx = bounds.max.x;
-            float minWy = bounds.min.y;
-            float maxWy = bounds.max.y;
+            Vector3 cellSize = grid.cellSize;
 
-            // Cell indices at the 4 AABB corners.
-            float gx0 = minWx + 2f * minWy;
-            float gx1 = minWx + 2f * maxWy;
-            float gx2 = maxWx + 2f * minWy;
-            float gx3 = maxWx + 2f * maxWy;
-            float gy0 = -minWx + 2f * minWy;
-            float gy1 = -minWx + 2f * maxWy;
-            float gy2 = -maxWx + 2f * minWy;
-            float gy3 = -maxWx + 2f * maxWy;
-
-            int minGx = Mathf.FloorToInt(Mathf.Min(Mathf.Min(gx0, gx1), Mathf.Min(gx2, gx3)));
-            int maxGx = Mathf.CeilToInt(Mathf.Max(Mathf.Max(gx0, gx1), Mathf.Max(gx2, gx3)));
-            int minGy = Mathf.FloorToInt(Mathf.Min(Mathf.Min(gy0, gy1), Mathf.Min(gy2, gy3)));
-            int maxGy = Mathf.CeilToInt(Mathf.Max(Mathf.Max(gy0, gy1), Mathf.Max(gy2, gy3)));
+            int minGx = Mathf.FloorToInt(bounds.min.x / cellSize.x);
+            int maxGx = Mathf.CeilToInt(bounds.max.x / cellSize.x) - 1;
+            int minGy = Mathf.FloorToInt(bounds.min.y / cellSize.y);
+            int maxGy = Mathf.CeilToInt(bounds.max.y / cellSize.y) - 1;
 
             for (int gx = minGx; gx <= maxGx; gx++)
             {
                 for (int gy = minGy; gy <= maxGy; gy++)
                 {
-                    float wx = (gx - gy) * 0.5f;
-                    float wy = (gx + gy) * 0.25f;
-                    if (wx >= minWx && wx <= maxWx && wy >= minWy && wy <= maxWy)
+                    Vector3 center = grid.CellToWorld(new Vector3Int(gx, gy, 0)) + cellSize * 0.5f;
+                    bool xIn = center.x >= bounds.min.x && center.x <= bounds.max.x;
+                    bool yIn = center.y >= bounds.min.y && center.y <= bounds.max.y;
+                    if (xIn && yIn)
                     {
                         pm.SetPassable(gx, gy);
                     }

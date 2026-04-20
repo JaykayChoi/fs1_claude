@@ -375,16 +375,9 @@ namespace FS1.Game.World
             var go = new GameObject(objectType);
             go.transform.SetParent(objectsContainer, false);
 
-            // Isometric: CellToWorld returns the bottom vertex of the cell — sprite
-            // pivot (0.5, 0) aligns there naturally.
-            // Rectangle (TopDown): CellToWorld returns bottom-left, so shift half a
-            // cell in X to put the sprite's pivot on the horizontal center of the cell.
             var cellPos = new Vector3Int(tilePos.x, tilePos.y, 0);
             Vector3 worldPos = grid.CellToWorld(cellPos);
-            if (grid.cellLayout != GridLayout.CellLayout.Isometric)
-            {
-                worldPos.x += grid.cellSize.x * 0.5f;
-            }
+            worldPos.x += grid.cellSize.x * 0.5f;
             go.transform.position = worldPos;
 
             var sr = go.AddComponent<SpriteRenderer>();
