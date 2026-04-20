@@ -9,7 +9,7 @@
 3. **In-project reference docs follow the same rule** — project docs like `go/mysql_schema.md` are linked from `go.md`/`client.md`
 4. **When creating a new memory file** — read the relevant category hub first (go.md/client.md), add link to its reference section. Only add to MEMORY.md for new top-level categories
 5. **When deciding where to record** — check not only `.claude/memory/` files but also project docs linked from hubs (go/CODE.md, go/ADAPTED_FOLDERS.md, FS1/CLIENT_ARCHITECTURE.md, etc.) to avoid duplication and find the right location
-6. **Language rule (applies to ALL edits, not just new files)** — all `.md` memory files must be written in English. Always create/update the corresponding `.kr.md` translation alongside. This applies to inline edits of existing files too, not just new file creation. **Exception:** files under `.omc/specs/`, `.omc/plans/`, `.omc/drafts/`, `.omc/logs/`, `.omc/research/`, `.omc/tmp/`, and `fs1_design_docs/**` do NOT require `.kr.md` pairs (transient workflow artifacts or externally managed submodule).
+6. **Language rule (applies to ALL edits, not just new files)** — all `.md` memory files must be written in English. Always create/update the corresponding `.kr.md` translation alongside. This applies to inline edits of existing files too, not just new file creation. **Exception:** files under `.omc/specs/`, `.omc/plans/`, `.omc/drafts/`, `.omc/logs/`, `.omc/research/`, `.omc/tmp/`, and `fs1_design_docs/**` do NOT require `.kr.md` pairs (transient workflow artifacts or externally managed submodule). `fs1_design_docs/**` files are design docs written in **Korean** (not English) — no `.kr.md` needed and do NOT translate to English.
 
 ## Required Reading Per Task
 
