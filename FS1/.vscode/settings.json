@@ -67,5 +67,36 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "FS1.slnx"
+    "dotnet.defaultSolution": "FS1.slnx",
+    "cSpell.words": [
+        "AABB",
+        "artefacts",
+        "Backquote",
+        "Behaviour",
+        "coloffset",
+        "colvis",
+        "deepwater",
+        "Dont",
+        "infotile",
+        "inradius",
+        "lobbyd",
+        "Mathf",
+        "miscategorized",
+        "MVVM",
+        "Nego",
+        "noclip",
+        "Passability",
+        "poslog",
+        "Pushd",
+        "Rigidbody",
+        "Scriptable",
+        "SDNPC",
+        "Tilemap",
+        "Tilemaps",
+        "topdown",
+        "UGUI",
+        "uitem",
+        "unlimitzoom",
+        "UXML"
+    ]
 }

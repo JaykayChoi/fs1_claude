@@ -12,11 +12,11 @@ namespace FS1.Cms
     {
         {{- range $name, $info := .CmsStructs}}
 
-        Cms{{upper $name}}Row Get{{upper $name}}({{upper (printf "%s_%s" $name $info.GetIdName)}} id);
-        Cms{{upper $name}}Row Get{{upper $name}}(int id);
-        IEnumerable<Cms{{upper $name}}Row> GetAll{{upper $name}}Rows();
-        bool Contains{{upper $name}}({{upper (printf "%s_%s" $name $info.GetIdName)}} id);
-        bool Contains{{upper $name}}(int id);
+        public Cms{{upper $name}}Row Get{{upper $name}}({{upper (printf "%s_%s" $name $info.GetIdName)}} id);
+        public Cms{{upper $name}}Row Get{{upper $name}}(int id);
+        public IEnumerable<Cms{{upper $name}}Row> GetAll{{upper $name}}Rows();
+        public bool Contains{{upper $name}}({{upper (printf "%s_%s" $name $info.GetIdName)}} id);
+        public bool Contains{{upper $name}}(int id);
         {{- end}}
     }
 

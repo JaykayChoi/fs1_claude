@@ -11,35 +11,35 @@ namespace FS1.Cms
     public interface ICmsProvider
     {
 
-        CmsDefaultFacilityRow GetDefaultFacility(DefaultFacilityNo id);
-        CmsDefaultFacilityRow GetDefaultFacility(int id);
-        IEnumerable<CmsDefaultFacilityRow> GetAllDefaultFacilityRows();
-        bool ContainsDefaultFacility(DefaultFacilityNo id);
-        bool ContainsDefaultFacility(int id);
+        public CmsDefaultFacilityRow GetDefaultFacility(DefaultFacilityNo id);
+        public CmsDefaultFacilityRow GetDefaultFacility(int id);
+        public IEnumerable<CmsDefaultFacilityRow> GetAllDefaultFacilityRows();
+        public bool ContainsDefaultFacility(DefaultFacilityNo id);
+        public bool ContainsDefaultFacility(int id);
 
-        CmsDefaultItemRow GetDefaultItem(DefaultItemNo id);
-        CmsDefaultItemRow GetDefaultItem(int id);
-        IEnumerable<CmsDefaultItemRow> GetAllDefaultItemRows();
-        bool ContainsDefaultItem(DefaultItemNo id);
-        bool ContainsDefaultItem(int id);
+        public CmsDefaultItemRow GetDefaultItem(DefaultItemNo id);
+        public CmsDefaultItemRow GetDefaultItem(int id);
+        public IEnumerable<CmsDefaultItemRow> GetAllDefaultItemRows();
+        public bool ContainsDefaultItem(DefaultItemNo id);
+        public bool ContainsDefaultItem(int id);
 
-        CmsFacilityRow GetFacility(FacilityNo id);
-        CmsFacilityRow GetFacility(int id);
-        IEnumerable<CmsFacilityRow> GetAllFacilityRows();
-        bool ContainsFacility(FacilityNo id);
-        bool ContainsFacility(int id);
+        public CmsFacilityRow GetFacility(FacilityNo id);
+        public CmsFacilityRow GetFacility(int id);
+        public IEnumerable<CmsFacilityRow> GetAllFacilityRows();
+        public bool ContainsFacility(FacilityNo id);
+        public bool ContainsFacility(int id);
 
-        CmsItemRow GetItem(ItemNo id);
-        CmsItemRow GetItem(int id);
-        IEnumerable<CmsItemRow> GetAllItemRows();
-        bool ContainsItem(ItemNo id);
-        bool ContainsItem(int id);
+        public CmsItemRow GetItem(ItemNo id);
+        public CmsItemRow GetItem(int id);
+        public IEnumerable<CmsItemRow> GetAllItemRows();
+        public bool ContainsItem(ItemNo id);
+        public bool ContainsItem(int id);
 
-        CmsItemBoxRow GetItemBox(ItemBoxNo id);
-        CmsItemBoxRow GetItemBox(int id);
-        IEnumerable<CmsItemBoxRow> GetAllItemBoxRows();
-        bool ContainsItemBox(ItemBoxNo id);
-        bool ContainsItemBox(int id);
+        public CmsItemBoxRow GetItemBox(ItemBoxNo id);
+        public CmsItemBoxRow GetItemBox(int id);
+        public IEnumerable<CmsItemBoxRow> GetAllItemBoxRows();
+        public bool ContainsItemBox(ItemBoxNo id);
+        public bool ContainsItemBox(int id);
     }
 
     public class CmsProvider : ICmsProvider

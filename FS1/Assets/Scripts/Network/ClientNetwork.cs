@@ -11,19 +11,19 @@ namespace FS1.Network
 {
     public class ClientNetwork : MonoBehaviour
     {
-        private static ClientNetwork singleton;
+        private static ClientNetwork Singleton;
 
         public static ClientNetwork Instance
         {
             get
             {
-                if (singleton == null)
+                if (Singleton == null)
                 {
                     var go = new GameObject("[ClientNetwork]");
-                    singleton = go.AddComponent<ClientNetwork>();
+                    Singleton = go.AddComponent<ClientNetwork>();
                     DontDestroyOnLoad(go);
                 }
-                return singleton;
+                return Singleton;
             }
         }
 
@@ -42,12 +42,12 @@ namespace FS1.Network
 
         private void Awake()
         {
-            if (singleton != null && singleton != this)
+            if (Singleton != null && Singleton != this)
             {
                 Destroy(gameObject);
                 return;
             }
-            singleton = this;
+            Singleton = this;
             DontDestroyOnLoad(gameObject);
         }
 
@@ -61,18 +61,18 @@ namespace FS1.Network
 
         private void OnDestroy()
         {
-            if (singleton == this)
+            if (Singleton == this)
             {
                 eventBus.Clear();
-                singleton = null;
+                Singleton = null;
             }
         }
 
         private void OnApplicationQuit()
         {
-            if (singleton == this)
+            if (Singleton == this)
             {
-                singleton = null;
+                Singleton = null;
             }
         }
 
