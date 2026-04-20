@@ -73,6 +73,26 @@ Trees, rocks, bushes, tall grass are placed ON TOP of ground tiles as **faciliti
 
 When using AI-generated images (Gemini, ChatGPT, etc.), **always read** `ai_image_processing.md` first for cropping, background removal, watermark handling, and resizing procedures.
 
+## Asset Folder Structure
+
+```
+FS1/Assets/Resources/Art/
+├── UI/
+│   ├── Icons/          # HUD button icons (unfold, event, mail, inven, extra-menu, construct)
+│   └── Backgrounds/    # UI background images
+├── Items/              # Resource/item icons (gold, diamond, pop)
+├── Facility/           # Facility & world object sprites
+├── Objects/            # Miscellaneous object sprites
+├── Map/                # Map-related assets
+├── Sections/           # Section/region assets
+├── Tiles/              # Ground tile sprites
+└── Characters/         # Character sprite sheets
+```
+
+- **UI/Icons/**: Button image assets for the HUD top-right and bottom-right buttons
+- **Items/**: Resource icons used in the HUD resource row (top-left)
+- **Facility/**: Facility sprites (NxM tile footprint, AI-generated, processed per `ai_image_processing.md`)
+
 ## Asset Sources
 
 - **Original assets**: `reference/nami/art_from_unity/` (isometric quarter-view sprites from previous project)

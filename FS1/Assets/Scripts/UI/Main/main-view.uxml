@@ -1,24 +1,73 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements"
-         editor-extension-mode="False">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:Style src="../Common/common.uss" />
     <ui:Style src="main-view.uss" />
 
     <ui:VisualElement name="main-hud" class="main-hud screen" picking-mode="Ignore">
-        <ui:VisualElement class="main-hud__top-right" picking-mode="Ignore">
-            <ui:VisualElement class="main-hud__button-row" picking-mode="Ignore">
-                <ui:VisualElement class="main-hud__menu-column" picking-mode="Ignore">
-                    <ui:Button name="main-hud__bag-button" class="main-hud__icon-button">
-                        <ui:VisualElement name="main-hud__bag-icon" class="main-hud__icon" />
-                    </ui:Button>
-                    <ui:Label text="BAG" class="main-hud__menu-hint" picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:VisualElement class="main-hud__menu-column" picking-mode="Ignore">
-                    <ui:Button name="main-hud__menu-button" class="main-hud__icon-button">
-                        <ui:VisualElement name="main-hud__menu-icon" class="main-hud__icon" />
-                    </ui:Button>
-                    <ui:Label text="ESC" class="main-hud__menu-hint" picking-mode="Ignore" />
+
+        <!-- Top Left: Resource row (no panel, floating) -->
+        <ui:VisualElement name="main-hud__res-row" class="main-hud__res-row" picking-mode="Ignore">
+            <ui:VisualElement class="main-hud__res-cell" picking-mode="Ignore">
+                <ui:VisualElement name="main-hud__res-ico--gold" class="main-hud__res-ico" picking-mode="Ignore" />
+                <ui:Label name="main-hud__gold-label" class="main-hud__res-val" text="0" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="main-hud__res-cell" picking-mode="Ignore">
+                <ui:VisualElement name="main-hud__res-ico--diamond" class="main-hud__res-ico" picking-mode="Ignore" />
+                <ui:Label name="main-hud__gem-label" class="main-hud__res-val" text="0" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="main-hud__res-cell" picking-mode="Ignore">
+                <ui:VisualElement name="main-hud__res-ico--pop" class="main-hud__res-ico" picking-mode="Ignore" />
+                <ui:Label name="main-hud__labor-label" class="main-hud__res-val" text="0/0" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Top Right: Image icon buttons (unfold, event, mail, inven, extra-menu) -->
+        <ui:VisualElement name="main-hud__top-right" class="main-hud__top-right" picking-mode="Ignore">
+            <ui:Button name="main-hud__unfold-button" class="main-hud__ef-btn" />
+            <ui:Button name="main-hud__event-button" class="main-hud__ef-btn" />
+            <ui:Button name="main-hud__mail-button" class="main-hud__ef-btn" />
+            <ui:Button name="main-hud__inven-button" class="main-hud__ef-btn" />
+            <ui:Button name="main-hud__extra-menu-button" class="main-hud__ef-btn" />
+        </ui:VisualElement>
+
+        <!-- Profile: avatar + name + thin XP bar (no background) -->
+        <ui:VisualElement name="main-hud__profile" class="main-hud__profile" picking-mode="Ignore">
+            <ui:VisualElement class="main-hud__avatar" picking-mode="Ignore">
+                <ui:Label name="main-hud__avatar-initial" class="main-hud__avatar-initial" text="C" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="main-hud__profile-meta" picking-mode="Ignore">
+                <ui:Label name="main-hud__profile-name" class="main-hud__profile-name" text="Captain" picking-mode="Ignore" />
+                <ui:VisualElement class="main-hud__xp-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="main-hud__xp-fill" class="main-hud__xp-fill" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
+
+        <!-- Quest: dot marker + title + thin text lines (no background) -->
+        <ui:VisualElement name="main-hud__quest" class="main-hud__quest" picking-mode="Ignore">
+            <ui:VisualElement class="main-hud__quest-title-row" picking-mode="Ignore">
+                <ui:VisualElement class="main-hud__quest-dot" picking-mode="Ignore" />
+                <ui:Label class="main-hud__quest-title" text="Main Quest" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="main-hud__quest-goal" class="main-hud__quest-goal" text="&#x2014; 퀘스트를 수락하세요." picking-mode="Ignore" />
+            <ui:Label name="main-hud__quest-sub" class="main-hud__quest-sub" text="" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <!-- Chat: floating text lines + input row (no background) -->
+        <ui:VisualElement name="main-hud__chat" class="main-hud__chat" picking-mode="Ignore">
+            <ui:Label name="main-hud__chat-line-0" class="main-hud__chat-line" text="" picking-mode="Ignore" />
+            <ui:Label name="main-hud__chat-line-1" class="main-hud__chat-line" text="" picking-mode="Ignore" />
+            <ui:Label name="main-hud__chat-line-2" class="main-hud__chat-line" text="" picking-mode="Ignore" />
+            <ui:VisualElement class="main-hud__chat-input-row">
+                <ui:Label class="main-hud__chat-tag" text="[전체]" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-placeholder" text="메시지 입력..." picking-mode="Ignore" />
+                <ui:Button name="main-hud__chat-send" class="main-hud__chat-send">
+                    <ui:Label class="main-hud__chat-send-icon" text="&#x23CE;" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Place Facility button (bottom-right) -->
+        <ui:Button name="main-hud__construct-button" class="main-hud__construct-btn" />
+
     </ui:VisualElement>
 </ui:UXML>

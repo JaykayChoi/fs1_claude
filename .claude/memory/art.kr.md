@@ -69,6 +69,26 @@ type: reference
 ### 고도
 4단계 (0=해변, 1=해안, 2=밀림/초원, 3=암석). 경계에 경사 타일 자동 배치. 캐릭터 점프 불가.
 
+## 에셋 폴더 구조
+
+```
+FS1/Assets/Resources/Art/
+├── UI/
+│   ├── Icons/          # HUD 버튼 아이콘 (unfold, event, mail, inven, extra-menu, construct)
+│   └── Backgrounds/    # UI 배경 이미지
+├── Items/              # 재화/아이템 아이콘 (gold, diamond, pop)
+├── Facility/           # 시설물 & 월드 오브젝트 스프라이트
+├── Objects/            # 기타 오브젝트 스프라이트
+├── Map/                # 맵 관련 에셋
+├── Sections/           # 섹션/지역 에셋
+├── Tiles/              # 지면 타일 스프라이트
+└── Characters/         # 캐릭터 스프라이트 시트
+```
+
+- **UI/Icons/**: HUD 우상단·우하단 버튼용 이미지 에셋
+- **Items/**: HUD 좌상단 재화 행에 사용하는 재화 아이콘
+- **Facility/**: 시설 스프라이트 (NxM 타일 푸트프린트, AI 생성, `ai_image_processing.md` 기준 처리)
+
 ## 에셋 출처
 
 - **원본 에셋**: `reference/nami/art_from_unity/` (이전 프로젝트의 아이소메트릭 쿼터뷰 스프라이트)

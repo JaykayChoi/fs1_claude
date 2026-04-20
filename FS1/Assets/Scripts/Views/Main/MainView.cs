@@ -10,21 +10,41 @@ namespace FS1.Views.Main
     {
         private MainViewModel viewModel;
         private VisualElement root;
-        private Button menuButton;
-        private Button bagButton;
-        private VisualElement menuIcon;
-        private VisualElement bagIcon;
 
-        private const string ComputerIconPath = "Art/UI/Icons/icon-computer";
-        private const string BagIconPath = "Art/UI/Icons/icon-bag";
+        // Resource labels
+        private Label goldLabel;
+        private Label gemLabel;
+        private Label laborLabel;
+
+        // Profile
+        private Label avatarInitial;
+        private Label profileName;
+        private VisualElement xpFill;
+
+        // Quest
+        private Label questGoal;
+        private Label questSub;
+
+        // Top-right buttons
+        private Button unfoldButton;
+        private Button eventButton;
+        private Button mailButton;
+        private Button invenButton;
+        private Button extraMenuButton;
+
+        // Chat
+        private Button chatSendButton;
+
+        // Construct button
+        private Button constructButton;
 
         private void Start()
         {
             viewModel = new MainViewModel();
             root = GetComponent<UIDocument>().rootVisualElement;
             QueryElements();
-            SetupIcon();
             BindEvents();
+            RefreshAll();
         }
 
         private void OnDestroy()
@@ -35,8 +55,7 @@ namespace FS1.Views.Main
 
         private void Update()
         {
-            if (Keyboard.current != null
-                && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 viewModel.ToggleMenu();
             }
@@ -44,60 +63,116 @@ namespace FS1.Views.Main
 
         private void QueryElements()
         {
-            menuButton = root.Q<Button>("main-hud__menu-button");
-            menuIcon = root.Q<VisualElement>("main-hud__menu-icon");
-            bagButton = root.Q<Button>("main-hud__bag-button");
-            bagIcon = root.Q<VisualElement>("main-hud__bag-icon");
-        }
+            goldLabel = root.Q<Label>("main-hud__gold-label");
+            gemLabel = root.Q<Label>("main-hud__gem-label");
+            laborLabel = root.Q<Label>("main-hud__labor-label");
 
-        private void SetupIcon()
-        {
-            LoadIcon(menuIcon, ComputerIconPath);
-            LoadIcon(bagIcon, BagIconPath);
-        }
+            avatarInitial = root.Q<Label>("main-hud__avatar-initial");
+            profileName = root.Q<Label>("main-hud__profile-name");
+            xpFill = root.Q<VisualElement>("main-hud__xp-fill");
 
-        private void LoadIcon(VisualElement element, string resourcePath)
-        {
-            if (element == null)
-            {
-                return;
-            }
+            questGoal = root.Q<Label>("main-hud__quest-goal");
+            questSub = root.Q<Label>("main-hud__quest-sub");
 
-            var texture = Resources.Load<Texture2D>(resourcePath);
-            if (texture != null)
-            {
-                element.style.backgroundImage = new StyleBackground(texture);
-            }
+            unfoldButton = root.Q<Button>("main-hud__unfold-button");
+            eventButton = root.Q<Button>("main-hud__event-button");
+            mailButton = root.Q<Button>("main-hud__mail-button");
+            invenButton = root.Q<Button>("main-hud__inven-button");
+            extraMenuButton = root.Q<Button>("main-hud__extra-menu-button");
+
+            chatSendButton = root.Q<Button>("main-hud__chat-send");
+            constructButton = root.Q<Button>("main-hud__construct-button");
         }
 
         private void BindEvents()
         {
-            if (menuButton != null)
-            {
-                menuButton.clicked += OnMenuClicked;
-            }
+            if (unfoldButton != null) unfoldButton.clicked += viewModel.OnUnfoldClicked;
+            if (eventButton != null) eventButton.clicked += viewModel.OnEventClicked;
+            if (mailButton != null) mailButton.clicked += viewModel.OnMailClicked;
+            if (invenButton != null) invenButton.clicked += viewModel.OnInvenClicked;
+            if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
+            if (constructButton != null) constructButton.clicked += viewModel.OnConstructClicked;
+            if (chatSendButton != null) chatSendButton.clicked += viewModel.OnChatSendClicked;
 
-            viewModel.IsMenuOpen.ValueChanged += OnMenuOpenChanged;
+            viewModel.Gold.ValueChanged += OnGoldChanged;
+            viewModel.GemCount.ValueChanged += OnGemChanged;
+            viewModel.Labor.ValueChanged += OnLaborChanged;
+            viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
+            viewModel.XpProgress.ValueChanged += OnXpProgressChanged;
+            viewModel.QuestGoal.ValueChanged += OnQuestGoalChanged;
+            viewModel.QuestSub.ValueChanged += OnQuestSubChanged;
         }
 
         private void UnbindEvents()
         {
-            if (menuButton != null)
+            if (unfoldButton != null) unfoldButton.clicked -= viewModel.OnUnfoldClicked;
+            if (eventButton != null) eventButton.clicked -= viewModel.OnEventClicked;
+            if (mailButton != null) mailButton.clicked -= viewModel.OnMailClicked;
+            if (invenButton != null) invenButton.clicked -= viewModel.OnInvenClicked;
+            if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
+            if (constructButton != null) constructButton.clicked -= viewModel.OnConstructClicked;
+            if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
+
+            viewModel.Gold.ValueChanged -= OnGoldChanged;
+            viewModel.GemCount.ValueChanged -= OnGemChanged;
+            viewModel.Labor.ValueChanged -= OnLaborChanged;
+            viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
+            viewModel.XpProgress.ValueChanged -= OnXpProgressChanged;
+            viewModel.QuestGoal.ValueChanged -= OnQuestGoalChanged;
+            viewModel.QuestSub.ValueChanged -= OnQuestSubChanged;
+        }
+
+        private void RefreshAll()
+        {
+            OnGoldChanged(viewModel.Gold.Value);
+            OnGemChanged(viewModel.GemCount.Value);
+            OnLaborChanged(viewModel.Labor.Value);
+            OnPlayerNameChanged(viewModel.PlayerName.Value);
+            OnXpProgressChanged(viewModel.XpProgress.Value);
+            OnQuestGoalChanged(viewModel.QuestGoal.Value);
+            OnQuestSubChanged(viewModel.QuestSub.Value);
+        }
+
+        private void OnGoldChanged(string value)
+        {
+            if (goldLabel != null) goldLabel.text = value;
+        }
+
+        private void OnGemChanged(string value)
+        {
+            if (gemLabel != null) gemLabel.text = value;
+        }
+
+        private void OnLaborChanged(string value)
+        {
+            if (laborLabel != null) laborLabel.text = value;
+        }
+
+        private void OnPlayerNameChanged(string value)
+        {
+            if (profileName != null) profileName.text = value;
+            if (avatarInitial != null && value.Length > 0)
             {
-                menuButton.clicked -= OnMenuClicked;
+                avatarInitial.text = value[0].ToString().ToUpper();
             }
-
-            viewModel.IsMenuOpen.ValueChanged -= OnMenuOpenChanged;
         }
 
-        private void OnMenuClicked()
+        private void OnXpProgressChanged(float progress)
         {
-            viewModel.ToggleMenu();
+            if (xpFill != null)
+            {
+                xpFill.style.width = Length.Percent(Mathf.Clamp01(progress) * 100f);
+            }
         }
 
-        private void OnMenuOpenChanged(bool isOpen)
+        private void OnQuestGoalChanged(string value)
         {
-            Debug.Log($"[MainView] Menu toggled: {isOpen}");
+            if (questGoal != null) questGoal.text = value;
+        }
+
+        private void OnQuestSubChanged(string value)
+        {
+            if (questSub != null) questSub.text = value;
         }
     }
 }

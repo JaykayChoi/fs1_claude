@@ -1,57 +1,299 @@
+/* Endfield-style minimal HUD — Caribbean farm game */
 .main-hud {
     flex-grow: 1;
     width: 100%;
     height: 100%;
+    --hud-sand: rgb(243, 196, 74);
+    --hud-sand-dark: rgb(168, 106, 30);
+    --hud-sea: rgb(111, 191, 194);
+    --hud-sea-dark: rgb(30, 106, 109);
+    --hud-ink: rgb(26, 25, 22);
+    --hud-ink-2: rgb(58, 56, 50);
+    --hud-muted: rgb(122, 118, 107);
 }
 
-.main-hud__top-right {
+/* ── Resource row (top-left, no panel) ────────────── */
+.main-hud__res-row {
     position: absolute;
-    top: 24px;
-    right: 24px;
-    align-items: flex-end;
-}
-
-.main-hud__button-row {
+    top: 34px;
+    left: 42px;
     flex-direction: row;
-    align-items: flex-start;
-}
-
-.main-hud__icon-button {
-    width: 64px;
-    height: 64px;
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
     align-items: center;
-    justify-content: center;
-    padding: 0;
-    margin: 0;
-    transition: scale 0.15s ease-out;
+    gap: 34px;
 }
 
-.main-hud__icon-button:hover {
-    scale: 1.1;
+.main-hud__res-cell {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin-right: 20px; /* 좌상단 재화의 3개 엘리먼트간에 간격 */
 }
 
-.main-hud__icon-button:active {
-    scale: 0.9;
-}
-
-.main-hud__icon {
-    width: 56px;
-    height: 56px;
+.main-hud__res-ico {
+    width: 44px;
+    height: 44px;
+    margin-right: 8px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
-.main-hud__menu-column {
-    align-items: center;
-    margin-left: 16px;
+#main-hud__res-ico--gold {
+    background-image: url("../../../Resources/Art/Items/icon-gold.png");
+    width: 62px;
+    height: 62px;
 }
 
-.main-hud__menu-hint {
-    font-size: 14px;
-    color: rgba(255, 255, 255, 1);
+#main-hud__res-ico--diamond {
+    background-image: url("../../../Resources/Art/Items/icon-diamond.png");
+    width: 60px;
+    height: 60px;
+}
+
+#main-hud__res-ico--pop {
+    background-image: url("../../../Resources/Art/Items/icon-pop.png");
+    width: 50px;
+    height: 50px;
+}
+
+.main-hud__res-val {
+    font-size: 34px;
+    color: var(--hud-ink);
+    -unity-font-style: bold;
+}
+
+/* ── Top-right borderless icon buttons ────────────── */
+.main-hud__top-right {
+    position: absolute;
+    top: 34px;
+    right: 42px;
+    flex-direction: row;
+    align-items: center;
+    gap: 23px;
+}
+
+.main-hud__ef-btn {
+    width: 76px;
+    height: 76px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0;
+    margin: 0 0 0 30px; /* 우상단 버튼들 간격 상 우 하 왼 */
+    -unity-background-scale-mode: scale-to-fit;
+    transition: opacity 0.12s ease-out;
+}
+
+.main-hud__ef-btn:hover {
+    opacity: 0.65;
+}
+
+.main-hud__ef-btn:active {
+    scale: 0.88;
+}
+
+#main-hud__unfold-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-unfold.png");
+}
+
+#main-hud__event-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-event.png");
+}
+
+#main-hud__mail-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-mail.png");
+}
+
+#main-hud__inven-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-inven.png");
+}
+
+#main-hud__extra-menu-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-extra-menu.png");
+}
+
+/* ── Profile (no background, floating) ────────────── */
+.main-hud__profile {
+    position: absolute;
+    top: 130px;
+    left: 42px;
+    flex-direction: row;
+    align-items: center;
+    gap: 17px;
+}
+
+.main-hud__avatar {
+    width: 88px;
+    height: 88px;
+    border-radius: 44px;
+    border-width: 1px;
+    border-color: var(--hud-ink);
+    background-color: rgb(255, 255, 255);
+    align-items: center;
+    justify-content: center;
+}
+
+.main-hud__avatar-initial {
+    font-size: 38px;
+    color: var(--hud-ink);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    margin-top: 0;
-    letter-spacing: 1px;
+}
+
+.main-hud__profile-meta {
+    flex-direction: column;
+    gap: 10px;
+}
+
+.main-hud__profile-name {
+    font-size: 31px;
+    color: var(--hud-ink);
+}
+
+/* Thin XP bar — no border, low-opacity track */
+.main-hud__xp-bar {
+    width: 186px;
+    height: 7px;
+    border-width: 0;
+    border-radius: 4px;
+    background-color: rgba(26, 25, 22, 0.2);
+    overflow: hidden;
+}
+
+.main-hud__xp-fill {
+    width: 0;
+    height: 100%;
+    background-color: var(--hud-sea-dark);
+}
+
+/* ── Quest (thin text, no background) ─────────────── */
+.main-hud__quest {
+    position: absolute;
+    top: 268px;
+    left: 42px;
+    max-width: 574px;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.main-hud__quest-title-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 2px;
+}
+
+/* Hollow circle dot marker */
+.main-hud__quest-dot {
+    width: 21px;
+    height: 21px;
+    border-radius: 11px;
+    border-width: 2px;
+    border-color: var(--hud-sand-dark);
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.main-hud__quest-title {
+    font-size: 40px;
+    color: var(--hud-ink);
+    -unity-font-style: bold;
+}
+
+.main-hud__quest-goal {
+    font-size: 30px;
+    color: var(--hud-ink);
+    opacity: 0.9;
+    margin-left: 34px;
+    white-space: normal;
+}
+
+.main-hud__quest-sub {
+    font-size: 30px;
+    color: var(--hud-ink);
+    opacity: 0.75;
+    margin-left: 34px;
+    white-space: normal;
+}
+
+/* ── Chat overlay (floating, no background) ───────── */
+.main-hud__chat {
+    position: absolute;
+    left: 42px;
+    bottom: 42px;
+    width: 608px;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.main-hud__chat-line {
+    font-size: 30px;
+    color: var(--hud-ink);
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.main-hud__chat-input-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 13px;
+    border-top-width: 1px;
+    border-color: var(--hud-ink);
+    padding-top: 10px;
+    margin-top: 7px;
+}
+
+.main-hud__chat-tag {
+    font-size: 27px;
+    color: var(--hud-ink-2);
+    -unity-font-style: bold;
+}
+
+.main-hud__chat-placeholder {
+    font-size: 27px;
+    color: var(--hud-muted);
+    flex-grow: 1;
+}
+
+.main-hud__chat-send {
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: var(--hud-ink);
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.main-hud__chat-send:hover {
+    background-color: rgba(26, 25, 22, 0.08);
+}
+
+.main-hud__chat-send-icon {
+    font-size: 23px;
+    color: var(--hud-ink);
+    -unity-text-align: middle-center;
+}
+
+/* ── Place Facility button (bottom-right) ─────────── */
+.main-hud__construct-btn {
+    position: absolute;
+    right: 42px;
+    bottom: 42px;
+    width: 148px;  /* 버튼 크기: 이 값과 아래 height 값을 같이 변경 */
+    height: 148px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("../../../Resources/Art/UI/Icons/icon-construct.png");
+    -unity-background-scale-mode: scale-to-fit;
+    border-width: 0;
+    padding: 0;
+    transition: opacity 0.12s ease-out;
+}
+
+.main-hud__construct-btn:hover {
+    opacity: 0.65;
+}
+
+.main-hud__construct-btn:active {
+    scale: 0.92;
 }
