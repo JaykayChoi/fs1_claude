@@ -29,6 +29,9 @@ namespace GameDebug
 
         public static bool IsOpen { get; private set; }
         private readonly List<string> outputLines = new List<string>();
+        private List<string> commandHistory = new List<string>();
+        private int historyIndex;
+        private string savedInput = string.Empty;
         private bool prevBackquote;
         private GameObject collisionOverlay;
         private bool posLogEnabled;
@@ -54,9 +57,13 @@ namespace GameDebug
             inputField = uiDocument.rootVisualElement.Q<TextField>(
                 "console-command__input");
 
+            commandHistory = ConsoleCommandHistory.Load();
+            historyIndex = commandHistory.Count;
+
             if (inputField != null)
             {
-                inputField.RegisterCallback<KeyDownEvent>(OnInputKeyDown);
+                inputField.RegisterCallback<KeyDownEvent>(
+                    OnInputKeyDown, TrickleDown.TrickleDown);
             }
 
             // Block mouse wheel from reaching the game camera.
@@ -88,6 +95,15 @@ namespace GameDebug
             if (isOpen && Keyboard.current.enterKey.wasPressedThisFrame)
             {
                 SubmitInput();
+            }
+
+            if (isOpen && Keyboard.current.upArrowKey.wasPressedThisFrame)
+            {
+                NavigateHistoryUp();
+            }
+            else if (isOpen && Keyboard.current.downArrowKey.wasPressedThisFrame)
+            {
+                NavigateHistoryDown();
             }
 
             if (posLogEnabled)
@@ -188,9 +204,13 @@ namespace GameDebug
             string command = inputField.value.Trim();
             if (command.Length > 0)
             {
+                ConsoleCommandHistory.Add(commandHistory, command);
+                ConsoleCommandHistory.Save(commandHistory);
                 ExecuteCommand(command);
             }
 
+            historyIndex = commandHistory.Count;
+            savedInput = string.Empty;
             inputField.value = "";
             inputField.Focus();
         }
@@ -203,6 +223,9 @@ namespace GameDebug
 
             if (isOpen)
             {
+                historyIndex = commandHistory.Count;
+                savedInput = string.Empty;
+
                 // Clear backtick character that was typed, then focus.
                 inputField.schedule.Execute(() =>
                 {
@@ -232,16 +255,17 @@ namespace GameDebug
             if (evt.keyCode == KeyCode.Return
                 || evt.keyCode == KeyCode.KeypadEnter)
             {
-                string command = inputField.value.Trim();
-                if (!string.IsNullOrEmpty(command))
-                {
-                    ExecuteCommand(command);
-                    inputField.value = "";
-                }
-
+                SubmitInput();
                 evt.StopPropagation();
                 evt.PreventDefault();
-                inputField.Focus();
+                return;
+            }
+
+            if (evt.keyCode == KeyCode.UpArrow || evt.keyCode == KeyCode.DownArrow)
+            {
+                evt.StopPropagation();
+                evt.PreventDefault();
+                return;
             }
 
             if (evt.keyCode == KeyCode.BackQuote)
@@ -824,6 +848,49 @@ namespace GameDebug
                     Log("cheat uitem OK");
                 }
             }
+        }
+
+        private void NavigateHistoryUp()
+        {
+            if (commandHistory.Count == 0)
+            {
+                return;
+            }
+
+            if (historyIndex == commandHistory.Count)
+            {
+                savedInput = inputField.value;
+            }
+
+            if (historyIndex > 0)
+            {
+                historyIndex--;
+                SetInputWithCursorAtEnd(commandHistory[historyIndex]);
+            }
+        }
+
+        private void NavigateHistoryDown()
+        {
+            if (historyIndex < commandHistory.Count - 1)
+            {
+                historyIndex++;
+                SetInputWithCursorAtEnd(commandHistory[historyIndex]);
+            }
+            else if (historyIndex == commandHistory.Count - 1)
+            {
+                historyIndex = commandHistory.Count;
+                SetInputWithCursorAtEnd(savedInput);
+            }
+        }
+
+        private void SetInputWithCursorAtEnd(string text)
+        {
+            inputField.value = text;
+            inputField.schedule.Execute(() =>
+            {
+                inputField.cursorIndex = inputField.value.Length;
+                inputField.selectIndex = inputField.value.Length;
+            });
         }
 
         private void Log(string message)
