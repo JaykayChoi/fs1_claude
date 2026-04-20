@@ -302,6 +302,9 @@ namespace GameDebug
                 case "uitem":
                     _ = CmdCheatUItem(parts);
                     break;
+                case "turncol":
+                    CmdTurnCol(parts);
+                    break;
                 default:
                     Log($"Unknown command: {cmd}. Type 'help'.");
                     break;
@@ -325,6 +328,7 @@ namespace GameDebug
             Log("coloffset <y>                  - Set player CircleCollider2D Y offset");
             Log("item <no> <amount> [lv]        - Give stack item");
             Log("uitem <no>                     - Give unique item");
+            Log("turncol [x y]                  - Toggle collision at tile (x,y); omit args to use current position");
         }
 
         private void CmdMove(string[] parts)
@@ -853,6 +857,99 @@ namespace GameDebug
                     new Vector2(0, float.MaxValue));
         }
 
+        private void CmdTurnCol(string[] parts)
+        {
+            int tx;
+            int ty;
+
+            if (parts.Length >= 3)
+            {
+                if (!int.TryParse(parts[1], out tx) || !int.TryParse(parts[2], out ty))
+                {
+                    Log("Usage: turncol [x y]");
+                    return;
+                }
+            }
+            else
+            {
+                PlayerController player = FindPlayer();
+                if (player == null)
+                {
+                    Log("Player not found.");
+                    return;
+                }
+
+                var col = player.GetComponent<CircleCollider2D>();
+                Vector3 pos = player.transform.position
+                    + (col != null ? (Vector3)col.offset : Vector3.zero);
+                Grid grid = PassabilityManager.FindMainGameGrid();
+                Vector3Int cell = grid != null
+                    ? grid.WorldToCell(pos)
+                    : new Vector3Int(
+                        Mathf.FloorToInt(pos.x),
+                        Mathf.FloorToInt(pos.y),
+                        0);
+                tx = cell.x;
+                ty = cell.y;
+            }
+
+            string jsonPath = Application.dataPath + "/Resources/Data/passability.json";
+            if (!System.IO.File.Exists(jsonPath))
+            {
+                Log("passability.json not found.");
+                return;
+            }
+
+            string jsonText = System.IO.File.ReadAllText(jsonPath);
+            var data = JsonUtility.FromJson<PassabilityFileData>(jsonText);
+
+            int halfW = data.width / 2;
+            int halfH = data.height / 2;
+            int arrayX = tx + halfW;
+            int arrayY = ty + halfH;
+
+            if (arrayX < 0 || arrayX >= data.width
+                || arrayY < 0 || arrayY >= data.height)
+            {
+                Log($"Coordinates ({tx}, {ty}) out of bounds.");
+                return;
+            }
+
+            int tileIndex = arrayX * data.height + arrayY;
+            int currentValue = data.tiles[tileIndex];
+            bool isBlocked = currentValue == (int)TileType.Water
+                || currentValue == (int)TileType.DeepWater
+                || currentValue == (int)TileType.Cliff;
+
+            data.tiles[tileIndex] = isBlocked
+                ? (int)TileType.Grass
+                : (int)TileType.Water;
+
+            System.IO.File.WriteAllText(jsonPath, JsonUtility.ToJson(data));
+
+            PassabilityManager pm = PassabilityManager.Instance;
+            if (pm != null)
+            {
+                if (isBlocked)
+                {
+                    pm.SetPassable(tx, ty);
+                }
+                else
+                {
+                    pm.SetBlocked(tx, ty);
+                }
+            }
+
+            if (collisionOverlay != null)
+            {
+                Object.Destroy(collisionOverlay);
+                collisionOverlay = null;
+                CmdCollision();
+            }
+
+            Log($"turncol ({tx}, {ty}): {(isBlocked ? "blocked → passable" : "passable → blocked")}");
+        }
+
         private static PlayerController FindPlayer()
         {
             return FindAnyObjectByType<PlayerController>();
@@ -878,6 +975,14 @@ namespace GameDebug
                     playerInput.DeactivateInput();
                 }
             }
+        }
+
+        [System.Serializable]
+        private sealed class PassabilityFileData
+        {
+            public int width;
+            public int height;
+            public int[] tiles;
         }
     }
 }
