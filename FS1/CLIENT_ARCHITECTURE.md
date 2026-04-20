@@ -203,7 +203,6 @@ Network error → Separate handling:
 * ListView virtualization performance testing required (inventory, shop, etc. with many items)
 * USS is a CSS subset — diagonal layouts, circular menus, etc. require custom VisualElement
 * CJK font rendering and dynamic SDF font support verification needed
-* Apply BEM naming (kebab-case) (see CSHARP_CONVENTION.md)
 
 ## 8. Scene Management Strategy
 
@@ -217,9 +216,8 @@ Network error → Separate handling:
 
 1. **Do not modify static data (CMS)**: Never arbitrarily modify or regenerate auto-generated files like `Cms.cs`, `Const.cs`, `Enum.cs`. Access data only through `ICmsProvider`.
 2. **Dependency separation (Dependency Rule)**: View → ViewModel → Service/Model (unidirectional). No reverse references. No direct inter-Service dependencies.
-3. **Code Convention**: Refer to `FS1/CSHARP_CONVENTION.md` for consistent coding style.
-4. **Async processing**: Network Service and ViewModel API call methods use `async Task` or `UniTask`. Pass `CancellationToken` to cancel requests on screen exit.
-5. **Extended naming rules**:
+3. **Async processing**: Network Service and ViewModel API call methods use `async Task` or `UniTask`. Pass `CancellationToken` to cancel requests on screen exit.
+4. **Extended naming rules**:
     * ViewModel: `{Feature}ViewModel` (e.g., `InventoryViewModel`)
     * View Controller: `{Feature}View` (e.g., `InventoryView`)
     * Service interface: `I{Name}Service` (e.g., `INetworkService`)

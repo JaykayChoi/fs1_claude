@@ -99,6 +99,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 > - `.omc/plans/**` (planner / ralplan / autopilot plans)
 > - `.omc/drafts/**`, `.omc/logs/**`, `.omc/research/**`, `.omc/tmp/**` (OMC workflow artifacts)
 > - `fs1_design_docs/**` (submodule, separately managed)
+> - `.claude/commands/**` (slash command definitions — functional files, not documentation)
 
 > **STOP CHECK — after every `.md` file Edit or Write:**
 > Ask yourself: "Is this path in the exceptions above? If not, did I create/update the corresponding `.kr.md`?"
@@ -110,12 +111,11 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 ### MD File Duplicate Prevention
 - When creating `.md` files, **always search for existing files with similar names** (case-insensitive, across `.claude/`, `FS1/`, project root) before creating new ones — update existing files instead of creating duplicates
 
-### Folder Structure and Restrictions
-| Folder | Description | Restrictions |
-|--------|-------------|-------------|
-| `fs1_design_docs/` | Design documents (git submodule) | |
-| `FS1/` | Unity client | C# convention: `FS1/CSHARP_CONVENTION.md` |
-| `go/` | Go server and tools | Coding guide: `go/CODE.md`, `go/README.md` |
+### Folder Structure
+| Folder | Description |
+|--------|-------------|
+| `FS1/` | Unity client |
+| `go/` | Go server and tools |
 
 
 ### AI Image Generation Rules
@@ -151,6 +151,3 @@ Rules:
 
 - If spawning an `explore`-style subagent, pass the relevant report findings in its prompt instead of having the subagent re-read the report.
 - Cost intuition: one `GRAPH_REPORT.md` read ≪ 50+ Grep/Read round-trips to reconstruct the same architecture knowledge
-- After modifying Unity code, run `graphify FS1/Assets/Scripts --update` to keep the Unity graph current
-- After modifying Go server code, run `graphify go/lobbyd --update` (or relevant subdir) to keep the server graph current
-- How to rebuild/update the graph: `.claude/memory/graphify_update_rule.md` (only needed when user requests update)

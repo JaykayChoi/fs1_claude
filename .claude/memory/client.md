@@ -13,9 +13,6 @@ type: feedback
 - **DI:** VContainer
 - **UI:** UI Toolkit (Screen UI) + UGUI (World Space UI)
 - **Async:** UniTask
-- **Coding Convention:** `FS1/CSHARP_CONVENTION.md`
-- **Architecture Doc:** `FS1/CLIENT_ARCHITECTURE.md`
-- **UI Guide:** `FS1/UI_GUIDE.md`
 
 ## Network Framework (2026-03-30)
 
@@ -38,8 +35,6 @@ type: feedback
 
 ## Work Rules
 
-- **Before writing or modifying any C# file: read `FS1/CSHARP_CONVENTION.md` first. No exceptions.**
-- **Before any client work: read `FS1/CLIENT_ARCHITECTURE.md` first.** Follow MVVM patterns and implementation pipeline described there.
 - **Before client testing or editing test flows: read `.claude/EDITOR_TESTING.md` first.**
-- **If client work changes architecture** (folder structure, DI registration, new patterns, navigation, etc.), **update `CLIENT_ARCHITECTURE.md` and its `.kr.md` translation** to match. The doc must always reflect the actual codebase.
+- **If client work changes architecture** (folder structure, DI registration, new patterns, navigation, etc.), **update `.claude/rules/CLIENT_ARCHITECTURE.md`** to match. The doc must always reflect the actual codebase.
 - Architecture: MVVM + VContainer + UI Toolkit combination confirmed (2026-03-27)

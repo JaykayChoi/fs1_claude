@@ -1,0 +1,188 @@
+---
+description: Go server coding conventions, API flow, Store/Cache pattern, DB rules, and time handling for this project
+paths:
+  - "**/*.go"
+---
+
+# Go Server Coding Guide
+
+## File Naming Style
+
+Go source files: `snake_case` (lowercase + _ + lowercase)
+
+## Coding Style
+
+> CamelCase or camelCase is base
+
+### Naming
+
+| Element | Convention | Example |
+|---------|-----------|---------|
+| Interface | `i` or `I` + CamelCase | `iFoo`, `IFoo` |
+| Enum (constants collection) | `e` or `E` + CamelCase | `eState` |
+| All other types | `f` or `F` + CamelCase | `fPlayer` |
+| Global variable | `g` or `G` + CamelCase | `gEnv` (omit G when grouped by package) |
+| Global function/constant | CamelCase | `GetPlayer` |
+| Local variable/function | camelCase | `playerCount` |
+| Struct self-reference in member function | `this` | |
+
+### Source File Layout
+
+```go
+package ...
+
+import (
+    ...
+)
+
+// type declarations
+type ...
+
+// const declarations
+const ...
+
+// global variable declarations
+var ...
+
+// main and exported(global) functions
+func main() { ... }
+
+// type member functions
+
+// local functions
+```
+
+### Error
+
+- Error string starts with lowercase letter
+- Wrap with `%w`: `fmt.Errorf("cannot make directory: %w", err)`
+
+### Logging
+
+- Use zapper (JSON)
+- Message starts with uppercase letter
+- Keys: `CamelCase`
+- Example: `zapper.Info("Cleanup app", "Name", gCtx.Name, "Runtime", elapsed)`
+
+## Database Naming Style
+
+### Tables
+
+- Plural + snake_case: `accounts`, `heroes`, `found_monsters`
+- Do NOT prefix with `user_` or `player_`
+
+### Columns
+
+- snake_case with suffix rules:
+  - `_id` — used as Id in code
+  - `_no` — CMS type
+  - `_dt` — datetime
+  - `_sec` — time duration as seconds
+  - `_ms` — time duration as milliseconds
+
+## API Coding Flow — CRITICAL
+
+**Write APIs MUST follow this exact sequence:**
+
+1. Read packet + validate
+2. Read session + validate state (`session.Default(c)`)
+3. **Build changes** (compute diff using in-memory state, e.g. `witem.IncItemGroupToDiff`)
+4. **Save to DB** (`wdb.SaveInventory` etc.)
+5. **Save to memory** (update `s.Store()` fields from the built changes)
+6. **Send packet** (response)
+
+**Why the memory save is not optional:**
+
+`build changes` reads from in-memory Store state. If you save to DB but forget to update memory, the next API call in the same session will build its changes against stale memory — producing silent data-loss bugs.
+
+Classic bug pattern: "Player buys item — DB has `gold -= 100`, `items += 1 potion`, but memory still shows old gold. Next API call computes 'can afford' from stale memory → gives another free purchase."
+
+Read APIs (`status` endpoints) are the only exception: they just `load → cache in memory → respond`.
+
+## Store & Cache Pattern
+
+- `session.FSession` → `genv.FStore` (player's full game data cache)
+- New Store fields must be **pointer** types (or slices/maps — nil-checkable)
+- `status` API: if nil → load from DB, cache, return. If cached → return cache.
+- Non-status APIs: if Store field is nil, return `CodeInvalidState` (client must call `status` first)
+- **Every write API must mirror its DB change into `s.Store()` before responding.**
+
+## RDB Locking Order — CRITICAL (deadlock prevention)
+
+**Before writing ANY transaction code (`gDbe.NewBatch`) that touches multiple tables — verify the access order listed below.**
+
+Current order:
+1. **accounts**
+2. **guests**
+3. **apple_accounts**
+4. **google_accounts**
+5. **users**
+6. nicknames
+7. **vaults**
+8. **items**
+9. **facilities**
+
+When adding a new table: add it to the order list in this file first, then write the transaction code.
+
+### Session-level lock
+
+The handler in `session.go` for APIs in `/secure` locks `session.FSession` for the entire API duration.
+
+## DB Functions (affected rows)
+
+MySQL used by the server: `clientFoundRows=true` is set, so update queries report matched rows.
+
+- `ModifySingle` — expect exactly 1 row updated
+- `ModifyN(n)` — expect exactly n rows (pass length of items)
+- `Modify` — don't care about affected rows (use for tests / cleanup)
+
+Prefer `ModifySingle` and `Modify` over raw queries — prevents accidental mass-update disasters.
+
+**`INSERT INTO ... ON DUPLICATE KEY`**: use `ModifyN` (1 = inserted, 2 = updated, 0 = no change — but with `CLIENT_FOUND_ROWS`, 0 becomes 1).
+
+## Time
+
+All time values stored and handled in **local time zone of the server** including the database (`loc=Local` in DSN). Currently `Asia/Seoul`.
+
+### Three-layer naming convention — do NOT mix them up
+
+| Layer | Suffix | Example | Notes |
+|-------|--------|---------|-------|
+| DB column | `_dt` | `end_dt`, `created_dt` | DATETIME, server/DB local tz |
+| Go struct field | `XxxTime` (`time.Time`) | `EndTime`, `CreatedTime` | In-memory runtime type |
+| Proto / client-facing | `_us` or `_um` | `end_us`, `reset_um` | Unix epoch seconds or millis |
+
+- **Never use `_dt` in proto yaml** — client communication is always Unix epoch
+- **DB DATETIME NULL** → scan into `sql.NullTime`, convert via `dbe.ToTime(&nt)`. NULL → `time.Time{}` (zero value)
+- **Do not add a separate `HasXxx bool` flag** — use `t.IsZero()` to detect NULL/unset state
+- **Saving a zero time as NULL**: use `interface{}`; if `!t.IsZero()` pass the time, else pass `nil`
+- **Use `dbe.UnixSecNow()`** instead of `time.Now()` when inserting current time into DATETIME(0) — avoids off-by-one second from Go's rounding vs truncation
+
+### Duration/interval suffixes
+
+- Packet: `_sec` (seconds) or `_ms` (milliseconds)
+- Go: `time.Duration`
+
+### Example pattern
+
+```go
+// in-memory (genv)
+type FFacilityItem struct {
+    EndTime time.Time // zero == DB NULL
+}
+
+// DB load — column is `end_dt`
+var endDt sql.NullTime
+rows.Scan(..., &endDt, ...)
+item.EndTime = dbe.ToTime(&endDt)
+
+// DB save — column is `end_dt`
+var endDt any
+if !f.EndTime.IsZero() { endDt = f.EndTime } else { endDt = nil }
+builder.AddValues(..., endDt, ...)
+
+// Proto mapping — field is `end_us` (NEVER `end_dt`)
+endUs := cms.FI64Id(0)
+if !f.EndTime.IsZero() { endUs = cms.FI64Id(f.EndTime.Unix()) }
+return co.FFacility{ ..., EndUs: endUs }
+```

@@ -3,12 +3,11 @@
 
 ## FS1 프로젝트 규칙
 
-### 폴더 구조 및 제한
-| 폴더 | 설명 | 제한 |
-|------|------|------|
-| `fs1_design_docs/` | 기획 문서 (git submodule) | **파일 생성/수정 절대 금지** |
-| `FS1/` | Unity 클라이언트 | C# 컨벤션: `FS1/CSHARP_CONVENTION.md` |
-| `go/` | Go 서버 및 툴 | 코딩 가이드: `go/CODE.md`, `go/README.md` |
+### 폴더 구조
+| 폴더 | 설명 |
+|------|------|
+| `FS1/` | Unity 클라이언트 |
+| `go/` | Go 서버 및 툴 |
 
 
 ### 메모리 정책
@@ -48,6 +47,7 @@
 > - `.omc/plans/**` (planner / ralplan / autopilot 계획서)
 > - `.omc/drafts/**`, `.omc/logs/**`, `.omc/research/**`, `.omc/tmp/**` (OMC 워크플로우 아티팩트)
 > - `fs1_design_docs/**` (서브모듈, 별도 관리)
+> - `.claude/commands/**` (슬래시 커맨드 정의 — 문서가 아닌 기능 파일)
 
 > **STOP CHECK — `.md` 파일 Edit 또는 Write 후 매번 확인:**
 > "이 경로가 위 예외에 해당하는가? 아니면 대응 `.kr.md`를 생성/업데이트했는가?"
@@ -80,6 +80,3 @@
 
 - `explore` 류 서브에이전트를 spawn 한다면, 리포트를 다시 읽게 하지 말고 핵심 발견 내용을 프롬프트에 담아 전달.
 - 비용 감각: `GRAPH_REPORT.md` 한 번 읽기 ≪ 같은 아키텍처 지식을 Grep/Read 50+ 번으로 재구성
-- Unity 코드 수정 후 → `graphify FS1/Assets/Scripts --update`
-- Go 서버 코드 수정 후 → `graphify go/lobbyd --update` (또는 해당 서브디렉토리)
-- 그래프 재빌드/업데이트 방법: `.claude/memory/graphify_update_rule.md` (사용자가 업데이트 요청 시에만 필요)

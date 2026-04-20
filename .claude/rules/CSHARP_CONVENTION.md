@@ -1,3 +1,11 @@
+---
+description: C# and UI Toolkit coding conventions for this Unity project
+paths:
+  - "**/*.cs"
+  - "**/*.uxml"
+  - "**/*.uss"
+---
+
 # C# Code Convention for Unity
 
 > All C# code in this project MUST follow these rules.

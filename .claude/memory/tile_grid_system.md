@@ -24,12 +24,12 @@
 
 ## Camera Visible Area (Orthographic Size = 10)
 
-Tile counts below are **isometric cells** (diamonds at cellSize 1 × 0.5). Because the isometric cell is half-height, vertical cell count roughly doubles compared to the old square grid.
+Tile counts below are **TopDown rectangular cells** (cellSize 1 × 1). With orthographic size = 10, the visible height spans 20 Unity units = 20 tiles.
 
-| Resolution | Horizontal (cells) | Vertical (cells) |
+| Resolution | Horizontal (tiles) | Vertical (tiles) |
 |---|---|---|
-| 1920x1080 (16:9) | ~35.6 | 40 |
-| 1080x1920 (9:16, mobile portrait) | ~11.25 | 40 |
+| 1920x1080 (16:9) | ~35.6 | 20 |
+| 1080x1920 (9:16, mobile portrait) | ~11.25 | 20 |
 
 ## 64x64 Tile Size Rationale
 

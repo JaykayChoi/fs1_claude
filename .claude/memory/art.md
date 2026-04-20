@@ -16,7 +16,7 @@ type: reference
 ## Tile Spec
 
 - Tile: 64x64 px, PPU=64 (1 tile = 1 Unity unit)
-- Grid: **isometric diamond grid** (cellSize 1 × 0.5, 2:1 ratio)
+- Grid: **Rectangle grid** (cellSize 1 × 1, TopDown)
 - Full spec: `tile_grid_system.md` (`.claude/memory/`)
 
 ## Character Spec
@@ -39,9 +39,9 @@ type: reference
 
 Two-stage AI-assisted pipeline:
 
-1. **Reference Art Map**: AI generates a detailed island illustration composed for isometric quarter-view (NOT used in-game directly)
+1. **Reference Art Map**: AI generates a detailed island illustration (top-down farm-sim style, NOT used in-game directly)
    - Shows terrain variety, tree/rock placement, elevation, paths, NPC settlements
-   - `reference/stardew_valley/` is **legacy top-down reference** — kept only for feature techniques (e.g. translucent occlusion), not for view style
+   - `reference/stardew_valley/` is kept only for feature technique reference (e.g. translucent occlusion), not for view style
 2. **Claude Analysis → Feature Map**: Claude analyzes the art to extract region types, object densities, elevation
 3. **Procedural Generation**: Code uses feature map for tile variants + object spawning
 
@@ -95,5 +95,5 @@ FS1/Assets/Resources/Art/
 
 ## Asset Sources
 
-- **Original assets**: `reference/nami/art_from_unity/` (isometric quarter-view sprites from previous project)
-- These are **already aligned with the current view policy** (isometric quarter-view) — usable as-is, no conversion needed
+- **Original assets**: `reference/nami/art_from_unity/` (sprites from previous project — isometric quarter-view style)
+- These are **QV-style assets**: usable as-is for QV archive code only. New TopDown art must follow the TopDown sprite spec above.

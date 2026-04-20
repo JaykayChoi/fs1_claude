@@ -13,9 +13,6 @@ type: feedback
 - **DI:** VContainer
 - **UI:** UI Toolkit (Screen UI) + UGUI (월드 스페이스 UI)
 - **비동기:** UniTask
-- **코딩 컨벤션:** `FS1/CSHARP_CONVENTION.md`
-- **아키텍처 문서:** `FS1/CLIENT_ARCHITECTURE.md`
-- **UI 가이드:** `FS1/UI_GUIDE.md`
 
 ## 네트워크 프레임워크 (2026-03-30)
 
@@ -34,6 +31,6 @@ type: feedback
 
 ## 작업 규칙
 
-- 클라이언트 작업 시 `FS1/CLIENT_ARCHITECTURE.md`를 참조하여 MVVM 패턴과 구현 파이프라인을 따를 것
 - **클라이언트 테스트 또는 테스트 흐름 수정 전: `.claude/EDITOR_TESTING.md`를 먼저 읽을 것**
+- **아키텍처 변경 시** (폴더 구조, DI 등록, 새 패턴 등) **`.claude/rules/CLIENT_ARCHITECTURE.md` 업데이트** — 항상 실제 코드베이스를 반영해야 함
 - 아키텍처: MVVM + VContainer + UI Toolkit 조합으로 확정 (2026-03-27)

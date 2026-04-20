@@ -4,6 +4,8 @@ description: Unity client network framework architecture - ClientNetwork, HttpTr
 type: project
 ---
 
+# Client Network Framework
+
 ## Client Network Framework (2026-03-30)
 
 Unity client network framework implemented in FS1/Assets/Scripts/Network/.

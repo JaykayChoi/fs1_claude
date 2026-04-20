@@ -203,7 +203,6 @@ builder.Register<AccountStore>(Lifetime.Singleton);
 * ListView 가상화 성능 테스트 필수 (인벤토리, 상점 등 대량 아이템)
 * USS는 CSS 서브셋 — 대각선 배치, 원형 메뉴 등은 커스텀 VisualElement 필요
 * CJK 폰트 렌더링 및 다이나믹 SDF 폰트 지원 확인 필요
-* BEM 네이밍(kebab-case) 적용 (CSHARP_CONVENTION.md 참조)
 
 ## 8. 씬 매니지먼트 전략
 
@@ -217,9 +216,8 @@ builder.Register<AccountStore>(Lifetime.Singleton);
 
 1. **정적 데이터(CMS) 수정 금지**: `Cms.cs`, `Const.cs`, `Enum.cs` 등 자동 생성된 파일은 절대 임의로 수정하거나 재생성하지 않습니다. 데이터 조회가 필요할 때는 `ICmsProvider`를 통해서만 접근합니다.
 2. **의존성 분리 (Dependency Rule)**: View → ViewModel → Service/Model (단방향). 역방향 참조 금지. Service 간 직접 의존 금지.
-3. **Code Convention**: `FS1/CSHARP_CONVENTION.md` 문서를 참고하여 일관된 코딩 스타일을 유지합니다.
-4. **비동기 처리**: Network Service와 ViewModel의 API 호출 메서드는 `async Task` 또는 `UniTask`를 사용합니다. `CancellationToken`을 전달하여 화면 이탈 시 요청을 취소합니다.
-5. **네이밍 규칙 확장**:
+3. **비동기 처리**: Network Service와 ViewModel의 API 호출 메서드는 `async Task` 또는 `UniTask`를 사용합니다. `CancellationToken`을 전달하여 화면 이탈 시 요청을 취소합니다.
+4. **네이밍 규칙 확장**:
     * ViewModel: `{Feature}ViewModel` (예: `InventoryViewModel`)
     * View Controller: `{Feature}View` (예: `InventoryView`)
     * Service 인터페이스: `I{Name}Service` (예: `INetworkService`)
