@@ -137,20 +137,7 @@ namespace FS1.Game.World
         private void SpawnFacility(
             int posX, int posY, string idSuffix, CmsFacilityRow facility)
         {
-            string path = SpritePath + facility.Sprite;
-            Texture2D texture = Resources.Load<Texture2D>(path);
-
-            if (texture == null)
-            {
-                Debug.LogWarning($"[FacilitySpawner] Sprite not found: {path}");
-                return;
-            }
-
-            Sprite sprite = Sprite.Create(
-                texture,
-                new Rect(0, 0, texture.width, texture.height),
-                new Vector2(0.5f, 0f),
-                PixelsPerUnit);
+            string basePath = SpritePath + facility.Sprite;
 
             var go = new GameObject($"Facility_{facility.Sprite}_{idSuffix}");
             go.transform.SetParent(transform, false);
@@ -161,11 +148,35 @@ namespace FS1.Game.World
             go.transform.position = worldPos;
 
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
             sr.sortingLayerName = "Objects";
             sr.sortingOrder = facility.IsPassable
                 ? -(int)(go.transform.position.y * 100) - 10000
                 : -(int)(go.transform.position.y * 100);
+
+            RuntimeAnimatorController controller =
+                Resources.Load<RuntimeAnimatorController>(basePath);
+
+            if (controller != null)
+            {
+                var animator = go.AddComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+            }
+            else
+            {
+                Texture2D texture = Resources.Load<Texture2D>(basePath);
+                if (texture == null)
+                {
+                    Debug.LogWarning($"[FacilitySpawner] Sprite not found: {basePath}");
+                    Destroy(go);
+                    return;
+                }
+
+                sr.sprite = Sprite.Create(
+                    texture,
+                    new Rect(0, 0, texture.width, texture.height),
+                    new Vector2(0.5f, 0f),
+                    PixelsPerUnit);
+            }
 
             if (!facility.IsPassable && PassabilityManager.Instance != null)
             {

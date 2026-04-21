@@ -172,6 +172,128 @@ Before marking a facility sprite as done:
 | Window panes / bright walls punched out | Flood-fill tolerance too high OR largest-component step removed internal content | Lower `--bg-tolerance` OR disable `--keep-largest` and rely on fill-interior-holes |
 | "Works in editor but collision wrong in-game" | Footprint definition in CSV doesn't match actual wall area | Re-run footprint inference, update CMS data |
 
+## Creating Animated Facilities (Multi-Frame)
+
+Some facilities have multiple animation frames (e.g., windmill rotating, bakehouse smoke, reed swaying). The runtime system auto-detects animation via a `.controller` file — no CMS column change needed.
+
+### File naming convention
+
+```
+Facility_{Name}_1.png   ← frame 1
+Facility_{Name}_2.png   ← frame 2
+Facility_{Name}_3.png   ← frame 3
+Facility_{Name}.anim    ← AnimationClip
+Facility_{Name}.controller  ← AnimatorController (triggers animation mode)
+```
+
+All files go in `FS1/Assets/Resources/Art/Facility/`. The CMS `sprite` column stores `Facility_{Name}` (base name, no number).
+
+### How FacilitySpawner detects animation
+
+```
+Resources.Load<RuntimeAnimatorController>("Art/Facility/Facility_{Name}")
+  → .controller found → add Animator component → Unity plays .anim clip
+  → not found      → Resources.Load<Texture2D>(...) → static sprite
+```
+
+### Step-by-step: adding a new animated facility
+
+**1. Process frames** — **do NOT use `strip_and_fit_facility.py` per-frame independently** for animated sets. Each frame may have different content height (e.g. frame 1 has less smoke than frame 3), causing each frame to scale differently and the building body to appear at different sizes across the animation.
+
+Instead, use a **common scale** derived from the largest content bounding box:
+
+```python
+# Strip background and crop each frame individually
+cropped_frames = [strip_and_crop(f) for f in source_files]
+
+# Find max dimensions across ALL frames
+max_w = max(f.shape[1] for f in cropped_frames)
+max_h = max(f.shape[0] for f in cropped_frames)
+
+# Common scale: fit the LARGEST frame into target canvas
+common_scale = min(target_w / max_w, target_h / max_h)
+
+# Apply same scale to every frame → building body is identical size in all frames
+for cropped in cropped_frames:
+    new_w = int(round(cropped.shape[1] * common_scale))
+    new_h = int(round(cropped.shape[0] * common_scale))
+    # resize, paste bottom-center on target canvas
+```
+
+Frames with less content (shorter smoke, smaller decoration) will have **more empty space at the top** — this is correct. The building base is always bottom-aligned and the same pixel size.
+
+Reference implementation used for `Facility_Bakehouse_1~3.png`:
+- Frame 1 (1228×951): fitted to 224×173px, 19px top padding
+- Frame 2 (1221×1035): fitted to 223×189px, 3px top padding
+- Frame 3 (1225×1053): fitted to 223×192px, 0px top padding (largest frame, sets the scale)
+
+**2. Create .meta files** — one per PNG, key fields:
+```yaml
+guid: {unique_guid}          # python3 -c "import uuid; print(uuid.uuid4().hex)"
+spritePixelsToUnits: 64
+spritePivot: {x: 0.5, y: 0}  # bottom-center anchor
+textureType: 8               # Sprite
+```
+
+**3. Get sprite fileID** — for single-sprite textures the fileID is always `21300000`.
+
+**4. Create `Facility_{Name}.anim`** — AnimationClip YAML (3fps loop example):
+```yaml
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!74 &7400000
+AnimationClip:
+  m_Name: Facility_{Name}
+  serializedVersion: 7
+  m_PPtrCurves:
+  - curve:
+    - time: 0
+      value: {fileID: 21300000, guid: {GUID_frame1}, type: 3}
+    - time: 0.33333334
+      value: {fileID: 21300000, guid: {GUID_frame2}, type: 3}
+    - time: 0.6666667
+      value: {fileID: 21300000, guid: {GUID_frame3}, type: 3}
+    attribute: m_Sprite
+    path:
+    classID: 212
+    script: {fileID: 0}
+  m_SampleRate: 3
+  m_AnimationClipSettings:
+    m_LoopTime: 1
+    m_StopTime: 1
+  # ... (see Facility_Deco_Reed.anim for full template)
+```
+
+**5. Create `Facility_{Name}.controller`** — AnimatorController YAML referencing the clip GUID:
+```yaml
+m_Motion: {fileID: 7400000, guid: {GUID_of_anim_file}, type: 2}
+# ... (see Facility_Deco_Reed.controller for full template)
+```
+
+**6. Create `.meta` files** for `.anim` and `.controller`:
+```yaml
+# .anim.meta
+NativeFormatImporter:
+  mainObjectFileID: 7400000
+
+# .controller.meta
+NativeFormatImporter:
+  mainObjectFileID: 9100000
+```
+
+**7. Adjust frame timing** — change `m_SampleRate` and keyframe times as needed:
+| FPS | Frame interval | Times for 3 frames |
+|-----|---------------|-------------------|
+| 2   | 0.5s          | 0, 0.5, 1.0 → StopTime: 1.5 |
+| 3   | 0.333s        | 0, 0.333, 0.667 → StopTime: 1.0 |
+| 4   | 0.25s         | 0, 0.25, 0.5 → StopTime: 0.75 |
+
+### Reference files
+
+Use these as copy-paste templates:
+- `FS1/Assets/Resources/Art/Facility/Facility_Deco_Reed.anim`
+- `FS1/Assets/Resources/Art/Facility/Facility_Deco_Reed.controller`
+
 ## Related
 
 - `tools/python/strip_and_fit_facility.py` — the post-processing script

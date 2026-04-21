@@ -13,7 +13,9 @@
 - name: facility_state
   elems: [inventory, placed, building, producing]
 - name: facility_type
-  elems: [cropland, tree, barn, mine, factory, decoration, house, ship, marketplace]
+  elems: [cropland, tree, barn, mine, manufactory, decoration, house, ship, marketplace]
+- name: construct_category
+  elems: [None, primary_site, secondary_site, tertiary_site, decoration]
 - name: guild_join_policy
   elems: [auto, approve]
 - name: guild_role

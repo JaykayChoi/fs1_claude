@@ -1,0 +1,218 @@
+fileFormatVersion: 2
+guid: 5806d339693143e4a3c345456fa75b3c
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 256
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 256
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+  - rect:
+      serializedVersion: 2
+      x: 0
+      y: 128
+      width: 64
+      height: 128
+    alignment: 7
+    pivot: {x: 0.5, y: 0}
+    border: {x: 0, y: 0, z: 0, w: 0}
+    outline: []
+    physicsShape: []
+    tessellationDetail: -1
+    name: Facility_Deco_ShieldKite_1
+    spriteID: 030b66ea6ffd4b92aaef05f1eb7413d0
+    internalID: 451835836406973661
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+  - rect:
+      serializedVersion: 2
+      x: 64
+      y: 128
+      width: 64
+      height: 128
+    alignment: 7
+    pivot: {x: 0.5, y: 0}
+    border: {x: 0, y: 0, z: 0, w: 0}
+    outline: []
+    physicsShape: []
+    tessellationDetail: -1
+    name: Facility_Deco_ShieldKite_2
+    spriteID: 8b45b12774184fbb8ef616ab29227a7c
+    internalID: 618754426351543478
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+  - rect:
+      serializedVersion: 2
+      x: 128
+      y: 128
+      width: 64
+      height: 128
+    alignment: 7
+    pivot: {x: 0.5, y: 0}
+    border: {x: 0, y: 0, z: 0, w: 0}
+    outline: []
+    physicsShape: []
+    tessellationDetail: -1
+    name: Facility_Deco_ShieldKite_3
+    spriteID: 375c5a5100934dec82c2fb637d71c479
+    internalID: 500104342433080563
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+  - rect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 128
+    alignment: 7
+    pivot: {x: 0.5, y: 0}
+    border: {x: 0, y: 0, z: 0, w: 0}
+    outline: []
+    physicsShape: []
+    tessellationDetail: -1
+    name: Facility_Deco_ShieldKite_4
+    spriteID: dd0d99292915451e9afac26d049d4135
+    internalID: 234891782622413849
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+  - rect:
+      serializedVersion: 2
+      x: 64
+      y: 0
+      width: 64
+      height: 128
+    alignment: 7
+    pivot: {x: 0.5, y: 0}
+    border: {x: 0, y: 0, z: 0, w: 0}
+    outline: []
+    physicsShape: []
+    tessellationDetail: -1
+    name: Facility_Deco_ShieldKite_5
+    spriteID: 43067e2ae0484df2932ea44d7cc19290
+    internalID: 380421145947444226
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+  - rect:
+      serializedVersion: 2
+      x: 128
+      y: 0
+      width: 64
+      height: 128
+    alignment: 7
+    pivot: {x: 0.5, y: 0}
+    border: {x: 0, y: 0, z: 0, w: 0}
+    outline: []
+    physicsShape: []
+    tessellationDetail: -1
+    name: Facility_Deco_ShieldKite_6
+    spriteID: 932d0fef707d404487b0ca298406b38c
+    internalID: 298585864925766740
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -55,6 +55,8 @@ facility:
       type: backref.item
     - name: facility_type
       type: ref.enum.facility_type
+    - name: construct_category
+      type: ref.enum.construct_category
     - name: image
       type: name
     - name: material_item_nos
@@ -68,6 +70,8 @@ facility:
     - name: sprite
       type: name
     - name: is_passable
+      type: bool
+    - name: is_storable
       type: bool
 default_facility:
   export: all

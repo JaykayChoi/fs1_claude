@@ -172,6 +172,128 @@ OID,No,ItemNo,FacilityType,Image,MaterialItemNos,MaterialItemQtys,Width,Height,S
 | 창유리 / 밝은 벽이 제거됨 | flood-fill 허용치 과도 또는 largest-component 가 내부 내용 제거 | `--bg-tolerance` 하향 OR `--keep-largest` 비활성화 + fill-interior-holes 에 의존 |
 | "Editor 에선 되는데 게임에서 충돌 이상" | CSV 의 푸트프린트 정의가 실제 벽 영역과 불일치 | 푸트프린트 추정 재실행, CMS 데이터 갱신 |
 
+## 애니메이션 시설물 만들기 (멀티 프레임)
+
+일부 시설물은 여러 애니메이션 프레임을 가집니다 (예: 풍차 회전, 베이커리 연기, 갈대 흔들림). 런타임 시스템이 `.controller` 파일 존재 여부로 애니메이션을 자동 감지합니다 — CMS 컬럼 변경 불필요.
+
+### 파일 명명 규칙
+
+```
+Facility_{Name}_1.png   ← 프레임 1
+Facility_{Name}_2.png   ← 프레임 2
+Facility_{Name}_3.png   ← 프레임 3
+Facility_{Name}.anim    ← AnimationClip
+Facility_{Name}.controller  ← AnimatorController (애니메이션 모드 트리거)
+```
+
+모든 파일은 `FS1/Assets/Resources/Art/Facility/`에 배치합니다. CMS `sprite` 컬럼에는 `Facility_{Name}` (숫자 없는 기본 이름)을 입력합니다.
+
+### FacilitySpawner 가 애니메이션을 감지하는 방법
+
+```
+Resources.Load<RuntimeAnimatorController>("Art/Facility/Facility_{Name}")
+  → .controller 발견 → Animator 컴포넌트 추가 → Unity 가 .anim 클립 재생
+  → 미발견        → Resources.Load<Texture2D>(...) → 정적 스프라이트
+```
+
+### 단계별: 새 애니메이션 시설물 추가
+
+**1. 프레임 후처리** — 애니메이션 세트에서는 `strip_and_fit_facility.py`를 프레임별로 **독립 실행하면 안 됩니다**. 프레임마다 콘텐츠 높이가 다를 수 있어 (예: 프레임 1은 연기가 적어 짧음) 각 프레임이 다른 배율로 스케일되어 애니메이션 내에서 건물 크기가 달라 보입니다.
+
+대신 **공통 스케일**을 사용합니다 — 모든 프레임 중 가장 큰 콘텐츠 바운딩 박스를 기준으로 계산:
+
+```python
+# 각 프레임을 배경 제거 후 crop
+cropped_frames = [strip_and_crop(f) for f in source_files]
+
+# 전체 프레임의 최대 치수 산출
+max_w = max(f.shape[1] for f in cropped_frames)
+max_h = max(f.shape[0] for f in cropped_frames)
+
+# 공통 스케일: 가장 큰 프레임을 타겟 캔버스에 맞춤
+common_scale = min(target_w / max_w, target_h / max_h)
+
+# 모든 프레임에 동일 스케일 적용 → 건물 본체 크기가 모든 프레임에서 동일
+for cropped in cropped_frames:
+    new_w = int(round(cropped.shape[1] * common_scale))
+    new_h = int(round(cropped.shape[0] * common_scale))
+    # 리사이즈 후 타겟 캔버스에 하단 중앙 정렬
+```
+
+콘텐츠가 적은 프레임 (연기 없음, 장식 작음)은 **상단에 빈 공간이 더 많아집니다** — 이것이 올바른 결과입니다. 건물 하단은 항상 캔버스 바닥에 정렬되고 동일한 픽셀 크기를 유지합니다.
+
+`Facility_Bakehouse_1~3.png` 처리 실제 결과:
+- 프레임 1 (1228×951): 224×173px로 축소, 상단 여백 19px
+- 프레임 2 (1221×1035): 223×189px로 축소, 상단 여백 3px
+- 프레임 3 (1225×1053): 223×192px로 축소, 상단 여백 0px (최대 프레임, 스케일 기준)
+
+**2. .meta 파일 생성** — PNG 당 하나, 핵심 필드:
+```yaml
+guid: {unique_guid}          # python3 -c "import uuid; print(uuid.uuid4().hex)"
+spritePixelsToUnits: 64
+spritePivot: {x: 0.5, y: 0}  # 하단 중앙 앵커
+textureType: 8               # Sprite
+```
+
+**3. 스프라이트 fileID 확인** — 단일 스프라이트 텍스처의 fileID는 항상 `21300000`.
+
+**4. `Facility_{Name}.anim` 생성** — AnimationClip YAML (3fps 루프 예시):
+```yaml
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!74 &7400000
+AnimationClip:
+  m_Name: Facility_{Name}
+  serializedVersion: 7
+  m_PPtrCurves:
+  - curve:
+    - time: 0
+      value: {fileID: 21300000, guid: {GUID_frame1}, type: 3}
+    - time: 0.33333334
+      value: {fileID: 21300000, guid: {GUID_frame2}, type: 3}
+    - time: 0.6666667
+      value: {fileID: 21300000, guid: {GUID_frame3}, type: 3}
+    attribute: m_Sprite
+    path:
+    classID: 212
+    script: {fileID: 0}
+  m_SampleRate: 3
+  m_AnimationClipSettings:
+    m_LoopTime: 1
+    m_StopTime: 1
+  # ... (전체 템플릿은 Facility_Deco_Reed.anim 참조)
+```
+
+**5. `Facility_{Name}.controller` 생성** — 클립 GUID를 참조하는 AnimatorController YAML:
+```yaml
+m_Motion: {fileID: 7400000, guid: {GUID_of_anim_file}, type: 2}
+# ... (전체 템플릿은 Facility_Deco_Reed.controller 참조)
+```
+
+**6. `.anim` 과 `.controller` 용 `.meta` 파일 생성**:
+```yaml
+# .anim.meta
+NativeFormatImporter:
+  mainObjectFileID: 7400000
+
+# .controller.meta
+NativeFormatImporter:
+  mainObjectFileID: 9100000
+```
+
+**7. 프레임 타이밍 조정** — `m_SampleRate` 와 키프레임 시간 변경:
+| FPS | 프레임 간격 | 3프레임 기준 시간 |
+|-----|------------|-----------------|
+| 2   | 0.5초      | 0, 0.5, 1.0 → StopTime: 1.5 |
+| 3   | 0.333초    | 0, 0.333, 0.667 → StopTime: 1.0 |
+| 4   | 0.25초     | 0, 0.25, 0.5 → StopTime: 0.75 |
+
+### 참조 파일
+
+복사-붙여넣기 템플릿:
+- `FS1/Assets/Resources/Art/Facility/Facility_Deco_Reed.anim`
+- `FS1/Assets/Resources/Art/Facility/Facility_Deco_Reed.controller`
+
 ## 관련 문서
 
 - `tools/python/strip_and_fit_facility.py` — 후처리 스크립트
