@@ -7,3 +7,4 @@ reference/*
 .stitch/*
 **/Screenshots/
 backup/*
+**/__pycache__/
