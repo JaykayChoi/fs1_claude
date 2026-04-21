@@ -83,9 +83,7 @@ FS1/Assets/Resources/Art/
 ├── Items/              # Resource/item icons (gold, diamond, pop)
 ├── Facility/           # Facility & world object sprites
 ├── Objects/            # Miscellaneous object sprites
-├── Map/                # Map-related assets
-├── Sections/           # Section/region assets
-├── Tiles/              # Ground tile sprites
+├── Sections/           # Map Section assets
 └── Characters/         # Character sprite sheets
 ```
 

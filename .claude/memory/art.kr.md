@@ -79,9 +79,7 @@ FS1/Assets/Resources/Art/
 ├── Items/              # 재화/아이템 아이콘 (gold, diamond, pop)
 ├── Facility/           # 시설물 & 월드 오브젝트 스프라이트
 ├── Objects/            # 기타 오브젝트 스프라이트
-├── Map/                # 맵 관련 에셋
-├── Sections/           # 섹션/지역 에셋
-├── Tiles/              # 지면 타일 스프라이트
+├── Sections/           # 배경 맵 섹션 에셋
 └── Characters/         # 캐릭터 스프라이트 시트
 ```
 
