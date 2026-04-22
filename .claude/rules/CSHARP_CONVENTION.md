@@ -1,7 +1,7 @@
 ---
-description: C# and UI Toolkit coding conventions for this Unity project
 paths:
   - "**/*.cs"
+  - "**/*.csx"
   - "**/*.uxml"
   - "**/*.uss"
 ---

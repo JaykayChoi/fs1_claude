@@ -126,7 +126,13 @@ namespace FS1.Game.World
                         continue;
                     }
 
-                    SpawnFacility(f.PosX, f.PosY, $"user_{f.Id}", facility);
+                    GameObject spawnedGo = SpawnFacility(f.PosX, f.PosY, $"user_{f.Id}", facility);
+                    if (spawnedGo != null
+                        && facility.FacilityType == EFacilityType.Manufactory
+                        && f.State >= EFacilityState.Producing)
+                    {
+                        AttachFacilityClickHandler(spawnedGo, f.Id, facility);
+                    }
                     ownedCount++;
                 }
             }
@@ -134,7 +140,7 @@ namespace FS1.Game.World
             Debug.Log($"[FacilitySpawner] Spawned CMS:{cmsCount} + Owned:{ownedCount} facilities.");
         }
 
-        private void SpawnFacility(
+        private GameObject SpawnFacility(
             int posX, int posY, string idSuffix, CmsFacilityRow facility)
         {
             string basePath = SpritePath + facility.Sprite;
@@ -168,7 +174,7 @@ namespace FS1.Game.World
                 {
                     Debug.LogWarning($"[FacilitySpawner] Sprite not found: {basePath}");
                     Destroy(go);
-                    return;
+                    return null;
                 }
 
                 sr.sprite = Sprite.Create(
@@ -195,6 +201,23 @@ namespace FS1.Game.World
                     + $"W={facility.Width} H={facility.Height} "
                     + $"blocked {blockedCount} cells");
             }
+
+            return go;
+        }
+
+        private void AttachFacilityClickHandler(
+            GameObject go, FacilityId facilityId, CmsFacilityRow facility)
+        {
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(
+                facility.Width * grid.cellSize.x,
+                facility.Height * grid.cellSize.y);
+            col.offset = new Vector2(
+                0f,
+                facility.Height * grid.cellSize.y * 0.5f);
+
+            var handler = go.AddComponent<FacilityClickHandler>();
+            handler.Setup(facilityId);
         }
     }
 }

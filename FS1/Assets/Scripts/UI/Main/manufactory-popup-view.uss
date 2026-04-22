@@ -1,0 +1,147 @@
+.popup__backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    align-items: center;
+    justify-content: center;
+}
+
+.manufactory-popup__panel {
+    width: 800px;
+    height: 560px;
+    background-color: rgb(20, 20, 30);
+    border-radius: 16px;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.manufactory-popup__header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background-color: rgb(30, 30, 45);
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(60, 60, 80);
+}
+
+.manufactory-popup__title {
+    font-size: 28px;
+    color: rgb(240, 240, 240);
+    -unity-font-style: bold;
+}
+
+.manufactory-popup__close-button {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background-color: rgb(60, 60, 80);
+    border-width: 0;
+    color: rgb(240, 240, 240);
+    font-size: 20px;
+    -unity-text-align: middle-center;
+}
+
+.manufactory-popup__close-button:hover {
+    background-color: rgb(80, 80, 110);
+}
+
+.manufactory-popup__body {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.manufactory-popup__recipe-section {
+    flex: 1;
+    border-right-width: 1px;
+    border-right-color: rgb(60, 60, 80);
+    padding: 16px;
+    flex-direction: column;
+}
+
+.manufactory-popup__character-section {
+    flex: 1;
+    padding: 16px;
+    flex-direction: column;
+}
+
+.manufactory-popup__section-title {
+    font-size: 20px;
+    color: rgb(160, 160, 170);
+    margin-bottom: 12px;
+    -unity-font-style: bold;
+}
+
+.manufactory-popup__recipe-list {
+    flex-grow: 1;
+}
+
+.recipe-item {
+    flex-direction: column;
+    padding: 12px;
+    margin-bottom: 8px;
+    background-color: rgb(30, 30, 45);
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgb(60, 60, 80);
+}
+
+.recipe-item__product-name {
+    font-size: 20px;
+    color: rgb(240, 240, 240);
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.recipe-item__product-amount {
+    font-size: 16px;
+    color: rgb(255, 200, 0);
+    margin-left: 8px;
+}
+
+.recipe-item__materials {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.recipe-item__material-chip {
+    font-size: 14px;
+    color: rgb(160, 160, 170);
+    background-color: rgb(40, 40, 60);
+    border-radius: 4px;
+    padding: 2px 8px;
+    margin-right: 6px;
+    margin-bottom: 4px;
+}
+
+.recipe-item__duration {
+    font-size: 16px;
+    color: rgb(100, 200, 255);
+}
+
+.character-stub-card {
+    flex-direction: column;
+    padding: 12px;
+    margin-bottom: 8px;
+    background-color: rgb(30, 30, 45);
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgb(60, 60, 80);
+    border-style: dashed;
+}
+
+.character-stub-card__name {
+    font-size: 18px;
+    color: rgb(240, 240, 240);
+    -unity-font-style: bold;
+}
+
+.character-stub-card__role {
+    font-size: 14px;
+    color: rgb(160, 160, 170);
+    margin-top: 4px;
+}

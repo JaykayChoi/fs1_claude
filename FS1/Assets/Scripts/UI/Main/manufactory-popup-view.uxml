@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <Style src="manufactory-popup-view.uss" />
+    <ui:VisualElement name="manufactory-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="manufactory-popup__panel" class="manufactory-popup__panel">
+            <ui:VisualElement name="manufactory-popup__header" class="manufactory-popup__header">
+                <ui:Label name="manufactory-popup__title" class="manufactory-popup__title" text="" />
+                <ui:Button name="manufactory-popup__close-button" class="manufactory-popup__close-button" text="✕" />
+            </ui:VisualElement>
+            <ui:VisualElement name="manufactory-popup__body" class="manufactory-popup__body">
+                <ui:VisualElement name="manufactory-popup__recipe-section" class="manufactory-popup__recipe-section">
+                    <ui:Label class="manufactory-popup__section-title" text="Recipes" />
+                    <ui:ListView name="manufactory-popup__recipe-list" class="manufactory-popup__recipe-list"
+                                 fixed-item-height="120" />
+                </ui:VisualElement>
+                <ui:VisualElement name="manufactory-popup__character-section" class="manufactory-popup__character-section">
+                    <ui:Label class="manufactory-popup__section-title" text="Workers" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

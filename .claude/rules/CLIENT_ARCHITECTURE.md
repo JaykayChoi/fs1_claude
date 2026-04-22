@@ -1,7 +1,9 @@
 ---
-description: Unity client architecture — MVVM, VContainer DI, ViewModelBase, ReactiveProperty, Store pattern, coding rules
 paths:
-  - "FS1/Assets/Scripts/**/*.cs"
+  - "**/*.cs"
+  - "**/*.csx"
+  - "**/*.uxml"
+  - "**/*.uss"
 ---
 
 # FS1 Client Architecture
@@ -47,6 +49,7 @@ The system follows a strict MVVM pattern to reduce coupling and increase testabi
     * `UXML` (layout structure) and `USS` (styling) — Screen UI for menus, inventory, shop, etc.
     * `UGUI` — World space UI for damage text, health bars, minimap, etc.
     * `View Controller (MonoBehaviour)`: Queries UXML elements (VisualElement), subscribes to ViewModel state change events to update the screen, and forwards UI events to ViewModel Commands (or methods).
+    * For full-screen in-scene HUD views, extend `HudViewBase` (see Section 4) so they plug into `HudManager` (stack + shortcut state caching) instead of using `SceneManager`.
 
 ### B. ViewModel
 
@@ -135,19 +138,63 @@ public class CmsProvider : ICmsProvider
 
 Combines server API dynamic data (DTOs from `*_gen.cs`) with CMS static data. Leverages existing Type-safe IDs (`ItemNo`, `FacilityNo`, etc.) as-is.
 
-## 4. Navigation
+## 4. UI Interface
 
+### Scene-level Navigation
 Currently uses direct `SceneManager.LoadScene()` calls for scene transitions.
+Scene flow: Bootstrap → Login → Main.
+
+### In-Scene HUD Management (HudManager)
+
+Manages full-screen HUD view transitions within a single scene.
 
 ```csharp
-// Current pattern — direct scene loading
-SceneManager.LoadScene("MainScene");
+// Core/Navigation/HudManager.cs
+public sealed class HudManager : MonoBehaviour
+{
+    public void SetRoot(HudViewBase root);           // called by root HUD on Start
+    public void NavigateTo(HudViewBase target);      // push current, show target
+    public bool GoBack();                            // pop stack, restore shortcut
+    public bool HandleBackButton();                  // OnBackRequested first, then GoBack
+    public void ForceCloseAll();                     // reset to root (session expiry etc.)
+    public bool CanGoBack { get; }
+}
 ```
 
-**Scene Types:**
-* **Scene**: Full scene transition (Bootstrap → Login → Main)
-* **Popup/Modal**: Not yet implemented (planned)
-* **Toast**: Not yet implemented (planned)
+All HUD views that can be navigated to/from extend `HudViewBase`:
+- `OnEnterHud(object shortcut)` — restore state from shortcut (null = fresh entry)
+- `OnLeaveHud()` — return shortcut for state preservation
+- `OnBackRequested()` — return true to consume back event internally (e.g. close sub-panel)
+
+### Popup System (PopupManager)
+
+Manages overlay popups with a stack-based back system.
+
+```csharp
+// Core/Popup/PopupManager.cs
+public sealed class PopupManager : MonoBehaviour
+{
+    public void RegisterPopup(PopupViewBase popup);
+    public void UnregisterPopup(PopupViewBase popup);
+    public bool HandleBackButton();     // closes topmost popup
+    public void ForceCloseAll();        // closes all (session expiry etc.)
+    public bool HasOpenPopups { get; }
+}
+```
+
+All popup views extend `PopupViewBase`:
+- UXML: first child of root is `<block>__backdrop` (click → close), first child of backdrop is `<block>__panel` (StopPropagation)
+- `OpenPopup()` — shows and registers
+- `RequestClose()` — closes and unregisters
+- `OpenPopupAsync()` — returns `Task<bool>` for confirmation dialogs
+- `SetResult(bool)` — resolve the task from within the popup
+
+### Back Button Priority (in MainView.Update)
+```
+1. PopupManager.HandleBackButton()      → close topmost popup
+2. HudManager.HandleBackButton() → OnBackRequested() then GoBack()
+3. viewModel.ToggleMenu()               → default behavior
+```
 
 ## 5. Global State Management
 
@@ -234,7 +281,7 @@ Network error → Separate handling:
 | **2** | ViewModel implementation | Inject Stores/ClientNetwork via constructor, state properties (ReactiveProperty), event definitions for View |
 | **3** | View layer implementation | UXML structure creation and USS styling |
 | **4** | View Controller implementation and binding | UXML loading, VisualElement queries, ViewModel event subscription and connection |
-| **5** | Navigation connection | Screen-to-screen navigation via SceneManager, parameter passing |
+| **5** | Navigation connection | Scene-to-scene via SceneManager; in-scene HUD navigation via `HudManager` (`Core/Navigation/`) + `HudViewBase` (shortcut state caching, back stack); popups via `PopupManager` (`Core/Popup/`) + `PopupViewBase` |
 | **6** | Integration testing | E2E flow verification, error scenario testing, editor smoke test |
 
 ## 11. Future Architecture Evolutions
@@ -246,14 +293,6 @@ Network error → Separate handling:
 **What:** `Services/Network/INetworkService`, `Services/Cms/ICmsProvider`, `Services/Resource/`
 
 **Why not now:** Only 2 ViewModels exist. ClientNetwork is already injectable via VContainer.
-
-### Navigation Service (`Core/Navigation/`)
-
-**When:** More than 3~4 screens exist, or screens need parameter passing, back-stack, or modal/popup layering.
-
-**What:** `INavigationService` with `NavigateToAsync<TViewModel>()`, `GoBackAsync()`, `ShowPopupAsync()`.
-
-**Why not now:** Only 3 scenes with simple linear flow.
 
 ### Result\<T\> Error Pattern
 

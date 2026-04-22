@@ -2,12 +2,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using FS1.Cms;
+using FS1.Core.Navigation;
+using FS1.Core.Popup;
+using FS1.Game.World;
 using FS1.ViewModels.Main;
 
 namespace FS1.Views.Main
 {
-    [RequireComponent(typeof(UIDocument))]
-    public sealed class MainView : MonoBehaviour
+    public sealed class MainView : HudViewBase
     {
         private struct CatalogCategory
         {
@@ -69,7 +72,15 @@ namespace FS1.Views.Main
         };
 
         private MainViewModel viewModel;
-        private VisualElement root;
+
+        [SerializeField]
+        private PopupManager popupManager;
+
+        [SerializeField]
+        private HudManager hudManager;
+
+        [SerializeField]
+        private ManufactoryPopupView manufactoryPopupView;
 
         // Resource labels
         private Label goldLabel;
@@ -106,10 +117,17 @@ namespace FS1.Views.Main
         private VisualElement buildCatalogList;
         private int selectedCategoryIndex;
 
+        private struct MainViewShortcut
+        {
+            public bool IsBuildCatalogOpen;
+            public int SelectedCategoryIndex;
+        }
+
         private void Start()
         {
             viewModel = new MainViewModel();
-            root = GetComponent<UIDocument>().rootVisualElement;
+            hudManager.SetRoot(this);
+            FacilityClickHandler.FacilityClicked += OnFacilityClicked;
             QueryElements();
             BindEvents();
             RefreshAll();
@@ -118,15 +136,65 @@ namespace FS1.Views.Main
 
         private void OnDestroy()
         {
+            FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             UnbindEvents();
             viewModel?.Dispose();
         }
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                viewModel.ToggleMenu();
+                return;
+            }
+
+            if (popupManager != null && popupManager.HandleBackButton())
+            {
+                return;
+            }
+
+            if (hudManager != null && hudManager.HandleBackButton())
+            {
+                return;
+            }
+
+            viewModel.ToggleMenu();
+        }
+
+        protected override void OnEnterHud(object shortcut)
+        {
+            if (shortcut is MainViewShortcut s)
+            {
+                viewModel.IsBuildCatalogOpen.Value = s.IsBuildCatalogOpen;
+                selectedCategoryIndex = s.SelectedCategoryIndex;
+                OnBuildCatalogOpenChanged(s.IsBuildCatalogOpen);
+            }
+        }
+
+        protected override object OnLeaveHud()
+        {
+            return new MainViewShortcut
+            {
+                IsBuildCatalogOpen = viewModel.IsBuildCatalogOpen.Value,
+                SelectedCategoryIndex = selectedCategoryIndex,
+            };
+        }
+
+        public override bool OnBackRequested()
+        {
+            if (viewModel.IsBuildCatalogOpen.Value)
+            {
+                viewModel.OnBuildCatalogBackClicked();
+                return true;
+            }
+            return false;
+        }
+
+        private void OnFacilityClicked(FacilityId facilityId)
+        {
+            if (manufactoryPopupView != null)
+            {
+                manufactoryPopupView.OpenPopup(facilityId);
             }
         }
 

@@ -90,23 +90,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 ### MD File Writing Rules
 - All `.md` files written by Claude for record-keeping must be **written in English**
-- When writing an English file, **always create a Korean translation** in the same folder as `filename.kr.md`
 - `.kr.md` files are for user reference only; **Claude must NOT read `.kr.md` files** (excluded from reading targets)
-- When **modifying or creating** a `.md` file, **always update/create the corresponding `.kr.md` file** as well
-
-> **Exceptions — NO `.kr.md` required for these paths:**
-> - `.omc/specs/**` (deep-interview outputs)
-> - `.omc/plans/**` (planner / ralplan / autopilot plans)
-> - `.omc/drafts/**`, `.omc/logs/**`, `.omc/research/**`, `.omc/tmp/**` (OMC workflow artifacts)
-> - `fs1_design_docs/**` (submodule, separately managed)
-> - `.claude/commands/**` (slash command definitions — functional files, not documentation)
-
-> **STOP CHECK — after every `.md` file Edit or Write:**
-> Ask yourself: "Is this path in the exceptions above? If not, did I create/update the corresponding `.kr.md`?"
-> If NO → do it NOW before moving on.
-> Do NOT rationalize with "this is just a config file" or "I'll do it later" — the rule applies to every `.md` Claude touches outside the exception paths.
-
-
 
 ### MD File Duplicate Prevention
 - When creating `.md` files, **always search for existing files with similar names** (case-insensitive, across `.claude/`, `FS1/`, project root) before creating new ones — update existing files instead of creating duplicates

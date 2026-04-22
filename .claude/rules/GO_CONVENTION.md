@@ -1,5 +1,4 @@
 ---
-description: Go server coding conventions, API flow, Store/Cache pattern, DB rules, and time handling for this project
 paths:
   - "**/*.go"
 ---

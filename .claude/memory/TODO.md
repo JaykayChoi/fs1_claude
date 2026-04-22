@@ -15,6 +15,10 @@ Completed items are deleted from this file, not checked off.
 - **Sprite Atlas 도입**: Draw Call 이슈 발생 시 적용
 - **graphify 리마인더 훅**: 세션 내 `GRAPH_REPORT.md` 를 아직 읽지 않은 상태에서 brownfield 작업 신호(3+ 파일 편집 패턴, 미확인 서브시스템 Grep 연쇄 등)가 감지될 때 1회만 리마인더 주입. 세션당 1회 조건을 준수 (이미 읽었으면 재알림 금지). 결정 체크리스트는 `.claude/CLAUDE.md` "Knowledge Graphs" 섹션 참조
 - **graphify currency 자동 체크**: 마지막 `graphify --update` 이후 해당 target 경로에 대한 커밋 수가 임계치(예: 20커밋)를 넘으면 `graphify --update` 제안. 구현: git log 파싱 + `graphify-out_*/manifest.json` 의 업데이트 타임스탬프 비교. SessionStart 훅 또는 `/graphify` 슬래시 명령 앞단
+- **UI 팝업 애니메이션 생명주기**: `PopupViewBase`에 `OnOpening/OnOpened/OnClosing/OnClosed` 콜백 추가 + USS transition 종료 대기 (`TransitionEndEvent`). 팝업 열기/닫기 애니메이션 도입 시점에 구현
+- **팝업 입력 차단**: 애니메이션 재생 중 backdrop/panel 클릭 무시. 위 애니메이션 생명주기 콜백과 함께 구현
+- **Countable/Non-countable 팝업 구분**: 토스트 알림 구현 시 `PopupManager.IsCountablePopupOpened()` 추가. 토스트는 백버튼 대상 및 게임플레이 차단 제외
+- **UI 상태 관찰 이벤트**: `HudManager.IsAtRoot` ReactiveProperty, `PopupManager.PopupCountChanged` 이벤트 — 게임 일시정지/BGM 덕킹 시스템 연동 시점에 추가
 
 ## Network Security (프로덕션 전 필수)
 

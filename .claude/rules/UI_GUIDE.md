@@ -1,9 +1,9 @@
 ---
-description: Unity client UI development guide — UI Toolkit/UGUI strategy, MVVM binding, UXML/USS conventions, ListView, performance
 paths:
-  - "FS1/Assets/Scripts/**/*.cs"
-  - "FS1/Assets/**/*.uxml"
-  - "FS1/Assets/**/*.uss"
+  - "**/*.cs"
+  - "**/*.csx"
+  - "**/*.uxml"
+  - "**/*.uss"
 ---
 
 # FS1 Client UI Development Guide
@@ -417,6 +417,31 @@ block-name__element-name--modifier-name
     transition: opacity 0.2s ease-in, translate 0.2s ease-in;
 }
 ```
+
+### Popup Pattern
+
+All popups extend `PopupViewBase` and follow this UXML structure:
+
+```xml
+<!-- backdrop is always the first child of the UXML root -->
+<ui:VisualElement name="my-popup__backdrop" class="popup__backdrop">
+    <!-- panel is always the first child of backdrop -->
+    <ui:VisualElement name="my-popup__panel" class="my-popup__panel">
+        ...
+    </ui:VisualElement>
+</ui:VisualElement>
+```
+
+`PopupViewBase` locates backdrop and panel via `root.ElementAt(0)` and `backdrop.ElementAt(0)` respectively — no name coupling in base class.
+
+**USS requirement**: `.popup__backdrop` must use `position: absolute; left: 0; right: 0; top: 0; bottom: 0;` to fill screen.
+
+### HUD View Pattern
+
+Full-screen views within a scene extend `HudViewBase`:
+- Implement `OnEnterHud(object shortcut)` and `OnLeaveHud()` for state preservation
+- Override `OnBackRequested()` if the view has internal back-navigable sub-states
+- Visibility managed via `rootVisualElement.style.display` (not SetActive)
 
 ---
 
