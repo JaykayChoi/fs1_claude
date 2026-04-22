@@ -37,7 +37,7 @@
   elems: [common, uncommon, rare, epic, legendary, mythic, relic, ancient, ultimate,
     eternal, divine]
 - name: item_type
-  elems: [none, money, facility, material, ticket, exp, item_box,
+  elems: [none, money, facility, goods, material, ticket, exp, item_box,
     # place unique items at the end, don't mix with stack items
     # start to define unique item with maseki
     maseki, perm_contract, daily_contract, weekly_contract, monthly_contract, season_pass]
@@ -48,7 +48,7 @@
 - name: iap_store
   elems: [none, apple, google, one_store, galaxy_store]
 - name: inventory_category
-  elems: [none, facility, item, collection]
+  elems: [none, facility, item, goods, collection]
 - name: pushd_event_type
   elems: [system_msg, chat_msg, fetch_canceled, fetch_timeout, refresh_channel]
 - name: quest_domain

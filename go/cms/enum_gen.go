@@ -418,7 +418,7 @@ const (
 	FacilityTypeTree        EFacilityType = 1
 	FacilityTypeBarn        EFacilityType = 2
 	FacilityTypeMine        EFacilityType = 3
-	FacilityTypeFactory     EFacilityType = 4
+	FacilityTypeManufactory EFacilityType = 4
 	FacilityTypeDecoration  EFacilityType = 5
 	FacilityTypeHouse       EFacilityType = 6
 	FacilityTypeShip        EFacilityType = 7
@@ -431,7 +431,7 @@ var gFacilityTypeValues = map[string]EFacilityType{
 	"Tree":        FacilityTypeTree,
 	"Barn":        FacilityTypeBarn,
 	"Mine":        FacilityTypeMine,
-	"Factory":     FacilityTypeFactory,
+	"Manufactory": FacilityTypeManufactory,
 	"Decoration":  FacilityTypeDecoration,
 	"House":       FacilityTypeHouse,
 	"Ship":        FacilityTypeShip,
@@ -443,7 +443,7 @@ var gFacilityTypeNames = map[EFacilityType]string{
 	FacilityTypeTree:        "Tree",
 	FacilityTypeBarn:        "Barn",
 	FacilityTypeMine:        "Mine",
-	FacilityTypeFactory:     "Factory",
+	FacilityTypeManufactory: "Manufactory",
 	FacilityTypeDecoration:  "Decoration",
 	FacilityTypeHouse:       "House",
 	FacilityTypeShip:        "Ship",
@@ -479,6 +479,65 @@ func (this *EFacilityType) UnmarshalJSON(data []byte) error {
 
 func IsValidFacilityType(val int32) bool {
 	return val >= int32(FacilityTypeCropland) && val < int32(FacilityTypeMax)
+}
+
+// EConstructCategory is enumeration
+type EConstructCategory uint8
+
+const (
+	ConstructCategoryNone          EConstructCategory = 0
+	ConstructCategoryPrimarySite   EConstructCategory = 1
+	ConstructCategorySecondarySite EConstructCategory = 2
+	ConstructCategoryTertiarySite  EConstructCategory = 3
+	ConstructCategoryDecoration    EConstructCategory = 4
+)
+const ConstructCategoryMax EConstructCategory = 5
+
+var gConstructCategoryValues = map[string]EConstructCategory{
+	"None":          ConstructCategoryNone,
+	"PrimarySite":   ConstructCategoryPrimarySite,
+	"SecondarySite": ConstructCategorySecondarySite,
+	"TertiarySite":  ConstructCategoryTertiarySite,
+	"Decoration":    ConstructCategoryDecoration,
+}
+
+var gConstructCategoryNames = map[EConstructCategory]string{
+	ConstructCategoryNone:          "None",
+	ConstructCategoryPrimarySite:   "PrimarySite",
+	ConstructCategorySecondarySite: "SecondarySite",
+	ConstructCategoryTertiarySite:  "TertiarySite",
+	ConstructCategoryDecoration:    "Decoration",
+}
+
+func (this EConstructCategory) String() string {
+	if s, ok := gConstructCategoryNames[this]; ok {
+		return s
+	}
+	return "EConstructCategory(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EConstructCategory) Set(name string) error {
+	if e, ok := gConstructCategoryValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EConstructCategory: undefined enum name")
+}
+
+func (this EConstructCategory) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EConstructCategory) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidConstructCategory(val int32) bool {
+	return val >= int32(ConstructCategoryNone) && val < int32(ConstructCategoryMax)
 }
 
 // EGuildJoinPolicy is enumeration
@@ -936,23 +995,25 @@ const (
 	ItemTypeNone            EItemType = 0
 	ItemTypeMoney           EItemType = 1
 	ItemTypeFacility        EItemType = 2
-	ItemTypeMaterial        EItemType = 3
-	ItemTypeTicket          EItemType = 4
-	ItemTypeExp             EItemType = 5
-	ItemTypeItemBox         EItemType = 6
-	ItemTypeMaseki          EItemType = 7
-	ItemTypePermContract    EItemType = 8
-	ItemTypeDailyContract   EItemType = 9
-	ItemTypeWeeklyContract  EItemType = 10
-	ItemTypeMonthlyContract EItemType = 11
-	ItemTypeSeasonPass      EItemType = 12
+	ItemTypeGoods           EItemType = 3
+	ItemTypeMaterial        EItemType = 4
+	ItemTypeTicket          EItemType = 5
+	ItemTypeExp             EItemType = 6
+	ItemTypeItemBox         EItemType = 7
+	ItemTypeMaseki          EItemType = 8
+	ItemTypePermContract    EItemType = 9
+	ItemTypeDailyContract   EItemType = 10
+	ItemTypeWeeklyContract  EItemType = 11
+	ItemTypeMonthlyContract EItemType = 12
+	ItemTypeSeasonPass      EItemType = 13
 )
-const ItemTypeMax EItemType = 13
+const ItemTypeMax EItemType = 14
 
 var gItemTypeValues = map[string]EItemType{
 	"None":            ItemTypeNone,
 	"Money":           ItemTypeMoney,
 	"Facility":        ItemTypeFacility,
+	"Goods":           ItemTypeGoods,
 	"Material":        ItemTypeMaterial,
 	"Ticket":          ItemTypeTicket,
 	"Exp":             ItemTypeExp,
@@ -969,6 +1030,7 @@ var gItemTypeNames = map[EItemType]string{
 	ItemTypeNone:            "None",
 	ItemTypeMoney:           "Money",
 	ItemTypeFacility:        "Facility",
+	ItemTypeGoods:           "Goods",
 	ItemTypeMaterial:        "Material",
 	ItemTypeTicket:          "Ticket",
 	ItemTypeExp:             "Exp",
@@ -1196,14 +1258,16 @@ const (
 	InventoryCategoryNone       EInventoryCategory = 0
 	InventoryCategoryFacility   EInventoryCategory = 1
 	InventoryCategoryItem       EInventoryCategory = 2
-	InventoryCategoryCollection EInventoryCategory = 3
+	InventoryCategoryGoods      EInventoryCategory = 3
+	InventoryCategoryCollection EInventoryCategory = 4
 )
-const InventoryCategoryMax EInventoryCategory = 4
+const InventoryCategoryMax EInventoryCategory = 5
 
 var gInventoryCategoryValues = map[string]EInventoryCategory{
 	"None":       InventoryCategoryNone,
 	"Facility":   InventoryCategoryFacility,
 	"Item":       InventoryCategoryItem,
+	"Goods":      InventoryCategoryGoods,
 	"Collection": InventoryCategoryCollection,
 }
 
@@ -1211,6 +1275,7 @@ var gInventoryCategoryNames = map[EInventoryCategory]string{
 	InventoryCategoryNone:       "None",
 	InventoryCategoryFacility:   "Facility",
 	InventoryCategoryItem:       "Item",
+	InventoryCategoryGoods:      "Goods",
 	InventoryCategoryCollection: "Collection",
 }
 

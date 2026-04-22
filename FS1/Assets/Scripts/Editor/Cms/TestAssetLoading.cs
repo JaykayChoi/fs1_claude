@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 5 tables
+        /// AUTO-GENERATED from schema: 6 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
@@ -78,6 +78,25 @@ namespace FS1.Editor.Cms
             var facilityFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsFacilityTable.asset");
             Debug.Log("   Full path: " + facilityFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(facilityFullPath));
+            
+            // Test GoodsTable loading
+            Debug.Log("\n1. Testing CmsGoodsTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var goodsTableResource = Resources.Load<CmsGoodsTable>("Cms/CmsGoodsTable");
+            Debug.Log("   Resources.Load result: " + (goodsTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var goodsTableAsset = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>("Assets/Scripts/Cms/Resources/Cms/CmsGoodsTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (goodsTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var goodsFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsGoodsTable.asset");
+            Debug.Log("   Full path: " + goodsFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(goodsFullPath));
             
             // Test ItemTable loading
             Debug.Log("\n1. Testing CmsItemTable loading...");
@@ -169,6 +188,19 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
+            var goodsTestPaths = new[] {
+                "Cms/CmsGoodsTable",
+                "Cms/GoodsTable",
+                "CmsGoodsTable",
+                "GoodsTable"
+            };
+            
+            foreach (var path in goodsTestPaths)
+            {
+                var testResource = Resources.Load<CmsGoodsTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var itemTestPaths = new[] {
                 "Cms/CmsItemTable",
                 "Cms/ItemTable",
@@ -223,7 +255,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (defaultFacilityTableResource != null || defaultItemTableResource != null || facilityTableResource != null || itemTableResource != null || itemBoxTableResource != null)
+            
+            
+            
+            
+            if (defaultFacilityTableResource != null || defaultItemTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

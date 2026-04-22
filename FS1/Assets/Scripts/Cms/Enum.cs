@@ -442,7 +442,7 @@ namespace FS1.Cms
         Tree = 1,
         Barn = 2,
         Mine = 3,
-        Factory = 4,
+        Manufactory = 4,
         Decoration = 5,
         House = 6,
         Ship = 7,
@@ -458,7 +458,7 @@ namespace FS1.Cms
             { "Tree", EFacilityType.Tree },
             { "Barn", EFacilityType.Barn },
             { "Mine", EFacilityType.Mine },
-            { "Factory", EFacilityType.Factory },
+            { "Manufactory", EFacilityType.Manufactory },
             { "Decoration", EFacilityType.Decoration },
             { "House", EFacilityType.House },
             { "Ship", EFacilityType.Ship },
@@ -471,7 +471,7 @@ namespace FS1.Cms
             { EFacilityType.Tree, "Tree" },
             { EFacilityType.Barn, "Barn" },
             { EFacilityType.Mine, "Mine" },
-            { EFacilityType.Factory, "Factory" },
+            { EFacilityType.Manufactory, "Manufactory" },
             { EFacilityType.Decoration, "Decoration" },
             { EFacilityType.House, "House" },
             { EFacilityType.Ship, "Ship" },
@@ -501,6 +501,69 @@ namespace FS1.Cms
         }
         
         public static EFacilityType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EConstructCategory : byte
+    {
+        None = 0,
+        PrimarySite = 1,
+        SecondarySite = 2,
+        TertiarySite = 3,
+        Decoration = 4,
+        Max = 5
+    }
+
+    public static class EConstructCategoryExtensions
+    {
+        private static readonly Dictionary<string, EConstructCategory> nameToValue = new Dictionary<string, EConstructCategory>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "None", EConstructCategory.None },
+            { "PrimarySite", EConstructCategory.PrimarySite },
+            { "SecondarySite", EConstructCategory.SecondarySite },
+            { "TertiarySite", EConstructCategory.TertiarySite },
+            { "Decoration", EConstructCategory.Decoration },
+        };
+        
+        private static readonly Dictionary<EConstructCategory, string> valueToName = new Dictionary<EConstructCategory, string>
+        {
+            { EConstructCategory.None, "None" },
+            { EConstructCategory.PrimarySite, "PrimarySite" },
+            { EConstructCategory.SecondarySite, "SecondarySite" },
+            { EConstructCategory.TertiarySite, "TertiarySite" },
+            { EConstructCategory.Decoration, "Decoration" },
+        };
+        
+        public const int Max = 5;
+        
+        public static bool IsValid(this EConstructCategory value)
+        {
+            return value < EConstructCategory.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EConstructCategory value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EConstructCategory value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EConstructCategory Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {
@@ -996,17 +1059,18 @@ namespace FS1.Cms
         None = 0,
         Money = 1,
         Facility = 2,
-        Material = 3,
-        Ticket = 4,
-        Exp = 5,
-        ItemBox = 6,
-        Maseki = 7,
-        PermContract = 8,
-        DailyContract = 9,
-        WeeklyContract = 10,
-        MonthlyContract = 11,
-        SeasonPass = 12,
-        Max = 13
+        Goods = 3,
+        Material = 4,
+        Ticket = 5,
+        Exp = 6,
+        ItemBox = 7,
+        Maseki = 8,
+        PermContract = 9,
+        DailyContract = 10,
+        WeeklyContract = 11,
+        MonthlyContract = 12,
+        SeasonPass = 13,
+        Max = 14
     }
 
     public static class EItemTypeExtensions
@@ -1016,6 +1080,7 @@ namespace FS1.Cms
             { "None", EItemType.None },
             { "Money", EItemType.Money },
             { "Facility", EItemType.Facility },
+            { "Goods", EItemType.Goods },
             { "Material", EItemType.Material },
             { "Ticket", EItemType.Ticket },
             { "Exp", EItemType.Exp },
@@ -1033,6 +1098,7 @@ namespace FS1.Cms
             { EItemType.None, "None" },
             { EItemType.Money, "Money" },
             { EItemType.Facility, "Facility" },
+            { EItemType.Goods, "Goods" },
             { EItemType.Material, "Material" },
             { EItemType.Ticket, "Ticket" },
             { EItemType.Exp, "Exp" },
@@ -1045,7 +1111,7 @@ namespace FS1.Cms
             { EItemType.SeasonPass, "SeasonPass" },
         };
         
-        public const int Max = 13;
+        public const int Max = 14;
         
         public static bool IsValid(this EItemType value)
         {
@@ -1272,8 +1338,9 @@ namespace FS1.Cms
         None = 0,
         Facility = 1,
         Item = 2,
-        Collection = 3,
-        Max = 4
+        Goods = 3,
+        Collection = 4,
+        Max = 5
     }
 
     public static class EInventoryCategoryExtensions
@@ -1283,6 +1350,7 @@ namespace FS1.Cms
             { "None", EInventoryCategory.None },
             { "Facility", EInventoryCategory.Facility },
             { "Item", EInventoryCategory.Item },
+            { "Goods", EInventoryCategory.Goods },
             { "Collection", EInventoryCategory.Collection },
         };
         
@@ -1291,10 +1359,11 @@ namespace FS1.Cms
             { EInventoryCategory.None, "None" },
             { EInventoryCategory.Facility, "Facility" },
             { EInventoryCategory.Item, "Item" },
+            { EInventoryCategory.Goods, "Goods" },
             { EInventoryCategory.Collection, "Collection" },
         };
         
-        public const int Max = 4;
+        public const int Max = 5;
         
         public static bool IsValid(this EInventoryCategory value)
         {

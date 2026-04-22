@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 5 tables
+        /// AUTO-GENERATED from schema: 6 tables
         /// </summary>
         public static void RunTests()
         {
@@ -109,8 +109,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 5. Check ItemTable
-                Debug.Log("5. Checking ItemTable...");
+                // 5. Check GoodsTable
+                Debug.Log("5. Checking GoodsTable...");
+                var goodsTable = CmsManager.GetGoodsTable();
+                if (goodsTable == null)
+                {
+                    Debug.LogError("✗ GoodsTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var goodsRows = CmsManager.GetAllGoodsRows().ToList();
+                Debug.Log("   ✓ GoodsTable loaded: " + goodsRows.Count + " rows");
+                
+                if (goodsRows.Count == 0)
+                {
+                    Debug.LogError("✗ GoodsTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 6. Check ItemTable
+                Debug.Log("6. Checking ItemTable...");
                 var itemTable = CmsManager.GetItemTable();
                 if (itemTable == null)
                 {
@@ -130,8 +151,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 6. Check ItemBoxTable
-                Debug.Log("6. Checking ItemBoxTable...");
+                // 7. Check ItemBoxTable
+                Debug.Log("7. Checking ItemBoxTable...");
                 var itemBoxTable = CmsManager.GetItemBoxTable();
                 if (itemBoxTable == null)
                 {
@@ -152,9 +173,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("7. Checking specific items...");
+                Debug.Log("8. Checking specific items...");
                 // Check specific items
-                Debug.Log("7. Checking specific items...");
+                Debug.Log("8. Checking specific items...");
                 
                 var defaultFacility1 = CmsManager.GetDefaultFacility(1); // Using ID 1 as sample
                 if (defaultFacility1 == null)
@@ -231,7 +252,41 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
+                
+                
                 Debug.Log("   ✓ Facility 1 found");
+                
+                
+                var goods1 = CmsManager.GetGoods(1); // Using ID 1 as sample
+                if (goods1 == null)
+                {
+                    Debug.LogError("✗ Goods 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Goods 1 found");
                 
                 
                 var item1 = CmsManager.GetItem(1); // Using ID 1 as sample
@@ -314,6 +369,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ FacilityTable rows: " + CmsManager.GetAllFacilityRows().Count());
                 Debug.Log("✓ Facility assets loaded from: Scripts/Cms/Resources/Cms/CmsFacilityTable.asset");
+                
+                Debug.Log("✓ GoodsTable rows: " + CmsManager.GetAllGoodsRows().Count());
+                Debug.Log("✓ Goods assets loaded from: Scripts/Cms/Resources/Cms/CmsGoodsTable.asset");
                 
                 Debug.Log("✓ ItemTable rows: " + CmsManager.GetAllItemRows().Count());
                 Debug.Log("✓ Item assets loaded from: Scripts/Cms/Resources/Cms/CmsItemTable.asset");

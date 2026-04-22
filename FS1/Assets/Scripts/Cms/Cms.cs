@@ -64,19 +64,23 @@ namespace FS1.Cms
         public int No;
         public int ItemNo;
         public EFacilityType FacilityType;
+        public EConstructCategory ConstructCategory;
         public string Image;
         public List<int> MaterialItemNos;
-        public List<int> MaterialItemQtys;
+        public List<int> MaterialItemAmounts;
         public int Width;
         public int Height;
         public string Sprite;
         public bool IsPassable;
+        public bool IsStorable;
         
         // Foreign Key References
         [System.NonSerialized]
         public CmsItemRow ItemNoRow;
         [System.NonSerialized]
         public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
+        [System.NonSerialized]
+        public List<CmsGoodsRow> GoodsNoRows = new List<CmsGoodsRow>();
         
         public bool IsInvalid()
         {
@@ -86,6 +90,36 @@ namespace FS1.Cms
         public FacilityNo GetCmsType()
         {
             return new FacilityNo(No);
+        }
+    }
+
+    [Serializable]
+    public class CmsGoodsRow
+    {
+        public int No;
+        public int FacilityNo;
+        public int ProductItemNo;
+        public int ProductAmount;
+        public List<int> MaterialItemNos;
+        public List<int> MaterialItemAmounts;
+        public int DurationSec;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsFacilityRow FacilityNoRow;
+        [System.NonSerialized]
+        public CmsItemRow ProductItemNoRow;
+        [System.NonSerialized]
+        public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
+        
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public GoodsNo GetCmsType()
+        {
+            return new GoodsNo(No);
         }
     }
 
@@ -159,6 +193,9 @@ namespace FS1.Cms
         private static CmsFacilityTable facilityTable;
         public static CmsFacilityTable FacilityTable => facilityTable;
         
+        private static CmsGoodsTable goodsTable;
+        public static CmsGoodsTable GoodsTable => goodsTable;
+        
         private static CmsItemTable itemTable;
         public static CmsItemTable ItemTable => itemTable;
         
@@ -203,6 +240,14 @@ namespace FS1.Cms
                 }
                 facilityTable.Initialize();
                 Debug.Log($"Loaded FacilityTable with {facilityTable.GetAllRows().Count()} rows");
+                
+                goodsTable = Resources.Load<CmsGoodsTable>("Cms/CmsGoodsTable");
+                if (goodsTable == null)
+                {
+                    throw new Exception($"Failed to load GoodsTable from Resources/Cms/CmsGoodsTable");
+                }
+                goodsTable.Initialize();
+                Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
                 
                 itemTable = Resources.Load<CmsItemTable>("Cms/CmsItemTable");
                 if (itemTable == null)
@@ -322,6 +367,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsGoodsTable GetGoodsTable()
+        {
+            EnsureInitialized();
+            return goodsTable;
+        }
+
+        public static CmsGoodsRow GetGoods(int id)
+        {
+            var table = GetGoodsTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsGoodsRow GetGoods(GoodsNo id)
+        {
+            return GetGoods(id.Value);
+        }
+
+        public static IEnumerable<CmsGoodsRow> GetAllGoodsRows()
+        {
+            var table = GetGoodsTable();
+            return table?.GetAllRows() ?? new List<CmsGoodsRow>();
+        }
+
+        public static bool ContainsGoods(int id)
+        {
+            var table = GetGoodsTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsItemTable GetItemTable()
         {
             EnsureInitialized();
@@ -406,6 +480,20 @@ namespace FS1.Cms
                     if (fkRow != null) row.MaterialItemNosRows.Add(fkRow);
                 }
             }
+            foreach (var row in goodsTable.GetAllRows())
+            {
+                {
+                    row.FacilityNoRow = facilityTable.GetRow(row.FacilityNo);
+                }
+                {
+                    row.ProductItemNoRow = itemTable.GetRow(row.ProductItemNo);
+                }
+                foreach (var target in row.MaterialItemNos)
+                {
+                    var fkRow = itemTable.GetRow(target);
+                    if (fkRow != null) row.MaterialItemNosRows.Add(fkRow);
+                }
+            }
             foreach (var row in itemTable.GetAllRows())
             {
                 if (row.ItemBoxNo != 0)
@@ -439,6 +527,8 @@ namespace FS1.Cms
             defaultItemTable = null;
             
             facilityTable = null;
+            
+            goodsTable = null;
             
             itemTable = null;
             

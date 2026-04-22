@@ -26,6 +26,8 @@ namespace FS1.Editor.Cms
         
         TestFacilityDataAccess();
         
+        TestGoodsDataAccess();
+        
         TestItemDataAccess();
         
         TestItemBoxDataAccess();
@@ -57,7 +59,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 6] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 7] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -103,7 +105,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 6] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 7] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -145,7 +147,7 @@ namespace FS1.Editor.Cms
     
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 6] Facility 데이터 접근");
+        Debug.Log("\n[테스트 7] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -157,6 +159,12 @@ namespace FS1.Editor.Cms
             var facility = CmsManager.GetFacility(1);
             if (facility != null)
             {
+                
+                
+                
+                
+                
+                
                 
                 
                 
@@ -199,9 +207,59 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestGoodsDataAccess()
+    {
+        Debug.Log("\n[테스트 7] Goods 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allGoodsRows = CmsManager.GetAllGoodsRows();
+            Debug.Log("✓ GetAllGoodsRows() 성공: " + allGoodsRows.Count() + " 개 항목");
+            
+            var goods = CmsManager.GetGoods(1);
+            if (goods != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetGoods(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetGoods(1) 반환값 null (데이터 없음)");
+            }
+            
+            var goodsTable = CmsManager.GetGoodsTable();
+            Debug.Log("✓ GetGoodsTable() 성공: " + (goodsTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ Goods 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 6] Item 데이터 접근");
+        Debug.Log("\n[테스트 7] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -266,7 +324,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 6] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 7] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -311,7 +369,7 @@ namespace FS1.Editor.Cms
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 7] 메서드 이름 검증");
+        Debug.Log("\n[테스트 8] 메서드 이름 검증");
         
         
         Debug.Log("✓ CmsManager.GetAllDefaultFacilityRows() - 올바른 메서드 이름");
@@ -325,6 +383,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetAllFacilityRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetFacilityTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.FacilityTable - 올바른 속성 이름");
+        
+        Debug.Log("✓ CmsManager.GetAllGoodsRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetGoodsTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GoodsTable - 올바른 속성 이름");
         
         Debug.Log("✓ CmsManager.GetAllItemRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetItemTable() - 올바른 메서드 이름");
@@ -342,6 +404,8 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllDefaultItems() → GetAllDefaultItemRows()");
         
         Debug.Log("   - GetAllFacilitys() → GetAllFacilityRows()");
+        
+        Debug.Log("   - GetAllGoodss() → GetAllGoodsRows()");
         
         Debug.Log("   - GetAllItems() → GetAllItemRows()");
         

@@ -58,15 +58,19 @@ type FFacilityRow struct {
 	No                  FFacilityNo
 	ItemNo              FItemNo
 	FacilityType        EFacilityType
+	ConstructCategory   EConstructCategory
 	Image               string
 	MaterialItemNos     []FItemNo
-	MaterialItemQtys    []int32
+	MaterialItemAmounts []int32
 	Width               int32
 	Height              int32
 	Sprite              string
 	IsPassable          bool
+	IsStorable          bool
+	GoodsNo             []FGoodsNo
 	ItemNoRow           *FItemRow
 	MaterialItemNosRows []*FItemRow
+	GoodsNoRows         []*FGoodsRow
 }
 
 func (this *FFacilityRow) IsInvalid() bool {
@@ -80,6 +84,31 @@ func (this FFacilityTable) KeyName() string {
 }
 
 type FFacilityArr []*FFacilityRow
+
+type FGoodsRow struct {
+	No                  FGoodsNo
+	FacilityNo          FFacilityNo
+	ProductItemNo       FItemNo
+	ProductAmount       int32
+	MaterialItemNos     []FItemNo
+	MaterialItemAmounts []int32
+	DurationSec         int32
+	FacilityNoRow       *FFacilityRow
+	ProductItemNoRow    *FItemRow
+	MaterialItemNosRows []*FItemRow
+}
+
+func (this *FGoodsRow) IsInvalid() bool {
+	return this.No == GoodsNoInvalid
+}
+
+type FGoodsTable map[FGoodsNo]*FGoodsRow
+
+func (this FGoodsTable) KeyName() string {
+	return "No"
+}
+
+type FGoodsArr []*FGoodsRow
 
 type FItemRow struct {
 	No                     FItemNo
@@ -142,6 +171,8 @@ var DefaultItem = make(FDefaultItemTable)
 var DefaultItemArr = make(FDefaultItemArr, 0)
 var Facility = make(FFacilityTable)
 var FacilityArr = make(FFacilityArr, 0)
+var Goods = make(FGoodsTable)
+var GoodsArr = make(FGoodsArr, 0)
 var Item = make(FItemTable)
 var ItemArr = make(FItemArr, 0)
 var ItemBox = make(FItemBoxTable)
@@ -155,6 +186,7 @@ func loadCms() error {
 		DefaultFacility,
 		DefaultItem,
 		Facility,
+		Goods,
 		Item,
 		ItemBox,
 	}
@@ -163,6 +195,7 @@ func loadCms() error {
 		&DefaultFacilityArr,
 		&DefaultItemArr,
 		&FacilityArr,
+		&GoodsArr,
 		&ItemArr,
 		&ItemBoxArr,
 	}
@@ -206,6 +239,31 @@ func loadCms() error {
 				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
 			} else {
 				return fmt.Errorf("Facility %d has invalid MaterialItemNos %d", row.No, target)
+			}
+		}
+	}
+	for _, row := range GoodsArr {
+		{
+			if dst, ok := Facility[row.FacilityNo]; ok {
+				row.FacilityNoRow = dst
+				dst.GoodsNo = append(dst.GoodsNo, row.No)
+				dst.GoodsNoRows = append(dst.GoodsNoRows, row)
+			} else {
+				return fmt.Errorf("Goods %d has invalid FacilityNo %d", row.No, row.FacilityNo)
+			}
+		}
+		{
+			if dst, ok := Item[row.ProductItemNo]; ok {
+				row.ProductItemNoRow = dst
+			} else {
+				return fmt.Errorf("Goods %d has invalid ProductItemNo %d", row.No, row.ProductItemNo)
+			}
+		}
+		for _, target := range row.MaterialItemNos {
+			if dst, ok := Item[target]; ok {
+				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
+			} else {
+				return fmt.Errorf("Goods %d has invalid MaterialItemNos %d", row.No, target)
 			}
 		}
 	}

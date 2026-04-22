@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 5 tables
+    /// AUTO-GENERATED from schema: 6 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 5f; // 5 tables
+                float step = 1f / 6f; // 6 tables
                 
                 
                 // Import default_facility table
@@ -63,6 +63,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import goods table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing goods table...", progress);
+                ImportCsvToScriptableObject<CmsGoodsTable, CmsGoodsRow>("Goods", ParseGoodsRow);
+                progress += step;
+                
+                
                 // Import item table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing item table...", progress);
                 ImportCsvToScriptableObject<CmsItemTable, CmsItemRow>("Item", ParseItemRow);
@@ -80,7 +86,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 5));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 6));
             }
             catch (Exception ex)
             {
@@ -124,6 +130,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(facilityTable);
                     }
                     
+                    // Clear goods table
+                    var goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(ResourcesCmsPath + "CmsGoodsTable.asset");
+                    if (goodsTable != null)
+                    {
+                        goodsTable.ClearRows();
+                        EditorUtility.SetDirty(goodsTable);
+                    }
+                    
                     // Clear item table
                     var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(ResourcesCmsPath + "CmsItemTable.asset");
                     if (itemTable != null)
@@ -144,7 +158,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 5));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 6));
                 }
                 catch (Exception ex)
                 {
@@ -190,6 +204,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ Facility.csv found: {0}", facilityCsvPath));
+                }
+                
+                var goodsCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Goods.csv"));
+                if (!File.Exists(goodsCsvPath))
+                {
+                    Debug.LogError(string.Format("Goods.csv not found at: {0}", goodsCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ Goods.csv found: {0}", goodsCsvPath));
                 }
                 
                 var itemCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Item.csv"));
@@ -243,6 +267,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ FacilityTable.asset found with {0} rows", facilityTable.GetAllRows().Count()));
+                }
+                
+                var goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(ResourcesCmsPath + "CmsGoodsTable.asset");
+                if (goodsTable == null)
+                {
+                    Debug.LogError(string.Format("GoodsTable.asset not found at: {0}CmsGoodsTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ GoodsTable.asset found with {0} rows", goodsTable.GetAllRows().Count()));
                 }
                 
                 var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(ResourcesCmsPath + "CmsItemTable.asset");
@@ -308,6 +342,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing facility table...");
                 ImportCsvToScriptableObjectBatchMode<CmsFacilityTable, CmsFacilityRow>("Facility", ParseFacilityRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing goods table...");
+                ImportCsvToScriptableObjectBatchMode<CmsGoodsTable, CmsGoodsRow>("Goods", ParseGoodsRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing item table...");
                 ImportCsvToScriptableObjectBatchMode<CmsItemTable, CmsItemRow>("Item", ParseItemRow);
                 
@@ -318,7 +355,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 5 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 6 tables.");
             }
             catch (Exception ex)
             {
@@ -407,6 +444,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for goods table
+                var goodsTablePath = ResourcesCmsPath + "CmsGoodsTable.asset";
+                var goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(goodsTablePath);
+                
+                if (goodsTable != null)
+                {
+                    var serializedObject = new SerializedObject(goodsTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(goodsTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(goodsTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsGoodsTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for item table
                 var itemTablePath = ResourcesCmsPath + "CmsItemTable.asset";
                 var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(itemTablePath);
@@ -453,7 +511,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 5 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 6 tables.");
             }
             catch (Exception ex)
             {
@@ -513,7 +571,7 @@ namespace FS1.Editor.Cms
         
         private static CmsFacilityRow ParseFacilityRow(string[] values)
         {
-            // facility.csv format: no,item_no,facility_type,image,material_item_nos,material_item_qtys,width,height,sprite,is_passable
+            // facility.csv format: no,item_no,facility_type,construct_category,image,material_item_nos,material_item_amounts,width,height,sprite,is_passable,is_storable
             var row = new CmsFacilityRow
             {
                 
@@ -527,25 +585,65 @@ namespace FS1.Editor.Cms
                 FacilityType = ParseEnum<EFacilityType>(values[3]),
                 
                 
-                Image = values[4],
+                ConstructCategory = ParseEnum<EConstructCategory>(values[4]),
+                
+                
+                Image = values[5],
+                
+                
+                MaterialItemNos = ParseIntList(values[6]),
+                
+                
+                MaterialItemAmounts = ParseIntList(values[7]),
+                
+                
+                Width = ParseInt(values[8]),
+                
+                
+                Height = ParseInt(values[9]),
+                
+                
+                Sprite = values[10],
+                
+                
+                IsPassable = ParseBool(values[11]),
+                
+                
+                IsStorable = ParseBool(values[12]),
+                
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsGoodsRow ParseGoodsRow(string[] values)
+        {
+            // goods.csv format: no,facility_no,product_item_no,product_amount,material_item_nos,material_item_amounts,duration_sec
+            var row = new CmsGoodsRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                FacilityNo = ParseInt(values[2]),
+                
+                
+                ProductItemNo = ParseInt(values[3]),
+                
+                
+                ProductAmount = ParseInt(values[4]),
                 
                 
                 MaterialItemNos = ParseIntList(values[5]),
                 
                 
-                MaterialItemQtys = ParseIntList(values[6]),
+                MaterialItemAmounts = ParseIntList(values[6]),
                 
                 
-                Width = ParseInt(values[7]),
-                
-                
-                Height = ParseInt(values[8]),
-                
-                
-                Sprite = values[9],
-                
-                
-                IsPassable = ParseBool(values[10]),
+                DurationSec = ParseInt(values[7]),
                 
                 
             };

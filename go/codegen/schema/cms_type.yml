@@ -1,3 +1,73 @@
+default_facility:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: facility_no
+      type: ref.id.facility
+    - name: pos_x
+      type: int32
+    - name: pos_y
+      type: int32
+    - name: is_owned
+      type: bool
+
+default_item:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: item_no
+      type: ref.id.item
+    - name: amount
+      type: int32
+
+goods:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: facility_no
+      type: backref.facility
+    - name: product_item_no
+      type: ref.id.item
+    - name: product_amount
+      type: int32
+    - name: material_item_nos
+      type: ref.id.item.array
+    - name: material_item_amounts
+      type: int32.array
+    - name: duration_sec
+      type: int32
+
+facility:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: item_no
+      type: backref.item
+    - name: facility_type
+      type: ref.enum.facility_type
+    - name: construct_category
+      type: ref.enum.construct_category
+    - name: image
+      type: name
+    - name: material_item_nos
+      type: ref.id.item.array
+    - name: material_item_amounts
+      type: int32.array
+    - name: width
+      type: int32
+    - name: height
+      type: int32
+    - name: sprite
+      type: name
+    - name: is_passable
+      type: bool
+    - name: is_storable
+      type: bool
+
 item:
   export: all
   fields:
@@ -28,15 +98,7 @@ item:
       type: bool
     - name: broadcasting_text
       type: text
-default_item:
-  export: all
-  fields:
-    - name: "no"
-      type: id.int32
-    - name: item_no
-      type: ref.id.item
-    - name: amount
-      type: int32
+
 item_box:
   export: all
   fields:
@@ -46,43 +108,3 @@ item_box:
       type: int32
     - name: exchange_item_no
       type: ref.id.item.array
-facility:
-  export: all
-  fields:
-    - name: "no"
-      type: id.int32
-    - name: item_no
-      type: backref.item
-    - name: facility_type
-      type: ref.enum.facility_type
-    - name: construct_category
-      type: ref.enum.construct_category
-    - name: image
-      type: name
-    - name: material_item_nos
-      type: ref.id.item.array
-    - name: material_item_qtys
-      type: int32.array
-    - name: width
-      type: int32
-    - name: height
-      type: int32
-    - name: sprite
-      type: name
-    - name: is_passable
-      type: bool
-    - name: is_storable
-      type: bool
-default_facility:
-  export: all
-  fields:
-    - name: "no"
-      type: id.int32
-    - name: facility_no
-      type: ref.id.facility
-    - name: pos_x
-      type: int32
-    - name: pos_y
-      type: int32
-    - name: is_owned
-      type: bool

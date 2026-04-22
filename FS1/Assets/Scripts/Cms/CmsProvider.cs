@@ -29,6 +29,12 @@ namespace FS1.Cms
         public bool ContainsFacility(FacilityNo id);
         public bool ContainsFacility(int id);
 
+        public CmsGoodsRow GetGoods(GoodsNo id);
+        public CmsGoodsRow GetGoods(int id);
+        public IEnumerable<CmsGoodsRow> GetAllGoodsRows();
+        public bool ContainsGoods(GoodsNo id);
+        public bool ContainsGoods(int id);
+
         public CmsItemRow GetItem(ItemNo id);
         public CmsItemRow GetItem(int id);
         public IEnumerable<CmsItemRow> GetAllItemRows();
@@ -118,6 +124,31 @@ namespace FS1.Cms
         public bool ContainsFacility(int id)
         {
             return CmsManager.ContainsFacility(id);
+        }
+
+        public CmsGoodsRow GetGoods(GoodsNo id)
+        {
+            return CmsManager.GetGoods(id);
+        }
+
+        public CmsGoodsRow GetGoods(int id)
+        {
+            return CmsManager.GetGoods(id);
+        }
+
+        public IEnumerable<CmsGoodsRow> GetAllGoodsRows()
+        {
+            return CmsManager.GetAllGoodsRows();
+        }
+
+        public bool ContainsGoods(GoodsNo id)
+        {
+            return CmsManager.ContainsGoods(id.Value);
+        }
+
+        public bool ContainsGoods(int id)
+        {
+            return CmsManager.ContainsGoods(id);
         }
 
         public CmsItemRow GetItem(ItemNo id)

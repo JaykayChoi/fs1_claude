@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 5 tables
+        /// AUTO-GENERATED from schema: 6 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -122,8 +122,36 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 4. Verify ItemTable asset
-                Debug.Log("4. Verifying CmsItemTable asset...");
+                // 4. Verify GoodsTable asset
+                Debug.Log("4. Verifying CmsGoodsTable asset...");
+                var goodsTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsGoodsTable.asset";
+                var goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(goodsTablePath);
+                
+                if (goodsTable == null)
+                {
+                    Debug.LogError("✗ CmsGoodsTable not found at: " + goodsTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsGoodsTable asset found at: " + goodsTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(goodsTablePath) + " bytes");
+                
+                // Initialize and check rows
+                goodsTable.Initialize();
+                var goodsRows = goodsTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsGoodsTable initialized: " + goodsRows.Count + " rows");
+                
+                if (goodsRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsGoodsTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 5. Verify ItemTable asset
+                Debug.Log("5. Verifying CmsItemTable asset...");
                 var itemTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsItemTable.asset";
                 var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(itemTablePath);
                 
@@ -150,8 +178,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 5. Verify ItemBoxTable asset
-                Debug.Log("5. Verifying CmsItemBoxTable asset...");
+                // 6. Verify ItemBoxTable asset
+                Debug.Log("6. Verifying CmsItemBoxTable asset...");
                 var itemBoxTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset";
                 var itemBoxTable = AssetDatabase.LoadAssetAtPath<CmsItemBoxTable>(itemBoxTablePath);
                 
@@ -179,9 +207,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("6. Checking specific data...");
+                Debug.Log("7. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("6. Checking specific data...");
+                Debug.Log("7. Checking specific data...");
                 
                 var sampleDefaultFacility = defaultFacilityTable.GetRow(1); // Using ID 1 as sample
                 if (sampleDefaultFacility == null)
@@ -258,7 +286,41 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
+                
+                
                 Debug.Log("   ✓ Facility 1 found");
+                
+                
+                var sampleGoods = goodsTable.GetRow(1); // Using ID 1 as sample
+                if (sampleGoods == null)
+                {
+                    Debug.LogError("✗ Goods 1 not found in CmsGoodsTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Goods 1 found");
                 
                 
                 var sampleItem = itemTable.GetRow(1); // Using ID 1 as sample
@@ -328,9 +390,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("7. Verifying asset GUIDs...");
+                Debug.Log("8. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("7. Verifying asset GUIDs...");
+                Debug.Log("8. Verifying asset GUIDs...");
                 
                 var defaultFacilityTableGuid = AssetDatabase.AssetPathToGUID(defaultFacilityTablePath);
                 Debug.Log("   CmsDefaultFacilityTable GUID: " + defaultFacilityTableGuid);
@@ -358,6 +420,16 @@ namespace FS1.Editor.Cms
                 if (facilityTableGuid == "0000000000000000f000000000000000")
                 {
                     Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsFacilityTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var goodsTableGuid = AssetDatabase.AssetPathToGUID(goodsTablePath);
+                Debug.Log("   CmsGoodsTable GUID: " + goodsTableGuid);
+                
+                if (goodsTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsGoodsTable");
                     EditorApplication.Exit(1);
                     return;
                 }
