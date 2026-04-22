@@ -5,6 +5,8 @@ paths:
 
 # Go Server Coding Guide
 
+> **Maintenance**: If Go server work changes these patterns or conventions (new DB patterns, error handling, API flow, lock order, time handling, etc.), update this file to match the actual server codebase.
+
 ## File Naming Style
 
 Go source files: `snake_case` (lowercase + _ + lowercase)

@@ -32,5 +32,5 @@ type: feedback
 ## 작업 규칙
 
 - **클라이언트 테스트 또는 테스트 흐름 수정 전: `.claude/EDITOR_TESTING.md`를 먼저 읽을 것**
-- **아키텍처 변경 시** (폴더 구조, DI 등록, 새 패턴 등) **`.claude/rules/CLIENT_ARCHITECTURE.md` 업데이트** — 항상 실제 코드베이스를 반영해야 함
+- **아키텍처 변경 시** (폴더 구조, DI 등록, 새 패턴 등) **`.claude/rules/CLIENT_RULE.md` 업데이트** — 항상 실제 코드베이스를 반영해야 함
 - 아키텍처: MVVM + VContainer + UI Toolkit 조합으로 확정 (2026-03-27)

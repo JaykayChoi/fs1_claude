@@ -90,7 +90,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 ### MD File Writing Rules
 - All `.md` files written by Claude for record-keeping must be **written in English**
-- `.kr.md` files are for user reference only; **Claude must NOT read `.kr.md` files** (excluded from reading targets)
+- `.kr.md` files are maintained by the user only; **Claude must NOT read, write, or otherwise touch `.kr.md` files** — ignore them entirely
 
 ### MD File Duplicate Prevention
 - When creating `.md` files, **always search for existing files with similar names** (case-insensitive, across `.claude/`, `FS1/`, project root) before creating new ones — update existing files instead of creating duplicates

@@ -6,6 +6,10 @@ type: project
 
 # Go Server (go/)
 
+## Work Rules
+
+- **If Go server work changes patterns or conventions** (new DB patterns, error handling, API flow, lock order, time handling, etc.), **update `.claude/rules/GO_RULE.md`** to match. The doc must always reflect the actual server codebase.
+
 ## Reference Documents
 
 - `go/ADAPTED_FOLDERS.md` — Structure docs for 5 adapted folders (cms, cmstool, codegen, proto, runner)

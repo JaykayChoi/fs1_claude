@@ -36,5 +36,5 @@ type: feedback
 ## Work Rules
 
 - **Before client testing or editing test flows: read `.claude/EDITOR_TESTING.md` first.**
-- **If client work changes architecture** (folder structure, DI registration, new patterns, navigation, etc.), **update `.claude/rules/CLIENT_ARCHITECTURE.md`** to match. The doc must always reflect the actual codebase.
+- **If client work changes architecture** (folder structure, DI registration, new patterns, navigation, etc.), **update `.claude/rules/CLIENT_RULE.md`** to match. The doc must always reflect the actual codebase.
 - Architecture: MVVM + VContainer + UI Toolkit combination confirmed (2026-03-27)
