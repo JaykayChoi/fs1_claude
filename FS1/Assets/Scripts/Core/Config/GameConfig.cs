@@ -19,7 +19,7 @@ namespace FS1.Core.Config
         public bool oceanOnlyCanMoveToPort;
 
         [Range(0.05f, 1f)]
-        public float minZoom = 0.25f;
+        public float minZoom = 0.05f;
 
         [Range(1f, 16f)]
         public float maxZoom = 4f;

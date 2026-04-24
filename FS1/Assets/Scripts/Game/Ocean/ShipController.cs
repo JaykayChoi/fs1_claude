@@ -26,6 +26,9 @@ namespace FS1.Game.Ocean
 
         private List<Vector2> waypoints;
         private int waypointIdx;
+        private bool hadWaypoints;
+
+        public event System.Action PathCompleted;
 
         public Vector2 Position => position;
         public float VisualHeadingDeg => visualHeadingDeg;
@@ -47,8 +50,9 @@ namespace FS1.Game.Ocean
             waypoints = path;
             waypointIdx = 0;
             blockedTimer = 0f;
+            hadWaypoints = path != null && path.Count > 0;
 
-            if (path == null || path.Count == 0)
+            if (!hadWaypoints)
             {
                 heading8 = -1;
             }
@@ -69,6 +73,11 @@ namespace FS1.Game.Ocean
             if (waypoints == null || waypointIdx >= waypoints.Count)
             {
                 heading8 = -1;
+                if (hadWaypoints)
+                {
+                    hadWaypoints = false;
+                    PathCompleted?.Invoke();
+                }
                 return;
             }
 

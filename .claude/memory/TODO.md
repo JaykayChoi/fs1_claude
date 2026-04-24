@@ -13,7 +13,7 @@ Completed items are deleted from this file, not checked off.
 ## Future Tasks
 
 - **Ocean TOD (시간대) 변형 활성화**: `OceanTilemap.shader`의 `_TodOffset`과 `ShaderRenderer`에서 0으로 하드코딩 중. 타일셋에 TOD 행을 추가한 뒤 `getTilesetOffset(time)` 공식(참조 `reference/github_uncharted-waters-2/src/map.ts:67-101`)을 포팅해 연결
-- **Ocean 경로탐색 2타일 풋프린트 반영**: `OceanPathfinder`가 단일 타일로 탐색 — 2×1 배가 통과 못하는 좁은 해협 경로 생성 가능. 현재 `blockedTimer`가 웨이포인트 스킵으로 회복하지만 이상적이진 않음
+- **Ocean 블록 웨이포인트 국소 재계획**: `OceanPathfinder`는 `IsNavigable` (4-corner 2×2 clearance) + `reachableMask` (선박 도달 가능한 2×2 컴포넌트) 로 선박 footprint 를 반영해 경로 생성. 다만 `ShipController.blockedTimer` 가 물리 정지 시 다음 웨이포인트로 스킵하는 fallback 은 edge-case(강 하구 turning maneuver 등) 에서 부자연스러움. 국소 재계획(짧은 구간만 재탐색) 으로 교체하는 것이 이상적
 - **Sprite Atlas 도입**: Draw Call 이슈 발생 시 적용
 - **graphify 리마인더 훅**: 세션 내 `GRAPH_REPORT.md` 를 아직 읽지 않은 상태에서 brownfield 작업 신호(3+ 파일 편집 패턴, 미확인 서브시스템 Grep 연쇄 등)가 감지될 때 1회만 리마인더 주입. 세션당 1회 조건을 준수 (이미 읽었으면 재알림 금지). 결정 체크리스트는 `.claude/CLAUDE.md` "Knowledge Graphs" 섹션 참조
 - **graphify currency 자동 체크**: 마지막 `graphify --update` 이후 해당 target 경로에 대한 커밋 수가 임계치(예: 20커밋)를 넘으면 `graphify --update` 제안. 구현: git log 파싱 + `graphify-out_*/manifest.json` 의 업데이트 타임스탬프 비교. SessionStart 훅 또는 `/graphify` 슬래시 명령 앞단

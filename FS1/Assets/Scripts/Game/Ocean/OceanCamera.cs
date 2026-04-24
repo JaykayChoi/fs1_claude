@@ -23,6 +23,11 @@ namespace FS1.Game.Ocean
         public event Action<Vector2> OnWorldTileClicked;
 
         public Vector2 CameraWorldPos { get; private set; }
+
+        // Legacy: previous indexTex-based renderer used this to position the output
+        // RawImage with sub-pixel accuracy. The current screen-space shader ignores
+        // it (fractional camera position flows straight into the fragment program).
+        // Kept populated for IWorldRenderer.Render backward compatibility.
         public Vector2 SubPixelOffset { get; private set; }
         public float ZoomScale => zoomScale;
         public float ScreenW => screenW;

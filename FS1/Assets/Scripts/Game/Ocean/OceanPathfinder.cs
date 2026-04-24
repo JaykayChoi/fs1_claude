@@ -22,20 +22,26 @@ namespace FS1.Game.Ocean
             Vector2 startPos,
             Vector2 goalPos,
             WorldTilemapData tilemap,
-            int maxExpansions = 200000)
+            int maxExpansions = 200000,
+            int snapRadius = 20,
+            bool[] reachableMask = null)
         {
             int sx = WrapX(Mathf.RoundToInt(startPos.x));
             int sy = Mathf.Clamp(Mathf.RoundToInt(startPos.y), 0, Rows - 1);
             int gx = WrapX(Mathf.RoundToInt(goalPos.x));
             int gy = Mathf.Clamp(Mathf.RoundToInt(goalPos.y), 0, Rows - 1);
 
-            if (tilemap.IsLand(gx, gy)) return null;
-
-            // If the goal tile lacks ship clearance (e.g. port deep in a narrow inlet),
-            // snap to the nearest fully-navigable tile so the path stays physically traversable.
-            if (!IsNavigable(tilemap, gx, gy))
+            // Goal on land, without 2x2 ship clearance, or in an isolated 2x2-navigable
+            // pocket (e.g. port deep in a narrow inlet): snap to the nearest fully-
+            // navigable tile within snapRadius. When reachableMask is supplied, only
+            // tiles in the ship's 2x2 connectivity component are accepted — this keeps
+            // ports like Seville from snapping into unreachable river pockets.
+            bool goalValid = !tilemap.IsLand(gx, gy)
+                          && IsNavigable(tilemap, gx, gy)
+                          && (reachableMask == null || reachableMask[gy * Cols + gx]);
+            if (!goalValid)
             {
-                (gx, gy) = FindNearestNavigable(tilemap, gx, gy, maxRadius: 20);
+                (gx, gy) = FindNearestNavigable(tilemap, gx, gy, snapRadius, reachableMask);
                 if (gx < 0) return null;
             }
 
@@ -104,23 +110,38 @@ namespace FS1.Game.Ocean
         }
 
         /// <summary>
-        /// BFS outward from (cx, cy) to find the nearest tile that passes IsNavigable.
-        /// Returns (-1, -1) if none found within the search budget.
+        /// Finds the nearest (by squared Euclidean distance from the seed) tile that
+        /// passes IsNavigable. Uses a priority queue rather than FIFO BFS so ties at
+        /// equal Chebyshev distance are broken by true proximity — e.g. a tile directly
+        /// west (ddx=2, ddy=0, dist²=4) is preferred over a diagonal-SW tile (ddx=1,
+        /// ddy=2, dist²=5) even though both sit at Chebyshev distance 2.
+        /// When reachableMask is non-null, the tile must also be part of that mask
+        /// (typically the ship's 2x2 connectivity component). Returns (-1, -1) if no
+        /// candidate is found within the search budget.
         /// </summary>
         private static (int x, int y) FindNearestNavigable(
-            WorldTilemapData tilemap, int cx, int cy, int maxRadius)
+            WorldTilemapData tilemap, int cx, int cy, int maxRadius, bool[] reachableMask = null)
         {
-            var queue = new Queue<(int x, int y)>();
+            var heap = new MinHeap();
             var visited = new HashSet<int>();
             int budget = maxRadius * maxRadius * 4;
+            int halfCols = Cols / 2;
 
-            queue.Enqueue((cx, cy));
-            visited.Add(cy * Cols + cx);
+            int seedIdx = cy * Cols + cx;
+            heap.Push(0f, seedIdx);
+            visited.Add(seedIdx);
 
-            while (queue.Count > 0)
+            while (heap.Count > 0)
             {
-                var (x, y) = queue.Dequeue();
-                if (IsNavigable(tilemap, x, y)) return (x, y);
+                heap.Pop(out float _, out int current);
+                int x = current % Cols;
+                int y = current / Cols;
+
+                if (IsNavigable(tilemap, x, y)
+                    && (reachableMask == null || reachableMask[current]))
+                {
+                    return (x, y);
+                }
                 if (visited.Count >= budget) break;
 
                 for (int d = 0; d < 8; d++)
@@ -128,11 +149,67 @@ namespace FS1.Game.Ocean
                     int nx = WrapX(x + Dx[d]);
                     int ny = y + Dy[d];
                     if (ny < 0 || ny >= Rows) continue;
-                    if (!visited.Add(ny * Cols + nx)) continue;
-                    queue.Enqueue((nx, ny));
+                    int nIdx = ny * Cols + nx;
+                    if (!visited.Add(nIdx)) continue;
+
+                    int ddx = Mathf.Abs(nx - cx);
+                    if (ddx > halfCols) ddx = Cols - ddx;
+                    int ddy = ny - cy;
+                    heap.Push(ddx * ddx + ddy * ddy, nIdx);
                 }
             }
             return (-1, -1);
+        }
+
+        /// <summary>
+        /// Flood-fills the ship's 2x2 connectivity component (8-directional, no corner-
+        /// cutting over land, matching the A* expansion rules). The returned bool[] has
+        /// length Rows*Cols; indices corresponding to tiles reachable from seedPos via
+        /// navigable 2x2 moves are true. Designed to be computed once at scene load and
+        /// reused for every port-click snap.
+        /// </summary>
+        public static bool[] ComputeReachableNavigableMask(Vector2 seedPos, WorldTilemapData tilemap)
+        {
+            var mask = new bool[Cols * Rows];
+
+            int sx = WrapX(Mathf.RoundToInt(seedPos.x));
+            int sy = Mathf.Clamp(Mathf.RoundToInt(seedPos.y), 0, Rows - 1);
+            if (!IsNavigable(tilemap, sx, sy)) return mask;
+
+            var queue = new Queue<int>();
+            int seedIdx = sy * Cols + sx;
+            mask[seedIdx] = true;
+            queue.Enqueue(seedIdx);
+
+            while (queue.Count > 0)
+            {
+                int current = queue.Dequeue();
+                int cx = current % Cols;
+                int cy = current / Cols;
+
+                for (int d = 0; d < 8; d++)
+                {
+                    int nx = WrapX(cx + Dx[d]);
+                    int ny = cy + Dy[d];
+                    if (ny < 0 || ny >= Rows) continue;
+                    if (!IsNavigable(tilemap, nx, ny)) continue;
+
+                    // Match A*'s no-diagonal-corner-cutting rule so the mask matches the
+                    // actual reachable set.
+                    bool isDiagonal = Dx[d] != 0 && Dy[d] != 0;
+                    if (isDiagonal
+                        && (tilemap.IsLand(WrapX(cx + Dx[d]), cy) || tilemap.IsLand(cx, cy + Dy[d])))
+                    {
+                        continue;
+                    }
+
+                    int nIdx = ny * Cols + nx;
+                    if (mask[nIdx]) continue;
+                    mask[nIdx] = true;
+                    queue.Enqueue(nIdx);
+                }
+            }
+            return mask;
         }
 
         /// <summary>

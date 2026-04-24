@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using FS1.Core.Config;
 using FS1.Game.Ocean.Data;
 using FS1.Game.Ocean.Rendering;
@@ -36,10 +37,20 @@ namespace FS1.Game.Ocean
         [SerializeField]
         private string portDatabaseResourcePath = "OceanMap/PortDatabase";
 
+        [SerializeField]
+        private string portOverridesResourcePath = "OceanMap/Ports";
+
+        // Default A* snap radius used when a port has no override in Ports.csv.
+        private const int DefaultPortSnapRadius = 20;
+
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
         private PortDatabase portDb;
+        private PortEntry? pendingPort;
+        private bool[] reachableNavigableMask;
+        private readonly Dictionary<string, int> portSnapRadiusByName
+            = new Dictionary<string, int>();
 
         private void Awake()
         {
@@ -78,6 +89,8 @@ namespace FS1.Game.Ocean
                 portDb = ScriptableObject.CreateInstance<PortDatabase>();
             }
 
+            LoadPortOverrides();
+
             // Fill inland water (disconnected from the ocean) with land bytes so
             // unreachable lakes render as land and A* never picks them as targets.
             byte[] cleanedBytes = OceanReachability.MarkInlandWaterAsLand(tilemapAsset.bytes);
@@ -94,6 +107,11 @@ namespace FS1.Game.Ocean
 
             startPos = FindNearestSeaPosition(startPos);
 
+            // Flood-fill the ship's 2x2 connectivity component once so per-port snaps
+            // reject isolated river pockets (e.g. Seville's Guadalquivir narrows) and
+            // only pick goal tiles A* can actually reach.
+            reachableNavigableMask = OceanPathfinder.ComputeReachableNavigableMask(startPos, tilemapData);
+
             shipController.Init(startPos, collision, speedStrategy);
             oceanCamera.Init(shipController, config.MinZoom, config.MaxZoom);
             oceanCamera.OnWorldTileClicked += HandleWorldClick;
@@ -106,7 +124,9 @@ namespace FS1.Game.Ocean
             driver.Init(activeRenderer, oceanCamera);
 
             portMarkerManager.Init(oceanCamera, portDb);
+            portMarkerManager.PortClicked += HandlePortClicked;
             shipRenderer.Init(shipController, oceanCamera, shipSprite);
+            shipController.PathCompleted += HandleShipArrived;
         }
 
         private void HandleWorldClick(Vector2 worldPos)
@@ -127,15 +147,86 @@ namespace FS1.Game.Ocean
                 goal = FindNearestSeaPosition(goal);
             }
 
-            var path = OceanPathfinder.FindPath(shipController.Position, goal, tilemapData);
+            var path = OceanPathfinder.FindPath(
+                shipController.Position, goal, tilemapData,
+                reachableMask: reachableNavigableMask);
             if (path != null)
             {
+                pendingPort = null;
                 shipController.SetPath(path);
                 oceanCamera.ResetPan();
             }
             else
             {
                 Debug.Log($"[OceanSceneManager] No path from {shipController.Position} to {goal}");
+            }
+        }
+
+        private void HandlePortClicked(PortEntry port)
+        {
+            // Pass the port's raw tile straight to the pathfinder; it will snap to the
+            // nearest 2x2-navigable tile within `snapRadius`. Per-port overrides in
+            // Ports.csv let inland ports (e.g. Seville in the Guadalquivir) use a larger
+            // radius so the snap reaches open sea.
+            int snapRadius = portSnapRadiusByName.TryGetValue(port.name, out int r)
+                ? r
+                : DefaultPortSnapRadius;
+
+            Vector2 portPos = new Vector2(port.worldX, port.worldY);
+            var path = OceanPathfinder.FindPath(
+                shipController.Position, portPos, tilemapData,
+                snapRadius: snapRadius,
+                reachableMask: reachableNavigableMask);
+
+            if (path != null)
+            {
+                pendingPort = port;
+                shipController.SetPath(path);
+                oceanCamera.ResetPan();
+                Debug.Log($"[OceanSceneManager] Heading to port '{port.name}' at ({port.worldX}, {port.worldY}). snapRadius={snapRadius}");
+            }
+            else
+            {
+                pendingPort = null;
+                Debug.LogWarning($"[OceanSceneManager] No path to port '{port.name}' at ({port.worldX}, {port.worldY}) with snapRadius={snapRadius}");
+            }
+        }
+
+        private void HandleShipArrived()
+        {
+            if (!pendingPort.HasValue) return;
+            var p = pendingPort.Value;
+            pendingPort = null;
+            Debug.Log($"[OceanSceneManager] Arrived at sea tile {shipController.Position}. Attempting port entry: '{p.name}' ({p.worldX}, {p.worldY}).");
+        }
+
+        /// <summary>
+        /// Parses Resources/OceanMap/Ports.csv into a name→snapRadius dictionary. CSV
+        /// columns: name, worldX, worldY, snapRadius (last column optional per row).
+        /// Rows with empty snapRadius keep the default (DefaultPortSnapRadius).
+        /// </summary>
+        private void LoadPortOverrides()
+        {
+            portSnapRadiusByName.Clear();
+            var csv = Resources.Load<TextAsset>(portOverridesResourcePath);
+            if (csv == null)
+            {
+                Debug.LogWarning($"[OceanSceneManager] Ports.csv not found at Resources/{portOverridesResourcePath}. Using default snapRadius for all ports.");
+                return;
+            }
+
+            var lines = csv.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 1; i < lines.Length; i++) // skip header
+            {
+                var parts = lines[i].Split(',');
+                if (parts.Length < 4) continue;
+                string name = parts[0].Trim();
+                string radiusStr = parts[3].Trim();
+                if (name.Length == 0 || radiusStr.Length == 0) continue;
+                if (int.TryParse(radiusStr, out int radius) && radius > 0)
+                {
+                    portSnapRadiusByName[name] = radius;
+                }
             }
         }
 
@@ -194,6 +285,10 @@ namespace FS1.Game.Ocean
         {
             if (oceanCamera != null)
                 oceanCamera.OnWorldTileClicked -= HandleWorldClick;
+            if (portMarkerManager != null)
+                portMarkerManager.PortClicked -= HandlePortClicked;
+            if (shipController != null)
+                shipController.PathCompleted -= HandleShipArrived;
         }
     }
 }
