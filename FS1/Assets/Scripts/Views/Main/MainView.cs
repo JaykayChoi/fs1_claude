@@ -18,9 +18,12 @@ namespace FS1.Views.Main
             public string Name;
             public int CostAmount;
             // TEMP: Facility CMS의 Sprite 필드를 아이콘으로 임시 사용. 추후 전용 UI 아이콘으로 교체 예정.
-            public Sprite FacilitySprite;
-            public Sprite PriceIconSprite;
+            public Texture2D FacilityTexture;
+            public Texture2D PriceIconTexture;
         }
+
+        private const string FacilityTexturePath = "Art/Facility/";
+        private const string ItemTexturePath = "Art/Items/";
 
         private MainViewModel viewModel;
 
@@ -68,6 +71,7 @@ namespace FS1.Views.Main
         private Button buildCatalogBackButton;
         private VisualElement buildCatalogCatList;
         private VisualElement buildCatalogList;
+        private ScrollView buildCatalogItemScroll;
         private int selectedCategoryIndex;
         private List<EConstructCategory> buildCatalogCategories;
 
@@ -86,6 +90,10 @@ namespace FS1.Views.Main
             BindEvents();
             RefreshAll();
             PopulateBuildCatalog();
+            if (buildCatalogItemScroll != null)
+            {
+                SetupDragScroll(buildCatalogItemScroll);
+            }
         }
 
         private void OnDestroy()
@@ -180,6 +188,7 @@ namespace FS1.Views.Main
             buildCatalogBackButton = root.Q<Button>("main-hud__build-catalog-back");
             buildCatalogCatList = root.Q<VisualElement>("main-hud__build-catalog-cat-list");
             buildCatalogList = root.Q<VisualElement>("main-hud__build-catalog-list");
+            buildCatalogItemScroll = root.Q<ScrollView>("main-hud__build-catalog-item-scroll");
         }
 
         private void BindEvents()
@@ -360,21 +369,22 @@ namespace FS1.Views.Main
             bool hasMaterial = facility.MaterialItemNosRows != null && facility.MaterialItemNosRows.Count > 0;
             int costAmount = hasMaterial ? facility.MaterialItemAmounts[0] : 0;
 
-            Sprite facilitySprite = !string.IsNullOrEmpty(facility.Sprite)
-                ? Resources.Load<Sprite>(facility.Sprite)
+            // TEMP: Facility CMS의 Sprite 필드를 아이콘으로 임시 사용. 추후 전용 UI 아이콘으로 교체 예정.
+            Texture2D facilityTexture = !string.IsNullOrEmpty(facility.Sprite)
+                ? Resources.Load<Texture2D>(FacilityTexturePath + facility.Sprite)
                 : null;
 
             // TEMP: 가격 아이콘은 첫 번째 재료 아이템의 Image를 사용. 추후 다수 재료 지원 예정.
-            Sprite priceIconSprite = hasMaterial && !string.IsNullOrEmpty(facility.MaterialItemNosRows[0].Image)
-                ? Resources.Load<Sprite>(facility.MaterialItemNosRows[0].Image)
+            Texture2D priceIconTexture = hasMaterial && !string.IsNullOrEmpty(facility.MaterialItemNosRows[0].Image)
+                ? Resources.Load<Texture2D>(ItemTexturePath + facility.MaterialItemNosRows[0].Image)
                 : null;
 
             return new CatalogItem
             {
                 Name = name,
                 CostAmount = costAmount,
-                FacilitySprite = facilitySprite,
-                PriceIconSprite = priceIconSprite,
+                FacilityTexture = facilityTexture,
+                PriceIconTexture = priceIconTexture,
             };
         }
 
@@ -387,27 +397,23 @@ namespace FS1.Views.Main
                 tab.AddToClassList("build-catalog-tab--selected");
             }
 
-            var icon = new Label(displayName.Length > 0 ? displayName[0].ToString() : string.Empty);
-            icon.AddToClassList("build-catalog-tab__icon");
-
             var label = new Label(displayName);
             label.AddToClassList("build-catalog-tab__label");
 
-            tab.Add(icon);
             tab.Add(label);
             return tab;
         }
 
         private static VisualElement CreateItemCard(CatalogItem item)
         {
-            var card = new Button();
+            var card = new VisualElement();
             card.AddToClassList("build-catalog-card");
 
             var iconWrap = new VisualElement();
             iconWrap.AddToClassList("build-catalog-card__icon-wrap");
-            if (item.FacilitySprite != null)
+            if (item.FacilityTexture != null)
             {
-                iconWrap.style.backgroundImage = new StyleBackground(item.FacilitySprite);
+                iconWrap.style.backgroundImage = new StyleBackground(Background.FromTexture2D(item.FacilityTexture));
             }
 
             var info = new VisualElement();
@@ -421,9 +427,9 @@ namespace FS1.Views.Main
 
             var coinBadge = new VisualElement();
             coinBadge.AddToClassList("build-catalog-card__coin-badge");
-            if (item.PriceIconSprite != null)
+            if (item.PriceIconTexture != null)
             {
-                coinBadge.style.backgroundImage = new StyleBackground(item.PriceIconSprite);
+                coinBadge.style.backgroundImage = new StyleBackground(Background.FromTexture2D(item.PriceIconTexture));
             }
 
             var costLabel = new Label(item.CostAmount.ToString());
@@ -437,6 +443,74 @@ namespace FS1.Views.Main
             card.Add(iconWrap);
             card.Add(info);
             return card;
+        }
+
+        private static void SetupDragScroll(ScrollView scrollView)
+        {
+            const float DragThreshold = 5f;
+            bool tracking = false;
+            bool dragging = false;
+            float lastX = 0f;
+            int trackedPointerId = -1;
+
+            scrollView.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0)
+                {
+                    return;
+                }
+                tracking = true;
+                dragging = false;
+                lastX = e.position.x;
+                trackedPointerId = e.pointerId;
+            }, TrickleDown.TrickleDown);
+
+            scrollView.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (!tracking || e.pointerId != trackedPointerId)
+                {
+                    return;
+                }
+                float delta = lastX - e.position.x;
+                if (!dragging)
+                {
+                    if (Mathf.Abs(delta) < DragThreshold)
+                    {
+                        return;
+                    }
+                    dragging = true;
+                    scrollView.CapturePointer(e.pointerId);
+                }
+                lastX = e.position.x;
+                scrollView.scrollOffset = new Vector2(scrollView.scrollOffset.x + delta, scrollView.scrollOffset.y);
+            });
+
+            scrollView.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (e.pointerId != trackedPointerId)
+                {
+                    return;
+                }
+                tracking = false;
+                if (dragging)
+                {
+                    dragging = false;
+                    if (scrollView.HasPointerCapture(e.pointerId))
+                    {
+                        scrollView.ReleasePointer(e.pointerId);
+                    }
+                }
+            });
+
+            scrollView.RegisterCallback<PointerCancelEvent>(e =>
+            {
+                tracking = false;
+                dragging = false;
+                if (scrollView.HasPointerCapture(e.pointerId))
+                {
+                    scrollView.ReleasePointer(e.pointerId);
+                }
+            });
         }
 
         private void OnBuildCatalogOpenChanged(bool isOpen)

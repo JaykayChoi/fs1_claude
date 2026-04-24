@@ -424,7 +424,6 @@
 .main-hud__build-catalog-list {
     flex-direction: row;
     align-items: center;
-    gap: 10px;
     padding: 14px 16px 18px 16px;
 }
 
@@ -432,6 +431,7 @@
 .build-catalog-card {
     min-width: 300px;
     height: 128px;
+    margin-right: 10px;
     flex-direction: row;
     align-items: center;
     gap: 14px;
