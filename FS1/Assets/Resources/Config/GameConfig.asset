@@ -12,3 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f81494ed75343364bad826d9bb59db60, type: 3}
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Core.Config.GameConfig
+  controlMode: 0
+  oceanSpeedMode: 0
+  oceanFixedSpeed: 5
+  oceanRendererMode: 1
+  oceanOnlyCanMoveToPort: 0

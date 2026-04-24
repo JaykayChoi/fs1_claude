@@ -1,0 +1,405 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ae8896a1a8b06b47994e00d39fa9162, type: 3}
+  m_Name: PortDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.Ocean.Data.PortDatabase
+  ports:
+  - name: Lisbon
+    worldX: 840
+    worldY: 358
+  - name: Seville
+    worldX: 862
+    worldY: 372
+  - name: Istanbul
+    worldX: 1072
+    worldY: 344
+  - name: Barcelona
+    worldX: 914
+    worldY: 342
+  - name: Algiers
+    worldX: 920
+    worldY: 376
+  - name: Tunis
+    worldX: 962
+    worldY: 372
+  - name: Valencia
+    worldX: 898
+    worldY: 356
+  - name: Marseille
+    worldX: 932
+    worldY: 326
+  - name: Genoa
+    worldX: 950
+    worldY: 320
+  - name: Pisa
+    worldX: 960
+    worldY: 328
+  - name: Naples
+    worldX: 980
+    worldY: 348
+  - name: Syracuse
+    worldX: 990
+    worldY: 376
+  - name: Palma
+    worldX: 916
+    worldY: 358
+  - name: Venice
+    worldX: 978
+    worldY: 318
+  - name: Ragusa
+    worldX: 1008
+    worldY: 338
+  - name: Candia
+    worldX: 1050
+    worldY: 386
+  - name: Athens
+    worldX: 1044
+    worldY: 366
+  - name: Salonika
+    worldX: 1036
+    worldY: 344
+  - name: Alexandria
+    worldX: 1078
+    worldY: 416
+  - name: Jaffa
+    worldX: 1110
+    worldY: 410
+  - name: Beirut
+    worldX: 1112
+    worldY: 402
+  - name: Nicosia
+    worldX: 1098
+    worldY: 386
+  - name: Tripoli
+    worldX: 978
+    worldY: 406
+  - name: Kaffa
+    worldX: 1106
+    worldY: 316
+  - name: Azov
+    worldX: 1130
+    worldY: 302
+  - name: Trebizond
+    worldX: 1138
+    worldY: 344
+  - name: Ceuta
+    worldX: 864
+    worldY: 384
+  - name: Bordeaux
+    worldX: 890
+    worldY: 314
+  - name: Nantes
+    worldX: 886
+    worldY: 296
+  - name: London
+    worldX: 900
+    worldY: 262
+  - name: Bristol
+    worldX: 880
+    worldY: 264
+  - name: Dublin
+    worldX: 856
+    worldY: 252
+  - name: Antwerp
+    worldX: 934
+    worldY: 258
+  - name: Amsterdam
+    worldX: 936
+    worldY: 248
+  - name: Copenhagen
+    worldX: 974
+    worldY: 230
+  - name: Hamburg
+    worldX: 960
+    worldY: 244
+  - name: Oslo
+    worldX: 962
+    worldY: 190
+  - name: Stockholm
+    worldX: 1014
+    worldY: 196
+  - name: Lubeck
+    worldX: 964
+    worldY: 242
+  - name: Danzig
+    worldX: 1008
+    worldY: 240
+  - name: Riga
+    worldX: 1042
+    worldY: 218
+  - name: Bergen
+    worldX: 930
+    worldY: 192
+  - name: Caracas
+    worldX: 464
+    worldY: 588
+  - name: Cartegena
+    worldX: 412
+    worldY: 592
+  - name: Havana
+    worldX: 376
+    worldY: 502
+  - name: Margarita
+    worldX: 482
+    worldY: 584
+  - name: Panama
+    worldX: 388
+    worldY: 600
+  - name: Porto Velho
+    worldX: 386
+    worldY: 596
+  - name: Santo Domingo
+    worldX: 454
+    worldY: 540
+  - name: Veracruz
+    worldX: 296
+    worldY: 532
+  - name: Jamaica
+    worldX: 408
+    worldY: 542
+  - name: Guatemala
+    worldX: 328
+    worldY: 564
+  - name: Pernambuco
+    worldX: 624
+    worldY: 722
+  - name: Rio de Janeiro
+    worldX: 594
+    worldY: 824
+  - name: Maracaibo
+    worldX: 434
+    worldY: 590
+  - name: Santiago
+    worldX: 412
+    worldY: 526
+  - name: Cayenne
+    worldX: 556
+    worldY: 642
+  - name: Madeira
+    worldX: 794
+    worldY: 402
+  - name: Santa Cruz
+    worldX: 794
+    worldY: 438
+  - name: San Jorge
+    worldX: 882
+    worldY: 596
+  - name: Bissau
+    worldX: 796
+    worldY: 546
+  - name: Luanda
+    worldX: 974
+    worldY: 704
+  - name: Argin
+    worldX: 790
+    worldY: 494
+  - name: Bathurst
+    worldX: 792
+    worldY: 538
+  - name: Timbuktu
+    worldX: 874
+    worldY: 530
+  - name: Abidjan
+    worldX: 868
+    worldY: 594
+  - name: Sofala
+    worldX: 1108
+    worldY: 762
+  - name: Malindi
+    worldX: 1138
+    worldY: 662
+  - name: Mogadishu
+    worldX: 1174
+    worldY: 614
+  - name: Mombasa
+    worldX: 1134
+    worldY: 670
+  - name: Mozambique
+    worldX: 1140
+    worldY: 734
+  - name: Quelimane
+    worldX: 1120
+    worldY: 748
+  - name: Aden
+    worldX: 1178
+    worldY: 540
+  - name: Hormuz
+    worldX: 1240
+    worldY: 450
+  - name: Massawa
+    worldX: 1146
+    worldY: 528
+  - name: Cairo
+    worldX: 1096
+    worldY: 428
+  - name: Basra
+    worldX: 1190
+    worldY: 426
+  - name: Mecca
+    worldX: 1136
+    worldY: 488
+  - name: Quatar
+    worldX: 1216
+    worldY: 458
+  - name: Shiraz
+    worldX: 1222
+    worldY: 450
+  - name: Muscat
+    worldX: 1252
+    worldY: 464
+  - name: Diu
+    worldX: 1296
+    worldY: 458
+  - name: Cochin
+    worldX: 1352
+    worldY: 562
+  - name: Ceylon
+    worldX: 1380
+    worldY: 576
+  - name: Amboa
+    worldX: 1654
+    worldY: 652
+  - name: Goa
+    worldX: 1342
+    worldY: 536
+  - name: Malacca
+    worldX: 1506
+    worldY: 606
+  - name: Ternate
+    worldX: 1654
+    worldY: 622
+  - name: Banda
+    worldX: 1668
+    worldY: 660
+  - name: Dili
+    worldX: 1654
+    worldY: 684
+  - name: Pasei
+    worldX: 1480
+    worldY: 604
+  - name: Sunda
+    worldX: 1540
+    worldY: 666
+  - name: Calicut
+    worldX: 1348
+    worldY: 552
+  - name: Bankao
+    worldX: 1530
+    worldY: 628
+  - name: Zeiton
+    worldX: 1614
+    worldY: 454
+  - name: Macao
+    worldX: 1582
+    worldY: 474
+  - name: Hanoi
+    worldX: 1532
+    worldY: 482
+  - name: Changan
+    worldX: 1560
+    worldY: 388
+  - name: Sakai
+    worldX: 1716
+    worldY: 390
+  - name: Nagasaki
+    worldX: 1676
+    worldY: 402
+  - name: Hekla
+    worldX: 784
+    worldY: 210
+  - name: Narvik
+    worldX: 998
+    worldY: 114
+  - name: Cape Town
+    worldX: 1006
+    worldY: 860
+  - name: Belgrade
+    worldX: 1012
+    worldY: 312
+  - name: Tamatave
+    worldX: 1192
+    worldY: 758
+  - name: Dikson
+    worldX: 1386
+    worldY: 60
+  - name: Lushun
+    worldX: 1632
+    worldY: 360
+  - name: Leveque
+    worldX: 1652
+    worldY: 716
+  - name: Mindanao
+    worldX: 1656
+    worldY: 578
+  - name: Tiksi
+    worldX: 1676
+    worldY: 78
+  - name: Ezo
+    worldX: 1740
+    worldY: 334
+  - name: Geelong
+    worldX: 1748
+    worldY: 884
+  - name: Guam
+    worldX: 1758
+    worldY: 538
+  - name: Moresby
+    worldX: 1770
+    worldY: 686
+  - name: Korf
+    worldX: 1880
+    worldY: 200
+  - name: Wanganui
+    worldX: 1930
+    worldY: 900
+  - name: Suva
+    worldX: 1960
+    worldY: 738
+  - name: Nome
+    worldX: 2062
+    worldY: 156
+  - name: Naalehu
+    worldX: 2120
+    worldY: 498
+  - name: Tahiti
+    worldX: 2134
+    worldY: 732
+  - name: Juneau
+    worldX: 70
+    worldY: 228
+  - name: Coppermine
+    worldX: 152
+    worldY: 122
+  - name: Santa Barbara
+    worldX: 174
+    worldY: 448
+  - name: Churchill
+    worldX: 330
+    worldY: 242
+  - name: Callao
+    worldX: 394
+    worldY: 724
+  - name: Valparaiso
+    worldX: 424
+    worldY: 892
+  - name: Mollendo
+    worldX: 430
+    worldY: 778
+  - name: Cape Cod
+    worldX: 466
+    worldY: 372
+  - name: Montevideo
+    worldX: 516
+    worldY: 906
+  - name: Forel
+    worldX: 660
+    worldY: 190
