@@ -726,3 +726,41 @@ Verify via `resolvedStyle`: position, size, background-color, background-image, 
 **When to add**: Multiple API endpoints need consistent error handling with retry logic.
 
 **Why not now**: Current `NetworkResponse<T>` with `IsSuccess`/`ErrorData` covers existing needs.
+
+---
+
+## 21. CmsEx Rule — No Raw CMS Iteration
+
+**Never call `CmsManager.GetAllXxxRows()` and iterate the result to find a row by a non-primary field.** Instead, add a derived `Dictionary` to `CmsEx.cs` and use that.
+
+### Correct pattern
+
+```csharp
+// CmsEx.EnumTextByEnum is Dictionary<string, List<string>>
+if (CmsEx.EnumTextByEnum.TryGetValue("EConstructCategory", out var texts))
+{
+    // use texts
+}
+```
+
+### Wrong pattern (do not do this)
+
+```csharp
+// O(n) scan — forbidden
+foreach (CmsEnumTextRow row in CmsManager.GetAllEnumTextRows())
+{
+    if (row.Enum == "EConstructCategory")
+    {
+        texts = row.Texts;
+        break;
+    }
+}
+```
+
+### How to add a new derived container
+
+1. Add a private backing field + public lazy property in `FS1/Assets/Scripts/Cms/CmsEx.cs`
+2. Add a private `LoadXxx()` method that iterates the table once and builds the map
+3. Call `LoadXxx()` from the property getter (lazy init) and reset the field in `Clear()`
+4. Use the property at callsites — never `GetAllXxxRows()` for lookup
+5. Add `CmsEx.Clear()` next to every `CmsManager.Clear()` callsite

@@ -27,6 +27,7 @@ public class SimpleCmsTest : MonoBehaviour
             Debug.Log($"  IsInitialized: {CmsManager.IsInitialized}");
             
             CmsManager.Clear();
+            CmsEx.Clear();
             Debug.Log($"✓ CmsManager.Clear() 성공");
         }
         catch (System.Exception e)
@@ -57,6 +58,7 @@ public class SimpleCmsTest : MonoBehaviour
             }
             
             CmsManager.Clear();
+            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -85,6 +87,7 @@ public class SimpleCmsTest : MonoBehaviour
             }
             
             CmsManager.Clear();
+            CmsEx.Clear();
         }
         catch (System.Exception e)
         {

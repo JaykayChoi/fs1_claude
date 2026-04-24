@@ -24,6 +24,8 @@ namespace FS1.Editor.Cms
         
         TestDefaultItemDataAccess();
         
+        TestEnumTextDataAccess();
+        
         TestFacilityDataAccess();
         
         TestGoodsDataAccess();
@@ -48,6 +50,7 @@ namespace FS1.Editor.Cms
             Debug.Log("  IsInitialized: " + CmsManager.IsInitialized);
             
             CmsManager.Clear();
+            CmsEx.Clear();
             Debug.Log("✓ CmsManager.Clear() 성공");
         }
         catch (System.Exception e)
@@ -59,7 +62,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 7] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 8] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -96,6 +99,7 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetDefaultFacilityTable() 성공: " + (defaultFacilityTable != null));
             
             CmsManager.Clear();
+            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -105,7 +109,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 7] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 8] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -138,6 +142,7 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetDefaultItemTable() 성공: " + (defaultItemTable != null));
             
             CmsManager.Clear();
+            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -145,9 +150,52 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestEnumTextDataAccess()
+    {
+        Debug.Log("\n[테스트 8] EnumText 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allEnumTextRows = CmsManager.GetAllEnumTextRows();
+            Debug.Log("✓ GetAllEnumTextRows() 성공: " + allEnumTextRows.Count() + " 개 항목");
+            
+            var enumText = CmsManager.GetEnumText(1);
+            if (enumText != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetEnumText(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetEnumText(1) 반환값 null (데이터 없음)");
+            }
+            
+            var enumTextTable = CmsManager.GetEnumTextTable();
+            Debug.Log("✓ GetEnumTextTable() 성공: " + (enumTextTable != null));
+            
+            CmsManager.Clear();
+            CmsEx.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ EnumText 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 7] Facility 데이터 접근");
+        Debug.Log("\n[테스트 8] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -200,6 +248,7 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetFacilityTable() 성공: " + (facilityTable != null));
             
             CmsManager.Clear();
+            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -209,7 +258,7 @@ namespace FS1.Editor.Cms
     
     static void TestGoodsDataAccess()
     {
-        Debug.Log("\n[테스트 7] Goods 데이터 접근");
+        Debug.Log("\n[테스트 8] Goods 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -250,6 +299,7 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetGoodsTable() 성공: " + (goodsTable != null));
             
             CmsManager.Clear();
+            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -259,7 +309,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 7] Item 데이터 접근");
+        Debug.Log("\n[테스트 8] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -315,6 +365,7 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetItemTable() 성공: " + (itemTable != null));
             
             CmsManager.Clear();
+            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -324,7 +375,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 7] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 8] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -359,6 +410,7 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetItemBoxTable() 성공: " + (itemBoxTable != null));
             
             CmsManager.Clear();
+            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -369,7 +421,7 @@ namespace FS1.Editor.Cms
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 8] 메서드 이름 검증");
+        Debug.Log("\n[테스트 9] 메서드 이름 검증");
         
         
         Debug.Log("✓ CmsManager.GetAllDefaultFacilityRows() - 올바른 메서드 이름");
@@ -379,6 +431,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetAllDefaultItemRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetDefaultItemTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.DefaultItemTable - 올바른 속성 이름");
+        
+        Debug.Log("✓ CmsManager.GetAllEnumTextRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetEnumTextTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.EnumTextTable - 올바른 속성 이름");
         
         Debug.Log("✓ CmsManager.GetAllFacilityRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetFacilityTable() - 올바른 메서드 이름");
@@ -402,6 +458,8 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllDefaultFacilitys() → GetAllDefaultFacilityRows()");
         
         Debug.Log("   - GetAllDefaultItems() → GetAllDefaultItemRows()");
+        
+        Debug.Log("   - GetAllEnumTexts() → GetAllEnumTextRows()");
         
         Debug.Log("   - GetAllFacilitys() → GetAllFacilityRows()");
         

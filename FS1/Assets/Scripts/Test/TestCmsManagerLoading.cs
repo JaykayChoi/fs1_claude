@@ -60,6 +60,7 @@ public class TestCmsManagerLoading : MonoBehaviour
             // Test 5: Clear
             Debug.Log("Test 4: Clearing CmsManager...");
             CmsManager.Clear();
+            CmsEx.Clear();
             Debug.Log($"✓ CmsManager cleared: {!CmsManager.IsInitialized}");
             
             Debug.Log("=== All tests completed ===");

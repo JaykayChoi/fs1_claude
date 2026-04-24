@@ -27,6 +27,10 @@ func Init(csvPath string, locale string) error {
 		return err
 	}
 
+	if err := postLoad(); err != nil {
+		return err
+	}
+
 	return nil
 }
 

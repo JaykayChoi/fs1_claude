@@ -151,6 +151,7 @@ public class FinalIntegrationTest : MonoBehaviour
         
         Debug.Log("10. Clearing CmsManager...");
         CmsManager.Clear();
+        CmsEx.Clear();
         Debug.Log($"   CmsManager.IsInitialized after clear: {CmsManager.IsInitialized}");
         
         Debug.Log("11. Testing re-initialization after clear...");

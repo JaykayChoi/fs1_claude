@@ -187,3 +187,35 @@ endUs := cms.FI64Id(0)
 if !f.EndTime.IsZero() { endUs = cms.FI64Id(f.EndTime.Unix()) }
 return co.FFacility{ ..., EndUs: endUs }
 ```
+
+---
+
+## CmsEx Rule — No Raw CMS Array Loops
+
+**Never iterate a CMS `XxxArr` slice to find a row by a non-primary field.** Instead, add a derived map to `go/cms/ex.go` and use that.
+
+### Correct pattern
+
+```go
+// ex.go defines: var EnumTextByEnum map[string][]string
+texts, ok := cms.EnumTextByEnum["EConstructCategory"]
+```
+
+### Wrong pattern (do not do this)
+
+```go
+// O(n) scan — forbidden
+for _, row := range cms.EnumTextArr {
+    if row.Enum == "EConstructCategory" {
+        texts = row.Texts
+        break
+    }
+}
+```
+
+### How to add a new derived container
+
+1. Add a package-level `var` in `go/cms/ex.go`
+2. Add a `loadXxx()` function that populates it from `XxxArr` after `loadCms()` runs
+3. Call `loadXxx()` from `postLoad()`
+4. Use the map at callsites — never the array
