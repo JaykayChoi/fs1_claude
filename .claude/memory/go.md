@@ -18,17 +18,17 @@ type: project
 - `.claude/memory/go_legacy_reference.md` — **MUST READ**: Differences between japchae (old project) and FS1. Read before working with old_go or restoring legacy commented code.
 - `.claude/memory/go_legacy_restoration.md` — Preferred approach for restoring commented-out legacy code (diff minimization, call-site preservation, internal commenting)
 
-## old_go/ — Previous Project Reference
+## reference/old_japchae_go/ — Previous Project Reference
 
-**Location**: `C:/work/fs1_claude/old_go/` (git-ignored, reference only)
+**Location**: `C:/work/fs1_claude/reference/old_japchae_go/` (git-ignored, reference only)
 
 Previous project (japchae) Go source — identical structure to `go/` but with old module name `japchae`.
 Reference when restoring commented-out code that needs helper functions or patterns.
 
 Key reference files:
-- `old_go/cms/support_item.go` — `IsUniqueType`, `IsVaultType`, `IsSimpleUniqueItemOpt`, `GetTimeContractDurationSec`, `GetItemMaxAmount`, `CanIncItemAmount`, `CanDecItemAmount`, equip slot helpers
-- `old_go/cms/support.go` — general CMS helpers
-- `old_go/cms/support_adv.go`, `support_hunt.go`, `support_track.go`, etc. — domain-specific helpers
+- `reference/old_japchae_go/cms/support_item.go` — `IsUniqueType`, `IsVaultType`, `IsSimpleUniqueItemOpt`, `GetTimeContractDurationSec`, `GetItemMaxAmount`, `CanIncItemAmount`, `CanDecItemAmount`, equip slot helpers
+- `reference/old_japchae_go/cms/support.go` — general CMS helpers
+- `reference/old_japchae_go/cms/support_adv.go`, `support_hunt.go`, `support_track.go`, etc. — domain-specific helpers
 
 **When copying**: change module import `japchae/` → `fs1/`, remove `.go` extension from imports if present.
 

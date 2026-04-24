@@ -6,7 +6,7 @@ type: reference
 
 # Go Legacy Reference
 
-**MUST READ** before working with `old_go/` or restoring commented-out legacy code in `go/`.
+**MUST READ** before working with `reference/old_japchae_go/` or restoring commented-out legacy code in `go/`.
 
 ## player → user Rename
 
@@ -38,7 +38,7 @@ The previous project (japchae) used "player" as the web service and route naming
 
 ## How to Apply When Restoring Legacy Code
 
-When copying code from `old_go/` or uncommenting `/* */` blocks in `go/`:
+When copying code from `reference/old_japchae_go/` or uncommenting `/* */` blocks in `go/`:
 
 1. Replace import paths: `japchae/` → `fs1/`
 2. Replace `player` identifiers per the rename map above

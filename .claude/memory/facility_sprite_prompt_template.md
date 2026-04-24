@@ -81,7 +81,7 @@ CRITICAL:
 
 | Date | Target | Filled slots | Output |
 |------|--------|--------------|--------|
-| 2026-04-19 | Small hut, 3×4 | hut / 192×256 / portrait 3:4 / 3 / 4 / warm honey-brown | `reference/260419/Facility_House_1_need_crop.png` → cropped to `FS1/Assets/Resources/Art/Facility/Facility_Hut_1.png` |
+| 2026-04-19 | Small hut, 3×4 | hut / 192×256 / portrait 3:4 / 3 / 4 / warm honey-brown | `reference/daily/260419/Facility_House_1_need_crop.png` → cropped to `FS1/Assets/Resources/Art/Facility/Facility_Hut_1.png` |
 
 ## Known-failing variants (do NOT use)
 
@@ -93,7 +93,7 @@ CRITICAL:
 
 See `.claude/memory/ai_image_postprocessing.md` for the full technique catalog (alpha stripping, tight crop, fit-and-place, footprint inference). Short checklist:
 
-1. **Download** to `reference/<YYMMDD>/` folder for provenance.
+1. **Download** to `reference/daily/<YYMMDD>/` folder for provenance.
 2. **Strip background** — AI cannot produce alpha, so the image arrives with a solid white (or painted vignette) background. Use `tools/python/strip_and_fit_facility.py --bg-mode solid-color` for solid white, or `--bg-mode dark-vignette` for painted backgrounds.
 3. **Fit** to target pixel size via the same script: `--width WIDTH_PX --height HEIGHT_PX`. Script handles tight-crop + preserve-aspect + bottom-center alignment automatically (pivot convention).
 4. **Place** at `FS1/Assets/Resources/Art/Facility/Facility_{Name}_1.png`, following the existing `Facility_<Name>_<Variant>.png` naming convention.

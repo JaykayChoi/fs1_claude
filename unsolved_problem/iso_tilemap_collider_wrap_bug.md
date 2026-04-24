@@ -34,7 +34,7 @@ The exact mechanism — why the boundary value differs between these two map siz
 - **Tilemap layout:** `GridLayout.CellLayout.Isometric`, `cellSize = (1, 0.5, 0)`
 - **Section renderer grid:** 4×4 (each section texture 2048×2048)
 - **Section images:** `FS1/Assets/Resources/Art/Sections/section_r{row}_c{col}.png` (16 files)
-- **Reference master image (not pixel-identical to sections):** `reference/260409/map_v4_v2.png` (8192×8192)
+- **Reference master image (not pixel-identical to sections):** `reference/daily/260409/map_v4_v2.png` (8192×8192)
 - **Python:** 3.14 (MinGW-built numpy — warnings present but harmless)
 
 ---
@@ -71,7 +71,7 @@ The passability grid is centered at origin `(0, 0)`, but the visible map image i
 2. Ensure `FLAT_WORLD_W = FLAT_WORLD_H = 64` in `tools/python/generate_passability.py`.
 3. Run:
    ```bash
-   python tools/python/generate_passability.py reference/260409/map_v4_v2.png 149 149 FS1/Assets/Resources/Data/passability.json
+   python tools/python/generate_passability.py reference/daily/260409/map_v4_v2.png 149 149 FS1/Assets/Resources/Data/passability.json
    ```
 4. In Unity: `Ctrl+R` (Assets → Refresh) to reimport `passability.json`. Enter Play Mode.
 5. Observe wrap: upper-right blocked tiles appear at lower-left.
@@ -194,7 +194,7 @@ for r in range(4):
     for c in range(4):
         img = Image.open(f'{sec_dir}section_r{r}_c{c}.png').convert('RGB')
         out.paste(img, (c * 2048, (3 - r) * 2048))
-out.save('reference/260409/map_stitched.png')
+out.save('reference/daily/260409/map_stitched.png')
 ```
 
 Regenerated passability from the stitched source. **Wrap symptom persisted**, so the source image mismatch is not the wrap cause (though it may explain small edge-tile misclassifications).
@@ -257,7 +257,7 @@ Usage:
     python generate_passability.py <map_image> <width> <height> <output_json>
 
 Example:
-    python generate_passability.py reference/260409/map_v4_v2.png 60 60 FS1/Assets/Resources/Data/passability.json
+    python generate_passability.py reference/daily/260409/map_v4_v2.png 60 60 FS1/Assets/Resources/Data/passability.json
 """
 
 import sys
@@ -647,7 +647,7 @@ for r in range(4):
         px = c * 2048
         py = (3 - r) * 2048   # Y-flip for PIL
         out.paste(img, (px, py))
-out.save('reference/260409/map_stitched.png')
+out.save('reference/daily/260409/map_stitched.png')
 ```
 
 ---
@@ -769,6 +769,6 @@ This removes the right-shift artifact for arbitrary `mapWidth`. Independent of t
 - `FS1/Assets/Scripts/Game/World/TileType.cs`
 - `FS1/Assets/Resources/Data/passability.json` (tracked via Git LFS)
 - `FS1/Assets/Resources/Art/Sections/section_r{0..3}_c{0..3}.png`
-- `reference/260409/map_v4_v2.png` (deprecated source, keep for reference)
-- `reference/260409/map_stitched.png` (stitched from sections; new canonical source)
+- `reference/daily/260409/map_v4_v2.png` (deprecated source, keep for reference)
+- `reference/daily/260409/map_stitched.png` (stitched from sections; new canonical source)
 - `.claude/CLAUDE.md` — project rules (STOP CHECK entries added during this session)

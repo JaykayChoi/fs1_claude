@@ -14,7 +14,7 @@ When restoring commented-out legacy code in `go/` (block comments `/* */`, line 
 
 This means: uncomment the function signature and structure, but comment out only the specific lines inside the function body that reference unimplemented dependencies. Avoid creating band-aid patterns like no-op structs or nil-check wrappers at the call site when a cleaner alternative exists.
 
-**Why:** When dependencies are eventually implemented, only the callee internals need uncommenting — the call sites, wiring, and architecture are already correct. This also preserves the original code's shape for easier review against old_go.
+**Why:** When dependencies are eventually implemented, only the callee internals need uncommenting — the call sites, wiring, and architecture are already correct. This also preserves the original code's shape for easier review against reference/old_japchae_go.
 
 ## Diff Minimization
 

@@ -29,7 +29,7 @@ The ground visual uses a single pre-rendered image split into 4x4=16 sections, r
 from PIL import Image
 import os
 
-src = 'reference/260409/NEW_MAP.png'  # your new map
+src = 'reference/daily/260409/NEW_MAP.png'  # your new map
 dst = 'FS1/Assets/Resources/Art/Sections/'
 
 img = Image.open(src)
@@ -59,7 +59,7 @@ Parse the new map image to create passability data. This replaces the old zone m
 
 ```bash
 /c/Python314/python tools/python/generate_passability.py \
-    reference/260409/NEW_MAP.png \
+    reference/daily/260409/NEW_MAP.png \
     192 192 \
     FS1/Assets/Resources/Data/passability.json
 ```
@@ -123,7 +123,7 @@ return \"done\";
 ```bash
 # e.g. map size 48 → iso grid 144 (= 3 * 48)
 /c/Python314/python tools/python/generate_passability.py \
-    reference/260409/map_v4_v2.png \
+    reference/daily/260409/map_v4_v2.png \
     144 144 \
     FS1/Assets/Resources/Data/passability.json
 ```
@@ -153,7 +153,7 @@ Why 3×? Iso cellSize is (1, 0.5) so the diamond fits the full rect only when `h
 
 | Item | Value |
 |------|-------|
-| Ground map source | `reference/260409/map_v4_v2.png` (8192×8192, upscaled with Upscayl) |
+| Ground map source | `reference/daily/260409/map_v4_v2.png` (8192×8192, upscaled with Upscayl) |
 | Passability data | `Resources/Data/passability.json` (144×144 iso grid) |
 | Map size | 48×48 tiles (flat world) |
 | Section grid | 4×4 = 16 sections |
