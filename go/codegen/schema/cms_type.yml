@@ -22,6 +22,16 @@ default_item:
     - name: amount
       type: int32
 
+enum_text:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: enum
+      type: string
+    - name: texts
+      type: text
+
 goods:
   export: all
   fields:
