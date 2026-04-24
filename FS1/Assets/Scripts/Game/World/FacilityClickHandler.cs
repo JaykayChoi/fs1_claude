@@ -36,7 +36,6 @@ namespace FS1.Game.World
                 return;
             }
 
-            Debug.Log($"[TEMP] FacilityClickHandler: clicked facilityId={facilityId}");
             FacilityClicked?.Invoke(facilityId);
         }
     }

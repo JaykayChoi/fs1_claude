@@ -149,11 +149,6 @@ namespace FS1.Views.Main
             if (manufactoryPopupViewInstance == null)
             {
                 manufactoryPopupViewInstance = Instantiate(manufactoryPopupViewPrefab);
-                Debug.Log("[TEMP] ManufactoryPopupView: new instance created");
-            }
-            else
-            {
-                Debug.Log("[TEMP] ManufactoryPopupView: reusing existing instance");
             }
             manufactoryPopupViewInstance.OpenPopup(facilityId);
         }
