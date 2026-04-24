@@ -23,6 +23,12 @@ namespace FS1.Cms
         public bool ContainsDefaultItem(DefaultItemNo id);
         public bool ContainsDefaultItem(int id);
 
+        public CmsEnumTextRow GetEnumText(EnumTextNo id);
+        public CmsEnumTextRow GetEnumText(int id);
+        public IEnumerable<CmsEnumTextRow> GetAllEnumTextRows();
+        public bool ContainsEnumText(EnumTextNo id);
+        public bool ContainsEnumText(int id);
+
         public CmsFacilityRow GetFacility(FacilityNo id);
         public CmsFacilityRow GetFacility(int id);
         public IEnumerable<CmsFacilityRow> GetAllFacilityRows();
@@ -99,6 +105,31 @@ namespace FS1.Cms
         public bool ContainsDefaultItem(int id)
         {
             return CmsManager.ContainsDefaultItem(id);
+        }
+
+        public CmsEnumTextRow GetEnumText(EnumTextNo id)
+        {
+            return CmsManager.GetEnumText(id);
+        }
+
+        public CmsEnumTextRow GetEnumText(int id)
+        {
+            return CmsManager.GetEnumText(id);
+        }
+
+        public IEnumerable<CmsEnumTextRow> GetAllEnumTextRows()
+        {
+            return CmsManager.GetAllEnumTextRows();
+        }
+
+        public bool ContainsEnumText(EnumTextNo id)
+        {
+            return CmsManager.ContainsEnumText(id.Value);
+        }
+
+        public bool ContainsEnumText(int id)
+        {
+            return CmsManager.ContainsEnumText(id);
         }
 
         public CmsFacilityRow GetFacility(FacilityNo id)

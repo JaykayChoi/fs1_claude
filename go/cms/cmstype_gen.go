@@ -56,6 +56,29 @@ func (this *FDefaultItemNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// enum_text
+type FEnumTextNo int32
+
+const EnumTextNoInvalid FEnumTextNo = 0
+
+func (this FEnumTextNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FEnumTextNo) IsInvalid() bool {
+	return this == EnumTextNoInvalid
+}
+
+func (this FEnumTextNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FEnumTextNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FEnumTextNo(n)
+	return err
+}
+
 // facility
 type FFacilityNo int32
 

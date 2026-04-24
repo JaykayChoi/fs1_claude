@@ -1,6 +1,7 @@
 using System;
 using FS1.Cms;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace FS1.Game.World
 {
@@ -10,14 +11,32 @@ namespace FS1.Game.World
         public static event Action<FacilityId> FacilityClicked;
 
         private FacilityId facilityId;
+        private BoxCollider2D col;
+
+        private void Awake()
+        {
+            col = GetComponent<BoxCollider2D>();
+        }
 
         public void Setup(FacilityId id)
         {
             facilityId = id;
         }
 
-        private void OnMouseDown()
+        private void Update()
         {
+            if (!Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            Vector2 worldPos = UnityEngine.Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+            if (!col.OverlapPoint(worldPos))
+            {
+                return;
+            }
+
+            Debug.Log($"[TEMP] FacilityClickHandler: clicked facilityId={facilityId}");
             FacilityClicked?.Invoke(facilityId);
         }
     }

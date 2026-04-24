@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 6 tables
+        /// AUTO-GENERATED from schema: 7 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -94,8 +94,36 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 3. Verify FacilityTable asset
-                Debug.Log("3. Verifying CmsFacilityTable asset...");
+                // 3. Verify EnumTextTable asset
+                Debug.Log("3. Verifying CmsEnumTextTable asset...");
+                var enumTextTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset";
+                var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(enumTextTablePath);
+                
+                if (enumTextTable == null)
+                {
+                    Debug.LogError("✗ CmsEnumTextTable not found at: " + enumTextTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsEnumTextTable asset found at: " + enumTextTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(enumTextTablePath) + " bytes");
+                
+                // Initialize and check rows
+                enumTextTable.Initialize();
+                var enumTextRows = enumTextTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsEnumTextTable initialized: " + enumTextRows.Count + " rows");
+                
+                if (enumTextRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsEnumTextTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 4. Verify FacilityTable asset
+                Debug.Log("4. Verifying CmsFacilityTable asset...");
                 var facilityTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsFacilityTable.asset";
                 var facilityTable = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>(facilityTablePath);
                 
@@ -122,8 +150,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 4. Verify GoodsTable asset
-                Debug.Log("4. Verifying CmsGoodsTable asset...");
+                // 5. Verify GoodsTable asset
+                Debug.Log("5. Verifying CmsGoodsTable asset...");
                 var goodsTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsGoodsTable.asset";
                 var goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(goodsTablePath);
                 
@@ -150,8 +178,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 5. Verify ItemTable asset
-                Debug.Log("5. Verifying CmsItemTable asset...");
+                // 6. Verify ItemTable asset
+                Debug.Log("6. Verifying CmsItemTable asset...");
                 var itemTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsItemTable.asset";
                 var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(itemTablePath);
                 
@@ -178,8 +206,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 6. Verify ItemBoxTable asset
-                Debug.Log("6. Verifying CmsItemBoxTable asset...");
+                // 7. Verify ItemBoxTable asset
+                Debug.Log("7. Verifying CmsItemBoxTable asset...");
                 var itemBoxTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset";
                 var itemBoxTable = AssetDatabase.LoadAssetAtPath<CmsItemBoxTable>(itemBoxTablePath);
                 
@@ -207,9 +235,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("7. Checking specific data...");
+                Debug.Log("8. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("7. Checking specific data...");
+                Debug.Log("8. Checking specific data...");
                 
                 var sampleDefaultFacility = defaultFacilityTable.GetRow(1); // Using ID 1 as sample
                 if (sampleDefaultFacility == null)
@@ -253,6 +281,26 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("   ✓ DefaultItem 1 found");
+                
+                
+                var sampleEnumText = enumTextTable.GetRow(1); // Using ID 1 as sample
+                if (sampleEnumText == null)
+                {
+                    Debug.LogError("✗ EnumText 1 not found in CmsEnumTextTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ EnumText 1 found");
                 
                 
                 var sampleFacility = facilityTable.GetRow(1); // Using ID 1 as sample
@@ -390,9 +438,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("8. Verifying asset GUIDs...");
+                Debug.Log("9. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("8. Verifying asset GUIDs...");
+                Debug.Log("9. Verifying asset GUIDs...");
                 
                 var defaultFacilityTableGuid = AssetDatabase.AssetPathToGUID(defaultFacilityTablePath);
                 Debug.Log("   CmsDefaultFacilityTable GUID: " + defaultFacilityTableGuid);
@@ -410,6 +458,16 @@ namespace FS1.Editor.Cms
                 if (defaultItemTableGuid == "0000000000000000f000000000000000")
                 {
                     Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsDefaultItemTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var enumTextTableGuid = AssetDatabase.AssetPathToGUID(enumTextTablePath);
+                Debug.Log("   CmsEnumTextTable GUID: " + enumTextTableGuid);
+                
+                if (enumTextTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsEnumTextTable");
                     EditorApplication.Exit(1);
                     return;
                 }

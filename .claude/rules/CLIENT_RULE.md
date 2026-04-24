@@ -446,9 +446,24 @@ public sealed class PopupManager : MonoBehaviour
 
 All popup views extend `PopupViewBase`:
 - UXML: root's first child is `<block>__backdrop` (click → close); backdrop's first child is `<block>__panel` (StopPropagation).
-- `PopupViewBase` locates backdrop/panel via `root.ElementAt(0)` and `backdrop.ElementAt(0)` — no name coupling in base class.
+- `PopupViewBase` locates `root`/`backdrop`/`panel` lazily on the **first `OpenPopup()` call** (not in `Awake`) — UIDocument populates `rootVisualElement` in `OnEnable`, which runs after `Awake`.
 - `OpenPopup()` — shows and registers. `RequestClose()` — closes and unregisters.
 - `OpenPopupAsync()` — returns `Task<bool>` for confirmation dialogs. `SetResult(bool)` — resolves from within.
+
+**Popup instantiation pattern**: popups are **prefabs**, instantiated lazily on first use and cached for reuse. Call `Instantiate(prefab)` with **no parent argument** (scene root). Parenting to another transform causes the UIDocument to get height=0 and become invisible.
+
+```csharp
+// In the caller (e.g. MainView):
+[SerializeField] private MyPopupView myPopupViewPrefab;
+private MyPopupView myPopupViewInstance;
+
+private void OnSomethingClicked()
+{
+    if (myPopupViewInstance == null)
+        myPopupViewInstance = Instantiate(myPopupViewPrefab); // no parent
+    myPopupViewInstance.OpenPopup();
+}
+```
 
 **USS requirement**: `.popup__backdrop` must use `position: absolute; left: 0; right: 0; top: 0; bottom: 0;` to fill screen.
 

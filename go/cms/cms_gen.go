@@ -54,6 +54,24 @@ func (this FDefaultItemTable) KeyName() string {
 
 type FDefaultItemArr []*FDefaultItemRow
 
+type FEnumTextRow struct {
+	No    FEnumTextNo
+	Enum  string
+	Texts []string
+}
+
+func (this *FEnumTextRow) IsInvalid() bool {
+	return this.No == EnumTextNoInvalid
+}
+
+type FEnumTextTable map[FEnumTextNo]*FEnumTextRow
+
+func (this FEnumTextTable) KeyName() string {
+	return "No"
+}
+
+type FEnumTextArr []*FEnumTextRow
+
 type FFacilityRow struct {
 	No                  FFacilityNo
 	ItemNo              FItemNo
@@ -169,6 +187,8 @@ var DefaultFacility = make(FDefaultFacilityTable)
 var DefaultFacilityArr = make(FDefaultFacilityArr, 0)
 var DefaultItem = make(FDefaultItemTable)
 var DefaultItemArr = make(FDefaultItemArr, 0)
+var EnumText = make(FEnumTextTable)
+var EnumTextArr = make(FEnumTextArr, 0)
 var Facility = make(FFacilityTable)
 var FacilityArr = make(FFacilityArr, 0)
 var Goods = make(FGoodsTable)
@@ -185,6 +205,7 @@ func loadCms() error {
 	gTables = []ICmsTable{
 		DefaultFacility,
 		DefaultItem,
+		EnumText,
 		Facility,
 		Goods,
 		Item,
@@ -194,6 +215,7 @@ func loadCms() error {
 	gArrs = []interface{}{
 		&DefaultFacilityArr,
 		&DefaultItemArr,
+		&EnumTextArr,
 		&FacilityArr,
 		&GoodsArr,
 		&ItemArr,

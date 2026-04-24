@@ -20,15 +20,18 @@ namespace FS1.Core.Popup
         protected virtual void Awake()
         {
             UIDocument = GetComponent<UIDocument>();
-            root = UIDocument.rootVisualElement;
             popupManager = Object.FindAnyObjectByType<PopupManager>();
-            backdrop = root.ElementAt(0);
-            panel = backdrop.ElementAt(0);
-            root.style.display = DisplayStyle.None;
         }
 
         public void OpenPopup()
         {
+            if (backdrop == null)
+            {
+                root = UIDocument.rootVisualElement;
+                backdrop = root.ElementAt(0);
+                panel = backdrop.ElementAt(0);
+            }
+
             root.style.display = DisplayStyle.Flex;
             popupManager.RegisterPopup(this);
 

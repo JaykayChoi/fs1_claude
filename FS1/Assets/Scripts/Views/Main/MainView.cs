@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -12,64 +13,14 @@ namespace FS1.Views.Main
 {
     public sealed class MainView : HudViewBase
     {
-        private struct CatalogCategory
-        {
-            public string Icon;
-            public string Name;
-        }
-
         private struct CatalogItem
         {
             public string Name;
-            public int GoldCost;
-            public int Count;
-            public Color IconBgColor;
-            public string IconText;
+            public int CostAmount;
+            // TEMP: Facility CMS의 Sprite 필드를 아이콘으로 임시 사용. 추후 전용 UI 아이콘으로 교체 예정.
+            public Sprite FacilitySprite;
+            public Sprite PriceIconSprite;
         }
-
-        private static readonly CatalogCategory[] TempCategories =
-        {
-            new CatalogCategory { Icon = "*", Name = "빠른건설" },
-            new CatalogCategory { Icon = "o", Name = "항구·물류" },
-            new CatalogCategory { Icon = "T", Name = "자원채집" },
-            new CatalogCategory { Icon = "=", Name = "저장소" },
-            new CatalogCategory { Icon = "#", Name = "기초생산" },
-            new CatalogCategory { Icon = "~", Name = "가공·제작" },
-            new CatalogCategory { Icon = "!", Name = "동력" },
-            new CatalogCategory { Icon = "+", Name = "편의시설" },
-            new CatalogCategory { Icon = "x", Name = "방어" },
-        };
-
-        private static readonly Dictionary<int, CatalogItem[]> TempItems = new Dictionary<int, CatalogItem[]>
-        {
-            {
-                0, new[]
-                {
-                    new CatalogItem { Name = "선원 오두막", GoldCost = 120, Count = 3, IconBgColor = new Color(0.65f, 0.25f, 0.15f), IconText = "H" },
-                    new CatalogItem { Name = "사탕수수 농장", GoldCost = 80, Count = 5, IconBgColor = new Color(0.20f, 0.50f, 0.20f), IconText = "F" },
-                    new CatalogItem { Name = "코코넛 숲", GoldCost = 95, Count = 2, IconBgColor = new Color(0.40f, 0.40f, 0.40f), IconText = "W" },
-                    new CatalogItem { Name = "럼 증류소", GoldCost = 340, Count = 1, IconBgColor = new Color(0.15f, 0.50f, 0.60f), IconText = "D" },
-                    new CatalogItem { Name = "작은 부두", GoldCost = 260, Count = 1, IconBgColor = new Color(0.15f, 0.35f, 0.65f), IconText = "P" },
-                    new CatalogItem { Name = "어선 선착장", GoldCost = 150, Count = 4, IconBgColor = new Color(0.15f, 0.45f, 0.55f), IconText = "B" },
-                }
-            },
-            {
-                1, new[]
-                {
-                    new CatalogItem { Name = "목재 창고", GoldCost = 200, Count = 2, IconBgColor = new Color(0.50f, 0.35f, 0.15f), IconText = "S" },
-                    new CatalogItem { Name = "항구 등대", GoldCost = 480, Count = 1, IconBgColor = new Color(0.20f, 0.40f, 0.70f), IconText = "L" },
-                    new CatalogItem { Name = "화물 부두", GoldCost = 320, Count = 2, IconBgColor = new Color(0.25f, 0.45f, 0.60f), IconText = "C" },
-                }
-            },
-            {
-                2, new[]
-                {
-                    new CatalogItem { Name = "코코넛 농장", GoldCost = 110, Count = 4, IconBgColor = new Color(0.20f, 0.55f, 0.25f), IconText = "C" },
-                    new CatalogItem { Name = "사탕수수밭", GoldCost = 75, Count = 6, IconBgColor = new Color(0.30f, 0.60f, 0.20f), IconText = "S" },
-                    new CatalogItem { Name = "광산", GoldCost = 250, Count = 1, IconBgColor = new Color(0.45f, 0.40f, 0.35f), IconText = "M" },
-                }
-            },
-        };
 
         private MainViewModel viewModel;
 
@@ -80,7 +31,9 @@ namespace FS1.Views.Main
         private HudManager hudManager;
 
         [SerializeField]
-        private ManufactoryPopupView manufactoryPopupView;
+        private ManufactoryPopupView manufactoryPopupViewPrefab;
+
+        private ManufactoryPopupView manufactoryPopupViewInstance;
 
         // Resource labels
         private Label goldLabel;
@@ -116,6 +69,7 @@ namespace FS1.Views.Main
         private VisualElement buildCatalogCatList;
         private VisualElement buildCatalogList;
         private int selectedCategoryIndex;
+        private List<EConstructCategory> buildCatalogCategories;
 
         private struct MainViewShortcut
         {
@@ -192,10 +146,16 @@ namespace FS1.Views.Main
 
         private void OnFacilityClicked(FacilityId facilityId)
         {
-            if (manufactoryPopupView != null)
+            if (manufactoryPopupViewInstance == null)
             {
-                manufactoryPopupView.OpenPopup(facilityId);
+                manufactoryPopupViewInstance = Instantiate(manufactoryPopupViewPrefab);
+                Debug.Log("[TEMP] ManufactoryPopupView: new instance created");
             }
+            else
+            {
+                Debug.Log("[TEMP] ManufactoryPopupView: reusing existing instance");
+            }
+            manufactoryPopupViewInstance.OpenPopup(facilityId);
         }
 
         private void QueryElements()
@@ -331,12 +291,26 @@ namespace FS1.Views.Main
             }
 
             buildCatalogCatList.Clear();
+            buildCatalogCategories = new List<EConstructCategory>();
             selectedCategoryIndex = 0;
 
-            for (int i = 0; i < TempCategories.Length; i++)
+            CmsEx.EnumTextByEnum.TryGetValue(nameof(EConstructCategory), out List<string> texts);
+
+            foreach (EConstructCategory cat in Enum.GetValues(typeof(EConstructCategory)))
             {
-                int index = i;
-                Button tab = CreateCategoryTab(TempCategories[i], i == 0);
+                if (cat == EConstructCategory.None || cat == EConstructCategory.Max)
+                {
+                    continue;
+                }
+
+                string displayName = (texts != null && (int)cat < texts.Count)
+                    ? texts[(int)cat]
+                    : cat.ToString();
+
+                int index = buildCatalogCategories.Count;
+                buildCatalogCategories.Add(cat);
+
+                Button tab = CreateCategoryTab(displayName, index == 0);
                 tab.clicked += () => SelectCategory(index);
                 buildCatalogCatList.Add(tab);
             }
@@ -366,18 +340,50 @@ namespace FS1.Views.Main
         {
             buildCatalogList.Clear();
 
-            if (!TempItems.TryGetValue(categoryIndex, out CatalogItem[] items))
+            if (buildCatalogCategories == null || categoryIndex >= buildCatalogCategories.Count)
             {
                 return;
             }
 
-            foreach (CatalogItem item in items)
+            EConstructCategory cat = buildCatalogCategories[categoryIndex];
+            if (!CmsEx.FacilitiesByCategory.TryGetValue(cat, out List<CmsFacilityRow> facilities))
             {
-                buildCatalogList.Add(CreateItemCard(item));
+                return;
+            }
+
+            foreach (CmsFacilityRow facility in facilities)
+            {
+                buildCatalogList.Add(CreateItemCard(BuildCatalogItem(facility)));
             }
         }
 
-        private static Button CreateCategoryTab(CatalogCategory category, bool selected)
+        private static CatalogItem BuildCatalogItem(CmsFacilityRow facility)
+        {
+            string name = facility.ItemNoRow?.Name ?? string.Empty;
+
+            // TEMP: MaterialItemAmounts 배열의 첫 번째 원소를 가격으로 사용. 추후 다수 재료 지원 예정.
+            bool hasMaterial = facility.MaterialItemNosRows != null && facility.MaterialItemNosRows.Count > 0;
+            int costAmount = hasMaterial ? facility.MaterialItemAmounts[0] : 0;
+
+            Sprite facilitySprite = !string.IsNullOrEmpty(facility.Sprite)
+                ? Resources.Load<Sprite>(facility.Sprite)
+                : null;
+
+            // TEMP: 가격 아이콘은 첫 번째 재료 아이템의 Image를 사용. 추후 다수 재료 지원 예정.
+            Sprite priceIconSprite = hasMaterial && !string.IsNullOrEmpty(facility.MaterialItemNosRows[0].Image)
+                ? Resources.Load<Sprite>(facility.MaterialItemNosRows[0].Image)
+                : null;
+
+            return new CatalogItem
+            {
+                Name = name,
+                CostAmount = costAmount,
+                FacilitySprite = facilitySprite,
+                PriceIconSprite = priceIconSprite,
+            };
+        }
+
+        private static Button CreateCategoryTab(string displayName, bool selected)
         {
             var tab = new Button();
             tab.AddToClassList("build-catalog-tab");
@@ -386,10 +392,10 @@ namespace FS1.Views.Main
                 tab.AddToClassList("build-catalog-tab--selected");
             }
 
-            var icon = new Label(category.Icon);
+            var icon = new Label(displayName.Length > 0 ? displayName[0].ToString() : string.Empty);
             icon.AddToClassList("build-catalog-tab__icon");
 
-            var label = new Label(category.Name);
+            var label = new Label(displayName);
             label.AddToClassList("build-catalog-tab__label");
 
             tab.Add(icon);
@@ -404,20 +410,9 @@ namespace FS1.Views.Main
 
             var iconWrap = new VisualElement();
             iconWrap.AddToClassList("build-catalog-card__icon-wrap");
-            iconWrap.style.backgroundColor = item.IconBgColor;
-
-            var iconEmoji = new Label(item.IconText);
-            iconEmoji.AddToClassList("build-catalog-card__icon-emoji");
-            iconWrap.Add(iconEmoji);
-
-            if (item.Count > 0)
+            if (item.FacilitySprite != null)
             {
-                var badge = new VisualElement();
-                badge.AddToClassList("build-catalog-card__badge");
-                var badgeLabel = new Label(item.Count.ToString());
-                badgeLabel.AddToClassList("build-catalog-card__badge-label");
-                badge.Add(badgeLabel);
-                iconWrap.Add(badge);
+                iconWrap.style.backgroundImage = new StyleBackground(item.FacilitySprite);
             }
 
             var info = new VisualElement();
@@ -431,11 +426,12 @@ namespace FS1.Views.Main
 
             var coinBadge = new VisualElement();
             coinBadge.AddToClassList("build-catalog-card__coin-badge");
-            var coinLabel = new Label("G");
-            coinLabel.AddToClassList("build-catalog-card__coin-label");
-            coinBadge.Add(coinLabel);
+            if (item.PriceIconSprite != null)
+            {
+                coinBadge.style.backgroundImage = new StyleBackground(item.PriceIconSprite);
+            }
 
-            var costLabel = new Label(item.GoldCost.ToString());
+            var costLabel = new Label(item.CostAmount.ToString());
             costLabel.AddToClassList("build-catalog-card__cost-label");
 
             costRow.Add(coinBadge);

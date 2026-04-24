@@ -241,7 +241,7 @@ func getParseFunctionName(csharpType string) string {
 	case "List<double>":
 		return "ParseDoubleList"
 	case "List<string>":
-		return "" // List<string>은 파싱 함수 없이 직접 할당 (CSV에서 이미 파싱됨)
+		return "ParseStringList"
 	case "List<DateTime>":
 		return "ParseDateTimeList"
 	case "List<Vector2>":

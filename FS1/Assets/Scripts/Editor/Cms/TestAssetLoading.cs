@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 6 tables
+        /// AUTO-GENERATED from schema: 7 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
@@ -59,6 +59,25 @@ namespace FS1.Editor.Cms
             var defaultItemFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsDefaultItemTable.asset");
             Debug.Log("   Full path: " + defaultItemFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(defaultItemFullPath));
+            
+            // Test EnumTextTable loading
+            Debug.Log("\n1. Testing CmsEnumTextTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var enumTextTableResource = Resources.Load<CmsEnumTextTable>("Cms/CmsEnumTextTable");
+            Debug.Log("   Resources.Load result: " + (enumTextTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var enumTextTableAsset = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>("Assets/Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (enumTextTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var enumTextFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset");
+            Debug.Log("   Full path: " + enumTextFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(enumTextFullPath));
             
             // Test FacilityTable loading
             Debug.Log("\n1. Testing CmsFacilityTable loading...");
@@ -175,6 +194,19 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
+            var enumTextTestPaths = new[] {
+                "Cms/CmsEnumTextTable",
+                "Cms/EnumTextTable",
+                "CmsEnumTextTable",
+                "EnumTextTable"
+            };
+            
+            foreach (var path in enumTextTestPaths)
+            {
+                var testResource = Resources.Load<CmsEnumTextTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var facilityTestPaths = new[] {
                 "Cms/CmsFacilityTable",
                 "Cms/FacilityTable",
@@ -259,7 +291,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (defaultFacilityTableResource != null || defaultItemTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null)
+            
+            
+            
+            
+            if (defaultFacilityTableResource != null || defaultItemTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

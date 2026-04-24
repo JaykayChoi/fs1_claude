@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 6 tables
+    /// AUTO-GENERATED from schema: 7 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 6f; // 6 tables
+                float step = 1f / 7f; // 7 tables
                 
                 
                 // Import default_facility table
@@ -54,6 +54,12 @@ namespace FS1.Editor.Cms
                 // Import default_item table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_item table...", progress);
                 ImportCsvToScriptableObject<CmsDefaultItemTable, CmsDefaultItemRow>("DefaultItem", ParseDefaultItemRow);
+                progress += step;
+                
+                
+                // Import enum_text table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing enum_text table...", progress);
+                ImportCsvToScriptableObject<CmsEnumTextTable, CmsEnumTextRow>("EnumText", ParseEnumTextRow);
                 progress += step;
                 
                 
@@ -86,7 +92,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 6));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 7));
             }
             catch (Exception ex)
             {
@@ -120,6 +126,14 @@ namespace FS1.Editor.Cms
                     {
                         defaultItemTable.ClearRows();
                         EditorUtility.SetDirty(defaultItemTable);
+                    }
+                    
+                    // Clear enum_text table
+                    var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(ResourcesCmsPath + "CmsEnumTextTable.asset");
+                    if (enumTextTable != null)
+                    {
+                        enumTextTable.ClearRows();
+                        EditorUtility.SetDirty(enumTextTable);
                     }
                     
                     // Clear facility table
@@ -158,7 +172,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 6));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 7));
                 }
                 catch (Exception ex)
                 {
@@ -194,6 +208,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ DefaultItem.csv found: {0}", defaultItemCsvPath));
+                }
+                
+                var enumTextCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "EnumText.csv"));
+                if (!File.Exists(enumTextCsvPath))
+                {
+                    Debug.LogError(string.Format("EnumText.csv not found at: {0}", enumTextCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ EnumText.csv found: {0}", enumTextCsvPath));
                 }
                 
                 var facilityCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Facility.csv"));
@@ -257,6 +281,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ DefaultItemTable.asset found with {0} rows", defaultItemTable.GetAllRows().Count()));
+                }
+                
+                var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(ResourcesCmsPath + "CmsEnumTextTable.asset");
+                if (enumTextTable == null)
+                {
+                    Debug.LogError(string.Format("EnumTextTable.asset not found at: {0}CmsEnumTextTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ EnumTextTable.asset found with {0} rows", enumTextTable.GetAllRows().Count()));
                 }
                 
                 var facilityTable = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>(ResourcesCmsPath + "CmsFacilityTable.asset");
@@ -339,6 +373,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing default_item table...");
                 ImportCsvToScriptableObjectBatchMode<CmsDefaultItemTable, CmsDefaultItemRow>("DefaultItem", ParseDefaultItemRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing enum_text table...");
+                ImportCsvToScriptableObjectBatchMode<CmsEnumTextTable, CmsEnumTextRow>("EnumText", ParseEnumTextRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing facility table...");
                 ImportCsvToScriptableObjectBatchMode<CmsFacilityTable, CmsFacilityRow>("Facility", ParseFacilityRow);
                 
@@ -355,7 +392,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 6 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 7 tables.");
             }
             catch (Exception ex)
             {
@@ -419,6 +456,27 @@ namespace FS1.Editor.Cms
                             serializedObject.ApplyModifiedPropertiesWithoutUndo();
                             EditorUtility.SetDirty(defaultItemTable);
                             Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDefaultItemTable");
+                        }
+                    }
+                }
+                
+                // Fix script references for enum_text table
+                var enumTextTablePath = ResourcesCmsPath + "CmsEnumTextTable.asset";
+                var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(enumTextTablePath);
+                
+                if (enumTextTable != null)
+                {
+                    var serializedObject = new SerializedObject(enumTextTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(enumTextTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(enumTextTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsEnumTextTable");
                         }
                     }
                 }
@@ -511,7 +569,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 6 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 7 tables.");
             }
             catch (Exception ex)
             {
@@ -562,6 +620,27 @@ namespace FS1.Editor.Cms
                 
                 
                 Amount = ParseInt(values[3]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsEnumTextRow ParseEnumTextRow(string[] values)
+        {
+            // enum_text.csv format: no,enum,texts
+            var row = new CmsEnumTextRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                Enum = values[2],
+                
+                
+                Texts = ParseStringList(values[3]),
                 
                 
             };
@@ -1100,6 +1179,37 @@ namespace FS1.Editor.Cms
             return result;
         }
         
+        private static List<string> ParseStringList(string value)
+        {
+            var result = new List<string>();
+
+            if (string.IsNullOrEmpty(value))
+                return result;
+
+            // CSV format: `("None","기초 자원","가공 시설")` - remove outer parentheses
+            value = value.Trim('(', ')', ' ');
+            if (string.IsNullOrEmpty(value))
+                return result;
+
+            // Each item is quoted: `"None","기초 자원","가공 시설"`
+            // Strip outer quotes, then split by `","`
+            if (value.StartsWith("\"") && value.EndsWith("\""))
+            {
+                value = value.Substring(1, value.Length - 2);
+                var parts = value.Split(new[] { "\",\"" }, StringSplitOptions.None);
+                result.AddRange(parts);
+            }
+            else
+            {
+                // Fallback: unquoted comma-separated
+                var parts = value.Split(',');
+                foreach (var part in parts)
+                    result.Add(part.Trim());
+            }
+
+            return result;
+        }
+
         private static List<T> ParseEnumList<T>(string value) where T : struct, Enum
         {
             var result = new List<T>();

@@ -59,6 +59,24 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsEnumTextRow
+    {
+        public int No;
+        public string Enum;
+        public List<string> Texts;
+        
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public EnumTextNo GetCmsType()
+        {
+            return new EnumTextNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsFacilityRow
     {
         public int No;
@@ -190,6 +208,9 @@ namespace FS1.Cms
         private static CmsDefaultItemTable defaultItemTable;
         public static CmsDefaultItemTable DefaultItemTable => defaultItemTable;
         
+        private static CmsEnumTextTable enumTextTable;
+        public static CmsEnumTextTable EnumTextTable => enumTextTable;
+        
         private static CmsFacilityTable facilityTable;
         public static CmsFacilityTable FacilityTable => facilityTable;
         
@@ -232,6 +253,14 @@ namespace FS1.Cms
                 }
                 defaultItemTable.Initialize();
                 Debug.Log($"Loaded DefaultItemTable with {defaultItemTable.GetAllRows().Count()} rows");
+                
+                enumTextTable = Resources.Load<CmsEnumTextTable>("Cms/CmsEnumTextTable");
+                if (enumTextTable == null)
+                {
+                    throw new Exception($"Failed to load EnumTextTable from Resources/Cms/CmsEnumTextTable");
+                }
+                enumTextTable.Initialize();
+                Debug.Log($"Loaded EnumTextTable with {enumTextTable.GetAllRows().Count()} rows");
                 
                 facilityTable = Resources.Load<CmsFacilityTable>("Cms/CmsFacilityTable");
                 if (facilityTable == null)
@@ -335,6 +364,35 @@ namespace FS1.Cms
         public static bool ContainsDefaultItem(int id)
         {
             var table = GetDefaultItemTable();
+            return table?.Contains(id) ?? false;
+        }
+        
+        public static CmsEnumTextTable GetEnumTextTable()
+        {
+            EnsureInitialized();
+            return enumTextTable;
+        }
+
+        public static CmsEnumTextRow GetEnumText(int id)
+        {
+            var table = GetEnumTextTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsEnumTextRow GetEnumText(EnumTextNo id)
+        {
+            return GetEnumText(id.Value);
+        }
+
+        public static IEnumerable<CmsEnumTextRow> GetAllEnumTextRows()
+        {
+            var table = GetEnumTextTable();
+            return table?.GetAllRows() ?? new List<CmsEnumTextRow>();
+        }
+
+        public static bool ContainsEnumText(int id)
+        {
+            var table = GetEnumTextTable();
             return table?.Contains(id) ?? false;
         }
         
@@ -525,6 +583,8 @@ namespace FS1.Cms
             defaultFacilityTable = null;
             
             defaultItemTable = null;
+            
+            enumTextTable = null;
             
             facilityTable = null;
             

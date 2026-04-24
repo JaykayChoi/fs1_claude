@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 6 tables
+        /// AUTO-GENERATED from schema: 7 tables
         /// </summary>
         public static void RunTests()
         {
@@ -88,8 +88,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 4. Check FacilityTable
-                Debug.Log("4. Checking FacilityTable...");
+                // 4. Check EnumTextTable
+                Debug.Log("4. Checking EnumTextTable...");
+                var enumTextTable = CmsManager.GetEnumTextTable();
+                if (enumTextTable == null)
+                {
+                    Debug.LogError("✗ EnumTextTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var enumTextRows = CmsManager.GetAllEnumTextRows().ToList();
+                Debug.Log("   ✓ EnumTextTable loaded: " + enumTextRows.Count + " rows");
+                
+                if (enumTextRows.Count == 0)
+                {
+                    Debug.LogError("✗ EnumTextTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 5. Check FacilityTable
+                Debug.Log("5. Checking FacilityTable...");
                 var facilityTable = CmsManager.GetFacilityTable();
                 if (facilityTable == null)
                 {
@@ -109,8 +130,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 5. Check GoodsTable
-                Debug.Log("5. Checking GoodsTable...");
+                // 6. Check GoodsTable
+                Debug.Log("6. Checking GoodsTable...");
                 var goodsTable = CmsManager.GetGoodsTable();
                 if (goodsTable == null)
                 {
@@ -130,8 +151,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 6. Check ItemTable
-                Debug.Log("6. Checking ItemTable...");
+                // 7. Check ItemTable
+                Debug.Log("7. Checking ItemTable...");
                 var itemTable = CmsManager.GetItemTable();
                 if (itemTable == null)
                 {
@@ -151,8 +172,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 7. Check ItemBoxTable
-                Debug.Log("7. Checking ItemBoxTable...");
+                // 8. Check ItemBoxTable
+                Debug.Log("8. Checking ItemBoxTable...");
                 var itemBoxTable = CmsManager.GetItemBoxTable();
                 if (itemBoxTable == null)
                 {
@@ -173,9 +194,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("8. Checking specific items...");
+                Debug.Log("9. Checking specific items...");
                 // Check specific items
-                Debug.Log("8. Checking specific items...");
+                Debug.Log("9. Checking specific items...");
                 
                 var defaultFacility1 = CmsManager.GetDefaultFacility(1); // Using ID 1 as sample
                 if (defaultFacility1 == null)
@@ -219,6 +240,26 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("   ✓ DefaultItem 1 found");
+                
+                
+                var enumText1 = CmsManager.GetEnumText(1); // Using ID 1 as sample
+                if (enumText1 == null)
+                {
+                    Debug.LogError("✗ EnumText 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ EnumText 1 found");
                 
                 
                 var facility1 = CmsManager.GetFacility(1); // Using ID 1 as sample
@@ -366,6 +407,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ DefaultItemTable rows: " + CmsManager.GetAllDefaultItemRows().Count());
                 Debug.Log("✓ DefaultItem assets loaded from: Scripts/Cms/Resources/Cms/CmsDefaultItemTable.asset");
+                
+                Debug.Log("✓ EnumTextTable rows: " + CmsManager.GetAllEnumTextRows().Count());
+                Debug.Log("✓ EnumText assets loaded from: Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset");
                 
                 Debug.Log("✓ FacilityTable rows: " + CmsManager.GetAllFacilityRows().Count());
                 Debug.Log("✓ Facility assets loaded from: Scripts/Cms/Resources/Cms/CmsFacilityTable.asset");

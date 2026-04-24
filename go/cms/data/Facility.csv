@@ -1,8 +1,10 @@
 ﻿OID,No,ItemNo,FacilityType,ConstructCategory,Image,MaterialItemNos,MaterialItemAmounts,Width,Height,Sprite,IsPassable,IsStorable
 1,1,1000,House,None,,"(1)","",3,3,Facility_House1,FALSE,FALSE
-10,10,1009,Cropland,PrimarySite,,"(1)","(100)",2,2,Facility_Cropland,FALSE,TRUE
+10,10,1009,Cropland,PrimarySite,,"(1)","(100)",4,4,Facility_Cropland,FALSE,TRUE
 11,11,1010,Manufactory,SecondarySite,,"(1)","(1000)",3,3,Facility_Windmill,FALSE,TRUE
 12,12,1011,Manufactory,TertiarySite,,"(1)","(1000)",4,3,Facility_Bakehouse,FALSE,TRUE
+13,13,1012,Manufactory,SecondarySite,,"(1)","(1000)",4,3,Facility_Smelter,FALSE,TRUE
+14,14,1013,Manufactory,TertiarySite,,"(1)","(1000)",3,3,Facility_Blacksmith,FALSE,TRUE
 1000,1000,1999,Decoration,Decoration,,"(1)","(1000)",2,2,Facility_Deco_AbieskoreanaTree,FALSE,TRUE
 1001,1001,2000,Decoration,Decoration,,"(1)","(1000)",2,2,Facility_Deco_AdvancedChristmasTree,FALSE,TRUE
 1002,1002,2001,Decoration,Decoration,,"(1)","(1000)",2,2,Facility_Deco_AdvancedLollipopTree,FALSE,TRUE
@@ -93,5 +95,3 @@
 1087,1087,2086,Decoration,Decoration,,"(1)","(1000)",1,1,Facility_Deco_WinterCandle,FALSE,TRUE
 1088,1088,2087,Decoration,Decoration,,"(1)","(1000)",2,2,Facility_Deco_WinterMetasequoiaTree,FALSE,TRUE
 1089,1089,2088,Decoration,Decoration,,"(1)","(1000)",1,1,Facility_Deco_YellowMushroom,FALSE,TRUE
-1090,1090,2089,Decoration,Decoration,,"(1)","(1000)",1,1,Facility_Deco_YellowTulipGarden,FALSE,TRUE
-1091,1091,2090,Decoration,Decoration,,"(1)","(1000)",1,1,Facility_Deco_Reed,FALSE,TRUE

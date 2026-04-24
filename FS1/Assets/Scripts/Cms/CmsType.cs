@@ -106,6 +106,54 @@ namespace FS1.Cms
     }
     
     
+    public struct EnumTextNo : IEquatable<EnumTextNo>
+    {
+        public int Value { get; }
+        
+        public EnumTextNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(EnumTextNo id) => id.Value;
+        public static implicit operator EnumTextNo(int value) => new EnumTextNo(value);
+
+        public static EnumTextNo Invalid => new EnumTextNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(EnumTextNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is EnumTextNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(EnumTextNo left, EnumTextNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(EnumTextNo left, EnumTextNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct FacilityNo : IEquatable<FacilityNo>
     {
         public int Value { get; }

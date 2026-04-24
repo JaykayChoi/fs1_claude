@@ -30,7 +30,7 @@ enum_text:
     - name: enum
       type: string
     - name: texts
-      type: text
+      type: text.array
 
 goods:
   export: all

@@ -27,6 +27,14 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _LandMaskTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 479d59d832f978444b50df83d6496cc2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _TilesetTex:
         m_Texture: {fileID: 2800000, guid: 479d59d832f978444b50df83d6496cc2, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -36,7 +44,10 @@ Material:
     - _TileCount: 256
     - _TodOffset: 0
     m_Colors:
-    - _TilesInView: {r: 62, g: 36, b: 0, a: 0}
+    - _CameraWorldPos: {r: 757.85693, g: 304.5306, b: 0, a: 0}
+    - _TilesInView: {r: 252, g: 143, b: 0, a: 0}
     - _TilesetSizeInTiles: {r: 2, g: 1, b: 0, a: 0}
+    - _ViewTilesSize: {r: 161.89793, g: 91.06759, b: 0, a: 0}
+    - _WorldSize: {r: 2160, g: 1080, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

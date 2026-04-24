@@ -625,6 +625,37 @@ namespace FS1.Editor.Cms
             return result;
         }
         
+        private static List<string> ParseStringList(string value)
+        {
+            var result = new List<string>();
+
+            if (string.IsNullOrEmpty(value))
+                return result;
+
+            // CSV format: `("None","기초 자원","가공 시설")` - remove outer parentheses
+            value = value.Trim('(', ')', ' ');
+            if (string.IsNullOrEmpty(value))
+                return result;
+
+            // Each item is quoted: `"None","기초 자원","가공 시설"`
+            // Strip outer quotes, then split by `","`
+            if (value.StartsWith("\"") && value.EndsWith("\""))
+            {
+                value = value.Substring(1, value.Length - 2);
+                var parts = value.Split(new[] { "\",\"" }, StringSplitOptions.None);
+                result.AddRange(parts);
+            }
+            else
+            {
+                // Fallback: unquoted comma-separated
+                var parts = value.Split(',');
+                foreach (var part in parts)
+                    result.Add(part.Trim());
+            }
+
+            return result;
+        }
+
         private static List<T> ParseEnumList<T>(string value) where T : struct, Enum
         {
             var result = new List<T>();

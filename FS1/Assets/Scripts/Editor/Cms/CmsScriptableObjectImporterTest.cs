@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 6 tables
+    /// AUTO-GENERATED from schema: 7 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -37,6 +37,11 @@ namespace FS1.Editor.Cms
             var defaultItemCsvPath = Path.Combine(csvDataPath, "DefaultItem.csv");
             var defaultItemCsvExists = File.Exists(defaultItemCsvPath);
             Debug.Log("DefaultItem.csv 존재: " + defaultItemCsvExists + " (" + defaultItemCsvPath + ")");
+            
+            // EnumText.csv 파일 존재 확인
+            var enumTextCsvPath = Path.Combine(csvDataPath, "EnumText.csv");
+            var enumTextCsvExists = File.Exists(enumTextCsvPath);
+            Debug.Log("EnumText.csv 존재: " + enumTextCsvExists + " (" + enumTextCsvPath + ")");
             
             // Facility.csv 파일 존재 확인
             var facilityCsvPath = Path.Combine(csvDataPath, "Facility.csv");
@@ -74,6 +79,11 @@ namespace FS1.Editor.Cms
             var defaultItemTablePath = resourcesCmsPath + "CmsDefaultItemTable.asset";
             var defaultItemTableExists = File.Exists(defaultItemTablePath);
             Debug.Log("CmsDefaultItemTable.asset 존재: " + defaultItemTableExists + " (" + defaultItemTablePath + ")");
+            
+            // EnumTextTable.asset 파일 확인
+            var enumTextTablePath = resourcesCmsPath + "CmsEnumTextTable.asset";
+            var enumTextTableExists = File.Exists(enumTextTablePath);
+            Debug.Log("CmsEnumTextTable.asset 존재: " + enumTextTableExists + " (" + enumTextTablePath + ")");
             
             // FacilityTable.asset 파일 확인
             var facilityTablePath = resourcesCmsPath + "CmsFacilityTable.asset";
@@ -126,7 +136,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!defaultFacilityCsvExists && defaultItemCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists)
+            
+            
+            
+            
+            if (!defaultFacilityCsvExists && defaultItemCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -231,6 +245,31 @@ namespace FS1.Editor.Cms
                 {
                     var lines = File.ReadAllLines(defaultItemCsvPath);
                     Debug.Log("DefaultItem.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
+            var enumTextCsvPath = Path.Combine(csvDataPath, "EnumText.csv");
+            
+            if (File.Exists(enumTextCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(enumTextCsvPath);
+                    Debug.Log("EnumText.csv 파일 읽기 성공: " + lines.Length + " 줄");
                     
                     if (lines.Length > 0)
                     {
@@ -403,6 +442,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseEnumTextRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseEnumTextRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseEnumTextRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseEnumTextRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseFacilityRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseFacilityRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -531,6 +593,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var defaultItemGetAllMethod = defaultItemTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (defaultItemGetAllMethod != null));
+            
+            // CmsEnumTextTable 타입 확인
+            var enumTextTableType = typeof(CmsEnumTextTable);
+            Debug.Log("  CmsEnumTextTable 타입: " + enumTextTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var enumTextClearMethod = enumTextTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (enumTextClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var enumTextAddMethod = enumTextTableType.GetMethod("AddRow", new[] { typeof(CmsEnumTextRow) });
+            Debug.Log("  AddRow 메서드: " + (enumTextAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var enumTextGetAllMethod = enumTextTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (enumTextGetAllMethod != null));
             
             // CmsFacilityTable 타입 확인
             var facilityTableType = typeof(CmsFacilityTable);

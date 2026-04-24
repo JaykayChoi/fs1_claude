@@ -5,6 +5,7 @@ namespace FS1.Cms
     public static class CmsEx
     {
         private static Dictionary<string, List<string>> enumTextByEnum;
+        private static Dictionary<EConstructCategory, List<CmsFacilityRow>> facilitiesByCategory;
 
         /// <summary>
         /// Maps enum string name to display texts (e.g. "EConstructCategory" → ["None", "기초 자원", ...]).
@@ -22,9 +23,26 @@ namespace FS1.Cms
             }
         }
 
+        /// <summary>
+        /// Maps EConstructCategory to the list of facilities in that category.
+        /// Cached on first access. CmsManager.Initialize() must be called before use.
+        /// </summary>
+        public static Dictionary<EConstructCategory, List<CmsFacilityRow>> FacilitiesByCategory
+        {
+            get
+            {
+                if (facilitiesByCategory == null)
+                {
+                    LoadFacilitiesByCategory();
+                }
+                return facilitiesByCategory;
+            }
+        }
+
         public static void Clear()
         {
             enumTextByEnum = null;
+            facilitiesByCategory = null;
         }
 
         private static void LoadEnumText()
@@ -34,6 +52,21 @@ namespace FS1.Cms
             foreach (CmsEnumTextRow row in rows)
             {
                 enumTextByEnum[row.Enum] = row.Texts;
+            }
+        }
+
+        private static void LoadFacilitiesByCategory()
+        {
+            facilitiesByCategory = new Dictionary<EConstructCategory, List<CmsFacilityRow>>();
+            foreach (CmsFacilityRow row in CmsManager.GetAllFacilityRows())
+            {
+                EConstructCategory cat = row.ConstructCategory;
+                if (!facilitiesByCategory.TryGetValue(cat, out List<CmsFacilityRow> list))
+                {
+                    list = new List<CmsFacilityRow>();
+                    facilitiesByCategory[cat] = list;
+                }
+                list.Add(row);
             }
         }
     }
