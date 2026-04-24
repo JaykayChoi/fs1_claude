@@ -18,9 +18,6 @@ namespace FS1.Game.Ocean
         private OceanCamera oceanCamera;
 
         [SerializeField]
-        private CopyTextureRenderer copyTextureRenderer;
-
-        [SerializeField]
         private ShaderRenderer shaderRenderer;
 
         [SerializeField]
@@ -98,22 +95,11 @@ namespace FS1.Game.Ocean
             startPos = FindNearestSeaPosition(startPos);
 
             shipController.Init(startPos, collision, speedStrategy);
-            oceanCamera.Init(shipController);
+            oceanCamera.Init(shipController, config.MinZoom, config.MaxZoom);
             oceanCamera.OnWorldTileClicked += HandleWorldClick;
 
-            IWorldRenderer activeRenderer;
-            if (config.OceanRendererMode == OceanRendererMode.Shader && shaderRenderer != null)
-            {
-                shaderRenderer.Init(tilemapData, tileset);
-                if (copyTextureRenderer != null) copyTextureRenderer.gameObject.SetActive(false);
-                activeRenderer = shaderRenderer;
-            }
-            else
-            {
-                copyTextureRenderer.Init(tilemapData, tileset);
-                if (shaderRenderer != null) shaderRenderer.gameObject.SetActive(false);
-                activeRenderer = copyTextureRenderer;
-            }
+            shaderRenderer.Init(tilemapData, tileset);
+            IWorldRenderer activeRenderer = shaderRenderer;
 
             var driver = GetComponent<WorldTilemapRendererDriver>()
                       ?? gameObject.AddComponent<WorldTilemapRendererDriver>();

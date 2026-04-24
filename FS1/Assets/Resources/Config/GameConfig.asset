@@ -15,5 +15,6 @@ MonoBehaviour:
   controlMode: 0
   oceanSpeedMode: 0
   oceanFixedSpeed: 5
-  oceanRendererMode: 1
   oceanOnlyCanMoveToPort: 0
+  minZoom: 0.05
+  maxZoom: 4

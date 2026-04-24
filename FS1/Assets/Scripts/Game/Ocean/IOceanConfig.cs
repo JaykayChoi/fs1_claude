@@ -4,7 +4,8 @@ namespace FS1.Game.Ocean
     {
         OceanSpeedMode OceanSpeedMode { get; }
         float OceanFixedSpeed { get; }
-        OceanRendererMode OceanRendererMode { get; }
         bool OceanOnlyCanMoveToPort { get; }
+        float MinZoom { get; }
+        float MaxZoom { get; }
     }
 }

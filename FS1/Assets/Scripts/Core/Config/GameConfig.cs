@@ -16,13 +16,18 @@ namespace FS1.Core.Config
         [Range(1f, 20f)]
         public float oceanFixedSpeed = 5f;
 
-        public OceanRendererMode oceanRendererMode = OceanRendererMode.Shader;
-
         public bool oceanOnlyCanMoveToPort;
+
+        [Range(0.05f, 1f)]
+        public float minZoom = 0.25f;
+
+        [Range(1f, 16f)]
+        public float maxZoom = 4f;
 
         OceanSpeedMode IOceanConfig.OceanSpeedMode => oceanSpeedMode;
         float IOceanConfig.OceanFixedSpeed => oceanFixedSpeed;
-        OceanRendererMode IOceanConfig.OceanRendererMode => oceanRendererMode;
         bool IOceanConfig.OceanOnlyCanMoveToPort => oceanOnlyCanMoveToPort;
+        float IOceanConfig.MinZoom => minZoom;
+        float IOceanConfig.MaxZoom => maxZoom;
     }
 }

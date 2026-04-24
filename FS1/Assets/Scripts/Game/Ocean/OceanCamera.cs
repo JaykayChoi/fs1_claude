@@ -11,6 +11,8 @@ namespace FS1.Game.Ocean
         private float screenW;
         private float screenH;
         private float zoomScale = 1f;
+        private float minZoom = 0.5f;
+        private float maxZoom = 4f;
         private Vector2 panOffset;
 
         private bool isDragging;
@@ -28,9 +30,11 @@ namespace FS1.Game.Ocean
         public float ViewW => screenW / (OceanCoordConverter.TileSize * zoomScale);
         public float ViewH => screenH / (OceanCoordConverter.TileSize * zoomScale);
 
-        public void Init(ShipController shipController)
+        public void Init(ShipController shipController, float minZoomValue, float maxZoomValue)
         {
             ship = shipController;
+            minZoom = minZoomValue;
+            maxZoom = maxZoomValue;
             RefreshScreenDimensions();
         }
 
@@ -56,7 +60,7 @@ namespace FS1.Game.Ocean
             float scroll = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f)
             {
-                zoomScale = Mathf.Clamp(zoomScale * (scroll > 0f ? 1.1f : 0.9f), 0.5f, 4f);
+                zoomScale = Mathf.Clamp(zoomScale * (scroll > 0f ? 1.1f : 0.9f), minZoom, maxZoom);
             }
 
             // Begin drag/click sequence
