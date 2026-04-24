@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"fs1/runner/yml"
+	"strings"
 	"sync"
 
 	"fyne.io/fyne/v2"
@@ -44,13 +45,26 @@ func ShowBatStatusDialog(ymlFile string, bat string, cmds []string) {
 			}
 		})
 
+	stopOnError := false
+	for _, b := range ymlContent.Bats {
+		if b.Name == bat {
+			stopOnError = strings.EqualFold(b.OnError, "stop")
+			break
+		}
+	}
+
 	runBatDialog := dialog.NewCustomWithoutButtons("Bat status", runCmdList, GMainWin.window)
 	runBatDialog.Resize(fyne.NewSize(600, 800))
 	runBatDialog.Show()
 
 	go func() {
 		wg := sync.WaitGroup{}
+		stopped := false
 		for i, cmd := range cmds {
+			if stopped {
+				break
+			}
+
 			ymlCmd := ymlContent.FindCmd(cmd)
 			if ymlCmd == nil {
 				GMainWin.Warn(fmt.Errorf("Cannot find cmd: %s", cmd), nil)
@@ -73,6 +87,9 @@ func ShowBatStatusDialog(ymlFile string, bat string, cmds []string) {
 				}
 
 				if err != nil {
+					if stopOnError {
+						stopped = true
+					}
 					GMainWin.Warn(err, func() {
 						runBatDialog.Hide()
 					})
@@ -80,6 +97,9 @@ func ShowBatStatusDialog(ymlFile string, bat string, cmds []string) {
 				}
 
 				if exitcode != 0 {
+					if stopOnError {
+						stopped = true
+					}
 					GMainWin.Warn(fmt.Errorf("Exit code: %d", exitcode), func() {
 						runBatDialog.Hide()
 					})
@@ -93,6 +113,8 @@ func ShowBatStatusDialog(ymlFile string, bat string, cmds []string) {
 			runCmdList.Refresh()
 		}
 
-		runBatDialog.Hide()
+		if !stopped {
+			runBatDialog.Hide()
+		}
 	}()
 }

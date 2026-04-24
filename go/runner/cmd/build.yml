@@ -417,7 +417,7 @@ Bats:
 
   -
     Name: Cms full
-    OnError: Continue
+    OnError: Stop
     Cmds:
       - git submodule update
       - codegen 빌드
@@ -432,7 +432,7 @@ Bats:
 
   -
     Name: Cms minimal fast
-    OnError: Continue
+    OnError: Stop
     Cmds:
       - git submodule update
       - cmstool 실행

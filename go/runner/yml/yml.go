@@ -31,8 +31,9 @@ type FYmlCmd struct {
 }
 
 type FYmlBat struct {
-	Name string   `yaml:"Name"`
-	Cmds []string `yaml:"Cmds,flow"`
+	Name    string   `yaml:"Name"`
+	OnError string   `yaml:"OnError"`
+	Cmds    []string `yaml:"Cmds,flow"`
 }
 
 type FYmlContent struct {
