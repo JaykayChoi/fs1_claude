@@ -16,8 +16,9 @@ paths:
 * **Architecture Pattern**: MVVM (Model - View - ViewModel)
 * **DI Container**: VContainer (codegen-based, high-performance, Unity 6 officially compatible)
 * **UI Framework**: Unity UI Toolkit (UXML, USS) + UGUI (World Space UI only)
-* **Server Communication**: HTTP/REST via `ClientNetwork` singleton
-* **Async Processing**: UniTask (async/await-based)
+* **Server Communication**: HTTP/REST via `ClientNetwork` singleton (`UnityWebRequest` + `Newtonsoft.Json`)
+* **JSON Serialization**: Newtonsoft.Json (all network request/response serialization)
+* **Async Processing**: C# standard `async/await` (`System.Threading.Tasks.Task`) — UniTask is NOT used
 * **Static Data (Design Data)**: CMS pipeline — auto-generated from Excel → C# (`FS1.Cms` namespace)
 * **Design/Domain Knowledge**: Reference design docs via NotebookLM
 
@@ -33,14 +34,20 @@ paths:
 ```
 Assets/Scripts/
 ├── Core/                    # Core infrastructure
-│   ├── DI/                  # VContainer LifetimeScope (ProjectLifetimeScope)
 │   ├── Base/                # ViewModelBase, ReactiveProperty<T>
+│   ├── Config/              # GameConfig (ScriptableObject)
+│   ├── DI/                  # VContainer LifetimeScope (ProjectLifetimeScope)
+│   ├── Navigation/          # HudManager, HudViewBase, IHudView
+│   ├── Popup/               # PopupManager, PopupViewBase, IPopupView
 │   └── Utility/             # Helper classes (PlaceholderSprites, etc.)
+│   BootstrapController.cs   # (Core root) App entry point
 ├── Models/                  # Stores (AccountStore, etc.) — server data persistence via DI
 ├── ViewModels/              # Per-screen ViewModel (pure C#)
+│   ├── Common/              # Shared ViewModels (TopBarViewModel)
 │   ├── Login/
 │   └── Main/
 ├── Views/                   # View Controllers (MonoBehaviour)
+│   ├── Common/              # Shared Views (TopBarView)
 │   ├── Login/
 │   └── Main/
 ├── UI/                      # UXML + USS files
@@ -61,13 +68,20 @@ Assets/
 ### Namespace Conventions
 
 ```csharp
-namespace FS1.UI                  // UXML/USS related utilities
+namespace FS1.Core                // Core root (BootstrapController)
+namespace FS1.Core.Base           // ViewModelBase, ReactiveProperty<T>
+namespace FS1.Core.Config         // GameConfig
+namespace FS1.Core.DI             // ProjectLifetimeScope
+namespace FS1.Core.Navigation     // HudManager, HudViewBase, IHudView
+namespace FS1.Core.Popup          // PopupManager, PopupViewBase, IPopupView
 namespace FS1.ViewModels          // All ViewModels
-namespace FS1.Views               // All View Controllers
-namespace FS1.Views.Login         // Login views
-namespace FS1.Views.Main          // Main views
+namespace FS1.ViewModels.Common   // Shared ViewModels (TopBarViewModel)
 namespace FS1.ViewModels.Login    // Login view models
 namespace FS1.ViewModels.Main     // Main view models
+namespace FS1.Views               // All View Controllers
+namespace FS1.Views.Common        // Shared Views (TopBarView)
+namespace FS1.Views.Login         // Login views
+namespace FS1.Views.Main          // Main views
 ```
 
 ---
@@ -659,7 +673,7 @@ itemList.selectionType = SelectionType.Single;
 
 1. **Do not modify CMS static data**: Never modify auto-generated files (`Cms.cs`, `Const.cs`, `Enum.cs`). Access only via `ICmsProvider`.
 2. **Dependency Rule**: View → ViewModel → Model (one-way). No reverse references. No direct inter-Service dependencies.
-3. **Async**: Use `async Task` or `UniTask`. Pass `CancellationToken` to cancel on screen exit.
+3. **Async**: Use `async Task` (standard C# — UniTask is not installed). Pass `CancellationToken` to cancel on screen exit.
 4. **Network access**: ViewModels call `ClientNetwork.Instance` directly. Do NOT create `INetworkService` or `INavigationService` — these interfaces do not exist yet (see Section 19).
 5. **Block-scoped namespaces only**: Unity targets C# 9 — never use file-scoped `namespace X;`.
 
