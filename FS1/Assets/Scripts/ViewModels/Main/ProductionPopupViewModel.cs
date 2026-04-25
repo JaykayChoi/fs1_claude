@@ -7,7 +7,7 @@ using FS1.Network;
 
 namespace FS1.ViewModels.Main
 {
-    public sealed class ManufactoryPopupViewModel : ViewModelBase
+    public sealed class ProductionPopupViewModel : ViewModelBase
     {
         public sealed class RecipeModel
         {

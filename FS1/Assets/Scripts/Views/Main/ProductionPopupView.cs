@@ -10,7 +10,7 @@ using VContainer;
 
 namespace FS1.Views.Main
 {
-    public sealed class ManufactoryPopupView : PopupViewBase
+    public sealed class ProductionPopupView : PopupViewBase
     {
         private struct CharacterStub
         {
@@ -25,7 +25,7 @@ namespace FS1.Views.Main
             new CharacterStub { Name = "Lena", Role = "Merchant" },
         };
 
-        private ManufactoryPopupViewModel viewModel;
+        private ProductionPopupViewModel viewModel;
         private Label titleLabel;
         private Button closeButton;
         private ListView recipeList;
@@ -38,7 +38,7 @@ namespace FS1.Views.Main
             var cmsProvider = new CmsProvider();
 
             viewModel?.Dispose();
-            viewModel = new ManufactoryPopupViewModel();
+            viewModel = new ProductionPopupViewModel();
             viewModel.Initialize(facilityId, store, cmsProvider);
 
             base.OpenPopup();
@@ -72,10 +72,10 @@ namespace FS1.Views.Main
 
         private void QueryElements()
         {
-            titleLabel = root.Q<Label>("manufactory-popup__title");
-            closeButton = root.Q<Button>("manufactory-popup__close-button");
-            recipeList = root.Q<ListView>("manufactory-popup__recipe-list");
-            characterSection = root.Q<VisualElement>("manufactory-popup__character-section");
+            titleLabel = root.Q<Label>("production-popup__title");
+            closeButton = root.Q<Button>("production-popup__close-button");
+            recipeList = root.Q<ListView>("production-popup__recipe-list");
+            characterSection = root.Q<VisualElement>("production-popup__character-section");
         }
 
         private void SetupRecipeList()
@@ -120,7 +120,7 @@ namespace FS1.Views.Main
 
         private void BindRecipeItem(VisualElement element, int index)
         {
-            ManufactoryPopupViewModel.RecipeModel recipe = viewModel.Recipes[index];
+            ProductionPopupViewModel.RecipeModel recipe = viewModel.Recipes[index];
             element.Q<Label>("recipe-item__product-name").text = recipe.ProductName;
             element.Q<Label>("recipe-item__product-amount").text = $"x{recipe.ProductAmount}";
 

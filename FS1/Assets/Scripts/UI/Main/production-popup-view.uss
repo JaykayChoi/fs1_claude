@@ -9,7 +9,7 @@
     justify-content: center;
 }
 
-.manufactory-popup__panel {
+.production-popup__panel {
     width: 800px;
     height: 560px;
     background-color: rgb(20, 20, 30);
@@ -18,7 +18,7 @@
     overflow: hidden;
 }
 
-.manufactory-popup__header {
+.production-popup__header {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
@@ -28,13 +28,13 @@
     border-bottom-color: rgb(60, 60, 80);
 }
 
-.manufactory-popup__title {
+.production-popup__title {
     font-size: 28px;
     color: rgb(240, 240, 240);
     -unity-font-style: bold;
 }
 
-.manufactory-popup__close-button {
+.production-popup__close-button {
     width: 40px;
     height: 40px;
     border-radius: 20px;
@@ -45,16 +45,16 @@
     -unity-text-align: middle-center;
 }
 
-.manufactory-popup__close-button:hover {
+.production-popup__close-button:hover {
     background-color: rgb(80, 80, 110);
 }
 
-.manufactory-popup__body {
+.production-popup__body {
     flex-direction: row;
     flex-grow: 1;
 }
 
-.manufactory-popup__recipe-section {
+.production-popup__recipe-section {
     flex: 1;
     border-right-width: 1px;
     border-right-color: rgb(60, 60, 80);
@@ -62,20 +62,20 @@
     flex-direction: column;
 }
 
-.manufactory-popup__character-section {
+.production-popup__character-section {
     flex: 1;
     padding: 16px;
     flex-direction: column;
 }
 
-.manufactory-popup__section-title {
+.production-popup__section-title {
     font-size: 20px;
     color: rgb(160, 160, 170);
     margin-bottom: 12px;
     -unity-font-style: bold;
 }
 
-.manufactory-popup__recipe-list {
+.production-popup__recipe-list {
     flex-grow: 1;
 }
 

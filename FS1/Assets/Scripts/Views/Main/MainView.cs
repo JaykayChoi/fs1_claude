@@ -41,7 +41,7 @@ namespace FS1.Views.Main
         private HudManager hudManager;
 
         [SerializeField]
-        private ManufactoryPopupView manufactoryPopupViewPrefab;
+        private ProductionPopupView productionPopupViewPrefab;
 
         [SerializeField]
         private GameConfig gameConfig;
@@ -52,7 +52,7 @@ namespace FS1.Views.Main
         [SerializeField]
         private CameraFollow cameraFollow;
 
-        private ManufactoryPopupView manufactoryPopupViewInstance;
+        private ProductionPopupView productionPopupViewInstance;
 
         // Profile
         private Label avatarInitial;
@@ -194,11 +194,11 @@ namespace FS1.Views.Main
 
         private void OnFacilityClicked(FacilityId facilityId)
         {
-            if (manufactoryPopupViewInstance == null)
+            if (productionPopupViewInstance == null)
             {
-                manufactoryPopupViewInstance = Instantiate(manufactoryPopupViewPrefab);
+                productionPopupViewInstance = Instantiate(productionPopupViewPrefab);
             }
-            manufactoryPopupViewInstance.OpenPopup(facilityId);
+            productionPopupViewInstance.OpenPopup(facilityId);
         }
 
         private void QueryElements()

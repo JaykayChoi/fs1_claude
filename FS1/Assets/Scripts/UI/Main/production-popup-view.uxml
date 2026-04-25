@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <Style src="production-popup-view.uss" />
+    <ui:VisualElement name="production-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="production-popup__panel" class="production-popup__panel">
+            <ui:VisualElement name="production-popup__header" class="production-popup__header">
+                <ui:Label name="production-popup__title" class="production-popup__title" text="" />
+                <ui:Button name="production-popup__close-button" class="production-popup__close-button" text="✕" />
+            </ui:VisualElement>
+            <ui:VisualElement name="production-popup__body" class="production-popup__body">
+                <ui:VisualElement name="production-popup__recipe-section" class="production-popup__recipe-section">
+                    <ui:Label class="production-popup__section-title" text="Recipes" />
+                    <ui:ListView name="production-popup__recipe-list" class="production-popup__recipe-list"
+                                 fixed-item-height="120" />
+                </ui:VisualElement>
+                <ui:VisualElement name="production-popup__character-section" class="production-popup__character-section">
+                    <ui:Label class="production-popup__section-title" text="Workers" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

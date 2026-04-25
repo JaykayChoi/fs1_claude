@@ -1398,7 +1398,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Views.Main.MainView
   popupManager: {fileID: 1422498201}
   hudManager: {fileID: 1238017366}
-  manufactoryPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}
+  productionPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}
   gameConfig: {fileID: 11400000, guid: 70a08b43d17af944ba3a62c2f5e5d947, type: 2}
   playerController: {fileID: 1390840529}
   cameraFollow: {fileID: 1226090298}

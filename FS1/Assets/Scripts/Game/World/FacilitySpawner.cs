@@ -128,7 +128,8 @@ namespace FS1.Game.World
 
                     GameObject spawnedGo = SpawnFacility(f.PosX, f.PosY, $"user_{f.Id}", facility);
                     if (spawnedGo != null
-                        && facility.FacilityType == EFacilityType.Manufactory
+                        && (facility.FacilityType == EFacilityType.Manufactory
+                            || facility.FacilityType == EFacilityType.Cropland)
                         && f.State >= EFacilityState.Placed)
                     {
                         AttachFacilityClickHandler(spawnedGo, f.Id, facility);
