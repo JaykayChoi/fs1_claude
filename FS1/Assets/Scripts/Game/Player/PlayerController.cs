@@ -37,6 +37,8 @@ namespace FS1.Game.Player
         private float touchTimer;
         private bool facingLeft;
 
+        public bool IsMovementBlocked { get; set; }
+
         [SerializeField]
         private bool useIsometricInput;
 
@@ -184,6 +186,11 @@ namespace FS1.Game.Player
         // Auto: autoMover 방향 사용 (키보드 입력 차단). Manual: InputAction 사용.
         private Vector2 GetRawMoveInput()
         {
+            if (IsMovementBlocked)
+            {
+                return Vector2.zero;
+            }
+
             if (gameConfig != null
                 && gameConfig.controlMode == ControlMode.Auto)
             {

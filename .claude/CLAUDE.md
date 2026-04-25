@@ -1,5 +1,5 @@
 <!-- OMC:START -->
-<!-- OMC:VERSION:4.11.6 -->
+<!-- OMC:VERSION:4.13.4 -->
 
 # oh-my-claudecode - Intelligent Multi-Agent Orchestration
 
@@ -111,6 +111,10 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - Claude **CAN run codegen** directly (e.g. `go/codegen/codegen.exe`, `graphify`, etc.)
 - To change auto-generated output, **edit the source schema/descriptor** (e.g. `go/codegen/schema/id.yml`, `go/codegen/protopro/desc/*.yml`) and re-run codegen
 - When issues are found that require CMS data changes (missing enum value, CSV parse error, etc.), explain the issue with options and **wait for user decision** — CMS data CSV/Excel files are managed directly by the user
+
+### Unity Editor Automation Rules
+- Unity Editor tasks (Inspector field wiring, scene edits, component setup, etc.) must be handled **directly by Claude** using the `unity-cli` skill — never ask the user to do them manually.
+- After code changes, always run `unity-cli refresh_unity --compile request` then `unity-cli console --type error` to confirm clean compilation.
 
 ### Knowledge Graphs (graphify)
 This project has two knowledge graphs:

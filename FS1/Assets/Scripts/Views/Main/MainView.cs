@@ -6,6 +6,9 @@ using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
+using FS1.Core.Config;
+using FS1.Game.Camera;
+using FS1.Game.Player;
 using FS1.Game.World;
 using FS1.ViewModels.Main;
 
@@ -35,6 +38,15 @@ namespace FS1.Views.Main
 
         [SerializeField]
         private ManufactoryPopupView manufactoryPopupViewPrefab;
+
+        [SerializeField]
+        private GameConfig gameConfig;
+
+        [SerializeField]
+        private PlayerController playerController;
+
+        [SerializeField]
+        private CameraFollow cameraFollow;
 
         private ManufactoryPopupView manufactoryPopupViewInstance;
 
@@ -528,6 +540,27 @@ namespace FS1.Views.Main
             if (buildCatalogPanel != null)
             {
                 buildCatalogPanel.EnableInClassList("hidden", !isOpen);
+            }
+
+            ApplyManualCatalogOverrides(isOpen);
+        }
+
+        private void ApplyManualCatalogOverrides(bool isOpen)
+        {
+            if (gameConfig == null
+                || gameConfig.controlMode != ControlMode.Manual)
+            {
+                return;
+            }
+
+            if (playerController != null)
+            {
+                playerController.IsMovementBlocked = isOpen;
+            }
+
+            if (cameraFollow != null)
+            {
+                cameraFollow.ForceDragPan = isOpen;
             }
         }
     }

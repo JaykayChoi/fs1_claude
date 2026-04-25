@@ -43,6 +43,8 @@ namespace FS1.Game.Camera
         private float previousPinchDistance;
         private bool isPinching;
 
+        public bool ForceDragPan { get; set; }
+
         private void Awake()
         {
             cam = GetComponent<UnityEngine.Camera>();
@@ -53,8 +55,9 @@ namespace FS1.Game.Camera
 
         private void LateUpdate()
         {
-            bool isHayDay = gameConfig != null
-                && gameConfig.controlMode == ControlMode.Auto;
+            bool isHayDay = (gameConfig != null
+                && gameConfig.controlMode == ControlMode.Auto)
+                || ForceDragPan;
 
             if (isHayDay)
             {
