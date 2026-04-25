@@ -1,10 +1,12 @@
 ---
-name: AI Image Post-Processing
-description: Techniques and tools for converting AI-generated game-asset images (solid-background) into game-ready transparent PNG sprites with correct footprint/pivot placement.
+name: AI Facility Image Post-Processing
+description: Techniques and tools for converting AI-generated facility sprite images (solid-background) into game-ready transparent PNG sprites with correct footprint/pivot placement.
 type: reference
 ---
 
-# AI Image Post-Processing for Game Assets
+> **Scope:** This document is for **facility sprites only** — buildings, manufactories, and animated world objects placed on the tile grid. For general AI image processing (UI icons, items, misc), see [`ai_image_processing.md`](ai_image_processing.md).
+
+# AI Image Post-Processing for Facility Sprites
 
 AI image generators (ChatGPT / Gemini / Midjourney / DALL-E / Stable Diffusion) cannot produce PNGs with alpha transparency. Every generated image arrives as opaque RGB on a solid or painted background. This document captures the pipeline for converting these outputs into game-ready sprites that match our footprint/pivot conventions.
 
@@ -132,13 +134,47 @@ Compute per-row opaque-pixel count (`row_fill = count(alpha > 128, axis=1)`). Sc
 
 For width, do the column-wise version.
 
-### Practical rule of thumb for FS1
+### Default canvas size rule (IMPORTANT)
 
-| Building visible size (after fit) | Recommended Width × Height (CMS) |
-|-----------------------------------|----------------------------------|
-| Wall body ≈ full sprite (95%+) | `Width × Height = sprite_tiles_W × sprite_tiles_H` |
-| Wall body ≈ 70–85% of sprite (typical pitched-roof building) | Drop the **height** dimension by 1 tile (the "missing" tile is the roof peak above the footprint). Example: 192×256 sprite with roof peak → CMS `Width=3, Height=3`. |
-| Wall body < 70% of sprite | **Regenerate** with a tighter prompt (footprint mismatch too large to salvage) |
+**Go big by default.** Buildings should look substantial and fill the tile grid with visual weight. A sprite that looks too small or timid in the editor is wrong — enlarge it.
+
+**Reference benchmark:** Bakehouse (CSV 4×3) → sprite **358×358 px** (~40% larger than the bare footprint canvas of 256×192). This is the target visual density to aim for.
+
+**Minimum canvas** (starting point, not the target):
+- Canvas height = `(footprintHeightTiles + 1) * 64` — adds 1 roof tile above footprint
+- Canvas width  = `footprintWidthTiles * 64`
+
+**If the building looks small in the editor, enlarge immediately** — increase canvas by 20–40% and re-run `strip_and_fit_facility.py`. Canvas size does NOT need to be a multiple of 64; free sizes like 270×270 or 358×358 are fine. The sprite size sets the visual scale; the CSV footprint sets the collision, independently.
+
+#### Proactive size check
+
+After placing a facility in the editor:
+- Does the building visually dominate its footprint tiles? → Good.
+- Does it look undersized or "floating" in the grid? → **Enlarge canvas by 30–50% and replace**.
+- Does the building clearly need more collision area (physically large structure)? → **Also increase CSV Width/Height** and update canvas to match.
+
+#### Exceptions — no roof tile / no enlargement
+
+| Type | Examples | Rule |
+|------|----------|------|
+| **Flat/tile-type** | Cropland, paved ground, rice paddy | Sprite = footprint exactly (`Width*64 × Height*64`). No vertical extension — these are ground-level with no height to Y-sort behind. |
+| **Small flat decorations** | Flower pots, small stones, flat holiday items | Use visual judgment. If no meaningful height, skip the +1 tile. If it has a pole, trunk, or stem, add it. |
+| **Animated single-row objects** | Reed, grass swaying | Sprite height = visual content height only; no extra roof tile. |
+
+### When to change CSV footprint vs. sprite canvas
+
+Both levers are valid and should be used aggressively when a building looks wrong:
+
+| Situation | Fix |
+|-----------|-----|
+| Building looks too small on its tiles | **Enlarge canvas 30–50%** — do this first before any other adjustment |
+| Building is clearly a large structure but CSV is too small | **Increase CSV Width/Height** (e.g. 3×3 → 4×4) AND enlarge canvas to match |
+| Building body ≈ 0–0.5 tiles taller than footprint | Normal — adds visual depth, no change needed |
+| Building body 1+ tiles taller than footprint | Increase CSV `Height` by 1 to give it more collision area, or accept it as visual-only overflow |
+| Building much narrower than CSV `Width` | Reduce CSV `Width` to match actual visual footprint |
+| Aspect ratio badly distorted on canvas | Change CSV to match image proportions, re-run script |
+
+When neither approach gives a good fit, **regenerate the image** with a better prompt.
 
 **CMS schema (`FS1/Assets/CmsRawData/Facility.csv`):** the only placement columns are `Width`, `Height`, `Sprite`, `IsPassable`. `Width × Height` IS the footprint AND the collision area — no separate sprite-size column exists. The sprite PNG pixel dimensions are derived from the asset file itself and may exceed `Width*64 × Height*64` for buildings with roof peaks extending above the footprint.
 
@@ -261,13 +297,13 @@ AnimationClip:
   m_AnimationClipSettings:
     m_LoopTime: 1
     m_StopTime: 1
-  # ... (see Facility_Deco_Reed.anim for full template)
+  # ... (see Facility_Bakehouse.anim for full template)
 ```
 
 **5. Create `Facility_{Name}.controller`** — AnimatorController YAML referencing the clip GUID:
 ```yaml
 m_Motion: {fileID: 7400000, guid: {GUID_of_anim_file}, type: 2}
-# ... (see Facility_Deco_Reed.controller for full template)
+# ... (see Facility_Bakehouse.controller for full template)
 ```
 
 **6. Create `.meta` files** for `.anim` and `.controller`:
@@ -291,8 +327,8 @@ NativeFormatImporter:
 ### Reference files
 
 Use these as copy-paste templates:
-- `FS1/Assets/Resources/Art/Facility/Facility_Deco_Reed.anim`
-- `FS1/Assets/Resources/Art/Facility/Facility_Deco_Reed.controller`
+- `FS1/Assets/Resources/Art/Facility/Facility_Bakehouse.anim`
+- `FS1/Assets/Resources/Art/Facility/Facility_Bakehouse.controller`
 
 ## Related
 

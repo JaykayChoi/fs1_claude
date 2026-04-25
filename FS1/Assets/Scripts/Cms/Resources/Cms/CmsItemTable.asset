@@ -1287,6 +1287,32 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingText: 
+  - No: 2089
+    Name: "\uB178\uB780\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: 
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
+  - No: 2090
+    Name: "\uAC08\uB300"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: 
+    DescriptionText: 
+    TooltipNameText: 
+    TooltipDescriptionText: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingText: 
   - No: 3000
     Name: "\uBC00"
     ItemType: 3

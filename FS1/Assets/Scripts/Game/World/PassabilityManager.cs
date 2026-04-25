@@ -14,7 +14,7 @@ namespace FS1.Game.World
         /// GameObject name for the runtime-created collision Grid.
         /// Other code looking up the main game Grid should skip this one.
         /// </summary>
-        public const string FlatCollisionGridName = "IsoCollisionGrid";
+        public const string FlatCollisionGridName = "FlatCollisionGrid";
 
         [SerializeField]
         private Tilemap colliderTilemap;
@@ -47,11 +47,11 @@ namespace FS1.Game.World
         private void Awake()
         {
             Instance = this;
-            SetupIsoColliderTilemap();
+            SetupColliderTilemap();
             CreateBlockingTile();
         }
 
-        private void SetupIsoColliderTilemap()
+        private void SetupColliderTilemap()
         {
             if (colliderTilemap != null)
             {
@@ -61,7 +61,7 @@ namespace FS1.Game.World
             var gridGo = new GameObject(FlatCollisionGridName);
             gridGo.AddComponent<Grid>();
 
-            var tilemapGo = new GameObject("IsoCollisionTilemap");
+            var tilemapGo = new GameObject("FlatCollisionTilemap");
             tilemapGo.transform.SetParent(gridGo.transform, false);
 
             colliderTilemap = tilemapGo.AddComponent<Tilemap>();

@@ -65,7 +65,7 @@ Tile counts below are **TopDown rectangular cells** (cellSize 1 × 1). With orth
 - [ground_map_system.md](ground_map_system.md) — How to change ground map image or resize the map
 - [facility_anchor_convention.md](facility_anchor_convention.md) — Sprite pivot + world-placement rules for TopDown rectangular grid (and QV archive)
 - [facility_sprite_prompt_template.md](facility_sprite_prompt_template.md) — AI image-generation prompt template for TopDown facility sprites
-- [ai_image_postprocessing.md](ai_image_postprocessing.md) — AI image post-processing (alpha stripping, crop/fit, footprint inference)
+- [ai_facility_image_postprocessing.md](ai_facility_image_postprocessing.md) — AI image post-processing (alpha stripping, crop/fit, footprint inference)
 
 ## Island Design System
 
@@ -199,18 +199,18 @@ PassabilityManager manages tile blocking for water, objects, and buildings via a
 
 > **Rule: passability grid dim ≤ ~2 × islandWidth (empirical per-map max).**
 >
-> **Why:** Unity's `TilemapCollider2D` on an iso layout (`cellSize 1×0.5`) exhibits a wrap-around bug at a grid-size threshold that depends on map size. Tested safe maxes: `islandWidth=60 → grid 120`, `islandWidth=64 → grid 148`. Above the threshold, tiles at the upper-right of the iso diamond visually relocate to the lower-left. Confirmed reproducible even with `CompositeCollider2D` removed, so the bug is in `TilemapCollider2D` or `Tilemap` core.
+> **Why:** This limit was established while investigating a Unity `TilemapCollider2D` wrap-around bug that appeared on the (now-archived) iso passability grid. The flat rectangular collision grid used in TopDown mode does not reproduce the bug, but the conservative size limit remains as a safe default. Full investigation history in `unsolved_problem/iso_tilemap_collider_wrap_bug.md`.
 >
-> **How to apply:** pick the passability grid size conservatively (`2 × islandWidth` or slightly more if empirically verified). Full details, investigation, and alternative approaches documented in `unsolved_problem/iso_tilemap_collider_wrap_bug.md`.
+> **How to apply:** pick the passability grid size conservatively (`2 × islandWidth` or slightly more if empirically verified).
 
 ### Unblocking Tiles Under Objects (Dock, Bridge, etc.)
 
-Objects placed over water (dock, future bridge) need their iso cells unblocked so the player can walk on them.
+Objects placed over water (dock, future bridge) need their cells unblocked so the player can walk on them.
 
 - `IslandTilemapBuilder.UnblockDockTiles()` runs after `BlockImpassableTiles()` in `BuildIsland()`
-- Finds `GameObject.Find("Dock")`, gets `SpriteRenderer.bounds` (world-space AABB), converts AABB corners to iso cell coords via `gx = wx + 2·wy`, `gy = −wx + 2·wy`, then iterates the cell bounding box and calls `pm.SetPassable()` for cells whose world centers lie inside the AABB
-- **Do NOT treat world-space bounds coordinates as iso cell indices directly** — that creates a misaligned diamond-shaped passable hole far from the Dock (historic bug, fixed 2026-04-19)
-- Any new walkable-over-water object should follow the same pattern: find by name, get world AABB, convert to iso cells
+- Finds `GameObject.Find("Dock")`, gets `SpriteRenderer.bounds` (world-space AABB), converts to rectangular cell coords via `gx = floor(wx / cellSize.x)`, iterates cell bounding box, calls `pm.SetPassable()` for cells whose world centers lie inside the AABB
+- **Do NOT use iso coordinate formulas** (`gx = wx + 2·wy` etc.) — these are QV-archive math only; TopDown uses simple world/cellSize division
+- Any new walkable-over-water object should follow the same pattern: find by name, get world AABB, divide by cellSize for rectangular cell indices
 
 ## Y-Sort Rendering
 

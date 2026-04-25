@@ -69,7 +69,7 @@ Example: the `Facility_House_1` row has `Width=3, Height=3, Sprite=Facility_Hous
 3. The sprite's bottom edge is flush with the footprint's bottom edge. Any PNG pixels above row `Height*64 - 1` (measured from the PNG's own bottom) automatically render above the footprint with no extra bookkeeping — Unity's SpriteRenderer + Y-sort handles it.
 4. `PassabilityManager` blocks exactly the `Width × Height` footprint cells unless `IsPassable=TRUE`.
 
-This is the same "footprint ≠ sprite PNG bounds" pattern the QV archive uses — only the exact pixel-height extension differs per building. See `.claude/memory/art.md` Facility/Object Spec and `.claude/memory/ai_image_postprocessing.md` for how to derive `Width × Height` from a generated sprite.
+This is the same "footprint ≠ sprite PNG bounds" pattern the QV archive uses — only the exact pixel-height extension differs per building. See `.claude/memory/art.md` Facility/Object Spec and `.claude/memory/ai_facility_image_postprocessing.md` for how to derive `Width × Height` from a generated sprite.
 
 ### Occupied-cell enumeration (for passability / placement checks)
 ```
@@ -139,6 +139,6 @@ If you find yourself needing this convention, you are editing QV-archived code. 
 
 ## Related
 - `.claude/memory/facility_sprite_prompt_template.md` — AI prompt template for generating facility sprites
-- `.claude/memory/ai_image_postprocessing.md` — alpha stripping, crop/fit, footprint inference techniques
+- `.claude/memory/ai_facility_image_postprocessing.md` — alpha stripping, crop/fit, footprint inference techniques
 - `.claude/memory/tile_grid_system.md` — full tile/grid spec
 - `.omc/plans/topdown-restoration-plan.md` — architecture decision context

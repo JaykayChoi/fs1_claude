@@ -641,15 +641,16 @@ itemList.selectionType = SelectionType.Single;
 
 ## 14. View Mode Policy
 
-Two view modes (`GameConfig.ViewMode`): `TopDown` and `QuarterView`.
+**Active mode: TopDown (Rectangle grid, cellSize 1×1).** QuarterView is a frozen archive as of 2026-04-19.
 
-- **TopDown**: Maintenance only — fix regressions; no new TopDown-exclusive features.
-- **QuarterView** (isometric diamond grid, 2:1 ratio): **All new development targets this mode.**
+- **TopDown** (Rectangle grid, `cellSize (1,1,0)`): **All new development targets this mode.**
+- **QuarterView** (isometric diamond grid, 2:1 ratio): Frozen archive — lives under `*QV.cs` suffix + `MainSceneQV.unity`. Marked `[System.Obsolete]`. Do NOT extend.
 
 ### Rules
 - New spawner/placement/collision systems: use `Grid.CellToWorld()` — never hardcode cell-to-world math.
-- Direction-dependent input: align with isometric grid axes, not 45° screen diagonals (see `PlayerController.ApplyViewRemapping`).
-- Sprites/art for facilities and characters target isometric (quarter-view) composition.
+- Tile coordinates are **rectangular** (x = right, y = up). `WorldToCell()` on the main game grid must return consistent X on horizontal movement.
+- Sprites/art for facilities and characters target **top-down orthographic** composition.
+- Any `Iso`/`iso` naming in non-QV code is a remnant and should be replaced with `Flat`/`Rect` equivalents.
 
 ---
 

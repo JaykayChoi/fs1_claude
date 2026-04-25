@@ -50,7 +50,6 @@ namespace FS1.Editor.Cms
             Debug.Log("  IsInitialized: " + CmsManager.IsInitialized);
             
             CmsManager.Clear();
-            CmsEx.Clear();
             Debug.Log("✓ CmsManager.Clear() 성공");
         }
         catch (System.Exception e)
@@ -99,7 +98,6 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetDefaultFacilityTable() 성공: " + (defaultFacilityTable != null));
             
             CmsManager.Clear();
-            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -142,7 +140,6 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetDefaultItemTable() 성공: " + (defaultItemTable != null));
             
             CmsManager.Clear();
-            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -185,7 +182,6 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetEnumTextTable() 성공: " + (enumTextTable != null));
             
             CmsManager.Clear();
-            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -248,7 +244,6 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetFacilityTable() 성공: " + (facilityTable != null));
             
             CmsManager.Clear();
-            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -299,7 +294,6 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetGoodsTable() 성공: " + (goodsTable != null));
             
             CmsManager.Clear();
-            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -365,7 +359,6 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetItemTable() 성공: " + (itemTable != null));
             
             CmsManager.Clear();
-            CmsEx.Clear();
         }
         catch (System.Exception e)
         {
@@ -410,7 +403,6 @@ namespace FS1.Editor.Cms
             Debug.Log("✓ GetItemBoxTable() 성공: " + (itemBoxTable != null));
             
             CmsManager.Clear();
-            CmsEx.Clear();
         }
         catch (System.Exception e)
         {

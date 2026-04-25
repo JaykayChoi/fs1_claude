@@ -56,7 +56,7 @@ MonoBehaviour:
     Image: 
     MaterialItemNos: 01000000
     MaterialItemAmounts: e8030000
-    Width: 4
+    Width: 5
     Height: 3
     Sprite: Facility_Bakehouse
     IsPassable: 0
@@ -68,7 +68,7 @@ MonoBehaviour:
     Image: 
     MaterialItemNos: 01000000
     MaterialItemAmounts: e8030000
-    Width: 4
+    Width: 5
     Height: 3
     Sprite: Facility_Smelter
     IsPassable: 0
@@ -80,7 +80,7 @@ MonoBehaviour:
     Image: 
     MaterialItemNos: 01000000
     MaterialItemAmounts: e8030000
-    Width: 3
+    Width: 4
     Height: 3
     Sprite: Facility_Blacksmith
     IsPassable: 0
@@ -1163,5 +1163,29 @@ MonoBehaviour:
     Width: 1
     Height: 1
     Sprite: Facility_Deco_YellowMushroom
+    IsPassable: 0
+    IsStorable: 1
+  - No: 1090
+    ItemNo: 2089
+    FacilityType: 5
+    ConstructCategory: 4
+    Image: 
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: e8030000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Deco_YellowTulipGarden
+    IsPassable: 0
+    IsStorable: 1
+  - No: 1091
+    ItemNo: 2090
+    FacilityType: 5
+    ConstructCategory: 4
+    Image: 
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: e8030000
+    Width: 1
+    Height: 1
+    Sprite: Facility_Deco_Reed
     IsPassable: 0
     IsStorable: 1

@@ -91,7 +91,7 @@ CRITICAL:
 
 ## Post-processing after generation
 
-See `.claude/memory/ai_image_postprocessing.md` for the full technique catalog (alpha stripping, tight crop, fit-and-place, footprint inference). Short checklist:
+See `.claude/memory/ai_facility_image_postprocessing.md` for the full technique catalog (alpha stripping, tight crop, fit-and-place, footprint inference). Short checklist:
 
 1. **Download** to `reference/daily/<YYMMDD>/` folder for provenance.
 2. **Strip background** — AI cannot produce alpha, so the image arrives with a solid white (or painted vignette) background. Use `tools/python/strip_and_fit_facility.py --bg-mode solid-color` for solid white, or `--bg-mode dark-vignette` for painted backgrounds.
@@ -395,7 +395,7 @@ CRITICAL:
 ---
 
 ## Related
-- `.claude/memory/ai_image_postprocessing.md` — alpha stripping, crop/fit, footprint inference techniques
+- `.claude/memory/ai_facility_image_postprocessing.md` — alpha stripping, crop/fit, footprint inference techniques
 - `.claude/memory/facility_anchor_convention.md` — pivot / CellToWorld placement rules for TopDown rectangular grid (including sprite-vs-footprint separation)
 - `.claude/memory/tile_grid_system.md` — full tile/grid spec
 - `.claude/memory/art.md` — overall art direction and pipeline
