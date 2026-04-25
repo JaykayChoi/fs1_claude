@@ -405,7 +405,7 @@ block-name__element-name--modifier-name
 ## 7. Navigation
 
 ### Scene-Level Navigation
-Scene flow: **Bootstrap → Login → Main**. Use `SceneManager.LoadScene()` for scene transitions.
+Scene flow: **Bootstrap → Login → Home ↔ Ocean**. Use `SceneManager.LoadScene()` for scene transitions.
 
 ### In-Scene HUD Management (HudManager)
 
@@ -588,7 +588,8 @@ Network error → Separate handling:
 |-------|------|
 | Bootstrap | DI container init, CMS load, auth check |
 | Login | Authentication screen (ID/password, social login, etc.) |
-| Main | Primary gameplay scene. All UI overlaid on the game world (Additive loading). No separate lobby — game world is the main hub. |
+| Home | Primary settlement scene. Main HUD (MainView + TopBarView) persists via DontDestroyOnLoad singleton across scene transitions. Shows ConstructButton + OceanButton; OceanButton transitions to OceanScene. |
+| Ocean | World map naval scene. Shared HUD visible with HomeButton only (ConstructButton + OceanButton hidden); HomeButton returns to HomeScene. |
 
 ---
 

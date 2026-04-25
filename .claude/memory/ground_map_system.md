@@ -138,7 +138,7 @@ Why 3×? Iso cellSize is (1, 0.5) so the diamond fits the full rect only when `h
 - **Character collider**: `CircleCollider2D`, radius 0.05, offset (0, -0.3). Small radius keeps the circle well inside one iso diamond (inradius 0.224) so the character does not bleed into adjacent blocked cells via CompositeCollider2D polygon edges.
 - **Blocking tile sprite**: 64×32 px (matches iso cell 1×0.5 world) so per-tile collider does not extend past the cell.
 
-## Debug Console (MainScene)
+## Debug Console (HomeScene)
 
 - `grid` — toggle iso grid overlay
 - `collision` — toggle red diamond overlay for all blocked iso cells
@@ -196,8 +196,8 @@ Facilities on the map come from two sources:
 For initial tree placement, AI generated a position reference image (red dots on map), then `tools/python/parse_tree_positions.py` extracted positions into DefaultFacility.csv. This is NOT the general pipeline — it was a one-time aid for tree placement.
 
 ### CMS Initialization
-- Normal flow: BootstrapScene → LoginScene → MainScene
-- Fallback: If MainScene starts directly (dev testing), `DefaultFacilitySpawner` calls `CmsManager.Initialize()` itself
+- Normal flow: BootstrapScene → LoginScene → HomeScene
+- Fallback: If HomeScene starts directly (dev testing), `DefaultFacilitySpawner` calls `CmsManager.Initialize()` itself
 
 ### Codegen: NonSerialized + ResolveForeignKeys
 - FK reference fields in CMS Row classes use `[System.NonSerialized]` to prevent circular serialization (Item → ItemBox → Item cycle)

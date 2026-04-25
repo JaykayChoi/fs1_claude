@@ -10,7 +10,7 @@ Not required reading — consult when hitting unexpected issues.
 ### Player movement stops working after scene transition
 
 **Symptom**
-Character spawns in MainScene but WASD input does nothing.
+Character spawns in HomeScene but WASD input does nothing.
 `unity-cli exec` confirms `mapEnabled=False | moveEnabled=False`.
 
 **Root cause**
@@ -38,7 +38,7 @@ Physical separation means UI initialization never touches the Player asset.
 
 ## Unity Editor / unity-cli
 
-### Login via `ClientNetwork.ReqDevLogin()` does not transition to MainScene
+### Login via `ClientNetwork.ReqDevLogin()` does not transition to HomeScene
 
 **Symptom**
 Calling `ClientNetwork.Instance.ReqDevLogin()` from `unity-cli exec` logs
@@ -46,7 +46,7 @@ Calling `ClientNetwork.Instance.ReqDevLogin()` from `unity-cli exec` logs
 
 **Root cause**
 `ReqDevLogin` updates `AccountStore` but does not invoke `LoginViewModel.LoginSucceeded`.
-`LoginView` listens to `LoginSucceeded` to trigger `SceneManager.LoadScene("MainScene")`.
+`LoginView` listens to `LoginSucceeded` to trigger `SceneManager.LoadScene("HomeScene")`.
 
 **Fix**
 Use `LoginView.DevLoginForCliTest()` instead — it sets the TextField values and calls

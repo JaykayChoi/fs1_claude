@@ -35,7 +35,7 @@ return \"ok\";
 " --usings "FS1.Views.Login"
 ```
 
-`DevLoginForCliTest` sets the TextField values (triggering `OnAccountChanged`/`OnPasswordChanged`), then calls `OnSubmitClicked()` — identical to pressing the button. `LoginView` automatically transitions to `MainScene` after `LoginSucceeded` fires.
+`DevLoginForCliTest` sets the TextField values (triggering `OnAccountChanged`/`OnPasswordChanged`), then calls `OnSubmitClicked()` — identical to pressing the button. `LoginView` automatically transitions to `HomeScene` after `LoginSucceeded` fires.
 
 > **Note:** Do NOT use `ClientNetwork.Instance.ReqDevLogin()` directly — it bypasses `LoginViewModel` and `LoginSucceeded` never fires, so the scene transition does not happen.
 
@@ -72,11 +72,11 @@ Account is created automatically on first login.
 [AccountStore] Login saved: AccountId=..., Nickname=...
 ```
 
-**Expected result:** MainScene loads automatically.
+**Expected result:** HomeScene loads automatically.
 
 ### Step 3 — Character Movement
 
-1. In MainScene (after login completes)
+1. In HomeScene (after login completes)
 2. Press **WASD** or **Arrow keys**
 
 **Expected result:**
