@@ -55,11 +55,11 @@ namespace FS1.Game.Camera
 
         private void LateUpdate()
         {
-            bool isHayDay = (gameConfig != null
+            bool isDragPanActive = (gameConfig != null
                 && gameConfig.controlMode == ControlMode.Auto)
                 || ForceDragPan;
 
-            if (isHayDay)
+            if (isDragPanActive)
             {
                 HandleDragPan();
             }
