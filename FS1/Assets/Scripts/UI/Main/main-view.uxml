@@ -4,22 +4,6 @@
 
     <ui:VisualElement name="main-hud" class="main-hud screen" picking-mode="Ignore">
 
-        <!-- Top Left: Resource row (no panel, floating) -->
-        <ui:VisualElement name="main-hud__res-row" class="main-hud__res-row" picking-mode="Ignore">
-            <ui:VisualElement class="main-hud__res-cell" picking-mode="Ignore">
-                <ui:VisualElement name="main-hud__res-ico--gold" class="main-hud__res-ico" picking-mode="Ignore" />
-                <ui:Label name="main-hud__gold-label" class="main-hud__res-val" text="0" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement class="main-hud__res-cell" picking-mode="Ignore">
-                <ui:VisualElement name="main-hud__res-ico--diamond" class="main-hud__res-ico" picking-mode="Ignore" />
-                <ui:Label name="main-hud__gem-label" class="main-hud__res-val" text="0" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:VisualElement class="main-hud__res-cell" picking-mode="Ignore">
-                <ui:VisualElement name="main-hud__res-ico--pop" class="main-hud__res-ico" picking-mode="Ignore" />
-                <ui:Label name="main-hud__labor-label" class="main-hud__res-val" text="0/0" picking-mode="Ignore" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
         <!-- Top Right: Image icon buttons (unfold, event, mail, inven, extra-menu) -->
         <ui:VisualElement name="main-hud__top-right" class="main-hud__top-right" picking-mode="Ignore">
             <ui:Button name="main-hud__unfold-button" class="main-hud__ef-btn" />

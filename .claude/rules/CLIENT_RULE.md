@@ -745,7 +745,46 @@ Verify via `resolvedStyle`: position, size, background-color, background-image, 
 
 ---
 
-## 21. CmsEx Rule — No Raw CMS Iteration
+## 21. Shared UI Components (Common/)
+
+Reusable UI components that appear across multiple scenes or HUDs live in the `Common/` layer.
+
+### TopBarView — Currency Display (top-left)
+
+Displays the three primary currencies (Gold, Gem, Labor) in the top-left corner of the screen.
+
+| Layer | Path |
+|-------|------|
+| UXML | `UI/Common/top-bar.uxml` |
+| USS | `UI/Common/top-bar.uss` |
+| ViewModel | `ViewModels/Common/TopBarViewModel.cs` |
+| View | `Views/Common/TopBarView.cs` |
+
+**Scene setup** — add a dedicated GameObject (not a child of the main UI):
+
+```
+[TopBar GameObject]
+  ├─ UIDocument  (visualTreeAsset: top-bar.uxml, panelSettings: DefaultPanelSettings, sortingOrder: 1)
+  └─ TopBarView  (MonoBehaviour)
+```
+
+`sortingOrder: 1` places it above `MainView` (sortingOrder: 0) so the currencies render on top.
+
+**Data update** — external systems write to `TopBarView.ViewModel`:
+
+```csharp
+topBarView.ViewModel.Gold.Value = "1,000";
+topBarView.ViewModel.GemCount.Value = "50";
+topBarView.ViewModel.Labor.Value = "3/10";
+```
+
+**Adding a new currency slot** — extend `top-bar.uxml` with a new `top-bar__res-cell` and add a matching `ReactiveProperty<string>` to `TopBarViewModel`.
+
+**Do NOT** put currency labels back inside `main-view.uxml` or `MainViewModel`. TopBarView is the single owner.
+
+---
+
+## 22. CmsEx Rule — No Raw CMS Iteration
 
 **Never call `CmsManager.GetAllXxxRows()` and iterate the result to find a row by a non-primary field.** Instead, add a derived `Dictionary` to `CmsEx.cs` and use that.
 

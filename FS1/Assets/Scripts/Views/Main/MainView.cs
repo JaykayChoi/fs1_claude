@@ -50,11 +50,6 @@ namespace FS1.Views.Main
 
         private ManufactoryPopupView manufactoryPopupViewInstance;
 
-        // Resource labels
-        private Label goldLabel;
-        private Label gemLabel;
-        private Label laborLabel;
-
         // Profile
         private Label avatarInitial;
         private Label profileName;
@@ -175,10 +170,6 @@ namespace FS1.Views.Main
 
         private void QueryElements()
         {
-            goldLabel = root.Q<Label>("main-hud__gold-label");
-            gemLabel = root.Q<Label>("main-hud__gem-label");
-            laborLabel = root.Q<Label>("main-hud__labor-label");
-
             avatarInitial = root.Q<Label>("main-hud__avatar-initial");
             profileName = root.Q<Label>("main-hud__profile-name");
             xpFill = root.Q<VisualElement>("main-hud__xp-fill");
@@ -214,9 +205,6 @@ namespace FS1.Views.Main
             if (chatSendButton != null) chatSendButton.clicked += viewModel.OnChatSendClicked;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked += viewModel.OnBuildCatalogBackClicked;
 
-            viewModel.Gold.ValueChanged += OnGoldChanged;
-            viewModel.GemCount.ValueChanged += OnGemChanged;
-            viewModel.Labor.ValueChanged += OnLaborChanged;
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged += OnXpProgressChanged;
             viewModel.QuestGoal.ValueChanged += OnQuestGoalChanged;
@@ -235,9 +223,6 @@ namespace FS1.Views.Main
             if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked -= viewModel.OnBuildCatalogBackClicked;
 
-            viewModel.Gold.ValueChanged -= OnGoldChanged;
-            viewModel.GemCount.ValueChanged -= OnGemChanged;
-            viewModel.Labor.ValueChanged -= OnLaborChanged;
             viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged -= OnXpProgressChanged;
             viewModel.QuestGoal.ValueChanged -= OnQuestGoalChanged;
@@ -247,29 +232,11 @@ namespace FS1.Views.Main
 
         private void RefreshAll()
         {
-            OnGoldChanged(viewModel.Gold.Value);
-            OnGemChanged(viewModel.GemCount.Value);
-            OnLaborChanged(viewModel.Labor.Value);
             OnPlayerNameChanged(viewModel.PlayerName.Value);
             OnXpProgressChanged(viewModel.XpProgress.Value);
             OnQuestGoalChanged(viewModel.QuestGoal.Value);
             OnQuestSubChanged(viewModel.QuestSub.Value);
             OnBuildCatalogOpenChanged(viewModel.IsBuildCatalogOpen.Value);
-        }
-
-        private void OnGoldChanged(string value)
-        {
-            if (goldLabel != null) goldLabel.text = value;
-        }
-
-        private void OnGemChanged(string value)
-        {
-            if (gemLabel != null) gemLabel.text = value;
-        }
-
-        private void OnLaborChanged(string value)
-        {
-            if (laborLabel != null) laborLabel.text = value;
         }
 
         private void OnPlayerNameChanged(string value)

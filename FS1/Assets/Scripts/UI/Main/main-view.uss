@@ -12,54 +12,6 @@
     --hud-muted: rgb(122, 118, 107);
 }
 
-/* ── Resource row (top-left, no panel) ────────────── */
-.main-hud__res-row {
-    position: absolute;
-    top: 34px;
-    left: 42px;
-    flex-direction: row;
-    align-items: center;
-    gap: 34px;
-}
-
-.main-hud__res-cell {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    margin-right: 20px; /* 좌상단 재화의 3개 엘리먼트간에 간격 */
-}
-
-.main-hud__res-ico {
-    width: 44px;
-    height: 44px;
-    margin-right: 8px;
-    -unity-background-scale-mode: scale-to-fit;
-}
-
-#main-hud__res-ico--gold {
-    background-image: url("../../../Resources/Art/Items/Item_Gold.png");
-    width: 62px;
-    height: 62px;
-}
-
-#main-hud__res-ico--diamond {
-    background-image: url("../../../Resources/Art/Items/Item_Diamond.png");
-    width: 60px;
-    height: 60px;
-}
-
-#main-hud__res-ico--pop {
-    background-image: url("../../../Resources/Art/Items/Item_Pop.png");
-    width: 50px;
-    height: 50px;
-}
-
-.main-hud__res-val {
-    font-size: 34px;
-    color: var(--hud-ink);
-    -unity-font-style: bold;
-}
-
 /* ── Top-right borderless icon buttons ────────────── */
 .main-hud__top-right {
     position: absolute;

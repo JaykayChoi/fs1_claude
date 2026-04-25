@@ -1,0 +1,54 @@
+.top-bar {
+    flex-grow: 1;
+    width: 100%;
+    height: 100%;
+    --top-bar-ink: rgb(26, 25, 22);
+}
+
+/* ── Resource row (top-left) ────────────────────────── */
+.top-bar__res-row {
+    position: absolute;
+    top: 34px;
+    left: 42px;
+    flex-direction: row;
+    align-items: center;
+    gap: 34px;
+}
+
+.top-bar__res-cell {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    margin-right: 20px;
+}
+
+.top-bar__res-ico {
+    width: 44px;
+    height: 44px;
+    margin-right: 8px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+#top-bar__res-ico--gold {
+    background-image: url("../../../Resources/Art/Items/Item_Gold.png");
+    width: 62px;
+    height: 62px;
+}
+
+#top-bar__res-ico--diamond {
+    background-image: url("../../../Resources/Art/Items/Item_Diamond.png");
+    width: 60px;
+    height: 60px;
+}
+
+#top-bar__res-ico--pop {
+    background-image: url("../../../Resources/Art/Items/Item_Pop.png");
+    width: 50px;
+    height: 50px;
+}
+
+.top-bar__res-val {
+    font-size: 34px;
+    color: var(--top-bar-ink);
+    -unity-font-style: bold;
+}
