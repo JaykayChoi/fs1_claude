@@ -26,7 +26,7 @@ namespace FS1.Core
             await InitializeNetworkAsync();
 
             string nextScene = accountStore.IsLoggedIn
-                ? "MainScene"
+                ? "HomeScene"
                 : "LoginScene";
 
             Debug.Log($"[Bootstrap] Loading {nextScene}");

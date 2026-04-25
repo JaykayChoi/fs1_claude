@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.Navigation;
@@ -16,6 +17,9 @@ namespace FS1.Views.Main
 {
     public sealed class MainView : HudViewBase
     {
+        private static MainView instance;
+        private bool isActiveInstance;
+
         private struct CatalogItem
         {
             public string Name;
@@ -70,8 +74,10 @@ namespace FS1.Views.Main
         private VisualElement chatPanel;
         private Button chatSendButton;
 
-        // Construct button
+        // Construct button and scene navigation buttons
         private Button constructButton;
+        private Button oceanButton;
+        private Button homeButton;
 
         // Build catalog
         private VisualElement buildCatalogPanel;
@@ -88,8 +94,26 @@ namespace FS1.Views.Main
             public int SelectedCategoryIndex;
         }
 
+        private void Awake()
+        {
+            if (instance != null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            base.Awake();
+            instance = this;
+            isActiveInstance = true;
+            DontDestroyOnLoad(gameObject);
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
         private void Start()
         {
+            if (!isActiveInstance)
+            {
+                return;
+            }
             viewModel = new MainViewModel();
             hudManager.SetRoot(this);
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
@@ -105,6 +129,15 @@ namespace FS1.Views.Main
 
         private void OnDestroy()
         {
+            if (instance == this)
+            {
+                instance = null;
+                SceneManager.sceneLoaded -= OnSceneLoaded;
+            }
+            if (!isActiveInstance)
+            {
+                return;
+            }
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             UnbindEvents();
             viewModel?.Dispose();
@@ -187,6 +220,9 @@ namespace FS1.Views.Main
             chatSendButton = root.Q<Button>("main-hud__chat-send");
             constructButton = root.Q<Button>("main-hud__construct-button");
 
+            oceanButton = root.Q<Button>("main-hud__ocean-button");
+            homeButton = root.Q<Button>("main-hud__home-button");
+
             buildCatalogPanel = root.Q<VisualElement>("main-hud__build-catalog");
             buildCatalogBackButton = root.Q<Button>("main-hud__build-catalog-back");
             buildCatalogCatList = root.Q<VisualElement>("main-hud__build-catalog-cat-list");
@@ -202,6 +238,8 @@ namespace FS1.Views.Main
             if (invenButton != null) invenButton.clicked += viewModel.OnInvenClicked;
             if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
             if (constructButton != null) constructButton.clicked += viewModel.OnConstructClicked;
+            if (oceanButton != null) oceanButton.clicked += OnOceanButtonClicked;
+            if (homeButton != null) homeButton.clicked += OnHomeButtonClicked;
             if (chatSendButton != null) chatSendButton.clicked += viewModel.OnChatSendClicked;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked += viewModel.OnBuildCatalogBackClicked;
 
@@ -220,6 +258,8 @@ namespace FS1.Views.Main
             if (invenButton != null) invenButton.clicked -= viewModel.OnInvenClicked;
             if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
             if (constructButton != null) constructButton.clicked -= viewModel.OnConstructClicked;
+            if (oceanButton != null) oceanButton.clicked -= OnOceanButtonClicked;
+            if (homeButton != null) homeButton.clicked -= OnHomeButtonClicked;
             if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked -= viewModel.OnBuildCatalogBackClicked;
 
@@ -237,6 +277,7 @@ namespace FS1.Views.Main
             OnQuestGoalChanged(viewModel.QuestGoal.Value);
             OnQuestSubChanged(viewModel.QuestSub.Value);
             OnBuildCatalogOpenChanged(viewModel.IsBuildCatalogOpen.Value);
+            RefreshNavigationButtonVisibility();
         }
 
         private void OnPlayerNameChanged(string value)
@@ -499,17 +540,45 @@ namespace FS1.Views.Main
                 chatPanel.EnableInClassList("hidden", isOpen);
             }
 
-            if (constructButton != null)
-            {
-                constructButton.EnableInClassList("hidden", isOpen);
-            }
-
             if (buildCatalogPanel != null)
             {
                 buildCatalogPanel.EnableInClassList("hidden", !isOpen);
             }
 
+            RefreshNavigationButtonVisibility();
             ApplyManualCatalogOverrides(isOpen);
+        }
+
+        private void OnOceanButtonClicked() => SceneManager.LoadScene("OceanScene");
+
+        private void OnHomeButtonClicked() => SceneManager.LoadScene("HomeScene");
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            RefreshNavigationButtonVisibility();
+        }
+
+        private void RefreshNavigationButtonVisibility()
+        {
+            string sceneName = SceneManager.GetActiveScene().name;
+            bool inHome = sceneName == "HomeScene";
+            bool inOcean = sceneName == "OceanScene";
+            bool catalogOpen = viewModel != null && viewModel.IsBuildCatalogOpen.Value;
+
+            if (constructButton != null)
+            {
+                constructButton.EnableInClassList("hidden", !inHome || catalogOpen);
+            }
+
+            if (oceanButton != null)
+            {
+                oceanButton.EnableInClassList("hidden", !inHome || catalogOpen);
+            }
+
+            if (homeButton != null)
+            {
+                homeButton.EnableInClassList("hidden", !inOcean);
+            }
         }
 
         private void ApplyManualCatalogOverrides(bool isOpen)

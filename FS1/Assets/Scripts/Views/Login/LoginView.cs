@@ -209,7 +209,7 @@ namespace FS1.Views.Login
 
         private void OnAllStatusLoadedHandler()
         {
-            SceneManager.LoadScene("MainScene");
+            SceneManager.LoadScene("HomeScene");
         }
 
 #if UNITY_EDITOR

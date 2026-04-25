@@ -227,11 +227,18 @@
     -unity-text-align: middle-center;
 }
 
-/* ── Place Facility button (bottom-right) ─────────── */
-.main-hud__construct-btn {
+/* ── Bottom-right navigation button container ─────── */
+.main-hud__nav-btns {
     position: absolute;
     right: 42px;
     bottom: 42px;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+/* ── Place Facility button (relative inside nav-btns) */
+.main-hud__construct-btn {
     width: 148px;  /* 버튼 크기: 이 값과 아래 height 값을 같이 변경 */
     height: 148px;
     background-color: rgba(0, 0, 0, 0);
@@ -247,6 +254,46 @@
 }
 
 .main-hud__construct-btn:active {
+    scale: 0.92;
+}
+
+/* ── Ocean navigation button ──────────────────────── */
+.main-hud__ocean-btn {
+    width: 148px;
+    height: 148px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("../../../Resources/Art/UI/Icons/icon-ocean.png");
+    -unity-background-scale-mode: scale-to-fit;
+    border-width: 0;
+    padding: 0;
+    transition: opacity 0.12s ease-out;
+}
+
+.main-hud__ocean-btn:hover {
+    opacity: 0.65;
+}
+
+.main-hud__ocean-btn:active {
+    scale: 0.92;
+}
+
+/* ── Home navigation button ───────────────────────── */
+.main-hud__home-btn {
+    width: 148px;
+    height: 148px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("../../../Resources/Art/UI/Icons/icon-home.png");
+    -unity-background-scale-mode: scale-to-fit;
+    border-width: 0;
+    padding: 0;
+    transition: opacity 0.12s ease-out;
+}
+
+.main-hud__home-btn:hover {
+    opacity: 0.65;
+}
+
+.main-hud__home-btn:active {
     scale: 0.92;
 }
 

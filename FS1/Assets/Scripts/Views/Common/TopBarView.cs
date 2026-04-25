@@ -7,12 +7,25 @@ namespace FS1.Views.Common
     [RequireComponent(typeof(UIDocument))]
     public sealed class TopBarView : MonoBehaviour
     {
+        private static TopBarView instance;
+
         private TopBarViewModel viewModel;
         private Label goldLabel;
         private Label gemLabel;
         private Label laborLabel;
 
         public TopBarViewModel ViewModel => viewModel;
+
+        private void Awake()
+        {
+            if (instance != null)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
 
         private void Start()
         {
@@ -33,10 +46,18 @@ namespace FS1.Views.Common
 
         private void OnDestroy()
         {
+            if (instance == this)
+            {
+                instance = null;
+            }
+            if (viewModel == null)
+            {
+                return;
+            }
             viewModel.Gold.ValueChanged -= OnGoldChanged;
             viewModel.GemCount.ValueChanged -= OnGemChanged;
             viewModel.Labor.ValueChanged -= OnLaborChanged;
-            viewModel?.Dispose();
+            viewModel.Dispose();
         }
 
         private void OnGoldChanged(string value)
