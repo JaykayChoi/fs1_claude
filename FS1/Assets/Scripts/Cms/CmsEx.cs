@@ -4,23 +4,35 @@ namespace FS1.Cms
 {
     public static class CmsEx
     {
-        private static Dictionary<string, List<string>> enumTextByEnum;
+        private static Dictionary<string, CmsEnumTextRow> enumTextRowByEnum;
         private static Dictionary<EConstructCategory, List<CmsFacilityRow>> facilitiesByCategory;
+        private static Dictionary<int, CmsFacilityRow> facilityByNo;
 
         /// <summary>
-        /// Maps enum string name to display texts (e.g. "EConstructCategory" → ["None", "기초 자원", ...]).
+        /// Maps enum string name (e.g. "EConstructCategory") to its CmsEnumTextRow.
+        /// Use row.GetLocalizedTexts(index) to access locale-aware display strings.
         /// Cached on first access. CmsManager.Initialize() must be called before use.
         /// </summary>
-        public static Dictionary<string, List<string>> EnumTextByEnum
+        public static Dictionary<string, CmsEnumTextRow> EnumTextRowByEnum
         {
             get
             {
-                if (enumTextByEnum == null)
+                if (enumTextRowByEnum == null)
                 {
-                    LoadEnumText();
+                    LoadEnumTextRow();
                 }
-                return enumTextByEnum;
+                return enumTextRowByEnum;
             }
+        }
+
+        /// <summary>
+        /// Returns localized display string for a given enum value index, or empty string if not found.
+        /// </summary>
+        public static string GetLocalizedEnumText(string enumName, int index)
+        {
+            return EnumTextRowByEnum.TryGetValue(enumName, out CmsEnumTextRow row)
+                ? row.GetLocalizedTexts(index)
+                : string.Empty;
         }
 
         /// <summary>
@@ -39,19 +51,44 @@ namespace FS1.Cms
             }
         }
 
-        public static void Clear()
+        /// <summary>
+        /// Maps CmsFacilityNo (int) to CmsFacilityRow for O(1) lookup.
+        /// Cached on first access. CmsManager.Initialize() must be called before use.
+        /// </summary>
+        public static Dictionary<int, CmsFacilityRow> FacilityByNo
         {
-            enumTextByEnum = null;
-            facilitiesByCategory = null;
+            get
+            {
+                if (facilityByNo == null)
+                {
+                    LoadFacilityByNo();
+                }
+                return facilityByNo;
+            }
         }
 
-        private static void LoadEnumText()
+        public static void Clear()
         {
-            var rows = CmsManager.GetAllEnumTextRows();
-            enumTextByEnum = new Dictionary<string, List<string>>();
-            foreach (CmsEnumTextRow row in rows)
+            enumTextRowByEnum = null;
+            facilitiesByCategory = null;
+            facilityByNo = null;
+        }
+
+        private static void LoadEnumTextRow()
+        {
+            enumTextRowByEnum = new Dictionary<string, CmsEnumTextRow>();
+            foreach (CmsEnumTextRow row in CmsManager.GetAllEnumTextRows())
             {
-                enumTextByEnum[row.Enum] = row.Texts;
+                enumTextRowByEnum[row.Enum] = row;
+            }
+        }
+
+        private static void LoadFacilityByNo()
+        {
+            facilityByNo = new Dictionary<int, CmsFacilityRow>();
+            foreach (CmsFacilityRow row in CmsManager.GetAllFacilityRows())
+            {
+                facilityByNo[row.No] = row;
             }
         }
 

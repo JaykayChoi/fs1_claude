@@ -30,8 +30,30 @@ namespace FS1.Views.Main
         private Button closeButton;
         private ListView recipeList;
         private VisualElement characterSection;
+        private FacilityId currentFacilityId;
 
         public void OpenPopup(FacilityId facilityId)
+        {
+            currentFacilityId = facilityId;
+            RebuildViewModel();
+            base.OpenPopup();
+        }
+
+        protected override void OnLocaleChanged()
+        {
+            RebuildViewModel();
+            if (titleLabel != null)
+            {
+                titleLabel.text = viewModel.FacilityName;
+            }
+            if (recipeList != null)
+            {
+                recipeList.itemsSource = viewModel.Recipes;
+                recipeList.RefreshItems();
+            }
+        }
+
+        private void RebuildViewModel()
         {
             var scope = Object.FindAnyObjectByType<ProjectLifetimeScope>();
             FacilityStore store = scope.Container.Resolve<FacilityStore>();
@@ -39,9 +61,7 @@ namespace FS1.Views.Main
 
             viewModel?.Dispose();
             viewModel = new ProductionPopupViewModel();
-            viewModel.Initialize(facilityId, store, cmsProvider);
-
-            base.OpenPopup();
+            viewModel.Initialize(currentFacilityId, store, cmsProvider);
         }
 
         protected override void OnPopupOpened()

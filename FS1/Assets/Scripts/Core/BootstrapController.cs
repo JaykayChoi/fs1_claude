@@ -3,6 +3,7 @@ using FS1.Cms;
 using FS1.Models;
 using FS1.Network;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using VContainer;
 
@@ -33,15 +34,15 @@ namespace FS1.Core
             SceneManager.LoadScene(nextScene);
         }
 
-        private Task InitializeCmsAsync()
+        private async Task InitializeCmsAsync()
         {
+            await LocalizationSettings.InitializationOperation.Task;
+
             if (!CmsManager.IsInitialized)
             {
                 CmsManager.Initialize();
                 Debug.Log("[Bootstrap] CMS initialized");
             }
-
-            return Task.CompletedTask;
         }
 
         private Task InitializeNetworkAsync()

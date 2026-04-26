@@ -1,17 +1,22 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Localization;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.Cms;
+using FS1.Core.DI;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
 using FS1.Core.Config;
 using FS1.Game.Camera;
 using FS1.Game.Player;
 using FS1.Game.World;
+using FS1.Models;
 using FS1.ViewModels.Main;
+using VContainer;
 
 namespace FS1.Views.Main
 {
@@ -24,6 +29,7 @@ namespace FS1.Views.Main
         {
             public string Name;
             public int CostAmount;
+            public int Quantity;
             // TEMP: Facility CMS의 Sprite 필드를 아이콘으로 임시 사용. 추후 전용 UI 아이콘으로 교체 예정.
             public Texture2D FacilityTexture;
             public Texture2D PriceIconTexture;
@@ -33,6 +39,26 @@ namespace FS1.Views.Main
         private const string ItemTexturePath = "Art/Items/";
 
         private MainViewModel viewModel;
+
+        [SerializeField]
+        private LocalizedString storageLabel;
+
+        private string currentStorageDisplay = "Storage";
+        private FacilityStore facilityStore;
+        private bool wasBuildCatalogOpen;
+
+        private FacilityStore Store
+        {
+            get
+            {
+                if (facilityStore == null)
+                {
+                    var scope = UnityEngine.Object.FindAnyObjectByType<ProjectLifetimeScope>();
+                    facilityStore = scope?.Container.Resolve<FacilityStore>();
+                }
+                return facilityStore;
+            }
+        }
 
         [SerializeField]
         private PopupManager popupManager;
@@ -108,6 +134,15 @@ namespace FS1.Views.Main
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
+        protected override void OnLocaleChanged()
+        {
+            if (!isActiveInstance || buildCatalogCatList == null)
+            {
+                return;
+            }
+            PopulateBuildCatalog();
+        }
+
         private void Start()
         {
             if (!isActiveInstance)
@@ -120,6 +155,17 @@ namespace FS1.Views.Main
             QueryElements();
             BindEvents();
             RefreshAll();
+
+            if (storageLabel != null)
+            {
+                storageLabel.StringChanged += OnStorageLabelChanged;
+                storageLabel.RefreshString();
+            }
+            else
+            {
+                Debug.LogWarning("[MainView] storageLabel LocalizedString not assigned in Inspector.");
+            }
+
             PopulateBuildCatalog();
             if (buildCatalogItemScroll != null)
             {
@@ -140,6 +186,10 @@ namespace FS1.Views.Main
             }
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             UnbindEvents();
+            if (storageLabel != null)
+            {
+                storageLabel.StringChanged -= OnStorageLabelChanged;
+            }
             viewModel?.Dispose();
         }
 
@@ -263,11 +313,14 @@ namespace FS1.Views.Main
             if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked -= viewModel.OnBuildCatalogBackClicked;
 
-            viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
-            viewModel.XpProgress.ValueChanged -= OnXpProgressChanged;
-            viewModel.QuestGoal.ValueChanged -= OnQuestGoalChanged;
-            viewModel.QuestSub.ValueChanged -= OnQuestSubChanged;
-            viewModel.IsBuildCatalogOpen.ValueChanged -= OnBuildCatalogOpenChanged;
+            if (viewModel != null)
+            {
+                viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
+                viewModel.XpProgress.ValueChanged -= OnXpProgressChanged;
+                viewModel.QuestGoal.ValueChanged -= OnQuestGoalChanged;
+                viewModel.QuestSub.ValueChanged -= OnQuestSubChanged;
+                viewModel.IsBuildCatalogOpen.ValueChanged -= OnBuildCatalogOpenChanged;
+            }
         }
 
         private void RefreshAll()
@@ -314,12 +367,18 @@ namespace FS1.Views.Main
                 return;
             }
 
+            int previousIndex = selectedCategoryIndex;
+
             buildCatalogCatList.Clear();
             buildCatalogCategories = new List<EConstructCategory>();
-            selectedCategoryIndex = 0;
 
-            CmsEx.EnumTextByEnum.TryGetValue(nameof(EConstructCategory), out List<string> texts);
+            // Storage tab (always leftmost, sentinel index 0).
+            Button storageTab = CreateCategoryTab(currentStorageDisplay, false);
+            storageTab.clicked += () => SelectCategory(0);
+            buildCatalogCatList.Add(storageTab);
 
+            // EConstructCategory tabs at indices 1..N.
+            int catalogIndex = 1;
             foreach (EConstructCategory cat in Enum.GetValues(typeof(EConstructCategory)))
             {
                 if (cat == EConstructCategory.None || cat == EConstructCategory.Max)
@@ -327,19 +386,63 @@ namespace FS1.Views.Main
                     continue;
                 }
 
-                string displayName = (texts != null && (int)cat < texts.Count)
-                    ? texts[(int)cat]
-                    : cat.ToString();
+                string displayName = CmsEx.GetLocalizedEnumText(nameof(EConstructCategory), (int)cat);
+                if (string.IsNullOrEmpty(displayName))
+                {
+                    displayName = cat.ToString();
+                }
 
-                int index = buildCatalogCategories.Count;
-                buildCatalogCategories.Add(cat);
-
-                Button tab = CreateCategoryTab(displayName, index == 0);
-                tab.clicked += () => SelectCategory(index);
+                int captured = catalogIndex;
+                Button tab = CreateCategoryTab(displayName, false);
+                tab.clicked += () => SelectCategory(captured);
                 buildCatalogCatList.Add(tab);
+                buildCatalogCategories.Add(cat);
+                catalogIndex++;
             }
 
-            RebuildItems(selectedCategoryIndex);
+            // Preserve current selection across rebuild (locale change must NOT reset selection).
+            int restored = Mathf.Clamp(previousIndex, 0, buildCatalogCatList.childCount - 1);
+            selectedCategoryIndex = -1;
+            SelectCategory(restored);
+        }
+
+        private void UpdateStorageTabLabelOnly()
+        {
+            if (buildCatalogCatList == null || buildCatalogCatList.childCount == 0)
+            {
+                return;
+            }
+            VisualElement storageTab = buildCatalogCatList.ElementAt(0);
+            Label label = storageTab.Q<Label>(className: "build-catalog-tab__label");
+            if (label != null)
+            {
+                label.text = currentStorageDisplay;
+            }
+        }
+
+        private void OnStorageLabelChanged(string value)
+        {
+            currentStorageDisplay = value;
+            UpdateStorageTabLabelOnly();
+        }
+
+        private void ApplyDefaultSelection()
+        {
+            bool hasInventory = Store != null
+                && Store.Facilities.Any(f => f.State == EFacilityState.Inventory);
+            int target = hasInventory ? 0 : 1;
+            if (buildCatalogCatList == null || buildCatalogCatList.childCount <= target)
+            {
+                target = 0;
+            }
+
+            if (target == selectedCategoryIndex)
+            {
+                RebuildItems(selectedCategoryIndex);
+                return;
+            }
+
+            SelectCategory(target);
         }
 
         private void SelectCategory(int index)
@@ -349,13 +452,19 @@ namespace FS1.Views.Main
                 return;
             }
 
-            VisualElement prevTab = buildCatalogCatList.ElementAt(selectedCategoryIndex);
-            prevTab.RemoveFromClassList("build-catalog-tab--selected");
+            if (selectedCategoryIndex >= 0 && selectedCategoryIndex < buildCatalogCatList.childCount)
+            {
+                VisualElement prevTab = buildCatalogCatList.ElementAt(selectedCategoryIndex);
+                prevTab.RemoveFromClassList("build-catalog-tab--selected");
+            }
 
             selectedCategoryIndex = index;
 
-            VisualElement nextTab = buildCatalogCatList.ElementAt(selectedCategoryIndex);
-            nextTab.AddToClassList("build-catalog-tab--selected");
+            if (selectedCategoryIndex >= 0 && selectedCategoryIndex < buildCatalogCatList.childCount)
+            {
+                VisualElement nextTab = buildCatalogCatList.ElementAt(selectedCategoryIndex);
+                nextTab.AddToClassList("build-catalog-tab--selected");
+            }
 
             RebuildItems(selectedCategoryIndex);
         }
@@ -364,12 +473,19 @@ namespace FS1.Views.Main
         {
             buildCatalogList.Clear();
 
-            if (buildCatalogCategories == null || categoryIndex >= buildCatalogCategories.Count)
+            if (categoryIndex == 0)
+            {
+                RebuildStorageItems();
+                return;
+            }
+
+            int catIdx = categoryIndex - 1;
+            if (buildCatalogCategories == null || catIdx < 0 || catIdx >= buildCatalogCategories.Count)
             {
                 return;
             }
 
-            EConstructCategory cat = buildCatalogCategories[categoryIndex];
+            EConstructCategory cat = buildCatalogCategories[catIdx];
             if (!CmsEx.FacilitiesByCategory.TryGetValue(cat, out List<CmsFacilityRow> facilities))
             {
                 return;
@@ -377,7 +493,30 @@ namespace FS1.Views.Main
 
             foreach (CmsFacilityRow facility in facilities)
             {
-                buildCatalogList.Add(CreateItemCard(BuildCatalogItem(facility)));
+                buildCatalogList.Add(CreateItemCard(BuildCatalogItem(facility), false));
+            }
+        }
+
+        private void RebuildStorageItems()
+        {
+            if (Store == null)
+            {
+                return;
+            }
+
+            var grouped = Store.Facilities
+                .Where(f => f.State == EFacilityState.Inventory)
+                .GroupBy(f => f.No);
+
+            foreach (var group in grouped)
+            {
+                if (!CmsEx.FacilityByNo.TryGetValue((int)group.Key.Value, out CmsFacilityRow row))
+                {
+                    continue;
+                }
+                CatalogItem item = BuildCatalogItem(row);
+                item.Quantity = group.Count();
+                buildCatalogList.Add(CreateItemCard(item, true));
             }
         }
 
@@ -424,7 +563,7 @@ namespace FS1.Views.Main
             return tab;
         }
 
-        private static VisualElement CreateItemCard(CatalogItem item)
+        private static VisualElement CreateItemCard(CatalogItem item, bool isStorage)
         {
             var card = new VisualElement();
             card.AddToClassList("build-catalog-card");
@@ -447,13 +586,23 @@ namespace FS1.Views.Main
 
             var coinBadge = new VisualElement();
             coinBadge.AddToClassList("build-catalog-card__coin-badge");
-            if (item.PriceIconTexture != null)
-            {
-                coinBadge.style.backgroundImage = new StyleBackground(Background.FromTexture2D(item.PriceIconTexture));
-            }
 
-            var costLabel = new Label(item.CostAmount.ToString());
+            var costLabel = new Label();
             costLabel.AddToClassList("build-catalog-card__cost-label");
+
+            if (isStorage)
+            {
+                coinBadge.style.display = DisplayStyle.None;
+                costLabel.text = $"×{item.Quantity}";
+            }
+            else
+            {
+                if (item.PriceIconTexture != null)
+                {
+                    coinBadge.style.backgroundImage = new StyleBackground(Background.FromTexture2D(item.PriceIconTexture));
+                }
+                costLabel.text = item.CostAmount.ToString();
+            }
 
             costRow.Add(coinBadge);
             costRow.Add(costLabel);
@@ -544,6 +693,13 @@ namespace FS1.Views.Main
             {
                 buildCatalogPanel.EnableInClassList("hidden", !isOpen);
             }
+
+            // Default-selection only on transition false→true (per spec line 47).
+            if (isOpen && !wasBuildCatalogOpen)
+            {
+                ApplyDefaultSelection();
+            }
+            wasBuildCatalogOpen = isOpen;
 
             RefreshNavigationButtonVisibility();
             ApplyManualCatalogOverrides(isOpen);

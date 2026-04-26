@@ -24,7 +24,7 @@ namespace FS1.Cms
         // Foreign Key References
         [System.NonSerialized]
         public CmsFacilityRow FacilityNoRow;
-        
+
         public bool IsInvalid()
         {
             return No == 0;
@@ -46,7 +46,7 @@ namespace FS1.Cms
         // Foreign Key References
         [System.NonSerialized]
         public CmsItemRow ItemNoRow;
-        
+
         public bool IsInvalid()
         {
             return No == 0;
@@ -64,7 +64,12 @@ namespace FS1.Cms
         public int No;
         public string Enum;
         public List<string> Texts;
-        
+        public string GetLocalizedTexts(int index)
+        {
+            if (index < 0 || index >= Texts.Count) return string.Empty;
+            return CmsLocalization.Get("CMS", $"enum_text_{No}_texts_{index}", Texts[index]);
+        }
+
         public bool IsInvalid()
         {
             return No == 0;
@@ -99,7 +104,7 @@ namespace FS1.Cms
         public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
         [System.NonSerialized]
         public List<CmsGoodsRow> GoodsNoRows = new List<CmsGoodsRow>();
-        
+
         public bool IsInvalid()
         {
             return No == 0;
@@ -129,7 +134,7 @@ namespace FS1.Cms
         public CmsItemRow ProductItemNoRow;
         [System.NonSerialized]
         public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
-        
+
         public bool IsInvalid()
         {
             return No == 0;
@@ -145,25 +150,35 @@ namespace FS1.Cms
     public class CmsItemRow
     {
         public int No;
-        public string Name;
+        public string NameSource;
         public EItemType ItemType;
         public EInventoryCategory InventoryCategory;
         public EItemGrade ItemGrade;
         public long MaxAmount;
         public string Image;
-        public string DescriptionText;
-        public string TooltipNameText;
-        public string TooltipDescriptionText;
+        public string DescriptionTextSource;
+        public string TooltipNameTextSource;
+        public string TooltipDescriptionTextSource;
         public int ItemBoxNo;
         public bool Broadcasting;
-        public string BroadcastingText;
+        public string BroadcastingTextSource;
         
         // Foreign Key References
         [System.NonSerialized]
         public CmsItemBoxRow ItemBoxNoRow;
         [System.NonSerialized]
         public List<CmsFacilityRow> FacilityNoRows = new List<CmsFacilityRow>();
-        
+        public string Name =>
+            CmsLocalization.Get("CMS", $"item_{No}_name", NameSource);
+        public string DescriptionText =>
+            CmsLocalization.Get("CMS", $"item_{No}_description_text", DescriptionTextSource);
+        public string TooltipNameText =>
+            CmsLocalization.Get("CMS", $"item_{No}_tooltip_name_text", TooltipNameTextSource);
+        public string TooltipDescriptionText =>
+            CmsLocalization.Get("CMS", $"item_{No}_tooltip_description_text", TooltipDescriptionTextSource);
+        public string BroadcastingText =>
+            CmsLocalization.Get("CMS", $"item_{No}_broadcasting_text", BroadcastingTextSource);
+
         public bool IsInvalid()
         {
             return No == 0;
@@ -187,7 +202,7 @@ namespace FS1.Cms
         public List<CmsItemRow> ExchangeItemNoRows = new List<CmsItemRow>();
         [System.NonSerialized]
         public List<CmsItemRow> ItemNoRows = new List<CmsItemRow>();
-        
+
         public bool IsInvalid()
         {
             return No == 0;

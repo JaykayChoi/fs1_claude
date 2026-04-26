@@ -14,1341 +14,1341 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsItemTable
   rows:
   - No: 1
-    Name: "\uACE8\uB4DC"
+    NameSource: "\uACE8\uB4DC"
     ItemType: 1
     InventoryCategory: 0
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Gold
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2
-    Name: "\uB2E4\uC774\uC544\uBAAC\uB4DC"
+    NameSource: "\uB2E4\uC774\uC544\uBAAC\uB4DC"
     ItemType: 1
     InventoryCategory: 0
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Diamond
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 1000
-    Name: "\uC9D11"
+    NameSource: "\uC9D11"
     ItemType: 2
     InventoryCategory: 0
     ItemGrade: 0
     MaxAmount: 1
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 1009
-    Name: "\uBC2D"
+    NameSource: "\uBC2D"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 1010
-    Name: "\uC81C\uBD84\uC18C"
+    NameSource: "\uC81C\uBD84\uC18C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 1011
-    Name: "\uC81C\uBE75\uC18C"
+    NameSource: "\uC81C\uBE75\uC18C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 1012
-    Name: "\uC81C\uB828\uC18C"
+    NameSource: "\uC81C\uB828\uC18C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 1013
-    Name: "\uB300\uC7A5\uAC04"
+    NameSource: "\uB300\uC7A5\uAC04"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 1999
-    Name: "\uAD6C\uC0C1\uB098\uBB34"
+    NameSource: "\uAD6C\uC0C1\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2000
-    Name: "\uACE0\uAE09 \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    NameSource: "\uACE0\uAE09 \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2001
-    Name: "\uACE0\uAE09 \uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
+    NameSource: "\uACE0\uAE09 \uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2002
-    Name: "\uACE0\uAE09 \uACA8\uC6B8 \uC591\uCD08"
+    NameSource: "\uACE0\uAE09 \uACA8\uC6B8 \uC591\uCD08"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2003
-    Name: "\uC544\uB124\uBAA8\uB124"
+    NameSource: "\uC544\uB124\uBAA8\uB124"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2004
-    Name: "\uD070 \uACE0\uBAA9\uAE30\uB465"
+    NameSource: "\uD070 \uACE0\uBAA9\uAE30\uB465"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2005
-    Name: "\uD070 \uBC14\uC704"
+    NameSource: "\uD070 \uBC14\uC704"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2006
-    Name: "\uD070 \uB3C8\uB098\uBB34\uD480"
+    NameSource: "\uD070 \uB3C8\uB098\uBB34\uD480"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2007
-    Name: "\uD65C\uC5FD\uC218"
+    NameSource: "\uD65C\uC5FD\uC218"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2008
-    Name: "\uAC08\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
+    NameSource: "\uAC08\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2009
-    Name: "\uC57C\uC0DD \uC218\uD480"
+    NameSource: "\uC57C\uC0DD \uC218\uD480"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2010
-    Name: "\uBC9A\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
+    NameSource: "\uBC9A\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2011
-    Name: "\uBC24\uB098\uBB34"
+    NameSource: "\uBC24\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2012
-    Name: "\uCD08\uCF54 \uBC84\uC12F"
+    NameSource: "\uCD08\uCF54 \uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2013
-    Name: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uC591\uB9D0"
+    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uC591\uB9D0"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2014
-    Name: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2015
-    Name: "\uAD6D\uD654 \uD654\uB2E8"
+    NameSource: "\uAD6D\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2016
-    Name: "\uC0C9\uCC44\uC11D"
+    NameSource: "\uC0C9\uCC44\uC11D"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2017
-    Name: "\uC19C\uC0AC\uD0D5 \uB098\uBB34"
+    NameSource: "\uC19C\uC0AC\uD0D5 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2018
-    Name: "\uB208 \uC313\uC778 \uC54C\uAD11\uB300\uBC84\uC12F"
+    NameSource: "\uB208 \uC313\uC778 \uC54C\uAD11\uB300\uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2019
-    Name: "\uAE08\uB0AD\uD654"
+    NameSource: "\uAE08\uB0AD\uD654"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2020
-    Name: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uD654\uB2E8"
+    NameSource: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2021
-    Name: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uB798\uBE57"
+    NameSource: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uB798\uBE57"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2022
-    Name: "\uAE08\uD638 \uC120\uC778\uC7A5"
+    NameSource: "\uAE08\uD638 \uC120\uC778\uC7A5"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2023
-    Name: "\uAC15\uC544\uC9C0\uD480"
+    NameSource: "\uAC15\uC544\uC9C0\uD480"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2024
-    Name: "\uC815\uC6D0\uC218"
+    NameSource: "\uC815\uC6D0\uC218"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2025
-    Name: "\uC740\uD589\uB098\uBB34"
+    NameSource: "\uC740\uD589\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2026
-    Name: "\uC5BC\uC74C \uB09A\uC2DC"
+    NameSource: "\uC5BC\uC74C \uB09A\uC2DC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2027
-    Name: "\uB77C\uC77C\uB77D"
+    NameSource: "\uB77C\uC77C\uB77D"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2028
-    Name: "\uB9C9\uB300\uC0AC\uD0D5 \uAF43"
+    NameSource: "\uB9C9\uB300\uC0AC\uD0D5 \uAF43"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2029
-    Name: "\uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
+    NameSource: "\uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2030
-    Name: "\uC678\uB85C\uC6B4 \uB8E8\uB3CC\uD504 \uB208\uC370\uB9E4"
+    NameSource: "\uC678\uB85C\uC6B4 \uB8E8\uB3CC\uD504 \uB208\uC370\uB9E4"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2031
-    Name: "\uC124\uB0A0 \uC120\uBB3C\uC138\uD2B8"
+    NameSource: "\uC124\uB0A0 \uC120\uBB3C\uC138\uD2B8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2032
-    Name: "\uC124\uB0A0 \uBCF5\uC138\uD2B8"
+    NameSource: "\uC124\uB0A0 \uBCF5\uC138\uD2B8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2033
-    Name: "\uC790\uBAA9\uB828"
+    NameSource: "\uC790\uBAA9\uB828"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2034
-    Name: "\uB2E8\uD48D\uB098\uBB34"
+    NameSource: "\uB2E8\uD48D\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2035
-    Name: "\uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
+    NameSource: "\uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2036
-    Name: "\uC774\uB07C\uC11D"
+    NameSource: "\uC774\uB07C\uC11D"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2037
-    Name: "\uC0B0\uC218\uACBD\uC11D"
+    NameSource: "\uC0B0\uC218\uACBD\uC11D"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2038
-    Name: "\uC0AC\uCCA0\uC465"
+    NameSource: "\uC0AC\uCCA0\uC465"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2039
-    Name: "\uC218\uC120\uD654"
+    NameSource: "\uC218\uC120\uD654"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2040
-    Name: "\uB110\uB6F0\uAE30\uC591"
+    NameSource: "\uB110\uB6F0\uAE30\uC591"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2041
-    Name: "\uC2E0\uB144 \uD658\uC601 \uD48D\uC120"
+    NameSource: "\uC2E0\uB144 \uD658\uC601 \uD48D\uC120"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2042
-    Name: "\uB5A1\uAC08\uB098\uBB34"
+    NameSource: "\uB5A1\uAC08\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2043
-    Name: "\uC8FC\uD669\uC0C9 \uBC84\uC12F"
+    NameSource: "\uC8FC\uD669\uC0C9 \uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2044
-    Name: "\uACF5\uC791 \uC120\uC778\uC7A5"
+    NameSource: "\uACF5\uC791 \uC120\uC778\uC7A5"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2045
-    Name: "\uC57C\uC790\uC218"
+    NameSource: "\uC57C\uC790\uC218"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2046
-    Name: "\uD32C\uC9C0 \uD654\uBD84"
+    NameSource: "\uD32C\uC9C0 \uD654\uBD84"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2047
-    Name: "\uBB34\uB2AC\uC11D"
+    NameSource: "\uBB34\uB2AC\uC11D"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2048
-    Name: "\uC624\uB3D9\uB098\uBB34"
+    NameSource: "\uC624\uB3D9\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2049
-    Name: "\uBCF5\uC22D\uC544\uB098\uBB34"
+    NameSource: "\uBCF5\uC22D\uC544\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2050
-    Name: "\uBD84\uD64D\uBC9A\uB098\uBB34"
+    NameSource: "\uBD84\uD64D\uBC9A\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2051
-    Name: "\uD551\uD06C \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    NameSource: "\uD551\uD06C \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2052
-    Name: "\uD504\uB9AC\uBBAC\uB7EC"
+    NameSource: "\uD504\uB9AC\uBBAC\uB7EC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2053
-    Name: "\uBD89\uC740\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
+    NameSource: "\uBD89\uC740\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2054
-    Name: "\uB5A1\uAD6D \uAC00\uB9C8\uC1A5"
+    NameSource: "\uB5A1\uAD6D \uAC00\uB9C8\uC1A5"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2055
-    Name: "\uC0B0\uD0C0\uAC00 \uB2E4\uB140\uAC04 \uC591\uB9D0"
+    NameSource: "\uC0B0\uD0C0\uAC00 \uB2E4\uB140\uAC04 \uC591\uB9D0"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2056
-    Name: "\uBB18\uBAA9"
+    NameSource: "\uBB18\uBAA9"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2057
-    Name: "\uD5C8\uC218\uC544\uBE44"
+    NameSource: "\uD5C8\uC218\uC544\uBE44"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2058
-    Name: "\uBC29\uD328\uC5F0"
+    NameSource: "\uBC29\uD328\uC5F0"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2059
-    Name: "\uC791\uACE0 \uC5B4\uB450\uC6B4 \uBC14\uC704"
+    NameSource: "\uC791\uACE0 \uC5B4\uB450\uC6B4 \uBC14\uC704"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2060
-    Name: "\uC791\uC740 \uC774\uAE00\uB8E8"
+    NameSource: "\uC791\uC740 \uC774\uAE00\uB8E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2061
-    Name: "\uC791\uC740 \uC6B0\uCCB4\uD1B5"
+    NameSource: "\uC791\uC740 \uC6B0\uCCB4\uD1B5"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2062
-    Name: "\uC791\uACE0 \uBC1D\uC740 \uBC14\uC704"
+    NameSource: "\uC791\uACE0 \uBC1D\uC740 \uBC14\uC704"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2063
-    Name: "\uC791\uC740 \uBC84\uC12F"
+    NameSource: "\uC791\uC740 \uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2064
-    Name: "\uC791\uC740 \uACE0\uBAA9\uAE30\uB465"
+    NameSource: "\uC791\uC740 \uACE0\uBAA9\uAE30\uB465"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2065
-    Name: "\uC5B4\uB9B0 \uAC08\uB300"
+    NameSource: "\uC5B4\uB9B0 \uAC08\uB300"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2066
-    Name: "\uC791\uC740 \uB3C8\uB098\uBB34\uD480"
+    NameSource: "\uC791\uC740 \uB3C8\uB098\uBB34\uD480"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2067
-    Name: "\uC2A4\uB178\uC6B0 \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
+    NameSource: "\uC2A4\uB178\uC6B0 \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2068
-    Name: "\uB300\uBA38\uB9AC \uB208\uC0AC\uB78C"
+    NameSource: "\uB300\uBA38\uB9AC \uB208\uC0AC\uB78C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2069
-    Name: "\uB208\uC0AC\uB78C \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
+    NameSource: "\uB208\uC0AC\uB78C \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2070
-    Name: "\uB208\uC0AC\uB78C \uAC00\uC871"
+    NameSource: "\uB208\uC0AC\uB78C \uAC00\uC871"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2071
-    Name: "\uB208\uC0AC\uB78C \uC5EC"
+    NameSource: "\uB208\uC0AC\uB78C \uC5EC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2072
-    Name: "\uB208\uC0AC\uB78C \uB0A8"
+    NameSource: "\uB208\uC0AC\uB78C \uB0A8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2073
-    Name: "\uBC00\uC9DA\uBAA8\uC790 \uB208\uC0AC\uB78C"
+    NameSource: "\uBC00\uC9DA\uBAA8\uC790 \uB208\uC0AC\uB78C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2074
-    Name: "\uB208 \uC313\uC778 \uC804\uB098\uBB34"
+    NameSource: "\uB208 \uC313\uC778 \uC804\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2075
-    Name: "\uB208 \uC313\uC778 \uACE0\uAE09 \uC6D0\uD615 \uD0C1\uC790"
+    NameSource: "\uB208 \uC313\uC778 \uACE0\uAE09 \uC6D0\uD615 \uD0C1\uC790"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2076
-    Name: "\uB208 \uC313\uC778 \uB3D9\uBC31\uB098\uBB34"
+    NameSource: "\uB208 \uC313\uC778 \uB3D9\uBC31\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2077
-    Name: "\uB208 \uC313\uC778 \uAD11\uB300\uBC84\uC12F"
+    NameSource: "\uB208 \uC313\uC778 \uAD11\uB300\uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2078
-    Name: "\uB208 \uC313\uC778 \uD5A5\uB098\uBB34"
+    NameSource: "\uB208 \uC313\uC778 \uD5A5\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2079
-    Name: "\uB208 \uC313\uC778 \uC6D0\uD615 \uD0C1\uC790"
+    NameSource: "\uB208 \uC313\uC778 \uC6D0\uD615 \uD0C1\uC790"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2080
-    Name: "\uB208 \uC313\uC778 \uC791\uC740 \uD5A5\uB098\uBB34"
+    NameSource: "\uB208 \uC313\uC778 \uC791\uC740 \uD5A5\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2081
-    Name: "\uC0AC\uCCA0\uB098\uBB34"
+    NameSource: "\uC0AC\uCCA0\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2082
-    Name: "\uD574\uBC14\uB77C\uAE30"
+    NameSource: "\uD574\uBC14\uB77C\uAE30"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2083
-    Name: "\uD638\uB450\uB098\uBB34"
+    NameSource: "\uD638\uB450\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2084
-    Name: "\uC57C\uC0DD\uD654 \uD654\uB2E8"
+    NameSource: "\uC57C\uC0DD\uD654 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2085
-    Name: "\uBC84\uB4DC\uB098\uBB34"
+    NameSource: "\uBC84\uB4DC\uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2086
-    Name: "\uACA8\uC6B8 \uC591\uCD08"
+    NameSource: "\uACA8\uC6B8 \uC591\uCD08"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2087
-    Name: "\uACA8\uC6B8 \uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
+    NameSource: "\uACA8\uC6B8 \uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2088
-    Name: "\uB178\uB780\uC0C9 \uBC84\uC12F"
+    NameSource: "\uB178\uB780\uC0C9 \uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2089
-    Name: "\uB178\uB780\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
+    NameSource: "\uB178\uB780\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 1
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 2090
-    Name: "\uAC08\uB300"
+    NameSource: "\uAC08\uB300"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 1
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 3000
-    Name: "\uBC00"
+    NameSource: "\uBC00"
     ItemType: 3
     InventoryCategory: 3
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 3001
-    Name: "\uBC00\uAC00\uB8E8"
+    NameSource: "\uBC00\uAC00\uB8E8"
     ItemType: 3
     InventoryCategory: 3
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 
   - No: 3002
-    Name: "\uBE75"
+    NameSource: "\uBE75"
     ItemType: 3
     InventoryCategory: 3
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: 
-    DescriptionText: 
-    TooltipNameText: 
-    TooltipDescriptionText: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
-    BroadcastingText: 
+    BroadcastingTextSource: 

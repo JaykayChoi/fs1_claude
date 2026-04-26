@@ -19,7 +19,11 @@ namespace FS1.Cms
         {{- range $info.Fields }}
         {{- if not .IsFR}}
         {{- if not .CodeOnly}}
+        {{- if .IsLocalizableText}}
+        public string {{upper .Name}}Source;
+        {{- else}}
         public {{.CSharpType}} {{upper .Name}};
+        {{- end}}
         {{- end}}
         {{- end}}
         {{- end}}
@@ -43,6 +47,20 @@ namespace FS1.Cms
         {{- end}}
         {{- end}}
         
+        {{- range $info.Fields}}
+        {{- if .IsLocalizableText}}
+        public string {{upper .Name}} =>
+            CmsLocalization.Get("CMS", $"{{$name}}_{{"{"}}No{{"}"}}_{{snake .Name}}", {{upper .Name}}Source);
+        {{- end}}
+        {{- if .IsLocalizableTextArray}}
+        public string GetLocalized{{upper .Name}}(int index)
+        {
+            if (index < 0 || index >= {{upper .Name}}.Count) return string.Empty;
+            return CmsLocalization.Get("CMS", $"{{$name}}_{{"{"}}No{{"}"}}_{{snake .Name}}_{{"{"}}index{{"}"}}", {{upper .Name}}[index]);
+        }
+        {{- end}}
+        {{- end}}
+
         public bool IsInvalid()
         {
             return {{upper $info.GetIdName}} == 0;

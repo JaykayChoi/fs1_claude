@@ -22,7 +22,7 @@ func Unity() error {
 	funcMap := template.FuncMap{
 		"upper":     strcase.ToCamel,
 		"camel":     strcase.ToLowerCamel,
-		"snake":     strcase.ToScreamingSnake,
+		"snake":     strcase.ToSnake,
 		"parseFunc": getParseFunctionName,
 		"add":       func(a, b int) int { return a + b },
 	}
@@ -98,6 +98,11 @@ func Unity() error {
 		// Generate Unity Editor run tests
 		if err := runUnityEditorTemplate(tmpl, "cms_run_tests_gen_cs.tmpl", "RunCmsTests.cs"); err != nil {
 			return fmt.Errorf("cannot generate RunCmsTests.cs: %w", err)
+		}
+
+		// Generate Localization gather/import tool
+		if err := runUnityEditorTemplate(tmpl, "cms_locgather_gen_cs.tmpl", "CmsLocalizationGather.cs"); err != nil {
+			return fmt.Errorf("cannot generate CmsLocalizationGather.cs: %w", err)
 		}
 	}
 

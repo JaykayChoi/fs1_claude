@@ -6,448 +6,170 @@ paths:
   - "**/*.uss"
 ---
 
-# FS1 Client Architecture & UI Guide
+# FS1 클라이언트 아키텍처 및 UI 가이드
 
-> Single source of truth for the FS1 Unity client. Update whenever architecture, patterns, or UI conventions change.
+> FS1 Unity 클라이언트를 위한 단일 진실 공급원(Single source of truth)입니다. 아키텍처, 패턴 또는 UI 규칙이 변경될 때마다 업데이트하세요.
 
-## 1. Project Overview and Core Tech Stack
+## 1. 프로젝트 개요
 
-* **Engine & Language**: Unity 6 (C#)
-* **Architecture Pattern**: MVVM (Model - View - ViewModel)
-* **DI Container**: VContainer (codegen-based, high-performance, Unity 6 officially compatible)
-* **UI Framework**: Unity UI Toolkit (UXML, USS) + UGUI (World Space UI only)
-* **Server Communication**: HTTP/REST via `ClientNetwork` singleton (`UnityWebRequest` + `Newtonsoft.Json`)
-* **JSON Serialization**: Newtonsoft.Json (all network request/response serialization)
-* **Async Processing**: C# standard `async/await` (`System.Threading.Tasks.Task`) — UniTask is NOT used
-* **Static Data (Design Data)**: CMS pipeline — auto-generated from Excel → C# (`FS1.Cms` namespace)
-* **Design/Domain Knowledge**: Reference design docs via NotebookLM
-
-### Build Targets
-- **Mobile** (primary)
-- **PC** (Steam)
-- No web build
+* **엔진**: Unity 6 (C#)
+* **아키텍처**: MVVM (Model - View - ViewModel)
+* **DI**: VContainer (코드 생성 기반)
+* **UI**: UI Toolkit (UXML/USS) + UGUI (월드 스페이스 전용)
+* **서버**: `ClientNetwork` 싱글톤을 통한 HTTP/REST (`UnityWebRequest` + Newtonsoft.Json)
+* **비동기**: 표준 `async/await` (UniTask는 사용하지 않음)
+* **정적 데이터**: CMS 파이프라인 (Excel → 자동 생성된 `FS1.Cms.*`)
 
 ---
 
-## 2. Project Folder Structure & Namespaces
+## 2. 폴더 구조
 
 ```
 Assets/Scripts/
-├── Core/                    # Core infrastructure
-│   ├── Base/                # ViewModelBase, ReactiveProperty<T>
-│   ├── Config/              # GameConfig (ScriptableObject)
-│   ├── DI/                  # VContainer LifetimeScope (ProjectLifetimeScope)
-│   ├── Navigation/          # HudManager, HudViewBase, IHudView
-│   ├── Popup/               # PopupManager, PopupViewBase, IPopupView
-│   └── Utility/             # Helper classes (PlaceholderSprites, etc.)
-│   BootstrapController.cs   # (Core root) App entry point
-├── Models/                  # Stores (AccountStore, etc.) — server data persistence via DI
-├── ViewModels/              # Per-screen ViewModel (pure C#)
-│   ├── Common/              # Shared ViewModels (TopBarViewModel)
-│   ├── Login/
-│   └── Main/
-├── Views/                   # View Controllers (MonoBehaviour)
-│   ├── Common/              # Shared Views (TopBarView)
-│   ├── Login/
-│   └── Main/
-├── UI/                      # UXML + USS files
-│   ├── Login/
-│   ├── Main/
-│   └── Common/              # Shared components (buttons, bars, popup-base)
-├── Game/                    # Gameplay systems (World, Player, Camera, Debug)
-├── Cms/                     # Design data (Excel → auto-generated tables + manual CmsProvider)
-├── Network/                 # Server communication (ClientNetwork, HTTP transport, protocol DTOs)
-├── Test/                    # Integration and unit tests
-└── Editor/                  # Editor-only tools and importers
-
-Assets/
-├── Prefabs/UI/WorldSpace/   # UGUI prefabs (damage text, health bar)
-└── Resources/Art/UI/        # Backgrounds, Icons, Sprites, Fonts
-```
-
-### Namespace Conventions
-
-```csharp
-namespace FS1.Core                // Core root (BootstrapController)
-namespace FS1.Core.Base           // ViewModelBase, ReactiveProperty<T>
-namespace FS1.Core.Config         // GameConfig
-namespace FS1.Core.DI             // ProjectLifetimeScope
-namespace FS1.Core.Navigation     // HudManager, HudViewBase, IHudView
-namespace FS1.Core.Popup          // PopupManager, PopupViewBase, IPopupView
-namespace FS1.ViewModels          // All ViewModels
-namespace FS1.ViewModels.Common   // Shared ViewModels (TopBarViewModel)
-namespace FS1.ViewModels.Login    // Login view models
-namespace FS1.ViewModels.Main     // Main view models
-namespace FS1.Views               // All View Controllers
-namespace FS1.Views.Common        // Shared Views (TopBarView)
-namespace FS1.Views.Login         // Login views
-namespace FS1.Views.Main          // Main views
+├── Core/             # ViewModelBase, ReactiveProperty, DI 스코프, HudManager, PopupManager
+│   BootstrapController.cs
+├── Models/           # 스토어 (AccountStore, FacilityStore 등) — DI 싱글톤
+├── ViewModels/       # 화면별 ViewModels (순수 C#)
+├── Views/            # 뷰 컨트롤러 (MonoBehaviour + UIDocument)
+├── UI/               # UXML + USS (기능별; 공통은 Common/)
+├── Game/             # 게임플레이 시스템 (World, Player, Camera, Debug)
+├── Cms/              # 자동 생성된 테이블 + 수동 CmsProvider/CmsEx
+├── Network/          # ClientNetwork, 트랜스포트, 프로토콜 DTO
+├── Test/             # 통합 + 단위 테스트
+└── Editor/           # 에디터 툴, 임포터
 ```
 
 ---
 
-## 3. MVVM Architecture Details
+## 3. MVVM 아키텍처
 
-Strict MVVM pattern to reduce coupling and increase testability.
+결합도를 낮추고 테스트 용이성을 높이기 위한 엄격한 MVVM을 사용합니다.
 
-### A. View (UI Toolkit + UGUI)
+**View** (뷰 컨트롤러, MonoBehaviour) — UIDocument 소유자. `Awake()`에서 요소를 쿼리하고 ViewModel의 `ReactiveProperty`를 구독합니다. `OnDestroy()`에서 구독을 해제하고 ViewModel을 정리(dispose)합니다. 비즈니스 로직은 **절대** 포함하지 않습니다.
 
-* **Role**: Visually displays data and receives input. Never contains business logic.
-* **Components**:
-    * `UXML` (layout) and `USS` (styling) — Screen UI: menus, inventory, shop, etc.
-    * `UGUI` — World space UI: damage text, health bars, minimap, etc.
-    * `View Controller (MonoBehaviour)`: Queries UXML elements, subscribes to ViewModel `ReactiveProperty` events, forwards UI events to ViewModel methods.
-    * Full-screen in-scene HUD views extend `HudViewBase` (see Section 7).
+**ViewModel** (순수 C#, `ViewModelBase` 상속) — `ReactiveProperty<T>`를 통해 상태를 노출하고, 서버 요청을 위해 `ClientNetwork.Instance`를 호출하며, 생성자 주입을 통해 Store를 받습니다. UI Toolkit 의존성이 **없습니다**.
 
-### B. ViewModel
+**Model** — 서버 DTO (`*_gen.cs`) + CMS 정적 데이터 + Store (`Models/` 내).
 
-* **Role**: Manages View state and mediates between Model and View.
-* **Characteristics**:
-    * Pure C# classes — no UI Toolkit dependencies.
-    * Inherits `ViewModelBase` for lifecycle management.
-    * Exposes state via `ReactiveProperty<T>`.
-    * Calls `ClientNetwork.Instance` for server requests. Stores are injected via VContainer constructor.
+### 수명 주기 훅 (`ViewModelBase` 내)
+`InitializeAsync(object parameter)`, `OnAppearing()`, `OnDisappearing()`, `Dispose()`.
 
-#### ViewModel Lifecycle
+### 데이터 바인딩 — `ReactiveProperty<T>`
+`Core/Base/`의 가벼운 구현체. `Value` setter는 값이 다를 때만 `ValueChanged`를 발생시킵니다. `Dispose()`는 구독자를 지웁니다. 복잡성이 증가하면 R3로 마이그레이션하세요.
 
-```csharp
-public abstract class ViewModelBase : IDisposable
-{
-    public virtual Task InitializeAsync(object parameter = null) => Task.CompletedTask;
-    public virtual void OnAppearing() { }
-    public virtual void OnDisappearing() { }
-    public virtual void Dispose() { }
-}
-```
-
-#### Data Binding (ReactiveProperty)
-
-A lightweight `ReactiveProperty<T>` is implemented directly in `Core/Base/`. Can migrate to R3 if project complexity increases.
-
-```csharp
-public class ReactiveProperty<T> : IDisposable
-{
-    private T value;
-    public event Action<T> ValueChanged;
-
-    public T Value
-    {
-        get => value;
-        set
-        {
-            if (!EqualityComparer<T>.Default.Equals(this.value, value))
-            {
-                this.value = value;
-                ValueChanged?.Invoke(value);
-            }
-        }
-    }
-
-    public ReactiveProperty(T initialValue = default) => this.value = initialValue;
-    public void Dispose() => ValueChanged = null;
-}
-```
-
-#### View Controller Example
-
-```csharp
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UIElements;
-
-namespace FS1.Views.Inventory
-{
-    [RequireComponent(typeof(UIDocument))]
-    public sealed class InventoryView : MonoBehaviour
-    {
-        private InventoryViewModel viewModel;
-        private Label goldLabel;
-        private ListView itemList;
-        private Button closeButton;
-
-        private void Awake()
-        {
-            var root = GetComponent<UIDocument>().rootVisualElement;
-            goldLabel = root.Q<Label>("inventory__gold-label");
-            itemList = root.Q<ListView>("inventory__item-list");
-            closeButton = root.Q<Button>("inventory__close-button");
-
-            viewModel.Gold.ValueChanged += OnGoldChanged;
-            viewModel.Items.ValueChanged += OnItemsChanged;
-            closeButton.clicked += viewModel.OnCloseRequested;
-        }
-
-        private void OnDestroy()
-        {
-            viewModel.Gold.ValueChanged -= OnGoldChanged;
-            viewModel.Items.ValueChanged -= OnItemsChanged;
-            closeButton.clicked -= viewModel.OnCloseRequested;
-            viewModel?.Dispose();
-        }
-
-        private void OnGoldChanged(long gold) => goldLabel.text = gold.ToString();
-
-        private void OnItemsChanged(List<ItemModel> items) => itemList.itemsSource = items;
-    }
-}
-```
-
-#### ViewModel Example
-
-```csharp
-using System.Threading.Tasks;
-using FS1.Core.Base;
-using FS1.Models;
-using FS1.Network;
-
-namespace FS1.ViewModels.Inventory
-{
-    public sealed class InventoryViewModel : ViewModelBase
-    {
-        private readonly AccountStore accountStore;
-
-        public ReactiveProperty<long> Gold { get; } = new(0L);
-
-        public InventoryViewModel(AccountStore accountStore)
-        {
-            this.accountStore = accountStore;
-        }
-
-        public override async Task InitializeAsync(object parameter = null)
-        {
-            var result = await ClientNetwork.Instance.ReqInventoryStatus();
-            if (result.IsSuccess)
-            {
-                Gold.Value = result.Data.Gold;
-            }
-        }
-
-        public override void Dispose()
-        {
-            Gold.Dispose();
-        }
-    }
-}
-```
-
-### C. Model & Services
-
-#### Network (ClientNetwork)
-
-`ClientNetwork` is a MonoBehaviour singleton. Access via `ClientNetwork.Instance`. Handles all server communication via HTTP POST + JSON, session management, and event publishing.
-
+### 네트워크 접근
+ViewModel은 `ClientNetwork.Instance`를 직접 호출합니다:
 ```csharp
 var result = await ClientNetwork.Instance.ReqDevLogin(account, password);
 if (result.IsSuccess) { /* result.Data */ }
 ```
+응답은 Store 구독을 위해 `NetworkEventBus`를 통해서도 발행됩니다. `Network/NETWORK_API_GUIDE.md`를 참조하세요.
 
-Responses are published via `NetworkEventBus` for Store subscriptions. See `Network/NETWORK_API_GUIDE.md` for the full request/response pattern.
-
-#### CMS Provider (Static Data)
-
-`CmsProvider` wraps `CmsManager` static calls via `ICmsProvider`. Never modify auto-generated table files.
-
-```csharp
-public class CmsProvider : ICmsProvider
-{
-    public CmsItemRow GetItem(ItemNo no) => CmsManager.GetItem(no);
-}
-```
-
-#### Domain Model
-
-Combines server API DTOs (from `*_gen.cs`) with CMS static data. Use type-safe IDs (`ItemNo`, `FacilityNo`, etc.) as-is.
+### CMS 접근
+`ICmsProvider` (또는 `CmsEx`)를 사용하세요 — 자동 생성된 테이블을 절대 수정하지 마세요. 타입 안정성이 있는 ID(`ItemNo`, `FacilityNo`)를 그대로 사용합니다.
 
 ---
 
-## 4. UI Framework Strategy
+## 4. UI 프레임워크 전략
 
-| UI Type | Framework | Examples |
-|---------|-----------|---------|
-| Screen UI (menus, inventory, shop) | **UI Toolkit** | Hero details, inventory, mailbox |
-| Popup/Modal | **UI Toolkit** | Confirmation dialog, reward display |
-| World Space UI | **UGUI** | Damage text, health bar, minimap |
-| Complex animation UI | **UGUI or custom** | Gacha animation, card flip |
-
-**Rule**: UI Toolkit is the default. Use UGUI only for world-space or heavy animation cases.
+| UI 유형 | 프레임워크 |
+|---------|-----------|
+| 화면 UI (메뉴, 인벤토리, 상점), 팝업 | **UI Toolkit** (기본값) |
+| 월드 스페이스 UI (데미지 텍스트, 체력 바) | **UGUI** |
+| 무거운 애니메이션 UI (가챠, 카드 뒤집기) | UGUI 또는 커스텀 |
 
 ---
 
-## 5. Resolution & Screen Setup
+## 5. 해상도 및 화면 설정
 
-### Target Resolution
-- **Reference Resolution**: 1920 × 1080 (16:9, Landscape)
-- **Orientation**: Auto Rotation (Landscape Left + Right only; Portrait disabled)
+- **기준 해상도**: 1920×1080 (16:9, 가로 모드). 가로 모드 자동 회전만 허용; 세로 모드 비활성화.
+- **세이프 에어리어**: 모바일에서는 루트 VisualElement에 inset을 적용합니다.
 
 ### PanelSettings (UI Toolkit)
-
-| Property | Value |
-|----------|-------|
+| 속성 | 값 |
+|---|---|
 | Scale Mode | Scale With Screen Size |
 | Reference Resolution | 1920 × 1080 |
 | Screen Match Mode | Match Width Or Height |
 | Match | 0.5 |
 
-Single shared `PanelSettings` asset across all UIDocuments unless a specific override is required.
+특정 오버라이드가 없는 한 모든 UIDocument에 걸쳐 단일 공유 `PanelSettings` 에셋을 사용합니다.
 
-### Multi-Aspect Ratio Support
+### 다중 화면 비율 지원
+| 비율 | 예시 | 참고 |
+|---|---|---|
+| 16:9 | 1920×1080 | 기본 타겟 |
+| 16:10 | 1920×1200 | 세로로 약간 더 김 |
+| 21:9 | 2560×1080 | 울트라 와이드 — 측면 여백 추가 |
+| 18:9 | 2160×1080 | 모바일 가로 모드 |
 
-| Aspect Ratio | Example | Notes |
-|--------------|---------|-------|
-| 16:9 | 1920×1080 | Primary target |
-| 16:10 | 1920×1200 | Slight vertical gain |
-| 21:9 | 2560×1080 | Ultra-wide, add side padding |
-| 18:9 | 2160×1080 | Mobile landscape |
-
-- Use `flex-grow`, `flex-shrink`, and `%`-based sizing for responsive layouts.
-- Critical gameplay UI must be visible in all supported ratios.
-- Test at minimum 16:9 and 21:9.
-
-### Safe Area
-- Account for notch/cutout devices.
-- Apply safe area insets to the root VisualElement via C# on mobile platforms.
+`flex-grow`, `flex-shrink` 및 `%` 기반 크기 조정을 사용하세요. 중요한 게임플레이 UI는 지원되는 모든 비율에서 보여야 합니다. 최소 16:9 및 21:9에서 테스트하세요.
 
 ---
 
-## 6. UXML & USS Guidelines
+## 6. UXML 및 USS 가이드라인
 
-### UXML Structure
-
+### UXML — 최소 예시
 ```xml
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <ui:Template name="list-item" src="Common/list-item.uxml" />
-
     <ui:VisualElement name="inventory" class="screen">
         <ui:VisualElement name="inventory__header" class="header">
             <ui:Label name="inventory__title" text="Inventory" class="header__title" />
-            <ui:Label name="inventory__gold-label" class="header__currency" />
-            <ui:Button name="inventory__close-button" class="button--icon button--close" />
-        </ui:VisualElement>
-        <ui:VisualElement name="inventory__content" class="content">
-            <ui:ListView name="inventory__item-list" class="inventory__list" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
 ```
 
-### BEM Naming (UXML/USS)
+네이밍 규칙: `CSHARP_CONVENTION.md`의 "UI Toolkit Naming (UXML/USS)" 참조 — BEM `block__element--modifier`.
+- `name` 속성 → BEM `block__element` (`Q<>()`에서 사용).
+- `class` 속성 → 수식어가 포함된 BEM (USS에서 사용).
 
-```
-block-name__element-name--modifier-name
-```
+### USS 규칙
+- 일치하는 `.uxml`당 하나의 `.uss` 파일 (이름 동일). 공통 스타일은 `UI/Common/common.uss`에.
+- `flex` 레이아웃 선호; 팝업/오버레이를 제외하고 `position: absolute` 사용 피하기.
+- 테마 토큰(색상, 간격, 폰트 크기, 반경)에는 USS 변수 사용.
+- 단위: `px` 고정, `%` 반응형.
 
-| Component | Example |
-|-----------|---------|
-| Block | `inventory`, `login-form`, `hero-detail` |
-| Element | `inventory__item-list`, `login-form__submit-button` |
-| Modifier | `button--primary`, `card--selected`, `panel--hidden` |
+### USS 변수 (테마 토큰, `UI/Common/common.uss`에 정의됨)
+`--color-primary/secondary/bg/text/text-dim`, `--font-size-s/m/l/xl`, `--spacing-s/m/l/xl`, `--radius-s/m/l`.
 
-- `name` attribute: used for C# `Q<>()` queries — use BEM `block__element`.
-- `class` attribute: used for USS styling — use BEM with modifiers.
-- Use semantic names: `button--confirm` not `button--green`.
-
-### USS Conventions
-
-```css
-.inventory {
-    flex-grow: 1;
-    flex-direction: column;
-}
-
-.inventory__header {
-    flex-direction: row;
-    justify-content: space-between;
-    height: 80px;
-    padding: 16px 24px;
-}
-
-/* Shared in UI/Common/common.uss */
-.screen {
-    flex-grow: 1;
-    width: 100%;
-    height: 100%;
-}
-
-.hidden {
-    display: none;
-}
-```
-
-**USS Rules**:
-- One `.uss` file per `.uxml` file (same name).
-- Shared styles go in `UI/Common/common.uss`.
-- Use `flex` layout as primary mechanism; avoid `position: absolute` except for popups/overlays.
-- Use USS variables for theme values (colors, spacing, font sizes).
-- Units: `px` for fixed sizes, `%` for responsive.
-
-### USS Variables (Theming)
-
-```css
-/* UI/Common/common.uss */
-:root {
-    --color-primary: rgb(60, 120, 255);
-    --color-secondary: rgb(255, 200, 0);
-    --color-bg: rgb(20, 20, 30);
-    --color-text: rgb(240, 240, 240);
-    --color-text-dim: rgb(160, 160, 170);
-
-    --font-size-s: 18px;
-    --font-size-m: 24px;
-    --font-size-l: 32px;
-    --font-size-xl: 48px;
-
-    --spacing-s: 8px;
-    --spacing-m: 16px;
-    --spacing-l: 24px;
-    --spacing-xl: 32px;
-
-    --radius-s: 4px;
-    --radius-m: 8px;
-    --radius-l: 16px;
-}
-```
-
-### USS vs CSS Pitfalls (IMPORTANT)
-
-- **Capsule/pill shape**: Do NOT use `border-radius: 9999px` — USS renders it as an ellipse. Use exact `border-radius: height/2` (e.g., `height: 72px` → `border-radius: 36px`).
-- **No `linear-gradient()`**: USS does not support CSS gradients. Apply a `Texture2D` via `style.backgroundImage`.
-- **Button defaults**: Unity `Button` has built-in `.unity-button` styles. Reset with `.parent .unity-button { border-width: 0; background-image: none; }`.
-- **`gap` unreliable on `Button`**: Use `margin-left` on the child element instead of `gap` on the button.
+### USS vs CSS 주의사항
+- **캡슐**: `border-radius: 9999px`를 사용하지 마세요 (타원으로 렌더링됨). 정확한 `border-radius: height/2`를 사용하세요.
+- **`linear-gradient()` 지원 안 함**: USS는 그라데이션을 지원하지 않습니다. `style.backgroundImage`를 통해 `Texture2D`를 적용하세요.
+- **버튼 기본값**: 스타일 재정의 시 `.unity-button { border-width: 0; background-image: none; }`으로 초기화하세요.
+- **`Button`에서 `gap` 불안정**: 대신 자식 요소에 `margin-left`를 사용하세요.
 
 ---
 
-## 7. Navigation
+## 7. 내비게이션 (Navigation)
 
-### Scene-Level Navigation
-Scene flow: **Bootstrap → Login → Home ↔ Ocean**. Use `SceneManager.LoadScene()` for scene transitions.
+### 씬 흐름
+**Bootstrap → Login → Island ↔ Ocean**. 씬 전환 시 `SceneManager.LoadScene()`을 사용합니다.
 
-### In-Scene HUD Management (HudManager)
-
-Manages full-screen HUD transitions within a single scene.
-
+### 씬 내부 HUD (`HudManager`)
+전체 화면 HUD 전환을 관리합니다.
 ```csharp
-// Core/Navigation/HudManager.cs
 public sealed class HudManager : MonoBehaviour
 {
-    public void SetRoot(HudViewBase root);           // called by root HUD on Start
-    public void NavigateTo(HudViewBase target);      // push current, show target
-    public bool GoBack();                            // pop stack, restore shortcut
-    public bool HandleBackButton();                  // OnBackRequested first, then GoBack
-    public void ForceCloseAll();                     // reset to root (session expiry etc.)
+    public void SetRoot(HudViewBase root);          // 루트 HUD가 Start 시 호출
+    public void NavigateTo(HudViewBase target);     // 현재를 푸시하고, 대상을 표시
+    public bool GoBack();                           // 스택을 팝하고, 숏컷 복원
+    public bool HandleBackButton();                 // OnBackRequested 먼저, 그다음 GoBack
+    public void ForceCloseAll();                    // 루트로 초기화
     public bool CanGoBack { get; }
 }
 ```
 
-All navigable HUD views extend `HudViewBase`:
-- `OnEnterHud(object shortcut)` — restore state from shortcut (`null` = fresh entry)
-- `OnLeaveHud()` — return shortcut for state preservation
-- `OnBackRequested()` — return `true` to consume back event internally (e.g., close sub-panel)
-- Visibility managed via `rootVisualElement.style.display` (not `SetActive`)
+탐색 가능한 모든 HUD 뷰는 `HudViewBase`를 상속합니다. 훅 재정의:
+- `OnEnterHud(object shortcut)` — 상태 복원 (`null` = 새로 진입).
+- `OnLeaveHud()` — 상태 보존을 위한 숏컷 반환.
+- `OnBackRequested()` — 내부적으로 뒤로 가기를 소비하려면 `true` 반환 (예: 하위 패널 닫기).
+- `OnLocaleChanged()` — CMS 텍스트 파생 UI 새로고침 (베이스가 자동 실행; 섹션 13 참조).
 
-### Popup System (PopupManager)
+가시성은 `rootVisualElement.style.display`를 통해 관리됩니다 (`SetActive`가 아님).
 
+### 팝업 (`PopupManager`)
 ```csharp
-// Core/Popup/PopupManager.cs
 public sealed class PopupManager : MonoBehaviour
 {
     public void RegisterPopup(PopupViewBase popup);
@@ -458,165 +180,128 @@ public sealed class PopupManager : MonoBehaviour
 }
 ```
 
-All popup views extend `PopupViewBase`:
-- UXML: root's first child is `<block>__backdrop` (click → close); backdrop's first child is `<block>__panel` (StopPropagation).
-- `PopupViewBase` locates `root`/`backdrop`/`panel` lazily on the **first `OpenPopup()` call** (not in `Awake`) — UIDocument populates `rootVisualElement` in `OnEnable`, which runs after `Awake`.
-- `OpenPopup()` — shows and registers. `RequestClose()` — closes and unregisters.
-- `OpenPopupAsync()` — returns `Task<bool>` for confirmation dialogs. `SetResult(bool)` — resolves from within.
+모든 팝업 뷰는 `PopupViewBase`를 상속합니다:
+- UXML: 루트의 첫 번째 자식은 `<block>__backdrop` (클릭 → 닫힘); 배경(backdrop)의 첫 번째 자식은 `<block>__panel` (이벤트 전파 중단, StopPropagation)입니다.
+- `root`/`backdrop`/`panel`은 첫 번째 `OpenPopup()` 호출 시 지연 탐색(lazy locate)됩니다 (UIDocument의 `rootVisualElement`는 `Awake` 이후 `OnEnable`에서 설정됨).
+- `OpenPopup()` 표시 및 등록; `RequestClose()` 닫기 및 등록 해제.
+- `OpenPopupAsync()` 확인 다이얼로그를 위한 `Task<bool>` 반환 (`SetResult(bool)`이 해결함).
+- `OnLocaleChanged()` 팝업이 열려 있는 동안에만 실행됩니다.
 
-**Popup instantiation pattern**: popups are **prefabs**, instantiated lazily on first use and cached for reuse. Call `Instantiate(prefab)` with **no parent argument** (scene root). Parenting to another transform causes the UIDocument to get height=0 and become invisible.
-
-```csharp
-// In the caller (e.g. MainView):
-[SerializeField] private MyPopupView myPopupViewPrefab;
-private MyPopupView myPopupViewInstance;
-
-private void OnSomethingClicked()
-{
-    if (myPopupViewInstance == null)
-        myPopupViewInstance = Instantiate(myPopupViewPrefab); // no parent
-    myPopupViewInstance.OpenPopup();
-}
-```
-
-**USS requirement**: `.popup__backdrop` must use `position: absolute; left: 0; right: 0; top: 0; bottom: 0;` to fill screen.
-
-#### Popup UXML Structure
+#### 팝업 UXML 구조
 
 ```xml
-<!-- backdrop is always the first child of the UXML root -->
+<!-- backdrop은 항상 UXML 루트의 첫 번째 자식 -->
 <ui:VisualElement name="my-popup__backdrop" class="popup__backdrop">
-    <!-- panel is always the first child of backdrop -->
+    <!-- panel은 항상 backdrop의 첫 번째 자식 -->
     <ui:VisualElement name="my-popup__panel" class="my-popup__panel">
         ...
     </ui:VisualElement>
 </ui:VisualElement>
 ```
 
-### Back Button Priority (in MainView.Update)
-
-```
-1. PopupManager.HandleBackButton()   → close topmost popup
-2. HudManager.HandleBackButton()     → OnBackRequested() then GoBack()
-3. viewModel.ToggleMenu()            → default behavior
-```
-
-### Screen Transition Timing
-
-| Transition | Duration |
-|------------|----------|
-| Screen push/pop | 0.25s – 0.35s |
-| Popup open/close | 0.2s – 0.3s |
-| Toast (fade in / hold / fade out) | 0.15s / 2s / 0.15s |
-
-### Screen Transition via USS Classes
-
-```css
-.screen--entering {
-    opacity: 0;
-    translate: 50px 0;
-    transition: opacity 0.3s ease-out, translate 0.3s ease-out;
-}
-
-.screen--visible {
-    opacity: 1;
-    translate: 0 0;
-}
-
-.screen--exiting {
-    opacity: 0;
-    translate: -50px 0;
-    transition: opacity 0.2s ease-in, translate 0.2s ease-in;
-}
-```
-
----
-
-## 8. UGUI (World Space UI)
-
-### Canvas Setup
-- **Render Mode**: World Space
-- No CanvasScaler needed (world-space scaling is transform-based).
-
-### Rules
-- All text uses TextMeshPro (`TMP_Text`).
-- Pool frequently spawned elements (damage numbers, floating text, health bars).
-- Disable `Raycast Target` on non-interactive elements.
-- Separate dynamic and static elements into different Canvases.
-- Route through ViewModel when business logic is involved.
-
-### Naming
-- Prefab files: `PascalCase` (e.g., `DamageText.prefab`).
-- Hierarchy prefix: `[World] DamageText`.
-
----
-
-## 9. Global State Management
-
-Stores are plain C# classes registered as VContainer singletons — not MonoBehaviours.
+**팝업 인스턴스화**: 팝업은 **프리팹**이며, 첫 사용 시 지연 인스턴스화되고 캐시됩니다. **부모 인자 없이** 씬 루트에 `Instantiate(prefab)`를 호출하세요 — 부모를 지정하면 UIDocument 높이가 0이 되어 보이지 않습니다.
 
 ```csharp
-// Models/AccountStore.cs
+[SerializeField] private MyPopupView myPopupViewPrefab;
+private MyPopupView myPopupViewInstance;
+private void OnSomethingClicked()
+{
+    if (myPopupViewInstance == null) myPopupViewInstance = Instantiate(myPopupViewPrefab);
+    myPopupViewInstance.OpenPopup();
+}
+```
+
+USS: `.popup__backdrop`은 화면을 채우기 위해 `position: absolute; left/right/top/bottom: 0;`를 사용해야 합니다.
+
+### 뒤로 가기 버튼 우선순위 (MainView.Update 내)
+1. `PopupManager.HandleBackButton()` → 최상단 팝업 닫기
+2. `HudManager.HandleBackButton()` → `OnBackRequested()` 실행 후 `GoBack()`
+3. `viewModel.ToggleMenu()` → 기본 동작
+
+### 전환 타이밍
+화면 푸시/팝: 0.25–0.35s. 팝업 열기/닫기: 0.2–0.3s. 토스트: 0.15s / 2s / 0.15s.
+
+### USS 클래스를 통한 전환 (GPU 가속)
+```css
+.screen--entering { opacity: 0; translate: 50px 0;
+    transition: opacity 0.3s ease-out, translate 0.3s ease-out; }
+.screen--visible  { opacity: 1; translate: 0 0; }
+.screen--exiting  { opacity: 0; translate: -50px 0;
+    transition: opacity 0.2s ease-in, translate 0.2s ease-in; }
+```
+
+---
+
+## 8. UGUI (월드 스페이스)
+
+- 렌더 모드: World Space (CanvasScaler 없음 — transform 기반 스케일링).
+- 텍스트는 TextMeshPro (`TMP_Text`)를 사용합니다.
+- 데미지 숫자, 플로팅 텍스트, 체력 바를 풀링(Pool)하세요.
+- 상호작용하지 않는 요소는 `Raycast Target`을 비활성화하세요.
+- 동적 요소와 정적 요소는 다른 캔버스로 분리하세요.
+- 비즈니스 로직이 포함된 경우 ViewModel을 거치도록 라우팅하세요.
+- 프리팹 파일: PascalCase. 계층 구조 접두사: `[World] DamageText`.
+
+---
+
+## 9. 전역 상태 (Stores)
+
+Store는 VContainer 싱글톤으로 등록된 순수 C# 클래스입니다 (MonoBehaviour가 아님). `ClientNetwork` 이벤트를 구독하여 서버 상태를 메모리 내 캐시에 미러링합니다.
+
+```csharp
 public class AccountStore
 {
     public Login LoginData { get; private set; }
     public bool IsLoggedIn => LoginData != null;
-    public AccountId AccountId => LoginData?.AccountId ?? default;
-    public string Nickname => LoginData?.Nickname ?? "";
-
-    public AccountStore(ClientNetwork clientNetwork)
+    public AccountStore(ClientNetwork net)
     {
-        clientNetwork.On<Login>(HandleLogin);
-        clientNetwork.OnSessionExpired += HandleSessionExpired;
+        net.On<Login>(HandleLogin);
+        net.OnSessionExpired += HandleSessionExpired;
     }
 }
-```
-
-Register in `ProjectLifetimeScope`:
-```csharp
+// ProjectLifetimeScope 내:
 builder.Register<AccountStore>(Lifetime.Singleton);
 ```
 
 ---
 
-## 10. Error Handling Strategy
+## 10. 에러 처리
 
 ```
-Server response error → Branch by EErrorHandle:
-  ├─ None:  Ignore (ViewModel handles directly)
-  ├─ Toast: UI toast message (non-blocking)
-  ├─ Close: Close current screen + display error
-  └─ Login: Force navigate to LoginScene + reconnect
+서버 응답 에러 (EErrorHandle):
+  None  → 무시 (ViewModel이 처리)
+  Toast → 토스트 (비차단형)
+  Close → 현재 화면 닫기 + 에러 표시
+  Login → LoginScene 강제 이동 + 재연결
 
-Network error → Separate handling:
-  ├─ Timeout:     Show retry popup
-  ├─ NoNetwork:   Offline notice + wait for reconnection
-  └─ InvalidToken: Auto re-login flow
+네트워크 에러:
+  Timeout      → 재시도 팝업
+  NoNetwork    → 오프라인 알림 + 대기
+  InvalidToken → 자동 재로그인
 ```
 
 ---
 
-## 11. Scene Management Strategy
+## 11. 씬 (Scenes)
 
-| Scene | Role |
+| 씬 | 역할 |
 |-------|------|
-| Bootstrap | DI container init, CMS load, auth check |
-| Login | Authentication screen (ID/password, social login, etc.) |
-| Home | Primary settlement scene. Main HUD (MainView + TopBarView) persists via DontDestroyOnLoad singleton across scene transitions. Shows ConstructButton + OceanButton; OceanButton transitions to OceanScene. |
-| Ocean | World map naval scene. Shared HUD visible with HomeButton only (ConstructButton + OceanButton hidden); HomeButton returns to IslandScene. |
+| Bootstrap | DI 초기화, CMS 로드, 인증 확인 |
+| Login | 인증 |
+| Island | 주요 정착지 씬. 메인 HUD (`MainView` + `TopBarView`)는 DontDestroyOnLoad를 통해 씬 전환 간 유지됨. ConstructButton + OceanButton 표시. |
+| Ocean | 월드 맵 해상 씬. IslandButton만 있는 공유 HUD (Construct/Ocean 숨김); IslandButton은 IslandScene으로 돌아감. |
 
 ---
 
-## 12. Performance Guidelines
+## 12. 성능
 
 ### UI Toolkit
-- Avoid deep nesting (> 5 VisualElement levels).
-- Use `display: none` / `.hidden` class instead of removing/re-adding elements.
-- Cache `Q<>()` references in `Awake()` — minimize runtime queries.
-- Prefer USS transitions over C# tweens for opacity/translate/scale (GPU-accelerated).
+- 깊은 중첩 방지 (>5 단계).
+- 요소 제거/재추가 대신 `display: none` / `.hidden` 사용.
+- `Awake()`에서 `Q<>()` 결과를 캐시.
+- 불투명도/이동/비율 조정에 C# 트윈보다 USS 트랜지션 선호 (GPU).
 
-### ListView Virtualization
-
+### ListView 가상화
 ```csharp
 itemList.makeItem = () => itemTemplate.Instantiate();
 itemList.bindItem = (element, index) =>
@@ -629,208 +314,206 @@ itemList.itemsSource = viewModel.Items.Value;
 itemList.fixedItemHeight = 80;
 itemList.selectionType = SelectionType.Single;
 ```
+- 일관된 가상화를 위해 항상 `fixedItemHeight` 설정.
+- `makeItem` 템플릿을 단순하게 유지 (<20 요소).
+- `bindItem`에서 할당 최소화.
+- 500개 이상 항목에서 스크롤 테스트.
 
-- Always set `fixedItemHeight` for consistent virtualization.
-- Keep `makeItem` template simple (< 20 elements).
-- Minimize allocations in `bindItem`.
-- Test scroll performance with 500+ items.
+### 스프라이트 아틀라스
+- 기능별 그룹화 (주요 기능당 1개의 아틀라스). 최대 2048×2048.
 
-### Sprite Atlas
-- Group sprites by feature: target 1 atlas per major feature.
-- Max atlas size: 2048 × 2048.
-
-### UGUI World-Space
-- Pool damage numbers, floating text, health bars.
-- Disable `Raycast Target` on non-interactive elements.
-- Separate dynamic and static elements into different Canvases.
+### UGUI 월드 스페이스
+- 스폰된 UI 풀링. 비상호작용 요소의 `Raycast Target` 비활성화. 동적/정적을 별도의 캔버스로 분리.
 
 ---
 
-## 13. Text & Localization
+## 13. 텍스트 및 현지화 (Text & Localization)
 
-- Use Unity's dynamic SDF font rendering for CJK characters.
-- Never hardcode display strings in UXML or C#.
-- Keep text elements flexible in size (avoid fixed width on text).
+### 일반
+- CJK용 Unity 동적 SDF 사용.
+- UXML 또는 C#에 표시 문자열 하드코딩 금지.
+- 텍스트 요소를 유연한 크기로 유지.
+
+### 두 가지 시스템 (하이브리드)
+
+| 텍스트 소스 | 시스템 | 이유 |
+|---|---|---|
+| **CMS 데이터** (아이템 이름, 설명, enum_text 등) | `CmsLocalization` (커스텀) | 계산된 속성에 대한 동기 API; 행 기반 키; 수천 개의 항목 — 메모리 효율적 |
+| **정적 UI 텍스트** (버튼 라벨, 다이얼로그, "확인"/"취소") | `LocalizedString` (Unity 공식) | 기획자 친화적인 인스펙터 바인딩; 로케일 변경 시 자동 새로고침 |
+
+두 시스템 모두 동일한 `LocalizationSettings` / 로케일을 공유합니다.
+
+### A. CMS 텍스트 — 사용법
+
+`type: text` 또는 `type: text.array`를 갖는 스키마 필드의 경우, 코드 생성이 로케일을 인식하는 접근자를 자동으로 생성합니다:
+
+- **단일 텍스트** (`type: text`): `row.Name` 속성 사용 — 현지화된 텍스트 반환. 원시 한국어 소스는 `row.NameSource`에 있습니다 (직접 사용 금지).
+- **배열 텍스트** (`type: text.array`): 헬퍼 `row.GetLocalizedTexts(index)` 사용. 원시 `List<string>`은 `row.Texts`에 있습니다 (소스가 필요한 경우에만 사용).
+
+열거형 표시 문자열을 위한 편의 헬퍼:
+```csharp
+string label = CmsEx.GetLocalizedEnumText(nameof(EConstructCategory), (int)cat);
+```
+
+**잘못된 패턴**:
+```csharp
+label.text = item.NameSource;             // ❌ 현지화 우회
+label.text = enumTextRow.Texts[index];    // ❌ 원본 KO
+private string cached = item.Name;        // ❌ 로케일 변경 시 이전 데이터 유지
+```
+
+**로케일 변경 새로고침 — 기본 클래스 자동 처리**: `HudViewBase`와 `PopupViewBase`는 `CmsLocalization.LocaleChanged`를 자동으로 구독합니다. 파생 뷰는 `OnLocaleChanged()`를 재정의하기만 하면 됩니다:
+```csharp
+protected override void OnLocaleChanged()
+{
+    nameLabel.text = item.Name;
+    PopulateCategories();   // CMS 텍스트를 사용하는 UI 다시 렌더링
+}
+```
+- `HudViewBase.OnLocaleChanged`는 HUD 가시성과 관계없이 발생합니다.
+- `PopupViewBase.OnLocaleChanged`는 팝업이 열려 있는 동안에만 발생합니다.
+- 컨텍스트 ID를 받는 팝업의 경우, `OpenPopup(...)`에 저장하고 `OnLocaleChanged` 내부에서 ViewModel을 다시 초기화하세요. `ProductionPopupView` 참조.
+
+### B. 정적 UI 텍스트 — 사용법
+
+`LocalizedString`용 (예: `CommonUI` 테이블의 `Loc_Storage`):
+
+**코드 바인딩** (UI Toolkit):
+```csharp
+[SerializeField] private LocalizedString confirmLabel; // Inspector → CommonUI / common.confirm
+
+void OnEnable()  => confirmLabel.StringChanged += OnConfirmChanged;
+void OnDisable() => confirmLabel.StringChanged -= OnConfirmChanged;
+private void OnConfirmChanged(string value) => button.text = value;
+```
+`StringChanged`는 구독 시점과 매 로케일 변경 시 발생합니다.
+
+**UGUI 바인딩**: `LocalizeStringEvent` 컴포넌트 추가, 인스펙터에서 테이블+항목 선택, `OnUpdateString`을 `Text.SetText`에 연결. 코드 필요 없음.
+
+**단발성 조회** (로그, 비 UI):
+```csharp
+string msg = LocalizationSettings.StringDatabase.GetLocalizedString("CommonUI", "common.confirm");
+```
+
+### C. 로케일 전환
+
+```csharp
+LocalizationSettings.SelectedLocale = LocalizationSettings.AvailableLocales.GetLocale("en"); // 또는 "ko"
+```
+이것은 `LocalizedString.StringChanged`, `LocalizeStringEvent`, `CmsLocalization.LocaleChanged`를 발생시킵니다.
 
 ---
 
-## 14. View Mode Policy
+## 14. 뷰 모드 정책
 
-**Active mode: TopDown (Rectangle grid, cellSize 1×1).** QuarterView is a frozen archive as of 2026-04-19.
+**활성 모드: TopDown** (직사각형 그리드, `cellSize (1,1,0)`). 모든 신규 개발은 이것을 타겟으로 합니다. **QuarterView** (아이소메트릭 `*QV.cs` + `MainSceneQV.unity`)는 `[System.Obsolete]`로 표시된 동결 아카이브입니다 — 확장하지 마세요.
 
-- **TopDown** (Rectangle grid, `cellSize (1,1,0)`): **All new development targets this mode.**
-- **QuarterView** (isometric diamond grid, 2:1 ratio): Frozen archive — lives under `*QV.cs` suffix + `MainSceneQV.unity`. Marked `[System.Obsolete]`. Do NOT extend.
-
-### Rules
-- New spawner/placement/collision systems: use `Grid.CellToWorld()` — never hardcode cell-to-world math.
-- Tile coordinates are **rectangular** (x = right, y = up). `WorldToCell()` on the main game grid must return consistent X on horizontal movement.
-- Sprites/art for facilities and characters target **top-down orthographic** composition.
-- Any `Iso`/`iso` naming in non-QV code is a remnant and should be replaced with `Flat`/`Rect` equivalents.
+- `Grid.CellToWorld()` 사용 — 셀-월드 변환 수학을 하드코딩하지 마세요.
+- 타일 좌표는 직사각형입니다 (x=오른쪽, y=위쪽). `WorldToCell()`은 수평 이동 시 일관된 X를 반환해야 합니다.
+- 스프라이트/아트는 탑다운 직교(orthographic)를 타겟으로 합니다.
+- QV가 아닌 코드에 있는 `Iso`/`iso` 네이밍을 `Flat`/`Rect`로 교체하세요.
 
 ---
 
-## 15. Coding Rules for AI Agent
+## 15. AI 에이전트를 위한 코딩 규칙
 
-1. **Do not modify CMS static data**: Never modify auto-generated files (`Cms.cs`, `Const.cs`, `Enum.cs`). Access only via `ICmsProvider`.
-2. **Dependency Rule**: View → ViewModel → Model (one-way). No reverse references. No direct inter-Service dependencies.
-3. **Async**: Use `async Task` (standard C# — UniTask is not installed). Pass `CancellationToken` to cancel on screen exit.
-4. **Network access**: ViewModels call `ClientNetwork.Instance` directly. Do NOT create `INetworkService` or `INavigationService` — these interfaces do not exist yet (see Section 19).
-5. **Block-scoped namespaces only**: Unity targets C# 9 — never use file-scoped `namespace X;`.
-
----
-
-## 16. Naming Reference
-
-| Item | Convention | Example |
-|------|-----------|---------|
-| ViewModel class | `{Feature}ViewModel` | `InventoryViewModel` |
-| View Controller class | `{Feature}View` | `InventoryView` |
-| UXML file | `{feature}-view.uxml` (kebab-case) | `inventory-view.uxml` |
-| USS file | `{feature}-view.uss` (kebab-case) | `inventory-view.uss` |
-| UXML element name | BEM `block__element` | `inventory__item-list` |
-| USS class | BEM with modifiers | `.inventory__item--selected` |
-| UGUI prefab | PascalCase | `DamageText.prefab` |
+1. **CMS 자동 생성 파일 수정 금지**: `Cms.cs`, `Const.cs`, `Enum.cs`. `ICmsProvider` / `CmsEx`를 통해 접근.
+2. **의존성 규칙**: View → ViewModel → Model (단방향). 역참조 금지.
+3. **비동기**: 표준 `async Task`. 화면 종료 시 취소를 위해 `CancellationToken` 전달.
+4. **네트워크**: ViewModel이 `ClientNetwork.Instance` 직접 호출. `INetworkService`/`INavigationService` 생성 금지 (섹션 19 참조).
+5. **블록 범위 네임스페이스만 사용**: Unity는 C# 9 타겟 — `namespace X;` 사용 금지.
 
 ---
 
-## 17. Step-by-Step Implementation Pipeline
+## 16. 네이밍 레퍼런스
 
-| Step | Content | Details |
-|------|---------|---------|
-| **0** | Infrastructure setup | VContainer install, ReactiveProperty, ViewModelBase, ProjectLifetimeScope, folder structure |
-| **1** | Data layer | Verify API DTOs (use existing auto-generated), add Stores to `Models/`, register in LifetimeScope |
-| **2** | ViewModel | Inject Stores via constructor; `ClientNetwork.Instance` for network calls; ReactiveProperty state; events for View |
-| **3** | View layer | UXML structure, USS styling |
-| **4** | View Controller + binding | Load UXML, query elements in `Awake()`, subscribe to ReactiveProperty, unbind in `OnDestroy()` |
-| **5** | Navigation | Scene-to-scene via SceneManager; in-scene HUD via HudManager + HudViewBase; popups via PopupManager + PopupViewBase |
-| **6** | Integration testing | E2E flow, error scenarios, editor smoke test |
-
----
-
-## 18. New UI Feature Checklist
-
-- [ ] Determine framework: UI Toolkit (default) or UGUI (world-space only)
-- [ ] Create UXML under `UI/{Feature}/`
-- [ ] Create matching USS file (same name)
-- [ ] Create ViewModel under `ViewModels/{Feature}/` (pure C#, no UI deps)
-- [ ] Create View Controller under `Views/{Feature}/` (MonoBehaviour + UIDocument)
-- [ ] Register ViewModel in VContainer scope
-- [ ] Bind in `Awake()`, unbind in `OnDestroy()`
-- [ ] Use BEM naming for all UXML names and USS classes
-- [ ] Use localization keys for all display text
-- [ ] Test at 16:9 and 21:9 aspect ratios
-- [ ] Verify ListView virtualization if using lists (500+ item test)
+| 항목 | 규칙 | 예시 |
+|---|---|---|
+| ViewModel 클래스 | `{기능}ViewModel` | `InventoryViewModel` |
+| View Controller 클래스 | `{기능}View` | `InventoryView` |
+| UXML/USS 파일 | `{feature}-view.{uxml,uss}` (kebab) | `inventory-view.uxml` |
+| UXML 요소 이름 | BEM `block__element` | `inventory__item-list` |
+| USS 클래스 | BEM 및 수식어 | `.inventory__item--selected` |
+| UGUI 프리팹 | PascalCase | `DamageText.prefab` |
 
 ---
 
-## 19. How to Verify UI Toolkit Elements via Unity-CLI
+## 17. 신규 UI 기능 체크리스트
 
-`unity-cli screenshot` captures camera output only — UI Toolkit is a separate overlay and **never appears in screenshots**.
+- [ ] 프레임워크 결정 (UI Toolkit 기본값; 월드 스페이스용 UGUI)
+- [ ] `UI/{Feature}/` 하위에 UXML + 일치하는 USS 생성
+- [ ] `ViewModels/{Feature}/` 하위에 ViewModel 생성 (순수 C#)
+- [ ] `Views/{Feature}/` 하위에 View Controller 생성 (MonoBehaviour + UIDocument)
+- [ ] VContainer에 ViewModel 등록
+- [ ] `Awake()`에서 바인딩, `OnDestroy()`에서 언바인딩
+- [ ] CMS 텍스트 사용 시 `OnLocaleChanged()` 재정의
+- [ ] UXML 이름 + USS 클래스에 BEM 사용
+- [ ] 16:9 + 21:9 테스트
+- [ ] 해당되는 경우 500개 이상 항목에서 ListView 가상화 확인
 
-Use `unity-cli exec` to query element properties (requires Play mode):
+---
+
+## 18. unity-cli를 통한 UI Toolkit 검증
+
+`unity-cli screenshot`은 UI Toolkit을 캡처하지 않습니다 (별도 오버레이). Play 모드에서 `unity-cli exec`를 사용하여 요소의 `resolvedStyle`을 쿼리하세요:
 
 ```bash
 unity-cli exec --usings "UnityEngine.UIElements" "
 var root = GameObject.Find(\"UI\").GetComponent<UIDocument>().rootVisualElement;
 var btn = root.Q<Button>(\"main-hud__menu-button\");
-var icon = root.Q<VisualElement>(\"main-hud__menu-icon\");
-return $\"btn: {btn?.resolvedStyle.width}x{btn?.resolvedStyle.height} pos({btn?.worldBound.x},{btn?.worldBound.y}) bg=rgba({btn?.resolvedStyle.backgroundColor.r},{btn?.resolvedStyle.backgroundColor.g},{btn?.resolvedStyle.backgroundColor.b},{btn?.resolvedStyle.backgroundColor.a}) iconLoaded={icon?.resolvedStyle.backgroundImage.texture != null}\";
-"
+return $\"{btn?.resolvedStyle.width}x{btn?.resolvedStyle.height}\";"
 ```
-
-Verify via `resolvedStyle`: position, size, background-color, background-image, opacity, display, visibility.
-
----
-
-## 20. Future Architecture Evolutions
-
-### Service Layer (`Services/`)
-
-**When to add**: ViewModel unit tests need to mock network calls, or a second transport is added.
-
-**What**: `INetworkService` (wraps ClientNetwork), `INavigationService`, `Services/Resource/`. Note: `ICmsProvider` already exists.
-
-**Why not now**: Only a few ViewModels exist. `ClientNetwork.Instance` is simple and sufficient.
-
-### Result\<T\> Error Pattern
-
-**When to add**: Multiple API endpoints need consistent error handling with retry logic.
-
-**Why not now**: Current `NetworkResponse<T>` with `IsSuccess`/`ErrorData` covers existing needs.
+위치, 크기, 색상, backgroundImage, 투명도, display, visibility를 확인하세요.
 
 ---
 
-## 21. Shared UI Components (Common/)
+## 19. 향후 아키텍처 진화
 
-Reusable UI components that appear across multiple scenes or HUDs live in the `Common/` layer.
+- **서비스 레이어 (`Services/`)**: `INetworkService`, `INavigationService`. ViewModel 단위 테스트에서 네트워크 모킹이 필요하거나 두 번째 트랜스포트가 추가될 때 추가합니다. (`ICmsProvider`는 이미 존재함)
+- **Result\<T\> 에러 패턴**: 여러 엔드포인트에 일관된 재시도 로직이 필요할 때 추가합니다. 현재의 `NetworkResponse<T>.IsSuccess`/`ErrorData`는 기존 요구 사항을 포괄합니다.
 
-### TopBarView — Currency Display (top-left)
+---
 
-Displays the three primary currencies (Gold, Gem, Labor) in the top-left corner of the screen.
+## 20. 공통 UI 컴포넌트 (Common/)
 
-| Layer | Path |
-|-------|------|
+### TopBarView — 재화 표시
+
+좌측 상단 재화(Gold/Gem/Labor)는 전용 GameObject에 배치됩니다 (MainView의 자식이 아님). MainView (sortingOrder 0) 위에 렌더링되도록 `sortingOrder: 1`을 설정합니다.
+
+| 레이어 | 경로 |
+|---|---|
 | UXML | `UI/Common/top-bar.uxml` |
 | USS | `UI/Common/top-bar.uss` |
 | ViewModel | `ViewModels/Common/TopBarViewModel.cs` |
 | View | `Views/Common/TopBarView.cs` |
 
-**Scene setup** — add a dedicated GameObject (not a child of the main UI):
-
-```
-[TopBar GameObject]
-  ├─ UIDocument  (visualTreeAsset: top-bar.uxml, panelSettings: DefaultPanelSettings, sortingOrder: 1)
-  └─ TopBarView  (MonoBehaviour)
-```
-
-`sortingOrder: 1` places it above `MainView` (sortingOrder: 0) so the currencies render on top.
-
-**Data update** — external systems write to `TopBarView.ViewModel`:
-
+외부에서 업데이트:
 ```csharp
 topBarView.ViewModel.Gold.Value = "1,000";
 topBarView.ViewModel.GemCount.Value = "50";
 topBarView.ViewModel.Labor.Value = "3/10";
 ```
 
-**Adding a new currency slot** — extend `top-bar.uxml` with a new `top-bar__res-cell` and add a matching `ReactiveProperty<string>` to `TopBarViewModel`.
-
-**Do NOT** put currency labels back inside `main-view.uxml` or `MainViewModel`. TopBarView is the single owner.
+새 재화 슬롯 추가: `top-bar.uxml`에 다른 `top-bar__res-cell`을 확장하고 `TopBarViewModel`에 일치하는 `ReactiveProperty<string>`을 추가하세요. 재화를 `main-view.uxml` / `MainViewModel` 안에 넣지 **마세요**.
 
 ---
 
-## 22. CmsEx Rule — No Raw CMS Iteration
+## 21. CmsEx 규칙 — 원시 CMS 순회 금지
 
-**Never call `CmsManager.GetAllXxxRows()` and iterate the result to find a row by a non-primary field.** Instead, add a derived `Dictionary` to `CmsEx.cs` and use that.
-
-### Correct pattern
+기본 필드가 아닌 것으로 행을 찾기 위해 `CmsManager.GetAllXxxRows()`를 순회하지 마세요. `CmsEx.cs`에 파생된 `Dictionary`를 추가하여 사용하세요.
 
 ```csharp
-// CmsEx.EnumTextByEnum is Dictionary<string, List<string>>
-if (CmsEx.EnumTextByEnum.TryGetValue("EConstructCategory", out var texts))
-{
-    // use texts
-}
+// ✅ 올바름
+if (CmsEx.EnumTextRowByEnum.TryGetValue("EConstructCategory", out var row)) { ... }
+
+// ❌ 금지됨
+foreach (var row in CmsManager.GetAllEnumTextRows())
+    if (row.Enum == "EConstructCategory") { ... }
 ```
 
-### Wrong pattern (do not do this)
-
-```csharp
-// O(n) scan — forbidden
-foreach (CmsEnumTextRow row in CmsManager.GetAllEnumTextRows())
-{
-    if (row.Enum == "EConstructCategory")
-    {
-        texts = row.Texts;
-        break;
-    }
-}
-```
-
-### How to add a new derived container
-
-1. Add a private backing field + public lazy property in `FS1/Assets/Scripts/Cms/CmsEx.cs`
-2. Add a private `LoadXxx()` method that iterates the table once and builds the map
-3. Call `LoadXxx()` from the property getter (lazy init) and reset the field in `Clear()`
-4. Use the property at callsites — never `GetAllXxxRows()` for lookup
-5. Add `CmsEx.Clear()` next to every `CmsManager.Clear()` callsite
+새 파생 맵 추가 방법:
+1. `CmsEx`에 private 백킹 필드 + public 지연(lazy) 속성 추가.
+2. private `LoadXxx()`에서 맵을 한 번 빌드.
+3. `Clear()`에서 필드 초기화.
+4. 호출부에서 속성 사용 — 조회용으로 `GetAllXxxRows()` 절대 사용 금지.
+5. 모든 `CmsManager.Clear()` 옆에 `CmsEx.Clear()` 추가.

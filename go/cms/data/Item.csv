@@ -1,6 +1,6 @@
 ﻿OID,No,Name,ItemType,InventoryCategory,ItemGrade,MaxAmount,Image,DescriptionText,TooltipNameText,TooltipDescriptionText,ItemBoxNo,Broadcasting,BroadcastingText
 1,1,골드,Money,None,Common,900000000000000000,Item_Gold,,,,0,0,
-2,2,다이아몬드,Money,None,Common,900000000000000000,Item_Diamond,,,,0,0,
+2,2,다이아,Money,None,Common,900000000000000000,Item_Diamond,,,,0,0,
 1000,1000,집1,Facility,None,Common,1,,,,,0,0,
 1009,1009,밭,Facility,Facility,Common,100000,,,,,0,0,
 1010,1010,제분소,Facility,Facility,Common,100000,,,,,0,0,

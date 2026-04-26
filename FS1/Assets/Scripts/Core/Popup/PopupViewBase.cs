@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using FS1.Cms;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,11 +17,22 @@ namespace FS1.Core.Popup
 
         private TaskCompletionSource<bool> resultSource;
         private bool callbacksRegistered;
+        private bool isOpen;
 
         protected virtual void Awake()
         {
             UIDocument = GetComponent<UIDocument>();
             popupManager = Object.FindAnyObjectByType<PopupManager>();
+        }
+
+        protected virtual void OnEnable()
+        {
+            CmsLocalization.LocaleChanged += OnLocaleChangedInternal;
+        }
+
+        protected virtual void OnDisable()
+        {
+            CmsLocalization.LocaleChanged -= OnLocaleChangedInternal;
         }
 
         public void OpenPopup()
@@ -42,6 +54,7 @@ namespace FS1.Core.Popup
                 callbacksRegistered = true;
             }
 
+            isOpen = true;
             OnPopupOpened();
         }
 
@@ -55,6 +68,7 @@ namespace FS1.Core.Popup
         public void RequestClose()
         {
             SetResult(false);
+            isOpen = false;
             OnPopupClosed();
             popupManager.UnregisterPopup(this);
             root.style.display = DisplayStyle.None;
@@ -70,6 +84,7 @@ namespace FS1.Core.Popup
         internal void ForceClose()
         {
             SetResult(false);
+            isOpen = false;
             OnPopupClosed();
             root.style.display = DisplayStyle.None;
 
@@ -93,6 +108,22 @@ namespace FS1.Core.Popup
 
         protected virtual void OnPopupClosed()
         {
+        }
+
+        /// <summary>
+        /// Called when the active locale changes. Default: only fires if popup is open.
+        /// Override to refresh CMS-text-derived UI inside the popup.
+        /// </summary>
+        protected virtual void OnLocaleChanged()
+        {
+        }
+
+        private void OnLocaleChangedInternal()
+        {
+            if (isOpen)
+            {
+                OnLocaleChanged();
+            }
         }
 
         private void OnBackdropClicked(ClickEvent e)

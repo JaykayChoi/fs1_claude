@@ -740,7 +740,7 @@ namespace FS1.Editor.Cms
                 No = ParseInt(values[1]),
                 
                 
-                Name = values[2],
+                NameSource = values[2],
                 
                 
                 ItemType = ParseEnum<EItemType>(values[3]),
@@ -758,13 +758,13 @@ namespace FS1.Editor.Cms
                 Image = values[7],
                 
                 
-                DescriptionText = values[8],
+                DescriptionTextSource = values[8],
                 
                 
-                TooltipNameText = values[9],
+                TooltipNameTextSource = values[9],
                 
                 
-                TooltipDescriptionText = values[10],
+                TooltipDescriptionTextSource = values[10],
                 
                 
                 ItemBoxNo = ParseInt(values[11]),
@@ -773,7 +773,7 @@ namespace FS1.Editor.Cms
                 Broadcasting = ParseBool(values[12]),
                 
                 
-                BroadcastingText = values[13],
+                BroadcastingTextSource = values[13],
                 
                 
                 
@@ -1075,7 +1075,7 @@ namespace FS1.Editor.Cms
             Debug.Log($"Imported {rowCount} rows to {tableName}Table from {csvFilePath}");
         }
         
-        private static string[] ParseCsvLine(string line)
+        internal static string[] ParseCsvLine(string line)
         {
             var result = new List<string>();
             var inQuotes = false;
@@ -1179,7 +1179,7 @@ namespace FS1.Editor.Cms
             return result;
         }
         
-        private static List<string> ParseStringList(string value)
+        internal static List<string> ParseStringList(string value)
         {
             var result = new List<string>();
 

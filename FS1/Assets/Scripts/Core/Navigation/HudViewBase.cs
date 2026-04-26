@@ -1,3 +1,4 @@
+using FS1.Cms;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -13,6 +14,16 @@ namespace FS1.Core.Navigation
         {
             uiDocument = GetComponent<UIDocument>();
             root = uiDocument.rootVisualElement;
+        }
+
+        protected virtual void OnEnable()
+        {
+            CmsLocalization.LocaleChanged += OnLocaleChangedInternal;
+        }
+
+        protected virtual void OnDisable()
+        {
+            CmsLocalization.LocaleChanged -= OnLocaleChangedInternal;
         }
 
         public void OnEnter(object shortcut = null)
@@ -35,5 +46,18 @@ namespace FS1.Core.Navigation
 
         protected abstract void OnEnterHud(object shortcut);
         protected abstract object OnLeaveHud();
+
+        /// <summary>
+        /// Called when the active locale changes. Override to refresh CMS-text-derived UI.
+        /// Fires for every HUD regardless of visibility — guard with display check if needed.
+        /// </summary>
+        protected virtual void OnLocaleChanged()
+        {
+        }
+
+        private void OnLocaleChangedInternal()
+        {
+            OnLocaleChanged();
+        }
     }
 }

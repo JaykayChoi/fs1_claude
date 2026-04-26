@@ -718,6 +718,18 @@ func (this *FCmsFieldSchema) IsString() bool {
 	return util.IsText(this.Type) || util.IsName(this.Type) || util.IsString(this.Type)
 }
 
+func (this *FCmsFieldSchema) IsText() bool {
+	return util.IsText(this.Type)
+}
+
+func (this *FCmsFieldSchema) IsLocalizableText() bool {
+	return util.IsText(this.Type) && !this.IsArray()
+}
+
+func (this *FCmsFieldSchema) IsLocalizableTextArray() bool {
+	return util.IsText(this.Type) && this.IsArray()
+}
+
 func (this *FCmsFieldSchema) IsArray() bool {
 	if this.CmsFieldType == CmsFieldId {
 		return false

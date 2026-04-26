@@ -21,5 +21,7 @@ EditorBuildSettings:
     path: Assets/Scenes/OceanScene.unity
     guid: 582ffbe1129666241b8ccfdcce8bb5c3
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 330306ba208406343bddee5a64a2a8ec, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+    com.unity.localization.settings: {fileID: 11400000, guid: 6d398ec23e9b5914d872e5367b655975, type: 2}
   m_UseUCBPForAssetBundles: 0
