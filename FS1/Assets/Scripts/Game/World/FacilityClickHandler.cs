@@ -1,6 +1,7 @@
 using System;
 using FS1.Cms;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace FS1.Game.World
@@ -26,6 +27,11 @@ namespace FS1.Game.World
         private void Update()
         {
             if (!Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             {
                 return;
             }
