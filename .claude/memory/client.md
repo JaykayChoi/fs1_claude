@@ -31,7 +31,7 @@ type: feedback
 
 ## References
 
-- [EDITOR_TESTING.md](../EDITOR_TESTING.md) — Editor smoke test guide (Bootstrap → Login → HomeScene → Movement)
+- [EDITOR_TESTING.md](../EDITOR_TESTING.md) — Editor smoke test guide (Bootstrap → Login → IslandScene → Movement)
 - [ocean_system.md](ocean_system.md) — Ocean scene (world map, ship navigation, pathfinding, port markers)
 
 ## Work Rules

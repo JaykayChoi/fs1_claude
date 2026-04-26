@@ -193,7 +193,7 @@ PassabilityManager manages tile blocking for water, objects, and buildings via a
 >
 > **Why:** `IslandSectionRenderer.BuildSections()` uses integer division `tilesPerCol = mapWidth / gridCols` with `gridCols = 4`. When `mapWidth` is not divisible by 4, the 4 sections cover fewer world units than `mapWidth`, while `halfW = mapWidth/2` stays at the full value. Result: the rendered map image is shifted (e.g. `mapWidth=62` → sections span −31 to +29 instead of ±31, shifting center to (−1, −1)). The passability grid stays centered at (0, 0), so collision visibly drifts right/up relative to the map.
 >
-> **How to apply:** when editing `islandWidth`/`islandHeight` in `HomeScene.unity` (`IslandTilemapBuilder` component) or procedural fallbacks, pick values from `{..., 56, 60, 64, 68, 72, ...}`. Also update `FLAT_WORLD_W`/`FLAT_WORLD_H` in `tools/python/generate_passability.py` to the same value before regenerating `passability.json`.
+> **How to apply:** when editing `islandWidth`/`islandHeight` in `IslandScene.unity` (`IslandTilemapBuilder` component) or procedural fallbacks, pick values from `{..., 56, 60, 64, 68, 72, ...}`. Also update `FLAT_WORLD_W`/`FLAT_WORLD_H` in `tools/python/generate_passability.py` to the same value before regenerating `passability.json`.
 
 ### Passability Grid Size Limit
 

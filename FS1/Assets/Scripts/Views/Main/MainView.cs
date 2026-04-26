@@ -77,7 +77,7 @@ namespace FS1.Views.Main
         // Construct button and scene navigation buttons
         private Button constructButton;
         private Button oceanButton;
-        private Button homeButton;
+        private Button islandButton;
 
         // Build catalog
         private VisualElement buildCatalogPanel;
@@ -221,7 +221,7 @@ namespace FS1.Views.Main
             constructButton = root.Q<Button>("main-hud__construct-button");
 
             oceanButton = root.Q<Button>("main-hud__ocean-button");
-            homeButton = root.Q<Button>("main-hud__home-button");
+            islandButton = root.Q<Button>("main-hud__island-button");
 
             buildCatalogPanel = root.Q<VisualElement>("main-hud__build-catalog");
             buildCatalogBackButton = root.Q<Button>("main-hud__build-catalog-back");
@@ -239,7 +239,7 @@ namespace FS1.Views.Main
             if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
             if (constructButton != null) constructButton.clicked += viewModel.OnConstructClicked;
             if (oceanButton != null) oceanButton.clicked += OnOceanButtonClicked;
-            if (homeButton != null) homeButton.clicked += OnHomeButtonClicked;
+            if (islandButton != null) islandButton.clicked += OnIslandButtonClicked;
             if (chatSendButton != null) chatSendButton.clicked += viewModel.OnChatSendClicked;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked += viewModel.OnBuildCatalogBackClicked;
 
@@ -259,7 +259,7 @@ namespace FS1.Views.Main
             if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
             if (constructButton != null) constructButton.clicked -= viewModel.OnConstructClicked;
             if (oceanButton != null) oceanButton.clicked -= OnOceanButtonClicked;
-            if (homeButton != null) homeButton.clicked -= OnHomeButtonClicked;
+            if (islandButton != null) islandButton.clicked -= OnIslandButtonClicked;
             if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked -= viewModel.OnBuildCatalogBackClicked;
 
@@ -551,7 +551,7 @@ namespace FS1.Views.Main
 
         private void OnOceanButtonClicked() => SceneManager.LoadScene("OceanScene");
 
-        private void OnHomeButtonClicked() => SceneManager.LoadScene("HomeScene");
+        private void OnIslandButtonClicked() => SceneManager.LoadScene("IslandScene");
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -561,7 +561,7 @@ namespace FS1.Views.Main
         private void RefreshNavigationButtonVisibility()
         {
             string sceneName = SceneManager.GetActiveScene().name;
-            bool inHome = sceneName == "HomeScene";
+            bool inHome = sceneName == "IslandScene";
             bool inOcean = sceneName == "OceanScene";
             bool catalogOpen = viewModel != null && viewModel.IsBuildCatalogOpen.Value;
 
@@ -575,9 +575,9 @@ namespace FS1.Views.Main
                 oceanButton.EnableInClassList("hidden", !inHome || catalogOpen);
             }
 
-            if (homeButton != null)
+            if (islandButton != null)
             {
-                homeButton.EnableInClassList("hidden", !inOcean);
+                islandButton.EnableInClassList("hidden", !inOcean);
             }
         }
 

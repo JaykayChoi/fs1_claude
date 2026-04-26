@@ -603,7 +603,7 @@ Network error → Separate handling:
 | Bootstrap | DI container init, CMS load, auth check |
 | Login | Authentication screen (ID/password, social login, etc.) |
 | Home | Primary settlement scene. Main HUD (MainView + TopBarView) persists via DontDestroyOnLoad singleton across scene transitions. Shows ConstructButton + OceanButton; OceanButton transitions to OceanScene. |
-| Ocean | World map naval scene. Shared HUD visible with HomeButton only (ConstructButton + OceanButton hidden); HomeButton returns to HomeScene. |
+| Ocean | World map naval scene. Shared HUD visible with HomeButton only (ConstructButton + OceanButton hidden); HomeButton returns to IslandScene. |
 
 ---
 

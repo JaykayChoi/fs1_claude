@@ -50,11 +50,11 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Navigation buttons: bottom-right (construct + ocean in HomeScene, home in OceanScene) -->
+        <!-- Navigation buttons: bottom-right (construct + ocean in IslandScene, home/island in OceanScene) -->
         <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns">
             <ui:Button name="main-hud__construct-button" class="main-hud__construct-btn" />
             <ui:Button name="main-hud__ocean-button" class="main-hud__ocean-btn" />
-            <ui:Button name="main-hud__home-button" class="main-hud__home-btn hidden" />
+            <ui:Button name="main-hud__island-button" class="main-hud__island-btn hidden" />
         </ui:VisualElement>
 
         <!-- Build Catalog (shown when construct button clicked) -->
