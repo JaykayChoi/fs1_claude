@@ -236,6 +236,7 @@ func saveInventoryBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.
 	itemCnt := saveVaultsBatch(userId, itemDiff, batch)
 	itemCnt += saveItemsBatch(userId, itemDiff, batch)
 	itemCnt += saveFacilitiesBatch(userId, itemDiff, batch)
+	itemCnt += saveCrewsBatch(userId, itemDiff, batch)
 	return itemCnt
 }
 
@@ -257,6 +258,11 @@ func saveItemsBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBat
 		// Facility-type items are persisted to the dedicated facilities table
 		// via saveFacilitiesBatch; skip them here to avoid double-write.
 		if cms.IsFacilityType(action.Row().ItemType) {
+			continue
+		}
+		// Crew-type items are persisted to the dedicated crews table
+		// via saveCrewsBatch; skip them here to avoid double-write.
+		if cms.IsCrewType(action.Row().ItemType) {
 			continue
 		}
 

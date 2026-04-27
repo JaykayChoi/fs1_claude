@@ -35,6 +35,9 @@ namespace FS1.Core.DI
             // FacilityStore stores per-user facility data received from server
             builder.Register<FacilityStore>(Lifetime.Singleton);
 
+            // CrewStore stores per-user crew data received from server
+            builder.Register<CrewStore>(Lifetime.Singleton);
+
             // Inject into BootstrapController (found in this scene's hierarchy)
             builder.RegisterComponentInHierarchy<BootstrapController>();
 
@@ -49,6 +52,7 @@ namespace FS1.Core.DI
                 resolver.Resolve<AccountStore>();
                 resolver.Resolve<ItemStore>();
                 resolver.Resolve<FacilityStore>();
+                resolver.Resolve<CrewStore>();
             });
         }
     }

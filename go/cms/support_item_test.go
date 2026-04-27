@@ -12,6 +12,7 @@ func TestItemTypeRouting_DisjointExhaustive(t *testing.T) {
 	for i := EItemType(0); i < ItemTypeMax; i++ {
 		vault := IsVaultType(i)
 		facility := IsFacilityType(i)
+		crewType := IsCrewType(i)
 		def := IsDefaultType(i)
 
 		trueCount := 0
@@ -21,13 +22,16 @@ func TestItemTypeRouting_DisjointExhaustive(t *testing.T) {
 		if facility {
 			trueCount++
 		}
+		if crewType {
+			trueCount++
+		}
 		if def {
 			trueCount++
 		}
 
 		if trueCount != 1 {
-			t.Errorf("EItemType(%d) [%s]: expected exactly 1 true predicate, got %d (vault=%v, facility=%v, default=%v)",
-				i, fmt.Sprintf("%v", i), trueCount, vault, facility, def)
+			t.Errorf("EItemType(%d) [%s]: expected exactly 1 true predicate, got %d (vault=%v, facility=%v, crew=%v, default=%v)",
+				i, fmt.Sprintf("%v", i), trueCount, vault, facility, crewType, def)
 		}
 	}
 }

@@ -71,7 +71,7 @@ namespace FS1.ViewModels.Login
         {
             await ClientNetwork.Instance.ReqItemStatus();
             await ClientNetwork.Instance.ReqFacilityStatus();
-            // TODO: Add more status requests here as needed (e.g., HeroStatus, QuestStatus)
+            await ClientNetwork.Instance.ReqCrewStatus();
         }
 
         public override void Dispose()

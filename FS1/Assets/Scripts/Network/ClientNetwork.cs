@@ -172,6 +172,28 @@ namespace FS1.Network
             return response;
         }
 
+        public async Task<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
+            Action<L2C.CrewStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.CrewStatus();
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.CrewStatus;
+            var response = await HttpTransport.PostAsync<C2L.CrewStatus, L2C.CrewStatus>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                onSuccess?.Invoke(response.Data);
+                eventBus.Publish(response.Data);
+                Debug.Log($"[ClientNetwork] CrewStatus loaded: {response.Data.Crews?.Count ?? 0} crews");
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+            return response;
+        }
+
         // === Cheat Requests ===
 
         public async Task<NetworkResponse<L2C.CheatItem>> ReqCheatItem(

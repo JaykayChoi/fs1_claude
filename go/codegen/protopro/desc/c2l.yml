@@ -616,6 +616,8 @@ protocols:
     fields:
   - name: facility_status
     fields:
+  - name: crew_status
+    fields:
   - name: item_combine
     fields:
       - name: recipe

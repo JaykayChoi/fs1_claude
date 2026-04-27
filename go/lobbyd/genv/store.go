@@ -301,6 +301,7 @@ type FStore struct {
 	Inven    *FInven
 	User     *FUser
 	Facility *FFacility // loaded by facility.handleStatus; updated by write APIs
+	Crew     *FCrew     // loaded by crew.handleStatus; updated by write APIs
 	// MateReg *FMateReg
 	// Job     *FJob
 	// JobAwak *FJobAwak

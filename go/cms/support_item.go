@@ -28,14 +28,19 @@ func IsVaultType(itemType EItemType) bool {
 }
 
 // IsFacilityType: Facility 타입 아이템은 facilities 테이블에 저장
-// Invariant: IsVaultType, IsFacilityType, IsDefaultType 은 disjoint+exhaustive (support_item_test.go 참조)
+// Invariant: IsVaultType, IsFacilityType, IsCrewType, IsDefaultType 은 disjoint+exhaustive (support_item_test.go 참조)
 func IsFacilityType(itemType EItemType) bool {
 	return itemType == ItemTypeFacility
 }
 
-// IsDefaultType: Vault도 Facility도 아닌 일반 items 테이블 저장 타입
+// IsCrewType: Crew 타입 아이템은 crews 테이블에 저장
+func IsCrewType(itemType EItemType) bool {
+	return itemType == ItemTypeCrew
+}
+
+// IsDefaultType: Vault도 Facility도 Crew도 아닌 일반 items 테이블 저장 타입
 func IsDefaultType(itemType EItemType) bool {
-	return !IsVaultType(itemType) && !IsFacilityType(itemType)
+	return !IsVaultType(itemType) && !IsFacilityType(itemType) && !IsCrewType(itemType)
 }
 
 // IsUniqueType: Maseki ~ SeasonPass

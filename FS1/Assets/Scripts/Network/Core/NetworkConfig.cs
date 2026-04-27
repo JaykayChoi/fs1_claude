@@ -58,6 +58,7 @@ namespace FS1.Network.Core
 
             public const string ItemStatus = "/secure/item/status";
             public const string FacilityStatus = "/secure/facility/status";
+            public const string CrewStatus = "/secure/crew/status";
 
             public const string CheatItem = "/secure/cheat/item";
             public const string CheatNewUniqueItem = "/secure/cheat/newUniqueItem";

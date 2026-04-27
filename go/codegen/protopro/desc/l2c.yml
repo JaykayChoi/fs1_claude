@@ -999,6 +999,10 @@ protocols:
     fields:
       - name: facilities
         type: array.co.facility
+  - name: crew_status
+    fields:
+      - name: crews
+        type: array.co.crew
   - name: item_combine
     fields:
       - name: item_diff
