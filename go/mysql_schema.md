@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > This file represents the final schema result from `go/mig/migrations/` migration files.
-> Last applied migration: `20260417153927-create_facilities_table.sql`
+> Last applied migration: `20260427094124-create_crews_table.sql`
 
 ## accounts
 
@@ -9,27 +9,27 @@ Account information. Manages login authentication (dev/apple/google/email) and b
 
 ```sql
 CREATE TABLE `accounts` (
-  `account_id` INT NOT NULL,
-  `account_type` INT NOT NULL DEFAULT '0',
-  `ban_status` INT NOT NULL DEFAULT '0',
-  `ban_reason` VARCHAR(80) NULL DEFAULT NULL,
-  `ban_start_dt` DATETIME NULL DEFAULT NULL,
-  `ban_end_dt` DATETIME NULL DEFAULT NULL,
-  `dev_account` VARCHAR(48) NULL DEFAULT NULL,
-  `dev_password` VARCHAR(60) NULL DEFAULT NULL,
-  `apple_id` VARCHAR(80) NULL DEFAULT NULL,
-  `google_id` VARCHAR(80) NULL DEFAULT NULL,
-  `email` VARCHAR(80) NULL DEFAULT NULL,
-  `created_device_id` BINARY(16) NOT NULL,
-  `last_login_server_id` INT NOT NULL DEFAULT '0',
-  `created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
-  `created_platform` VARCHAR(16) NOT NULL DEFAULT 'NA',
-  `last_login_dt` DATETIME NULL DEFAULT NULL,
-  `last_login_device_id` BINARY(16) NULL DEFAULT NULL,
-  `last_login_platform` VARCHAR(16) NOT NULL DEFAULT 'NA',
-  `last_logout_dt` DATETIME NULL DEFAULT NULL,
-  `acc_play_time_sec` INT NOT NULL DEFAULT '0',
-  `deleted_dt` DATETIME NULL DEFAULT NULL,
+	`account_id` INT NOT NULL,
+	`account_type` INT NOT NULL DEFAULT '0',
+	`ban_status` INT NOT NULL DEFAULT '0',
+	`ban_reason` VARCHAR(80) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`ban_start_dt` DATETIME NULL DEFAULT NULL,
+	`ban_end_dt` DATETIME NULL DEFAULT NULL,
+	`dev_account` VARCHAR(48) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`dev_password` VARCHAR(60) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`apple_id` VARCHAR(80) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`google_id` VARCHAR(80) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`email` VARCHAR(80) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`created_device_id` BINARY(16) NOT NULL,
+	`last_login_server_id` INT NOT NULL DEFAULT '0',
+	`created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
+	`created_platform` VARCHAR(16) NOT NULL DEFAULT 'NA' COLLATE 'utf8mb4_unicode_ci',
+	`last_login_dt` DATETIME NULL DEFAULT NULL,
+	`last_login_device_id` BINARY(16) NULL DEFAULT NULL,
+	`last_login_platform` VARCHAR(16) NOT NULL DEFAULT 'NA' COLLATE 'utf8mb4_unicode_ci',
+	`last_logout_dt` DATETIME NULL DEFAULT NULL,
+	`acc_play_time_sec` INT NOT NULL DEFAULT '0',
+	`deleted_dt` DATETIME NULL DEFAULT NULL,
   PRIMARY KEY (`account_id`),
   UNIQUE KEY `dev_account` (`dev_account`)
 );
@@ -41,16 +41,16 @@ User information. A single account can have multiple users across different serv
 
 ```sql
 CREATE TABLE `users` (
-  `user_id` INT NOT NULL AUTO_INCREMENT,
-  `account_id` INT NOT NULL,
-  `server_id` INT NOT NULL,
-  `server_flag` TINYINT NOT NULL DEFAULT '0',
-  `ban_status` INT NOT NULL DEFAULT '0',
-  `last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  `last_logout_dt` DATETIME NULL DEFAULT NULL,
-  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  PRIMARY KEY (`user_id`),
-  UNIQUE INDEX `idx_users_account_id_server_id` (`account_id`, `server_id`)
+	`user_id` INT NOT NULL AUTO_INCREMENT,
+	`account_id` INT NOT NULL,
+	`server_id` INT NOT NULL,
+	`server_flag` TINYINT NOT NULL DEFAULT '0',
+	`ban_status` INT NOT NULL DEFAULT '0',
+	`last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`last_logout_dt` DATETIME NULL DEFAULT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`) USING BTREE,
+	UNIQUE INDEX `idx_users_account_id_server_id` (`account_id`, `server_id`) USING BTREE
 );
 ```
 
@@ -75,13 +75,13 @@ Currency/stackable items vault. Stores flat-amount items (gold, gems, etc.) per 
 
 ```sql
 CREATE TABLE `vaults` (
-  `user_id` INT NOT NULL,
-  `item_id` BIGINT NOT NULL DEFAULT '0',
-  `item_no` INT NOT NULL,
-  `amount` BIGINT NOT NULL DEFAULT '0',
-  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  PRIMARY KEY (`user_id`, `item_id`),
-  INDEX `idx_vaults_item_no` (`item_no`)
+	`user_id` INT NOT NULL,
+	`item_id` BIGINT NOT NULL DEFAULT '0',
+	`item_no` INT NOT NULL,
+	`amount` BIGINT NOT NULL DEFAULT '0',
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `item_id`),
+	INDEX `idx_vaults_item_no` (`item_no`)
 );
 ```
 
@@ -91,15 +91,15 @@ Equipment/unique items. Stores individual items with level and option JSON per u
 
 ```sql
 CREATE TABLE `items` (
-  `user_id` INT NOT NULL,
-  `item_id` BIGINT NOT NULL DEFAULT '0',
-  `item_no` INT NOT NULL,
-  `amount` BIGINT NOT NULL DEFAULT '0',
-  `lv` INT NOT NULL DEFAULT '0',
-  `opt` JSON NOT NULL,
-  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  PRIMARY KEY (`user_id`, `item_id`),
-  INDEX `idx_items_item_no` (`item_no`)
+	`user_id` INT NOT NULL,
+	`item_id` BIGINT NOT NULL DEFAULT '0',
+	`item_no` INT NOT NULL,
+	`amount` BIGINT NOT NULL DEFAULT '0',
+	`lv` INT NOT NULL DEFAULT '0',
+	`opt` JSON NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `item_id`),
+	INDEX `idx_items_item_no` (`item_no`)
 );
 ```
 
@@ -109,14 +109,14 @@ User nickname and chat profile. One per user.
 
 ```sql
 CREATE TABLE `nicknames` (
-  `user_id` INT UNSIGNED NOT NULL,
-  `nickname` VARCHAR(24) NOT NULL COLLATE 'utf8mb4_unicode_ci',
-  `nickname_change_count` INT NOT NULL DEFAULT '0',
-  `chat_profile_image_no` INT NOT NULL DEFAULT '0',
-  `created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
-  `updated_dt` DATETIME NULL DEFAULT NULL,
-  PRIMARY KEY (`user_id`),
-  UNIQUE KEY `nickname` (`nickname`)
+	`user_id` INT UNSIGNED NOT NULL,
+	`nickname` VARCHAR(24) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+	`nickname_change_count` INT NOT NULL DEFAULT '0',
+	`chat_profile_image_no` INT NOT NULL DEFAULT '0',
+	`created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
+	`updated_dt` DATETIME NULL DEFAULT NULL,
+	PRIMARY KEY (`user_id`),
+	UNIQUE KEY `nickname` (`nickname`)
 );
 ```
 
@@ -126,10 +126,10 @@ Apple login mapping. Links Apple ID to account.
 
 ```sql
 CREATE TABLE `apple_accounts` (
-  `apple_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
-  `account_id` INT NOT NULL,
-  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  PRIMARY KEY (`apple_id`)
+	`apple_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+	`account_id` INT NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`apple_id`)
 );
 ```
 
@@ -139,10 +139,10 @@ Google login mapping. Links Google ID to account.
 
 ```sql
 CREATE TABLE `google_accounts` (
-  `google_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
-  `account_id` INT NOT NULL,
-  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  PRIMARY KEY (`google_id`)
+	`google_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+	`account_id` INT NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`google_id`)
 );
 ```
 
@@ -152,32 +152,47 @@ Guest login mapping. Links device ID to account.
 
 ```sql
 CREATE TABLE `guests` (
-  `device_id` BINARY(16) NOT NULL,
-  `account_id` INT NOT NULL,
-  PRIMARY KEY (`device_id`)
+	`device_id` BINARY(16) NOT NULL,
+	`account_id` INT NOT NULL,
+	PRIMARY KEY (`device_id`)
 );
 ```
 
 ## facilities
 
-Island facilities. Stores facility state, production info, position, and options per user.
+Island facilities. Stores facility state, production info, crew assignment, position, and options per user.
 
 ```sql
 CREATE TABLE `facilities` (
-  `user_id` INT NOT NULL,
-  `facility_id` BIGINT NOT NULL DEFAULT '0',
-  `facility_no` INT NOT NULL,
-  `state` TINYINT NOT NULL DEFAULT '0',
-  `producingItemNo` INT NOT NULL DEFAULT '0',
-  `producingItemAmount` INT NOT NULL DEFAULT '0',
-  `pos_x` INT NOT NULL DEFAULT '0',
-  `pos_y` INT NOT NULL DEFAULT '0',
-  `end_dt` DATETIME DEFAULT NULL,
-  `opt` JSON NOT NULL,
-  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-  PRIMARY KEY (`user_id`, `facility_id`),
-  INDEX `idx_facilities_facility_no` (`facility_no`)
+	`user_id` INT NOT NULL,
+	`facility_id` BIGINT NOT NULL DEFAULT '0',
+	`facility_no` INT NOT NULL,
+    `state` TINYINT NOT NULL DEFAULT '0',
+    `producing_Item_no` INT NOT NULL DEFAULT '0',
+    `produced_count` INT NOT NULL DEFAULT '0',
+    `producing_start_dt` DATETIME NULL DEFAULT NULL,
+    `assigned_crew_no` INT NOT NULL DEFAULT '0',
+    `pos_x` INT NOT NULL DEFAULT '0',
+    `pos_y` INT NOT NULL DEFAULT '0',
+	`opt` JSON NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `facility_id`),
+	INDEX `idx_facilities_facility_no` (`facility_no`)
+);
+```
+
+## crews
+
+Crew members assigned to facilities. Stores which crews a user owns.
+
+```sql
+CREATE TABLE `crews` (
+	`user_id` INT NOT NULL,
+	`crew_no` INT NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `crew_no`)
 );
 ```
 
@@ -192,3 +207,5 @@ CREATE TABLE `facilities` (
 - `google_accounts.account_id` → `accounts.account_id` (N:1, google login to account)
 - `guests.account_id` → `accounts.account_id` (N:1, guest device to account)
 - `facilities.user_id` → `users.user_id` (N:1, facility rows belong to a user)
+- `crews.user_id` → `users.user_id` (N:1, crew rows belong to a user)
+- `facilities.assigned_crew_no` → `crews.crew_no` (N:1, crew assigned to a facility)

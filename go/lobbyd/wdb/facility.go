@@ -16,7 +16,7 @@ import (
 // collection (not nil), mirroring witem.LoadInventory's behavior.
 func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 	const query string = `
-	SELECT facility_id, facility_no, state, producingItemNo, producingItemAmount, pos_x, pos_y, end_dt, opt
+	SELECT facility_id, facility_no, state, producing_Item_no, produced_count, producing_start_dt, assigned_crew_no, pos_x, pos_y, opt
 	FROM facilities WHERE user_id = ? ORDER BY facility_id
 	`
 
@@ -32,12 +32,12 @@ func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 
 	for rows.Next() {
 		item := &genv.FFacilityItem{}
-		var endDt sql.NullTime
+		var producingStartDt sql.NullTime
 		if err := rows.Scan(&item.Id, &item.No, &item.State, &item.ProducingItemNo,
-			&item.ProducingItemAmount, &item.PosX, &item.PosY, &endDt, &item.Opt); err != nil {
+			&item.ProducedCount, &producingStartDt, &item.AssignedCrewNo, &item.PosX, &item.PosY, &item.Opt); err != nil {
 			return nil, err
 		}
-		item.EndTime = dbe.ToTime(&endDt)
+		item.ProducingStartTime = dbe.ToTime(&producingStartDt)
 		ret.Add(item)
 	}
 
@@ -72,8 +72,8 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"producingItemNo", "producingItemAmount",
-		"pos_x", "pos_y", "end_dt", "opt", "updated_dt",
+		"producing_Item_no", "produced_count", "producing_start_dt", "assigned_crew_no",
+		"pos_x", "pos_y", "opt", "updated_dt",
 	})
 
 	curTime := timeop.UnixSecNow()
@@ -83,15 +83,15 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 		if opt == "" {
 			opt = "{}"
 		}
-		var endDt interface{}
-		if !f.EndTime.IsZero() {
-			endDt = f.EndTime
+		var producingStartDt interface{}
+		if !f.ProducingStartTime.IsZero() {
+			producingStartDt = f.ProducingStartTime
 		} else {
-			endDt = nil
+			producingStartDt = nil
 		}
 		builder.AddValues(userId, f.Id, f.No, f.State,
-			f.ProducingItemNo, f.ProducingItemAmount,
-			f.PosX, f.PosY, endDt, opt, curTime)
+			f.ProducingItemNo, f.ProducedCount, producingStartDt, f.AssignedCrewNo,
+			f.PosX, f.PosY, opt, curTime)
 	}
 
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
@@ -118,8 +118,8 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"producingItemNo", "producingItemAmount",
-		"pos_x", "pos_y", "end_dt", "opt", "updated_dt",
+		"producing_Item_no", "produced_count", "producing_start_dt", "assigned_crew_no",
+		"pos_x", "pos_y", "opt", "updated_dt",
 	})
 
 	curTime := timeop.UnixSecNow()
@@ -151,7 +151,7 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
 					cms.FacilityStateInventory, cms.FItemNo(0), int32(0),
-					int32(0), int32(0), nil, "{}", curTime)
+					nil, cms.FCrewNo(0), int32(0), int32(0), "{}", curTime)
 			}
 		case genv.ItemActionTypeIncUnique:
 			ia := action.(*genv.FItemActionIncUnique)
@@ -159,7 +159,7 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
 					cms.FacilityStateInventory, cms.FItemNo(0), int32(0),
-					int32(0), int32(0), nil, "{}", curTime)
+					nil, cms.FCrewNo(0), int32(0), int32(0), "{}", curTime)
 			}
 		case genv.ItemActionTypeDecStack:
 			ia := action.(*genv.FItemActionDecStack)

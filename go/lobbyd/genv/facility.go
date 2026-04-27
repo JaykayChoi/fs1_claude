@@ -8,15 +8,16 @@ import (
 // FFacilityItem is the in-memory representation of one row of the facilities
 // table. Mirrors the `facilities` DB schema field-for-field.
 type FFacilityItem struct {
-	Id                  cms.FFacilityId
-	No                  cms.FFacilityNo
-	State               cms.EFacilityState
-	ProducingItemNo     cms.FItemNo
-	ProducingItemAmount int32
-	PosX                int32
-	PosY                int32
-	EndTime             time.Time // zero value == DB NULL (facility is not producing)
-	Opt                 string
+	Id                 cms.FFacilityId
+	No                 cms.FFacilityNo
+	State              cms.EFacilityState
+	ProducingItemNo    cms.FItemNo
+	ProducedCount      int32
+	ProducingStartTime time.Time // zero value == DB NULL (facility is not producing)
+	AssignedCrewNo     cms.FCrewNo
+	PosX               int32
+	PosY               int32
+	Opt                string
 }
 
 // FFacilityIdMap indexes facility items by their unique instance id.

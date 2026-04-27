@@ -53,18 +53,19 @@ func toProtoFacilities(facility *genv.FFacility) []co.FFacility {
 }
 
 func toProtoFacility(f *genv.FFacilityItem) co.FFacility {
-	endUs := cms.FI64Id(0)
-	if !f.EndTime.IsZero() {
-		endUs = cms.FI64Id(f.EndTime.Unix())
+	producingStartUs := cms.FI64Id(0)
+	if !f.ProducingStartTime.IsZero() {
+		producingStartUs = cms.FI64Id(f.ProducingStartTime.Unix())
 	}
 	return co.FFacility{
-		Id:                  f.Id,
-		No:                  f.No,
-		State:               f.State,
-		PosX:                f.PosX,
-		PosY:                f.PosY,
-		ProducingItemNo:     f.ProducingItemNo,
-		ProducingItemAmount: f.ProducingItemAmount,
-		EndUs:               endUs,
+		Id:               f.Id,
+		No:               f.No,
+		State:            f.State,
+		PosX:             f.PosX,
+		PosY:             f.PosY,
+		ProducingItemNo:  f.ProducingItemNo,
+		ProducedCount:    f.ProducedCount,
+		ProducingStartUs: producingStartUs,
+		AssignedCrewNo:   f.AssignedCrewNo,
 	}
 }

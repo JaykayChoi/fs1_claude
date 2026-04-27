@@ -47,6 +47,17 @@ Contains files carried over from previous project (japchae). go.mod module name 
 **Needs cleanup:**
 - `botm/`, `botv/`, `common/`, `config/`, `etcd/`, `excel/`, `jcvm/`, `log/`, `metrics/`, `mig/`, `pushd/`, `rif/`, `serr/`
 
+## CMS `_no` vs DB `_id` — Key Distinction
+
+| Suffix | Meaning | Source | Example |
+|--------|---------|--------|---------|
+| `_no` | CMS type number (what kind of thing) | `cmstype_gen.go` (server) / `CmsType.cs` (client) | `FacilityNo`, `CrewNo`, `ItemNo` |
+| `_id` | DB unique instance ID (which specific row) | `id.yml` → codegen | `FacilityId`, `ItemId` |
+
+- `id.yml` is **only** for DB instance IDs — never add `_no` types there
+- Some entities have both (e.g. facility: `facility_no` = kind, `facility_id` = instance)
+- Some entities have only `_no` and no `_id` — e.g. **crew**: `crew_no` only, no per-row unique ID
+
 ## Folder Structure
 
 | Folder | Description |
