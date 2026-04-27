@@ -14,13 +14,32 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 7 tables
+        /// AUTO-GENERATED from schema: 8 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
             Debug.Log("=== TESTING RESOURCES.LOAD IN BATCH MODE ===");
             Debug.Log("Application.isBatchMode: " + Application.isBatchMode);
             
+            
+            // Test CrewTable loading
+            Debug.Log("\n1. Testing CmsCrewTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var crewTableResource = Resources.Load<CmsCrewTable>("Cms/CmsCrewTable");
+            Debug.Log("   Resources.Load result: " + (crewTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var crewTableAsset = AssetDatabase.LoadAssetAtPath<CmsCrewTable>("Assets/Scripts/Cms/Resources/Cms/CmsCrewTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (crewTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var crewFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsCrewTable.asset");
+            Debug.Log("   Full path: " + crewFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(crewFullPath));
             
             // Test DefaultFacilityTable loading
             Debug.Log("\n1. Testing CmsDefaultFacilityTable loading...");
@@ -168,6 +187,19 @@ namespace FS1.Editor.Cms
             // Test 5: Try different resource paths
             Debug.Log("\n3. Testing different resource paths...");
             
+            var crewTestPaths = new[] {
+                "Cms/CmsCrewTable",
+                "Cms/CrewTable",
+                "CmsCrewTable",
+                "CrewTable"
+            };
+            
+            foreach (var path in crewTestPaths)
+            {
+                var testResource = Resources.Load<CmsCrewTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var defaultFacilityTestPaths = new[] {
                 "Cms/CmsDefaultFacilityTable",
                 "Cms/DefaultFacilityTable",
@@ -295,7 +327,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (defaultFacilityTableResource != null || defaultItemTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null)
+            
+            
+            
+            
+            if (crewTableResource != null || defaultFacilityTableResource != null || defaultItemTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

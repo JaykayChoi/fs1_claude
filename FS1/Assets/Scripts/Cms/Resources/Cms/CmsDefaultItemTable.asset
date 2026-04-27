@@ -16,3 +16,9 @@ MonoBehaviour:
   - No: 1
     ItemNo: 1
     Amount: 1000
+  - No: 2
+    ItemNo: 5000
+    Amount: 1
+  - No: 3
+    ItemNo: 5001
+    Amount: 1

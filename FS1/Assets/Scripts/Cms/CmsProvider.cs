@@ -11,6 +11,12 @@ namespace FS1.Cms
     public interface ICmsProvider
     {
 
+        public CmsCrewRow GetCrew(CrewNo id);
+        public CmsCrewRow GetCrew(int id);
+        public IEnumerable<CmsCrewRow> GetAllCrewRows();
+        public bool ContainsCrew(CrewNo id);
+        public bool ContainsCrew(int id);
+
         public CmsDefaultFacilityRow GetDefaultFacility(DefaultFacilityNo id);
         public CmsDefaultFacilityRow GetDefaultFacility(int id);
         public IEnumerable<CmsDefaultFacilityRow> GetAllDefaultFacilityRows();
@@ -56,6 +62,31 @@ namespace FS1.Cms
 
     public class CmsProvider : ICmsProvider
     {
+
+        public CmsCrewRow GetCrew(CrewNo id)
+        {
+            return CmsManager.GetCrew(id);
+        }
+
+        public CmsCrewRow GetCrew(int id)
+        {
+            return CmsManager.GetCrew(id);
+        }
+
+        public IEnumerable<CmsCrewRow> GetAllCrewRows()
+        {
+            return CmsManager.GetAllCrewRows();
+        }
+
+        public bool ContainsCrew(CrewNo id)
+        {
+            return CmsManager.ContainsCrew(id.Value);
+        }
+
+        public bool ContainsCrew(int id)
+        {
+            return CmsManager.ContainsCrew(id);
+        }
 
         public CmsDefaultFacilityRow GetDefaultFacility(DefaultFacilityNo id)
         {

@@ -1,3 +1,17 @@
+crew:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: item_no
+      type: backref.item
+    - name: sprite
+      type: name
+    - name: crew_assign_type
+      type: ref.enum.crew_assign_type
+    - name: assignable_facilities
+      type: ref.id.facility.array
+
 default_facility:
   export: all
   fields:
@@ -37,6 +51,8 @@ goods:
   fields:
     - name: "no"
       type: id.int32
+    - name: item_no
+      type: backref.item
     - name: facility_no
       type: backref.facility
     - name: product_item_no

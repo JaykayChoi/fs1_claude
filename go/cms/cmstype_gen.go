@@ -10,6 +10,29 @@ import (
 	"fmt"
 )
 
+// crew
+type FCrewNo int32
+
+const CrewNoInvalid FCrewNo = 0
+
+func (this FCrewNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FCrewNo) IsInvalid() bool {
+	return this == CrewNoInvalid
+}
+
+func (this FCrewNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FCrewNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FCrewNo(n)
+	return err
+}
+
 // default_facility
 type FDefaultFacilityNo int32
 

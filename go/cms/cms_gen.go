@@ -14,6 +14,28 @@ type ICmsTable interface {
 	KeyName() string
 }
 
+type FCrewRow struct {
+	No                       FCrewNo
+	ItemNo                   FItemNo
+	Sprite                   string
+	CrewAssignType           ECrewAssignType
+	AssignableFacilities     []FFacilityNo
+	ItemNoRow                *FItemRow
+	AssignableFacilitiesRows []*FFacilityRow
+}
+
+func (this *FCrewRow) IsInvalid() bool {
+	return this.No == CrewNoInvalid
+}
+
+type FCrewTable map[FCrewNo]*FCrewRow
+
+func (this FCrewTable) KeyName() string {
+	return "No"
+}
+
+type FCrewArr []*FCrewRow
+
 type FDefaultFacilityRow struct {
 	No            FDefaultFacilityNo
 	FacilityNo    FFacilityNo
@@ -105,12 +127,14 @@ type FFacilityArr []*FFacilityRow
 
 type FGoodsRow struct {
 	No                  FGoodsNo
+	ItemNo              FItemNo
 	FacilityNo          FFacilityNo
 	ProductItemNo       FItemNo
 	ProductAmount       int32
 	MaterialItemNos     []FItemNo
 	MaterialItemAmounts []int32
 	DurationSec         int32
+	ItemNoRow           *FItemRow
 	FacilityNoRow       *FFacilityRow
 	ProductItemNoRow    *FItemRow
 	MaterialItemNosRows []*FItemRow
@@ -142,9 +166,13 @@ type FItemRow struct {
 	ItemBoxNo              FItemBoxNo
 	Broadcasting           bool
 	BroadcastingText       string
+	CrewNo                 []FCrewNo
 	FacilityNo             []FFacilityNo
+	GoodsNo                []FGoodsNo
 	ItemBoxNoRow           *FItemBoxRow
+	CrewNoRows             []*FCrewRow
 	FacilityNoRows         []*FFacilityRow
+	GoodsNoRows            []*FGoodsRow
 }
 
 func (this *FItemRow) IsInvalid() bool {
@@ -183,6 +211,8 @@ type FItemBoxArr []*FItemBoxRow
 // G prefix is omitted for cms tables
 // because exporting cms tables is major objective of this package
 
+var Crew = make(FCrewTable)
+var CrewArr = make(FCrewArr, 0)
 var DefaultFacility = make(FDefaultFacilityTable)
 var DefaultFacilityArr = make(FDefaultFacilityArr, 0)
 var DefaultItem = make(FDefaultItemTable)
@@ -203,6 +233,7 @@ var gArrs []interface{}
 
 func loadCms() error {
 	gTables = []ICmsTable{
+		Crew,
 		DefaultFacility,
 		DefaultItem,
 		EnumText,
@@ -213,6 +244,7 @@ func loadCms() error {
 	}
 
 	gArrs = []interface{}{
+		&CrewArr,
 		&DefaultFacilityArr,
 		&DefaultItemArr,
 		&EnumTextArr,
@@ -228,6 +260,24 @@ func loadCms() error {
 		}
 	}
 
+	for _, row := range CrewArr {
+		{
+			if dst, ok := Item[row.ItemNo]; ok {
+				row.ItemNoRow = dst
+				dst.CrewNo = append(dst.CrewNo, row.No)
+				dst.CrewNoRows = append(dst.CrewNoRows, row)
+			} else {
+				return fmt.Errorf("Crew %d has invalid ItemNo %d", row.No, row.ItemNo)
+			}
+		}
+		for _, target := range row.AssignableFacilities {
+			if dst, ok := Facility[target]; ok {
+				row.AssignableFacilitiesRows = append(row.AssignableFacilitiesRows, dst)
+			} else {
+				return fmt.Errorf("Crew %d has invalid AssignableFacilities %d", row.No, target)
+			}
+		}
+	}
 	for _, row := range DefaultFacilityArr {
 		{
 			if dst, ok := Facility[row.FacilityNo]; ok {
@@ -265,6 +315,15 @@ func loadCms() error {
 		}
 	}
 	for _, row := range GoodsArr {
+		{
+			if dst, ok := Item[row.ItemNo]; ok {
+				row.ItemNoRow = dst
+				dst.GoodsNo = append(dst.GoodsNo, row.No)
+				dst.GoodsNoRows = append(dst.GoodsNoRows, row)
+			} else {
+				return fmt.Errorf("Goods %d has invalid ItemNo %d", row.No, row.ItemNo)
+			}
+		}
 		{
 			if dst, ok := Facility[row.FacilityNo]; ok {
 				row.FacilityNoRow = dst

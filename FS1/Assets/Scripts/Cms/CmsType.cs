@@ -10,6 +10,54 @@ namespace FS1.Cms
 {
     
     
+    public struct CrewNo : IEquatable<CrewNo>
+    {
+        public int Value { get; }
+        
+        public CrewNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(CrewNo id) => id.Value;
+        public static implicit operator CrewNo(int value) => new CrewNo(value);
+
+        public static CrewNo Invalid => new CrewNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(CrewNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is CrewNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(CrewNo left, CrewNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(CrewNo left, CrewNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct DefaultFacilityNo : IEquatable<DefaultFacilityNo>
     {
         public int Value { get; }

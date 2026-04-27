@@ -65,6 +65,56 @@ func IsValidAccountType(val int32) bool {
 	return val >= int32(AccountTypePlayer) && val < int32(AccountTypeMax)
 }
 
+// ECrewAssignType is enumeration
+type ECrewAssignType uint8
+
+const (
+	CrewAssignTypeShip     ECrewAssignType = 0
+	CrewAssignTypeFacility ECrewAssignType = 1
+)
+const CrewAssignTypeMax ECrewAssignType = 2
+
+var gCrewAssignTypeValues = map[string]ECrewAssignType{
+	"Ship":     CrewAssignTypeShip,
+	"Facility": CrewAssignTypeFacility,
+}
+
+var gCrewAssignTypeNames = map[ECrewAssignType]string{
+	CrewAssignTypeShip:     "Ship",
+	CrewAssignTypeFacility: "Facility",
+}
+
+func (this ECrewAssignType) String() string {
+	if s, ok := gCrewAssignTypeNames[this]; ok {
+		return s
+	}
+	return "ECrewAssignType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *ECrewAssignType) Set(name string) error {
+	if e, ok := gCrewAssignTypeValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("ECrewAssignType: undefined enum name")
+}
+
+func (this ECrewAssignType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *ECrewAssignType) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidCrewAssignType(val int32) bool {
+	return val >= int32(CrewAssignTypeShip) && val < int32(CrewAssignTypeMax)
+}
+
 // EChatCategoryType is enumeration
 type EChatCategoryType uint8
 
@@ -996,24 +1046,26 @@ const (
 	ItemTypeMoney           EItemType = 1
 	ItemTypeFacility        EItemType = 2
 	ItemTypeGoods           EItemType = 3
-	ItemTypeMaterial        EItemType = 4
-	ItemTypeTicket          EItemType = 5
-	ItemTypeExp             EItemType = 6
-	ItemTypeItemBox         EItemType = 7
-	ItemTypeMaseki          EItemType = 8
-	ItemTypePermContract    EItemType = 9
-	ItemTypeDailyContract   EItemType = 10
-	ItemTypeWeeklyContract  EItemType = 11
-	ItemTypeMonthlyContract EItemType = 12
-	ItemTypeSeasonPass      EItemType = 13
+	ItemTypeCrew            EItemType = 4
+	ItemTypeMaterial        EItemType = 5
+	ItemTypeTicket          EItemType = 6
+	ItemTypeExp             EItemType = 7
+	ItemTypeItemBox         EItemType = 8
+	ItemTypeMaseki          EItemType = 9
+	ItemTypePermContract    EItemType = 10
+	ItemTypeDailyContract   EItemType = 11
+	ItemTypeWeeklyContract  EItemType = 12
+	ItemTypeMonthlyContract EItemType = 13
+	ItemTypeSeasonPass      EItemType = 14
 )
-const ItemTypeMax EItemType = 14
+const ItemTypeMax EItemType = 15
 
 var gItemTypeValues = map[string]EItemType{
 	"None":            ItemTypeNone,
 	"Money":           ItemTypeMoney,
 	"Facility":        ItemTypeFacility,
 	"Goods":           ItemTypeGoods,
+	"Crew":            ItemTypeCrew,
 	"Material":        ItemTypeMaterial,
 	"Ticket":          ItemTypeTicket,
 	"Exp":             ItemTypeExp,
@@ -1031,6 +1083,7 @@ var gItemTypeNames = map[EItemType]string{
 	ItemTypeMoney:           "Money",
 	ItemTypeFacility:        "Facility",
 	ItemTypeGoods:           "Goods",
+	ItemTypeCrew:            "Crew",
 	ItemTypeMaterial:        "Material",
 	ItemTypeTicket:          "Ticket",
 	ItemTypeExp:             "Exp",

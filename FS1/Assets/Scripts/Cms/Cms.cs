@@ -13,6 +13,32 @@ namespace FS1.Cms
 {
 
     [Serializable]
+    public class CmsCrewRow
+    {
+        public int No;
+        public int ItemNo;
+        public string Sprite;
+        public ECrewAssignType CrewAssignType;
+        public List<int> AssignableFacilities;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsItemRow ItemNoRow;
+        [System.NonSerialized]
+        public List<CmsFacilityRow> AssignableFacilitiesRows = new List<CmsFacilityRow>();
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public CrewNo GetCmsType()
+        {
+            return new CrewNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsDefaultFacilityRow
     {
         public int No;
@@ -120,6 +146,7 @@ namespace FS1.Cms
     public class CmsGoodsRow
     {
         public int No;
+        public int ItemNo;
         public int FacilityNo;
         public int ProductItemNo;
         public int ProductAmount;
@@ -128,6 +155,8 @@ namespace FS1.Cms
         public int DurationSec;
         
         // Foreign Key References
+        [System.NonSerialized]
+        public CmsItemRow ItemNoRow;
         [System.NonSerialized]
         public CmsFacilityRow FacilityNoRow;
         [System.NonSerialized]
@@ -167,7 +196,11 @@ namespace FS1.Cms
         [System.NonSerialized]
         public CmsItemBoxRow ItemBoxNoRow;
         [System.NonSerialized]
+        public List<CmsCrewRow> CrewNoRows = new List<CmsCrewRow>();
+        [System.NonSerialized]
         public List<CmsFacilityRow> FacilityNoRows = new List<CmsFacilityRow>();
+        [System.NonSerialized]
+        public List<CmsGoodsRow> GoodsNoRows = new List<CmsGoodsRow>();
         public string Name =>
             CmsLocalization.Get("CMS", $"item_{No}_name", NameSource);
         public string DescriptionText =>
@@ -217,6 +250,9 @@ namespace FS1.Cms
     public static class CmsManager
     {
         
+        private static CmsCrewTable crewTable;
+        public static CmsCrewTable CrewTable => crewTable;
+        
         private static CmsDefaultFacilityTable defaultFacilityTable;
         public static CmsDefaultFacilityTable DefaultFacilityTable => defaultFacilityTable;
         
@@ -252,6 +288,14 @@ namespace FS1.Cms
             try
             {
                 // Load all ScriptableObject tables from Resources
+                
+                crewTable = Resources.Load<CmsCrewTable>("Cms/CmsCrewTable");
+                if (crewTable == null)
+                {
+                    throw new Exception($"Failed to load CrewTable from Resources/Cms/CmsCrewTable");
+                }
+                crewTable.Initialize();
+                Debug.Log($"Loaded CrewTable with {crewTable.GetAllRows().Count()} rows");
                 
                 defaultFacilityTable = Resources.Load<CmsDefaultFacilityTable>("Cms/CmsDefaultFacilityTable");
                 if (defaultFacilityTable == null)
@@ -323,6 +367,35 @@ namespace FS1.Cms
             }
         }
         
+        
+        public static CmsCrewTable GetCrewTable()
+        {
+            EnsureInitialized();
+            return crewTable;
+        }
+
+        public static CmsCrewRow GetCrew(int id)
+        {
+            var table = GetCrewTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsCrewRow GetCrew(CrewNo id)
+        {
+            return GetCrew(id.Value);
+        }
+
+        public static IEnumerable<CmsCrewRow> GetAllCrewRows()
+        {
+            var table = GetCrewTable();
+            return table?.GetAllRows() ?? new List<CmsCrewRow>();
+        }
+
+        public static bool ContainsCrew(int id)
+        {
+            var table = GetCrewTable();
+            return table?.Contains(id) ?? false;
+        }
         
         public static CmsDefaultFacilityTable GetDefaultFacilityTable()
         {
@@ -530,6 +603,17 @@ namespace FS1.Cms
 
         private static void ResolveForeignKeys()
         {
+            foreach (var row in crewTable.GetAllRows())
+            {
+                {
+                    row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                }
+                foreach (var target in row.AssignableFacilities)
+                {
+                    var fkRow = facilityTable.GetRow(target);
+                    if (fkRow != null) row.AssignableFacilitiesRows.Add(fkRow);
+                }
+            }
             foreach (var row in defaultFacilityTable.GetAllRows())
             {
                 {
@@ -555,6 +639,9 @@ namespace FS1.Cms
             }
             foreach (var row in goodsTable.GetAllRows())
             {
+                {
+                    row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                }
                 {
                     row.FacilityNoRow = facilityTable.GetRow(row.FacilityNo);
                 }
@@ -594,6 +681,8 @@ namespace FS1.Cms
         
         public static void Clear()
         {
+            
+            crewTable = null;
             
             defaultFacilityTable = null;
             

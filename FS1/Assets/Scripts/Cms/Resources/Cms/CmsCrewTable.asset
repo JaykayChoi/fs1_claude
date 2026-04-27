@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08e268b6e3ac42b4faa7387afb4b5579, type: 3}
+  m_Name: CmsCrewTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsCrewTable
+  rows:
+  - No: 1
+    ItemNo: 5000
+    Sprite: Crew_Raphael
+    CrewAssignType: 0
+    AssignableFacilities: 
+  - No: 2
+    ItemNo: 5001
+    Sprite: Crew_Isabella
+    CrewAssignType: 1
+    AssignableFacilities: 

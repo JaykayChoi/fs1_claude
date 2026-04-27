@@ -65,14 +65,19 @@ type FItem struct {
 }
 
 type FFacility struct {
-	Id                  cms.FFacilityId
-	No                  cms.FFacilityNo
-	State               cms.EFacilityState
-	PosX                int32
-	PosY                int32
-	ProducingItemNo     cms.FItemNo
-	ProducingItemAmount int32
-	EndUs               cms.FI64Id
+	Id               cms.FFacilityId
+	No               cms.FFacilityNo
+	State            cms.EFacilityState
+	PosX             int32
+	PosY             int32
+	ProducingItemNo  cms.FItemNo
+	ProducedCount    int32
+	ProducingStartUs cms.FI64Id
+	AssignedCrewNo   cms.FCrewNo
+}
+
+type FCrew struct {
+	No cms.FCrewNo
 }
 
 type FStackDropItem struct {

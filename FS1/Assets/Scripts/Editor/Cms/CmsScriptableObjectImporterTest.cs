@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 7 tables
+    /// AUTO-GENERATED from schema: 8 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -27,6 +27,11 @@ namespace FS1.Editor.Cms
             var csvDataPath = CmsScriptableObjectImporterTestHelper.GetCsvDataPath();
             Debug.Log("CSV 데이터 경로: " + csvDataPath);
             
+            
+            // Crew.csv 파일 존재 확인
+            var crewCsvPath = Path.Combine(csvDataPath, "Crew.csv");
+            var crewCsvExists = File.Exists(crewCsvPath);
+            Debug.Log("Crew.csv 존재: " + crewCsvExists + " (" + crewCsvPath + ")");
             
             // DefaultFacility.csv 파일 존재 확인
             var defaultFacilityCsvPath = Path.Combine(csvDataPath, "DefaultFacility.csv");
@@ -69,6 +74,11 @@ namespace FS1.Editor.Cms
             var resourcesCmsExists = Directory.Exists(resourcesCmsPath);
             Debug.Log("Resources/Cms 디렉토리 존재: " + resourcesCmsExists + " (" + resourcesCmsPath + ")");
             
+            
+            // CrewTable.asset 파일 확인
+            var crewTablePath = resourcesCmsPath + "CmsCrewTable.asset";
+            var crewTableExists = File.Exists(crewTablePath);
+            Debug.Log("CmsCrewTable.asset 존재: " + crewTableExists + " (" + crewTablePath + ")");
             
             // DefaultFacilityTable.asset 파일 확인
             var defaultFacilityTablePath = resourcesCmsPath + "CmsDefaultFacilityTable.asset";
@@ -140,7 +150,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!defaultFacilityCsvExists && defaultItemCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists)
+            
+            
+            
+            
+            if (!crewCsvExists && defaultFacilityCsvExists && defaultItemCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -211,6 +225,31 @@ namespace FS1.Editor.Cms
         private static void TestCsvFileReading()
         {
             var csvDataPath = CmsScriptableObjectImporterTestHelper.GetCsvDataPath();
+            
+            var crewCsvPath = Path.Combine(csvDataPath, "Crew.csv");
+            
+            if (File.Exists(crewCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(crewCsvPath);
+                    Debug.Log("Crew.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
             
             var defaultFacilityCsvPath = Path.Combine(csvDataPath, "DefaultFacility.csv");
             
@@ -396,6 +435,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseCrewRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseCrewRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseCrewRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseCrewRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseDefaultFacilityRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseDefaultFacilityRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -561,6 +623,22 @@ namespace FS1.Editor.Cms
         {
             Debug.Log("리플렉션 메서드 테스트:");
             
+            
+            // CmsCrewTable 타입 확인
+            var crewTableType = typeof(CmsCrewTable);
+            Debug.Log("  CmsCrewTable 타입: " + crewTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var crewClearMethod = crewTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (crewClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var crewAddMethod = crewTableType.GetMethod("AddRow", new[] { typeof(CmsCrewRow) });
+            Debug.Log("  AddRow 메서드: " + (crewAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var crewGetAllMethod = crewTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (crewGetAllMethod != null));
             
             // CmsDefaultFacilityTable 타입 확인
             var defaultFacilityTableType = typeof(CmsDefaultFacilityTable);

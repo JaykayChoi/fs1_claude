@@ -1,4 +1,4 @@
-﻿OID,No,FacilityNo,ProductItemNo,ProductAmount,MaterialItemNos,MaterialItemAmounts,DurationSec
-1,1,10,3000,1,"","",60
-2,2,11,3001,1,"(3000)","(1)",120
-3,3,12,3002,1,"(3001)","(1)",1800
+﻿OID,No,ItemNo,FacilityNo,ProductItemNo,ProductAmount,MaterialItemNos,MaterialItemAmounts,DurationSec
+1,1,3000,10,3000,1,"","",60
+2,2,3001,11,3001,1,"(3000)","(1)",120
+3,3,3002,12,3002,1,"(3001)","(1)",1800

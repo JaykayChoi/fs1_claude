@@ -67,6 +67,60 @@ namespace FS1.Cms
     }
     
 
+    public enum ECrewAssignType : byte
+    {
+        Ship = 0,
+        Facility = 1,
+        Max = 2
+    }
+
+    public static class ECrewAssignTypeExtensions
+    {
+        private static readonly Dictionary<string, ECrewAssignType> nameToValue = new Dictionary<string, ECrewAssignType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Ship", ECrewAssignType.Ship },
+            { "Facility", ECrewAssignType.Facility },
+        };
+        
+        private static readonly Dictionary<ECrewAssignType, string> valueToName = new Dictionary<ECrewAssignType, string>
+        {
+            { ECrewAssignType.Ship, "Ship" },
+            { ECrewAssignType.Facility, "Facility" },
+        };
+        
+        public const int Max = 2;
+        
+        public static bool IsValid(this ECrewAssignType value)
+        {
+            return value < ECrewAssignType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this ECrewAssignType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out ECrewAssignType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static ECrewAssignType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
     public enum EChatCategoryType : byte
     {
         System = 0,
@@ -1060,17 +1114,18 @@ namespace FS1.Cms
         Money = 1,
         Facility = 2,
         Goods = 3,
-        Material = 4,
-        Ticket = 5,
-        Exp = 6,
-        ItemBox = 7,
-        Maseki = 8,
-        PermContract = 9,
-        DailyContract = 10,
-        WeeklyContract = 11,
-        MonthlyContract = 12,
-        SeasonPass = 13,
-        Max = 14
+        Crew = 4,
+        Material = 5,
+        Ticket = 6,
+        Exp = 7,
+        ItemBox = 8,
+        Maseki = 9,
+        PermContract = 10,
+        DailyContract = 11,
+        WeeklyContract = 12,
+        MonthlyContract = 13,
+        SeasonPass = 14,
+        Max = 15
     }
 
     public static class EItemTypeExtensions
@@ -1081,6 +1136,7 @@ namespace FS1.Cms
             { "Money", EItemType.Money },
             { "Facility", EItemType.Facility },
             { "Goods", EItemType.Goods },
+            { "Crew", EItemType.Crew },
             { "Material", EItemType.Material },
             { "Ticket", EItemType.Ticket },
             { "Exp", EItemType.Exp },
@@ -1099,6 +1155,7 @@ namespace FS1.Cms
             { EItemType.Money, "Money" },
             { EItemType.Facility, "Facility" },
             { EItemType.Goods, "Goods" },
+            { EItemType.Crew, "Crew" },
             { EItemType.Material, "Material" },
             { EItemType.Ticket, "Ticket" },
             { EItemType.Exp, "Exp" },
@@ -1111,7 +1168,7 @@ namespace FS1.Cms
             { EItemType.SeasonPass, "SeasonPass" },
         };
         
-        public const int Max = 14;
+        public const int Max = 15;
         
         public static bool IsValid(this EItemType value)
         {

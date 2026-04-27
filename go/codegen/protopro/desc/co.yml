@@ -110,10 +110,16 @@ protocols:
         type: int32
       - name: producing_item_no
         type: cms.item_no
-      - name: producing_item_amount
+      - name: produced_count
         type: int32
-      - name: end_us
+      - name: producing_start_us
         type: cms.i64_id
+      - name: assigned_crew_no
+        type: cms.crew_no # 0 means no crew assigned
+  - name: crew
+    fields:
+      - name: "no"
+        type: cms.crew_no
   - name: stack_drop_item
     fields:
       - name: "no"

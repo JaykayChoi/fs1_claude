@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsGoodsTable
   rows:
   - No: 1
+    ItemNo: 3000
     FacilityNo: 10
     ProductItemNo: 3000
     ProductAmount: 1
@@ -21,6 +22,7 @@ MonoBehaviour:
     MaterialItemAmounts: 
     DurationSec: 60
   - No: 2
+    ItemNo: 3001
     FacilityNo: 11
     ProductItemNo: 3001
     ProductAmount: 1
@@ -28,6 +30,7 @@ MonoBehaviour:
     MaterialItemAmounts: 01000000
     DurationSec: 120
   - No: 3
+    ItemNo: 3002
     FacilityNo: 12
     ProductItemNo: 3002
     ProductAmount: 1

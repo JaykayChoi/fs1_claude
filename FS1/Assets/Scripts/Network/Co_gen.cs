@@ -92,8 +92,15 @@ namespace FS1.Network
         public int PosX { get; set; }
         public int PosY { get; set; }
         public ItemNo ProducingItemNo { get; set; }
-        public int ProducingItemAmount { get; set; }
-        public I64Id EndUs { get; set; }
+        public int ProducedCount { get; set; }
+        public I64Id ProducingStartUs { get; set; }
+        public CrewNo AssignedCrewNo { get; set; }
+    }
+
+    [Serializable]
+    public class Crew
+    {
+        public CrewNo No { get; set; }
     }
 
     [Serializable]
