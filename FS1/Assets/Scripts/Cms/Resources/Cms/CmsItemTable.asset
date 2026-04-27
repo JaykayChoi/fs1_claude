@@ -1319,7 +1319,7 @@ MonoBehaviour:
     InventoryCategory: 3
     ItemGrade: 0
     MaxAmount: 900000000000000000
-    Image: 
+    Image: Item_Wheat
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -1332,7 +1332,7 @@ MonoBehaviour:
     InventoryCategory: 3
     ItemGrade: 0
     MaxAmount: 900000000000000000
-    Image: 
+    Image: Item_Flour
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -1345,6 +1345,32 @@ MonoBehaviour:
     InventoryCategory: 3
     ItemGrade: 0
     MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 5000
+    NameSource: "\uB77C\uD30C\uC5D8"
+    ItemType: 4
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 5001
+    NameSource: "\uC774\uC0AC\uBCA8\uB77C"
+    ItemType: 4
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 1
     Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
