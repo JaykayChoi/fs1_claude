@@ -270,6 +270,18 @@ Cmds:
         Type: Str
         Arg: FS1.Editor.Cms.CmsLocalizationGather.GatherAndExportBatchMode
   -
+    Name: 데이터베이스 마이그레이션 파일 생성
+    Dir: "{migpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{migpath}\\mig.exe"
+      - Type: Str
+        Arg: new
+      - Type: Str
+        Arg: ""
+  -
     Name: 데이터베이스 마이그레이터 빌드
     Dir: "{migpath}"
     Wait: true

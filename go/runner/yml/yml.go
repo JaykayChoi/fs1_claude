@@ -14,7 +14,7 @@ type FArgType string
 
 const (
 	ArgTypeString FArgType = "Str"
-	ArgTypePath            = "Path"
+	ArgTypePath   FArgType = "Path"
 )
 
 type FArg struct {
