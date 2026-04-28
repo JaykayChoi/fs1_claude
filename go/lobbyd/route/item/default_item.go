@@ -1,14 +1,47 @@
 package item
 
 import (
+	"fmt"
 	"fs1/cms"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfacility"
+	"fs1/lobbyd/world/witem"
 
 	"github.com/gin-gonic/gin"
 )
+
+func GiveInitialItems(c *gin.Context, s *session.FSession) error {
+	if len(cms.DefaultItemArr) == 0 {
+		return nil
+	}
+
+	itemDiff := genv.NewItemDiff()
+
+	for _, v := range cms.DefaultItemArr {
+		witem.IncItemGroupToDiff(s, &genv.FItem{
+			Row:    v.ItemNoRow,
+			Amount: int(v.Amount),
+		}, itemDiff)
+	}
+
+	if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
+		return err
+	}
+
+	if err := wdb.SaveInventory(s.UserId(), itemDiff); err != nil {
+		return fmt.Errorf("failed to save initial items: %w", err)
+	}
+
+	witem.ApplyToInventory(s, itemDiff)
+
+	if len(itemDiff.OverflowItems) != 0 {
+		return fmt.Errorf("failed to apply initial items: %v", itemDiff.OverflowItems)
+	}
+
+	return nil
+}
 
 // GiveInitialFacilities seeds DefaultFacility rows where IsOwned=true into
 // the user's facilities table on first login and mirrors them into the session
