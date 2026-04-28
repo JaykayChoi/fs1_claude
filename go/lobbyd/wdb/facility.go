@@ -134,6 +134,32 @@ func StoreFacility(userId cms.FUserId, facilityId cms.FFacilityId) error {
 	return batch.End()
 }
 
+// SaveFacilityBuy atomically deducts materialitems and inserts one new facility row.
+// DB lock order: items (via saveInventoryBatch) then facilities — matches the defined order.
+func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem, itemDiff *genv.FItemDiff) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	saveInventoryBatch(userId, itemDiff, batch)
+
+	builder := dbe.NewInsUpdBuilder("facilities", []string{
+		"user_id", "facility_id", "facility_no", "state",
+		"producing_Item_no", "produced_count", "producing_start_dt", "assigned_crew_no",
+		"pos_x", "pos_y", "opt", "updated_dt",
+	})
+	builder.AddValues(userId, newFacility.Id, newFacility.No, newFacility.State,
+		cms.FItemNo(0), int32(0), nil, cms.FCrewNo(0),
+		int32(0), int32(0), "{}", timeop.UnixSecNow())
+	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
+
+	query, vals := builder.Build()
+	batch.ModifyN(1, query, vals...)
+
+	return batch.End()
+}
+
 // saveFacilitiesBatch handles ItemType=Facility actions from an ItemDiff.
 // Each stacked/unique entry becomes one row with a freshly generated facility_id.
 // state=Inventory until the user places the facility on a tile.

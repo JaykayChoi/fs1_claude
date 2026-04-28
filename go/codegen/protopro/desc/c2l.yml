@@ -628,6 +628,10 @@ protocols:
     fields:
       - name: facility_id
         type: cms.facility_id
+  - name: facility_buy
+    fields:
+      - name: facility_no
+        type: cms.facility_no
   - name: crew_status
     fields:
   - name: item_combine

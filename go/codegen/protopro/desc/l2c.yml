@@ -1007,6 +1007,12 @@ protocols:
     fields:
       - name: facility
         type: co.facility
+  - name: facility_buy
+    fields:
+      - name: facility
+        type: co.facility
+      - name: item_diff
+        type: array.co.item
   - name: crew_status
     fields:
       - name: crews
