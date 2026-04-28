@@ -11,33 +11,19 @@ import (
 
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/route/auth"
-	"fs1/lobbyd/route/rtutil"
-	"fs1/lobbyd/session"
-
-	// FS1: CMS/Proto 타입 미생성으로 게임 시스템 라우트 주석 처리. 차후 복원 예정.
-	// "fs1/lobbyd/route/adv"
 	"fs1/lobbyd/route/cheat"
 	"fs1/lobbyd/route/crew"
 	"fs1/lobbyd/route/facility"
-	"fs1/lobbyd/route/user"
-	// "fs1/lobbyd/route/checkin"
-	// "fs1/lobbyd/route/dg"
-	// "fs1/lobbyd/route/hero"
-	// "fs1/lobbyd/route/hunt"
 	"fs1/lobbyd/route/item"
-	// "fs1/lobbyd/route/job"
+	"fs1/lobbyd/route/rtutil"
+	"fs1/lobbyd/route/user"
+
+	// "fs1/lobbyd/route/checkin"
 	// "fs1/lobbyd/route/mail"
-	// "fs1/lobbyd/route/mate"
-	// "fs1/lobbyd/route/user"
-	// "fs1/lobbyd/route/preset"
-	// "fs1/lobbyd/route/pvp"
 	// "fs1/lobbyd/route/shop"
-	// "fs1/lobbyd/route/skill"
 	// "fs1/lobbyd/route/social"
-	// "fs1/lobbyd/route/summon"
-	// "fs1/lobbyd/route/talent"
 	// "fs1/lobbyd/route/track"
-	// "fs1/lobbyd/world/wpvp"
+	"fs1/lobbyd/session"
 
 	"github.com/gin-gonic/gin"
 )
@@ -55,28 +41,15 @@ func RouteSession(w *websvc.FWebSvc) {
 		secure.POST("/verify", handleVerify)
 		auth.SecureRoute(secure)
 
-		// FS1: 게임 시스템 라우트 주석 처리. 차후 복원 예정.
-		// adv.Route(secure)
-		// hunt.Route(secure)
-		// hero.Route(secure)
 		user.Route(secure)
 		item.Route(secure)
 		facility.Route(secure)
 		crew.Route(secure)
-		// item.Route(secure)
-		// talent.Route(secure)
-		// skill.Route(secure)
-		// preset.Route(secure)
-		// summon.Route(secure)
-		// job.Route(secure)
 		// social.SecureRoute(secure)
 		// mail.Route(secure)
-		// mate.Route(secure)
-		// dg.Route(secure)
 		// shop.Route(secure)
 		// checkin.Route(secure)
 		// track.Route(secure)
-		// pvp.Route(secure)
 
 		if gconf.CheatEnabled {
 			cheat.Route(secure)
@@ -139,8 +112,7 @@ func handleServiceStatus(c *gin.Context) {
 	cvar := gconf.Var()
 
 	out := &l2c.FServiceStatus{
-		ToggleContents: gconf.ToProtoToggleContents(),
-		// ForbiddenShopNos: cvar.ForbiddenShopNoArr, // FS1: CMS 타입 미생성
+		ToggleContents:   gconf.ToProtoToggleContents(),
 		ClientCacheJsons: cvar.ProtoClientCacheJsons,
 	}
 
@@ -148,27 +120,15 @@ func handleServiceStatus(c *gin.Context) {
 }
 
 func routerLogoutHandler(s *session.FSession) {
-	/*
-		hero.OnLogout(s.AccountId(), s.UserId(), s.Store().User)
-		hunt.PauseHuntBySystem(s, s.Store().HuntContent.Hunt)
-		dg.OnLogout(s)
-		wpvp.OnLogout(s)
+	if s.Store().ShouldNotCache() {
+		return
+	}
 
-		// prevent test data from being saved
-		if !gconf.GoTestingStarted {
-			world.UpdateHeroStat(s, true)
-		}
-
-		if s.Store().ShouldNotCache() {
-			return
-		}
-
-		// reset store by logout here
-		if ranking := s.Store().Ranking; ranking != nil {
-			for i := range ranking.Entries {
-				ranking.Entries[i].MyRefreshTime = time.Time{}
-				ranking.Entries[i].TopRefreshTime = time.Time{}
-			}
-		}
-	*/
+	// reset store by logout here
+	// if ranking := s.Store().Ranking; ranking != nil {
+	// 	for i := range ranking.Entries {
+	// 		ranking.Entries[i].MyRefreshTime = time.Time{}
+	// 		ranking.Entries[i].TopRefreshTime = time.Time{}
+	// 	}
+	// }
 }
