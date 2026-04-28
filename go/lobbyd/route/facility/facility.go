@@ -6,6 +6,7 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
+	"fs1/proto/c2l"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
@@ -14,10 +15,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// RouteStatus registers the /facility/status endpoint on the secure group.
-// Mirrors item.RouteStatus — clients pull facility state after login.
-func RouteStatus(secure *gin.RouterGroup) {
+func Route(secure *gin.RouterGroup) {
 	secure.POST("/facility/status", handleStatus)
+	secure.POST("/facility/place", handlePlace)
+	secure.POST("/facility/store", handleStore)
 }
 
 // handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.
@@ -68,4 +69,84 @@ func toProtoFacility(f *genv.FFacilityItem) co.FFacility {
 		ProducingStartUs: producingStartUs,
 		AssignedCrewNo:   f.AssignedCrewNo,
 	}
+}
+
+func handlePlace(c *gin.Context) {
+	packet := &c2l.FFacilityPlace{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := session.Default(c)
+
+	facility := s.Store().Facility
+	if facility == nil {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	item, ok := facility.MapByFacilityId[packet.FacilityId]
+	if !ok {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
+	if item.State != cms.FacilityStateInventory {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	if err := wdb.PlaceFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	item.State = cms.FacilityStatePlaced
+	item.PosX = packet.PosX
+	item.PosY = packet.PosY
+
+	c.JSON(http.StatusOK, &l2c.FFacilityPlace{Facility: toProtoFacility(item)})
+}
+
+func handleStore(c *gin.Context) {
+	packet := &c2l.FFacilityStore{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := session.Default(c)
+
+	facility := s.Store().Facility
+	if facility == nil {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	item, ok := facility.MapByFacilityId[packet.FacilityId]
+	if !ok {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
+	if item.State != cms.FacilityStatePlaced {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	// TODO: 생산품 없는지 확인
+
+	if err := wdb.StoreFacility(s.UserId(), packet.FacilityId); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	item.State = cms.FacilityStateInventory
+	item.AssignedCrewNo = cms.FCrewNo(0)
+	item.PosX = 0
+	item.PosY = 0
+	item.ProducingItemNo = cms.FItemNo(0)
+
+	c.JSON(http.StatusOK, &l2c.FFacilityStore{Facility: toProtoFacility(item)})
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RouteStatus(secure *gin.RouterGroup) {
+func Route(secure *gin.RouterGroup) {
 	secure.POST("/item/status", handleStatus)
 }
 

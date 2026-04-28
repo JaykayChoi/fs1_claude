@@ -106,6 +106,34 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 	return batch.End()
 }
 
+// PlaceFacility changes a facility's state from inventory to placed and sets its position.
+func PlaceFacility(userId cms.FUserId, facilityId cms.FFacilityId, posX, posY int32) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+	batch.ModifySingle(
+		`UPDATE facilities SET state = ?, pos_x = ?, pos_y = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND facility_id = ? AND state = ?`,
+		cms.FacilityStatePlaced, posX, posY, userId, facilityId, cms.FacilityStateInventory,
+	)
+	return batch.End()
+}
+
+// StoreFacility changes a facility's state from placed back to inventory and clears its fields.
+func StoreFacility(userId cms.FUserId, facilityId cms.FFacilityId) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+	batch.ModifySingle(
+		`UPDATE facilities SET state = ?, assigned_crew_no = 0, pos_x = 0, pos_y = 0, producing_item_no = 0, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND facility_id = ? AND state = ?`,
+		cms.FacilityStateInventory, userId, facilityId, cms.FacilityStatePlaced,
+	)
+	return batch.End()
+}
+
 // saveFacilitiesBatch handles ItemType=Facility actions from an ItemDiff.
 // Each stacked/unique entry becomes one row with a freshly generated facility_id.
 // state=Inventory until the user places the facility on a tile.

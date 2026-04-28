@@ -13,9 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// RouteStatus registers the /crew/status endpoint on the secure group.
-// Mirrors facility.RouteStatus — clients pull crew state after login.
-func RouteStatus(secure *gin.RouterGroup) {
+func Route(secure *gin.RouterGroup) {
 	secure.POST("/crew/status", handleStatus)
 }
 

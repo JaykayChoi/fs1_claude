@@ -999,6 +999,14 @@ protocols:
     fields:
       - name: facilities
         type: array.co.facility
+  - name: facility_place
+    fields:
+      - name: facility
+        type: co.facility
+  - name: facility_store
+    fields:
+      - name: facility
+        type: co.facility
   - name: crew_status
     fields:
       - name: crews
