@@ -122,6 +122,7 @@ namespace FS1.Cms
         public string Sprite;
         public bool IsPassable;
         public bool IsStorable;
+        public bool IsMovable;
         
         // Foreign Key References
         [System.NonSerialized]

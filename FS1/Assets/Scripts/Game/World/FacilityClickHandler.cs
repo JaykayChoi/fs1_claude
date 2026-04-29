@@ -6,13 +6,45 @@ using UnityEngine.InputSystem;
 
 namespace FS1.Game.World
 {
+    [DefaultExecutionOrder(100)]
     [RequireComponent(typeof(BoxCollider2D))]
     public sealed class FacilityClickHandler : MonoBehaviour
     {
+        private const float LongPressDuration = 1f;
+
         public static event Action<FacilityId> FacilityClicked;
+        public static event Action<FacilityId> FacilityLongPressed;
+        public static event Action<Vector3Int> FacilityDragMoved;
+
+        /// <summary>Set by FacilityEditController (Scene Binder) when edit mode is active.</summary>
+        public static bool IsEditModeActive;
+
+        /// <summary>The facility currently being edited. Set alongside IsEditModeActive.</summary>
+        public static FacilityId EditingFacilityId;
+
+        /// <summary>True while the user is dragging the edited facility. Used by CameraFollow to suppress camera pan.</summary>
+        public static bool IsDraggingFacility;
+
+        /// <summary>Set by FacilityEditController when the build catalog is open. Causes immediate edit-mode entry on touch.</summary>
+        public static bool IsBuildCatalogOpen;
+
+        /// <summary>World-space center of the edit circle. Used for drag area detection.</summary>
+        public static Vector2 EditCircleCenter;
+
+        /// <summary>World-space radius of the edit circle. Drag starts when mouse is within this radius.</summary>
+        public static float EditCircleRadius;
+
+        /// <summary>Set by FacilityEditCircularUI each frame when the pointer is over one of the action buttons.</summary>
+        public static bool IsDragBlockedByButton;
 
         private FacilityId facilityId;
         private BoxCollider2D col;
+        private Grid grid;
+
+        private bool isPressed;
+        private float pressStartTime;
+        private bool longPressTriggered;
+        private bool isDragging;
 
         private void Awake()
         {
@@ -24,25 +56,117 @@ namespace FS1.Game.World
             facilityId = id;
         }
 
+        public void SetGrid(Grid grid)
+        {
+            this.grid = grid;
+        }
+
         private void Update()
         {
-            if (!Mouse.current.leftButton.wasPressedThisFrame)
+            if (Mouse.current == null)
             {
                 return;
             }
 
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            bool pressedThisFrame = Mouse.current.leftButton.wasPressedThisFrame;
+            bool releasedThisFrame = Mouse.current.leftButton.wasReleasedThisFrame;
+            bool isHeld = Mouse.current.leftButton.isPressed;
+            Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
+            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+            if (IsEditModeActive && facilityId.Equals(EditingFacilityId) && grid != null)
+            {
+                HandleEditModeDrag(pressedThisFrame, releasedThisFrame, isHeld, mouseScreenPos, overUI);
+                return;
+            }
+
+            if (overUI)
             {
                 return;
             }
 
-            Vector2 worldPos = UnityEngine.Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-            if (!col.OverlapPoint(worldPos))
+            if (pressedThisFrame)
             {
-                return;
+                Vector2 worldPos = UnityEngine.Camera.main.ScreenToWorldPoint(mouseScreenPos);
+                if (col.OverlapPoint(worldPos))
+                {
+                    if (IsBuildCatalogOpen)
+                    {
+                        longPressTriggered = true;
+                        FacilityLongPressed?.Invoke(facilityId);
+                        // IsEditModeActive is now true — process drag start for this frame
+                        HandleEditModeDrag(pressedThisFrame, releasedThisFrame, isHeld, mouseScreenPos, overUI);
+                        return;
+                    }
+
+                    isPressed = true;
+                    pressStartTime = Time.time;
+                    longPressTriggered = false;
+                }
             }
 
-            FacilityClicked?.Invoke(facilityId);
+            if (isPressed && isHeld && !longPressTriggered)
+            {
+                if (Time.time - pressStartTime >= LongPressDuration)
+                {
+                    longPressTriggered = true;
+                    isPressed = false;
+                    FacilityLongPressed?.Invoke(facilityId);
+                }
+            }
+
+            if (releasedThisFrame)
+            {
+                if (isPressed && !longPressTriggered && !IsEditModeActive)
+                {
+                    FacilityClicked?.Invoke(facilityId);
+                }
+                isPressed = false;
+            }
+        }
+
+        private void HandleEditModeDrag(
+            bool pressedThisFrame, bool releasedThisFrame, bool isHeld,
+            Vector2 mouseScreenPos, bool overUI)
+        {
+            // Start drag on fresh press OR when edit mode activated while button already held.
+            // Drag area is the full edit circle, not just the sprite collider.
+            // IsDragBlockedByButton is set by FacilityEditCircularUI each frame via
+            // RectTransformUtility — reliable without requiring EventSystem configuration.
+            if ((pressedThisFrame || (!isDragging && isHeld)) && !IsDragBlockedByButton)
+            {
+                Vector2 worldPos2D = UnityEngine.Camera.main.ScreenToWorldPoint(mouseScreenPos);
+                float distSq = (worldPos2D - EditCircleCenter).sqrMagnitude;
+                if (distSq <= EditCircleRadius * EditCircleRadius)
+                {
+                    isDragging = true;
+                    IsDraggingFacility = true;
+                }
+            }
+
+            // Skip movement on the press frame to prevent immediate jump to click position.
+            if (isDragging && isHeld && !pressedThisFrame)
+            {
+                Vector2 worldPos2D = UnityEngine.Camera.main.ScreenToWorldPoint(mouseScreenPos);
+                Vector3Int cellPos = grid.WorldToCell(new Vector3(worldPos2D.x, worldPos2D.y, 0f));
+                FacilityDragMoved?.Invoke(cellPos);
+            }
+
+            if (releasedThisFrame)
+            {
+                isDragging = false;
+                IsDraggingFacility = false;
+            }
+        }
+
+        private void OnDisable()
+        {
+            isPressed = false;
+            isDragging = false;
+            if (IsEditModeActive && facilityId.Equals(EditingFacilityId))
+            {
+                IsDraggingFacility = false;
+            }
         }
     }
 }

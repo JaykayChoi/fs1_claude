@@ -93,6 +93,8 @@ facility:
       type: bool
     - name: is_storable
       type: bool
+    - name: is_movable
+      type: bool
 
 item:
   export: all

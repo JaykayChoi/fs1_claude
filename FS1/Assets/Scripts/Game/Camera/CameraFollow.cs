@@ -1,6 +1,7 @@
+using FS1.Core.Config;
+using FS1.Game.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using FS1.Core.Config;
 
 namespace FS1.Game.Camera
 {
@@ -140,6 +141,12 @@ namespace FS1.Game.Camera
 
         private void HandleDragPan()
         {
+            if (FacilityClickHandler.IsDraggingFacility)
+            {
+                isDragPanning = false;
+                return;
+            }
+
             // 마우스 드래그 패닝
             if (Mouse.current != null)
             {

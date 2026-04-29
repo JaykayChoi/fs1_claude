@@ -206,6 +206,10 @@ namespace FS1.Views.Main
 
         private void OnFacilityClicked(FacilityId facilityId)
         {
+            if (FacilityClickHandler.IsEditModeActive)
+            {
+                return;
+            }
             popupFactory.Open(facilityId);
         }
 

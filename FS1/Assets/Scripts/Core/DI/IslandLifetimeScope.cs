@@ -16,6 +16,7 @@ namespace FS1.Core.DI
         {
             builder.RegisterComponentInHierarchy<GameplayInputBinder>();
             builder.RegisterComponentInHierarchy<FacilitySpawner>();
+            builder.RegisterComponentInHierarchy<FacilityEditController>();
         }
     }
 }

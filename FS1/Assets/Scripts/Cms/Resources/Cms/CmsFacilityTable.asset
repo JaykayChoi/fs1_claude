@@ -25,6 +25,7 @@ MonoBehaviour:
     Sprite: Facility_House1
     IsPassable: 0
     IsStorable: 0
+    IsMovable: 1
   - No: 10
     ItemNo: 1009
     FacilityType: 0
@@ -37,6 +38,7 @@ MonoBehaviour:
     Sprite: Facility_Cropland
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 11
     ItemNo: 1010
     FacilityType: 4
@@ -49,6 +51,7 @@ MonoBehaviour:
     Sprite: Facility_Windmill
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 12
     ItemNo: 1011
     FacilityType: 4
@@ -61,6 +64,7 @@ MonoBehaviour:
     Sprite: Facility_Bakehouse
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 13
     ItemNo: 1012
     FacilityType: 4
@@ -73,6 +77,7 @@ MonoBehaviour:
     Sprite: Facility_Smelter
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 14
     ItemNo: 1013
     FacilityType: 4
@@ -85,6 +90,7 @@ MonoBehaviour:
     Sprite: Facility_Blacksmith
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1000
     ItemNo: 1999
     FacilityType: 5
@@ -97,6 +103,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_AbieskoreanaTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1001
     ItemNo: 2000
     FacilityType: 5
@@ -109,6 +116,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_AdvancedChristmasTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1002
     ItemNo: 2001
     FacilityType: 5
@@ -121,6 +129,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_AdvancedLollipopTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1003
     ItemNo: 2002
     FacilityType: 5
@@ -133,6 +142,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_AdvancedWinterCandle
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1004
     ItemNo: 2003
     FacilityType: 5
@@ -145,6 +155,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Anemone
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1005
     ItemNo: 2004
     FacilityType: 5
@@ -157,6 +168,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_BigOldTreeColumn
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1006
     ItemNo: 2005
     FacilityType: 5
@@ -169,6 +181,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_BigStone
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1007
     ItemNo: 2006
     FacilityType: 5
@@ -181,6 +194,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_BigTobiraGrass
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1008
     ItemNo: 2007
     FacilityType: 5
@@ -193,6 +207,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_BroadleavedTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1009
     ItemNo: 2008
     FacilityType: 5
@@ -205,6 +220,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_BrownBroadLeavedTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1010
     ItemNo: 2009
     FacilityType: 5
@@ -217,6 +233,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Bush
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1011
     ItemNo: 2010
     FacilityType: 5
@@ -229,6 +246,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_CherryBlossomsBroadLeavedTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1012
     ItemNo: 2011
     FacilityType: 5
@@ -241,6 +259,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_ChestnutTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1013
     ItemNo: 2012
     FacilityType: 5
@@ -253,6 +272,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_ChocoMushroom
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1014
     ItemNo: 2013
     FacilityType: 5
@@ -265,6 +285,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_ChristmasSocks
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1015
     ItemNo: 2014
     FacilityType: 5
@@ -277,6 +298,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_ChristmasTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1016
     ItemNo: 2015
     FacilityType: 5
@@ -289,6 +311,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_ChrysanthemumGarden
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1017
     ItemNo: 2016
     FacilityType: 5
@@ -301,6 +324,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_ColoredStone
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1018
     ItemNo: 2017
     FacilityType: 5
@@ -313,6 +337,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_CottonCandyTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1019
     ItemNo: 2018
     FacilityType: 5
@@ -325,6 +350,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_DeathAngel
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1020
     ItemNo: 2019
     FacilityType: 5
@@ -337,6 +363,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Dicentra
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1021
     ItemNo: 2020
     FacilityType: 5
@@ -349,6 +376,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_EasterEggGarden
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1022
     ItemNo: 2021
     FacilityType: 5
@@ -361,6 +389,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_EasterEggRabbit
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1023
     ItemNo: 2022
     FacilityType: 5
@@ -373,6 +402,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_EchinoCactus
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1024
     ItemNo: 2023
     FacilityType: 5
@@ -385,6 +415,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_FoxtailGrass
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1025
     ItemNo: 2024
     FacilityType: 5
@@ -397,6 +428,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_GardenTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1026
     ItemNo: 2025
     FacilityType: 5
@@ -409,6 +441,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_GingkoTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1027
     ItemNo: 2026
     FacilityType: 5
@@ -421,6 +454,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_IceFishing
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1028
     ItemNo: 2027
     FacilityType: 5
@@ -433,6 +467,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Lilac
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1029
     ItemNo: 2028
     FacilityType: 5
@@ -445,6 +480,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_LollipopFlower
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1030
     ItemNo: 2029
     FacilityType: 5
@@ -457,6 +493,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_LollipopTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1031
     ItemNo: 2030
     FacilityType: 5
@@ -469,6 +506,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_LonelyRudolphsleigh
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1032
     ItemNo: 2031
     FacilityType: 5
@@ -481,6 +519,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_LunarNewYearGiftSet
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1033
     ItemNo: 2032
     FacilityType: 5
@@ -493,6 +532,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_LunarNewYearLuckySet
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1034
     ItemNo: 2033
     FacilityType: 5
@@ -505,6 +545,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_MagnoliaLiliflora
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1035
     ItemNo: 2034
     FacilityType: 5
@@ -517,6 +558,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_MapleTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1036
     ItemNo: 2035
     FacilityType: 5
@@ -529,6 +571,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_MetasequoiaTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1037
     ItemNo: 2036
     FacilityType: 5
@@ -541,6 +584,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_MossStone
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1038
     ItemNo: 2037
     FacilityType: 5
@@ -553,6 +597,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_MountainWaterStone
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1039
     ItemNo: 2038
     FacilityType: 5
@@ -565,6 +610,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_MugwortGrass
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1040
     ItemNo: 2039
     FacilityType: 5
@@ -577,6 +623,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Narcissus
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1041
     ItemNo: 2040
     FacilityType: 5
@@ -589,6 +636,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_NeolttwigiSheep
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1042
     ItemNo: 2041
     FacilityType: 5
@@ -601,6 +649,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_NewYearBalloon
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1043
     ItemNo: 2042
     FacilityType: 5
@@ -613,6 +662,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Oak
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1044
     ItemNo: 2043
     FacilityType: 5
@@ -625,6 +675,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_OrangeMushroom
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1045
     ItemNo: 2044
     FacilityType: 5
@@ -637,6 +688,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_OrchidCactus
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1046
     ItemNo: 2045
     FacilityType: 5
@@ -649,6 +701,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_PalmTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1047
     ItemNo: 2046
     FacilityType: 5
@@ -661,6 +714,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_PansyFlowerPot
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1048
     ItemNo: 2047
     FacilityType: 5
@@ -673,6 +727,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_PatternedStone
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1049
     ItemNo: 2048
     FacilityType: 5
@@ -685,6 +740,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_PaulowniaTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1050
     ItemNo: 2049
     FacilityType: 5
@@ -697,6 +753,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_PeachTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1051
     ItemNo: 2050
     FacilityType: 5
@@ -709,6 +766,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_PinkCherryBlossom
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1052
     ItemNo: 2051
     FacilityType: 5
@@ -721,6 +779,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_PinkChristmasTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1053
     ItemNo: 2052
     FacilityType: 5
@@ -733,6 +792,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Primula
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1054
     ItemNo: 2053
     FacilityType: 5
@@ -745,6 +805,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_RedTulipGarden
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1055
     ItemNo: 2054
     FacilityType: 5
@@ -757,6 +818,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_RiceCakeSoupIronPot
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1056
     ItemNo: 2055
     FacilityType: 5
@@ -769,6 +831,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SantaCameSocks
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1057
     ItemNo: 2056
     FacilityType: 5
@@ -781,6 +844,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Sapling
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1058
     ItemNo: 2057
     FacilityType: 5
@@ -793,6 +857,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_Scarecrow
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1059
     ItemNo: 2058
     FacilityType: 5
@@ -805,6 +870,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_ShieldKite
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1060
     ItemNo: 2059
     FacilityType: 5
@@ -817,6 +883,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SmallDarkStone
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1061
     ItemNo: 2060
     FacilityType: 5
@@ -829,6 +896,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SmallIgloo
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1062
     ItemNo: 2061
     FacilityType: 5
@@ -841,6 +909,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SmallLetterBox
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1063
     ItemNo: 2062
     FacilityType: 5
@@ -853,6 +922,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SmallLightStone
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1064
     ItemNo: 2063
     FacilityType: 5
@@ -865,6 +935,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SmallMushroom
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1065
     ItemNo: 2064
     FacilityType: 5
@@ -877,6 +948,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SmallOldTreeColumn
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1066
     ItemNo: 2065
     FacilityType: 5
@@ -889,6 +961,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SmallReedGrass
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1067
     ItemNo: 2066
     FacilityType: 5
@@ -901,6 +974,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SmallTobiraGrass
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1068
     ItemNo: 2067
     FacilityType: 5
@@ -913,6 +987,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowCrystalBall
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1069
     ItemNo: 2068
     FacilityType: 5
@@ -925,6 +1000,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowManBald
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1070
     ItemNo: 2069
     FacilityType: 5
@@ -937,6 +1013,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowManCrystalBall
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1071
     ItemNo: 2070
     FacilityType: 5
@@ -949,6 +1026,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowManFamily
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1072
     ItemNo: 2071
     FacilityType: 5
@@ -961,6 +1039,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowManFemale
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1073
     ItemNo: 2072
     FacilityType: 5
@@ -973,6 +1052,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowManMale
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1074
     ItemNo: 2073
     FacilityType: 5
@@ -985,6 +1065,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowManStrawHat
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1075
     ItemNo: 2074
     FacilityType: 5
@@ -997,6 +1078,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowyAbiesholophyllaTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1076
     ItemNo: 2075
     FacilityType: 5
@@ -1009,6 +1091,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowyAdvancedRoundTable
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1077
     ItemNo: 2076
     FacilityType: 5
@@ -1021,6 +1104,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowyCamellia
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1078
     ItemNo: 2077
     FacilityType: 5
@@ -1033,6 +1117,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowyFlyAgaric
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1079
     ItemNo: 2078
     FacilityType: 5
@@ -1045,6 +1130,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowyJuniperTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1080
     ItemNo: 2079
     FacilityType: 5
@@ -1057,6 +1143,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowyRoundTable
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1081
     ItemNo: 2080
     FacilityType: 5
@@ -1069,6 +1156,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SnowySmallJuniperTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1082
     ItemNo: 2081
     FacilityType: 5
@@ -1081,6 +1169,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SpindleTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1083
     ItemNo: 2082
     FacilityType: 5
@@ -1093,6 +1182,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_SunFlower
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1084
     ItemNo: 2083
     FacilityType: 5
@@ -1105,6 +1195,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_WalnetTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1085
     ItemNo: 2084
     FacilityType: 5
@@ -1117,6 +1208,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_WildFlowerGarden
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1086
     ItemNo: 2085
     FacilityType: 5
@@ -1129,6 +1221,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_WillowTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1087
     ItemNo: 2086
     FacilityType: 5
@@ -1141,6 +1234,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_WinterCandle
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1088
     ItemNo: 2087
     FacilityType: 5
@@ -1153,6 +1247,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_WinterMetasequoiaTree
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1089
     ItemNo: 2088
     FacilityType: 5
@@ -1165,6 +1260,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_YellowMushroom
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1090
     ItemNo: 2089
     FacilityType: 5
@@ -1177,6 +1273,7 @@ MonoBehaviour:
     Sprite: Facility_Deco_YellowTulipGarden
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1
   - No: 1091
     ItemNo: 2090
     FacilityType: 5
@@ -1189,3 +1286,4 @@ MonoBehaviour:
     Sprite: Facility_Deco_Reed
     IsPassable: 0
     IsStorable: 1
+    IsMovable: 1

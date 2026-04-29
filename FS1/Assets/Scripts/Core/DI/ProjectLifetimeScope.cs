@@ -144,6 +144,12 @@ namespace FS1.Core.DI
                 .AsSelf();
             builder.Register<BuildCatalogService>(Lifetime.Singleton)
                 .As<IBuildCatalogService>().AsSelf();
+            builder.Register<FacilityEditState>(Lifetime.Singleton)
+                .As<IReadOnlyFacilityEditState>()
+                .As<IFacilityEditState>()
+                .AsSelf();
+            builder.Register<FacilityEditService>(Lifetime.Singleton)
+                .As<IFacilityEditService>().AsSelf();
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].

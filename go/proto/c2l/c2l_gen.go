@@ -75,229 +75,97 @@ const (
 	C2lCheatJobCompleteQuest         EC2lType = 51
 	C2lCheatEventStepForward         EC2lType = 52
 	C2lCheatMateAcademyLv            EC2lType = 53
-	C2lAdvStatus                     EC2lType = 54
-	C2lAdvCreate                     EC2lType = 55
-	C2lAdvWin                        EC2lType = 56
-	C2lAdvLose                       EC2lType = 57
-	C2lAdvMoveTo                     EC2lType = 58
-	C2lAdvEncounterAreaBoss          EC2lType = 59
-	C2lAdvChallengeAreaBoss          EC2lType = 60
-	C2lAdvSummonAreaBoss             EC2lType = 61
-	C2lAdvWinAreaBoss                EC2lType = 62
-	C2lAdvLoseAreaBoss               EC2lType = 63
-	C2lDgStatus                      EC2lType = 64
-	C2lDgStartTraining               EC2lType = 65
-	C2lDgBoostTraining               EC2lType = 66
-	C2lDgInstantFinishTraining       EC2lType = 67
-	C2lDgFinishTraining              EC2lType = 68
-	C2lDgEnterAnt                    EC2lType = 69
-	C2lDgEnterEvent                  EC2lType = 70
-	C2lDgGuildRaidStatus             EC2lType = 71
-	C2lDgFetchGuildRaidClearRewards  EC2lType = 72
-	C2lDgEnterGuildRaid              EC2lType = 73
-	C2lDgEndGuildRaid                EC2lType = 74
-	C2lDgEnterMain                   EC2lType = 75
-	C2lDgWinAnt                      EC2lType = 76
-	C2lDgWinEvent                    EC2lType = 77
-	C2lDgWinMain                     EC2lType = 78
-	C2lDgSweepAnt                    EC2lType = 79
-	C2lDgSweepEvent                  EC2lType = 80
-	C2lDgSweepMain                   EC2lType = 81
-	C2lDgLoseAnt                     EC2lType = 82
-	C2lDgLoseEvent                   EC2lType = 83
-	C2lDgLoseMain                    EC2lType = 84
-	C2lDgStartReyjaPlay              EC2lType = 85
-	C2lDgEnterEventRaid              EC2lType = 86
-	C2lDgEnterMainRaid               EC2lType = 87
-	C2lDgEndEventRaid                EC2lType = 88
-	C2lDgEndMainRaid                 EC2lType = 89
-	C2lDgEndReyjaPlay                EC2lType = 90
-	C2lDgEndFreyja                   EC2lType = 91
-	C2lDgEstimateFreyjaRewards       EC2lType = 92
-	C2lDgConfirmFreyjaRewards        EC2lType = 93
-	C2lDgBuyFacility                 EC2lType = 94
-	C2lDgEnchantFacility             EC2lType = 95
-	C2lDgEnchantShelter              EC2lType = 96
-	C2lDgJoinAntCamping              EC2lType = 97
-	C2lDgAntRewards                  EC2lType = 98
-	C2lDgEstimateAntCampingRewards   EC2lType = 99
-	C2lDgConfirmAntCampingRewards    EC2lType = 100
-	C2lDgMainConvertAdTicket         EC2lType = 101
-	C2lEquipEnchant                  EC2lType = 102
-	C2lEquipEnchantWithCommon        EC2lType = 103
-	C2lEquipMaxLvEnchant             EC2lType = 104
-	C2lEquipRewards                  EC2lType = 105
-	C2lEquipSet                      EC2lType = 106
-	C2lEquipUnset                    EC2lType = 107
-	C2lHeroStatus                    EC2lType = 108
-	C2lItemStatus                    EC2lType = 109
-	C2lFacilityStatus                EC2lType = 110
-	C2lFacilityPlace                 EC2lType = 111
-	C2lFacilityStore                 EC2lType = 112
-	C2lFacilityBuy                   EC2lType = 113
-	C2lCrewStatus                    EC2lType = 114
-	C2lItemCombine                   EC2lType = 115
-	C2lItemChangeLock                EC2lType = 116
-	C2lItemEnchantOpt                EC2lType = 117
-	C2lItemDpTransform               EC2lType = 118
-	C2lItemCancelDpTransform         EC2lType = 119
-	C2lItemUnbox                     EC2lType = 120
-	C2lMateStatus                    EC2lType = 121
-	C2lMateSetPresetName             EC2lType = 122
-	C2lMateSetPresetFlag             EC2lType = 123
-	C2lMateSetPresetSlots            EC2lType = 124
-	C2lMateWearCos                   EC2lType = 125
-	C2lMateBuyCos                    EC2lType = 126
-	C2lMateSetSpCoolSec              EC2lType = 127
-	C2lMateSetPlacement              EC2lType = 128
-	C2lMateLearnSkill                EC2lType = 129
-	C2lMateEnchantSkill              EC2lType = 130
-	C2lMateResetSkill                EC2lType = 131
-	C2lMateResetSkillAll             EC2lType = 132
-	C2lMateSetSkillSlot              EC2lType = 133
-	C2lMateUnsetSkillSlot            EC2lType = 134
-	C2lMateEnchantGear               EC2lType = 135
-	C2lMateResetGear                 EC2lType = 136
-	C2lMateResetGearAll              EC2lType = 137
-	C2lMateEnchant                   EC2lType = 138
-	C2lMateEnchantMaxLv              EC2lType = 139
-	C2lMateCommonLvUp                EC2lType = 140
-	C2lMateDuelLvUp                  EC2lType = 141
-	C2lHuntStatus                    EC2lType = 142
-	C2lHuntCreate                    EC2lType = 143
-	C2lHuntChange                    EC2lType = 144
-	C2lHuntWin                       EC2lType = 145
-	C2lHuntLose                      EC2lType = 146
-	C2lHuntPause                     EC2lType = 147
-	C2lHuntResume                    EC2lType = 148
-	C2lHuntTrain                     EC2lType = 149
-	C2lMailStatus                    EC2lType = 150
-	C2lMailReceiveAllItems           EC2lType = 151
-	C2lMailReceiveItems              EC2lType = 152
-	C2lMailDelete                    EC2lType = 153
-	C2lSummonStatus                  EC2lType = 154
-	C2lSummonWasGazua                EC2lType = 155
-	C2lSummonWasExchange             EC2lType = 156
-	C2lSummonGlobalGazua             EC2lType = 157
-	C2lSummonGlobalSelectSummonItem  EC2lType = 158
-	C2lShopHotDealOpen               EC2lType = 159
-	C2lShopDominoDealOpen            EC2lType = 160
-	C2lShopStatus                    EC2lType = 161
-	C2lShopBuy                       EC2lType = 162
-	C2lCheckInStatus                 EC2lType = 163
-	C2lCheckInGetDailyReward         EC2lType = 164
-	C2lCheckInGetOnlineReward        EC2lType = 165
-	C2lCheckInGetOnlineAdReward      EC2lType = 166
-	C2lCheckInGetOfflineAdReward     EC2lType = 167
-	C2lCheckInSpinRoulette           EC2lType = 168
-	C2lJobStatus                     EC2lType = 169
-	C2lJobRewardQuest                EC2lType = 170
-	C2lJobPromote                    EC2lType = 171
-	C2lJobReset                      EC2lType = 172
-	C2lJobOpenAwak                   EC2lType = 173
-	C2lJobEnchantAwak                EC2lType = 174
-	C2lJobExchangeAwak               EC2lType = 175
-	C2lPresetSetCpSubType            EC2lType = 176
-	C2lPresetSetCpContent            EC2lType = 177
-	C2lPresetSetCpName               EC2lType = 178
-	C2lPresetSetMasekiName           EC2lType = 179
-	C2lPresetBindMaseki              EC2lType = 180
-	C2lPresetUnbindMaseki            EC2lType = 181
-	C2lPresetDecomposeMaseki         EC2lType = 182
-	C2lSkillEnchant                  EC2lType = 183
-	C2lSkillMaxLvEnchant             EC2lType = 184
-	C2lSkillSetPreset                EC2lType = 185
-	C2lSkillSetPresetName            EC2lType = 186
-	C2lSkillUnsetPresetName          EC2lType = 187
-	C2lSkillRewards                  EC2lType = 188
-	C2lSocialBattlefieldGetHistory   EC2lType = 189
-	C2lSocialBattlefieldStatus       EC2lType = 190
-	C2lSocialBattlefieldZoneStatus   EC2lType = 191
-	C2lSocialBattlefieldTryPlace     EC2lType = 192
-	C2lSocialBattlefieldApplyResult  EC2lType = 193
-	C2lSocialBattlefieldWithdrawMate EC2lType = 194
-	C2lSocialRegisterRanking         EC2lType = 195
-	C2lSocialGetAdvRanking           EC2lType = 196
-	C2lSocialGetAntRanking           EC2lType = 197
-	C2lSocialGetDgMainRanking        EC2lType = 198
-	C2lSocialGetGuildRaidUserRanking EC2lType = 199
-	C2lSocialGetEventRanking         EC2lType = 200
-	C2lSocialGetFestivalRanking      EC2lType = 201
-	C2lSocialGetFestivalStageRanking EC2lType = 202
-	C2lSocialGetArenaRanking         EC2lType = 203
-	C2lSocialGuildApprove            EC2lType = 204
-	C2lSocialGuildBulkBuy            EC2lType = 205
-	C2lSocialGuildBulkGetCashback    EC2lType = 206
-	C2lSocialGuildBulkNego           EC2lType = 207
-	C2lSocialGuildChangeJoinPolicy   EC2lType = 208
-	C2lSocialGuildChangeMaster       EC2lType = 209
-	C2lSocialGuildChangeNotice       EC2lType = 210
-	C2lSocialGuildChangeVice         EC2lType = 211
-	C2lSocialGuildCreate             EC2lType = 212
-	C2lSocialGuildDisband            EC2lType = 213
-	C2lSocialGuildDonate             EC2lType = 214
-	C2lSocialGuildGetContribs        EC2lType = 215
-	C2lSocialGuildGetNotice          EC2lType = 216
-	C2lSocialGuildJoin               EC2lType = 217
-	C2lSocialGuildKick               EC2lType = 218
-	C2lSocialGuildLeave              EC2lType = 219
-	C2lSocialLookupGuild             EC2lType = 220
-	C2lSocialGuildGetRanking         EC2lType = 221
-	C2lSocialGuildGetMemberRanking   EC2lType = 222
-	C2lSocialGuildRecommend          EC2lType = 223
-	C2lSocialGuildRename             EC2lType = 224
-	C2lSocialGuildChangeEmblem       EC2lType = 225
-	C2lSocialGuildReject             EC2lType = 226
-	C2lSocialGuildSearch             EC2lType = 227
-	C2lSocialGuildStatus             EC2lType = 228
-	C2lSocialFriendAccept            EC2lType = 229
-	C2lSocialLookupPlayer            EC2lType = 230
-	C2lSocialLookupPlayerByNickname  EC2lType = 231
-	C2lSocialTranslateChat           EC2lType = 232
-	C2lTalentCreate                  EC2lType = 233
-	C2lTalentCreateAuto              EC2lType = 234
-	C2lTalentCreateAutoSet           EC2lType = 235
-	C2lTalentConfirm                 EC2lType = 236
-	C2lTalentDarkLvUp                EC2lType = 237
-	C2lTalentPresetNameSet           EC2lType = 238
-	C2lTalentPresetNameUnset         EC2lType = 239
-	C2lWeaponMasteryEnchant          EC2lType = 240
-	C2lWeaponMasteryReset            EC2lType = 241
-	C2lHeroMasekiAlchemyStartCreate  EC2lType = 242
-	C2lHeroMasekiAlchemyFinishCreate EC2lType = 243
-	C2lHeroMasekiAlchemyEnchant      EC2lType = 244
-	C2lHeroLumiSetPresetName         EC2lType = 245
-	C2lHeroLumiGazua                 EC2lType = 246
-	C2lHeroLumiChangeLock            EC2lType = 247
-	C2lHeroLumiGetLvReward           EC2lType = 248
-	C2lHeroCollectionUnlock          EC2lType = 249
-	C2lHeroCollectionEnchantStar     EC2lType = 250
-	C2lHeroCollectionEnchantLv       EC2lType = 251
-	C2lPvpArenaRegister              EC2lType = 252
-	C2lPvpArenaHome                  EC2lType = 253
-	C2lPvpArenaGetCandidates         EC2lType = 254
-	C2lPvpArenaEnter                 EC2lType = 255
-	C2lPvpArenaWin                   EC2lType = 256
-	C2lPvpArenaLose                  EC2lType = 257
-	C2lTrackAchievementReward        EC2lType = 258
-	C2lTrackDayMissionGetClearReward EC2lType = 259
-	C2lTrackEventGazua               EC2lType = 260
-	C2lTrackEventSelectSummonItem    EC2lType = 261
-	C2lTrackEventGetSummonAccReward  EC2lType = 262
-	C2lTrackEventPassDeposit         EC2lType = 263
-	C2lTrackFestivalReward           EC2lType = 264
-	C2lTrackGuideQuestReward         EC2lType = 265
-	C2lTrackHuntWantedQuestReward    EC2lType = 266
-	C2lTrackPassGetAccReward         EC2lType = 267
-	C2lTrackPassGetReward            EC2lType = 268
-	C2lTrackPassRewardQuest          EC2lType = 269
-	C2lTrackQuestReward              EC2lType = 270
-	C2lTrackQuestGetAccReward        EC2lType = 271
-	C2lTrackCouponRedeem             EC2lType = 272
-	C2lTrackStatus                   EC2lType = 273
+	C2lItemStatus                    EC2lType = 54
+	C2lFacilityStatus                EC2lType = 55
+	C2lFacilityPlace                 EC2lType = 56
+	C2lFacilityStore                 EC2lType = 57
+	C2lFacilityBuy                   EC2lType = 58
+	C2lCrewStatus                    EC2lType = 59
+	C2lItemCombine                   EC2lType = 60
+	C2lItemChangeLock                EC2lType = 61
+	C2lItemEnchantOpt                EC2lType = 62
+	C2lItemDpTransform               EC2lType = 63
+	C2lItemCancelDpTransform         EC2lType = 64
+	C2lItemUnbox                     EC2lType = 65
+	C2lMailStatus                    EC2lType = 66
+	C2lMailReceiveAllItems           EC2lType = 67
+	C2lMailReceiveItems              EC2lType = 68
+	C2lMailDelete                    EC2lType = 69
+	C2lShopHotDealOpen               EC2lType = 70
+	C2lShopDominoDealOpen            EC2lType = 71
+	C2lShopStatus                    EC2lType = 72
+	C2lShopBuy                       EC2lType = 73
+	C2lCheckInStatus                 EC2lType = 74
+	C2lCheckInGetDailyReward         EC2lType = 75
+	C2lCheckInGetOnlineReward        EC2lType = 76
+	C2lCheckInGetOnlineAdReward      EC2lType = 77
+	C2lCheckInGetOfflineAdReward     EC2lType = 78
+	C2lCheckInSpinRoulette           EC2lType = 79
+	C2lSocialBattlefieldGetHistory   EC2lType = 80
+	C2lSocialBattlefieldStatus       EC2lType = 81
+	C2lSocialBattlefieldZoneStatus   EC2lType = 82
+	C2lSocialBattlefieldTryPlace     EC2lType = 83
+	C2lSocialBattlefieldApplyResult  EC2lType = 84
+	C2lSocialBattlefieldWithdrawMate EC2lType = 85
+	C2lSocialRegisterRanking         EC2lType = 86
+	C2lSocialGetAdvRanking           EC2lType = 87
+	C2lSocialGetAntRanking           EC2lType = 88
+	C2lSocialGetDgMainRanking        EC2lType = 89
+	C2lSocialGetGuildRaidUserRanking EC2lType = 90
+	C2lSocialGetEventRanking         EC2lType = 91
+	C2lSocialGetFestivalRanking      EC2lType = 92
+	C2lSocialGetFestivalStageRanking EC2lType = 93
+	C2lSocialGetArenaRanking         EC2lType = 94
+	C2lSocialGuildApprove            EC2lType = 95
+	C2lSocialGuildBulkBuy            EC2lType = 96
+	C2lSocialGuildBulkGetCashback    EC2lType = 97
+	C2lSocialGuildBulkNego           EC2lType = 98
+	C2lSocialGuildChangeJoinPolicy   EC2lType = 99
+	C2lSocialGuildChangeMaster       EC2lType = 100
+	C2lSocialGuildChangeNotice       EC2lType = 101
+	C2lSocialGuildChangeVice         EC2lType = 102
+	C2lSocialGuildCreate             EC2lType = 103
+	C2lSocialGuildDisband            EC2lType = 104
+	C2lSocialGuildDonate             EC2lType = 105
+	C2lSocialGuildGetContribs        EC2lType = 106
+	C2lSocialGuildGetNotice          EC2lType = 107
+	C2lSocialGuildJoin               EC2lType = 108
+	C2lSocialGuildKick               EC2lType = 109
+	C2lSocialGuildLeave              EC2lType = 110
+	C2lSocialLookupGuild             EC2lType = 111
+	C2lSocialGuildGetRanking         EC2lType = 112
+	C2lSocialGuildGetMemberRanking   EC2lType = 113
+	C2lSocialGuildRecommend          EC2lType = 114
+	C2lSocialGuildRename             EC2lType = 115
+	C2lSocialGuildChangeEmblem       EC2lType = 116
+	C2lSocialGuildReject             EC2lType = 117
+	C2lSocialGuildSearch             EC2lType = 118
+	C2lSocialGuildStatus             EC2lType = 119
+	C2lSocialFriendAccept            EC2lType = 120
+	C2lSocialLookupPlayer            EC2lType = 121
+	C2lSocialLookupPlayerByNickname  EC2lType = 122
+	C2lSocialTranslateChat           EC2lType = 123
+	C2lWeaponMasteryEnchant          EC2lType = 124
+	C2lWeaponMasteryReset            EC2lType = 125
+	C2lTrackAchievementReward        EC2lType = 126
+	C2lTrackDayMissionGetClearReward EC2lType = 127
+	C2lTrackEventGazua               EC2lType = 128
+	C2lTrackEventSelectSummonItem    EC2lType = 129
+	C2lTrackEventGetSummonAccReward  EC2lType = 130
+	C2lTrackEventPassDeposit         EC2lType = 131
+	C2lTrackFestivalReward           EC2lType = 132
+	C2lTrackGuideQuestReward         EC2lType = 133
+	C2lTrackHuntWantedQuestReward    EC2lType = 134
+	C2lTrackPassGetAccReward         EC2lType = 135
+	C2lTrackPassGetReward            EC2lType = 136
+	C2lTrackPassRewardQuest          EC2lType = 137
+	C2lTrackQuestReward              EC2lType = 138
+	C2lTrackQuestGetAccReward        EC2lType = 139
+	C2lTrackCouponRedeem             EC2lType = 140
+	C2lTrackStatus                   EC2lType = 141
 )
 
-const C2lMax EC2lType = 274
+const C2lMax EC2lType = 142
 
 var gC2lNames = [...]string{
 	"EmailLoginAuto",
@@ -354,61 +222,6 @@ var gC2lNames = [...]string{
 	"CheatJobCompleteQuest",
 	"CheatEventStepForward",
 	"CheatMateAcademyLv",
-	"AdvStatus",
-	"AdvCreate",
-	"AdvWin",
-	"AdvLose",
-	"AdvMoveTo",
-	"AdvEncounterAreaBoss",
-	"AdvChallengeAreaBoss",
-	"AdvSummonAreaBoss",
-	"AdvWinAreaBoss",
-	"AdvLoseAreaBoss",
-	"DgStatus",
-	"DgStartTraining",
-	"DgBoostTraining",
-	"DgInstantFinishTraining",
-	"DgFinishTraining",
-	"DgEnterAnt",
-	"DgEnterEvent",
-	"DgGuildRaidStatus",
-	"DgFetchGuildRaidClearRewards",
-	"DgEnterGuildRaid",
-	"DgEndGuildRaid",
-	"DgEnterMain",
-	"DgWinAnt",
-	"DgWinEvent",
-	"DgWinMain",
-	"DgSweepAnt",
-	"DgSweepEvent",
-	"DgSweepMain",
-	"DgLoseAnt",
-	"DgLoseEvent",
-	"DgLoseMain",
-	"DgStartReyjaPlay",
-	"DgEnterEventRaid",
-	"DgEnterMainRaid",
-	"DgEndEventRaid",
-	"DgEndMainRaid",
-	"DgEndReyjaPlay",
-	"DgEndFreyja",
-	"DgEstimateFreyjaRewards",
-	"DgConfirmFreyjaRewards",
-	"DgBuyFacility",
-	"DgEnchantFacility",
-	"DgEnchantShelter",
-	"DgJoinAntCamping",
-	"DgAntRewards",
-	"DgEstimateAntCampingRewards",
-	"DgConfirmAntCampingRewards",
-	"DgMainConvertAdTicket",
-	"EquipEnchant",
-	"EquipEnchantWithCommon",
-	"EquipMaxLvEnchant",
-	"EquipRewards",
-	"EquipSet",
-	"EquipUnset",
-	"HeroStatus",
 	"ItemStatus",
 	"FacilityStatus",
 	"FacilityPlace",
@@ -421,44 +234,10 @@ var gC2lNames = [...]string{
 	"ItemDpTransform",
 	"ItemCancelDpTransform",
 	"ItemUnbox",
-	"MateStatus",
-	"MateSetPresetName",
-	"MateSetPresetFlag",
-	"MateSetPresetSlots",
-	"MateWearCos",
-	"MateBuyCos",
-	"MateSetSpCoolSec",
-	"MateSetPlacement",
-	"MateLearnSkill",
-	"MateEnchantSkill",
-	"MateResetSkill",
-	"MateResetSkillAll",
-	"MateSetSkillSlot",
-	"MateUnsetSkillSlot",
-	"MateEnchantGear",
-	"MateResetGear",
-	"MateResetGearAll",
-	"MateEnchant",
-	"MateEnchantMaxLv",
-	"MateCommonLvUp",
-	"MateDuelLvUp",
-	"HuntStatus",
-	"HuntCreate",
-	"HuntChange",
-	"HuntWin",
-	"HuntLose",
-	"HuntPause",
-	"HuntResume",
-	"HuntTrain",
 	"MailStatus",
 	"MailReceiveAllItems",
 	"MailReceiveItems",
 	"MailDelete",
-	"SummonStatus",
-	"SummonWasGazua",
-	"SummonWasExchange",
-	"SummonGlobalGazua",
-	"SummonGlobalSelectSummonItem",
 	"ShopHotDealOpen",
 	"ShopDominoDealOpen",
 	"ShopStatus",
@@ -469,26 +248,6 @@ var gC2lNames = [...]string{
 	"CheckInGetOnlineAdReward",
 	"CheckInGetOfflineAdReward",
 	"CheckInSpinRoulette",
-	"JobStatus",
-	"JobRewardQuest",
-	"JobPromote",
-	"JobReset",
-	"JobOpenAwak",
-	"JobEnchantAwak",
-	"JobExchangeAwak",
-	"PresetSetCpSubType",
-	"PresetSetCpContent",
-	"PresetSetCpName",
-	"PresetSetMasekiName",
-	"PresetBindMaseki",
-	"PresetUnbindMaseki",
-	"PresetDecomposeMaseki",
-	"SkillEnchant",
-	"SkillMaxLvEnchant",
-	"SkillSetPreset",
-	"SkillSetPresetName",
-	"SkillUnsetPresetName",
-	"SkillRewards",
 	"SocialBattlefieldGetHistory",
 	"SocialBattlefieldStatus",
 	"SocialBattlefieldZoneStatus",
@@ -533,31 +292,8 @@ var gC2lNames = [...]string{
 	"SocialLookupPlayer",
 	"SocialLookupPlayerByNickname",
 	"SocialTranslateChat",
-	"TalentCreate",
-	"TalentCreateAuto",
-	"TalentCreateAutoSet",
-	"TalentConfirm",
-	"TalentDarkLvUp",
-	"TalentPresetNameSet",
-	"TalentPresetNameUnset",
 	"WeaponMasteryEnchant",
 	"WeaponMasteryReset",
-	"HeroMasekiAlchemyStartCreate",
-	"HeroMasekiAlchemyFinishCreate",
-	"HeroMasekiAlchemyEnchant",
-	"HeroLumiSetPresetName",
-	"HeroLumiGazua",
-	"HeroLumiChangeLock",
-	"HeroLumiGetLvReward",
-	"HeroCollectionUnlock",
-	"HeroCollectionEnchantStar",
-	"HeroCollectionEnchantLv",
-	"PvpArenaRegister",
-	"PvpArenaHome",
-	"PvpArenaGetCandidates",
-	"PvpArenaEnter",
-	"PvpArenaWin",
-	"PvpArenaLose",
 	"TrackAchievementReward",
 	"TrackDayMissionGetClearReward",
 	"TrackEventGazua",
@@ -1026,433 +762,6 @@ func (this *FCheatMateAcademyLv) PacketType() EC2lType {
 	return C2lCheatMateAcademyLv
 }
 
-type FAdvStatus struct {
-}
-
-func (this *FAdvStatus) PacketType() EC2lType {
-	return C2lAdvStatus
-}
-
-type FAdvCreate struct {
-}
-
-func (this *FAdvCreate) PacketType() EC2lType {
-	return C2lAdvCreate
-}
-
-type FAdvWin struct {
-	Stay            bool
-	GirlCombatPower float64
-	LordCombatPower float64
-	RepeatArea      bool
-}
-
-func (this *FAdvWin) PacketType() EC2lType {
-	return C2lAdvWin
-}
-
-type FAdvLose struct {
-	GirlCombatPower float64
-	LordCombatPower float64
-	RepeatArea      bool
-}
-
-func (this *FAdvLose) PacketType() EC2lType {
-	return C2lAdvLose
-}
-
-type FAdvMoveTo struct {
-	Difficulty int32
-	GoToLast   bool
-}
-
-func (this *FAdvMoveTo) PacketType() EC2lType {
-	return C2lAdvMoveTo
-}
-
-type FAdvEncounterAreaBoss struct {
-}
-
-func (this *FAdvEncounterAreaBoss) PacketType() EC2lType {
-	return C2lAdvEncounterAreaBoss
-}
-
-type FAdvChallengeAreaBoss struct {
-}
-
-func (this *FAdvChallengeAreaBoss) PacketType() EC2lType {
-	return C2lAdvChallengeAreaBoss
-}
-
-type FAdvSummonAreaBoss struct {
-	RepeatCount int32
-	DropMult    int32
-}
-
-func (this *FAdvSummonAreaBoss) PacketType() EC2lType {
-	return C2lAdvSummonAreaBoss
-}
-
-type FAdvWinAreaBoss struct {
-	Stay bool
-}
-
-func (this *FAdvWinAreaBoss) PacketType() EC2lType {
-	return C2lAdvWinAreaBoss
-}
-
-type FAdvLoseAreaBoss struct {
-	IsCanceled bool
-}
-
-func (this *FAdvLoseAreaBoss) PacketType() EC2lType {
-	return C2lAdvLoseAreaBoss
-}
-
-type FDgStatus struct {
-}
-
-func (this *FDgStatus) PacketType() EC2lType {
-	return C2lDgStatus
-}
-
-type FDgStartTraining struct {
-}
-
-func (this *FDgStartTraining) PacketType() EC2lType {
-	return C2lDgStartTraining
-}
-
-type FDgBoostTraining struct {
-}
-
-func (this *FDgBoostTraining) PacketType() EC2lType {
-	return C2lDgBoostTraining
-}
-
-type FDgInstantFinishTraining struct {
-}
-
-func (this *FDgInstantFinishTraining) PacketType() EC2lType {
-	return C2lDgInstantFinishTraining
-}
-
-type FDgFinishTraining struct {
-}
-
-func (this *FDgFinishTraining) PacketType() EC2lType {
-	return C2lDgFinishTraining
-}
-
-type FDgEnterAnt struct {
-}
-
-func (this *FDgEnterAnt) PacketType() EC2lType {
-	return C2lDgEnterAnt
-}
-
-type FDgEnterEvent struct {
-	Step int32
-}
-
-func (this *FDgEnterEvent) PacketType() EC2lType {
-	return C2lDgEnterEvent
-}
-
-type FDgGuildRaidStatus struct {
-}
-
-func (this *FDgGuildRaidStatus) PacketType() EC2lType {
-	return C2lDgGuildRaidStatus
-}
-
-type FDgFetchGuildRaidClearRewards struct {
-}
-
-func (this *FDgFetchGuildRaidClearRewards) PacketType() EC2lType {
-	return C2lDgFetchGuildRaidClearRewards
-}
-
-type FDgEnterGuildRaid struct {
-	GuildId            cms.FGuildId
-	WeeklyResetCounter int32
-}
-
-func (this *FDgEnterGuildRaid) PacketType() EC2lType {
-	return C2lDgEnterGuildRaid
-}
-
-type FDgEndGuildRaid struct {
-	GuildId            cms.FGuildId
-	WeeklyResetCounter int32
-	Damage             float64
-	KilledByMe         bool
-}
-
-func (this *FDgEndGuildRaid) PacketType() EC2lType {
-	return C2lDgEndGuildRaid
-}
-
-type FDgEnterMain struct {
-	Step int32
-}
-
-func (this *FDgEnterMain) PacketType() EC2lType {
-	return C2lDgEnterMain
-}
-
-type FDgWinAnt struct {
-}
-
-func (this *FDgWinAnt) PacketType() EC2lType {
-	return C2lDgWinAnt
-}
-
-type FDgWinEvent struct {
-}
-
-func (this *FDgWinEvent) PacketType() EC2lType {
-	return C2lDgWinEvent
-}
-
-type FDgWinMain struct {
-}
-
-func (this *FDgWinMain) PacketType() EC2lType {
-	return C2lDgWinMain
-}
-
-type FDgSweepAnt struct {
-}
-
-func (this *FDgSweepAnt) PacketType() EC2lType {
-	return C2lDgSweepAnt
-}
-
-type FDgSweepEvent struct {
-	Step int32
-}
-
-func (this *FDgSweepEvent) PacketType() EC2lType {
-	return C2lDgSweepEvent
-}
-
-type FDgSweepMain struct {
-	Step int32
-}
-
-func (this *FDgSweepMain) PacketType() EC2lType {
-	return C2lDgSweepMain
-}
-
-type FDgLoseAnt struct {
-}
-
-func (this *FDgLoseAnt) PacketType() EC2lType {
-	return C2lDgLoseAnt
-}
-
-type FDgLoseEvent struct {
-}
-
-func (this *FDgLoseEvent) PacketType() EC2lType {
-	return C2lDgLoseEvent
-}
-
-type FDgLoseMain struct {
-}
-
-func (this *FDgLoseMain) PacketType() EC2lType {
-	return C2lDgLoseMain
-}
-
-type FDgStartReyjaPlay struct {
-	StartedUs cms.FI64Id
-}
-
-func (this *FDgStartReyjaPlay) PacketType() EC2lType {
-	return C2lDgStartReyjaPlay
-}
-
-type FDgEnterEventRaid struct {
-}
-
-func (this *FDgEnterEventRaid) PacketType() EC2lType {
-	return C2lDgEnterEventRaid
-}
-
-type FDgEnterMainRaid struct {
-}
-
-func (this *FDgEnterMainRaid) PacketType() EC2lType {
-	return C2lDgEnterMainRaid
-}
-
-type FDgEndEventRaid struct {
-	BossLv int32
-	Damage float64
-}
-
-func (this *FDgEndEventRaid) PacketType() EC2lType {
-	return C2lDgEndEventRaid
-}
-
-type FDgEndMainRaid struct {
-	BossLv int32
-	Damage float64
-}
-
-func (this *FDgEndMainRaid) PacketType() EC2lType {
-	return C2lDgEndMainRaid
-}
-
-type FDgEndReyjaPlay struct {
-	RewardCount int32
-}
-
-func (this *FDgEndReyjaPlay) PacketType() EC2lType {
-	return C2lDgEndReyjaPlay
-}
-
-type FDgEndFreyja struct {
-	BossLv int32
-	Damage float64
-}
-
-func (this *FDgEndFreyja) PacketType() EC2lType {
-	return C2lDgEndFreyja
-}
-
-type FDgEstimateFreyjaRewards struct {
-}
-
-func (this *FDgEstimateFreyjaRewards) PacketType() EC2lType {
-	return C2lDgEstimateFreyjaRewards
-}
-
-type FDgConfirmFreyjaRewards struct {
-	ReceiveAll bool
-}
-
-func (this *FDgConfirmFreyjaRewards) PacketType() EC2lType {
-	return C2lDgConfirmFreyjaRewards
-}
-
-type FDgBuyFacility struct {
-}
-
-func (this *FDgBuyFacility) PacketType() EC2lType {
-	return C2lDgBuyFacility
-}
-
-type FDgEnchantFacility struct {
-}
-
-func (this *FDgEnchantFacility) PacketType() EC2lType {
-	return C2lDgEnchantFacility
-}
-
-type FDgEnchantShelter struct {
-}
-
-func (this *FDgEnchantShelter) PacketType() EC2lType {
-	return C2lDgEnchantShelter
-}
-
-type FDgJoinAntCamping struct {
-	Slot int32
-}
-
-func (this *FDgJoinAntCamping) PacketType() EC2lType {
-	return C2lDgJoinAntCamping
-}
-
-type FDgAntRewards struct {
-	QuestState int32
-}
-
-func (this *FDgAntRewards) PacketType() EC2lType {
-	return C2lDgAntRewards
-}
-
-type FDgEstimateAntCampingRewards struct {
-	Slot int32
-}
-
-func (this *FDgEstimateAntCampingRewards) PacketType() EC2lType {
-	return C2lDgEstimateAntCampingRewards
-}
-
-type FDgConfirmAntCampingRewards struct {
-	Slots []int32
-}
-
-func (this *FDgConfirmAntCampingRewards) PacketType() EC2lType {
-	return C2lDgConfirmAntCampingRewards
-}
-
-type FDgMainConvertAdTicket struct {
-}
-
-func (this *FDgMainConvertAdTicket) PacketType() EC2lType {
-	return C2lDgMainConvertAdTicket
-}
-
-type FEquipEnchant struct {
-	ItemIds []cms.FItemId
-	TillEnd bool
-}
-
-func (this *FEquipEnchant) PacketType() EC2lType {
-	return C2lEquipEnchant
-}
-
-type FEquipEnchantWithCommon struct {
-	ItemId cms.FItemId
-}
-
-func (this *FEquipEnchantWithCommon) PacketType() EC2lType {
-	return C2lEquipEnchantWithCommon
-}
-
-type FEquipMaxLvEnchant struct {
-	ItemIds []cms.FItemId
-	TillEnd bool
-}
-
-func (this *FEquipMaxLvEnchant) PacketType() EC2lType {
-	return C2lEquipMaxLvEnchant
-}
-
-type FEquipRewards struct {
-	ItemIds []cms.FItemId
-}
-
-func (this *FEquipRewards) PacketType() EC2lType {
-	return C2lEquipRewards
-}
-
-type FEquipSet struct {
-}
-
-func (this *FEquipSet) PacketType() EC2lType {
-	return C2lEquipSet
-}
-
-type FEquipUnset struct {
-}
-
-func (this *FEquipUnset) PacketType() EC2lType {
-	return C2lEquipUnset
-}
-
-type FHeroStatus struct {
-}
-
-func (this *FHeroStatus) PacketType() EC2lType {
-	return C2lHeroStatus
-}
-
 type FItemStatus struct {
 }
 
@@ -1552,230 +861,6 @@ func (this *FItemUnbox) PacketType() EC2lType {
 	return C2lItemUnbox
 }
 
-type FMateStatus struct {
-}
-
-func (this *FMateStatus) PacketType() EC2lType {
-	return C2lMateStatus
-}
-
-type FMateSetPresetName struct {
-	Preset int32
-	Name   string
-}
-
-func (this *FMateSetPresetName) PacketType() EC2lType {
-	return C2lMateSetPresetName
-}
-
-type FMateSetPresetFlag struct {
-	Preset int32
-	Flag   int8
-}
-
-func (this *FMateSetPresetFlag) PacketType() EC2lType {
-	return C2lMateSetPresetFlag
-}
-
-type FMateSetPresetSlots struct {
-	Preset int32
-}
-
-func (this *FMateSetPresetSlots) PacketType() EC2lType {
-	return C2lMateSetPresetSlots
-}
-
-type FMateWearCos struct {
-}
-
-func (this *FMateWearCos) PacketType() EC2lType {
-	return C2lMateWearCos
-}
-
-type FMateBuyCos struct {
-}
-
-func (this *FMateBuyCos) PacketType() EC2lType {
-	return C2lMateBuyCos
-}
-
-type FMateSetSpCoolSec struct {
-	SpCoolSec int32
-}
-
-func (this *FMateSetSpCoolSec) PacketType() EC2lType {
-	return C2lMateSetSpCoolSec
-}
-
-type FMateSetPlacement struct {
-	Placement int32
-}
-
-func (this *FMateSetPlacement) PacketType() EC2lType {
-	return C2lMateSetPlacement
-}
-
-type FMateLearnSkill struct {
-}
-
-func (this *FMateLearnSkill) PacketType() EC2lType {
-	return C2lMateLearnSkill
-}
-
-type FMateEnchantSkill struct {
-	ItemId cms.FItemId
-}
-
-func (this *FMateEnchantSkill) PacketType() EC2lType {
-	return C2lMateEnchantSkill
-}
-
-type FMateResetSkill struct {
-	ItemId cms.FItemId
-}
-
-func (this *FMateResetSkill) PacketType() EC2lType {
-	return C2lMateResetSkill
-}
-
-type FMateResetSkillAll struct {
-}
-
-func (this *FMateResetSkillAll) PacketType() EC2lType {
-	return C2lMateResetSkillAll
-}
-
-type FMateSetSkillSlot struct {
-	Slot int32
-}
-
-func (this *FMateSetSkillSlot) PacketType() EC2lType {
-	return C2lMateSetSkillSlot
-}
-
-type FMateUnsetSkillSlot struct {
-	Slot int32
-}
-
-func (this *FMateUnsetSkillSlot) PacketType() EC2lType {
-	return C2lMateUnsetSkillSlot
-}
-
-type FMateEnchantGear struct {
-	TillEnd bool
-}
-
-func (this *FMateEnchantGear) PacketType() EC2lType {
-	return C2lMateEnchantGear
-}
-
-type FMateResetGear struct {
-}
-
-func (this *FMateResetGear) PacketType() EC2lType {
-	return C2lMateResetGear
-}
-
-type FMateResetGearAll struct {
-}
-
-func (this *FMateResetGearAll) PacketType() EC2lType {
-	return C2lMateResetGearAll
-}
-
-type FMateEnchant struct {
-	UseCommonItem bool
-}
-
-func (this *FMateEnchant) PacketType() EC2lType {
-	return C2lMateEnchant
-}
-
-type FMateEnchantMaxLv struct {
-}
-
-func (this *FMateEnchantMaxLv) PacketType() EC2lType {
-	return C2lMateEnchantMaxLv
-}
-
-type FMateCommonLvUp struct {
-	TillEnd bool
-}
-
-func (this *FMateCommonLvUp) PacketType() EC2lType {
-	return C2lMateCommonLvUp
-}
-
-type FMateDuelLvUp struct {
-	TillEnd bool
-}
-
-func (this *FMateDuelLvUp) PacketType() EC2lType {
-	return C2lMateDuelLvUp
-}
-
-type FHuntStatus struct {
-}
-
-func (this *FHuntStatus) PacketType() EC2lType {
-	return C2lHuntStatus
-}
-
-type FHuntCreate struct {
-}
-
-func (this *FHuntCreate) PacketType() EC2lType {
-	return C2lHuntCreate
-}
-
-type FHuntChange struct {
-}
-
-func (this *FHuntChange) PacketType() EC2lType {
-	return C2lHuntChange
-}
-
-type FHuntWin struct {
-	Finish          bool
-	GirlCombatPower float64
-	LordCombatPower float64
-}
-
-func (this *FHuntWin) PacketType() EC2lType {
-	return C2lHuntWin
-}
-
-type FHuntLose struct {
-	Finish          bool
-	GirlCombatPower float64
-	LordCombatPower float64
-}
-
-func (this *FHuntLose) PacketType() EC2lType {
-	return C2lHuntLose
-}
-
-type FHuntPause struct {
-}
-
-func (this *FHuntPause) PacketType() EC2lType {
-	return C2lHuntPause
-}
-
-type FHuntResume struct {
-}
-
-func (this *FHuntResume) PacketType() EC2lType {
-	return C2lHuntResume
-}
-
-type FHuntTrain struct {
-}
-
-func (this *FHuntTrain) PacketType() EC2lType {
-	return C2lHuntTrain
-}
-
 type FMailStatus struct {
 }
 
@@ -1803,50 +888,6 @@ type FMailDelete struct {
 
 func (this *FMailDelete) PacketType() EC2lType {
 	return C2lMailDelete
-}
-
-type FSummonStatus struct {
-}
-
-func (this *FSummonStatus) PacketType() EC2lType {
-	return C2lSummonStatus
-}
-
-type FSummonWasGazua struct {
-	ResetCounter int32
-	BtnCount     int32
-	CostAmount   int32
-	CostAmount2  int32
-}
-
-func (this *FSummonWasGazua) PacketType() EC2lType {
-	return C2lSummonWasGazua
-}
-
-type FSummonWasExchange struct {
-	ResetCounter int32
-	From         co.FStackDropItem
-	To           co.FStackDropItem
-}
-
-func (this *FSummonWasExchange) PacketType() EC2lType {
-	return C2lSummonWasExchange
-}
-
-type FSummonGlobalGazua struct {
-	CostItemNo cms.FItemNo
-	CostAmount int32
-}
-
-func (this *FSummonGlobalGazua) PacketType() EC2lType {
-	return C2lSummonGlobalGazua
-}
-
-type FSummonGlobalSelectSummonItem struct {
-}
-
-func (this *FSummonGlobalSelectSummonItem) PacketType() EC2lType {
-	return C2lSummonGlobalSelectSummonItem
 }
 
 type FShopHotDealOpen struct {
@@ -1924,168 +965,6 @@ type FCheckInSpinRoulette struct {
 
 func (this *FCheckInSpinRoulette) PacketType() EC2lType {
 	return C2lCheckInSpinRoulette
-}
-
-type FJobStatus struct {
-}
-
-func (this *FJobStatus) PacketType() EC2lType {
-	return C2lJobStatus
-}
-
-type FJobRewardQuest struct {
-}
-
-func (this *FJobRewardQuest) PacketType() EC2lType {
-	return C2lJobRewardQuest
-}
-
-type FJobPromote struct {
-}
-
-func (this *FJobPromote) PacketType() EC2lType {
-	return C2lJobPromote
-}
-
-type FJobReset struct {
-}
-
-func (this *FJobReset) PacketType() EC2lType {
-	return C2lJobReset
-}
-
-type FJobOpenAwak struct {
-}
-
-func (this *FJobOpenAwak) PacketType() EC2lType {
-	return C2lJobOpenAwak
-}
-
-type FJobEnchantAwak struct {
-}
-
-func (this *FJobEnchantAwak) PacketType() EC2lType {
-	return C2lJobEnchantAwak
-}
-
-type FJobExchangeAwak struct {
-	From co.FStackDropItem
-	To   co.FStackDropItem
-}
-
-func (this *FJobExchangeAwak) PacketType() EC2lType {
-	return C2lJobExchangeAwak
-}
-
-type FPresetSetCpSubType struct {
-	Sub co.FCpSub
-}
-
-func (this *FPresetSetCpSubType) PacketType() EC2lType {
-	return C2lPresetSetCpSubType
-}
-
-type FPresetSetCpContent struct {
-	Content co.FCpContent
-}
-
-func (this *FPresetSetCpContent) PacketType() EC2lType {
-	return C2lPresetSetCpContent
-}
-
-type FPresetSetCpName struct {
-	Preset int32
-	Name   string
-}
-
-func (this *FPresetSetCpName) PacketType() EC2lType {
-	return C2lPresetSetCpName
-}
-
-type FPresetSetMasekiName struct {
-	Preset int32
-	Name   string
-}
-
-func (this *FPresetSetMasekiName) PacketType() EC2lType {
-	return C2lPresetSetMasekiName
-}
-
-type FPresetBindMaseki struct {
-	Preset    int32
-	SlotIndex int32
-	ItemId    cms.FItemId
-}
-
-func (this *FPresetBindMaseki) PacketType() EC2lType {
-	return C2lPresetBindMaseki
-}
-
-type FPresetUnbindMaseki struct {
-	Preset    int32
-	SlotIndex int32
-}
-
-func (this *FPresetUnbindMaseki) PacketType() EC2lType {
-	return C2lPresetUnbindMaseki
-}
-
-type FPresetDecomposeMaseki struct {
-	ItemIds []cms.FItemId
-}
-
-func (this *FPresetDecomposeMaseki) PacketType() EC2lType {
-	return C2lPresetDecomposeMaseki
-}
-
-type FSkillEnchant struct {
-	ItemIds []cms.FItemId
-	TillEnd bool
-}
-
-func (this *FSkillEnchant) PacketType() EC2lType {
-	return C2lSkillEnchant
-}
-
-type FSkillMaxLvEnchant struct {
-	ItemIds []cms.FItemId
-	TillEnd bool
-}
-
-func (this *FSkillMaxLvEnchant) PacketType() EC2lType {
-	return C2lSkillMaxLvEnchant
-}
-
-type FSkillSetPreset struct {
-}
-
-func (this *FSkillSetPreset) PacketType() EC2lType {
-	return C2lSkillSetPreset
-}
-
-type FSkillSetPresetName struct {
-	Preset int32
-	Name   string
-}
-
-func (this *FSkillSetPresetName) PacketType() EC2lType {
-	return C2lSkillSetPresetName
-}
-
-type FSkillUnsetPresetName struct {
-	Preset int32
-}
-
-func (this *FSkillUnsetPresetName) PacketType() EC2lType {
-	return C2lSkillUnsetPresetName
-}
-
-type FSkillRewards struct {
-	ItemIds []cms.FItemId
-}
-
-func (this *FSkillRewards) PacketType() EC2lType {
-	return C2lSkillRewards
 }
 
 type FSocialBattlefieldGetHistory struct {
@@ -2437,60 +1316,6 @@ func (this *FSocialTranslateChat) PacketType() EC2lType {
 	return C2lSocialTranslateChat
 }
 
-type FTalentCreate struct {
-}
-
-func (this *FTalentCreate) PacketType() EC2lType {
-	return C2lTalentCreate
-}
-
-type FTalentCreateAuto struct {
-}
-
-func (this *FTalentCreateAuto) PacketType() EC2lType {
-	return C2lTalentCreateAuto
-}
-
-type FTalentCreateAutoSet struct {
-	Batch    int32
-	Property co.FTalentAutoCfgProperty
-}
-
-func (this *FTalentCreateAutoSet) PacketType() EC2lType {
-	return C2lTalentCreateAutoSet
-}
-
-type FTalentConfirm struct {
-}
-
-func (this *FTalentConfirm) PacketType() EC2lType {
-	return C2lTalentConfirm
-}
-
-type FTalentDarkLvUp struct {
-}
-
-func (this *FTalentDarkLvUp) PacketType() EC2lType {
-	return C2lTalentDarkLvUp
-}
-
-type FTalentPresetNameSet struct {
-	Preset int32
-	Name   string
-}
-
-func (this *FTalentPresetNameSet) PacketType() EC2lType {
-	return C2lTalentPresetNameSet
-}
-
-type FTalentPresetNameUnset struct {
-	Preset int32
-}
-
-func (this *FTalentPresetNameUnset) PacketType() EC2lType {
-	return C2lTalentPresetNameUnset
-}
-
 type FWeaponMasteryEnchant struct {
 	MasterySlot int32
 	ItemAmount  int32
@@ -2505,137 +1330,6 @@ type FWeaponMasteryReset struct {
 
 func (this *FWeaponMasteryReset) PacketType() EC2lType {
 	return C2lWeaponMasteryReset
-}
-
-type FHeroMasekiAlchemyStartCreate struct {
-}
-
-func (this *FHeroMasekiAlchemyStartCreate) PacketType() EC2lType {
-	return C2lHeroMasekiAlchemyStartCreate
-}
-
-type FHeroMasekiAlchemyFinishCreate struct {
-}
-
-func (this *FHeroMasekiAlchemyFinishCreate) PacketType() EC2lType {
-	return C2lHeroMasekiAlchemyFinishCreate
-}
-
-type FHeroMasekiAlchemyEnchant struct {
-	CurGrade int32
-	CurLv    int32
-	CurStep  int32
-}
-
-func (this *FHeroMasekiAlchemyEnchant) PacketType() EC2lType {
-	return C2lHeroMasekiAlchemyEnchant
-}
-
-type FHeroLumiSetPresetName struct {
-	Preset int32
-	Name   string
-}
-
-func (this *FHeroLumiSetPresetName) PacketType() EC2lType {
-	return C2lHeroLumiSetPresetName
-}
-
-type FHeroLumiGazua struct {
-	Preset           int32
-	NumUnlockedSlots int32
-}
-
-func (this *FHeroLumiGazua) PacketType() EC2lType {
-	return C2lHeroLumiGazua
-}
-
-type FHeroLumiChangeLock struct {
-	Preset    int32
-	SlotIndex int32
-	Locked    bool
-}
-
-func (this *FHeroLumiChangeLock) PacketType() EC2lType {
-	return C2lHeroLumiChangeLock
-}
-
-type FHeroLumiGetLvReward struct {
-	LvToReward int32
-}
-
-func (this *FHeroLumiGetLvReward) PacketType() EC2lType {
-	return C2lHeroLumiGetLvReward
-}
-
-type FHeroCollectionUnlock struct {
-}
-
-func (this *FHeroCollectionUnlock) PacketType() EC2lType {
-	return C2lHeroCollectionUnlock
-}
-
-type FHeroCollectionEnchantStar struct {
-}
-
-func (this *FHeroCollectionEnchantStar) PacketType() EC2lType {
-	return C2lHeroCollectionEnchantStar
-}
-
-type FHeroCollectionEnchantLv struct {
-}
-
-func (this *FHeroCollectionEnchantLv) PacketType() EC2lType {
-	return C2lHeroCollectionEnchantLv
-}
-
-type FPvpArenaRegister struct {
-	GirlCombatPower float64
-	LordCombatPower float64
-}
-
-func (this *FPvpArenaRegister) PacketType() EC2lType {
-	return C2lPvpArenaRegister
-}
-
-type FPvpArenaHome struct {
-	GirlCombatPower float64
-	LordCombatPower float64
-}
-
-func (this *FPvpArenaHome) PacketType() EC2lType {
-	return C2lPvpArenaHome
-}
-
-type FPvpArenaGetCandidates struct {
-}
-
-func (this *FPvpArenaGetCandidates) PacketType() EC2lType {
-	return C2lPvpArenaGetCandidates
-}
-
-type FPvpArenaEnter struct {
-	UserId    cms.FUserId
-	IsRevenge bool
-}
-
-func (this *FPvpArenaEnter) PacketType() EC2lType {
-	return C2lPvpArenaEnter
-}
-
-type FPvpArenaWin struct {
-	UserId cms.FUserId
-}
-
-func (this *FPvpArenaWin) PacketType() EC2lType {
-	return C2lPvpArenaWin
-}
-
-type FPvpArenaLose struct {
-	UserId cms.FUserId
-}
-
-func (this *FPvpArenaLose) PacketType() EC2lType {
-	return C2lPvpArenaLose
 }
 
 type FTrackAchievementReward struct {

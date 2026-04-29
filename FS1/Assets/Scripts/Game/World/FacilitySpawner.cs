@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using FS1.Cms;
 using FS1.Core.DI;
@@ -21,11 +22,20 @@ namespace FS1.Game.World
         private bool spawned;
         private Grid grid;
         private IFacilityStore facilityStore;
+        private readonly Dictionary<FacilityId, GameObject> facilityObjects = new Dictionary<FacilityId, GameObject>();
 
         [Inject]
         public void Construct(IFacilityStore store)
         {
             this.facilityStore = store;
+        }
+
+        /// <summary>
+        /// Returns the spawned GameObject for an owned facility, or false if not found.
+        /// </summary>
+        public bool TryGetFacilityObject(FacilityId id, out GameObject go)
+        {
+            return facilityObjects.TryGetValue(id, out go);
         }
 
         /// <summary>
@@ -150,13 +160,13 @@ namespace FS1.Game.World
                         continue;
                     }
 
-                    GameObject spawnedGo = SpawnFacility(f.PosX, f.PosY, $"user_{f.Id}", facility);
-                    if (spawnedGo != null
-                        && (facility.FacilityType == EFacilityType.Manufactory
-                            || facility.FacilityType == EFacilityType.Cropland)
+                    GameObject spawnedMy = SpawnFacility(f.PosX, f.PosY, $"user_{f.Id}", facility);
+                    if (spawnedMy != null
+                        && facility.IsMovable
                         && f.State >= EFacilityState.Placed)
                     {
-                        AttachFacilityClickHandler(spawnedGo, f.Id, facility);
+                        AttachFacilityClickHandler(spawnedMy, f.Id, facility);
+                        facilityObjects[f.Id] = spawnedMy;
                     }
                     ownedCount++;
                 }
@@ -243,6 +253,7 @@ namespace FS1.Game.World
 
             var handler = go.AddComponent<FacilityClickHandler>();
             handler.Setup(facilityId);
+            handler.SetGrid(grid);
         }
     }
 }
