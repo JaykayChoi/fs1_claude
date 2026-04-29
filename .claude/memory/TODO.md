@@ -22,6 +22,15 @@ Completed items are deleted from this file, not checked off.
 - **Countable/Non-countable 팝업 구분**: 토스트 알림 구현 시 `PopupManager.IsCountablePopupOpened()` 추가. 토스트는 백버튼 대상 및 게임플레이 차단 제외
 - **UI 상태 관찰 이벤트**: `HudManager.IsAtRoot` ReactiveProperty, `PopupManager.PopupCountChanged` 이벤트 — 게임 일시정지/BGM 덕킹 시스템 연동 시점에 추가
 
+## Architecture / DI
+
+상세 사유와 단계는 `~/.claude/plans/parsed-launching-shannon.md` 의 "보류 / 별도 plan — 상세 사유" 섹션 참조.
+
+- **`IGameSceneService` 도입**: `MainView.OnOceanButtonClicked`/`OnIslandButtonClicked` 의 `SceneManager.LoadScene` 직접 호출을 ViewModel → Service 위임으로 교체. 트리거: 씬 전환 로딩 화면 / 페이드 트랜지션 / 세 번째 게임플레이 씬 도입 시
+- **Build Catalog presentation 분리**: `MainView` 의 ~200줄 (`PopulateBuildCatalog`/`RebuildItems`/`BuildCatalogItem` + `Resources.Load<Texture2D>`) 을 `BuildCatalogPresentationBuilder` 또는 별도 ViewModel 로 추출. `BuildCatalogCategoryModel`/`BuildCatalogItemModel` 신설. 트리거: 카탈로그가 두 번째 소비자(툴팁/검색/필터/정렬)로 확장될 때
+- **`TopBarView.ViewModel` public getter 제거**: `topBarView.ViewModel.Gold.Value = ...` 외부 set 경로 차단. 선행: 사용처 grep. 0건이면 1줄 제거, N건이면 `ICurrencyState`/`IReadOnlyCurrencyState` 신설 후 `TopBarViewModel` 이 구독
+- **`LoginViewModel` ClientNetwork 정리 + LoginScene DI 정비**: `LoginLifetimeScope` 신규 + `LoginView` `[Inject]` 전환 + `LoginViewModel` 생성자 주입으로 `ClientNetwork.Instance` 제거 (CLIENT_RULE §3 Network access 규칙 준수). `IGameSceneService` 작업과 함께 처리 권장
+
 ## Network Security (프로덕션 전 필수)
 
 - **HTTPS 전환**: 현재 `http://127.0.0.1:9001` (로컬 개발용). 프로덕션 배포 시 HTTPS 필수 — `X-Secret-Session` 헤더 스니핑 방지

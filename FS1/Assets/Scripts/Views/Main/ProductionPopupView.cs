@@ -2,9 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using FS1.Cms;
-using FS1.Core.DI;
 using FS1.Core.Popup;
-using FS1.Models;
 using FS1.ViewModels.Main;
 using VContainer;
 
@@ -25,6 +23,8 @@ namespace FS1.Views.Main
             new CharacterStub { Name = "Lena", Role = "Merchant" },
         };
 
+        private ProductionPopupViewModelFactory vmFactory;
+
         private ProductionPopupViewModel viewModel;
         private Label titleLabel;
         private Button closeButton;
@@ -32,16 +32,24 @@ namespace FS1.Views.Main
         private VisualElement characterSection;
         private FacilityId currentFacilityId;
 
+        [Inject]
+        public void Construct(ProductionPopupViewModelFactory vmFactory)
+        {
+            this.vmFactory = vmFactory;
+        }
+
         public void OpenPopup(FacilityId facilityId)
         {
             currentFacilityId = facilityId;
-            RebuildViewModel();
+            viewModel?.Dispose();
+            viewModel = vmFactory.Create(facilityId);
             base.OpenPopup();
         }
 
         protected override void OnLocaleChanged()
         {
-            RebuildViewModel();
+            viewModel?.Dispose();
+            viewModel = vmFactory.Create(currentFacilityId);
             if (titleLabel != null)
             {
                 titleLabel.text = viewModel.FacilityName;
@@ -51,17 +59,6 @@ namespace FS1.Views.Main
                 recipeList.itemsSource = viewModel.Recipes;
                 recipeList.RefreshItems();
             }
-        }
-
-        private void RebuildViewModel()
-        {
-            var scope = Object.FindAnyObjectByType<ProjectLifetimeScope>();
-            FacilityStore store = scope.Container.Resolve<FacilityStore>();
-            var cmsProvider = new CmsProvider();
-
-            viewModel?.Dispose();
-            viewModel = new ProductionPopupViewModel();
-            viewModel.Initialize(currentFacilityId, store, cmsProvider);
         }
 
         protected override void OnPopupOpened()
@@ -88,6 +85,7 @@ namespace FS1.Views.Main
                 closeButton.clicked -= RequestClose;
             }
             viewModel?.Dispose();
+            viewModel = null;
         }
 
         private void QueryElements()

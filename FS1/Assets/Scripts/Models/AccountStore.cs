@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace FS1.Models
 {
-    public class AccountStore
+    public class AccountStore : IAccountStore
     {
         public Login LoginData { get; private set; }
         public bool IsLoggedIn => LoginData != null;

@@ -1,7 +1,18 @@
+using FS1.Cms;
 using FS1.Core;
+using FS1.Core.Navigation;
+using FS1.Core.Popup;
+using FS1.Core.Toast;
+using FS1.Factories;
 using FS1.Models;
+using FS1.Models.Application;
 using FS1.Network;
+using FS1.ViewModels.Common;
+using FS1.ViewModels.Main;
+using FS1.Views.Common;
+using FS1.Views.Main;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 
@@ -9,6 +20,18 @@ namespace FS1.Core.DI
 {
     public class ProjectLifetimeScope : LifetimeScope
     {
+        [Header("Persistent UI Prefabs")]
+        [SerializeField] private ToastMsg toastMsgPrefab;
+        [SerializeField] private TopBarView topBarViewPrefab;
+        [SerializeField] private MainView mainViewPrefab;
+        [SerializeField] private PopupManager popupManagerPrefab;
+        [SerializeField] private HudManager hudManagerPrefab;
+
+        [Header("Popup Prefabs")]
+        [SerializeField] private ProductionPopupView productionPopupViewPrefab;
+
+        private bool persistentHudCreated;
+
         // ProjectLifetimeScope lives in BootstrapScene but owns stores
         // (AccountStore, ItemStore, FacilityStore) that must survive scene
         // transitions. Without DontDestroyOnLoad, the scope is destroyed when
@@ -19,24 +42,142 @@ namespace FS1.Core.DI
         {
             base.Awake();
             DontDestroyOnLoad(gameObject);
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        protected override void OnDestroy()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            base.OnDestroy();
+        }
+
+        // Persistent HUD is created lazily on the first gameplay-scene load
+        // (IslandScene / OceanScene), not at game start. This keeps BootstrapScene
+        // and LoginScene free of HUD overlay artifacts. Subsequent scene loads
+        // are ignored — the HUD GameObjects already live across scenes via
+        // .DontDestroyOnLoad() applied at registration.
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (persistentHudCreated)
+            {
+                return;
+            }
+            if (scene.name != "IslandScene" && scene.name != "OceanScene")
+            {
+                return;
+            }
+
+            // Resolve dependencies first (PopupManager / HudManager are injected
+            // into MainView), then the views that depend on them.
+            Container.Resolve<PopupManager>();
+            Container.Resolve<HudManager>();
+            Container.Resolve<TopBarView>();
+            Container.Resolve<MainView>();
+            persistentHudCreated = true;
+        }
+
+        private void ValidateRequiredPrefabs()
+        {
+            if (toastMsgPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] ToastMsg prefab is not assigned.");
+            }
+            if (topBarViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] TopBarView prefab is not assigned.");
+            }
+            if (mainViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] MainView prefab is not assigned.");
+            }
+            if (popupManagerPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] PopupManager prefab is not assigned.");
+            }
+            if (hudManagerPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] HudManager prefab is not assigned.");
+            }
+            if (productionPopupViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] ProductionPopupView prefab is not assigned.");
+            }
         }
 
         protected override void Configure(IContainerBuilder builder)
         {
+            ValidateRequiredPrefabs();
+
             // ClientNetwork remains a MonoBehaviour singleton — register the instance
             builder.RegisterComponent(ClientNetwork.Instance);
 
-            // AccountStore is now a plain C# class — VContainer owns its lifetime
-            builder.Register<AccountStore>(Lifetime.Singleton);
+            // Stores — registered as both their concrete type (legacy callers) and
+            // their domain interface (preferred for ViewModel injection).
+            builder.Register<AccountStore>(Lifetime.Singleton).As<IAccountStore>().AsSelf();
+            builder.Register<ItemStore>(Lifetime.Singleton).As<IItemStore>().AsSelf();
+            builder.Register<FacilityStore>(Lifetime.Singleton).As<IFacilityStore>().AsSelf();
+            builder.Register<CrewStore>(Lifetime.Singleton).As<ICrewStore>().AsSelf();
 
-            // ItemStore stores inventory data received from server
-            builder.Register<ItemStore>(Lifetime.Singleton);
+            // CMS provider — singleton wrapper around CmsManager. Replaces
+            // the per-call `new CmsProvider()` pattern.
+            builder.Register<CmsProvider>(Lifetime.Singleton).As<ICmsProvider>().AsSelf();
 
-            // FacilityStore stores per-user facility data received from server
-            builder.Register<FacilityStore>(Lifetime.Singleton);
+            // Popup prefab + factories — Factory creates the view lazily and
+            // ViewModelFactory injects shared stores into each new VM instance.
+            if (productionPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(productionPopupViewPrefab);
+            }
+            builder.Register<ProductionPopupViewModelFactory>(Lifetime.Singleton);
+            builder.Register<ProductionPopupFactory>(Lifetime.Singleton);
 
-            // CrewStore stores per-user crew data received from server
-            builder.Register<CrewStore>(Lifetime.Singleton);
+            // Application State / Services — Singleton, sit between ViewModels and
+            // Stores. Owns global UI-mode flags (BuildCatalog open, gameplay input
+            // blockers) so ViewModels stay narrow Presentation layer.
+            builder.Register<BuildCatalogState>(Lifetime.Singleton)
+                .As<IReadOnlyBuildCatalogState>()
+                .As<IBuildCatalogState>()
+                .AsSelf();
+            builder.Register<GameplayInputBlockState>(Lifetime.Singleton)
+                .As<IReadOnlyGameplayInputBlockState>()
+                .As<IGameplayInputBlockState>()
+                .AsSelf();
+            builder.Register<BuildCatalogService>(Lifetime.Singleton)
+                .As<IBuildCatalogService>().AsSelf();
+
+            // ViewModels — Scoped so VContainer can inject Store dependencies into
+            // them when MonoBehaviour Views are wired up via [Inject].
+            builder.Register<MainViewModel>(Lifetime.Scoped);
+            builder.Register<TopBarViewModel>(Lifetime.Scoped);
+
+            // Persistent UI prefabs — VContainer instantiates and keeps them alive
+            // across scene transitions. Registers the MonoBehaviour itself so
+            // Show()/Resolve<>() callers receive the live instance.
+            if (toastMsgPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(toastMsgPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (topBarViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(topBarViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (popupManagerPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(popupManagerPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (hudManagerPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(hudManagerPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (mainViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(mainViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
 
             // Inject into BootstrapController (found in this scene's hierarchy)
             builder.RegisterComponentInHierarchy<BootstrapController>();
@@ -53,6 +194,15 @@ namespace FS1.Core.DI
                 resolver.Resolve<ItemStore>();
                 resolver.Resolve<FacilityStore>();
                 resolver.Resolve<CrewStore>();
+
+                // Eagerly instantiate persistent UI prefabs so static entry points
+                // (e.g. ToastMsg.Show) work immediately after container build.
+                // ToastMsg 만 즉시 생성 — 글로벌 알림이 일찍부터 가능해야 한다
+                // (CMS 의존 없음). 나머지 HUD 는 BootstrapController 가 CMS 초기화 후 생성.
+                if (toastMsgPrefab != null)
+                {
+                    resolver.Resolve<ToastMsg>();
+                }
             });
         }
     }

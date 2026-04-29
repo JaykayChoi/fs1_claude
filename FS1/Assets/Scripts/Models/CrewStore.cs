@@ -6,9 +6,11 @@ using UnityEngine;
 
 namespace FS1.Models
 {
-    public class CrewStore
+    public class CrewStore : ICrewStore
     {
-        public List<Crew> Crews { get; private set; } = new();
+        private List<Crew> crews = new();
+
+        public IReadOnlyList<Crew> Crews => crews;
 
         /// <summary>
         /// Fired after CrewStatus is received so dependents can wait
@@ -24,14 +26,14 @@ namespace FS1.Models
 
         private void HandleCrewStatus(CrewStatus data)
         {
-            Crews = data.Crews ?? new List<Crew>();
-            Debug.Log($"[CrewStore] Crews loaded: {Crews.Count}");
+            crews = data.Crews ?? new List<Crew>();
+            Debug.Log($"[CrewStore] Crews loaded: {crews.Count}");
             Loaded?.Invoke();
         }
 
         private void HandleSessionExpired()
         {
-            Crews = new List<Crew>();
+            crews = new List<Crew>();
             Debug.Log("[CrewStore] Session expired, data cleared");
         }
     }

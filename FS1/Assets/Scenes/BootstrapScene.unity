@@ -303,6 +303,12 @@ MonoBehaviour:
     TypeName: 
   autoRun: 1
   autoInjectGameObjects: []
+  toastMsgPrefab: {fileID: 7941164637093397502, guid: 56346efc4278d404188d108668b304cc, type: 3}
+  topBarViewPrefab: {fileID: 5130212427798534379, guid: e57fe6e8803d80c4fb262e0e5cbd0b07, type: 3}
+  mainViewPrefab: {fileID: 246551518391675495, guid: b17d0d37d81a70340bee0539a79cd384, type: 3}
+  popupManagerPrefab: {fileID: 5828949426961506860, guid: 6ad1aae432029c34c95af1146ca8b44f, type: 3}
+  hudManagerPrefab: {fileID: 8981346203065814365, guid: 3c12a6fbb5f995546b23985da9e567c8, type: 3}
+  productionPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -19,6 +19,10 @@ MonoBehaviour:
     m_Key: Loc_Storage
     m_Metadata:
       m_Items: []
+  - m_Id: 724487954751488
+    m_Key: Loc_NotEnoughItem
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -20,10 +20,10 @@ namespace FS1.Game.World
 
         private bool spawned;
         private Grid grid;
-        private FacilityStore facilityStore;
+        private IFacilityStore facilityStore;
 
         [Inject]
-        public void Construct(FacilityStore store)
+        public void Construct(IFacilityStore store)
         {
             this.facilityStore = store;
         }
@@ -47,28 +47,52 @@ namespace FS1.Game.World
                     "[FacilitySpawner] CMS initialized (MainScene fallback).");
             }
 
-            // Fallback: if MainScene lacks a LifetimeScope (so [Inject] didn't fire),
-            // resolve FacilityStore from the persistent ProjectLifetimeScope.
             if (facilityStore == null)
             {
-                var projectScope = FindAnyObjectByType<ProjectLifetimeScope>();
-                if (projectScope != null)
-                {
-                    facilityStore = projectScope.Container.Resolve<FacilityStore>();
-                    Debug.Log("[FacilitySpawner] FacilityStore resolved via ProjectLifetimeScope fallback.");
-                }
-                else
-                {
-                    Debug.LogError("[FacilitySpawner] ProjectLifetimeScope not found in any loaded scene. Owned facilities will not spawn. Ensure ProjectLifetimeScope has DontDestroyOnLoad so it persists across scene loads.");
-                }
-            }
-            else
-            {
-                Debug.Log("[FacilitySpawner] FacilityStore injected via VContainer [Inject] Construct.");
+                Debug.LogError("[FacilitySpawner] IFacilityStore not injected. Ensure IslandLifetimeScope registers this component via RegisterComponentInHierarchy<FacilitySpawner>().");
+                return;
             }
 
+            // Wait for the server's FacilityStatus before spawning. Without this
+            // guard, owned facilities are silently dropped if SpawnFromBuilder
+            // runs before the response arrives.
+            if (!facilityStore.IsLoaded)
+            {
+                facilityStore.Loaded -= OnFacilityStoreLoaded;
+                facilityStore.Loaded += OnFacilityStoreLoaded;
+                Debug.Log("[FacilitySpawner] Waiting for FacilityStore.Loaded.");
+                return;
+            }
+
+            SpawnAllOnce();
+        }
+
+        private void OnFacilityStoreLoaded()
+        {
+            if (grid == null || spawned)
+            {
+                return;
+            }
+            facilityStore.Loaded -= OnFacilityStoreLoaded;
+            SpawnAllOnce();
+        }
+
+        private void SpawnAllOnce()
+        {
+            if (spawned)
+            {
+                return;
+            }
             SpawnAll();
             spawned = true;
+        }
+
+        private void OnDestroy()
+        {
+            if (facilityStore != null)
+            {
+                facilityStore.Loaded -= OnFacilityStoreLoaded;
+            }
         }
 
         private void SpawnAll()

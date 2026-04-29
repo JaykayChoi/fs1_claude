@@ -4,15 +4,15 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.DI;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
-using FS1.Core.Config;
-using FS1.Game.Camera;
-using FS1.Game.Player;
+using FS1.Core.Toast;
+using FS1.Factories;
 using FS1.Game.World;
 using FS1.Models;
 using FS1.ViewModels.Main;
@@ -22,9 +22,6 @@ namespace FS1.Views.Main
 {
     public sealed class MainView : HudViewBase
     {
-        private static MainView instance;
-        private bool isActiveInstance;
-
         private struct CatalogItem
         {
             public string Name;
@@ -44,41 +41,12 @@ namespace FS1.Views.Main
         private LocalizedString storageLabel;
 
         private string currentStorageDisplay = "Storage";
-        private FacilityStore facilityStore;
         private bool wasBuildCatalogOpen;
 
-        private FacilityStore Store
-        {
-            get
-            {
-                if (facilityStore == null)
-                {
-                    var scope = UnityEngine.Object.FindAnyObjectByType<ProjectLifetimeScope>();
-                    facilityStore = scope?.Container.Resolve<FacilityStore>();
-                }
-                return facilityStore;
-            }
-        }
-
-        [SerializeField]
         private PopupManager popupManager;
-
-        [SerializeField]
         private HudManager hudManager;
+        private ProductionPopupFactory popupFactory;
 
-        [SerializeField]
-        private ProductionPopupView productionPopupViewPrefab;
-
-        [SerializeField]
-        private GameConfig gameConfig;
-
-        [SerializeField]
-        private PlayerController playerController;
-
-        [SerializeField]
-        private CameraFollow cameraFollow;
-
-        private ProductionPopupView productionPopupViewInstance;
 
         // Profile
         private Label avatarInitial;
@@ -120,23 +88,24 @@ namespace FS1.Views.Main
             public int SelectedCategoryIndex;
         }
 
+        [Inject]
+        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory)
+        {
+            this.viewModel = viewModel;
+            this.popupManager = popupManager;
+            this.hudManager = hudManager;
+            this.popupFactory = popupFactory;
+        }
+
         private void Awake()
         {
-            if (instance != null)
-            {
-                Destroy(gameObject);
-                return;
-            }
             base.Awake();
-            instance = this;
-            isActiveInstance = true;
-            DontDestroyOnLoad(gameObject);
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
         protected override void OnLocaleChanged()
         {
-            if (!isActiveInstance || buildCatalogCatList == null)
+            if (buildCatalogCatList == null)
             {
                 return;
             }
@@ -145,11 +114,13 @@ namespace FS1.Views.Main
 
         private void Start()
         {
-            if (!isActiveInstance)
+            if (viewModel == null || popupManager == null || hudManager == null || popupFactory == null)
             {
+                Debug.LogError("[MainView] Dependencies were not injected. MainView must be created by VContainer (RegisterComponentInNewPrefab).");
+                enabled = false;
                 return;
             }
-            viewModel = new MainViewModel();
+
             hudManager.SetRoot(this);
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
             QueryElements();
@@ -175,22 +146,13 @@ namespace FS1.Views.Main
 
         private void OnDestroy()
         {
-            if (instance == this)
-            {
-                instance = null;
-                SceneManager.sceneLoaded -= OnSceneLoaded;
-            }
-            if (!isActiveInstance)
-            {
-                return;
-            }
+            SceneManager.sceneLoaded -= OnSceneLoaded;
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             UnbindEvents();
             if (storageLabel != null)
             {
                 storageLabel.StringChanged -= OnStorageLabelChanged;
             }
-            viewModel?.Dispose();
         }
 
         private void Update()
@@ -217,7 +179,7 @@ namespace FS1.Views.Main
         {
             if (shortcut is MainViewShortcut s)
             {
-                viewModel.IsBuildCatalogOpen.Value = s.IsBuildCatalogOpen;
+                viewModel.RestoreBuildCatalogOpen(s.IsBuildCatalogOpen);
                 selectedCategoryIndex = s.SelectedCategoryIndex;
                 OnBuildCatalogOpenChanged(s.IsBuildCatalogOpen);
             }
@@ -244,11 +206,7 @@ namespace FS1.Views.Main
 
         private void OnFacilityClicked(FacilityId facilityId)
         {
-            if (productionPopupViewInstance == null)
-            {
-                productionPopupViewInstance = Instantiate(productionPopupViewPrefab);
-            }
-            productionPopupViewInstance.OpenPopup(facilityId);
+            popupFactory.Open(facilityId);
         }
 
         private void QueryElements()
@@ -302,6 +260,11 @@ namespace FS1.Views.Main
 
         private void UnbindEvents()
         {
+            if (viewModel == null)
+            {
+                return;
+            }
+
             if (unfoldButton != null) unfoldButton.clicked -= viewModel.OnUnfoldClicked;
             if (eventButton != null) eventButton.clicked -= viewModel.OnEventClicked;
             if (mailButton != null) mailButton.clicked -= viewModel.OnMailClicked;
@@ -428,8 +391,8 @@ namespace FS1.Views.Main
 
         private void ApplyDefaultSelection()
         {
-            bool hasInventory = Store != null
-                && Store.Facilities.Any(f => f.State == EFacilityState.Inventory);
+            bool hasInventory = viewModel != null
+                && viewModel.Facilities.Any(f => f.State == EFacilityState.Inventory);
             int target = hasInventory ? 0 : 1;
             if (buildCatalogCatList == null || buildCatalogCatList.childCount <= target)
             {
@@ -493,18 +456,16 @@ namespace FS1.Views.Main
 
             foreach (CmsFacilityRow facility in facilities)
             {
-                buildCatalogList.Add(CreateItemCard(BuildCatalogItem(facility), false));
+                VisualElement card = CreateItemCard(BuildCatalogItem(facility), false);
+                CmsFacilityRow capturedFacility = facility;
+                card.RegisterCallback<ClickEvent>(_ => OnFacilityCardClicked(capturedFacility));
+                buildCatalogList.Add(card);
             }
         }
 
         private void RebuildStorageItems()
         {
-            if (Store == null)
-            {
-                return;
-            }
-
-            var grouped = Store.Facilities
+            var grouped = viewModel.Facilities
                 .Where(f => f.State == EFacilityState.Inventory)
                 .GroupBy(f => f.No);
 
@@ -702,7 +663,15 @@ namespace FS1.Views.Main
             wasBuildCatalogOpen = isOpen;
 
             RefreshNavigationButtonVisibility();
-            ApplyManualCatalogOverrides(isOpen);
+        }
+
+        private void OnFacilityCardClicked(CmsFacilityRow facility)
+        {
+            if (!viewModel.HasEnoughMaterials(facility))
+            {
+                string message = LocalizationSettings.StringDatabase.GetLocalizedString("CommonUI", "Loc_NotEnoughItem");
+                ToastMsg.Show(message);
+            }
         }
 
         private void OnOceanButtonClicked() => SceneManager.LoadScene("OceanScene");
@@ -737,23 +706,5 @@ namespace FS1.Views.Main
             }
         }
 
-        private void ApplyManualCatalogOverrides(bool isOpen)
-        {
-            if (gameConfig == null
-                || gameConfig.controlMode != ControlMode.Manual)
-            {
-                return;
-            }
-
-            if (playerController != null)
-            {
-                playerController.IsMovementBlocked = isOpen;
-            }
-
-            if (cameraFollow != null)
-            {
-                cameraFollow.ForceDragPan = isOpen;
-            }
-        }
     }
 }

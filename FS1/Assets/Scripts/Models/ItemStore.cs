@@ -6,10 +6,13 @@ using UnityEngine;
 
 namespace FS1.Models
 {
-    public class ItemStore
+    public class ItemStore : IItemStore
     {
-        public List<Item> Items { get; private set; } = new();
-        public List<ItemNo> DpTransformedItems { get; private set; } = new();
+        private List<Item> items = new();
+        private List<ItemNo> dpTransformedItems = new();
+
+        public IReadOnlyList<Item> Items => items;
+        public IReadOnlyList<ItemNo> DpTransformedItems => dpTransformedItems;
 
         public ItemStore(ClientNetwork clientNetwork)
         {
@@ -17,17 +20,43 @@ namespace FS1.Models
             clientNetwork.OnSessionExpired += HandleSessionExpired;
         }
 
+        public bool HasEnoughMaterials(CmsFacilityRow facility)
+        {
+            if (facility.MaterialItemNosRows == null || facility.MaterialItemNosRows.Count == 0)
+            {
+                return true;
+            }
+            for (int i = 0; i < facility.MaterialItemNosRows.Count; i++)
+            {
+                int materialNo = facility.MaterialItemNosRows[i].No;
+                int required = i < facility.MaterialItemAmounts.Count ? facility.MaterialItemAmounts[i] : 0;
+                long playerHas = 0;
+                foreach (Item item in items)
+                {
+                    if ((int)item.No == materialNo)
+                    {
+                        playerHas += (long)item.Amount;
+                    }
+                }
+                if (playerHas < required)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         private void HandleItemStatus(ItemStatus data)
         {
-            Items = data.Items ?? new List<Item>();
-            DpTransformedItems = data.DpTransformedItems ?? new List<ItemNo>();
-            Debug.Log($"[ItemStore] Items loaded: {Items.Count}");
+            items = data.Items ?? new List<Item>();
+            dpTransformedItems = data.DpTransformedItems ?? new List<ItemNo>();
+            Debug.Log($"[ItemStore] Items loaded: {items.Count}");
         }
 
         private void HandleSessionExpired()
         {
-            Items = new List<Item>();
-            DpTransformedItems = new List<ItemNo>();
+            items = new List<Item>();
+            dpTransformedItems = new List<ItemNo>();
             Debug.Log("[ItemStore] Session expired, data cleared");
         }
     }

@@ -1,15 +1,54 @@
+using System.Collections.Generic;
+using FS1.Cms;
 using FS1.Core.Base;
+using FS1.Models;
+using FS1.Models.Application;
+using FS1.Network;
 
 namespace FS1.ViewModels.Main
 {
     public sealed class MainViewModel : ViewModelBase
     {
+        private readonly IBuildCatalogService buildCatalogService;
+        private readonly IReadOnlyBuildCatalogState buildCatalogState;
+        private readonly IFacilityStore facilityStore;
+        private readonly IItemStore itemStore;
+
         public ReactiveProperty<bool> IsMenuOpen { get; } = new ReactiveProperty<bool>(false);
-        public ReactiveProperty<bool> IsBuildCatalogOpen { get; } = new ReactiveProperty<bool>(false);
         public ReactiveProperty<string> PlayerName { get; } = new ReactiveProperty<string>("Captain");
         public ReactiveProperty<float> XpProgress { get; } = new ReactiveProperty<float>(0f);
         public ReactiveProperty<string> QuestGoal { get; } = new ReactiveProperty<string>("— 퀘스트를 수락하세요.");
         public ReactiveProperty<string> QuestSub { get; } = new ReactiveProperty<string>("");
+
+        public IReadOnlyReactiveProperty<bool> IsBuildCatalogOpen => buildCatalogState.IsOpen;
+
+        public void RestoreBuildCatalogOpen(bool isOpen)
+        {
+            if (isOpen)
+            {
+                buildCatalogService.Open();
+            }
+            else
+            {
+                buildCatalogService.Close();
+            }
+        }
+
+        public MainViewModel(
+            IBuildCatalogService buildCatalogService,
+            IReadOnlyBuildCatalogState buildCatalogState,
+            IFacilityStore facilityStore,
+            IItemStore itemStore)
+        {
+            this.buildCatalogService = buildCatalogService;
+            this.buildCatalogState = buildCatalogState;
+            this.facilityStore = facilityStore;
+            this.itemStore = itemStore;
+        }
+
+        public IReadOnlyList<Facility> Facilities => facilityStore.Facilities;
+
+        public bool HasEnoughMaterials(CmsFacilityRow facility) => itemStore.HasEnoughMaterials(facility);
 
         public void ToggleMenu()
         {
@@ -34,12 +73,12 @@ namespace FS1.ViewModels.Main
 
         public void OnConstructClicked()
         {
-            IsBuildCatalogOpen.Value = true;
+            buildCatalogService.Open();
         }
 
         public void OnBuildCatalogBackClicked()
         {
-            IsBuildCatalogOpen.Value = false;
+            buildCatalogService.Close();
         }
 
         public void OnChatSendClicked()
@@ -49,7 +88,6 @@ namespace FS1.ViewModels.Main
         public override void Dispose()
         {
             IsMenuOpen.Dispose();
-            IsBuildCatalogOpen.Dispose();
             PlayerName.Dispose();
             XpProgress.Dispose();
             QuestGoal.Dispose();

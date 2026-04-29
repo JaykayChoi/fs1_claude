@@ -6,9 +6,12 @@ using UnityEngine;
 
 namespace FS1.Models
 {
-    public class FacilityStore
+    public class FacilityStore : IFacilityStore
     {
-        public List<Facility> Facilities { get; private set; } = new();
+        private List<Facility> facilities = new();
+
+        public IReadOnlyList<Facility> Facilities => facilities;
+        public bool IsLoaded { get; private set; }
 
         /// <summary>
         /// Fired after FacilityStatus is received so scene spawners can wait
@@ -24,14 +27,16 @@ namespace FS1.Models
 
         private void HandleFacilityStatus(FacilityStatus data)
         {
-            Facilities = data.Facilities ?? new List<Facility>();
-            Debug.Log($"[FacilityStore] Facilities loaded: {Facilities.Count}");
+            facilities = data.Facilities ?? new List<Facility>();
+            IsLoaded = true;
+            Debug.Log($"[FacilityStore] Facilities loaded: {facilities.Count}");
             Loaded?.Invoke();
         }
 
         private void HandleSessionExpired()
         {
-            Facilities = new List<Facility>();
+            facilities = new List<Facility>();
+            IsLoaded = false;
             Debug.Log("[FacilityStore] Session expired, data cleared");
         }
     }

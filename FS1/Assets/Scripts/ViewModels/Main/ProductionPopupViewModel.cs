@@ -21,15 +21,19 @@ namespace FS1.ViewModels.Main
                 ProductName = goods.ProductItemNoRow?.Name ?? string.Empty;
                 ProductAmount = goods.ProductAmount;
                 DurationSec = goods.DurationSec;
-                Materials = new List<(string, int)>(goods.MaterialItemNosRows.Count);
-                for (int i = 0; i < goods.MaterialItemNosRows.Count; i++)
+                Materials = new List<(string, int)>();
+
+                if (goods.MaterialItemNosRows == null)
                 {
-                    string name = i < goods.MaterialItemNosRows.Count
-                        ? (goods.MaterialItemNosRows[i]?.Name ?? string.Empty)
-                        : string.Empty;
-                    int amount = i < goods.MaterialItemAmounts.Count
-                        ? goods.MaterialItemAmounts[i]
-                        : 0;
+                    return;
+                }
+
+                int rowCount = goods.MaterialItemNosRows.Count;
+                int amountCount = goods.MaterialItemAmounts?.Count ?? 0;
+                for (int i = 0; i < rowCount; i++)
+                {
+                    string name = goods.MaterialItemNosRows[i]?.Name ?? string.Empty;
+                    int amount = i < amountCount ? goods.MaterialItemAmounts[i] : 0;
                     Materials.Add((name, amount));
                 }
             }
@@ -39,9 +43,9 @@ namespace FS1.ViewModels.Main
         public EFacilityState State { get; private set; }
         public List<RecipeModel> Recipes { get; private set; }
 
-        public void Initialize(FacilityId facilityId, FacilityStore store, ICmsProvider cms)
+        public void Initialize(FacilityId facilityId, IFacilityStore store, ICmsProvider cms)
         {
-            Facility serverFacility = store.Facilities.Find(f => f.Id == facilityId);
+            Facility serverFacility = store.Facilities.FirstOrDefault(f => f.Id == facilityId);
             if (serverFacility == null)
             {
                 FacilityName = string.Empty;

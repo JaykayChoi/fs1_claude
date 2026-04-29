@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using FS1.Cms;
 using UnityEngine;
 using UnityEngine.UIElements;
+using VContainer;
 
 namespace FS1.Core.Popup
 {
@@ -19,10 +20,15 @@ namespace FS1.Core.Popup
         private bool callbacksRegistered;
         private bool isOpen;
 
+        [Inject]
+        public void InjectPopupManager(PopupManager popupManager)
+        {
+            this.popupManager = popupManager;
+        }
+
         protected virtual void Awake()
         {
             UIDocument = GetComponent<UIDocument>();
-            popupManager = Object.FindAnyObjectByType<PopupManager>();
         }
 
         protected virtual void OnEnable()
@@ -37,6 +43,12 @@ namespace FS1.Core.Popup
 
         public void OpenPopup()
         {
+            if (popupManager == null)
+            {
+                Debug.LogError($"[{GetType().Name}] PopupManager was not injected. Popup must be created by VContainer (e.g. via a Factory using IObjectResolver.Instantiate).");
+                return;
+            }
+
             if (backdrop == null)
             {
                 root = UIDocument.rootVisualElement;
@@ -110,10 +122,6 @@ namespace FS1.Core.Popup
         {
         }
 
-        /// <summary>
-        /// Called when the active locale changes. Default: only fires if popup is open.
-        /// Override to refresh CMS-text-derived UI inside the popup.
-        /// </summary>
         protected virtual void OnLocaleChanged()
         {
         }

@@ -1,14 +1,13 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 using FS1.ViewModels.Common;
+using VContainer;
 
 namespace FS1.Views.Common
 {
     [RequireComponent(typeof(UIDocument))]
     public sealed class TopBarView : MonoBehaviour
     {
-        private static TopBarView instance;
-
         private TopBarViewModel viewModel;
         private Label goldLabel;
         private Label gemLabel;
@@ -16,20 +15,14 @@ namespace FS1.Views.Common
 
         public TopBarViewModel ViewModel => viewModel;
 
-        private void Awake()
+        [Inject]
+        public void Construct(TopBarViewModel viewModel)
         {
-            if (instance != null)
-            {
-                Destroy(gameObject);
-                return;
-            }
-            instance = this;
-            DontDestroyOnLoad(gameObject);
+            this.viewModel = viewModel;
         }
 
         private void Start()
         {
-            viewModel = new TopBarViewModel();
             var root = GetComponent<UIDocument>().rootVisualElement;
             goldLabel = root.Q<Label>("top-bar__gold-label");
             gemLabel = root.Q<Label>("top-bar__gem-label");
@@ -46,10 +39,6 @@ namespace FS1.Views.Common
 
         private void OnDestroy()
         {
-            if (instance == this)
-            {
-                instance = null;
-            }
             if (viewModel == null)
             {
                 return;
@@ -57,7 +46,6 @@ namespace FS1.Views.Common
             viewModel.Gold.ValueChanged -= OnGoldChanged;
             viewModel.GemCount.ValueChanged -= OnGemChanged;
             viewModel.Labor.ValueChanged -= OnLaborChanged;
-            viewModel.Dispose();
         }
 
         private void OnGoldChanged(string value)

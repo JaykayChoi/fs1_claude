@@ -6,6 +6,13 @@ using UnityEngine;
 
 namespace FS1.ViewModels.Login
 {
+    // LEGACY DI EXCEPTION:
+    // LoginViewModel is currently created manually by LoginView in LoginScene.
+    // LoginScene does not have a LoginLifetimeScope yet, so this ViewModel is not
+    // VContainer-managed and still uses ClientNetwork.Instance directly.
+    //
+    // Do NOT copy this pattern to new ViewModels.
+    // New ViewModels must receive ClientNetwork through constructor injection.
     public sealed class LoginViewModel : ViewModelBase
     {
         public ReactiveProperty<string> Account { get; } = new("");

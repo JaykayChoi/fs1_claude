@@ -3,7 +3,17 @@ using System.Collections.Generic;
 
 namespace FS1.Core.Base
 {
-    public class ReactiveProperty<T> : IDisposable
+    /// <summary>
+    /// Read-only view of a ReactiveProperty. Consumers (Views, Binders) get
+    /// the current value and ValueChanged subscription, but cannot mutate.
+    /// </summary>
+    public interface IReadOnlyReactiveProperty<T>
+    {
+        T Value { get; }
+        event Action<T> ValueChanged;
+    }
+
+    public class ReactiveProperty<T> : IReadOnlyReactiveProperty<T>, IDisposable
     {
         private T value;
         public event Action<T> ValueChanged;

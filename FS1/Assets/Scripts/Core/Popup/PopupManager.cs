@@ -1,30 +1,52 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace FS1.Core.Popup
 {
     public sealed class PopupManager : MonoBehaviour
     {
-        private readonly Stack<PopupViewBase> openPopups = new();
         private const int BaseZOrder = 100;
+
+        private readonly Stack<PopupViewBase> openPopups = new();
 
         public bool HasOpenPopups => openPopups.Count > 0;
 
         public void RegisterPopup(PopupViewBase popup)
         {
+            if (popup == null)
+            {
+                return;
+            }
+            if (openPopups.Contains(popup))
+            {
+                return;
+            }
             popup.UIDocument.sortingOrder = BaseZOrder + openPopups.Count;
             openPopups.Push(popup);
         }
 
         public void UnregisterPopup(PopupViewBase popup)
         {
-            List<PopupViewBase> list = new List<PopupViewBase>(openPopups);
-            list.Remove(popup);
-            openPopups.Clear();
-            for (int i = list.Count - 1; i >= 0; i--)
+            if (popup == null)
             {
-                list[i].UIDocument.sortingOrder = BaseZOrder + i;
-                openPopups.Push(list[i]);
+                return;
+            }
+
+            // Stack enumeration is top→bottom. Reverse for bottom→top, drop the
+            // popup, then re-push so the highest stack position keeps the largest
+            // sortingOrder (top of stack == frontmost popup).
+            List<PopupViewBase> ordered = openPopups
+                .Reverse()
+                .Where(p => p != null && p != popup)
+                .ToList();
+
+            openPopups.Clear();
+
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                ordered[i].UIDocument.sortingOrder = BaseZOrder + i;
+                openPopups.Push(ordered[i]);
             }
         }
 
