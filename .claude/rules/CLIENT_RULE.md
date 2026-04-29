@@ -316,7 +316,7 @@ USS: `.popup__backdrop` MUST use `position: absolute; left/right/top/bottom: 0;`
 
 ### Transition timing
 
-Screen push/pop: 0.25–0.35s. Popup open/close: 0.2–0.3s. Toast: 0.15s / 2s / 0.15s.
+Screen push/pop: 0.25–0.35s. Popup open/close: 0.2–0.3s. Toast: 0.26s enter / duration / 0.26s exit.
 
 ### Transitions via USS classes (GPU-accelerated)
 

@@ -1,9 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="toast.uss" />
     <ui:VisualElement name="toast__overlay" class="toast__overlay">
-        <ui:VisualElement name="toast__panel" class="toast__panel">
-            <ui:Label name="toast__message" class="toast__message" />
-            <ui:VisualElement name="toast__accent-bar" class="toast__accent-bar" />
-        </ui:VisualElement>
+        <ui:VisualElement name="toast__container" class="toast__container" />
     </ui:VisualElement>
 </ui:UXML>

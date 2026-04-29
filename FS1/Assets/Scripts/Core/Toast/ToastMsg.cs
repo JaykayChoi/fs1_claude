@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -8,28 +7,29 @@ namespace FS1.Core.Toast
     [RequireComponent(typeof(UIDocument))]
     public sealed class ToastMsg : MonoBehaviour
     {
-        private const float FadeDuration = 0.15f;
+        private const float EnterDuration = 0.26f;
+        private const float ExitDuration = 0.26f;
 
         private static ToastMsg instance;
 
-        private VisualElement overlay;
-        private VisualElement panel;
-        private Label messageLabel;
-        private readonly Queue<(string message, float duration)> pendingToasts = new();
-        private bool isShowing;
+        private VisualElement container;
 
         private void Awake()
         {
             instance = this;
         }
 
-        private void Start()
+        private void OnEnable()
         {
+            if (container != null)
+            {
+                return;
+            }
             var root = GetComponent<UIDocument>().rootVisualElement;
-            overlay = root.Q<VisualElement>("toast__overlay");
-            panel = root.Q<VisualElement>("toast__panel");
-            messageLabel = root.Q<Label>("toast__message");
-            overlay.style.display = DisplayStyle.None;
+            var overlay = root.Q<VisualElement>("toast__overlay");
+            overlay.pickingMode = PickingMode.Ignore;
+            container = root.Q<VisualElement>("toast__container");
+            container.pickingMode = PickingMode.Ignore;
         }
 
         private void OnDestroy()
@@ -47,43 +47,56 @@ namespace FS1.Core.Toast
                 Debug.LogWarning("[ToastMsg] No ToastMsg instance available.");
                 return;
             }
-            instance.Enqueue(message, duration);
+            instance.StartCoroutine(instance.ShowToast(message, duration));
         }
 
-        private void Enqueue(string message, float duration)
+        private static float CalculateFontSize(string message)
         {
-            pendingToasts.Enqueue((message, duration));
-            if (!isShowing)
-            {
-                StartCoroutine(ProcessQueue());
-            }
+            int len = message.Length;
+            if (len <= 20) return 34f;
+            if (len <= 40) return 30f;
+            if (len <= 60) return 26f;
+            return 22f;
         }
 
-        private IEnumerator ProcessQueue()
+        private IEnumerator ShowToast(string message, float duration)
         {
-            isShowing = true;
-            while (pendingToasts.Count > 0)
-            {
-                var (message, duration) = pendingToasts.Dequeue();
-                yield return ShowCoroutine(message, duration);
-            }
-            isShowing = false;
-        }
+            var panel = new VisualElement();
+            panel.AddToClassList("toast__panel");
+            panel.pickingMode = PickingMode.Ignore;
 
-        private IEnumerator ShowCoroutine(string message, float duration)
-        {
-            messageLabel.text = message;
-            overlay.style.display = DisplayStyle.Flex;
+            var label = new Label(message);
+            label.AddToClassList("toast__message");
+            label.pickingMode = PickingMode.Ignore;
+            label.style.fontSize = CalculateFontSize(message);
+
+            var bar = new VisualElement();
+            bar.AddToClassList("toast__bar");
+            bar.pickingMode = PickingMode.Ignore;
+            bar.style.width = Length.Percent(100f);
+
+            panel.Add(label);
+            panel.Add(bar);
+            container.Add(panel);
 
             yield return null;
 
             panel.AddToClassList("toast__panel--visible");
-            yield return new WaitForSeconds(FadeDuration + duration);
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float ratio = Mathf.Clamp01(1f - elapsed / duration);
+                bar.style.width = Length.Percent(ratio * 100f);
+                yield return null;
+            }
+            bar.style.width = Length.Percent(0f);
 
             panel.RemoveFromClassList("toast__panel--visible");
-            yield return new WaitForSeconds(FadeDuration);
+            yield return new WaitForSeconds(ExitDuration);
 
-            overlay.style.display = DisplayStyle.None;
+            panel.RemoveFromHierarchy();
         }
     }
 }
