@@ -9,3 +9,4 @@ reference/*
 **/Screenshots/
 backup/*
 **/__pycache__/
+**/graphify-out*/cache/

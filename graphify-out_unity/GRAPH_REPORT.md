@@ -1,387 +1,330 @@
-# Graph Report - FS1/Assets/Scripts  (2026-04-25)
+# Graph Report - FS1\Assets\Scripts  (2026-04-29)
 
 ## Corpus Check
-- 137 files · ~94,246 words
+- 155 files · ~92,123 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2599 nodes · 4200 edges · 55 communities detected
-- Extraction: 86% EXTRACTED · 14% INFERRED · 0% AMBIGUOUS · INFERRED: 609 edges (avg confidence: 0.8)
+- 2137 nodes · 3398 edges · 52 communities detected
+- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 638 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- [[_COMMUNITY_C2L Adventure Packets|C2L Adventure Packets]]
-- [[_COMMUNITY_L2C Lobby Packets|L2C Lobby Packets]]
-- [[_COMMUNITY_CMS Batch & Enum Extensions|CMS Batch & Enum Extensions]]
-- [[_COMMUNITY_Account Store & Tests|Account Store & Tests]]
-- [[_COMMUNITY_CMS Default Tables|CMS Default Tables]]
-- [[_COMMUNITY_Island Feature Map Generation|Island Feature Map Generation]]
-- [[_COMMUNITY_CMS Manager|CMS Manager]]
-- [[_COMMUNITY_Player & Console Commands|Player & Console Commands]]
-- [[_COMMUNITY_Cheat & DevLogin Packets|Cheat & DevLogin Packets]]
-- [[_COMMUNITY_CMS Default Table Rows|CMS Default Table Rows]]
-- [[_COMMUNITY_Navigation & ViewModels|Navigation & ViewModels]]
-- [[_COMMUNITY_Co Common Packets|Co Common Packets]]
-- [[_COMMUNITY_Game Constants|Game Constants]]
-- [[_COMMUNITY_C2P Protocol Packets|C2P Protocol Packets]]
-- [[_COMMUNITY_Network API Documentation|Network API Documentation]]
-- [[_COMMUNITY_Dev Login Cache|Dev Login Cache]]
-- [[_COMMUNITY_Camera Follow|Camera Follow]]
-- [[_COMMUNITY_C2Pf Protocol Packets|C2Pf Protocol Packets]]
-- [[_COMMUNITY_Login View & ReactiveProperty|Login View & ReactiveProperty]]
-- [[_COMMUNITY_CMS Item & Enum Types|CMS Item & Enum Types]]
-- [[_COMMUNITY_Ocean Speed Strategy|Ocean Speed Strategy]]
-- [[_COMMUNITY_ReactiveProperty Base|ReactiveProperty Base]]
-- [[_COMMUNITY_CMS Tables|CMS Tables]]
-- [[_COMMUNITY_C2E Protocol Packets|C2E Protocol Packets]]
-- [[_COMMUNITY_DI Lifetime Scope|DI Lifetime Scope]]
-- [[_COMMUNITY_CMS Type|CMS Type]]
-- [[_COMMUNITY_World Renderer Interface|World Renderer Interface]]
-- [[_COMMUNITY_Popup Interface|Popup Interface]]
-- [[_COMMUNITY_Ship Speed Strategy Interface|Ship Speed Strategy Interface]]
-- [[_COMMUNITY_Ocean Config Interface|Ocean Config Interface]]
-- [[_COMMUNITY_Graph Report Metadata|Graph Report Metadata]]
-- [[_COMMUNITY_ScriptableObject References|ScriptableObject References]]
-- [[_COMMUNITY_Tile Type|Tile Type]]
-- [[_COMMUNITY_Zone Type|Zone Type]]
-- [[_COMMUNITY_Ocean Enums|Ocean Enums]]
-- [[_COMMUNITY_Port Entry Data|Port Entry Data]]
-- [[_COMMUNITY_CMS Provider Interface|CMS Provider Interface]]
-- [[_COMMUNITY_CMS Example Usage|CMS Example Usage]]
-- [[_COMMUNITY_CMS Example Usage Tests|CMS Example Usage Tests]]
-- [[_COMMUNITY_Account ID|Account ID]]
-- [[_COMMUNITY_User ID|User ID]]
-- [[_COMMUNITY_Item ID|Item ID]]
-- [[_COMMUNITY_Hero ID|Hero ID]]
-- [[_COMMUNITY_Channel ID|Channel ID]]
-- [[_COMMUNITY_Server ID|Server ID]]
-- [[_COMMUNITY_Guild ID|Guild ID]]
-- [[_COMMUNITY_CMS Example Usage Class|CMS Example Usage Class]]
-- [[_COMMUNITY_C2E Packet Types|C2E Packet Types]]
-- [[_COMMUNITY_Error Codes|Error Codes]]
-- [[_COMMUNITY_Network Config|Network Config]]
-- [[_COMMUNITY_Network Namespace|Network Namespace]]
-- [[_COMMUNITY_IC2L Packet Interface|IC2L Packet Interface]]
-- [[_COMMUNITY_IL2C Packet Interface|IL2C Packet Interface]]
-- [[_COMMUNITY_CMS Manager Script|CMS Manager Script]]
-- [[_COMMUNITY_Error Community|Error Community]]
+- [[_COMMUNITY_Community 0|Community 0]]
+- [[_COMMUNITY_Community 1|Community 1]]
+- [[_COMMUNITY_Community 2|Community 2]]
+- [[_COMMUNITY_Community 3|Community 3]]
+- [[_COMMUNITY_Community 4|Community 4]]
+- [[_COMMUNITY_Community 5|Community 5]]
+- [[_COMMUNITY_Community 6|Community 6]]
+- [[_COMMUNITY_Community 7|Community 7]]
+- [[_COMMUNITY_Community 8|Community 8]]
+- [[_COMMUNITY_Community 9|Community 9]]
+- [[_COMMUNITY_Community 10|Community 10]]
+- [[_COMMUNITY_Community 11|Community 11]]
+- [[_COMMUNITY_Community 12|Community 12]]
+- [[_COMMUNITY_Community 13|Community 13]]
+- [[_COMMUNITY_Community 14|Community 14]]
+- [[_COMMUNITY_Community 15|Community 15]]
+- [[_COMMUNITY_Community 16|Community 16]]
+- [[_COMMUNITY_Community 17|Community 17]]
+- [[_COMMUNITY_Community 18|Community 18]]
+- [[_COMMUNITY_Community 19|Community 19]]
+- [[_COMMUNITY_Community 20|Community 20]]
+- [[_COMMUNITY_Community 21|Community 21]]
+- [[_COMMUNITY_Community 22|Community 22]]
+- [[_COMMUNITY_Community 23|Community 23]]
+- [[_COMMUNITY_Community 24|Community 24]]
+- [[_COMMUNITY_Community 25|Community 25]]
+- [[_COMMUNITY_Community 26|Community 26]]
+- [[_COMMUNITY_Community 27|Community 27]]
+- [[_COMMUNITY_Community 28|Community 28]]
+- [[_COMMUNITY_Community 29|Community 29]]
+- [[_COMMUNITY_Community 30|Community 30]]
+- [[_COMMUNITY_Community 31|Community 31]]
+- [[_COMMUNITY_Community 32|Community 32]]
+- [[_COMMUNITY_Community 33|Community 33]]
+- [[_COMMUNITY_Community 34|Community 34]]
+- [[_COMMUNITY_Community 35|Community 35]]
+- [[_COMMUNITY_Community 36|Community 36]]
+- [[_COMMUNITY_Community 37|Community 37]]
+- [[_COMMUNITY_Community 38|Community 38]]
+- [[_COMMUNITY_Community 39|Community 39]]
+- [[_COMMUNITY_Community 40|Community 40]]
+- [[_COMMUNITY_Community 41|Community 41]]
+- [[_COMMUNITY_Community 42|Community 42]]
+- [[_COMMUNITY_Community 43|Community 43]]
+- [[_COMMUNITY_Community 44|Community 44]]
+- [[_COMMUNITY_Community 45|Community 45]]
+- [[_COMMUNITY_Community 46|Community 46]]
+- [[_COMMUNITY_Community 47|Community 47]]
+- [[_COMMUNITY_Community 48|Community 48]]
+- [[_COMMUNITY_Community 49|Community 49]]
+- [[_COMMUNITY_Community 50|Community 50]]
+- [[_COMMUNITY_Community 51|Community 51]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `IC2lPacket` - 273 edges
-2. `IL2cPacket` - 258 edges
-3. `CmsManager` - 55 edges
-4. `ToString()` - 50 edges
-5. `ConsoleCommand` - 42 edges
-6. `CmsScriptableObjectImporter` - 41 edges
-7. `MainView` - 36 edges
-8. `ClientNetwork` - 34 edges
-9. `ICmsProvider` - 33 edges
-10. `IslandTilemapBuilder` - 26 edges
+1. `IC2lPacket` - 144 edges
+2. `IL2cPacket` - 130 edges
+3. `ToString()` - 52 edges
+4. `CmsManager` - 37 edges
+5. `MainView` - 37 edges
+6. `ConsoleCommand` - 33 edges
+7. `ICmsProvider` - 26 edges
+8. `CmsProvider` - 26 edges
+9. `CmsScriptableObjectImporter` - 25 edges
+10. `PopupViewBase` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `BootstrapController` --conceptually_related_to--> `ProjectLifetimeScope`  [INFERRED]
-  FS1\Assets\Scripts\Core\BootstrapController.cs → FS1\Assets\Scripts\Core\DI\ProjectLifetimeScope.cs
-- `DefaultFacilitySpawner` --conceptually_related_to--> `IslandTilemapBuilder`  [INFERRED]
-  FS1\Assets\Scripts\Game\World\DefaultFacilitySpawner.cs → FS1\Assets\Scripts\Game\World\IslandTilemapBuilder.cs
-- `IslandImageParser` --conceptually_related_to--> `ZoneMapParser`  [INFERRED]
-  FS1\Assets\Scripts\Game\World\IslandImageParser.cs → FS1/Assets/Scripts/Game/World/ZoneMapParser.cs
-- `IslandObjectSpawner` --shares_data_with--> `IslandTilemapBuilder`  [INFERRED]
-  FS1\Assets\Scripts\Game\World\IslandObjectSpawner.cs → FS1\Assets\Scripts\Game\World\IslandTilemapBuilder.cs
-- `ZoneMapParser` --conceptually_related_to--> `ZoneType`  [INFERRED]
-  FS1\Assets\Scripts\Game\World\ZoneMapParser.cs → FS1/Assets/Scripts/Game/World/ZoneType.cs
-
-## Hyperedges (group relationships)
-- **Network Layer: ClientNetwork + HttpTransport + NetworkSession + NetworkConfig + NetworkEventBus** — clientnetwork_cs, httptransport_cs, networksession_cs, networkconfig_cs, networkeventbus_cs [EXTRACTED 1.00]
-- **CMS Abstraction: ICmsProvider + CmsProvider + CmsManager** — icmsprovider_cs, cmsprovider_cs, cmsmanager_cs [EXTRACTED 1.00]
-- **Network Packet Interfaces: IC2lPacket + IL2cPacket (god nodes)** — ic2lpacket, il2cpacket, ns_fs1_network_c2l, ns_fs1_network_l2c [EXTRACTED 1.00]
-- **DI Setup: ProjectLifetimeScope + VContainer + AccountStore** — projectlifetimescope_cs, vcontainer_di, accountstore_cs [EXTRACTED 1.00]
+- `CmsItemTable` --inherits--> `ScriptableObject`  [EXTRACTED]
+  FS1\Assets\Scripts\Cms\CmsItemTable.cs →   _Bridges community 7 → community 2_
+- `IslandConfig` --inherits--> `ScriptableObject`  [EXTRACTED]
+  FS1\Assets\Scripts\Game\World\IslandConfig.cs →   _Bridges community 7 → community 10_
+- `CmsProvider` --inherits--> `ICmsProvider`  [EXTRACTED]
+  FS1\Assets\Scripts\Cms\CmsProvider.cs → FS1\Assets\Scripts\Cms\CmsProvider.cs  _Bridges community 18 → community 2_
+- `BootstrapController` --inherits--> `MonoBehaviour`  [EXTRACTED]
+  FS1\Assets\Scripts\Core\BootstrapController.cs →   _Bridges community 2 → community 4_
+- `HudManager` --inherits--> `MonoBehaviour`  [EXTRACTED]
+  FS1\Assets\Scripts\Core\Navigation\HudManager.cs →   _Bridges community 4 → community 5_
 
 ## Communities
 
-### Community 0 - "C2L Adventure Packets"
+### Community 0 - "Community 0"
 Cohesion: 0.01
-Nodes (271): AdvChallengeAreaBoss, AdvCreate, AdvEncounterAreaBoss, AdvLose, AdvLoseAreaBoss, AdvMoveTo, AdvStatus, AdvSummonAreaBoss (+263 more)
+Nodes (146): AppleLink, AppleLogin, AppleLoginAuto, AppleRelink, AuthChangeServer, AuthGetUsers, C2lProtocol, ChangeNickname (+138 more)
 
-### Community 1 - "L2C Lobby Packets"
+### Community 1 - "Community 1"
 Cohesion: 0.01
-Nodes (257): AdvChallengeAreaBoss, AdvCreate, AdvEncounterAreaBoss, AdvLose, AdvLoseAreaBoss, AdvMoveTo, AdvStatus, AdvSummonAreaBoss (+249 more)
+Nodes (132): AppleLink, AppleRelink, AuthChangeServer, AuthGetUsers, ChangeNickname, ChangeProfile, CheatCompletePassQuest, CheatCompleteQuest (+124 more)
 
-### Community 2 - "CMS Batch & Enum Extensions"
-Cohesion: 0.01
-Nodes (40): EAccountTypeExtensions, EChatCategoryTypeExtensions, EClientCacheJsonExtensions, EClientLanguageExtensions, EClientPlatformExtensions, EConstructCategoryExtensions, EContentTicketTypeExtensions, EFacilityStateExtensions (+32 more)
-
-### Community 3 - "Account Store & Tests"
-Cohesion: 0.03
-Nodes (29): AccountStore, FS1.Models, BatchModeTest, BootstrapController, FS1.Core, CmsEx, FS1.Cms, CmsExampleUsageTest (disabled) (+21 more)
-
-### Community 4 - "CMS Default Tables"
+### Community 2 - "Community 2"
 Cohesion: 0.02
-Nodes (50): CmsDefaultFacilityRow, CmsDefaultItemRow, CmsEnumTextRow, CmsFacilityRow, CmsGoodsRow, CmsItemBoxRow, CmsItemRow, CmsManager (+42 more)
+Nodes (47): AccountStore, FS1.Models, BatchModeTest, BootstrapController, FS1.Core, CmsManager, CmsBatchModeTestRunner, FS1.Editor.Cms (+39 more)
 
-### Community 5 - "Island Feature Map Generation"
-Cohesion: 0.03
-Nodes (41): PlaceholderSprites, FeatureMapGenerator, FS1.Game.World, FS1.Game.World, IslandConfig, FS1.Game.World, IslandData, FS1.Game.World (+33 more)
+### Community 3 - "Community 3"
+Cohesion: 0.01
+Nodes (42): EAccountTypeExtensions, EChatCategoryTypeExtensions, EClientCacheJsonExtensions, EClientLanguageExtensions, EClientPlatformExtensions, EConstructCategoryExtensions, EContentTicketTypeExtensions, ECrewAssignTypeExtensions (+34 more)
 
-### Community 6 - "CMS Manager"
-Cohesion: 0.03
-Nodes (25): ConsoleCommand, GameDebug, PassabilityFileData, ConsoleCommandGridOverlayQV, GameDebug, CopyTextureRenderer, FS1.Game.Ocean.Rendering, FeatureMapData (+17 more)
-
-### Community 7 - "Player & Console Commands"
+### Community 4 - "Community 4"
 Cohesion: 0.02
-Nodes (41): AutoCharacterMover, FS1.Game.Player, CmsTest, ConsoleCommandGridOverlay, GameDebug, FacilityClickHandler, FS1.Game.World, FS1.Core.Navigation (+33 more)
+Nodes (40): AutoCharacterMover, FS1.Game.Player, CameraFollow, FS1.Game.Camera, CmsTest, ConsoleCommandGridOverlay, GameDebug, FacilityClickHandler (+32 more)
 
-### Community 8 - "Cheat & DevLogin Packets"
+### Community 5 - "Community 5"
+Cohesion: 0.04
+Nodes (15): FS1.Core.Navigation, HudManager, HudViewBase, FS1.Models.Application, IBuildCatalogService, FS1.Core.Navigation, IHudView, FS1.Views.Main (+7 more)
+
+### Community 6 - "Community 6"
+Cohesion: 0.04
+Nodes (22): ConsoleCommandHistory, GameDebug, HistoryData, FS1.Models.Application, GameplayInputBlockState, IGameplayInputBlockState, FS1.Game.Ocean, OceanCollision (+14 more)
+
+### Community 7 - "Community 7"
 Cohesion: 0.03
-Nodes (38): CheatItem, DevLogin, ItemStatus, Ping, ClientNetwork, FS1.Network, Error, LoginClient (+30 more)
+Nodes (40): CmsItemBoxRow, AddRow(), ClearRows(), CmsCrewTable, FS1.Cms, AddRow(), ClearRows(), CmsDefaultFacilityTable (+32 more)
 
-### Community 9 - "CMS Default Table Rows"
+### Community 8 - "Community 8"
 Cohesion: 0.04
-Nodes (31): AddRow(), ClearRows(), FS1.Cms, AddRow(), ClearRows(), FS1.Cms, AddRow(), ClearRows() (+23 more)
+Nodes (23): FS1.Network.Core, IdJsonConverter, FS1.Game.World, IslandGenerator, FS1.Game.World, IslandSectionRenderer, FS1.Game.World, IslandSectionRendererQV (+15 more)
 
-### Community 10 - "Navigation & ViewModels"
-Cohesion: 0.04
-Nodes (17): FS1.Core.Navigation, HudManager, HudViewBase, FS1.Core.Navigation, IHudView, FS1.Views.Main, MainView, FS1.ViewModels.Main (+9 more)
+### Community 9 - "Community 9"
+Cohesion: 0.07
+Nodes (12): ConsoleCommand, GameDebug, PassabilityFileData, ConsoleCommandGridOverlayQV, GameDebug, CopyTextureRenderer, FS1.Game.Ocean.Rendering, IWorldRenderer (+4 more)
 
-### Community 11 - "Co Common Packets"
+### Community 10 - "Community 10"
+Cohesion: 0.05
+Nodes (12): FeatureMapGenerator, FS1.Game.World, FS1.Game.World, IslandConfig, FS1.Game.World, IslandData, FS1.Game.World, IslandExpansionManager (+4 more)
+
+### Community 11 - "Community 11"
 Cohesion: 0.03
 Nodes (59): AccountSummary, AssumeGuildMasterMsg, ChatChannel, ChatMsg, ClientCacheJson, CombatPreset, ComebackConfig, ComebackServer (+51 more)
 
-### Community 12 - "Game Constants"
+### Community 12 - "Community 12"
+Cohesion: 0.06
+Nodes (12): ClientNetwork, FS1.Network, DevLoginTest, FS1.Test, FS1.Test, ItemStatusTest, FS1.ViewModels.Login, LoginViewModel (+4 more)
+
+### Community 13 - "Community 13"
+Cohesion: 0.05
+Nodes (17): CacheData, DevLoginCache, FS1.Views.Login, DevLoginForCliTest(), FS1.Views.Login, LoginView, PopupViewBase, FS1.Factories (+9 more)
+
+### Community 14 - "Community 14"
 Cohesion: 0.05
 Nodes (43): AccuracyConstPve, AccuracyConstPvp, AttackAccuracyConst, AttackSpeedCoefficient, AttackSpeedDefault, AttackSpeedMax, BaseStatAccuracyRatio, BattlefieldTimeLimit (+35 more)
 
-### Community 13 - "C2P Protocol Packets"
+### Community 15 - "Community 15"
+Cohesion: 0.1
+Nodes (4): CmsLocalizationGather, FS1.Editor.Cms, CmsScriptableObjectImporter, FS1.Editor.Cms
+
+### Community 16 - "Community 16"
+Cohesion: 0.08
+Nodes (8): FS1.Network.Core, HttpTransport, NetworkResponse, IPopupView, FS1.Core.Popup, PopupManager, FS1.Core.Popup, PopupViewBase
+
+### Community 17 - "Community 17"
 Cohesion: 0.07
-Nodes (20): C2pProtocol, Channels, EC2pTypeExtensions, Fetch, FS1.Network.C2P, IC2pPacket, Join, Leave (+12 more)
+Nodes (10): CmsCrewRow, CmsDefaultFacilityRow, CmsDefaultItemRow, CmsEnumTextRow, CmsFacilityRow, CmsGoodsRow, CmsItemRow, FS1.Cms (+2 more)
 
-### Community 14 - "Network API Documentation"
-Cohesion: 0.09
-Nodes (30): AccountStore, BootstrapController, ClientNetwork, CmsScriptableObjectImporter, Community 11: Network (ClientNetwork, NetworkEventBus, LoginViewModel), Community 12: Login/Main Views (LoginView, DevLoginCache, MainView), Community 26: HttpTransport + NetworkResponse, Community 27: DI (LifetimeScope, ProjectLifetimeScope) (+22 more)
+### Community 18 - "Community 18"
+Cohesion: 0.07
+Nodes (2): FS1.Cms, ICmsProvider
 
-### Community 15 - "Dev Login Cache"
-Cohesion: 0.11
-Nodes (6): CacheData, DevLoginCache, FS1.Views.Login, DevLoginForCliTest(), FS1.Views.Login, LoginView
+### Community 19 - "Community 19"
+Cohesion: 0.14
+Nodes (10): C2pProtocol, Channels, EC2pTypeExtensions, Fetch, FS1.Network.C2P, IC2pPacket, Join, Leave (+2 more)
 
-### Community 16 - "Camera Follow"
-Cohesion: 0.1
-Nodes (6): CameraFollow, FS1.Game.Camera, FS1.Game.Player, ICharacterMover, FS1.Game.Player, PlayerController
+### Community 20 - "Community 20"
+Cohesion: 0.14
+Nodes (10): Channels, EP2cTypeExtensions, Fetch, FS1.Network.P2C, IP2cPacket, Join, Leave, Msg (+2 more)
 
-### Community 17 - "C2Pf Protocol Packets"
-Cohesion: 0.1
-Nodes (14): C2pfProtocol, Delete, EC2pfTypeExtensions, FS1.Network.C2Pf, IC2pfPacket, Read, Write, Delete (+6 more)
+### Community 21 - "Community 21"
+Cohesion: 0.14
+Nodes (4): FS1.Game.Player, ICharacterMover, FS1.Game.Player, PlayerController
 
-### Community 18 - "Login View & ReactiveProperty"
-Cohesion: 0.16
-Nodes (18): ReactiveProperty, DevLoginTest, ItemStatusTest, LoginView, LoginViewModel, MainView, MainViewModel, ClientNetwork (+10 more)
+### Community 22 - "Community 22"
+Cohesion: 0.14
+Nodes (9): BuildCatalogService, FS1.Models.Application, IBuildCatalogService, FS1.Models.Application, IBuildCatalogState, FS1.Models.Application, IGameplayInputBlockState, IReadOnlyBuildCatalogState (+1 more)
 
-### Community 19 - "CMS Item & Enum Types"
-Cohesion: 0.15
-Nodes (16): CmsItemRow, CmsItemTable (ScriptableObject), EAccountType, EItemGrade, EItemType, ItemNo, CmsManager, CmsTest (+8 more)
+### Community 23 - "Community 23"
+Cohesion: 0.28
+Nodes (2): FS1.Game.World, IslandObjectSpawnerQV
 
-### Community 20 - "Ocean Speed Strategy"
+### Community 24 - "Community 24"
 Cohesion: 0.15
 Nodes (7): FixedSpeedStrategy, FS1.Game.Ocean, IShipSpeedStrategy, FS1.Game.Ocean, WindCurrentData, FS1.Game.Ocean, WindCurrentSystem
 
-### Community 21 - "ReactiveProperty Base"
-Cohesion: 0.18
-Nodes (5): IDisposable, FS1.Core.Base, ReactiveProperty, FS1.Core.Base, ViewModelBase
+### Community 25 - "Community 25"
+Cohesion: 0.17
+Nodes (6): IDisposable, FS1.Core.Base, IReadOnlyReactiveProperty, ReactiveProperty, FS1.Core.Base, ViewModelBase
 
-### Community 22 - "CMS Tables"
-Cohesion: 0.22
-Nodes (7): CmsDefaultFacilityTable, CmsDefaultItemTable, CmsFacilityTable, CmsItemBoxTable, CmsItemTable, FS1.Editor.Cms, TestAssetLoading
+### Community 26 - "Community 26"
+Cohesion: 0.17
+Nodes (5): FS1.Core.DI, IslandLifetimeScope, LifetimeScope, FS1.Core.DI, ProjectLifetimeScope
 
-### Community 23 - "C2E Protocol Packets"
+### Community 27 - "Community 27"
+Cohesion: 0.29
+Nodes (2): FS1.Game.World, TerrainTransitionProcessor
+
+### Community 28 - "Community 28"
+Cohesion: 0.19
+Nodes (7): C2pfProtocol, Delete, EC2pfTypeExtensions, FS1.Network.C2Pf, IC2pfPacket, Read, Write
+
+### Community 29 - "Community 29"
+Cohesion: 0.21
+Nodes (7): Delete, EPf2cTypeExtensions, FS1.Network.Pf2C, IPf2cPacket, Pf2cProtocol, Read, Write
+
+### Community 30 - "Community 30"
 Cohesion: 0.25
 Nodes (5): C2eProtocol, EC2eTypeExtensions, FS1.Network.C2E, IC2ePacket, Status
 
-### Community 24 - "DI Lifetime Scope"
-Cohesion: 0.33
-Nodes (3): LifetimeScope, FS1.Core.DI, ProjectLifetimeScope
+### Community 31 - "Community 31"
+Cohesion: 0.25
+Nodes (5): E2cProtocol, EE2cTypeExtensions, FS1.Network.E2C, IE2cPacket, Status
 
-### Community 25 - "CMS Type"
+### Community 32 - "Community 32"
+Cohesion: 0.32
+Nodes (4): ErrorInfo, ErrorInfoHandler, FS1.Network.Errors, Proto
+
+### Community 33 - "Community 33"
 Cohesion: 0.4
 Nodes (1): FS1.Cms
 
-### Community 26 - "World Renderer Interface"
+### Community 34 - "Community 34"
 Cohesion: 0.4
 Nodes (2): FS1.Game.Ocean.Rendering, IWorldRenderer
 
-### Community 27 - "Popup Interface"
+### Community 35 - "Community 35"
+Cohesion: 0.4
+Nodes (4): FeatureMapData, FeatureRect, FeatureRegion, FS1.Game.World
+
+### Community 36 - "Community 36"
+Cohesion: 0.4
+Nodes (3): BuildCatalogState, FS1.Models.Application, IBuildCatalogState
+
+### Community 37 - "Community 37"
 Cohesion: 0.5
 Nodes (2): FS1.Core.Popup, IPopupView
 
-### Community 28 - "Ship Speed Strategy Interface"
+### Community 38 - "Community 38"
+Cohesion: 0.5
+Nodes (2): FS1.Editor, PlayModeGridSwitcherQV
+
+### Community 39 - "Community 39"
 Cohesion: 0.5
 Nodes (2): FS1.Game.Ocean, IShipSpeedStrategy
 
-### Community 29 - "Ocean Config Interface"
+### Community 40 - "Community 40"
+Cohesion: 0.5
+Nodes (2): FS1.Models, IItemStore
+
+### Community 41 - "Community 41"
 Cohesion: 0.67
 Nodes (2): FS1.Game.Ocean, IOceanConfig
 
-### Community 30 - "Graph Report Metadata"
+### Community 42 - "Community 42"
 Cohesion: 0.67
-Nodes (3): Corpus Statistics (95 files, 70309 words), Graph Report - FS1 Assets Scripts, Graph Statistics (2143 nodes, 3292 edges, 236 communities)
+Nodes (2): FS1.Models, IAccountStore
 
-### Community 31 - "ScriptableObject References"
+### Community 43 - "Community 43"
 Cohesion: 0.67
-Nodes (3): CmsItemTable, IslandConfig, ScriptableObject (Unity)
+Nodes (2): FS1.Models, ICrewStore
 
-### Community 32 - "Tile Type"
-Cohesion: 1.0
-Nodes (1): FS1.Game.World
+### Community 44 - "Community 44"
+Cohesion: 0.67
+Nodes (2): FS1.Models, IFacilityStore
 
-### Community 33 - "Zone Type"
-Cohesion: 1.0
-Nodes (1): FS1.Game.World
+### Community 45 - "Community 45"
+Cohesion: 0.67
+Nodes (2): FS1.Models.Application, IReadOnlyBuildCatalogState
 
-### Community 34 - "Ocean Enums"
+### Community 46 - "Community 46"
+Cohesion: 0.67
+Nodes (2): FS1.Models.Application, IReadOnlyGameplayInputBlockState
+
+### Community 47 - "Community 47"
 Cohesion: 1.0
 Nodes (1): FS1.Game.Ocean
 
-### Community 35 - "Port Entry Data"
+### Community 48 - "Community 48"
 Cohesion: 1.0
 Nodes (1): FS1.Game.Ocean.Data
 
-### Community 36 - "CMS Provider Interface"
+### Community 49 - "Community 49"
 Cohesion: 1.0
-Nodes (2): CmsProvider, ICmsProvider
+Nodes (1): FS1.Game.World
 
-### Community 37 - "CMS Example Usage"
+### Community 50 - "Community 50"
+Cohesion: 1.0
+Nodes (1): FS1.Game.World
+
+### Community 51 - "Community 51"
 Cohesion: 1.0
 Nodes (0): 
-
-### Community 38 - "CMS Example Usage Tests"
-Cohesion: 1.0
-Nodes (0): 
-
-### Community 39 - "Account ID"
-Cohesion: 1.0
-Nodes (1): AccountId
-
-### Community 40 - "User ID"
-Cohesion: 1.0
-Nodes (1): UserId
-
-### Community 41 - "Item ID"
-Cohesion: 1.0
-Nodes (1): ItemId
-
-### Community 42 - "Hero ID"
-Cohesion: 1.0
-Nodes (1): HeroId
-
-### Community 43 - "Channel ID"
-Cohesion: 1.0
-Nodes (1): ChannelId
-
-### Community 44 - "Server ID"
-Cohesion: 1.0
-Nodes (1): ServerId
-
-### Community 45 - "Guild ID"
-Cohesion: 1.0
-Nodes (1): GuildId
-
-### Community 46 - "CMS Example Usage Class"
-Cohesion: 1.0
-Nodes (1): CmsExampleUsage (commented out)
-
-### Community 47 - "C2E Packet Types"
-Cohesion: 1.0
-Nodes (1): EC2eType Enum
-
-### Community 48 - "Error Codes"
-Cohesion: 1.0
-Nodes (1): EErrorCode Enum
-
-### Community 49 - "Network Config"
-Cohesion: 1.0
-Nodes (1): NetworkConfig (Network API Guide)
-
-### Community 50 - "Network Namespace"
-Cohesion: 1.0
-Nodes (1): Namespace FS1.Network (Common types)
-
-### Community 51 - "IC2L Packet Interface"
-Cohesion: 1.0
-Nodes (1): IC2lPacket
-
-### Community 52 - "IL2C Packet Interface"
-Cohesion: 1.0
-Nodes (1): IL2cPacket
-
-### Community 53 - "CMS Manager Script"
-Cohesion: 1.0
-Nodes (1): CmsManager
-
-### Community 54 - "Error Community"
-Cohesion: 1.0
-Nodes (1): Community 25: Error Handling (ErrorInfo, Proto, ErrorInfoHandler)
 
 ## Knowledge Gaps
-- **296 isolated node(s):** `FS1.Cms`, `FS1.Cms`, `FS1.Cms`, `FS1.Cms`, `FS1.Cms` (+291 more)
+- **273 isolated node(s):** `FS1.Cms`, `FS1.Cms`, `FS1.Cms`, `FS1.Cms`, `FS1.Cms` (+268 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Tile Type`** (2 nodes): `TileType.cs`, `FS1.Game.World`
+- **Thin community `Community 47`** (2 nodes): `OceanEnums.cs`, `FS1.Game.Ocean`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Zone Type`** (2 nodes): `ZoneType.cs`, `FS1.Game.World`
+- **Thin community `Community 48`** (2 nodes): `PortEntry.cs`, `FS1.Game.Ocean.Data`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Ocean Enums`** (2 nodes): `OceanEnums.cs`, `FS1.Game.Ocean`
+- **Thin community `Community 49`** (2 nodes): `TileType.cs`, `FS1.Game.World`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Port Entry Data`** (2 nodes): `PortEntry.cs`, `FS1.Game.Ocean.Data`
+- **Thin community `Community 50`** (2 nodes): `ZoneType.cs`, `FS1.Game.World`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `CMS Provider Interface`** (2 nodes): `CmsProvider`, `ICmsProvider`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `CMS Example Usage`** (1 nodes): `CmsExampleUsage.cs`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `CMS Example Usage Tests`** (1 nodes): `CmsExampleUsageTest.cs`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Account ID`** (1 nodes): `AccountId`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `User ID`** (1 nodes): `UserId`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Item ID`** (1 nodes): `ItemId`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Hero ID`** (1 nodes): `HeroId`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Channel ID`** (1 nodes): `ChannelId`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Server ID`** (1 nodes): `ServerId`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Guild ID`** (1 nodes): `GuildId`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `CMS Example Usage Class`** (1 nodes): `CmsExampleUsage (commented out)`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `C2E Packet Types`** (1 nodes): `EC2eType Enum`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Error Codes`** (1 nodes): `EErrorCode Enum`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Network Config`** (1 nodes): `NetworkConfig (Network API Guide)`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Network Namespace`** (1 nodes): `Namespace FS1.Network (Common types)`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `IC2L Packet Interface`** (1 nodes): `IC2lPacket`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `IL2C Packet Interface`** (1 nodes): `IL2cPacket`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `CMS Manager Script`** (1 nodes): `CmsManager`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Error Community`** (1 nodes): `Community 25: Error Handling (ErrorInfo, Proto, ErrorInfoHandler)`
+- **Thin community `Community 51`** (1 nodes): `CmsExampleUsageTest.cs`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ClientNetwork` connect `Cheat & DevLogin Packets` to `Co Common Packets`, `Account Store & Tests`, `Player & Console Commands`?**
-  _High betweenness centrality (0.499) - this node is a cross-community bridge._
-- **Why does `IC2lPacket` connect `C2L Adventure Packets` to `Cheat & DevLogin Packets`?**
-  _High betweenness centrality (0.169) - this node is a cross-community bridge._
-- **Why does `IL2cPacket` connect `L2C Lobby Packets` to `Cheat & DevLogin Packets`, `Co Common Packets`?**
-  _High betweenness centrality (0.162) - this node is a cross-community bridge._
-- **Are the 2 inferred relationships involving `CmsManager` (e.g. with `EItemType` and `CmsScriptableObjectImporter`) actually correct?**
-  _`CmsManager` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 49 inferred relationships involving `ToString()` (e.g. with `.ToName()` and `.ToName()`) actually correct?**
-  _`ToString()` has 49 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `ToString()` connect `Community 3` to `Community 32`, `Community 2`, `Community 5`, `Community 6`, `Community 8`, `Community 9`, `Community 12`, `Community 15`, `Community 27`?**
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
+- **Why does `CmsProvider` connect `Community 2` to `Community 18`?**
+  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+- **Why does `ICmsProvider` connect `Community 18` to `Community 2`?**
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+- **Are the 51 inferred relationships involving `ToString()` (e.g. with `.ToName()` and `.ToName()`) actually correct?**
+  _`ToString()` has 51 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `FS1.Cms`, `FS1.Cms`, `FS1.Cms` to the rest of the system?**
-  _296 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `C2L Adventure Packets` be split into smaller, more focused modules?**
+  _273 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Community 0` be split into smaller, more focused modules?**
+  _Cohesion score 0.01 - nodes in this community are weakly interconnected._
+- **Should `Community 1` be split into smaller, more focused modules?**
   _Cohesion score 0.01 - nodes in this community are weakly interconnected._
