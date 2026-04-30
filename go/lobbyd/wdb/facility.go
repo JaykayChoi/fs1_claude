@@ -120,8 +120,8 @@ func PlaceFacility(userId cms.FUserId, facilityId cms.FFacilityId, posX, posY in
 	return batch.End()
 }
 
-// StoreFacility changes a facility's state from placed back to inventory and clears its fields.
-func StoreFacility(userId cms.FUserId, facilityId cms.FFacilityId) error {
+// KeepFacility changes a facility's state from placed back to inventory and clears its fields.
+func KeepFacility(userId cms.FUserId, facilityId cms.FFacilityId) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -130,6 +130,20 @@ func StoreFacility(userId cms.FUserId, facilityId cms.FFacilityId) error {
 		`UPDATE facilities SET state = ?, assigned_crew_no = 0, pos_x = 0, pos_y = 0, producing_item_no = 0, updated_dt = CURRENT_TIMESTAMP()
 		 WHERE user_id = ? AND facility_id = ? AND state = ?`,
 		cms.FacilityStateInventory, userId, facilityId, cms.FacilityStatePlaced,
+	)
+	return batch.End()
+}
+
+// MoveFacility updates a facility's position in place.
+func MoveFacility(userId cms.FUserId, facilityId cms.FFacilityId, posX, posY int32) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+	batch.ModifySingle(
+		`UPDATE facilities SET pos_x = ?, pos_y = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND facility_id = ?`,
+		posX, posY, userId, facilityId,
 	)
 	return batch.End()
 }

@@ -18,7 +18,8 @@ import (
 func Route(secure *gin.RouterGroup) {
 	secure.POST("/facility/status", handleStatus)
 	secure.POST("/facility/place", handlePlace)
-	secure.POST("/facility/store", handleStore)
+	secure.POST("/facility/keep", handleKeep)
+	secure.POST("/facility/move", handleMove)
 	secure.POST("/facility/buy", handleBuy)
 }
 
@@ -110,8 +111,8 @@ func handlePlace(c *gin.Context) {
 	c.JSON(http.StatusOK, &l2c.FFacilityPlace{Facility: toProtoFacility(item)})
 }
 
-func handleStore(c *gin.Context) {
-	packet := &c2l.FFacilityStore{}
+func handleKeep(c *gin.Context) {
+	packet := &c2l.FFacilityKeep{}
 	if err := c.ShouldBindJSON(packet); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
 		return
@@ -136,9 +137,18 @@ func handleStore(c *gin.Context) {
 		return
 	}
 
-	// TODO: 생산품 없는지 확인
+	if item.ProducedCount > 0 {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
 
-	if err := wdb.StoreFacility(s.UserId(), packet.FacilityId); err != nil {
+	cmsRow, ok := cms.Facility[item.No]
+	if !ok || !cmsRow.IsStorable {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	if err := wdb.KeepFacility(s.UserId(), packet.FacilityId); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
@@ -149,5 +159,43 @@ func handleStore(c *gin.Context) {
 	item.PosY = 0
 	item.ProducingItemNo = cms.FItemNo(0)
 
-	c.JSON(http.StatusOK, &l2c.FFacilityStore{Facility: toProtoFacility(item)})
+	c.JSON(http.StatusOK, &l2c.FFacilityKeep{Facility: toProtoFacility(item)})
+}
+
+func handleMove(c *gin.Context) {
+	packet := &c2l.FFacilityMove{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := session.Default(c)
+
+	facility := s.Store().Facility
+	if facility == nil {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	item, ok := facility.MapByFacilityId[packet.FacilityId]
+	if !ok {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
+	cmsRow, ok := cms.Facility[item.No]
+	if !ok || !cmsRow.IsMovable {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	if err := wdb.MoveFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	item.PosX = packet.PosX
+	item.PosY = packet.PosY
+
+	c.JSON(http.StatusOK, &l2c.FFacilityMove{Facility: toProtoFacility(item)})
 }

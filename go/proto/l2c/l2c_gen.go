@@ -64,94 +64,95 @@ const (
 	L2cItemStatus                    EL2cType = 40
 	L2cFacilityStatus                EL2cType = 41
 	L2cFacilityPlace                 EL2cType = 42
-	L2cFacilityStore                 EL2cType = 43
-	L2cFacilityBuy                   EL2cType = 44
-	L2cCrewStatus                    EL2cType = 45
-	L2cItemCombine                   EL2cType = 46
-	L2cItemChangeLock                EL2cType = 47
-	L2cItemEnchantOpt                EL2cType = 48
-	L2cItemDpTransform               EL2cType = 49
-	L2cItemCancelDpTransform         EL2cType = 50
-	L2cItemUnbox                     EL2cType = 51
-	L2cRegisterSkill                 EL2cType = 52
-	L2cShopHotDealOpen               EL2cType = 53
-	L2cShopDominoDealOpen            EL2cType = 54
-	L2cShopStatus                    EL2cType = 55
-	L2cShopBuy                       EL2cType = 56
-	L2cCheckInStatus                 EL2cType = 57
-	L2cCheckInGetDailyReward         EL2cType = 58
-	L2cCheckInGetOnlineReward        EL2cType = 59
-	L2cCheckInGetOnlineAdReward      EL2cType = 60
-	L2cCheckInGetOfflineAdReward     EL2cType = 61
-	L2cCheckInSpinRoulette           EL2cType = 62
-	L2cMailStatus                    EL2cType = 63
-	L2cMailReceiveAllItems           EL2cType = 64
-	L2cMailReceiveItems              EL2cType = 65
-	L2cMailDelete                    EL2cType = 66
-	L2cSocialBattlefieldGetHistory   EL2cType = 67
-	L2cSocialBattlefieldStatus       EL2cType = 68
-	L2cSocialBattlefieldZoneStatus   EL2cType = 69
-	L2cSocialBattlefieldTryPlace     EL2cType = 70
-	L2cSocialBattlefieldApplyResult  EL2cType = 71
-	L2cSocialBattlefieldWithdrawMate EL2cType = 72
-	L2cSocialRegisterRanking         EL2cType = 73
-	L2cSocialGetAdvRanking           EL2cType = 74
-	L2cSocialGetAntRanking           EL2cType = 75
-	L2cSocialGetDgMainRanking        EL2cType = 76
-	L2cSocialGetGuildRaidUserRanking EL2cType = 77
-	L2cSocialGetEventRanking         EL2cType = 78
-	L2cSocialGetFestivalRanking      EL2cType = 79
-	L2cSocialGetFestivalStageRanking EL2cType = 80
-	L2cSocialGetArenaRanking         EL2cType = 81
-	L2cSocialGuildApprove            EL2cType = 82
-	L2cSocialGuildBulkBuy            EL2cType = 83
-	L2cSocialGuildBulkGetCashback    EL2cType = 84
-	L2cSocialGuildBulkNego           EL2cType = 85
-	L2cSocialGuildChangeJoinPolicy   EL2cType = 86
-	L2cSocialGuildChangeMaster       EL2cType = 87
-	L2cSocialGuildChangeNotice       EL2cType = 88
-	L2cSocialGuildChangeVice         EL2cType = 89
-	L2cSocialGuildCreate             EL2cType = 90
-	L2cSocialGuildDisband            EL2cType = 91
-	L2cSocialGuildDonate             EL2cType = 92
-	L2cSocialGuildGetContribs        EL2cType = 93
-	L2cSocialGuildGetNotice          EL2cType = 94
-	L2cSocialGuildJoin               EL2cType = 95
-	L2cSocialGuildKick               EL2cType = 96
-	L2cSocialGuildLeave              EL2cType = 97
-	L2cSocialLookupGuild             EL2cType = 98
-	L2cSocialGuildGetRanking         EL2cType = 99
-	L2cSocialGuildGetMemberRanking   EL2cType = 100
-	L2cSocialGuildRecommend          EL2cType = 101
-	L2cSocialGuildRename             EL2cType = 102
-	L2cSocialGuildChangeEmblem       EL2cType = 103
-	L2cSocialGuildReject             EL2cType = 104
-	L2cSocialGuildSearch             EL2cType = 105
-	L2cSocialGuildStatus             EL2cType = 106
-	L2cSocialFriendAccept            EL2cType = 107
-	L2cSocialLookupPlayer            EL2cType = 108
-	L2cSocialTranslateChat           EL2cType = 109
-	L2cWeaponMasteryEnchant          EL2cType = 110
-	L2cWeaponMasteryReset            EL2cType = 111
-	L2cTrackAchievementReward        EL2cType = 112
-	L2cTrackDayMissionGetClearReward EL2cType = 113
-	L2cTrackEventGazua               EL2cType = 114
-	L2cTrackEventSelectSummonItem    EL2cType = 115
-	L2cTrackEventGetSummonAccReward  EL2cType = 116
-	L2cTrackEventPassDeposit         EL2cType = 117
-	L2cTrackFestivalReward           EL2cType = 118
-	L2cTrackGuideQuestReward         EL2cType = 119
-	L2cTrackHuntWantedQuestReward    EL2cType = 120
-	L2cTrackPassGetAccReward         EL2cType = 121
-	L2cTrackPassGetReward            EL2cType = 122
-	L2cTrackPassRewardQuest          EL2cType = 123
-	L2cTrackQuestReward              EL2cType = 124
-	L2cTrackQuestGetAccReward        EL2cType = 125
-	L2cTrackCouponRedeem             EL2cType = 126
-	L2cTrackStatus                   EL2cType = 127
+	L2cFacilityKeep                  EL2cType = 43
+	L2cFacilityMove                  EL2cType = 44
+	L2cFacilityBuy                   EL2cType = 45
+	L2cCrewStatus                    EL2cType = 46
+	L2cItemCombine                   EL2cType = 47
+	L2cItemChangeLock                EL2cType = 48
+	L2cItemEnchantOpt                EL2cType = 49
+	L2cItemDpTransform               EL2cType = 50
+	L2cItemCancelDpTransform         EL2cType = 51
+	L2cItemUnbox                     EL2cType = 52
+	L2cRegisterSkill                 EL2cType = 53
+	L2cShopHotDealOpen               EL2cType = 54
+	L2cShopDominoDealOpen            EL2cType = 55
+	L2cShopStatus                    EL2cType = 56
+	L2cShopBuy                       EL2cType = 57
+	L2cCheckInStatus                 EL2cType = 58
+	L2cCheckInGetDailyReward         EL2cType = 59
+	L2cCheckInGetOnlineReward        EL2cType = 60
+	L2cCheckInGetOnlineAdReward      EL2cType = 61
+	L2cCheckInGetOfflineAdReward     EL2cType = 62
+	L2cCheckInSpinRoulette           EL2cType = 63
+	L2cMailStatus                    EL2cType = 64
+	L2cMailReceiveAllItems           EL2cType = 65
+	L2cMailReceiveItems              EL2cType = 66
+	L2cMailDelete                    EL2cType = 67
+	L2cSocialBattlefieldGetHistory   EL2cType = 68
+	L2cSocialBattlefieldStatus       EL2cType = 69
+	L2cSocialBattlefieldZoneStatus   EL2cType = 70
+	L2cSocialBattlefieldTryPlace     EL2cType = 71
+	L2cSocialBattlefieldApplyResult  EL2cType = 72
+	L2cSocialBattlefieldWithdrawMate EL2cType = 73
+	L2cSocialRegisterRanking         EL2cType = 74
+	L2cSocialGetAdvRanking           EL2cType = 75
+	L2cSocialGetAntRanking           EL2cType = 76
+	L2cSocialGetDgMainRanking        EL2cType = 77
+	L2cSocialGetGuildRaidUserRanking EL2cType = 78
+	L2cSocialGetEventRanking         EL2cType = 79
+	L2cSocialGetFestivalRanking      EL2cType = 80
+	L2cSocialGetFestivalStageRanking EL2cType = 81
+	L2cSocialGetArenaRanking         EL2cType = 82
+	L2cSocialGuildApprove            EL2cType = 83
+	L2cSocialGuildBulkBuy            EL2cType = 84
+	L2cSocialGuildBulkGetCashback    EL2cType = 85
+	L2cSocialGuildBulkNego           EL2cType = 86
+	L2cSocialGuildChangeJoinPolicy   EL2cType = 87
+	L2cSocialGuildChangeMaster       EL2cType = 88
+	L2cSocialGuildChangeNotice       EL2cType = 89
+	L2cSocialGuildChangeVice         EL2cType = 90
+	L2cSocialGuildCreate             EL2cType = 91
+	L2cSocialGuildDisband            EL2cType = 92
+	L2cSocialGuildDonate             EL2cType = 93
+	L2cSocialGuildGetContribs        EL2cType = 94
+	L2cSocialGuildGetNotice          EL2cType = 95
+	L2cSocialGuildJoin               EL2cType = 96
+	L2cSocialGuildKick               EL2cType = 97
+	L2cSocialGuildLeave              EL2cType = 98
+	L2cSocialLookupGuild             EL2cType = 99
+	L2cSocialGuildGetRanking         EL2cType = 100
+	L2cSocialGuildGetMemberRanking   EL2cType = 101
+	L2cSocialGuildRecommend          EL2cType = 102
+	L2cSocialGuildRename             EL2cType = 103
+	L2cSocialGuildChangeEmblem       EL2cType = 104
+	L2cSocialGuildReject             EL2cType = 105
+	L2cSocialGuildSearch             EL2cType = 106
+	L2cSocialGuildStatus             EL2cType = 107
+	L2cSocialFriendAccept            EL2cType = 108
+	L2cSocialLookupPlayer            EL2cType = 109
+	L2cSocialTranslateChat           EL2cType = 110
+	L2cWeaponMasteryEnchant          EL2cType = 111
+	L2cWeaponMasteryReset            EL2cType = 112
+	L2cTrackAchievementReward        EL2cType = 113
+	L2cTrackDayMissionGetClearReward EL2cType = 114
+	L2cTrackEventGazua               EL2cType = 115
+	L2cTrackEventSelectSummonItem    EL2cType = 116
+	L2cTrackEventGetSummonAccReward  EL2cType = 117
+	L2cTrackEventPassDeposit         EL2cType = 118
+	L2cTrackFestivalReward           EL2cType = 119
+	L2cTrackGuideQuestReward         EL2cType = 120
+	L2cTrackHuntWantedQuestReward    EL2cType = 121
+	L2cTrackPassGetAccReward         EL2cType = 122
+	L2cTrackPassGetReward            EL2cType = 123
+	L2cTrackPassRewardQuest          EL2cType = 124
+	L2cTrackQuestReward              EL2cType = 125
+	L2cTrackQuestGetAccReward        EL2cType = 126
+	L2cTrackCouponRedeem             EL2cType = 127
+	L2cTrackStatus                   EL2cType = 128
 )
 
-const L2cMax EL2cType = 128
+const L2cMax EL2cType = 129
 
 var gL2cNames = [...]string{
 	"EmailLogin",
@@ -197,7 +198,8 @@ var gL2cNames = [...]string{
 	"ItemStatus",
 	"FacilityStatus",
 	"FacilityPlace",
-	"FacilityStore",
+	"FacilityKeep",
+	"FacilityMove",
 	"FacilityBuy",
 	"CrewStatus",
 	"ItemCombine",
@@ -680,12 +682,20 @@ func (this *FFacilityPlace) PacketType() EL2cType {
 	return L2cFacilityPlace
 }
 
-type FFacilityStore struct {
+type FFacilityKeep struct {
 	Facility co.FFacility
 }
 
-func (this *FFacilityStore) PacketType() EL2cType {
-	return L2cFacilityStore
+func (this *FFacilityKeep) PacketType() EL2cType {
+	return L2cFacilityKeep
+}
+
+type FFacilityMove struct {
+	Facility co.FFacility
+}
+
+func (this *FFacilityMove) PacketType() EL2cType {
+	return L2cFacilityMove
 }
 
 type FFacilityBuy struct {

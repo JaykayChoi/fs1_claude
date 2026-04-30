@@ -121,7 +121,7 @@ namespace FS1.Cms
         public int Height;
         public string Sprite;
         public bool IsPassable;
-        public bool IsStorable;
+        public bool IsKeepable;
         public bool IsMovable;
         
         // Foreign Key References

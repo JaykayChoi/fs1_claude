@@ -307,7 +307,11 @@ protocols:
     fields:
       - name: facility
         type: co.facility
-  - name: facility_store
+  - name: facility_keep
+    fields:
+      - name: facility
+        type: co.facility
+  - name: facility_move
     fields:
       - name: facility
         type: co.facility

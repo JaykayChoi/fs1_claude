@@ -70,8 +70,8 @@ func TestFacilityPlaceAndStore(t *testing.T) {
 		t.Fatalf(color.Red("position mismatch: got (%d,%d), want (%d,%d)"), item.PosX, item.PosY, posX, posY)
 	}
 
-	// Store
-	k.ReqFacilityStore(targetId)
+	// Keep
+	k.ReqFacilityKeep(targetId)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("facility/store failed: %v"), k.GetLastErr())
 	}

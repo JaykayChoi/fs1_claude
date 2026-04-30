@@ -281,10 +281,18 @@ protocols:
         type: int32
       - name: pos_y
         type: int32
-  - name: facility_store
+  - name: facility_keep
     fields:
       - name: facility_id
         type: cms.facility_id
+  - name: facility_move
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+      - name: pos_x
+        type: int32
+      - name: pos_y
+        type: int32
   - name: facility_buy
     fields:
       - name: facility_no

@@ -91,7 +91,7 @@ facility:
       type: name
     - name: is_passable
       type: bool
-    - name: is_storable
+    - name: is_keepable
       type: bool
     - name: is_movable
       type: bool

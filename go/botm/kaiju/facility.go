@@ -47,8 +47,8 @@ func (this *FKaiju) ReqFacilityPlace(facilityId cms.FFacilityId, posX, posY int3
 	this.request("/secure/facility/place", packet, this.onFacilityPlace)
 }
 
-func (this *FKaiju) ReqFacilityStore(facilityId cms.FFacilityId) {
-	this.request("/secure/facility/store", &c2l.FFacilityStore{FacilityId: facilityId}, this.onFacilityStore)
+func (this *FKaiju) ReqFacilityKeep(facilityId cms.FFacilityId) {
+	this.request("/secure/facility/keep", &c2l.FFacilityKeep{FacilityId: facilityId}, this.onFacilityKeep)
 }
 
 func (this *FKaiju) ReqFacilityBuy(facilityNo cms.FFacilityNo) {
@@ -83,8 +83,8 @@ func (this *FKaiju) onFacilityPlace() (l2c.IPacket, error) {
 	return packet, nil
 }
 
-func (this *FKaiju) onFacilityStore() (l2c.IPacket, error) {
-	packet := &l2c.FFacilityStore{}
+func (this *FKaiju) onFacilityKeep() (l2c.IPacket, error) {
+	packet := &l2c.FFacilityKeep{}
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
 		return nil, err
 	}
