@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > This file represents the final schema result from `go/mig/migrations/` migration files.
-> Last applied migration: `20260427094124-create_crews_table.sql`
+> Last applied migration: `20260503194939-add-homestead-expansion-count-column-to-users.sql`
 
 ## accounts
 
@@ -46,6 +46,7 @@ CREATE TABLE `users` (
 	`server_id` INT NOT NULL,
 	`server_flag` TINYINT NOT NULL DEFAULT '0',
 	`ban_status` INT NOT NULL DEFAULT '0',
+	`homestead_expansion_count` INT NOT NULL DEFAULT '0',
 	`last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	`last_logout_dt` DATETIME NULL DEFAULT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
