@@ -37,8 +37,9 @@ func (this *FKaiju) onLogin() (l2c.IPacket, error) {
 
 	this.store = genv.NewStore()
 	this.store.User = &genv.FUser{
-		Name:            packet.Nickname,
-		NameChangeCount: int(packet.NicknameChangeCount),
+		Name:                    packet.Nickname,
+		NameChangeCount:         int(packet.NicknameChangeCount),
+		HomesteadExpansionCount: int(packet.HomesteadExpansionCount),
 	}
 
 	this.cfgSessionTimeout = time.Duration(packet.SessionTimeoutSec) * time.Second

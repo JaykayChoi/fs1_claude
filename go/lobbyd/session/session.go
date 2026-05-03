@@ -344,6 +344,10 @@ func (this *FSession) NicknameChangeCount() int {
 	return this.store.User.NameChangeCount
 }
 
+func (this *FSession) HomesteadExpansionCount() int {
+	return this.store.User.HomesteadExpansionCount
+}
+
 func (this *FSession) SafeNickname() string {
 	if this.store == nil || this.store.User == nil {
 		return ""
@@ -509,6 +513,7 @@ func (this *FSession) onLogin() error {
 			this.store.User.NameChangeCount = userProfile.NameChangeCount
 		}
 	}
+	this.store.User.HomesteadExpansionCount = this.user.HomesteadExpansionCount
 
 	this.loginTime = timeop.UnixSecNow()
 	this.updateComebackOnLogin()

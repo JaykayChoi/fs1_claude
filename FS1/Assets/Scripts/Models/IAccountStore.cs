@@ -10,5 +10,6 @@ namespace FS1.Models
         AccountId AccountId { get; }
         UserId UserId { get; }
         string Nickname { get; }
+        int HomesteadExpansionCount { get; }
     }
 }

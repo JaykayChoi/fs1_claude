@@ -321,27 +321,28 @@ func (this *FEmailLinkConfirm) PacketType() EL2cType {
 }
 
 type FLogin struct {
-	SessionId              string
-	AccountId              cms.FAccountId
-	UserId                 cms.FUserId
-	AppleId                string
-	GoogleId               string
-	Email                  string
-	AccessToken            string
-	Created                bool
-	Nickname               string
-	NicknameChangeCount    int32
-	AccountCreatedUs       cms.FI64Id
-	InvitorUserId          cms.FUserId
-	Cached                 bool
-	SessionTimeoutSec      int32
-	TimeZoneUtcOffsetInSec int32
-	ResetCycleHour         int32
-	ResetCycleWeekday      int32
-	ResetCycleDay          int32
-	ServersPerCluster      int32
-	ServerLocale           string
-	ClientCacheJsons       []co.FClientCacheJson
+	SessionId               string
+	AccountId               cms.FAccountId
+	UserId                  cms.FUserId
+	AppleId                 string
+	GoogleId                string
+	Email                   string
+	AccessToken             string
+	Created                 bool
+	Nickname                string
+	NicknameChangeCount     int32
+	HomesteadExpansionCount int32
+	AccountCreatedUs        cms.FI64Id
+	InvitorUserId           cms.FUserId
+	Cached                  bool
+	SessionTimeoutSec       int32
+	TimeZoneUtcOffsetInSec  int32
+	ResetCycleHour          int32
+	ResetCycleWeekday       int32
+	ResetCycleDay           int32
+	ServersPerCluster       int32
+	ServerLocale            string
+	ClientCacheJsons        []co.FClientCacheJson
 }
 
 func (this *FLogin) PacketType() EL2cType {

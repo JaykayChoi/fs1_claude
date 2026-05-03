@@ -12,6 +12,7 @@ namespace FS1.Models
         public AccountId AccountId => LoginData?.AccountId ?? default;
         public UserId UserId => LoginData?.UserId ?? default;
         public string Nickname => LoginData?.Nickname ?? "";
+        public int HomesteadExpansionCount => LoginData?.HomesteadExpansionCount ?? 0;
 
         public AccountStore(ClientNetwork clientNetwork)
         {

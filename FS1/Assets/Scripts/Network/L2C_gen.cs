@@ -210,6 +210,7 @@ namespace FS1.Network.L2C
         public bool Created { get; set; }
         public string Nickname { get; set; }
         public int NicknameChangeCount { get; set; }
+        public int HomesteadExpansionCount { get; set; }
         public I64Id AccountCreatedUs { get; set; }
         public UserId InvitorUserId { get; set; }
         public bool Cached { get; set; }

@@ -241,7 +241,8 @@ func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.
 		AccessToken:            accessToken,
 		Created:                created,
 		Nickname:               s.Nickname(),
-		NicknameChangeCount:    int32(s.NicknameChangeCount()),
+		NicknameChangeCount:         int32(s.NicknameChangeCount()),
+		HomesteadExpansionCount:     int32(s.HomesteadExpansionCount()),
 		// ChatProfileImageNo: s.ChatProfileImageNo(), // FS1: cms.FChatProfileImageNo 미생성
 		AccountCreatedUs:       cms.FI64Id(s.AccountCreatedTime().Unix()),
 		InvitorUserId:          friend.GetInvitorUserIdOfInvitee(s.UserId()),

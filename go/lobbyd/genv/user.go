@@ -109,6 +109,8 @@ type FUser struct {
 	Name            string
 	NameChangeCount int
 
+	HomesteadExpansionCount int
+
 	RegServer co.FRegServer
 	// LvRow           *cms.FHeroLvRow
 	// Pvp             *FPvp

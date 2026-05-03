@@ -12,9 +12,10 @@ import (
 
 // user table
 type FUser struct {
-	Id         cms.FUserId
-	RegServer  co.FRegServer
-	LogoutTime time.Time
+	Id                      cms.FUserId
+	RegServer               co.FRegServer
+	LogoutTime              time.Time
+	HomesteadExpansionCount int
 	// UserGuild           co.FUserGuild
 	// LastBroadcastMailId int
 }
@@ -64,7 +65,7 @@ type FUser struct {
 func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
 	// FS1: DB에 없는 컬럼 제외 (guild_id, guild_donation_count, guild_donation_reset_counter, last_broadcast_mail_id)
 	const query string = `
-	SELECT user_id, server_flag, last_logout_dt
+	SELECT user_id, server_flag, last_logout_dt, homestead_expansion_count
 	FROM users
 	WHERE account_id = ? AND server_id = ?
 	`
@@ -73,7 +74,7 @@ func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
 	var logoutTime sql.NullTime
 
 	err := gDbe.QueryRow(query, accountId, serverId).Scan(&res.Id, &res.RegServer.ServerFlag,
-		&logoutTime,
+		&logoutTime, &res.HomesteadExpansionCount,
 	)
 	if err != nil {
 		return nil, err

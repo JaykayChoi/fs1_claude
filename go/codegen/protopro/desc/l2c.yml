@@ -43,6 +43,8 @@ protocols:
         type: string
       - name: nickname_change_count
         type: int32
+      - name: homestead_expansion_count
+        type: int32
 #      - name: chat_profile_image_no
 #        type: cms.chat_profile_image_no
       - name: account_created_us
