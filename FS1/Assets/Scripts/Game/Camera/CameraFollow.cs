@@ -68,6 +68,7 @@ namespace FS1.Game.Camera
                     var desiredPosition = target.position + offset;
                     var smoothed = Vector3.Lerp(
                         transform.position, desiredPosition, smoothSpeed * Time.deltaTime);
+                    smoothed = SnapToPixelGrid(smoothed);
                     transform.position = smoothed;
                 }
             }
@@ -142,6 +143,14 @@ namespace FS1.Game.Camera
             targetZoom -= delta * zoomSpeed * 0.01f;
             targetZoom = Mathf.Clamp(targetZoom, minZoom, maxZoom);
             previousPinchDistance = currentDistance;
+        }
+
+        private Vector3 SnapToPixelGrid(Vector3 position)
+        {
+            float unitsPerPixel = 2f * cam.orthographicSize / cam.pixelHeight;
+            position.x = Mathf.Round(position.x / unitsPerPixel) * unitsPerPixel;
+            position.y = Mathf.Round(position.y / unitsPerPixel) * unitsPerPixel;
+            return position;
         }
 
         private void HandleDragPan()

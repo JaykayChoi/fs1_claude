@@ -44,7 +44,6 @@ namespace FS1.Core.DI
                 .WithParameter(_ => gameConfig);
 
             builder.RegisterComponentInHierarchy<TilemapBuilder>();
-            builder.RegisterComponentInHierarchy<SettlementCsvTileMapBuilder>();
             builder.RegisterComponentInHierarchy<CameraZoomBoundsBinder>();
             builder.RegisterComponentInHierarchy<FacilitySpawner>();
             builder.RegisterComponentInHierarchy<ObjectSpawner>();

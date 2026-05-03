@@ -754,12 +754,12 @@ namespace GameDebug
             int ty = cell.y;
 
             string tileIdStr = "";
-            var csvBuilder = FindAnyObjectByType<FS1.Game.World.SettlementCsvTileMapBuilder>();
-            if (csvBuilder != null)
+            var ruleBuilder = FindAnyObjectByType<FS1.Game.World.SettlementRuleBasedTileMapBuilder>();
+            if (ruleBuilder != null)
             {
                 try
                 {
-                    int tileId = csvBuilder.GetTileId(tx, ty);
+                    int tileId = ruleBuilder.GetTileId(tx, ty);
                     tileIdStr = $" tileId={tileId}";
                 }
                 catch

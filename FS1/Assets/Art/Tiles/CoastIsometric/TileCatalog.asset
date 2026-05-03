@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a9909c13fe442c4a977fdb9264f61ce, type: 3}
+  m_Name: TileCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.TileCatalog
+  entries:
+  - tileId: 1
+    tile: {fileID: 11400000, guid: 71251934bcce5ce4289f05dfe45f40d5, type: 2}
+    description: tile_1
+  - tileId: 2
+    tile: {fileID: 11400000, guid: 41bec14e60c87e14b9387982d45c883f, type: 2}
+    description: tile_2
+  - tileId: 3
+    tile: {fileID: 11400000, guid: 1c71f79df38db5c46958daa6c6e12bec, type: 2}
+    description: tile_3
+  - tileId: 4
+    tile: {fileID: 11400000, guid: 6f259c35c6903a94aa8ce28d04e66ded, type: 2}
+    description: tile_4
+  - tileId: 5
+    tile: {fileID: 11400000, guid: 47dc807b8b640c94fab9b836e5b34bff, type: 2}
+    description: tile_5
+  - tileId: 6
+    tile: {fileID: 11400000, guid: ec0c08edc30eee549b6c53111d176ba6, type: 2}
+    description: tile_6
+  - tileId: 7
+    tile: {fileID: 11400000, guid: 069f6821ea5d8054f996504a03d3da7e, type: 2}
+    description: tile_7
+  - tileId: 8
+    tile: {fileID: 11400000, guid: eb6466b43d16be941a644782eacef713, type: 2}
+    description: tile_8
+  - tileId: 9
+    tile: {fileID: 11400000, guid: c94dd6cd35f55ee4dae6362ead089bc6, type: 2}
+    description: tile_9
+  - tileId: 10
+    tile: {fileID: 11400000, guid: 181c81ff65c57eb4dba0abebb914a697, type: 2}
+    description: tile_10
+  - tileId: 11
+    tile: {fileID: 11400000, guid: 5a0b2cd044bc4c940ae90072575385a6, type: 2}
+    description: tile_11
+  - tileId: 12
+    tile: {fileID: 11400000, guid: ad0ddcfbb60d8414fb750ce4e2ced5dc, type: 2}
+    description: tile_12
+  - tileId: 13
+    tile: {fileID: 11400000, guid: ccd1ebae9bdda3543be5d3dca81d2550, type: 2}
+    description: tile_13
+  - tileId: 14
+    tile: {fileID: 11400000, guid: b6fbf65e6d7bbe9498925122a45c1130, type: 2}
+    description: tile_14
+  - tileId: 15
+    tile: {fileID: 11400000, guid: 9df7657e60885ae47a96422269bfbd77, type: 2}
+    description: tile_15
+  - tileId: 16
+    tile: {fileID: 11400000, guid: b7a3c2d346de33444b9fa8459d08043e, type: 2}
+    description: tile_16
+  - tileId: 17
+    tile: {fileID: 11400000, guid: 22eb4225c287d22479620a220a0c4992, type: 2}
+    description: tile_17
+  - tileId: 18
+    tile: {fileID: 11400000, guid: c825d8fccb2eca9478da7cee57a43678, type: 2}
+    description: tile_18

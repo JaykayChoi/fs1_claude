@@ -14,6 +14,13 @@ namespace FS1.Core.Config
         [Tooltip("Number of times the homestead area has been expanded. 0 = initial DefaultTiles.")]
         public int expansionCount;
 
+        [Header("Homestead Map Settings")]
+        public int HomesteadMapSizeInTiles = 200;
+        public int HomesteadSeaBandWidth = 49;
+        public int HomesteadSandSeaBandWidth = 1;
+        public int HomesteadSandBandWidth = 1;
+        public int HomesteadGrassSandBandWidth = 1;
+
         [Header("Ocean Settings")]
         public OceanSpeedMode oceanSpeedMode = OceanSpeedMode.Fixed;
 
