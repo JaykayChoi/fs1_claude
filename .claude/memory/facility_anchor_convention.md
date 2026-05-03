@@ -15,11 +15,6 @@ type: reference
 - Stored as `(originCell, widthTiles, depthTiles)` in CMS where `originCell` is the south-most cell of the diamond footprint.
 - Footprint occupies cells `(originCell.x .. originCell.x + widthTiles - 1, originCell.y .. originCell.y + depthTiles - 1)`. In iso, increasing `x` moves NE and increasing `y` moves NW; `originCell` is the southernmost cell of the resulting diamond shape.
 
-### Sprite pivot
-
-- Pivot is `(0.5, 0)` — bottom-center of the sprite texture (Unity pixel-space `(spriteWidth * 0.5, 0)`).
-- Pivot-at-foot keeps Y-sort correct under Custom Axis `(0, 1, 0)`: lower transform.y draws in front, so a character standing south of the building draws in front and a character north draws behind.
-
 ### World placement
 
 Given `originCell = (cx, cy)`, Unity `grid.cellSize = (1, 0.5, 1)`:
@@ -67,7 +62,7 @@ There is no separate "sprite size" column. `Width × Height` = footprint = colli
 
 ### Y-sort
 
-`SortingLayerName = "GameplayYSort"`, `SpriteSortPoint = Pivot`. Custom Axis `(0, 1, 0)` on the camera sorts by `transform.y` descending — higher world y draws first (behind), lower world y draws last (in front). The facility's pivot at the south vertex means the building draws in front of anything to its north and behind anything to its south. No manual `sortingOrder` math needed.
+`SortingLayerName = "GameplayYSort"`, `SpriteSortPoint = Pivot`. Custom Axis `(0, 1, 0)` on the camera sorts by `transform.y` descending — higher world y draws first (behind), lower world y draws last (in front). The facility's pivot at the south vertex means the building draws in front of anything to its north and behind anything to its south. No manual `sortingOrder` math needed for facilities. (PlayerController is an exception — it sets `sortingOrder` manually every frame; see `tile_grid_system.md`.)
 
 ### Coordinate transforms
 

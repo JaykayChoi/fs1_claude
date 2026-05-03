@@ -30,10 +30,11 @@ Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instanc
 
 ## Y-sort Rules
 
-- Camera: `transparencySortMode = CustomAxis`, axis `(0, 1, 0)`. Authoritative source is the URP 2D Renderer Data asset (`m_TransparencySortMode = 4`, axis `(0,1,0)`); `CameraTransparencySortSetup` is a runtime safety net.
-- Sorting Layers (top-to-bottom draw order): `Ground` < `GameplayYSort` < `Foreground` < `UI`.
+- Camera: `transparencySortMode = CustomAxis`, axis `(0, 1, 0)`. Authoritative source is the URP 2D Renderer Data asset (`m_TransparencySortMode = 3`, axis `(0,1,0)`); `CameraTransparencySortSetup` is a runtime safety net.
+- Sorting Layers (top-to-bottom draw order): `Ground` < `GameplayYSort` < `Foreground` < `UI`. (`Objects` 레이어도 TagManager에 존재하나 현재 미사용.)
 - Per-Tilemap settings: visual ground layers may use `TilemapRenderer.Mode = Chunk`; any Y-sorted tilemap MUST use `Mode = Individual`. `TilemapRendererValidator` warns at scene load if violated.
 - Per-SpriteRenderer settings: `sortingLayerName = SortingLayerUtil.GameplayYSort`, `spriteSortPoint = SpriteSortPoint.Pivot`. Mari sprite pivot is set to foot-center via the Sprite Editor (the runtime `Sprite.Create` slicing was removed in favor of `Resources.LoadAll<Sprite>` so the editor pivot reaches runtime).
+- **PlayerController exception**: Mari uses an additional manual `sortingOrder` override every frame — `sortingOrder = -(Mathf.RoundToInt(footY * 100))` where `footY = transform.position.y - 0.8f`. Facilities and objects rely solely on the CustomAxis transparency sort; the player uses this explicit integer sort on top of it.
 
 ## Character
 
@@ -41,7 +42,6 @@ Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instanc
 |---|---|
 | Sprite Size | 150x162 px (sheet: 750x648, 5 cols x 4 rows) |
 | PPU | 200 |
-| Size Relative to Tile | ~0.75 x 0.8 tiles |
 | Management | 1 sprite sheet per character |
 
 ## Camera Visible Area (Orthographic Size = 10)
@@ -82,121 +82,65 @@ Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instanc
 | Large Barn | 5x2 | 5x3 | 320x192 |
 | Main Building | 3x3 | 3x4 | 192x256 |
 
+## Homestead Owned Area Coordinate Rules
+
+### Map Size
+
+`HomesteadScene` always generates the full map at:
+
+```
+GameConfig.HomesteadMapSideLengthInTiles × GameConfig.HomesteadMapSideLengthInTiles
+```
+
+### Owned Area Side Length
+
+```csharp
+ownedAreaSideLength =
+    FS1.Cms.HomesteadInitialOwnedAreaSideLengthInTiles
+    + AccountStore.HomesteadExpansionCount
+    * FS1.Cms.HomesteadExpansionStepSideLengthInTiles;
+```
+
+All units are **tile counts per side**.
+
+### Coordinate System
+
+- Bottom-left corner of the full map = `(0, 0)`
+- A 200×200 map spans `x = 0~199`, `y = 0~199`
+
+### Owned Area Origin Calculation
+
+The reference area is the **center 100×100 region** of the full map.
+
+```csharp
+maxOwnedAreaSideLength = 100;
+
+baseOriginX = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
+baseOriginY = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
+
+ownedAreaOriginX = baseOriginX + (maxOwnedAreaSideLength - ownedAreaSideLength) / 2;
+ownedAreaOriginY = baseOriginY;
+```
+
+**Expansion direction:** The owned area does NOT expand toward the bottom-right (sea). It expands on the other 3 sides — left, top-left, top.  
+As a result, `ownedAreaOriginX` decreases as expansion grows, while `ownedAreaOriginY` stays fixed.
+
+### Reference Test Cases
+
+Conditions: `HomesteadMapSideLengthInTiles=200`, `InitialOwnedAreaSideLength=20`, `ExpansionStepSideLength=20`
+
+| HomesteadExpansionCount | ownedAreaSideLength | ownedAreaOrigin | x range   | y range    |
+|------------------------:|--------------------:|-----------------|-----------|------------|
+| 0                       | 20                  | `(90, 50)`      | `90~109`  | `50~69`    |
+| 1                       | 40                  | `(80, 50)`      | `80~119`  | `50~89`    |
+| 2                       | 60                  | `(70, 50)`      | `70~129`  | `50~109`   |
+| 3                       | 80                  | `(60, 50)`      | `60~139`  | `50~129`   |
+| 4                       | 100                 | `(50, 50)`      | `50~149`  | `50~149`   |
+
 ## Related Documents
 
 - [facility_anchor_convention.md](facility_anchor_convention.md) — Sprite pivot + world-placement rules
 - [ai_facility_image_postprocessing.md](ai_facility_image_postprocessing.md) — AI image post-processing (alpha stripping, crop/fit, footprint inference)
-
-## Island Design System
-
-### AI Reference Art Pipeline
-
-The island is designed using a two-stage AI-assisted pipeline:
-
-1. **Reference Art Map**: AI generates a detailed island illustration composed for isometric quarter-view (Hay Day / classic isometric farm-sim style)
-   - This is NOT used directly in-game — it serves as a visual reference
-   - Shows terrain variety, tree/rock placement, elevation, paths, NPC settlements, etc.
-   - Style reference: `reference/stardew_valley/` is **legacy top-down** — kept for feature technique reference (translucent occlusion etc.), not for view style targets
-
-2. **Claude Analysis → Feature Map**: Claude analyzes the reference art to extract:
-   - Region types (meadow, forest, rocky, beach, water, etc.)
-   - Object density per region (dense trees, sparse rocks, etc.)
-   - Elevation hints (coastal flat, inland hills, highland cliffs)
-   - NPC settlement locations
-   - Player starting area
-
-3. **Procedural Generation**: Code uses the feature map to:
-   - Assign ground tile variants per region (weighted random)
-   - Spawn clearable objects at appropriate densities
-   - Place elevation transitions (slopes/stairs)
-   - Define player expansion boundaries
-
-### Elevation System
-
-Characters cannot jump. Different terrain heights require stairs/slopes to traverse.
-
-| Area | Elevation | Terrain |
-|---|---|---|
-| Beach, Dock | 0 | Sand |
-| Coastal plains, Player start | 1 | Grass |
-| Inland hills, Jungle | 2 | Jungle / Grassland |
-| Highlands | 3 | Rocky Terrain |
-
-Slope tiles are auto-placed at elevation boundaries where adjacent tiles differ by 1 level.
-
-### Ground Tiles
-
-Each ground tile is 64x64 px. Multiple variants per terrain type for natural variety.
-
-| Terrain | Variants | Description |
-|---|---|---|
-| Grass (lush) | 4+ | Dense green grass, default meadow |
-| Grass (sparse) | 4+ | Thinner grass, some dirt showing |
-| Grass (flowers) | 4+ | Grass with wildflowers (yellow, pink, white) |
-| Dirt | 4+ | Bare earth, farm-ready soil |
-| Farm soil | 2+ | Tilled dark brown farmland |
-| Sand | 4+ | Beach sand with shells, pebbles |
-| Rocky ground | 4+ | Stone surface, gravel, cracks |
-| Jungle floor | 4+ | Dark green, fallen leaves, ferns, moss |
-| Water (shallow) | 4+ | Turquoise, wave ripples, caustics |
-| Water (deep) | 4+ | Dark navy, deep wave patterns |
-| Dirt path | 4+ | Packed earth walking path |
-| Stone path | 2+ | Cobblestone/flagstone path |
-| Wood plank | 2+ | Dock/pier wooden boards |
-| Cliff edge | 4 dir | Elevation boundary edge (N/S/E/W) |
-| Slope/stairs | 4 dir | Walkable elevation transition (N/S/E/W) |
-
-### Terrain Transitions
-
-Where two terrain types meet, transition tiles blend them naturally:
-- Grass ↔ Sand (shoreline)
-- Grass ↔ Jungle (forest edge)
-- Grass ↔ Rocky (highland edge)
-- Sand ↔ Water (waterline)
-- Water ↔ DeepWater (depth change)
-
-Transitions use RuleTile to auto-select based on neighboring tile types.
-
-### Clearable Objects (Facility System)
-
-Natural obstacles are placed ON TOP of ground tiles as **facilities** (using the existing facility system). This allows them to be interacted with, have HP, and be removed by tools.
-
-| Object | Tile Size | Tool | Drop | Biome |
-|---|---|---|---|---|
-| Palm tree | 1x1 (sprite 1x2) | Axe | Wood, Coconut | Beach, Coastal |
-| Broad-leaf tree | 1x1 (sprite 1x2) | Axe | Wood, Sap | Grassland, Jungle |
-| Pine tree | 1x1 (sprite 1x2) | Axe | Wood, Pine cone | Highland |
-| Small rock | 1x1 | Pickaxe | Stone | All |
-| Medium boulder | 1x1 | Pickaxe | Stone, Ore | Rocky, Highland |
-| Large boulder | 2x1 | Pickaxe | Stone, Ore, Gems | Rocky |
-| Bush | 1x1 | Axe | Wood, Berries | Grassland, Jungle |
-| Tall grass | 1x1 | Scythe | Fiber, Seeds | All land |
-| Tree stump | 1x1 | Axe | Wood | All land |
-| Fallen log | 2x1 | Axe | Wood | Forest, Jungle |
-| Reeds | 1x1 | Scythe | Fiber | Water edge |
-
-**Rules:**
-- Objects use footprint/sprite size separation (same as buildings)
-- Each object has HP — multiple hits required for larger objects
-- Clearing reveals the ground tile underneath → flat ground for building
-- Objects may regrow over time on unoccupied, un-built tiles
-- Spawn density varies by region (40-60% coverage in forests, 10-20% in meadows)
-
-### NPC Settlements
-
-NPC settlements are NOT rigid zone boundaries. They are small clusters of:
-- 1-3 houses (facility objects)
-- A small farm plot (tilled soil tiles)
-- Optionally a shop stall (facility object)
-
-Scattered around the outer island (5-6 settlements), blending into the natural landscape. NPC count and placement can be adjusted independently of terrain.
-
-### Player Expansion
-
-- Player starts in a small cleared area near the south coast (~8-10% of land)
-- Can expand up to 10x initial size by investing resources
-- Expansion is defined by region boundaries, NOT by the AI reference image
-- Expansion reveals new terrain (with clearable objects to remove before building)
 
 ## Passability System
 
@@ -207,17 +151,17 @@ Scattered around the outer island (5-6 settlements), blending into the natural l
 - `IsPassable(Vector3Int)` simply tests `!colliderTilemap.HasTile(cell)`.
 - `FacilitySpawner` calls `Block` for `!IsPassable` facilities; `BuildPlacementService.TryConfirm` calls `Block` after a placement is confirmed; `FacilityEditController` calls `Unblock` on entering edit mode and `Block` on exit.
 - `ObjectSpawner` (trees/rocks/grass) does NOT block — these are visual decoration only to avoid invisible blockers under user-walkable cells.
-- The map perimeter is painted with the same blocker tile in `Tilemap-Collider` to bound Mari to the play area.
+- The map perimeter is painted with the same blocker tile in `Tilemap-Collider` to bound Mari to the play area. (에디터에서 수동으로 직접 칠한 것 — 런타임 코드로 강제되지 않음.)
 
 ### Blocking Tile Spec
 
-The blocker `Tile` asset must use a 64×64 px sprite at PPU=64 with `colliderType = Tile.ColliderType.Grid`. A 1×1 px PPU=1 tile produces zero collision because the composite collider ignores its near-zero geometry.
+The blocker `Tile` asset (`cube08-a.asset`) must have `colliderType = Tile.ColliderType.Grid`. A 1×1 px PPU=1 tile produces zero collision because the composite collider ignores its near-zero geometry.
 
 ## Character Collider
 
 - **Type**: CircleCollider2D
-- **Radius**: 0.25 units
-- **Offset**: `(0, -0.6)` — positioned at the character's feet
+- **Radius**: 0.05 units
+- **Offset**: `(0, -0.3)` — positioned at the character's feet
 - Keeps the collision point at ground level, consistent with the foot pivot used for Y-sort
 
 ## Implementation Gotchas
@@ -229,7 +173,7 @@ The blocker `Tile` asset must use a 64×64 px sprite at PPU=64 with `colliderTyp
 - Any tilemap on `GameplayYSort` MUST set `TilemapRenderer.mode = Individual`. The default `Chunk` mode batches tiles into a single mesh and breaks per-tile Y-sort. `TilemapRendererValidator` warns at scene load when violated.
 
 ### Character Collider Placement
-- The `CircleCollider2D` must sit at the character's feet (offset `-0.6` from the sprite-renderer center) so collision aligns with the foot-pivot Y-sort reference. A center-placed collider produces collision a tile away from where the player visually stands.
+- The `CircleCollider2D` must sit at the character's feet (offset `-0.3` from the sprite-renderer center) so collision aligns with the foot-pivot Y-sort reference. A center-placed collider produces collision a tile away from where the player visually stands.
 
 ### Sprite Pivot vs Runtime Slicing
 - The Sprite Editor `.meta` pivot only takes effect when Unity itself slices the sprite. Manual `Sprite.Create(..., new Vector2(...))` ignores the asset pivot. Mari's frames are loaded via `Resources.LoadAll<Sprite>("Art/Characters/SDNPCAnim_Mari")` so the editor-set foot pivot reaches the runtime sprite.

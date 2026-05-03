@@ -26,7 +26,6 @@ type: feedback
 - Tile size: **64x64 px**, PPU=64 (1 tile = 1 Unity unit)
 - All facilities/objects: **NxM tile** units, pixel width = tile count × 64px
 - Footprint (collision) and sprite size are separate: sprite extends above footprint for height
-- Rendering: **Y-sort, Custom Axis (0, 1, 0)** (characters walk behind upper portion of buildings)
 - Character: sprite sheet per character, PPU=200 (Mari: 150x162 px)
 
 ## View-Mode

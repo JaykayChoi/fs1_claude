@@ -12,7 +12,7 @@ type: project
 
 - **Genre:** Idle automation industrial town management simulation
 - **Platform:** Mobile / PC
-- **Graphics:** 2D top-down rectangular grid + top-down composed sprites (tropical storybook style)
+- **Graphics:** HomesteadScene — 2D QuarterView isometric grid (cellSize 1×0.5×1, diamond layout) + isometric composed sprites (tropical storybook style). OceanScene — top-down aerial view (screen-space per-pixel tile shader)
 - **Reference Games:** Arknights: Endfield, EverTown, Hay Day, Factorio
 
 ## Core Systems
@@ -47,6 +47,6 @@ type: project
 - Multi-thread narrative (twist/growth/relationship/mystery types)
 
 ## Technical Design
-- System: 2D top-down rectangular grid, Y-Sorting depth ordering
-- Building/character sprites composed for top-down 3/4 view (roof + front wall visible)
+- HomesteadScene: 2D QuarterView isometric grid (cellSize 1×0.5×1), Y-Sorting depth ordering. Building/character sprites composed for QuarterView 3/4 perspective (roof + front wall visible)
+- OceanScene: top-down aerial view, rectangular grid (2160×1080), screen-space per-pixel tile shader
 - Logistics items: grid movement between tile center points + visual interpolation

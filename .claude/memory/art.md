@@ -29,10 +29,6 @@ type: reference
 ## Facility/Object Spec
 
 - All facilities: **NxM tile** units (CMS `Width × Height` = footprint cells = collision cells)
-- Sprite PNG width is typically `Width × 64` px. Sprite PNG height may exceed `Height × 64` px when the building has a roof/canopy that visually extends above the footprint — extra pixels render above the footprint without affecting collision, sorted correctly via Y-sort.
-- **Anchor**: pivot `(0.5, 0)` (bottom-center) sits at the south vertex of the anchor cell's diamond. `FacilitySpawner` positions via `grid.CellToWorld(anchor)`. Full rules: [facility_anchor_convention.md](facility_anchor_convention.md).
-- **Y-sort**: Custom Axis `(0, 1, 0)` on the camera sorts by `transform.y` descending — characters walk behind buildings whose pivot y is greater (further up on screen).
-- **TopDown archive**: see `facility_anchor_convention.md` for the legacy rectangular rule. Do not use for new art.
 
 ## Island Art Pipeline (AI-Generated)
 

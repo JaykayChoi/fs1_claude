@@ -8,7 +8,8 @@ namespace FS1.Game.World
     /// <summary>
     /// Homestead/QV ambient object spawner. Drops trees, rocks and grass onto
     /// passable cells inside playableArea, enforcing a minimum 1-cell gap
-    /// between trees, and blocks the resulting footprints via PassabilityManager.
+    /// between trees. Does NOT block passability — objects are visual decoration
+    /// only; blocking is reserved for facilities placed by FacilitySpawner.
     /// All cell <-> world transforms go through IGridCoordinateService.
     /// </summary>
     public sealed class ObjectSpawner : MonoBehaviour
