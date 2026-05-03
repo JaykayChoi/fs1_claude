@@ -8,33 +8,33 @@ package cms
 
 // Int32
 const (
-	ChatSendCooltimeMsec      int32 = 500
-	DevAccountMinLength       int32 = 2
-	DevAccountMaxLength       int32 = 10
-	DevPasswordMinLength      int32 = 2
-	DevPasswordMaxLength      int32 = 8
-	NicknameMinLength         int32 = 2
-	NicknameMaxLength         int32 = 12
-	ResetCycleHour            int32 = 0
-	ResetCycleWeekday         int32 = 1
-	ResetCycleDay             int32 = 1
-	PlayerPreferenceMaxLen    int32 = 10000
-	RankingRefreshIntervalSec int32 = 5
-	MailboxSize               int32 = 50
-	BurstChatIntervalSec      int32 = 10
-	BurstChatLimit            int32 = 5
-	RedeemCodeMinLength       int32 = 1
-	RedeemCodeMaxLength       int32 = 16
-	GuildMaxApplicants        int32 = 50
-	GuildContribPerDonation   int32 = 100
-	GuildCreateCost           int32 = 1000
-	GuildMaxRecommend         int32 = 10
-	EmailCodeMaxTryCnt        int32 = 3
-	DefaultPosX               int32 = 0
-	DefaultPosY               int32 = 0
-	DefaultTiles              int32 = 100
-	TilesPerExpansion         int32 = 20
-	MaxExpansionCount         int32 = 30
+	ChatSendCooltimeMsec                       int32 = 500
+	DevAccountMinLength                        int32 = 2
+	DevAccountMaxLength                        int32 = 10
+	DevPasswordMinLength                       int32 = 2
+	DevPasswordMaxLength                       int32 = 8
+	NicknameMinLength                          int32 = 2
+	NicknameMaxLength                          int32 = 12
+	ResetCycleHour                             int32 = 0
+	ResetCycleWeekday                          int32 = 1
+	ResetCycleDay                              int32 = 1
+	PlayerPreferenceMaxLen                     int32 = 10000
+	RankingRefreshIntervalSec                  int32 = 5
+	MailboxSize                                int32 = 50
+	BurstChatIntervalSec                       int32 = 10
+	BurstChatLimit                             int32 = 5
+	RedeemCodeMinLength                        int32 = 1
+	RedeemCodeMaxLength                        int32 = 16
+	GuildMaxApplicants                         int32 = 50
+	GuildContribPerDonation                    int32 = 100
+	GuildCreateCost                            int32 = 1000
+	GuildMaxRecommend                          int32 = 10
+	EmailCodeMaxTryCnt                         int32 = 3
+	DefaultPosX                                int32 = 0
+	DefaultPosY                                int32 = 0
+	HomesteadInitialOwnedAreaSideLengthInTiles int32 = 20
+	HomesteadExpansionStepSideLengthInTiles    int32 = 4
+	HomesteadMaxExpansionCount                 int32 = 20
 )
 
 // Float32

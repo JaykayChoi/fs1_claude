@@ -11,11 +11,11 @@ namespace FS1.Core.Config
         public ControlMode controlMode = ControlMode.Manual;
 
         [Header("Homestead Expansion (temporary; will move to server data)")]
-        [Tooltip("Number of times the homestead area has been expanded. 0 = initial DefaultTiles.")]
+        [Tooltip("Number of times the homestead area has been expanded. 0 = initial HomesteadInitialOwnedAreaSideLengthInTiles.")]
         public int expansionCount;
 
         [Header("Homestead Map Settings")]
-        public int HomesteadMapSizeInTiles = 200;
+        public int HomesteadMapSideLengthInTiles = 200;
         public int HomesteadSeaBandWidth = 49;
         public int HomesteadSandSeaBandWidth = 1;
         public int HomesteadSandBandWidth = 1;

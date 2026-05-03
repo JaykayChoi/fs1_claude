@@ -30,7 +30,7 @@ namespace FS1.Game.World
 
         public int ExpansionCount => gameConfig != null ? gameConfig.expansionCount : 0;
 
-        public int CurrentSideLength => DefaultTiles + ExpansionCount * TilesPerExpansion;
+        public int CurrentSideLength => HomesteadInitialOwnedAreaSideLengthInTiles + ExpansionCount * HomesteadExpansionStepSideLengthInTiles;
 
         public bool Contains(Vector3Int cell)
         {
@@ -60,8 +60,8 @@ namespace FS1.Game.World
 
         private const int MapCenter = 100;
 
-        private static int DefaultTiles => FS1.Cms.DefaultTiles.Value;
+        private static int HomesteadInitialOwnedAreaSideLengthInTiles => FS1.Cms.HomesteadInitialOwnedAreaSideLengthInTiles.Value;
 
-        private static int TilesPerExpansion => FS1.Cms.TilesPerExpansion.Value;
+        private static int HomesteadExpansionStepSideLengthInTiles => FS1.Cms.HomesteadExpansionStepSideLengthInTiles.Value;
     }
 }

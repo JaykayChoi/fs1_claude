@@ -23,7 +23,7 @@ namespace FS1.Game.World
         {
             ValidateReferences();
 
-            mapSize = gameConfig.HomesteadMapSizeInTiles;
+            mapSize = gameConfig.HomesteadMapSideLengthInTiles;
             tileIds = new int[mapSize, mapSize];
 
             groundTilemap.ClearAllTiles();
