@@ -1,99 +1,84 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GameDebug
 {
     /// <summary>
-    /// Rectangle-only grid overlay helper for the TopDown scene.
-    /// ConsoleCommand finds this via FindFirstObjectByType and calls Draw().
+    /// QV-active grid overlay for the in-game console (`grid` command).
+    /// Draws iso-diamond cell outlines using a runtime Mesh with
+    /// MeshTopology.Lines so the overlay is visible in both Scene and
+    /// Game view. Cell range is +/- radius around (0,0).
     /// </summary>
     public sealed class ConsoleCommandGridOverlay : MonoBehaviour
     {
         private GameObject overlayGo;
 
-        /// <summary>
-        /// Draws a rectangular axis-aligned grid overlay covering mapW x mapH tiles.
-        /// The grid parameter is accepted for interface parity but not used —
-        /// rectangle layout world positions are computed directly.
-        /// Emits a log line so ConsoleCommand can confirm the rectangle path ran.
-        /// </summary>
-        public void Draw(int mapW, int mapH, float halfW, float halfH, Grid grid)
+        public bool IsActive => overlayGo != null;
+
+        public void Draw(UnityEngine.Grid grid, int radius, Vector3Int center = default)
         {
+            if (grid == null)
+            {
+                return;
+            }
+
             Destroy();
 
             overlayGo = new GameObject("DebugGridOverlay");
+            overlayGo.transform.SetParent(transform, false);
 
-            DrawRectangleGrid(mapW, mapH, (int)halfW, (int)halfH);
+            var verts = new List<Vector3>();
+            var indices = new List<int>();
 
-            Debug.Log("[ConsoleCommandGridOverlay] Rectangle grid overlay drawn.");
+            float hx = grid.cellSize.x * 0.5f;
+            float hy = grid.cellSize.y * 0.5f;
+
+            for (int x = center.x - radius; x <= center.x + radius; x++)
+            {
+                for (int y = center.y - radius; y <= center.y + radius; y++)
+                {
+                    Vector3 c = grid.GetCellCenterWorld(new Vector3Int(x, y, 0));
+                    int baseIdx = verts.Count;
+                    verts.Add(c + new Vector3(0f, hy, 0f));   // top
+                    verts.Add(c + new Vector3(hx, 0f, 0f));   // right
+                    verts.Add(c + new Vector3(0f, -hy, 0f));  // bottom
+                    verts.Add(c + new Vector3(-hx, 0f, 0f));  // left
+
+                    indices.Add(baseIdx);     indices.Add(baseIdx + 1);
+                    indices.Add(baseIdx + 1); indices.Add(baseIdx + 2);
+                    indices.Add(baseIdx + 2); indices.Add(baseIdx + 3);
+                    indices.Add(baseIdx + 3); indices.Add(baseIdx);
+                }
+            }
+
+            var mesh = new Mesh();
+            mesh.indexFormat = verts.Count > 65000
+                ? UnityEngine.Rendering.IndexFormat.UInt32
+                : UnityEngine.Rendering.IndexFormat.UInt16;
+            mesh.SetVertices(verts);
+            mesh.SetIndices(indices.ToArray(), MeshTopology.Lines, 0);
+
+            overlayGo.AddComponent<MeshFilter>().mesh = mesh;
+            var mr = overlayGo.AddComponent<MeshRenderer>();
+            var mat = new Material(Shader.Find("Sprites/Default"));
+            mat.color = new Color(0f, 1f, 0f, 0.6f);
+            mr.material = mat;
+            mr.sortingLayerName = "Foreground";
+            mr.sortingOrder = 9999;
         }
 
-        /// <summary>
-        /// Destroys the overlay if it exists.
-        /// </summary>
         public void Destroy()
         {
             if (overlayGo != null)
             {
-                Object.Destroy(overlayGo);
+                UnityEngine.Object.Destroy(overlayGo);
                 overlayGo = null;
             }
         }
 
-        /// <summary>
-        /// Returns true if the overlay is currently visible.
-        /// </summary>
-        public bool IsActive => overlayGo != null;
-
-        private void DrawRectangleGrid(
-            int mapW, int mapH, int halfW, int halfH)
+        private void OnDisable()
         {
-            var lr = overlayGo.AddComponent<LineRenderer>();
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startColor = new Color(1f, 1f, 1f, 0.15f);
-            lr.endColor = new Color(1f, 1f, 1f, 0.15f);
-            lr.startWidth = 0.02f;
-            lr.endWidth = 0.02f;
-            lr.sortingLayerName = "Objects";
-            lr.sortingOrder = 9999;
-
-            var positions = new System.Collections.Generic.List<Vector3>();
-            float minX = -halfW;
-            float maxX = mapW - halfW;
-            float minY = -halfH;
-            float maxY = mapH - halfH;
-
-            for (int y = 0; y <= mapH; y++)
-            {
-                float wy = y - halfH;
-                if (y % 2 == 0)
-                {
-                    positions.Add(new Vector3(minX, wy, 0));
-                    positions.Add(new Vector3(maxX, wy, 0));
-                }
-                else
-                {
-                    positions.Add(new Vector3(maxX, wy, 0));
-                    positions.Add(new Vector3(minX, wy, 0));
-                }
-            }
-
-            for (int x = 0; x <= mapW; x++)
-            {
-                float wx = x - halfW;
-                if (x % 2 == 0)
-                {
-                    positions.Add(new Vector3(wx, minY, 0));
-                    positions.Add(new Vector3(wx, maxY, 0));
-                }
-                else
-                {
-                    positions.Add(new Vector3(wx, maxY, 0));
-                    positions.Add(new Vector3(wx, minY, 0));
-                }
-            }
-
-            lr.positionCount = positions.Count;
-            lr.SetPositions(positions.ToArray());
+            Destroy();
         }
     }
 }

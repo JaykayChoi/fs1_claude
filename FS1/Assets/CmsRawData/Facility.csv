@@ -1,4 +1,4 @@
-﻿OID,No,ItemNo,FacilityType,ConstructCategory,Image,MaterialItemNos,MaterialItemAmounts,Width,Height,Sprite,IsPassable,IsStorable,IsMovable
+﻿OID,No,ItemNo,FacilityType,ConstructCategory,Image,MaterialItemNos,MaterialItemAmounts,Width,Height,Sprite,IsPassable,IsKeepable,IsMovable
 1,1,1000,House,None,,"(1)","",3,3,Facility_House1,FALSE,FALSE,TRUE
 10,10,1009,Cropland,PrimarySite,,"(1)","(100)",4,4,Facility_Cropland,FALSE,TRUE,TRUE
 11,11,1010,Manufactory,SecondarySite,,"(1)","(1000)",3,3,Facility_Windmill,FALSE,TRUE,TRUE

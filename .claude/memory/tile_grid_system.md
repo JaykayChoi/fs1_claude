@@ -6,12 +6,34 @@
 |---|---|---|
 | Tile Image Size | **64x64 px** | RGBA, transparent background |
 | Pixels Per Unit (PPU) | **64** | 1 tile = 1 Unity unit |
-| Grid Cell Size | **1 x 1** (TopDown) / **1 x 0.5** (QV archive) | TopDown = square; QV = isometric diamond (2:1) |
-| Grid Cell Layout | **Rectangle** (TopDown) / **Isometric** (QV archive) | Authored at scene level; `RuntimeGridSwitcher` deleted |
+| Grid Cell Size | **1 x 0.5 x 1** (QV active) / **1 x 1** (TopDown archive) | QV = isometric diamond (2:1); TopDown = square |
+| Grid Cell Layout | **Isometric** (QV active, `HomesteadScene.unity`) / **Rectangle** (TopDown archive, `IslandScene.unity`) | Static editor-authored tilemaps; no runtime grid switching |
 | Camera | **Orthographic** | size = 10 |
-| View Style | **2D TopDown (Rectangle grid) — primary** | QuarterView lives under `*QV.cs` suffix + `MainSceneQV.unity` as frozen archive (2026-04-19) |
-| Archive policy | `*QV` types carry `[System.Obsolete(...)]` and `#pragma warning disable 618` — do NOT extend; all new features go on TopDown only |
-| Rendering | **Y-sort** | Characters walk behind upper portion of buildings |
+| View Style | **QuarterView (Isometric grid) — primary** | TopDown lives under `*TopDown.cs` suffix + `IslandScene.unity` as frozen archive |
+| Archive policy | `*TopDown` types carry `[System.Obsolete(...)]` and `#pragma warning disable 618` — do NOT extend; all new features go on QuarterView only |
+| Rendering | **Y-sort, Custom Axis (0, 1, 0)** | Sorting layers Ground / GameplayYSort / Foreground / UI; SpriteSortPoint=Pivot; TilemapRenderer.Mode=Individual on Y-sorted tilemaps |
+
+## Coordinate Transform Rules
+
+All cell ↔ world transforms MUST go through `IGridCoordinateService` (`FS1.Game.World`). Manual iso math is forbidden in non-archive code. Verification: `Grep "(x-y)*0.5", "wx + 2*wy"` over `FS1/Assets/Scripts/**/*.cs` excluding `*TopDown.cs` returns 0 matches.
+
+`IGridCoordinateService` API (6 methods):
+
+- `WorldToCell(Vector3) -> Vector3Int`
+- `CellToWorld(Vector3Int) -> Vector3`
+- `CellToCenterWorld(Vector3Int) -> Vector3` (for snapping spawn / preview positions)
+- `WorldAabbToCandidateCellBounds(Bounds, int z = 0) -> BoundsInt` (samples all 4 AABB corners — iso AABB does not map to a rectangle in cell space)
+- `MakeFootprintBounds(Vector3Int anchor, Vector2Int size, int z = 0) -> BoundsInt`
+- `EnumerateCells(BoundsInt) -> IEnumerable<Vector3Int>`
+
+Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instance past `OnDestroy`.
+
+## Y-sort Rules
+
+- Camera: `transparencySortMode = CustomAxis`, axis `(0, 1, 0)`. Authoritative source is the URP 2D Renderer Data asset (`m_TransparencySortMode = 4`, axis `(0,1,0)`); `CameraTransparencySortSetup` is a runtime safety net.
+- Sorting Layers (top-to-bottom draw order): `Ground` < `GameplayYSort` < `Foreground` < `UI`.
+- Per-Tilemap settings: visual ground layers may use `TilemapRenderer.Mode = Chunk`; any Y-sorted tilemap MUST use `Mode = Individual`. `TilemapRendererValidator` warns at scene load if violated.
+- Per-SpriteRenderer settings: `sortingLayerName = SortingLayerUtil.GameplayYSort`, `spriteSortPoint = SpriteSortPoint.Pivot`. Mari sprite pivot is set to foot-center via the Sprite Editor (the runtime `Sprite.Create` slicing was removed in favor of `Resources.LoadAll<Sprite>` so the editor pivot reaches runtime).
 
 ## Character
 
@@ -24,12 +46,12 @@
 
 ## Camera Visible Area (Orthographic Size = 10)
 
-Tile counts below are **TopDown rectangular cells** (cellSize 1 × 1). With orthographic size = 10, the visible height spans 20 Unity units = 20 tiles.
+`HomesteadScene` uses an iso grid (`cellSize = (1, 0.5, 1)`). At orthographic size = 10 the camera spans 20 world units vertically; one iso cell occupies 0.5 world units in y, so ~40 cell-rows are visible. Horizontal cell count depends on aspect ratio (each cell occupies 1 world unit in x, but cells stagger).
 
-| Resolution | Horizontal (tiles) | Vertical (tiles) |
+| Resolution | World units (W × H) | Approx visible cells (NE × NW diagonals) |
 |---|---|---|
-| 1920x1080 (16:9) | ~35.6 | 20 |
-| 1080x1920 (9:16, mobile portrait) | ~11.25 | 20 |
+| 1920x1080 (16:9) | ~35.6 × 20 | ~36 × 40 |
+| 1080x1920 (9:16, mobile portrait) | ~11.25 × 20 | ~12 × 40 |
 
 ## 64x64 Tile Size Rationale
 
@@ -62,9 +84,7 @@ Tile counts below are **TopDown rectangular cells** (cellSize 1 × 1). With orth
 
 ## Related Documents
 
-- [ground_map_system.md](ground_map_system.md) — How to change ground map image or resize the map
-- [facility_anchor_convention.md](facility_anchor_convention.md) — Sprite pivot + world-placement rules for TopDown rectangular grid (and QV archive)
-- [facility_sprite_prompt_template.md](facility_sprite_prompt_template.md) — AI image-generation prompt template for TopDown facility sprites
+- [facility_anchor_convention.md](facility_anchor_convention.md) — Sprite pivot + world-placement rules
 - [ai_facility_image_postprocessing.md](ai_facility_image_postprocessing.md) — AI image post-processing (alpha stripping, crop/fit, footprint inference)
 
 ## Island Design System
@@ -180,80 +200,42 @@ Scattered around the outer island (5-6 settlements), blending into the natural l
 
 ## Passability System
 
-PassabilityManager manages tile blocking for water, objects, and buildings via a dedicated collider tilemap layer.
+`PassabilityManager` (pure C#, scene-scoped via VContainer) manages tile blocking via a dedicated invisible collider tilemap.
 
-- **Water tiles**: marked impassable at the tilemap level
-- **Objects/buildings**: footprint tiles written to the collider tilemap on spawn/placement
-- **Collider tilemap**: a separate invisible tilemap layer with TilemapCollider2D + CompositeCollider2D used exclusively for physics blocking
-- Passability is updated dynamically when clearable objects are removed or buildings are placed/demolished
+- `Tilemap-Collider` GameObject (child of `Grid`) holds `Tilemap` + `TilemapCollider2D` + `CompositeCollider2D` + static `Rigidbody2D`. No `TilemapRenderer` is added — the collider tilemap is invisible.
+- `PassabilityManager.Block(BoundsInt)` writes a blocker `Tile` (`Assets/Art/Tiles/Plains/Isometric/Colliders/ColliderTiles/cube08-a.asset`, wired via `HomesteadLifetimeScope.blockerTile`) into the bounds. `Unblock(BoundsInt)` clears them. Both raise `BlockChanged`.
+- `IsPassable(Vector3Int)` simply tests `!colliderTilemap.HasTile(cell)`.
+- `FacilitySpawner` calls `Block` for `!IsPassable` facilities; `BuildPlacementService.TryConfirm` calls `Block` after a placement is confirmed; `FacilityEditController` calls `Unblock` on entering edit mode and `Block` on exit.
+- `ObjectSpawner` (trees/rocks/grass) does NOT block — these are visual decoration only to avoid invisible blockers under user-walkable cells.
+- The map perimeter is painted with the same blocker tile in `Tilemap-Collider` to bound Mari to the play area.
 
-### Changing Map Size
+### Blocking Tile Spec
 
-> **Rule: `islandWidth` and `islandHeight` MUST be multiples of 4 (e.g. 60, 64, 68).**
->
-> **Why:** `IslandSectionRenderer.BuildSections()` uses integer division `tilesPerCol = mapWidth / gridCols` with `gridCols = 4`. When `mapWidth` is not divisible by 4, the 4 sections cover fewer world units than `mapWidth`, while `halfW = mapWidth/2` stays at the full value. Result: the rendered map image is shifted (e.g. `mapWidth=62` → sections span −31 to +29 instead of ±31, shifting center to (−1, −1)). The passability grid stays centered at (0, 0), so collision visibly drifts right/up relative to the map.
->
-> **How to apply:** when editing `islandWidth`/`islandHeight` in `IslandScene.unity` (`IslandTilemapBuilder` component) or procedural fallbacks, pick values from `{..., 56, 60, 64, 68, 72, ...}`. Also update `FLAT_WORLD_W`/`FLAT_WORLD_H` in `tools/python/generate_passability.py` to the same value before regenerating `passability.json`.
-
-### Passability Grid Size Limit
-
-> **Rule: passability grid dim ≤ ~2 × islandWidth (empirical per-map max).**
->
-> **Why:** This limit was established while investigating a Unity `TilemapCollider2D` wrap-around bug that appeared on the (now-archived) iso passability grid. The flat rectangular collision grid used in TopDown mode does not reproduce the bug, but the conservative size limit remains as a safe default. Full investigation history in `unsolved_problem/iso_tilemap_collider_wrap_bug.md`.
->
-> **How to apply:** pick the passability grid size conservatively (`2 × islandWidth` or slightly more if empirically verified).
-
-### Unblocking Tiles Under Objects (Dock, Bridge, etc.)
-
-Objects placed over water (dock, future bridge) need their cells unblocked so the player can walk on them.
-
-- `IslandTilemapBuilder.UnblockDockTiles()` runs after `BlockImpassableTiles()` in `BuildIsland()`
-- Finds `GameObject.Find("Dock")`, gets `SpriteRenderer.bounds` (world-space AABB), converts to rectangular cell coords via `gx = floor(wx / cellSize.x)`, iterates cell bounding box, calls `pm.SetPassable()` for cells whose world centers lie inside the AABB
-- **Do NOT use iso coordinate formulas** (`gx = wx + 2·wy` etc.) — these are QV-archive math only; TopDown uses simple world/cellSize division
-- Any new walkable-over-water object should follow the same pattern: find by name, get world AABB, divide by cellSize for rectangular cell indices
-
-## Y-Sort Rendering
-
-Characters and objects use Y-sort to simulate depth in the isometric quarter-view composition.
-
-- **sortingOrder** is set manually: `sortingOrder = -(int)(y * 100)`
-- Character uses **foot position** as Y reference (not center): offset applied at `(0, -0.6)` relative to sprite center
-- Facilities/objects sort by their bottom tile's Y coordinate
-- Higher Y value (further up the screen) = lower sort order = rendered behind lower objects
+The blocker `Tile` asset must use a 64×64 px sprite at PPU=64 with `colliderType = Tile.ColliderType.Grid`. A 1×1 px PPU=1 tile produces zero collision because the composite collider ignores its near-zero geometry.
 
 ## Character Collider
 
 - **Type**: CircleCollider2D
 - **Radius**: 0.25 units
 - **Offset**: `(0, -0.6)` — positioned at the character's feet
-- Keeps the collision point at ground level, consistent with Y-sort foot reference
+- Keeps the collision point at ground level, consistent with the foot pivot used for Y-sort
 
 ## Implementation Gotchas
 
-Lessons learned during tile system development. Reference when modifying tile/object/collision code.
-
-### Y-Sort
-- `TransparencySortMode.CustomAxis` was unreliable (flickering, incorrect ordering). **Use manual sortingOrder instead.**
-- Character and objects must use the same sortingOrder formula. Character uses foot position offset.
-
 ### Sorting Layers
-- Setting `sortingLayerName` to a layer that doesn't exist in Unity's TagManager makes sprites **completely invisible** with no error. Always verify the layer exists in ProjectSettings/TagManager.asset (`m_SortingLayers`).
+- Setting `sortingLayerName` to a layer that doesn't exist in `ProjectSettings/TagManager.asset` (`m_SortingLayers`) makes sprites completely invisible with no error. `TilemapRendererValidator` warns at scene load if any of `Ground / GameplayYSort / Foreground / UI` are missing.
 
-### Blocking Tile Spec (PassabilityManager)
-- Blocking tiles for CompositeCollider2D must be **64x64 px, PPU=64** with `colliderType = Tile.ColliderType.Grid`.
-- Using 1x1 px PPU=1 results in zero collision — the composite collider ignores it.
+### TilemapRenderer Mode for Y-sort
+- Any tilemap on `GameplayYSort` MUST set `TilemapRenderer.mode = Individual`. The default `Chunk` mode batches tiles into a single mesh and breaks per-tile Y-sort. `TilemapRendererValidator` warns at scene load when violated.
 
 ### Character Collider Placement
-- Collider must be at **feet position** (offset -0.6), not sprite center. Center-placed collider causes collision 1 tile away from where the player visually is.
+- The `CircleCollider2D` must sit at the character's feet (offset `-0.6` from the sprite-renderer center) so collision aligns with the foot-pivot Y-sort reference. A center-placed collider produces collision a tile away from where the player visually stands.
+
+### Sprite Pivot vs Runtime Slicing
+- The Sprite Editor `.meta` pivot only takes effect when Unity itself slices the sprite. Manual `Sprite.Create(..., new Vector2(...))` ignores the asset pivot. Mari's frames are loaded via `Resources.LoadAll<Sprite>("Art/Characters/SDNPCAnim_Mari")` so the editor-set foot pivot reaches the runtime sprite.
 
 ### Tilemap Residual Data
-- Changing tilemap code doesn't clear tiles saved in the scene file. Always call `ClearAllTiles()` at the start of `BuildIsland()` to prevent stale data from previous builds.
+- Tile data lives in the scene file. Repainting code must `ClearAllTiles()` first; stale tiles from previous edits otherwise persist after scene load.
 
-### Object Spawning Near Water
-- Water tiles are blocked by PassabilityManager. Objects spawned on adjacent land tiles create impassable pockets.
-- Trees must check `HasBlockedNeighbor()` before spawning to avoid placing near water edges.
-- `SpawnAt()` checks `PassabilityManager.IsBlocked()` to skip water tiles entirely.
-
-### Tree Spacing
-- Trees reserve 4 adjacent tiles in `occupiedTiles` to guarantee at least 1-tile gap. Without this, trees form impassable walls.
-- 2-pass spawning in each region: trees first (with adjacency reservation), then rocks/grass/debris.
+### Iso Diamond Overlays
+- Square overlay sprites (e.g. legacy `GreenBox32`/`RedBox32`) misalign on iso cells. Use diamond-shaped 64×32 sprites with pivot `(0.5, 0.5)` (e.g. `GreenIsoBox`/`RedIsoBox`) so each overlay matches a single iso cell exactly.

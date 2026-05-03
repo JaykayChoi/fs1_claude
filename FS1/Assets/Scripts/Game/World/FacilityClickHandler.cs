@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
+#pragma warning disable 618
 namespace FS1.Game.World
 {
     [DefaultExecutionOrder(100)]
@@ -170,3 +171,4 @@ namespace FS1.Game.World
         }
     }
 }
+#pragma warning restore 618

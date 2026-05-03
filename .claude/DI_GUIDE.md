@@ -22,11 +22,30 @@ BootstrapScene
           - ProductionPopupFactory
           - ToastMsg
 
-IslandScene
- └─ IslandLifetimeScope GameObject
+HomesteadScene
+ └─ HomesteadLifetimeScope GameObject
+     ├─ parentReference.TypeName = "FS1.Core.DI.ProjectLifetimeScope"
+     ├─ Scene-scoped 서비스:
+     │    - GridCoordinateService (IGridCoordinateService)
+     │    - PassabilityManager (pure C#, blockerTile 주입)
+     │    - BuildPlacementState (IReadOnlyBuildPlacementState/IBuildPlacementState)
+     │    - BuildPlacementService (IBuildPlacementService)
+     ├─ RegisterComponentInHierarchy<TilemapBuilder>()
+     │                              <FacilitySpawner>()
+     │                              <ObjectSpawner>()
+     │                              <PlacementInputBinder>()
+     │                              <TilemapRendererValidator>()
+     │                              <FacilityEditController>()
+     │                              <FacilityEditTileOverlay>()
+     │                              <GameplayInputBinder>()
+     └─ RegisterBuildCallback: FacilitySpawner.SpawnAll() + ObjectSpawner.SpawnAll()
+
+IslandScene (archive, [Obsolete])
+ └─ IslandLifetimeScope GameObject (bare-named, MonoScript GUID 보존)
      ├─ parentReference.TypeName = "FS1.Core.DI.ProjectLifetimeScope"
      └─ RegisterComponentInHierarchy<GameplayInputBinder>()
-                                  <FacilitySpawner>()
+                                  <FacilitySpawnerTopDown>()
+                                  <FacilityEditController>()
 ```
 
 Root container는 `BootstrapScene`에 존재하며 `DontDestroyOnLoad`로 유지됩니다.  
@@ -73,11 +92,13 @@ Scene 전환과 무관하게 유지되어야 하거나, 앱 전체에서 공유�
 
 예:
 
-- `GameplayInputBinder`
-- `FacilitySpawner`
-- `PlayerController`와 연결되는 Binder
+- Scene 전용 좌표 서비스 (`IGridCoordinateService`) — `Lifetime.Scoped`로 등록하고 in-scene `Grid`를 `WithParameter`로 주입. Singleton lifetime 클래스가 scene 단위 인스턴스를 캐시하지 못하도록 함.
+- Scene 전용 도메인 서비스 (`PassabilityManager`, `BuildPlacementService`)
+- Scene 전용 State (`BuildPlacementState`)
+- Scene Binder MonoBehaviour (`TilemapBuilder`, `FacilitySpawner`, `ObjectSpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `GameplayInputBinder`, `TilemapRendererValidator`)
 - Scene 전용 View / Presenter / Controller
 - Scene 전용 ViewModel
+- Scene-load 직후 자동 실행해야 하는 초기화는 `RegisterBuildCallback`에서 resolver로 호출 (예: `FacilitySpawner.SpawnAll`, `ObjectSpawner.SpawnAll`)
 
 ### LoginScene 예외
 
@@ -201,12 +222,12 @@ builder.RegisterComponentInHierarchy<MyMonoBehaviour>();
 원인:
 
 - `MainView`, `TopBarView`, `PopupManager`, `HudManager`는 `BootstrapScene`이나 `LoginScene`에서 생성되지 않습니다.
-- `ProjectLifetimeScope.OnSceneLoaded`가 첫 `IslandScene` 또는 `OceanScene` 로드 시 lazy 생성합니다.
-- 테스트 플로우가 Island/Ocean에 도달하지 않으면 HUD가 없습니다.
+- `ProjectLifetimeScope.OnSceneLoaded`가 `HomesteadScene` / `OceanScene` / `IslandScene` 첫 로드 시 lazy 생성합니다.
+- 테스트 플로우가 gameplay scene에 도달하지 않으면 HUD가 없습니다.
 
 해결:
 
-- Play test는 `BootstrapScene`에서 시작해 `IslandScene`까지 진입합니다.
+- Play test는 `BootstrapScene`에서 시작해 `HomesteadScene`까지 진입합니다.
 - 새 gameplay scene에서도 HUD가 필요하면 `ProjectLifetimeScope.OnSceneLoaded`의 scene-name 체크에 추가합니다.
 
 ---
@@ -288,7 +309,7 @@ LoginScene
 
 | 조건 | 현재 | 마이그레이션 검토 시점 |
 |---|---|---|
-| Child LifetimeScope 수 | 1개 (`IslandLifetimeScope`) | 4개 이상 |
+| Child LifetimeScope 수 | `HomesteadLifetimeScope` 1개 (active) + `IslandLifetimeScope` 1개 (archive) | 4개 이상 active |
 | 새 Scene 추가 빈도 | 낮음 | 자주 추가되어 `parentReference` 설정이 반복될 때 |
 | `ProjectLifetimeScope` 재사용 필요 | 없음 | 여러 Unity 프로젝트 / 모드에서 재사용해야 할 때 |
 | package 형태 배포 | 없음 | BootstrapScene에 GameObject를 직접 둘 수 없을 때 |
@@ -379,14 +400,14 @@ Project Root가 설정되면 child scope는 configured root를 parent로 사용�
 다음 플로우를 확인합니다.
 
 ```text
-Bootstrap → Login → IslandScene
+Bootstrap → Login → HomesteadScene
 ```
 
 확인 항목:
 
 - Console에 `VContainerException` 없음
 - `BootstrapController.Start`가 CMS init 수행
-- IslandScene에서 HUD 표시
+- HomesteadScene에서 HUD 표시
 - Construct 버튼 → BuildCatalog 열림
 - BuildCatalog open 시 player lock / camera mode 적용
 
@@ -408,7 +429,8 @@ Bootstrap → Login → IslandScene
 ## 9. Reference Files
 
 - `FS1/Assets/Scripts/Core/DI/ProjectLifetimeScope.cs`
-- `FS1/Assets/Scripts/Core/DI/IslandLifetimeScope.cs`
+- `FS1/Assets/Scripts/Core/DI/HomesteadLifetimeScope.cs` (active)
+- `FS1/Assets/Scripts/Core/DI/IslandLifetimeScope.cs` (archive)
 - `FS1/Assets/Scripts/Core/BootstrapController.cs`
 - `FS1/Assets/Scripts/Views/Login/LoginView.cs`
 - `FS1/Assets/Scripts/ViewModels/Login/LoginViewModel.cs`

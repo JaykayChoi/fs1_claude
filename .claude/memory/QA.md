@@ -8,7 +8,7 @@ Pending test cases that have not yet been executed. Remove a case once it passes
 
 **When to run:** After any change to `PopupViewBase`, `PopupManager`, `HudManager`, `FacilityClickHandler`, `ManufactoryPopupView`, or `MainView`.
 
-**Prerequisites:** Server running, logged in, IslandScene loaded, at least one Manufactory facility with `State >= Producing` exists in FacilityStore.
+**Prerequisites:** Server running, logged in, HomesteadScene loaded, at least one Manufactory facility with `State >= Producing` exists in FacilityStore.
 
 | ID | Description | Expected |
 |----|-------------|----------|

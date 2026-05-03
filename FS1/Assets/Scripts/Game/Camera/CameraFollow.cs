@@ -41,6 +41,7 @@ namespace FS1.Game.Camera
         private float targetZoom;
         private Vector2 dragPanOrigin;
         private bool isDragPanning;
+        private bool userHasPanned;
         private float previousPinchDistance;
         private bool isPinching;
 
@@ -56,20 +57,19 @@ namespace FS1.Game.Camera
 
         private void LateUpdate()
         {
-            bool isDragPanActive = (gameConfig != null
-                && gameConfig.controlMode == ControlMode.Auto)
-                || ForceDragPan;
+            HandleDragPan();
 
-            if (isDragPanActive)
+            if (!isDragPanning && !userHasPanned && target != null)
             {
-                HandleDragPan();
-            }
-            else if (target != null)
-            {
-                var desiredPosition = target.position + offset;
-                var smoothed = Vector3.Lerp(
-                    transform.position, desiredPosition, smoothSpeed * Time.deltaTime);
-                transform.position = smoothed;
+                bool autoFollow = gameConfig == null
+                    || gameConfig.controlMode == ControlMode.Manual;
+                if (autoFollow && !ForceDragPan)
+                {
+                    var desiredPosition = target.position + offset;
+                    var smoothed = Vector3.Lerp(
+                        transform.position, desiredPosition, smoothSpeed * Time.deltaTime);
+                    transform.position = smoothed;
+                }
             }
 
             HandleMouseZoom();
@@ -77,6 +77,11 @@ namespace FS1.Game.Camera
 
             cam.orthographicSize = Mathf.Lerp(
                 cam.orthographicSize, targetZoom, zoomSmoothSpeed * Time.deltaTime);
+        }
+
+        public void RecenterOnTarget()
+        {
+            userHasPanned = false;
         }
 
         private void HandleMouseZoom()
@@ -160,8 +165,12 @@ namespace FS1.Game.Camera
                 {
                     Vector2 current = Mouse.current.position.ReadValue();
                     Vector2 delta = current - dragPanOrigin;
-                    transform.position -= (Vector3)(delta * dragPanSpeed);
-                    dragPanOrigin = current;
+                    if (delta.sqrMagnitude > 0.5f)
+                    {
+                        transform.position -= (Vector3)(delta * dragPanSpeed);
+                        dragPanOrigin = current;
+                        userHasPanned = true;
+                    }
                 }
 
                 if (Mouse.current.leftButton.wasReleasedThisFrame)

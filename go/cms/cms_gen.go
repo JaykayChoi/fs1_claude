@@ -106,7 +106,7 @@ type FFacilityRow struct {
 	Height              int32
 	Sprite              string
 	IsPassable          bool
-	IsStorable          bool
+	IsKeepable          bool
 	IsMovable           bool
 	GoodsNo             []FGoodsNo
 	ItemNoRow           *FItemRow

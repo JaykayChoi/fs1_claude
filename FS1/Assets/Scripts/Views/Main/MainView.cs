@@ -680,7 +680,7 @@ namespace FS1.Views.Main
 
         private void OnOceanButtonClicked() => SceneManager.LoadScene("OceanScene");
 
-        private void OnIslandButtonClicked() => SceneManager.LoadScene("IslandScene");
+        private void OnIslandButtonClicked() => SceneManager.LoadScene("HomesteadScene");
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -690,7 +690,7 @@ namespace FS1.Views.Main
         private void RefreshNavigationButtonVisibility()
         {
             string sceneName = SceneManager.GetActiveScene().name;
-            bool inHome = sceneName == "IslandScene";
+            bool inHome = sceneName == "HomesteadScene";
             bool inOcean = sceneName == "OceanScene";
             bool catalogOpen = viewModel != null && viewModel.IsBuildCatalogOpen.Value;
 

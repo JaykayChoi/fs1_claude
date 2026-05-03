@@ -1,17 +1,26 @@
 using UnityEngine;
+using VContainer;
 
 namespace FS1.Game.World
 {
     public sealed class FacilityEditTileOverlay : MonoBehaviour
     {
-        private const string GreenTexturePath = "Art/FacilityEdit/GreenBox32";
-        private const string RedTexturePath = "Art/FacilityEdit/RedBox32";
+        private const string GreenTexturePath = "Art/FacilityEdit/GreenIsoBox";
+        private const string RedTexturePath = "Art/FacilityEdit/RedIsoBox";
         private const float TileAlpha = 0.6f;
 
         private GameObject[] tileObjects;
         private Sprite greenSprite;
         private Sprite redSprite;
         private int baseSortingOrder;
+
+        private PassabilityManager passability;
+
+        [Inject]
+        public void Construct(PassabilityManager passability)
+        {
+            this.passability = passability;
+        }
 
         private void Awake()
         {
@@ -43,13 +52,13 @@ namespace FS1.Game.World
             Hide();
             tileObjects = new GameObject[width * height];
 
-            bool anyBlocked = IsAnyTileBlocked(posX, posY, width, height);
             for (int dx = 0; dx < width; dx++)
             {
                 for (int dy = 0; dy < height; dy++)
                 {
                     int index = dx * height + dy;
-                    tileObjects[index] = CreateTileObject(posX + dx, posY + dy, grid, anyBlocked);
+                    bool blocked = IsCellBlocked(posX + dx, posY + dy);
+                    tileObjects[index] = CreateTileObject(posX + dx, posY + dy, grid, blocked);
                 }
             }
         }
@@ -62,34 +71,21 @@ namespace FS1.Game.World
                 return;
             }
 
-            bool anyBlocked = IsAnyTileBlocked(posX, posY, width, height);
             for (int dx = 0; dx < width; dx++)
             {
                 for (int dy = 0; dy < height; dy++)
                 {
                     int index = dx * height + dy;
-                    UpdateTileObject(tileObjects[index], posX + dx, posY + dy, grid, anyBlocked);
+                    bool blocked = IsCellBlocked(posX + dx, posY + dy);
+                    UpdateTileObject(tileObjects[index], posX + dx, posY + dy, grid, blocked);
                 }
             }
         }
 
-        private static bool IsAnyTileBlocked(int posX, int posY, int width, int height)
+        private bool IsCellBlocked(int x, int y)
         {
-            if (PassabilityManager.Instance == null)
-            {
-                return false;
-            }
-            for (int dx = 0; dx < width; dx++)
-            {
-                for (int dy = 0; dy < height; dy++)
-                {
-                    if (PassabilityManager.Instance.IsBlocked(posX + dx, posY + dy))
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
+            return passability != null
+                && !passability.IsPassable(new Vector3Int(x, y, 0));
         }
 
         public void Hide()
@@ -127,8 +123,9 @@ namespace FS1.Game.World
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.color = new Color(1f, 1f, 1f, TileAlpha);
-            sr.sortingLayerName = "Objects";
-            sr.sortingOrder = baseSortingOrder - 1;
+            // Behind everything in GameplayYSort — sits on the ground under the facility.
+            sr.sortingLayerName = SortingLayerUtil.Ground;
+            sr.sortingOrder = baseSortingOrder + 1;
 
             return go;
         }
@@ -151,10 +148,7 @@ namespace FS1.Game.World
 
         private static Vector3 TileWorldCenter(int tileX, int tileY, Grid grid)
         {
-            Vector3 pos = grid.CellToWorld(new Vector3Int(tileX, tileY, 0));
-            pos.x += grid.cellSize.x * 0.5f;
-            pos.y += grid.cellSize.y * 0.5f;
-            return pos;
+            return grid.GetCellCenterWorld(new Vector3Int(tileX, tileY, 0));
         }
 
         private static Sprite CreateSprite(Texture2D texture)

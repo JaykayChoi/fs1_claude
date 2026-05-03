@@ -32,6 +32,9 @@ const (
 	EmailCodeMaxTryCnt        int32 = 3
 	DefaultPosX               int32 = 0
 	DefaultPosY               int32 = 0
+	DefaultTiles              int32 = 100
+	TilesPerExpansion         int32 = 20
+	MaxExpansionCount         int32 = 30
 )
 
 // Float32

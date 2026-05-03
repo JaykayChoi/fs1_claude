@@ -24,6 +24,8 @@ namespace FS1.Game.World
         private IFacilityEditService editService;
         private IFacilityStore facilityStore;
         private FacilitySpawner facilitySpawner;
+        private TilemapBuilder tilemapBuilder;
+        private PassabilityManager passability;
         private IReadOnlyBuildCatalogState buildCatalogState;
 
         private Grid grid;
@@ -41,18 +43,22 @@ namespace FS1.Game.World
             IFacilityEditService editService,
             IFacilityStore facilityStore,
             FacilitySpawner facilitySpawner,
+            TilemapBuilder tilemapBuilder,
+            PassabilityManager passability,
             IReadOnlyBuildCatalogState buildCatalogState)
         {
             this.editState = editState;
             this.editService = editService;
             this.facilityStore = facilityStore;
             this.facilitySpawner = facilitySpawner;
+            this.tilemapBuilder = tilemapBuilder;
+            this.passability = passability;
             this.buildCatalogState = buildCatalogState;
         }
 
         private void Start()
         {
-            grid = PassabilityManager.FindMainGameGrid();
+            grid = tilemapBuilder != null ? tilemapBuilder.Grid : null;
             editState.IsEditing.ValueChanged += OnEditingChanged;
             buildCatalogState.IsOpen.ValueChanged += OnBuildCatalogOpenChanged;
             FacilityClickHandler.IsBuildCatalogOpen = buildCatalogState.IsOpen.Value;
@@ -143,8 +149,6 @@ namespace FS1.Game.World
             currentWidth = cmsRow.Width;
             currentHeight = cmsRow.Height;
 
-            // Temporarily unblock this facility's tiles so passability checks
-            // on the overlay reflect underlying terrain, not the facility itself.
             UnblockCurrentTiles();
 
             var facilityRenderer = currentFacilityGo.GetComponent<SpriteRenderer>();
@@ -152,13 +156,15 @@ namespace FS1.Game.World
 
             dragOffsetInitialized = false;
 
-            SetFacilityAlpha(currentFacilityGo, 0.8f);  // 투명도 조절
+            SetFacilityAlpha(currentFacilityGo, 0.8f);
 
             ShowGridOverlay();
 
             if (tileOverlay != null && grid != null)
             {
-                tileOverlay.Show(currentTileX, currentTileY, currentWidth, currentHeight, grid, facilitySortingOrder);
+                tileOverlay.Show(
+                    currentTileX, currentTileY, currentWidth, currentHeight,
+                    grid, facilitySortingOrder);
             }
 
             (Vector3 center, float radius) = GetCircleParams(currentFacilityGo);
@@ -198,18 +204,22 @@ namespace FS1.Game.World
 
         private void ReblockCurrentTiles()
         {
-            if (PassabilityManager.Instance == null || currentWidth <= 0 || currentHeight <= 0)
+            if (passability == null || currentWidth <= 0 || currentHeight <= 0)
             {
                 return;
             }
+            passability.Block(new BoundsInt(
+                currentTileX, currentTileY, 0, currentWidth, currentHeight, 1));
+        }
 
-            for (int dx = 0; dx < currentWidth; dx++)
+        private void UnblockCurrentTiles()
+        {
+            if (passability == null || currentWidth <= 0 || currentHeight <= 0)
             {
-                for (int dy = 0; dy < currentHeight; dy++)
-                {
-                    PassabilityManager.Instance.SetBlocked(currentTileX + dx, currentTileY + dy, "facility");
-                }
+                return;
             }
+            passability.Unblock(new BoundsInt(
+                currentTileX, currentTileY, 0, currentWidth, currentHeight, 1));
         }
 
         private void OnFacilityDragMoved(Vector3Int cellPos)
@@ -219,8 +229,6 @@ namespace FS1.Game.World
                 return;
             }
 
-            // On the first drag event, record the offset between the mouse cell and
-            // the facility origin so the facility doesn't jump to the click position.
             if (!dragOffsetInitialized)
             {
                 dragCellOffset = new Vector3Int(
@@ -234,14 +242,13 @@ namespace FS1.Game.World
             currentTileX = targetCell.x;
             currentTileY = targetCell.y;
 
-            // Match FacilitySpawner's world-position formula.
-            Vector3 worldPos = grid.CellToWorld(targetCell);
-            worldPos.x += currentWidth * grid.cellSize.x * 0.5f;
-            currentFacilityGo.transform.position = worldPos;
+            // QV facility position convention: footprint bottom vertex at anchor cell.
+            currentFacilityGo.transform.position = grid.CellToWorld(targetCell);
 
             if (tileOverlay != null)
             {
-                tileOverlay.UpdatePosition(currentTileX, currentTileY, currentWidth, currentHeight, grid);
+                tileOverlay.UpdatePosition(
+                    currentTileX, currentTileY, currentWidth, currentHeight, grid);
             }
 
             var sr = currentFacilityGo.GetComponent<SpriteRenderer>();
@@ -268,7 +275,7 @@ namespace FS1.Game.World
             if (sr != null && sr.bounds.size != Vector3.zero)
             {
                 Bounds b = sr.bounds;
-                float radius = Mathf.Max(b.extents.x, b.extents.y) + grid.cellSize.x * 1.8f;    // 원 크기 조절
+                float radius = Mathf.Max(b.extents.x, b.extents.y) + grid.cellSize.x * 1.8f;
                 return (b.center, radius);
             }
 
@@ -292,51 +299,13 @@ namespace FS1.Game.World
             }
         }
 
-        private void UnblockCurrentTiles()
-        {
-            if (PassabilityManager.Instance == null)
-            {
-                return;
-            }
-
-            for (int dx = 0; dx < currentWidth; dx++)
-            {
-                for (int dy = 0; dy < currentHeight; dy++)
-                {
-                    PassabilityManager.Instance.SetPassable(currentTileX + dx, currentTileY + dy);
-                }
-            }
-        }
-
         private void ShowGridOverlay()
         {
-            if (gridOverlay == null)
+            if (gridOverlay == null || grid == null)
             {
                 return;
             }
-
-            IslandTilemapBuilder builder = FindAnyObjectByType<IslandTilemapBuilder>();
-            if (builder == null)
-            {
-                Debug.LogWarning("[FacilityEditController] IslandTilemapBuilder not found.");
-                return;
-            }
-
-            System.Reflection.BindingFlags flags =
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-
-            var wField = builder.GetType().GetField("islandWidth", flags);
-            var hField = builder.GetType().GetField("islandHeight", flags);
-
-            if (wField == null || hField == null)
-            {
-                Debug.LogWarning("[FacilityEditController] IslandTilemapBuilder width/height fields not found.");
-                return;
-            }
-
-            int mapW = (int)wField.GetValue(builder);
-            int mapH = (int)hField.GetValue(builder);
-            gridOverlay.Draw(mapW, mapH, mapW / 2f, mapH / 2f, grid);
+            gridOverlay.Draw(grid, 20);
         }
     }
 }

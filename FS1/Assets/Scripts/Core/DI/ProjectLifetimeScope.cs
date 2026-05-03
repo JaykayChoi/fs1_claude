@@ -62,7 +62,9 @@ namespace FS1.Core.DI
             {
                 return;
             }
-            if (scene.name != "IslandScene" && scene.name != "OceanScene")
+            if (scene.name != "IslandScene"
+                && scene.name != "OceanScene"
+                && scene.name != "HomesteadScene")
             {
                 return;
             }

@@ -14,28 +14,39 @@ type: feedback
 - **UI:** UI Toolkit (Screen UI) + UGUI (World Space UI)
 - **Async:** UniTask
 
-## Network Framework (2026-03-30)
+## Network Framework
 
 - Details: [project_client_network.md](project_client_network.md)
 - Files: `FS1/Assets/Scripts/Network/Core/` (HttpTransport, NetworkSession, NetworkConfig) + `ClientNetwork.cs`
 - Pattern: HTTP POST + JSON via Newtonsoft.Json, C# Action events for responses
-- Currently communicates with lobbyd (localhost:9001), future: etcd, pushd
+- Communicates with lobbyd (localhost:9001); future targets: etcd, pushd
 
 ## Tile & Sprite Rules
 
 - Tile size: **64x64 px**, PPU=64 (1 tile = 1 Unity unit)
-- All facilities/objects: **NxM tile** units, pixel width = tile count x 64px
+- All facilities/objects: **NxM tile** units, pixel width = tile count × 64px
 - Footprint (collision) and sprite size are separate: sprite extends above footprint for height
-- Rendering: **Y-sort** (characters walk behind upper portion of buildings)
+- Rendering: **Y-sort, Custom Axis (0, 1, 0)** (characters walk behind upper portion of buildings)
 - Character: sprite sheet per character, PPU=200 (Mari: 150x162 px)
+
+## View-Mode
+
+- **Active**: QuarterView. Primary scene `HomesteadScene.unity` (Unity Isometric grid, `cellSize=(1, 0.5, 1)`). Bare-named gameplay code: `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `ObjectSpawner`, `GridCoordinateService`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityClickHandler`.
+- **Archived**: TopDown. `IslandScene.unity` + `*TopDown.cs` files annotated `[System.Obsolete]` and wrapped with `#pragma warning disable 618`. Compilable but not extended. `IslandLifetimeScope.cs` is intentionally not renamed to preserve `IslandScene.unity` MonoScript reference.
+- **Coordinate transforms**: only via `IGridCoordinateService`. See `tile_grid_system.md`.
+- **Scene allowlist**: `ProjectLifetimeScope.OnSceneLoaded` triggers persistent HUD on `IslandScene` / `OceanScene` / `HomesteadScene`.
+- **Auto-mode pathfinding**: continuous-steer Rigidbody2D toward target world position; collider tilemap blocks at impassable boundaries. No path planner; Mari can stick on collider concavities by design.
+- **Facility positioning**: footprint's bottom vertex sits at the anchor cell's world position via `grid.CellToWorld(anchor)`. For iso, the diamond narrows to a point at the south, so size-dependent offsets are unnecessary regardless of footprint dimensions.
+- **Facility-Edit feature**: long-press an owned movable facility (or click while BuildCatalog is open) to enter edit mode. `FacilityEditController` (DI-injected `PassabilityManager` + `TilemapBuilder` + `FacilitySpawner`) shows a per-cell green/red iso overlay on the footprint; `Ground` sorting layer keeps it behind facilities. Drag uses `grid.CellToWorld` for new position. Per-cell `IsCellBlocked` check (each cell shown independently).
+- **ObjectSpawner trees/rocks/grass**: visual decoration only. They do not call `passability.Block` to avoid invisible blockers under user-walkable cells.
 
 ## References
 
-- [EDITOR_TESTING.md](../EDITOR_TESTING.md) — Editor smoke test guide (Bootstrap → Login → IslandScene → Movement)
+- [EDITOR_TESTING.md](../EDITOR_TESTING.md) — Editor smoke test guide (Bootstrap → Login → HomesteadScene → Movement)
 - [ocean_system.md](ocean_system.md) — Ocean scene (world map, ship navigation, pathfinding, port markers)
 
 ## Work Rules
 
 - **Before client testing or editing test flows: read `.claude/EDITOR_TESTING.md` first.**
 - **If client work changes architecture** (folder structure, DI registration, new patterns, navigation, etc.), **update `.claude/rules/CLIENT_RULE.md`** to match. The doc must always reflect the actual codebase.
-- Architecture: MVVM + VContainer + UI Toolkit combination confirmed (2026-03-27)
+- Architecture: MVVM + VContainer + UI Toolkit.

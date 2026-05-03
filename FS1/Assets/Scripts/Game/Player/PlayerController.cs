@@ -49,10 +49,6 @@ namespace FS1.Game.Player
         private AutoCharacterMover autoMover;
 
         private const string SheetPath = "Art/Characters/SDNPCAnim_Mari";
-        private const int FrameWidth = 150;
-        private const int FrameHeight = 162;
-        private const int SheetColumns = 5;
-        private const float SpritePPU = 200f;
 
         private void Awake()
         {
@@ -75,42 +71,41 @@ namespace FS1.Game.Player
                 spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
             }
 
-            spriteRenderer.sortingLayerName = "Objects";
+            spriteRenderer.sortingLayerName = FS1.Game.World.SortingLayerUtil.GameplayYSort;
+            spriteRenderer.spriteSortPoint = SpriteSortPoint.Pivot;
 
             LoadSprites();
             currentAnimation = idleFrames;
         }
 
+        // Reads the editor-sliced SpriteSheet so the asset's per-frame pivot
+        // (set in the Sprite Editor) actually reaches the runtime sprite. The
+        // earlier runtime Sprite.Create slicing hard-coded pivot to (0.5, 0.5)
+        // and silently overrode the .meta pivot, breaking foot-anchored Y-sort.
         private void LoadSprites()
         {
-            var texture = Resources.Load<Texture2D>(SheetPath);
-            if (texture == null)
+            Sprite[] all = Resources.LoadAll<Sprite>(SheetPath);
+            if (all == null || all.Length == 0)
             {
                 return;
             }
 
             int index = 0;
-            idleFrames = SliceFrames(texture, ref index, 3);
-            walkFrames = SliceFrames(texture, ref index, 6);
-            walkBackFrames = SliceFrames(texture, ref index, 6);
-            touchFrames = SliceFrames(texture, ref index, 4);
+            idleFrames = TakeFrames(all, ref index, 3);
+            walkFrames = TakeFrames(all, ref index, 6);
+            walkBackFrames = TakeFrames(all, ref index, 6);
+            touchFrames = TakeFrames(all, ref index, 4);
         }
 
-        private Sprite[] SliceFrames(Texture2D texture, ref int index, int count)
+        private static Sprite[] TakeFrames(Sprite[] sheet, ref int index, int count)
         {
-            var frames = new Sprite[count];
+            Sprite[] frames = new Sprite[count];
             for (int i = 0; i < count; i++)
             {
-                int col = index % SheetColumns;
-                int row = index / SheetColumns;
-                float x = col * FrameWidth;
-                float y = texture.height - (row + 1) * FrameHeight;
-                frames[i] = Sprite.Create(
-                    texture,
-                    new Rect(x, y, FrameWidth, FrameHeight),
-                    new Vector2(0.5f, 0.5f),
-                    SpritePPU
-                );
+                if (index < sheet.Length)
+                {
+                    frames[i] = sheet[index];
+                }
                 index++;
             }
             return frames;
@@ -183,7 +178,6 @@ namespace FS1.Game.Player
             }
         }
 
-        // Auto: autoMover 방향 사용 (키보드 입력 차단). Manual: InputAction 사용.
         private Vector2 GetRawMoveInput()
         {
             if (IsMovementBlocked)
@@ -199,12 +193,20 @@ namespace FS1.Game.Player
                     : Vector2.zero;
             }
 
-            if (moveAction == null)
+            if (moveAction != null)
+            {
+                return moveAction.ReadValue<Vector2>();
+            }
+
+            var kb = Keyboard.current;
+            if (kb == null)
             {
                 return Vector2.zero;
             }
 
-            return moveAction.ReadValue<Vector2>();
+            float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
+            float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
+            return new Vector2(x, y);
         }
 
         private Vector2 ApplyViewRemapping(Vector2 input)

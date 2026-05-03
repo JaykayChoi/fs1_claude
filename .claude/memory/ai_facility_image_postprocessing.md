@@ -70,7 +70,6 @@ When asking an AI to generate a new facility asset:
 - **Always** request `Solid pure WHITE (#FFFFFF) background, completely uniform`.
 - Explicitly state: `DO NOT attempt transparent / alpha — produce solid white instead`.
 - Add to negative prompt: `gradient background, vignette, painted scene, shadows on ground, grass, path, environment`.
-- See `facility_sprite_prompt_template.md` for the full validated prompt.
 
 ## Step 2 — Mask Cleanup
 
@@ -333,7 +332,6 @@ Use these as copy-paste templates:
 ## Related
 
 - `tools/python/strip_and_fit_facility.py` — the post-processing script
-- `.claude/memory/facility_sprite_prompt_template.md` — AI prompt that feeds into this pipeline
 - `.claude/memory/facility_anchor_convention.md` — pivot/footprint/world-placement convention
 - `.claude/memory/art.md` — overall art rules
 - `.claude/memory/tile_grid_system.md` — tile/grid spec

@@ -105,6 +105,18 @@ namespace FS1.Cms
     {
         public const int Value = 0;
     }
+    public static class DefaultTiles
+    {
+        public const int Value = 100;
+    }
+    public static class TilesPerExpansion
+    {
+        public const int Value = 20;
+    }
+    public static class MaxExpansionCount
+    {
+        public const int Value = 30;
+    }
     
     
     

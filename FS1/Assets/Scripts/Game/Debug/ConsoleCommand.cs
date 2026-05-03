@@ -121,7 +121,8 @@ namespace GameDebug
             {
                 return;
             }
-            Grid grid = PassabilityManager.FindMainGameGrid();
+            var qvTilemap = GetQvColliderTilemap();
+            Grid grid = GetActiveGrid(qvTilemap);
 
             var col = player.GetComponent<CircleCollider2D>();
             Vector3 transformPos = player.transform.position;
@@ -148,29 +149,21 @@ namespace GameDebug
             lastLoggedFootPos = footPos;
             lastPosLogTime = Time.time;
 
-            PassabilityManager pm = PassabilityManager.Instance;
-
             // Show blocked status of ALL cells within a 5x5 grid around
             // the character's center cell. Catches neighboring cells the
             // character circle might touch but that 9-point sampling would
             // miss.
-            string overlap = "";
-            if (pm != null)
+            var sb = new System.Text.StringBuilder();
+            for (int dy = 2; dy >= -2; dy--)
             {
-                var sb = new System.Text.StringBuilder();
-                for (int dy = 2; dy >= -2; dy--)
+                for (int dx = -2; dx <= 2; dx++)
                 {
-                    for (int dx = -2; dx <= 2; dx++)
-                    {
-                        int cx = cell.x + dx;
-                        int cy = cell.y + dy;
-                        bool b = pm.IsBlocked(cx, cy);
-                        sb.Append(b ? "X" : ".");
-                    }
-                    sb.Append(" ");
+                    bool b = IsBlockedAt(cell.x + dx, cell.y + dy, qvTilemap);
+                    sb.Append(b ? "X" : ".");
                 }
-                overlap = sb.ToString();
+                sb.Append(" ");
             }
+            string overlap = sb.ToString();
 
             // Ask Physics2D what colliders the character's circle actually
             // touches. This bypasses the passability abstraction and tells
@@ -227,11 +220,15 @@ namespace GameDebug
                 savedInput = string.Empty;
 
                 // Clear backtick character that was typed, then focus.
+                // 50ms delay so the ` keystroke registers in the input field
+                // first, then we wipe it (Unity 6 changed scheduler timing).
                 inputField.schedule.Execute(() =>
                 {
                     inputField.value = "";
-                    inputField.Focus();
-                });
+                    VisualElement textInput =
+                        inputField.Q(className: "unity-text-field__input");
+                    (textInput ?? (VisualElement)inputField).Focus();
+                }).StartingIn(50);
                 SetPlayerInputEnabled(false);
             }
             else
@@ -436,26 +433,51 @@ namespace GameDebug
 
         private void CmdGrid()
         {
-            ConsoleCommandGridOverlay rect =
-                FindFirstObjectByType<ConsoleCommandGridOverlay>();
-#pragma warning disable 618
-            ConsoleCommandGridOverlayQV iso =
-                FindFirstObjectByType<ConsoleCommandGridOverlayQV>();
-#pragma warning restore 618
-
-            bool isActive = (rect != null && rect.IsActive)
-                || (iso != null && iso.IsActive);
-
-            if (isActive)
+            // QV (active) overlay first.
+            ConsoleCommandGridOverlay qv = FindFirstObjectByType<ConsoleCommandGridOverlay>();
+            if (qv != null)
             {
-                rect?.Destroy();
-                iso?.Destroy();
+                if (qv.IsActive)
+                {
+                    qv.Destroy();
+                    Log("Grid overlay OFF");
+                    return;
+                }
+                Grid grid = FindFirstObjectByType<Grid>();
+                if (grid == null)
+                {
+                    Log("Grid not found in scene.");
+                    return;
+                }
+                int radius = 20;
+                Vector3Int center = Vector3Int.zero;
+                PlayerController playerForGrid = FindPlayer();
+                if (playerForGrid != null && grid != null)
+                {
+                    center = grid.WorldToCell(playerForGrid.transform.position);
+                }
+                qv.Draw(grid, radius, center);
+                Log($"Grid overlay ON (iso, radius={radius}, center=({center.x},{center.y}))");
+                return;
+            }
+
+            // Fallback to TopDown overlay (IslandScene only).
+            ConsoleCommandGridOverlayTopDown rect =
+                FindFirstObjectByType<ConsoleCommandGridOverlayTopDown>();
+            if (rect == null)
+            {
+                Log("No grid overlay helper found in scene.");
+                return;
+            }
+            if (rect.IsActive)
+            {
+                rect.Destroy();
                 Log("Grid overlay OFF");
                 return;
             }
 
-            IslandTilemapBuilder builder =
-                FindAnyObjectByType<IslandTilemapBuilder>();
+            IslandTilemapBuilderTopDown builder =
+                FindAnyObjectByType<IslandTilemapBuilderTopDown>();
             if (builder == null)
             {
                 Log("Builder not found.");
@@ -476,23 +498,9 @@ namespace GameDebug
             int halfW = mapW / 2;
             int halfH = mapH / 2;
 
-            Grid grid = PassabilityManager.FindMainGameGrid();
-
-            if (rect != null)
-            {
-                rect.Draw(mapW, mapH, halfW, halfH, grid);
-                Log($"Grid overlay ON ({mapW}x{mapH} tiles, rectangle)");
-                return;
-            }
-
-            if (iso != null)
-            {
-                iso.Draw(mapW, mapH, halfW, halfH, grid);
-                Log($"Grid overlay ON ({mapW}x{mapH} tiles, isometric)");
-                return;
-            }
-
-            Debug.LogWarning("[ConsoleCommand] No grid overlay helper found in scene");
+            Grid topDownGrid = PassabilityManagerTopDown.FindMainGameGrid();
+            rect.Draw(mapW, mapH, halfW, halfH, topDownGrid);
+            Log($"Grid overlay ON ({mapW}x{mapH} tiles, rectangle)");
         }
 
         private void CmdCollision()
@@ -505,57 +513,43 @@ namespace GameDebug
                 return;
             }
 
-            PassabilityManager pm = PassabilityManager.Instance;
-            if (pm == null)
-            {
-                Log("PassabilityManager not found.");
-                return;
-            }
-
-            IslandTilemapBuilder builder =
-                FindAnyObjectByType<IslandTilemapBuilder>();
-            if (builder == null)
-            {
-                Log("Builder not found.");
-                return;
-            }
-
-            var wField = builder.GetType().GetField(
-                "islandWidth",
-                System.Reflection.BindingFlags.NonPublic
-                | System.Reflection.BindingFlags.Instance);
-            var hField = builder.GetType().GetField(
-                "islandHeight",
-                System.Reflection.BindingFlags.NonPublic
-                | System.Reflection.BindingFlags.Instance);
-
-            int mapW = (int)wField.GetValue(builder);
-            int mapH = (int)hField.GetValue(builder);
+            var qvTilemap = GetQvColliderTilemap();
+            Grid grid = GetActiveGrid(qvTilemap);
 
             const int IterRange = 150;
             var vertices = new System.Collections.Generic.List<Vector3>();
             var triangles = new System.Collections.Generic.List<int>();
             int blockedCount = 0;
 
+            bool isIso = grid != null && grid.cellLayout == GridLayout.CellLayout.Isometric;
+            float hx = grid != null ? grid.cellSize.x * 0.5f : 0.5f;
+            float hy = grid != null ? grid.cellSize.y * 0.5f : 0.5f;
+
             for (int x = -IterRange; x < IterRange; x++)
             {
                 for (int y = -IterRange; y < IterRange; y++)
                 {
-                    if (!pm.IsBlocked(x, y))
+                    if (!IsBlockedAt(x, y, qvTilemap))
                     {
                         continue;
                     }
 
-                    Vector3 vs = new Vector3(x, y, 0f);
-                    Vector3 ve = new Vector3(x + 1f, y, 0f);
-                    Vector3 vn = new Vector3(x + 1f, y + 1f, 0f);
-                    Vector3 vw = new Vector3(x, y + 1f, 0f);
-
                     int baseIndex = vertices.Count;
-                    vertices.Add(vs);
-                    vertices.Add(ve);
-                    vertices.Add(vn);
-                    vertices.Add(vw);
+                    if (isIso && grid != null)
+                    {
+                        Vector3 c = grid.GetCellCenterWorld(new Vector3Int(x, y, 0));
+                        vertices.Add(c + new Vector3(0f, hy, 0f));   // top
+                        vertices.Add(c + new Vector3(hx, 0f, 0f));   // right
+                        vertices.Add(c + new Vector3(0f, -hy, 0f));  // bottom
+                        vertices.Add(c + new Vector3(-hx, 0f, 0f));  // left
+                    }
+                    else
+                    {
+                        vertices.Add(new Vector3(x, y, 0f));
+                        vertices.Add(new Vector3(x + 1f, y, 0f));
+                        vertices.Add(new Vector3(x + 1f, y + 1f, 0f));
+                        vertices.Add(new Vector3(x, y + 1f, 0f));
+                    }
                     triangles.Add(baseIndex);
                     triangles.Add(baseIndex + 1);
                     triangles.Add(baseIndex + 2);
@@ -568,6 +562,9 @@ namespace GameDebug
 
             collisionOverlay = new GameObject("DebugCollisionOverlay");
             var mesh = new Mesh();
+            mesh.indexFormat = vertices.Count > 65000
+                ? UnityEngine.Rendering.IndexFormat.UInt32
+                : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.vertices = vertices.ToArray();
             mesh.triangles = triangles.ToArray();
             mesh.RecalculateNormals();
@@ -577,7 +574,7 @@ namespace GameDebug
             var mat = new Material(Shader.Find("Sprites/Default"));
             mat.color = new Color(1f, 0f, 0f, 0.35f);
             mr.material = mat;
-            mr.sortingLayerName = "Objects";
+            mr.sortingLayerName = isIso ? "Foreground" : "Objects";
             mr.sortingOrder = 9998;
 
             Log($"Collision overlay ON ({blockedCount} blocked tiles)");
@@ -739,7 +736,8 @@ namespace GameDebug
             Vector3 pos = player.transform.position
                 + (col != null ? (Vector3)col.offset : Vector3.zero);
 
-            Grid grid = PassabilityManager.FindMainGameGrid();
+            var qvTilemap = GetQvColliderTilemap();
+            Grid grid = GetActiveGrid(qvTilemap);
             Vector3Int cell;
             if (grid != null)
             {
@@ -755,23 +753,35 @@ namespace GameDebug
             int tx = cell.x;
             int ty = cell.y;
 
-            string info = $"Foot ({pos.x:F2},{pos.y:F2}) Tile ({tx}, {ty})";
-
-            PassabilityManager pm = PassabilityManager.Instance;
-            if (pm != null)
+            string tileIdStr = "";
+            var csvBuilder = FindAnyObjectByType<FS1.Game.World.SettlementCsvTileMapBuilder>();
+            if (csvBuilder != null)
             {
-                info += $" | blocked={pm.IsBlocked(tx, ty)}"
-                    + $" N={pm.IsBlocked(tx, ty + 1)}"
-                    + $" S={pm.IsBlocked(tx, ty - 1)}"
-                    + $" E={pm.IsBlocked(tx + 1, ty)}"
-                    + $" W={pm.IsBlocked(tx - 1, ty)}";
+                try
+                {
+                    int tileId = csvBuilder.GetTileId(tx, ty);
+                    tileIdStr = $" tileId={tileId}";
+                }
+                catch
+                {
+                    tileIdStr = " tileId=OOB";
+                }
             }
 
-            IslandTilemapBuilder builder =
-                FindAnyObjectByType<IslandTilemapBuilder>();
+            string info = $"Foot ({pos.x:F2},{pos.y:F2}) Tile ({tx}, {ty}){tileIdStr}";
+
+            info += $" | blocked={IsBlockedAt(tx, ty, qvTilemap)}"
+                + $" N={IsBlockedAt(tx, ty + 1, qvTilemap)}"
+                + $" S={IsBlockedAt(tx, ty - 1, qvTilemap)}"
+                + $" E={IsBlockedAt(tx + 1, ty, qvTilemap)}"
+                + $" W={IsBlockedAt(tx - 1, ty, qvTilemap)}";
+
+            // TopDown-only zone/tile classification — silently skipped on QV.
+            IslandTilemapBuilderTopDown builder =
+                FindAnyObjectByType<IslandTilemapBuilderTopDown>();
             if (builder != null && builder.FeatureIslandData != null)
             {
-                IslandData data = builder.FeatureIslandData;
+                IslandDataTopDown data = builder.FeatureIslandData;
                 int halfW = data.Width / 2;
                 int halfH = data.Height / 2;
                 int dx = tx + halfW;
@@ -780,8 +790,8 @@ namespace GameDebug
                 if (dx >= 0 && dx < data.Width
                     && dy >= 0 && dy < data.Height)
                 {
-                    ZoneType zone = data.GetZone(dx, dy);
-                    TileType tile = data.GetTile(dx, dy);
+                    ZoneTypeTopDown zone = data.GetZone(dx, dy);
+                    TileTypeTopDown tile = data.GetTile(dx, dy);
                     info += $" | zone={zone} tile={tile}";
                 }
             }
@@ -928,6 +938,8 @@ namespace GameDebug
         {
             int tx;
             int ty;
+            var qvTilemap = GetQvColliderTilemap();
+            Grid grid = GetActiveGrid(qvTilemap);
 
             if (parts.Length >= 3)
             {
@@ -949,7 +961,6 @@ namespace GameDebug
                 var col = player.GetComponent<CircleCollider2D>();
                 Vector3 pos = player.transform.position
                     + (col != null ? (Vector3)col.offset : Vector3.zero);
-                Grid grid = PassabilityManager.FindMainGameGrid();
                 Vector3Int cell = grid != null
                     ? grid.WorldToCell(pos)
                     : new Vector3Int(
@@ -960,6 +971,45 @@ namespace GameDebug
                 ty = cell.y;
             }
 
+            // QV path: toggle the tile on the in-scene collider Tilemap.
+            if (qvTilemap != null)
+            {
+                var cellPos = new Vector3Int(tx, ty, 0);
+                bool wasBlocked = qvTilemap.HasTile(cellPos);
+                if (wasBlocked)
+                {
+                    qvTilemap.SetTile(cellPos, null);
+                }
+                else
+                {
+                    UnityEngine.Tilemaps.TileBase blocker = null;
+                    foreach (var p in qvTilemap.cellBounds.allPositionsWithin)
+                    {
+                        if (qvTilemap.HasTile(p))
+                        {
+                            blocker = qvTilemap.GetTile(p);
+                            break;
+                        }
+                    }
+                    if (blocker == null)
+                    {
+                        Log("No blocker tile found in collider tilemap; cannot add.");
+                        return;
+                    }
+                    qvTilemap.SetTile(cellPos, blocker);
+                }
+
+                if (collisionOverlay != null)
+                {
+                    Object.Destroy(collisionOverlay);
+                    collisionOverlay = null;
+                    CmdCollision();
+                }
+                Log($"turncol ({tx}, {ty}): {(wasBlocked ? "blocked → passable" : "passable → blocked")}");
+                return;
+            }
+
+            // TopDown fallback (IslandScene): mutate passability.json + PassabilityManagerTopDown.
             string jsonPath = Application.dataPath + "/Resources/Data/passability.json";
             if (!System.IO.File.Exists(jsonPath))
             {
@@ -984,17 +1034,17 @@ namespace GameDebug
 
             int tileIndex = arrayX * data.height + arrayY;
             int currentValue = data.tiles[tileIndex];
-            bool isBlocked = currentValue == (int)TileType.Water
-                || currentValue == (int)TileType.DeepWater
-                || currentValue == (int)TileType.Cliff;
+            bool isBlocked = currentValue == (int)TileTypeTopDown.Water
+                || currentValue == (int)TileTypeTopDown.DeepWater
+                || currentValue == (int)TileTypeTopDown.Cliff;
 
             data.tiles[tileIndex] = isBlocked
-                ? (int)TileType.Grass
-                : (int)TileType.Water;
+                ? (int)TileTypeTopDown.Grass
+                : (int)TileTypeTopDown.Water;
 
             System.IO.File.WriteAllText(jsonPath, JsonUtility.ToJson(data));
 
-            PassabilityManager pm = PassabilityManager.Instance;
+            PassabilityManagerTopDown pm = PassabilityManagerTopDown.Instance;
             if (pm != null)
             {
                 if (isBlocked)
@@ -1022,6 +1072,34 @@ namespace GameDebug
             return FindAnyObjectByType<PlayerController>();
         }
 
+        // QV-first lookup for the collider Tilemap (HomesteadScene). Returns
+        // null when running in IslandScene (TopDown), in which case callers
+        // fall back to PassabilityManagerTopDown.Instance.
+        private static UnityEngine.Tilemaps.Tilemap GetQvColliderTilemap()
+        {
+            var tb = FindAnyObjectByType<FS1.Game.World.TilemapBuilder>();
+            return tb != null ? tb.ColliderTilemap : null;
+        }
+
+        private static UnityEngine.Grid GetActiveGrid(UnityEngine.Tilemaps.Tilemap qvTilemap)
+        {
+            if (qvTilemap != null)
+            {
+                return qvTilemap.GetComponentInParent<UnityEngine.Grid>();
+            }
+            return PassabilityManagerTopDown.FindMainGameGrid();
+        }
+
+        private static bool IsBlockedAt(int x, int y, UnityEngine.Tilemaps.Tilemap qvTilemap)
+        {
+            if (qvTilemap != null)
+            {
+                return qvTilemap.HasTile(new Vector3Int(x, y, 0));
+            }
+            var pm = PassabilityManagerTopDown.Instance;
+            return pm != null && pm.IsBlocked(x, y);
+        }
+
         private static void SetPlayerInputEnabled(bool enabled)
         {
             PlayerController player = FindPlayer();
@@ -1029,6 +1107,8 @@ namespace GameDebug
             {
                 return;
             }
+
+            player.IsMovementBlocked = !enabled;
 
             var playerInput = player.GetComponent<PlayerInput>();
             if (playerInput != null)

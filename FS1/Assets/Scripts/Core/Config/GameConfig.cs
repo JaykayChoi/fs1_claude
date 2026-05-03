@@ -10,6 +10,10 @@ namespace FS1.Core.Config
     {
         public ControlMode controlMode = ControlMode.Manual;
 
+        [Header("Homestead Expansion (temporary; will move to server data)")]
+        [Tooltip("Number of times the homestead area has been expanded. 0 = initial DefaultTiles.")]
+        public int expansionCount;
+
         [Header("Ocean Settings")]
         public OceanSpeedMode oceanSpeedMode = OceanSpeedMode.Fixed;
 

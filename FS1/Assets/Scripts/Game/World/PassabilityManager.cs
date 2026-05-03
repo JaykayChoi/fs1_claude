@@ -1,179 +1,65 @@
+using System;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
 namespace FS1.Game.World
 {
     /// <summary>
-    /// Centralized manager for tile passability.
-    /// Controls which tiles are blocked (water, objects, buildings)
-    /// by placing/removing invisible tiles on the collider tilemap.
+    /// QV-mode passability manager. Mutates the collider tilemap directly via
+    /// SetTilesBlock so Unity's TilemapCollider2D + CompositeCollider2D pipeline
+    /// reflects passability changes on the next physics step.
     /// </summary>
-    public sealed class PassabilityManager : MonoBehaviour
+    public sealed class PassabilityManager
     {
-        /// <summary>
-        /// GameObject name for the runtime-created collision Grid.
-        /// Other code looking up the main game Grid should skip this one.
-        /// </summary>
-        public const string FlatCollisionGridName = "FlatCollisionGrid";
+        private readonly Tilemap colliderTilemap;
+        private readonly TileBase blockerTile;
 
-        [SerializeField]
-        private Tilemap colliderTilemap;
+        /// <summary>Raised after Block / Unblock mutates the collider tilemap.</summary>
+        public event Action<BoundsInt> BlockChanged;
 
-        private Tile blockingTile;
-
-        /// <summary>
-        /// Singleton accessor. Set during Awake.
-        /// </summary>
-        public static PassabilityManager Instance { get; private set; }
-
-        /// <summary>
-        /// Finds the main game Grid, skipping the runtime flat collision grid.
-        /// Use this instead of FindAnyObjectByType&lt;Grid&gt;() everywhere in
-        /// gameplay code, because two Grids exist in the scene.
-        /// </summary>
-        public static Grid FindMainGameGrid()
+        public PassabilityManager(TilemapBuilder builder, TileBase blockerTile)
         {
-            Grid[] grids = Object.FindObjectsByType<Grid>(FindObjectsSortMode.None);
-            foreach (Grid g in grids)
+            if (builder == null)
             {
-                if (g.gameObject.name != FlatCollisionGridName)
-                {
-                    return g;
-                }
+                throw new ArgumentNullException(nameof(builder));
             }
-            return null;
+            this.colliderTilemap = builder.ColliderTilemap;
+            this.blockerTile = blockerTile;
         }
 
-        private void Awake()
+        public bool IsPassable(Vector3Int cell)
         {
-            Instance = this;
-            SetupColliderTilemap();
-            CreateBlockingTile();
+            return colliderTilemap == null || !colliderTilemap.HasTile(cell);
         }
 
-        private void SetupColliderTilemap()
+        public void Block(BoundsInt bounds)
         {
-            if (colliderTilemap != null)
+            if (colliderTilemap == null)
             {
-                colliderTilemap.gameObject.SetActive(false);
+                return;
             }
 
-            var gridGo = new GameObject(FlatCollisionGridName);
-            gridGo.AddComponent<Grid>();
-
-            var tilemapGo = new GameObject("FlatCollisionTilemap");
-            tilemapGo.transform.SetParent(gridGo.transform, false);
-
-            colliderTilemap = tilemapGo.AddComponent<Tilemap>();
-
-            // Order matters for Composite + Tilemap collider setup:
-            // Rigidbody2D first (static), then Tilemap/TilemapCollider2D,
-            // then CompositeCollider2D, then set usedByComposite.
-            var rb = tilemapGo.AddComponent<Rigidbody2D>();
-            rb.bodyType = RigidbodyType2D.Static;
-
-            var tilemapCollider = tilemapGo.AddComponent<TilemapCollider2D>();
-
-            var composite = tilemapGo.AddComponent<CompositeCollider2D>();
-            composite.geometryType = CompositeCollider2D.GeometryType.Polygons;
-
-            tilemapCollider.usedByComposite = true;
-        }
-
-        private void OnDestroy()
-        {
-            if (Instance == this)
+            int count = bounds.size.x * bounds.size.y * bounds.size.z;
+            TileBase[] tiles = new TileBase[count];
+            for (int i = 0; i < count; i++)
             {
-                Instance = null;
+                tiles[i] = blockerTile;
             }
+            colliderTilemap.SetTilesBlock(bounds, tiles);
+            BlockChanged?.Invoke(bounds);
         }
 
-        /// <summary>
-        /// Marks a tile position as blocked (impassable).
-        /// </summary>
-        public void SetBlocked(int x, int y, string source = "")
+        public void Unblock(BoundsInt bounds)
         {
-            var pos = new Vector3Int(x, y, 0);
-            if (colliderTilemap.GetTile(pos) == null)
+            if (colliderTilemap == null)
             {
-                colliderTilemap.SetTile(pos, blockingTile);
+                return;
             }
-        }
 
-        /// <summary>
-        /// Marks a tile position as passable (removes blocking).
-        /// </summary>
-        public void SetPassable(int x, int y)
-        {
-            var pos = new Vector3Int(x, y, 0);
-            colliderTilemap.SetTile(pos, null);
-        }
-
-        /// <summary>
-        /// Returns true if the tile at (x, y) is blocked.
-        /// </summary>
-        public bool IsBlocked(int x, int y)
-        {
-            var pos = new Vector3Int(x, y, 0);
-            return colliderTilemap.GetTile(pos) != null;
-        }
-
-        /// <summary>
-        /// Returns the cell bounds of all tiles currently blocked. Use this
-        /// to iterate every blocked tile, including ones outside the nominal
-        /// passability grid (e.g. facility footprints that spill past the
-        /// island edges).
-        /// </summary>
-        public BoundsInt GetBlockedBounds()
-        {
-            colliderTilemap.CompressBounds();
-            return colliderTilemap.cellBounds;
-        }
-
-        /// <summary>
-        /// Blocks all impassable tiles during island build.
-        /// Called by IslandTilemapBuilder after tile placement.
-        /// </summary>
-        public void BlockImpassableTiles(
-            TileType[,] tileData, int width, int height, int halfW, int halfH)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                for (int y = 0; y < height; y++)
-                {
-                    if (IsImpassableTile(tileData[x, y]))
-                    {
-                        SetBlocked(x - halfW, y - halfH, "impassable");
-                    }
-                }
-            }
-        }
-
-        private static bool IsImpassableTile(TileType tileType)
-        {
-            return tileType == TileType.Water
-                || tileType == TileType.DeepWater
-                || tileType == TileType.Cliff;
-        }
-
-        private void CreateBlockingTile()
-        {
-            blockingTile = ScriptableObject.CreateInstance<Tile>();
-            const int spriteW = 64;
-            const int spriteH = 64;
-            var tex = new Texture2D(spriteW, spriteH, TextureFormat.RGBA32, false);
-            var clear = new Color32(0, 0, 0, 0);
-            var pixels = new Color32[spriteW * spriteH];
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                pixels[i] = clear;
-            }
-            tex.SetPixels32(pixels);
-            tex.Apply();
-            blockingTile.sprite = Sprite.Create(
-                tex, new Rect(0, 0, spriteW, spriteH),
-                new Vector2(0.5f, 0.5f), 64f);
-            blockingTile.colliderType = Tile.ColliderType.Grid;
+            int count = bounds.size.x * bounds.size.y * bounds.size.z;
+            TileBase[] tiles = new TileBase[count];
+            colliderTilemap.SetTilesBlock(bounds, tiles);
+            BlockChanged?.Invoke(bounds);
         }
     }
 }

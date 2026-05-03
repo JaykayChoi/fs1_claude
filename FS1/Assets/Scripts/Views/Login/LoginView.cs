@@ -209,7 +209,7 @@ namespace FS1.Views.Login
 
         private void OnAllStatusLoadedHandler()
         {
-            SceneManager.LoadScene("IslandScene");
+            SceneManager.LoadScene("HomesteadScene");
         }
 
 #if UNITY_EDITOR

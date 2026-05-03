@@ -1,8 +1,10 @@
 ---
-name: Ground Map System
-description: How to change the ground map image or resize the map — section-based sprite rendering system
+name: Ground Map System (DEPRECATED)
+description: TopDown-era 4x4 section-based ground rendering. Not used in the current QuarterView setup. DO NOT READ for active work.
 type: reference
 ---
+
+> **DEPRECATED — DO NOT READ.** This document describes the TopDown-era section-based ground rendering system used by `IslandScene.unity` (now archived). The active QuarterView setup uses static editor-painted Tilemaps in `HomesteadScene.unity`; see `tile_grid_system.md` instead. Kept only for revival reference.
 
 # Ground Map System
 

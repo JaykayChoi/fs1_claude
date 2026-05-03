@@ -220,7 +220,7 @@ Naming: BEM `block__element--modifier`. See `CSHARP_CONVENTION.md` "UI Toolkit N
 
 ### Scene flow
 
-**Bootstrap → Login → Island ↔ Ocean**.
+**Bootstrap → Login → Homestead ↔ Ocean**.
 
 Scene transitions should go through a central scene flow service when the scene contains a LifetimeScope or needs DI parent setup.
 
@@ -228,10 +228,10 @@ Scene transitions should go through a central scene flow service when the scene 
 
 ### Persistent HUD ownership
 
-`MainView`, `TopBarView`, `PopupManager`, `HudManager`, `ToastMsg` are **prefab assets** owned by `ProjectLifetimeScope`. They are never placed directly in IslandScene/OceanScene as scene GameObjects; doing so causes duplicate-instance bugs and breaks the DI graph.
+`MainView`, `TopBarView`, `PopupManager`, `HudManager`, `ToastMsg` are **prefab assets** owned by `ProjectLifetimeScope`. They are never placed directly in gameplay scenes as scene GameObjects; doing so causes duplicate-instance bugs and breaks the DI graph.
 
 - `ToastMsg` is instantiated immediately in `RegisterBuildCallback` (no CMS dependency).
-- `MainView` / `TopBarView` / `PopupManager` / `HudManager` are registered by `ProjectLifetimeScope` and instantiated lazily by `ProjectLifetimeScope.OnSceneLoaded` on the first `IslandScene` or `OceanScene` load.
+- `MainView` / `TopBarView` / `PopupManager` / `HudManager` are registered by `ProjectLifetimeScope` and instantiated lazily by `ProjectLifetimeScope.OnSceneLoaded` on the first `HomesteadScene` / `OceanScene` load.
 - They MUST NOT be resolved during `RegisterBuildCallback`, because they should not appear over BootstrapScene/LoginScene.
 - Each prefab is registered with `RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()`.
 - Create dependencies before dependents when resolving persistent HUD. Recommended order: `PopupManager`, `HudManager`, `TopBarView`, then `MainView`.
@@ -418,9 +418,9 @@ Network error:
 
 | Scene | Role |
 |-------|------|
-| Bootstrap | DI initialization, CMS load, auth check, Store eager initialization, and early persistent services such as ToastMsg. Gameplay HUD is registered here but instantiated lazily on the first IslandScene/OceanScene load. |
-| Login | Authentication |
-| Island | Main settlement scene. Contains scene-bound objects (PlayerController, CameraFollow, IslandLifetimeScope, GameplayInputBinder, FacilitySpawner). The persistent HUD is owned by `ProjectLifetimeScope`, not by IslandScene. |
+| Bootstrap | DI initialization, CMS load, auth check, Store eager initialization, and early persistent services such as ToastMsg. Gameplay HUD is registered here but instantiated lazily on the first gameplay scene load. |
+| Login | Authentication. Transitions to `HomesteadScene` on `LoginSucceeded`. |
+| Homestead | Main settlement scene (QuarterView active). Iso `Grid` (cellSize `(1, 0.5, 1)`) with `Tilemap-GroundBase`/`-GroundDetail`/`-Level1Base`/`-Level1Detail` (visual) + `Tilemap-Collider` (passability, no renderer). Scene-bound: `HomesteadLifetimeScope`, `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `ObjectSpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditCircularUI`, `ConsoleCommandGridOverlay`, `ConsoleCommand`, `Camera-Main` (with `CameraTransparencySortSetup` + `CameraFollow`), `Mari` (with `PlayerController` + `AutoCharacterMover`). The persistent HUD is owned by `ProjectLifetimeScope`. |
 | Ocean | World-map sea scene. Same persistent HUD; scene-only `OceanLifetimeScope` registers ocean-specific binders/spawners as needed. |
 
 ### Adding a new scene that requires DI
@@ -555,12 +555,12 @@ This raises `LocalizedString.StringChanged`, `LocalizeStringEvent`, and `CmsLoca
 
 ## 14. View-Mode Policy
 
-**Active mode: TopDown** (rectangular grid, `cellSize (1,1,0)`). All new development targets this. **QuarterView** (isometric `*QV.cs` + `MainSceneQV.unity`) is a frozen `[System.Obsolete]` archive — do not extend.
+**Active mode: QuarterView** (Unity Isometric grid, `cellSize (1, 0.5, 1)`, `HomesteadScene.unity`). All new development targets this. TopDown (`*TopDown.cs`) is a frozen `[System.Obsolete]` archive — do not extend.
 
-- Use `Grid.CellToWorld()` — never hardcode cell-to-world math.
-- Tile coordinates are rectangular (x=right, y=up). `WorldToCell()` must return a consistent X for horizontal moves.
-- Sprites/art target top-down orthographic.
-- Replace `Iso`/`iso` naming in non-QV code with `Flat`/`Rect`.
+- All cell ↔ world transforms MUST go through `IGridCoordinateService` (which wraps `Grid.WorldToCell` / `CellToWorld` / `GetCellCenterWorld`). Manual iso math (`(x-y)*0.5`, `wx + 2*wy`, etc.) is forbidden in non-archive code.
+- `IGridCoordinateService` is scene-scoped (`Lifetime.Scoped` in `HomesteadLifetimeScope`). Singleton-lifetime classes MUST NOT cache the reference past `OnDestroy` — re-resolve on each scene load.
+- Y-sort: `Custom Axis (0, 1, 0)`, sorting layers `Ground` / `GameplayYSort` / `Foreground` / `UI`. `SpriteRenderer.spriteSortPoint = Pivot`. Y-sorted Tilemaps must use `TilemapRenderer.Mode = Individual` (Chunk mode breaks per-tile Y-sort).
+- Reference Unity-asset config (Grid cellSize, Sorting Layers, TilemapRenderer Mode, URP Transparency Sort) is inherited from the `2D_IsoTilemaps` Plains sample. Runtime code shape is FS1-native (View → ViewModel → Service / State → Store) regardless of how the reference sample is structured.
 
 ---
 
@@ -594,7 +594,7 @@ This raises `LocalizedString.StringChanged`, `LocalizeStringEvent`, and `CmsLoca
 | Application State class | `{Concern}State` | `BuildCatalogState` |
 | Application Service | `{Concern}Service` + `I{Concern}Service` | `BuildCatalogService`, `IBuildCatalogService` |
 | Store | `{Domain}Store` + `I{Domain}Store` | `ItemStore`, `IItemStore` |
-| LifetimeScope | `{Scope}LifetimeScope` | `IslandLifetimeScope` |
+| LifetimeScope | `{Scope}LifetimeScope` | `HomesteadLifetimeScope` |
 | UXML/USS file | `{feature}-view.{uxml,uss}` (kebab) | `inventory-view.uxml` |
 | UXML element name | BEM `block__element` | `inventory__item-list` |
 | USS class | BEM with modifiers | `.inventory__item--selected` |

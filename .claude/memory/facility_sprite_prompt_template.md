@@ -1,12 +1,14 @@
 ---
-name: Facility Sprite Prompt Template
-description: AI image-generation prompt template for TopDown-view facility sprites. Use when the user asks for a new building/structure sprite.
+name: Facility Sprite Prompt Template (DEPRECATED)
+description: TopDown-era AI image-generation prompt template for facility sprites. Not valid for the current QuarterView setup. DO NOT READ for active work.
 type: reference
 ---
 
-# Facility Sprite Prompt Template (TopDown)
+> **DEPRECATED — DO NOT READ.** This prompt template was tuned for the TopDown rectangular-grid view (now archived). The active QuarterView setup needs isometric diamond-fitted sprites instead, which require a different prompt. Kept only for revival reference.
 
-This is the working prompt template for generating facility sprites that match the FS1 TopDown game style. It was validated by the user (2026-04-19) after an earlier "strict 90° roof-only" variant produced an unwanted ceiling-only result.
+# Facility Sprite Prompt Template (TopDown — archive)
+
+This is the working prompt template for generating facility sprites that matched the FS1 TopDown game style.
 
 ## Size Policy
 
