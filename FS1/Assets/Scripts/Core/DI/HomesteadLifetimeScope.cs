@@ -52,6 +52,7 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<FacilityEditController>();
             builder.RegisterComponentInHierarchy<FacilityEditTileOverlay>();
             builder.RegisterComponentInHierarchy<GameplayInputBinder>();
+            builder.RegisterComponentInHierarchy<HomesteadFenceBinder>();
 
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()

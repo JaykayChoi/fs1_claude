@@ -12,6 +12,8 @@ namespace GameDebug
     public sealed class ConsoleCommandGridOverlay : MonoBehaviour
     {
         private GameObject overlayGo;
+        private GameObject highlightGo;
+        private UnityEngine.Grid lastGrid;
 
         public bool IsActive => overlayGo != null;
 
@@ -23,6 +25,7 @@ namespace GameDebug
             }
 
             Destroy();
+            lastGrid = grid;
 
             overlayGo = new GameObject("DebugGridOverlay");
             overlayGo.transform.SetParent(transform, false);
@@ -73,6 +76,55 @@ namespace GameDebug
             {
                 UnityEngine.Object.Destroy(overlayGo);
                 overlayGo = null;
+            }
+            ClearHighlight();
+            lastGrid = null;
+        }
+
+        public void HighlightCell(Vector3Int cell, Color color)
+        {
+            if (lastGrid == null)
+            {
+                return;
+            }
+
+            ClearHighlight();
+
+            highlightGo = new GameObject("DebugGridHighlight");
+            highlightGo.transform.SetParent(transform, false);
+
+            float hx = lastGrid.cellSize.x * 0.5f;
+            float hy = lastGrid.cellSize.y * 0.5f;
+            Vector3 c = lastGrid.GetCellCenterWorld(cell);
+
+            var mesh = new Mesh();
+            mesh.SetVertices(new[]
+            {
+                c + new Vector3(0f, hy, 0f),
+                c + new Vector3(hx, 0f, 0f),
+                c + new Vector3(0f, -hy, 0f),
+                c + new Vector3(-hx, 0f, 0f),
+            });
+            mesh.SetIndices(
+                new[] { 0, 1, 2, 0, 2, 3 },
+                MeshTopology.Triangles,
+                0);
+
+            highlightGo.AddComponent<MeshFilter>().mesh = mesh;
+            var mr = highlightGo.AddComponent<MeshRenderer>();
+            var mat = new Material(Shader.Find("Sprites/Default"));
+            mat.color = color;
+            mr.material = mat;
+            mr.sortingLayerName = "Foreground";
+            mr.sortingOrder = 9998;
+        }
+
+        public void ClearHighlight()
+        {
+            if (highlightGo != null)
+            {
+                UnityEngine.Object.Destroy(highlightGo);
+                highlightGo = null;
             }
         }
 

@@ -797,6 +797,30 @@ namespace GameDebug
             }
 
             Log(info);
+
+            ShowFootCellOnGrid(grid, cell);
+        }
+
+        private void ShowFootCellOnGrid(Grid grid, Vector3Int cell)
+        {
+            if (grid == null)
+            {
+                return;
+            }
+
+            ConsoleCommandGridOverlay qv = FindFirstObjectByType<ConsoleCommandGridOverlay>();
+            if (qv == null)
+            {
+                return;
+            }
+
+            if (!qv.IsActive)
+            {
+                int radius = 20;
+                qv.Draw(grid, radius, cell);
+            }
+
+            qv.HighlightCell(cell, new Color(1f, 0f, 0f, 0.6f));
         }
 
         private async Task CmdCheatItem(string[] parts)

@@ -35,8 +35,8 @@ namespace FS1.Game.World
         public bool Contains(Vector3Int cell)
         {
             BoundsInt b = CurrentBounds;
-            return cell.x >= b.xMin && cell.x <= b.xMax
-                && cell.y >= b.yMin && cell.y <= b.yMax;
+            return cell.x >= b.xMin && cell.x < b.xMax
+                && cell.y >= b.yMin && cell.y < b.yMax;
         }
 
         public event Action<BoundsInt> BoundsChanged;
@@ -50,15 +50,16 @@ namespace FS1.Game.World
         private void Recompute()
         {
             int side = CurrentSideLength;
-            // Map is 200x200. Owned area is centered at (100, 100) and grows outward.
-            // Cells: x in [100 - side/2, 100 - side/2 + side - 1], same for y.
-            int min = MapCenter - side / 2;
-            currentBounds = new BoundsInt(min, min, 0, side, side, 1);
+            int mapSize = gameConfig != null ? gameConfig.HomesteadMapSideLengthInTiles : 200;
+            int baseOrigin = (mapSize - MaxOwnedAreaSideLength) / 2;
+            int originX = baseOrigin + (MaxOwnedAreaSideLength - side) / 2;
+            int originY = baseOrigin;
+            currentBounds = new BoundsInt(originX, originY, 0, side, side, 1);
             lastExpansionCount = gameConfig != null ? gameConfig.expansionCount : 0;
             BoundsChanged?.Invoke(currentBounds);
         }
 
-        private const int MapCenter = 100;
+        private const int MaxOwnedAreaSideLength = 100;
 
         private static int HomesteadInitialOwnedAreaSideLengthInTiles => FS1.Cms.HomesteadInitialOwnedAreaSideLengthInTiles.Value;
 

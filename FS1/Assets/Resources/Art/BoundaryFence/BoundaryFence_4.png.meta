@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 1899c819ac04cd44088ee0d66ba9e929
+guid: 434a411a38f6e71458f7e50380076013
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1512687497062236653
-    second: Facility_Eco_BrownStakeFence2_1_0
+      213: 9033818890570447173
+    second: Facility_Eco_BrownStakeFence4_1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,14 +113,14 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Facility_Eco_BrownStakeFence2_1_0
+      name: Facility_Eco_BrownStakeFence4_1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
         width: 64
         height: 42
-      alignment: 0
+      alignment: 7
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 31e3e696cbad10be0800000000000000
-      internalID: -1512687497062236653
+      spriteID: 5493aa1fa629e5d70800000000000000
+      internalID: 9033818890570447173
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Facility_Eco_BrownStakeFence2_1_0: -1512687497062236653
+      Facility_Eco_BrownStakeFence4_1_0: 9033818890570447173
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

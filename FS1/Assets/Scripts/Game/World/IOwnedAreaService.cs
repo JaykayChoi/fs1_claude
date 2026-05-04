@@ -4,9 +4,9 @@ using UnityEngine;
 namespace FS1.Game.World
 {
     /// <summary>
-    /// Owned-area cell bounds for the homestead. The NE corner is fixed at
-    /// cell (0, 0); the area extends SW (-x, -y) as ExpansionCount grows.
-    /// Sand strip and sea cells are static (NE of the fixed corner).
+    /// Owned-area cell bounds for the homestead. Bottom-left is anchored at a
+    /// fixed Y origin (baseOrigin = (mapSize - 100) / 2); the area expands
+    /// leftward (−X) as ExpansionCount grows. Y origin stays fixed.
     /// </summary>
     public interface IOwnedAreaService
     {

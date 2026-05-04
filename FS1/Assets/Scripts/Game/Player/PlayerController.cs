@@ -58,12 +58,12 @@ namespace FS1.Game.Player
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             var collider = GetComponent<CircleCollider2D>();
-            // Small radius to keep the character well inside a single tile
-            // (Rectangle cellSize 1x1). Offset positions the circle at the
-            // visual feet location so Y-sort and collision match the tile
-            // under the character's feet rather than their center.
+            // Sprite pivot sits 16px above the 160px sprite bottom at PPU=200,
+            // so the visual feet are 0.08 world units below transform.position.
+            // The collider center is offset to that exact point so infotile
+            // and physics agree with where the character is *seen* standing.
             collider.radius = 0.05f;
-            collider.offset = new Vector2(0f, -0.3f);
+            collider.offset = new Vector2(0f, -0.08f);
 
             spriteRenderer = GetComponent<SpriteRenderer>();
             if (spriteRenderer == null)
@@ -160,8 +160,9 @@ namespace FS1.Game.Player
 
             UpdateAnimation();
 
-            // Y-sort: use foot position for sorting (pivot is center, feet are ~0.8 below).
-            float footY = transform.position.y - 0.8f;
+            // Y-sort: use the visual foot position. Pivot sits 0.08 above the
+            // sprite bottom (visual feet) — see Awake() for the derivation.
+            float footY = transform.position.y - 0.08f;
             spriteRenderer.sortingOrder = -(Mathf.RoundToInt(footY * 100f));
         }
 
