@@ -11,39 +11,30 @@ namespace FS1.Game.World
         [SerializeField] private TileCatalog tileCatalog;
         [SerializeField] private GameConfig gameConfig;
 
-        private int[,] tileIds;
-        private int mapSize;
-
-        private void Start()
-        {
-            Build();
-        }
-
         public void Build()
         {
             ValidateReferences();
 
-            mapSize = gameConfig.HomesteadMapSideLengthInTiles;
-            tileIds = new int[mapSize, mapSize];
-
+            int mapSize = gameConfig.HomesteadMapSideLengthInTiles;
             groundTilemap.ClearAllTiles();
 
             for (int y = 0; y < mapSize; y++)
             {
                 for (int x = 0; x < mapSize; x++)
                 {
-                    int tileId = ResolveTileId(x, y);
-                    tileIds[x, y] = tileId;
-
-                    TileBase tile = tileCatalog.GetTile(tileId);
+                    TileBase tile = tileCatalog.GetTile(ResolveTileId(x, y));
                     if (tile == null)
                     {
                         continue;
                     }
 
-                    groundTilemap.SetTile(ToUnityCell(x, y), tile);
+                    groundTilemap.SetTile(new Vector3Int(x, y, 0), tile);
                 }
             }
+
+#if UNITY_EDITOR
+            UnityEditor.EditorUtility.SetDirty(groundTilemap);
+#endif
         }
 
         private void ValidateReferences()
@@ -62,11 +53,6 @@ namespace FS1.Game.World
             {
                 throw new InvalidOperationException("[SettlementRuleBasedTileMapBuilder] GameConfig is missing.");
             }
-        }
-
-        private static Vector3Int ToUnityCell(int x, int y)
-        {
-            return new Vector3Int(x, y, 0);
         }
 
         private int ResolveTileId(int x, int y)
@@ -137,17 +123,13 @@ namespace FS1.Game.World
 
         public int GetTileId(int x, int y)
         {
-            if (tileIds == null)
+            TileBase tile = groundTilemap.GetTile(new Vector3Int(x, y, 0));
+            if (tile == null)
             {
-                throw new InvalidOperationException("[SettlementRuleBasedTileMapBuilder] Tilemap has not been built yet.");
+                return -1;
             }
 
-            if (x < 0 || x >= mapSize || y < 0 || y >= mapSize)
-            {
-                throw new ArgumentOutOfRangeException($"Invalid tile coordinate: x={x}, y={y}");
-            }
-
-            return tileIds[x, y];
+            return tileCatalog.GetTileId(tile);
         }
 
         private enum TerrainKind

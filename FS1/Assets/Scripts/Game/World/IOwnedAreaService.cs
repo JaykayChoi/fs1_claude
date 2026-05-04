@@ -13,6 +13,12 @@ namespace FS1.Game.World
         /// <summary>Inclusive cell range of the currently-owned area.</summary>
         BoundsInt CurrentBounds { get; }
 
+        /// <summary>Final expandable area (e.g. 100×100 centred in the map).</summary>
+        BoundsInt MaxBounds { get; }
+
+        /// <summary>Full visual map bounds (e.g. 200×200 starting at origin).</summary>
+        BoundsInt MapBounds { get; }
+
         int ExpansionCount { get; }
 
         int CurrentSideLength { get; }

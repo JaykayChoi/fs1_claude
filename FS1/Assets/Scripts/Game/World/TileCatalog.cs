@@ -19,10 +19,12 @@ namespace FS1.Game.World
         [SerializeField] private List<TileCatalogEntry> entries = new();
 
         private Dictionary<int, TileBase> cache;
+        private Dictionary<TileBase, int> reverseCache;
 
         private void OnEnable()
         {
             cache = null;
+            reverseCache = null;
         }
 
         public TileBase GetTile(int tileId)
@@ -36,6 +38,19 @@ namespace FS1.Game.World
 
             Debug.LogWarning($"[TileCatalog] Tile ID {tileId} is not registered.");
             return null;
+        }
+
+        public int GetTileId(TileBase tile)
+        {
+            EnsureReverseCache();
+
+            if (reverseCache.TryGetValue(tile, out int id))
+            {
+                return id;
+            }
+
+            Debug.LogWarning($"[TileCatalog] TileBase '{tile?.name}' is not registered.");
+            return -1;
         }
 
         private void EnsureCache()
@@ -55,6 +70,22 @@ namespace FS1.Game.World
                 }
 
                 cache[entry.tileId] = entry.tile;
+            }
+        }
+
+        private void EnsureReverseCache()
+        {
+            if (reverseCache != null)
+            {
+                return;
+            }
+
+            EnsureCache();
+            reverseCache = new Dictionary<TileBase, int>();
+
+            foreach (KeyValuePair<int, TileBase> kvp in cache)
+            {
+                reverseCache[kvp.Value] = kvp.Key;
             }
         }
     }

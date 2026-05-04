@@ -28,6 +28,25 @@ namespace FS1.Game.World
             }
         }
 
+        public BoundsInt MaxBounds
+        {
+            get
+            {
+                int mapSize = gameConfig != null ? gameConfig.HomesteadMapSideLengthInTiles : 200;
+                int origin = (mapSize - MaxOwnedAreaSideLength) / 2;
+                return new BoundsInt(origin, origin, 0, MaxOwnedAreaSideLength, MaxOwnedAreaSideLength, 1);
+            }
+        }
+
+        public BoundsInt MapBounds
+        {
+            get
+            {
+                int mapSize = gameConfig != null ? gameConfig.HomesteadMapSideLengthInTiles : 200;
+                return new BoundsInt(0, 0, 0, mapSize, mapSize, 1);
+            }
+        }
+
         public int ExpansionCount => gameConfig != null ? gameConfig.expansionCount : 0;
 
         public int CurrentSideLength => HomesteadInitialOwnedAreaSideLengthInTiles + ExpansionCount * HomesteadExpansionStepSideLengthInTiles;
@@ -41,7 +60,12 @@ namespace FS1.Game.World
 
         public event Action<BoundsInt> BoundsChanged;
 
-        /// <summary>Force a recompute and fire BoundsChanged. Call after server data updates ExpansionCount.</summary>
+        /// <summary>
+        /// Force a recompute and fire BoundsChanged. Call after server data updates ExpansionCount.
+        /// TODO: Must be invoked by the future area-expansion API once the player expands the homestead,
+        /// otherwise subscribers (e.g. HomesteadCloudOverlayController) won't react to the new bounds
+        /// until something else accesses CurrentBounds and triggers the lazy expansionCount check.
+        /// </summary>
         public void Refresh()
         {
             Recompute();

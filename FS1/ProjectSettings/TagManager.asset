@@ -50,6 +50,9 @@ TagManager:
   - name: Foreground
     uniqueID: 102
     locked: 0
+  - name: CloudOverlay
+    uniqueID: 150
+    locked: 0
   - name: UI
     uniqueID: 103
     locked: 0
