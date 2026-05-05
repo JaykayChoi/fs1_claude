@@ -16,6 +16,10 @@ namespace FS1.Game.World
     /// Dynamic zone (MaxBounds 100x100): filled with cloud in Start() after server
     /// data is available, then CurrentBounds is cleared. Expands clear additional
     /// tiles via BoundsChanged.
+    ///
+    /// Sea X mask: sea rows (y &lt; ownedBounds.yMin) outside the homestead's horizontal
+    /// cloud boundary are also clouded at runtime so they match the land cloud edge.
+    /// ApplySeaXCloudMask handles this for Start, OnBoundsChanged, and BakeStaticClouds.
     /// </summary>
     public sealed class HomesteadCloudOverlayController : MonoBehaviour
     {
@@ -40,8 +44,10 @@ namespace FS1.Game.World
             }
 
             BoundsInt maxBounds = ownedAreaService.MaxBounds;
+            BoundsInt currentBounds = ownedAreaService.CurrentBounds;
             FillBounds(maxBounds);
-            ClearOwnedArea(ClampTo(ExpandLandSides(ownedAreaService.CurrentBounds, 1), maxBounds));
+            ClearOwnedArea(ClampTo(ExpandLandSides(currentBounds, 1), maxBounds));
+            ApplySeaXCloudMask(currentBounds, ownedAreaService.MapBounds);
         }
 
         private void OnDestroy()
@@ -85,6 +91,7 @@ namespace FS1.Game.World
             cloudTilemap.ClearAllTiles();
             FillOutsideMaxBounds(mapBounds, maxBounds);
             ClearNearSea(mapBounds, initialOwned, profile.SeaRevealStartOffset, profile.SeaStepDepth);
+            ApplySeaXCloudMask(initialOwned, mapBounds);
 
             UnityEditor.EditorUtility.SetDirty(cloudTilemap);
             Debug.Log("[HomesteadCloudOverlayController] Static cloud bake complete.");
@@ -98,6 +105,7 @@ namespace FS1.Game.World
                 return;
             }
             ClearOwnedArea(ClampTo(ExpandLandSides(newOwnedBounds, 1), ownedAreaService.MaxBounds));
+            ApplySeaXCloudMask(newOwnedBounds, ownedAreaService.MapBounds);
         }
 
         private void FillBounds(BoundsInt bounds)
@@ -136,6 +144,47 @@ namespace FS1.Game.World
             int xMax = Mathf.Min(bounds.xMax, limit.xMax);
             int yMax = Mathf.Min(bounds.yMax, limit.yMax);
             return new BoundsInt(xMin, yMin, bounds.zMin, Mathf.Max(0, xMax - xMin), Mathf.Max(0, yMax - yMin), bounds.size.z);
+        }
+
+        // Ensures sea rows (y < ownedBounds.yMin) outside the homestead's horizontal cloud boundary
+        // are covered with cloud, matching the land cloud edge (ExpandLandSides+1: x < xMin-1, x >= xMax+1).
+        // Scans outward from the boundary; breaks on an existing cloud tile since clouds are always contiguous.
+        // Outer loop exits early when both sides are already fully cloud (staircase has narrowed past boundary).
+        private void ApplySeaXCloudMask(BoundsInt ownedBounds, BoundsInt mapBounds)
+        {
+            int seaCloudLeft = ownedBounds.xMin - 2;
+            int seaCloudRight = ownedBounds.xMax + 1;
+            int coastY = ownedBounds.yMin;
+
+            for (int y = coastY - 1; y >= mapBounds.yMin; y--)
+            {
+                bool leftAllCloud = true;
+                for (int x = seaCloudLeft; x >= mapBounds.xMin; x--)
+                {
+                    if (cloudTilemap.GetTile(new Vector3Int(x, y, 0)) == cloudTile)
+                    {
+                        break;
+                    }
+                    cloudTilemap.SetTile(new Vector3Int(x, y, 0), cloudTile);
+                    leftAllCloud = false;
+                }
+
+                bool rightAllCloud = true;
+                for (int x = seaCloudRight; x < mapBounds.xMax; x++)
+                {
+                    if (cloudTilemap.GetTile(new Vector3Int(x, y, 0)) == cloudTile)
+                    {
+                        break;
+                    }
+                    cloudTilemap.SetTile(new Vector3Int(x, y, 0), cloudTile);
+                    rightAllCloud = false;
+                }
+
+                if (leftAllCloud && rightAllCloud)
+                {
+                    break;
+                }
+            }
         }
 
 #if UNITY_EDITOR

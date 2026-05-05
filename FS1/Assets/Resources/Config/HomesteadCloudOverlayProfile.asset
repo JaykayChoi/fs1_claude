@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0c1ad6e2b5a73a34c8fb3f298ba1a59e, type: 3}
   m_Name: HomesteadCloudOverlayProfile
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.HomesteadCloudOverlayProfile
-  SeaRevealStartOffset: 0
-  SeaStepDepth: 5
+  SeaRevealStartOffset: -18
+  SeaStepDepth: 1
