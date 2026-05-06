@@ -1,64 +1,62 @@
-# Graph Report - FS1/Assets/Scripts  (2026-05-03)
+# Graph Report - FS1/Assets/Scripts  (2026-05-06)
 
 ## Corpus Check
-- 176 files ¡¤ ~84,551 words
+- 178 files Â· ~86,874 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2537 nodes ¡¤ 4160 edges ¡¤ 63 communities detected
-- Extraction: 79% EXTRACTED ¡¤ 21% INFERRED ¡¤ 0% AMBIGUOUS ¡¤ INFERRED: 877 edges (avg confidence: 0.8)
-- Token cost: 0 input ¡¤ 0 output
+- 2381 nodes Â· 3837 edges Â· 59 communities detected
+- Extraction: 80% EXTRACTED Â· 20% INFERRED Â· 0% AMBIGUOUS Â· INFERRED: 765 edges (avg confidence: 0.8)
+- Token cost: 0 input Â· 0 output
 
 ## Community Hubs (Navigation)
 - [[_COMMUNITY_Apple Auth Packets|Apple Auth Packets]]
-- [[_COMMUNITY_L2C Protocol Generation|L2C Protocol Generation]]
-- [[_COMMUNITY_Account & Session Management|Account & Session Management]]
-- [[_COMMUNITY_Account Type Enums|Account Type Enums]]
-- [[_COMMUNITY_Camera Controls|Camera Controls]]
-- [[_COMMUNITY_Facility Edit & HUD|Facility Edit & HUD]]
-- [[_COMMUNITY_Debug Console Commands|Debug Console Commands]]
-- [[_COMMUNITY_Debug History & Logging|Debug History & Logging]]
-- [[_COMMUNITY_Camera Zoom Bounds|Camera Zoom Bounds]]
-- [[_COMMUNITY_CMS Item & Crew Tables|CMS Item & Crew Tables]]
+- [[_COMMUNITY_Lobby Protocol Messages|Lobby Protocol Messages]]
+- [[_COMMUNITY_Account Type Enum|Account Type Enum]]
+- [[_COMMUNITY_Account Store & Session|Account Store & Session]]
+- [[_COMMUNITY_Camera System|Camera System]]
+- [[_COMMUNITY_Facility Click & Edit|Facility Click & Edit]]
 - [[_COMMUNITY_CMS Localization Export|CMS Localization Export]]
-- [[_COMMUNITY_Feature Map Generator|Feature Map Generator]]
-- [[_COMMUNITY_Facility Click Interaction|Facility Click Interaction]]
-- [[_COMMUNITY_Island Tilemap (TopDown Legacy)|Island Tilemap (TopDown Legacy)]]
-- [[_COMMUNITY_Feature Map Generator (QV)|Feature Map Generator (QV)]]
-- [[_COMMUNITY_Game Data Models|Game Data Models]]
-- [[_COMMUNITY_Build Catalog & Placement|Build Catalog & Placement]]
+- [[_COMMUNITY_Facility Edit Service|Facility Edit Service]]
+- [[_COMMUNITY_CMS Item & Crew Tables|CMS Item & Crew Tables]]
+- [[_COMMUNITY_Console Debug Commands|Console Debug Commands]]
+- [[_COMMUNITY_Console Command History|Console Command History]]
+- [[_COMMUNITY_Top-Down Terrain Generation|Top-Down Terrain Generation]]
+- [[_COMMUNITY_Network Data Models|Network Data Models]]
 - [[_COMMUNITY_Client Network Layer|Client Network Layer]]
-- [[_COMMUNITY_Login Cache|Login Cache]]
-- [[_COMMUNITY_Combat Constants|Combat Constants]]
-- [[_COMMUNITY_DI Lifetime Scopes|DI Lifetime Scopes]]
-- [[_COMMUNITY_Ocean Ship Movement|Ocean Ship Movement]]
-- [[_COMMUNITY_Island Object Spawning|Island Object Spawning]]
-- [[_COMMUNITY_CMS Crew & Facility Rows|CMS Crew & Facility Rows]]
-- [[_COMMUNITY_CMS Provider Interface|CMS Provider Interface]]
-- [[_COMMUNITY_Auto Character Movement|Auto Character Movement]]
-- [[_COMMUNITY_HTTP Network & Popup Base|HTTP Network & Popup Base]]
-- [[_COMMUNITY_Terrain Rule Tiles (QV)|Terrain Rule Tiles (QV)]]
-- [[_COMMUNITY_C2P Protocol|C2P Protocol]]
-- [[_COMMUNITY_P2C Protocol|P2C Protocol]]
+- [[_COMMUNITY_Build Catalog & Placement|Build Catalog & Placement]]
+- [[_COMMUNITY_Dev Login Cache|Dev Login Cache]]
+- [[_COMMUNITY_Game Constants|Game Constants]]
+- [[_COMMUNITY_Ocean Movement & Coords|Ocean Movement & Coords]]
 - [[_COMMUNITY_Facility Edit Tile Overlay|Facility Edit Tile Overlay]]
-- [[_COMMUNITY_Reactive MVVM Base|Reactive MVVM Base]]
-- [[_COMMUNITY_Terrain Transition|Terrain Transition]]
-- [[_COMMUNITY_C2PF Protocol|C2PF Protocol]]
-- [[_COMMUNITY_PF2C Protocol|PF2C Protocol]]
+- [[_COMMUNITY_Camera Follow & Zoom|Camera Follow & Zoom]]
+- [[_COMMUNITY_CMS Row Types|CMS Row Types]]
+- [[_COMMUNITY_CMS Provider Interface|CMS Provider Interface]]
+- [[_COMMUNITY_HTTP Transport & Popup Base|HTTP Transport & Popup Base]]
+- [[_COMMUNITY_Character Movement|Character Movement]]
+- [[_COMMUNITY_Copy Texture Renderer|Copy Texture Renderer]]
+- [[_COMMUNITY_C2P Protocol|C2P Protocol]]
+- [[_COMMUNITY_Terrain Rule Tiles|Terrain Rule Tiles]]
+- [[_COMMUNITY_Passability Manager|Passability Manager]]
+- [[_COMMUNITY_Reactive Property & ViewModel|Reactive Property & ViewModel]]
+- [[_COMMUNITY_Prefab Protocol|Prefab Protocol]]
+- [[_COMMUNITY_Terrain Transition Processor|Terrain Transition Processor]]
+- [[_COMMUNITY_Pf2C Protocol|Pf2C Protocol]]
 - [[_COMMUNITY_Grid Coordinate Service|Grid Coordinate Service]]
+- [[_COMMUNITY_Console Grid Overlay|Console Grid Overlay]]
+- [[_COMMUNITY_Ocean Camera|Ocean Camera]]
 - [[_COMMUNITY_C2E Protocol|C2E Protocol]]
 - [[_COMMUNITY_E2C Protocol|E2C Protocol]]
-- [[_COMMUNITY_Network Error Handling|Network Error Handling]]
+- [[_COMMUNITY_Error Handling|Error Handling]]
 - [[_COMMUNITY_Facility Edit State|Facility Edit State]]
-- [[_COMMUNITY_CMS Type Utilities|CMS Type Utilities]]
+- [[_COMMUNITY_CMS Type|CMS Type]]
 - [[_COMMUNITY_World Renderer Interface|World Renderer Interface]]
-- [[_COMMUNITY_Feature Map Data|Feature Map Data]]
 - [[_COMMUNITY_Build Catalog State|Build Catalog State]]
-- [[_COMMUNITY_Feature Map Data (QV)|Feature Map Data (QV)]]
-- [[_COMMUNITY_Popup View Interface|Popup View Interface]]
-- [[_COMMUNITY_Ship Speed Interface|Ship Speed Interface]]
+- [[_COMMUNITY_Feature Map Data|Feature Map Data]]
+- [[_COMMUNITY_Popup Interface|Popup Interface]]
+- [[_COMMUNITY_Ship Speed Strategy|Ship Speed Strategy]]
 - [[_COMMUNITY_Item Store Interface|Item Store Interface]]
-- [[_COMMUNITY_Owned Area Interface|Owned Area Interface]]
+- [[_COMMUNITY_Owned Area Service Interface|Owned Area Service Interface]]
 - [[_COMMUNITY_Ocean Config Interface|Ocean Config Interface]]
 - [[_COMMUNITY_Account Store Interface|Account Store Interface]]
 - [[_COMMUNITY_Crew Store Interface|Crew Store Interface]]
@@ -66,37 +64,35 @@
 - [[_COMMUNITY_Build Catalog State Interface|Build Catalog State Interface]]
 - [[_COMMUNITY_Input Block State Interface|Input Block State Interface]]
 - [[_COMMUNITY_Facility Edit State Interface|Facility Edit State Interface]]
-- [[_COMMUNITY_Ocean Enumerations|Ocean Enumerations]]
-- [[_COMMUNITY_Port Data|Port Data]]
-- [[_COMMUNITY_Tile Type Enums|Tile Type Enums]]
-- [[_COMMUNITY_Zone Type Enums|Zone Type Enums]]
-- [[_COMMUNITY_Tile Type (QV)|Tile Type (QV)]]
-- [[_COMMUNITY_Zone Type (QV)|Zone Type (QV)]]
+- [[_COMMUNITY_Ocean Enums|Ocean Enums]]
+- [[_COMMUNITY_Port Entry Data|Port Entry Data]]
+- [[_COMMUNITY_Tile Type Enum|Tile Type Enum]]
+- [[_COMMUNITY_Zone Type Enum|Zone Type Enum]]
 - [[_COMMUNITY_CMS Example Tests|CMS Example Tests]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `IC2lPacket` - 146 edges
 2. `IL2cPacket` - 132 edges
-3. `ToString()` - 54 edges
+3. `ToString()` - 52 edges
 4. `CmsManager` - 37 edges
-5. `MainView` - 37 edges
-6. `ConsoleCommand` - 36 edges
+5. `ConsoleCommand` - 37 edges
+6. `MainView` - 37 edges
 7. `ICmsProvider` - 26 edges
 8. `CmsProvider` - 26 edges
 9. `CmsScriptableObjectImporter` - 25 edges
-10. `FacilityEditController` - 19 edges
+10. `FacilityEditController` - 23 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `CmsItemTable` --inherits--> `ScriptableObject`  [EXTRACTED]
-  FS1\Assets\Scripts\Cms\CmsItemTable.cs ¡æ   _Bridges community 9 ¡æ community 2_
-- `IslandConfig` --inherits--> `ScriptableObject`  [EXTRACTED]
-  FS1\Assets\Scripts\Game\World\IslandConfig.cs ¡æ   _Bridges community 9 ¡æ community 11_
-- `IslandConfigTopDown` --inherits--> `ScriptableObject`  [EXTRACTED]
-  FS1\Assets\Scripts\Game\World\IslandConfigTopDown.cs ¡æ   _Bridges community 9 ¡æ community 14_
+  FS1\Assets\Scripts\Cms\CmsItemTable.cs â†’   _Bridges community 8 â†’ community 3_
 - `TileCatalog` --inherits--> `ScriptableObject`  [EXTRACTED]
-  FS1\Assets\Scripts\Game\World\TileCatalog.cs ¡æ   _Bridges community 9 ¡æ community 13_
+  FS1\Assets\Scripts\Game\World\TileCatalog.cs â†’   _Bridges community 8 â†’ community 9_
+- `IslandConfigTopDown` --inherits--> `ScriptableObject`  [EXTRACTED]
+  FS1\Assets\Scripts\Game\World\IslandConfigTopDown.cs â†’   _Bridges community 8 â†’ community 11_
 - `CmsProvider` --inherits--> `ICmsProvider`  [EXTRACTED]
-  FS1\Assets\Scripts\Cms\CmsProvider.cs ¡æ FS1\Assets\Scripts\Cms\CmsProvider.cs  _Bridges community 24 ¡æ community 2_
+  FS1\Assets\Scripts\Cms\CmsProvider.cs â†’ FS1\Assets\Scripts\Cms\CmsProvider.cs  _Bridges community 21 â†’ community 3_
+- `BootstrapController` --inherits--> `MonoBehaviour`  [EXTRACTED]
+  FS1\Assets\Scripts\Core\BootstrapController.cs â†’   _Bridges community 3 â†’ community 4_
 
 ## Communities
 
@@ -104,268 +100,248 @@
 Cohesion: 0.01
 Nodes (148): AppleLink, AppleLogin, AppleLoginAuto, AppleRelink, AuthChangeServer, AuthGetUsers, C2lProtocol, ChangeNickname (+140 more)
 
-### Community 1 - "L2C Protocol Generation"
+### Community 1 - "Lobby Protocol Messages"
 Cohesion: 0.01
 Nodes (134): AppleLink, AppleRelink, AuthChangeServer, AuthGetUsers, ChangeNickname, ChangeProfile, CheatCompletePassQuest, CheatCompleteQuest (+126 more)
 
-### Community 2 - "Account & Session Management"
-Cohesion: 0.02
-Nodes (51): AccountStore, FS1.Models, BatchModeTest, BootstrapController, FS1.Core, CmsManager, CmsBatchModeTestRunner, FS1.Editor.Cms (+43 more)
-
-### Community 3 - "Account Type Enums"
+### Community 2 - "Account Type Enum"
 Cohesion: 0.01
-Nodes (40): EAccountTypeExtensions, EChatCategoryTypeExtensions, EClientCacheJsonExtensions, EClientLanguageExtensions, EClientPlatformExtensions, EConstructCategoryExtensions, EContentTicketTypeExtensions, ECrewAssignTypeExtensions (+32 more)
+Nodes (44): EAccountTypeExtensions, EChatCategoryTypeExtensions, EClientCacheJsonExtensions, EClientLanguageExtensions, EClientPlatformExtensions, EConstructCategoryExtensions, EContentTicketTypeExtensions, ECrewAssignTypeExtensions (+36 more)
 
-### Community 4 - "Camera Controls"
-Cohesion: 0.02
-Nodes (35): CameraFollow, FS1.Game.Camera, CameraTransparencySortSetup, FS1.Game.Camera, CmsTest, ConsoleCommandGridOverlay, GameDebug, FS1.Game.Island (+27 more)
-
-### Community 5 - "Facility Edit & HUD"
+### Community 3 - "Account Store & Session"
 Cohesion: 0.03
-Nodes (19): FacilityEditService, FS1.Models.Application, FS1.Core.Navigation, HudManager, HudViewBase, FS1.Models.Application, IBuildCatalogService, IFacilityEditService (+11 more)
+Nodes (42): AccountStore, FS1.Models, BatchModeTest, BootstrapController, FS1.Core, CmsManager, CmsBatchModeTestRunner, FS1.Editor.Cms (+34 more)
 
-### Community 6 - "Debug Console Commands"
-Cohesion: 0.05
-Nodes (16): ConsoleCommand, GameDebug, PassabilityFileData, ConsoleCommandGridOverlayQV, GameDebug, ConsoleCommandGridOverlayTopDown, GameDebug, CopyTextureRenderer (+8 more)
+### Community 4 - "Camera System"
+Cohesion: 0.03
+Nodes (33): CameraTransparencySortSetup, FS1.Game.Camera, CameraZoomBoundsBinder, FS1.Game.World, CmsTest, GetHashCode(), FS1.Game.World, IslandGeneratorTopDown (+25 more)
 
-### Community 7 - "Debug History & Logging"
+### Community 5 - "Facility Click & Edit"
+Cohesion: 0.03
+Nodes (18): FacilityClickHandler, FS1.Game.World, FacilityEditCircularUI, FS1.Views.World, FacilityEditController, FS1.Game.World, FacilitySpawner, FS1.Game.World (+10 more)
+
+### Community 6 - "CMS Localization Export"
 Cohesion: 0.04
-Nodes (21): ConsoleCommandHistory, GameDebug, HistoryData, FS1.Models.Application, GameplayInputBlockState, IGameplayInputBlockState, FS1.Game.Ocean, OceanCollision (+13 more)
+Nodes (26): CmsLocalizationGather, FS1.Editor.Cms, CmsScriptableObjectImporter, FS1.Editor.Cms, CmsScriptableObjectImporterTest, CmsScriptableObjectImporterTestHelper, FS1.Editor.Cms, IOwnedAreaService (+18 more)
 
-### Community 8 - "Camera Zoom Bounds"
+### Community 7 - "Facility Edit Service"
 Cohesion: 0.04
-Nodes (23): CameraZoomBoundsBinder, FS1.Game.World, FS1.Network.Core, IdJsonConverter, FS1.Game.World, IslandGenerator, FS1.Game.World, IslandSectionRenderer (+15 more)
+Nodes (17): FacilityEditService, FS1.Models.Application, FS1.Core.Navigation, HudManager, HudViewBase, FS1.Models.Application, IBuildCatalogService, IFacilityEditService (+9 more)
 
-### Community 9 - "CMS Item & Crew Tables"
+### Community 8 - "CMS Item & Crew Tables"
 Cohesion: 0.04
 Nodes (35): CmsItemBoxRow, AddRow(), CmsCrewTable, FS1.Cms, AddRow(), CmsDefaultFacilityTable, FS1.Cms, AddRow() (+27 more)
 
-### Community 10 - "CMS Localization Export"
+### Community 9 - "Console Debug Commands"
 Cohesion: 0.06
-Nodes (14): CmsLocalizationGather, FS1.Editor.Cms, CmsScriptableObjectImporter, FS1.Editor.Cms, CmsScriptableObjectImporterTest, CmsScriptableObjectImporterTestHelper, FS1.Editor.Cms, IOwnedAreaService (+6 more)
+Nodes (12): ConsoleCommand, GameDebug, PassabilityFileData, ConsoleCommandGridOverlayTopDown, GameDebug, FS1.Editor, HomesteadBakeMenu, FS1.Game.World (+4 more)
 
-### Community 11 - "Feature Map Generator"
+### Community 10 - "Console Command History"
 Cohesion: 0.05
-Nodes (12): FeatureMapGenerator, FS1.Game.World, FS1.Game.World, IslandConfig, FS1.Game.World, IslandData, FS1.Game.World, IslandExpansionManager (+4 more)
+Nodes (19): ConsoleCommandHistory, GameDebug, HistoryData, FS1.Models.Application, GameplayInputBlockState, IGameplayInputBlockState, FS1.Game.Ocean, OceanCollision (+11 more)
 
-### Community 12 - "Facility Click Interaction"
-Cohesion: 0.04
-Nodes (13): FacilityClickHandler, FS1.Game.World, FacilityEditCircularUI, FS1.Views.World, FacilityEditController, FS1.Game.World, FacilitySpawnerTopDown, FS1.Game.World (+5 more)
-
-### Community 13 - "Island Tilemap (TopDown Legacy)"
-Cohesion: 0.05
-Nodes (16): FS1.Game.World, IslandGeneratorTopDown, FS1.Game.World, IslandSectionRendererTopDown, FS1.Game.World, IslandTilemapBuilderTopDown, PassabilityData, FS1.Game.World (+8 more)
-
-### Community 14 - "Feature Map Generator (QV)"
+### Community 11 - "Top-Down Terrain Generation"
 Cohesion: 0.06
-Nodes (12): FeatureMapGeneratorTopDown, FS1.Game.World, FS1.Game.World, IslandConfigTopDown, FS1.Game.World, IslandDataTopDown, FS1.Game.World, IslandExpansionManagerTopDown (+4 more)
+Nodes (15): FeatureMapGeneratorTopDown, FS1.Game.World, BakeStaticClouds(), ClearNearSea(), FillOutsideMaxBounds(), FS1.Game.World, HomesteadCloudOverlayController, FS1.Game.World (+7 more)
 
-### Community 15 - "Game Data Models"
+### Community 12 - "Network Data Models"
 Cohesion: 0.03
 Nodes (59): AccountSummary, AssumeGuildMasterMsg, ChatChannel, ChatMsg, ClientCacheJson, CombatPreset, ComebackConfig, ComebackServer (+51 more)
 
-### Community 16 - "Build Catalog & Placement"
-Cohesion: 0.05
-Nodes (20): BuildCatalogService, FS1.Models.Application, BuildPlacementService, FS1.Models.Application, IBuildPlacementService, BuildPlacementState, FS1.Models.Application, IBuildPlacementState (+12 more)
-
-### Community 17 - "Client Network Layer"
+### Community 13 - "Client Network Layer"
 Cohesion: 0.06
 Nodes (12): ClientNetwork, FS1.Network, DevLoginTest, FS1.Test, FS1.Test, ItemStatusTest, FS1.ViewModels.Login, LoginViewModel (+4 more)
 
-### Community 18 - "Login Cache"
+### Community 14 - "Build Catalog & Placement"
+Cohesion: 0.05
+Nodes (20): BuildCatalogService, FS1.Models.Application, BuildPlacementService, FS1.Models.Application, IBuildPlacementService, BuildPlacementState, FS1.Models.Application, IBuildPlacementState (+12 more)
+
+### Community 15 - "Dev Login Cache"
 Cohesion: 0.05
 Nodes (17): CacheData, DevLoginCache, FS1.Views.Login, DevLoginForCliTest(), FS1.Views.Login, LoginView, PopupViewBase, FS1.Factories (+9 more)
 
-### Community 19 - "Combat Constants"
+### Community 16 - "Game Constants"
 Cohesion: 0.04
-Nodes (46): AccuracyConstPve, AccuracyConstPvp, AttackAccuracyConst, AttackSpeedCoefficient, AttackSpeedDefault, AttackSpeedMax, BaseStatAccuracyRatio, BattlefieldTimeLimit (+38 more)
+Nodes (49): AccuracyConstPve, AccuracyConstPvp, AttackAccuracyConst, AttackSpeedCoefficient, AttackSpeedDefault, AttackSpeedMax, BaseStatAccuracyRatio, BattlefieldTimeLimit (+41 more)
 
-### Community 20 - "DI Lifetime Scopes"
+### Community 17 - "Ocean Movement & Coords"
+Cohesion: 0.05
+Nodes (18): FixedSpeedStrategy, FS1.Game.Ocean, IPointerClickHandler, IShipSpeedStrategy, FS1.Game.Ocean, OceanCoordConverter, FS1.Game.Ocean, PortMarkerClickHandler (+10 more)
+
+### Community 18 - "Facility Edit Tile Overlay"
+Cohesion: 0.06
+Nodes (13): FacilityEditTileOverlay, FS1.Game.World, FS1.Core.DI, HomesteadLifetimeScope, FS1.Core.DI, IslandLifetimeScope, LifetimeScope, FS1.Game.World (+5 more)
+
+### Community 19 - "Camera Follow & Zoom"
 Cohesion: 0.08
-Nodes (11): FS1.Core.DI, HomesteadLifetimeScope, FS1.Core.DI, IslandLifetimeScope, FS1.Game.World, IslandObjectSpawnerTopDown, LifetimeScope, FS1.Game.World (+3 more)
+Nodes (7): CameraFollow, FS1.Game.Camera, FS1.Game.Island, GameplayInputBinder, FS1.Core.Navigation, HudViewBase, IHudView
 
-### Community 21 - "Ocean Ship Movement"
-Cohesion: 0.07
-Nodes (13): FixedSpeedStrategy, FS1.Game.Ocean, IShipSpeedStrategy, FS1.Game.Ocean, OceanCoordConverter, FS1.Game.Ocean, ShipController, FS1.Game.Ocean (+5 more)
-
-### Community 22 - "Island Object Spawning"
-Cohesion: 0.14
-Nodes (4): FS1.Game.World, IslandObjectSpawner, FS1.Game.World, IslandObjectSpawnerQV
-
-### Community 23 - "CMS Crew & Facility Rows"
+### Community 20 - "CMS Row Types"
 Cohesion: 0.07
 Nodes (10): CmsCrewRow, CmsDefaultFacilityRow, CmsDefaultItemRow, CmsEnumTextRow, CmsFacilityRow, CmsGoodsRow, CmsItemRow, FS1.Cms (+2 more)
 
-### Community 24 - "CMS Provider Interface"
+### Community 21 - "CMS Provider Interface"
 Cohesion: 0.07
 Nodes (2): FS1.Cms, ICmsProvider
 
-### Community 25 - "Auto Character Movement"
-Cohesion: 0.1
-Nodes (7): AutoCharacterMover, FS1.Game.Player, ICharacterMover, FS1.Game.Player, ICharacterMover, FS1.Game.Player, PlayerController
-
-### Community 26 - "HTTP Network & Popup Base"
+### Community 22 - "HTTP Transport & Popup Base"
 Cohesion: 0.11
 Nodes (6): FS1.Network.Core, HttpTransport, NetworkResponse, IPopupView, FS1.Core.Popup, PopupViewBase
 
-### Community 27 - "Terrain Rule Tiles (QV)"
-Cohesion: 0.12
-Nodes (7): RuleTile, FS1.Game.World, TerrainRuleTile, FS1.Game.World, TerrainRuleTileFactoryTopDown, FS1.Game.World, TerrainRuleTileTopDown
+### Community 23 - "Character Movement"
+Cohesion: 0.1
+Nodes (7): AutoCharacterMover, FS1.Game.Player, ICharacterMover, FS1.Game.Player, ICharacterMover, FS1.Game.Player, PlayerController
 
-### Community 28 - "C2P Protocol"
+### Community 24 - "Copy Texture Renderer"
+Cohesion: 0.09
+Nodes (9): CopyTextureRenderer, FS1.Game.Ocean.Rendering, IWorldRenderer, FS1.Game.Ocean, OceanTileRemap, FS1.Game.Ocean.Rendering, ShaderRenderer, FS1.Game.Ocean (+1 more)
+
+### Community 25 - "C2P Protocol"
 Cohesion: 0.14
 Nodes (10): C2pProtocol, Channels, EC2pTypeExtensions, Fetch, FS1.Network.C2P, IC2pPacket, Join, Leave (+2 more)
 
-### Community 29 - "P2C Protocol"
-Cohesion: 0.14
-Nodes (10): Channels, EP2cTypeExtensions, Fetch, FS1.Network.P2C, IP2cPacket, Join, Leave, Msg (+2 more)
+### Community 26 - "Terrain Rule Tiles"
+Cohesion: 0.17
+Nodes (5): RuleTile, FS1.Game.World, TerrainRuleTileFactoryTopDown, FS1.Game.World, TerrainRuleTileTopDown
 
-### Community 30 - "Facility Edit Tile Overlay"
-Cohesion: 0.16
-Nodes (4): FacilityEditTileOverlay, FS1.Game.World, FS1.Game.World, TilemapBuilder
+### Community 27 - "Passability Manager"
+Cohesion: 0.17
+Nodes (2): FS1.Game.World, PassabilityManager
 
-### Community 31 - "Reactive MVVM Base"
+### Community 28 - "Reactive Property & ViewModel"
 Cohesion: 0.17
 Nodes (6): IDisposable, FS1.Core.Base, IReadOnlyReactiveProperty, ReactiveProperty, FS1.Core.Base, ViewModelBase
 
-### Community 32 - "Terrain Transition"
-Cohesion: 0.29
-Nodes (2): FS1.Game.World, TerrainTransitionProcessor
-
-### Community 33 - "C2PF Protocol"
+### Community 29 - "Prefab Protocol"
 Cohesion: 0.19
 Nodes (7): C2pfProtocol, Delete, EC2pfTypeExtensions, FS1.Network.C2Pf, IC2pfPacket, Read, Write
 
-### Community 34 - "PF2C Protocol"
+### Community 30 - "Terrain Transition Processor"
+Cohesion: 0.29
+Nodes (2): FS1.Game.World, TerrainTransitionProcessorTopDown
+
+### Community 31 - "Pf2C Protocol"
 Cohesion: 0.21
 Nodes (7): Delete, EPf2cTypeExtensions, FS1.Network.Pf2C, IPf2cPacket, Pf2cProtocol, Read, Write
 
-### Community 35 - "Grid Coordinate Service"
+### Community 32 - "Grid Coordinate Service"
 Cohesion: 0.22
 Nodes (3): FS1.Game.World, GridCoordinateService, IGridCoordinateService
 
-### Community 36 - "C2E Protocol"
+### Community 33 - "Console Grid Overlay"
+Cohesion: 0.36
+Nodes (2): ConsoleCommandGridOverlay, GameDebug
+
+### Community 34 - "Ocean Camera"
+Cohesion: 0.36
+Nodes (2): FS1.Game.Ocean, OceanCamera
+
+### Community 35 - "C2E Protocol"
 Cohesion: 0.25
 Nodes (5): C2eProtocol, EC2eTypeExtensions, FS1.Network.C2E, IC2ePacket, Status
 
-### Community 37 - "E2C Protocol"
+### Community 36 - "E2C Protocol"
 Cohesion: 0.25
 Nodes (5): E2cProtocol, EE2cTypeExtensions, FS1.Network.E2C, IE2cPacket, Status
 
-### Community 38 - "Network Error Handling"
+### Community 37 - "Error Handling"
 Cohesion: 0.32
 Nodes (4): ErrorInfo, ErrorInfoHandler, FS1.Network.Errors, Proto
 
-### Community 39 - "Facility Edit State"
+### Community 38 - "Facility Edit State"
 Cohesion: 0.29
 Nodes (3): FacilityEditState, FS1.Models.Application, IFacilityEditState
 
-### Community 40 - "CMS Type Utilities"
+### Community 39 - "CMS Type"
 Cohesion: 0.4
 Nodes (1): FS1.Cms
 
-### Community 41 - "World Renderer Interface"
+### Community 40 - "World Renderer Interface"
 Cohesion: 0.4
 Nodes (2): FS1.Game.Ocean.Rendering, IWorldRenderer
 
-### Community 42 - "Feature Map Data"
-Cohesion: 0.4
-Nodes (4): FeatureMapData, FeatureRect, FeatureRegion, FS1.Game.World
-
-### Community 43 - "Build Catalog State"
+### Community 41 - "Build Catalog State"
 Cohesion: 0.4
 Nodes (3): BuildCatalogState, FS1.Models.Application, IBuildCatalogState
 
-### Community 44 - "Feature Map Data (QV)"
+### Community 42 - "Feature Map Data"
 Cohesion: 0.4
 Nodes (4): FeatureMapDataTopDown, FeatureRect, FeatureRegion, FS1.Game.World
 
-### Community 45 - "Popup View Interface"
+### Community 43 - "Popup Interface"
 Cohesion: 0.5
 Nodes (2): FS1.Core.Popup, IPopupView
 
-### Community 46 - "Ship Speed Interface"
+### Community 44 - "Ship Speed Strategy"
 Cohesion: 0.5
 Nodes (2): FS1.Game.Ocean, IShipSpeedStrategy
 
-### Community 47 - "Item Store Interface"
+### Community 45 - "Item Store Interface"
 Cohesion: 0.5
 Nodes (2): FS1.Models, IItemStore
 
-### Community 48 - "Owned Area Interface"
+### Community 46 - "Owned Area Service Interface"
 Cohesion: 0.5
 Nodes (2): FS1.Game.World, IOwnedAreaService
 
-### Community 49 - "Ocean Config Interface"
+### Community 47 - "Ocean Config Interface"
 Cohesion: 0.67
 Nodes (2): FS1.Game.Ocean, IOceanConfig
 
-### Community 50 - "Account Store Interface"
+### Community 48 - "Account Store Interface"
 Cohesion: 0.67
 Nodes (2): FS1.Models, IAccountStore
 
-### Community 51 - "Crew Store Interface"
+### Community 49 - "Crew Store Interface"
 Cohesion: 0.67
 Nodes (2): FS1.Models, ICrewStore
 
-### Community 52 - "Facility Store Interface"
+### Community 50 - "Facility Store Interface"
 Cohesion: 0.67
 Nodes (2): FS1.Models, IFacilityStore
 
-### Community 53 - "Build Catalog State Interface"
+### Community 51 - "Build Catalog State Interface"
 Cohesion: 0.67
 Nodes (2): FS1.Models.Application, IReadOnlyBuildCatalogState
 
-### Community 54 - "Input Block State Interface"
+### Community 52 - "Input Block State Interface"
 Cohesion: 0.67
 Nodes (2): FS1.Models.Application, IReadOnlyGameplayInputBlockState
 
-### Community 55 - "Facility Edit State Interface"
+### Community 53 - "Facility Edit State Interface"
 Cohesion: 0.67
 Nodes (2): FS1.Models.Application, IReadOnlyFacilityEditState
 
-### Community 56 - "Ocean Enumerations"
+### Community 54 - "Ocean Enums"
 Cohesion: 1.0
 Nodes (1): FS1.Game.Ocean
 
-### Community 57 - "Port Data"
+### Community 55 - "Port Entry Data"
 Cohesion: 1.0
 Nodes (1): FS1.Game.Ocean.Data
 
-### Community 58 - "Tile Type Enums"
+### Community 56 - "Tile Type Enum"
 Cohesion: 1.0
 Nodes (1): FS1.Game.World
 
-### Community 59 - "Zone Type Enums"
+### Community 57 - "Zone Type Enum"
 Cohesion: 1.0
 Nodes (1): FS1.Game.World
 
-### Community 60 - "Tile Type (QV)"
-Cohesion: 1.0
-Nodes (1): FS1.Game.World
-
-### Community 61 - "Zone Type (QV)"
-Cohesion: 1.0
-Nodes (1): FS1.Game.World
-
-### Community 62 - "CMS Example Tests"
+### Community 58 - "CMS Example Tests"
 Cohesion: 1.0
 Nodes (0): 
 
 ## Knowledge Gaps
-- **327 isolated node(s):** `FS1.Cms`, `FS1.Cms`, `FS1.Cms`, `FS1.Cms`, `FS1.Cms` (+322 more)
-  These have ¡Â1 connection - possible missing edges or undocumented components.
-- **Thin community `Ocean Enumerations`** (2 nodes): `OceanEnums.cs`, `FS1.Game.Ocean`
+- **303 isolated node(s):** `FS1.Cms`, `FS1.Cms`, `FS1.Cms`, `FS1.Cms`, `FS1.Cms` (+298 more)
+  These have â‰¤1 connection - possible missing edges or undocumented components.
+- **Thin community `Ocean Enums`** (2 nodes): `OceanEnums.cs`, `FS1.Game.Ocean`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Port Data`** (2 nodes): `PortEntry.cs`, `FS1.Game.Ocean.Data`
+- **Thin community `Port Entry Data`** (2 nodes): `PortEntry.cs`, `FS1.Game.Ocean.Data`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Tile Type Enums`** (2 nodes): `TileType.cs`, `FS1.Game.World`
+- **Thin community `Tile Type Enum`** (2 nodes): `TileTypeTopDown.cs`, `FS1.Game.World`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Zone Type Enums`** (2 nodes): `ZoneType.cs`, `FS1.Game.World`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Tile Type (QV)`** (2 nodes): `TileTypeTopDown.cs`, `FS1.Game.World`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Zone Type (QV)`** (2 nodes): `ZoneTypeTopDown.cs`, `FS1.Game.World`
+- **Thin community `Zone Type Enum`** (2 nodes): `ZoneTypeTopDown.cs`, `FS1.Game.World`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `CMS Example Tests`** (1 nodes): `CmsExampleUsageTest.cs`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -373,17 +349,17 @@ Nodes (0):
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ToString()` connect `Account Type Enums` to `Terrain Transition`, `Account & Session Management`, `Facility Edit & HUD`, `Debug Console Commands`, `Debug History & Logging`, `Network Error Handling`, `Camera Zoom Bounds`, `CMS Localization Export`, `Facility Click Interaction`, `Feature Map Generator (QV)`, `Client Network Layer`, `Terrain Rule Tiles (QV)`?**
-  _High betweenness centrality (0.129) - this node is a cross-community bridge._
-- **Why does `ConsoleCommand` connect `Debug Console Commands` to `Account & Session Management`, `Camera Controls`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
-- **Why does `ShipController` connect `Ocean Ship Movement` to `Camera Controls`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
-- **Are the 53 inferred relationships involving `ToString()` (e.g. with `.ToName()` and `.ToName()`) actually correct?**
-  _`ToString()` has 53 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `ToString()` connect `Account Type Enum` to `Account Store & Session`, `Error Handling`, `CMS Localization Export`, `Facility Edit Service`, `Console Debug Commands`, `Client Network Layer`, `Terrain Rule Tiles`, `Terrain Transition Processor`?**
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
+- **Why does `ConsoleCommand` connect `Console Debug Commands` to `Account Store & Session`, `Camera System`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Why does `CmsProvider` connect `Account Store & Session` to `Facility Click & Edit`, `CMS Provider Interface`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Are the 51 inferred relationships involving `ToString()` (e.g. with `.ToName()` and `.ToName()`) actually correct?**
+  _`ToString()` has 51 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `FS1.Cms`, `FS1.Cms`, `FS1.Cms` to the rest of the system?**
-  _327 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _303 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Apple Auth Packets` be split into smaller, more focused modules?**
   _Cohesion score 0.01 - nodes in this community are weakly interconnected._
-- **Should `L2C Protocol Generation` be split into smaller, more focused modules?**
+- **Should `Lobby Protocol Messages` be split into smaller, more focused modules?**
   _Cohesion score 0.01 - nodes in this community are weakly interconnected._
