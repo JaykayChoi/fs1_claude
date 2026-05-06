@@ -8,7 +8,6 @@ using UnityEngine.InputSystem;
 namespace FS1.Game.World
 {
     [DefaultExecutionOrder(100)]
-    [RequireComponent(typeof(BoxCollider2D))]
     public sealed class FacilityClickHandler : MonoBehaviour
     {
         private const float LongPressDuration = 1f;
@@ -39,7 +38,7 @@ namespace FS1.Game.World
         public static bool IsDragBlockedByButton;
 
         private FacilityId facilityId;
-        private BoxCollider2D col;
+        private SpriteRenderer sr;
         private Grid grid;
 
         private bool isPressed;
@@ -49,7 +48,7 @@ namespace FS1.Game.World
 
         private void Awake()
         {
-            col = GetComponent<BoxCollider2D>();
+            sr = GetComponentInChildren<SpriteRenderer>();
         }
 
         public void Setup(FacilityId id)
@@ -89,7 +88,7 @@ namespace FS1.Game.World
             if (pressedThisFrame)
             {
                 Vector2 worldPos = UnityEngine.Camera.main.ScreenToWorldPoint(mouseScreenPos);
-                if (col.OverlapPoint(worldPos))
+                if (sr != null && sr.bounds.Contains(new Vector3(worldPos.x, worldPos.y, sr.bounds.center.z)))
                 {
                     if (IsBuildCatalogOpen)
                     {

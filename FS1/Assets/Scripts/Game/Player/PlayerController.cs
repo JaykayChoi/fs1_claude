@@ -64,6 +64,15 @@ namespace FS1.Game.Player
             // and physics agree with where the character is *seen* standing.
             collider.radius = 0.05f;
             collider.offset = new Vector2(0f, -0.08f);
+            // Zero friction prevents the character from snagging on the sharp
+            // vertices of iso-diamond composite colliders when sliding past
+            // facility corners (especially the west vertex of 2x2 footprints).
+            var slideMaterial = new PhysicsMaterial2D("PlayerSlide")
+            {
+                friction = 0f,
+                bounciness = 0f,
+            };
+            collider.sharedMaterial = slideMaterial;
 
             spriteRenderer = GetComponent<SpriteRenderer>();
             if (spriteRenderer == null)

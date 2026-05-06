@@ -218,22 +218,6 @@ namespace FS1.Game.World
             UnityEngine.Grid sceneGrid = go.GetComponentInParent<UnityEngine.Grid>()
                 ?? UnityEngine.Object.FindAnyObjectByType<UnityEngine.Grid>();
 
-            var col = go.AddComponent<BoxCollider2D>();
-            var sr = go.GetComponentInChildren<SpriteRenderer>();
-            if (sr != null && sr.bounds.size != Vector3.zero)
-            {
-                Bounds b = sr.bounds;
-                col.size = new Vector2(b.size.x, b.size.y);
-                col.offset = new Vector2(
-                    b.center.x - go.transform.position.x,
-                    b.center.y - go.transform.position.y);
-            }
-            else
-            {
-                col.size = new Vector2(facility.Width, facility.Height * 0.5f);
-                col.offset = new Vector2(0f, facility.Height * 0.25f);
-            }
-
             var handler = go.AddComponent<FacilityClickHandler>();
             handler.Setup(facilityId);
             if (sceneGrid != null)
