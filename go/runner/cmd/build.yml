@@ -154,6 +154,27 @@ Cmds:
         Arg: all
 
   -
+    Name: ServerError 로컬라이제이션 동기화
+    Dir: "{codegenpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{codegenpath}\\codegen.exe"
+      -
+        Type: Str
+        Arg: -env
+      -
+        Type: Str
+        Arg: development
+      -
+        Type: Str
+        Arg: -target
+      -
+        Type: Str
+        Arg: localization
+
+  -
     Name: Unity 배치 모드로 ScriptableObject 생성
     Dir: "{unityenginepath}"
     Wait: true
@@ -468,6 +489,7 @@ Bats:
       - Unity 배치 모드로 ScriptableObject 생성
       - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
       - Unity 배치 모드로 ScriptableObject 검증
+      - ServerError 로컬라이제이션 동기화
       - open unity
       # - cms test 실행
 

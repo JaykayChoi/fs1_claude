@@ -14,15 +14,17 @@ const (
 	TargetAll ETargetChoice = iota
 	TargetCms
 	TargetProto
+	TargetLocalization
 	TargetMax
 )
 
-const ETargetMax ETargetChoice = 3
+const ETargetMax ETargetChoice = 4
 
 var strsTargetChoice = [...]string{
 	"all",
 	"cms",
 	"proto",
+	"localization",
 }
 
 var gTargetChoice ETargetChoice
@@ -46,6 +48,10 @@ func ShouldTargetCms() bool {
 
 func ShouldTargetProto() bool {
 	return gTargetChoice == TargetAll || gTargetChoice == TargetProto
+}
+
+func ShouldTargetLocalization() bool {
+	return gTargetChoice == TargetLocalization
 }
 
 func (this ETargetChoice) String() string {

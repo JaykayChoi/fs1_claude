@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fs1/codegen/cmspro"
+	"fs1/codegen/localepro"
 	"fs1/codegen/option"
 	"fs1/codegen/protopro"
 	"fs1/codegen/schema"
@@ -34,6 +35,7 @@ func main() {
 	option.ChooseTarget(gTarget)
 	genCms()
 	genProto()
+	genLocalization()
 }
 
 func initFlag() {
@@ -91,5 +93,15 @@ func genProto() {
 
 	if err := protopro.Unity(); err != nil {
 		zapper.Fatal("Cannot produce protocol unity", "Error", err)
+	}
+}
+
+func genLocalization() {
+	if !option.ShouldTargetLocalization() {
+		return
+	}
+
+	if err := localepro.Sync(); err != nil {
+		zapper.Fatal("Cannot sync ServerError localization", "Error", err)
 	}
 }

@@ -21,6 +21,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-ko
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b3c4d5e6f7890123456789abcdef0123
+    m_Address: ServerError_ko
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ko
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e88114715b1e522488af8c0fead99d0f
     m_Address: CommonUI_ko
     m_ReadOnly: 1

@@ -62,10 +62,6 @@ MonoBehaviour:
     m_Localized: "부정 행위가 감지되었습니다."
     m_Metadata:
       m_Items: []
-  - m_Id: 12
-    m_Localized: "인증 토큰이 유효하지 않습니다."
-    m_Metadata:
-      m_Items: []
   - m_Id: 13
     m_Localized: "접근 토큰이 유효하지 않습니다."
     m_Metadata:
@@ -74,64 +70,12 @@ MonoBehaviour:
     m_Localized: "현재 상태에서 수행할 수 없는 작업입니다."
     m_Metadata:
       m_Items: []
-  - m_Id: 15
-    m_Localized: "이메일 인증 코드가 올바르지 않습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 16
-    m_Localized: "인증 코드가 올바르지 않습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 17
-    m_Localized: "연결된 이메일 계정이 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 18
-    m_Localized: "이미 다른 계정에 연결된 이메일입니다."
-    m_Metadata:
-      m_Items: []
   - m_Id: 19
     m_Localized: "잘못된 파라미터입니다."
     m_Metadata:
       m_Items: []
-  - m_Id: 20
-    m_Localized: "이미 선택된 항목입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 21
-    m_Localized: "아직 시작되지 않았습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 22
-    m_Localized: "아직 완료되지 않았습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 23
-    m_Localized: "받을 수 있는 보상이 없습니다."
-    m_Metadata:
-      m_Items: []
   - m_Id: 24
     m_Localized: "현재 사용할 수 없는 기능입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 25
-    m_Localized: "콘텐츠가 초기화되었습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 26
-    m_Localized: "콘텐츠 시간이 초과되었습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 27
-    m_Localized: "경험치가 부족합니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 28
-    m_Localized: "이미 완료된 항목입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 29
-    m_Localized: "우편함이 가득 찼습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 30
@@ -146,22 +90,6 @@ MonoBehaviour:
     m_Localized: "아이템 보유 한도를 초과했습니다."
     m_Metadata:
       m_Items: []
-  - m_Id: 33
-    m_Localized: "이미 보유 중인 아이템입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 34
-    m_Localized: "티켓이 부족합니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 35
-    m_Localized: "티켓 대기 시간 중입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 36
-    m_Localized: "탐험 비용이 부족합니다."
-    m_Metadata:
-      m_Items: []
   - m_Id: 37
     m_Localized: "이미 사용 중인 닉네임입니다."
     m_Metadata:
@@ -170,92 +98,8 @@ MonoBehaviour:
     m_Localized: "이미 닉네임이 있습니다."
     m_Metadata:
       m_Items: []
-  - m_Id: 39
-    m_Localized: "유효하지 않은 이름입니다."
-    m_Metadata:
-      m_Items: []
   - m_Id: 40
     m_Localized: "유효하지 않은 닉네임입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 41
-    m_Localized: "이미 잠긴 항목입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 42
-    m_Localized: "이미 잠금 해제된 항목입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 43
-    m_Localized: "먼저 잠금을 해제해 주세요."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 44
-    m_Localized: "소환 초기화 시간 중입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 45
-    m_Localized: "출석 초기화 시간 중입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 46
-    m_Localized: "오늘의 출석 보상이 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 47
-    m_Localized: "온라인 보상이 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 48
-    m_Localized: "오프라인 보상이 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 49
-    m_Localized: "이미 처리 중인 구매입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 50
-    m_Localized: "상점 초기화 시간 중입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 51
-    m_Localized: "판매 기간이 아닙니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 52
-    m_Localized: "구매할 수 없는 상품입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 53
-    m_Localized: "이벤트가 만료되었습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 54
-    m_Localized: "서브 이벤트가 만료되었습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 55
-    m_Localized: "패스가 만료되었습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 56
-    m_Localized: "이벤트 소환을 먼저 진행해 주세요."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 57
-    m_Localized: "서버 등록을 먼저 완료해 주세요."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 58
-    m_Localized: "이미 랜킹에 등록되었습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 59
-    m_Localized: "랜킹 참가 자격이 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 60
-    m_Localized: "플레이어를 찾을 수 없습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 61
@@ -274,116 +118,8 @@ MonoBehaviour:
     m_Localized: "알림 설정 오류가 발생했습니다."
     m_Metadata:
       m_Items: []
-  - m_Id: 65
-    m_Localized: "결제 영수증 오류입니다."
-    m_Metadata:
-      m_Items: []
   - m_Id: 66
     m_Localized: "메시지가 너무 깁니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 67
-    m_Localized: "사이클 초기화로 리셋되었습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 68
-    m_Localized: "이미 보상을 받았습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 69
-    m_Localized: "퀴스트가 완료되지 않았습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 70
-    m_Localized: "사용 불가 기간입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 71
-    m_Localized: "사용할 수 없는 코드입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 72
-    m_Localized: "이미 다른 길드에 가입되어 있습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 73
-    m_Localized: "길드 신청 한도를 초과했습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 74
-    m_Localized: "길드 신청자를 찾을 수 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 75
-    m_Localized: "더 이상 기부할 수 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 76
-    m_Localized: "길드에 멤버가 있어 탈퇴할 수 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 77
-    m_Localized: "길드장은 다른 길드에 가입할 수 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 78
-    m_Localized: "길드장은 탈퇴할 수 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 79
-    m_Localized: "길드 인원 한도를 초과했습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 80
-    m_Localized: "이미 사용 중인 길드 이름입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 81
-    m_Localized: "길드를 찾을 수 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 82
-    m_Localized: "길드장이 아닙니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 83
-    m_Localized: "길드 멤버가 아닙니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 84
-    m_Localized: "부길드장 한도를 초과했습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 85
-    m_Localized: "이미 협상 중인 거래입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 86
-    m_Localized: "길드 가입 제한 기간입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 87
-    m_Localized: "협상 기간이 아닙니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 88
-    m_Localized: "이미 구매된 거래입니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 89
-    m_Localized: "변경 사항이 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 90
-    m_Localized: "서로 초대할 수 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 91
-    m_Localized: "같은 계정은 초대할 수 없습니다."
-    m_Metadata:
-      m_Items: []
-  - m_Id: 92
-    m_Localized: "초대 한도가 가득 찼습니다."
     m_Metadata:
       m_Items: []
   references:
