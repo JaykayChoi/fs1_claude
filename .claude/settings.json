@@ -12,25 +12,16 @@
       }
     ]
   },
+  "skillListingBudgetFraction": 0.021,
   "enabledPlugins": {
     "oh-my-claudecode@omc": true,
-    "feature-dev@claude-plugins-official": true,
     "code-simplifier@claude-plugins-official": true,
-    "commit-commands@claude-plugins-official": true,
-    "claude-code-setup@claude-plugins-official": true,
-    "plugin-dev@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true,
     "csharp-lsp@claude-plugins-official": true,
-    "dotnet-contribution@claude-code-workflows": true,
     "game-development@claude-code-workflows": true,
     "unity-dev-toolkit@dev-gom-plugins": true,
     "context7@claude-plugins-official": true,
-    "ralph-loop@claude-plugins-official": true,
-    "skill-creator@claude-plugins-official": true,
-    "coderabbit@claude-plugins-official": true,
     "hookify@claude-plugins-official": true,
-    "greptile@claude-plugins-official": false,
-    "serena@claude-plugins-official": true,
-    "figma@claude-plugins-official": true
+    "greptile@claude-plugins-official": false
   }
 }
