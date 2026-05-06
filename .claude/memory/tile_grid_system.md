@@ -34,7 +34,7 @@ Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instanc
 - Sorting Layers (top-to-bottom draw order): `Ground` < `GameplayYSort` < `Foreground` < `UI`. (`Objects` 레이어도 TagManager에 존재하나 현재 미사용.)
 - Per-Tilemap settings: visual ground layers may use `TilemapRenderer.Mode = Chunk`; any Y-sorted tilemap MUST use `Mode = Individual`. `TilemapRendererValidator` warns at scene load if violated.
 - Per-SpriteRenderer settings: `sortingLayerName = SortingLayerUtil.GameplayYSort`, `spriteSortPoint = SpriteSortPoint.Pivot`. Mari sprite pivot is set to foot-center via the Sprite Editor (the runtime `Sprite.Create` slicing was removed in favor of `Resources.LoadAll<Sprite>` so the editor pivot reaches runtime).
-- **PlayerController exception**: Mari uses an additional manual `sortingOrder` override every frame — `sortingOrder = -(Mathf.RoundToInt(footY * 100))` where `footY = transform.position.y - 0.8f`. Facilities and objects rely solely on the CustomAxis transparency sort; the player uses this explicit integer sort on top of it.
+- **PlayerController exception**: Mari uses an additional manual `sortingOrder` override every frame — `sortingOrder = -(Mathf.RoundToInt(footY * 100))` where `footY = transform.position.y - 0.08f` (sprite pivot is 16px above bottom at PPU=200, so visual feet are 0.08 world units below transform.position). Facilities and objects rely solely on the CustomAxis transparency sort; the player uses this explicit integer sort on top of it.
 
 ## Character
 

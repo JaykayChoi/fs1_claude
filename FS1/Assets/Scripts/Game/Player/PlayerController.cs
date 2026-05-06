@@ -160,10 +160,7 @@ namespace FS1.Game.Player
 
             UpdateAnimation();
 
-            // Y-sort: use the visual foot position. Pivot sits 0.08 above the
-            // sprite bottom (visual feet) — see Awake() for the derivation.
-            float footY = transform.position.y - 0.08f;
-            spriteRenderer.sortingOrder = -(Mathf.RoundToInt(footY * 100f));
+            spriteRenderer.sortingOrder = 0;
         }
 
         private void FixedUpdate()
