@@ -85,6 +85,12 @@ namespace FS1.Game.Camera
             userHasPanned = false;
         }
 
+        public void SnapTo(Vector3 worldPos)
+        {
+            transform.position = new Vector3(worldPos.x, worldPos.y, transform.position.z);
+            userHasPanned = true;
+        }
+
         private void HandleMouseZoom()
         {
             if (Mouse.current == null)

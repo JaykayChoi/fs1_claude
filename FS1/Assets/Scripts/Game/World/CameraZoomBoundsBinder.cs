@@ -39,6 +39,19 @@ namespace FS1.Game.World
         {
             ownedArea.BoundsChanged += OnBoundsChanged;
             Apply(ownedArea.CurrentBounds);
+            SnapCameraToCenter(ownedArea.CurrentBounds);
+        }
+
+        private void SnapCameraToCenter(BoundsInt bounds)
+        {
+            if (cameraFollow == null || grid == null)
+            {
+                return;
+            }
+
+            Vector3Int centerCell = new Vector3Int((bounds.xMin + bounds.xMax) / 2, (bounds.yMin + bounds.yMax) / 2, 0);
+            Vector3 worldCenter = grid.CellToCenterWorld(centerCell);
+            cameraFollow.SnapTo(worldCenter);
         }
 
         private void OnDestroy()
