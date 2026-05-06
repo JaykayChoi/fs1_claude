@@ -260,6 +260,7 @@ namespace FS1.Views.Main
             viewModel.QuestGoal.ValueChanged += OnQuestGoalChanged;
             viewModel.QuestSub.ValueChanged += OnQuestSubChanged;
             viewModel.IsBuildCatalogOpen.ValueChanged += OnBuildCatalogOpenChanged;
+            viewModel.StorageVersion.ValueChanged += OnStorageVersionChanged;
         }
 
         private void UnbindEvents()
@@ -287,6 +288,7 @@ namespace FS1.Views.Main
                 viewModel.QuestGoal.ValueChanged -= OnQuestGoalChanged;
                 viewModel.QuestSub.ValueChanged -= OnQuestSubChanged;
                 viewModel.IsBuildCatalogOpen.ValueChanged -= OnBuildCatalogOpenChanged;
+                viewModel.StorageVersion.ValueChanged -= OnStorageVersionChanged;
             }
         }
 
@@ -481,7 +483,11 @@ namespace FS1.Views.Main
                 }
                 CatalogItem item = BuildCatalogItem(row);
                 item.Quantity = group.Count();
-                buildCatalogList.Add(CreateItemCard(item, true));
+                VisualElement card = CreateItemCard(item, true);
+                FacilityId firstId = group.First().Id;
+                card.RegisterCallback<ClickEvent>(_ =>
+                    FacilityClickHandler.NotifyInventoryPlacementRequested(firstId));
+                buildCatalogList.Add(card);
             }
         }
 
@@ -650,6 +656,16 @@ namespace FS1.Views.Main
                     scrollView.ReleasePointer(e.pointerId);
                 }
             });
+        }
+
+        private void OnStorageVersionChanged(int _)
+        {
+            if (selectedCategoryIndex == 0
+                && buildCatalogList != null
+                && viewModel.IsBuildCatalogOpen.Value)
+            {
+                RebuildItems(0);
+            }
         }
 
         private void OnBuildCatalogOpenChanged(bool isOpen)

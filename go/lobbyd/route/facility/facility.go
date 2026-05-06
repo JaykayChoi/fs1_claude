@@ -17,7 +17,6 @@ import (
 
 func Route(secure *gin.RouterGroup) {
 	secure.POST("/facility/status", handleStatus)
-	secure.POST("/facility/place", handlePlace)
 	secure.POST("/facility/keep", handleKeep)
 	secure.POST("/facility/move", handleMove)
 	secure.POST("/facility/buy", handleBuy)
@@ -71,44 +70,6 @@ func toProtoFacility(f *genv.FFacilityItem) co.FFacility {
 		ProducingStartUs: producingStartUs,
 		AssignedCrewNo:   f.AssignedCrewNo,
 	}
-}
-
-func handlePlace(c *gin.Context) {
-	packet := &c2l.FFacilityPlace{}
-	if err := c.ShouldBindJSON(packet); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
-		return
-	}
-
-	s := session.Default(c)
-
-	facility := s.Store().Facility
-	if facility == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return
-	}
-
-	item, ok := facility.MapByFacilityId[packet.FacilityId]
-	if !ok {
-		rtutil.JsonSerr(c, serr.CodeInvalidParam)
-		return
-	}
-
-	if item.State != cms.FacilityStateInventory {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return
-	}
-
-	if err := wdb.PlaceFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
-		return
-	}
-
-	item.State = cms.FacilityStatePlaced
-	item.PosX = packet.PosX
-	item.PosY = packet.PosY
-
-	c.JSON(http.StatusOK, &l2c.FFacilityPlace{Facility: toProtoFacility(item)})
 }
 
 func handleKeep(c *gin.Context) {

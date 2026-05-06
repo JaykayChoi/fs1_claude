@@ -53,6 +53,25 @@ namespace FS1.Game.World
             return facilityObjects.TryGetValue(id, out go);
         }
 
+        public GameObject SpawnInventoryFacility(FacilityId facilityId, FacilityNo facilityNo, int tileX, int tileY)
+        {
+            CmsFacilityRow cmsRow = CmsManager.GetFacility(facilityNo);
+            if (cmsRow == null)
+            {
+                Debug.LogWarning($"[FacilitySpawner] SpawnInventoryFacility: CMS row not found for FacilityNo {facilityNo}.");
+                return null;
+            }
+
+            GameObject go = SpawnFacility(tileX, tileY, $"user_{facilityId}", cmsRow, facilityId, blockPassability: false);
+            if (go != null)
+            {
+                facilityObjects[facilityId] = go;
+                AttachFacilityClickHandler(go, facilityId, cmsRow);
+            }
+
+            return go;
+        }
+
         public void Despawn(FacilityId id)
         {
             if (facilityObjects.TryGetValue(id, out GameObject go))
@@ -152,7 +171,8 @@ namespace FS1.Game.World
         }
 
         private GameObject SpawnFacility(
-            int posX, int posY, string idSuffix, CmsFacilityRow facility, FacilityId facilityId)
+            int posX, int posY, string idSuffix, CmsFacilityRow facility, FacilityId facilityId,
+            bool blockPassability = true)
         {
             GameObject instance;
             if (facilityPrefab != null && resolver != null)
@@ -201,7 +221,7 @@ namespace FS1.Game.World
             // of footprint size — the diamond narrows to a point at the south.
             instance.transform.position = grid.CellToWorld(anchor);
 
-            if (!facility.IsPassable && passability != null)
+            if (blockPassability && !facility.IsPassable && passability != null)
             {
                 BoundsInt footprint = grid.MakeFootprintBounds(
                     anchor,

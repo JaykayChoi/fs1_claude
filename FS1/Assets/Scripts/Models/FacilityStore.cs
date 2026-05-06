@@ -18,6 +18,7 @@ namespace FS1.Models
         /// until user facility data is available before placing tiles.
         /// </summary>
         public event Action Loaded;
+        public event Action FacilityUpdated;
 
         public FacilityStore(ClientNetwork clientNetwork)
         {
@@ -47,13 +48,24 @@ namespace FS1.Models
 
         private void UpdateFacility(Facility updated)
         {
+            bool found = false;
             for (int i = 0; i < facilities.Count; i++)
             {
                 if (facilities[i].Id.Equals(updated.Id))
                 {
                     facilities[i] = updated;
-                    return;
+                    found = true;
+                    break;
                 }
+            }
+
+            if (found)
+            {
+                FacilityUpdated?.Invoke();
+            }
+            else
+            {
+                Debug.LogWarning($"[FacilityStore] UpdateFacility: id={updated.Id} not found in local cache.");
             }
         }
 

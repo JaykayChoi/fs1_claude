@@ -9,6 +9,7 @@ namespace FS1.Models
         IReadOnlyList<Facility> Facilities { get; }
         bool IsLoaded { get; }
         event Action Loaded;
+        event Action FacilityUpdated;
         void Clear();
     }
 }

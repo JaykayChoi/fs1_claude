@@ -22,6 +22,9 @@ namespace FS1.ViewModels.Main
 
         public IReadOnlyReactiveProperty<bool> IsBuildCatalogOpen => buildCatalogState.IsOpen;
 
+        private readonly ReactiveProperty<int> storageVersion = new ReactiveProperty<int>(0);
+        public IReadOnlyReactiveProperty<int> StorageVersion => storageVersion;
+
         public void RestoreBuildCatalogOpen(bool isOpen)
         {
             if (isOpen)
@@ -44,6 +47,12 @@ namespace FS1.ViewModels.Main
             this.buildCatalogState = buildCatalogState;
             this.facilityStore = facilityStore;
             this.itemStore = itemStore;
+            facilityStore.FacilityUpdated += OnFacilityUpdated;
+        }
+
+        private void OnFacilityUpdated()
+        {
+            storageVersion.Value++;
         }
 
         public IReadOnlyList<Facility> Facilities => facilityStore.Facilities;
@@ -87,11 +96,13 @@ namespace FS1.ViewModels.Main
 
         public override void Dispose()
         {
+            facilityStore.FacilityUpdated -= OnFacilityUpdated;
             IsMenuOpen.Dispose();
             PlayerName.Dispose();
             XpProgress.Dispose();
             QuestGoal.Dispose();
             QuestSub.Dispose();
+            storageVersion.Dispose();
             base.Dispose();
         }
     }

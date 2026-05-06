@@ -14,7 +14,13 @@ namespace FS1.Game.World
 
         public static event Action<FacilityId> FacilityClicked;
         public static event Action<FacilityId> FacilityLongPressed;
+        public static event Action<FacilityId> FacilityInventoryPlacementRequested;
         public static event Action<Vector3Int> FacilityDragMoved;
+
+        public static void NotifyInventoryPlacementRequested(FacilityId facilityId)
+        {
+            FacilityInventoryPlacementRequested?.Invoke(facilityId);
+        }
 
         /// <summary>Set by FacilityEditController (Scene Binder) when edit mode is active.</summary>
         public static bool IsEditModeActive;

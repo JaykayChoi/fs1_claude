@@ -85,13 +85,15 @@ namespace FS1.Game.World
 
         private void OnEnable()
         {
-            FacilityClickHandler.FacilityLongPressed += OnFacilityLongPressed;
+            FacilityClickHandler.FacilityLongPressed += OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityInventoryPlacementRequested += OnFacilityEnterEdit;
             FacilityClickHandler.FacilityDragMoved += OnFacilityDragMoved;
         }
 
         private void OnDisable()
         {
-            FacilityClickHandler.FacilityLongPressed -= OnFacilityLongPressed;
+            FacilityClickHandler.FacilityLongPressed -= OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityInventoryPlacementRequested -= OnFacilityEnterEdit;
             FacilityClickHandler.FacilityDragMoved -= OnFacilityDragMoved;
         }
 
@@ -112,7 +114,7 @@ namespace FS1.Game.World
             FacilityClickHandler.IsBuildCatalogOpen = isOpen;
         }
 
-        private void OnFacilityLongPressed(FacilityId facilityId)
+        private void OnFacilityEnterEdit(FacilityId facilityId)
         {
             editService.Enter(facilityId);
         }
@@ -151,23 +153,42 @@ namespace FS1.Game.World
                 return;
             }
 
-            if (!facilitySpawner.TryGetFacilityObject(facilityId, out currentFacilityGo))
-            {
-                Debug.LogWarning($"[FacilityEditController] No GameObject found for facility {facilityId}.");
-                editService.Exit();
-                return;
-            }
-
             editingFacilityId = facilityId;
-            currentTileX = facility.PosX;
-            currentTileY = facility.PosY;
-            originalTileX = facility.PosX;
-            originalTileY = facility.PosY;
             originalState = facility.State;
             currentWidth = cmsRow.Width;
             currentHeight = cmsRow.Height;
 
-            UnblockCurrentTiles();
+            if (facility.State == EFacilityState.Inventory)
+            {
+                Vector3Int centerCell = grid != null
+                    ? grid.WorldToCell(UnityEngine.Camera.main.transform.position)
+                    : Vector3Int.zero;
+                currentFacilityGo = facilitySpawner.SpawnInventoryFacility(
+                    facilityId, facility.No, centerCell.x, centerCell.y);
+                if (currentFacilityGo == null)
+                {
+                    editService.Exit();
+                    return;
+                }
+                currentTileX = centerCell.x;
+                currentTileY = centerCell.y;
+                originalTileX = centerCell.x;
+                originalTileY = centerCell.y;
+            }
+            else
+            {
+                if (!facilitySpawner.TryGetFacilityObject(facilityId, out currentFacilityGo))
+                {
+                    Debug.LogWarning($"[FacilityEditController] No GameObject found for facility {facilityId}.");
+                    editService.Exit();
+                    return;
+                }
+                currentTileX = facility.PosX;
+                currentTileY = facility.PosY;
+                originalTileX = facility.PosX;
+                originalTileY = facility.PosY;
+                UnblockCurrentTiles();
+            }
 
             var facilityRenderer = currentFacilityGo.GetComponent<SpriteRenderer>();
             int facilitySortingOrder = facilityRenderer != null ? facilityRenderer.sortingOrder : 0;
@@ -226,8 +247,23 @@ namespace FS1.Game.World
             {
                 return;
             }
+
+            bool wasInventory = originalState == EFacilityState.Inventory;
+            FacilityId despawnId = editingFacilityId;
+
+            if (wasInventory)
+            {
+                currentWidth = 0;
+                currentHeight = 0;
+            }
+
             RevertVisualToOriginal();
             editService.Exit();
+
+            if (wasInventory)
+            {
+                facilitySpawner.Despawn(despawnId);
+            }
         }
 
         private async Task HandleOkClickedAsync()
