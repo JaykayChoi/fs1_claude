@@ -53,10 +53,15 @@ namespace FS1.Models
             Debug.Log($"[ItemStore] Items loaded: {items.Count}");
         }
 
-        private void HandleSessionExpired()
+        public void Clear()
         {
             items = new List<Item>();
             dpTransformedItems = new List<ItemNo>();
+        }
+
+        private void HandleSessionExpired()
+        {
+            Clear();
             Debug.Log("[ItemStore] Session expired, data cleared");
         }
     }

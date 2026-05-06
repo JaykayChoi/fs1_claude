@@ -38,7 +38,7 @@ func main() {
 
 func initFlag() {
 	flag.StringVar(&gRunEnv, "env", "development", "run environment of development or production")
-	flag.StringVar(&gOutput, "output", "unity", "output of all, golang, or unity")
+	flag.StringVar(&gOutput, "output", "all", "output of all, golang, or unity")
 	flag.StringVar(&gTarget, "target", "all", "target of all, cms or proto")
 	usage := flag.Bool("help", false, "show usage")
 

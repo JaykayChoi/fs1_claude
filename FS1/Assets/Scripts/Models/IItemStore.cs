@@ -9,5 +9,6 @@ namespace FS1.Models
         IReadOnlyList<Item> Items { get; }
         IReadOnlyList<ItemNo> DpTransformedItems { get; }
         bool HasEnoughMaterials(CmsFacilityRow facility);
+        void Clear();
     }
 }

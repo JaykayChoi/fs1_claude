@@ -143,7 +143,7 @@ func handleKeep(c *gin.Context) {
 	}
 
 	cmsRow, ok := cms.Facility[item.No]
-	if !ok || !cmsRow.IsStorable {
+	if !ok || !cmsRow.IsKeepable {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
@@ -183,14 +183,29 @@ func handleMove(c *gin.Context) {
 		return
 	}
 
-	cmsRow, ok := cms.Facility[item.No]
-	if !ok || !cmsRow.IsMovable {
+	switch item.State {
+	case cms.FacilityStateInventory:
+		if err := wdb.PlaceFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY); err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			return
+		}
+		item.State = cms.FacilityStatePlaced
+	case cms.FacilityStatePlaced:
+		if item.PosX == packet.PosX && item.PosY == packet.PosY {
+			c.JSON(http.StatusOK, &l2c.FFacilityMove{Facility: toProtoFacility(item)})
+			return
+		}
+		cmsRow, ok := cms.Facility[item.No]
+		if !ok || !cmsRow.IsMovable {
+			rtutil.JsonSerr(c, serr.CodeInvalidState)
+			return
+		}
+		if err := wdb.MoveFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY); err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			return
+		}
+	default:
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return
-	}
-
-	if err := wdb.MoveFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
 

@@ -144,6 +144,8 @@ namespace FS1.Core.DI
                 .As<IReadOnlyGameplayInputBlockState>()
                 .As<IGameplayInputBlockState>()
                 .AsSelf();
+            builder.Register<ServerErrorService>(Lifetime.Singleton);
+
             builder.Register<BuildCatalogService>(Lifetime.Singleton)
                 .As<IBuildCatalogService>().AsSelf();
             builder.Register<FacilityEditState>(Lifetime.Singleton)
@@ -202,6 +204,7 @@ namespace FS1.Core.DI
                 resolver.Resolve<ItemStore>();
                 resolver.Resolve<FacilityStore>();
                 resolver.Resolve<CrewStore>();
+                resolver.Resolve<ServerErrorService>();
 
                 // Eagerly instantiate persistent UI prefabs so static entry points
                 // (e.g. ToastMsg.Show) work immediately after container build.

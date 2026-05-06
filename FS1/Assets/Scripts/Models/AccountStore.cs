@@ -20,6 +20,11 @@ namespace FS1.Models
             clientNetwork.OnSessionExpired += HandleSessionExpired;
         }
 
+        public void ClearLoginData()
+        {
+            LoginData = null;
+        }
+
         private void HandleLogin(Login login)
         {
             LoginData = login;

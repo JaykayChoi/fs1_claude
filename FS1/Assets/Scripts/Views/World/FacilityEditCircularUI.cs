@@ -17,8 +17,9 @@ namespace FS1.Views.World
         [SerializeField]
         private Button keepButton;
 
-        /// <summary>Raised when any of the three action buttons is pressed.</summary>
-        public Action OnAnyButtonClicked;
+        public Action OnOkClicked;
+        public Action OnKeepClicked;
+        public Action OnBackClicked;
 
         private Canvas canvas;
 
@@ -38,48 +39,22 @@ namespace FS1.Views.World
             }
         }
 
-        private void OnEnable()
-        {
-            if (backButton != null)
-            {
-                backButton.onClick.AddListener(HandleButtonClicked);
-            }
-            if (okButton != null)
-            {
-                okButton.onClick.AddListener(HandleButtonClicked);
-            }
-            if (keepButton != null)
-            {
-                keepButton.onClick.AddListener(HandleButtonClicked);
-            }
-        }
-
         private void OnDisable()
         {
-            if (backButton != null)
-            {
-                backButton.onClick.RemoveListener(HandleButtonClicked);
-            }
-            if (okButton != null)
-            {
-                okButton.onClick.RemoveListener(HandleButtonClicked);
-            }
-            if (keepButton != null)
-            {
-                keepButton.onClick.RemoveListener(HandleButtonClicked);
-            }
             FacilityClickHandler.IsDragBlockedByButton = false;
         }
 
         private void Update()
         {
-            if (Mouse.current == null)
+            // Pointer.current covers both Mouse (desktop) and Touchscreen (mobile).
+            Pointer pointer = Pointer.current;
+            if (pointer == null)
             {
                 FacilityClickHandler.IsDragBlockedByButton = false;
                 return;
             }
 
-            Vector2 screenPos = Mouse.current.position.ReadValue();
+            Vector2 screenPos = pointer.position.ReadValue();
             Camera cam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay
                 ? canvas.worldCamera
                 : null;
@@ -92,9 +67,20 @@ namespace FS1.Views.World
 
             // Fire button action via New Input System — bypasses EventSystem so it works
             // regardless of whether InputSystemUIInputModule is configured in the scene.
-            if (overButton && Mouse.current.leftButton.wasPressedThisFrame)
+            if (overButton && pointer.press.wasPressedThisFrame)
             {
-                HandleButtonClicked();
+                if (IsOverButton(okButton, screenPos, cam))
+                {
+                    OnOkClicked?.Invoke();
+                }
+                else if (IsOverButton(keepButton, screenPos, cam))
+                {
+                    OnKeepClicked?.Invoke();
+                }
+                else if (IsOverButton(backButton, screenPos, cam))
+                {
+                    OnBackClicked?.Invoke();
+                }
             }
         }
 
@@ -135,14 +121,11 @@ namespace FS1.Views.World
             transform.position = worldPosition;
         }
 
-        private void HandleButtonClicked()
-        {
-            OnAnyButtonClicked?.Invoke();
-        }
-
         private void OnDestroy()
         {
-            OnAnyButtonClicked = null;
+            OnOkClicked = null;
+            OnKeepClicked = null;
+            OnBackClicked = null;
         }
     }
 }

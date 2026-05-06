@@ -1,7 +1,11 @@
 using System.Linq;
+using System.Threading.Tasks;
 using FS1.Cms;
+using FS1.Core;
+using FS1.Core.Toast;
 using FS1.Models;
 using FS1.Models.Application;
+using FS1.Network;
 using FS1.Views.World;
 using GameDebug;
 using UnityEngine;
@@ -27,15 +31,21 @@ namespace FS1.Game.World
         private TilemapBuilder tilemapBuilder;
         private PassabilityManager passability;
         private IReadOnlyBuildCatalogState buildCatalogState;
+        private ClientNetwork clientNetwork;
 
         private Grid grid;
         private GameObject currentFacilityGo;
+        private FacilityId editingFacilityId;
         private int currentTileX;
         private int currentTileY;
         private int currentWidth;
         private int currentHeight;
+        private int originalTileX;
+        private int originalTileY;
+        private EFacilityState originalState;
         private bool dragOffsetInitialized;
         private Vector3Int dragCellOffset;
+        private bool isProcessingButton;
 
         [Inject]
         public void Construct(
@@ -45,7 +55,8 @@ namespace FS1.Game.World
             FacilitySpawner facilitySpawner,
             TilemapBuilder tilemapBuilder,
             PassabilityManager passability,
-            IReadOnlyBuildCatalogState buildCatalogState)
+            IReadOnlyBuildCatalogState buildCatalogState,
+            ClientNetwork clientNetwork)
         {
             this.editState = editState;
             this.editService = editService;
@@ -54,6 +65,7 @@ namespace FS1.Game.World
             this.tilemapBuilder = tilemapBuilder;
             this.passability = passability;
             this.buildCatalogState = buildCatalogState;
+            this.clientNetwork = clientNetwork;
         }
 
         private void Start()
@@ -65,7 +77,9 @@ namespace FS1.Game.World
 
             if (circularUI != null)
             {
-                circularUI.OnAnyButtonClicked = () => editService.Exit();
+                circularUI.OnBackClicked = HandleBackClicked;
+                circularUI.OnOkClicked = () => _ = HandleOkClickedAsync();
+                circularUI.OnKeepClicked = () => _ = HandleKeepClickedAsync();
             }
         }
 
@@ -144,8 +158,12 @@ namespace FS1.Game.World
                 return;
             }
 
+            editingFacilityId = facilityId;
             currentTileX = facility.PosX;
             currentTileY = facility.PosY;
+            originalTileX = facility.PosX;
+            originalTileY = facility.PosY;
+            originalState = facility.State;
             currentWidth = cmsRow.Width;
             currentHeight = cmsRow.Height;
 
@@ -200,6 +218,86 @@ namespace FS1.Game.World
             currentFacilityGo = null;
             currentWidth = 0;
             currentHeight = 0;
+        }
+
+        private void HandleBackClicked()
+        {
+            if (isProcessingButton)
+            {
+                return;
+            }
+            RevertVisualToOriginal();
+            editService.Exit();
+        }
+
+        private async Task HandleOkClickedAsync()
+        {
+            if (isProcessingButton)
+            {
+                return;
+            }
+
+            bool positionChanged = currentTileX != originalTileX || currentTileY != originalTileY;
+            bool stateChanged = originalState == EFacilityState.Inventory;
+
+            if (!positionChanged && !stateChanged)
+            {
+                editService.Exit();
+                return;
+            }
+
+            isProcessingButton = true;
+            var response = await clientNetwork.ReqFacilityMove(editingFacilityId, currentTileX, currentTileY);
+            isProcessingButton = false;
+
+            if (response.IsSuccess)
+            {
+                editService.Exit();
+            }
+            else
+            {
+                RevertVisualToOriginal();
+                ToastMsg.Show("이동에 실패했습니다.");
+            }
+        }
+
+        private async Task HandleKeepClickedAsync()
+        {
+            if (isProcessingButton)
+            {
+                return;
+            }
+
+            isProcessingButton = true;
+            var response = await clientNetwork.ReqFacilityKeep(editingFacilityId);
+            isProcessingButton = false;
+
+            if (response.IsSuccess)
+            {
+                facilitySpawner.Despawn(editingFacilityId);
+                currentWidth = 0;
+                currentHeight = 0;
+                editService.Exit();
+            }
+            else
+            {
+                ToastMsg.Show("보관에 실패했습니다.");
+            }
+        }
+
+        private void RevertVisualToOriginal()
+        {
+            currentTileX = originalTileX;
+            currentTileY = originalTileY;
+            if (currentFacilityGo != null && grid != null)
+            {
+                currentFacilityGo.transform.position = grid.CellToWorld(
+                    new Vector3Int(originalTileX, originalTileY, 0));
+            }
+            if (tileOverlay != null && grid != null)
+            {
+                tileOverlay.UpdatePosition(originalTileX, originalTileY, currentWidth, currentHeight, grid);
+            }
         }
 
         private void ReblockCurrentTiles()

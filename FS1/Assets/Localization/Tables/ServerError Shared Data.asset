@@ -1,0 +1,396 @@
+﻿%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: ServerError Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: ServerError
+  m_TableCollectionNameGuidString: f1e2d3c4b5a697886950413200000001
+  m_Entries:
+  - m_Id: 1
+    m_Key: General
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2
+    m_Key: Panic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 3
+    m_Key: InvalidParam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4
+    m_Key: AccountPasswordMismatch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5
+    m_Key: ProtocolVersionMismatch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6
+    m_Key: InvalidAppVersion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7
+    m_Key: PrelaunchGmAccess
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8
+    m_Key: BannedAccount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9
+    m_Key: SuspendedAccount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10
+    m_Key: DeletedAccount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11
+    m_Key: CheatForbidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12
+    m_Key: InvalidIdToken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13
+    m_Key: InvalidAccessToken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14
+    m_Key: InvalidState
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15
+    m_Key: EmailCodeMismatch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16
+    m_Key: EmailCodeMismatchIgnored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17
+    m_Key: NoLinkedEmailAccount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 18
+    m_Key: TargetEmailAlreadyLinked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19
+    m_Key: InvalidParamIgnored
+    m_Metadata:
+      m_Items: []
+  - m_Id: 20
+    m_Key: AlreadySelected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 21
+    m_Key: NotStarted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 22
+    m_Key: NotFinished
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23
+    m_Key: NoRewardToGet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 24
+    m_Key: Unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 25
+    m_Key: ContentReset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 26
+    m_Key: ContentTimeout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27
+    m_Key: InsufficientExp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28
+    m_Key: AlreadyDone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 29
+    m_Key: MailboxFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30
+    m_Key: InsufficientItem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31
+    m_Key: ItemNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 32
+    m_Key: ItemLimitExceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 33
+    m_Key: UniqueItemExists
+    m_Metadata:
+      m_Items: []
+  - m_Id: 34
+    m_Key: InsufficientTicket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 35
+    m_Key: TicketWaitTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 36
+    m_Key: InsufficientHuntCost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 37
+    m_Key: DuplicateNickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 38
+    m_Key: AlreadyHaveNickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 39
+    m_Key: InvalidName
+    m_Metadata:
+      m_Items: []
+  - m_Id: 40
+    m_Key: InvalidNickname
+    m_Metadata:
+      m_Items: []
+  - m_Id: 41
+    m_Key: AlreadyLocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 42
+    m_Key: AlreadyUnlocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 43
+    m_Key: UnlockFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 44
+    m_Key: SummonResetTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 45
+    m_Key: CheckInResetTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 46
+    m_Key: CheckInNoDailyReward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 47
+    m_Key: CheckInNoOnlineReward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 48
+    m_Key: CheckInNoOfflineReward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 49
+    m_Key: ShopDuplicateAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 50
+    m_Key: ShopResetTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 51
+    m_Key: ShopNotInPeriod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 52
+    m_Key: ShopForbidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 53
+    m_Key: EventUiExpired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 54
+    m_Key: SubEventExpired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 55
+    m_Key: PassExpired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 56
+    m_Key: EventSummonFirstToUnlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 57
+    m_Key: RegisterServerFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 58
+    m_Key: AlreadyRegisteredRanking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 59
+    m_Key: DisqualifiedForRanking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 60
+    m_Key: PlayerNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 61
+    m_Key: NoAvailablePreference
+    m_Metadata:
+      m_Items: []
+  - m_Id: 62
+    m_Key: PreferenceUploadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 63
+    m_Key: NicknameForbidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 64
+    m_Key: PushdError
+    m_Metadata:
+      m_Items: []
+  - m_Id: 65
+    m_Key: IapReceiptError
+    m_Metadata:
+      m_Items: []
+  - m_Id: 66
+    m_Key: ChatMsgMaxLength
+    m_Metadata:
+      m_Items: []
+  - m_Id: 67
+    m_Key: ResetByCycle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 68
+    m_Key: AlreadyRewarded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 69
+    m_Key: QuestIncomplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 70
+    m_Key: UnusablePeriod
+    m_Metadata:
+      m_Items: []
+  - m_Id: 71
+    m_Key: UnusableCode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 72
+    m_Key: GuildAlreadyJoinedAnotherGuild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 73
+    m_Key: GuildApplicantLimitExceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 74
+    m_Key: GuildApplicantNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 75
+    m_Key: GuildCannotDonateMore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 76
+    m_Key: GuildHasMembers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 77
+    m_Key: GuildMasterCannotJoin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78
+    m_Key: GuildMasterCannotLeave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 79
+    m_Key: GuildMemberLimitExceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 80
+    m_Key: GuildNameAlreadyExists
+    m_Metadata:
+      m_Items: []
+  - m_Id: 81
+    m_Key: GuildNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82
+    m_Key: GuildNotMaster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 83
+    m_Key: GuildNotMember
+    m_Metadata:
+      m_Items: []
+  - m_Id: 84
+    m_Key: GuildViceUserLimitExceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 85
+    m_Key: GuildBulkAlreadyNego
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86
+    m_Key: GuildJoinDayRestricted
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87
+    m_Key: GuildBulkNegoNotYet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 88
+    m_Key: GuildBulkAlreadyBought
+    m_Metadata:
+      m_Items: []
+  - m_Id: 89
+    m_Key: NoChange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 90
+    m_Key: CannotInviteEachOther
+    m_Metadata:
+      m_Items: []
+  - m_Id: 91
+    m_Key: CannotInviteSameAccount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 92
+    m_Key: InvitorFull
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 100
+  references:
+    version: 2
+    RefIds:
+    - rid: 100
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1746518400000

@@ -35,6 +35,7 @@ namespace FS1.Network
         // Shared events (not per-request)
         public event Action OnSessionExpired;
         public event Action<string> OnNetworkError;
+        public event Action<Errors.Proto> OnServerError;
 
         // Global event bus for Store-like subscriptions
         public void On<T>(Action<T> handler) => eventBus.Subscribe(handler);
@@ -172,6 +173,50 @@ namespace FS1.Network
             return response;
         }
 
+        public async Task<NetworkResponse<L2C.FacilityKeep>> ReqFacilityKeep(
+            FacilityId facilityId,
+            Action<L2C.FacilityKeep> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.FacilityKeep { FacilityId = facilityId };
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.FacilityKeep;
+            var response = await HttpTransport.PostAsync<C2L.FacilityKeep, L2C.FacilityKeep>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                onSuccess?.Invoke(response.Data);
+                eventBus.Publish(response.Data);
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+            return response;
+        }
+
+        public async Task<NetworkResponse<L2C.FacilityMove>> ReqFacilityMove(
+            FacilityId facilityId, int posX, int posY,
+            Action<L2C.FacilityMove> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.FacilityMove { FacilityId = facilityId, PosX = posX, PosY = posY };
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.FacilityMove;
+            var response = await HttpTransport.PostAsync<C2L.FacilityMove, L2C.FacilityMove>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                onSuccess?.Invoke(response.Data);
+                eventBus.Publish(response.Data);
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+            return response;
+        }
+
         public async Task<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
             Action<Proto> onError = null)
@@ -254,8 +299,13 @@ namespace FS1.Network
             }
             else if (response.ErrorData != null)
             {
-                onError?.Invoke(response.ErrorData.Info);
-                Debug.LogWarning($"[ClientNetwork] Request error: {response.ErrorData.Info.Code}");
+                var error = response.ErrorData.Info;
+                if (error.Handle != Errors.EErrorHandle.None)
+                {
+                    OnServerError?.Invoke(error);
+                }
+                onError?.Invoke(error);
+                Debug.LogWarning($"[ClientNetwork] Request error: {error.Code}");
             }
             else
             {

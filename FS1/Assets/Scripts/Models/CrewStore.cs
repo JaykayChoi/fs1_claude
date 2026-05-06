@@ -31,9 +31,14 @@ namespace FS1.Models
             Loaded?.Invoke();
         }
 
-        private void HandleSessionExpired()
+        public void Clear()
         {
             crews = new List<Crew>();
+        }
+
+        private void HandleSessionExpired()
+        {
+            Clear();
             Debug.Log("[CrewStore] Session expired, data cleared");
         }
     }

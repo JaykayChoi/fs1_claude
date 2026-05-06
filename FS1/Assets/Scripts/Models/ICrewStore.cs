@@ -8,5 +8,6 @@ namespace FS1.Models
     {
         IReadOnlyList<Crew> Crews { get; }
         event Action Loaded;
+        void Clear();
     }
 }

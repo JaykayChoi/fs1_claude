@@ -53,6 +53,18 @@ namespace FS1.Game.World
             return facilityObjects.TryGetValue(id, out go);
         }
 
+        public void Despawn(FacilityId id)
+        {
+            if (facilityObjects.TryGetValue(id, out GameObject go))
+            {
+                facilityObjects.Remove(id);
+                if (go != null)
+                {
+                    Destroy(go);
+                }
+            }
+        }
+
         public void SpawnAll()
         {
             if (spawned)

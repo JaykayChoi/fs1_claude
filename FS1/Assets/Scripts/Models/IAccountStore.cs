@@ -11,5 +11,6 @@ namespace FS1.Models
         UserId UserId { get; }
         string Nickname { get; }
         int HomesteadExpansionCount { get; }
+        void ClearLoginData();
     }
 }

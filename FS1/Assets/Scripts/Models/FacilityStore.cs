@@ -22,6 +22,8 @@ namespace FS1.Models
         public FacilityStore(ClientNetwork clientNetwork)
         {
             clientNetwork.On<FacilityStatus>(HandleFacilityStatus);
+            clientNetwork.On<FacilityKeep>(HandleFacilityKeep);
+            clientNetwork.On<FacilityMove>(HandleFacilityMove);
             clientNetwork.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -33,10 +35,37 @@ namespace FS1.Models
             Loaded?.Invoke();
         }
 
-        private void HandleSessionExpired()
+        private void HandleFacilityKeep(FacilityKeep data)
+        {
+            UpdateFacility(data.Facility);
+        }
+
+        private void HandleFacilityMove(FacilityMove data)
+        {
+            UpdateFacility(data.Facility);
+        }
+
+        private void UpdateFacility(Facility updated)
+        {
+            for (int i = 0; i < facilities.Count; i++)
+            {
+                if (facilities[i].Id.Equals(updated.Id))
+                {
+                    facilities[i] = updated;
+                    return;
+                }
+            }
+        }
+
+        public void Clear()
         {
             facilities = new List<Facility>();
             IsLoaded = false;
+        }
+
+        private void HandleSessionExpired()
+        {
+            Clear();
             Debug.Log("[FacilityStore] Session expired, data cleared");
         }
     }
