@@ -494,9 +494,14 @@ namespace FS1.Views.Main
             int costAmount = hasMaterial ? facility.MaterialItemAmounts[0] : 0;
 
             // TEMP: Facility CMS의 Sprite 필드를 아이콘으로 임시 사용. 추후 전용 UI 아이콘으로 교체 예정.
-            Texture2D facilityTexture = !string.IsNullOrEmpty(facility.Sprite)
-                ? Resources.Load<Texture2D>(FacilityTexturePath + facility.Sprite)
-                : null;
+            // 애니메이션 시설물은 {sprite} 경로에 AnimatorController만 있고 Texture2D가 없으므로
+            // {sprite}_1 (첫 프레임)을 폴백으로 시도한다.
+            Texture2D facilityTexture = null;
+            if (!string.IsNullOrEmpty(facility.Sprite))
+            {
+                facilityTexture = Resources.Load<Texture2D>(FacilityTexturePath + facility.Sprite)
+                    ?? Resources.Load<Texture2D>(FacilityTexturePath + facility.Sprite + "_1");
+            }
 
             // TEMP: 가격 아이콘은 첫 번째 재료 아이템의 Image를 사용. 추후 다수 재료 지원 예정.
             Texture2D priceIconTexture = hasMaterial && !string.IsNullOrEmpty(facility.MaterialItemNosRows[0].Image)
