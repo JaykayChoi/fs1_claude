@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <Style src="../Common/common.uss" />
     <Style src="production-popup-view.uss" />
     <ui:VisualElement name="production-popup__backdrop" class="popup__backdrop">
         <ui:VisualElement name="production-popup__panel" class="production-popup__panel">
