@@ -205,7 +205,12 @@ namespace GameDebug
             historyIndex = commandHistory.Count;
             savedInput = string.Empty;
             inputField.value = "";
-            inputField.Focus();
+            inputField.schedule.Execute(() =>
+            {
+                VisualElement textInput =
+                    inputField.Q(className: "unity-text-field__input");
+                (textInput ?? (VisualElement)inputField).Focus();
+            }).StartingIn(50);
         }
 
         private void Toggle()
@@ -955,7 +960,7 @@ namespace GameDebug
 
             outputView.schedule.Execute(
                 () => outputView.scrollOffset =
-                    new Vector2(0, float.MaxValue));
+                    new Vector2(0, float.MaxValue)).StartingIn(1);
         }
 
         private void CmdTurnCol(string[] parts)
