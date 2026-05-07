@@ -21,6 +21,15 @@ namespace FS1.Core.Config
         public int HomesteadSandBandWidth = 1;
         public int HomesteadGrassSandBandWidth = 1;
 
+        [Header("Input Settings")]
+        [Tooltip(
+            "카메라 드래그 판정 임계값 (delta.sqrMagnitude 기준, 단위: 픽셀²).\n" +
+            "마우스·터치 공통 적용. 기본값 9 ≈ 이동거리 3px.\n" +
+            "시설물 탭이 안 될 때(터치 떨림 → 카메라 이동 오인식): 값을 낮추세요.\n" +
+            "드래그 후 시설물 팝업이 열릴 때: 값을 높이세요.")]
+        [Range(1f, 400f)]
+        public float cameraDragThreshold = 9f;
+
         [Header("Ocean Settings")]
         public OceanSpeedMode oceanSpeedMode = OceanSpeedMode.Fixed;
 

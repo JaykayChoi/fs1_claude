@@ -68,7 +68,7 @@ namespace FS1.Game.Island
             {
                 return;
             }
-            cameraFollow.ForceDragPan = forced;
+            cameraFollow.IsAutoFollowSuppressed = forced;
         }
     }
 }

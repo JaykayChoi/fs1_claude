@@ -1,16 +1,34 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using FS1.Core.Toast;
 using FS1.Models.Application;
 using VContainer;
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// PLACEMENT INPUT DESIGN NOTES
+//
+// [1] FacilityClickHandler.IsPlacementActive is written every frame (not only on
+//     change) to ensure the flag stays in sync even if another system resets it.
+//
+// [2] Mouse input is skipped when any touch is actively pressed.
+//     InputSystem synthesizes mouse events from touch on mobile, which would
+//     cause UpdateHover / TryConfirm to run twice for every touch event.
+//
+// [3] Touch: only the first actively-pressed touch is processed (break after first).
+//     Multi-finger placement is not supported; additional fingers are ignored.
+//
+// [4] TryGetWorldPoint validates enter > 0f to guard against rays that are
+//     parallel to or facing away from the ground plane (enter would be ≤ 0).
+// ═══════════════════════════════════════════════════════════════════════════════
+
 namespace FS1.Game.World
 {
     /// <summary>
-    /// Scene Binder that drives BuildPlacementService from mouse input. Casts
-    /// each frame's mouse position through the camera onto the iso XY plane
+    /// Scene Binder that drives BuildPlacementService from mouse and touch input. Casts
+    /// each frame's pointer position through the camera onto the iso XY plane
     /// (Plane normal = Vector3.forward), feeds the world point to UpdateHover,
-    /// and confirms / cancels on click / Esc.
+    /// and confirms / cancels on tap / Esc.
     /// </summary>
     public sealed class PlacementInputBinder : MonoBehaviour
     {
@@ -31,18 +49,20 @@ namespace FS1.Game.World
 
         private void Awake()
         {
-            // Unity 2D Isometric grid lies on the XY plane (forward = +Z).
+            // The iso tilemap lies on the XY plane; rays from the camera travel along -Z,
+            // so the ground plane normal is Vector3.forward (+Z).
             groundPlane = new Plane(Vector3.forward, Vector3.zero);
         }
 
         private void Update()
         {
-            if (placementState == null || !placementState.IsPlacing.Value)
-            {
-                return;
-            }
+            bool isPlacing = placementState != null && placementState.IsPlacing.Value;
 
-            if (Mouse.current == null)
+            // Write the flag every frame — not only on state change — so FacilityClickHandler
+            // always has the current value even if placement starts/ends outside this binder.
+            FacilityClickHandler.IsPlacementActive = isPlacing;
+
+            if (!isPlacing)
             {
                 return;
             }
@@ -53,28 +73,125 @@ namespace FS1.Game.World
                 return;
             }
 
-            Vector2 screenPos = Mouse.current.position.ReadValue();
-            Ray ray = cam.ScreenPointToRay(screenPos);
-            if (groundPlane.Raycast(ray, out float enter))
+            // EventSystem.IsPointerOverGameObject uses UGUI hit-testing.
+            // UI Toolkit is checked separately in FacilityClickHandler.IsPointerOverUIToolkit,
+            // but placement confirm only needs to block on UGUI elements (toolbar, etc.).
+            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+            HandleMousePlacement(cam, overUI);
+            HandleTouchPlacement(cam, overUI);
+
+            // Right-click and Escape always cancel, regardless of UI state.
+            if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
             {
-                Vector3 worldPoint = ray.GetPoint(enter);
-                placementService.UpdateHover(worldPoint);
+                placementService.Cancel();
             }
 
-            if (Mouse.current.leftButton.wasPressedThisFrame)
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                bool isValid = placementState.IsPlacementValid.Value;
-                bool placed = placementService.TryConfirm();
-                if (!placed && !isValid)
+                placementService.Cancel();
+            }
+        }
+
+        private void HandleMousePlacement(UnityEngine.Camera cam, bool overUI)
+        {
+            if (Mouse.current == null)
+            {
+                return;
+            }
+
+            // On touch devices, InputSystem synthesizes mouse events from touch input.
+            // Skip the mouse path entirely when any touch is actively pressed to prevent
+            // UpdateHover and TryConfirm from running twice on the same physical event.
+            if (Touchscreen.current != null)
+            {
+                foreach (var t in Touchscreen.current.touches)
                 {
-                    ToastMsg.Show("Cannot place here");
+                    if (t.press.isPressed)
+                    {
+                        return;
+                    }
                 }
             }
 
-            if (Mouse.current.rightButton.wasPressedThisFrame
-                || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame))
+            Vector2 screenPos = Mouse.current.position.ReadValue();
+            if (TryGetWorldPoint(cam, screenPos, out Vector3 worldPoint))
             {
-                placementService.Cancel();
+                placementService.UpdateHover(worldPoint);
+            }
+
+            // Confirm on left-click, but only when the pointer is not over UGUI.
+            if (!overUI && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                TryConfirm();
+            }
+        }
+
+        private void HandleTouchPlacement(UnityEngine.Camera cam, bool overUI)
+        {
+            if (Touchscreen.current == null)
+            {
+                return;
+            }
+
+            foreach (var touch in Touchscreen.current.touches)
+            {
+                // Skip slots that are not currently pressed (may hold stale Ended entries).
+                if (!touch.press.isPressed)
+                {
+                    continue;
+                }
+
+                var phase = touch.phase.ReadValue();
+
+                // Update hover position for all in-progress touch phases so the ghost
+                // preview follows the finger smoothly.
+                if (phase == UnityEngine.InputSystem.TouchPhase.Began
+                    || phase == UnityEngine.InputSystem.TouchPhase.Moved
+                    || phase == UnityEngine.InputSystem.TouchPhase.Stationary)
+                {
+                    if (TryGetWorldPoint(cam, touch.position.ReadValue(), out Vector3 worldPoint))
+                    {
+                        placementService.UpdateHover(worldPoint);
+                    }
+                }
+
+                // Confirm on the initial touch-down only (Began), not on Moved/Stationary.
+                // This mirrors tap semantics: one confirm per press.
+                if (phase == UnityEngine.InputSystem.TouchPhase.Began && !overUI)
+                {
+                    TryConfirm();
+                }
+
+                // Only process the first actively-pressed touch.
+                // Multi-finger placement is not supported; ignore subsequent fingers.
+                break;
+            }
+        }
+
+        private bool TryGetWorldPoint(UnityEngine.Camera cam, Vector2 screenPos, out Vector3 worldPoint)
+        {
+            Ray ray = cam.ScreenPointToRay(screenPos);
+
+            // enter > 0f: reject rays parallel to the plane (enter == 0) or facing away
+            // (enter < 0, hit behind the camera). Both would produce invalid world positions.
+            if (groundPlane.Raycast(ray, out float enter) && enter > 0f)
+            {
+                worldPoint = ray.GetPoint(enter);
+                return true;
+            }
+            worldPoint = default;
+            return false;
+        }
+
+        private void TryConfirm()
+        {
+            // Read validity before TryConfirm because the service may change state internally.
+            bool isValid = placementState.IsPlacementValid.Value;
+            bool placed = placementService.TryConfirm();
+            if (!placed && !isValid)
+            {
+                ToastMsg.Show("Cannot place here");
             }
         }
     }

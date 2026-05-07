@@ -2,6 +2,32 @@ using FS1.Core.Config;
 using FS1.Game.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// INPUT SYSTEM PITFALLS — read before touching this file
+//
+// [1] Touchscreen.current != null does NOT mean the device is a phone.
+//     On PC, Unity Input System registers a Touchscreen device (for simulated
+//     touch from mouse). Always combine with a press.isPressed count check.
+//
+// [2] NEVER add `&& activeTouchCount == 0` to the mouse drag guard.
+//     When the user clicks a mouse, InputSystem also synthesizes a touch, making
+//     activeTouchCount == 1. That guard would break all mouse drag on desktop.
+//
+// [3] Use press.isPressed to count active touches, NOT slot indices.
+//     touches[0] / touches[1] can hold stale Ended-phase entries for one frame
+//     after a finger lifts. Iterating by press.isPressed skips those.
+//
+// [4] NEVER add an `else if (Touchscreen.current != null && activeTouchCount == 0)`
+//     block that resets isDragPanning. On desktop, Touchscreen.current is non-null
+//     but activeTouchCount stays 0, so that block would fire every frame and
+//     instantly cancel mouse drag. This was the root cause of the mouse-drag bug.
+//
+// [5] IsCameraMovedSincePress is shared with FacilityClickHandler (N instances).
+//     Only the camera sets it to true. FacilityClickHandler resets it to false
+//     ONLY at press start — never at release — to avoid a multi-instance race.
+// ═══════════════════════════════════════════════════════════════════════════════
 
 namespace FS1.Game.Camera
 {
@@ -45,7 +71,17 @@ namespace FS1.Game.Camera
         private float previousPinchDistance;
         private bool isPinching;
 
-        public bool ForceDragPan { get; set; }
+        // Tracks whether the PREVIOUS frame had 2+ active touches.
+        // Used to detect the pinch→single-finger transition: when wasMultiTouch is true
+        // but isMultiTouch is now false, we reset isDragPanning so dragPanOrigin is
+        // re-captured from the current finger position — otherwise the camera jumps
+        // from the old origin to wherever the remaining finger is.
+        private bool wasMultiTouch;
+
+        // Renamed from ForceDragPan: this flag suppresses auto-follow (camera tracking the
+        // player target). It does NOT actively force drag panning. Set by GameplayInputBinder
+        // when BuildCatalog is open so the camera stays where the user placed it.
+        public bool IsAutoFollowSuppressed { get; set; }
 
         private void Awake()
         {
@@ -63,7 +99,7 @@ namespace FS1.Game.Camera
             {
                 bool autoFollow = gameConfig == null
                     || gameConfig.controlMode == ControlMode.Manual;
-                if (autoFollow && !ForceDragPan)
+                if (autoFollow && !IsAutoFollowSuppressed)
                 {
                     var desiredPosition = target.position + offset;
                     var smoothed = Vector3.Lerp(
@@ -118,26 +154,44 @@ namespace FS1.Game.Camera
                 return;
             }
 
-            var touches = Touchscreen.current.touches;
-            if (touches.Count < 2)
+            // Collect the first two actively-pressed touches by iterating with
+            // press.isPressed — NOT by indexing touches[0] and touches[1] directly.
+            // After a finger lifts, the slot may retain an Ended-phase entry for one
+            // extra frame, causing a spurious second "touch" to appear at the wrong
+            // position and producing a large zoom jump.
+            TouchControl activeTouch0 = null;
+            TouchControl activeTouch1 = null;
+            foreach (var t in Touchscreen.current.touches)
             {
-                isPinching = false;
-                return;
+                if (!t.press.isPressed)
+                {
+                    continue;
+                }
+
+                if (activeTouch0 == null)
+                {
+                    activeTouch0 = t;
+                }
+                else
+                {
+                    activeTouch1 = t;
+                    break;
+                }
             }
 
-            var touch0 = touches[0];
-            var touch1 = touches[1];
-
-            if (!touch0.press.isPressed || !touch1.press.isPressed)
+            if (activeTouch0 == null || activeTouch1 == null)
             {
                 isPinching = false;
                 return;
             }
 
             float currentDistance = Vector2.Distance(
-                touch0.position.ReadValue(),
-                touch1.position.ReadValue());
+                activeTouch0.position.ReadValue(),
+                activeTouch1.position.ReadValue());
 
+            // On the first frame that both fingers are detected, just record the
+            // baseline distance. Applying zoom on this frame would produce a jump
+            // because previousPinchDistance contains a stale value.
             if (!isPinching)
             {
                 isPinching = true;
@@ -167,7 +221,43 @@ namespace FS1.Game.Camera
                 return;
             }
 
-            // 마우스 드래그 패닝
+            // Count actively-pressed touches once here; used by both the pinch-transition
+            // detection and the single-finger drag branch below.
+            // IMPORTANT: count by press.isPressed, not by Touchscreen.current.touches.Count.
+            // The Count includes all touch slots, many of which hold stale Ended-phase entries.
+            int activeTouchCount = 0;
+            if (Touchscreen.current != null)
+            {
+                foreach (var t in Touchscreen.current.touches)
+                {
+                    if (t.press.isPressed)
+                    {
+                        activeTouchCount++;
+                    }
+                }
+            }
+
+            bool isMultiTouch = activeTouchCount >= 2;
+
+            // Pinch→single-finger transition guard:
+            // When two fingers were down last frame and now only one remains, the surviving
+            // finger's position is likely far from the old dragPanOrigin. Without this reset,
+            // the delta would be huge and the camera would jump.
+            // Fix: reset isDragPanning so the Began phase re-captures dragPanOrigin from
+            // the surviving finger's current position on the next frame.
+            if (wasMultiTouch && !isMultiTouch)
+            {
+                isDragPanning = false;
+            }
+            wasMultiTouch = isMultiTouch;
+
+            float dragThreshold = gameConfig != null ? gameConfig.cameraDragThreshold : 9f;
+
+            // ── Mouse drag pan ───────────────────────────────────────────────────────────
+            // NOTE: Do NOT guard this block with `activeTouchCount == 0`.
+            // Unity Input System synthesizes a touch event from every mouse click, so
+            // activeTouchCount becomes 1 on desktop whenever the mouse button is pressed.
+            // That guard would silently break all mouse drag on PC/editor.
             if (Mouse.current != null)
             {
                 if (Mouse.current.leftButton.wasPressedThisFrame
@@ -181,11 +271,20 @@ namespace FS1.Game.Camera
                 {
                     Vector2 current = Mouse.current.position.ReadValue();
                     Vector2 delta = current - dragPanOrigin;
-                    if (delta.sqrMagnitude > 0.5f)
+
+                    // dragThreshold is sqrMagnitude (pixels²), not pixel distance.
+                    // Default 9 ≈ 3 px movement. Tune via GameConfig.cameraDragThreshold.
+                    if (delta.sqrMagnitude > dragThreshold)
                     {
                         transform.position -= (Vector3)(delta * dragPanSpeed);
                         dragPanOrigin = current;
                         userHasPanned = true;
+
+                        // Signal FacilityClickHandler that the camera actually moved since
+                        // the last press, so it can suppress FacilityClicked on release.
+                        // See FacilityClickHandler.IsCameraMovedSincePress for the full
+                        // multi-instance reset contract.
+                        FacilityClickHandler.IsCameraMovedSincePress = true;
                     }
                 }
 
@@ -195,31 +294,59 @@ namespace FS1.Game.Camera
                 }
             }
 
-            // 터치 단일 핑거 드래그 (2핑거는 핀치줌에 사용 중)
-            if (Touchscreen.current != null && Touchscreen.current.touches.Count == 1)
+            // ── Single-finger touch drag ─────────────────────────────────────────────────
+            // 2-finger pinch is handled separately in HandlePinchZoom.
+            // activeTouchCount == 1 ensures we do not compete with a pinch gesture.
+            if (Touchscreen.current != null && activeTouchCount == 1)
             {
-                var touch = Touchscreen.current.touches[0];
-                var phase = touch.phase.ReadValue();
+                // Again, find by press.isPressed — NOT touches[0] — to skip stale slots.
+                TouchControl singleTouch = null;
+                foreach (var t in Touchscreen.current.touches)
+                {
+                    if (t.press.isPressed)
+                    {
+                        singleTouch = t;
+                        break;
+                    }
+                }
 
-                if (phase == UnityEngine.InputSystem.TouchPhase.Began
-                    && !FacilityClickHandler.IsPointerDownOnBuildCatalog)
+                if (singleTouch != null)
                 {
-                    dragPanOrigin = touch.position.ReadValue();
-                    isDragPanning = true;
-                }
-                else if (isDragPanning && phase == UnityEngine.InputSystem.TouchPhase.Moved)
-                {
-                    Vector2 current = touch.position.ReadValue();
-                    Vector2 delta = current - dragPanOrigin;
-                    transform.position -= (Vector3)(delta * dragPanSpeed);
-                    dragPanOrigin = current;
-                }
-                else if (phase == UnityEngine.InputSystem.TouchPhase.Ended
-                    || phase == UnityEngine.InputSystem.TouchPhase.Canceled)
-                {
-                    isDragPanning = false;
+                    var phase = singleTouch.phase.ReadValue();
+
+                    if (phase == UnityEngine.InputSystem.TouchPhase.Began
+                        && !FacilityClickHandler.IsPointerDownOnBuildCatalog)
+                    {
+                        dragPanOrigin = singleTouch.position.ReadValue();
+                        isDragPanning = true;
+                    }
+                    else if (isDragPanning && phase == UnityEngine.InputSystem.TouchPhase.Moved)
+                    {
+                        Vector2 current = singleTouch.position.ReadValue();
+                        Vector2 delta = current - dragPanOrigin;
+                        if (delta.sqrMagnitude > dragThreshold)
+                        {
+                            transform.position -= (Vector3)(delta * dragPanSpeed);
+                            dragPanOrigin = current;
+                            userHasPanned = true;
+                            FacilityClickHandler.IsCameraMovedSincePress = true;
+                        }
+                    }
+                    else if (phase == UnityEngine.InputSystem.TouchPhase.Ended
+                        || phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+                    {
+                        isDragPanning = false;
+                    }
                 }
             }
+
+            // ── DO NOT add an else-if here like: ────────────────────────────────────────
+            // else if (Touchscreen.current != null && activeTouchCount == 0 && isDragPanning)
+            //     isDragPanning = false;
+            //
+            // On desktop, Touchscreen.current is non-null (Input System always registers a
+            // Touchscreen device) but activeTouchCount is 0 during mouse drag. That block
+            // would fire every frame and instantly cancel isDragPanning, breaking mouse drag.
         }
     }
 }
