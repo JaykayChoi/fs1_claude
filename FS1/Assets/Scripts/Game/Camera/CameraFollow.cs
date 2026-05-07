@@ -170,7 +170,8 @@ namespace FS1.Game.Camera
             // 마우스 드래그 패닝
             if (Mouse.current != null)
             {
-                if (Mouse.current.leftButton.wasPressedThisFrame)
+                if (Mouse.current.leftButton.wasPressedThisFrame
+                    && !FacilityClickHandler.IsPointerDownOnBuildCatalog)
                 {
                     dragPanOrigin = Mouse.current.position.ReadValue();
                     isDragPanning = true;
@@ -200,7 +201,8 @@ namespace FS1.Game.Camera
                 var touch = Touchscreen.current.touches[0];
                 var phase = touch.phase.ReadValue();
 
-                if (phase == UnityEngine.InputSystem.TouchPhase.Began)
+                if (phase == UnityEngine.InputSystem.TouchPhase.Began
+                    && !FacilityClickHandler.IsPointerDownOnBuildCatalog)
                 {
                     dragPanOrigin = touch.position.ReadValue();
                     isDragPanning = true;

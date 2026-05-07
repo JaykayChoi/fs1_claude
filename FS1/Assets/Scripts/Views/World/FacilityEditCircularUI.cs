@@ -69,6 +69,7 @@ namespace FS1.Views.World
             // regardless of whether InputSystemUIInputModule is configured in the scene.
             if (overButton && pointer.press.wasPressedThisFrame)
             {
+                FacilityClickHandler.EditButtonPressedFrame = Time.frameCount;
                 if (IsOverButton(okButton, screenPos, cam))
                 {
                     OnOkClicked?.Invoke();
@@ -97,7 +98,7 @@ namespace FS1.Views.World
         public void Show(Vector3 worldPosition, float worldRadius, int sortingOrder)
         {
             transform.position = worldPosition;
-            float scale = worldRadius * 2f / 200f;
+            float scale = worldRadius * 1.5f / 200f;    // 크기 조절
             transform.localScale = Vector3.one * scale;
             if (canvas != null)
             {

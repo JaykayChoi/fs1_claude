@@ -43,6 +43,12 @@ namespace FS1.Game.World
         /// <summary>Set by FacilityEditCircularUI each frame when the pointer is over one of the action buttons.</summary>
         public static bool IsDragBlockedByButton;
 
+        /// <summary>Set by MainView while the pointer is held down over the BuildCatalog ScrollView. Prevents camera drag from starting.</summary>
+        public static bool IsPointerDownOnBuildCatalog;
+
+        /// <summary>Frame number when an edit circular UI button was pressed. Compared against Time.frameCount to block facility clicks on the same frame.</summary>
+        public static int EditButtonPressedFrame = -1;
+
         private FacilityId facilityId;
         private SpriteRenderer sr;
         private Grid grid;
@@ -87,6 +93,11 @@ namespace FS1.Game.World
             }
 
             if (overUI)
+            {
+                return;
+            }
+
+            if (pressedThisFrame && EditButtonPressedFrame == Time.frameCount)
             {
                 return;
             }

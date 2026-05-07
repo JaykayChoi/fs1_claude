@@ -609,6 +609,7 @@ namespace FS1.Views.Main
                 dragging = false;
                 lastX = e.position.x;
                 trackedPointerId = e.pointerId;
+                FacilityClickHandler.IsPointerDownOnBuildCatalog = true;
             }, TrickleDown.TrickleDown);
 
             scrollView.RegisterCallback<PointerMoveEvent>(e =>
@@ -638,6 +639,7 @@ namespace FS1.Views.Main
                     return;
                 }
                 tracking = false;
+                FacilityClickHandler.IsPointerDownOnBuildCatalog = false;
                 if (dragging)
                 {
                     dragging = false;
@@ -652,6 +654,7 @@ namespace FS1.Views.Main
             {
                 tracking = false;
                 dragging = false;
+                FacilityClickHandler.IsPointerDownOnBuildCatalog = false;
                 if (scrollView.HasPointerCapture(e.pointerId))
                 {
                     scrollView.ReleasePointer(e.pointerId);
