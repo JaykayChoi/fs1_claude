@@ -27,6 +27,8 @@ namespace FS1.ViewModels.Main
         private readonly ReactiveProperty<int> storageVersion = new ReactiveProperty<int>(0);
         public IReadOnlyReactiveProperty<int> StorageVersion => storageVersion;
 
+        public ReactiveProperty<bool> IsExpandRowOpen { get; } = new ReactiveProperty<bool>(false);
+
         public void RestoreBuildCatalogOpen(bool isOpen)
         {
             if (isOpen)
@@ -85,6 +87,7 @@ namespace FS1.ViewModels.Main
 
         public void OnUnfoldClicked()
         {
+            IsExpandRowOpen.Value = !IsExpandRowOpen.Value;
         }
 
         public void OnEventClicked()
@@ -117,6 +120,7 @@ namespace FS1.ViewModels.Main
         {
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
             IsMenuOpen.Dispose();
+            IsExpandRowOpen.Dispose();
             PlayerName.Dispose();
             XpProgress.Dispose();
             QuestGoal.Dispose();

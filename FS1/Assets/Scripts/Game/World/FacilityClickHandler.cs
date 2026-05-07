@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using FS1.Cms;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 #pragma warning disable 618
 namespace FS1.Game.World
@@ -49,6 +52,46 @@ namespace FS1.Game.World
         /// <summary>Frame number when an edit circular UI button was pressed. Compared against Time.frameCount to block facility clicks on the same frame.</summary>
         public static int EditButtonPressedFrame = -1;
 
+        private static readonly List<UIDocument> uiDocuments = new();
+
+        public static void RegisterUIDocument(UIDocument doc)
+        {
+            if (doc != null && !uiDocuments.Contains(doc))
+            {
+                uiDocuments.Add(doc);
+            }
+        }
+
+        public static void UnregisterUIDocument(UIDocument doc)
+        {
+            uiDocuments.Remove(doc);
+        }
+
+        private static bool IsPointerOverUIToolkit(Vector2 screenPos)
+        {
+            foreach (var doc in uiDocuments)
+            {
+                if (doc == null) continue;
+                var root = doc.rootVisualElement;
+                if (root?.panel == null) continue;
+                // worldBound uses Y-down panel space; screen coords are Y-up.
+                // RuntimePanelUtils.ScreenToPanel does not flip Y, so we do it manually.
+                var rawPos = RuntimePanelUtils.ScreenToPanel(root.panel, screenPos);
+                float panelH = root.panel.visualTree.layout.height;
+                var panelPos = new Vector2(rawPos.x, panelH - rawPos.y);
+                var picked = root.panel.Pick(panelPos);
+                // Ignore Unity-internal elements (e.g. ScrollView content containers).
+                // Only block on elements that have at least one game-defined class.
+                if (picked != null && picked.GetClasses().Any(c => !c.StartsWith("unity-")))
+                    return true;
+                foreach (VisualElement blocker in root.Query<VisualElement>(className: "ui-block").ToList())
+                {
+                    if (blocker.worldBound.Contains(panelPos)) return true;
+                }
+            }
+            return false;
+        }
+
         private FacilityId facilityId;
         private SpriteRenderer sr;
         private Grid grid;
@@ -84,7 +127,8 @@ namespace FS1.Game.World
             bool releasedThisFrame = Mouse.current.leftButton.wasReleasedThisFrame;
             bool isHeld = Mouse.current.leftButton.isPressed;
             Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
-            bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            bool overUI = IsPointerOverUIToolkit(mouseScreenPos)
+                || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
 
             if (IsEditModeActive && facilityId.Equals(EditingFacilityId) && grid != null)
             {

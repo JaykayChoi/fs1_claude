@@ -19,6 +19,7 @@ namespace FS1.Core.Popup
         private TaskCompletionSource<bool> resultSource;
         private bool callbacksRegistered;
         private bool isOpen;
+        private int openedOnFrame = -1;
 
         [Inject]
         public void InjectPopupManager(PopupManager popupManager)
@@ -56,6 +57,7 @@ namespace FS1.Core.Popup
                 panel = backdrop.ElementAt(0);
             }
 
+            openedOnFrame = Time.frameCount;
             root.style.display = DisplayStyle.Flex;
             popupManager.RegisterPopup(this);
 
@@ -136,6 +138,10 @@ namespace FS1.Core.Popup
 
         private void OnBackdropClicked(ClickEvent e)
         {
+            if (Time.frameCount == openedOnFrame)
+            {
+                return;
+            }
             RequestClose();
         }
 

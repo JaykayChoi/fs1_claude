@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.Popup;
+using FS1.Game.World;
 using FS1.ViewModels.Main;
 using VContainer;
 
@@ -36,6 +37,17 @@ namespace FS1.Views.Main
         public void Construct(ProductionPopupViewModelFactory vmFactory)
         {
             this.vmFactory = vmFactory;
+        }
+
+        protected override void Awake()
+        {
+            base.Awake();
+            FacilityClickHandler.RegisterUIDocument(UIDocument);
+        }
+
+        private void OnDestroy()
+        {
+            FacilityClickHandler.UnregisterUIDocument(UIDocument);
         }
 
         public void OpenPopup(FacilityId facilityId)

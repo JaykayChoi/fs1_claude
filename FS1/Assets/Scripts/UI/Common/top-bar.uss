@@ -2,53 +2,55 @@
     flex-grow: 1;
     width: 100%;
     height: 100%;
-    --top-bar-ink: rgb(26, 25, 22);
+    --top-bar-parchment: rgba(255, 250, 235, 0.7);
+    --top-bar-border: rgba(200, 160, 48, 0.6);
+    --top-bar-text: rgb(60, 40, 18);
 }
 
-/* ── Resource row (top-left) ────────────────────────── */
+/* ── Resource pill row (top-left) ─────────────────── */
 .top-bar__res-row {
     position: absolute;
-    top: 34px;
-    left: 42px;
+    top: 30px;
+    left: 30px;
     flex-direction: row;
     align-items: center;
-    gap: 34px;
 }
 
-.top-bar__res-cell {
+.top-bar__res-pill {
     flex-direction: row;
     align-items: center;
-    gap: 10px;
-    margin-right: 20px;
+    background-color: rgba(255, 250, 235, 0.84);
+    border-width: 2px;
+    border-color: rgba(160, 110, 40, 0.35);
+    border-radius: 34px;
+    height: 68px;
+    padding: 0 25px 0 18px;
+    margin-right: 18px;
 }
 
 .top-bar__res-ico {
-    width: 44px;
-    height: 44px;
-    margin-right: 8px;
+    width: 42px;
+    height: 42px;
+    margin-right: 10px;
+    flex-shrink: 0;
     -unity-background-scale-mode: scale-to-fit;
 }
 
 #top-bar__res-ico--gold {
     background-image: url("../../../Resources/Art/Items/Item_Gold.png");
-    width: 62px;
-    height: 62px;
 }
 
 #top-bar__res-ico--diamond {
     background-image: url("../../../Resources/Art/Items/Item_Diamond.png");
-    width: 60px;
-    height: 60px;
 }
 
 #top-bar__res-ico--pop {
     background-image: url("../../../Resources/Art/Items/Item_Pop.png");
-    width: 50px;
-    height: 50px;
 }
 
 .top-bar__res-val {
-    font-size: 34px;
-    color: var(--top-bar-ink);
+    font-size: 28px;
+    color: var(--top-bar-text);
     -unity-font-style: bold;
+    flex-shrink: 0;
 }

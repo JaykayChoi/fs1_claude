@@ -1,6 +1,7 @@
+using FS1.Game.World;
+using FS1.ViewModels.Common;
 using UnityEngine;
 using UnityEngine.UIElements;
-using FS1.ViewModels.Common;
 using VContainer;
 
 namespace FS1.Views.Common
@@ -23,7 +24,9 @@ namespace FS1.Views.Common
 
         private void Start()
         {
-            var root = GetComponent<UIDocument>().rootVisualElement;
+            var doc = GetComponent<UIDocument>();
+            FacilityClickHandler.RegisterUIDocument(doc);
+            var root = doc.rootVisualElement;
             goldLabel = root.Q<Label>("top-bar__gold-label");
             gemLabel = root.Q<Label>("top-bar__gem-label");
             laborLabel = root.Q<Label>("top-bar__labor-label");
@@ -39,6 +42,7 @@ namespace FS1.Views.Common
 
         private void OnDestroy()
         {
+            FacilityClickHandler.UnregisterUIDocument(GetComponent<UIDocument>());
             if (viewModel == null)
             {
                 return;

@@ -1,303 +1,548 @@
-/* Endfield-style minimal HUD — Caribbean farm game */
+/* Parchment-style HUD — main2.html reference (1.5x scale: 1280x720 → 1920x1080) */
 .main-hud {
     flex-grow: 1;
     width: 100%;
     height: 100%;
-    --hud-sand: rgb(243, 196, 74);
-    --hud-sand-dark: rgb(168, 106, 30);
-    --hud-sea: rgb(111, 191, 194);
-    --hud-sea-dark: rgb(30, 106, 109);
-    --hud-ink: rgb(26, 25, 22);
-    --hud-ink-2: rgb(58, 56, 50);
-    --hud-muted: rgb(122, 118, 107);
+    --parchment-bg: rgba(255, 250, 235, 0.82);
+    --parchment-border: rgba(160, 110, 40, 0.35);
+    --parchment-text: rgba(50, 30, 10, 0.9);
+    --parchment-text-dim: rgba(80, 55, 15, 0.65);
+    --brass-bg: rgb(196, 156, 60);
+    --brass-border: rgb(120, 88, 24);
+    --scroll-bg: rgba(244, 232, 200, 0.96);
+    --scroll-border: rgba(100, 70, 20, 0.38);
+    --scroll-curl-bg: rgba(220, 190, 136, 0.90);
+    --scroll-curl-bar: rgba(100, 70, 20, 0.15);
 }
 
-/* ── Top-right borderless icon buttons ────────────── */
-.main-hud__top-right {
-    position: absolute;
-    top: 34px;
-    right: 42px;
-    flex-direction: row;
-    align-items: center;
-    gap: 23px;
-}
-
-.main-hud__ef-btn {
-    width: 76px;
-    height: 76px;
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    padding: 0;
-    margin: 0 0 0 30px; /* 우상단 버튼들 간격 상 우 하 왼 */
-    -unity-background-scale-mode: scale-to-fit;
-    transition: opacity 0.12s ease-out;
-}
-
-.main-hud__ef-btn:hover {
-    opacity: 0.65;
-}
-
-.main-hud__ef-btn:active {
-    scale: 0.88;
-}
-
-#main-hud__unfold-button {
-    background-image: url("../../../Resources/Art/UI/Icons/icon-unfold.png");
-}
-
-#main-hud__event-button {
-    background-image: url("../../../Resources/Art/UI/Icons/icon-event.png");
-}
-
-#main-hud__mail-button {
-    background-image: url("../../../Resources/Art/UI/Icons/icon-mail.png");
-}
-
-#main-hud__inven-button {
-    background-image: url("../../../Resources/Art/UI/Icons/icon-inven.png");
-}
-
-#main-hud__extra-menu-button {
-    background-image: url("../../../Resources/Art/UI/Icons/icon-extra-menu.png");
-}
-
-/* ── Profile (no background, floating) ────────────── */
+/* ── Profile panel (parchment card, left-top) ─────── */
 .main-hud__profile {
     position: absolute;
-    top: 130px;
-    left: 42px;
+    left: 18px;
+    top: 113px;
+    width: 402px;
     flex-direction: row;
     align-items: center;
-    gap: 17px;
+    background-color: var(--parchment-bg);
+    border-width: 1.5px;
+    border-color: var(--parchment-border);
+    border-radius: 12px;
+    padding: 12px;
 }
 
 .main-hud__avatar {
-    width: 88px;
-    height: 88px;
-    border-radius: 44px;
-    border-width: 1px;
-    border-color: var(--hud-ink);
-    background-color: rgb(255, 255, 255);
+    width: 70px;
+    height: 70px;
+    border-radius: 35px;
+    border-width: 2px;
+    border-color: var(--parchment-border);
+    background-color: rgba(220, 200, 150, 0.6);
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .main-hud__avatar-initial {
-    font-size: 38px;
-    color: var(--hud-ink);
+    font-size: 28px;
+    color: var(--parchment-text);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
 }
 
 .main-hud__profile-meta {
     flex-direction: column;
-    gap: 10px;
+    flex-grow: 1;
+    margin-left: 12px;
 }
 
 .main-hud__profile-name {
-    font-size: 31px;
-    color: var(--hud-ink);
+    font-size: 18px;
+    color: var(--parchment-text);
+    -unity-font-style: bold;
+    margin-bottom: 4px;
 }
 
-/* Thin XP bar — no border, low-opacity track */
-.main-hud__xp-bar {
-    width: 186px;
-    height: 7px;
-    border-width: 0;
+.main-hud__profile-lv-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.main-hud__profile-lv-badge {
+    font-size: 15px;
+    color: var(--parchment-text);
+    -unity-font-style: bold;
+    background-color: rgba(90, 60, 15, 0.15);
+    border-width: 1px;
+    border-color: rgba(140, 90, 30, 0.4);
     border-radius: 4px;
-    background-color: rgba(26, 25, 22, 0.2);
+    padding: 1px 8px;
+    margin-right: 8px;
+}
+
+.main-hud__profile-xp-text {
+    font-size: 14px;
+    color: var(--parchment-text-dim);
+    -unity-font-style: bold-and-italic;
+}
+
+.main-hud__xp-bar {
+    height: 8px;
+    background-color: rgba(0, 0, 0, 0.12);
+    border-radius: 4px;
     overflow: hidden;
+    border-width: 1px;
+    border-color: rgba(160, 110, 40, 0.2);
 }
 
 .main-hud__xp-fill {
     width: 0;
     height: 100%;
-    background-color: var(--hud-sea-dark);
+    background-color: var(--brass-bg);
+    border-radius: 4px;
 }
 
-/* ── Quest (thin text, no background) ─────────────── */
+/* ── Quest panel (parchment card, below profile) ──── */
 .main-hud__quest {
     position: absolute;
-    top: 268px;
-    left: 42px;
-    max-width: 574px;
+    left: 18px;
+    top: 242px;
+    width: 402px;
     flex-direction: column;
-    gap: 7px;
+    background-color: var(--parchment-bg);
+    border-width: 1.5px;
+    border-color: var(--parchment-border);
+    border-radius: 12px;
+    padding: 12px 14px;
 }
 
 .main-hud__quest-title-row {
     flex-direction: row;
     align-items: center;
-    gap: 13px;
-    margin-bottom: 2px;
+    margin-bottom: 5px;
 }
 
-/* Hollow circle dot marker */
 .main-hud__quest-dot {
-    width: 21px;
-    height: 21px;
-    border-radius: 11px;
-    border-width: 2px;
-    border-color: var(--hud-sand-dark);
-    background-color: rgba(0, 0, 0, 0);
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    border-width: 0;
+    background-color: var(--brass-bg);
+    flex-shrink: 0;
+    margin-right: 8px;
 }
 
 .main-hud__quest-title {
-    font-size: 40px;
-    color: var(--hud-ink);
+    font-size: 17px;
+    color: var(--parchment-text);
     -unity-font-style: bold;
 }
 
+.main-hud__quest-divider {
+    height: 1px;
+    background-color: rgba(160, 110, 40, 0.3);
+    margin-bottom: 6px;
+}
+
 .main-hud__quest-goal {
-    font-size: 30px;
-    color: var(--hud-ink);
-    opacity: 0.9;
-    margin-left: 34px;
+    font-size: 18px;
+    color: var(--parchment-text);
+    -unity-font-style: bold-and-italic;
     white-space: normal;
+    margin-bottom: 3px;
 }
 
 .main-hud__quest-sub {
-    font-size: 30px;
-    color: var(--hud-ink);
-    opacity: 0.75;
-    margin-left: 34px;
+    font-size: 18px;
+    color: var(--parchment-text-dim);
+    -unity-font-style: bold-and-italic;
     white-space: normal;
 }
 
-/* ── Chat overlay (floating, no background) ───────── */
+.main-hud__quest-progress-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.main-hud__quest-progress-track {
+    flex-grow: 1;
+    height: 8px;
+    background-color: rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    border-width: 1px;
+    border-color: rgba(160, 110, 40, 0.2);
+}
+
+.main-hud__quest-progress-fill {
+    width: 35%;
+    height: 100%;
+    background-color: var(--brass-bg);
+    border-radius: 4px;
+}
+
+.main-hud__quest-progress-ratio {
+    font-size: 14px;
+    color: var(--parchment-text-dim);
+    -unity-font-style: bold;
+    margin-left: 8px;
+    flex-shrink: 0;
+}
+
+/* ── Chat panel (parchment card, bottom-left) ── */
 .main-hud__chat {
     position: absolute;
-    left: 42px;
-    bottom: 42px;
-    width: 608px;
+    left: 18px;
+    bottom: 18px;
+    width: 580px;
     flex-direction: column;
-    gap: 5px;
+    background-color: var(--scroll-bg);
+    border-width: 1px;
+    border-color: var(--scroll-border);
+    border-radius: 12px;
+    padding: 12px 16px;
+}
+
+.main-hud__chat-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.main-hud__chat-channel-label {
+    font-size: 18px;
+    color: var(--parchment-text-dim);
+    -unity-font-style: bold-and-italic;
+    flex-grow: 1;
+}
+
+.main-hud__chat-toggle {
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background-color: rgba(100, 70, 20, 0.12);
+    border-width: 1px;
+    border-color: rgba(100, 70, 20, 0.28);
+    background-image: none;
+    padding: 0;
+    font-size: 16px;
+    color: var(--parchment-text-dim);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.main-hud__chat-msgs {
+    flex-direction: column;
+    min-height: 156px;
+}
+
+.main-hud__chat-msgs--expanded {
+    min-height: 312px;
+}
+
+.main-hud__chat-msgs.hidden {
+    display: none;
 }
 
 .main-hud__chat-line {
-    font-size: 30px;
-    color: var(--hud-ink);
-    opacity: 0.85;
+    font-size: 22px;
+    color: var(--parchment-text);
+    -unity-font-style: bold-and-italic;
     white-space: nowrap;
     overflow: hidden;
+    margin-bottom: 4px;
+}
+
+.main-hud__chat-divider {
+    height: 1px;
+    background-color: rgba(100, 70, 20, 0.25);
+    margin-top: 8px;
+    margin-bottom: 8px;
 }
 
 .main-hud__chat-input-row {
     flex-direction: row;
     align-items: center;
-    gap: 13px;
-    border-top-width: 1px;
-    border-color: var(--hud-ink);
-    padding-top: 10px;
-    margin-top: 7px;
 }
 
-.main-hud__chat-tag {
-    font-size: 27px;
-    color: var(--hud-ink-2);
+.main-hud__chat-channel-btn {
+    min-width: 85px;
+    height: 44px;
+    border-radius: 8px;
+    background-color: rgba(160, 110, 40, 0.12);
+    border-width: 1px;
+    border-color: rgba(100, 70, 20, 0.38);
+    background-image: none;
+    padding: 0 12px;
+    font-size: 20px;
     -unity-font-style: bold;
+    color: var(--parchment-text);
+    margin-right: 10px;
+}
+
+.main-hud__chat-input-area {
+    flex-grow: 1;
+    height: 44px;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.38);
+    border-width: 1px;
+    border-color: rgba(100, 70, 20, 0.28);
+    border-radius: 6px;
+    padding: 0 12px 0 10px;
 }
 
 .main-hud__chat-placeholder {
-    font-size: 27px;
-    color: var(--hud-muted);
-    flex-grow: 1;
+    font-size: 20px;
+    color: var(--parchment-text-dim);
+    -unity-font-style: bold-and-italic;
 }
 
 .main-hud__chat-send {
-    width: 44px;
-    height: 44px;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: var(--hud-ink);
-    background-color: rgba(0, 0, 0, 0);
+    width: 50px;
+    height: 50px;
+    border-radius: 8px;
+    border-width: 0;
+    background-color: rgba(80, 50, 10, 0.75);
     background-image: none;
     padding: 0;
     align-items: center;
     justify-content: center;
+    margin-left: 8px;
 }
 
 .main-hud__chat-send:hover {
-    background-color: rgba(26, 25, 22, 0.08);
+    background-color: rgba(100, 65, 12, 0.85);
 }
 
 .main-hud__chat-send-icon {
-    font-size: 23px;
-    color: var(--hud-ink);
+    font-size: 26px;
+    color: rgba(255, 240, 200, 0.9);
     -unity-text-align: middle-center;
 }
 
-/* ── Bottom-right navigation button container ─────── */
+/* Channel dropdown (appears above input row) */
+.main-hud__chat-channel-dropdown {
+    position: absolute;
+    left: 0;
+    bottom: 78px;
+    width: 150px;
+    background-color: var(--parchment-bg);
+    border-width: 1px;
+    border-color: var(--scroll-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.main-hud__chat-channel-dropdown.hidden {
+    display: none;
+}
+
+.main-hud__chat-channel-item {
+    padding: 10px 18px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-width: 0;
+    border-bottom-width: 1px;
+    border-color: rgba(100, 70, 20, 0.2);
+    font-size: 21px;
+    -unity-font-style: bold;
+    color: var(--parchment-text);
+    -unity-text-align: middle-left;
+}
+
+.main-hud__chat-channel-item:hover {
+    background-color: rgba(160, 110, 40, 0.1);
+}
+
+/* ── Top-right: icon-only transparent buttons ──────── */
+.main-hud__top-right {
+    position: absolute;
+    top: 27px;
+    right: 24px;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+/* expand-wrap: holds unfold fbtn-col + expand-row side by side */
+.main-hud__expand-wrap {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.main-hud__expand-row {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.main-hud__expand-row.hidden {
+    display: none;
+}
+
+/* Column wrapper: circle button + label below */
+.main-hud__fbtn-col {
+    flex-direction: column;
+    align-items: center;
+    margin-left: 10px;
+}
+
+.main-hud__btn-label {
+    font-size: 19px;
+    color: rgba(0, 0, 0, 0.9);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 1.5px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.6);
+    margin-top: 4px;
+}
+
+/* Common circular button — transparent, icon only */
+.main-hud__circle-btn {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    background-image: none;
+    padding: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    transition: opacity 0.12s ease-out;
+}
+
+.main-hud__circle-btn:hover {
+    opacity: 0.75;
+}
+
+.main-hud__circle-btn:active {
+    scale: 0.9;
+}
+
+/* Medium circle (54→81px) */
+.main-hud__circle-btn--md {
+    width: 81px;
+    height: 81px;
+}
+
+/* Large circle (58→87px, menu) */
+.main-hud__circle-btn--lg {
+    width: 87px;
+    height: 87px;
+}
+
+/* Rotated state for unfold/fold toggle */
+.main-hud__circle-btn--flipped {
+    rotate: 180deg;
+    transition: rotate 0.2s ease-out;
+}
+
+/* Per-button icon backgrounds */
+#main-hud__harvest-all-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-harvest-all.png");
+}
+
+#main-hud__extra-menu-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-extra-menu.png");
+}
+
+#main-hud__inven-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-inven.png");
+}
+
+#main-hud__mail-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-mail.png");
+}
+
+#main-hud__event-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-event.png");
+}
+
+#main-hud__unfold-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-unfold.png");
+}
+
+/* ── Bottom-right: medal navigation buttons ──────── */
 .main-hud__nav-btns {
     position: absolute;
-    right: 42px;
-    bottom: 42px;
+    right: 21px;
+    bottom: 27px;
     flex-direction: row;
     align-items: flex-end;
-    gap: 16px;
 }
 
-/* ── Place Facility button (relative inside nav-btns) */
-.main-hud__construct-btn {
-    width: 148px;  /* 버튼 크기: 이 값과 아래 height 값을 같이 변경 */
-    height: 148px;
-    background-color: rgba(0, 0, 0, 0);
+/* Column wrapper for each medal (button + label) */
+.main-hud__medal-col {
+    flex-direction: column;
+    align-items: center;
+    margin-left: 21px;
+}
+
+.main-hud__medal-label {
+    font-size: 18px;
+    color: rgba(0, 0, 0, 0.9);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 1.5px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.6);
+    margin-top: 5px;
+    letter-spacing: 0.5px;
+}
+
+/* Common medal button base */
+.main-hud__medal-btn {
+    background-color: var(--brass-bg);
+    border-width: 2px;
+    border-color: var(--brass-border);
+    padding: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    transition: opacity 0.12s ease-out;
+}
+
+.main-hud__medal-btn:hover {
+    opacity: 0.8;
+}
+
+.main-hud__medal-btn:active {
+    scale: 0.92;
+}
+
+/* Small medal (72→108px) */
+.main-hud__medal-btn--sm {
+    width: 108px;
+    height: 108px;
+    border-radius: 54px;
+}
+
+/* Large medal (90→135px) */
+.main-hud__medal-btn--lg {
+    width: 135px;
+    height: 135px;
+    border-radius: 67px;
+}
+
+#main-hud__construct-button {
     background-image: url("../../../Resources/Art/UI/Icons/icon-construct.png");
-    -unity-background-scale-mode: scale-to-fit;
-    border-width: 0;
-    padding: 0;
-    transition: opacity 0.12s ease-out;
 }
 
-.main-hud__construct-btn:hover {
-    opacity: 0.65;
-}
-
-.main-hud__construct-btn:active {
-    scale: 0.92;
-}
-
-/* ── Ocean navigation button ──────────────────────── */
-.main-hud__ocean-btn {
-    width: 148px;
-    height: 148px;
-    background-color: rgba(0, 0, 0, 0);
+#main-hud__ocean-button {
     background-image: url("../../../Resources/Art/UI/Icons/icon-ocean.png");
-    -unity-background-scale-mode: scale-to-fit;
-    border-width: 0;
-    padding: 0;
-    transition: opacity 0.12s ease-out;
 }
 
-.main-hud__ocean-btn:hover {
-    opacity: 0.65;
+.main-hud__homestead-btn {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-homestead.png");
 }
 
-.main-hud__ocean-btn:active {
+.main-hud__homestead-btn:hover {
+    opacity: 0.8;
+}
+
+.main-hud__homestead-btn:active {
     scale: 0.92;
 }
 
-/* ── Home navigation button ───────────────────────── */
-.main-hud__island-btn {
-    width: 148px;
-    height: 148px;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: url("../../../Resources/Art/UI/Icons/icon-island.png");
-    -unity-background-scale-mode: scale-to-fit;
-    border-width: 0;
-    padding: 0;
-    transition: opacity 0.12s ease-out;
+/* ── Hidden utility ─────────────────────────────── */
+.hidden {
+    display: none;
 }
 
-.main-hud__island-btn:hover {
-    opacity: 0.65;
-}
-
-.main-hud__island-btn:active {
-    scale: 0.92;
-}
-
-/* ── Build Catalog panel (bottom, full-width) ───────── */
+/* ── Build Catalog panel (bottom, full-width) ────── */
 .main-hud__build-catalog {
     position: absolute;
     left: 0;
@@ -500,7 +745,7 @@
     flex-direction: column;
     justify-content: center;
     gap: 10px;
-    margin-left: 14px;  /* 아이콘과 이름+가격 간에 간격 */
+    margin-left: 14px;
 }
 
 .build-catalog-card__name {

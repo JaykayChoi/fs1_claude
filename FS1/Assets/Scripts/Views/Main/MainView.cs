@@ -72,7 +72,21 @@ namespace FS1.Views.Main
         // Construct button and scene navigation buttons
         private Button constructButton;
         private Button oceanButton;
-        private Button islandButton;
+        private Button homesteadButton;
+        private VisualElement harvestAllCol;
+        private VisualElement constructCol;
+        private VisualElement oceanCol;
+        private VisualElement homesteadCol;
+
+        // New chat / expand-row fields
+        private Button chatToggleButton;
+        private Button chatChannelButton;
+        private VisualElement chatChannelDropdown;
+        private Label chatChannelLabel;
+        private VisualElement chatMsgsContainer;
+        private int chatStage = 2; // 2=normal(default) → 3=collapsed → 1=expanded → 2
+        private VisualElement expandRow;
+        private Label unfoldLabel;
 
         // Build catalog
         private VisualElement buildCatalogPanel;
@@ -124,6 +138,7 @@ namespace FS1.Views.Main
 
             hudManager.SetRoot(this);
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
+            FacilityClickHandler.RegisterUIDocument(GetComponent<UIDocument>());
             QueryElements();
             BindEvents();
             RefreshAll();
@@ -149,6 +164,7 @@ namespace FS1.Views.Main
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
+            FacilityClickHandler.UnregisterUIDocument(GetComponent<UIDocument>());
             UnbindEvents();
             if (storageLabel != null)
             {
@@ -232,9 +248,22 @@ namespace FS1.Views.Main
             chatPanel = root.Q<VisualElement>("main-hud__chat");
             chatSendButton = root.Q<Button>("main-hud__chat-send");
             constructButton = root.Q<Button>("main-hud__construct-button");
-
             oceanButton = root.Q<Button>("main-hud__ocean-button");
-            islandButton = root.Q<Button>("main-hud__island-button");
+            homesteadButton = root.Q<Button>("main-hud__homestead-button");
+            harvestAllCol = root.Q<VisualElement>("main-hud__harvest-all-col");
+            constructCol = root.Q<VisualElement>("main-hud__construct-col");
+            oceanCol = root.Q<VisualElement>("main-hud__ocean-col");
+            homesteadCol = root.Q<VisualElement>("main-hud__homestead-col");
+
+            chatToggleButton    = root.Q<Button>("main-hud__chat-toggle");
+            chatChannelButton   = root.Q<Button>("main-hud__chat-channel-btn");
+            chatChannelDropdown = root.Q<VisualElement>("main-hud__chat-channel-dropdown");
+            chatChannelLabel    = root.Q<Label>("main-hud__chat-channel-label");
+            chatMsgsContainer   = root.Q<VisualElement>("main-hud__chat-msgs");
+            expandRow           = root.Q<VisualElement>("main-hud__expand-row");
+            unfoldLabel         = root.Q<Label>("main-hud__unfold-label");
+
+            WireChannelDropdown();
 
             buildCatalogPanel = root.Q<VisualElement>("main-hud__build-catalog");
             buildCatalogBackButton = root.Q<Button>("main-hud__build-catalog-back");
@@ -252,8 +281,11 @@ namespace FS1.Views.Main
             if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
             if (constructButton != null) constructButton.clicked += viewModel.OnConstructClicked;
             if (oceanButton != null) oceanButton.clicked += OnOceanButtonClicked;
-            if (islandButton != null) islandButton.clicked += OnIslandButtonClicked;
+            if (homesteadButton != null) homesteadButton.clicked += OnHomesteadButtonClicked;
             if (chatSendButton != null) chatSendButton.clicked += viewModel.OnChatSendClicked;
+            if (chatToggleButton != null) chatToggleButton.clicked += OnChatToggleClicked;
+            if (chatChannelButton != null) chatChannelButton.clicked += OnChatChannelButtonClicked;
+            viewModel.IsExpandRowOpen.ValueChanged += OnExpandRowOpenChanged;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked += viewModel.OnBuildCatalogBackClicked;
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
@@ -278,8 +310,11 @@ namespace FS1.Views.Main
             if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
             if (constructButton != null) constructButton.clicked -= viewModel.OnConstructClicked;
             if (oceanButton != null) oceanButton.clicked -= OnOceanButtonClicked;
-            if (islandButton != null) islandButton.clicked -= OnIslandButtonClicked;
+            if (homesteadButton != null) homesteadButton.clicked -= OnHomesteadButtonClicked;
             if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
+            if (chatToggleButton != null) chatToggleButton.clicked -= OnChatToggleClicked;
+            if (chatChannelButton != null) chatChannelButton.clicked -= OnChatChannelButtonClicked;
+            viewModel.IsExpandRowOpen.ValueChanged -= OnExpandRowOpenChanged;
             if (buildCatalogBackButton != null) buildCatalogBackButton.clicked -= viewModel.OnBuildCatalogBackClicked;
 
             if (viewModel != null)
@@ -744,7 +779,95 @@ namespace FS1.Views.Main
 
         private void OnOceanButtonClicked() => SceneManager.LoadScene("OceanScene");
 
-        private void OnIslandButtonClicked() => SceneManager.LoadScene("HomesteadScene");
+        private void OnHomesteadButtonClicked() => SceneManager.LoadScene("HomesteadScene");
+
+        private void OnChatToggleClicked()
+        {
+            if (chatMsgsContainer == null || chatToggleButton == null)
+            {
+                return;
+            }
+
+            chatStage = chatStage switch
+            {
+                2 => 3,
+                3 => 1,
+                _ => 2,
+            };
+            ApplyChatStage();
+        }
+
+        private void ApplyChatStage()
+        {
+            if (chatMsgsContainer == null || chatToggleButton == null)
+            {
+                return;
+            }
+
+            switch (chatStage)
+            {
+                case 1:
+                    chatMsgsContainer.RemoveFromClassList("hidden");
+                    chatMsgsContainer.AddToClassList("main-hud__chat-msgs--expanded");
+                    chatToggleButton.text = "▼";
+                    break;
+                case 3:
+                    chatMsgsContainer.AddToClassList("hidden");
+                    chatMsgsContainer.RemoveFromClassList("main-hud__chat-msgs--expanded");
+                    chatToggleButton.text = "▲";
+                    break;
+                default:
+                    chatMsgsContainer.RemoveFromClassList("hidden");
+                    chatMsgsContainer.RemoveFromClassList("main-hud__chat-msgs--expanded");
+                    chatToggleButton.text = "▼";
+                    break;
+            }
+        }
+
+        private void OnChatChannelButtonClicked()
+        {
+            if (chatChannelDropdown == null)
+            {
+                return;
+            }
+            chatChannelDropdown.ToggleInClassList("hidden");
+        }
+
+        private void OnExpandRowOpenChanged(bool isOpen)
+        {
+            if (expandRow != null)
+            {
+                expandRow.EnableInClassList("hidden", !isOpen);
+            }
+            if (unfoldLabel != null)
+            {
+                unfoldLabel.text = isOpen ? "닫기" : "더보기";
+            }
+            if (unfoldButton != null)
+            {
+                unfoldButton.EnableInClassList("main-hud__circle-btn--flipped", isOpen);
+            }
+        }
+
+        private void WireChannelDropdown()
+        {
+            if (chatChannelDropdown == null)
+            {
+                return;
+            }
+            foreach (Button item in chatChannelDropdown.Query<Button>(className: "main-hud__chat-channel-item").ToList())
+            {
+                Button captured = item;
+                captured.RegisterCallback<ClickEvent>(_ =>
+                {
+                    if (chatChannelLabel != null)
+                    {
+                        chatChannelLabel.text = $"항해 일지 — #{captured.text}";
+                    }
+                    chatChannelDropdown.AddToClassList("hidden");
+                });
+            }
+        }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -758,19 +881,24 @@ namespace FS1.Views.Main
             bool inOcean = sceneName == "OceanScene";
             bool catalogOpen = viewModel != null && viewModel.IsBuildCatalogOpen.Value;
 
-            if (constructButton != null)
+            if (harvestAllCol != null)
             {
-                constructButton.EnableInClassList("hidden", !inHome || catalogOpen);
+                harvestAllCol.EnableInClassList("hidden", !inHome || catalogOpen);
             }
 
-            if (oceanButton != null)
+            if (constructCol != null)
             {
-                oceanButton.EnableInClassList("hidden", !inHome || catalogOpen);
+                constructCol.EnableInClassList("hidden", !inHome || catalogOpen);
             }
 
-            if (islandButton != null)
+            if (oceanCol != null)
             {
-                islandButton.EnableInClassList("hidden", !inOcean);
+                oceanCol.EnableInClassList("hidden", !inHome || catalogOpen);
+            }
+
+            if (homesteadCol != null)
+            {
+                homesteadCol.EnableInClassList("hidden", !inOcean);
             }
         }
 

@@ -4,68 +4,142 @@
 
     <ui:VisualElement name="main-hud" class="main-hud screen" picking-mode="Ignore">
 
-        <!-- Top Right: Image icon buttons (unfold, event, mail, inven, extra-menu) -->
-        <ui:VisualElement name="main-hud__top-right" class="main-hud__top-right" picking-mode="Ignore">
-            <ui:Button name="main-hud__unfold-button" class="main-hud__ef-btn" />
-            <ui:Button name="main-hud__event-button" class="main-hud__ef-btn" />
-            <ui:Button name="main-hud__mail-button" class="main-hud__ef-btn" />
-            <ui:Button name="main-hud__inven-button" class="main-hud__ef-btn" />
-            <ui:Button name="main-hud__extra-menu-button" class="main-hud__ef-btn" />
-        </ui:VisualElement>
-
-        <!-- Profile: avatar + name + thin XP bar (no background) -->
-        <ui:VisualElement name="main-hud__profile" class="main-hud__profile" picking-mode="Ignore">
+        <!-- Profile: parchment card (left-top) — avatar + name + lv-row + xp bar -->
+        <ui:VisualElement name="main-hud__profile" class="main-hud__profile ui-block">
             <ui:VisualElement class="main-hud__avatar" picking-mode="Ignore">
                 <ui:Label name="main-hud__avatar-initial" class="main-hud__avatar-initial" text="C" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement class="main-hud__profile-meta" picking-mode="Ignore">
                 <ui:Label name="main-hud__profile-name" class="main-hud__profile-name" text="Captain" picking-mode="Ignore" />
+                <ui:VisualElement class="main-hud__profile-lv-row" picking-mode="Ignore">
+                    <ui:Label class="main-hud__profile-lv-badge" text="Lv.1" picking-mode="Ignore" />
+                    <ui:Label class="main-hud__profile-xp-text" text="0 / 100 XP" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:VisualElement class="main-hud__xp-bar" picking-mode="Ignore">
                     <ui:VisualElement name="main-hud__xp-fill" class="main-hud__xp-fill" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Quest: dot marker + title + thin text lines (no background) -->
-        <ui:VisualElement name="main-hud__quest" class="main-hud__quest" picking-mode="Ignore">
+        <!-- Quest: parchment card (below profile) -->
+        <ui:VisualElement name="main-hud__quest" class="main-hud__quest ui-block">
             <ui:VisualElement class="main-hud__quest-title-row" picking-mode="Ignore">
                 <ui:VisualElement class="main-hud__quest-dot" picking-mode="Ignore" />
                 <ui:Label class="main-hud__quest-title" text="Main Quest" picking-mode="Ignore" />
             </ui:VisualElement>
+            <ui:VisualElement class="main-hud__quest-divider" picking-mode="Ignore" />
             <ui:Label name="main-hud__quest-goal" class="main-hud__quest-goal" text="&#x2014; 퀘스트를 수락하세요." picking-mode="Ignore" />
             <ui:Label name="main-hud__quest-sub" class="main-hud__quest-sub" text="" picking-mode="Ignore" />
+            <ui:VisualElement class="main-hud__quest-progress-row" picking-mode="Ignore">
+                <ui:VisualElement class="main-hud__quest-progress-track" picking-mode="Ignore">
+                    <ui:VisualElement class="main-hud__quest-progress-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:Label class="main-hud__quest-progress-ratio" text="0/1" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Chat: floating text lines + input row (no background) -->
-        <ui:VisualElement name="main-hud__chat" class="main-hud__chat" picking-mode="Ignore">
-            <ui:Label name="main-hud__chat-line-0" class="main-hud__chat-line" text="" picking-mode="Ignore" />
-            <ui:Label name="main-hud__chat-line-1" class="main-hud__chat-line" text="" picking-mode="Ignore" />
-            <ui:Label name="main-hud__chat-line-2" class="main-hud__chat-line" text="" picking-mode="Ignore" />
+        <!-- Chat: parchment card (bottom-left) -->
+        <ui:VisualElement name="main-hud__chat" class="main-hud__chat ui-block">
+            <!-- Header: channel label + collapse toggle -->
+            <ui:VisualElement class="main-hud__chat-header">
+                <ui:Label name="main-hud__chat-channel-label" class="main-hud__chat-channel-label" text="&#x2756; 항해 일지 — #전체" picking-mode="Ignore" />
+                <ui:Button name="main-hud__chat-toggle" class="main-hud__chat-toggle" text="&#x25BC;" />
+            </ui:VisualElement>
+            <!-- Collapsible message area -->
+            <ui:VisualElement name="main-hud__chat-msgs" class="main-hud__chat-msgs">
+                <ui:Label name="main-hud__chat-line-0" class="main-hud__chat-line" text="" picking-mode="Ignore" />
+                <ui:Label name="main-hud__chat-line-1" class="main-hud__chat-line" text="" picking-mode="Ignore" />
+                <ui:Label name="main-hud__chat-line-2" class="main-hud__chat-line" text="" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <!-- Divider -->
+            <ui:VisualElement class="main-hud__chat-divider" picking-mode="Ignore" />
+            <!-- Input row -->
             <ui:VisualElement class="main-hud__chat-input-row">
-                <ui:Label class="main-hud__chat-tag" text="[전체]" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-placeholder" text="메시지 입력..." picking-mode="Ignore" />
+                <!-- Channel dropdown (absolute, appears above) -->
+                <ui:VisualElement name="main-hud__chat-channel-dropdown" class="main-hud__chat-channel-dropdown hidden">
+                    <ui:Button class="main-hud__chat-channel-item" text="&#x25CF; 전체" />
+                    <ui:Button class="main-hud__chat-channel-item" text="&#x25CF; 무역" />
+                    <ui:Button class="main-hud__chat-channel-item" text="&#x25CF; 동맹" />
+                    <ui:Button class="main-hud__chat-channel-item" text="&#x25CF; 근처" />
+                </ui:VisualElement>
+                <ui:Button name="main-hud__chat-channel-btn" class="main-hud__chat-channel-btn" text="#전체 &#x25BE;" />
+                <ui:VisualElement class="main-hud__chat-input-area">
+                    <ui:Label class="main-hud__chat-placeholder" text="항해 일지에 기록하시오..." picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:Button name="main-hud__chat-send" class="main-hud__chat-send">
-                    <ui:Label class="main-hud__chat-send-icon" text="&#x23CE;" picking-mode="Ignore" />
+                    <ui:Label class="main-hud__chat-send-icon" text="&#x27A4;" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Navigation buttons: bottom-right (construct + ocean in IslandScene, home/island in OceanScene) -->
+        <!-- Top-right: icon buttons (transparent, PNG icons) -->
+        <!-- Visual order left→right: 더보기, [동료, 스킬 when expanded], 이벤트, 우편, 창고, 메뉴 -->
+        <ui:VisualElement name="main-hud__top-right" class="main-hud__top-right" picking-mode="Ignore">
+            <!-- expand-wrap: 더보기 (leftmost) + expand-row to its right -->
+            <ui:VisualElement class="main-hud__expand-wrap" picking-mode="Ignore">
+                <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
+                    <ui:Button name="main-hud__unfold-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
+                    <ui:Label name="main-hud__unfold-label" class="main-hud__btn-label" text="더보기" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="main-hud__expand-row" class="main-hud__expand-row hidden" picking-mode="Ignore">
+                    <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
+                        <ui:Button class="main-hud__circle-btn main-hud__circle-btn--md" />
+                        <ui:Label class="main-hud__btn-label" text="동료" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
+                        <ui:Button class="main-hud__circle-btn main-hud__circle-btn--md" />
+                        <ui:Label class="main-hud__btn-label" text="스킬" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <!-- 이벤트 -->
+            <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
+                <ui:Button name="main-hud__event-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
+                <ui:Label class="main-hud__btn-label" text="이벤트" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <!-- 우편 -->
+            <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
+                <ui:Button name="main-hud__mail-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
+                <ui:Label class="main-hud__btn-label" text="우편" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <!-- 창고 -->
+            <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
+                <ui:Button name="main-hud__inven-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
+                <ui:Label class="main-hud__btn-label" text="창고" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <!-- 메뉴 (largest, rightmost) -->
+            <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
+                <ui:Button name="main-hud__extra-menu-button" class="main-hud__circle-btn main-hud__circle-btn--lg" />
+                <ui:Label class="main-hud__btn-label" text="메뉴" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Navigation buttons: bottom-right -->
         <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns">
-            <ui:Button name="main-hud__construct-button" class="main-hud__construct-btn" />
-            <ui:Button name="main-hud__ocean-button" class="main-hud__ocean-btn" />
-            <ui:Button name="main-hud__island-button" class="main-hud__island-btn hidden" />
+            <ui:VisualElement name="main-hud__harvest-all-col" class="main-hud__medal-col">
+                <ui:Button name="main-hud__harvest-all-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
+                <ui:Label class="main-hud__medal-label" text="모두 획득" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="main-hud__construct-col" class="main-hud__medal-col">
+                <ui:Button name="main-hud__construct-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
+                <ui:Label class="main-hud__medal-label" text="건설" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="main-hud__ocean-col" class="main-hud__medal-col">
+                <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
+                <ui:Label class="main-hud__medal-label" text="항해" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="main-hud__homestead-col" class="main-hud__medal-col hidden">
+                <ui:Button name="main-hud__homestead-button" class="main-hud__medal-btn main-hud__medal-btn--lg main-hud__homestead-btn" />
+                <ui:Label class="main-hud__medal-label" text="정착지" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Build Catalog (shown when construct button clicked) -->
         <ui:VisualElement name="main-hud__build-catalog" class="main-hud__build-catalog hidden">
-            <!-- Back button (far left, full height) -->
             <ui:Button name="main-hud__build-catalog-back" class="main-hud__build-catalog-back">
                 <ui:Label class="main-hud__build-catalog-back-icon" text="&#xAB;" picking-mode="Ignore" />
             </ui:Button>
-            <!-- Right section: category tabs row + item cards row -->
             <ui:VisualElement class="main-hud__build-catalog-right" picking-mode="Ignore">
-                <!-- Category tabs -->
                 <ui:ScrollView name="main-hud__build-catalog-cat-scroll"
                                class="main-hud__build-catalog-cat-scroll"
                                horizontal-scroller-visibility="Hidden"
@@ -74,7 +148,6 @@
                     <ui:VisualElement name="main-hud__build-catalog-cat-list" class="main-hud__build-catalog-cat-list">
                     </ui:VisualElement>
                 </ui:ScrollView>
-                <!-- Item cards -->
                 <ui:ScrollView name="main-hud__build-catalog-item-scroll"
                                class="main-hud__build-catalog-item-scroll"
                                horizontal-scroller-visibility="Hidden"

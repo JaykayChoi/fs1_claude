@@ -2,16 +2,16 @@
     <ui:Style src="top-bar.uss" />
 
     <ui:VisualElement name="top-bar" class="top-bar screen" picking-mode="Ignore">
-        <ui:VisualElement name="top-bar__res-row" class="top-bar__res-row" picking-mode="Ignore">
-            <ui:VisualElement class="top-bar__res-cell" picking-mode="Ignore">
+        <ui:VisualElement name="top-bar__res-row" class="top-bar__res-row">
+            <ui:VisualElement class="top-bar__res-pill">
                 <ui:VisualElement name="top-bar__res-ico--gold" class="top-bar__res-ico" picking-mode="Ignore" />
                 <ui:Label name="top-bar__gold-label" class="top-bar__res-val" text="0" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:VisualElement class="top-bar__res-cell" picking-mode="Ignore">
+            <ui:VisualElement class="top-bar__res-pill">
                 <ui:VisualElement name="top-bar__res-ico--diamond" class="top-bar__res-ico" picking-mode="Ignore" />
                 <ui:Label name="top-bar__gem-label" class="top-bar__res-val" text="0" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:VisualElement class="top-bar__res-cell" picking-mode="Ignore">
+            <ui:VisualElement class="top-bar__res-pill">
                 <ui:VisualElement name="top-bar__res-ico--pop" class="top-bar__res-ico" picking-mode="Ignore" />
                 <ui:Label name="top-bar__labor-label" class="top-bar__res-val" text="0/0" picking-mode="Ignore" />
             </ui:VisualElement>
