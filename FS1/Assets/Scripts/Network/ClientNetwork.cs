@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Reflection;
 using System.Threading.Tasks;
 using FS1.Cms;
 using FS1.Network.Core;
@@ -99,7 +102,7 @@ namespace FS1.Network
             {
                 session.StoreLoginData(response.Data);
                 onSuccess?.Invoke(response.Data);
-                eventBus.Publish(response.Data);
+                PublishL2CResponse(response.Data);
                 Debug.Log($"[ClientNetwork] Login success: AccountId={response.Data.AccountId}, Nickname={response.Data.Nickname}");
             }
             else
@@ -141,7 +144,7 @@ namespace FS1.Network
             if (response.IsSuccess)
             {
                 onSuccess?.Invoke(response.Data);
-                eventBus.Publish(response.Data);
+                PublishL2CResponse(response.Data);
                 Debug.Log($"[ClientNetwork] ItemStatus loaded: {response.Data.Items?.Count ?? 0} items");
             }
             else
@@ -163,7 +166,7 @@ namespace FS1.Network
             if (response.IsSuccess)
             {
                 onSuccess?.Invoke(response.Data);
-                eventBus.Publish(response.Data);
+                PublishL2CResponse(response.Data);
                 Debug.Log($"[ClientNetwork] FacilityStatus loaded: {response.Data.Facilities?.Count ?? 0} facilities");
             }
             else
@@ -186,7 +189,7 @@ namespace FS1.Network
             if (response.IsSuccess)
             {
                 onSuccess?.Invoke(response.Data);
-                eventBus.Publish(response.Data);
+                PublishL2CResponse(response.Data);
             }
             else
             {
@@ -208,7 +211,29 @@ namespace FS1.Network
             if (response.IsSuccess)
             {
                 onSuccess?.Invoke(response.Data);
-                eventBus.Publish(response.Data);
+                PublishL2CResponse(response.Data);
+            }
+            else
+            {
+                HandleError(response, onError);
+            }
+            return response;
+        }
+
+        public async Task<NetworkResponse<L2C.FacilityBuy>> ReqFacilityBuy(
+            FacilityNo facilityNo,
+            Action<L2C.FacilityBuy> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.FacilityBuy { FacilityNo = facilityNo };
+            string url = NetworkConfig.Instance.ServerAddress + NetworkConfig.Routes.FacilityBuy;
+            var response = await HttpTransport.PostAsync<C2L.FacilityBuy, L2C.FacilityBuy>(
+                url, packet, session.GetSessionHeaders());
+
+            if (response.IsSuccess)
+            {
+                onSuccess?.Invoke(response.Data);
+                PublishL2CResponse(response.Data);
             }
             else
             {
@@ -229,7 +254,7 @@ namespace FS1.Network
             if (response.IsSuccess)
             {
                 onSuccess?.Invoke(response.Data);
-                eventBus.Publish(response.Data);
+                PublishL2CResponse(response.Data);
                 Debug.Log($"[ClientNetwork] CrewStatus loaded: {response.Data.Crews?.Count ?? 0} crews");
             }
             else
@@ -254,7 +279,7 @@ namespace FS1.Network
             if (response.IsSuccess)
             {
                 onSuccess?.Invoke(response.Data);
-                eventBus.Publish(response.Data);
+                PublishL2CResponse(response.Data);
             }
             else
             {
@@ -276,13 +301,106 @@ namespace FS1.Network
             if (response.IsSuccess)
             {
                 onSuccess?.Invoke(response.Data);
-                eventBus.Publish(response.Data);
+                PublishL2CResponse(response.Data);
             }
             else
             {
                 HandleError(response, onError);
             }
             return response;
+        }
+
+        // === Central L2C Response Publish ===
+
+        // Single funnel for every successful L2C response. Order matters:
+        // ItemDiff dispatch FIRST so ItemStore is fresh by the time per-type
+        // packet handlers fire (FacilityStore.HandleFacilityBuy → StorageVersion
+        // bump → MainView rebuild may transitively read ItemStore). If this
+        // order is reversed, packet-handler subscribers can briefly observe
+        // pre-purchase item counts.
+        // Adding a new common side effect later (e.g. CurrencyDiff, QuestProgress)
+        // is a one-line addition inside DispatchResponseEffects without touching
+        // every Req* method.
+        private void PublishL2CResponse<T>(T data)
+        {
+            if (data == null)
+            {
+                return;
+            }
+            DispatchResponseEffects(data);
+            eventBus.Publish(data);
+        }
+
+        private void DispatchResponseEffects<T>(T data)
+        {
+            IReadOnlyList<Item> itemDiff = TryExtractList<T>(data, "ItemDiff", itemDiffPropertyCache, typesWithoutItemDiff);
+            if (itemDiff != null && itemDiff.Count > 0)
+            {
+                eventBus.Publish(new ItemDiffEvent(itemDiff));
+            }
+
+            IReadOnlyList<Item> itemStatus = TryExtractList<T>(data, "ItemStatus", itemStatusPropertyCache, typesWithoutItemStatus);
+            if (itemStatus != null && itemStatus.Count > 0)
+            {
+                eventBus.Publish(new ItemStatusEvent(itemStatus));
+            }
+        }
+
+        // Reflection-based List<Item> field extractor. Generated L2C packets are
+        // not declared partial, so a marker interface cannot be added without
+        // modifying the codegen template. Reflection on a public POCO property
+        // is IL2CPP-safe and the per-type lookup is cached, so the runtime cost
+        // is one ConcurrentDictionary lookup per response after the first call.
+        // Concurrent collections used because HttpTransport.PostAsync's
+        // continuation thread is not asserted; cheap insurance against future
+        // off-main-thread resumes.
+        // Two parallel caches: one for "ItemDiff" field (delta semantics), one
+        // for "ItemStatus" field (post-state Upsert semantics). The standalone
+        // L2C.ItemStatus packet uses field name "Items" and bypasses this path
+        // entirely (handled by ItemStore.HandleItemStatus directly).
+        private static readonly ConcurrentDictionary<Type, PropertyInfo> itemDiffPropertyCache =
+            new ConcurrentDictionary<Type, PropertyInfo>();
+        private static readonly ConcurrentDictionary<Type, byte> typesWithoutItemDiff =
+            new ConcurrentDictionary<Type, byte>();
+        private static readonly ConcurrentDictionary<Type, PropertyInfo> itemStatusPropertyCache =
+            new ConcurrentDictionary<Type, PropertyInfo>();
+        private static readonly ConcurrentDictionary<Type, byte> typesWithoutItemStatus =
+            new ConcurrentDictionary<Type, byte>();
+
+        private static IReadOnlyList<Item> TryExtractList<T>(
+            T data,
+            string propertyName,
+            ConcurrentDictionary<Type, PropertyInfo> positiveCache,
+            ConcurrentDictionary<Type, byte> negativeCache)
+        {
+            Type type = typeof(T);
+            // Guard against accidental boxing into object (e.g. a future caller
+            // doing PublishL2CResponse((object)data)). If `object` ends up in
+            // the negative cache, every subsequent dispatch silently skips.
+            if (type == typeof(object))
+            {
+                Debug.LogWarning($"[ClientNetwork] PublishL2CResponse called with T=object; {propertyName} dispatch skipped to avoid cache poisoning.");
+                return null;
+            }
+
+            if (negativeCache.ContainsKey(type))
+            {
+                return null;
+            }
+
+            if (!positiveCache.TryGetValue(type, out PropertyInfo prop))
+            {
+                prop = type.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
+                if (prop == null
+                    || !typeof(IReadOnlyList<Item>).IsAssignableFrom(prop.PropertyType))
+                {
+                    negativeCache.TryAdd(type, 0);
+                    return null;
+                }
+                positiveCache.TryAdd(type, prop);
+            }
+
+            return prop.GetValue(data) as IReadOnlyList<Item>;
         }
 
         // === Shared Error Handling ===

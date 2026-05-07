@@ -523,8 +523,7 @@ func (this *FCheatCompleteQuest) PacketType() EL2cType {
 }
 
 type FCheatItem struct {
-	Reward    co.FRewardEx
-	TrackDiff co.FTrackDiff
+	ItemStatus []co.FItem
 }
 
 func (this *FCheatItem) PacketType() EL2cType {

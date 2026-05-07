@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FS1.Cms;
 using FS1.Network;
@@ -14,10 +15,30 @@ namespace FS1.Models
         public IReadOnlyList<Item> Items => items;
         public IReadOnlyList<ItemNo> DpTransformedItems => dpTransformedItems;
 
+        // Fired once per mutation batch (ItemStatus replace OR ItemDiffEvent batch
+        // apply). UI consumers should subscribe here instead of inferring changes
+        // from individual packet types.
+        public event Action ItemsChanged;
+
         public ItemStore(ClientNetwork clientNetwork)
         {
             clientNetwork.On<ItemStatus>(HandleItemStatus);
+            clientNetwork.On<ItemDiffEvent>(HandleItemDiff);
+            clientNetwork.On<ItemStatusEvent>(HandleItemStatusEvent);
             clientNetwork.OnSessionExpired += HandleSessionExpired;
+        }
+
+        public long GetItemAmount(ItemNo no)
+        {
+            long total = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i].No.Equals(no))
+                {
+                    total += (long)items[i].Amount;
+                }
+            }
+            return total;
         }
 
         public bool HasEnoughMaterials(CmsFacilityRow facility)
@@ -46,11 +67,144 @@ namespace FS1.Models
             return true;
         }
 
+        // ItemStatus: post-state snapshot. Replace the whole list (Upsert-all).
+        // Mirrors witem.DiffToProtoStatus on the server.
+        // List-level defensive copy: do not retain the packet's own List<Item>
+        // reference, otherwise any future subscriber that also retains the
+        // packet could observe / mutate ItemStore's working set.
         private void HandleItemStatus(ItemStatus data)
         {
-            items = data.Items ?? new List<Item>();
-            dpTransformedItems = data.DpTransformedItems ?? new List<ItemNo>();
+            items = data.Items != null ? new List<Item>(data.Items) : new List<Item>();
+            dpTransformedItems = data.DpTransformedItems != null
+                ? new List<ItemNo>(data.DpTransformedItems)
+                : new List<ItemNo>();
             Debug.Log($"[ItemStore] Items loaded: {items.Count}");
+            ItemsChanged?.Invoke();
+        }
+
+        // ItemDiff: delta. Mirrors the old project's UItemStore::ModifyItemMap
+        // (reference/old_japchae_client/Store/ItemStore.cpp).
+        // Lookup by Id; new entries are added on first sighting; existing entries
+        // accumulate; entries hitting <= 0 are removed (covers Unique remove via
+        // Amount=-1, Stack full-consume, and any future case where the running
+        // total reaches zero).
+        private void HandleItemDiff(ItemDiffEvent e)
+        {
+            if (e?.Items == null || e.Items.Count == 0)
+            {
+                return;
+            }
+            ApplyItemDiff(e.Items);
+            Debug.Log($"[ItemStore] ItemDiff applied: {e.Items.Count} entries (count={items.Count})");
+            ItemsChanged?.Invoke();
+        }
+
+        private void ApplyItemDiff(IReadOnlyList<Item> diffs)
+        {
+            for (int i = 0; i < diffs.Count; i++)
+            {
+                Item d = diffs[i];
+                int idx = items.FindIndex(x => x.Id.Equals(d.Id));
+                if (idx < 0)
+                {
+                    if ((long)d.Amount > 0)
+                    {
+                        // Item-level defensive copy: do not adopt the packet's
+                        // own Item reference into our long-lived cache. Any
+                        // future subscriber that retains the same diff entry
+                        // would otherwise share mutation with this Store.
+                        items.Add(CloneItem(d));
+                    }
+                    continue;
+                }
+
+                Item existing = items[idx];
+                long newAmount = (long)existing.Amount + (long)d.Amount;
+                if (newAmount < 0)
+                {
+                    // Server contract should never let us underflow; loud log
+                    // catches a server-side accounting bug rather than silently
+                    // flooring at zero.
+                    Debug.LogError($"[ItemStore] ItemDiff underflow id={d.Id} had={(long)existing.Amount} diff={(long)d.Amount}");
+                }
+                if (newAmount <= 0)
+                {
+                    items.RemoveAt(idx);
+                }
+                else
+                {
+                    // Unconditional Lv/Opt overwrite. Server's diff carries the
+                    // post-state Lv/Opt for the affected entry (see Go
+                    // DiffToProtoDiffWithoutState: DecStack uses
+                    // appliedGroup.ToStackItem().Lv; IncUnique sets entry.OptStr).
+                    // Guarding "only update if non-default" would silently drop
+                    // legitimate clears from the server.
+                    existing.Amount = newAmount;
+                    existing.Lv = d.Lv;
+                    existing.Opt = d.Opt;
+                }
+            }
+        }
+
+        // ItemStatus embedded field: post-state per-Id Upsert. Mirrors the
+        // old project's UItemStore::SetItemMap. Untouched items in the cache
+        // must be PRESERVED — only entries listed in the payload are replaced.
+        // The standalone L2C.ItemStatus packet (full inventory dump) uses
+        // HandleItemStatus instead and wipes the whole list.
+        private void HandleItemStatusEvent(ItemStatusEvent e)
+        {
+            if (e?.Items == null || e.Items.Count == 0)
+            {
+                return;
+            }
+            UpsertItems(e.Items);
+            Debug.Log($"[ItemStore] ItemStatus upserted: {e.Items.Count} entries (count={items.Count})");
+            ItemsChanged?.Invoke();
+        }
+
+        private void UpsertItems(IReadOnlyList<Item> updates)
+        {
+            for (int i = 0; i < updates.Count; i++)
+            {
+                Item u = updates[i];
+                int idx = items.FindIndex(x => x.Id.Equals(u.Id));
+                if (idx < 0)
+                {
+                    if ((long)u.Amount > 0)
+                    {
+                        // Defensive copy: do not adopt the packet's Item
+                        // reference into our long-lived cache.
+                        items.Add(CloneItem(u));
+                    }
+                    continue;
+                }
+
+                if ((long)u.Amount <= 0)
+                {
+                    // Server post-state of zero == entry should not exist.
+                    items.RemoveAt(idx);
+                    continue;
+                }
+
+                // Full overwrite (post-state semantics). Mutating in place is
+                // safe because items[idx] is already our copy.
+                Item existing = items[idx];
+                existing.Amount = u.Amount;
+                existing.Lv = u.Lv;
+                existing.Opt = u.Opt;
+            }
+        }
+
+        private static Item CloneItem(Item src)
+        {
+            return new Item
+            {
+                Id = src.Id,
+                No = src.No,
+                Amount = src.Amount,
+                Lv = src.Lv,
+                Opt = src.Opt,
+            };
         }
 
         public void Clear()

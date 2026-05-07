@@ -203,10 +203,8 @@ protocols:
 #        type: cms.quest_no
   - name: cheat_item
     fields:
-      - name: reward
-        type: co.reward_ex
-      - name: track_diff
-        type: co.track_diff
+      - name: item_status
+        type: array.co.item
   - name: cheat_new_unique_item
     fields:
       - name: item_status

@@ -442,8 +442,7 @@ namespace FS1.Network.L2C
     [Serializable]
     public class CheatItem : IL2cPacket
     {
-        public RewardEx Reward { get; set; }
-        public TrackDiff TrackDiff { get; set; }
+        public List<Item> ItemStatus { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.CheatItem;

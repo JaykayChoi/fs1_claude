@@ -843,7 +843,7 @@ namespace GameDebug
             var response = await ClientNetwork.Instance.ReqCheatItem(no, amount, lv);
             if (response.IsSuccess)
             {
-                var items = response.Data.Reward?.OkItemStatus;
+                var items = response.Data.ItemStatus;
                 if (items != null && items.Count > 0)
                 {
                     foreach (var item in items)

@@ -42,6 +42,7 @@ namespace FS1.Views.Main
 
         private string currentStorageDisplay = "Storage";
         private bool wasBuildCatalogOpen;
+        private bool isBuying;
 
         private PopupManager popupManager;
         private HudManager hudManager;
@@ -690,12 +691,51 @@ namespace FS1.Views.Main
             RefreshNavigationButtonVisibility();
         }
 
-        private void OnFacilityCardClicked(CmsFacilityRow facility)
+        private async void OnFacilityCardClicked(CmsFacilityRow facility)
         {
+            if (isBuying)
+            {
+                return;
+            }
+
             if (!viewModel.HasEnoughMaterials(facility))
             {
                 string message = LocalizationSettings.StringDatabase.GetLocalizedString("CommonUI", "Loc_NotEnoughItem");
                 ToastMsg.Show(message);
+                return;
+            }
+
+            isBuying = true;
+            try
+            {
+                FacilityId? newId = await viewModel.BuyFacilityAsync(facility.No);
+
+                // Unity null check: View may have been destroyed during the
+                // await (scene unload, app shutdown). MainView is persistent so
+                // this is rare, but cheap insurance.
+                if (this == null || !isActiveAndEnabled)
+                {
+                    return;
+                }
+                if (!newId.HasValue || !newId.Value.IsValid)
+                {
+                    return;
+                }
+                // FacilityStore + ItemStore are already updated by the time the
+                // Task resolves (publish is synchronous), so we can hand the new
+                // id straight to the same placement entry point used by the
+                // storage tab — no extra wait, no separate state lookup.
+                FacilityClickHandler.NotifyInventoryPlacementRequested(newId.Value);
+            }
+            catch (Exception ex)
+            {
+                // async void exceptions otherwise escape to the Unity
+                // SynchronizationContext and can be lost on some platforms.
+                Debug.LogException(ex);
+            }
+            finally
+            {
+                isBuying = false;
             }
         }
 

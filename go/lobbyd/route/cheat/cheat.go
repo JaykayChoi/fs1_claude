@@ -11,7 +11,6 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/witem"
 	"fs1/proto/c2l"
-	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
@@ -93,13 +92,7 @@ func handleItem(c *gin.Context) {
 		zapper.Int("Lv", int(int(packet.Lv))))
 
 	out := &l2c.FCheatItem{
-		Reward: co.FRewardEx{
-			OkItemStatus: witem.DiffToProtoStatus(s, itemDiff, s.Store().Inven),
-			// FS1: Hero.LvRow 미구현으로 Lv 생략 (0으로 전송)
-			// Lv:           s.Store().Hero.LvRow.Lv,
-		},
-		// FS1: TrackDiff 미구현으로 생략
-		// TrackDiff: genv.ToProtoTrackDiff(trackDiff),
+		ItemStatus: witem.DiffToProtoStatus(s, itemDiff, s.Store().Inven),
 	}
 
 	c.JSON(http.StatusOK, out)

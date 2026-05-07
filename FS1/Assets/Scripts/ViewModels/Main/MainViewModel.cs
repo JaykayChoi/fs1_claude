@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Base;
 using FS1.Models;
@@ -9,6 +10,7 @@ namespace FS1.ViewModels.Main
 {
     public sealed class MainViewModel : ViewModelBase
     {
+        private readonly ClientNetwork clientNetwork;
         private readonly IBuildCatalogService buildCatalogService;
         private readonly IReadOnlyBuildCatalogState buildCatalogState;
         private readonly IFacilityStore facilityStore;
@@ -38,16 +40,33 @@ namespace FS1.ViewModels.Main
         }
 
         public MainViewModel(
+            ClientNetwork clientNetwork,
             IBuildCatalogService buildCatalogService,
             IReadOnlyBuildCatalogState buildCatalogState,
             IFacilityStore facilityStore,
             IItemStore itemStore)
         {
+            this.clientNetwork = clientNetwork;
             this.buildCatalogService = buildCatalogService;
             this.buildCatalogState = buildCatalogState;
             this.facilityStore = facilityStore;
             this.itemStore = itemStore;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
+        }
+
+        // Posts facility/buy and returns the new FacilityId on success.
+        // Material consumption + facility cache update happen in their stores
+        // through ItemDiffEvent / L2C.FacilityBuy subscriptions before this Task
+        // resolves (eventBus.Publish is synchronous), so the caller may use the
+        // returned id immediately for placement.
+        public async Task<FacilityId?> BuyFacilityAsync(FacilityNo facilityNo)
+        {
+            var response = await clientNetwork.ReqFacilityBuy(facilityNo);
+            if (!response.IsSuccess || response.Data?.Facility == null)
+            {
+                return null;
+            }
+            return response.Data.Facility.Id;
         }
 
         private void OnFacilityUpdated()

@@ -25,7 +25,34 @@ namespace FS1.Models
             clientNetwork.On<FacilityStatus>(HandleFacilityStatus);
             clientNetwork.On<FacilityKeep>(HandleFacilityKeep);
             clientNetwork.On<FacilityMove>(HandleFacilityMove);
+            clientNetwork.On<FacilityBuy>(HandleFacilityBuy);
             clientNetwork.OnSessionExpired += HandleSessionExpired;
+        }
+
+        // Buy adds a brand-new facility, but use Upsert by Id so duplicate
+        // dispatch (retry, push event overlap, etc.) cannot wedge the cache
+        // with two entries for the same id.
+        private void HandleFacilityBuy(FacilityBuy data)
+        {
+            if (data?.Facility == null)
+            {
+                return;
+            }
+            UpsertFacility(data.Facility);
+            FacilityUpdated?.Invoke();
+        }
+
+        private void UpsertFacility(Facility updated)
+        {
+            for (int i = 0; i < facilities.Count; i++)
+            {
+                if (facilities[i].Id.Equals(updated.Id))
+                {
+                    facilities[i] = updated;
+                    return;
+                }
+            }
+            facilities.Add(updated);
         }
 
         private void HandleFacilityStatus(FacilityStatus data)
