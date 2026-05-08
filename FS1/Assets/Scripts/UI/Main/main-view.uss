@@ -525,6 +525,10 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-ocean.png");
 }
 
+#main-hud__port-list-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-port-list.png");
+}
+
 .main-hud__homestead-btn {
     background-image: url("../../../Resources/Art/UI/Icons/icon-homestead.png");
 }

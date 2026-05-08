@@ -73,10 +73,12 @@ namespace FS1.Views.Main
         private Button constructButton;
         private Button oceanButton;
         private Button homesteadButton;
+        private Button portListButton;
         private VisualElement harvestAllCol;
         private VisualElement constructCol;
         private VisualElement oceanCol;
         private VisualElement homesteadCol;
+        private VisualElement portListCol;
 
         // New chat / expand-row fields
         private Button chatToggleButton;
@@ -250,10 +252,12 @@ namespace FS1.Views.Main
             constructButton = root.Q<Button>("main-hud__construct-button");
             oceanButton = root.Q<Button>("main-hud__ocean-button");
             homesteadButton = root.Q<Button>("main-hud__homestead-button");
+            portListButton = root.Q<Button>("main-hud__port-list-button");
             harvestAllCol = root.Q<VisualElement>("main-hud__harvest-all-col");
             constructCol = root.Q<VisualElement>("main-hud__construct-col");
             oceanCol = root.Q<VisualElement>("main-hud__ocean-col");
             homesteadCol = root.Q<VisualElement>("main-hud__homestead-col");
+            portListCol = root.Q<VisualElement>("main-hud__port-list-col");
 
             chatToggleButton    = root.Q<Button>("main-hud__chat-toggle");
             chatChannelButton   = root.Q<Button>("main-hud__chat-channel-btn");
@@ -282,6 +286,7 @@ namespace FS1.Views.Main
             if (constructButton != null) constructButton.clicked += viewModel.OnConstructClicked;
             if (oceanButton != null) oceanButton.clicked += OnOceanButtonClicked;
             if (homesteadButton != null) homesteadButton.clicked += OnHomesteadButtonClicked;
+            if (portListButton != null) portListButton.clicked += OnPortListButtonClicked;
             if (chatSendButton != null) chatSendButton.clicked += viewModel.OnChatSendClicked;
             if (chatToggleButton != null) chatToggleButton.clicked += OnChatToggleClicked;
             if (chatChannelButton != null) chatChannelButton.clicked += OnChatChannelButtonClicked;
@@ -311,6 +316,7 @@ namespace FS1.Views.Main
             if (constructButton != null) constructButton.clicked -= viewModel.OnConstructClicked;
             if (oceanButton != null) oceanButton.clicked -= OnOceanButtonClicked;
             if (homesteadButton != null) homesteadButton.clicked -= OnHomesteadButtonClicked;
+            if (portListButton != null) portListButton.clicked -= OnPortListButtonClicked;
             if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
             if (chatToggleButton != null) chatToggleButton.clicked -= OnChatToggleClicked;
             if (chatChannelButton != null) chatChannelButton.clicked -= OnChatChannelButtonClicked;
@@ -781,6 +787,11 @@ namespace FS1.Views.Main
 
         private void OnHomesteadButtonClicked() => SceneManager.LoadScene("HomesteadScene");
 
+        private void OnPortListButtonClicked()
+        {
+            // TODO: open port list popup
+        }
+
         private void OnChatToggleClicked()
         {
             if (chatMsgsContainer == null || chatToggleButton == null)
@@ -899,6 +910,11 @@ namespace FS1.Views.Main
             if (homesteadCol != null)
             {
                 homesteadCol.EnableInClassList("hidden", !inOcean);
+            }
+
+            if (portListCol != null)
+            {
+                portListCol.EnableInClassList("hidden", !inOcean);
             }
         }
 

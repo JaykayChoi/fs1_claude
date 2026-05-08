@@ -128,6 +128,10 @@
                 <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
                 <ui:Label class="main-hud__medal-label" text="항해" picking-mode="Ignore" />
             </ui:VisualElement>
+            <ui:VisualElement name="main-hud__port-list-col" class="main-hud__medal-col hidden">
+                <ui:Button name="main-hud__port-list-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
+                <ui:Label class="main-hud__medal-label" text="항구 목록" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:VisualElement name="main-hud__homestead-col" class="main-hud__medal-col hidden">
                 <ui:Button name="main-hud__homestead-button" class="main-hud__medal-btn main-hud__medal-btn--lg main-hud__homestead-btn" />
                 <ui:Label class="main-hud__medal-label" text="정착지" picking-mode="Ignore" />
