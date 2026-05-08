@@ -370,6 +370,75 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
+--- !u!1 &1342986885
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1342986888}
+  - component: {fileID: 1342986887}
+  - component: {fileID: 1342986886}
+  m_Layer: 0
+  m_Name: ConsoleCommand
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1342986886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342986885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbe491b7a09d72648a1d951c5bd12e3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameDebug.ConsoleCommand
+  uiDocument: {fileID: 1342986887}
+--- !u!114 &1342986887
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342986885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 7ef615da68882f646945d306cc995361, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 080c37e8b41d62d4a8ddcc9f87afb907, type: 3}
+  m_SortingOrder: 100
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &1342986888
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342986885}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1544370398
 GameObject:
   m_ObjectHideFlags: 0
@@ -668,13 +737,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.Ocean.OceanSceneManager
   shipController: {fileID: 1544370399}
   oceanCamera: {fileID: 577403030}
-  copyTextureRenderer: {fileID: 1899155066}
   shaderRenderer: {fileID: 2109372935}
   portMarkerManager: {fileID: 1647543645}
   shipRenderer: {fileID: 1888773098}
   tilesetResourcePath: OceanMap/worldTileset
-  shipSheetResourcePath: OceanMap/worldShips
+  shipSpriteResourcePath: OceanMap/worldShips
   portDatabaseResourcePath: OceanMap/PortDatabase
+  portOverridesResourcePath: OceanMap/Ports
 --- !u!4 &1925778186
 Transform:
   m_ObjectHideFlags: 0
@@ -892,3 +961,4 @@ SceneRoots:
   - {fileID: 577403031}
   - {fileID: 1958680441}
   - {fileID: 992672963}
+  - {fileID: 1342986888}

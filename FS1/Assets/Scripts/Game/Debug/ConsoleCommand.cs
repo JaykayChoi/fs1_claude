@@ -2,8 +2,11 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.Cms;
+using FS1.Game.Ocean;
+using FS1.Game.Ocean.Data;
 using FS1.Game.Player;
 using FS1.Game.World;
 using FS1.Network;
@@ -728,6 +731,16 @@ namespace GameDebug
 
         private void CmdInfoTile()
         {
+            if (SceneManager.GetActiveScene().name == "OceanScene")
+            {
+                var oceanManager = FindAnyObjectByType<OceanSceneManager>();
+                if (oceanManager != null)
+                {
+                    CmdInfoTileOcean(oceanManager);
+                    return;
+                }
+            }
+
             PlayerController player = FindPlayer();
             if (player == null)
             {
@@ -804,6 +817,52 @@ namespace GameDebug
             Log(info);
 
             ShowFootCellOnGrid(grid, cell);
+        }
+
+        private void CmdInfoTileOcean(OceanSceneManager oceanManager)
+        {
+            var ship = FindAnyObjectByType<ShipController>();
+            if (ship == null)
+            {
+                Log("ShipController not found.");
+                return;
+            }
+
+            int tx = Mathf.RoundToInt(ship.Position.x);
+            int ty = Mathf.RoundToInt(ship.Position.y);
+
+            string seaStr = "loading";
+            if (oceanManager.TilemapData != null)
+            {
+                seaStr = oceanManager.TilemapData.IsLand(tx, ty) ? "False" : "True";
+            }
+
+            string portStr = "none";
+            var ports = oceanManager.Ports;
+            if (ports != null && ports.Count > 0)
+            {
+                string nearestName = null;
+                float nearestDist = float.MaxValue;
+                float halfCols = WorldTilemapData.Columns * 0.5f;
+
+                foreach (PortEntry port in ports)
+                {
+                    float dx = tx - port.worldX;
+                    if (dx > halfCols) dx -= WorldTilemapData.Columns;
+                    else if (dx < -halfCols) dx += WorldTilemapData.Columns;
+                    float dy = ty - port.worldY;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (dist < nearestDist)
+                    {
+                        nearestDist = dist;
+                        nearestName = port.name;
+                    }
+                }
+
+                portStr = $"{nearestName} ({nearestDist:F1} tiles)";
+            }
+
+            Log($"Ship tile ({tx}, {ty}) | sea={seaStr} | nearest port (geometric): {portStr}");
         }
 
         private void ShowFootCellOnGrid(Grid grid, Vector3Int cell)

@@ -43,6 +43,10 @@ namespace FS1.Game.Ocean
         // Default A* snap radius used when a port has no override in Ports.csv.
         private const int DefaultPortSnapRadius = 20;
 
+        // Debug-only. Do not consume from production code.
+        public WorldTilemapData TilemapData => tilemapData;
+        public IReadOnlyList<PortEntry> Ports => portDb?.ports;
+
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
