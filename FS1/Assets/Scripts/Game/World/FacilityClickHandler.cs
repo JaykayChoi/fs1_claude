@@ -112,7 +112,7 @@ namespace FS1.Game.World
             uiDocuments.Remove(doc);
         }
 
-        private static bool IsPointerOverUIToolkit(Vector2 screenPos)
+        public static bool IsPointerOverUIToolkit(Vector2 screenPos)
         {
             // Purge destroyed documents defensively — avoids null-ref and list growth.
             uiDocuments.RemoveAll(d => d == null);

@@ -1,21 +1,80 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="../Common/common.uss" />
     <Style src="production-popup-view.uss" />
     <ui:VisualElement name="production-popup__backdrop" class="popup__backdrop">
         <ui:VisualElement name="production-popup__panel" class="production-popup__panel">
+
+            <!-- Header -->
             <ui:VisualElement name="production-popup__header" class="production-popup__header">
-                <ui:Label name="production-popup__title" class="production-popup__title" text="" />
-                <ui:Button name="production-popup__close-button" class="production-popup__close-button" text="✕" />
+                <ui:VisualElement class="production-popup__facility-icon">
+                    <ui:Label name="production-popup__facility-icon-label" class="production-popup__facility-icon-label" text="🏭" />
+                </ui:VisualElement>
+                <ui:VisualElement class="production-popup__facility-name">
+                    <ui:Label name="production-popup__title" class="production-popup__title" text="" />
+                    <ui:Label name="production-popup__subtitle" class="production-popup__subtitle" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement class="production-popup__header-btns">
+                    <ui:Button name="production-popup__btn-store" class="production-popup__header-btn" text="보관" />
+                    <ui:Button name="production-popup__btn-move" class="production-popup__header-btn" text="이동" />
+                    <ui:Button name="production-popup__close-button" class="production-popup__close-button" text="✕" />
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="production-popup__body" class="production-popup__body">
-                <ui:VisualElement name="production-popup__recipe-section" class="production-popup__recipe-section">
-                    <ui:Label class="production-popup__section-title" text="Recipes" />
-                    <ui:ListView name="production-popup__recipe-list" class="production-popup__recipe-list"
-                                 fixed-item-height="120" />
+
+            <!-- Body -->
+            <ui:VisualElement class="production-popup__body">
+
+                <!-- Left Panel -->
+                <ui:VisualElement class="production-popup__left-panel">
+
+                    <!-- Current Production Card -->
+                    <ui:VisualElement class="production-popup__prod-card">
+                        <ui:Label class="production-popup__card-label" text="현재 생산" />
+                        <ui:VisualElement class="production-popup__prod-current">
+                            <ui:VisualElement class="production-popup__prod-icon">
+                                <ui:Label name="production-popup__prod-icon-label" class="production-popup__prod-icon-label" text="" />
+                                <ui:Label name="production-popup__prod-count-badge" class="production-popup__prod-count-badge" text="" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="production-popup__prod-info">
+                                <ui:Label name="production-popup__prod-name" class="production-popup__prod-name" text="대기 중" />
+                                <ui:Label name="production-popup__prod-count" class="production-popup__prod-count" text="" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="production-popup__timer-row">
+                            <ui:VisualElement class="production-popup__timer-bar-wrap">
+                                <ui:VisualElement name="production-popup__timer-bar" class="production-popup__timer-bar" />
+                            </ui:VisualElement>
+                            <ui:Label name="production-popup__timer-label" class="production-popup__timer-label" text="--:--" />
+                        </ui:VisualElement>
+                        <ui:Button name="production-popup__btn-collect" class="production-popup__btn-collect" text="✦ 획득하기" />
+                    </ui:VisualElement>
+
+                    <!-- Companion Section -->
+                    <ui:VisualElement class="production-popup__companion-section">
+                        <ui:Label class="production-popup__section-label" text="배치된 동료" />
+                        <ui:VisualElement name="production-popup__companion-slot" class="production-popup__companion-slot">
+                            <ui:VisualElement name="production-popup__companion-avatar" class="production-popup__companion-avatar production-popup__companion-avatar--empty">
+                                <ui:Label name="production-popup__companion-avatar-label" class="production-popup__companion-avatar-label" text="+" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="production-popup__companion-info">
+                                <ui:Label name="production-popup__companion-name" class="production-popup__companion-name" text="" />
+                                <ui:Label name="production-popup__companion-buff" class="production-popup__companion-buff hidden" text="" />
+                                <ui:Label name="production-popup__companion-empty-hint" class="production-popup__companion-empty-hint" text="동료를 배치하세요" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
                 </ui:VisualElement>
-                <ui:VisualElement name="production-popup__character-section" class="production-popup__character-section">
-                    <ui:Label class="production-popup__section-title" text="Workers" />
+
+                <!-- Right Panel -->
+                <ui:VisualElement class="production-popup__right-panel">
+                    <ui:VisualElement class="production-popup__tabs">
+                        <ui:Button name="production-popup__tab-recipes" class="production-popup__tab production-popup__tab--active" text="생산 목록" />
+                        <ui:Button name="production-popup__tab-companions" class="production-popup__tab" text="동료 배치" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="production-popup__panel-recipes" class="production-popup__tab-panel" />
+                    <ui:ScrollView name="production-popup__panel-companions" class="production-popup__tab-panel hidden" />
                 </ui:VisualElement>
+
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

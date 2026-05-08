@@ -139,6 +139,11 @@ namespace FS1.Game.Camera
                 return;
             }
 
+            if (FacilityClickHandler.IsPointerOverUIToolkit(Mouse.current.position.ReadValue()))
+            {
+                return;
+            }
+
             float scroll = Mouse.current.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f)
             {
@@ -260,10 +265,12 @@ namespace FS1.Game.Camera
             // That guard would silently break all mouse drag on PC/editor.
             if (Mouse.current != null)
             {
+                Vector2 mousePos = Mouse.current.position.ReadValue();
                 if (Mouse.current.leftButton.wasPressedThisFrame
-                    && !FacilityClickHandler.IsPointerDownOnBuildCatalog)
+                    && !FacilityClickHandler.IsPointerDownOnBuildCatalog
+                    && !FacilityClickHandler.IsPointerOverUIToolkit(mousePos))
                 {
-                    dragPanOrigin = Mouse.current.position.ReadValue();
+                    dragPanOrigin = mousePos;
                     isDragPanning = true;
                 }
 
@@ -314,10 +321,12 @@ namespace FS1.Game.Camera
                 {
                     var phase = singleTouch.phase.ReadValue();
 
+                    Vector2 touchPos = singleTouch.position.ReadValue();
                     if (phase == UnityEngine.InputSystem.TouchPhase.Began
-                        && !FacilityClickHandler.IsPointerDownOnBuildCatalog)
+                        && !FacilityClickHandler.IsPointerDownOnBuildCatalog
+                        && !FacilityClickHandler.IsPointerOverUIToolkit(touchPos))
                     {
-                        dragPanOrigin = singleTouch.position.ReadValue();
+                        dragPanOrigin = touchPos;
                         isDragPanning = true;
                     }
                     else if (isDragPanning && phase == UnityEngine.InputSystem.TouchPhase.Moved)
