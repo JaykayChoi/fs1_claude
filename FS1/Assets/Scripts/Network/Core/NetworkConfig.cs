@@ -5,25 +5,6 @@ namespace FS1.Network.Core
     [CreateAssetMenu(fileName = "NetworkConfig", menuName = "FS1/Network Config")]
     public class NetworkConfig : ScriptableObject
     {
-        private static NetworkConfig singleton;
-
-        public static NetworkConfig Instance
-        {
-            get
-            {
-                if (singleton == null)
-                {
-                    singleton = Resources.Load<NetworkConfig>("NetworkConfig");
-                    if (singleton == null)
-                    {
-                        Debug.LogWarning("[NetworkConfig] Not found in Resources/. Creating runtime defaults.");
-                        singleton = CreateInstance<NetworkConfig>();
-                    }
-                }
-                return singleton;
-            }
-        }
-
         [Header("Server")]
         [SerializeField]
         private string serverAddress = "http://127.0.0.1:9001";

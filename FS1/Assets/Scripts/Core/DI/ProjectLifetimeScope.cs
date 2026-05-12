@@ -33,6 +33,9 @@ namespace FS1.Core.DI
         [Header("Popup Prefabs")]
         [SerializeField] private ProductionPopupView productionPopupViewPrefab;
 
+        [Header("Network")]
+        [SerializeField] private NetworkConfig networkConfigOverride;
+
         private bool persistentHudCreated;
 
         // ProjectLifetimeScope lives in BootstrapScene but owns stores
@@ -112,8 +115,12 @@ namespace FS1.Core.DI
         {
             ValidateRequiredPrefabs();
 
-            // NetworkClientBase + ILobbyClient pattern
-            builder.RegisterInstance(NetworkConfig.Instance);
+            // NetworkClientBase + ILobbyClient pattern.
+            // Inspector-assigned override wins; otherwise CreateInstance uses field defaults.
+            NetworkConfig networkConfig = networkConfigOverride != null
+                ? networkConfigOverride
+                : ScriptableObject.CreateInstance<NetworkConfig>();
+            builder.RegisterInstance(networkConfig);
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
             builder.Register<LobbyClient>(Lifetime.Singleton).As<ILobbyClient>().AsSelf();
