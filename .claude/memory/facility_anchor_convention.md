@@ -79,7 +79,7 @@ All cell ↔ world conversion goes through `IGridCoordinateService` (scene-scope
 
 ## Archive: TopDown (Rectangle) Convention
 
-TopDown lives under `*TopDown.cs` files and `IslandScene.unity`, all annotated `[System.Obsolete]`. Do not extend.
+TopDown lives under `FS1/Assets/Scripts/Game/World/Archive/*TopDown.cs` files and `IslandScene.unity`, all annotated `[System.Obsolete]`. Do not extend.
 
 - `grid.cellSize = (1, 1, 0)` — square cells.
 - `grid.CellToWorld(cell)` returns the bottom-left corner of the cell.
@@ -102,12 +102,12 @@ TopDown lives under `*TopDown.cs` files and `IslandScene.unity`, all annotated `
 
 ## Where this is enforced
 
-- `FS1/Assets/Scripts/Game/World/FacilitySpawner.cs` — bare-named, QV-active.
-- `FS1/Assets/Scripts/Game/World/FacilitySpawnerTopDown.cs` — archive.
-- `FS1/Assets/Scripts/Game/World/PassabilityManager.cs` — bare-named, QV-active (pure C#, DI).
-- `FS1/Assets/Scripts/Game/World/PassabilityManagerTopDown.cs` — archive (MonoBehaviour singleton).
-- `FS1/Assets/Scripts/Game/World/GridCoordinateService.cs` — `IGridCoordinateService` implementation (`Lifetime.Scoped`).
-- `FS1/Assets/Scripts/Game/World/FacilityEditController.cs` — edit-mode flow (drag-move uses `grid.CellToWorld`).
+- `FS1/Assets/Scripts/Game/World/Homestead/FacilitySpawner.cs` — QV-active.
+- `FS1/Assets/Scripts/Game/World/Archive/FacilitySpawnerTopDown.cs` — archive.
+- `FS1/Assets/Scripts/Game/World/Homestead/PassabilityManager.cs` — QV-active (pure C#, DI).
+- `FS1/Assets/Scripts/Game/World/Archive/PassabilityManagerTopDown.cs` — archive (MonoBehaviour singleton).
+- `FS1/Assets/Scripts/Game/World/Coords/GridCoordinateService.cs` — `IGridCoordinateService` implementation (`Lifetime.Scoped`). Namespace `FS1.Game.World.Coords` (avoids collision with `UnityEngine.Grid`).
+- `FS1/Assets/Scripts/Game/World/Homestead/FacilityEditController.cs` — edit-mode flow (drag-move uses `grid.CellToWorld`).
 
 ## Related
 

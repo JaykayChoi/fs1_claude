@@ -15,7 +15,7 @@
 
 ## Coordinate Transform Rules
 
-All cell ↔ world transforms MUST go through `IGridCoordinateService` (`FS1.Game.World`). Manual iso math is forbidden in non-archive code. Verification: `Grep "(x-y)*0.5", "wx + 2*wy"` over `FS1/Assets/Scripts/**/*.cs` excluding `*TopDown.cs` returns 0 matches.
+All cell ↔ world transforms MUST go through `IGridCoordinateService` (`FS1.Game.World.Coords`). Manual iso math is forbidden in non-archive code. The `Coords` namespace exists because `Grid` collides with the Unity built-in `UnityEngine.Grid` component. Verification: `Grep "(x-y)*0.5", "wx + 2*wy"` over `FS1/Assets/Scripts/**/*.cs` excluding `Game/World/Archive/**` returns 0 matches.
 
 `IGridCoordinateService` API (6 methods):
 
