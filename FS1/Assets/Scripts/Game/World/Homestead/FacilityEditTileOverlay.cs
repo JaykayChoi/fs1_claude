@@ -1,5 +1,9 @@
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
+using FS1.Core.Assets;
 
 using FS1.Game.World.Coords;
 
@@ -7,8 +11,8 @@ namespace FS1.Game.World.Homestead
 {
     public sealed class FacilityEditTileOverlay : MonoBehaviour
     {
-        private const string GreenTexturePath = "Art/FacilityEdit/GreenIsoBox";
-        private const string RedTexturePath = "Art/FacilityEdit/RedIsoBox";
+        private const string GreenAddress = "GreenIsoBox";
+        private const string RedAddress = "RedIsoBox";
         private const float TileAlpha = 0.6f;
 
         private GameObject[] tileObjects;
@@ -17,32 +21,35 @@ namespace FS1.Game.World.Homestead
         private int baseSortingOrder;
 
         private PassabilityManager passability;
+        private IAssetLoader assetLoader;
 
         [Inject]
-        public void Construct(PassabilityManager passability)
+        public void Construct(PassabilityManager passability, IAssetLoader assetLoader)
         {
             this.passability = passability;
+            this.assetLoader = assetLoader;
         }
 
-        private void Awake()
+        private async UniTaskVoid Start()
         {
-            var greenTexture = Resources.Load<Texture2D>(GreenTexturePath);
-            var redTexture = Resources.Load<Texture2D>(RedTexturePath);
-
-            if (greenTexture == null)
+            CancellationToken ct = this.GetCancellationTokenOnDestroy();
+            Texture2D greenTexture;
+            Texture2D redTexture;
+            try
             {
-                Debug.LogError("[FacilityEditTileOverlay] GreenBox32 not found at " + GreenTexturePath);
+                greenTexture = await assetLoader.LoadCachedAsync<Texture2D>(GreenAddress, ct);
+                redTexture = await assetLoader.LoadCachedAsync<Texture2D>(RedAddress, ct);
             }
-            else
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (greenTexture != null)
             {
                 greenSprite = CreateSprite(greenTexture);
             }
-
-            if (redTexture == null)
-            {
-                Debug.LogError("[FacilityEditTileOverlay] RedBox32 not found at " + RedTexturePath);
-            }
-            else
+            if (redTexture != null)
             {
                 redSprite = CreateSprite(redTexture);
             }
