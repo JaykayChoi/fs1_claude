@@ -32,19 +32,19 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var {{camel $tableName}}TableAsset = AssetDatabase.LoadAssetAtPath<Cms{{upper $tableName}}Table>("Assets/Scripts/Cms/Resources/Cms/Cms{{upper $tableName}}Table.asset");
+            var {{camel $tableName}}TableAsset = AssetDatabase.LoadAssetAtPath<Cms{{upper $tableName}}Table>("Assets/Scripts/Cms/Tables/Cms{{upper $tableName}}Table.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + ({{camel $tableName}}TableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var {{camel $tableName}}FullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/Cms{{upper $tableName}}Table.asset");
+            var {{camel $tableName}}FullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/Cms{{upper $tableName}}Table.asset");
             Debug.Log("   Full path: " + {{camel $tableName}}FullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists({{camel $tableName}}FullPath));
             {{end}}
             
-            // Test 4: List all assets in Resources/Cms
-            Debug.Log("\n2. Listing all assets in Resources/Cms...");
-            var assetPaths = AssetDatabase.FindAssets("", new[] { "Assets/Scripts/Cms/Resources/Cms" });
+            // Test 4: List all assets in Tables
+            Debug.Log("\n2. Listing all assets in Tables...");
+            var assetPaths = AssetDatabase.FindAssets("", new[] { "Assets/Scripts/Cms/Tables" });
             foreach (var guid in assetPaths)
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);

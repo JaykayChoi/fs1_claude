@@ -546,34 +546,34 @@ namespace FS1.Editor.Cms
                 Debug.Log("✓ CmsManager initialized: " + CmsManager.IsInitialized);
                 
                 Debug.Log("✓ CrewTable rows: " + CmsManager.GetAllCrewRows().Count());
-                Debug.Log("✓ Crew assets loaded from: Scripts/Cms/Resources/Cms/CmsCrewTable.asset");
+                Debug.Log("✓ Crew assets loaded from: Scripts/Cms/Tables/CmsCrewTable.asset");
                 
                 Debug.Log("✓ DefaultFacilityTable rows: " + CmsManager.GetAllDefaultFacilityRows().Count());
-                Debug.Log("✓ DefaultFacility assets loaded from: Scripts/Cms/Resources/Cms/CmsDefaultFacilityTable.asset");
+                Debug.Log("✓ DefaultFacility assets loaded from: Scripts/Cms/Tables/CmsDefaultFacilityTable.asset");
                 
                 Debug.Log("✓ DefaultItemTable rows: " + CmsManager.GetAllDefaultItemRows().Count());
-                Debug.Log("✓ DefaultItem assets loaded from: Scripts/Cms/Resources/Cms/CmsDefaultItemTable.asset");
+                Debug.Log("✓ DefaultItem assets loaded from: Scripts/Cms/Tables/CmsDefaultItemTable.asset");
                 
                 Debug.Log("✓ EnumTextTable rows: " + CmsManager.GetAllEnumTextRows().Count());
-                Debug.Log("✓ EnumText assets loaded from: Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset");
+                Debug.Log("✓ EnumText assets loaded from: Scripts/Cms/Tables/CmsEnumTextTable.asset");
                 
                 Debug.Log("✓ FacilityTable rows: " + CmsManager.GetAllFacilityRows().Count());
-                Debug.Log("✓ Facility assets loaded from: Scripts/Cms/Resources/Cms/CmsFacilityTable.asset");
+                Debug.Log("✓ Facility assets loaded from: Scripts/Cms/Tables/CmsFacilityTable.asset");
                 
                 Debug.Log("✓ GoodsTable rows: " + CmsManager.GetAllGoodsRows().Count());
-                Debug.Log("✓ Goods assets loaded from: Scripts/Cms/Resources/Cms/CmsGoodsTable.asset");
+                Debug.Log("✓ Goods assets loaded from: Scripts/Cms/Tables/CmsGoodsTable.asset");
                 
                 Debug.Log("✓ ItemTable rows: " + CmsManager.GetAllItemRows().Count());
-                Debug.Log("✓ Item assets loaded from: Scripts/Cms/Resources/Cms/CmsItemTable.asset");
+                Debug.Log("✓ Item assets loaded from: Scripts/Cms/Tables/CmsItemTable.asset");
                 
                 Debug.Log("✓ ItemBoxTable rows: " + CmsManager.GetAllItemBoxRows().Count());
-                Debug.Log("✓ ItemBox assets loaded from: Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset");
+                Debug.Log("✓ ItemBox assets loaded from: Scripts/Cms/Tables/CmsItemBoxTable.asset");
                 
                 Debug.Log("✓ PortTable rows: " + CmsManager.GetAllPortRows().Count());
-                Debug.Log("✓ Port assets loaded from: Scripts/Cms/Resources/Cms/CmsPortTable.asset");
+                Debug.Log("✓ Port assets loaded from: Scripts/Cms/Tables/CmsPortTable.asset");
                 
                 Debug.Log("✓ RegionTable rows: " + CmsManager.GetAllRegionRows().Count());
-                Debug.Log("✓ Region assets loaded from: Scripts/Cms/Resources/Cms/CmsRegionTable.asset");
+                Debug.Log("✓ Region assets loaded from: Scripts/Cms/Tables/CmsRegionTable.asset");
                 
                 Debug.Log("✓ Batch mode workflow validated");
                 

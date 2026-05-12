@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Core.Assets;
 using FS1.Models;
 using FS1.Network;
 using UnityEngine;
@@ -13,11 +14,13 @@ namespace FS1.Core
     public class BootstrapController : MonoBehaviour
     {
         private AccountStore accountStore;
+        private IAssetLoader assetLoader;
 
         [Inject]
-        public void Construct(AccountStore accountStore)
+        public void Construct(AccountStore accountStore, IAssetLoader assetLoader)
         {
             this.accountStore = accountStore;
+            this.assetLoader = assetLoader;
         }
 
         private async UniTaskVoid Start()
@@ -41,8 +44,8 @@ namespace FS1.Core
 
             if (!CmsManager.IsInitialized)
             {
-                CmsManager.Initialize();
-                Debug.Log("[Bootstrap] CMS initialized");
+                await CmsManager.InitializeAsync(assetLoader, this.GetCancellationTokenOnDestroy());
+                Debug.Log("[Bootstrap] CMS initialized (async via IAssetLoader)");
             }
         }
 

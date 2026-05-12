@@ -7,7 +7,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FS1.Core.Assets;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace FS1.Cms
 {
@@ -332,8 +338,123 @@ namespace FS1.Cms
         public static CmsRegionTable RegionTable => regionTable;
         
         
+        private const string TablesAssetFolder = "Assets/Scripts/Cms/Tables/";
+
         private static bool isInitialized;
-        
+
+        // ============================================================================
+        // Runtime path: async load via IAssetLoader (Addressables-backed).
+        // Tables resolved via short Addressables address (e.g. "CmsCrewTable").
+        // Cms_Compat group must define these addresses.
+        // ============================================================================
+        public static async UniTask InitializeAsync(IAssetLoader loader, CancellationToken ct = default)
+        {
+            if (isInitialized)
+            {
+                Debug.LogWarning("CMS Manager is already initialized.");
+                return;
+            }
+
+            if (loader == null)
+            {
+                throw new ArgumentNullException(nameof(loader));
+            }
+
+            try
+            {
+                // Parallel load all tables via Addressables, then sync-initialize and resolve FK.
+                
+                async UniTask LoadCrew() { crewTable = await LoadTableAsync<CmsCrewTable>(loader, "CmsCrewTable", ct); }
+                async UniTask LoadDefaultFacility() { defaultFacilityTable = await LoadTableAsync<CmsDefaultFacilityTable>(loader, "CmsDefaultFacilityTable", ct); }
+                async UniTask LoadDefaultItem() { defaultItemTable = await LoadTableAsync<CmsDefaultItemTable>(loader, "CmsDefaultItemTable", ct); }
+                async UniTask LoadEnumText() { enumTextTable = await LoadTableAsync<CmsEnumTextTable>(loader, "CmsEnumTextTable", ct); }
+                async UniTask LoadFacility() { facilityTable = await LoadTableAsync<CmsFacilityTable>(loader, "CmsFacilityTable", ct); }
+                async UniTask LoadGoods() { goodsTable = await LoadTableAsync<CmsGoodsTable>(loader, "CmsGoodsTable", ct); }
+                async UniTask LoadItem() { itemTable = await LoadTableAsync<CmsItemTable>(loader, "CmsItemTable", ct); }
+                async UniTask LoadItemBox() { itemBoxTable = await LoadTableAsync<CmsItemBoxTable>(loader, "CmsItemBoxTable", ct); }
+                async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
+                async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
+
+                var loadTasks = new UniTask[]
+                {
+                    LoadCrew(),
+                    LoadDefaultFacility(),
+                    LoadDefaultItem(),
+                    LoadEnumText(),
+                    LoadFacility(),
+                    LoadGoods(),
+                    LoadItem(),
+                    LoadItemBox(),
+                    LoadPort(),
+                    LoadRegion(),
+                };
+                await UniTask.WhenAll(loadTasks);
+
+                
+                crewTable.Initialize();
+                Debug.Log($"Loaded CrewTable with {crewTable.GetAllRows().Count()} rows");
+                
+                defaultFacilityTable.Initialize();
+                Debug.Log($"Loaded DefaultFacilityTable with {defaultFacilityTable.GetAllRows().Count()} rows");
+                
+                defaultItemTable.Initialize();
+                Debug.Log($"Loaded DefaultItemTable with {defaultItemTable.GetAllRows().Count()} rows");
+                
+                enumTextTable.Initialize();
+                Debug.Log($"Loaded EnumTextTable with {enumTextTable.GetAllRows().Count()} rows");
+                
+                facilityTable.Initialize();
+                Debug.Log($"Loaded FacilityTable with {facilityTable.GetAllRows().Count()} rows");
+                
+                goodsTable.Initialize();
+                Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
+                
+                itemTable.Initialize();
+                Debug.Log($"Loaded ItemTable with {itemTable.GetAllRows().Count()} rows");
+                
+                itemBoxTable.Initialize();
+                Debug.Log($"Loaded ItemBoxTable with {itemBoxTable.GetAllRows().Count()} rows");
+                
+                portTable.Initialize();
+                Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
+                
+                regionTable.Initialize();
+                Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
+                
+
+                ResolveForeignKeys();
+
+                isInitialized = true;
+                Debug.Log("CMS Manager initialized asynchronously via IAssetLoader.");
+            }
+            catch (OperationCanceledException)
+            {
+                Debug.LogWarning("CMS initialization cancelled.");
+                throw;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"Failed to initialize CMS Manager async: {e.Message}");
+                throw;
+            }
+        }
+
+        private static async UniTask<T> LoadTableAsync<T>(IAssetLoader loader, string address, CancellationToken ct)
+            where T : ScriptableObject
+        {
+            T table = await loader.LoadCachedAsync<T>(address, ct);
+            if (table == null)
+            {
+                throw new InvalidOperationException($"Failed to load CMS table at address '{address}'. Verify Cms_Compat group entry exists.");
+            }
+            return table;
+        }
+
+#if UNITY_EDITOR
+        // ============================================================================
+        // Editor-only sync path. Used by Editor tools (CMS menu items, batch mode).
+        // Loads from AssetDatabase directly; does NOT go through Addressables/Resources.
+        // ============================================================================
         public static void Initialize()
         {
             if (isInitialized)
@@ -344,94 +465,92 @@ namespace FS1.Cms
 
             try
             {
-                // Load all ScriptableObject tables from Resources
                 
-                crewTable = Resources.Load<CmsCrewTable>("Cms/CmsCrewTable");
+                crewTable = AssetDatabase.LoadAssetAtPath<CmsCrewTable>(TablesAssetFolder + "CmsCrewTable.asset");
                 if (crewTable == null)
                 {
-                    throw new Exception($"Failed to load CrewTable from Resources/Cms/CmsCrewTable");
+                    throw new Exception($"Failed to load CrewTable at {TablesAssetFolder}CmsCrewTable.asset");
                 }
                 crewTable.Initialize();
                 Debug.Log($"Loaded CrewTable with {crewTable.GetAllRows().Count()} rows");
                 
-                defaultFacilityTable = Resources.Load<CmsDefaultFacilityTable>("Cms/CmsDefaultFacilityTable");
+                defaultFacilityTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFacilityTable>(TablesAssetFolder + "CmsDefaultFacilityTable.asset");
                 if (defaultFacilityTable == null)
                 {
-                    throw new Exception($"Failed to load DefaultFacilityTable from Resources/Cms/CmsDefaultFacilityTable");
+                    throw new Exception($"Failed to load DefaultFacilityTable at {TablesAssetFolder}CmsDefaultFacilityTable.asset");
                 }
                 defaultFacilityTable.Initialize();
                 Debug.Log($"Loaded DefaultFacilityTable with {defaultFacilityTable.GetAllRows().Count()} rows");
                 
-                defaultItemTable = Resources.Load<CmsDefaultItemTable>("Cms/CmsDefaultItemTable");
+                defaultItemTable = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>(TablesAssetFolder + "CmsDefaultItemTable.asset");
                 if (defaultItemTable == null)
                 {
-                    throw new Exception($"Failed to load DefaultItemTable from Resources/Cms/CmsDefaultItemTable");
+                    throw new Exception($"Failed to load DefaultItemTable at {TablesAssetFolder}CmsDefaultItemTable.asset");
                 }
                 defaultItemTable.Initialize();
                 Debug.Log($"Loaded DefaultItemTable with {defaultItemTable.GetAllRows().Count()} rows");
                 
-                enumTextTable = Resources.Load<CmsEnumTextTable>("Cms/CmsEnumTextTable");
+                enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(TablesAssetFolder + "CmsEnumTextTable.asset");
                 if (enumTextTable == null)
                 {
-                    throw new Exception($"Failed to load EnumTextTable from Resources/Cms/CmsEnumTextTable");
+                    throw new Exception($"Failed to load EnumTextTable at {TablesAssetFolder}CmsEnumTextTable.asset");
                 }
                 enumTextTable.Initialize();
                 Debug.Log($"Loaded EnumTextTable with {enumTextTable.GetAllRows().Count()} rows");
                 
-                facilityTable = Resources.Load<CmsFacilityTable>("Cms/CmsFacilityTable");
+                facilityTable = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>(TablesAssetFolder + "CmsFacilityTable.asset");
                 if (facilityTable == null)
                 {
-                    throw new Exception($"Failed to load FacilityTable from Resources/Cms/CmsFacilityTable");
+                    throw new Exception($"Failed to load FacilityTable at {TablesAssetFolder}CmsFacilityTable.asset");
                 }
                 facilityTable.Initialize();
                 Debug.Log($"Loaded FacilityTable with {facilityTable.GetAllRows().Count()} rows");
                 
-                goodsTable = Resources.Load<CmsGoodsTable>("Cms/CmsGoodsTable");
+                goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(TablesAssetFolder + "CmsGoodsTable.asset");
                 if (goodsTable == null)
                 {
-                    throw new Exception($"Failed to load GoodsTable from Resources/Cms/CmsGoodsTable");
+                    throw new Exception($"Failed to load GoodsTable at {TablesAssetFolder}CmsGoodsTable.asset");
                 }
                 goodsTable.Initialize();
                 Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
                 
-                itemTable = Resources.Load<CmsItemTable>("Cms/CmsItemTable");
+                itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(TablesAssetFolder + "CmsItemTable.asset");
                 if (itemTable == null)
                 {
-                    throw new Exception($"Failed to load ItemTable from Resources/Cms/CmsItemTable");
+                    throw new Exception($"Failed to load ItemTable at {TablesAssetFolder}CmsItemTable.asset");
                 }
                 itemTable.Initialize();
                 Debug.Log($"Loaded ItemTable with {itemTable.GetAllRows().Count()} rows");
                 
-                itemBoxTable = Resources.Load<CmsItemBoxTable>("Cms/CmsItemBoxTable");
+                itemBoxTable = AssetDatabase.LoadAssetAtPath<CmsItemBoxTable>(TablesAssetFolder + "CmsItemBoxTable.asset");
                 if (itemBoxTable == null)
                 {
-                    throw new Exception($"Failed to load ItemBoxTable from Resources/Cms/CmsItemBoxTable");
+                    throw new Exception($"Failed to load ItemBoxTable at {TablesAssetFolder}CmsItemBoxTable.asset");
                 }
                 itemBoxTable.Initialize();
                 Debug.Log($"Loaded ItemBoxTable with {itemBoxTable.GetAllRows().Count()} rows");
                 
-                portTable = Resources.Load<CmsPortTable>("Cms/CmsPortTable");
+                portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(TablesAssetFolder + "CmsPortTable.asset");
                 if (portTable == null)
                 {
-                    throw new Exception($"Failed to load PortTable from Resources/Cms/CmsPortTable");
+                    throw new Exception($"Failed to load PortTable at {TablesAssetFolder}CmsPortTable.asset");
                 }
                 portTable.Initialize();
                 Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
                 
-                regionTable = Resources.Load<CmsRegionTable>("Cms/CmsRegionTable");
+                regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(TablesAssetFolder + "CmsRegionTable.asset");
                 if (regionTable == null)
                 {
-                    throw new Exception($"Failed to load RegionTable from Resources/Cms/CmsRegionTable");
+                    throw new Exception($"Failed to load RegionTable at {TablesAssetFolder}CmsRegionTable.asset");
                 }
                 regionTable.Initialize();
                 Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
                 
 
-                // Resolve Foreign Key references
                 ResolveForeignKeys();
 
                 isInitialized = true;
-                Debug.Log("CMS Manager initialized successfully.");
+                Debug.Log("CMS Manager initialized (Editor sync path via AssetDatabase).");
             }
             catch (Exception e)
             {
@@ -439,6 +558,7 @@ namespace FS1.Cms
                 throw;
             }
         }
+#endif
         
         
         public static CmsCrewTable GetCrewTable()

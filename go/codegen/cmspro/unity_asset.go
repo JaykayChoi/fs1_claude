@@ -30,10 +30,12 @@ func (g *UnityAssetGenerator) GenerateScriptableObjects() error {
 	zapper.Info("Unity.exe -projectPath \"{unitypath}\" -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsScriptableObjectImporter.ImportAllCsvBatchMode")
 	zapper.Info("Or use Runner command: \"Unity 배치 모드로 ScriptableObject 생성\"")
 
-	// Create Resources/Cms directory if it doesn't exist for Unity batch mode
-	resourcesCmsPath := path.Join(g.destPath, "Resources", "Cms")
-	if err := os.MkdirAll(resourcesCmsPath, 0755); err != nil {
-		zapper.Warn("Failed to create Resources/Cms directory", "Path", resourcesCmsPath, "Error", err.Error())
+	// Create Tables directory if it doesn't exist for Unity batch mode.
+	// Assets live outside Resources/ so they are not auto-included in the build —
+	// access is exclusively via Addressables/IAssetLoader.
+	tablesPath := path.Join(g.destPath, "Tables")
+	if err := os.MkdirAll(tablesPath, 0755); err != nil {
+		zapper.Warn("Failed to create Tables directory", "Path", tablesPath, "Error", err.Error())
 	}
 
 	return nil

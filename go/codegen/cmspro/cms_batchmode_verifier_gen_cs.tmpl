@@ -40,7 +40,7 @@ namespace FS1.Editor.Cms
                 {{$tableIndex = add $tableIndex 1}}
                 // {{$tableIndex}}. Verify {{upper $tableName}}Table asset
                 Debug.Log("{{$tableIndex}}. Verifying Cms{{upper $tableName}}Table asset...");
-                var {{camel $tableName}}TablePath = "Assets/Scripts/Cms/Resources/Cms/Cms{{upper $tableName}}Table.asset";
+                var {{camel $tableName}}TablePath = "Assets/Scripts/Cms/Tables/Cms{{upper $tableName}}Table.asset";
                 var {{camel $tableName}}Table = AssetDatabase.LoadAssetAtPath<Cms{{upper $tableName}}Table>({{camel $tableName}}TablePath);
                 
                 if ({{camel $tableName}}Table == null)

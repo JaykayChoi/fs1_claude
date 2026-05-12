@@ -21,7 +21,7 @@ namespace FS1.Editor.Cms
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
-        private const string ResourcesCmsPath = "Assets/Scripts/Cms/Resources/Cms/";
+        private const string ResourcesCmsPath = "Assets/Scripts/Cms/Tables/";
         private const string CsvDataPath = "CmsRawData/"; // CSV files are copied here by cmstool with -output unity
         
 
@@ -33,7 +33,7 @@ namespace FS1.Editor.Cms
             {
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Starting import...", 0f);
                 
-                // Create Resources/Cms directory if it doesn't exist
+                // Create Tables directory if it doesn't exist
                 if (!Directory.Exists(ResourcesCmsPath))
                 {
                     Directory.CreateDirectory(ResourcesCmsPath);
@@ -154,7 +154,7 @@ namespace FS1.Editor.Cms
             {
                 Debug.Log("[CMS Batch Mode] Starting CSV import...");
                 
-                // Create Resources/Cms directory if it doesn't exist
+                // Create Tables directory if it doesn't exist
                 if (!Directory.Exists(ResourcesCmsPath))
                 {
                     Directory.CreateDirectory(ResourcesCmsPath);

@@ -40,7 +40,7 @@ namespace FS1.Editor.Cms
                 
                 // 1. Verify CrewTable asset
                 Debug.Log("1. Verifying CmsCrewTable asset...");
-                var crewTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsCrewTable.asset";
+                var crewTablePath = "Assets/Scripts/Cms/Tables/CmsCrewTable.asset";
                 var crewTable = AssetDatabase.LoadAssetAtPath<CmsCrewTable>(crewTablePath);
                 
                 if (crewTable == null)
@@ -68,7 +68,7 @@ namespace FS1.Editor.Cms
                 
                 // 2. Verify DefaultFacilityTable asset
                 Debug.Log("2. Verifying CmsDefaultFacilityTable asset...");
-                var defaultFacilityTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsDefaultFacilityTable.asset";
+                var defaultFacilityTablePath = "Assets/Scripts/Cms/Tables/CmsDefaultFacilityTable.asset";
                 var defaultFacilityTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFacilityTable>(defaultFacilityTablePath);
                 
                 if (defaultFacilityTable == null)
@@ -96,7 +96,7 @@ namespace FS1.Editor.Cms
                 
                 // 3. Verify DefaultItemTable asset
                 Debug.Log("3. Verifying CmsDefaultItemTable asset...");
-                var defaultItemTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsDefaultItemTable.asset";
+                var defaultItemTablePath = "Assets/Scripts/Cms/Tables/CmsDefaultItemTable.asset";
                 var defaultItemTable = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>(defaultItemTablePath);
                 
                 if (defaultItemTable == null)
@@ -124,7 +124,7 @@ namespace FS1.Editor.Cms
                 
                 // 4. Verify EnumTextTable asset
                 Debug.Log("4. Verifying CmsEnumTextTable asset...");
-                var enumTextTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset";
+                var enumTextTablePath = "Assets/Scripts/Cms/Tables/CmsEnumTextTable.asset";
                 var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(enumTextTablePath);
                 
                 if (enumTextTable == null)
@@ -152,7 +152,7 @@ namespace FS1.Editor.Cms
                 
                 // 5. Verify FacilityTable asset
                 Debug.Log("5. Verifying CmsFacilityTable asset...");
-                var facilityTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsFacilityTable.asset";
+                var facilityTablePath = "Assets/Scripts/Cms/Tables/CmsFacilityTable.asset";
                 var facilityTable = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>(facilityTablePath);
                 
                 if (facilityTable == null)
@@ -180,7 +180,7 @@ namespace FS1.Editor.Cms
                 
                 // 6. Verify GoodsTable asset
                 Debug.Log("6. Verifying CmsGoodsTable asset...");
-                var goodsTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsGoodsTable.asset";
+                var goodsTablePath = "Assets/Scripts/Cms/Tables/CmsGoodsTable.asset";
                 var goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(goodsTablePath);
                 
                 if (goodsTable == null)
@@ -208,7 +208,7 @@ namespace FS1.Editor.Cms
                 
                 // 7. Verify ItemTable asset
                 Debug.Log("7. Verifying CmsItemTable asset...");
-                var itemTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsItemTable.asset";
+                var itemTablePath = "Assets/Scripts/Cms/Tables/CmsItemTable.asset";
                 var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(itemTablePath);
                 
                 if (itemTable == null)
@@ -236,7 +236,7 @@ namespace FS1.Editor.Cms
                 
                 // 8. Verify ItemBoxTable asset
                 Debug.Log("8. Verifying CmsItemBoxTable asset...");
-                var itemBoxTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset";
+                var itemBoxTablePath = "Assets/Scripts/Cms/Tables/CmsItemBoxTable.asset";
                 var itemBoxTable = AssetDatabase.LoadAssetAtPath<CmsItemBoxTable>(itemBoxTablePath);
                 
                 if (itemBoxTable == null)
@@ -264,7 +264,7 @@ namespace FS1.Editor.Cms
                 
                 // 9. Verify PortTable asset
                 Debug.Log("9. Verifying CmsPortTable asset...");
-                var portTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsPortTable.asset";
+                var portTablePath = "Assets/Scripts/Cms/Tables/CmsPortTable.asset";
                 var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(portTablePath);
                 
                 if (portTable == null)
@@ -292,7 +292,7 @@ namespace FS1.Editor.Cms
                 
                 // 10. Verify RegionTable asset
                 Debug.Log("10. Verifying CmsRegionTable asset...");
-                var regionTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsRegionTable.asset";
+                var regionTablePath = "Assets/Scripts/Cms/Tables/CmsRegionTable.asset";
                 var regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(regionTablePath);
                 
                 if (regionTable == null)

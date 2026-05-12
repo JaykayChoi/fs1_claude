@@ -7,7 +7,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FS1.Core.Assets;
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace FS1.Cms
 {
@@ -80,8 +86,81 @@ namespace FS1.Cms
         public static Cms{{upper $name}}Table {{upper $name}}Table => {{camel $name}}Table;
         {{end}}
         
+        private const string TablesAssetFolder = "Assets/Scripts/Cms/Tables/";
+
         private static bool isInitialized;
-        
+
+        // ============================================================================
+        // Runtime path: async load via IAssetLoader (Addressables-backed).
+        // Tables resolved via short Addressables address (e.g. "CmsCrewTable").
+        // Cms_Compat group must define these addresses.
+        // ============================================================================
+        public static async UniTask InitializeAsync(IAssetLoader loader, CancellationToken ct = default)
+        {
+            if (isInitialized)
+            {
+                Debug.LogWarning("CMS Manager is already initialized.");
+                return;
+            }
+
+            if (loader == null)
+            {
+                throw new ArgumentNullException(nameof(loader));
+            }
+
+            try
+            {
+                // Parallel load all tables via Addressables, then sync-initialize and resolve FK.
+                {{range $name, $info := .CmsStructs}}
+                async UniTask Load{{upper $name}}() { {{camel $name}}Table = await LoadTableAsync<Cms{{upper $name}}Table>(loader, "Cms{{upper $name}}Table", ct); }
+                {{- end}}
+
+                var loadTasks = new UniTask[]
+                {
+                    {{- range $name, $info := .CmsStructs}}
+                    Load{{upper $name}}(),
+                    {{- end}}
+                };
+                await UniTask.WhenAll(loadTasks);
+
+                {{range $name, $info := .CmsStructs}}
+                {{camel $name}}Table.Initialize();
+                Debug.Log($"Loaded {{upper $name}}Table with {{ "{" }}{{camel $name}}Table.GetAllRows().Count()} rows");
+                {{end}}
+
+                ResolveForeignKeys();
+
+                isInitialized = true;
+                Debug.Log("CMS Manager initialized asynchronously via IAssetLoader.");
+            }
+            catch (OperationCanceledException)
+            {
+                Debug.LogWarning("CMS initialization cancelled.");
+                throw;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"Failed to initialize CMS Manager async: {e.Message}");
+                throw;
+            }
+        }
+
+        private static async UniTask<T> LoadTableAsync<T>(IAssetLoader loader, string address, CancellationToken ct)
+            where T : ScriptableObject
+        {
+            T table = await loader.LoadCachedAsync<T>(address, ct);
+            if (table == null)
+            {
+                throw new InvalidOperationException($"Failed to load CMS table at address '{address}'. Verify Cms_Compat group entry exists.");
+            }
+            return table;
+        }
+
+#if UNITY_EDITOR
+        // ============================================================================
+        // Editor-only sync path. Used by Editor tools (CMS menu items, batch mode).
+        // Loads from AssetDatabase directly; does NOT go through Addressables/Resources.
+        // ============================================================================
         public static void Initialize()
         {
             if (isInitialized)
@@ -92,22 +171,20 @@ namespace FS1.Cms
 
             try
             {
-                // Load all ScriptableObject tables from Resources
                 {{range $name, $info := .CmsStructs}}
-                {{camel $name}}Table = Resources.Load<Cms{{upper $name}}Table>("Cms/Cms{{upper $name}}Table");
+                {{camel $name}}Table = AssetDatabase.LoadAssetAtPath<Cms{{upper $name}}Table>(TablesAssetFolder + "Cms{{upper $name}}Table.asset");
                 if ({{camel $name}}Table == null)
                 {
-                    throw new Exception($"Failed to load {{upper $name}}Table from Resources/Cms/Cms{{upper $name}}Table");
+                    throw new Exception($"Failed to load {{upper $name}}Table at {TablesAssetFolder}Cms{{upper $name}}Table.asset");
                 }
                 {{camel $name}}Table.Initialize();
                 Debug.Log($"Loaded {{upper $name}}Table with {{ "{" }}{{camel $name}}Table.GetAllRows().Count()} rows");
                 {{end}}
 
-                // Resolve Foreign Key references
                 ResolveForeignKeys();
 
                 isInitialized = true;
-                Debug.Log("CMS Manager initialized successfully.");
+                Debug.Log("CMS Manager initialized (Editor sync path via AssetDatabase).");
             }
             catch (Exception e)
             {
@@ -115,6 +192,7 @@ namespace FS1.Cms
                 throw;
             }
         }
+#endif
         
         {{range $name, $info := .CmsStructs}}
         public static Cms{{upper $name}}Table Get{{upper $name}}Table()

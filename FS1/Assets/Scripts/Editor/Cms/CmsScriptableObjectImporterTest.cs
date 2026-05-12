@@ -79,10 +79,10 @@ namespace FS1.Editor.Cms
             Debug.Log("Region.csv 존재: " + regionCsvExists + " (" + regionCsvPath + ")");
             
             
-            // Resources/Cms 디렉토리 확인
-            var resourcesCmsPath = "Assets/Scripts/Cms/Resources/Cms/";
+            // Tables 디렉토리 확인
+            var resourcesCmsPath = "Assets/Scripts/Cms/Tables/";
             var resourcesCmsExists = Directory.Exists(resourcesCmsPath);
-            Debug.Log("Resources/Cms 디렉토리 존재: " + resourcesCmsExists + " (" + resourcesCmsPath + ")");
+            Debug.Log("Tables 디렉토리 존재: " + resourcesCmsExists + " (" + resourcesCmsPath + ")");
             
             
             // CrewTable.asset 파일 확인
@@ -214,17 +214,17 @@ namespace FS1.Editor.Cms
         {
             Debug.Log("=== 클리어 기능 테스트 시작 ===");
             
-            // Resources/Cms 디렉토리 확인
-            var resourcesCmsPath = "Assets/Scripts/Cms/Resources/Cms/";
+            // Tables 디렉토리 확인
+            var resourcesCmsPath = "Assets/Scripts/Cms/Tables/";
             if (!Directory.Exists(resourcesCmsPath))
             {
-                Debug.LogWarning("Resources/Cms 디렉토리가 존재하지 않습니다.");
+                Debug.LogWarning("Tables 디렉토리가 존재하지 않습니다.");
                 return;
             }
             
             // .asset 파일 목록 출력
             var assetFiles = Directory.GetFiles(resourcesCmsPath, "*.asset");
-            Debug.Log("Resources/Cms 디렉토리의 .asset 파일 수: " + assetFiles.Length);
+            Debug.Log("Tables 디렉토리의 .asset 파일 수: " + assetFiles.Length);
             
             foreach (var file in assetFiles)
             {

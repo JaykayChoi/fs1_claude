@@ -32,12 +32,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var crewTableAsset = AssetDatabase.LoadAssetAtPath<CmsCrewTable>("Assets/Scripts/Cms/Resources/Cms/CmsCrewTable.asset");
+            var crewTableAsset = AssetDatabase.LoadAssetAtPath<CmsCrewTable>("Assets/Scripts/Cms/Tables/CmsCrewTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (crewTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var crewFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsCrewTable.asset");
+            var crewFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsCrewTable.asset");
             Debug.Log("   Full path: " + crewFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(crewFullPath));
             
@@ -51,12 +51,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var defaultFacilityTableAsset = AssetDatabase.LoadAssetAtPath<CmsDefaultFacilityTable>("Assets/Scripts/Cms/Resources/Cms/CmsDefaultFacilityTable.asset");
+            var defaultFacilityTableAsset = AssetDatabase.LoadAssetAtPath<CmsDefaultFacilityTable>("Assets/Scripts/Cms/Tables/CmsDefaultFacilityTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (defaultFacilityTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var defaultFacilityFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsDefaultFacilityTable.asset");
+            var defaultFacilityFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsDefaultFacilityTable.asset");
             Debug.Log("   Full path: " + defaultFacilityFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(defaultFacilityFullPath));
             
@@ -70,12 +70,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var defaultItemTableAsset = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>("Assets/Scripts/Cms/Resources/Cms/CmsDefaultItemTable.asset");
+            var defaultItemTableAsset = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>("Assets/Scripts/Cms/Tables/CmsDefaultItemTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (defaultItemTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var defaultItemFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsDefaultItemTable.asset");
+            var defaultItemFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsDefaultItemTable.asset");
             Debug.Log("   Full path: " + defaultItemFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(defaultItemFullPath));
             
@@ -89,12 +89,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var enumTextTableAsset = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>("Assets/Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset");
+            var enumTextTableAsset = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>("Assets/Scripts/Cms/Tables/CmsEnumTextTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (enumTextTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var enumTextFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset");
+            var enumTextFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsEnumTextTable.asset");
             Debug.Log("   Full path: " + enumTextFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(enumTextFullPath));
             
@@ -108,12 +108,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var facilityTableAsset = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>("Assets/Scripts/Cms/Resources/Cms/CmsFacilityTable.asset");
+            var facilityTableAsset = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>("Assets/Scripts/Cms/Tables/CmsFacilityTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (facilityTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var facilityFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsFacilityTable.asset");
+            var facilityFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsFacilityTable.asset");
             Debug.Log("   Full path: " + facilityFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(facilityFullPath));
             
@@ -127,12 +127,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var goodsTableAsset = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>("Assets/Scripts/Cms/Resources/Cms/CmsGoodsTable.asset");
+            var goodsTableAsset = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>("Assets/Scripts/Cms/Tables/CmsGoodsTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (goodsTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var goodsFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsGoodsTable.asset");
+            var goodsFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsGoodsTable.asset");
             Debug.Log("   Full path: " + goodsFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(goodsFullPath));
             
@@ -146,12 +146,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var itemTableAsset = AssetDatabase.LoadAssetAtPath<CmsItemTable>("Assets/Scripts/Cms/Resources/Cms/CmsItemTable.asset");
+            var itemTableAsset = AssetDatabase.LoadAssetAtPath<CmsItemTable>("Assets/Scripts/Cms/Tables/CmsItemTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (itemTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var itemFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsItemTable.asset");
+            var itemFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsItemTable.asset");
             Debug.Log("   Full path: " + itemFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(itemFullPath));
             
@@ -165,12 +165,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var itemBoxTableAsset = AssetDatabase.LoadAssetAtPath<CmsItemBoxTable>("Assets/Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset");
+            var itemBoxTableAsset = AssetDatabase.LoadAssetAtPath<CmsItemBoxTable>("Assets/Scripts/Cms/Tables/CmsItemBoxTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (itemBoxTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var itemBoxFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset");
+            var itemBoxFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsItemBoxTable.asset");
             Debug.Log("   Full path: " + itemBoxFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(itemBoxFullPath));
             
@@ -184,12 +184,12 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var portTableAsset = AssetDatabase.LoadAssetAtPath<CmsPortTable>("Assets/Scripts/Cms/Resources/Cms/CmsPortTable.asset");
+            var portTableAsset = AssetDatabase.LoadAssetAtPath<CmsPortTable>("Assets/Scripts/Cms/Tables/CmsPortTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (portTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var portFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsPortTable.asset");
+            var portFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsPortTable.asset");
             Debug.Log("   Full path: " + portFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(portFullPath));
             
@@ -203,19 +203,19 @@ namespace FS1.Editor.Cms
             
             // Test 2: Try loading with AssetDatabase
             Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var regionTableAsset = AssetDatabase.LoadAssetAtPath<CmsRegionTable>("Assets/Scripts/Cms/Resources/Cms/CmsRegionTable.asset");
+            var regionTableAsset = AssetDatabase.LoadAssetAtPath<CmsRegionTable>("Assets/Scripts/Cms/Tables/CmsRegionTable.asset");
             Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (regionTableAsset == null ? "NULL" : "SUCCESS"));
             
             // Test 3: Check if file exists
             Debug.Log("   Checking file existence...");
-            var regionFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Resources/Cms/CmsRegionTable.asset");
+            var regionFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsRegionTable.asset");
             Debug.Log("   Full path: " + regionFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(regionFullPath));
             
             
-            // Test 4: List all assets in Resources/Cms
-            Debug.Log("\n2. Listing all assets in Resources/Cms...");
-            var assetPaths = AssetDatabase.FindAssets("", new[] { "Assets/Scripts/Cms/Resources/Cms" });
+            // Test 4: List all assets in Tables
+            Debug.Log("\n2. Listing all assets in Tables...");
+            var assetPaths = AssetDatabase.FindAssets("", new[] { "Assets/Scripts/Cms/Tables" });
             foreach (var guid in assetPaths)
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);

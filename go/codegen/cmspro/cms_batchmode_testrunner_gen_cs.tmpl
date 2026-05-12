@@ -99,7 +99,7 @@ namespace FS1.Editor.Cms
                 Debug.Log("✓ CmsManager initialized: " + CmsManager.IsInitialized);
                 {{range $tableName, $tableInfo := .CmsStructs}}
                 Debug.Log("✓ {{upper $tableName}}Table rows: " + CmsManager.GetAll{{upper $tableName}}Rows().Count());
-                Debug.Log("✓ {{upper $tableName}} assets loaded from: Scripts/Cms/Resources/Cms/Cms{{upper $tableName}}Table.asset");
+                Debug.Log("✓ {{upper $tableName}} assets loaded from: Scripts/Cms/Tables/Cms{{upper $tableName}}Table.asset");
                 {{end}}
                 Debug.Log("✓ Batch mode workflow validated");
                 
