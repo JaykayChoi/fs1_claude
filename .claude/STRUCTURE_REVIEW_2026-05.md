@@ -37,6 +37,37 @@
 | 14 | Test 폴더 정비 (Diagnostics 분리) | `Tests/` 13 파일 중 NUnit `[Test]` 와 `Debug.Log` 진단 스크립트 혼재 — Diagnostics 만 `Editor/Diagnostics/` 로 분리 |
 | 15 | .md 문서 동기화 (§6 인벤토리) | 본 정비 후 기존 `.claude/rules/CLIENT_RULE.md`, `DI_GUIDE.md`, `NETWORK_API_GUIDE.md`, memory 문서가 모두 stale → 신규 패턴 미반영 시 옛 패턴으로 회귀 |
 
+### 진행 상황 (2026-05-13 기준)
+
+| # | Pillar | 상태 | 커밋 | 비고 |
+|---|---|---|---|---|
+| 1 | 폴더 정비 | ✅ 완료 | a9a1b39 | Game/World 3분할 (Coords/Homestead/Archive), Editor 통합 (Menus/Diagnostics/OceanMap), 신규 경로 (Core/Assets, Network/Clients) |
+| 2 | NetworkClientBase + ILobbyClient | ✅ 완료 | a9a1b39 | ClientNetwork 삭제, NetworkClientBase abstract + ILobbyClient 단일 구현체 |
+| 3 | Store IDisposable + Unsubscribe | ✅ 완료 | a9a1b39 | 4개 Store (Account/Item/Facility/Crew) IDisposable + Dispose 에서 eventBus.Unsubscribe + lobby.OnSessionExpired -= |
+| 4 | IGameSceneService + LoginLifetimeScope | ✅ 완료 | a9a1b39 + 948a990 | LoginLifetimeScope GameObject 배치 + Configure 에 LoginView/LoginViewModel 등록 |
+| 5 | UniTask 마이그레이션 | ✅ 완료 | a9a1b39 | Task → UniTask 전면, async void 가드, UniTaskCompletionSource.TrySetResult |
+| 6 | ConsoleCommand Dev/Editor 격리 | ✅ 완료 | a9a1b39 | `#if UNITY_EDITOR \|\| DEVELOPMENT_BUILD` 가드 추가, Shipping 빌드 치트 노출 차단 |
+| 7 | MainView/ProductionPopup 분할 | ⚠ 부분 완료 | c513b47 | ProductionPopup Mock data → ViewModel 이동만 적용. **MainView Section 4분할 (BuildCatalog/Storage/ChatStrip/MainNavButtons) deferred** — 922 라인 lifecycle hook 강결합, 별도 세션 (~3-4시간) 필요 |
+| 8 | FacilityClickHandler statics → State | ✅ 완료 | a9a1b39 + 4498392 | 11 static → InteractionState (신규) + FacilityEditState 확장. FacilitySpawner 가 resolver.Inject(handler) 동적 DI. 입력 누수 후속 수정 (FacilityClickHandler.IsPointerOverUIToolkit 조상 chain walk) |
+| 9 | State convention 슬림화 | ✅ 완료 | a9a1b39 | BuildCatalogState 3 파일 → 1 파일, FacilityEditState 3 파일 → 1 파일 + dead TileX/TileY/SetPosition 제거 |
+| 10 | IAssetLoader + Addressables Group | ⚠ Phase A 완료 | 6661421 + 907bb28 | Cms_Compat (10 entries) + Resources_Compat (5 entries — Art/Config/OceanMap/Data/World) Addressables 그룹 등록. **Phase B (22 production callsite Resources.Load → IAssetLoader 비동기 변환) deferred** — sync→async 캐스케이드 + 주소 매핑 callsite 당 20-30분 소요 |
+| 11 | OceanPathfinder GC 버퍼 | ✅ 완료 | a9a1b39 | static reuse buffer (MinHeap.Clear, gScore/cameFrom/closed Dictionary 재사용) + FindPath/FindNearestNavigable 양쪽 적용 + ReconstructPath/SmoothPath dest 버퍼 패턴 |
+| 12 | ICameraController interface | ❌ skip | 0559374 | 도입 시도했으나 소비자 0건 dead abstraction 으로 revert. 두 카메라 (CameraFollow/OceanCamera) 표면이 너무 달라 자연스러운 공통 추상이 안 됨. 추후 실 소비자 발생 시점에 재도입 검토 |
+| 13 | HudManager/IHudView 정리 | ✅ 완료 | a9a1b39 | IHudView 삭제, HudManager.NavigateTo dead code 제거 |
+| 14 | Test 폴더 정비 (Diagnostics 분리) | ✅ 완료 | a9a1b39 | Tests/ → Editor/Diagnostics/ 이동 (13 파일) |
+| 15 | .md 문서 동기화 | ✅ 완료 | 00825ee + 6661421 | NETWORK_API_GUIDE / project_client_network / DI_GUIDE / tile_grid_system / facility_anchor_convention / CLIENT_RULE 갱신. Unity Editor 씬/빌드 설정 (LoginLifetimeScope 배치 / IslandScene 빌드 제외 / ClientNetworkBootstrap 배치 / Cms_Compat 그룹) 동반 적용 |
+
+**부수 산출물:**
+- `.claude/rules/UI_TOOLKIT.md` 신규 (커밋 `ffad2e4`) — `paths: ["**/*.uxml", "**/*.uss"]` 한정. ScrollView 작성 시 UXML 의 `touch-scroll-type="Elastic"` + C# 커스텀 마우스 드래그 핸들러 (`pointerType == touch` early-return, `scrollOffset` clamp, popup backdrop 보호) 의무 명시.
+- ScrollView 4개 (ProductionPopup×2, MainView 빌드카탈로그×2, ConsoleCommand) 에 `touch-scroll-type="Elastic"` UXML 속성 + 커스텀 드래그 핸들러 터치 패스스루 (커밋 `b931960`).
+- ProductionPopup 캐시 인스턴스 재오픈 시 `scrollOffset = Vector2.zero` 리셋 (커밋 `4498392`).
+- ProductionPopup 빈 영역 입력 누수 차단 (`IsPointerOverUIToolkit` 조상 chain walk, 커밋 `4498392`).
+- 마우스 드래그 over-scroll hard clamp (커밋 `e737cd3`).
+
+**검증:**
+- 모든 commit 컴파일 클린 (`unity-cli console --type error` → `[]`)
+- 사용자 Play mode 진입 검증 통과 (Login → Homestead → ProductionPopup → 시설 클릭/드래그/카메라 이동/스크롤 정상)
+
 ---
 
 ## 1. 정비 후 폴더 구조
