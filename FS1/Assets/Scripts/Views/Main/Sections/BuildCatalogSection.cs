@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
 using FS1.Cms;
+using FS1.Core.Assets;
 using FS1.Core.Toast;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
@@ -33,11 +36,15 @@ namespace FS1.Views.Main.Sections
             public Texture2D PriceIconTexture;
         }
 
-        private const string FacilityTexturePath = "Art/Facility/";
-        private const string ItemTexturePath = "Art/Items/";
-
         private readonly IInteractionState interaction;
+        private readonly IAssetLoader assetLoader;
         private readonly LocalizedString storageLabel;
+
+        private readonly Dictionary<string, Texture2D> facilityTextureCache =
+            new Dictionary<string, Texture2D>();
+        private readonly Dictionary<string, Texture2D> itemTextureCache =
+            new Dictionary<string, Texture2D>();
+        private CancellationTokenSource teardownCts;
 
         private VisualElement buildCatalogPanel;
         private Button buildCatalogBackButton;
@@ -51,10 +58,11 @@ namespace FS1.Views.Main.Sections
         private bool isBuying;
 
         public BuildCatalogSection(VisualElement root, MainViewModel viewModel,
-            IInteractionState interaction, LocalizedString storageLabel)
+            IInteractionState interaction, IAssetLoader assetLoader, LocalizedString storageLabel)
             : base(root, viewModel)
         {
             this.interaction = interaction;
+            this.assetLoader = assetLoader;
             this.storageLabel = storageLabel;
         }
 
@@ -73,7 +81,8 @@ namespace FS1.Views.Main.Sections
                 Debug.LogWarning("[MainView] storageLabel LocalizedString not assigned in Inspector.");
             }
 
-            PopulateBuildCatalog();
+            teardownCts = new CancellationTokenSource();
+            PreloadAndPopulateAsync(teardownCts.Token).Forget();
             if (buildCatalogItemScroll != null)
             {
                 SetupDragScroll(buildCatalogItemScroll);
@@ -88,6 +97,84 @@ namespace FS1.Views.Main.Sections
             if (storageLabel != null)
             {
                 storageLabel.StringChanged -= OnStorageLabelChanged;
+            }
+            if (teardownCts != null)
+            {
+                teardownCts.Cancel();
+                teardownCts.Dispose();
+                teardownCts = null;
+            }
+        }
+
+        private async UniTaskVoid PreloadAndPopulateAsync(CancellationToken ct)
+        {
+            var facilityAddresses = new HashSet<string>();
+            var itemAddresses = new HashSet<string>();
+            foreach (CmsFacilityRow facility in CmsManager.GetAllFacilityRows())
+            {
+                if (!string.IsNullOrEmpty(facility.Sprite))
+                {
+                    facilityAddresses.Add(facility.Sprite);
+                }
+                if (facility.MaterialItemNosRows != null && facility.MaterialItemNosRows.Count > 0
+                    && !string.IsNullOrEmpty(facility.MaterialItemNosRows[0].Image))
+                {
+                    itemAddresses.Add(facility.MaterialItemNosRows[0].Image);
+                }
+            }
+
+            var tasks = new List<UniTask>();
+            foreach (string addr in facilityAddresses)
+            {
+                tasks.Add(LoadFacilityTextureAsync(addr, ct));
+            }
+            foreach (string addr in itemAddresses)
+            {
+                tasks.Add(LoadItemTextureAsync(addr, ct));
+            }
+
+            try
+            {
+                await UniTask.WhenAll(tasks);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            PopulateBuildCatalog();
+        }
+
+        private async UniTask LoadFacilityTextureAsync(string address, CancellationToken ct)
+        {
+            // 정적 스프라이트 → 정확한 주소에서 Texture2D 가 잡힌다.
+            // 애니메이션 facility 는 base 주소가 controller 라 첫 프레임(_1) 으로 폴백한다.
+            Texture2D tex = await TryLoadTexture(address, ct);
+            if (tex == null)
+            {
+                tex = await TryLoadTexture(address + "_1", ct);
+            }
+            facilityTextureCache[address] = tex;
+        }
+
+        private async UniTask LoadItemTextureAsync(string address, CancellationToken ct)
+        {
+            itemTextureCache[address] = await TryLoadTexture(address, ct);
+        }
+
+        private async UniTask<Texture2D> TryLoadTexture(string address, CancellationToken ct)
+        {
+            try
+            {
+                return await assetLoader.LoadCachedAsync<Texture2D>(address, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 
@@ -314,7 +401,7 @@ namespace FS1.Views.Main.Sections
             }
         }
 
-        private static CatalogItem BuildCatalogItem(CmsFacilityRow facility)
+        private CatalogItem BuildCatalogItem(CmsFacilityRow facility)
         {
             string name = facility.ItemNoRow?.Name ?? string.Empty;
 
@@ -322,20 +409,17 @@ namespace FS1.Views.Main.Sections
             bool hasMaterial = facility.MaterialItemNosRows != null && facility.MaterialItemNosRows.Count > 0;
             int costAmount = hasMaterial ? facility.MaterialItemAmounts[0] : 0;
 
-            // TEMP: Facility CMS의 Sprite 필드를 아이콘으로 임시 사용. 추후 전용 UI 아이콘으로 교체 예정.
-            // 애니메이션 시설물은 {sprite} 경로에 AnimatorController만 있고 Texture2D가 없으므로
-            // {sprite}_1 (첫 프레임)을 폴백으로 시도한다.
             Texture2D facilityTexture = null;
             if (!string.IsNullOrEmpty(facility.Sprite))
             {
-                facilityTexture = Resources.Load<Texture2D>(FacilityTexturePath + facility.Sprite)
-                    ?? Resources.Load<Texture2D>(FacilityTexturePath + facility.Sprite + "_1");
+                facilityTextureCache.TryGetValue(facility.Sprite, out facilityTexture);
             }
 
-            // TEMP: 가격 아이콘은 첫 번째 재료 아이템의 Image를 사용. 추후 다수 재료 지원 예정.
-            Texture2D priceIconTexture = hasMaterial && !string.IsNullOrEmpty(facility.MaterialItemNosRows[0].Image)
-                ? Resources.Load<Texture2D>(ItemTexturePath + facility.MaterialItemNosRows[0].Image)
-                : null;
+            Texture2D priceIconTexture = null;
+            if (hasMaterial && !string.IsNullOrEmpty(facility.MaterialItemNosRows[0].Image))
+            {
+                itemTextureCache.TryGetValue(facility.MaterialItemNosRows[0].Image, out priceIconTexture);
+            }
 
             return new CatalogItem
             {

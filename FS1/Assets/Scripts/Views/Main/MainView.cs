@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Localization;
 using UnityEngine.UIElements;
 using FS1.Cms;
+using FS1.Core.Assets;
 using FS1.Core.DI;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
@@ -28,6 +29,7 @@ namespace FS1.Views.Main
         private IGameSceneService gameScene;
         private IInteractionState interaction;
         private IReadOnlyFacilityEditState facilityEditState;
+        private IAssetLoader assetLoader;
 
         private HudHeaderSection hudHeader;
         private ChatSection chat;
@@ -35,7 +37,7 @@ namespace FS1.Views.Main
         private BuildCatalogSection buildCatalog;
 
         [Inject]
-        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState)
+        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader)
         {
             this.viewModel = viewModel;
             this.popupManager = popupManager;
@@ -44,6 +46,7 @@ namespace FS1.Views.Main
             this.gameScene = gameScene;
             this.interaction = interaction;
             this.facilityEditState = facilityEditState;
+            this.assetLoader = assetLoader;
         }
 
         private void Start()
@@ -62,7 +65,7 @@ namespace FS1.Views.Main
             hudHeader = new HudHeaderSection(root, viewModel);
             chat = new ChatSection(root, viewModel);
             navButtons = new NavButtonsSection(root, viewModel, gameScene);
-            buildCatalog = new BuildCatalogSection(root, viewModel, interaction, storageLabel);
+            buildCatalog = new BuildCatalogSection(root, viewModel, interaction, assetLoader, storageLabel);
 
             hudHeader.Setup();
             chat.Setup();

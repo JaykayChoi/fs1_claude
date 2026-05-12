@@ -1,6 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using FS1.Cms;
+using FS1.Core.Assets;
 using FS1.Core.Utility;
 using FS1.Models;
 using VContainer;
@@ -14,15 +18,13 @@ namespace FS1.Game.World.Homestead
     /// <summary>
     /// Homestead/QV facility spawner. Reads CMS DefaultFacility rows + FacilityStore
     /// owned facilities, instantiates the generic facility prefab through
-    /// IObjectResolver, swaps the sprite from Resources (with PlaceholderSprites
+    /// IObjectResolver, swaps the sprite through IAssetLoader (with PlaceholderSprites
     /// fallback for the 6 deleted art assets), and blocks the footprint via
     /// PassabilityManager. All cell <-> world transforms go through
     /// IGridCoordinateService.
     /// </summary>
     public sealed class FacilitySpawner : MonoBehaviour
     {
-        private const string SpritePath = "Art/Facility/";
-
         [SerializeField] private Transform facilityRoot;
         [SerializeField] private GameObject facilityPrefab;
 
@@ -31,10 +33,16 @@ namespace FS1.Game.World.Homestead
         private IGridCoordinateService grid;
         private PassabilityManager passability;
         private IObjectResolver resolver;
+        private IAssetLoader assetLoader;
         private bool spawned;
 
         private readonly Dictionary<FacilityId, GameObject> facilityObjects =
             new Dictionary<FacilityId, GameObject>();
+
+        private readonly Dictionary<string, RuntimeAnimatorController> controllerCache =
+            new Dictionary<string, RuntimeAnimatorController>();
+        private readonly Dictionary<string, Sprite> spriteCache =
+            new Dictionary<string, Sprite>();
 
         [Inject]
         public void Construct(
@@ -42,13 +50,15 @@ namespace FS1.Game.World.Homestead
             IFacilityStore facilityStore,
             IGridCoordinateService grid,
             PassabilityManager passability,
-            IObjectResolver resolver)
+            IObjectResolver resolver,
+            IAssetLoader assetLoader)
         {
             this.cms = cms;
             this.facilityStore = facilityStore;
             this.grid = grid;
             this.passability = passability;
             this.resolver = resolver;
+            this.assetLoader = assetLoader;
         }
 
         public bool TryGetFacilityObject(FacilityId id, out GameObject go)
@@ -102,7 +112,7 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            SpawnAllOnce();
+            SpawnAllAsync(this.GetCancellationTokenOnDestroy()).Forget();
         }
 
         private void OnFacilityStoreLoaded()
@@ -112,7 +122,80 @@ namespace FS1.Game.World.Homestead
                 return;
             }
             facilityStore.Loaded -= OnFacilityStoreLoaded;
+            SpawnAllAsync(this.GetCancellationTokenOnDestroy()).Forget();
+        }
+
+        private async UniTaskVoid SpawnAllAsync(CancellationToken ct)
+        {
+            var addresses = new HashSet<string>();
+            foreach (CmsDefaultFacilityRow row in CmsManager.GetAllDefaultFacilityRows())
+            {
+                if (row.IsOwned || row.FacilityNoRow == null)
+                {
+                    continue;
+                }
+                if (!string.IsNullOrEmpty(row.FacilityNoRow.Sprite))
+                {
+                    addresses.Add(row.FacilityNoRow.Sprite);
+                }
+            }
+            if (facilityStore != null)
+            {
+                foreach (var f in facilityStore.Facilities)
+                {
+                    if (f.State < EFacilityState.Placed) continue;
+                    CmsFacilityRow facility = CmsManager.GetFacility(f.No);
+                    if (facility != null && !string.IsNullOrEmpty(facility.Sprite))
+                    {
+                        addresses.Add(facility.Sprite);
+                    }
+                }
+            }
+
+            var loadTasks = new List<UniTask>();
+            foreach (string addr in addresses)
+            {
+                loadTasks.Add(LoadFacilityArtAsync(addr, ct));
+            }
+            try
+            {
+                await UniTask.WhenAll(loadTasks);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
             SpawnAllOnce();
+        }
+
+        private async UniTask LoadFacilityArtAsync(string address, CancellationToken ct)
+        {
+            try
+            {
+                var controller = await assetLoader.LoadCachedAsync<RuntimeAnimatorController>(address, ct);
+                if (controller != null)
+                {
+                    controllerCache[address] = controller;
+                    return;
+                }
+            }
+            catch (Exception)
+            {
+                // Not a controller — fall through to sprite.
+            }
+            try
+            {
+                var sprite = await assetLoader.LoadCachedAsync<Sprite>(address, ct);
+                if (sprite != null)
+                {
+                    spriteCache[address] = sprite;
+                }
+            }
+            catch (Exception)
+            {
+                // No sprite either — PlaceholderSprites will be used at spawn time.
+            }
         }
 
         private void SpawnAllOnce()
@@ -197,12 +280,10 @@ namespace FS1.Game.World.Homestead
             sr.sortingLayerName = SortingLayerUtil.GameplayYSort;
             sr.spriteSortPoint = SpriteSortPoint.Pivot;
 
-            string resourcePath = SpritePath + facility.Sprite;
             // Animator first (e.g. Facility_Deco_AdvancedChristmasTree.controller),
             // fall back to static Sprite, then PlaceholderSprites for deleted art.
-            RuntimeAnimatorController controller =
-                Resources.Load<RuntimeAnimatorController>(resourcePath);
-            if (controller != null)
+            if (!string.IsNullOrEmpty(facility.Sprite)
+                && controllerCache.TryGetValue(facility.Sprite, out RuntimeAnimatorController controller))
             {
                 Animator animator = instance.GetComponent<Animator>();
                 if (animator == null)
@@ -211,10 +292,14 @@ namespace FS1.Game.World.Homestead
                 }
                 animator.runtimeAnimatorController = controller;
             }
+            else if (!string.IsNullOrEmpty(facility.Sprite)
+                && spriteCache.TryGetValue(facility.Sprite, out Sprite art))
+            {
+                sr.sprite = art;
+            }
             else
             {
-                Sprite art = Resources.Load<Sprite>(resourcePath);
-                sr.sprite = art != null ? art : PlaceholderSprites.For(facility.Sprite);
+                sr.sprite = PlaceholderSprites.For(facility.Sprite);
             }
 
             Vector3Int anchor = new Vector3Int(posX, posY, 0);
