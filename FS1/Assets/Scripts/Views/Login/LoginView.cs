@@ -1,7 +1,10 @@
+using System;
+using System.Threading;
 using UnityEngine;
 using Cysharp.Threading.Tasks;
 using UnityEngine.UIElements;
 using VContainer;
+using FS1.Core.Assets;
 using FS1.ViewModels.Login;
 
 namespace FS1.Views.Login
@@ -10,11 +13,13 @@ namespace FS1.Views.Login
     public sealed class LoginView : MonoBehaviour
     {
         private LoginViewModel viewModel;
+        private IAssetLoader assetLoader;
 
         [Inject]
-        public void Construct(LoginViewModel viewModel)
+        public void Construct(LoginViewModel viewModel, IAssetLoader assetLoader)
         {
             this.viewModel = viewModel;
+            this.assetLoader = assetLoader;
         }
         private VisualElement root;
 
@@ -28,10 +33,9 @@ namespace FS1.Views.Login
         [SerializeField]
         private Texture2D backgroundImage;
 
-        private const string BackgroundPath =
-            "Art/UI/Backgrounds/tropical-beach-bg";
+        private const string BackgroundAddress = "tropical-beach-bg";
 
-        private void Start()
+        private async UniTaskVoid Start()
         {
             if (viewModel == null)
             {
@@ -40,11 +44,19 @@ namespace FS1.Views.Login
             }
             root = GetComponent<UIDocument>().rootVisualElement;
             QueryElements();
-            SetupBackground();
             SetupButtonGradient();
-            SetupSocialIcons();
             SetupPlaceholders();
             BindEvents();
+
+            CancellationToken ct = this.GetCancellationTokenOnDestroy();
+            try
+            {
+                await SetupBackgroundAsync(ct);
+                await SetupSocialIconsAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+            }
         }
 
         private void OnDestroy()
@@ -66,11 +78,11 @@ namespace FS1.Views.Login
             backgroundElement = root.Q<VisualElement>("login__background");
         }
 
-        private void SetupBackground()
+        private async UniTask SetupBackgroundAsync(CancellationToken ct)
         {
             if (backgroundImage == null)
             {
-                backgroundImage = Resources.Load<Texture2D>(BackgroundPath);
+                backgroundImage = await assetLoader.LoadCachedAsync<Texture2D>(BackgroundAddress, ct);
             }
 
             if (backgroundImage != null && backgroundElement != null)
@@ -111,16 +123,16 @@ namespace FS1.Views.Login
                 new StyleColor(StyleKeyword.None);
         }
 
-        private void SetupSocialIcons()
+        private async UniTask SetupSocialIconsAsync(CancellationToken ct)
         {
-            LoadIcon("login__google-button", "Art/UI/Icons/btn-google");
-            LoadIcon("login__apple-button", "Art/UI/Icons/btn-apple");
-            LoadIcon("login__facebook-button", "Art/UI/Icons/btn-facebook");
-            LoadIcon("login__language-icon", "Art/UI/Icons/icon-globe");
-            LoadIcon("login__settings-icon", "Art/UI/Icons/icon-settings");
+            await LoadIconAsync("login__google-button", "btn-google", ct);
+            await LoadIconAsync("login__apple-button", "btn-apple", ct);
+            await LoadIconAsync("login__facebook-button", "btn-facebook", ct);
+            await LoadIconAsync("login__language-icon", "icon-globe", ct);
+            await LoadIconAsync("login__settings-icon", "icon-settings", ct);
         }
 
-        private void LoadIcon(string elementName, string resourcePath)
+        private async UniTask LoadIconAsync(string elementName, string address, CancellationToken ct)
         {
             var element = root.Q<VisualElement>(elementName);
             if (element == null)
@@ -128,7 +140,7 @@ namespace FS1.Views.Login
                 return;
             }
 
-            var texture = Resources.Load<Texture2D>(resourcePath);
+            var texture = await assetLoader.LoadCachedAsync<Texture2D>(address, ct);
             if (texture != null)
             {
                 element.style.backgroundImage = new StyleBackground(texture);
