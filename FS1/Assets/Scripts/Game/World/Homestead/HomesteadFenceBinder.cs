@@ -1,6 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
+using FS1.Core.Assets;
 using FS1.Core.Config;
 
 using FS1.Game.World.Coords;
@@ -19,26 +23,49 @@ namespace FS1.Game.World.Homestead
         private IOwnedAreaService ownedArea;
         private IGridCoordinateService grid;
         private PassabilityManager passability;
+        private IAssetLoader assetLoader;
+
+        private Sprite sideSprite;
+        private Sprite topSprite;
+        private Sprite cornerLeftSprite;
+        private Sprite cornerRightSprite;
+        private bool subscribedToBounds;
+
         private readonly List<GameObject> fenceObjects = new List<GameObject>();
         private readonly List<BoundsInt> blockedBounds = new List<BoundsInt>();
 
         [Inject]
-        public void Construct(IOwnedAreaService ownedArea, IGridCoordinateService grid, PassabilityManager passability)
+        public void Construct(IOwnedAreaService ownedArea, IGridCoordinateService grid, PassabilityManager passability, IAssetLoader assetLoader)
         {
             this.ownedArea = ownedArea;
             this.grid = grid;
             this.passability = passability;
-            ownedArea.BoundsChanged += OnBoundsChanged;
+            this.assetLoader = assetLoader;
         }
 
-        private void Start()
+        private async UniTaskVoid Start()
         {
+            CancellationToken ct = this.GetCancellationTokenOnDestroy();
+            try
+            {
+                sideSprite = await assetLoader.LoadCachedAsync<Sprite>(sideFenceSpriteName, ct);
+                topSprite = await assetLoader.LoadCachedAsync<Sprite>(topFenceSpriteName, ct);
+                cornerLeftSprite = await assetLoader.LoadCachedAsync<Sprite>(cornerLeftSpriteName, ct);
+                cornerRightSprite = await assetLoader.LoadCachedAsync<Sprite>(cornerRightSpriteName, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            ownedArea.BoundsChanged += OnBoundsChanged;
+            subscribedToBounds = true;
             ApplyAll(ownedArea.CurrentBounds);
         }
 
         private void OnDestroy()
         {
-            if (ownedArea != null)
+            if (subscribedToBounds && ownedArea != null)
             {
                 ownedArea.BoundsChanged -= OnBoundsChanged;
             }
@@ -131,11 +158,6 @@ namespace FS1.Game.World.Homestead
 
         private void PlaceFences(BoundsInt bounds)
         {
-            Sprite sideSprite = Resources.Load<Sprite>("Art/BoundaryFence/" + sideFenceSpriteName);
-            Sprite topSprite = Resources.Load<Sprite>("Art/BoundaryFence/" + topFenceSpriteName);
-            Sprite cornerLeftSprite = Resources.Load<Sprite>("Art/BoundaryFence/" + cornerLeftSpriteName);
-            Sprite cornerRightSprite = Resources.Load<Sprite>("Art/BoundaryFence/" + cornerRightSpriteName);
-
             // Left border: x = xMin-1, y from yMin to yMax-1 (NW direction on screen)
             for (int y = bounds.yMin; y < bounds.yMax; y++)
             {
