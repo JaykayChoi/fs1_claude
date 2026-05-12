@@ -1,10 +1,13 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FS1.Core.Assets;
 using FS1.Core.Config;
 using FS1.Game.Ocean.Data;
 using FS1.Game.Ocean.Rendering;
 using UnityEngine;
+using VContainer;
 
 namespace FS1.Game.Ocean
 {
@@ -27,18 +30,13 @@ namespace FS1.Game.Ocean
         [SerializeField]
         private ShipRenderer shipRenderer;
 
-        [Header("Resources")]
-        [SerializeField]
-        private string tilesetResourcePath = "OceanMap/worldTileset";
-
-        [SerializeField]
-        private string shipSpriteResourcePath = "OceanMap/worldShips";
-
-        [SerializeField]
-        private string portDatabaseResourcePath = "OceanMap/PortDatabase";
-
-        [SerializeField]
-        private string portOverridesResourcePath = "OceanMap/Ports";
+        private const string GameConfigAddress = "GameConfig";
+        private const string WorldTilemapAddress = "worldTilemap";
+        private const string WindsCurrentAddress = "windsCurrent";
+        private const string WorldTilesetAddress = "worldTileset";
+        private const string WorldShipsAddress = "worldShips";
+        private const string PortDatabaseAddress = "PortDatabase";
+        private const string PortsCsvAddress = "Ports";
 
         // Default A* snap radius used when a port has no override in Ports.csv.
         private const int DefaultPortSnapRadius = 20;
@@ -47,6 +45,7 @@ namespace FS1.Game.Ocean
         public WorldTilemapData TilemapData => tilemapData;
         public IReadOnlyList<PortEntry> Ports => portDb?.ports;
 
+        private IAssetLoader assetLoader;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
@@ -56,81 +55,98 @@ namespace FS1.Game.Ocean
         private readonly Dictionary<string, int> portSnapRadiusByName
             = new Dictionary<string, int>();
 
-        private void Awake()
+        [Inject]
+        public void Construct(IAssetLoader assetLoader)
         {
-            config = Resources.Load<GameConfig>("Config/GameConfig")
-                ?? throw new InvalidOperationException(
-                    "[OceanSceneManager] GameConfig not found at Resources/Config/GameConfig. " +
-                    "Create a GameConfig ScriptableObject and place it in Assets/Resources/Config/GameConfig.asset");
-
-            StartCoroutine(LoadAndInit());
+            this.assetLoader = assetLoader;
         }
 
-        private IEnumerator LoadAndInit()
+        private async UniTaskVoid Start()
         {
-            var tilemapRequest = Resources.LoadAsync<TextAsset>("OceanMap/worldTilemap");
-            yield return tilemapRequest;
-
-            var windsRequest = Resources.LoadAsync<TextAsset>("OceanMap/windsCurrent");
-            yield return windsRequest;
-
-            var tilemapAsset = tilemapRequest.asset as TextAsset
-                ?? throw new InvalidOperationException("worldTilemap.bytes not found in Resources/OceanMap/");
-
-            var windsAsset = windsRequest.asset as TextAsset
-                ?? throw new InvalidOperationException("windsCurrent.bytes not found in Resources/OceanMap/");
-
-            var tileset = Resources.Load<Texture2D>(tilesetResourcePath)
-                ?? throw new InvalidOperationException($"Tileset not found at Resources/{tilesetResourcePath}");
-
-            var shipSprite = Resources.Load<Texture2D>(shipSpriteResourcePath)
-                ?? throw new InvalidOperationException($"Ship sprite not found at Resources/{shipSpriteResourcePath}");
-
-            portDb = Resources.Load<PortDatabase>(portDatabaseResourcePath);
-            if (portDb == null)
+            CancellationToken ct = this.GetCancellationTokenOnDestroy();
+            try
             {
-                Debug.LogWarning($"[OceanSceneManager] PortDatabase not found at Resources/{portDatabaseResourcePath}. Port markers will be empty.");
-                portDb = ScriptableObject.CreateInstance<PortDatabase>();
+                var (cfg, tilemapAsset, windsAsset, tileset, shipSprite, dbAsset, portsCsv) =
+                    await UniTask.WhenAll(
+                        assetLoader.LoadCachedAsync<GameConfig>(GameConfigAddress, ct),
+                        assetLoader.LoadCachedAsync<TextAsset>(WorldTilemapAddress, ct),
+                        assetLoader.LoadCachedAsync<TextAsset>(WindsCurrentAddress, ct),
+                        assetLoader.LoadCachedAsync<Texture2D>(WorldTilesetAddress, ct),
+                        assetLoader.LoadCachedAsync<Texture2D>(WorldShipsAddress, ct),
+                        assetLoader.LoadCachedAsync<PortDatabase>(PortDatabaseAddress, ct),
+                        assetLoader.LoadCachedAsync<TextAsset>(PortsCsvAddress, ct));
+
+                config = cfg ?? throw new InvalidOperationException(
+                    "[OceanSceneManager] GameConfig not found at Addressables address 'GameConfig'.");
+                if (tilemapAsset == null)
+                {
+                    throw new InvalidOperationException("worldTilemap not found at Addressables address 'worldTilemap'.");
+                }
+                if (windsAsset == null)
+                {
+                    throw new InvalidOperationException("windsCurrent not found at Addressables address 'windsCurrent'.");
+                }
+                if (tileset == null)
+                {
+                    throw new InvalidOperationException("Tileset not found at Addressables address 'worldTileset'.");
+                }
+                if (shipSprite == null)
+                {
+                    throw new InvalidOperationException("Ship sprite not found at Addressables address 'worldShips'.");
+                }
+
+                if (dbAsset == null)
+                {
+                    Debug.LogWarning("[OceanSceneManager] PortDatabase not found at Addressables address 'PortDatabase'. Port markers will be empty.");
+                    portDb = ScriptableObject.CreateInstance<PortDatabase>();
+                }
+                else
+                {
+                    portDb = dbAsset;
+                }
+
+                LoadPortOverrides(portsCsv);
+
+                // Fill inland water (disconnected from the ocean) with land bytes so
+                // unreachable lakes render as land and A* never picks them as targets.
+                byte[] cleanedBytes = OceanReachability.MarkInlandWaterAsLand(tilemapAsset.bytes);
+                tilemapData = new WorldTilemapData(cleanedBytes);
+                var windData = new WindCurrentData(windsAsset.bytes);
+                collision = new OceanCollision(tilemapData);
+
+                IShipSpeedStrategy speedStrategy = config.OceanSpeedMode == OceanSpeedMode.Fixed
+                    ? (IShipSpeedStrategy)new FixedSpeedStrategy(config)
+                    : new WindCurrentSystem(windData);
+
+                // Debug/test start: just offshore of Lisbon so the port marker is visible.
+                var startPos = new Vector2(835f, 358f);
+
+                startPos = FindNearestSeaPosition(startPos);
+
+                // Flood-fill the ship's 2x2 connectivity component once so per-port snaps
+                // reject isolated river pockets (e.g. Seville's Guadalquivir narrows) and
+                // only pick goal tiles A* can actually reach.
+                reachableNavigableMask = OceanPathfinder.ComputeReachableNavigableMask(startPos, tilemapData);
+
+                shipController.Init(startPos, collision, speedStrategy);
+                oceanCamera.Init(shipController, config.MinZoom, config.MaxZoom);
+                oceanCamera.OnWorldTileClicked += HandleWorldClick;
+
+                shaderRenderer.Init(tilemapData, tileset);
+                IWorldRenderer activeRenderer = shaderRenderer;
+
+                var driver = GetComponent<WorldTilemapRendererDriver>()
+                          ?? gameObject.AddComponent<WorldTilemapRendererDriver>();
+                driver.Init(activeRenderer, oceanCamera);
+
+                portMarkerManager.Init(oceanCamera, portDb);
+                portMarkerManager.PortClicked += HandlePortClicked;
+                shipRenderer.Init(shipController, oceanCamera, shipSprite);
+                shipController.PathCompleted += HandleShipArrived;
             }
-
-            LoadPortOverrides();
-
-            // Fill inland water (disconnected from the ocean) with land bytes so
-            // unreachable lakes render as land and A* never picks them as targets.
-            byte[] cleanedBytes = OceanReachability.MarkInlandWaterAsLand(tilemapAsset.bytes);
-            tilemapData = new WorldTilemapData(cleanedBytes);
-            var windData = new WindCurrentData(windsAsset.bytes);
-            collision = new OceanCollision(tilemapData);
-
-            IShipSpeedStrategy speedStrategy = config.OceanSpeedMode == OceanSpeedMode.Fixed
-                ? (IShipSpeedStrategy)new FixedSpeedStrategy(config)
-                : new WindCurrentSystem(windData);
-
-            // Debug/test start: just offshore of Lisbon so the port marker is visible.
-            var startPos = new Vector2(835f, 358f);
-
-            startPos = FindNearestSeaPosition(startPos);
-
-            // Flood-fill the ship's 2x2 connectivity component once so per-port snaps
-            // reject isolated river pockets (e.g. Seville's Guadalquivir narrows) and
-            // only pick goal tiles A* can actually reach.
-            reachableNavigableMask = OceanPathfinder.ComputeReachableNavigableMask(startPos, tilemapData);
-
-            shipController.Init(startPos, collision, speedStrategy);
-            oceanCamera.Init(shipController, config.MinZoom, config.MaxZoom);
-            oceanCamera.OnWorldTileClicked += HandleWorldClick;
-
-            shaderRenderer.Init(tilemapData, tileset);
-            IWorldRenderer activeRenderer = shaderRenderer;
-
-            var driver = GetComponent<WorldTilemapRendererDriver>()
-                      ?? gameObject.AddComponent<WorldTilemapRendererDriver>();
-            driver.Init(activeRenderer, oceanCamera);
-
-            portMarkerManager.Init(oceanCamera, portDb);
-            portMarkerManager.PortClicked += HandlePortClicked;
-            shipRenderer.Init(shipController, oceanCamera, shipSprite);
-            shipController.PathCompleted += HandleShipArrived;
+            catch (OperationCanceledException)
+            {
+            }
         }
 
         private void HandleWorldClick(Vector2 worldPos)
@@ -205,17 +221,16 @@ namespace FS1.Game.Ocean
         }
 
         /// <summary>
-        /// Parses Resources/OceanMap/Ports.csv into a name→snapRadius dictionary. CSV
-        /// columns: name, worldX, worldY, snapRadius (last column optional per row).
+        /// Parses Ports.csv into a name→snapRadius dictionary. CSV columns:
+        /// name, worldX, worldY, snapRadius (last column optional per row).
         /// Rows with empty snapRadius keep the default (DefaultPortSnapRadius).
         /// </summary>
-        private void LoadPortOverrides()
+        private void LoadPortOverrides(TextAsset csv)
         {
             portSnapRadiusByName.Clear();
-            var csv = Resources.Load<TextAsset>(portOverridesResourcePath);
             if (csv == null)
             {
-                Debug.LogWarning($"[OceanSceneManager] Ports.csv not found at Resources/{portOverridesResourcePath}. Using default snapRadius for all ports.");
+                Debug.LogWarning("[OceanSceneManager] Ports.csv not found at Addressables address 'Ports'. Using default snapRadius for all ports.");
                 return;
             }
 

@@ -483,6 +483,54 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1603072720
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1603072722}
+  - component: {fileID: 1603072721}
+  m_Layer: 0
+  m_Name: OceanLifetimeScope
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1603072721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1603072720}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c27ddb984a221945b4679958d686723, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OceanLifetimeScope
+  parentReference:
+    TypeName: FS1.Core.DI.ProjectLifetimeScope
+  autoRun: 1
+  autoInjectGameObjects: []
+--- !u!4 &1603072722
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1603072720}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1647543643
 GameObject:
   m_ObjectHideFlags: 0
@@ -740,10 +788,6 @@ MonoBehaviour:
   shaderRenderer: {fileID: 2109372935}
   portMarkerManager: {fileID: 1647543645}
   shipRenderer: {fileID: 1888773098}
-  tilesetResourcePath: OceanMap/worldTileset
-  shipSpriteResourcePath: OceanMap/worldShips
-  portDatabaseResourcePath: OceanMap/PortDatabase
-  portOverridesResourcePath: OceanMap/Ports
 --- !u!4 &1925778186
 Transform:
   m_ObjectHideFlags: 0
@@ -962,3 +1006,4 @@ SceneRoots:
   - {fileID: 1958680441}
   - {fileID: 992672963}
   - {fileID: 1342986888}
+  - {fileID: 1603072722}
