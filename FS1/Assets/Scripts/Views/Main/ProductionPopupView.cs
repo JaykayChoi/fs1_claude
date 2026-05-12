@@ -12,39 +12,6 @@ namespace FS1.Views.Main
 {
     public sealed class ProductionPopupView : PopupViewBase
     {
-        private struct CompanionStub
-        {
-            public string Name;
-            public string Buff;
-            public string Rarity;
-            public string Icon;
-        }
-
-        private static readonly CompanionStub[] MockCompanions =
-        {
-            new CompanionStub { Name = "마리아", Buff = "⚡ 생산 속도 +20%", Rarity = "RARE",   Icon = "🧑‍🌾" },
-            new CompanionStub { Name = "페드로", Buff = "🍀 재료 소모 −10%", Rarity = "EPIC",   Icon = "👨‍🍳" },
-            new CompanionStub { Name = "엘레나", Buff = "📦 생산량 +15%",    Rarity = "RARE",   Icon = "👩‍🔬" },
-            new CompanionStub { Name = "토마스", Buff = "⭐ 품질 확률 +5%",  Rarity = "COMMON", Icon = "🧔"   },
-            new CompanionStub { Name = "루시아", Buff = "🌟 경험치 +25%",    Rarity = "EPIC",   Icon = "👒"   },
-            new CompanionStub { Name = "에드워드", Buff = "💰 판매가 +8%",   Rarity = "RARE",   Icon = "🧙"   },
-            new CompanionStub { Name = "이사벨", Buff = "🔥 생산 확률 +3%",  Rarity = "EPIC",   Icon = "👩‍🍳"  },
-        };
-
-        private struct RecipeStub
-        {
-            public string Name;
-            public string Icon;
-            public int DurationSec;
-        }
-
-        private static readonly RecipeStub[] MockExtraRecipes =
-        {
-            new RecipeStub { Name = "숙성 위스키",  Icon = "🥃", DurationSec = 2700 },
-            new RecipeStub { Name = "진저 코디얼",  Icon = "🍸", DurationSec = 1200 },
-            new RecipeStub { Name = "허브 리큐르",  Icon = "🧴", DurationSec = 1800 },
-        };
-
         private ProductionPopupViewModelFactory vmFactory;
         private ProductionPopupViewModel viewModel;
         private FacilityId currentFacilityId;
@@ -354,13 +321,13 @@ namespace FS1.Views.Main
                 panelRecipes.Add(CreateProdItem(viewModel.Recipes[i], i == 0));
             }
 
-            foreach (RecipeStub stub in MockExtraRecipes)
+            foreach (ProductionPopupViewModel.RecipeStub stub in ProductionPopupViewModel.ExtraRecipes)
             {
                 panelRecipes.Add(CreateMockProdItem(stub));
             }
         }
 
-        private VisualElement CreateMockProdItem(RecipeStub stub)
+        private VisualElement CreateMockProdItem(ProductionPopupViewModel.RecipeStub stub)
         {
             var item = new VisualElement();
             item.AddToClassList("production-popup__prod-item");
@@ -470,13 +437,13 @@ namespace FS1.Views.Main
             }
             panelCompanions.Clear();
 
-            for (int i = 0; i < MockCompanions.Length; i++)
+            for (int i = 0; i < ProductionPopupViewModel.Companions.Count; i++)
             {
-                panelCompanions.Add(CreateCompanionItem(MockCompanions[i], i));
+                panelCompanions.Add(CreateCompanionItem(ProductionPopupViewModel.Companions[i], i));
             }
         }
 
-        private VisualElement CreateCompanionItem(CompanionStub companion, int index)
+        private VisualElement CreateCompanionItem(ProductionPopupViewModel.CompanionStub companion, int index)
         {
             var item = new VisualElement();
             item.AddToClassList("production-popup__companion-item");
@@ -548,12 +515,12 @@ namespace FS1.Views.Main
             else
             {
                 assignedIndex = index;
-                SetCompanionSlot(MockCompanions[index]);
+                SetCompanionSlot(ProductionPopupViewModel.Companions[index]);
             }
             BuildCompanionList();
         }
 
-        private void SetCompanionSlot(CompanionStub companion)
+        private void SetCompanionSlot(ProductionPopupViewModel.CompanionStub companion)
         {
             if (companionAvatarLabel != null) companionAvatarLabel.text = companion.Icon;
             companionAvatar?.RemoveFromClassList("production-popup__companion-avatar--empty");
