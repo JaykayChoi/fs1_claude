@@ -148,7 +148,8 @@
                                class="main-hud__build-catalog-cat-scroll"
                                horizontal-scroller-visibility="Hidden"
                                vertical-scroller-visibility="Hidden"
-                               mode="Horizontal">
+                               mode="Horizontal"
+                               touch-scroll-type="Elastic">
                     <ui:VisualElement name="main-hud__build-catalog-cat-list" class="main-hud__build-catalog-cat-list">
                     </ui:VisualElement>
                 </ui:ScrollView>
@@ -156,7 +157,8 @@
                                class="main-hud__build-catalog-item-scroll"
                                horizontal-scroller-visibility="Hidden"
                                vertical-scroller-visibility="Hidden"
-                               mode="Horizontal">
+                               mode="Horizontal"
+                               touch-scroll-type="Elastic">
                     <ui:VisualElement name="main-hud__build-catalog-list" class="main-hud__build-catalog-list">
                     </ui:VisualElement>
                 </ui:ScrollView>

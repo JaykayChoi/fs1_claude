@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="console-command.uss" />
     <ui:VisualElement name="console-command" class="console-command">
-        <ui:ScrollView name="console-command__output" class="console-command__output" />
+        <ui:ScrollView name="console-command__output" class="console-command__output" touch-scroll-type="Elastic" />
         <ui:TextField name="console-command__input" class="console-command__input" />
     </ui:VisualElement>
 </ui:UXML>

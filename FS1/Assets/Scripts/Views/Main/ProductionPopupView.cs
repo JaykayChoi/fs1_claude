@@ -135,10 +135,10 @@ namespace FS1.Views.Main
             panelRecipes = root.Q<ScrollView>("production-popup__panel-recipes");
             panelCompanions = root.Q<ScrollView>("production-popup__panel-companions");
 
+            // touchScrollBehavior = Elastic is set in production-popup-view.uxml.
             if (panelRecipes != null)
             {
                 panelRecipes.verticalScrollerVisibility = ScrollerVisibility.Auto;
-                panelRecipes.touchScrollBehavior = ScrollView.TouchScrollBehavior.Clamped;
                 panelRecipes.contentContainer.style.paddingTop = 14;
                 panelRecipes.contentContainer.style.paddingBottom = 14;
                 panelRecipes.contentContainer.style.paddingLeft = 22;
@@ -147,7 +147,6 @@ namespace FS1.Views.Main
             if (panelCompanions != null)
             {
                 panelCompanions.verticalScrollerVisibility = ScrollerVisibility.Auto;
-                panelCompanions.touchScrollBehavior = ScrollView.TouchScrollBehavior.Clamped;
                 panelCompanions.contentContainer.style.paddingTop = 14;
                 panelCompanions.contentContainer.style.paddingBottom = 14;
                 panelCompanions.contentContainer.style.paddingLeft = 22;
@@ -188,6 +187,10 @@ namespace FS1.Views.Main
 
             scrollView.RegisterCallback<PointerDownEvent>(e =>
             {
+                // Touch input is handled by ScrollView's native scrolling
+                // (touch-scroll-type="Elastic" in UXML). The custom path covers
+                // mouse-drag-to-scroll for desktop only.
+                if (e.pointerType == UnityEngine.UIElements.PointerType.touch) return;
                 pointerStart = e.position;
                 scrollStart = scrollView.scrollOffset.y;
                 tracking = true;

@@ -656,6 +656,8 @@ namespace FS1.Views.Main
                 {
                     return;
                 }
+                // Touch uses native ScrollView scrolling (touch-scroll-type="Elastic" in UXML).
+                if (e.pointerType == UnityEngine.UIElements.PointerType.touch) return;
                 tracking = true;
                 dragging = false;
                 lastX = e.position.x;
