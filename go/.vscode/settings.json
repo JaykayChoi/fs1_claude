@@ -1,0 +1,26 @@
+{
+    "editor.rulers": [
+        {
+            "column": 100,
+            "color": "#ff00ff"
+        }
+    ],
+
+    "[go]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": false
+    },
+
+    "go.formatTool": "goimports",
+    "go.lintTool": "golangci-lint",
+    "go.lintFlags": [
+        "--fast"
+    ],
+    "go.toolsManagement.autoUpdate": true,
+    "go.useLanguageServer": true,
+    "gopls": {
+        "ui.diagnostic.analyses": {
+            "unusedfunc": false,
+        }
+    }
+}

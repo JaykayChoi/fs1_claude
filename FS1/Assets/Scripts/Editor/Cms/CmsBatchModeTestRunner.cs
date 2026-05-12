@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 8 tables
+        /// AUTO-GENERATED from schema: 10 tables
         /// </summary>
         public static void RunTests()
         {
@@ -214,10 +214,52 @@ namespace FS1.Editor.Cms
                 }
                 
                 
+                // 10. Check PortTable
+                Debug.Log("10. Checking PortTable...");
+                var portTable = CmsManager.GetPortTable();
+                if (portTable == null)
+                {
+                    Debug.LogError("✗ PortTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var portRows = CmsManager.GetAllPortRows().ToList();
+                Debug.Log("   ✓ PortTable loaded: " + portRows.Count + " rows");
+                
+                if (portRows.Count == 0)
+                {
+                    Debug.LogError("✗ PortTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 11. Check RegionTable
+                Debug.Log("11. Checking RegionTable...");
+                var regionTable = CmsManager.GetRegionTable();
+                if (regionTable == null)
+                {
+                    Debug.LogError("✗ RegionTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var regionRows = CmsManager.GetAllRegionRows().ToList();
+                Debug.Log("   ✓ RegionTable loaded: " + regionRows.Count + " rows");
+                
+                if (regionRows.Count == 0)
+                {
+                    Debug.LogError("✗ RegionTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
                 // Check specific items
-                Debug.Log("10. Checking specific items...");
+                Debug.Log("12. Checking specific items...");
                 // Check specific items
-                Debug.Log("10. Checking specific items...");
+                Debug.Log("12. Checking specific items...");
                 
                 var crew1 = CmsManager.GetCrew(1); // Using ID 1 as sample
                 if (crew1 == null)
@@ -448,6 +490,54 @@ namespace FS1.Editor.Cms
                 Debug.Log("   ✓ ItemBox 1 found");
                 
                 
+                var port1 = CmsManager.GetPort(1); // Using ID 1 as sample
+                if (port1 == null)
+                {
+                    Debug.LogError("✗ Port 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Port 1: " + port1.Name);
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                var region1 = CmsManager.GetRegion(1); // Using ID 1 as sample
+                if (region1 == null)
+                {
+                    Debug.LogError("✗ Region 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Region 1: " + region1.Name);
+                
+                
+                
+                
+                
+                
                 
                 // Test passed
                 Debug.Log("=== TEST SUMMARY ===");
@@ -478,6 +568,12 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ ItemBoxTable rows: " + CmsManager.GetAllItemBoxRows().Count());
                 Debug.Log("✓ ItemBox assets loaded from: Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset");
+                
+                Debug.Log("✓ PortTable rows: " + CmsManager.GetAllPortRows().Count());
+                Debug.Log("✓ Port assets loaded from: Scripts/Cms/Resources/Cms/CmsPortTable.asset");
+                
+                Debug.Log("✓ RegionTable rows: " + CmsManager.GetAllRegionRows().Count());
+                Debug.Log("✓ Region assets loaded from: Scripts/Cms/Resources/Cms/CmsRegionTable.asset");
                 
                 Debug.Log("✓ Batch mode workflow validated");
                 

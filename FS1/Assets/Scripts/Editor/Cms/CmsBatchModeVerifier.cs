@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 8 tables
+        /// AUTO-GENERATED from schema: 10 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -262,10 +262,66 @@ namespace FS1.Editor.Cms
                 }
                 
                 
+                // 9. Verify PortTable asset
+                Debug.Log("9. Verifying CmsPortTable asset...");
+                var portTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsPortTable.asset";
+                var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(portTablePath);
+                
+                if (portTable == null)
+                {
+                    Debug.LogError("✗ CmsPortTable not found at: " + portTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsPortTable asset found at: " + portTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(portTablePath) + " bytes");
+                
+                // Initialize and check rows
+                portTable.Initialize();
+                var portRows = portTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsPortTable initialized: " + portRows.Count + " rows");
+                
+                if (portRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsPortTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 10. Verify RegionTable asset
+                Debug.Log("10. Verifying CmsRegionTable asset...");
+                var regionTablePath = "Assets/Scripts/Cms/Resources/Cms/CmsRegionTable.asset";
+                var regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(regionTablePath);
+                
+                if (regionTable == null)
+                {
+                    Debug.LogError("✗ CmsRegionTable not found at: " + regionTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsRegionTable asset found at: " + regionTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(regionTablePath) + " bytes");
+                
+                // Initialize and check rows
+                regionTable.Initialize();
+                var regionRows = regionTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsRegionTable initialized: " + regionRows.Count + " rows");
+                
+                if (regionRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsRegionTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
                 // Check specific data for each table
-                Debug.Log("9. Checking specific data...");
+                Debug.Log("11. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("9. Checking specific data...");
+                Debug.Log("11. Checking specific data...");
                 
                 var sampleCrew = crewTable.GetRow(1); // Using ID 1 as sample
                 if (sampleCrew == null)
@@ -496,11 +552,59 @@ namespace FS1.Editor.Cms
                 Debug.Log("   ✓ ItemBox 1 found");
                 
                 
+                var samplePort = portTable.GetRow(1); // Using ID 1 as sample
+                if (samplePort == null)
+                {
+                    Debug.LogError("✗ Port 1 not found in CmsPortTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Port 1: " + samplePort.Name);
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                var sampleRegion = regionTable.GetRow(1); // Using ID 1 as sample
+                if (sampleRegion == null)
+                {
+                    Debug.LogError("✗ Region 1 not found in CmsRegionTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Region 1: " + sampleRegion.Name);
+                
+                
+                
+                
+                
+                
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("10. Verifying asset GUIDs...");
+                Debug.Log("12. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("10. Verifying asset GUIDs...");
+                Debug.Log("12. Verifying asset GUIDs...");
                 
                 var crewTableGuid = AssetDatabase.AssetPathToGUID(crewTablePath);
                 Debug.Log("   CmsCrewTable GUID: " + crewTableGuid);
@@ -578,6 +682,26 @@ namespace FS1.Editor.Cms
                 if (itemBoxTableGuid == "0000000000000000f000000000000000")
                 {
                     Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsItemBoxTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var portTableGuid = AssetDatabase.AssetPathToGUID(portTablePath);
+                Debug.Log("   CmsPortTable GUID: " + portTableGuid);
+                
+                if (portTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsPortTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var regionTableGuid = AssetDatabase.AssetPathToGUID(regionTablePath);
+                Debug.Log("   CmsRegionTable GUID: " + regionTableGuid);
+                
+                if (regionTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsRegionTable");
                     EditorApplication.Exit(1);
                     return;
                 }

@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 8 tables
+    /// AUTO-GENERATED from schema: 10 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 8f; // 8 tables
+                float step = 1f / 10f; // 10 tables
                 
                 
                 // Import crew table
@@ -93,12 +93,24 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import port table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing port table...", progress);
+                ImportCsvToScriptableObject<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
+                progress += step;
+                
+                
+                // Import region table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing region table...", progress);
+                ImportCsvToScriptableObject<CmsRegionTable, CmsRegionRow>("Region", ParseRegionRow);
+                progress += step;
+                
+                
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Finalizing...", 1f);
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 8));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 10));
             }
             catch (Exception ex)
             {
@@ -182,11 +194,27 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(itemBoxTable);
                     }
                     
+                    // Clear port table
+                    var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(ResourcesCmsPath + "CmsPortTable.asset");
+                    if (portTable != null)
+                    {
+                        portTable.ClearRows();
+                        EditorUtility.SetDirty(portTable);
+                    }
+                    
+                    // Clear region table
+                    var regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(ResourcesCmsPath + "CmsRegionTable.asset");
+                    if (regionTable != null)
+                    {
+                        regionTable.ClearRows();
+                        EditorUtility.SetDirty(regionTable);
+                    }
+                    
                     
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 8));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 10));
                 }
                 catch (Exception ex)
                 {
@@ -284,6 +312,26 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ ItemBox.csv found: {0}", itemBoxCsvPath));
                 }
                 
+                var portCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Port.csv"));
+                if (!File.Exists(portCsvPath))
+                {
+                    Debug.LogError(string.Format("Port.csv not found at: {0}", portCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ Port.csv found: {0}", portCsvPath));
+                }
+                
+                var regionCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Region.csv"));
+                if (!File.Exists(regionCsvPath))
+                {
+                    Debug.LogError(string.Format("Region.csv not found at: {0}", regionCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ Region.csv found: {0}", regionCsvPath));
+                }
+                
                 
                 // Check if ScriptableObjects exist
                 
@@ -367,6 +415,26 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ ItemBoxTable.asset found with {0} rows", itemBoxTable.GetAllRows().Count()));
                 }
                 
+                var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(ResourcesCmsPath + "CmsPortTable.asset");
+                if (portTable == null)
+                {
+                    Debug.LogError(string.Format("PortTable.asset not found at: {0}CmsPortTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ PortTable.asset found with {0} rows", portTable.GetAllRows().Count()));
+                }
+                
+                var regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(ResourcesCmsPath + "CmsRegionTable.asset");
+                if (regionTable == null)
+                {
+                    Debug.LogError(string.Format("RegionTable.asset not found at: {0}CmsRegionTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ RegionTable.asset found with {0} rows", regionTable.GetAllRows().Count()));
+                }
+                
                 
                 Debug.Log("CMS data validation completed.");
             }
@@ -425,11 +493,17 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing item_box table...");
                 ImportCsvToScriptableObjectBatchMode<CmsItemBoxTable, CmsItemBoxRow>("ItemBox", ParseItemBoxRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing port table...");
+                ImportCsvToScriptableObjectBatchMode<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
+                
+                Debug.Log($"[CMS Batch Mode] Importing region table...");
+                ImportCsvToScriptableObjectBatchMode<CmsRegionTable, CmsRegionRow>("Region", ParseRegionRow);
+                
                 
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 8 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 10 tables.");
             }
             catch (Exception ex)
             {
@@ -623,11 +697,53 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for port table
+                var portTablePath = ResourcesCmsPath + "CmsPortTable.asset";
+                var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(portTablePath);
+                
+                if (portTable != null)
+                {
+                    var serializedObject = new SerializedObject(portTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(portTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(portTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsPortTable");
+                        }
+                    }
+                }
+                
+                // Fix script references for region table
+                var regionTablePath = ResourcesCmsPath + "CmsRegionTable.asset";
+                var regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(regionTablePath);
+                
+                if (regionTable != null)
+                {
+                    var serializedObject = new SerializedObject(regionTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(regionTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(regionTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsRegionTable");
+                        }
+                    }
+                }
+                
                 
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 8 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 10 tables.");
             }
             catch (Exception ex)
             {
@@ -889,6 +1005,55 @@ namespace FS1.Editor.Cms
                 
                 
                 ExchangeItemNo = ParseIntList(values[3]),
+                
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsPortRow ParsePortRow(string[] values)
+        {
+            // port.csv format: no,name,region_no,pos_x,pos_y,snap_radius
+            var row = new CmsPortRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                NameSource = values[2],
+                
+                
+                RegionNo = ParseInt(values[3]),
+                
+                
+                PosX = ParseInt(values[4]),
+                
+                
+                PosY = ParseInt(values[5]),
+                
+                
+                SnapRadius = ParseInt(values[6]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsRegionRow ParseRegionRow(string[] values)
+        {
+            // region.csv format: no,name
+            var row = new CmsRegionRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                NameSource = values[2],
                 
                 
                 

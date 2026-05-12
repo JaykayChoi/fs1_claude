@@ -58,6 +58,18 @@ namespace FS1.Cms
         public IEnumerable<CmsItemBoxRow> GetAllItemBoxRows();
         public bool ContainsItemBox(ItemBoxNo id);
         public bool ContainsItemBox(int id);
+
+        public CmsPortRow GetPort(PortNo id);
+        public CmsPortRow GetPort(int id);
+        public IEnumerable<CmsPortRow> GetAllPortRows();
+        public bool ContainsPort(PortNo id);
+        public bool ContainsPort(int id);
+
+        public CmsRegionRow GetRegion(RegionNo id);
+        public CmsRegionRow GetRegion(int id);
+        public IEnumerable<CmsRegionRow> GetAllRegionRows();
+        public bool ContainsRegion(RegionNo id);
+        public bool ContainsRegion(int id);
     }
 
     public class CmsProvider : ICmsProvider
@@ -261,6 +273,56 @@ namespace FS1.Cms
         public bool ContainsItemBox(int id)
         {
             return CmsManager.ContainsItemBox(id);
+        }
+
+        public CmsPortRow GetPort(PortNo id)
+        {
+            return CmsManager.GetPort(id);
+        }
+
+        public CmsPortRow GetPort(int id)
+        {
+            return CmsManager.GetPort(id);
+        }
+
+        public IEnumerable<CmsPortRow> GetAllPortRows()
+        {
+            return CmsManager.GetAllPortRows();
+        }
+
+        public bool ContainsPort(PortNo id)
+        {
+            return CmsManager.ContainsPort(id.Value);
+        }
+
+        public bool ContainsPort(int id)
+        {
+            return CmsManager.ContainsPort(id);
+        }
+
+        public CmsRegionRow GetRegion(RegionNo id)
+        {
+            return CmsManager.GetRegion(id);
+        }
+
+        public CmsRegionRow GetRegion(int id)
+        {
+            return CmsManager.GetRegion(id);
+        }
+
+        public IEnumerable<CmsRegionRow> GetAllRegionRows()
+        {
+            return CmsManager.GetAllRegionRows();
+        }
+
+        public bool ContainsRegion(RegionNo id)
+        {
+            return CmsManager.ContainsRegion(id.Value);
+        }
+
+        public bool ContainsRegion(int id)
+        {
+            return CmsManager.ContainsRegion(id);
         }
     }
 }

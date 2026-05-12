@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e48f44cf4bb7244a8247773bb7c3fe3, type: 3}
+  m_Name: CmsRegionTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsRegionTable
+  rows:
+  - No: 1
+    NameSource: "\uB300\uC11C\uC591"
+  - No: 2
+    NameSource: "\uC9C0\uC911\uD574"
+  - No: 3
+    NameSource: "\uBD81\uD574"
+  - No: 4
+    NameSource: "\uC2E0\uB300\uB959"
+  - No: 5
+    NameSource: "\uC11C\uC544\uD504\uB9AC\uCE74"
+  - No: 6
+    NameSource: "\uB3D9\uC544\uD504\uB9AC\uCE74"
+  - No: 7
+    NameSource: "\uC911\uB3D9"
+  - No: 8
+    NameSource: "\uC778\uB3C4"
+  - No: 9
+    NameSource: "\uB3D9\uB0A8\uC544\uC2DC\uC544"
+  - No: 10
+    NameSource: "\uB3D9\uC544\uC2DC\uC544"

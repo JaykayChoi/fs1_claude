@@ -193,3 +193,49 @@ func (this *FItemBoxNo) UnmarshalJSON(data []byte) error {
 	*this = FItemBoxNo(n)
 	return err
 }
+
+// port
+type FPortNo int32
+
+const PortNoInvalid FPortNo = 0
+
+func (this FPortNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FPortNo) IsInvalid() bool {
+	return this == PortNoInvalid
+}
+
+func (this FPortNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FPortNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FPortNo(n)
+	return err
+}
+
+// region
+type FRegionNo int32
+
+const RegionNoInvalid FRegionNo = 0
+
+func (this FRegionNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FRegionNo) IsInvalid() bool {
+	return this == RegionNoInvalid
+}
+
+func (this FRegionNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FRegionNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FRegionNo(n)
+	return err
+}

@@ -209,6 +209,47 @@ func (this FItemBoxTable) KeyName() string {
 
 type FItemBoxArr []*FItemBoxRow
 
+type FPortRow struct {
+	No          FPortNo
+	Name        string
+	RegionNo    FRegionNo
+	PosX        int32
+	PosY        int32
+	SnapRadius  int32
+	RegionNoRow *FRegionRow
+}
+
+func (this *FPortRow) IsInvalid() bool {
+	return this.No == PortNoInvalid
+}
+
+type FPortTable map[FPortNo]*FPortRow
+
+func (this FPortTable) KeyName() string {
+	return "No"
+}
+
+type FPortArr []*FPortRow
+
+type FRegionRow struct {
+	No         FRegionNo
+	Name       string
+	PortNo     []FPortNo
+	PortNoRows []*FPortRow
+}
+
+func (this *FRegionRow) IsInvalid() bool {
+	return this.No == RegionNoInvalid
+}
+
+type FRegionTable map[FRegionNo]*FRegionRow
+
+func (this FRegionTable) KeyName() string {
+	return "No"
+}
+
+type FRegionArr []*FRegionRow
+
 // G prefix is omitted for cms tables
 // because exporting cms tables is major objective of this package
 
@@ -228,6 +269,10 @@ var Item = make(FItemTable)
 var ItemArr = make(FItemArr, 0)
 var ItemBox = make(FItemBoxTable)
 var ItemBoxArr = make(FItemBoxArr, 0)
+var Port = make(FPortTable)
+var PortArr = make(FPortArr, 0)
+var Region = make(FRegionTable)
+var RegionArr = make(FRegionArr, 0)
 
 var gTables []ICmsTable
 var gArrs []interface{}
@@ -242,6 +287,8 @@ func loadCms() error {
 		Goods,
 		Item,
 		ItemBox,
+		Port,
+		Region,
 	}
 
 	gArrs = []interface{}{
@@ -253,6 +300,8 @@ func loadCms() error {
 		&GoodsArr,
 		&ItemArr,
 		&ItemBoxArr,
+		&PortArr,
+		&RegionArr,
 	}
 
 	for i, t := range gTables {
@@ -368,6 +417,17 @@ func loadCms() error {
 				row.ExchangeItemNoRows = append(row.ExchangeItemNoRows, dst)
 			} else {
 				return fmt.Errorf("ItemBox %d has invalid ExchangeItemNo %d", row.No, target)
+			}
+		}
+	}
+	for _, row := range PortArr {
+		{
+			if dst, ok := Region[row.RegionNo]; ok {
+				row.RegionNoRow = dst
+				dst.PortNo = append(dst.PortNo, row.No)
+				dst.PortNoRows = append(dst.PortNoRows, row)
+			} else {
+				return fmt.Errorf("Port %d has invalid RegionNo %d", row.No, row.RegionNo)
 			}
 		}
 	}

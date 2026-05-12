@@ -36,6 +36,10 @@ namespace FS1.Editor.Cms
         
         TestItemBoxDataAccess();
         
+        TestPortDataAccess();
+        
+        TestRegionDataAccess();
+        
         TestMethodNames();
         
         Debug.Log("=== 모든 CMS 테스트 완료 ===");
@@ -63,7 +67,7 @@ namespace FS1.Editor.Cms
     
     static void TestCrewDataAccess()
     {
-        Debug.Log("\n[테스트 9] Crew 데이터 접근");
+        Debug.Log("\n[테스트 11] Crew 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -109,7 +113,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 9] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 11] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -155,7 +159,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 9] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 11] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -197,7 +201,7 @@ namespace FS1.Editor.Cms
     
     static void TestEnumTextDataAccess()
     {
-        Debug.Log("\n[테스트 9] EnumText 데이터 접근");
+        Debug.Log("\n[테스트 11] EnumText 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -239,7 +243,7 @@ namespace FS1.Editor.Cms
     
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 9] Facility 데이터 접근");
+        Debug.Log("\n[테스트 11] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -303,7 +307,7 @@ namespace FS1.Editor.Cms
     
     static void TestGoodsDataAccess()
     {
-        Debug.Log("\n[테스트 9] Goods 데이터 접근");
+        Debug.Log("\n[테스트 11] Goods 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -355,7 +359,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 9] Item 데이터 접근");
+        Debug.Log("\n[테스트 11] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -424,7 +428,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 9] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 11] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -466,10 +470,102 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestPortDataAccess()
+    {
+        Debug.Log("\n[테스트 11] Port 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allPortRows = CmsManager.GetAllPortRows();
+            Debug.Log("✓ GetAllPortRows() 성공: " + allPortRows.Count() + " 개 항목");
+            
+            var port = CmsManager.GetPort(1);
+            if (port != null)
+            {
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetPort(1) 성공: " + port.Name);
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetPort(1) 반환값 null (데이터 없음)");
+            }
+            
+            var portTable = CmsManager.GetPortTable();
+            Debug.Log("✓ GetPortTable() 성공: " + (portTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ Port 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
+    static void TestRegionDataAccess()
+    {
+        Debug.Log("\n[테스트 11] Region 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allRegionRows = CmsManager.GetAllRegionRows();
+            Debug.Log("✓ GetAllRegionRows() 성공: " + allRegionRows.Count() + " 개 항목");
+            
+            var region = CmsManager.GetRegion(1);
+            if (region != null)
+            {
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetRegion(1) 성공: " + region.Name);
+                
+                
+                
+                
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetRegion(1) 반환값 null (데이터 없음)");
+            }
+            
+            var regionTable = CmsManager.GetRegionTable();
+            Debug.Log("✓ GetRegionTable() 성공: " + (regionTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ Region 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 10] 메서드 이름 검증");
+        Debug.Log("\n[테스트 12] 메서드 이름 검증");
         
         
         Debug.Log("✓ CmsManager.GetAllCrewRows() - 올바른 메서드 이름");
@@ -504,6 +600,14 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetItemBoxTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.ItemBoxTable - 올바른 속성 이름");
         
+        Debug.Log("✓ CmsManager.GetAllPortRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetPortTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.PortTable - 올바른 속성 이름");
+        
+        Debug.Log("✓ CmsManager.GetAllRegionRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetRegionTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.RegionTable - 올바른 속성 이름");
+        
         
         Debug.Log("\n메서드 이름 변경 사항:");
         
@@ -522,6 +626,10 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllItems() → GetAllItemRows()");
         
         Debug.Log("   - GetAllItemBoxs() → GetAllItemBoxRows()");
+        
+        Debug.Log("   - GetAllPorts() → GetAllPortRows()");
+        
+        Debug.Log("   - GetAllRegions() → GetAllRegionRows()");
         
     }
 }

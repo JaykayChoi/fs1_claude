@@ -393,4 +393,100 @@ namespace FS1.Cms
         
     }
     
+    
+    public struct PortNo : IEquatable<PortNo>
+    {
+        public int Value { get; }
+        
+        public PortNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(PortNo id) => id.Value;
+        public static implicit operator PortNo(int value) => new PortNo(value);
+
+        public static PortNo Invalid => new PortNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(PortNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is PortNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(PortNo left, PortNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(PortNo left, PortNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
+    public struct RegionNo : IEquatable<RegionNo>
+    {
+        public int Value { get; }
+        
+        public RegionNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(RegionNo id) => id.Value;
+        public static implicit operator RegionNo(int value) => new RegionNo(value);
+
+        public static RegionNo Invalid => new RegionNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(RegionNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is RegionNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(RegionNo left, RegionNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(RegionNo left, RegionNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
 }

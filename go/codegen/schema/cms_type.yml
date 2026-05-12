@@ -136,3 +136,27 @@ item_box:
       type: int32
     - name: exchange_item_no
       type: ref.id.item.array
+
+port:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: name
+      type: text
+    - name: region_no
+      type: backref.region
+    - name: pos_x
+      type: int32
+    - name: pos_y
+      type: int32
+    - name: snap_radius
+      type: int32
+
+region:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: name
+      type: text

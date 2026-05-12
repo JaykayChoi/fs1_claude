@@ -248,6 +248,56 @@ namespace FS1.Cms
         }
     }
 
+    [Serializable]
+    public class CmsPortRow
+    {
+        public int No;
+        public string NameSource;
+        public int RegionNo;
+        public int PosX;
+        public int PosY;
+        public int SnapRadius;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsRegionRow RegionNoRow;
+        public string Name =>
+            CmsLocalization.Get("CMS", $"port_{No}_name", NameSource);
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public PortNo GetCmsType()
+        {
+            return new PortNo(No);
+        }
+    }
+
+    [Serializable]
+    public class CmsRegionRow
+    {
+        public int No;
+        public string NameSource;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public List<CmsPortRow> PortNoRows = new List<CmsPortRow>();
+        public string Name =>
+            CmsLocalization.Get("CMS", $"region_{No}_name", NameSource);
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public RegionNo GetCmsType()
+        {
+            return new RegionNo(No);
+        }
+    }
+
     public static class CmsManager
     {
         
@@ -274,6 +324,12 @@ namespace FS1.Cms
         
         private static CmsItemBoxTable itemBoxTable;
         public static CmsItemBoxTable ItemBoxTable => itemBoxTable;
+        
+        private static CmsPortTable portTable;
+        public static CmsPortTable PortTable => portTable;
+        
+        private static CmsRegionTable regionTable;
+        public static CmsRegionTable RegionTable => regionTable;
         
         
         private static bool isInitialized;
@@ -353,6 +409,22 @@ namespace FS1.Cms
                 }
                 itemBoxTable.Initialize();
                 Debug.Log($"Loaded ItemBoxTable with {itemBoxTable.GetAllRows().Count()} rows");
+                
+                portTable = Resources.Load<CmsPortTable>("Cms/CmsPortTable");
+                if (portTable == null)
+                {
+                    throw new Exception($"Failed to load PortTable from Resources/Cms/CmsPortTable");
+                }
+                portTable.Initialize();
+                Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
+                
+                regionTable = Resources.Load<CmsRegionTable>("Cms/CmsRegionTable");
+                if (regionTable == null)
+                {
+                    throw new Exception($"Failed to load RegionTable from Resources/Cms/CmsRegionTable");
+                }
+                regionTable.Initialize();
+                Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
                 
 
                 // Resolve Foreign Key references
@@ -601,6 +673,64 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsPortTable GetPortTable()
+        {
+            EnsureInitialized();
+            return portTable;
+        }
+
+        public static CmsPortRow GetPort(int id)
+        {
+            var table = GetPortTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsPortRow GetPort(PortNo id)
+        {
+            return GetPort(id.Value);
+        }
+
+        public static IEnumerable<CmsPortRow> GetAllPortRows()
+        {
+            var table = GetPortTable();
+            return table?.GetAllRows() ?? new List<CmsPortRow>();
+        }
+
+        public static bool ContainsPort(int id)
+        {
+            var table = GetPortTable();
+            return table?.Contains(id) ?? false;
+        }
+        
+        public static CmsRegionTable GetRegionTable()
+        {
+            EnsureInitialized();
+            return regionTable;
+        }
+
+        public static CmsRegionRow GetRegion(int id)
+        {
+            var table = GetRegionTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsRegionRow GetRegion(RegionNo id)
+        {
+            return GetRegion(id.Value);
+        }
+
+        public static IEnumerable<CmsRegionRow> GetAllRegionRows()
+        {
+            var table = GetRegionTable();
+            return table?.GetAllRows() ?? new List<CmsRegionRow>();
+        }
+
+        public static bool ContainsRegion(int id)
+        {
+            var table = GetRegionTable();
+            return table?.Contains(id) ?? false;
+        }
+        
 
         private static void ResolveForeignKeys()
         {
@@ -670,6 +800,15 @@ namespace FS1.Cms
                     if (fkRow != null) row.ExchangeItemNoRows.Add(fkRow);
                 }
             }
+            foreach (var row in portTable.GetAllRows())
+            {
+                {
+                    row.RegionNoRow = regionTable.GetRow(row.RegionNo);
+                }
+            }
+            foreach (var row in regionTable.GetAllRows())
+            {
+            }
         }
 
         private static void EnsureInitialized()
@@ -698,6 +837,10 @@ namespace FS1.Cms
             itemTable = null;
             
             itemBoxTable = null;
+            
+            portTable = null;
+            
+            regionTable = null;
             
             isInitialized = false;
             Debug.Log("CMS Manager cleared.");

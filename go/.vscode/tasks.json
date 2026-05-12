@@ -1,0 +1,70 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "shell",
+			"label": "Debug cmstool",
+			"command": "dlv debug --headless --listen=:23456 --api-version=2 \"${workspaceFolder}\\cmstool\"",
+            "options": {
+                "cwd": "${workspaceFolder}/cmstool",
+            },
+			"isBackground": true,
+            "presentation": {
+                "focus": true,
+                "panel": "dedicated",
+                "clear": false
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": {
+                "pattern": {
+                    "regexp": ""
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": {
+                        "regexp": ".*"
+                    },
+                    "endsPattern": {
+                        "regexp": ".*server listening.*"
+                    }
+                }
+            }
+		},
+		{
+			"type": "shell",
+			"label": "Debug lobbyd test",
+			"command": "dlv test --headless --listen=:23457 --api-version=2 \"${workspaceFolder}/lobbyd\"",
+            "options": {
+                "cwd": "${workspaceFolder}/lobbyd",
+            },
+			"isBackground": true,
+            "presentation": {
+                "focus": true,
+                "panel": "dedicated",
+                "clear": false
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": {
+                "pattern": {
+                    "regexp": ""
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": {
+                        "regexp": ".*"
+                    },
+                    "endsPattern": {
+                        "regexp": ".*server listening.*"
+                    }
+                }
+            }
+		}
+
+	]
+}
