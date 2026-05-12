@@ -206,6 +206,7 @@ namespace FS1.Core.DI
 
             // Inject into BootstrapController (found in this scene's hierarchy)
             builder.RegisterComponentInHierarchy<BootstrapController>();
+            builder.RegisterComponentInHierarchy<ClientNetworkBootstrap>();
 
             // Eagerly instantiate stores at container build time so their
             // ClientNetwork event subscriptions are active BEFORE login.

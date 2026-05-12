@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Cms_Compat
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Cms_Compat
+  m_GUID: cf78edd021d612048b56048fa31103df
+  m_SerializeEntries:
+  - m_GUID: 0485f7080ee0ab9469162c5324126dce
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsDefaultItemTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 06154772cac5cd34c917f735b114f133
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsItemTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 274d557d7c7935944a994b6c69d42f26
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsRegionTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 429ae4267e9f7a348a96c215cafe42fc
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsGoodsTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 91d5f59c28db2a145b3bc87146751695
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 927e6e01d10f1a641813d2d45859b00c
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsFacilityTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 98eca753adcc1894bbe3873b72125c3a
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsPortTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a8c526a4655b8eb4b9d05b631a6b999d
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsEnumTextTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aaac408ba2a2a974885c3fe22d482503
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsCrewTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fd12e620998a77946a939aaa90b8b29b
+    m_Address: Assets/Scripts/Cms/Resources/Cms/CmsDefaultFacilityTable.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 53616dff07ce0d545867d1dd400b9680, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: f7ae855a3f8e3674eabe2ea1bda51bde, type: 2}
+    - {fileID: 11400000, guid: 9bf9d300b8bfc7b4292bba92589d9d71, type: 2}
