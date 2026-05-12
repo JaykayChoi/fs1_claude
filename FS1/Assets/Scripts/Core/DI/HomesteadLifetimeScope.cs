@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using FS1.Game.Camera;
+using FS1.Game.Player;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Game.World.Coords;
@@ -59,6 +60,7 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<GameplayInputBinder>();
             builder.RegisterComponentInHierarchy<HomesteadFenceBinder>();
             builder.RegisterComponentInHierarchy<HomesteadCloudOverlayController>();
+            builder.RegisterComponentInHierarchy<PlayerController>();
 
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()

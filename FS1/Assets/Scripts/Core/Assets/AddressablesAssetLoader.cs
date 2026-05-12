@@ -12,6 +12,7 @@ namespace FS1.Core.Assets
     {
         private readonly Dictionary<string, AsyncOperationHandle> handles = new();
         private readonly Dictionary<string, AsyncOperationHandle> cachedHandles = new();
+        private readonly Dictionary<string, AsyncOperationHandle> subAssetHandles = new();
 
         public async UniTask<T> LoadAsync<T>(string address, CancellationToken ct = default)
             where T : UnityEngine.Object
@@ -49,6 +50,30 @@ namespace FS1.Core.Assets
             var handle = Addressables.LoadAssetAsync<T>(address);
             cachedHandles[address] = handle;
             await handle.ToUniTask(cancellationToken: ct);
+            return handle.Result;
+        }
+
+        public async UniTask<IList<T>> LoadAllAsync<T>(string address, CancellationToken ct = default)
+            where T : UnityEngine.Object
+        {
+            if (subAssetHandles.TryGetValue(address, out var existing) && existing.IsValid())
+            {
+                await existing.ToUniTask(cancellationToken: ct);
+                return existing.Result as IList<T>;
+            }
+
+            var handle = Addressables.LoadAssetAsync<IList<T>>(address);
+            subAssetHandles[address] = handle;
+            try
+            {
+                await handle.ToUniTask(cancellationToken: ct);
+            }
+            catch (OperationCanceledException)
+            {
+                Addressables.Release(handle);
+                subAssetHandles.Remove(address);
+                throw;
+            }
             return handle.Result;
         }
 
@@ -95,6 +120,15 @@ namespace FS1.Core.Assets
                 }
             }
             cachedHandles.Clear();
+
+            foreach (var kv in subAssetHandles)
+            {
+                if (kv.Value.IsValid())
+                {
+                    Addressables.Release(kv.Value);
+                }
+            }
+            subAssetHandles.Clear();
         }
 
         public void Dispose() => ReleaseAll();

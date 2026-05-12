@@ -1,5 +1,11 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using VContainer;
+using FS1.Core.Assets;
 using FS1.Core.Config;
 
 namespace FS1.Game.Player
@@ -48,7 +54,15 @@ namespace FS1.Game.Player
         [SerializeField]
         private AutoCharacterMover autoMover;
 
-        private const string SheetPath = "Art/Characters/SDNPCAnim_Mari";
+        private const string SheetAddress = "SDNPCAnim_Mari";
+
+        private IAssetLoader assetLoader;
+
+        [Inject]
+        public void Construct(IAssetLoader assetLoader)
+        {
+            this.assetLoader = assetLoader;
+        }
 
         private void Awake()
         {
@@ -82,19 +96,24 @@ namespace FS1.Game.Player
 
             spriteRenderer.sortingLayerName = FS1.Game.World.Coords.SortingLayerUtil.GameplayYSort;
             spriteRenderer.spriteSortPoint = SpriteSortPoint.Pivot;
-
-            LoadSprites();
-            currentAnimation = idleFrames;
         }
 
         // Reads the editor-sliced SpriteSheet so the asset's per-frame pivot
         // (set in the Sprite Editor) actually reaches the runtime sprite. The
         // earlier runtime Sprite.Create slicing hard-coded pivot to (0.5, 0.5)
         // and silently overrode the .meta pivot, breaking foot-anchored Y-sort.
-        private void LoadSprites()
+        private async UniTask LoadSpritesAsync(CancellationToken ct)
         {
-            Sprite[] all = Resources.LoadAll<Sprite>(SheetPath);
-            if (all == null || all.Length == 0)
+            IList<Sprite> all;
+            try
+            {
+                all = await assetLoader.LoadAllAsync<Sprite>(SheetAddress, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            if (all == null || all.Count == 0)
             {
                 return;
             }
@@ -104,14 +123,16 @@ namespace FS1.Game.Player
             walkFrames = TakeFrames(all, ref index, 6);
             walkBackFrames = TakeFrames(all, ref index, 6);
             touchFrames = TakeFrames(all, ref index, 4);
+
+            currentAnimation = idleFrames;
         }
 
-        private static Sprite[] TakeFrames(Sprite[] sheet, ref int index, int count)
+        private static Sprite[] TakeFrames(IList<Sprite> sheet, ref int index, int count)
         {
             Sprite[] frames = new Sprite[count];
             for (int i = 0; i < count; i++)
             {
-                if (index < sheet.Length)
+                if (index < sheet.Count)
                 {
                     frames[i] = sheet[index];
                 }
@@ -127,6 +148,7 @@ namespace FS1.Game.Player
             {
                 moveAction = playerInput.actions["Move"];
             }
+            LoadSpritesAsync(this.GetCancellationTokenOnDestroy()).Forget();
         }
 
         private void OnEnable()
@@ -142,6 +164,11 @@ namespace FS1.Game.Player
 
         private void Update()
         {
+            if (idleFrames == null)
+            {
+                return;
+            }
+
             if (isTouching)
             {
                 touchTimer += Time.deltaTime;
@@ -235,6 +262,11 @@ namespace FS1.Game.Player
 
         private void UpdateAnimation()
         {
+            if (idleFrames == null)
+            {
+                return;
+            }
+
             Sprite[] targetAnimation;
 
             if (isTouching)
