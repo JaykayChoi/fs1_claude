@@ -98,6 +98,10 @@ namespace FS1.Views.Main
             RefreshCurrentProductionCard();
             SwitchTab("recipes");
             StartMockTimer();
+            // Reset scroll positions — popup is cached and reused, scrollOffset
+            // would otherwise carry over from the previous open.
+            if (panelRecipes != null) panelRecipes.scrollOffset = Vector2.zero;
+            if (panelCompanions != null) panelCompanions.scrollOffset = Vector2.zero;
         }
 
         protected override void OnPopupClosed()

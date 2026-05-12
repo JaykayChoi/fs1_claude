@@ -94,12 +94,17 @@ namespace FS1.Game.World.Homestead
 
                 var picked = root.panel.Pick(panelPos);
 
-                // Filter out Unity-internal elements (e.g. ScrollView drag containers,
-                // content wrappers). Only block on elements that have at least one class
-                // defined by game code (i.e. not starting with "unity-").
-                if (picked != null && picked.GetClasses().Any(c => !c.StartsWith("unity-")))
+                // Walk up the ancestor chain looking for a game-defined class. Pick can
+                // return a Unity-internal element (e.g. unity-content-container inside a
+                // ScrollView's empty area). Without walking up, an empty scroll region
+                // inside a popup wouldn't block world input. The walk stops at any element
+                // whose class list contains at least one non-"unity-" entry.
+                for (VisualElement cursor = picked; cursor != null; cursor = cursor.parent)
                 {
-                    return true;
+                    if (cursor.GetClasses().Any(c => !c.StartsWith("unity-")))
+                    {
+                        return true;
+                    }
                 }
 
                 // Also check explicit "ui-block" overlay elements that cover world areas
