@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace GameDebug
 {
     internal static class ConsoleCommandHistory
@@ -68,3 +69,4 @@ namespace GameDebug
         }
     }
 }
+#endif

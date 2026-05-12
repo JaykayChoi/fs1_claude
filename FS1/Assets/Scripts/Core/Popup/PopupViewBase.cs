@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,7 +17,7 @@ namespace FS1.Core.Popup
         protected VisualElement backdrop;
         protected VisualElement panel;
 
-        private TaskCompletionSource<bool> resultSource;
+        private UniTaskCompletionSource<bool> resultSource;
         private bool callbacksRegistered;
         private bool isOpen;
         private int openedOnFrame = -1;
@@ -72,9 +73,9 @@ namespace FS1.Core.Popup
             OnPopupOpened();
         }
 
-        public Task<bool> OpenPopupAsync()
+        public UniTask<bool> OpenPopupAsync()
         {
-            resultSource = new TaskCompletionSource<bool>();
+            resultSource = new UniTaskCompletionSource<bool>();
             OpenPopup();
             return resultSource.Task;
         }

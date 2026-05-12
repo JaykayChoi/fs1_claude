@@ -8,6 +8,9 @@ namespace FS1.Game.Ocean
     /// Uses a binary min-heap and Euclidean heuristic. Returns tile-center waypoints.
     /// Passability uses a 4-corner clearance check matching OceanCollision.IsBlocked,
     /// so the path is always physically traversable by the ship.
+    /// Main thread only — internal buffers are static and reused across calls to avoid
+    /// GC spikes on port clicks. If multi-threaded use is ever needed, swap to
+    /// [ThreadStatic] or a caller-supplied workspace.
     /// </summary>
     public static class OceanPathfinder
     {
@@ -17,6 +20,16 @@ namespace FS1.Game.Ocean
         private static readonly int[] Dx = { 0, 1, 1, 1, 0, -1, -1, -1 };
         private static readonly int[] Dy = { -1, -1, 0, 1, 1, 1, 0, -1 };
         private static readonly float[] MoveCost = { 1f, 1.414f, 1f, 1.414f, 1f, 1.414f, 1f, 1.414f };
+
+        private static readonly MinHeap reusableOpen = new MinHeap(8192);
+        private static readonly Dictionary<int, float> reusableGScore = new Dictionary<int, float>(8192);
+        private static readonly Dictionary<int, int> reusableCameFrom = new Dictionary<int, int>(8192);
+        private static readonly HashSet<int> reusableClosed = new HashSet<int>(8192);
+        private static readonly List<Vector2> reusablePath = new List<Vector2>(256);
+        private static readonly List<Vector2> reusableSmoothed = new List<Vector2>(256);
+
+        private static readonly MinHeap reusableSnapHeap = new MinHeap(256);
+        private static readonly HashSet<int> reusableSnapVisited = new HashSet<int>(1024);
 
         public static List<Vector2> FindPath(
             Vector2 startPos,
@@ -50,26 +63,27 @@ namespace FS1.Game.Ocean
 
             if (startIdx == goalIdx) return new List<Vector2>();
 
-            var open = new MinHeap();
-            var gScore = new Dictionary<int, float>(4096);
-            var cameFrom = new Dictionary<int, int>(4096);
-            var closed = new HashSet<int>(4096);
+            reusableOpen.Clear();
+            reusableGScore.Clear();
+            reusableCameFrom.Clear();
+            reusableClosed.Clear();
 
-            gScore[startIdx] = 0f;
-            open.Push(Heuristic(sx, sy, gx, gy), startIdx);
+            reusableGScore[startIdx] = 0f;
+            reusableOpen.Push(Heuristic(sx, sy, gx, gy), startIdx);
 
             int expansions = 0;
-            while (open.Count > 0 && expansions < maxExpansions)
+            while (reusableOpen.Count > 0 && expansions < maxExpansions)
             {
-                open.Pop(out float _, out int current);
+                reusableOpen.Pop(out float _, out int current);
 
                 if (current == goalIdx)
                 {
-                    var path = ReconstructPath(cameFrom, current);
-                    return SmoothPath(path, tilemap);
+                    ReconstructPathInto(reusableCameFrom, current, reusablePath);
+                    SmoothPathInto(reusablePath, tilemap, reusableSmoothed);
+                    return new List<Vector2>(reusableSmoothed);
                 }
 
-                if (!closed.Add(current)) continue;
+                if (!reusableClosed.Add(current)) continue;
                 expansions++;
 
                 int cx = current % Cols;
@@ -94,14 +108,14 @@ namespace FS1.Game.Ocean
                         if (midY < 0 || midY >= Rows) continue;
                         if (tilemap.IsLand(WrapX(cx + Dx[d]), cy) || tilemap.IsLand(cx, midY)) continue;
                     }
-                    if (closed.Contains(nIdx)) continue;
+                    if (reusableClosed.Contains(nIdx)) continue;
 
-                    float tentativeG = gScore[current] + MoveCost[d];
-                    if (!gScore.TryGetValue(nIdx, out float existing) || tentativeG < existing)
+                    float tentativeG = reusableGScore[current] + MoveCost[d];
+                    if (!reusableGScore.TryGetValue(nIdx, out float existing) || tentativeG < existing)
                     {
-                        gScore[nIdx] = tentativeG;
-                        cameFrom[nIdx] = current;
-                        open.Push(tentativeG + Heuristic(nx, ny, gx, gy), nIdx);
+                        reusableGScore[nIdx] = tentativeG;
+                        reusableCameFrom[nIdx] = current;
+                        reusableOpen.Push(tentativeG + Heuristic(nx, ny, gx, gy), nIdx);
                     }
                 }
             }
@@ -122,18 +136,18 @@ namespace FS1.Game.Ocean
         private static (int x, int y) FindNearestNavigable(
             WorldTilemapData tilemap, int cx, int cy, int maxRadius, bool[] reachableMask = null)
         {
-            var heap = new MinHeap();
-            var visited = new HashSet<int>();
+            reusableSnapHeap.Clear();
+            reusableSnapVisited.Clear();
             int budget = maxRadius * maxRadius * 4;
             int halfCols = Cols / 2;
 
             int seedIdx = cy * Cols + cx;
-            heap.Push(0f, seedIdx);
-            visited.Add(seedIdx);
+            reusableSnapHeap.Push(0f, seedIdx);
+            reusableSnapVisited.Add(seedIdx);
 
-            while (heap.Count > 0)
+            while (reusableSnapHeap.Count > 0)
             {
-                heap.Pop(out float _, out int current);
+                reusableSnapHeap.Pop(out float _, out int current);
                 int x = current % Cols;
                 int y = current / Cols;
 
@@ -142,7 +156,7 @@ namespace FS1.Game.Ocean
                 {
                     return (x, y);
                 }
-                if (visited.Count >= budget) break;
+                if (reusableSnapVisited.Count >= budget) break;
 
                 for (int d = 0; d < 8; d++)
                 {
@@ -150,12 +164,12 @@ namespace FS1.Game.Ocean
                     int ny = y + Dy[d];
                     if (ny < 0 || ny >= Rows) continue;
                     int nIdx = ny * Cols + nx;
-                    if (!visited.Add(nIdx)) continue;
+                    if (!reusableSnapVisited.Add(nIdx)) continue;
 
                     int ddx = Mathf.Abs(nx - cx);
                     if (ddx > halfCols) ddx = Cols - ddx;
                     int ddy = ny - cy;
-                    heap.Push(ddx * ddx + ddy * ddy, nIdx);
+                    reusableSnapHeap.Push(ddx * ddx + ddy * ddy, nIdx);
                 }
             }
             return (-1, -1);
@@ -228,11 +242,16 @@ namespace FS1.Game.Ocean
         /// String-pulling: removes waypoints that can be reached via direct line-of-sight,
         /// reducing zigzag patterns and unnecessary waypoints in open water.
         /// </summary>
-        private static List<Vector2> SmoothPath(List<Vector2> path, WorldTilemapData tilemap)
+        private static void SmoothPathInto(List<Vector2> path, WorldTilemapData tilemap, List<Vector2> dest)
         {
-            if (path.Count <= 2) return path;
+            dest.Clear();
+            if (path.Count <= 2)
+            {
+                for (int k = 0; k < path.Count; k++) dest.Add(path[k]);
+                return;
+            }
 
-            var result = new List<Vector2> { path[0] };
+            dest.Add(path[0]);
             int i = 0;
             while (i < path.Count - 1)
             {
@@ -242,10 +261,9 @@ namespace FS1.Game.Ocean
                     if (HasLineOfSight(path[i], path[j], tilemap)) break;
                     j--;
                 }
-                result.Add(path[j]);
+                dest.Add(path[j]);
                 i = j;
             }
-            return result;
         }
 
         private static bool HasLineOfSight(Vector2 from, Vector2 to, WorldTilemapData tilemap)
@@ -280,24 +298,33 @@ namespace FS1.Game.Ocean
             return x;
         }
 
-        private static List<Vector2> ReconstructPath(Dictionary<int, int> cameFrom, int goalIdx)
+        private static void ReconstructPathInto(Dictionary<int, int> cameFrom, int goalIdx, List<Vector2> dest)
         {
-            var path = new List<Vector2>();
+            dest.Clear();
             int current = goalIdx;
             while (cameFrom.TryGetValue(current, out int prev))
             {
-                path.Add(new Vector2(current % Cols, current / Cols));
+                dest.Add(new Vector2(current % Cols, current / Cols));
                 current = prev;
             }
-            path.Reverse();
-            return path;
+            dest.Reverse();
         }
 
         private sealed class MinHeap
         {
-            private readonly List<(float f, int idx)> data = new List<(float, int)>(256);
+            private readonly List<(float f, int idx)> data;
+
+            public MinHeap(int capacity = 256)
+            {
+                data = new List<(float, int)>(capacity);
+            }
 
             public int Count => data.Count;
+
+            public void Clear()
+            {
+                data.Clear();
+            }
 
             public void Push(float f, int idx)
             {

@@ -1,11 +1,12 @@
 using System;
+using FS1.Game.Camera;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace FS1.Game.Ocean
 {
-    public sealed class OceanCamera : MonoBehaviour
+    public sealed class OceanCamera : MonoBehaviour, ICameraController
     {
         private ShipController ship;
         private float screenW;
@@ -30,6 +31,7 @@ namespace FS1.Game.Ocean
         // Kept populated for IWorldRenderer.Render backward compatibility.
         public Vector2 SubPixelOffset { get; private set; }
         public float ZoomScale => zoomScale;
+        public Vector3 Position => new Vector3(CameraWorldPos.x, CameraWorldPos.y, 0f);
         public float ScreenW => screenW;
         public float ScreenH => screenH;
         public float ViewW => screenW / (OceanCoordConverter.TileSize * zoomScale);

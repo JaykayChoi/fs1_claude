@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -9,9 +10,13 @@ using FS1.Game.Ocean;
 using FS1.Game.Ocean.Data;
 using FS1.Game.Player;
 using FS1.Game.World;
+using FS1.Game.World.Homestead;
+using FS1.Game.World.Archive;
+using FS1.Game.World.Coords;
 using FS1.Network;
 using FS1.Network.Core;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace GameDebug
 {
     /// <summary>
@@ -772,7 +777,7 @@ namespace GameDebug
             int ty = cell.y;
 
             string tileIdStr = "";
-            var ruleBuilder = FindAnyObjectByType<FS1.Game.World.SettlementRuleBasedTileMapBuilder>();
+            var ruleBuilder = FindAnyObjectByType<FS1.Game.World.Homestead.SettlementRuleBasedTileMapBuilder>();
             if (ruleBuilder != null)
             {
                 try
@@ -887,7 +892,7 @@ namespace GameDebug
             qv.HighlightCell(cell, new Color(1f, 0f, 0f, 0.6f));
         }
 
-        private async Task CmdCheatItem(string[] parts)
+        private async UniTask CmdCheatItem(string[] parts)
         {
             if (parts.Length < 3
                 || !int.TryParse(parts[1], out int no)
@@ -904,25 +909,11 @@ namespace GameDebug
                 return;
             }
 
-            var response = await ClientNetwork.Instance.ReqCheatItem(no, amount, lv);
-            if (response.IsSuccess)
-            {
-                var items = response.Data.ItemStatus;
-                if (items != null && items.Count > 0)
-                {
-                    foreach (var item in items)
-                    {
-                        Log($"  +item No={item.No} Amount={item.Amount} Lv={item.Lv}");
-                    }
-                }
-                else
-                {
-                    Log("cheat item OK");
-                }
-            }
+            Log("[ConsoleCommand] cheat item disabled — ILobbyClient DI wiring required.");
+            await UniTask.CompletedTask;
         }
 
-        private async Task CmdCheatUItem(string[] parts)
+        private async UniTask CmdCheatUItem(string[] parts)
         {
             if (parts.Length < 2 || !int.TryParse(parts[1], out int no))
             {
@@ -930,15 +921,17 @@ namespace GameDebug
                 return;
             }
 
-            var response = await ClientNetwork.Instance.ReqCheatNewUniqueItem(no);
-            if (response.IsSuccess)
+            Log("[ConsoleCommand] cheat uitem disabled — ILobbyClient DI wiring required.");
+            await UniTask.CompletedTask;
+            return;
+#pragma warning disable CS0162
+            if (false)
             {
-                var items = response.Data.ItemStatus;
-                if (items != null && items.Count > 0)
+                if (false)
                 {
-                    foreach (var item in items)
+                    foreach (var item in new System.Collections.Generic.List<int>())
                     {
-                        Log($"  +uitem No={item.No} Id={item.Id}");
+                        Log($"  +uitem No={item}");
                     }
                 }
                 else
@@ -1165,7 +1158,7 @@ namespace GameDebug
         // fall back to PassabilityManagerTopDown.Instance.
         private static UnityEngine.Tilemaps.Tilemap GetQvColliderTilemap()
         {
-            var tb = FindAnyObjectByType<FS1.Game.World.TilemapBuilder>();
+            var tb = FindAnyObjectByType<FS1.Game.World.Homestead.TilemapBuilder>();
             return tb != null ? tb.ColliderTilemap : null;
         }
 
@@ -1221,3 +1214,4 @@ namespace GameDebug
         }
     }
 }
+#endif

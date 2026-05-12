@@ -1,13 +1,25 @@
 using System;
 using FS1.Game.World;
+using FS1.Game.World.Homestead;
+using FS1.Game.World.Coords;
+using FS1.Models.Application;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using VContainer;
 
 namespace FS1.Views.World
 {
     public sealed class FacilityEditCircularUI : MonoBehaviour
     {
+        private IInteractionState interaction;
+
+        [Inject]
+        public void Construct(IInteractionState interaction)
+        {
+            this.interaction = interaction;
+        }
+
         [SerializeField]
         private Button backButton;
 
@@ -41,7 +53,7 @@ namespace FS1.Views.World
 
         private void OnDisable()
         {
-            FacilityClickHandler.IsDragBlockedByButton = false;
+            interaction?.SetDragBlockedByButton(false);
         }
 
         private void Update()
@@ -50,7 +62,7 @@ namespace FS1.Views.World
             Pointer pointer = Pointer.current;
             if (pointer == null)
             {
-                FacilityClickHandler.IsDragBlockedByButton = false;
+                interaction?.SetDragBlockedByButton(false);
                 return;
             }
 
@@ -63,13 +75,13 @@ namespace FS1.Views.World
                            || IsOverButton(okButton, screenPos, cam)
                            || IsOverButton(keepButton, screenPos, cam);
 
-            FacilityClickHandler.IsDragBlockedByButton = overButton;
+            interaction?.SetDragBlockedByButton(overButton);
 
             // Fire button action via New Input System — bypasses EventSystem so it works
             // regardless of whether InputSystemUIInputModule is configured in the scene.
             if (overButton && pointer.press.wasPressedThisFrame)
             {
-                FacilityClickHandler.EditButtonPressedFrame = Time.frameCount;
+                interaction?.SetEditButtonPressedFrame(Time.frameCount);
                 if (IsOverButton(okButton, screenPos, cam))
                 {
                     OnOkClicked?.Invoke();

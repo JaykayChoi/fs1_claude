@@ -1,13 +1,14 @@
 using System;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 
 namespace FS1.Core.Base
 {
     public abstract class ViewModelBase : IDisposable
     {
-        public virtual Task InitializeAsync(object parameter = null)
+        public virtual UniTask InitializeAsync(object parameter = null)
         {
-            return Task.CompletedTask;
+            return UniTask.CompletedTask;
         }
 
         public virtual void OnAppearing() { }

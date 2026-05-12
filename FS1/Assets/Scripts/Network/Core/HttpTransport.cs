@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Serialization;
@@ -40,7 +41,7 @@ namespace FS1.Network.Core
         /// Sends a POST request and deserializes the response body.
         /// Must be called from the Unity main thread.
         /// </summary>
-        public static async Task<NetworkResponse<TResp>> PostAsync<TReq, TResp>(
+        public static async UniTask<NetworkResponse<TResp>> PostAsync<TReq, TResp>(
             string url,
             TReq request,
             Dictionary<string, string> headers = null)
@@ -124,11 +125,11 @@ namespace FS1.Network.Core
             };
         }
 
-        private static Task SendWebRequestAsync(UnityWebRequest webRequest)
+        private static UniTask SendWebRequestAsync(UnityWebRequest webRequest)
         {
-            var tcs = new TaskCompletionSource<bool>();
+            var tcs = new UniTaskCompletionSource<bool>();
             AsyncOperation operation = webRequest.SendWebRequest();
-            operation.completed += _ => tcs.SetResult(true);
+            operation.completed += _ => tcs.TrySetResult(true);
             return tcs.Task;
         }
 

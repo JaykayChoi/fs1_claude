@@ -1,8 +1,12 @@
 using FS1.Core.Config;
 using FS1.Game.World;
+using FS1.Game.World.Homestead;
+using FS1.Game.World.Coords;
+using FS1.Models.Application;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using VContainer;
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // INPUT SYSTEM PITFALLS — read before touching this file
@@ -31,7 +35,7 @@ using UnityEngine.InputSystem.Controls;
 
 namespace FS1.Game.Camera
 {
-    public sealed class CameraFollow : MonoBehaviour
+    public sealed class CameraFollow : MonoBehaviour, ICameraController
     {
         [SerializeField]
         private Transform target;
@@ -83,6 +87,22 @@ namespace FS1.Game.Camera
         // when BuildCatalog is open so the camera stays where the user placed it.
         public bool IsAutoFollowSuppressed { get; set; }
 
+        public Vector3 Position => transform.position;
+        public float ZoomScale => cam != null ? cam.orthographicSize : defaultZoom;
+
+        public void ResetPan()
+        {
+            userHasPanned = false;
+        }
+
+        private IInteractionState interaction;
+
+        [Inject]
+        public void Construct(IInteractionState interaction)
+        {
+            this.interaction = interaction;
+        }
+
         private void Awake()
         {
             cam = GetComponent<UnityEngine.Camera>();
@@ -114,11 +134,6 @@ namespace FS1.Game.Camera
 
             cam.orthographicSize = Mathf.Lerp(
                 cam.orthographicSize, targetZoom, zoomSmoothSpeed * Time.deltaTime);
-        }
-
-        public void RecenterOnTarget()
-        {
-            userHasPanned = false;
         }
 
         public void SnapTo(Vector3 worldPos)
@@ -220,7 +235,7 @@ namespace FS1.Game.Camera
 
         private void HandleDragPan()
         {
-            if (FacilityClickHandler.IsDraggingFacility)
+            if (interaction != null && interaction.IsDraggingFacility.Value)
             {
                 isDragPanning = false;
                 return;
@@ -267,7 +282,7 @@ namespace FS1.Game.Camera
             {
                 Vector2 mousePos = Mouse.current.position.ReadValue();
                 if (Mouse.current.leftButton.wasPressedThisFrame
-                    && !FacilityClickHandler.IsPointerDownOnBuildCatalog
+                    && !(interaction != null && interaction.IsPointerDownOnBuildCatalog.Value)
                     && !FacilityClickHandler.IsPointerOverUIToolkit(mousePos))
                 {
                     dragPanOrigin = mousePos;
@@ -287,11 +302,10 @@ namespace FS1.Game.Camera
                         dragPanOrigin = current;
                         userHasPanned = true;
 
-                        // Signal FacilityClickHandler that the camera actually moved since
-                        // the last press, so it can suppress FacilityClicked on release.
-                        // See FacilityClickHandler.IsCameraMovedSincePress for the full
-                        // multi-instance reset contract.
-                        FacilityClickHandler.IsCameraMovedSincePress = true;
+                        // Signal that the camera actually moved since the last press, so
+                        // FacilityClickHandler can suppress FacilityClicked on release.
+                        // See FacilityClickHandler's multi-instance reset contract.
+                        interaction?.SetCameraMovedSincePress(true);
                     }
                 }
 
@@ -323,7 +337,7 @@ namespace FS1.Game.Camera
 
                     Vector2 touchPos = singleTouch.position.ReadValue();
                     if (phase == UnityEngine.InputSystem.TouchPhase.Began
-                        && !FacilityClickHandler.IsPointerDownOnBuildCatalog
+                        && !(interaction != null && interaction.IsPointerDownOnBuildCatalog.Value)
                         && !FacilityClickHandler.IsPointerOverUIToolkit(touchPos))
                     {
                         dragPanOrigin = touchPos;
@@ -338,7 +352,7 @@ namespace FS1.Game.Camera
                             transform.position -= (Vector3)(delta * dragPanSpeed);
                             dragPanOrigin = current;
                             userHasPanned = true;
-                            FacilityClickHandler.IsCameraMovedSincePress = true;
+                            interaction?.SetCameraMovedSincePress(true);
                         }
                     }
                     else if (phase == UnityEngine.InputSystem.TouchPhase.Ended

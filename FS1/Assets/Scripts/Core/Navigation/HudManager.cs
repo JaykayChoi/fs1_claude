@@ -15,14 +15,6 @@ namespace FS1.Core.Navigation
             currentView = root;
         }
 
-        public void NavigateTo(HudViewBase target)
-        {
-            object shortcut = currentView.OnLeave();
-            history.Push((currentView, shortcut));
-            currentView = target;
-            target.OnEnter(null);
-        }
-
         public bool GoBack()
         {
             if (history.Count == 0)

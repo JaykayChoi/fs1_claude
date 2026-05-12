@@ -1,0 +1,177 @@
+using System;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using FS1.Cms;
+using FS1.Network.Core;
+using FS1.Network.C2L;
+using FS1.Network.L2C;
+using FS1.Network.Errors;
+
+namespace FS1.Network.Clients
+{
+    public sealed class LobbyClient : NetworkClientBase, ILobbyClient
+    {
+        public LobbyClient(NetworkSession session, NetworkEventBus eventBus, NetworkConfig config)
+            : base(session, eventBus, config)
+        {
+        }
+
+        public async UniTask<NetworkResponse<Login>> ReqDevLogin(
+            string account,
+            string password,
+            Action<Login> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new DevLogin
+            {
+                Account = account,
+                Password = password,
+                Client = CreateLoginClient()
+            };
+            string url = config.ServerAddress + NetworkConfig.Routes.LoginDev;
+            var response = await SendAsync<DevLogin, Login>(
+                url, packet, withSessionHeaders: false,
+                onSuccess: data =>
+                {
+                    session.StoreLoginData(data);
+                    onSuccess?.Invoke(data);
+                    Debug.Log($"[LobbyClient] Login success: AccountId={data.AccountId}, Nickname={data.Nickname}");
+                },
+                onError: onError);
+            return response;
+        }
+
+        public async UniTask<NetworkResponse<Pong>> ReqPing()
+        {
+            var packet = new C2L.Ping
+            {
+                CurrentUs = new I64Id((long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000))
+            };
+            string url = config.ServerAddress + NetworkConfig.Routes.Ping;
+            var response = await SendAsync<C2L.Ping, Pong>(
+                url, packet, withSessionHeaders: true, onSuccess: null, onError: null);
+            if (response.IsSuccess)
+            {
+                session.ScheduleNextPing();
+            }
+            return response;
+        }
+
+        public UniTask<NetworkResponse<L2C.ItemStatus>> ReqItemStatus(
+            Action<L2C.ItemStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.ItemStatus;
+            return SendAsync<C2L.ItemStatus, L2C.ItemStatus>(
+                url, new C2L.ItemStatus(), withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] ItemStatus loaded: {data.Items?.Count ?? 0} items"); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FacilityStatus>> ReqFacilityStatus(
+            Action<L2C.FacilityStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityStatus;
+            return SendAsync<C2L.FacilityStatus, L2C.FacilityStatus>(
+                url, new C2L.FacilityStatus(), withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] FacilityStatus loaded: {data.Facilities?.Count ?? 0} facilities"); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FacilityKeep>> ReqFacilityKeep(
+            FacilityId facilityId,
+            Action<L2C.FacilityKeep> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityKeep;
+            return SendAsync<C2L.FacilityKeep, L2C.FacilityKeep>(
+                url, new C2L.FacilityKeep { FacilityId = facilityId }, withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FacilityMove>> ReqFacilityMove(
+            FacilityId facilityId, int posX, int posY,
+            Action<L2C.FacilityMove> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityMove;
+            return SendAsync<C2L.FacilityMove, L2C.FacilityMove>(
+                url, new C2L.FacilityMove { FacilityId = facilityId, PosX = posX, PosY = posY },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FacilityBuy>> ReqFacilityBuy(
+            FacilityNo facilityNo,
+            Action<L2C.FacilityBuy> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityBuy;
+            return SendAsync<C2L.FacilityBuy, L2C.FacilityBuy>(
+                url, new C2L.FacilityBuy { FacilityNo = facilityNo },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
+            Action<L2C.CrewStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CrewStatus;
+            return SendAsync<C2L.CrewStatus, L2C.CrewStatus>(
+                url, new C2L.CrewStatus(), withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] CrewStatus loaded: {data.Crews?.Count ?? 0} crews"); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
+            ItemNo no, long amount, int lv = 0,
+            Action<L2C.CheatItem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CheatItem;
+            return SendAsync<C2L.CheatItem, L2C.CheatItem>(
+                url, new C2L.CheatItem { No = no, Amount = amount, Lv = lv },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CheatNewUniqueItem>> ReqCheatNewUniqueItem(
+            ItemNo no,
+            Action<L2C.CheatNewUniqueItem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CheatNewUniqueItem;
+            return SendAsync<C2L.CheatNewUniqueItem, L2C.CheatNewUniqueItem>(
+                url, new C2L.CheatNewUniqueItem { No = no },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        private LoginClient CreateLoginClient()
+        {
+            return new LoginClient
+            {
+                C2LVersion = config.C2LProtocolVersion,
+                L2CVersion = config.L2CProtocolVersion,
+                DeviceId = GetDeviceUuid(),
+                Platform = "Bot",
+                AppVersion = Application.version,
+                Lang = EClientLanguage.En,
+                Region = ""
+            };
+        }
+
+        private static string GetDeviceUuid()
+        {
+            const string Key = "DeviceUuid";
+            string stored = PlayerPrefs.GetString(Key, "");
+            if (!string.IsNullOrEmpty(stored))
+            {
+                return stored;
+            }
+
+            string generated = Guid.NewGuid().ToString();
+            PlayerPrefs.SetString(Key, generated);
+            PlayerPrefs.Save();
+            return generated;
+        }
+    }
+}

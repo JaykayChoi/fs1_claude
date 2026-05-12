@@ -16,8 +16,8 @@ paths:
 * **Architecture**: MVVM with an Application layer (View / ViewModel / Application Service / Application State / Store)
 * **DI**: VContainer (BootstrapScene + DontDestroyOnLoad pattern)
 * **UI**: UI Toolkit (UXML/USS) + UGUI (world-space only)
-* **Server**: HTTP/REST through the `ClientNetwork` singleton (`UnityWebRequest` + Newtonsoft.Json)
-* **Async**: standard `async/await` (no UniTask)
+* **Server**: HTTP/REST through `ILobbyClient` (DI'd, extends `NetworkClientBase`). `HttpTransport` for low-level requests (`UnityWebRequest` + Newtonsoft.Json)
+* **Async**: UniTask (`Cysharp.Threading.Tasks.UniTask`) — `Task` not used in new code
 * **Static data**: CMS pipeline (Excel → generated `FS1.Cms.*`)
 * **Reactive primitive**: in-house lightweight `ReactiveProperty<T>` (`FS1.Core.Base`). Not a real Rx. Migrate to R3 only when stream operators or composition become necessary.
 
@@ -127,11 +127,11 @@ Lightweight implementation in `Core/Base/`. The `Value` setter only raises `Valu
 
 ### Network access
 
-`ClientNetwork` is registered in `ProjectLifetimeScope` and must be constructor-injected into ViewModels or Application Services that need direct network calls.
+`ILobbyClient` is registered in `ProjectLifetimeScope` and must be constructor-injected into ViewModels and Application Services that need network calls. `LobbyClient` extends `NetworkClientBase` (abstract — `SendAsync`, `PublishL2CResponse`, error events).
 
-`ClientNetwork.Instance` is allowed only inside `ProjectLifetimeScope` registration and legacy migration code. Do not introduce `INetworkService` until network mocking, retry orchestration, or a second transport becomes necessary.
+`ClientNetwork` (legacy singleton) no longer exists. Do not introduce a service locator pattern.
 
-Responses are also published via `NetworkEventBus` for Store subscriptions. See `Network/NETWORK_API_GUIDE.md`.
+Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. See `Network/NETWORK_API_GUIDE.md`.
 
 ### CMS access
 
@@ -419,7 +419,7 @@ Network error:
 | Scene | Role |
 |-------|------|
 | Bootstrap | DI initialization, CMS load, auth check, Store eager initialization, and early persistent services such as ToastMsg. Gameplay HUD is registered here but instantiated lazily on the first gameplay scene load. |
-| Login | Authentication. Transitions to `HomesteadScene` on `LoginSucceeded`. |
+| Login | Authentication. `LoginLifetimeScope` registers `LoginViewModel` with `ILobbyClient` + `IGameSceneService` ctor injection. Transitions to `HomesteadScene` on `LoginSucceeded` via `IGameSceneService.LoadHomestead`. |
 | Homestead | Main settlement scene (QuarterView active). Iso `Grid` (cellSize `(1, 0.5, 1)`) with `Tilemap-GroundBase`/`-GroundDetail`/`-Level1Base`/`-Level1Detail` (visual) + `Tilemap-Collider` (passability, no renderer). Scene-bound: `HomesteadLifetimeScope`, `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `ObjectSpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditCircularUI`, `ConsoleCommandGridOverlay`, `ConsoleCommand`, `Camera-Main` (with `CameraTransparencySortSetup` + `CameraFollow`), `Mari` (with `PlayerController` + `AutoCharacterMover`). The persistent HUD is owned by `ProjectLifetimeScope`. |
 | Ocean | World-map sea scene. Same persistent HUD; scene-only `OceanLifetimeScope` registers ocean-specific binders/spawners as needed. |
 
@@ -572,9 +572,9 @@ This raises `LocalizedString.StringChanged`, `LocalizeStringEvent`, and `CmsLoca
 4. **Composition root exceptions**: `ProjectLifetimeScope`, scene-flow code, and dedicated factories may use `Container.Resolve`, `IObjectResolver`, or `resolver.Instantiate` at the correct lifecycle point.
 5. **No service locator in business code**: Stores, ViewModels, Application Services, and Application State must receive dependencies through constructors.
 6. **MonoBehaviour singletons (`static instance` guards) are forbidden** for VContainer-managed prefabs.
-7. **Async**: standard `async Task`. Pass `CancellationToken` for cancellation when leaving a screen.
-8. **Network**: New code must receive `ClientNetwork` through constructor injection. Do not call `ClientNetwork.Instance` from ViewModels or Application Services except in legacy migration code.
-9. **Scene navigation**: Do not create a broad generic `INavigationService` yet. A narrow `IGameSceneService` is allowed when scene transitions must coordinate LifetimeScope parent setup or gameplay-scene loading rules. Views should not call `SceneManager.LoadScene()` directly.
+7. **Async**: `UniTask` / `UniTask<T>` / `UniTaskVoid`. Unity entrypoint (`Start`, `OnEnable`) → `async UniTaskVoid` + try/catch. UI event handler delegates may use `async void`. Pass `CancellationToken` for cancellation when leaving a screen.
+8. **Network**: Constructor-inject `ILobbyClient` (and `NetworkEventBus` for Store subscriptions). `ClientNetwork` class no longer exists.
+9. **Scene navigation**: Use injected `IGameSceneService` (`LoadLogin` / `LoadHomestead` / `LoadOcean`). `SceneManager.LoadScene` direct calls only inside `BootstrapController` and `GameSceneService` itself.
 10. **Block-scoped namespaces only**: Unity targets C# 9 — do not use `namespace X;`.
 11. **ViewModel disposal**: Never call `Dispose()` on VContainer-managed ViewModels from a View. Factory-created ViewModels must be disposed by the owning View or Factory.
 

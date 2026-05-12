@@ -2,30 +2,42 @@ using System;
 using System.Collections.Generic;
 using FS1.Cms;
 using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Clients;
 using FS1.Network.L2C;
 using UnityEngine;
 
 namespace FS1.Models
 {
-    public class ItemStore : IItemStore
+    public class ItemStore : IItemStore, IDisposable
     {
+        private readonly NetworkEventBus eventBus;
+        private readonly ILobbyClient lobby;
+
         private List<Item> items = new();
         private List<ItemNo> dpTransformedItems = new();
 
         public IReadOnlyList<Item> Items => items;
         public IReadOnlyList<ItemNo> DpTransformedItems => dpTransformedItems;
 
-        // Fired once per mutation batch (ItemStatus replace OR ItemDiffEvent batch
-        // apply). UI consumers should subscribe here instead of inferring changes
-        // from individual packet types.
         public event Action ItemsChanged;
 
-        public ItemStore(ClientNetwork clientNetwork)
+        public ItemStore(NetworkEventBus eventBus, ILobbyClient lobby)
         {
-            clientNetwork.On<ItemStatus>(HandleItemStatus);
-            clientNetwork.On<ItemDiffEvent>(HandleItemDiff);
-            clientNetwork.On<ItemStatusEvent>(HandleItemStatusEvent);
-            clientNetwork.OnSessionExpired += HandleSessionExpired;
+            this.eventBus = eventBus;
+            this.lobby = lobby;
+            eventBus.Subscribe<ItemStatus>(HandleItemStatus);
+            eventBus.Subscribe<ItemDiffEvent>(HandleItemDiff);
+            eventBus.Subscribe<ItemStatusEvent>(HandleItemStatusEvent);
+            lobby.OnSessionExpired += HandleSessionExpired;
+        }
+
+        public void Dispose()
+        {
+            eventBus.Unsubscribe<ItemStatus>(HandleItemStatus);
+            eventBus.Unsubscribe<ItemDiffEvent>(HandleItemDiff);
+            eventBus.Unsubscribe<ItemStatusEvent>(HandleItemStatusEvent);
+            lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
         public long GetItemAmount(ItemNo no)

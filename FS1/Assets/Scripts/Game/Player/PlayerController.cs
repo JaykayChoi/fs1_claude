@@ -80,7 +80,7 @@ namespace FS1.Game.Player
                 spriteRenderer = gameObject.AddComponent<SpriteRenderer>();
             }
 
-            spriteRenderer.sortingLayerName = FS1.Game.World.SortingLayerUtil.GameplayYSort;
+            spriteRenderer.sortingLayerName = FS1.Game.World.Coords.SortingLayerUtil.GameplayYSort;
             spriteRenderer.spriteSortPoint = SpriteSortPoint.Pivot;
 
             LoadSprites();

@@ -1,5 +1,6 @@
 using FS1.Cms;
 using FS1.Core;
+using FS1.Core.Assets;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
 using FS1.Core.Toast;
@@ -7,6 +8,8 @@ using FS1.Factories;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
+using FS1.Network.Clients;
+using FS1.Network.Core;
 using FS1.ViewModels.Common;
 using FS1.ViewModels.Main;
 using FS1.Views.Common;
@@ -62,8 +65,7 @@ namespace FS1.Core.DI
             {
                 return;
             }
-            if (scene.name != "IslandScene"
-                && scene.name != "OceanScene"
+            if (scene.name != "OceanScene"
                 && scene.name != "HomesteadScene")
             {
                 return;
@@ -110,8 +112,17 @@ namespace FS1.Core.DI
         {
             ValidateRequiredPrefabs();
 
-            // ClientNetwork remains a MonoBehaviour singleton — register the instance
-            builder.RegisterComponent(ClientNetwork.Instance);
+            // NetworkClientBase + ILobbyClient pattern
+            builder.RegisterInstance(NetworkConfig.Instance);
+            builder.Register<NetworkSession>(Lifetime.Singleton);
+            builder.Register<NetworkEventBus>(Lifetime.Singleton);
+            builder.Register<LobbyClient>(Lifetime.Singleton).As<ILobbyClient>().AsSelf();
+
+            // Asset loader (Addressables-backed) for new assets. Cms.cs Resources.Load stays via Cms_Compat group.
+            builder.Register<AddressablesAssetLoader>(Lifetime.Singleton).As<IAssetLoader>().AsSelf();
+
+            // Scene navigation
+            builder.Register<GameSceneService>(Lifetime.Singleton).As<IGameSceneService>().AsSelf();
 
             // Stores — registered as both their concrete type (legacy callers) and
             // their domain interface (preferred for ViewModel injection).
@@ -154,6 +165,10 @@ namespace FS1.Core.DI
                 .AsSelf();
             builder.Register<FacilityEditService>(Lifetime.Singleton)
                 .As<IFacilityEditService>().AsSelf();
+            builder.Register<InteractionState>(Lifetime.Singleton)
+                .As<IReadOnlyInteractionState>()
+                .As<IInteractionState>()
+                .AsSelf();
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].

@@ -1,32 +1,44 @@
 using System;
 using System.Collections.Generic;
 using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Clients;
 using FS1.Network.L2C;
 using UnityEngine;
 
 namespace FS1.Models
 {
-    public class FacilityStore : IFacilityStore
+    public class FacilityStore : IFacilityStore, IDisposable
     {
+        private readonly NetworkEventBus eventBus;
+        private readonly ILobbyClient lobby;
+
         private List<Facility> facilities = new();
 
         public IReadOnlyList<Facility> Facilities => facilities;
         public bool IsLoaded { get; private set; }
 
-        /// <summary>
-        /// Fired after FacilityStatus is received so scene spawners can wait
-        /// until user facility data is available before placing tiles.
-        /// </summary>
         public event Action Loaded;
         public event Action FacilityUpdated;
 
-        public FacilityStore(ClientNetwork clientNetwork)
+        public FacilityStore(NetworkEventBus eventBus, ILobbyClient lobby)
         {
-            clientNetwork.On<FacilityStatus>(HandleFacilityStatus);
-            clientNetwork.On<FacilityKeep>(HandleFacilityKeep);
-            clientNetwork.On<FacilityMove>(HandleFacilityMove);
-            clientNetwork.On<FacilityBuy>(HandleFacilityBuy);
-            clientNetwork.OnSessionExpired += HandleSessionExpired;
+            this.eventBus = eventBus;
+            this.lobby = lobby;
+            eventBus.Subscribe<FacilityStatus>(HandleFacilityStatus);
+            eventBus.Subscribe<FacilityKeep>(HandleFacilityKeep);
+            eventBus.Subscribe<FacilityMove>(HandleFacilityMove);
+            eventBus.Subscribe<FacilityBuy>(HandleFacilityBuy);
+            lobby.OnSessionExpired += HandleSessionExpired;
+        }
+
+        public void Dispose()
+        {
+            eventBus.Unsubscribe<FacilityStatus>(HandleFacilityStatus);
+            eventBus.Unsubscribe<FacilityKeep>(HandleFacilityKeep);
+            eventBus.Unsubscribe<FacilityMove>(HandleFacilityMove);
+            eventBus.Unsubscribe<FacilityBuy>(HandleFacilityBuy);
+            lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
         // Buy adds a brand-new facility, but use Upsert by Id so duplicate

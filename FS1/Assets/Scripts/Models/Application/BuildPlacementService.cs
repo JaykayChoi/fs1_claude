@@ -1,5 +1,7 @@
 using FS1.Cms;
 using FS1.Game.World;
+using FS1.Game.World.Homestead;
+using FS1.Game.World.Coords;
 using FS1.Models;
 using UnityEngine;
 

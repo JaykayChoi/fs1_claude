@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Cysharp.Threading.Tasks;
 using UnityEngine.InputSystem;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
@@ -14,7 +15,10 @@ using FS1.Core.Popup;
 using FS1.Core.Toast;
 using FS1.Factories;
 using FS1.Game.World;
+using FS1.Game.World.Homestead;
+using FS1.Game.World.Coords;
 using FS1.Models;
+using FS1.Models.Application;
 using FS1.ViewModels.Main;
 using VContainer;
 
@@ -47,6 +51,9 @@ namespace FS1.Views.Main
         private PopupManager popupManager;
         private HudManager hudManager;
         private ProductionPopupFactory popupFactory;
+        private IGameSceneService gameScene;
+        private IInteractionState interaction;
+        private IReadOnlyFacilityEditState facilityEditState;
 
 
         // Profile
@@ -106,12 +113,15 @@ namespace FS1.Views.Main
         }
 
         [Inject]
-        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory)
+        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState)
         {
             this.viewModel = viewModel;
             this.popupManager = popupManager;
             this.hudManager = hudManager;
             this.popupFactory = popupFactory;
+            this.gameScene = gameScene;
+            this.interaction = interaction;
+            this.facilityEditState = facilityEditState;
         }
 
         private void Awake()
@@ -225,7 +235,7 @@ namespace FS1.Views.Main
 
         private void OnFacilityClicked(FacilityId facilityId)
         {
-            if (FacilityClickHandler.IsEditModeActive)
+            if (facilityEditState != null && facilityEditState.IsEditing.Value)
             {
                 return;
             }
@@ -632,7 +642,7 @@ namespace FS1.Views.Main
             return card;
         }
 
-        private static void SetupDragScroll(ScrollView scrollView)
+        private void SetupDragScroll(ScrollView scrollView)
         {
             const float DragThreshold = 5f;
             bool tracking = false;
@@ -650,7 +660,7 @@ namespace FS1.Views.Main
                 dragging = false;
                 lastX = e.position.x;
                 trackedPointerId = e.pointerId;
-                FacilityClickHandler.IsPointerDownOnBuildCatalog = true;
+                interaction?.SetPointerDownOnBuildCatalog(true);
             }, TrickleDown.TrickleDown);
 
             scrollView.RegisterCallback<PointerMoveEvent>(e =>
@@ -680,7 +690,7 @@ namespace FS1.Views.Main
                     return;
                 }
                 tracking = false;
-                FacilityClickHandler.IsPointerDownOnBuildCatalog = false;
+                interaction?.SetPointerDownOnBuildCatalog(false);
                 if (dragging)
                 {
                     dragging = false;
@@ -695,7 +705,7 @@ namespace FS1.Views.Main
             {
                 tracking = false;
                 dragging = false;
-                FacilityClickHandler.IsPointerDownOnBuildCatalog = false;
+                interaction?.SetPointerDownOnBuildCatalog(false);
                 if (scrollView.HasPointerCapture(e.pointerId))
                 {
                     scrollView.ReleasePointer(e.pointerId);
@@ -766,14 +776,14 @@ namespace FS1.Views.Main
                     return;
                 }
                 // FacilityStore + ItemStore are already updated by the time the
-                // Task resolves (publish is synchronous), so we can hand the new
+                // UniTask resolves (publish is synchronous), so we can hand the new
                 // id straight to the same placement entry point used by the
                 // storage tab — no extra wait, no separate state lookup.
                 FacilityClickHandler.NotifyInventoryPlacementRequested(newId.Value);
             }
             catch (Exception ex)
             {
-                // async void exceptions otherwise escape to the Unity
+                // async UniTaskVoid exceptions otherwise escape to the Unity
                 // SynchronizationContext and can be lost on some platforms.
                 Debug.LogException(ex);
             }
@@ -783,9 +793,9 @@ namespace FS1.Views.Main
             }
         }
 
-        private void OnOceanButtonClicked() => SceneManager.LoadScene("OceanScene");
+        private void OnOceanButtonClicked() => gameScene.LoadOcean();
 
-        private void OnHomesteadButtonClicked() => SceneManager.LoadScene("HomesteadScene");
+        private void OnHomesteadButtonClicked() => gameScene.LoadHomestead();
 
         private void OnPortListButtonClicked()
         {

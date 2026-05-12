@@ -1,6 +1,7 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using Cysharp.Threading.Tasks;
 using UnityEngine.UIElements;
+using VContainer;
 using FS1.ViewModels.Login;
 
 namespace FS1.Views.Login
@@ -9,6 +10,12 @@ namespace FS1.Views.Login
     public sealed class LoginView : MonoBehaviour
     {
         private LoginViewModel viewModel;
+
+        [Inject]
+        public void Construct(LoginViewModel viewModel)
+        {
+            this.viewModel = viewModel;
+        }
         private VisualElement root;
 
         private TextField accountInput;
@@ -26,7 +33,11 @@ namespace FS1.Views.Login
 
         private void Start()
         {
-            viewModel = new LoginViewModel();
+            if (viewModel == null)
+            {
+                Debug.LogError("[LoginView] LoginViewModel not injected. Ensure LoginLifetimeScope exists in LoginScene with parentReference.TypeName = \"FS1.Core.DI.ProjectLifetimeScope\".");
+                return;
+            }
             root = GetComponent<UIDocument>().rootVisualElement;
             QueryElements();
             SetupBackground();
@@ -209,7 +220,7 @@ namespace FS1.Views.Login
 
         private void OnAllStatusLoadedHandler()
         {
-            SceneManager.LoadScene("HomesteadScene");
+            // Scene transition handled by LoginViewModel via IGameSceneService.
         }
 
 #if UNITY_EDITOR

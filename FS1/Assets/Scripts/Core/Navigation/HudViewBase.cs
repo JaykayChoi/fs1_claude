@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace FS1.Core.Navigation
 {
     [RequireComponent(typeof(UIDocument))]
-    public abstract class HudViewBase : MonoBehaviour, IHudView
+    public abstract class HudViewBase : MonoBehaviour
     {
         protected VisualElement root;
         private UIDocument uiDocument;

@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Models;
 using FS1.Network;
@@ -19,7 +20,7 @@ namespace FS1.Core
             this.accountStore = accountStore;
         }
 
-        private async void Start()
+        private async UniTaskVoid Start()
         {
             Debug.Log("[Bootstrap] Initializing...");
 
@@ -34,7 +35,7 @@ namespace FS1.Core
             SceneManager.LoadScene(nextScene);
         }
 
-        private async Task InitializeCmsAsync()
+        private async UniTask InitializeCmsAsync()
         {
             await LocalizationSettings.InitializationOperation.Task;
 
@@ -45,11 +46,10 @@ namespace FS1.Core
             }
         }
 
-        private Task InitializeNetworkAsync()
+        private UniTask InitializeNetworkAsync()
         {
-            var _ = ClientNetwork.Instance;
             Debug.Log("[Bootstrap] Network initialized");
-            return Task.CompletedTask;
+            return UniTask.CompletedTask;
         }
     }
 }

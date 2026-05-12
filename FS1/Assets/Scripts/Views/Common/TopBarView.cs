@@ -1,4 +1,6 @@
 using FS1.Game.World;
+using FS1.Game.World.Homestead;
+using FS1.Game.World.Coords;
 using FS1.ViewModels.Common;
 using UnityEngine;
 using UnityEngine.UIElements;

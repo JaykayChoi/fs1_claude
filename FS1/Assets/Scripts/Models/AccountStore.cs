@@ -1,12 +1,18 @@
+using System;
 using FS1.Cms;
 using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Clients;
 using FS1.Network.L2C;
 using UnityEngine;
 
 namespace FS1.Models
 {
-    public class AccountStore : IAccountStore
+    public class AccountStore : IAccountStore, IDisposable
     {
+        private readonly NetworkEventBus eventBus;
+        private readonly ILobbyClient lobby;
+
         public Login LoginData { get; private set; }
         public bool IsLoggedIn => LoginData != null;
         public AccountId AccountId => LoginData?.AccountId ?? default;
@@ -14,10 +20,18 @@ namespace FS1.Models
         public string Nickname => LoginData?.Nickname ?? "";
         public int HomesteadExpansionCount => LoginData?.HomesteadExpansionCount ?? 0;
 
-        public AccountStore(ClientNetwork clientNetwork)
+        public AccountStore(NetworkEventBus eventBus, ILobbyClient lobby)
         {
-            clientNetwork.On<Login>(HandleLogin);
-            clientNetwork.OnSessionExpired += HandleSessionExpired;
+            this.eventBus = eventBus;
+            this.lobby = lobby;
+            eventBus.Subscribe<Login>(HandleLogin);
+            lobby.OnSessionExpired += HandleSessionExpired;
+        }
+
+        public void Dispose()
+        {
+            eventBus.Unsubscribe<Login>(HandleLogin);
+            lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
         public void ClearLoginData()

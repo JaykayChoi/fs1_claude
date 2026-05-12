@@ -1,27 +1,36 @@
 using System;
 using System.Collections.Generic;
 using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Clients;
 using FS1.Network.L2C;
 using UnityEngine;
 
 namespace FS1.Models
 {
-    public class CrewStore : ICrewStore
+    public class CrewStore : ICrewStore, IDisposable
     {
+        private readonly NetworkEventBus eventBus;
+        private readonly ILobbyClient lobby;
+
         private List<Crew> crews = new();
 
         public IReadOnlyList<Crew> Crews => crews;
 
-        /// <summary>
-        /// Fired after CrewStatus is received so dependents can wait
-        /// until user crew data is available.
-        /// </summary>
         public event Action Loaded;
 
-        public CrewStore(ClientNetwork clientNetwork)
+        public CrewStore(NetworkEventBus eventBus, ILobbyClient lobby)
         {
-            clientNetwork.On<CrewStatus>(HandleCrewStatus);
-            clientNetwork.OnSessionExpired += HandleSessionExpired;
+            this.eventBus = eventBus;
+            this.lobby = lobby;
+            eventBus.Subscribe<CrewStatus>(HandleCrewStatus);
+            lobby.OnSessionExpired += HandleSessionExpired;
+        }
+
+        public void Dispose()
+        {
+            eventBus.Unsubscribe<CrewStatus>(HandleCrewStatus);
+            lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
         private void HandleCrewStatus(CrewStatus data)

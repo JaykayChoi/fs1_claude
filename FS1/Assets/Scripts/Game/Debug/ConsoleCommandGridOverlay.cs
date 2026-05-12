@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace GameDebug
 {
     /// <summary>
@@ -134,3 +135,4 @@ namespace GameDebug
         }
     }
 }
+#endif

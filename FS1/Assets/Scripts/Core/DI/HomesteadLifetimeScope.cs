@@ -1,8 +1,11 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using FS1.Game.Island;
+using FS1.Game.Camera;
 using FS1.Game.World;
+using FS1.Game.World.Homestead;
+using FS1.Game.World.Coords;
 using FS1.Models.Application;
+using FS1.Views.World;
 using VContainer;
 using VContainer.Unity;
 
@@ -44,6 +47,7 @@ namespace FS1.Core.DI
                 .WithParameter(_ => gameConfig);
 
             builder.RegisterComponentInHierarchy<TilemapBuilder>();
+            builder.RegisterComponentInHierarchy<CameraFollow>().As<ICameraController>();
             builder.RegisterComponentInHierarchy<CameraZoomBoundsBinder>();
             builder.RegisterComponentInHierarchy<FacilitySpawner>();
             builder.RegisterComponentInHierarchy<ObjectSpawner>();
@@ -51,6 +55,7 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<TilemapRendererValidator>();
             builder.RegisterComponentInHierarchy<FacilityEditController>();
             builder.RegisterComponentInHierarchy<FacilityEditTileOverlay>();
+            builder.RegisterComponentInHierarchy<FacilityEditCircularUI>();
             builder.RegisterComponentInHierarchy<GameplayInputBinder>();
             builder.RegisterComponentInHierarchy<HomesteadFenceBinder>();
             builder.RegisterComponentInHierarchy<HomesteadCloudOverlayController>();

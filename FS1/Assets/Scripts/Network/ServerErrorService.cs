@@ -1,44 +1,51 @@
 using System;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Core.Navigation;
 using FS1.Core.Toast;
 using FS1.Models;
+using FS1.Network.Clients;
+using FS1.Network.Core;
 using FS1.Network.Errors;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace FS1.Network
 {
     public sealed class ServerErrorService : IDisposable
     {
         private const string TableName = "ServerError";
-        private const string LoginSceneName = "LoginScene";
         private const int CloseDelayMs = 2000;
 
-        private readonly ClientNetwork clientNetwork;
+        private readonly NetworkEventBus eventBus;
+        private readonly ILobbyClient lobby;
         private readonly AccountStore accountStore;
         private readonly IItemStore itemStore;
         private readonly IFacilityStore facilityStore;
         private readonly ICrewStore crewStore;
+        private readonly IGameSceneService gameScene;
 
         public ServerErrorService(
-            ClientNetwork clientNetwork,
+            NetworkEventBus eventBus, ILobbyClient lobby,
             AccountStore accountStore,
             IItemStore itemStore,
             IFacilityStore facilityStore,
-            ICrewStore crewStore)
+            ICrewStore crewStore,
+            IGameSceneService gameScene)
         {
-            this.clientNetwork = clientNetwork;
+            this.eventBus = eventBus;
+            this.lobby = lobby;
             this.accountStore = accountStore;
             this.itemStore = itemStore;
             this.facilityStore = facilityStore;
             this.crewStore = crewStore;
-            clientNetwork.OnServerError += HandleServerError;
+            this.gameScene = gameScene;
+            lobby.OnServerError += HandleServerError;
         }
 
         public void Dispose()
         {
-            clientNetwork.OnServerError -= HandleServerError;
+            lobby.OnServerError -= HandleServerError;
         }
 
         private void HandleServerError(Proto error)
@@ -60,17 +67,17 @@ namespace FS1.Network
                     itemStore.Clear();
                     facilityStore.Clear();
                     crewStore.Clear();
-                    clientNetwork.Session.ClearSession();
-                    SceneManager.LoadScene(LoginSceneName);
+                    lobby.Session.ClearSession();
+                    gameScene.LoadLogin();
                     break;
             }
         }
 
-        private static async Task QuitAfterDelayAsync()
+        private static async UniTask QuitAfterDelayAsync()
         {
             try
             {
-                await Task.Delay(CloseDelayMs);
+                await UniTask.Delay(CloseDelayMs);
             }
             catch (Exception e)
             {

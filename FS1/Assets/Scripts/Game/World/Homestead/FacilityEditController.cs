@@ -1,0 +1,433 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using FS1.Core;
+using FS1.Core.Toast;
+using FS1.Models;
+using FS1.Models.Application;
+using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Clients;
+using FS1.Views.World;
+using GameDebug;
+using UnityEngine;
+using VContainer;
+
+using FS1.Game.World.Coords;
+
+namespace FS1.Game.World.Homestead
+{
+    public sealed class FacilityEditController : MonoBehaviour
+    {
+        [SerializeField]
+        private ConsoleCommandGridOverlay gridOverlay;
+
+        [SerializeField]
+        private FacilityEditTileOverlay tileOverlay;
+
+        [SerializeField]
+        private FacilityEditCircularUI circularUI;
+
+        private IReadOnlyFacilityEditState editState;
+        private IFacilityEditService editService;
+        private IFacilityStore facilityStore;
+        private FacilitySpawner facilitySpawner;
+        private TilemapBuilder tilemapBuilder;
+        private PassabilityManager passability;
+        private NetworkEventBus eventBus;
+        private ILobbyClient lobby;
+
+        private Grid grid;
+        private GameObject currentFacilityGo;
+        private FacilityId editingFacilityId;
+        private int currentTileX;
+        private int currentTileY;
+        private int currentWidth;
+        private int currentHeight;
+        private int originalTileX;
+        private int originalTileY;
+        private EFacilityState originalState;
+        private bool dragOffsetInitialized;
+        private Vector3Int dragCellOffset;
+        private bool isProcessingButton;
+
+        [Inject]
+        public void Construct(
+            IReadOnlyFacilityEditState editState,
+            IFacilityEditService editService,
+            IFacilityStore facilityStore,
+            FacilitySpawner facilitySpawner,
+            TilemapBuilder tilemapBuilder,
+            PassabilityManager passability,
+            NetworkEventBus eventBus, ILobbyClient lobby)
+        {
+            this.editState = editState;
+            this.editService = editService;
+            this.facilityStore = facilityStore;
+            this.facilitySpawner = facilitySpawner;
+            this.tilemapBuilder = tilemapBuilder;
+            this.passability = passability;
+            this.eventBus = eventBus;
+            this.lobby = lobby;
+        }
+
+        private void Start()
+        {
+            grid = tilemapBuilder != null ? tilemapBuilder.Grid : null;
+            editState.IsEditing.ValueChanged += OnEditingChanged;
+
+            if (circularUI != null)
+            {
+                circularUI.OnBackClicked = HandleBackClicked;
+                circularUI.OnOkClicked = () => _ = HandleOkClickedAsync();
+                circularUI.OnKeepClicked = () => _ = HandleKeepClickedAsync();
+            }
+        }
+
+        private void OnEnable()
+        {
+            FacilityClickHandler.FacilityLongPressed += OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityInventoryPlacementRequested += OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityDragMoved += OnFacilityDragMoved;
+        }
+
+        private void OnDisable()
+        {
+            FacilityClickHandler.FacilityLongPressed -= OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityInventoryPlacementRequested -= OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityDragMoved -= OnFacilityDragMoved;
+        }
+
+        private void OnDestroy()
+        {
+            if (editState != null)
+            {
+                editState.IsEditing.ValueChanged -= OnEditingChanged;
+            }
+        }
+
+        private void OnFacilityEnterEdit(FacilityId facilityId)
+        {
+            editService.Enter(facilityId);
+        }
+
+        private void OnEditingChanged(bool isEditing)
+        {
+            if (isEditing)
+            {
+                EnterEditMode(editState.EditingFacilityId.Value);
+            }
+            else
+            {
+                ExitEditMode();
+            }
+        }
+
+        private void EnterEditMode(FacilityId facilityId)
+        {
+            var facility = facilityStore.Facilities.FirstOrDefault(f => f.Id.Equals(facilityId));
+            if (facility == null)
+            {
+                Debug.LogWarning($"[FacilityEditController] Facility {facilityId} not found in store.");
+                editService.Exit();
+                return;
+            }
+
+            CmsFacilityRow cmsRow = CmsManager.GetFacility(facility.No);
+            if (cmsRow == null || cmsRow.IsInvalid())
+            {
+                Debug.LogWarning($"[FacilityEditController] CMS row not found for FacilityNo {facility.No}.");
+                editService.Exit();
+                return;
+            }
+
+            editingFacilityId = facilityId;
+            originalState = facility.State;
+            currentWidth = cmsRow.Width;
+            currentHeight = cmsRow.Height;
+
+            if (facility.State == EFacilityState.Inventory)
+            {
+                Vector3Int centerCell = grid != null
+                    ? grid.WorldToCell(UnityEngine.Camera.main.transform.position)
+                    : Vector3Int.zero;
+                currentFacilityGo = facilitySpawner.SpawnInventoryFacility(
+                    facilityId, facility.No, centerCell.x, centerCell.y);
+                if (currentFacilityGo == null)
+                {
+                    editService.Exit();
+                    return;
+                }
+                currentTileX = centerCell.x;
+                currentTileY = centerCell.y;
+                originalTileX = centerCell.x;
+                originalTileY = centerCell.y;
+            }
+            else
+            {
+                if (!facilitySpawner.TryGetFacilityObject(facilityId, out currentFacilityGo))
+                {
+                    Debug.LogWarning($"[FacilityEditController] No GameObject found for facility {facilityId}.");
+                    editService.Exit();
+                    return;
+                }
+                currentTileX = facility.PosX;
+                currentTileY = facility.PosY;
+                originalTileX = facility.PosX;
+                originalTileY = facility.PosY;
+                UnblockCurrentTiles();
+            }
+
+            var facilityRenderer = currentFacilityGo.GetComponent<SpriteRenderer>();
+            int facilitySortingOrder = facilityRenderer != null ? facilityRenderer.sortingOrder : 0;
+
+            dragOffsetInitialized = false;
+
+            SetFacilityAlpha(currentFacilityGo, 0.8f);
+
+            ShowGridOverlay();
+
+            if (tileOverlay != null && grid != null)
+            {
+                tileOverlay.Show(
+                    currentTileX, currentTileY, currentWidth, currentHeight,
+                    grid, facilitySortingOrder);
+            }
+
+            (Vector3 center, float radius) = GetCircleParams(currentFacilityGo);
+            editService.SetEditCircle(new Vector2(center.x, center.y), radius);
+
+            if (circularUI != null)
+            {
+                circularUI.Show(center, radius, facilitySortingOrder + 1);
+            }
+        }
+
+        private void ExitEditMode()
+        {
+            ReblockCurrentTiles();
+
+            if (gridOverlay != null)
+            {
+                gridOverlay.Destroy();
+            }
+
+            if (tileOverlay != null)
+            {
+                tileOverlay.Hide();
+            }
+
+            if (circularUI != null)
+            {
+                circularUI.Hide();
+            }
+
+            SetFacilityAlpha(currentFacilityGo, 1f);
+            currentFacilityGo = null;
+            currentWidth = 0;
+            currentHeight = 0;
+        }
+
+        private void HandleBackClicked()
+        {
+            if (isProcessingButton)
+            {
+                return;
+            }
+
+            bool wasInventory = originalState == EFacilityState.Inventory;
+            FacilityId despawnId = editingFacilityId;
+
+            if (wasInventory)
+            {
+                currentWidth = 0;
+                currentHeight = 0;
+            }
+
+            RevertVisualToOriginal();
+            editService.Exit();
+
+            if (wasInventory)
+            {
+                facilitySpawner.Despawn(despawnId);
+            }
+        }
+
+        private async UniTask HandleOkClickedAsync()
+        {
+            if (isProcessingButton)
+            {
+                return;
+            }
+
+            bool positionChanged = currentTileX != originalTileX || currentTileY != originalTileY;
+            bool stateChanged = originalState == EFacilityState.Inventory;
+
+            if (!positionChanged && !stateChanged)
+            {
+                editService.Exit();
+                return;
+            }
+
+            isProcessingButton = true;
+            var response = await lobby.ReqFacilityMove(editingFacilityId, currentTileX, currentTileY);
+            isProcessingButton = false;
+
+            if (response.IsSuccess)
+            {
+                editService.Exit();
+            }
+            else
+            {
+                RevertVisualToOriginal();
+                ToastMsg.Show("이동에 실패했습니다.");
+            }
+        }
+
+        private async UniTask HandleKeepClickedAsync()
+        {
+            if (isProcessingButton)
+            {
+                return;
+            }
+
+            isProcessingButton = true;
+            var response = await lobby.ReqFacilityKeep(editingFacilityId);
+            isProcessingButton = false;
+
+            if (response.IsSuccess)
+            {
+                facilitySpawner.Despawn(editingFacilityId);
+                currentWidth = 0;
+                currentHeight = 0;
+                editService.Exit();
+            }
+            else
+            {
+                ToastMsg.Show("보관에 실패했습니다.");
+            }
+        }
+
+        private void RevertVisualToOriginal()
+        {
+            currentTileX = originalTileX;
+            currentTileY = originalTileY;
+            if (currentFacilityGo != null && grid != null)
+            {
+                currentFacilityGo.transform.position = grid.CellToWorld(
+                    new Vector3Int(originalTileX, originalTileY, 0));
+            }
+            if (tileOverlay != null && grid != null)
+            {
+                tileOverlay.UpdatePosition(originalTileX, originalTileY, currentWidth, currentHeight, grid);
+            }
+        }
+
+        private void ReblockCurrentTiles()
+        {
+            if (passability == null || currentWidth <= 0 || currentHeight <= 0)
+            {
+                return;
+            }
+            passability.Block(new BoundsInt(
+                currentTileX, currentTileY, 0, currentWidth, currentHeight, 1));
+        }
+
+        private void UnblockCurrentTiles()
+        {
+            if (passability == null || currentWidth <= 0 || currentHeight <= 0)
+            {
+                return;
+            }
+            passability.Unblock(new BoundsInt(
+                currentTileX, currentTileY, 0, currentWidth, currentHeight, 1));
+        }
+
+        private void OnFacilityDragMoved(Vector3Int cellPos)
+        {
+            if (currentFacilityGo == null || grid == null)
+            {
+                return;
+            }
+
+            if (!dragOffsetInitialized)
+            {
+                dragCellOffset = new Vector3Int(
+                    cellPos.x - currentTileX,
+                    cellPos.y - currentTileY,
+                    0);
+                dragOffsetInitialized = true;
+            }
+
+            Vector3Int targetCell = cellPos - dragCellOffset;
+            currentTileX = targetCell.x;
+            currentTileY = targetCell.y;
+
+            // QV facility position convention: footprint bottom vertex at anchor cell.
+            currentFacilityGo.transform.position = grid.CellToWorld(targetCell);
+
+            if (tileOverlay != null)
+            {
+                tileOverlay.UpdatePosition(
+                    currentTileX, currentTileY, currentWidth, currentHeight, grid);
+            }
+
+            var sr = currentFacilityGo.GetComponent<SpriteRenderer>();
+            Vector3 center = sr != null && sr.bounds.size != Vector3.zero
+                ? sr.bounds.center
+                : GetFacilityCenter(currentFacilityGo);
+            editService.SetEditCircleCenter(new Vector2(center.x, center.y));
+
+            if (circularUI != null)
+            {
+                circularUI.FollowPosition(center);
+            }
+        }
+
+        private Vector3 GetFacilityCenter(GameObject facilityGo)
+        {
+            return facilityGo.transform.position
+                + new Vector3(0f, currentHeight * grid.cellSize.y * 0.5f, 0f);
+        }
+
+        private (Vector3 center, float radius) GetCircleParams(GameObject facilityGo)
+        {
+            var sr = facilityGo.GetComponent<SpriteRenderer>();
+            if (sr != null && sr.bounds.size != Vector3.zero)
+            {
+                Bounds b = sr.bounds;
+                float radius = Mathf.Max(b.extents.x, b.extents.y) + grid.cellSize.x * 1.8f;
+                return (b.center, radius);
+            }
+
+            float fallbackRadius = (Mathf.Max(currentWidth, currentHeight) + 1) * grid.cellSize.x * 0.5f;
+            return (GetFacilityCenter(facilityGo), fallbackRadius);
+        }
+
+        private static void SetFacilityAlpha(GameObject facilityGo, float alpha)
+        {
+            if (facilityGo == null)
+            {
+                return;
+            }
+
+            var sr = facilityGo.GetComponent<SpriteRenderer>();
+            if (sr != null)
+            {
+                var c = sr.color;
+                c.a = alpha;
+                sr.color = c;
+            }
+        }
+
+        private void ShowGridOverlay()
+        {
+            if (gridOverlay == null || grid == null)
+            {
+                return;
+            }
+            gridOverlay.Draw(grid, 20);
+        }
+    }
+}

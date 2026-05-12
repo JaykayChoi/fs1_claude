@@ -1,20 +1,17 @@
 using System;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using FS1.Core.Base;
-using FS1.Network;
+using FS1.Core.Navigation;
+using FS1.Network.Clients;
 using UnityEngine;
 
 namespace FS1.ViewModels.Login
 {
-    // LEGACY DI EXCEPTION:
-    // LoginViewModel is currently created manually by LoginView in LoginScene.
-    // LoginScene does not have a LoginLifetimeScope yet, so this ViewModel is not
-    // VContainer-managed and still uses ClientNetwork.Instance directly.
-    //
-    // Do NOT copy this pattern to new ViewModels.
-    // New ViewModels must receive ClientNetwork through constructor injection.
     public sealed class LoginViewModel : ViewModelBase
     {
+        private readonly ILobbyClient lobby;
+        private readonly IGameSceneService gameScene;
+
         public ReactiveProperty<string> Account { get; } = new("");
         public ReactiveProperty<string> Password { get; } = new("");
         public ReactiveProperty<bool> IsLoading { get; } = new(false);
@@ -22,7 +19,13 @@ namespace FS1.ViewModels.Login
         public event Action LoginSucceeded;
         public event Action AllStatusLoaded;
 
-        public async Task LoginAsync()
+        public LoginViewModel(ILobbyClient lobby, IGameSceneService gameScene)
+        {
+            this.lobby = lobby;
+            this.gameScene = gameScene;
+        }
+
+        public async UniTask LoginAsync()
         {
             if (IsLoading.Value)
             {
@@ -47,7 +50,7 @@ namespace FS1.ViewModels.Login
             ErrorMessage.Value = "";
             IsLoading.Value = true;
 
-            var result = await ClientNetwork.Instance.ReqDevLogin(account, password);
+            var result = await lobby.ReqDevLogin(account, password);
 
             if (result.IsSuccess)
             {
@@ -58,6 +61,7 @@ namespace FS1.ViewModels.Login
 
                 IsLoading.Value = false;
                 AllStatusLoaded?.Invoke();
+                gameScene.LoadHomestead();
             }
             else
             {
@@ -74,11 +78,11 @@ namespace FS1.ViewModels.Login
             }
         }
 
-        private async Task LoadAllStatusAsync()
+        private async UniTask LoadAllStatusAsync()
         {
-            await ClientNetwork.Instance.ReqItemStatus();
-            await ClientNetwork.Instance.ReqFacilityStatus();
-            await ClientNetwork.Instance.ReqCrewStatus();
+            await lobby.ReqItemStatus();
+            await lobby.ReqFacilityStatus();
+            await lobby.ReqCrewStatus();
         }
 
         public override void Dispose()
