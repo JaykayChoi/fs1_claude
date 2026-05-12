@@ -47,7 +47,7 @@ namespace FS1.Core.DI
                 .WithParameter(_ => gameConfig);
 
             builder.RegisterComponentInHierarchy<TilemapBuilder>();
-            builder.RegisterComponentInHierarchy<CameraFollow>().As<ICameraController>();
+            builder.RegisterComponentInHierarchy<CameraFollow>();
             builder.RegisterComponentInHierarchy<CameraZoomBoundsBinder>();
             builder.RegisterComponentInHierarchy<FacilitySpawner>();
             builder.RegisterComponentInHierarchy<ObjectSpawner>();

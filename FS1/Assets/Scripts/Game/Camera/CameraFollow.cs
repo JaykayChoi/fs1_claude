@@ -35,7 +35,7 @@ using VContainer;
 
 namespace FS1.Game.Camera
 {
-    public sealed class CameraFollow : MonoBehaviour, ICameraController
+    public sealed class CameraFollow : MonoBehaviour
     {
         [SerializeField]
         private Transform target;
@@ -86,14 +86,6 @@ namespace FS1.Game.Camera
         // player target). It does NOT actively force drag panning. Set by GameplayInputBinder
         // when BuildCatalog is open so the camera stays where the user placed it.
         public bool IsAutoFollowSuppressed { get; set; }
-
-        public Vector3 Position => transform.position;
-        public float ZoomScale => cam != null ? cam.orthographicSize : defaultZoom;
-
-        public void ResetPan()
-        {
-            userHasPanned = false;
-        }
 
         private IInteractionState interaction;
 
