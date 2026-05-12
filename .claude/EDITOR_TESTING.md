@@ -37,7 +37,7 @@ return \"ok\";
 
 `DevLoginForCliTest` sets the TextField values (triggering `OnAccountChanged`/`OnPasswordChanged`), then calls `OnSubmitClicked()` — identical to pressing the button. `LoginView` automatically transitions to `HomesteadScene` after `LoginSucceeded` fires.
 
-> **Note:** Do NOT use `ClientNetwork.Instance.ReqDevLogin()` directly — it bypasses `LoginViewModel` and `LoginSucceeded` never fires, so the scene transition does not happen.
+> **Note:** Do NOT call `ILobbyClient.ReqDevLogin()` directly — it bypasses `LoginViewModel.LoginSucceeded`, so the scene transition does not happen.
 
 ## Smoke Test (Manual)
 
@@ -51,7 +51,8 @@ Run this end-to-end after any significant client-side change to verify the core 
 **Expected Console output (in order):**
 ```
 [Bootstrap] Initializing...
-[Bootstrap] CMS initialized
+CMS Manager initialized asynchronously via IAssetLoader.
+[Bootstrap] CMS initialized (async via IAssetLoader)
 [Bootstrap] Network initialized
 [Bootstrap] Loading LoginScene
 ```

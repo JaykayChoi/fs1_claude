@@ -41,7 +41,7 @@ HomesteadScene
      │    - BuildPlacementState (IReadOnlyBuildPlacementState/IBuildPlacementState)
      │    - BuildPlacementService (IBuildPlacementService)
      ├─ RegisterComponentInHierarchy<TilemapBuilder>()
-     │                              <CameraFollow>().As<ICameraController>()
+     │                              <CameraFollow>()
      │                              <CameraZoomBoundsBinder>()
      │                              <FacilitySpawner>()
      │                              <ObjectSpawner>()

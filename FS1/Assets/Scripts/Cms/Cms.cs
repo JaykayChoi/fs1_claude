@@ -345,7 +345,7 @@ namespace FS1.Cms
         // ============================================================================
         // Runtime path: async load via IAssetLoader (Addressables-backed).
         // Tables resolved via short Addressables address (e.g. "CmsCrewTable").
-        // Cms_Compat group must define these addresses.
+        // Cms group must define these addresses.
         // ============================================================================
         public static async UniTask InitializeAsync(IAssetLoader loader, CancellationToken ct = default)
         {
@@ -445,7 +445,7 @@ namespace FS1.Cms
             T table = await loader.LoadCachedAsync<T>(address, ct);
             if (table == null)
             {
-                throw new InvalidOperationException($"Failed to load CMS table at address '{address}'. Verify Cms_Compat group entry exists.");
+                throw new InvalidOperationException($"Failed to load CMS table at address '{address}'. Verify Cms Addressables group entry exists.");
             }
             return table;
         }

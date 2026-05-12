@@ -118,7 +118,7 @@ namespace FS1.Core.DI
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
             builder.Register<LobbyClient>(Lifetime.Singleton).As<ILobbyClient>().AsSelf();
 
-            // Asset loader (Addressables-backed) for new assets. Cms.cs Resources.Load stays via Cms_Compat group.
+            // Asset loader (Addressables-backed). CMS loads via CmsManager.InitializeAsync(IAssetLoader); non-CMS new assets via direct LoadAsync.
             builder.Register<AddressablesAssetLoader>(Lifetime.Singleton).As<IAssetLoader>().AsSelf();
 
             // Scene navigation

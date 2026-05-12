@@ -12,8 +12,8 @@ public class ScriptReferenceValidationTest
         
         var assetPaths = new[]
         {
-            "Assets/Scripts/Cms/Resources/Cms/CmsItemTable.asset",
-            "Assets/Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset"
+            "Assets/Scripts/Cms/Tables/CmsItemTable.asset",
+            "Assets/Scripts/Cms/Tables/CmsItemBoxTable.asset"
         };
         
         bool allValid = true;

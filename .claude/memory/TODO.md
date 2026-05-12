@@ -24,12 +24,20 @@ Completed items are deleted from this file, not checked off.
 
 ## Architecture / DI
 
-상세 사유와 단계는 `~/.claude/plans/parsed-launching-shannon.md` 의 "보류 / 별도 plan — 상세 사유" 섹션 참조.
-
-- **`IGameSceneService` 도입**: `MainView.OnOceanButtonClicked`/`OnIslandButtonClicked` 의 `SceneManager.LoadScene` 직접 호출을 ViewModel → Service 위임으로 교체. 트리거: 씬 전환 로딩 화면 / 페이드 트랜지션 / 세 번째 게임플레이 씬 도입 시
-- **Build Catalog presentation 분리**: `MainView` 의 ~200줄 (`PopulateBuildCatalog`/`RebuildItems`/`BuildCatalogItem` + `Resources.Load<Texture2D>`) 을 `BuildCatalogPresentationBuilder` 또는 별도 ViewModel 로 추출. `BuildCatalogCategoryModel`/`BuildCatalogItemModel` 신설. 트리거: 카탈로그가 두 번째 소비자(툴팁/검색/필터/정렬)로 확장될 때
 - **`TopBarView.ViewModel` public getter 제거**: `topBarView.ViewModel.Gold.Value = ...` 외부 set 경로 차단. 선행: 사용처 grep. 0건이면 1줄 제거, N건이면 `ICurrencyState`/`IReadOnlyCurrencyState` 신설 후 `TopBarViewModel` 이 구독
-- **`LoginViewModel` ClientNetwork 정리 + LoginScene DI 정비**: `LoginLifetimeScope` 신규 + `LoginView` `[Inject]` 전환 + `LoginViewModel` 생성자 주입으로 `ClientNetwork.Instance` 제거 (CLIENT_RULE §3 Network access 규칙 준수). `IGameSceneService` 작업과 함께 처리 권장
+
+## Phase B — 비-CMS 자산 IAssetLoader 마이그레이션
+
+CMS 10개 callsite 는 `CmsManager.InitializeAsync(IAssetLoader)` 로 처리됨. 비-CMS 21개 callsite 는 미진행:
+
+- `OceanSceneManager.cs` (7) — `OceanLifetimeScope` 신규 + Coroutine → UniTask 전환 필요
+- `BuildCatalogSection.cs` (3) — UI 카드 빌더 async cascade 또는 `CmsEx` eager pre-load 전략 선택
+- `FacilitySpawner.cs` (2)
+- `HomesteadFenceBinder.cs` (4)
+- `FacilityEditTileOverlay.cs` (2)
+- `LoginView.cs` (2)
+- `NetworkConfig.cs` (1) — static singleton 분해 (Project scope 등록 + consumer 일괄 변경)
+- `PlayerController.cs` (1) — `IAssetLoader.LoadAllAsync<T>` API 추가 필요
 
 ## Network Security (프로덕션 전 필수)
 
@@ -38,4 +46,3 @@ Completed items are deleted from this file, not checked off.
 - **인증서 피닝 (Certificate Pinning)**: HTTPS만으로는 루팅 디바이스에서 프록시 감청 가능. IAP 있으므로 권장. Unity 클라이언트에서 `UnityWebRequest` 인증서 검증 커스텀 필요. AppSealing 루팅 탐지 스펙 확인 후 중복 여부 판단
 - **AppSealing 도입**: 모바일 빌드(iOS/AOS) 프로덕션 시 앱 위변조 방지. `default.yml`의 `appSealing.enabled: true` + 서버 credential 설정 필요. Unity 클라이언트 측 대응 불필요 (서버-AppSealing 서버 간 검증)
 - **selfjwt 검토**: 서버에 RSA RS256 JWT 지원 구현되어 있음 (`enabled: false`). 프로덕션 서버 간 인증 필요 시 활성화 검토
-

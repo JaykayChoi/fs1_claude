@@ -10,8 +10,8 @@ public class BatchModeTest
         
         try
         {
-            // Debug: List all assets in Resources/Cms
-            Debug.Log("Debug: Listing all assets in Scripts/Cms/Resources/Cms folder...");
+            // Debug: List all assets in Cms/Tables (legacy diagnostic — Resources.LoadAll no longer finds CMS tables since they live outside Resources/).
+            Debug.Log("Debug: Listing all assets in Scripts/Cms/Tables folder...");
             var allAssets = Resources.LoadAll<ScriptableObject>("Cms");
             Debug.Log($"Found {allAssets.Length} assets in Cms:");
             foreach (var asset in allAssets)

@@ -9,17 +9,18 @@ type: feedback
 ## Basic Info
 
 - **Engine:** Unity 6 (C#)
-- **Architecture:** MVVM (Model - View - ViewModel)
-- **DI:** VContainer
+- **Architecture:** MVVM with an Application layer (View / ViewModel / Application Service / Application State / Store)
+- **DI:** VContainer (BootstrapScene + DontDestroyOnLoad pattern)
 - **UI:** UI Toolkit (Screen UI) + UGUI (World Space UI)
 - **Async:** UniTask
 
 ## Network Framework
 
 - Details: [project_client_network.md](project_client_network.md)
-- Files: `FS1/Assets/Scripts/Network/Core/` (HttpTransport, NetworkSession, NetworkConfig) + `ClientNetwork.cs`
-- Pattern: HTTP POST + JSON via Newtonsoft.Json, C# Action events for responses
-- Communicates with lobbyd (localhost:9001); future targets: etcd, pushd
+- Architecture: `NetworkClientBase` (abstract, `Network/Core/`) + `ILobbyClient` / `LobbyClient` (`Network/Clients/`) per server channel
+- Layer: HTTP POST + JSON via Newtonsoft.Json (`HttpTransport`) + `NetworkEventBus` for Store subscriptions
+- DI-only — never resolve concrete `LobbyClient` or use a service locator
+- Communicates with lobbyd (default `localhost:9001`); future channels: pushd, gateway
 
 ## Tile & Sprite Rules
 
@@ -42,7 +43,9 @@ type: feedback
 ## References
 
 - [EDITOR_TESTING.md](../EDITOR_TESTING.md) — Editor smoke test guide (Bootstrap → Login → HomesteadScene → Movement)
-- [ocean_system.md](ocean_system.md) — Ocean scene (world map, ship navigation, pathfinding, port markers)
+- [tile_grid_system.md](tile_grid_system.md) — Iso grid / coordinate / passability
+- [ocean_system.md](ocean_system.md) — Ocean world map
+- [facility_anchor_convention.md](facility_anchor_convention.md) — Facility iso anchor math
 
 ## Work Rules
 

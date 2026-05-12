@@ -86,7 +86,7 @@ namespace FS1.Editor.Diagnostics
                 Debug.Log($"✓ CmsManager initialized: {CmsManager.IsInitialized}");
                 Debug.Log($"✓ ItemTable rows: {itemRows.Count}");
                 Debug.Log($"✓ ItemBoxTable rows: {itemBoxRows.Count}");
-                Debug.Log($"✓ Assets loaded from: Scripts/Cms/Resources/Cms/CmsItemTable.asset and Scripts/Cms/Resources/Cms/CmsItemBoxTable.asset");
+                Debug.Log($"✓ Assets loaded from: Scripts/Cms/Tables/CmsItemTable.asset and Scripts/Cms/Tables/CmsItemBoxTable.asset");
                 Debug.Log($"✓ Batch mode workflow: CSV → ScriptableObject → CmsManager → Game");
                 Debug.Log("=== TEST PASSED ===");
             }
