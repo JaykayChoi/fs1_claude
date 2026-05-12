@@ -47,7 +47,7 @@
 | 4 | IGameSceneService + LoginLifetimeScope | ✅ 완료 | a9a1b39 + 948a990 | LoginLifetimeScope GameObject 배치 + Configure 에 LoginView/LoginViewModel 등록 |
 | 5 | UniTask 마이그레이션 | ✅ 완료 | a9a1b39 | Task → UniTask 전면, async void 가드, UniTaskCompletionSource.TrySetResult |
 | 6 | ConsoleCommand Dev/Editor 격리 | ✅ 완료 | a9a1b39 | `#if UNITY_EDITOR \|\| DEVELOPMENT_BUILD` 가드 추가, Shipping 빌드 치트 노출 차단 |
-| 7 | MainView/ProductionPopup 분할 | ⚠ 부분 완료 | c513b47 | ProductionPopup Mock data → ViewModel 이동만 적용. **MainView Section 4분할 (BuildCatalog/Storage/ChatStrip/MainNavButtons) deferred** — 922 라인 lifecycle hook 강결합, 별도 세션 (~3-4시간) 필요 |
+| 7 | MainView/ProductionPopup 분할 | ✅ 완료 | c513b47 + 후속 | MainView 935 → 130 라인. `Views/Main/Sections/` 신규 경로 + `MainViewSection` base + `HudHeaderSection` / `ChatSection` / `NavButtonsSection` / `BuildCatalogSection` 4 분할. MainView 는 [Inject] / lifecycle / ESC / OnLocaleChanged·OnEnterHud·OnLeaveHud·OnBackRequested 위임 / FacilityClicked → popupFactory 만 보유. ProductionPopup Mock data ViewModel 이동은 선행 |
 | 8 | FacilityClickHandler statics → State | ✅ 완료 | a9a1b39 + 4498392 | 11 static → InteractionState (신규) + FacilityEditState 확장. FacilitySpawner 가 resolver.Inject(handler) 동적 DI. 입력 누수 후속 수정 (FacilityClickHandler.IsPointerOverUIToolkit 조상 chain walk) |
 | 9 | State convention 슬림화 | ✅ 완료 | a9a1b39 | BuildCatalogState 3 파일 → 1 파일, FacilityEditState 3 파일 → 1 파일 + dead TileX/TileY/SetPosition 제거 |
 | 10 | IAssetLoader + Addressables Group | ⚠ Phase A 완료 | 6661421 + 907bb28 | Cms_Compat (10 entries) + Resources_Compat (5 entries — Art/Config/OceanMap/Data/World) Addressables 그룹 등록. **Phase B (22 production callsite Resources.Load → IAssetLoader 비동기 변환) deferred** — sync→async 캐스케이드 + 주소 매핑 callsite 당 20-30분 소요 |
