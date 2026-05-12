@@ -179,6 +179,13 @@ namespace FS1.Views.Main
             bool dragging = false;
             const float dragThreshold = 8f;
 
+            float MaxScroll()
+            {
+                float contentH = scrollView.contentContainer.layout.height;
+                float viewportH = scrollView.contentViewport.layout.height;
+                return Mathf.Max(0f, contentH - viewportH);
+            }
+
             scrollView.RegisterCallback<PointerDownEvent>(e =>
             {
                 pointerStart = e.position;
@@ -201,7 +208,10 @@ namespace FS1.Views.Main
                 }
                 if (dragging)
                 {
-                    scrollView.scrollOffset = new Vector2(0f, scrollStart + dy);
+                    // Clamp to valid content range — otherwise an under-filled
+                    // ScrollView allows free over-scroll that never snaps back.
+                    float target = Mathf.Clamp(scrollStart + dy, 0f, MaxScroll());
+                    scrollView.scrollOffset = new Vector2(0f, target);
                     e.StopPropagation();
                 }
             }, TrickleDown.TrickleDown);
@@ -212,6 +222,9 @@ namespace FS1.Views.Main
                 {
                     if (scrollView.HasPointerCapture(e.pointerId))
                         scrollView.ReleasePointer(e.pointerId);
+                    // Final clamp after release in case layout shifted mid-drag.
+                    scrollView.scrollOffset = new Vector2(
+                        0f, Mathf.Clamp(scrollView.scrollOffset.y, 0f, MaxScroll()));
                     // Stop propagation so backdrop never sees this PointerUp
                     // and its ClickEvent (→ RequestClose) cannot fire.
                     e.StopPropagation();
