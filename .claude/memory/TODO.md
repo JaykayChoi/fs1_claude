@@ -32,6 +32,26 @@ Completed items are deleted from this file, not checked off.
 
   Hybrid 전환 작업:
 
+  **Step 0 — skip-worktree 해제 (필수 선행 작업):**
+
+  현재 Dynamic SDF atlas의 런타임 자동 확장(Play 모드에서 글리프 누적)이 매번 .asset을 dirty로 만들기 때문에, 다음 14개 파일은 `git update-index --skip-worktree`로 로컬에서 추적이 잠겨 있음:
+
+  - `FS1/Assets/Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_{Thin,Light,DemiLight,Regular,Medium,Bold,Black}.asset` (7개)
+  - `FS1/Assets/Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_{Thin,Light,DemiLight,Regular,Medium,Bold,Black}.asset` (7개)
+  - 부가: `FS1/Assets/Content/Ocean/Art/OceanTilemap.mat` (Play 중 셰이더 uniform 직렬화로 같은 이유로 잠금 처리됨)
+
+  Static 전환 시 Step 2/3에서 이 자산들을 의도적으로 교체하므로 잠금을 먼저 풀어야 함:
+
+  ```bash
+  git update-index --no-skip-worktree \
+    FS1/Assets/Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_*.asset \
+    FS1/Assets/Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_*.asset
+  ```
+
+  현재 잠금 상태 확인: `git ls-files -v | grep '^S '` (대문자 `S`로 시작하는 항목이 skip-worktree).
+
+  Static 전환 작업 종료 후, **Static asset만 사용하고 Dynamic을 fallback에서도 빼는 완전 Static화**가 가능해지면 `--skip-worktree` 자체가 불필요해짐. Dynamic fallback을 유지하는 하이브리드라면, 작업 종료 후 Dynamic asset에 한해 다시 잠가야 같은 런타임 dirty 문제가 재발하지 않음.
+
   **Step 1 — 사용 문자 집합 추출 (코드 작성 필요, Editor 도구):**
   ```
   Assets/Scripts/Editor/Fonts/FontCharacterSetBuilder.cs
