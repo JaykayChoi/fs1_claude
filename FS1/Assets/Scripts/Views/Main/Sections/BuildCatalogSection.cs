@@ -526,7 +526,10 @@ namespace FS1.Views.Main.Sections
                     scrollView.CapturePointer(e.pointerId);
                 }
                 lastX = e.position.x;
-                scrollView.scrollOffset = new Vector2(scrollView.scrollOffset.x + delta, scrollView.scrollOffset.y);
+                float maxX = Mathf.Max(0f, scrollView.contentContainer.layout.width - scrollView.contentViewport.layout.width);
+                float clampedX = Mathf.Clamp(scrollView.scrollOffset.x + delta, 0f, maxX);
+                scrollView.scrollOffset = new Vector2(clampedX, scrollView.scrollOffset.y);
+                e.StopPropagation();
             });
 
             scrollView.RegisterCallback<PointerUpEvent>(e =>

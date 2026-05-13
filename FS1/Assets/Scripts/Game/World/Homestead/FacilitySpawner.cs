@@ -127,28 +127,15 @@ namespace FS1.Game.World.Homestead
 
         private async UniTaskVoid SpawnAllAsync(CancellationToken ct)
         {
+            // Pre-load every facility art (not just default+placed): inventory items
+            // and freshly-bought facilities need the sprite immediately when entering
+            // placement preview, and Addressables load is async.
             var addresses = new HashSet<string>();
-            foreach (CmsDefaultFacilityRow row in CmsManager.GetAllDefaultFacilityRows())
+            foreach (CmsFacilityRow facility in CmsManager.GetAllFacilityRows())
             {
-                if (row.IsOwned || row.FacilityNoRow == null)
+                if (!string.IsNullOrEmpty(facility.Sprite))
                 {
-                    continue;
-                }
-                if (!string.IsNullOrEmpty(row.FacilityNoRow.Sprite))
-                {
-                    addresses.Add(row.FacilityNoRow.Sprite);
-                }
-            }
-            if (facilityStore != null)
-            {
-                foreach (var f in facilityStore.Facilities)
-                {
-                    if (f.State < EFacilityState.Placed) continue;
-                    CmsFacilityRow facility = CmsManager.GetFacility(f.No);
-                    if (facility != null && !string.IsNullOrEmpty(facility.Sprite))
-                    {
-                        addresses.Add(facility.Sprite);
-                    }
+                    addresses.Add(facility.Sprite);
                 }
             }
 

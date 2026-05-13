@@ -37,15 +37,15 @@
 }
 
 #top-bar__res-ico--gold {
-    background-image: url("../../../Art/Items/Item_Gold.png");
+    background-image: url("../../../Content/Shared/Art/Items/Item_Gold.png");
 }
 
 #top-bar__res-ico--diamond {
-    background-image: url("../../../Art/Items/Item_Diamond.png");
+    background-image: url("../../../Content/Shared/Art/Items/Item_Diamond.png");
 }
 
 #top-bar__res-ico--pop {
-    background-image: url("../../../Art/Items/Item_Pop.png");
+    background-image: url("../../../Content/Shared/Art/Items/Item_Pop.png");
 }
 
 .top-bar__res-val {
