@@ -53,6 +53,37 @@ namespace FS1.Core.Assets
             return handle.Result;
         }
 
+        public async UniTask<T> TryLoadCachedAsync<T>(string address, CancellationToken ct = default)
+            where T : UnityEngine.Object
+        {
+            if (cachedHandles.TryGetValue(address, out var existing) && existing.IsValid())
+            {
+                await existing.ToUniTask(cancellationToken: ct);
+                return existing.Result as T;
+            }
+
+            var locations = await Addressables.LoadResourceLocationsAsync(address, typeof(T))
+                .ToUniTask(cancellationToken: ct);
+            if (locations == null || locations.Count == 0)
+            {
+                return null;
+            }
+
+            var handle = Addressables.LoadAssetAsync<T>(address);
+            cachedHandles[address] = handle;
+            try
+            {
+                await handle.ToUniTask(cancellationToken: ct);
+            }
+            catch (OperationCanceledException)
+            {
+                Addressables.Release(handle);
+                cachedHandles.Remove(address);
+                throw;
+            }
+            return handle.Result;
+        }
+
         public async UniTask<IList<T>> LoadAllAsync<T>(string address, CancellationToken ct = default)
             where T : UnityEngine.Object
         {

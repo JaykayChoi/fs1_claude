@@ -171,31 +171,18 @@ namespace FS1.Game.World.Homestead
 
         private async UniTask LoadFacilityArtAsync(string address, CancellationToken ct)
         {
-            try
+            var controller = await assetLoader.TryLoadCachedAsync<RuntimeAnimatorController>(address, ct);
+            if (controller != null)
             {
-                var controller = await assetLoader.LoadCachedAsync<RuntimeAnimatorController>(address, ct);
-                if (controller != null)
-                {
-                    controllerCache[address] = controller;
-                    return;
-                }
+                controllerCache[address] = controller;
+                return;
             }
-            catch (Exception)
+            var sprite = await assetLoader.TryLoadCachedAsync<Sprite>(address, ct);
+            if (sprite != null)
             {
-                // Not a controller — fall through to sprite.
+                spriteCache[address] = sprite;
             }
-            try
-            {
-                var sprite = await assetLoader.LoadCachedAsync<Sprite>(address, ct);
-                if (sprite != null)
-                {
-                    spriteCache[address] = sprite;
-                }
-            }
-            catch (Exception)
-            {
-                // No sprite either — PlaceholderSprites will be used at spawn time.
-            }
+            // No controller, no sprite — PlaceholderSprites will be used at spawn time.
         }
 
         private void SpawnAllOnce()

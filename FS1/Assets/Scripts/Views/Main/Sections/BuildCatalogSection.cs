@@ -162,20 +162,9 @@ namespace FS1.Views.Main.Sections
             itemTextureCache[address] = await TryLoadTexture(address, ct);
         }
 
-        private async UniTask<Texture2D> TryLoadTexture(string address, CancellationToken ct)
+        private UniTask<Texture2D> TryLoadTexture(string address, CancellationToken ct)
         {
-            try
-            {
-                return await assetLoader.LoadCachedAsync<Texture2D>(address, ct);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception)
-            {
-                return null;
-            }
+            return assetLoader.TryLoadCachedAsync<Texture2D>(address, ct);
         }
 
         public override void OnLocaleChanged()
