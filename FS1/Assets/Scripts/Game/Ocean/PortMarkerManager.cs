@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using FS1.Game.Ocean.Data;
+using FS1.Cms;
 using TMPro;
 using UnityEngine;
 
@@ -8,11 +8,7 @@ namespace FS1.Game.Ocean
 {
     public sealed class PortMarkerManager : MonoBehaviour
     {
-        public event Action<PortEntry> PortClicked;
-
-
-        [SerializeField]
-        private PortDatabase portDatabase;
+        public event Action<CmsPortRow> PortClicked;
 
         [SerializeField]
         private GameObject markerPrefab;
@@ -29,19 +25,20 @@ namespace FS1.Game.Ocean
         private const float MinMarkerSizePx = 16f;
 
         private OceanCamera oceanCamera;
-        private readonly List<(RectTransform rect, TMP_Text label, PortEntry entry)> markers
-            = new List<(RectTransform, TMP_Text, PortEntry)>();
+        private IReadOnlyList<CmsPortRow> ports;
+        private readonly List<(RectTransform rect, TMP_Text label, CmsPortRow entry)> markers
+            = new List<(RectTransform, TMP_Text, CmsPortRow)>();
 
-        public void Init(OceanCamera cam, PortDatabase db)
+        public void Init(OceanCamera cam, IReadOnlyList<CmsPortRow> ports)
         {
             oceanCamera = cam;
-            portDatabase = db;
+            this.ports = ports;
             BuildMarkers();
         }
 
         private void BuildMarkers()
         {
-            foreach (var port in portDatabase.ports)
+            foreach (var port in ports)
             {
                 var go = Instantiate(markerPrefab, markerContainer);
                 go.name = "port";
@@ -58,7 +55,7 @@ namespace FS1.Game.Ocean
                 clickHandler.Bind(port, p => PortClicked?.Invoke(p));
 
                 var label = go.GetComponentInChildren<TMP_Text>();
-                if (label != null) label.text = port.name;
+                if (label != null) label.text = port.Name;
                 markers.Add((rect, label, port));
             }
         }
@@ -80,7 +77,7 @@ namespace FS1.Game.Ocean
             foreach (var (rect, _, entry) in markers)
             {
                 Vector2 screenPos = OceanCoordConverter.WorldToScreen(
-                    entry.worldX, entry.worldY, camPos, screenH, zoom);
+                    entry.PosX, entry.PosY, camPos, screenH, zoom);
 
                 bool inView = screenPos.x >= -markerSizePx && screenPos.x <= screenW + markerSizePx
                            && screenPos.y >= -markerSizePx && screenPos.y <= screenH + markerSizePx;

@@ -7,7 +7,6 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Game.Ocean;
-using FS1.Game.Ocean.Data;
 using FS1.Game.Player;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
@@ -798,17 +797,17 @@ namespace FS1.Game.DebugTools
                 float nearestDist = float.MaxValue;
                 float halfCols = WorldTilemapData.Columns * 0.5f;
 
-                foreach (PortEntry port in ports)
+                foreach (CmsPortRow port in ports)
                 {
-                    float dx = tx - port.worldX;
+                    float dx = tx - port.PosX;
                     if (dx > halfCols) dx -= WorldTilemapData.Columns;
                     else if (dx < -halfCols) dx += WorldTilemapData.Columns;
-                    float dy = ty - port.worldY;
+                    float dy = ty - port.PosY;
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
                     if (dist < nearestDist)
                     {
                         nearestDist = dist;
-                        nearestName = port.name;
+                        nearestName = port.Name;
                     }
                 }
 

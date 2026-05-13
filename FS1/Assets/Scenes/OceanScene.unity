@@ -579,7 +579,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 271407f74848a664cbf7cb0fb8e8a93e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.Ocean.PortMarkerManager
-  portDatabase: {fileID: 0}
   markerPrefab: {fileID: 4106521223315983697, guid: 61042d354c5d6f444be41f4fbda0e7f2, type: 3}
   markerContainer: {fileID: 1647543644}
 --- !u!1 &1888773096

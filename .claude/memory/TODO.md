@@ -13,6 +13,76 @@ Completed items are deleted from this file, not checked off.
 - **Countable/Non-countable 팝업 구분**: 토스트 알림 구현 시 `PopupManager.IsCountablePopupOpened()` 추가. 토스트는 백버튼 대상 및 게임플레이 차단 제외
 - **UI 상태 관찰 이벤트**: `HudManager.IsAtRoot` ReactiveProperty, `PopupManager.PopupCountChanged` 이벤트 — 게임 일시정지/BGM 덕킹 시스템 연동 시점에 추가
 
+## Font Policy
+
+- **출시 전 Static SDF subset 전환 (Pre-release optimization)**
+
+  Trigger: 마스터 빌드 직전. 개발/QA 단계는 Dynamic 유지.
+
+  현재 상태: 모든 폰트 자산이 **Dynamic SDF** (`Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_Dynamic.asset`, `Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_Dynamic.asset`). 빌드에 `NotoSansKR-VF.ttf` 원본(~10.4MB)이 포함되고, 글자가 화면에 처음 등장할 때마다 atlas에 등록 + GPU 업로드 (1프레임 hitch 가능).
+
+  Dynamic-only 유지 시 단점:
+
+  1. **빌드 사이즈 증가**: 폰트 원본 ttf가 그대로 빌드에 포함. 모바일 APK/IPA에 부담. JP/SC/TC 폰트 추가 시 누적.
+  2. **첫 등장 글자 hitch**: 신규 글자 N개가 한 프레임에 등장 시 SDF 계산 + atlas 업로드 비용. 전투 메시지 폭주 / 다수 마커 동시 표시 같은 케이스에서 체감.
+  3. **메모리 예측 불가**: Dynamic atlas는 게임 진행 중 점점 커짐(multi-atlas 페이지 추가). 디바이스별 한계 도달 가능성.
+  4. **재현성/QA 어려움**: "어떤 글자를 어떤 순서로 봤는가"에 따라 atlas 구성이 달라져 비결정적 버그(특정 PC에서만 끊김 등) 가능.
+  5. **빌드 시점 검증 불가**: 폰트가 지원 안 하는 한자/특수문자가 CMS에 들어와도 빌드 단계에서 못 잡고 런타임에야 발견.
+  6. **라이선스 노출**: 빌드에 폰트 원본이 포함되어 사용자가 추출 가능. Noto OFL은 재배포 허용이라 문제 없지만, 향후 상용 폰트 도입 시 중요.
+
+  Hybrid 전환 작업:
+
+  **Step 1 — 사용 문자 집합 추출 (코드 작성 필요, Editor 도구):**
+  ```
+  Assets/Scripts/Editor/Fonts/FontCharacterSetBuilder.cs
+    → Localization String Tables 전체 순회 (en, ko)
+    → CMS 테이블 전체 순회: NameSource, Texts, 모든 text/text.array 필드
+    → unique char set 수집 + 정렬
+    → Assets/Localization/Generated/FontCharacterSets/characters_koen.txt 출력
+  ```
+  포함 대상: 영문 ASCII + 한글 음절 + 게임에 등장하는 모든 특수문자 (★, %, ·, …, 숫자/기호 일체).
+  CMS는 사용자 직접 관리 영역이므로 메뉴 트리거 방식 (`Tools/Font/Rebuild Character Set`) 으로 만들어 운영자가 CMS 변경 후 재실행.
+
+  **Step 2 — Static Font Asset 생성:**
+  - Source: `Content/Shared/Art/Fonts/Source/Noto/NotoSansKR-Regular.otf` (Primary weight; Weight Pairs는 Regular의 fontWeightTable로 이미 연결되어 있어 별도 처리 불필요)
+  - Unity Editor: `Window → TextMeshPro → Font Asset Creator`
+    - Character Set: Characters from File → `characters_koen.txt`
+    - Atlas Resolution: 2048×2048 (글자 수 보고 1024로 줄여도 됨)
+    - Render Mode: SDFAA
+    - Multi Atlas Texture: 체크
+  - 저장: `Assets/Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_Static_KOEN.asset`
+  - UI Toolkit용: 동일 source font로 `Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_Static_KOEN.asset` 생성 (TextCore FontAsset).
+
+  **Step 3 — Wiring 교체:**
+  - `TMP Settings.asset → Default Font Asset = NotoSansKR_TMP_Static_KOEN`
+  - `TMP Settings → Fallback list = [NotoSansKR_TMP_Dynamic]` (Static에서 누락된 글자 안전망)
+  - `Game_UITK_TextSettings → defaultFontAsset = NotoSansKR_UITK_Static_KOEN`
+  - `Game_UITK_TextSettings → fallbackFontAssetList = [NotoSansKR_UITK_Dynamic]`
+  - `PortMarker.prefab` Label TMP.font도 Static으로 교체
+
+  **Step 4 — 빌드 검증:**
+  - Build Report로 폰트 원본 ttf가 빌드에 포함되었는지 확인. Static-only로 가면 ttf 제외 가능.
+  - Dynamic fallback을 유지하는 경우 ttf는 여전히 포함됨 (fallback에서 누락 글자 처리하려면 필요).
+  - 완전 Static화하려면 fallback 폰트도 Static으로 전환 후 ttf 제외.
+
+  **Step 5 — 운영 워크플로 정착:**
+  - CMS 텍스트 추가/수정 후: `Tools/Font/Rebuild Character Set` → Font Asset Creator 재실행 → Static asset 재생성
+  - 또는 빌드 파이프라인에 자동화: PreBuildProcessor에서 character set 추출 + atlas 재생성
+  - QA에서 "tofu(빈 박스) 발견" 보고 시: Dynamic fallback이 동작했는지(폰트는 OK, atlas만 미포함) vs 폰트 자체 미지원(글리프 없음)인지 구분
+
+  **체크리스트:**
+  - [ ] FontCharacterSetBuilder.cs 작성
+  - [ ] characters_koen.txt 생성 + 라인 카운트 확인 (예상: 한글 600~1500자 + ASCII)
+  - [ ] NotoSansKR_TMP_Static_KOEN.asset 생성 (모든 문자 등록 성공 확인)
+  - [ ] NotoSansKR_UITK_Static_KOEN.asset 생성
+  - [ ] TMP Settings / PanelTextSettings 교체
+  - [ ] PortMarker.prefab + 다른 모든 TMP prefab 점검
+  - [ ] 빌드 사이즈 비교 (Dynamic-only vs Static + Dynamic fallback)
+  - [ ] Play Mode에서 1시간 이상 플레이 후 tofu 발견 시 character set에 추가하고 재생성
+  - [ ] JP/SC/TC 추가 시 동일 절차 (`characters_ja.txt`, `characters_zh_hans.txt`, ...)
+
+  관련: `.claude/rules/LOCALIZATION.md` Font Policy 섹션, weight-split 폰트 교체 항목.
+
 ## Architecture / DI
 
 - **`TopBarView.ViewModel` public getter 제거**: `topBarView.ViewModel.Gold.Value = ...` 외부 set 경로 차단. 선행: 사용처 grep. 0건이면 1줄 제거, N건이면 `ICurrencyState`/`IReadOnlyCurrencyState` 신설 후 `TopBarViewModel` 이 구독

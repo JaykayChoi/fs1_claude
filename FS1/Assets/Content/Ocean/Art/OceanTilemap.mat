@@ -44,10 +44,10 @@ Material:
     - _TileCount: 256
     - _TodOffset: 0
     m_Colors:
-    - _CameraWorldPos: {r: 763.14594, g: 317.5196, b: 0, a: 0}
+    - _CameraWorldPos: {r: 856.6602, g: 240.81567, b: 0, a: 0}
     - _TilesInView: {r: 252, g: 143, b: 0, a: 0}
     - _TilesetSizeInTiles: {r: 2, g: 1, b: 0, a: 0}
-    - _ViewTilesSize: {r: 145.70813, g: 81.96082, b: 0, a: 0}
+    - _ViewTilesSize: {r: 82.35136, g: 46.322636, b: 0, a: 0}
     - _WorldSize: {r: 2160, g: 1080, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

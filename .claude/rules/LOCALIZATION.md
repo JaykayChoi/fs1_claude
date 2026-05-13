@@ -4,6 +4,8 @@ paths:
   - "FS1/Assets/Scripts/UI/**/*.cs"
   - "FS1/Assets/Scripts/ViewModels/**/*.cs"
   - "**/*.uxml"
+  - "**/*.uss"
+  - "FS1/Assets/Prefabs/**/*.prefab"
 ---
 
 # Text & Localization
@@ -13,6 +15,42 @@ paths:
 - Use Unity dynamic SDF for CJK.
 - Never hardcode display strings in UXML or C#.
 - Keep text elements flexibly sized.
+
+## Font Policy
+
+Primary font: **Noto Sans KR** (SIL OFL). Korean is the source language; this font covers KR + Latin and extends naturally to JP/SC/TC via fallback.
+
+Asset layout under `Content/Shared/Art/Fonts/`:
+
+| Folder | Purpose |
+|--------|---------|
+| `Source/Noto/` | Source `.otf` files (Thin/Light/DemiLight/Regular/Medium/Bold/Black) + `OFL.txt` |
+| `TMP/` | TMP Font Assets per weight (`NotoSansKR_TMP_{Weight}.asset`). Primary: `NotoSansKR_TMP_Regular.asset` |
+| `UITK/` | TextCore FontAssets per weight (`NotoSansKR_UITK_{Weight}.asset`) + `Game_UITK_TextSettings.asset` (PanelTextSettings). Primary: `NotoSansKR_UITK_Regular.asset` |
+| `Fallbacks/` | Reserved for future JP/SC/TC/symbols fallback assets |
+
+Weight table: The `Regular` asset is the canonical entry point for both TMP and UITK. Its `fontWeightTable` maps CSS-style weight values to the matching weight asset:
+
+| Weight | TMP/UITK asset |
+|--------|---------------|
+| 100 | `..._Thin` |
+| 300 | `..._Light` |
+| 400 (Default) | `..._Regular` |
+| 500 | `..._Medium` |
+| 700 (Bold) | `..._Bold` |
+| 900 | `..._Black` |
+| 350 (DemiLight) | Available as a separate asset; not on the standard weight table — assign explicitly when needed |
+
+So `<b>...</b>` in TMP rich text or `font-weight: bold` in USS automatically resolves to the Bold asset's real glyphs (no fake-bold).
+
+Wiring:
+
+- **UI Toolkit:** `DefaultPanelSettings.asset → textSettings = Game_UITK_TextSettings.asset → defaultFontAsset = NotoSansKR_UITK_Regular`. USS files MUST NOT hardcode `-unity-font` or `font-family` unless overriding for a specific design reason.
+- **UGUI / TMP:** `TMP Settings.asset → m_defaultFontAsset = NotoSansKR_TMP_Regular`. Every `TextMeshProUGUI` component on prefabs MUST set an explicit `font` (`{fileID: 0}` is forbidden — renders tofu when default font lacks the glyph) and its `m_sharedMaterial` MUST point at the font asset's sub-asset material.
+
+Atlas strategy: **Dynamic SDF + multi-atlas** during development. CMS/operational/user-input text must remain on a Dynamic-mode fallback even after a Static subset is built. Pre-release, a Static SDF subset can be baked from the localization tables for the production primary; Dynamic stays as fallback.
+
+Do not rely on OS system-font fallback for production rendering — keep it as a last-resort safety net only. Per-platform availability and rendering details differ.
 
 ## Two systems (hybrid)
 

@@ -23,7 +23,7 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 4. `OceanCollision(tilemap)` for ship physics
 5. Resolve ship spawn point via `FindNearestSeaPosition`
 6. `OceanPathfinder.ComputeReachableNavigableMask(startPos, tilemap)` — flood-fill the ship's 2x2 connectivity component **once**. Reused by every per-port snap to reject unreachable river pockets.
-7. `LoadPortOverrides()` — parse `OceanMap/Ports.csv` (Addressables address `Ports`) into `name → snapRadius` dictionary
+7. `cmsProvider.GetAllPortRows()` — snapshot the CMS port table into a `List<CmsPortRow>`; empty result logs a warning
 8. Ship, camera, renderer, port markers wired; `portMarkerManager.PortClicked` + `shipController.PathCompleted` subscriptions registered
 
 ## Rendering (`ShaderRenderer` + `Shaders/OceanTilemap.shader`)
@@ -70,13 +70,14 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 - Returns `List<Vector2>` of tile-center waypoints, smoothed via string-pulling, or `null` on failure
 - Uses static reusable buffers (`reusableOpen`, `reusableGScore`, etc.) to avoid GC allocations per call. Main thread only.
 
-## Port Markers (`PortMarkerManager` + `PortMarkerClickHandler` + `PortDatabase`)
+## Port Markers (`PortMarkerManager` + `PortMarkerClickHandler`)
 
-- `PortDatabase` is a `ScriptableObject` at `OceanMap/PortDatabase.asset` (Addressables address `PortDatabase`); each `PortEntry` has `name`, `worldX`, `worldY`
-- `BuildMarkers` instantiates one prefab per port under `markerContainer`, fixes `anchorMin/Max = pivot = (0, 0)`, attaches `PortMarkerClickHandler`, and binds it with the `PortEntry` + `p => PortClicked?.Invoke(p)`
-- `PortMarkerClickHandler` implements `IPointerClickHandler`. On left-click it invokes the bound callback with its `PortEntry`. The port marker's `m_RaycastTarget = 1` is preserved — the UGUI event system intercepts the click and dispatches it here; `OceanCamera.HandleInput` treats the same pointer press as "over UI" and suppresses its world-click.
-- `LateUpdate` repositions active markers via `OceanCoordConverter.WorldToScreen`, hides off-screen ones
-- Marker `sizeDelta` is recomputed each frame as `max(BaseMarkerSizeTiles * TileSize * zoom, MinMarkerSizePx)` so icons scale proportionally with zoom and remain clickable/legible on extreme zoom-out
+- Port list source: `ICmsProvider.GetAllPortRows()` — `CmsPortRow` exposes `No` (PortNo primary key), `NameSource` (English), `PosX`, `PosY`, `SnapRadius`, `RegionNo`.
+- `PortMarkerManager.Init(OceanCamera, IReadOnlyList<CmsPortRow>)` caches the list and calls `BuildMarkers`.
+- `BuildMarkers` instantiates one prefab per row under `markerContainer`, fixes `anchorMin/Max = pivot = (0, 0)`, attaches `PortMarkerClickHandler`, and binds it with the `CmsPortRow` + `p => PortClicked?.Invoke(p)`.
+- `PortMarkerClickHandler` implements `IPointerClickHandler`. On left-click it invokes the bound callback with its `CmsPortRow`. The port marker's `m_RaycastTarget = 1` is preserved — the UGUI event system intercepts the click and dispatches it here; `OceanCamera.HandleInput` treats the same pointer press as "over UI" and suppresses its world-click.
+- `LateUpdate` repositions active markers via `OceanCoordConverter.WorldToScreen(entry.PosX, entry.PosY, ...)`, hides off-screen ones.
+- Marker `sizeDelta` is recomputed each frame as `max(BaseMarkerSizeTiles * TileSize * zoom, MinMarkerSizePx)` so icons scale proportionally with zoom and remain clickable/legible on extreme zoom-out.
 
 ## Click-to-Navigate Flow (`OceanSceneManager`)
 
@@ -90,30 +91,27 @@ Two entry points, both converging on `OceanPathfinder.FindPath` with the shared 
 4. On success: `pendingPort = null` (world clicks cancel any pending port-entry context), `shipController.SetPath(path)`, `oceanCamera.ResetPan()`
 5. No arrival log
 
-### Port click — `HandlePortClicked(PortEntry)` (from `PortMarkerManager.PortClicked`)
+### Port click — `HandlePortClicked(CmsPortRow)` (from `PortMarkerManager.PortClicked`)
 
-1. Look up `portSnapRadiusByName[port.name]` (falls back to `DefaultPortSnapRadius = 20` when absent or blank in the CSV)
-2. Pass the port's raw tile straight to `FindPath(..., snapRadius, reachableMask)`; the pathfinder snaps to the nearest reachable 2x2-navigable tile, guaranteed A*-reachable thanks to the mask
+1. `snapRadius = port.SnapRadius > 0 ? port.SnapRadius : DefaultPortSnapRadius` (20)
+2. Pass the port's raw `(PosX, PosY)` tile straight to `FindPath(..., snapRadius, reachableMask)`; the pathfinder snaps to the nearest reachable 2x2-navigable tile, guaranteed A*-reachable thanks to the mask
 3. On success: `pendingPort = port`, `shipController.SetPath(path)`, `oceanCamera.ResetPan()`, log `Heading to port '...' snapRadius=N`
 4. On path completion (`ShipController.PathCompleted`) → `HandleShipArrived()` sees `pendingPort != null`, logs `Attempting port entry: '...'`, clears `pendingPort`
 5. If no path exists (truly landlocked port after all snap attempts), warning log only; no movement
 
-## Port Metadata (`OceanMap/Ports.csv`, Addressables address `Ports`)
+## Port Data Source (CMS `CmsPortTable`)
 
-Flat CSV parsed once at scene init by `LoadPortOverrides`:
+Port records live in the CMS pipeline. `CmsPortRow` fields used by Ocean:
 
-```
-name,worldX,worldY,snapRadius
-Lisbon,840,358,
-Seville,862,372,
-Istanbul,1072,344,
-...
-```
+| Field | Purpose |
+|-------|---------|
+| `No` (PortNo) | Primary key |
+| `NameSource` | English name (display + logs) |
+| `PosX`, `PosY` | World tile coordinates |
+| `SnapRadius` | Per-port pathfinder snap budget; `≤ 0` falls back to `DefaultPortSnapRadius = 20` |
+| `RegionNo` (FK) | Region affiliation; not consumed by Ocean today |
 
-- Only `name` and `snapRadius` are consumed. `worldX/worldY` columns are **reference only** — actual port positions still come from `PortDatabase.asset`.
-- Empty `snapRadius` → default 20
-- After `reachableMask` was introduced, default 20 works for every port in the current list (Seville included). `snapRadius` overrides remain as a safety margin for future inland ports and a placeholder for additional per-port metadata (approach direction, cargo, etc.)
-- Temporary location; long-term direction is to merge into the CMS pipeline
+`reachableMask` lets default 20 work for every port in the current table. Per-port `SnapRadius` overrides remain available for future inland ports that would otherwise fail to snap.
 
 ## Asset Paths
 
@@ -123,8 +121,6 @@ OceanSceneManager loads runtime data via `IAssetLoader` (Addressables group `Oce
 - `Content/Ocean/Data/windsCurrent.bytes` (addr `windsCurrent`) — wind/current field (consumed by `WindCurrentSystem` when `config.OceanSpeedMode == WindCurrent`)
 - `Content/Ocean/Art/worldTileset.png` (addr `worldTileset`) — 2-column tileset (ocean + land); supports optional TOD rows
 - `Content/Ocean/Art/worldShips.png` (addr `worldShips`) — 128×128 single top-down ship sprite, bow up
-- `Content/Ocean/Data/PortDatabase.asset` (addr `PortDatabase`) — port list ScriptableObject
-- `Content/Ocean/Data/Ports.csv` (addr `Ports`) — per-port `snapRadius` overrides (+ reference `name/worldX/worldY` columns)
 - `Content/Shared/Config/GameConfig.asset` (addr `GameConfig`, group `Config`) — implements `IOceanConfig`
 - `Content/Ocean/Art/OceanTilemap.mat` — material using `Shaders/OceanTilemap.shader`, Inspector-wired into `ShaderRenderer`
 - `Assets/Shaders/OceanTilemap.shader` — screen-space per-pixel tile shader
