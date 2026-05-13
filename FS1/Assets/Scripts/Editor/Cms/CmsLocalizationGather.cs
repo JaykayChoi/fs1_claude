@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
 {
     public static class CmsLocalizationGather
     {
-        private const string CsvDataPath = "CmsRawData/";
+        private const string CsvDataPath = "Editor/CmsRawData/";
         private const string CmsTableName = "CMS";
         private const string ExportCsvPath = "Assets/Localization/translation-export.csv";
 

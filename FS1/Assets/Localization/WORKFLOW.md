@@ -7,7 +7,7 @@ How to gather Korean source text and import English translations for CMS data.
 Always run as part of `Cms full` (runner). Manual flow:
 
 1. **Gather KO** — Unity menu `Localization > 1. Gather KO from CMS & Export CSV`
-   - Reads CSV in `Assets/CmsRawData/`, writes KO entries into `CMS_ko.asset`
+   - Reads CSV in `Assets/Editor/CmsRawData/`, writes KO entries into `CMS_ko.asset`
    - When KO source changed, the matching EN entry is **cleared** (forces re-translation)
    - Writes `Assets/Localization/translation-export.csv` with columns: `key, ko_text, en_text`
 2. Translator fills empty `en_text` rows in the CSV.

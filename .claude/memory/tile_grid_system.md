@@ -147,7 +147,7 @@ Conditions: `HomesteadMapSideLengthInTiles=200`, `InitialOwnedAreaSideLength=20`
 `PassabilityManager` (pure C#, scene-scoped via VContainer) manages tile blocking via a dedicated invisible collider tilemap.
 
 - `Tilemap-Collider` GameObject (child of `Grid`) holds `Tilemap` + `TilemapCollider2D` + `CompositeCollider2D` + static `Rigidbody2D`. No `TilemapRenderer` is added — the collider tilemap is invisible.
-- `PassabilityManager.Block(BoundsInt)` writes a blocker `Tile` (`Assets/Art/Tiles/Plains/Isometric/Colliders/ColliderTiles/cube08-a.asset`, wired via `HomesteadLifetimeScope.blockerTile`) into the bounds. `Unblock(BoundsInt)` clears them. Both raise `BlockChanged`.
+- `PassabilityManager.Block(BoundsInt)` writes a blocker `Tile` (`Assets/Content/Homestead/Art/Tiles/Plains/Isometric/Colliders/ColliderTiles/cube08-a.asset`, wired via `HomesteadLifetimeScope.blockerTile`) into the bounds. `Unblock(BoundsInt)` clears them. Both raise `BlockChanged`.
 - `IsPassable(Vector3Int)` simply tests `!colliderTilemap.HasTile(cell)`.
 - `FacilitySpawner` calls `Block` for `!IsPassable` facilities; `BuildPlacementService.TryConfirm` calls `Block` after a placement is confirmed; `FacilityEditController` calls `Unblock` on entering edit mode and `Block` on exit.
 - `ObjectSpawner` (trees/rocks/grass) does NOT block — these are visual decoration only to avoid invisible blockers under user-walkable cells.
@@ -176,7 +176,7 @@ The blocker `Tile` asset (`cube08-a.asset`) must have `colliderType = Tile.Colli
 - The `CircleCollider2D` must sit at the character's feet (offset `-0.3` from the sprite-renderer center) so collision aligns with the foot-pivot Y-sort reference. A center-placed collider produces collision a tile away from where the player visually stands.
 
 ### Sprite Pivot vs Runtime Slicing
-- The Sprite Editor `.meta` pivot only takes effect when Unity itself slices the sprite. Manual `Sprite.Create(..., new Vector2(...))` ignores the asset pivot. Mari's frames are loaded via `Resources.LoadAll<Sprite>("Art/Characters/SDNPCAnim_Mari")` so the editor-set foot pivot reaches the runtime sprite.
+- The Sprite Editor `.meta` pivot only takes effect when Unity itself slices the sprite. Manual `Sprite.Create(..., new Vector2(...))` ignores the asset pivot. Mari's frames are loaded via `IAssetLoader.LoadAllAsync<Sprite>("SDNPCAnim_Mari")` (Addressables `Art_Characters` group, sheet at `Content/Homestead/Art/Characters/SDNPCAnim_Mari.png`) so the editor-set foot pivot reaches the runtime sprite.
 
 ### Tilemap Residual Data
 - Tile data lives in the scene file. Repainting code must `ClearAllTiles()` first; stale tiles from previous edits otherwise persist after scene load.

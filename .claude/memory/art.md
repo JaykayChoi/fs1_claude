@@ -70,30 +70,41 @@ When using AI-generated images (Gemini, ChatGPT, etc.), **always read** `ai_imag
 
 ## Asset Folder Structure
 
+Domain-first layout. `Content/` is the umbrella for all Addressables-loaded assets, partitioned by domain.
+
 ```
 FS1/Assets/
-├── Art/                       # Code-loaded via IAssetLoader (Addressables-backed)
-│   ├── BoundaryFence/         # Homestead boundary fence sprites
-│   ├── Characters/            # Character sprite sheets (Mari etc.)
-│   ├── Facility/              # Facility + world object sprites (NxM tile, AI-generated)
-│   ├── FacilityEdit/          # Edit-mode iso overlay textures (GreenIsoBox, RedIsoBox)
-│   ├── Items/                 # Item icons (HUD resource row + BuildCatalog cost icons)
-│   └── UI/
-│       ├── Backgrounds/       # Login background
-│       └── Icons/             # LoginView social/system buttons (Google/Apple/Facebook/Globe/Settings)
-├── OceanMap/                  # Ocean scene data (worldTilemap.bytes, windsCurrent.bytes, worldTileset.png, worldShips.png, PortDatabase.asset, Ports.csv)
-├── Config/                    # GameConfig
-└── Resources/                 # Static-reference assets — see `client.md` "Asset Folder Policy"
-    ├── Art/UI/Icons/          # main-view.uss `url()` HUD icons (event, mail, inven, unfold, extra-menu, construct, ocean, harvest-all, homestead, port-list)
-    ├── Config/                # HomesteadCloudOverlayProfile.asset (Inspector wire-up)
-    ├── Data/                  # passability.json (TextAsset, file-system read by ConsoleCommand cheats)
-    └── OceanMap/              # OceanTilemap.mat (Inspector wire-up, paired with `Shaders/OceanTilemap.shader`)
+├── Content/                       # Code-loaded via IAssetLoader (Addressables-backed)
+│   ├── Shared/                    # Cross-scene assets
+│   │   ├── Art/Items/             # HUD resource icons + BuildCatalog cost icons
+│   │   └── Config/                # GameConfig
+│   ├── Login/                     # LoginScene assets
+│   │   └── Art/
+│   │       ├── Backgrounds/       # Login background
+│   │       └── Icons/             # Social/system buttons (Google/Apple/Facebook/Globe/Settings)
+│   ├── Homestead/                 # HomesteadScene assets
+│   │   └── Art/
+│   │       ├── BoundaryFence/     # Owned-area fence sprites
+│   │       ├── Characters/        # Character sprite sheets (Mari etc.)
+│   │       ├── Facility/          # Facility + world object sprites (NxM tile, AI-generated)
+│   │       ├── FacilityEdit/      # Edit-mode iso overlay textures (GreenIsoBox, RedIsoBox)
+│   │       └── Tiles/             # Iso collider tiles + Coast tile catalog
+│   └── Ocean/                     # OceanScene assets
+│       ├── Art/                   # worldTileset.png, worldShips.png
+│       └── Data/                  # worldTilemap.bytes, windsCurrent.bytes, PortDatabase.asset, Ports.csv
+├── Editor/
+│   └── CmsRawData/                # CMS CSV (Editor-only, excluded from player build)
+└── Resources/                     # Static-reference assets — see `client.md` "Asset Folder Policy"
+    ├── Art/UI/Icons/              # main-view.uss `url()` HUD icons (event, mail, inven, unfold, extra-menu, construct, ocean, harvest-all, homestead, port-list)
+    ├── Config/                    # HomesteadCloudOverlayProfile.asset (Inspector wire-up)
+    ├── Data/                      # passability.json (TextAsset, file-system read by ConsoleCommand cheats)
+    └── OceanMap/                  # OceanTilemap.mat (Inspector wire-up, paired with `Shaders/OceanTilemap.shader`)
 ```
 
-Each `Art/*` subfolder maps to a dedicated Addressables group (`Art_Fences`, `Art_Characters`, `Art_Facility`, `Art_FacilityEdit`, `Art_Items`, `Art_UI`). `OceanMap/` → `OceanMap` group. `Config/` → `Config` group. CMS tables live in `FS1/Assets/Scripts/Cms/Tables/` under the `Cms` group.
+Addressables groups are independent of folder paths. Current groups: `Cms`, `Art_Fences`, `Art_Characters`, `Art_Facility`, `Art_FacilityEdit`, `Art_Items`, `Art_UI`, `OceanMap`, `Config`. CMS table ScriptableObjects live in `FS1/Assets/Scripts/Cms/Tables/` under the `Cms` group.
 
-- **Art/Facility/**: Facility sprites (NxM tile footprint, AI-generated, processed per `ai_image_processing.md`)
-- **Art/Items/**: Item icons for the HUD resource row + BuildCatalog cost icons
+- **Content/Homestead/Art/Facility/**: Facility sprites (NxM tile footprint, AI-generated, processed per `ai_image_processing.md`)
+- **Content/Shared/Art/Items/**: Item icons for the HUD resource row + BuildCatalog cost icons
 - **Resources/Art/UI/Icons/**: HUD icons referenced statically by `main-view.uss`. Stays under `Resources/` so USS `url()` resolves cleanly
 
 ## Asset Sources

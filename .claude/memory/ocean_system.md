@@ -119,13 +119,13 @@ Istanbul,1072,344,
 
 OceanSceneManager loads runtime data via `IAssetLoader` (Addressables group `OceanMap`); short alias = filename without extension.
 
-- `OceanMap/worldTilemap.bytes` (addr `worldTilemap`) — raw 2160×1080 tile bytes
-- `OceanMap/windsCurrent.bytes` (addr `windsCurrent`) — wind/current field (consumed by `WindCurrentSystem` when `config.OceanSpeedMode == WindCurrent`)
-- `OceanMap/worldTileset.png` (addr `worldTileset`) — 2-column tileset (ocean + land); supports optional TOD rows
-- `OceanMap/worldShips.png` (addr `worldShips`) — 128×128 single top-down ship sprite, bow up
-- `OceanMap/PortDatabase.asset` (addr `PortDatabase`) — port list ScriptableObject
-- `OceanMap/Ports.csv` (addr `Ports`) — per-port `snapRadius` overrides (+ reference `name/worldX/worldY` columns)
-- `Config/GameConfig.asset` (addr `GameConfig`, group `Config`) — implements `IOceanConfig`
+- `Content/Ocean/Data/worldTilemap.bytes` (addr `worldTilemap`) — raw 2160×1080 tile bytes
+- `Content/Ocean/Data/windsCurrent.bytes` (addr `windsCurrent`) — wind/current field (consumed by `WindCurrentSystem` when `config.OceanSpeedMode == WindCurrent`)
+- `Content/Ocean/Art/worldTileset.png` (addr `worldTileset`) — 2-column tileset (ocean + land); supports optional TOD rows
+- `Content/Ocean/Art/worldShips.png` (addr `worldShips`) — 128×128 single top-down ship sprite, bow up
+- `Content/Ocean/Data/PortDatabase.asset` (addr `PortDatabase`) — port list ScriptableObject
+- `Content/Ocean/Data/Ports.csv` (addr `Ports`) — per-port `snapRadius` overrides (+ reference `name/worldX/worldY` columns)
+- `Content/Shared/Config/GameConfig.asset` (addr `GameConfig`, group `Config`) — implements `IOceanConfig`
 - `Resources/OceanMap/OceanTilemap.mat` — material using `Shaders/OceanTilemap.shader`; stays under `Resources/` because it is Inspector-wired into the renderer (not code-loaded)
 - `Assets/Shaders/OceanTilemap.shader` — screen-space per-pixel tile shader
 - `Assets/Prefabs/Ocean/PortMarker.prefab` — port marker UGUI prefab

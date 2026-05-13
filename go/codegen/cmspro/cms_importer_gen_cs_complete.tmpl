@@ -22,7 +22,7 @@ namespace FS1.Editor.Cms
     public static class CmsScriptableObjectImporter
     {
         private const string ResourcesCmsPath = "Assets/Scripts/Cms/Tables/";
-        private const string CsvDataPath = "CmsRawData/"; // CSV files are copied here by cmstool with -output unity
+        private const string CsvDataPath = "Editor/CmsRawData/"; // CSV files are copied here by cmstool with -output unity
         
 
         

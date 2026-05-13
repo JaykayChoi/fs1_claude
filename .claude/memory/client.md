@@ -31,15 +31,24 @@ type: feedback
 
 ## Asset Folder Policy
 
-Folder is determined by **loading mechanism**, not asset type.
+Folder layout is **domain-first, type-second**. `Content/` is the umbrella for all Addressables-loaded assets, partitioned by domain (`Shared`, `Login`, `Homestead`, `Ocean`); each domain subdivides into `Art/` and `Data/` as needed.
 
 | Loaded by | Folder | Notes |
 |---|---|---|
-| C# `IAssetLoader.LoadAsync` (Addressables) | `FS1/Assets/Art/` | Asset must be registered in an Addressables group |
+| C# `IAssetLoader.LoadAsync` (Addressables) | `FS1/Assets/Content/<Domain>/{Art,Data}/...` | Asset must be registered in an Addressables group |
 | USS `url(...)` static reference | `FS1/Assets/Resources/Art/UI/` | Convention only — USS url accepts any project path |
-| Inspector `[SerializeField]` only | Either; prefer `FS1/Assets/Art/` | GUID-based reference is location-agnostic |
+| Inspector `[SerializeField]` only | Either; prefer `FS1/Assets/Content/<Domain>/` | GUID-based reference is location-agnostic |
+| Editor-only data (CSV etc.) | `FS1/Assets/Editor/` | Unity excludes `Editor/` from player builds |
 
-New code-loaded assets must live under `Art/` and be registered in Addressables. `Resources/` is reserved for USS `url()` targets and legacy Inspector wire-up assets — do not add new `Resources.Load` callsites.
+Domains:
+- `Content/Shared/` — assets used across multiple scenes (HUD item icons, GameConfig)
+- `Content/Login/` — LoginScene assets
+- `Content/Homestead/` — HomesteadScene assets (BoundaryFence, Characters, Facility, FacilityEdit, Tiles)
+- `Content/Ocean/` — OceanScene assets (Art: tileset/ship sprites; Data: bytes/SO/csv)
+
+New code-loaded assets must live under `Content/<Domain>/` and be registered in Addressables. `Resources/` is reserved for USS `url()` targets and the few legacy Inspector wire-up assets — do not add new `Resources.Load` callsites.
+
+Addressables groups are independent of folder paths — group names (`Art_Fences`, `OceanMap`, `Config` etc.) reflect build/release units, not folder structure.
 
 ## View-Mode
 

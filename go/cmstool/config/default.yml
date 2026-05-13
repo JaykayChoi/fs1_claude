@@ -12,7 +12,7 @@ cms:
   clientPath: "./output/client"                       # temp output folder for client
   unityPath: "./output/unity"                         # temp output folder for unity
   serverDestPath: "../cms/data"                       # final destination for server
-  unityDestPath: "../../FS1/Assets/CmsRawData"  # final destination for unity
+  unityDestPath: "../../FS1/Assets/Editor/CmsRawData"  # final destination for unity
 
 
 # if set true, when empty key value is encounterd, reading the sheet stops

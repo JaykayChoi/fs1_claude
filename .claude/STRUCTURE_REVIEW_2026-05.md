@@ -1143,14 +1143,15 @@ namespace FS1.Models.Application
 | 자산군 | 위치 | Addressables 그룹 | 로딩 |
 |---|---|---|---|
 | CMS ScriptableObject (10) | `Scripts/Cms/Tables/Cms{Name}Table.asset` | `Cms` | `CmsManager.InitializeAsync(IAssetLoader, ct)` — `UniTask.WhenAll` 병렬, address 는 짧은 alias (`CmsCrewTable` 등) |
-| Boundary fence sprites (5) | `Art/BoundaryFence/` | `Art_Fences` | `HomesteadFenceBinder.Start` async pre-load |
-| Edit-mode overlay textures (2) | `Art/FacilityEdit/` | `Art_FacilityEdit` | `FacilityEditTileOverlay.Start` async |
-| Login UI textures (6) | `Art/UI/{Backgrounds,Icons}/` | `Art_UI` | `LoginView.Start` async |
-| Character sheet (1 → 19 sub-sprite) | `Art/Characters/` | `Art_Characters` | `PlayerController.Start` → `IAssetLoader.LoadAllAsync<Sprite>` |
-| Facility art (105 png + controller) | `Art/Facility/` | `Art_Facility` | `FacilitySpawner` controller/sprite pre-load + `BuildCatalogSection` Texture2D pre-load (`_1` fallback for animated facilities) |
-| Item icons (6) | `Art/Items/` | `Art_Items` | `BuildCatalogSection.Setup` async pre-load |
-| Ocean scene data (6) | `OceanMap/` | `OceanMap` | `OceanSceneManager.Start` — `UniTask.WhenAll` 7건 병렬 (`worldTilemap`, `windsCurrent`, `worldTileset`, `worldShips`, `PortDatabase`, `Ports`, `GameConfig`) |
-| GameConfig (1) | `Config/` | `Config` | 위와 함께 병렬 로드 |
+| Boundary fence sprites (5) | `Content/Homestead/Art/BoundaryFence/` | `Art_Fences` | `HomesteadFenceBinder.Start` async pre-load |
+| Edit-mode overlay textures (2) | `Content/Homestead/Art/FacilityEdit/` | `Art_FacilityEdit` | `FacilityEditTileOverlay.Start` async |
+| Login UI textures (6) | `Content/Login/Art/{Backgrounds,Icons}/` | `Art_UI` | `LoginView.Start` async |
+| Character sheet (1 → 19 sub-sprite) | `Content/Homestead/Art/Characters/` | `Art_Characters` | `PlayerController.Start` → `IAssetLoader.LoadAllAsync<Sprite>` |
+| Facility art (105 png + controller) | `Content/Homestead/Art/Facility/` | `Art_Facility` | `FacilitySpawner` controller/sprite pre-load + `BuildCatalogSection` Texture2D pre-load (`_1` fallback for animated facilities) |
+| Item icons (6) | `Content/Shared/Art/Items/` | `Art_Items` | `BuildCatalogSection.Setup` async pre-load |
+| Ocean scene data (6) | `Content/Ocean/{Art,Data}/` | `OceanMap` | `OceanSceneManager.Start` — `UniTask.WhenAll` 7건 병렬 (`worldTilemap`, `windsCurrent`, `worldTileset`, `worldShips`, `PortDatabase`, `Ports`, `GameConfig`) |
+| GameConfig (1) | `Content/Shared/Config/` | `Config` | 위와 함께 병렬 로드 |
+| CMS CSV (10) | `Editor/CmsRawData/` | — (Editor only) | `CmsScriptableObjectImporter` 가 Editor 메뉴에서 읽어 ScriptableObject 생성. `Editor/` 폴더라 player build 제외 |
 
 `Core/Assets/IAssetLoader.cs`:
 ```csharp

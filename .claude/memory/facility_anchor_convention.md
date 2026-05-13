@@ -32,20 +32,20 @@ The sprite's `(0.5, 0)` pivot ends up at `worldPos`, so the sprite's bottom-cent
 
 ### Animator vs static sprite fallback
 
-`FacilitySpawner.SpawnFacility` resolves the visual in this order:
-1. `Resources.Load<RuntimeAnimatorController>("Art/Facility/{Sprite}")` — if a `.controller` asset exists, attach an `Animator` and play the controller (clip frames swap automatically).
-2. Else `Resources.Load<Sprite>("Art/Facility/{Sprite}")` — static sprite from the imported `.png`.
+`FacilitySpawner` pre-loads all facility art at scene init via `IAssetLoader.TryLoadCachedAsync` (Addressables group `Art_Facility`, short alias = `{Sprite}`). `SpawnFacility` then resolves the visual from cache in this order:
+1. `controllerCache[Sprite]` — if a `.controller` asset is registered, attach an `Animator` and play it (clip frames swap automatically).
+2. Else `spriteCache[Sprite]` — static sprite from the imported `.png`.
 3. Else `FS1.Core.Utility.PlaceholderSprites.For(code)` — runtime-generated tinted iso diamond placeholder.
 
 ### CMS data model (authoritative)
 
-`FS1/Assets/CmsRawData/Facility.csv`:
+`FS1/Assets/Editor/CmsRawData/Facility.csv`:
 
 | Column | Meaning |
 |--------|---------|
 | `Width` | Footprint width in cells (collision width) |
 | `Height` | Footprint depth in cells (collision depth) |
-| `Sprite` | Sprite or animator-controller asset name under `FS1/Assets/Resources/Art/Facility/` (no extension) |
+| `Sprite` | Sprite or animator-controller asset name under `FS1/Assets/Content/Homestead/Art/Facility/` (no extension); also the Addressables short alias |
 | `IsPassable` | Whether characters can walk over the footprint cells |
 | `IsMovable` | Whether the user can long-press to enter edit mode and move/keep/remove the facility |
 
