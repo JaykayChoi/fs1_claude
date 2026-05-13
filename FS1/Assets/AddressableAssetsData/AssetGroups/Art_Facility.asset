@@ -190,6 +190,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5806d339693143e4a3c345456fa75b3c
+    m_Address: Facility_Deco_ShieldKite
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 58277526967043f9ac43187dc529ba41
     m_Address: Facility_Deco_OrangeMushroom
     m_ReadOnly: 0
@@ -380,6 +385,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aa0eadab8b8c45eb9a97a49013c737f8
+    m_Address: Facility_Deco_NewYearBalloon
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ae78e7afee6348fc845104700abcc8be
     m_Address: Facility_Deco_Oak
     m_ReadOnly: 0
@@ -445,6 +455,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d36c2063e94d4110ae69fba0758a807a
+    m_Address: Facility_Deco_RiceCakeSoupIronPot
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d58d6adbce454d68940049f53af8aaa1
     m_Address: Facility_Deco_EasterEggRabbit
     m_ReadOnly: 0
@@ -465,6 +480,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dcf5b54ab79f473992f0fdec806c8546
+    m_Address: Facility_Deco_IceFishing
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dda2173217cc40da8adad7080b2d7089
     m_Address: Facility_Deco_BigOldTreeColumn
     m_ReadOnly: 0
@@ -477,6 +497,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dfb6a84c2f224727957f095f16e8ecd2
     m_Address: Facility_Deco_BroadleavedTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e7e17fa8b06b4a88b32eb45550454a45
+    m_Address: Facility_Deco_NeolttwigiSheep
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

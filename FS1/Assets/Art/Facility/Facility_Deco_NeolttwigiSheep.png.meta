@@ -1,7 +1,13 @@
 fileFormatVersion: 2
-guid: d36c2063e94d4110ae69fba0758a807a
+guid: e7e17fa8b06b4a88b32eb45550454a45
 TextureImporter:
-  internalIDToNameTable: []
+  internalIDToNameTable:
+  - first:
+      213: 117074247808791675
+    second: Facility_Deco_NeolttwigiSheep_1
+  - first:
+      213: 957945884923986968
+    second: Facility_Deco_NeolttwigiSheep_2
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -31,7 +37,7 @@ TextureImporter:
   cubemapConvolution: 0
   seamlessCubemap: 0
   textureFormat: 1
-  maxTextureSize: 320
+  maxTextureSize: 384
   textureSettings:
     serializedVersion: 2
     filterMode: 1
@@ -69,7 +75,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 320
+    maxTextureSize: 384
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -83,82 +89,48 @@ TextureImporter:
   spriteSheet:
     serializedVersion: 2
     sprites:
-  - rect:
-      serializedVersion: 2
-      x: 0
-      y: 160
-      width: 128
-      height: 160
-    alignment: 7
-    pivot: {x: 0.5, y: 0}
-    border: {x: 0, y: 0, z: 0, w: 0}
-    outline: []
-    physicsShape: []
-    tessellationDetail: -1
-    name: Facility_Deco_RiceCakeSoupIronPot_1
-    spriteID: 71778e21fec34489a5bdd0684a20c939
-    internalID: 445706333419463831
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
-  - rect:
-      serializedVersion: 2
-      x: 128
-      y: 160
-      width: 128
-      height: 160
-    alignment: 7
-    pivot: {x: 0.5, y: 0}
-    border: {x: 0, y: 0, z: 0, w: 0}
-    outline: []
-    physicsShape: []
-    tessellationDetail: -1
-    name: Facility_Deco_RiceCakeSoupIronPot_2
-    spriteID: ce4bfb4c9b094e2d8d5fc53cb4a73c90
-    internalID: 3681538926101666
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
-  - rect:
-      serializedVersion: 2
-      x: 0
-      y: 0
-      width: 128
-      height: 160
-    alignment: 7
-    pivot: {x: 0.5, y: 0}
-    border: {x: 0, y: 0, z: 0, w: 0}
-    outline: []
-    physicsShape: []
-    tessellationDetail: -1
-    name: Facility_Deco_RiceCakeSoupIronPot_3
-    spriteID: d8aa0c4319eb479e8a7f56f51dbfa39b
-    internalID: 737615385417057411
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
-  - rect:
-      serializedVersion: 2
-      x: 128
-      y: 0
-      width: 128
-      height: 160
-    alignment: 7
-    pivot: {x: 0.5, y: 0}
-    border: {x: 0, y: 0, z: 0, w: 0}
-    outline: []
-    physicsShape: []
-    tessellationDetail: -1
-    name: Facility_Deco_RiceCakeSoupIronPot_4
-    spriteID: 4b26e4be7e114f538370ce2767e16fbd
-    internalID: 67644102797821085
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
+    - serializedVersion: 2
+      name: Facility_Deco_NeolttwigiSheep_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 192
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d198e354156c4cbeb9aaf6440d844eb2
+      internalID: 117074247808791675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Facility_Deco_NeolttwigiSheep_2
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 192
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de9985a6f0ff4b7ab5edcc0f86af8736
+      internalID: 957945884923986968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -172,7 +144,9 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      Facility_Deco_NeolttwigiSheep_1: 117074247808791675
+      Facility_Deco_NeolttwigiSheep_2: 957945884923986968
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -1,7 +1,16 @@
 fileFormatVersion: 2
-guid: e7e17fa8b06b4a88b32eb45550454a45
+guid: dcf5b54ab79f473992f0fdec806c8546
 TextureImporter:
-  internalIDToNameTable: []
+  internalIDToNameTable:
+  - first:
+      213: 839669440768959545
+    second: Facility_Deco_IceFishing_1
+  - first:
+      213: 83770357258159118
+    second: Facility_Deco_IceFishing_2
+  - first:
+      213: 68498804358624434
+    second: Facility_Deco_IceFishing_3
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -31,7 +40,7 @@ TextureImporter:
   cubemapConvolution: 0
   seamlessCubemap: 0
   textureFormat: 1
-  maxTextureSize: 384
+  maxTextureSize: 256
   textureSettings:
     serializedVersion: 2
     filterMode: 1
@@ -69,7 +78,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 384
+    maxTextureSize: 256
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -83,44 +92,69 @@ TextureImporter:
   spriteSheet:
     serializedVersion: 2
     sprites:
-  - rect:
-      serializedVersion: 2
-      x: 0
-      y: 0
-      width: 192
-      height: 128
-    alignment: 7
-    pivot: {x: 0.5, y: 0}
-    border: {x: 0, y: 0, z: 0, w: 0}
-    outline: []
-    physicsShape: []
-    tessellationDetail: -1
-    name: Facility_Deco_NeolttwigiSheep_1
-    spriteID: d198e354156c4cbeb9aaf6440d844eb2
-    internalID: 117074247808791675
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
-  - rect:
-      serializedVersion: 2
-      x: 192
-      y: 0
-      width: 192
-      height: 128
-    alignment: 7
-    pivot: {x: 0.5, y: 0}
-    border: {x: 0, y: 0, z: 0, w: 0}
-    outline: []
-    physicsShape: []
-    tessellationDetail: -1
-    name: Facility_Deco_NeolttwigiSheep_2
-    spriteID: de9985a6f0ff4b7ab5edcc0f86af8736
-    internalID: 957945884923986968
-    vertices: []
-    indices: 
-    edges: []
-    weights: []
+    - serializedVersion: 2
+      name: Facility_Deco_IceFishing_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 96
+        width: 128
+        height: 96
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 284dbf8f474749e4839baa5f22a661e0
+      internalID: 839669440768959545
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Facility_Deco_IceFishing_2
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 96
+        width: 128
+        height: 96
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7f82cfe168c406da381a8dbbd13467a
+      internalID: 83770357258159118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Facility_Deco_IceFishing_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 96
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5e5394d003e49d2b31cb092898753b7
+      internalID: 68498804358624434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -134,7 +168,10 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      Facility_Deco_IceFishing_1: 839669440768959545
+      Facility_Deco_IceFishing_2: 83770357258159118
+      Facility_Deco_IceFishing_3: 68498804358624434
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
