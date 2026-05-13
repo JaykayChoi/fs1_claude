@@ -67,11 +67,10 @@ namespace GameDebug
                 return;
             }
 
-            root = uiDocument.rootVisualElement.Q("console-command");
-            outputView = uiDocument.rootVisualElement.Q<ScrollView>(
-                "console-command__output");
-            inputField = uiDocument.rootVisualElement.Q<TextField>(
-                "console-command__input");
+            var rve = uiDocument.rootVisualElement;
+            root = rve?.Q("console-command");
+            outputView = rve?.Q<ScrollView>("console-command__output");
+            inputField = rve?.Q<TextField>("console-command__input");
 
             commandHistory = ConsoleCommandHistory.Load();
             historyIndex = commandHistory.Count;
@@ -959,6 +958,12 @@ namespace GameDebug
 
         private void RefreshOutput()
         {
+            if (outputView == null && uiDocument != null)
+            {
+                outputView = uiDocument.rootVisualElement?
+                    .Q<ScrollView>("console-command__output");
+            }
+
             if (outputView == null)
             {
                 return;
@@ -967,13 +972,25 @@ namespace GameDebug
             outputView.Clear();
             foreach (string line in outputLines)
             {
-                var label = new Label(line);
-                outputView.Add(label);
+                outputView.Add(new Label(line));
             }
 
-            outputView.schedule.Execute(
-                () => outputView.scrollOffset =
-                    new Vector2(0, float.MaxValue)).StartingIn(1);
+            ScrollOutputToBottom();
+        }
+
+        private void ScrollOutputToBottom()
+        {
+            EventCallback<GeometryChangedEvent> handler = null;
+            handler = _ =>
+            {
+                outputView.contentContainer.UnregisterCallback(handler);
+                float max = Mathf.Max(
+                    0f,
+                    outputView.contentContainer.layout.height
+                        - outputView.contentViewport.layout.height);
+                outputView.scrollOffset = new Vector2(0f, max);
+            };
+            outputView.contentContainer.RegisterCallback(handler);
         }
 
         private void CmdTurnCol(string[] parts)
