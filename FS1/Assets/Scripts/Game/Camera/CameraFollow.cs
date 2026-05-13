@@ -141,7 +141,7 @@ namespace FS1.Game.Camera
                 return;
             }
 
-            if (GameDebug.ConsoleCommand.IsOpen)
+            if (FS1.Game.DebugTools.ConsoleCommand.IsOpen)
             {
                 return;
             }

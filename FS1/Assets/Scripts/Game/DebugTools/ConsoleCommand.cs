@@ -18,7 +18,7 @@ using FS1.Network.Core;
 using VContainer;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-namespace GameDebug
+namespace FS1.Game.DebugTools
 {
     /// <summary>
     /// In-game console toggled with the backtick (`) key.

@@ -62,7 +62,7 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<HomesteadCloudOverlayController>();
             builder.RegisterComponentInHierarchy<PlayerController>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            builder.RegisterComponentInHierarchy<GameDebug.ConsoleCommand>();
+            builder.RegisterComponentInHierarchy<FS1.Game.DebugTools.ConsoleCommand>();
 #endif
 
             builder.Register<BuildPlacementState>(Lifetime.Scoped)

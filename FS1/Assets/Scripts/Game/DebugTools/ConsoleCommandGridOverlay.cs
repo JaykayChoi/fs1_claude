@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-namespace GameDebug
+namespace FS1.Game.DebugTools
 {
     /// <summary>
     /// QV-active grid overlay for the in-game console (`grid` command).

@@ -10,7 +10,7 @@ using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
 using FS1.Views.World;
-using GameDebug;
+using FS1.Game.DebugTools;
 using UnityEngine;
 using VContainer;
 

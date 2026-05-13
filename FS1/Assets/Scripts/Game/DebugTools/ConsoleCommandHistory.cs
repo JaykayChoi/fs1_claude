@@ -4,7 +4,7 @@ using System.IO;
 using UnityEngine;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-namespace GameDebug
+namespace FS1.Game.DebugTools
 {
     internal static class ConsoleCommandHistory
     {
