@@ -65,7 +65,7 @@ namespace GameDebug
             overlayGo.AddComponent<MeshFilter>().mesh = mesh;
             var mr = overlayGo.AddComponent<MeshRenderer>();
             var mat = new Material(Shader.Find("Sprites/Default"));
-            mat.color = new Color(0f, 1f, 0f, 0.6f);
+            mat.color = new Color(0.8f, 0.8f, 0.8f, 0.5f);  // 시설물 편집 ui 의 grid 색
             mr.material = mat;
             mr.sortingLayerName = "Foreground";
             mr.sortingOrder = 9999;

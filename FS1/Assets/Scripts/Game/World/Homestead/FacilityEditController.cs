@@ -439,7 +439,7 @@ namespace FS1.Game.World.Homestead
             {
                 return;
             }
-            gridOverlay.Draw(grid, 20);
+            gridOverlay.Draw(grid, 20, new Vector3Int(currentTileX, currentTileY, 0));
         }
     }
 }
