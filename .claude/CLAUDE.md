@@ -107,6 +107,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 ### Unity Editor Automation Rules
 - Unity Editor tasks (Inspector wiring, scene edits, component setup) are handled directly via `unity-cli` — never ask the user. See `.claude/rules/UNITY_CLI.md` (auto-attached on FS1/ edits) for commands.
+- **Always run `unity-cli status --ignore-version-mismatch` first** before assuming the editor is unavailable. A connection error on one command does not mean the editor is closed.
 
 ### Knowledge Graphs (graphify)
 Two graphs: `graphify-out_unity/` (Unity client), `graphify-out_lobbyd/` (Go server). Read the relevant `GRAPH_REPORT.md` once per session before any Grep/Read when answering architecture questions, touching an unfamiliar subsystem, or implementing a brownfield feature spanning 3+ files. Skip for trivial single-file edits, config/memory/TODO tweaks, or if already read this session. One report read ≪ 50+ Grep/Read round-trips to reconstruct the same knowledge. For subagents, pass findings in the prompt rather than having the subagent re-read.

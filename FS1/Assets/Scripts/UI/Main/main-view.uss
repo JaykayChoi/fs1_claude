@@ -714,6 +714,7 @@
     justify-content: center;
     position: relative;
     overflow: hidden;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 .build-catalog-card__icon-emoji {

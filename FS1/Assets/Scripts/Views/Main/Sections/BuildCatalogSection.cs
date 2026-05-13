@@ -149,12 +149,16 @@ namespace FS1.Views.Main.Sections
 
         private async UniTask LoadFacilityTextureAsync(string address, CancellationToken ct)
         {
-            // 정적 스프라이트 → 정확한 주소에서 Texture2D 가 잡힌다.
             // 애니메이션 facility 는 base 주소가 controller 라 첫 프레임(_1) 으로 폴백한다.
+            // 정적 facility 는 Sprite-type PNG 이므로 Texture2D 로드가 실패해 Sprite 폴백을 사용한다.
             Texture2D tex = await TryLoadTexture(address, ct);
             if (tex == null)
-            {
                 tex = await TryLoadTexture(address + "_1", ct);
+            if (tex == null)
+            {
+                Sprite sprite = await assetLoader.TryLoadCachedAsync<Sprite>(address, ct);
+                if (sprite != null)
+                    tex = sprite.texture;
             }
             facilityTextureCache[address] = tex;
         }
