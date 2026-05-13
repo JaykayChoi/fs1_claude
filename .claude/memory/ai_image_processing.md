@@ -120,7 +120,7 @@ cropped = img2.crop((cols[0], rows[0], cols[-1]+1, rows[-1]+1))
 resized = cropped.resize((TILE_W * 64, TILE_H * 64), Image.LANCZOS)
 
 # 5. Save
-resized.save('FS1/Assets/Resources/Art/Objects/output.png')
+resized.save('FS1/Assets/Art/Facility/output.png')
 ```
 
 ## 6. Common Pitfalls
@@ -135,10 +135,10 @@ resized.save('FS1/Assets/Resources/Art/Objects/output.png')
 
 ## 7. Unity Texture Import Settings
 
-After placing the processed image in Resources:
+After placing the processed image under `FS1/Assets/Art/...` (matching the Addressables-managed subfolder for its category), set the import settings and register it in the corresponding Addressables group:
 ```
 unity-cli exec "
-var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(\"Assets/Resources/Art/Objects/YOUR_FILE.png\");
+var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(\"Assets/Art/Facility/YOUR_FILE.png\");
 imp.textureType = UnityEditor.TextureImporterType.Sprite;
 imp.spritePixelsPerUnit = 64;
 imp.filterMode = UnityEngine.FilterMode.Bilinear;  // Point for pixel art

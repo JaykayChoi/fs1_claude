@@ -29,6 +29,18 @@ type: feedback
 - Footprint (collision) and sprite size are separate: sprite extends above footprint for height
 - Character: sprite sheet per character, PPU=200 (Mari: 150x162 px)
 
+## Asset Folder Policy
+
+Folder is determined by **loading mechanism**, not asset type.
+
+| Loaded by | Folder | Notes |
+|---|---|---|
+| C# `IAssetLoader.LoadAsync` (Addressables) | `FS1/Assets/Art/` | Asset must be registered in an Addressables group |
+| USS `url(...)` static reference | `FS1/Assets/Resources/Art/UI/` | Convention only — USS url accepts any project path |
+| Inspector `[SerializeField]` only | Either; prefer `FS1/Assets/Art/` | GUID-based reference is location-agnostic |
+
+New code-loaded assets must live under `Art/` and be registered in Addressables. `Resources/` is reserved for USS `url()` targets and legacy Inspector wire-up assets — do not add new `Resources.Load` callsites.
+
 ## View-Mode
 
 - **Active**: QuarterView. Primary scene `HomesteadScene.unity` (Unity Isometric grid, `cellSize=(1, 0.5, 1)`). Bare-named gameplay code: `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `ObjectSpawner`, `GridCoordinateService`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityClickHandler`.

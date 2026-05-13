@@ -12,7 +12,7 @@
 | 항목 | 결정 |
 |---|---|
 | **폴더 구조** | 최상위 폴더 변경 없음. 하위 경로 정비: `Core/Assets/`, `Core/Navigation/GameSceneService`, `Network/Core/NetworkClientBase`, `Network/Clients/`, `Views/Main/Sections/`, `Game/World/{Homestead,Coords,Archive}/`, `Editor/{Cms,Menus,Diagnostics,OceanMap}/`. `Game/Island/` 폐기, `Assets/Editor/` 폐기 (`Assets/Scripts/Editor/` 로 통합). 자동화 테스트 + 진단 스크립트는 모두 `Editor/Diagnostics/` 안에 평탄 구조. |
-| **외부 라이브러리** | Addressables 도입 (신규 자산) + UniTask 도입 + R3 미도입. 패키지: `com.unity.addressables`, `com.cysharp.unitask` |
+| **외부 라이브러리** | Addressables (전체 자산 로딩) + UniTask 도입 + R3 미도입. 패키지: `com.unity.addressables`, `com.cysharp.unitask` |
 | **Archive 정책** | `Game/World/Archive/` 폴더로 격리 (Pillar 1). `[Obsolete]` 마킹 + 신규 코드 추가 금지. 폴더는 "사용 안 함 표시" 의미만 (Production 빌드 포함) |
 | **Reactive 라이브러리** | in-house `ReactiveProperty<T>` 유지 (operator 미사용, 32 호출 모두 단순 `+= handler`) |
 
@@ -29,7 +29,7 @@
 | 7 | `MainView`/`ProductionPopupView` 거대 클래스 분할 + Sections + Mock 데이터 추방 | `MainView` 가 HUD + ESC + Build + Storage + Chat + `Resources.Load` 까지 한 클래스에 혼재. `ProductionPopupView` 에 Mock data 박힘. 한 화면 수정이 다른 화면 회귀 위험 |
 | 8 | `FacilityClickHandler` 11 static flag → `IReadOnly*State` | `FacilityClickHandler.cs:53-95` 의 11개 `static` 필드로 전역 상태 보유 → 테스트 격리 불가 + 씬 재진입 시 stale 상태로 입력 차단 버그 |
 | 9 | Application State convention 슬림화 (1~2 prop는 single file) | 모든 State 가 5-file split 강제 — `BuildCatalogState`(1 prop), `FacilityEditState`(2 prop) 도 5파일씩 차지해 보일러플레이트 과다 |
-| 10 | `IAssetLoader` + Addressables — Cms 자산은 `CmsManager.InitializeAsync(IAssetLoader)` 로 Addressables 경유 병렬 로딩 (`Tables/` 폴더 + ``Cms`` 그룹). 비-Cms 자산은 점진 마이그레이션 대상 | 자산 접근 패턴 일원화 — handle/release, async streaming, CDN 패치 인프라 |
+| 10 | `IAssetLoader` + Addressables — 전체 자산을 `Cms` / `Art_*` / `OceanMap` / `Config` 9개 Addressables 그룹으로 로드. `Resources/` 는 USS `url()` + Inspector wire-up 전용 | 자산 접근 패턴 일원화 — handle/release, async streaming, CDN 패치 인프라 |
 | 11 | `OceanPathfinder` GC 버퍼 재사용 | `FindPath` 호출마다 `List<>`, `Dictionary<>`, `PriorityQueue<>` 등 컬렉션을 신규 할당 → 항구 클릭당 GC.Alloc 수백 KB, 다회 클릭 시 GC spike |
 | 12 | `HudManager`/`IHudView` 정리 | `IHudView` 구현체가 `HudViewBase` 1개뿐 (redundant interface) + `HudManager.NavigateTo` production 호출 0건 (dead code) |
 | 13 | Test 폴더 정비 (Diagnostics 통합) | NUnit `[Test]` 와 `Debug.Log` 진단 스크립트가 한 폴더에 혼재. 진단 스크립트는 Editor only — 전부 `Editor/Diagnostics/` 로 통합 |
@@ -213,13 +213,23 @@ FS1/Assets/Scripts/
 public sealed class OceanSceneManager : MonoBehaviour
 ```
 
-`OceanSceneManager.cs:59-67` — 2-phase init:
+`OceanSceneManager` async init:
 ```csharp
-private void Awake()
+[Inject]
+public void Construct(IAssetLoader assetLoader) { this.assetLoader = assetLoader; }
+
+private async UniTaskVoid Start()
 {
-    config = Resources.Load<GameConfig>("Config/GameConfig")
-        ?? throw new InvalidOperationException("[OceanSceneManager] GameConfig not found");
-    StartCoroutine(LoadAndInit());
+    var (cfg, tilemapAsset, windsAsset, tileset, shipSprite, dbAsset, portsCsv) =
+        await UniTask.WhenAll(
+            assetLoader.LoadCachedAsync<GameConfig>("GameConfig", ct),
+            assetLoader.LoadCachedAsync<TextAsset>("worldTilemap", ct),
+            assetLoader.LoadCachedAsync<TextAsset>("windsCurrent", ct),
+            assetLoader.LoadCachedAsync<Texture2D>("worldTileset", ct),
+            assetLoader.LoadCachedAsync<Texture2D>("worldShips", ct),
+            assetLoader.LoadCachedAsync<PortDatabase>("PortDatabase", ct),
+            assetLoader.LoadCachedAsync<TextAsset>("Ports", ct));
+    // ... wire-up
 }
 ```
 
@@ -1128,12 +1138,19 @@ namespace FS1.Models.Application
 
 **왜**: `Resources.Load` 의 sync IO, 영구 메모리 상주, 빌드 사이즈 부담을 Addressables `IAssetLoader` 로 대체. handle/release, async streaming, CancellationToken, CDN 패치 인프라 확보.
 
-**현재 상태**:
+**자산 분류**:
 
-| 자산군 | 위치 | 로딩 경로 |
-|---|---|---|
-| CMS ScriptableObject (10개) | `Cms/Tables/Cms{Name}Table.asset` | `CmsManager.InitializeAsync(IAssetLoader, ct)` — `UniTask.WhenAll` 병렬, ``Cms`` 그룹 짧은 alias (`CmsCrewTable` 등) |
-| 비-CMS (21건) | Ocean / BuildCatalog / Facility / Fence / Overlay / Login / Network / Player | 미마이그레이션 — `Resources.Load` sync 유지. 점진 작업 대상 |
+| 자산군 | 위치 | Addressables 그룹 | 로딩 |
+|---|---|---|---|
+| CMS ScriptableObject (10) | `Scripts/Cms/Tables/Cms{Name}Table.asset` | `Cms` | `CmsManager.InitializeAsync(IAssetLoader, ct)` — `UniTask.WhenAll` 병렬, address 는 짧은 alias (`CmsCrewTable` 등) |
+| Boundary fence sprites (5) | `Art/BoundaryFence/` | `Art_Fences` | `HomesteadFenceBinder.Start` async pre-load |
+| Edit-mode overlay textures (2) | `Art/FacilityEdit/` | `Art_FacilityEdit` | `FacilityEditTileOverlay.Start` async |
+| Login UI textures (6) | `Art/UI/{Backgrounds,Icons}/` | `Art_UI` | `LoginView.Start` async |
+| Character sheet (1 → 19 sub-sprite) | `Art/Characters/` | `Art_Characters` | `PlayerController.Start` → `IAssetLoader.LoadAllAsync<Sprite>` |
+| Facility art (105 png + controller) | `Art/Facility/` | `Art_Facility` | `FacilitySpawner` controller/sprite pre-load + `BuildCatalogSection` Texture2D pre-load (`_1` fallback for animated facilities) |
+| Item icons (6) | `Art/Items/` | `Art_Items` | `BuildCatalogSection.Setup` async pre-load |
+| Ocean scene data (6) | `OceanMap/` | `OceanMap` | `OceanSceneManager.Start` — `UniTask.WhenAll` 7건 병렬 (`worldTilemap`, `windsCurrent`, `worldTileset`, `worldShips`, `PortDatabase`, `Ports`, `GameConfig`) |
+| GameConfig (1) | `Config/` | `Config` | 위와 함께 병렬 로드 |
 
 `Core/Assets/IAssetLoader.cs`:
 ```csharp
@@ -1143,45 +1160,38 @@ public interface IAssetLoader
         where T : UnityEngine.Object;
     UniTask<T> LoadCachedAsync<T>(string address, CancellationToken ct = default)
         where T : UnityEngine.Object;
+    UniTask<T> TryLoadCachedAsync<T>(string address, CancellationToken ct = default)
+        where T : UnityEngine.Object;
+    UniTask<IList<T>> LoadAllAsync<T>(string address, CancellationToken ct = default)
+        where T : UnityEngine.Object;
     void Release(string address);
     void ReleaseCached(string address);
     void ReleaseAll();
 }
 ```
 
-`Core/Assets/AddressablesAssetLoader.cs` — `Addressables.LoadAssetAsync<T>` 를 wrapping, 짧은 address 기반 캐시.
+- `TryLoadCachedAsync<T>`: `Addressables.LoadResourceLocationsAsync(key, typeof(T))` 로 키+타입 사전 체크. 매핑 없으면 null 반환, 예외 없음. FacilitySpawner 의 controller→sprite fall-through 와 BuildCatalogSection 의 `base → _1` fallback 에서 사용 (콘솔 스팸 방지).
+- `LoadAllAsync<T>`: sprite sheet 의 sub-sprite 일괄 로드 (`Addressables.LoadAssetAsync<IList<T>>` 백엔드). Mari 시트 19 sub-sprite 를 단일 호출로.
+
+`Core/Assets/AddressablesAssetLoader.cs` — `Addressables.LoadAssetAsync<T>` wrapping. `handles` / `cachedHandles` / `subAssetHandles` 3개 dict 로 lifetime 관리, `ReleaseAll` 일괄 해제.
 
 ProjectLifetimeScope 등록:
 ```csharp
 builder.Register<AddressablesAssetLoader>(Lifetime.Singleton).As<IAssetLoader>().AsSelf();
 ```
 
-**CMS 경로 상세**:
+**Editor 경로**: `CmsManager.Initialize()` 는 `#if UNITY_EDITOR` 에서 `AssetDatabase.LoadAssetAtPath` 직접 사용 (`RunCmsTests`, `CmsBatchModeTestRunner` 등 Editor 도구 호환).
 
-- 자산 위치: `Assets/Scripts/Cms/Tables/Cms{Name}Table.asset` (Resources 폴더 밖)
-- Addressables 그룹: ``Cms``, 각 entry m_Address 는 짧은 alias (`CmsCrewTable`, `CmsItemTable` 등)
-- Runtime: `BootstrapController.Start` → `await CmsManager.InitializeAsync(IAssetLoader, this.GetCancellationTokenOnDestroy())` → `UniTask.WhenAll` 로 10개 테이블 병렬 await → 동기 `.Initialize()` × 10 + `ResolveForeignKeys()`
-- Editor (`#if UNITY_EDITOR`): `CmsManager.Initialize()` 는 `AssetDatabase.LoadAssetAtPath` 직접 사용. `RunCmsTests`, `CmsBatchModeTestRunner` 등 Editor 도구 호환
+**Resources 잔존 (의도)**: 다음 4종만 `Resources/` 유지 — 자산 폴더 정책은 `client.md` "Asset Folder Policy" 참조.
 
-**비-CMS 21건 점진 마이그레이션 대상**:
-
-| 위치 | 비고 |
-|---|---|
-| `Game/Ocean/OceanSceneManager.cs` (7) | `OceanLifetimeScope` 신규 + Coroutine → UniTask 전환 필요 |
-| `Views/Main/Sections/BuildCatalogSection.cs` (3) | UI 카드 빌더 async cascade 또는 `CmsEx` eager pre-load 전략 선택 |
-| `Game/World/Homestead/FacilitySpawner.cs` (2) | 이미 [Inject] — IAssetLoader 추가 |
-| `Game/World/Homestead/HomesteadFenceBinder.cs` (4) | 이미 [Inject] — Start UniTaskVoid 화 |
-| `Game/World/Homestead/FacilityEditTileOverlay.cs` (2) | 동일 |
-| `Views/Login/LoginView.cs` (2) | LoginLifetimeScope 에서 [Inject] |
-| `Network/Core/NetworkConfig.cs` (1) | static singleton 분해 — ProjectLifetimeScope 에서 eager load + 모든 `.Instance` consumer 변경 |
-| `Game/Player/PlayerController.cs` (1) | `IAssetLoader.LoadAllAsync<T>` API 추가 필요 (Addressables label) |
-
-**영향**: `Core/Assets/{IAssetLoader,AddressablesAssetLoader}.cs` 2 파일 + ``Cms`` Addressables 그룹 + `CmsManager.InitializeAsync` + 21 callsite 추가 마이그레이션 (별도).
+- `Resources/Art/UI/Icons/icon-*.png` (10개) — `main-view.uss` `url()` 정적 참조
+- `Resources/Config/HomesteadCloudOverlayProfile.asset` — `[SerializeField]` Inspector wire-up
+- `Resources/OceanMap/OceanTilemap.mat` — Inspector wire-up + `Shaders/OceanTilemap.shader` paired
+- `Resources/Data/passability.json` — `Application.dataPath` 직접 file-system read (ConsoleCommand cheats, TopDown archive)
 
 **검증**:
-1. `grep -rn "Resources\.Load" FS1/Assets/Scripts --include="*.cs" | grep -v "Cms/Cms.cs\|Editor/Diagnostics"` → 0건 (Cms 자산만 예외)
-2. Profiler: MainView storage 리빌드 시 디스크 IO 0 (캐싱 동작)
-3. Addressables 빌드 산출물에 ``Cms`` 그룹 포함 확인
+- `grep "Resources\.Load" FS1/Assets/Scripts --include="*.cs" | grep -v "Cms/Cms.cs\|Editor/Diagnostics\|Archive"` → 0건
+- Addressables 그룹 9개 (`Cms`, `Art_Fences`, `Art_FacilityEdit`, `Art_UI`, `Art_Characters`, `Art_Facility`, `Art_Items`, `OceanMap`, `Config`) 카탈로그 포함 확인
 
 ---
 
@@ -1514,7 +1524,7 @@ grep -rn "async void " FS1/Assets/Scripts --include="*.cs"
 | 파일 | 갱신 내용 |
 |---|---|
 | `.claude/rules/CSHARP_CONVENTION.md` | 본문 유지. |
-| `.claude/memory/ocean_system.md` | Ocean 자산 (`OceanMap/*`) 의 IAssetLoader 마이그레이션 시 Addressables address 형식으로 갱신 필요. Pathfinder 의 static reuse buffer 패턴 반영. |
+| `.claude/memory/ocean_system.md` | Ocean 자산은 Addressables `OceanMap` 그룹 short alias (`worldTilemap`, `Ports` 등) 로 참조. `OceanTilemap.mat` 만 `Resources/` 잔존 (Inspector wire-up + shader). Pathfinder 의 static reuse buffer 패턴 명시. |
 | `.claude/memory/tile_grid_system.md` | `Game/World/` 3분할 (Homestead/Coords/Archive) 반영. `GridCoordinateService` 가 `Coords/` 폴더 위치로 갱신 (`Grid` 는 Unity 컴포넌트와 충돌하므로 `Coords` 사용). |
 | `.claude/memory/facility_anchor_convention.md` | `Game/World/Homestead/` 폴더 경로 갱신. |
 
@@ -1524,7 +1534,7 @@ grep -rn "async void " FS1/Assets/Scripts --include="*.cs"
 
 | 파일 | 확인 항목 |
 |---|---|
-| `.claude/memory/art.md` | `Resources.Load` 언급 → Addressables 갱신 필요 여부 |
+| `.claude/memory/art.md` | Asset Folder Structure 가 현 폴더 (`Art/*` + `OceanMap/` + `Config/` + 잔존 `Resources/`) 반영. |
 | `.claude/memory/QA.md` | 기존 QA 항목에 옛 패턴 (ClientNetwork.Instance 등) 가정한 것 있는지 |
 | `.claude/memory/TODO.md` | 본 STRUCTURE_REVIEW 의 항목들로 갱신 |
 | `.claude/skills/unity-cli/SKILL.md` | unity-cli 사용 시 namespace/경로 가정 검토 |
