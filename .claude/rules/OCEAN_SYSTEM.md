@@ -1,7 +1,6 @@
 ---
-name: Ocean System
-description: Ocean scene architecture — screen-space tilemap rendering, ship movement, reachable-aware pathfinding, clickable port markers, and port-entry arrival logging
-type: project
+paths:
+  - "FS1/Assets/Scripts/Game/Ocean/**/*.cs"
 ---
 
 # Ocean System (FS1/Assets/Scripts/Game/Ocean/)
@@ -69,6 +68,7 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 - `reachableMask` (non-null) restricts snap targets to the ship's 2x2 connectivity component. Populated once at scene init via `ComputeReachableNavigableMask(seedPos, tilemap)`. Prevents snapping into unreachable pockets (e.g. Seville inside the Guadalquivir where some 2x2 tiles exist but A* cannot reach them).
 - X-axis wrap is handled in both the A* expansion and the Euclidean heuristic
 - Returns `List<Vector2>` of tile-center waypoints, smoothed via string-pulling, or `null` on failure
+- Uses static reusable buffers (`reusableOpen`, `reusableGScore`, etc.) to avoid GC allocations per call. Main thread only.
 
 ## Port Markers (`PortMarkerManager` + `PortMarkerClickHandler` + `PortDatabase`)
 
@@ -134,4 +134,4 @@ OceanSceneManager loads runtime data via `IAssetLoader` (Addressables group `Oce
 
 - `ShipController.Width = 2`, `Height = 1`, but `OceanPathfinder.IsNavigable` checks a 2x2 (4-corner) clearance to match `OceanCollision.IsBlocked`. The consequence: a ship can't snap right up against a port whose immediate neighbor is coastline — the 2x2 footprint would clip land. Geometric limit, not a bug.
 - `CalculateDestination` is a ~155-line port of `worldUtils.ts`; faithful reference parity is what makes coast sliding feel right. Do not refactor.
-- `_TodOffset` shader uniform is wired but `ShaderRenderer` currently sets it to 0 (daytime only). See `TODO.md` for the activation plan.
+- `_TodOffset` shader uniform is wired but `ShaderRenderer` currently sets it to 0 (daytime only). See `.claude/memory/TODO.md` for the activation plan.

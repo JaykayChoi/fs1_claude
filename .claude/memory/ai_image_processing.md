@@ -7,7 +7,6 @@ type: reference
 # AI Image Processing Guide
 
 > **Scope:** General techniques for any AI-generated image (UI, items, misc).
-> **For facility sprites specifically**, use [`ai_facility_image_postprocessing.md`](ai_facility_image_postprocessing.md) instead — it covers smart background removal, common-scale animation frames, and `.anim`/`.controller` setup.
 
 ## MUST READ before using any AI-generated image in the game.
 

@@ -26,19 +26,6 @@ Completed items are deleted from this file, not checked off.
 
 - **`TopBarView.ViewModel` public getter 제거**: `topBarView.ViewModel.Gold.Value = ...` 외부 set 경로 차단. 선행: 사용처 grep. 0건이면 1줄 제거, N건이면 `ICurrencyState`/`IReadOnlyCurrencyState` 신설 후 `TopBarViewModel` 이 구독
 
-## Phase B — 비-CMS 자산 IAssetLoader 마이그레이션
-
-CMS 10개 callsite 는 `CmsManager.InitializeAsync(IAssetLoader)` 로 처리됨. 비-CMS 21개 callsite 는 미진행:
-
-- `OceanSceneManager.cs` (7) — `OceanLifetimeScope` 신규 + Coroutine → UniTask 전환 필요
-- `BuildCatalogSection.cs` (3) — UI 카드 빌더 async cascade 또는 `CmsEx` eager pre-load 전략 선택
-- `FacilitySpawner.cs` (2)
-- `HomesteadFenceBinder.cs` (4)
-- `FacilityEditTileOverlay.cs` (2)
-- `LoginView.cs` (2)
-- `NetworkConfig.cs` (1) — static singleton 분해 (Project scope 등록 + consumer 일괄 변경)
-- `PlayerController.cs` (1) — `IAssetLoader.LoadAllAsync<T>` API 추가 필요
-
 ## Network Security (프로덕션 전 필수)
 
 - **HTTPS 전환**: 현재 `http://127.0.0.1:9001` (로컬 개발용). 프로덕션 배포 시 HTTPS 필수 — `X-Secret-Session` 헤더 스니핑 방지

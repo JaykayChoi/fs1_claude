@@ -1,3 +1,10 @@
+---
+paths:
+  - "FS1/Assets/Scripts/Game/World/**/*.cs"
+  - "FS1/Assets/Scripts/Game/Player/**/*.cs"
+  - "FS1/Assets/Scripts/Game/Camera/**/*.cs"
+---
+
 # Tile & Grid System Specification
 
 ## Basic Settings
@@ -32,7 +39,7 @@ Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instanc
 - Camera: `transparencySortMode = CustomAxis`, axis `(0, 1, 0)`. Authoritative source is the URP 2D Renderer Data asset (`m_TransparencySortMode = 3`, axis `(0,1,0)`); `CameraTransparencySortSetup` is a runtime safety net.
 - Sorting Layers (top-to-bottom draw order): `Ground` < `GameplayYSort` < `Foreground` < `UI`. (`Objects` 레이어도 TagManager에 존재하나 현재 미사용.)
 - Per-Tilemap settings: visual ground layers may use `TilemapRenderer.Mode = Chunk`; any Y-sorted tilemap MUST use `Mode = Individual`. `TilemapRendererValidator` warns at scene load if violated.
-- Per-SpriteRenderer settings: `sortingLayerName = SortingLayerUtil.GameplayYSort`, `spriteSortPoint = SpriteSortPoint.Pivot`. Mari sprite pivot is set to foot-center via the Sprite Editor (the runtime `Sprite.Create` slicing was removed in favor of `Resources.LoadAll<Sprite>` so the editor pivot reaches runtime).
+- Per-SpriteRenderer settings: `sortingLayerName = SortingLayerUtil.GameplayYSort`, `spriteSortPoint = SpriteSortPoint.Pivot`. Mari sprite pivot is set to foot-center via the Sprite Editor; the runtime loads sliced sub-sprites via `IAssetLoader.LoadAllAsync<Sprite>` so the editor pivot reaches runtime.
 - **PlayerController exception**: Mari uses an additional manual `sortingOrder` override every frame — `sortingOrder = -(Mathf.RoundToInt(footY * 100))` where `footY = transform.position.y - 0.08f` (sprite pivot is 16px above bottom at PPU=200, so visual feet are 0.08 world units below transform.position). Facilities and objects rely solely on the CustomAxis transparency sort; the player uses this explicit integer sort on top of it.
 
 ## Character
@@ -136,10 +143,9 @@ Conditions: `HomesteadMapSideLengthInTiles=200`, `InitialOwnedAreaSideLength=20`
 | 3                       | 80                  | `(60, 50)`      | `60~139`  | `50~129`   |
 | 4                       | 100                 | `(50, 50)`      | `50~149`  | `50~149`   |
 
-## Related Documents
+## Related
 
-- [facility_anchor_convention.md](facility_anchor_convention.md) — Sprite pivot + world-placement rules
-- [ai_facility_image_postprocessing.md](ai_facility_image_postprocessing.md) — AI image post-processing (alpha stripping, crop/fit, footprint inference)
+- `FACILITY_ANCHOR.md` — Sprite pivot + world-placement rules
 
 ## Passability System
 

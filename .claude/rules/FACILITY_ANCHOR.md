@@ -1,10 +1,11 @@
 ---
-name: Facility Anchor Convention
-description: Sprite pivot and world-placement rules for facility/object sprites on the QuarterView isometric grid.
-type: reference
+paths:
+  - "FS1/Assets/Scripts/Game/World/Homestead/**/*.cs"
 ---
 
 # Facility Anchor Convention
+
+Sprite pivot and world-placement rules for facility/object sprites on the QuarterView isometric grid.
 
 ## Active: QuarterView (Isometric)
 
@@ -62,11 +63,11 @@ There is no separate "sprite size" column. `Width × Height` = footprint = colli
 
 ### Y-sort
 
-`SortingLayerName = "GameplayYSort"`, `SpriteSortPoint = Pivot`. Custom Axis `(0, 1, 0)` on the camera sorts by `transform.y` descending — higher world y draws first (behind), lower world y draws last (in front). The facility's pivot at the south vertex means the building draws in front of anything to its north and behind anything to its south. No manual `sortingOrder` math needed for facilities. (PlayerController is an exception — it sets `sortingOrder` manually every frame; see `tile_grid_system.md`.)
+`SortingLayerName = "GameplayYSort"`, `SpriteSortPoint = Pivot`. Custom Axis `(0, 1, 0)` on the camera sorts by `transform.y` descending — higher world y draws first (behind), lower world y draws last (in front). The facility's pivot at the south vertex means the building draws in front of anything to its north and behind anything to its south. No manual `sortingOrder` math needed for facilities. (PlayerController is an exception — it sets `sortingOrder` manually every frame; see `TILE_GRID.md`.)
 
 ### Coordinate transforms
 
-All cell ↔ world conversion goes through `IGridCoordinateService` (scene-scoped, registered in `HomesteadLifetimeScope`). Manual iso math (`(x-y)*0.5`, `wx + 2*wy`, etc.) is forbidden in non-archive code.
+All cell ↔ world conversion goes through `IGridCoordinateService` (scene-scoped, registered in `HomesteadLifetimeScope`). Manual iso math (`(x-y)*0.5`, `wx + 2*wy`, etc.) is forbidden.
 
 | Method | Use |
 |--------|-----|
@@ -86,6 +87,4 @@ All cell ↔ world conversion goes through `IGridCoordinateService` (scene-scope
 
 ## Related
 
-- [tile_grid_system.md](tile_grid_system.md) — full tile/grid spec, coordinate-transform rules, Y-sort rules
-- [client.md](client.md) — view-mode policy
-- [ai_facility_image_postprocessing.md](ai_facility_image_postprocessing.md) — alpha stripping, crop/fit, footprint inference
+- `TILE_GRID.md` — full tile/grid spec, coordinate-transform rules, Y-sort rules

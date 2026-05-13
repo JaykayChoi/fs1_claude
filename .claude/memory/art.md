@@ -1,33 +1,18 @@
 ---
 name: Art Rules
-description: FS1 art style, sprite spec, asset pipeline, and references
+description: FS1 art style and AI image pipeline (manual reference — sprite specs and asset folder live in rules/)
 type: reference
 ---
 
 # Art Rules
+
+For tile/sprite specs and Y-sort rules, see `.claude/rules/TILE_GRID.md`. For facility anchor math, see `.claude/rules/FACILITY_ANCHOR.md`. For asset folder policy, see `.claude/rules/CLIENT_RULE.md` (§2 Folder Structure).
 
 ## Art Style
 
 - **View**: 2D QuarterView (isometric) — buildings show roof AND front wall on a 2:1 diamond grid
 - **Reference games**: Hay Day, classic isometric farm-sim
 - **Tone**: Cute, hand-painted, soft pastel colors
-
-## Tile Spec
-
-- Tile: 64x64 px, PPU=64 (1 tile = 1 Unity unit)
-- Grid: **Isometric** (`cellSize = (1, 0.5, 1)`, 2:1 diamond)
-- Full spec: `tile_grid_system.md` (`.claude/memory/`)
-
-## Character Spec
-
-- Sprite sheet: 1 sheet per character
-- Frame size: 150x162 px, PPU=200
-- Mari sheet: 750x648 (5 cols x 4 rows, 19 frames)
-- Animation order: idle(3) → walk(6) → walk_back(6) → touch(4)
-
-## Facility/Object Spec
-
-- All facilities: **NxM tile** units (CMS `Width × Height` = footprint cells = collision cells)
 
 ## Island Art Pipeline (AI-Generated)
 
@@ -39,10 +24,8 @@ Two-stage AI-assisted pipeline:
 2. **Claude Analysis → Feature Map**: Claude analyzes the art to extract region types, object densities, elevation
 3. **Procedural Generation**: Code uses feature map for tile variants + object spawning
 
-### Ground Tiles
-Multiple variants per terrain for natural variety (15+ terrain types). Full spec: `tile_grid_system.md`
-
 ### Clearable Objects (Facility System)
+
 Trees, rocks, bushes, tall grass are placed ON TOP of ground tiles as **facilities** (not separate GameObjects).
 - Uses existing facility system: footprint/sprite separation, HP, tool interaction
 - Player clears with tools (axe, pickaxe, scythe) → flat ground → can build
@@ -61,50 +44,13 @@ Trees, rocks, bushes, tall grass are placed ON TOP of ground tiles as **faciliti
 - All object sprites processed for transparency (white background removed)
 
 ### Elevation
+
 4 levels (0=beach, 1=coastal, 2=jungle/grassland, 3=rocky). Slope tiles auto-placed at boundaries. Characters cannot jump.
 
 ## AI Image Processing
 
 When using AI-generated images (Gemini, ChatGPT, etc.), **always read** `ai_image_processing.md` first for cropping, background removal, watermark handling, and resizing procedures.
 
-## Asset Folder Structure
-
-Domain-first layout. `Content/` is the umbrella for all Addressables-loaded assets, partitioned by domain.
-
-```
-FS1/Assets/
-├── Content/                       # All project assets (code-loaded + Inspector wire-up)
-│   ├── Shared/                    # Cross-scene assets
-│   │   ├── Art/Items/             # HUD resource icons + BuildCatalog cost icons
-│   │   └── Config/                # GameConfig
-│   ├── Login/                     # LoginScene assets
-│   │   └── Art/
-│   │       ├── Backgrounds/       # Login background
-│   │       └── Icons/             # Social/system buttons (Google/Apple/Facebook/Globe/Settings)
-│   ├── Homestead/                 # HomesteadScene assets
-│   │   ├── Art/
-│   │   │   ├── BoundaryFence/     # Owned-area fence sprites
-│   │   │   ├── Characters/        # Character sprite sheets (Mari etc.)
-│   │   │   ├── Facility/          # Facility + world object sprites (NxM tile, AI-generated)
-│   │   │   ├── FacilityEdit/      # Edit-mode iso overlay textures (GreenIsoBox/RedIsoBox + BG/Btn UI)
-│   │   │   └── Tiles/             # Iso collider tiles + Coast tile catalog
-│   │   └── Config/                # HomesteadCloudOverlayProfile.asset (Inspector wire-up)
-│   └── Ocean/                     # OceanScene assets
-│       ├── Art/                   # worldTileset.png, worldShips.png, port.png, OceanTilemap.mat (Inspector wire-up + Shaders/OceanTilemap.shader)
-│       └── Data/                  # worldTilemap.bytes, windsCurrent.bytes, PortDatabase.asset, Ports.csv
-├── Editor/
-│   └── CmsRawData/                # CMS CSV (Editor-only, excluded from player build)
-└── Resources/                     # Only USS `url()` targets (UI Toolkit static references)
-    └── Art/UI/Icons/              # main-view.uss `url()` HUD icons (event, mail, inven, unfold, extra-menu, construct, ocean, harvest-all, homestead, port-list)
-```
-
-Addressables groups are independent of folder paths. Current groups: `Cms`, `Art_Fences`, `Art_Characters`, `Art_Facility`, `Art_FacilityEdit`, `Art_Items`, `Art_UI`, `OceanMap`, `Config`. CMS table ScriptableObjects live in `FS1/Assets/Scripts/Cms/Tables/` under the `Cms` group.
-
-- **Content/Homestead/Art/Facility/**: Facility sprites (NxM tile footprint, AI-generated, processed per `ai_image_processing.md`)
-- **Content/Shared/Art/Items/**: Item icons for the HUD resource row + BuildCatalog cost icons
-- **Resources/Art/UI/Icons/**: HUD icons referenced statically by `main-view.uss`. Stays under `Resources/` so USS `url()` resolves cleanly
-
 ## Asset Sources
 
-- **Original assets**: `reference/nami/art_from_unity/` (sprites from previous project — isometric quarter-view style)
-- These are **QV-style assets**: usable as-is in the active codebase.
+- **Original assets**: `reference/nami/art_from_unity/` (sprites from previous project — isometric quarter-view style, usable as-is)

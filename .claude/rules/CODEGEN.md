@@ -1,7 +1,10 @@
 ---
-name: Codegen Pipeline
-description: Go codegen structure — Schema YAML → Go templates → C#/Go auto-generation pipeline
-type: project
+paths:
+  - "go/codegen/**/*.go"
+  - "go/codegen/**/*.tmpl"
+  - "go/codegen/**/*.yml"
+  - "go/cms/*_gen.go"
+  - "go/proto/**/*.go"
 ---
 
 # Codegen Pipeline (go/codegen/)
@@ -26,7 +29,7 @@ YAML Schema (go/codegen/schema/)     Excel (Design Data)
 ## Core Schema Types (go/codegen/schema/schema.go)
 
 | Type | Description | Key Fields |
-|------|-------------|------------|
+|---|---|---|
 | `FAllSchema` | Full schema container | `.CmsStructs`, `.EnumList`, `.ConstList`, `.IdList` |
 | `FCmsStructSchema` | Single CMS table | `.GetName()`, `.GetIdName()`, `.GetCSharpIdType()`, `.Fields`, `.HasFK()` |
 | `FCmsFieldSchema` | Single table field | `.Name`, `.CSharpType`, `.IsFK()`, `.IsFR()`, `.IsSequence()`, `.CodeOnly` |
@@ -41,8 +44,6 @@ YAML Schema (go/codegen/schema/)     Excel (Design Data)
 - `schema.GetAll()` — No filter, all fields
 
 ## Unity C# Generation (go/codegen/cmspro/unity.go)
-
-### Generation Flow
 
 ```go
 func Unity() error {
@@ -64,19 +65,14 @@ func Unity() error {
 
     // Editor scripts (in Assets/Scripts/Editor/Cms/)
     runUnityEditorTemplate(tmpl, "cms_importer_gen_cs_complete.tmpl", "CmsScriptableObjectImporter.cs")
-    runUnityEditorTemplate(tmpl, "cms_batchmode_verifier_gen_cs.tmpl", "CmsBatchModeVerifier.cs")
-    runUnityEditorTemplate(tmpl, "cms_batchmode_testrunner_gen_cs.tmpl", "CmsBatchModeTestRunner.cs")
-    runUnityEditorTemplate(tmpl, "cms_importer_test_gen_cs.tmpl", "CmsScriptableObjectImporterTest.cs")
-    runUnityEditorTemplate(tmpl, "cms_test_asset_loading_gen_cs.tmpl", "TestAssetLoading.cs")
-    runUnityEditorTemplate(tmpl, "cms_run_tests_gen_cs.tmpl", "RunCmsTests.cs")
-    runUnityEditorTemplate(tmpl, "cms_locgather_gen_cs.tmpl", "CmsLocalizationGather.cs")
+    // ... etc
 }
 ```
 
 ### 3 Execution Functions
 
 | Function | Output Path | data |
-|----------|-------------|------|
+|---|---|---|
 | `runUnityTemplate()` | `gUnityDestPath/` (`FS1/Assets/Scripts/Cms/`) | Directly specified |
 | `runUnityTableTemplate()` | `gUnityDestPath/` | `*FCmsStructSchema` |
 | `runUnityEditorTemplate()` | `{parent(gUnityDestPath)}/Editor/Cms/` | `GetSchemaForClient()` |
@@ -84,7 +80,7 @@ func Unity() error {
 ### Template Functions (funcMap)
 
 | Function | Purpose | Example |
-|----------|---------|---------|
+|---|---|---|
 | `upper` | PascalCase | `item` → `Item` |
 | `camel` | camelCase | `item` → `item` |
 | `snake` | snake_case | `ItemNo` → `item_no` |
@@ -94,7 +90,7 @@ func Unity() error {
 ## Template → Output Mapping
 
 | Template | Output | data | Content |
-|----------|--------|------|---------|
+|---|---|---|---|
 | `cms_gen_cs.tmpl` | `Cms.cs` | Full | Row classes + `CmsManager` (`InitializeAsync(IAssetLoader)` runtime + `Initialize()` Editor `#if UNITY_EDITOR`) |
 | `cmstype_gen_cs.tmpl` | `CmsType.cs` | Full | Type-safe ID structs (`ItemNo`, etc.) |
 | `cms_table_gen_cs.tmpl` | `Cms{Name}Table.cs` | Per struct | ScriptableObject table |
@@ -124,7 +120,7 @@ cd go/codegen
 ./codegen.exe -target=cms -output=unity      # CMS Unity only
 ./codegen.exe -target=cms -output=all        # CMS Go + Unity
 ./codegen.exe -target=proto -output=all      # Protocol only
-./codegen.exe                                 # all (target=all, output=all)
+./codegen.exe                                # all (target=all, output=all)
 ```
 
 After changes to `unity_asset.go` or other `.go` files: `go build -o codegen.exe .` first.
@@ -144,10 +140,19 @@ After changes to `unity_asset.go` or other `.go` files: `go build -o codegen.exe
 - Type-safe ID name: `{{upper (printf "%s_%s" $name $info.GetIdName)}}`
 - Use `.CSharpType` for C# types (not `.Type`)
 - Output is automatically normalized to CRLF
-- Available template functions: only `upper`, `camel`, `snake`, `parseFunc`, `add` (see funcMap)
+- Available template functions: only `upper`, `camel`, `snake`, `parseFunc`, `add`
 
 ## Config Paths (config.yaml)
 
 - `cms.golangDestPath` — Go generation output path (`go/cms`)
 - `cms.unityDestPath` — Unity generation output path (`FS1/Assets/Scripts/Cms`)
 - `cms.sourcePath` — Excel source path (`fs1_design_docs/excel`)
+
+## Generated Files — Never Edit Manually
+
+All files with `// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY` first line. Edit the source schema/template and re-run codegen.
+
+- `FS1/Assets/Scripts/Network/*_gen.cs` (C2L, L2C, C2E, E2C, C2P, P2C, C2Pf, Pf2C, Co, Error)
+- `FS1/Assets/Scripts/Cms/{Cms,Const,Enum,Id,CmsType,CmsProvider}.cs` and `Cms{Name}Table.cs`
+- `FS1/Assets/Scripts/Editor/Cms/Cms*.cs` (importer / verifier / test runner / locgather)
+- `go/cms/*_gen.go`, `go/proto/**/*.go`

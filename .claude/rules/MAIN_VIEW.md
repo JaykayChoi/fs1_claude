@@ -1,0 +1,56 @@
+---
+paths:
+  - "FS1/Assets/Scripts/Views/**/*.cs"
+  - "FS1/Assets/Scripts/UI/**/*.cs"
+---
+
+# MainView Composition
+
+`MainView` (`Views/Main/MainView.cs`) is a slim orchestrator that delegates feature areas to sealed `MainViewSection` subclasses under `Views/Main/Sections/`. Adding a new HUD area means adding a new Section — never inline the logic back into `MainView`.
+
+## Section base
+
+```csharp
+public abstract class MainViewSection
+{
+    protected readonly VisualElement root;
+    protected readonly MainViewModel viewModel;
+
+    protected MainViewSection(VisualElement root, MainViewModel viewModel)
+    {
+        this.root = root;
+        this.viewModel = viewModel;
+    }
+
+    public abstract void Setup();
+    public abstract void Teardown();
+    public virtual void OnLocaleChanged() { }
+}
+```
+
+## Current sections
+
+| Section | Owns |
+|---|---|
+| `HudHeaderSection` | profile / quest / top-right buttons (unfold, event, mail, inven, extra menu) + expand-row visual |
+| `ChatSection` | chat panel + channel dropdown + 3-stage chat-msgs toggle |
+| `NavButtonsSection` | construct / ocean / homestead / port buttons + scene-and-catalog-aware column visibility + `SceneManager.sceneLoaded` subscription |
+| `BuildCatalogSection` | Storage tab + EConstructCategory tabs + drag-scroll + `BuyFacilityAsync` + `MainViewShortcut` save/restore + `OnBackRequested` |
+
+## Section lifecycle contract
+
+- Each section takes `(VisualElement root, MainViewModel viewModel, ...extra services)` in its constructor.
+- `MainView.Start` creates each section then calls `Setup()` (Query + Bind + initial refresh).
+- `MainView.OnDestroy` calls `Teardown()` (Unbind only — sections are managed C# objects, not MonoBehaviours).
+- `MainView` forwards `OnLocaleChanged` / `OnEnterHud` / `OnLeaveHud` / `OnBackRequested` to the appropriate section. Sections that don't care override nothing.
+- Extra services (e.g. `IInteractionState`, `IGameSceneService`, `LocalizedString storageLabel`) come from `MainView`'s `[Inject] Construct` and are passed to the relevant section's constructor.
+
+## MainView keeps only
+
+- `[Inject] Construct(...)` dependency injection
+- Section creation + lifecycle
+- ESC routing (`Popup` → `Hud` → `Menu` toggle in `Update`)
+- HUD hooks: `OnLocaleChanged`, `OnEnterHud`, `OnLeaveHud`, `OnBackRequested` — pure delegation
+- `FacilityClickHandler.FacilityClicked` subscription → `popupFactory.Open`
+
+If `MainView.cs` grows past ~150 lines, look for inline logic that should be in a section.

@@ -67,19 +67,11 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 <!-- User customizations -->
 ## FS1 Project Rules
 
-### Memory Policy
-- **On session start: MUST read `.claude/memory/MEMORY.md`** — this is not optional
-- Read individual memory files only when relevant to the current task
-- Do not load unnecessary documents for context efficiency
-
-### Agent Spawning Rules
-- **Before spawning agents for a specific domain** (client, server, etc.), the lead MUST read the relevant memory files first (e.g., `.claude/memory/client.md` for Unity work) and embed key rules/references in the agent's prompt
-- Agents do not read memory files on their own — the lead is responsible for propagating context
-- For exploration-style subagents on brownfield work, see Knowledge Graphs section for the `GRAPH_REPORT.md` pre-read requirement
-
-### Memory File Rules
-- Do not create separate `feedback` type memory files
-- Record feedback/rules directly in `CLAUDE.md`
+### Memory & Rules Policy
+- Domain-specific rules live under `.claude/rules/` and auto-attach by `paths:` frontmatter — no need to load manually
+- `.claude/memory/` holds reference docs that don't fit paths-based attach (game_concept, art, ai_image_processing, TODO, QA). Read only when relevant
+- When spawning a subagent for a specific domain, embed relevant rules in the prompt — agents don't auto-load rule files
+- Do not create separate `feedback`-type memory files. Record feedback/rules directly in this file
 
 ### Git Rules
 - When the user says "깃에 올려줘" (push to git), **always commit AND push** (not just commit)
@@ -114,29 +106,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - When issues are found that require CMS data changes (missing enum value, CSV parse error, etc.), explain the issue with options and **wait for user decision** — CMS data CSV/Excel files are managed directly by the user
 
 ### Unity Editor Automation Rules
-- Unity Editor tasks (Inspector field wiring, scene edits, component setup, etc.) must be handled **directly by Claude** using the `unity-cli` skill — never ask the user to do them manually.
-- After code changes, always run `unity-cli refresh_unity --compile request` then `unity-cli console --type error` to confirm clean compilation.
+- Unity Editor tasks (Inspector wiring, scene edits, component setup) are handled directly via `unity-cli` — never ask the user. See `.claude/rules/UNITY_CLI.md` (auto-attached on FS1/ edits) for commands.
 
 ### Knowledge Graphs (graphify)
-This project has two knowledge graphs:
-- **Unity client** (`FS1/Assets/Scripts`): `graphify-out_unity/`
-- **Go server** (`go/lobbyd`, `go/cms`, `go/common`, `go/proto`): `graphify-out_lobbyd/`
-
-Rules:
-- **Skip `GRAPH_REPORT.md` reading if ANY of these exceptions apply:**
-  - Already read the relevant report earlier in this session AND no `/compact`, `/clear`, or automatic context compaction has happened since
-  - Trivial single-file edit (rename, typo, one-file tweak)
-  - Config, memory, or TODO tweak
-  - You have recent session context for the exact file/subsystem being touched
-- **If no exception applies, read `GRAPH_REPORT.md` (single pass) before Grep-walking the codebase when ANY of these hold:**
-  - Answering Unity/client OR Go/server architecture questions
-  - Implementing a brownfield feature that touches 3+ files
-  - Touching an unfamiliar subsystem (first time in this session)
-
-> **STOP CHECK — enforce this before the very first Grep or Read on Unity/Go code:**
-> Ask yourself: "Have I read GRAPH_REPORT.md this session for this domain?"
-> If NO → read it NOW, before any Grep/Read.
-> Do NOT rationalize with "I'll just find one file quickly" or "this is a small lookup" — those are the exact thoughts that cause skipping. The check costs one read; skipping costs 5–10 round-trips.
-
-- If spawning an `explore`-style subagent, pass the relevant report findings in its prompt instead of having the subagent re-read the report.
-- Cost intuition: one `GRAPH_REPORT.md` read ≪ 50+ Grep/Read round-trips to reconstruct the same architecture knowledge
+Two graphs: `graphify-out_unity/` (Unity client), `graphify-out_lobbyd/` (Go server). Read the relevant `GRAPH_REPORT.md` once per session before any Grep/Read when answering architecture questions, touching an unfamiliar subsystem, or implementing a brownfield feature spanning 3+ files. Skip for trivial single-file edits, config/memory/TODO tweaks, or if already read this session. One report read ≪ 50+ Grep/Read round-trips to reconstruct the same knowledge. For subagents, pass findings in the prompt rather than having the subagent re-read.
