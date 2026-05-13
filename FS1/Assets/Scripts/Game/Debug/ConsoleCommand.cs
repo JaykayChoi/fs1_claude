@@ -14,7 +14,9 @@ using FS1.Game.World.Homestead;
 using FS1.Game.World.Archive;
 using FS1.Game.World.Coords;
 using FS1.Network;
+using FS1.Network.Clients;
 using FS1.Network.Core;
+using VContainer;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace GameDebug
@@ -34,6 +36,13 @@ namespace GameDebug
         private ScrollView outputView;
         private TextField inputField;
         private bool isOpen;
+        private ILobbyClient lobbyClient;
+
+        [Inject]
+        public void Construct(ILobbyClient lobbyClient)
+        {
+            this.lobbyClient = lobbyClient;
+        }
 
         public static bool IsOpen { get; private set; }
         private readonly List<string> outputLines = new List<string>();
@@ -909,8 +918,20 @@ namespace GameDebug
                 return;
             }
 
-            Log("[ConsoleCommand] cheat item disabled — ILobbyClient DI wiring required.");
-            await UniTask.CompletedTask;
+            if (lobbyClient == null)
+            {
+                Log("[ConsoleCommand] cheat item: ILobbyClient not injected.");
+                return;
+            }
+            var resp = await lobbyClient.ReqCheatItem(new ItemNo(no), amount, lv);
+            if (resp.IsSuccess)
+            {
+                Log($"item {no} +{amount} (lv {lv}) ok");
+            }
+            else
+            {
+                Log($"item cheat failed: HTTP {resp.StatusCode}");
+            }
         }
 
         private async UniTask CmdCheatUItem(string[] parts)

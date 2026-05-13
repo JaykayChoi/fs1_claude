@@ -24,25 +24,28 @@ This enables native elastic bounce-back on touch input.
 
 **C# — required:**
 
-After querying the ScrollView, attach the drag-scroll handler in the View's setup code. The handler must:
+Use the shared helper `FS1.Core.UI.ScrollViewDragScroll.Enable(scrollView, axis)` after querying the ScrollView. The helper handles pointer capture, threshold, clamping, `StopPropagation`, and reset — do not roll your own.
 
-1. Register `PointerDownEvent`, `PointerMoveEvent`, `PointerUpEvent`, `PointerCancelEvent` on the ScrollView at **`TrickleDown.TrickleDown`**.
-2. First line of `PointerDownEvent` handler:
-   ```csharp
-   if (e.pointerType == UnityEngine.UIElements.PointerType.touch) return;
-   ```
-   Without this, the handler steals touch input from the native elastic scrolling.
-3. On `PointerMoveEvent` once a drag threshold is crossed, call `scrollView.CapturePointer(e.pointerId)` so subsequent events route here even when the pointer leaves the panel.
-4. Compute `scrollOffset` clamped to `[0, contentContainer.layout.height - contentViewport.layout.height]` (vertical) or the horizontal equivalent. **Never set raw unclamped values** — an under-filled ScrollView would allow infinite over-scroll that never recovers.
-5. Call `e.StopPropagation()` on `PointerMoveEvent` and `PointerUpEvent` while dragging so a popup backdrop never receives a trailing `ClickEvent` that closes the popup.
-6. Reset `tracking` / `dragging` flags on `PointerCancelEvent` and `PointerCaptureOutEvent`.
+```csharp
+using FS1.Core.UI;
+// ...
+ScrollViewDragScroll.Enable(myScrollView, ScrollAxis.Horizontal); // or Vertical
+```
 
-Reference implementations:
+Reference call sites:
+- Vertical: `FS1/Assets/Scripts/Views/Main/ProductionPopupView.cs` (`panelRecipes`, `panelCompanions`)
+- Horizontal: `FS1/Assets/Scripts/Views/Main/Sections/BuildCatalogSection.cs` (`buildCatalogItemScroll`)
 
-- Vertical: `FS1/Assets/Scripts/Views/Main/ProductionPopupView.cs` → `EnableDragScroll(ScrollView)`
-- Horizontal: `FS1/Assets/Scripts/Views/Main/MainView.cs` → `SetupDragScroll(ScrollView)`
+If you need view-specific side effects (e.g. blocking gameplay shortcuts while the ScrollView is being interacted with), register **separate** PointerDown/Up/Cancel callbacks after `Enable(...)`. Do not modify the helper or fork it. See `BuildCatalogSection.RegisterBuildCatalogInteractionTracking` for the pattern.
 
-Copy the appropriate one and adapt; do not invent a new handler shape.
+The helper's behavior:
+
+1. Registers `PointerDownEvent`, `PointerMoveEvent`, `PointerUpEvent`, `PointerCancelEvent` at `TrickleDown.TrickleDown`.
+2. Skips `pointerType == touch` so native elastic touch scrolling keeps working.
+3. Captures the pointer once a drag threshold is crossed — keeps subsequent events on the ScrollView even if the pointer leaves the panel.
+4. Clamps `scrollOffset` to `[0, contentContainer.size - contentViewport.size]`. Never sets raw unclamped values (an under-filled ScrollView would over-scroll forever).
+5. Calls `e.StopPropagation()` while dragging so popup backdrops never receive a trailing `ClickEvent` that closes the popup.
+6. Releases the pointer and resets tracking flags on `PointerUpEvent`/`PointerCancelEvent`.
 
 ### When reopening a cached popup that contains a ScrollView
 

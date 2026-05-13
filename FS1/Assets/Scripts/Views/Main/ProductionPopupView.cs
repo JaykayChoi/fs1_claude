@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.Popup;
+using FS1.Core.UI;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Game.World.Coords;
@@ -159,8 +160,8 @@ namespace FS1.Views.Main
             if (closeButton != null) closeButton.clicked += RequestClose;
             if (tabRecipes != null) tabRecipes.clicked += OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked += OnTabCompanionsClicked;
-            if (panelRecipes != null) EnableDragScroll(panelRecipes);
-            if (panelCompanions != null) EnableDragScroll(panelCompanions);
+            if (panelRecipes != null) ScrollViewDragScroll.Enable(panelRecipes, ScrollAxis.Vertical);
+            if (panelCompanions != null) ScrollViewDragScroll.Enable(panelCompanions, ScrollAxis.Vertical);
         }
 
         private void RemoveHandlers()
@@ -168,88 +169,6 @@ namespace FS1.Views.Main
             if (closeButton != null) closeButton.clicked -= RequestClose;
             if (tabRecipes != null) tabRecipes.clicked -= OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked -= OnTabCompanionsClicked;
-        }
-
-        private static void EnableDragScroll(ScrollView scrollView)
-        {
-            Vector2 pointerStart = Vector2.zero;
-            float scrollStart = 0f;
-            bool tracking = false;
-            bool dragging = false;
-            const float dragThreshold = 8f;
-
-            float MaxScroll()
-            {
-                float contentH = scrollView.contentContainer.layout.height;
-                float viewportH = scrollView.contentViewport.layout.height;
-                return Mathf.Max(0f, contentH - viewportH);
-            }
-
-            scrollView.RegisterCallback<PointerDownEvent>(e =>
-            {
-                // Touch input is handled by ScrollView's native scrolling
-                // (touch-scroll-type="Elastic" in UXML). The custom path covers
-                // mouse-drag-to-scroll for desktop only.
-                if (e.pointerType == UnityEngine.UIElements.PointerType.touch) return;
-                pointerStart = e.position;
-                scrollStart = scrollView.scrollOffset.y;
-                tracking = true;
-                dragging = false;
-            }, TrickleDown.TrickleDown);
-
-            scrollView.RegisterCallback<PointerMoveEvent>(e =>
-            {
-                if (!tracking) return;
-                float dy = pointerStart.y - e.position.y;
-                if (!dragging && Mathf.Abs(dy) > dragThreshold)
-                {
-                    dragging = true;
-                    // Capture the pointer so PointerUp is always delivered here,
-                    // even when the pointer moves outside the panel/backdrop.
-                    // This prevents backdrop ClickEvent from firing at drag end.
-                    scrollView.CapturePointer(e.pointerId);
-                }
-                if (dragging)
-                {
-                    // Clamp to valid content range — otherwise an under-filled
-                    // ScrollView allows free over-scroll that never snaps back.
-                    float target = Mathf.Clamp(scrollStart + dy, 0f, MaxScroll());
-                    scrollView.scrollOffset = new Vector2(0f, target);
-                    e.StopPropagation();
-                }
-            }, TrickleDown.TrickleDown);
-
-            scrollView.RegisterCallback<PointerUpEvent>(e =>
-            {
-                if (dragging)
-                {
-                    if (scrollView.HasPointerCapture(e.pointerId))
-                        scrollView.ReleasePointer(e.pointerId);
-                    // Final clamp after release in case layout shifted mid-drag.
-                    scrollView.scrollOffset = new Vector2(
-                        0f, Mathf.Clamp(scrollView.scrollOffset.y, 0f, MaxScroll()));
-                    // Stop propagation so backdrop never sees this PointerUp
-                    // and its ClickEvent (→ RequestClose) cannot fire.
-                    e.StopPropagation();
-                }
-                tracking = false;
-                dragging = false;
-            }, TrickleDown.TrickleDown);
-
-            scrollView.RegisterCallback<PointerCancelEvent>(e =>
-            {
-                if (scrollView.HasPointerCapture(e.pointerId))
-                    scrollView.ReleasePointer(e.pointerId);
-                tracking = false;
-                dragging = false;
-            }, TrickleDown.TrickleDown);
-
-            // If capture is lost externally (e.g. another element steals it), reset state.
-            scrollView.RegisterCallback<PointerCaptureOutEvent>(e =>
-            {
-                tracking = false;
-                dragging = false;
-            });
         }
 
         private void OnTabRecipesClicked() => SwitchTab("recipes");

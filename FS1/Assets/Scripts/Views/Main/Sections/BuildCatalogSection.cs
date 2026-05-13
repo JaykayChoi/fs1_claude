@@ -10,6 +10,7 @@ using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Toast;
+using FS1.Core.UI;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Models;
@@ -85,7 +86,8 @@ namespace FS1.Views.Main.Sections
             PreloadAndPopulateAsync(teardownCts.Token).Forget();
             if (buildCatalogItemScroll != null)
             {
-                SetupDragScroll(buildCatalogItemScroll);
+                ScrollViewDragScroll.Enable(buildCatalogItemScroll, ScrollAxis.Horizontal);
+                RegisterBuildCatalogInteractionTracking(buildCatalogItemScroll);
             }
 
             OnBuildCatalogOpenChanged(viewModel.IsBuildCatalogOpen.Value);
@@ -486,80 +488,21 @@ namespace FS1.Views.Main.Sections
             return card;
         }
 
-        private void SetupDragScroll(ScrollView scrollView)
+        // BuildCatalog-specific input lock: while the user is interacting with
+        // the horizontal scroll, suppress gameplay shortcuts that would otherwise
+        // fire from the same pointer (camera pan, facility click, etc.).
+        private void RegisterBuildCatalogInteractionTracking(ScrollView scrollView)
         {
-            const float DragThreshold = 5f;
-            bool tracking = false;
-            bool dragging = false;
-            float lastX = 0f;
-            int trackedPointerId = -1;
-
             scrollView.RegisterCallback<PointerDownEvent>(e =>
             {
-                if (e.button != 0)
-                {
-                    return;
-                }
-                // Touch uses native ScrollView scrolling (touch-scroll-type="Elastic" in UXML).
                 if (e.pointerType == UnityEngine.UIElements.PointerType.touch) return;
-                tracking = true;
-                dragging = false;
-                lastX = e.position.x;
-                trackedPointerId = e.pointerId;
                 interaction?.SetPointerDownOnBuildCatalog(true);
             }, TrickleDown.TrickleDown);
 
-            scrollView.RegisterCallback<PointerMoveEvent>(e =>
-            {
-                if (!tracking || e.pointerId != trackedPointerId)
-                {
-                    return;
-                }
-                float delta = lastX - e.position.x;
-                if (!dragging)
-                {
-                    if (Mathf.Abs(delta) < DragThreshold)
-                    {
-                        return;
-                    }
-                    dragging = true;
-                    scrollView.CapturePointer(e.pointerId);
-                }
-                lastX = e.position.x;
-                float maxX = Mathf.Max(0f, scrollView.contentContainer.layout.width - scrollView.contentViewport.layout.width);
-                float clampedX = Mathf.Clamp(scrollView.scrollOffset.x + delta, 0f, maxX);
-                scrollView.scrollOffset = new Vector2(clampedX, scrollView.scrollOffset.y);
-                e.StopPropagation();
-            });
-
-            scrollView.RegisterCallback<PointerUpEvent>(e =>
-            {
-                if (e.pointerId != trackedPointerId)
-                {
-                    return;
-                }
-                tracking = false;
-                interaction?.SetPointerDownOnBuildCatalog(false);
-                if (dragging)
-                {
-                    dragging = false;
-                    if (scrollView.HasPointerCapture(e.pointerId))
-                    {
-                        scrollView.ReleasePointer(e.pointerId);
-                    }
-                }
-            });
-
-            scrollView.RegisterCallback<PointerCancelEvent>(e =>
-            {
-                tracking = false;
-                dragging = false;
-                interaction?.SetPointerDownOnBuildCatalog(false);
-                if (scrollView.HasPointerCapture(e.pointerId))
-                {
-                    scrollView.ReleasePointer(e.pointerId);
-                }
-            });
+            scrollView.RegisterCallback<PointerUpEvent>(_ =>
+                interaction?.SetPointerDownOnBuildCatalog(false));
+            scrollView.RegisterCallback<PointerCancelEvent>(_ =>
+                interaction?.SetPointerDownOnBuildCatalog(false));
         }
 
         private void OnStorageVersionChanged(int _)
