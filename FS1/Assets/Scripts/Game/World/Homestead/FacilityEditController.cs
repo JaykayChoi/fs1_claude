@@ -394,11 +394,23 @@ namespace FS1.Game.World.Homestead
         private (Vector3 center, float radius) GetCircleParams(GameObject facilityGo)
         {
             var sr = facilityGo.GetComponent<SpriteRenderer>();
-            if (sr != null && sr.bounds.size != Vector3.zero)
+            if (sr != null)
             {
-                Bounds b = sr.bounds;
-                float radius = Mathf.Max(b.extents.x, b.extents.y) + grid.cellSize.x * 1.8f;
-                return (b.center, radius);
+                if (sr.bounds.size == Vector3.zero)
+                {
+                    var anim = facilityGo.GetComponent<Animator>();
+                    if (anim != null)
+                    {
+                        anim.Update(0f);
+                    }
+                }
+
+                if (sr.bounds.size != Vector3.zero)
+                {
+                    Bounds b = sr.bounds;
+                    float radius = Mathf.Max(b.extents.x, b.extents.y) + grid.cellSize.x * 1.8f;
+                    return (b.center, radius);
+                }
             }
 
             float fallbackRadius = (Mathf.Max(currentWidth, currentHeight) + 1) * grid.cellSize.x * 0.5f;
