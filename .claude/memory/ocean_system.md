@@ -126,7 +126,7 @@ OceanSceneManager loads runtime data via `IAssetLoader` (Addressables group `Oce
 - `Content/Ocean/Data/PortDatabase.asset` (addr `PortDatabase`) — port list ScriptableObject
 - `Content/Ocean/Data/Ports.csv` (addr `Ports`) — per-port `snapRadius` overrides (+ reference `name/worldX/worldY` columns)
 - `Content/Shared/Config/GameConfig.asset` (addr `GameConfig`, group `Config`) — implements `IOceanConfig`
-- `Resources/OceanMap/OceanTilemap.mat` — material using `Shaders/OceanTilemap.shader`; stays under `Resources/` because it is Inspector-wired into the renderer (not code-loaded)
+- `Content/Ocean/Art/OceanTilemap.mat` — material using `Shaders/OceanTilemap.shader`, Inspector-wired into `ShaderRenderer`
 - `Assets/Shaders/OceanTilemap.shader` — screen-space per-pixel tile shader
 - `Assets/Prefabs/Ocean/PortMarker.prefab` — port marker UGUI prefab
 

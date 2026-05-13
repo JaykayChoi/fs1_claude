@@ -555,7 +555,7 @@ This raises `LocalizedString.StringChanged`, `LocalizeStringEvent`, and `CmsLoca
 
 ## 14. View-Mode Policy
 
-**Active mode: QuarterView** (Unity Isometric grid, `cellSize (1, 0.5, 1)`, `HomesteadScene.unity`). All new development targets this. TopDown (`*TopDown.cs`) is a frozen `[System.Obsolete]` archive — do not extend.
+**Active mode: QuarterView** (Unity Isometric grid, `cellSize (1, 0.5, 1)`, `HomesteadScene.unity`).
 
 - All cell ↔ world transforms MUST go through `IGridCoordinateService` (which wraps `Grid.WorldToCell` / `CellToWorld` / `GetCellCenterWorld`). Manual iso math (`(x-y)*0.5`, `wx + 2*wy`, etc.) is forbidden in non-archive code.
 - `IGridCoordinateService` is scene-scoped (`Lifetime.Scoped` in `HomesteadLifetimeScope`). Singleton-lifetime classes MUST NOT cache the reference past `OnDestroy` — re-resolve on each scene load.

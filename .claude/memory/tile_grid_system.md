@@ -6,16 +6,15 @@
 |---|---|---|
 | Tile Image Size | **64x64 px** | RGBA, transparent background |
 | Pixels Per Unit (PPU) | **64** | 1 tile = 1 Unity unit |
-| Grid Cell Size | **1 x 0.5 x 1** (QV active) / **1 x 1** (TopDown archive) | QV = isometric diamond (2:1); TopDown = square |
-| Grid Cell Layout | **Isometric** (QV active, `HomesteadScene.unity`) / **Rectangle** (TopDown archive, `IslandScene.unity`) | Static editor-authored tilemaps; no runtime grid switching |
+| Grid Cell Size | **1 x 0.5 x 1** | Isometric diamond (2:1) |
+| Grid Cell Layout | **Isometric** (`HomesteadScene.unity`) | Static editor-authored tilemaps |
 | Camera | **Orthographic** | size = 10 |
-| View Style | **QuarterView (Isometric grid) — primary** | TopDown lives under `*TopDown.cs` suffix + `IslandScene.unity` as frozen archive |
-| Archive policy | `*TopDown` types carry `[System.Obsolete(...)]` and `#pragma warning disable 618` — do NOT extend; all new features go on QuarterView only |
+| View Style | **QuarterView (Isometric grid)** | |
 | Rendering | **Y-sort, Custom Axis (0, 1, 0)** | Sorting layers Ground / GameplayYSort / Foreground / UI; SpriteSortPoint=Pivot; TilemapRenderer.Mode=Individual on Y-sorted tilemaps |
 
 ## Coordinate Transform Rules
 
-All cell ↔ world transforms MUST go through `IGridCoordinateService` (`FS1.Game.World.Coords`). Manual iso math is forbidden in non-archive code. The `Coords` namespace exists because `Grid` collides with the Unity built-in `UnityEngine.Grid` component. Verification: `Grep "(x-y)*0.5", "wx + 2*wy"` over `FS1/Assets/Scripts/**/*.cs` excluding `Game/World/Archive/**` returns 0 matches.
+All cell ↔ world transforms MUST go through `IGridCoordinateService` (`FS1.Game.World.Coords`). Manual iso math (`(x-y)*0.5`, `wx + 2*wy` etc.) is forbidden. The `Coords` namespace exists because `Grid` collides with the Unity built-in `UnityEngine.Grid` component.
 
 `IGridCoordinateService` API (6 methods):
 

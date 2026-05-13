@@ -11,9 +11,8 @@
 
 | 항목 | 결정 |
 |---|---|
-| **폴더 구조** | 최상위 폴더 변경 없음. 하위 경로 정비: `Core/Assets/`, `Core/Navigation/GameSceneService`, `Network/Core/NetworkClientBase`, `Network/Clients/`, `Views/Main/Sections/`, `Game/World/{Homestead,Coords,Archive}/`, `Editor/{Cms,Menus,Diagnostics,OceanMap}/`. `Game/Island/` 폐기, `Assets/Editor/` 폐기 (`Assets/Scripts/Editor/` 로 통합). 자동화 테스트 + 진단 스크립트는 모두 `Editor/Diagnostics/` 안에 평탄 구조. |
+| **폴더 구조** | 자산: `Content/{Shared,Login,Homestead,Ocean}/` + `Editor/CmsRawData/` + `Resources/` (USS url + Inspector wire-up 잔존). 스크립트: `Core/Assets/`, `Core/Navigation/GameSceneService`, `Network/Core/NetworkClientBase`, `Network/Clients/`, `Views/Main/Sections/`, `Game/World/{Homestead,Coords}/`, `Editor/{Cms,Menus,Diagnostics,OceanMap}/`. 자동화 테스트 + 진단 스크립트는 모두 `Editor/Diagnostics/` 안에 평탄 구조. |
 | **외부 라이브러리** | Addressables (전체 자산 로딩) + UniTask 도입 + R3 미도입. 패키지: `com.unity.addressables`, `com.cysharp.unitask` |
-| **Archive 정책** | `Game/World/Archive/` 폴더로 격리 (Pillar 1). `[Obsolete]` 마킹 + 신규 코드 추가 금지. 폴더는 "사용 안 함 표시" 의미만 (Production 빌드 포함) |
 | **Reactive 라이브러리** | in-house `ReactiveProperty<T>` 유지 (operator 미사용, 32 호출 모두 단순 `+= handler`) |
 
 ### Pillar
@@ -1183,12 +1182,9 @@ builder.Register<AddressablesAssetLoader>(Lifetime.Singleton).As<IAssetLoader>()
 
 **Editor 경로**: `CmsManager.Initialize()` 는 `#if UNITY_EDITOR` 에서 `AssetDatabase.LoadAssetAtPath` 직접 사용 (`RunCmsTests`, `CmsBatchModeTestRunner` 등 Editor 도구 호환).
 
-**Resources 잔존 (의도)**: 다음 4종만 `Resources/` 유지 — 자산 폴더 정책은 `client.md` "Asset Folder Policy" 참조.
+**Resources 잔존 (의도)**: USS `url()` 정적 참조 자산만 `Resources/` 유지. 자산 폴더 정책은 `client.md` "Asset Folder Policy" 참조.
 
 - `Resources/Art/UI/Icons/icon-*.png` (10개) — `main-view.uss` `url()` 정적 참조
-- `Resources/Config/HomesteadCloudOverlayProfile.asset` — `[SerializeField]` Inspector wire-up
-- `Resources/OceanMap/OceanTilemap.mat` — Inspector wire-up + `Shaders/OceanTilemap.shader` paired
-- `Resources/Data/passability.json` — `Application.dataPath` 직접 file-system read (ConsoleCommand cheats, TopDown archive)
 
 **검증**:
 - `grep "Resources\.Load" FS1/Assets/Scripts --include="*.cs" | grep -v "Cms/Cms.cs\|Editor/Diagnostics\|Archive"` → 0건

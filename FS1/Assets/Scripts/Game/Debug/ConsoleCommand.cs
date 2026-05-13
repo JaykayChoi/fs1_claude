@@ -11,7 +11,6 @@ using FS1.Game.Ocean.Data;
 using FS1.Game.Player;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
-using FS1.Game.World.Archive;
 using FS1.Game.World.Coords;
 using FS1.Network;
 using FS1.Network.Clients;
@@ -483,46 +482,7 @@ namespace GameDebug
                 return;
             }
 
-            // Fallback to TopDown overlay (IslandScene only).
-            ConsoleCommandGridOverlayTopDown rect =
-                FindFirstObjectByType<ConsoleCommandGridOverlayTopDown>();
-            if (rect == null)
-            {
-                Log("No grid overlay helper found in scene.");
-                return;
-            }
-            if (rect.IsActive)
-            {
-                rect.Destroy();
-                Log("Grid overlay OFF");
-                return;
-            }
-
-            IslandTilemapBuilderTopDown builder =
-                FindAnyObjectByType<IslandTilemapBuilderTopDown>();
-            if (builder == null)
-            {
-                Log("Builder not found.");
-                return;
-            }
-
-            var wField = builder.GetType().GetField(
-                "islandWidth",
-                System.Reflection.BindingFlags.NonPublic
-                | System.Reflection.BindingFlags.Instance);
-            var hField = builder.GetType().GetField(
-                "islandHeight",
-                System.Reflection.BindingFlags.NonPublic
-                | System.Reflection.BindingFlags.Instance);
-
-            int mapW = (int)wField.GetValue(builder);
-            int mapH = (int)hField.GetValue(builder);
-            int halfW = mapW / 2;
-            int halfH = mapH / 2;
-
-            Grid topDownGrid = PassabilityManagerTopDown.FindMainGameGrid();
-            rect.Draw(mapW, mapH, halfW, halfH, topDownGrid);
-            Log($"Grid overlay ON ({mapW}x{mapH} tiles, rectangle)");
+            Log("No grid overlay helper found in scene.");
         }
 
         private void CmdCollision()
@@ -808,26 +768,6 @@ namespace GameDebug
                 + $" E={IsBlockedAt(tx + 1, ty, qvTilemap)}"
                 + $" W={IsBlockedAt(tx - 1, ty, qvTilemap)}";
 
-            // TopDown-only zone/tile classification — silently skipped on QV.
-            IslandTilemapBuilderTopDown builder =
-                FindAnyObjectByType<IslandTilemapBuilderTopDown>();
-            if (builder != null && builder.FeatureIslandData != null)
-            {
-                IslandDataTopDown data = builder.FeatureIslandData;
-                int halfW = data.Width / 2;
-                int halfH = data.Height / 2;
-                int dx = tx + halfW;
-                int dy = ty + halfH;
-
-                if (dx >= 0 && dx < data.Width
-                    && dy >= 0 && dy < data.Height)
-                {
-                    ZoneTypeTopDown zone = data.GetZone(dx, dy);
-                    TileTypeTopDown tile = data.GetTile(dx, dy);
-                    info += $" | zone={zone} tile={tile}";
-                }
-            }
-
             Log(info);
 
             ShowFootCellOnGrid(grid, cell);
@@ -1111,62 +1051,7 @@ namespace GameDebug
                 return;
             }
 
-            // TopDown fallback (IslandScene): mutate passability.json + PassabilityManagerTopDown.
-            string jsonPath = Application.dataPath + "/Resources/Data/passability.json";
-            if (!System.IO.File.Exists(jsonPath))
-            {
-                Log("passability.json not found.");
-                return;
-            }
-
-            string jsonText = System.IO.File.ReadAllText(jsonPath);
-            var data = JsonUtility.FromJson<PassabilityFileData>(jsonText);
-
-            int halfW = data.width / 2;
-            int halfH = data.height / 2;
-            int arrayX = tx + halfW;
-            int arrayY = ty + halfH;
-
-            if (arrayX < 0 || arrayX >= data.width
-                || arrayY < 0 || arrayY >= data.height)
-            {
-                Log($"Coordinates ({tx}, {ty}) out of bounds.");
-                return;
-            }
-
-            int tileIndex = arrayX * data.height + arrayY;
-            int currentValue = data.tiles[tileIndex];
-            bool isBlocked = currentValue == (int)TileTypeTopDown.Water
-                || currentValue == (int)TileTypeTopDown.DeepWater
-                || currentValue == (int)TileTypeTopDown.Cliff;
-
-            data.tiles[tileIndex] = isBlocked
-                ? (int)TileTypeTopDown.Grass
-                : (int)TileTypeTopDown.Water;
-
-            System.IO.File.WriteAllText(jsonPath, JsonUtility.ToJson(data));
-
-            PassabilityManagerTopDown pm = PassabilityManagerTopDown.Instance;
-            if (pm != null)
-            {
-                if (isBlocked)
-                {
-                    pm.SetPassable(tx, ty);
-                }
-                else
-                {
-                    pm.SetBlocked(tx, ty);
-                }
-            }
-
-            if (collisionOverlay != null)
-            {
-                Object.Destroy(collisionOverlay);
-                collisionOverlay = null;
-                CmdCollision();
-            }
-
-            Log($"turncol ({tx}, {ty}): {(isBlocked ? "blocked → passable" : "passable → blocked")}");
+            Log("turncol: no collider tilemap in current scene.");
         }
 
         private static PlayerController FindPlayer()
@@ -1174,9 +1059,6 @@ namespace GameDebug
             return FindAnyObjectByType<PlayerController>();
         }
 
-        // QV-first lookup for the collider Tilemap (HomesteadScene). Returns
-        // null when running in IslandScene (TopDown), in which case callers
-        // fall back to PassabilityManagerTopDown.Instance.
         private static UnityEngine.Tilemaps.Tilemap GetQvColliderTilemap()
         {
             var tb = FindAnyObjectByType<FS1.Game.World.Homestead.TilemapBuilder>();
@@ -1185,21 +1067,12 @@ namespace GameDebug
 
         private static UnityEngine.Grid GetActiveGrid(UnityEngine.Tilemaps.Tilemap qvTilemap)
         {
-            if (qvTilemap != null)
-            {
-                return qvTilemap.GetComponentInParent<UnityEngine.Grid>();
-            }
-            return PassabilityManagerTopDown.FindMainGameGrid();
+            return qvTilemap != null ? qvTilemap.GetComponentInParent<UnityEngine.Grid>() : null;
         }
 
         private static bool IsBlockedAt(int x, int y, UnityEngine.Tilemaps.Tilemap qvTilemap)
         {
-            if (qvTilemap != null)
-            {
-                return qvTilemap.HasTile(new Vector3Int(x, y, 0));
-            }
-            var pm = PassabilityManagerTopDown.Instance;
-            return pm != null && pm.IsBlocked(x, y);
+            return qvTilemap != null && qvTilemap.HasTile(new Vector3Int(x, y, 0));
         }
 
         private static void SetPlayerInputEnabled(bool enabled)
@@ -1226,13 +1099,6 @@ namespace GameDebug
             }
         }
 
-        [System.Serializable]
-        private sealed class PassabilityFileData
-        {
-            public int width;
-            public int height;
-            public int[] tiles;
-        }
     }
 }
 #endif

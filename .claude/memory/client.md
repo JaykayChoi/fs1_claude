@@ -31,31 +31,30 @@ type: feedback
 
 ## Asset Folder Policy
 
-Folder layout is **domain-first, type-second**. `Content/` is the umbrella for all Addressables-loaded assets, partitioned by domain (`Shared`, `Login`, `Homestead`, `Ocean`); each domain subdivides into `Art/` and `Data/` as needed.
+Folder layout is **domain-first, type-second**. `Content/` is the umbrella for all project assets, partitioned by domain (`Shared`, `Login`, `Homestead`, `Ocean`). Each domain subdivides into `Art/`, `Config/`, `Data/` as needed.
 
 | Loaded by | Folder | Notes |
 |---|---|---|
 | C# `IAssetLoader.LoadAsync` (Addressables) | `FS1/Assets/Content/<Domain>/{Art,Data}/...` | Asset must be registered in an Addressables group |
-| USS `url(...)` static reference | `FS1/Assets/Resources/Art/UI/` | Convention only — USS url accepts any project path |
-| Inspector `[SerializeField]` only | Either; prefer `FS1/Assets/Content/<Domain>/` | GUID-based reference is location-agnostic |
+| Inspector `[SerializeField]` | `FS1/Assets/Content/<Domain>/{Art,Config}/...` | GUID-based reference is location-agnostic; folder follows the domain rule for consistency |
+| USS `url(...)` static reference | `FS1/Assets/Resources/Art/UI/` | **Only** `Resources/` use case in this project. UI Toolkit USS resolves `url()` against the project tree and conventionally targets `Resources/` — this is unavoidable |
 | Editor-only data (CSV etc.) | `FS1/Assets/Editor/` | Unity excludes `Editor/` from player builds |
 
 Domains:
 - `Content/Shared/` — assets used across multiple scenes (HUD item icons, GameConfig)
 - `Content/Login/` — LoginScene assets
-- `Content/Homestead/` — HomesteadScene assets (BoundaryFence, Characters, Facility, FacilityEdit, Tiles)
-- `Content/Ocean/` — OceanScene assets (Art: tileset/ship sprites; Data: bytes/SO/csv)
+- `Content/Homestead/` — HomesteadScene assets (BoundaryFence, Characters, Facility, FacilityEdit, Tiles, CloudOverlayProfile)
+- `Content/Ocean/` — OceanScene assets (Art: tileset/ship sprites + OceanTilemap.mat; Data: bytes/SO/csv)
 
-New code-loaded assets must live under `Content/<Domain>/` and be registered in Addressables. `Resources/` is reserved for USS `url()` targets and the few legacy Inspector wire-up assets — do not add new `Resources.Load` callsites.
+**Rule:** every asset goes under `Content/<Domain>/` except USS `url()` targets (which must live under `Resources/Art/UI/`). No `Resources.Load` callsites — they have all been migrated to Addressables.
 
 Addressables groups are independent of folder paths — group names (`Art_Fences`, `OceanMap`, `Config` etc.) reflect build/release units, not folder structure.
 
 ## View-Mode
 
 - **Active**: QuarterView. Primary scene `HomesteadScene.unity` (Unity Isometric grid, `cellSize=(1, 0.5, 1)`). Bare-named gameplay code: `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `ObjectSpawner`, `GridCoordinateService`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityClickHandler`.
-- **Archived**: TopDown. `IslandScene.unity` + `*TopDown.cs` files annotated `[System.Obsolete]` and wrapped with `#pragma warning disable 618`. Compilable but not extended. `IslandLifetimeScope.cs` is intentionally not renamed to preserve `IslandScene.unity` MonoScript reference.
 - **Coordinate transforms**: only via `IGridCoordinateService`. See `tile_grid_system.md`.
-- **Scene allowlist**: `ProjectLifetimeScope.OnSceneLoaded` triggers persistent HUD on `IslandScene` / `OceanScene` / `HomesteadScene`.
+- **Scene allowlist**: `ProjectLifetimeScope.OnSceneLoaded` triggers persistent HUD on `HomesteadScene` / `OceanScene`.
 - **Auto-mode pathfinding**: continuous-steer Rigidbody2D toward target world position; collider tilemap blocks at impassable boundaries. No path planner; Mari can stick on collider concavities by design.
 - **Facility positioning**: footprint's bottom vertex sits at the anchor cell's world position via `grid.CellToWorld(anchor)`. For iso, the diamond narrows to a point at the south, so size-dependent offsets are unnecessary regardless of footprint dimensions.
 - **Facility-Edit feature**: long-press an owned movable facility (or click while BuildCatalog is open) to enter edit mode. `FacilityEditController` (DI-injected `PassabilityManager` + `TilemapBuilder` + `FacilitySpawner`) shows a per-cell green/red iso overlay on the footprint; `Ground` sorting layer keeps it behind facilities. Drag uses `grid.CellToWorld` for new position. Per-cell `IsCellBlocked` check (each cell shown independently).

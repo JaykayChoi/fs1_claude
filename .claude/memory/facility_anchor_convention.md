@@ -1,6 +1,6 @@
 ---
 name: Facility Anchor Convention
-description: Sprite pivot and world-placement rules for facility/object sprites on the active QuarterView isometric grid, plus the archived TopDown rectangular convention.
+description: Sprite pivot and world-placement rules for facility/object sprites on the QuarterView isometric grid.
 type: reference
 ---
 
@@ -77,35 +77,10 @@ All cell ↔ world conversion goes through `IGridCoordinateService` (scene-scope
 | `WorldAabbToCandidateCellBounds(bounds)` | Sprite AABB → candidate cells (samples 4 corners — iso AABB ≠ rect cell range) |
 | `EnumerateCells(bounds)` | Iterate all cells in a `BoundsInt` |
 
-## Archive: TopDown (Rectangle) Convention
-
-TopDown lives under `FS1/Assets/Scripts/Game/World/Archive/*TopDown.cs` files and `IslandScene.unity`, all annotated `[System.Obsolete]`. Do not extend.
-
-- `grid.cellSize = (1, 1, 0)` — square cells.
-- `grid.CellToWorld(cell)` returns the bottom-left corner of the cell.
-- A facility's anchor cell is the bottom-left tile of the footprint.
-- Sprite pivot is bottom-center; world placement uses `CellToWorld(origin) + (Width × cellSize.x × 0.5, 0, 0)` to center the sprite over the footprint.
-- `Y-sort` was manual: `sortingOrder = -(int)(transform.position.y * 100)`. The QV-active path replaces this with Custom Axis transparency sort.
-- Tree/object spawn used `IslandObjectSpawnerTopDown` and `PassabilityManagerTopDown.Instance` (a singleton MonoBehaviour). Both are archived.
-
-## Quick reference table
-
-| Aspect | QuarterView — current | TopDown — archive |
-|--------|------------------------|--------------------|
-| `cellSize` | `(1, 0.5, 1)` | `(1, 1, 0)` |
-| `CellToWorld(cell)` returns | south vertex of diamond | bottom-left corner of square |
-| Anchor cell of footprint | south-most diamond | bottom-left tile |
-| Sprite pivot | `(0.5, 0)` bottom-center | `(0.5, 0)` bottom-center |
-| World placement | `CellToWorld(origin)` directly | `CellToWorld(origin) + (W*0.5, 0, 0)` |
-| Y-sort | Custom Axis `(0, 1, 0)`, automatic | Manual `sortingOrder` from `transform.y` |
-| Passability API | DI-injected `PassabilityManager.Block(BoundsInt)` / `Unblock(BoundsInt)` | Static `PassabilityManagerTopDown.Instance.SetBlocked/SetPassable(x, y)` |
-
 ## Where this is enforced
 
-- `FS1/Assets/Scripts/Game/World/Homestead/FacilitySpawner.cs` — QV-active.
-- `FS1/Assets/Scripts/Game/World/Archive/FacilitySpawnerTopDown.cs` — archive.
-- `FS1/Assets/Scripts/Game/World/Homestead/PassabilityManager.cs` — QV-active (pure C#, DI).
-- `FS1/Assets/Scripts/Game/World/Archive/PassabilityManagerTopDown.cs` — archive (MonoBehaviour singleton).
+- `FS1/Assets/Scripts/Game/World/Homestead/FacilitySpawner.cs`
+- `FS1/Assets/Scripts/Game/World/Homestead/PassabilityManager.cs` (pure C#, DI)
 - `FS1/Assets/Scripts/Game/World/Coords/GridCoordinateService.cs` — `IGridCoordinateService` implementation (`Lifetime.Scoped`). Namespace `FS1.Game.World.Coords` (avoids collision with `UnityEngine.Grid`).
 - `FS1/Assets/Scripts/Game/World/Homestead/FacilityEditController.cs` — edit-mode flow (drag-move uses `grid.CellToWorld`).
 

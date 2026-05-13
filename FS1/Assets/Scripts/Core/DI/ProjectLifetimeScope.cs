@@ -58,7 +58,7 @@ namespace FS1.Core.DI
         }
 
         // Persistent HUD is created lazily on the first gameplay-scene load
-        // (IslandScene / OceanScene), not at game start. This keeps BootstrapScene
+        // (HomesteadScene / OceanScene), not at game start. This keeps BootstrapScene
         // and LoginScene free of HUD overlay artifacts. Subsequent scene loads
         // are ignored — the HUD GameObjects already live across scenes via
         // .DontDestroyOnLoad() applied at registration.

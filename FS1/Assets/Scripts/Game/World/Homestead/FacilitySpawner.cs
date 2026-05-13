@@ -11,7 +11,6 @@ using VContainer;
 using VContainer.Unity;
 
 using FS1.Game.World.Coords;
-using FS1.Game.World.Archive;
 
 namespace FS1.Game.World.Homestead
 {
@@ -277,10 +276,9 @@ namespace FS1.Game.World.Homestead
             }
 
             Vector3Int anchor = new Vector3Int(posX, posY, 0);
-            // TopDown convention preserved: footprint's bottom-most vertex
-            // sits at the anchor cell's world position. For iso this is the
-            // south corner of the lowest cell (= grid.CellToWorld), regardless
-            // of footprint size — the diamond narrows to a point at the south.
+            // Iso anchor convention: footprint's south corner sits at the anchor
+            // cell's world position (= grid.CellToWorld), regardless of footprint
+            // size — the diamond narrows to a point at the south.
             instance.transform.position = grid.CellToWorld(anchor);
 
             if (blockPassability && !facility.IsPassable && passability != null)

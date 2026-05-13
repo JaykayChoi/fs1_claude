@@ -10,7 +10,7 @@ using FS1.Game.World.Coords;
 namespace FS1.Game.World.Homestead
 {
     /// <summary>
-    /// IslandScene-only adapter that bridges IGameplayInputBlockState to scene
+    /// HomesteadScene adapter that bridges IGameplayInputBlockState to scene
     /// objects (PlayerController, CameraFollow). The state is owned by
     /// ProjectLifetimeScope; this Binder simply mirrors it onto scene objects.
     /// </summary>

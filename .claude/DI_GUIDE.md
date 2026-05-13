@@ -56,8 +56,6 @@ HomesteadScene
      └─ RegisterBuildCallback: FacilitySpawner.SpawnAll() + ObjectSpawner.SpawnAll()
 ```
 
-`IslandScene`은 archive 상태 — `Game/World/Archive/IslandLifetimeScope.cs`는 MonoScript 참조 보존을 위해 남아 있으나 새 작업은 진행하지 않습니다.
-
 Root container는 `BootstrapScene`에 존재하며 `DontDestroyOnLoad`로 유지됩니다.
 Child scope들은 런타임에 **type name**으로 `ProjectLifetimeScope`를 찾아 parent로 연결합니다.
 
@@ -277,7 +275,7 @@ builder.RegisterComponentInHierarchy<MyMonoBehaviour>();
 - `FS1/Assets/Scripts/Core/DI/ProjectLifetimeScope.cs`
 - `FS1/Assets/Scripts/Core/DI/LoginLifetimeScope.cs`
 - `FS1/Assets/Scripts/Core/DI/HomesteadLifetimeScope.cs`
-- `FS1/Assets/Scripts/Game/World/Archive/IslandLifetimeScope.cs` (archive)
+- `FS1/Assets/Scripts/Core/DI/OceanLifetimeScope.cs`
 - `FS1/Assets/Scripts/Core/BootstrapController.cs`
 - `FS1/Assets/Scripts/Views/Login/LoginView.cs`
 - `FS1/Assets/Scripts/ViewModels/Login/LoginViewModel.cs`

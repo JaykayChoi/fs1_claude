@@ -11,7 +11,6 @@ type: reference
 - **View**: 2D QuarterView (isometric) — buildings show roof AND front wall on a 2:1 diamond grid
 - **Reference games**: Hay Day, classic isometric farm-sim
 - **Tone**: Cute, hand-painted, soft pastel colors
-- **Archived TopDown**: the previous rectangular grid style is preserved under `*TopDown.cs` files + `IslandScene.unity` only. Do NOT author new assets in TopDown style.
 
 ## Tile Spec
 
@@ -74,7 +73,7 @@ Domain-first layout. `Content/` is the umbrella for all Addressables-loaded asse
 
 ```
 FS1/Assets/
-├── Content/                       # Code-loaded via IAssetLoader (Addressables-backed)
+├── Content/                       # All project assets (code-loaded + Inspector wire-up)
 │   ├── Shared/                    # Cross-scene assets
 │   │   ├── Art/Items/             # HUD resource icons + BuildCatalog cost icons
 │   │   └── Config/                # GameConfig
@@ -83,22 +82,20 @@ FS1/Assets/
 │   │       ├── Backgrounds/       # Login background
 │   │       └── Icons/             # Social/system buttons (Google/Apple/Facebook/Globe/Settings)
 │   ├── Homestead/                 # HomesteadScene assets
-│   │   └── Art/
-│   │       ├── BoundaryFence/     # Owned-area fence sprites
-│   │       ├── Characters/        # Character sprite sheets (Mari etc.)
-│   │       ├── Facility/          # Facility + world object sprites (NxM tile, AI-generated)
-│   │       ├── FacilityEdit/      # Edit-mode iso overlay textures (GreenIsoBox, RedIsoBox)
-│   │       └── Tiles/             # Iso collider tiles + Coast tile catalog
+│   │   ├── Art/
+│   │   │   ├── BoundaryFence/     # Owned-area fence sprites
+│   │   │   ├── Characters/        # Character sprite sheets (Mari etc.)
+│   │   │   ├── Facility/          # Facility + world object sprites (NxM tile, AI-generated)
+│   │   │   ├── FacilityEdit/      # Edit-mode iso overlay textures (GreenIsoBox/RedIsoBox + BG/Btn UI)
+│   │   │   └── Tiles/             # Iso collider tiles + Coast tile catalog
+│   │   └── Config/                # HomesteadCloudOverlayProfile.asset (Inspector wire-up)
 │   └── Ocean/                     # OceanScene assets
-│       ├── Art/                   # worldTileset.png, worldShips.png
+│       ├── Art/                   # worldTileset.png, worldShips.png, port.png, OceanTilemap.mat (Inspector wire-up + Shaders/OceanTilemap.shader)
 │       └── Data/                  # worldTilemap.bytes, windsCurrent.bytes, PortDatabase.asset, Ports.csv
 ├── Editor/
 │   └── CmsRawData/                # CMS CSV (Editor-only, excluded from player build)
-└── Resources/                     # Static-reference assets — see `client.md` "Asset Folder Policy"
-    ├── Art/UI/Icons/              # main-view.uss `url()` HUD icons (event, mail, inven, unfold, extra-menu, construct, ocean, harvest-all, homestead, port-list)
-    ├── Config/                    # HomesteadCloudOverlayProfile.asset (Inspector wire-up)
-    ├── Data/                      # passability.json (TextAsset, file-system read by ConsoleCommand cheats)
-    └── OceanMap/                  # OceanTilemap.mat (Inspector wire-up, paired with `Shaders/OceanTilemap.shader`)
+└── Resources/                     # Only USS `url()` targets (UI Toolkit static references)
+    └── Art/UI/Icons/              # main-view.uss `url()` HUD icons (event, mail, inven, unfold, extra-menu, construct, ocean, harvest-all, homestead, port-list)
 ```
 
 Addressables groups are independent of folder paths. Current groups: `Cms`, `Art_Fences`, `Art_Characters`, `Art_Facility`, `Art_FacilityEdit`, `Art_Items`, `Art_UI`, `OceanMap`, `Config`. CMS table ScriptableObjects live in `FS1/Assets/Scripts/Cms/Tables/` under the `Cms` group.
@@ -110,4 +107,4 @@ Addressables groups are independent of folder paths. Current groups: `Cms`, `Art
 ## Asset Sources
 
 - **Original assets**: `reference/nami/art_from_unity/` (sprites from previous project — isometric quarter-view style)
-- These are **QV-style assets**: usable as-is for QV archive code only. New TopDown art must follow the TopDown sprite spec above.
+- These are **QV-style assets**: usable as-is in the active codebase.
