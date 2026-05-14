@@ -52,6 +52,10 @@ namespace FS1.Network.Clients
             Action<L2C.CrewStatus> onSuccess = null,
             Action<Proto> onError = null);
 
+        UniTask<NetworkResponse<L2C.FleetStatus>> ReqFleetStatus(
+            Action<L2C.FleetStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
             ItemNo no, long amount, int lv = 0,
             Action<L2C.CheatItem> onSuccess = null,

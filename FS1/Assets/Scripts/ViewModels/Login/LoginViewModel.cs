@@ -83,6 +83,7 @@ namespace FS1.ViewModels.Login
             await lobby.ReqItemStatus();
             await lobby.ReqFacilityStatus();
             await lobby.ReqCrewStatus();
+            await lobby.ReqFleetStatus();
         }
 
         public override void Dispose()

@@ -137,6 +137,7 @@ namespace FS1.Core.DI
             builder.Register<ItemStore>(Lifetime.Singleton).As<IItemStore>().AsSelf();
             builder.Register<FacilityStore>(Lifetime.Singleton).As<IFacilityStore>().AsSelf();
             builder.Register<CrewStore>(Lifetime.Singleton).As<ICrewStore>().AsSelf();
+            builder.Register<FleetStore>(Lifetime.Singleton).As<IFleetStore>().AsSelf();
 
             // CMS provider — singleton wrapper around CmsManager. Replaces
             // the per-call `new CmsProvider()` pattern.
@@ -230,6 +231,7 @@ namespace FS1.Core.DI
                 resolver.Resolve<ItemStore>();
                 resolver.Resolve<FacilityStore>();
                 resolver.Resolve<CrewStore>();
+                resolver.Resolve<FleetStore>();
                 resolver.Resolve<ServerErrorService>();
 
                 // Eagerly instantiate persistent UI prefabs so static entry points

@@ -123,6 +123,17 @@ namespace FS1.Network.Clients
                 onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FleetStatus>> ReqFleetStatus(
+            Action<L2C.FleetStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FleetStatus;
+            return SendAsync<C2L.FleetStatus, L2C.FleetStatus>(
+                url, new C2L.FleetStatus(), withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] FleetStatus loaded: {data.Fleets?.Count ?? 0} fleets"); },
+                onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
             ItemNo no, long amount, int lv = 0,
             Action<L2C.CheatItem> onSuccess = null,
