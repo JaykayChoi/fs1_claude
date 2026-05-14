@@ -23,6 +23,12 @@ namespace FS1.Cms
         public bool ContainsDefaultFacility(DefaultFacilityNo id);
         public bool ContainsDefaultFacility(int id);
 
+        public CmsDefaultFleetRow GetDefaultFleet(DefaultFleetNo id);
+        public CmsDefaultFleetRow GetDefaultFleet(int id);
+        public IEnumerable<CmsDefaultFleetRow> GetAllDefaultFleetRows();
+        public bool ContainsDefaultFleet(DefaultFleetNo id);
+        public bool ContainsDefaultFleet(int id);
+
         public CmsDefaultItemRow GetDefaultItem(DefaultItemNo id);
         public CmsDefaultItemRow GetDefaultItem(int id);
         public IEnumerable<CmsDefaultItemRow> GetAllDefaultItemRows();
@@ -123,6 +129,31 @@ namespace FS1.Cms
         public bool ContainsDefaultFacility(int id)
         {
             return CmsManager.ContainsDefaultFacility(id);
+        }
+
+        public CmsDefaultFleetRow GetDefaultFleet(DefaultFleetNo id)
+        {
+            return CmsManager.GetDefaultFleet(id);
+        }
+
+        public CmsDefaultFleetRow GetDefaultFleet(int id)
+        {
+            return CmsManager.GetDefaultFleet(id);
+        }
+
+        public IEnumerable<CmsDefaultFleetRow> GetAllDefaultFleetRows()
+        {
+            return CmsManager.GetAllDefaultFleetRows();
+        }
+
+        public bool ContainsDefaultFleet(DefaultFleetNo id)
+        {
+            return CmsManager.ContainsDefaultFleet(id.Value);
+        }
+
+        public bool ContainsDefaultFleet(int id)
+        {
+            return CmsManager.ContainsDefaultFleet(id);
         }
 
         public CmsDefaultItemRow GetDefaultItem(DefaultItemNo id)

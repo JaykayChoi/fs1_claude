@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace FS1.Editor.Addressables
+{
+    /// <summary>
+    /// Folder -> Addressables group mapping. Every entry says
+    /// "any asset under FolderPrefix with one of the listed extensions
+    /// belongs to GroupName, addressed by filename without extension."
+    /// Add a new line when a new domain folder is introduced.
+    /// </summary>
+    internal readonly struct RegistrationRule
+    {
+        public readonly string FolderPrefix;
+        public readonly string GroupName;
+        public readonly string[] Extensions;
+
+        public RegistrationRule(string folderPrefix, string groupName, params string[] extensions)
+        {
+            FolderPrefix = folderPrefix;
+            GroupName = groupName;
+            Extensions = extensions;
+        }
+    }
+
+    internal static class AddressablesAutoRegistryRules
+    {
+        // Keep folder prefixes ending with '/'. Extensions include the leading dot.
+        public static readonly RegistrationRule[] Rules =
+        {
+            new RegistrationRule("Assets/Scripts/Cms/Tables/",                "Cms",              ".asset"),
+            new RegistrationRule("Assets/Content/Shared/Art/Items/",          "Art_Items",        ".png", ".prefab"),
+            new RegistrationRule("Assets/Content/Shared/Config/",             "Config",           ".asset"),
+            new RegistrationRule("Assets/Content/Homestead/Art/Facility/",    "Art_Facility",     ".png", ".controller", ".prefab"),
+            new RegistrationRule("Assets/Content/Homestead/Art/FacilityEdit/","Art_FacilityEdit", ".png", ".prefab"),
+            new RegistrationRule("Assets/Content/Homestead/Art/Characters/",  "Art_Characters",   ".png", ".prefab", ".controller"),
+            new RegistrationRule("Assets/Content/Homestead/Art/BoundaryFence/","Art_Fences",      ".png", ".prefab"),
+            new RegistrationRule("Assets/Content/Login/Art/",                 "Art_UI",           ".png", ".jpg", ".prefab", ".uxml"),
+            new RegistrationRule("Assets/Content/Ocean/",                     "OceanMap",         ".png", ".bytes", ".prefab", ".asset"),
+        };
+
+        public static bool TryMatch(string assetPath, out RegistrationRule matched)
+        {
+            if (!string.IsNullOrEmpty(assetPath))
+            {
+                for (int i = 0; i < Rules.Length; i++)
+                {
+                    RegistrationRule rule = Rules[i];
+                    if (assetPath.StartsWith(rule.FolderPrefix, StringComparison.OrdinalIgnoreCase)
+                        && HasMatchingExtension(assetPath, rule.Extensions))
+                    {
+                        matched = rule;
+                        return true;
+                    }
+                }
+            }
+            matched = default;
+            return false;
+        }
+
+        private static bool HasMatchingExtension(string path, string[] extensions)
+        {
+            for (int i = 0; i < extensions.Length; i++)
+            {
+                if (path.EndsWith(extensions[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+
+    /// <summary>
+    /// Auto-registers project assets into their target Addressables group whenever
+    /// they are imported, moved, or deleted, based on AddressablesAutoRegistryRules.
+    /// Address is always the filename without extension.
+    /// </summary>
+    public sealed class AddressablesAutoRegistrar : AssetPostprocessor
+    {
+        private static void OnPostprocessAllAssets(
+            string[] importedAssets,
+            string[] deletedAssets,
+            string[] movedAssets,
+            string[] movedFromAssetPaths)
+        {
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
+            if (settings == null)
+            {
+                return;
+            }
+
+            bool changed = false;
+
+            for (int i = 0; i < deletedAssets.Length; i++)
+            {
+                if (AddressablesAutoRegistryRules.TryMatch(deletedAssets[i], out _))
+                {
+                    string guid = AssetDatabase.AssetPathToGUID(deletedAssets[i]);
+                    if (!string.IsNullOrEmpty(guid) && settings.FindAssetEntry(guid) != null)
+                    {
+                        settings.RemoveAssetEntry(guid, postEvent: false);
+                        changed = true;
+                    }
+                }
+            }
+
+            for (int i = 0; i < movedFromAssetPaths.Length; i++)
+            {
+                string from = movedFromAssetPaths[i];
+                string to = i < movedAssets.Length ? movedAssets[i] : null;
+                bool fromMatch = AddressablesAutoRegistryRules.TryMatch(from, out _);
+                bool toMatch = AddressablesAutoRegistryRules.TryMatch(to, out _);
+                if (fromMatch && !toMatch)
+                {
+                    string guid = AssetDatabase.AssetPathToGUID(to);
+                    if (!string.IsNullOrEmpty(guid) && settings.FindAssetEntry(guid) != null)
+                    {
+                        settings.RemoveAssetEntry(guid, postEvent: false);
+                        changed = true;
+                    }
+                }
+            }
+
+            changed |= EnsureRegistered(settings, importedAssets);
+            changed |= EnsureRegistered(settings, movedAssets);
+
+            if (changed)
+            {
+                settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, postEvent: true, settingsModified: true);
+                AssetDatabase.SaveAssetIfDirty(settings);
+            }
+        }
+
+        internal static bool EnsureRegistered(AddressableAssetSettings settings, IEnumerable<string> paths)
+        {
+            if (paths == null)
+            {
+                return false;
+            }
+            bool changed = false;
+            foreach (string path in paths)
+            {
+                if (!AddressablesAutoRegistryRules.TryMatch(path, out RegistrationRule rule))
+                {
+                    continue;
+                }
+                AddressableAssetGroup group = settings.FindGroup(rule.GroupName);
+                if (group == null)
+                {
+                    Debug.LogWarning(
+                        $"[AddressablesAutoRegistrar] Group '{rule.GroupName}' not found for asset '{path}'.");
+                    continue;
+                }
+                string guid = AssetDatabase.AssetPathToGUID(path);
+                if (string.IsNullOrEmpty(guid))
+                {
+                    continue;
+                }
+                string desiredAddress = Path.GetFileNameWithoutExtension(path);
+                AddressableAssetEntry existing = settings.FindAssetEntry(guid);
+                if (existing != null && existing.parentGroup == group && existing.address == desiredAddress)
+                {
+                    continue;
+                }
+                AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, group, readOnly: false, postEvent: false);
+                if (entry == null)
+                {
+                    continue;
+                }
+                if (entry.address != desiredAddress)
+                {
+                    entry.SetAddress(desiredAddress, postEvent: false);
+                }
+                changed = true;
+            }
+            return changed;
+        }
+    }
+
+
+    /// <summary>
+    /// Build-time safety net: full sweep over every rule folder before player build,
+    /// in case the editor's import-time postprocessor missed something (CI / manual file drops).
+    /// </summary>
+    public sealed class AddressablesAutoRegistrarBuildSync : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
+            if (settings == null)
+            {
+                return;
+            }
+
+            bool changed = false;
+            for (int i = 0; i < AddressablesAutoRegistryRules.Rules.Length; i++)
+            {
+                RegistrationRule rule = AddressablesAutoRegistryRules.Rules[i];
+                if (!AssetDatabase.IsValidFolder(TrimTrailingSlash(rule.FolderPrefix)))
+                {
+                    continue;
+                }
+                string[] guids = AssetDatabase.FindAssets(string.Empty, new[] { TrimTrailingSlash(rule.FolderPrefix) });
+                List<string> paths = new List<string>(guids.Length);
+                for (int j = 0; j < guids.Length; j++)
+                {
+                    paths.Add(AssetDatabase.GUIDToAssetPath(guids[j]));
+                }
+                changed |= AddressablesAutoRegistrar.EnsureRegistered(settings, paths);
+            }
+
+            if (changed)
+            {
+                settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, postEvent: true, settingsModified: true);
+                AssetDatabase.SaveAssetIfDirty(settings);
+            }
+        }
+
+        private static string TrimTrailingSlash(string s)
+        {
+            return s.EndsWith("/") ? s.Substring(0, s.Length - 1) : s;
+        }
+    }
+}

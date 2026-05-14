@@ -24,6 +24,8 @@ namespace FS1.Editor.Cms
         
         TestDefaultFacilityDataAccess();
         
+        TestDefaultFleetDataAccess();
+        
         TestDefaultItemDataAccess();
         
         TestEnumTextDataAccess();
@@ -67,7 +69,7 @@ namespace FS1.Editor.Cms
     
     static void TestCrewDataAccess()
     {
-        Debug.Log("\n[테스트 11] Crew 데이터 접근");
+        Debug.Log("\n[테스트 12] Crew 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -113,7 +115,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 11] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 12] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -157,9 +159,51 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestDefaultFleetDataAccess()
+    {
+        Debug.Log("\n[테스트 12] DefaultFleet 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allDefaultFleetRows = CmsManager.GetAllDefaultFleetRows();
+            Debug.Log("✓ GetAllDefaultFleetRows() 성공: " + allDefaultFleetRows.Count() + " 개 항목");
+            
+            var defaultFleet = CmsManager.GetDefaultFleet(1);
+            if (defaultFleet != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetDefaultFleet(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetDefaultFleet(1) 반환값 null (데이터 없음)");
+            }
+            
+            var defaultFleetTable = CmsManager.GetDefaultFleetTable();
+            Debug.Log("✓ GetDefaultFleetTable() 성공: " + (defaultFleetTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ DefaultFleet 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 11] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 12] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -201,7 +245,7 @@ namespace FS1.Editor.Cms
     
     static void TestEnumTextDataAccess()
     {
-        Debug.Log("\n[테스트 11] EnumText 데이터 접근");
+        Debug.Log("\n[테스트 12] EnumText 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -243,7 +287,7 @@ namespace FS1.Editor.Cms
     
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 11] Facility 데이터 접근");
+        Debug.Log("\n[테스트 12] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -307,7 +351,7 @@ namespace FS1.Editor.Cms
     
     static void TestGoodsDataAccess()
     {
-        Debug.Log("\n[테스트 11] Goods 데이터 접근");
+        Debug.Log("\n[테스트 12] Goods 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -359,7 +403,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 11] Item 데이터 접근");
+        Debug.Log("\n[테스트 12] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -428,7 +472,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 11] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 12] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -472,7 +516,7 @@ namespace FS1.Editor.Cms
     
     static void TestPortDataAccess()
     {
-        Debug.Log("\n[테스트 11] Port 데이터 접근");
+        Debug.Log("\n[테스트 12] Port 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -521,7 +565,7 @@ namespace FS1.Editor.Cms
     
     static void TestRegionDataAccess()
     {
-        Debug.Log("\n[테스트 11] Region 데이터 접근");
+        Debug.Log("\n[테스트 12] Region 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -565,7 +609,7 @@ namespace FS1.Editor.Cms
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 12] 메서드 이름 검증");
+        Debug.Log("\n[테스트 13] 메서드 이름 검증");
         
         
         Debug.Log("✓ CmsManager.GetAllCrewRows() - 올바른 메서드 이름");
@@ -575,6 +619,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetAllDefaultFacilityRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetDefaultFacilityTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.DefaultFacilityTable - 올바른 속성 이름");
+        
+        Debug.Log("✓ CmsManager.GetAllDefaultFleetRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetDefaultFleetTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.DefaultFleetTable - 올바른 속성 이름");
         
         Debug.Log("✓ CmsManager.GetAllDefaultItemRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetDefaultItemTable() - 올바른 메서드 이름");
@@ -614,6 +662,8 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllCrews() → GetAllCrewRows()");
         
         Debug.Log("   - GetAllDefaultFacilitys() → GetAllDefaultFacilityRows()");
+        
+        Debug.Log("   - GetAllDefaultFleets() → GetAllDefaultFleetRows()");
         
         Debug.Log("   - GetAllDefaultItems() → GetAllDefaultItemRows()");
         

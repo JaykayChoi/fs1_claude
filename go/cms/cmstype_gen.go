@@ -56,6 +56,29 @@ func (this *FDefaultFacilityNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// default_fleet
+type FDefaultFleetNo int32
+
+const DefaultFleetNoInvalid FDefaultFleetNo = 0
+
+func (this FDefaultFleetNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FDefaultFleetNo) IsInvalid() bool {
+	return this == DefaultFleetNoInvalid
+}
+
+func (this FDefaultFleetNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FDefaultFleetNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FDefaultFleetNo(n)
+	return err
+}
+
 // default_item
 type FDefaultItemNo int32
 

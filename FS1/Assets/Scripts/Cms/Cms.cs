@@ -69,6 +69,24 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsDefaultFleetRow
+    {
+        public int No;
+        public int PosX;
+        public int PosY;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public DefaultFleetNo GetCmsType()
+        {
+            return new DefaultFleetNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsDefaultItemRow
     {
         public int No;
@@ -313,6 +331,9 @@ namespace FS1.Cms
         private static CmsDefaultFacilityTable defaultFacilityTable;
         public static CmsDefaultFacilityTable DefaultFacilityTable => defaultFacilityTable;
         
+        private static CmsDefaultFleetTable defaultFleetTable;
+        public static CmsDefaultFleetTable DefaultFleetTable => defaultFleetTable;
+        
         private static CmsDefaultItemTable defaultItemTable;
         public static CmsDefaultItemTable DefaultItemTable => defaultItemTable;
         
@@ -366,6 +387,7 @@ namespace FS1.Cms
                 
                 async UniTask LoadCrew() { crewTable = await LoadTableAsync<CmsCrewTable>(loader, "CmsCrewTable", ct); }
                 async UniTask LoadDefaultFacility() { defaultFacilityTable = await LoadTableAsync<CmsDefaultFacilityTable>(loader, "CmsDefaultFacilityTable", ct); }
+                async UniTask LoadDefaultFleet() { defaultFleetTable = await LoadTableAsync<CmsDefaultFleetTable>(loader, "CmsDefaultFleetTable", ct); }
                 async UniTask LoadDefaultItem() { defaultItemTable = await LoadTableAsync<CmsDefaultItemTable>(loader, "CmsDefaultItemTable", ct); }
                 async UniTask LoadEnumText() { enumTextTable = await LoadTableAsync<CmsEnumTextTable>(loader, "CmsEnumTextTable", ct); }
                 async UniTask LoadFacility() { facilityTable = await LoadTableAsync<CmsFacilityTable>(loader, "CmsFacilityTable", ct); }
@@ -379,6 +401,7 @@ namespace FS1.Cms
                 {
                     LoadCrew(),
                     LoadDefaultFacility(),
+                    LoadDefaultFleet(),
                     LoadDefaultItem(),
                     LoadEnumText(),
                     LoadFacility(),
@@ -396,6 +419,9 @@ namespace FS1.Cms
                 
                 defaultFacilityTable.Initialize();
                 Debug.Log($"Loaded DefaultFacilityTable with {defaultFacilityTable.GetAllRows().Count()} rows");
+                
+                defaultFleetTable.Initialize();
+                Debug.Log($"Loaded DefaultFleetTable with {defaultFleetTable.GetAllRows().Count()} rows");
                 
                 defaultItemTable.Initialize();
                 Debug.Log($"Loaded DefaultItemTable with {defaultItemTable.GetAllRows().Count()} rows");
@@ -481,6 +507,14 @@ namespace FS1.Cms
                 }
                 defaultFacilityTable.Initialize();
                 Debug.Log($"Loaded DefaultFacilityTable with {defaultFacilityTable.GetAllRows().Count()} rows");
+                
+                defaultFleetTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFleetTable>(TablesAssetFolder + "CmsDefaultFleetTable.asset");
+                if (defaultFleetTable == null)
+                {
+                    throw new Exception($"Failed to load DefaultFleetTable at {TablesAssetFolder}CmsDefaultFleetTable.asset");
+                }
+                defaultFleetTable.Initialize();
+                Debug.Log($"Loaded DefaultFleetTable with {defaultFleetTable.GetAllRows().Count()} rows");
                 
                 defaultItemTable = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>(TablesAssetFolder + "CmsDefaultItemTable.asset");
                 if (defaultItemTable == null)
@@ -616,6 +650,35 @@ namespace FS1.Cms
         public static bool ContainsDefaultFacility(int id)
         {
             var table = GetDefaultFacilityTable();
+            return table?.Contains(id) ?? false;
+        }
+        
+        public static CmsDefaultFleetTable GetDefaultFleetTable()
+        {
+            EnsureInitialized();
+            return defaultFleetTable;
+        }
+
+        public static CmsDefaultFleetRow GetDefaultFleet(int id)
+        {
+            var table = GetDefaultFleetTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsDefaultFleetRow GetDefaultFleet(DefaultFleetNo id)
+        {
+            return GetDefaultFleet(id.Value);
+        }
+
+        public static IEnumerable<CmsDefaultFleetRow> GetAllDefaultFleetRows()
+        {
+            var table = GetDefaultFleetTable();
+            return table?.GetAllRows() ?? new List<CmsDefaultFleetRow>();
+        }
+
+        public static bool ContainsDefaultFleet(int id)
+        {
+            var table = GetDefaultFleetTable();
             return table?.Contains(id) ?? false;
         }
         
@@ -981,6 +1044,8 @@ namespace FS1.Cms
             crewTable = null;
             
             defaultFacilityTable = null;
+            
+            defaultFleetTable = null;
             
             defaultItemTable = null;
             

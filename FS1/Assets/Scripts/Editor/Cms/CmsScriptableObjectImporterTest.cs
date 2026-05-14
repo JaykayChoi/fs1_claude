@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 10 tables
+    /// AUTO-GENERATED from schema: 11 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -37,6 +37,11 @@ namespace FS1.Editor.Cms
             var defaultFacilityCsvPath = Path.Combine(csvDataPath, "DefaultFacility.csv");
             var defaultFacilityCsvExists = File.Exists(defaultFacilityCsvPath);
             Debug.Log("DefaultFacility.csv 존재: " + defaultFacilityCsvExists + " (" + defaultFacilityCsvPath + ")");
+            
+            // DefaultFleet.csv 파일 존재 확인
+            var defaultFleetCsvPath = Path.Combine(csvDataPath, "DefaultFleet.csv");
+            var defaultFleetCsvExists = File.Exists(defaultFleetCsvPath);
+            Debug.Log("DefaultFleet.csv 존재: " + defaultFleetCsvExists + " (" + defaultFleetCsvPath + ")");
             
             // DefaultItem.csv 파일 존재 확인
             var defaultItemCsvPath = Path.Combine(csvDataPath, "DefaultItem.csv");
@@ -94,6 +99,11 @@ namespace FS1.Editor.Cms
             var defaultFacilityTablePath = resourcesCmsPath + "CmsDefaultFacilityTable.asset";
             var defaultFacilityTableExists = File.Exists(defaultFacilityTablePath);
             Debug.Log("CmsDefaultFacilityTable.asset 존재: " + defaultFacilityTableExists + " (" + defaultFacilityTablePath + ")");
+            
+            // DefaultFleetTable.asset 파일 확인
+            var defaultFleetTablePath = resourcesCmsPath + "CmsDefaultFleetTable.asset";
+            var defaultFleetTableExists = File.Exists(defaultFleetTablePath);
+            Debug.Log("CmsDefaultFleetTable.asset 존재: " + defaultFleetTableExists + " (" + defaultFleetTablePath + ")");
             
             // DefaultItemTable.asset 파일 확인
             var defaultItemTablePath = resourcesCmsPath + "CmsDefaultItemTable.asset";
@@ -182,7 +192,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!crewCsvExists && defaultFacilityCsvExists && defaultItemCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && portCsvExists && regionCsvExists)
+            
+            
+            
+            
+            if (!crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && portCsvExists && regionCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -287,6 +301,31 @@ namespace FS1.Editor.Cms
                 {
                     var lines = File.ReadAllLines(defaultFacilityCsvPath);
                     Debug.Log("DefaultFacility.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
+            var defaultFleetCsvPath = Path.Combine(csvDataPath, "DefaultFleet.csv");
+            
+            if (File.Exists(defaultFleetCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(defaultFleetCsvPath);
+                    Debug.Log("DefaultFleet.csv 파일 읽기 성공: " + lines.Length + " 줄");
                     
                     if (lines.Length > 0)
                     {
@@ -559,6 +598,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseDefaultFleetRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseDefaultFleetRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseDefaultFleetRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseDefaultFleetRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseDefaultItemRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseDefaultItemRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -779,6 +841,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var defaultFacilityGetAllMethod = defaultFacilityTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (defaultFacilityGetAllMethod != null));
+            
+            // CmsDefaultFleetTable 타입 확인
+            var defaultFleetTableType = typeof(CmsDefaultFleetTable);
+            Debug.Log("  CmsDefaultFleetTable 타입: " + defaultFleetTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var defaultFleetClearMethod = defaultFleetTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (defaultFleetClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var defaultFleetAddMethod = defaultFleetTableType.GetMethod("AddRow", new[] { typeof(CmsDefaultFleetRow) });
+            Debug.Log("  AddRow 메서드: " + (defaultFleetAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var defaultFleetGetAllMethod = defaultFleetTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (defaultFleetGetAllMethod != null));
             
             // CmsDefaultItemTable 타입 확인
             var defaultItemTableType = typeof(CmsDefaultItemTable);

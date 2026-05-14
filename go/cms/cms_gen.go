@@ -57,6 +57,24 @@ func (this FDefaultFacilityTable) KeyName() string {
 
 type FDefaultFacilityArr []*FDefaultFacilityRow
 
+type FDefaultFleetRow struct {
+	No   FDefaultFleetNo
+	PosX int32
+	PosY int32
+}
+
+func (this *FDefaultFleetRow) IsInvalid() bool {
+	return this.No == DefaultFleetNoInvalid
+}
+
+type FDefaultFleetTable map[FDefaultFleetNo]*FDefaultFleetRow
+
+func (this FDefaultFleetTable) KeyName() string {
+	return "No"
+}
+
+type FDefaultFleetArr []*FDefaultFleetRow
+
 type FDefaultItemRow struct {
 	No        FDefaultItemNo
 	ItemNo    FItemNo
@@ -257,6 +275,8 @@ var Crew = make(FCrewTable)
 var CrewArr = make(FCrewArr, 0)
 var DefaultFacility = make(FDefaultFacilityTable)
 var DefaultFacilityArr = make(FDefaultFacilityArr, 0)
+var DefaultFleet = make(FDefaultFleetTable)
+var DefaultFleetArr = make(FDefaultFleetArr, 0)
 var DefaultItem = make(FDefaultItemTable)
 var DefaultItemArr = make(FDefaultItemArr, 0)
 var EnumText = make(FEnumTextTable)
@@ -281,6 +301,7 @@ func loadCms() error {
 	gTables = []ICmsTable{
 		Crew,
 		DefaultFacility,
+		DefaultFleet,
 		DefaultItem,
 		EnumText,
 		Facility,
@@ -294,6 +315,7 @@ func loadCms() error {
 	gArrs = []interface{}{
 		&CrewArr,
 		&DefaultFacilityArr,
+		&DefaultFleetArr,
 		&DefaultItemArr,
 		&EnumTextArr,
 		&FacilityArr,

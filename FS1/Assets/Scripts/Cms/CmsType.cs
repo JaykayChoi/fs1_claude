@@ -106,6 +106,54 @@ namespace FS1.Cms
     }
     
     
+    public struct DefaultFleetNo : IEquatable<DefaultFleetNo>
+    {
+        public int Value { get; }
+        
+        public DefaultFleetNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(DefaultFleetNo id) => id.Value;
+        public static implicit operator DefaultFleetNo(int value) => new DefaultFleetNo(value);
+
+        public static DefaultFleetNo Invalid => new DefaultFleetNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(DefaultFleetNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is DefaultFleetNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(DefaultFleetNo left, DefaultFleetNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(DefaultFleetNo left, DefaultFleetNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct DefaultItemNo : IEquatable<DefaultItemNo>
     {
         public int Value { get; }

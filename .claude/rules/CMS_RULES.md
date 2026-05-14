@@ -56,12 +56,6 @@ FS1/Assets/Scripts/Cms/
 
 Tables live outside `Resources/` — not auto-bundled into the build. Access is exclusively via Addressables (runtime) or `AssetDatabase` (Editor).
 
-## Addressables Group
-
-`FS1/Assets/AddressableAssetsData/AssetGroups/Cms.asset` registers all 10 table assets with short alias addresses matching the class name (`CmsCrewTable`, `CmsFacilityTable`, etc.).
-
-When codegen produces a new table (`CmsXxxTable.cs` + `Tables/CmsXxxTable.asset`), add a matching entry to the `Cms` group with `m_Address = "CmsXxxTable"` and `m_GUID` from the asset's `.meta`.
-
 ## Runtime Path (Play mode / shipped build)
 
 ```csharp
@@ -125,6 +119,5 @@ Never:
 2. From `go/codegen/`, run `./codegen.exe -target=cms -output=unity`.
 3. Codegen regenerates `Cms.cs`, `CmsProvider.cs`, `Cms{Name}Table.cs`, and Editor scripts.
 4. Run Unity batch-mode CSV importer (or `CMS/Import All CSV to ScriptableObjects` menu item) to produce/refresh `Tables/Cms{Name}Table.asset`.
-5. If a new table was added, register its `.asset` in the `Cms` Addressables group with short alias `CmsXxxTable`.
 
 For pure template changes (no schema change), edit `.tmpl` under `go/codegen/cmspro/` and re-run codegen.

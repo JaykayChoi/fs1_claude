@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 10 tables
+    /// AUTO-GENERATED from schema: 11 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 10f; // 10 tables
+                float step = 1f / 11f; // 11 tables
                 
                 
                 // Import crew table
@@ -54,6 +54,12 @@ namespace FS1.Editor.Cms
                 // Import default_facility table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_facility table...", progress);
                 ImportCsvToScriptableObject<CmsDefaultFacilityTable, CmsDefaultFacilityRow>("DefaultFacility", ParseDefaultFacilityRow);
+                progress += step;
+                
+                
+                // Import default_fleet table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_fleet table...", progress);
+                ImportCsvToScriptableObject<CmsDefaultFleetTable, CmsDefaultFleetRow>("DefaultFleet", ParseDefaultFleetRow);
                 progress += step;
                 
                 
@@ -110,7 +116,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 10));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 11));
             }
             catch (Exception ex)
             {
@@ -144,6 +150,14 @@ namespace FS1.Editor.Cms
                     {
                         defaultFacilityTable.ClearRows();
                         EditorUtility.SetDirty(defaultFacilityTable);
+                    }
+                    
+                    // Clear default_fleet table
+                    var defaultFleetTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFleetTable>(ResourcesCmsPath + "CmsDefaultFleetTable.asset");
+                    if (defaultFleetTable != null)
+                    {
+                        defaultFleetTable.ClearRows();
+                        EditorUtility.SetDirty(defaultFleetTable);
                     }
                     
                     // Clear default_item table
@@ -214,7 +228,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 10));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 11));
                 }
                 catch (Exception ex)
                 {
@@ -250,6 +264,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ DefaultFacility.csv found: {0}", defaultFacilityCsvPath));
+                }
+                
+                var defaultFleetCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "DefaultFleet.csv"));
+                if (!File.Exists(defaultFleetCsvPath))
+                {
+                    Debug.LogError(string.Format("DefaultFleet.csv not found at: {0}", defaultFleetCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DefaultFleet.csv found: {0}", defaultFleetCsvPath));
                 }
                 
                 var defaultItemCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "DefaultItem.csv"));
@@ -353,6 +377,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ DefaultFacilityTable.asset found with {0} rows", defaultFacilityTable.GetAllRows().Count()));
+                }
+                
+                var defaultFleetTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFleetTable>(ResourcesCmsPath + "CmsDefaultFleetTable.asset");
+                if (defaultFleetTable == null)
+                {
+                    Debug.LogError(string.Format("DefaultFleetTable.asset not found at: {0}CmsDefaultFleetTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DefaultFleetTable.asset found with {0} rows", defaultFleetTable.GetAllRows().Count()));
                 }
                 
                 var defaultItemTable = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>(ResourcesCmsPath + "CmsDefaultItemTable.asset");
@@ -475,6 +509,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing default_facility table...");
                 ImportCsvToScriptableObjectBatchMode<CmsDefaultFacilityTable, CmsDefaultFacilityRow>("DefaultFacility", ParseDefaultFacilityRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing default_fleet table...");
+                ImportCsvToScriptableObjectBatchMode<CmsDefaultFleetTable, CmsDefaultFleetRow>("DefaultFleet", ParseDefaultFleetRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing default_item table...");
                 ImportCsvToScriptableObjectBatchMode<CmsDefaultItemTable, CmsDefaultItemRow>("DefaultItem", ParseDefaultItemRow);
                 
@@ -503,7 +540,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 10 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 11 tables.");
             }
             catch (Exception ex)
             {
@@ -567,6 +604,27 @@ namespace FS1.Editor.Cms
                             serializedObject.ApplyModifiedPropertiesWithoutUndo();
                             EditorUtility.SetDirty(defaultFacilityTable);
                             Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDefaultFacilityTable");
+                        }
+                    }
+                }
+                
+                // Fix script references for default_fleet table
+                var defaultFleetTablePath = ResourcesCmsPath + "CmsDefaultFleetTable.asset";
+                var defaultFleetTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFleetTable>(defaultFleetTablePath);
+                
+                if (defaultFleetTable != null)
+                {
+                    var serializedObject = new SerializedObject(defaultFleetTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(defaultFleetTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(defaultFleetTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDefaultFleetTable");
                         }
                     }
                 }
@@ -743,7 +801,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 10 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 11 tables.");
             }
             catch (Exception ex)
             {
@@ -800,6 +858,27 @@ namespace FS1.Editor.Cms
                 
                 
                 IsOwned = ParseBool(values[5]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsDefaultFleetRow ParseDefaultFleetRow(string[] values)
+        {
+            // default_fleet.csv format: no,pos_x,pos_y
+            var row = new CmsDefaultFleetRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                PosX = ParseInt(values[2]),
+                
+                
+                PosY = ParseInt(values[3]),
                 
                 
             };
