@@ -1,4 +1,5 @@
 {
+  "skillListingBudgetFraction": 0.021,
   "hooks": {
     "PreToolUse": [
       {
@@ -12,7 +13,6 @@
       }
     ]
   },
-  "skillListingBudgetFraction": 0.021,
   "enabledPlugins": {
     "oh-my-claudecode@omc": true,
     "code-simplifier@claude-plugins-official": true,
@@ -22,6 +22,7 @@
     "unity-dev-toolkit@dev-gom-plugins": true,
     "context7@claude-plugins-official": true,
     "hookify@claude-plugins-official": true,
-    "greptile@claude-plugins-official": false
+    "greptile@claude-plugins-official": false,
+    "codex@openai-codex": true
   }
 }

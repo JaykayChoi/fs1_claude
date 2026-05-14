@@ -14,16 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsPortTable
   rows:
   - No: 1
+    NameSource: "\uC815\uCC29\uC9C0"
+    RegionNo: 1
+    PosX: 415
+    PosY: 417
+    SnapRadius: 0
+  - No: 2
     NameSource: "\uB9AC\uC2A4\uBCF8"
     RegionNo: 2
     PosX: 840
     PosY: 358
     SnapRadius: 0
   - No: 2
-    NameSource: "\uC138\uBE4C\uB9AC\uC544"
+    NameSource: "\uB9AC\uC2A4\uBCF8"
     RegionNo: 2
-    PosX: 862
-    PosY: 372
+    PosX: 840
+    PosY: 358
     SnapRadius: 0
   - No: 3
     NameSource: "\uC774\uC2A4\uD0C4\uBD88"
@@ -758,8 +764,8 @@ MonoBehaviour:
     PosY: 0
     SnapRadius: 0
   - No: 125
-    NameSource: "\uD56D\uC8FC"
-    RegionNo: 10
+    NameSource: 
+    RegionNo: 0
     PosX: 0
     PosY: 0
     SnapRadius: 0
