@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > This file represents the final schema result from `go/mig/migrations/` migration files.
-> Last applied migration: `20260503194939-add-homestead-expansion-count-column-to-users.sql`
+> Last applied migration: `20260514103656-create-fleets-table.sql`
 
 ## accounts
 
@@ -197,6 +197,22 @@ CREATE TABLE `crews` (
 );
 ```
 
+## fleets
+
+Per-user fleets. Stores fleet world position indexed by fleet slot.
+
+```sql
+CREATE TABLE `fleets` (
+	`user_id` INT NOT NULL,
+    `fleet_idx` INT NOT NULL,
+	`pos_x` INT NOT NULL DEFAULT 0,
+    `pos_y` INT NOT NULL DEFAULT 0,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `fleet_idx`)
+);
+```
+
 ## Relationships
 
 - `users.account_id` → `accounts.account_id` (1:N, one account can have multiple server users)
@@ -210,3 +226,4 @@ CREATE TABLE `crews` (
 - `facilities.user_id` → `users.user_id` (N:1, facility rows belong to a user)
 - `crews.user_id` → `users.user_id` (N:1, crew rows belong to a user)
 - `facilities.assigned_crew_no` → `crews.crew_no` (N:1, crew assigned to a facility)
+- `fleets.user_id` → `users.user_id` (N:1, fleet rows belong to a user)
