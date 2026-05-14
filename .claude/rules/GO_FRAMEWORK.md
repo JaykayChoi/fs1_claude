@@ -31,6 +31,50 @@ Most files were carried over from the previous project (japchae). Module name ch
 
 **Needs cleanup**: `botm/`, `botv/`, `common/`, `config/`, `etcd/`, `excel/`, `jcvm/`, `log/`, `metrics/`, `mig/`, `pushd/`, `rif/`, `serr/`
 
+## Import Layering (lobbyd) — Cycle Prevention
+
+`go/lobbyd/` enforces a single-direction dependency hierarchy. Higher layers may import lower layers; the reverse is forbidden.
+
+```
+L7  utilities         prom, hack, gm
+L6  social            social, social/{server,ranking,guild,friend,lookup,ranking/provider}
+L5  route (API)       route, route/{auth,item,facility,fleet,crew,cheat,checkin,mail,
+                                    shop,social,track,user,rtutil}
+L4  world (domain)    world, world/{witem,wfacility,wmail,wticket,wtrack,wunlock,
+                                    wjob,wpvp,wdg,wmon}
+L3  session/subsys    session, subsys, subsys/{admob,apple,galaxystore,gemini,google,
+                                              notifier,onestore,selfjwt}
+L2  data access       wdb, wredis, aid
+L1  global state      genv
+L0  foundation        gconf, plog
+```
+
+### External shared modules (any lobbyd layer may import freely)
+
+| Tier | Packages | Notes |
+|---|---|---|
+| protocols | `fs1/proto/{c2l,l2c,co,g2l,l2g,l2p,p2l,gm}` | codegen, packet structs |
+| CMS data | `fs1/cms` | codegen, design data / enums / types |
+| error codes | `fs1/serr` | codegen, error enum |
+| utilities | `fs1/common/*`, `fs1/codegen/schema/util` | pure libraries, no domain |
+
+Reverse direction (`common` / `proto` / `cms` / `serr` → `lobbyd`) is forbidden and structurally impossible: these are codegen output or domain-free libraries that never import lobbyd.
+
+### Test-only
+
+`fs1/botm/kaiju` is imported only by `lobbyd/*_test.go`. kaiju itself depends downward into `lobbyd/genv` (L1) — never into upper layers.
+
+### Rules
+
+1. **Within lobbyd**: imports go from higher layer to lower layer only. Same-layer imports are allowed (e.g. `route/auth → route/rtutil`).
+2. **lobbyd → external shared**: free.
+3. **External shared → lobbyd**: forbidden.
+4. **Adding a new package**: place it in the lowest layer that satisfies its dependencies. If it would need to import a higher layer, the design is wrong — refactor instead.
+
+### Quick check before adding an import
+
+> "Is the package I'm importing in a lower (or same) layer than the one I'm in?" If no → restructure.
+
 ## CMS `_no` vs DB `_id` — Key Distinction
 
 | Suffix | Meaning | Source | Example |

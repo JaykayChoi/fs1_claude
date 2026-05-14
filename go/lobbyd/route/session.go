@@ -14,6 +14,7 @@ import (
 	"fs1/lobbyd/route/cheat"
 	"fs1/lobbyd/route/crew"
 	"fs1/lobbyd/route/facility"
+	"fs1/lobbyd/route/fleet"
 	"fs1/lobbyd/route/item"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/route/user"
@@ -45,6 +46,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		item.Route(secure)
 		facility.Route(secure)
 		crew.Route(secure)
+		fleet.Route(secure)
 		// social.SecureRoute(secure)
 		// mail.Route(secure)
 		// shop.Route(secure)

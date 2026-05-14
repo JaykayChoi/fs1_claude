@@ -45,7 +45,7 @@ func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 }
 
 // CountFacilities returns the number of facility rows the user owns.
-// Used by GiveInitialFacilities for idempotency.
+// Used by GiveDefaultFacilities for idempotency.
 func CountFacilities(userId cms.FUserId) (int, error) {
 	const query string = `SELECT COUNT(*) FROM facilities WHERE user_id = ?`
 	var n int

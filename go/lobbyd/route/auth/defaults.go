@@ -1,0 +1,158 @@
+package auth
+
+import (
+	"fmt"
+	"fs1/cms"
+	"fs1/common/timeop"
+	"fs1/lobbyd/genv"
+	"fs1/lobbyd/session"
+	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wfacility"
+	"fs1/lobbyd/world/witem"
+
+	"github.com/gin-gonic/gin"
+)
+
+// giveDefaults seeds DefaultItem/DefaultFacility/DefaultFleet rows for a
+// newly created account in lock order: items → facilities → fleets.
+func giveDefaults(c *gin.Context, s *session.FSession) error {
+	if err := giveDefaultItems(c, s); err != nil {
+		return err
+	}
+	if err := giveDefaultFacilities(c, s); err != nil {
+		return err
+	}
+	return giveDefaultFleets(c, s)
+}
+
+func giveDefaultItems(c *gin.Context, s *session.FSession) error {
+	if len(cms.DefaultItemArr) == 0 {
+		return nil
+	}
+
+	itemDiff := genv.NewItemDiff()
+
+	for _, v := range cms.DefaultItemArr {
+		witem.IncItemGroupToDiff(s, &genv.FItem{
+			Row:    v.ItemNoRow,
+			Amount: int(v.Amount),
+		}, itemDiff)
+	}
+
+	if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
+		return err
+	}
+
+	if err := wdb.SaveInventory(s.UserId(), itemDiff); err != nil {
+		return fmt.Errorf("failed to save default items: %w", err)
+	}
+
+	witem.ApplyToInventory(s, itemDiff)
+
+	if len(itemDiff.OverflowItems) != 0 {
+		return fmt.Errorf("failed to apply default items: %v", itemDiff.OverflowItems)
+	}
+
+	return nil
+}
+
+// giveDefaultFacilities seeds DefaultFacility rows where IsOwned=true.
+// Idempotent: returns without writing if the user already has facility rows.
+func giveDefaultFacilities(c *gin.Context, s *session.FSession) error {
+	_ = c
+
+	count, err := wdb.CountFacilities(s.UserId())
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+
+	if len(cms.DefaultFacilityArr) == 0 {
+		return nil
+	}
+
+	var items []*genv.FFacilityItem
+	for _, df := range cms.DefaultFacilityArr {
+		if !df.IsOwned {
+			continue
+		}
+		items = append(items, &genv.FFacilityItem{
+			Id:    wfacility.GenId(),
+			No:    df.FacilityNo,
+			State: cms.FacilityStatePlaced,
+			PosX:  df.PosX,
+			PosY:  df.PosY,
+			Opt:   "{}",
+		})
+	}
+
+	if len(items) == 0 {
+		return nil
+	}
+
+	if err := wdb.SaveFacilities(s.UserId(), items); err != nil {
+		return err
+	}
+
+	if s.Store().Facility == nil {
+		s.Store().Facility = genv.NewFacility()
+	}
+	for _, item := range items {
+		s.Store().Facility.Add(item)
+	}
+
+	return nil
+}
+
+// giveDefaultFleets seeds DefaultFleet rows. fleet_idx == DefaultFleet.No;
+// pos and target_pos both come from the DefaultFleet row (fleet starts at
+// rest); move_start_dt is set to the seed time because the column is NOT NULL.
+//
+// Idempotent: returns without writing if the user already has fleet rows.
+func giveDefaultFleets(c *gin.Context, s *session.FSession) error {
+	_ = c
+
+	count, err := wdb.CountFleets(s.UserId())
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+
+	if len(cms.DefaultFleetArr) == 0 {
+		return nil
+	}
+
+	now := timeop.UnixSecNow()
+	items := make([]*genv.FFleetItem, 0, len(cms.DefaultFleetArr))
+	for _, df := range cms.DefaultFleetArr {
+		items = append(items, &genv.FFleetItem{
+			Idx:           df.No,
+			PosX:          df.PosX,
+			PosY:          df.PosY,
+			TargetPosX:    df.PosX,
+			TargetPosY:    df.PosY,
+			MoveStartTime: now,
+		})
+	}
+
+	if len(items) == 0 {
+		return nil
+	}
+
+	if err := wdb.SaveFleets(s.UserId(), items); err != nil {
+		return err
+	}
+
+	if s.Store().Fleet == nil {
+		s.Store().Fleet = genv.NewFleet()
+	}
+	for _, item := range items {
+		s.Store().Fleet.Add(item)
+	}
+
+	return nil
+}

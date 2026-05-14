@@ -104,6 +104,17 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class Fleet
+    {
+        public DefaultFleetNo No { get; set; }
+        public int PosX { get; set; }
+        public int PosY { get; set; }
+        public int TargetPosX { get; set; }
+        public int TargetPosY { get; set; }
+        public I64Id MoveStartUs { get; set; }
+    }
+
+    [Serializable]
     public class StackDropItem
     {
         public ItemNo No { get; set; }

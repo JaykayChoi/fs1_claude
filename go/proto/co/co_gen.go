@@ -80,6 +80,15 @@ type FCrew struct {
 	No cms.FCrewNo
 }
 
+type FFleet struct {
+	No          cms.FDefaultFleetNo
+	PosX        int32
+	PosY        int32
+	TargetPosX  int32
+	TargetPosY  int32
+	MoveStartUs cms.FI64Id
+}
+
 type FStackDropItem struct {
 	No     cms.FItemNo
 	Amount cms.FI64Id

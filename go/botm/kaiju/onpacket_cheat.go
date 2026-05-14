@@ -24,7 +24,7 @@ func (this *FKaiju) onCheatItem() (l2c.IPacket, error) {
 	// FS1: fromProtoTrackDiff 생략 (FStore.Track 미구현)
 	// FS1: Hero.LvRow 업데이트 생략 (FHero.LvRow 미구현)
 
-	if err := this.cheatApplyItemStatus(packet.Reward.OkItemStatus); err != nil {
+	if err := this.cheatApplyItemStatus(packet.ItemStatus); err != nil {
 		return nil, err
 	}
 

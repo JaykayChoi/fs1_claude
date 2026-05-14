@@ -120,6 +120,20 @@ protocols:
     fields:
       - name: "no"
         type: cms.crew_no
+  - name: fleet
+    fields:
+      - name: "no"
+        type: cms.default_fleet_no
+      - name: pos_x
+        type: int32
+      - name: pos_y
+        type: int32
+      - name: target_pos_x
+        type: int32
+      - name: target_pos_y
+        type: int32
+      - name: move_start_us
+        type: cms.i64_id
   - name: stack_drop_item
     fields:
       - name: "no"

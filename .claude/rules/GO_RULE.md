@@ -92,6 +92,8 @@ func main() { ... }
 5. **Save to memory** (update `s.Store()` fields from the built changes)
 6. **Send packet** (response)
 
+Step 3 is optional and may be skipped when not needed.
+
 **Why the memory save is not optional:**
 
 `build changes` reads from in-memory Store state. If you save to DB but forget to update memory, the next API call in the same session will build its changes against stale memory — producing silent data-loss bugs.

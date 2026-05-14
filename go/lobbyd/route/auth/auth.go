@@ -17,7 +17,6 @@ import (
 
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/genv"
-	"fs1/lobbyd/route/item"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/social/friend"
 	"fs1/lobbyd/social/server"
@@ -222,10 +221,7 @@ func setupNewUser(c *gin.Context, s *session.FSession) error {
 		return err
 	}
 	s.Store().Inven = inven
-	if err := item.GiveInitialItems(c, s); err != nil {
-		return err
-	}
-	return item.GiveInitialFacilities(c, s)
+	return giveDefaults(c, s)
 }
 
 func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.FLogin {
