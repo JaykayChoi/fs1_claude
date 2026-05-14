@@ -19,11 +19,12 @@ using FS1.ViewModels.Main;
 
 namespace FS1.Views.Main.Sections
 {
-    public sealed class BuildCatalogSection : MainViewSection
+    public sealed class BottomTraySection : MainViewSection
     {
         public struct Shortcut
         {
-            public bool IsBuildCatalogOpen;
+            public bool IsBottomTrayOpen;
+            public BottomTrayMode Mode;
             public int SelectedCategoryIndex;
         }
 
@@ -40,6 +41,8 @@ namespace FS1.Views.Main.Sections
         private readonly IInteractionState interaction;
         private readonly IAssetLoader assetLoader;
         private readonly LocalizedString storageLabel;
+        private readonly ICmsProvider cms;
+        private readonly IPortNavigationService portNavigationService;
 
         private readonly Dictionary<string, Texture2D> facilityTextureCache =
             new Dictionary<string, Texture2D>();
@@ -47,24 +50,28 @@ namespace FS1.Views.Main.Sections
             new Dictionary<string, Texture2D>();
         private CancellationTokenSource teardownCts;
 
-        private VisualElement buildCatalogPanel;
-        private Button buildCatalogBackButton;
-        private VisualElement buildCatalogCatList;
-        private VisualElement buildCatalogList;
-        private ScrollView buildCatalogItemScroll;
+        private VisualElement bottomTrayPanel;
+        private Button bottomTrayBackButton;
+        private VisualElement bottomTrayCatList;
+        private VisualElement bottomTrayList;
+        private ScrollView bottomTrayItemScroll;
         private int selectedCategoryIndex;
-        private List<EConstructCategory> buildCatalogCategories;
+        private List<EConstructCategory> bottomTrayCategories;
         private string currentStorageDisplay = "Storage";
-        private bool wasBuildCatalogOpen;
+        private bool wasBottomTrayOpen;
+        private BottomTrayMode? lastPopulatedMode;
         private bool isBuying;
 
-        public BuildCatalogSection(VisualElement root, MainViewModel viewModel,
-            IInteractionState interaction, IAssetLoader assetLoader, LocalizedString storageLabel)
+        public BottomTraySection(VisualElement root, MainViewModel viewModel,
+            IInteractionState interaction, IAssetLoader assetLoader, LocalizedString storageLabel,
+            ICmsProvider cmsProvider, IPortNavigationService portNavigationService)
             : base(root, viewModel)
         {
             this.interaction = interaction;
             this.assetLoader = assetLoader;
             this.storageLabel = storageLabel;
+            this.cms = cmsProvider;
+            this.portNavigationService = portNavigationService;
         }
 
         public override void Setup()
@@ -84,13 +91,13 @@ namespace FS1.Views.Main.Sections
 
             teardownCts = new CancellationTokenSource();
             PreloadAndPopulateAsync(teardownCts.Token).Forget();
-            if (buildCatalogItemScroll != null)
+            if (bottomTrayItemScroll != null)
             {
-                ScrollViewDragScroll.Enable(buildCatalogItemScroll, ScrollAxis.Horizontal);
-                RegisterBuildCatalogInteractionTracking(buildCatalogItemScroll);
+                ScrollViewDragScroll.Enable(bottomTrayItemScroll, ScrollAxis.Horizontal);
+                RegisterBottomTrayInteractionTracking(bottomTrayItemScroll);
             }
 
-            OnBuildCatalogOpenChanged(viewModel.IsBuildCatalogOpen.Value);
+            OnBottomTrayOpenChanged(viewModel.IsBottomTrayOpen.Value);
         }
 
         public override void Teardown()
@@ -144,7 +151,7 @@ namespace FS1.Views.Main.Sections
                 return;
             }
 
-            PopulateBuildCatalog();
+            PopulateBottomTray();
         }
 
         private async UniTask LoadFacilityTextureAsync(string address, CancellationToken ct)
@@ -175,18 +182,19 @@ namespace FS1.Views.Main.Sections
 
         public override void OnLocaleChanged()
         {
-            if (buildCatalogCatList == null)
+            if (bottomTrayCatList == null)
             {
                 return;
             }
-            PopulateBuildCatalog();
+            PopulateBottomTray();
         }
 
         public Shortcut GetShortcut()
         {
             return new Shortcut
             {
-                IsBuildCatalogOpen = viewModel.IsBuildCatalogOpen.Value,
+                IsBottomTrayOpen = viewModel.IsBottomTrayOpen.Value,
+                Mode = viewModel.Mode.Value,
                 SelectedCategoryIndex = selectedCategoryIndex,
             };
         }
@@ -195,17 +203,17 @@ namespace FS1.Views.Main.Sections
         {
             if (shortcut is Shortcut s)
             {
-                viewModel.RestoreBuildCatalogOpen(s.IsBuildCatalogOpen);
+                viewModel.RestoreBottomTrayOpen(s.IsBottomTrayOpen, s.Mode, s.SelectedCategoryIndex);
                 selectedCategoryIndex = s.SelectedCategoryIndex;
-                OnBuildCatalogOpenChanged(s.IsBuildCatalogOpen);
+                OnBottomTrayOpenChanged(s.IsBottomTrayOpen);
             }
         }
 
         public bool OnBackRequested()
         {
-            if (viewModel.IsBuildCatalogOpen.Value)
+            if (viewModel.IsBottomTrayOpen.Value)
             {
-                viewModel.OnBuildCatalogBackClicked();
+                viewModel.OnBottomTrayBackClicked();
                 return true;
             }
             return false;
@@ -213,43 +221,59 @@ namespace FS1.Views.Main.Sections
 
         private void QueryElements()
         {
-            buildCatalogPanel = root.Q<VisualElement>("main-hud__build-catalog");
-            buildCatalogBackButton = root.Q<Button>("main-hud__build-catalog-back");
-            buildCatalogCatList = root.Q<VisualElement>("main-hud__build-catalog-cat-list");
-            buildCatalogList = root.Q<VisualElement>("main-hud__build-catalog-list");
-            buildCatalogItemScroll = root.Q<ScrollView>("main-hud__build-catalog-item-scroll");
+            bottomTrayPanel = root.Q<VisualElement>("main-hud__bottom-tray");
+            bottomTrayBackButton = root.Q<Button>("main-hud__bottom-tray-back");
+            bottomTrayCatList = root.Q<VisualElement>("main-hud__bottom-tray-cat-list");
+            bottomTrayList = root.Q<VisualElement>("main-hud__bottom-tray-list");
+            bottomTrayItemScroll = root.Q<ScrollView>("main-hud__bottom-tray-item-scroll");
         }
 
         private void BindEvents()
         {
-            if (buildCatalogBackButton != null) buildCatalogBackButton.clicked += viewModel.OnBuildCatalogBackClicked;
-            viewModel.IsBuildCatalogOpen.ValueChanged += OnBuildCatalogOpenChanged;
+            if (bottomTrayBackButton != null) bottomTrayBackButton.clicked += viewModel.OnBottomTrayBackClicked;
+            viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
             viewModel.StorageVersion.ValueChanged += OnStorageVersionChanged;
+            viewModel.Mode.ValueChanged += OnModeChanged;
         }
 
         private void UnbindEvents()
         {
-            if (buildCatalogBackButton != null) buildCatalogBackButton.clicked -= viewModel.OnBuildCatalogBackClicked;
-            viewModel.IsBuildCatalogOpen.ValueChanged -= OnBuildCatalogOpenChanged;
+            if (bottomTrayBackButton != null) bottomTrayBackButton.clicked -= viewModel.OnBottomTrayBackClicked;
+            viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
             viewModel.StorageVersion.ValueChanged -= OnStorageVersionChanged;
+            viewModel.Mode.ValueChanged -= OnModeChanged;
         }
 
-        private void PopulateBuildCatalog()
+        private void PopulateBottomTray()
         {
-            if (buildCatalogCatList == null || buildCatalogList == null)
+            if (bottomTrayCatList == null || bottomTrayList == null)
             {
                 return;
             }
 
+            switch (viewModel.Mode.Value)
+            {
+                case BottomTrayMode.Build:
+                    PopulateBuildMode();
+                    break;
+                case BottomTrayMode.PortList:
+                    PopulatePortListMode();
+                    break;
+            }
+            lastPopulatedMode = viewModel.Mode.Value;
+        }
+
+        private void PopulateBuildMode()
+        {
             int previousIndex = selectedCategoryIndex;
 
-            buildCatalogCatList.Clear();
-            buildCatalogCategories = new List<EConstructCategory>();
+            bottomTrayCatList.Clear();
+            bottomTrayCategories = new List<EConstructCategory>();
 
             // Storage tab (always leftmost, sentinel index 0).
             Button storageTab = CreateCategoryTab(currentStorageDisplay, false);
             storageTab.clicked += () => SelectCategory(0);
-            buildCatalogCatList.Add(storageTab);
+            bottomTrayCatList.Add(storageTab);
 
             // EConstructCategory tabs at indices 1..N.
             int catalogIndex = 1;
@@ -269,25 +293,181 @@ namespace FS1.Views.Main.Sections
                 int captured = catalogIndex;
                 Button tab = CreateCategoryTab(displayName, false);
                 tab.clicked += () => SelectCategory(captured);
-                buildCatalogCatList.Add(tab);
-                buildCatalogCategories.Add(cat);
+                bottomTrayCatList.Add(tab);
+                bottomTrayCategories.Add(cat);
                 catalogIndex++;
             }
 
             // Preserve current selection across rebuild (locale change must NOT reset selection).
-            int restored = Mathf.Clamp(previousIndex, 0, buildCatalogCatList.childCount - 1);
+            int restored = Mathf.Clamp(previousIndex, 0, bottomTrayCatList.childCount - 1);
             selectedCategoryIndex = -1;
             SelectCategory(restored);
         }
 
-        private void UpdateStorageTabLabelOnly()
+        private void PopulatePortListMode()
         {
-            if (buildCatalogCatList == null || buildCatalogCatList.childCount == 0)
+            bottomTrayCatList.Clear();
+            bottomTrayCategories = null;
+
+            var regions = cms.GetAllRegionRows()
+                .Where(r => !r.IsInvalid())
+                .OrderBy(r => r.No)
+                .ToList();
+
+            int idx = 0;
+            foreach (CmsRegionRow region in regions)
+            {
+                int captured = idx;
+                CmsRegionRow capturedRegion = region;
+                Button tab = CreateCategoryTab(region.Name, false);
+                tab.clicked += () => SelectPortListCategory(captured, capturedRegion);
+                bottomTrayCatList.Add(tab);
+                idx++;
+            }
+
+            selectedCategoryIndex = -1;
+            if (regions.Count > 0)
+            {
+                SelectPortListCategory(0, regions[0]);
+            }
+            else
+            {
+                bottomTrayList.Clear();
+            }
+        }
+
+        private void SelectPortListCategory(int index, CmsRegionRow region)
+        {
+            if (index == selectedCategoryIndex && index >= 0)
+            {
+                ResetItemScroll();
+                return;
+            }
+
+            if (selectedCategoryIndex >= 0 && selectedCategoryIndex < bottomTrayCatList.childCount)
+            {
+                bottomTrayCatList.ElementAt(selectedCategoryIndex).RemoveFromClassList("bottom-tray-tab--selected");
+            }
+
+            selectedCategoryIndex = index;
+
+            if (selectedCategoryIndex >= 0 && selectedCategoryIndex < bottomTrayCatList.childCount)
+            {
+                bottomTrayCatList.ElementAt(selectedCategoryIndex).AddToClassList("bottom-tray-tab--selected");
+            }
+
+            RebuildPortItems(region);
+            ResetItemScroll();
+        }
+
+        private void RebuildPortItems(CmsRegionRow region)
+        {
+            bottomTrayList.Clear();
+            if (region == null || region.PortNoRows == null)
             {
                 return;
             }
-            VisualElement storageTab = buildCatalogCatList.ElementAt(0);
-            Label label = storageTab.Q<Label>(className: "build-catalog-tab__label");
+
+            foreach (CmsPortRow port in region.PortNoRows)
+            {
+                if (port == null || port.IsInvalid())
+                {
+                    continue;
+                }
+
+                CmsPortRow capturedPort = port;
+                VisualElement card = CreatePortCard(port);
+                card.RegisterCallback<ClickEvent>(_ => OnPortCardClicked(capturedPort));
+                bottomTrayList.Add(card);
+            }
+        }
+
+        private void OnPortCardClicked(CmsPortRow port)
+        {
+            viewModel.OnBottomTrayBackClicked();
+            portNavigationService.RequestNavigateToPort(port);
+        }
+
+        private void OnModeChanged(BottomTrayMode mode)
+        {
+            if (!viewModel.IsBottomTrayOpen.Value) return;
+            if (lastPopulatedMode == mode) return;
+            PopulateBottomTray();
+        }
+
+        private static VisualElement CreatePortCard(CmsPortRow port)
+        {
+            bool locked = port.No != 0 && port.No % 7 == 0;
+
+            var card = new VisualElement();
+            card.AddToClassList("bottom-tray-port-card");
+            if (locked) card.AddToClassList("bottom-tray-port-card--locked");
+
+            var meta = new VisualElement();
+            meta.AddToClassList("bottom-tray-port-card__meta");
+
+            var nameLabel = new Label(port.Name);
+            nameLabel.AddToClassList("bottom-tray-port-card__name");
+            meta.Add(nameLabel);
+
+            // TODO: replace placeholder specs and lock reason with real CMS data + LocalizedString
+            // when port stats land. Currently deterministic from port.No so reloads stay stable.
+            // Layout: row 2 = travel time alone, row 3 = combat-power + rank requirements.
+            var specsTop = new VisualElement();
+            specsTop.AddToClassList("bottom-tray-port-card__specs");
+            specsTop.Add(BuildSpec("⏱", $"{port.No % 24}h"));
+            meta.Add(specsTop);
+
+            var specsBottom = new VisualElement();
+            specsBottom.AddToClassList("bottom-tray-port-card__specs");
+            specsBottom.AddToClassList("bottom-tray-port-card__specs--requirements");
+            string cpValue = locked ? "999999" : (port.No % 100).ToString();
+            specsBottom.Add(BuildSpec("⚔", cpValue, alert: locked));
+            specsBottom.Add(BuildSpec("★", ((char)('A' + (port.No % 5))).ToString() + "급", alert: locked));
+            meta.Add(specsBottom);
+
+            card.Add(meta);
+
+            if (locked)
+            {
+                var overlay = new VisualElement();
+                overlay.AddToClassList("bottom-tray-port-card__lock-overlay");
+                var icon = new Label("🔒");
+                icon.AddToClassList("bottom-tray-port-card__lock-icon");
+                overlay.Add(icon);
+                card.Add(overlay);
+            }
+
+            return card;
+        }
+
+        private static VisualElement BuildSpec(string icon, string value, bool alert = false)
+        {
+            var spec = new VisualElement();
+            spec.AddToClassList("bottom-tray-port-card__spec");
+            var iconLabel = new Label(icon);
+            iconLabel.AddToClassList("bottom-tray-port-card__spec-icon");
+            var valueLabel = new Label(value);
+            valueLabel.AddToClassList("bottom-tray-port-card__spec-value");
+            if (alert)
+            {
+                // Icon (⚔/★) glyphs are emoji presentation in Noto and don't tint
+                // with USS `color`. Only the value text is alert-colored.
+                valueLabel.AddToClassList("bottom-tray-port-card__spec-value--alert");
+            }
+            spec.Add(iconLabel);
+            spec.Add(valueLabel);
+            return spec;
+        }
+
+        private void UpdateStorageTabLabelOnly()
+        {
+            if (bottomTrayCatList == null || bottomTrayCatList.childCount == 0)
+            {
+                return;
+            }
+            VisualElement storageTab = bottomTrayCatList.ElementAt(0);
+            Label label = storageTab.Q<Label>(className: "bottom-tray-tab__label");
             if (label != null)
             {
                 label.text = currentStorageDisplay;
@@ -305,7 +485,7 @@ namespace FS1.Views.Main.Sections
             bool hasInventory = viewModel != null
                 && viewModel.Facilities.Any(f => f.State == EFacilityState.Inventory);
             int target = hasInventory ? 0 : 1;
-            if (buildCatalogCatList == null || buildCatalogCatList.childCount <= target)
+            if (bottomTrayCatList == null || bottomTrayCatList.childCount <= target)
             {
                 target = 0;
             }
@@ -313,6 +493,7 @@ namespace FS1.Views.Main.Sections
             if (target == selectedCategoryIndex)
             {
                 RebuildItems(selectedCategoryIndex);
+                ResetItemScroll();
                 return;
             }
 
@@ -323,29 +504,39 @@ namespace FS1.Views.Main.Sections
         {
             if (index == selectedCategoryIndex)
             {
+                ResetItemScroll();
                 return;
             }
 
-            if (selectedCategoryIndex >= 0 && selectedCategoryIndex < buildCatalogCatList.childCount)
+            if (selectedCategoryIndex >= 0 && selectedCategoryIndex < bottomTrayCatList.childCount)
             {
-                VisualElement prevTab = buildCatalogCatList.ElementAt(selectedCategoryIndex);
-                prevTab.RemoveFromClassList("build-catalog-tab--selected");
+                VisualElement prevTab = bottomTrayCatList.ElementAt(selectedCategoryIndex);
+                prevTab.RemoveFromClassList("bottom-tray-tab--selected");
             }
 
             selectedCategoryIndex = index;
 
-            if (selectedCategoryIndex >= 0 && selectedCategoryIndex < buildCatalogCatList.childCount)
+            if (selectedCategoryIndex >= 0 && selectedCategoryIndex < bottomTrayCatList.childCount)
             {
-                VisualElement nextTab = buildCatalogCatList.ElementAt(selectedCategoryIndex);
-                nextTab.AddToClassList("build-catalog-tab--selected");
+                VisualElement nextTab = bottomTrayCatList.ElementAt(selectedCategoryIndex);
+                nextTab.AddToClassList("bottom-tray-tab--selected");
             }
 
             RebuildItems(selectedCategoryIndex);
+            ResetItemScroll();
+        }
+
+        private void ResetItemScroll()
+        {
+            if (bottomTrayItemScroll != null)
+            {
+                bottomTrayItemScroll.scrollOffset = Vector2.zero;
+            }
         }
 
         private void RebuildItems(int categoryIndex)
         {
-            buildCatalogList.Clear();
+            bottomTrayList.Clear();
 
             if (categoryIndex == 0)
             {
@@ -354,12 +545,12 @@ namespace FS1.Views.Main.Sections
             }
 
             int catIdx = categoryIndex - 1;
-            if (buildCatalogCategories == null || catIdx < 0 || catIdx >= buildCatalogCategories.Count)
+            if (bottomTrayCategories == null || catIdx < 0 || catIdx >= bottomTrayCategories.Count)
             {
                 return;
             }
 
-            EConstructCategory cat = buildCatalogCategories[catIdx];
+            EConstructCategory cat = bottomTrayCategories[catIdx];
             if (!CmsEx.FacilitiesByCategory.TryGetValue(cat, out List<CmsFacilityRow> facilities))
             {
                 return;
@@ -367,10 +558,10 @@ namespace FS1.Views.Main.Sections
 
             foreach (CmsFacilityRow facility in facilities)
             {
-                VisualElement card = CreateItemCard(BuildCatalogItem(facility), false);
+                VisualElement card = CreateItemCard(MakeCatalogItem(facility), false);
                 CmsFacilityRow capturedFacility = facility;
                 card.RegisterCallback<ClickEvent>(_ => OnFacilityCardClicked(capturedFacility));
-                buildCatalogList.Add(card);
+                bottomTrayList.Add(card);
             }
         }
 
@@ -386,17 +577,17 @@ namespace FS1.Views.Main.Sections
                 {
                     continue;
                 }
-                CatalogItem item = BuildCatalogItem(row);
+                CatalogItem item = MakeCatalogItem(row);
                 item.Quantity = group.Count();
                 VisualElement card = CreateItemCard(item, true);
                 FacilityId firstId = group.First().Id;
                 card.RegisterCallback<ClickEvent>(_ =>
                     FacilityClickHandler.NotifyInventoryPlacementRequested(firstId));
-                buildCatalogList.Add(card);
+                bottomTrayList.Add(card);
             }
         }
 
-        private CatalogItem BuildCatalogItem(CmsFacilityRow facility)
+        private CatalogItem MakeCatalogItem(CmsFacilityRow facility)
         {
             string name = facility.ItemNoRow?.Name ?? string.Empty;
 
@@ -428,14 +619,14 @@ namespace FS1.Views.Main.Sections
         private static Button CreateCategoryTab(string displayName, bool selected)
         {
             var tab = new Button();
-            tab.AddToClassList("build-catalog-tab");
+            tab.AddToClassList("bottom-tray-tab");
             if (selected)
             {
-                tab.AddToClassList("build-catalog-tab--selected");
+                tab.AddToClassList("bottom-tray-tab--selected");
             }
 
             var label = new Label(displayName);
-            label.AddToClassList("build-catalog-tab__label");
+            label.AddToClassList("bottom-tray-tab__label");
 
             tab.Add(label);
             return tab;
@@ -444,29 +635,29 @@ namespace FS1.Views.Main.Sections
         private static VisualElement CreateItemCard(CatalogItem item, bool isStorage)
         {
             var card = new VisualElement();
-            card.AddToClassList("build-catalog-card");
+            card.AddToClassList("bottom-tray-card");
 
             var iconWrap = new VisualElement();
-            iconWrap.AddToClassList("build-catalog-card__icon-wrap");
+            iconWrap.AddToClassList("bottom-tray-card__icon-wrap");
             if (item.FacilityTexture != null)
             {
                 iconWrap.style.backgroundImage = new StyleBackground(Background.FromTexture2D(item.FacilityTexture));
             }
 
             var info = new VisualElement();
-            info.AddToClassList("build-catalog-card__info");
+            info.AddToClassList("bottom-tray-card__info");
 
             var name = new Label(item.Name);
-            name.AddToClassList("build-catalog-card__name");
+            name.AddToClassList("bottom-tray-card__name");
 
             var costRow = new VisualElement();
-            costRow.AddToClassList("build-catalog-card__cost-row");
+            costRow.AddToClassList("bottom-tray-card__cost-row");
 
             var coinBadge = new VisualElement();
-            coinBadge.AddToClassList("build-catalog-card__coin-badge");
+            coinBadge.AddToClassList("bottom-tray-card__coin-badge");
 
             var costLabel = new Label();
-            costLabel.AddToClassList("build-catalog-card__cost-label");
+            costLabel.AddToClassList("bottom-tray-card__cost-label");
 
             if (isStorage)
             {
@@ -492,46 +683,54 @@ namespace FS1.Views.Main.Sections
             return card;
         }
 
-        // BuildCatalog-specific input lock: while the user is interacting with
+        // BottomTray-specific input lock: while the user is interacting with
         // the horizontal scroll, suppress gameplay shortcuts that would otherwise
         // fire from the same pointer (camera pan, facility click, etc.).
-        private void RegisterBuildCatalogInteractionTracking(ScrollView scrollView)
+        private void RegisterBottomTrayInteractionTracking(ScrollView scrollView)
         {
             scrollView.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.pointerType == UnityEngine.UIElements.PointerType.touch) return;
-                interaction?.SetPointerDownOnBuildCatalog(true);
+                interaction?.SetPointerDownOnBottomTray(true);
             }, TrickleDown.TrickleDown);
 
             scrollView.RegisterCallback<PointerUpEvent>(_ =>
-                interaction?.SetPointerDownOnBuildCatalog(false));
+                interaction?.SetPointerDownOnBottomTray(false));
             scrollView.RegisterCallback<PointerCancelEvent>(_ =>
-                interaction?.SetPointerDownOnBuildCatalog(false));
+                interaction?.SetPointerDownOnBottomTray(false));
         }
 
         private void OnStorageVersionChanged(int _)
         {
             if (selectedCategoryIndex == 0
-                && buildCatalogList != null
-                && viewModel.IsBuildCatalogOpen.Value)
+                && bottomTrayList != null
+                && viewModel.IsBottomTrayOpen.Value)
             {
                 RebuildItems(0);
             }
         }
 
-        private void OnBuildCatalogOpenChanged(bool isOpen)
+        private void OnBottomTrayOpenChanged(bool isOpen)
         {
-            if (buildCatalogPanel != null)
+            if (bottomTrayPanel != null)
             {
-                buildCatalogPanel.EnableInClassList("hidden", !isOpen);
+                bottomTrayPanel.EnableInClassList("hidden", !isOpen);
             }
 
-            // Default-selection only on transition false→true.
-            if (isOpen && !wasBuildCatalogOpen)
+            // Repopulate + default-select on transition false→true so the
+            // panel reflects the current Mode (Build vs PortList) each open.
+            // Service order is SetMode → SetOpen, so Mode.ValueChanged fires
+            // while the tray is still closed and OnModeChanged short-circuits.
+            // Populating here is the catch-all that runs after both events.
+            if (isOpen && !wasBottomTrayOpen)
             {
-                ApplyDefaultSelection();
+                PopulateBottomTray();
+                if (viewModel.Mode.Value == BottomTrayMode.Build)
+                {
+                    ApplyDefaultSelection();
+                }
             }
-            wasBuildCatalogOpen = isOpen;
+            wasBottomTrayOpen = isOpen;
         }
 
         private async void OnFacilityCardClicked(CmsFacilityRow facility)

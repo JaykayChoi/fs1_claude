@@ -8,7 +8,7 @@ namespace FS1.Game.Ocean
 {
     public sealed class PortMarkerManager : MonoBehaviour
     {
-        public event Action<CmsPortRow> PortClicked;
+        public event Action<CmsPortRow, bool> PortClicked;
 
         [SerializeField]
         private GameObject markerPrefab;
@@ -52,12 +52,18 @@ namespace FS1.Game.Ocean
 
                 var clickHandler = go.GetComponent<PortMarkerClickHandler>()
                                 ?? go.AddComponent<PortMarkerClickHandler>();
-                clickHandler.Bind(port, p => PortClicked?.Invoke(p));
+                clickHandler.Bind(port, p => PortClicked?.Invoke(p, false));
 
                 var label = go.GetComponentInChildren<TMP_Text>();
                 if (label != null) label.text = port.Name;
                 markers.Add((rect, label, port));
             }
+        }
+
+        public void RaisePortClicked(CmsPortRow port, bool fromTray = false)
+        {
+            if (port == null) return;
+            PortClicked?.Invoke(port, fromTray);
         }
 
         private void LateUpdate()

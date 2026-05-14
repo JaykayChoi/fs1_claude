@@ -1,20 +1,25 @@
 namespace FS1.Models.Application
 {
-    public sealed class BuildCatalogService : IBuildCatalogService
+    public sealed class BottomTrayService : IBottomTrayService
     {
-        private const string BlockerKey = "BuildCatalog";
+        private const string BlockerKey = "BottomTray";
 
-        private readonly IBuildCatalogState state;
+        private readonly IBottomTrayState state;
         private readonly IGameplayInputBlockState input;
 
-        public BuildCatalogService(IBuildCatalogState state, IGameplayInputBlockState input)
+        public BottomTrayService(IBottomTrayState state, IGameplayInputBlockState input)
         {
             this.state = state;
             this.input = input;
         }
 
-        public void Open()
+        public void OpenBuild() => Open(BottomTrayMode.Build);
+
+        public void OpenPortList() => Open(BottomTrayMode.PortList);
+
+        private void Open(BottomTrayMode mode)
         {
+            state.SetMode(mode);
             state.SetOpen(true);
             input.SetMovementBlocker(BlockerKey, true);
             input.SetCameraDragForce(BlockerKey, true);

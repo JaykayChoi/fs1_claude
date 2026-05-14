@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Base;
@@ -15,8 +14,8 @@ namespace FS1.ViewModels.Main
     {
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
-        private readonly IBuildCatalogService buildCatalogService;
-        private readonly IReadOnlyBuildCatalogState buildCatalogState;
+        private readonly IBottomTrayService bottomTrayService;
+        private readonly IReadOnlyBottomTrayState bottomTrayState;
         private readonly IFacilityStore facilityStore;
         private readonly IItemStore itemStore;
 
@@ -26,36 +25,56 @@ namespace FS1.ViewModels.Main
         public ReactiveProperty<string> QuestGoal { get; } = new ReactiveProperty<string>("— 퀘스트를 수락하세요.");
         public ReactiveProperty<string> QuestSub { get; } = new ReactiveProperty<string>("");
 
-        public IReadOnlyReactiveProperty<bool> IsBuildCatalogOpen => buildCatalogState.IsOpen;
+        public IReadOnlyReactiveProperty<bool> IsBottomTrayOpen => bottomTrayState.IsOpen;
+        public IReadOnlyReactiveProperty<BottomTrayMode> Mode => bottomTrayState.Mode;
 
         private readonly ReactiveProperty<int> storageVersion = new ReactiveProperty<int>(0);
         public IReadOnlyReactiveProperty<int> StorageVersion => storageVersion;
 
         public ReactiveProperty<bool> IsExpandRowOpen { get; } = new ReactiveProperty<bool>(false);
 
-        public void RestoreBuildCatalogOpen(bool isOpen)
+        public void RestoreBottomTrayOpen(bool isOpen, BottomTrayMode mode, int categoryIndex)
         {
+            string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (mode == BottomTrayMode.PortList && activeScene != "OceanScene")
+            {
+                bottomTrayService.Close();
+                return;
+            }
+            if (mode == BottomTrayMode.Build && activeScene != "HomesteadScene")
+            {
+                bottomTrayService.Close();
+                return;
+            }
+
             if (isOpen)
             {
-                buildCatalogService.Open();
+                if (mode == BottomTrayMode.Build)
+                {
+                    bottomTrayService.OpenBuild();
+                }
+                else
+                {
+                    bottomTrayService.OpenPortList();
+                }
             }
             else
             {
-                buildCatalogService.Close();
+                bottomTrayService.Close();
             }
         }
 
         public MainViewModel(
             NetworkEventBus eventBus, ILobbyClient lobby,
-            IBuildCatalogService buildCatalogService,
-            IReadOnlyBuildCatalogState buildCatalogState,
+            IBottomTrayService bottomTrayService,
+            IReadOnlyBottomTrayState bottomTrayState,
             IFacilityStore facilityStore,
             IItemStore itemStore)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
-            this.buildCatalogService = buildCatalogService;
-            this.buildCatalogState = buildCatalogState;
+            this.bottomTrayService = bottomTrayService;
+            this.bottomTrayState = bottomTrayState;
             this.facilityStore = facilityStore;
             this.itemStore = itemStore;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
@@ -109,13 +128,17 @@ namespace FS1.ViewModels.Main
 
         public void OnConstructClicked()
         {
-            buildCatalogService.Open();
+            bottomTrayService.OpenBuild();
         }
 
-        public void OnBuildCatalogBackClicked()
+        public void OnBottomTrayBackClicked()
         {
-            buildCatalogService.Close();
+            bottomTrayService.Close();
         }
+
+        public void OpenBottomTrayForBuild() => bottomTrayService.OpenBuild();
+
+        public void OpenBottomTrayForPortList() => bottomTrayService.OpenPortList();
 
         public void OnChatSendClicked()
         {

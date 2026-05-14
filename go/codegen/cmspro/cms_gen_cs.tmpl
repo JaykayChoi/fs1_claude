@@ -240,7 +240,13 @@ namespace FS1.Cms
                 foreach (var target in row.{{$upperFieldName}})
                 {
                     var fkRow = {{camel .GetFKName}}Table.GetRow(target);
-                    if (fkRow != null) row.{{$upperFieldName}}Rows.Add(fkRow);
+                    if (fkRow != null)
+                    {
+                        row.{{$upperFieldName}}Rows.Add(fkRow);
+                        {{- if .IsBackRef}}
+                        fkRow.{{upper $name}}{{upper $info.GetIdName}}Rows.Add(row);
+                        {{- end}}
+                    }
                 }
                     {{- else}}
                         {{- if .IsNullable}}
@@ -248,6 +254,12 @@ namespace FS1.Cms
                         {{- end}}
                 {
                     row.{{$upperFieldName}}Row = {{camel .GetFKName}}Table.GetRow(row.{{$upperFieldName}});
+                    {{- if .IsBackRef}}
+                    if (row.{{$upperFieldName}}Row != null)
+                    {
+                        row.{{$upperFieldName}}Row.{{upper $name}}{{upper $info.GetIdName}}Rows.Add(row);
+                    }
+                    {{- end}}
                 }
                     {{- end}}
                 {{- end}}

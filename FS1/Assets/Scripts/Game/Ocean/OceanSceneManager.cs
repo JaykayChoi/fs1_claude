@@ -6,6 +6,7 @@ using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Config;
 using FS1.Game.Ocean.Rendering;
+using FS1.Models.Application;
 using UnityEngine;
 using VContainer;
 
@@ -45,6 +46,7 @@ namespace FS1.Game.Ocean
 
         private IAssetLoader assetLoader;
         private ICmsProvider cmsProvider;
+        private IPortNavigationService portNavigationService;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
@@ -53,10 +55,11 @@ namespace FS1.Game.Ocean
         private bool[] reachableNavigableMask;
 
         [Inject]
-        public void Construct(IAssetLoader assetLoader, ICmsProvider cmsProvider)
+        public void Construct(IAssetLoader assetLoader, ICmsProvider cmsProvider, IPortNavigationService portNavigationService)
         {
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
+            this.portNavigationService = portNavigationService;
         }
 
         private async UniTaskVoid Start()
@@ -133,6 +136,7 @@ namespace FS1.Game.Ocean
                 portMarkerManager.PortClicked += HandlePortClicked;
                 shipRenderer.Init(shipController, oceanCamera, shipSprite);
                 shipController.PathCompleted += HandleShipArrived;
+                portNavigationService.NavigateRequested += HandleNavigateRequested;
             }
             catch (OperationCanceledException)
             {
@@ -172,7 +176,7 @@ namespace FS1.Game.Ocean
             }
         }
 
-        private void HandlePortClicked(CmsPortRow port)
+        private void HandlePortClicked(CmsPortRow port, bool fromTray)
         {
             // Pass the port's raw tile straight to the pathfinder; it will snap to the
             // nearest 2x2-navigable tile within `snapRadius`. Per-port overrides in CMS
@@ -190,12 +194,23 @@ namespace FS1.Game.Ocean
             {
                 pendingPort = port;
                 shipController.SetPath(path);
-                oceanCamera.ResetPan();
-                Debug.Log($"[OceanSceneManager] Heading to port '{port.Name}' at ({port.PosX}, {port.PosY}). snapRadius={snapRadius}");
+                // Tray-driven navigation: CenterPortAt already set the pan; preserve it.
+                if (!fromTray)
+                {
+                    oceanCamera.ResetPan();
+                }
             }
             else
             {
                 pendingPort = null;
+                // Tray navigation enters absolute camera mode BEFORE pathfinding runs
+                // (HandleNavigateRequested → CenterPortAt → RaisePortClicked). If the
+                // path lookup fails, drop absolute mode so the camera doesn't get
+                // stranded at an unreachable port.
+                if (fromTray)
+                {
+                    oceanCamera.ResetPan();
+                }
                 Debug.LogWarning($"[OceanSceneManager] No path to port '{port.Name}' at ({port.PosX}, {port.PosY}) with snapRadius={snapRadius}");
             }
         }
@@ -203,9 +218,7 @@ namespace FS1.Game.Ocean
         private void HandleShipArrived()
         {
             if (pendingPort == null) return;
-            var p = pendingPort;
             pendingPort = null;
-            Debug.Log($"[OceanSceneManager] Arrived at sea tile {shipController.Position}. Attempting port entry: '{p.Name}' ({p.PosX}, {p.PosY}).");
         }
 
         private Vector2 FindNearestSeaPosition(Vector2 pos, int searchRadius = 15)
@@ -259,6 +272,13 @@ namespace FS1.Game.Ocean
             return best;
         }
 
+        private void HandleNavigateRequested(CmsPortRow port)
+        {
+            if (port == null) return;
+            oceanCamera.CenterPortAt(new Vector2(port.PosX, port.PosY), 0.92f);
+            portMarkerManager.RaisePortClicked(port, fromTray: true);
+        }
+
         private void OnDestroy()
         {
             if (oceanCamera != null)
@@ -267,6 +287,8 @@ namespace FS1.Game.Ocean
                 portMarkerManager.PortClicked -= HandlePortClicked;
             if (shipController != null)
                 shipController.PathCompleted -= HandleShipArrived;
+            if (portNavigationService != null)
+                portNavigationService.NavigateRequested -= HandleNavigateRequested;
         }
     }
 }

@@ -17,7 +17,7 @@ namespace FS1.Models.Application
 
     public sealed class BuildPlacementService : IBuildPlacementService
     {
-        private const string BlockerKey = "BuildCatalog";
+        private const string BlockerKey = "BuildPlacement";
 
         private readonly IBuildPlacementState state;
         private readonly IGridCoordinateService grid;
@@ -89,10 +89,6 @@ namespace FS1.Models.Application
             BoundsInt footprint = grid.MakeFootprintBounds(
                 cell, new Vector2Int(row.Width, row.Height));
             passability.Block(footprint);
-
-            // Facility-store add is the responsibility of the network/store
-            // pipeline; this service just records the local placement state.
-            // The build/placement network request lives outside v1 scope.
 
             Cancel();
             return true;

@@ -6,26 +6,26 @@ namespace FS1.Models.Application
     public sealed class FacilityEditService : IFacilityEditService
     {
         private readonly IFacilityEditState state;
-        private readonly IBuildCatalogService buildCatalogService;
+        private readonly IBottomTrayService bottomTrayService;
 
-        public FacilityEditService(IFacilityEditState state, IBuildCatalogService buildCatalogService)
+        public FacilityEditService(IFacilityEditState state, IBottomTrayService bottomTrayService)
         {
             this.state = state;
-            this.buildCatalogService = buildCatalogService;
+            this.bottomTrayService = bottomTrayService;
         }
 
         public void Enter(FacilityId facilityId)
         {
             state.SetEditingFacilityId(facilityId);
             state.SetEditing(true);
-            buildCatalogService.Open();
+            bottomTrayService.OpenBuild();
         }
 
         public void Exit()
         {
             state.SetEditing(false);
             state.SetEditingFacilityId(default);
-            // Build catalog intentionally NOT closed — stays open after edit mode ends.
+            // Bottom tray intentionally NOT closed — stays open after edit mode ends.
         }
 
         public void SetEditCircle(Vector2 center, float radius)

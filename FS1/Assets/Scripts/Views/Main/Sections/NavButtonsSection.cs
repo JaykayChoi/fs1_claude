@@ -1,6 +1,7 @@
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.Core.Navigation;
+using FS1.Models.Application;
 using FS1.ViewModels.Main;
 
 namespace FS1.Views.Main.Sections
@@ -8,6 +9,7 @@ namespace FS1.Views.Main.Sections
     public sealed class NavButtonsSection : MainViewSection
     {
         private readonly IGameSceneService gameScene;
+        private readonly IBottomTrayService bottomTrayService;
 
         private Button constructButton;
         private Button oceanButton;
@@ -19,10 +21,11 @@ namespace FS1.Views.Main.Sections
         private VisualElement homesteadCol;
         private VisualElement portListCol;
 
-        public NavButtonsSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene)
+        public NavButtonsSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene, IBottomTrayService bottomTrayService)
             : base(root, viewModel)
         {
             this.gameScene = gameScene;
+            this.bottomTrayService = bottomTrayService;
         }
 
         public override void Setup()
@@ -58,7 +61,7 @@ namespace FS1.Views.Main.Sections
             if (oceanButton != null) oceanButton.clicked += OnOceanButtonClicked;
             if (homesteadButton != null) homesteadButton.clicked += OnHomesteadButtonClicked;
             if (portListButton != null) portListButton.clicked += OnPortListButtonClicked;
-            viewModel.IsBuildCatalogOpen.ValueChanged += OnBuildCatalogOpenChanged;
+            viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
         }
 
         private void UnbindEvents()
@@ -67,7 +70,7 @@ namespace FS1.Views.Main.Sections
             if (oceanButton != null) oceanButton.clicked -= OnOceanButtonClicked;
             if (homesteadButton != null) homesteadButton.clicked -= OnHomesteadButtonClicked;
             if (portListButton != null) portListButton.clicked -= OnPortListButtonClicked;
-            viewModel.IsBuildCatalogOpen.ValueChanged -= OnBuildCatalogOpenChanged;
+            viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
         }
 
         private void OnOceanButtonClicked() => gameScene.LoadOcean();
@@ -76,10 +79,10 @@ namespace FS1.Views.Main.Sections
 
         private void OnPortListButtonClicked()
         {
-            // TODO: open port list popup
+            bottomTrayService.OpenPortList();
         }
 
-        private void OnBuildCatalogOpenChanged(bool _)
+        private void OnBottomTrayOpenChanged(bool _)
         {
             RefreshNavigationButtonVisibility();
         }
@@ -94,7 +97,7 @@ namespace FS1.Views.Main.Sections
             string sceneName = SceneManager.GetActiveScene().name;
             bool inHome = sceneName == "HomesteadScene";
             bool inOcean = sceneName == "OceanScene";
-            bool catalogOpen = viewModel != null && viewModel.IsBuildCatalogOpen.Value;
+            bool catalogOpen = viewModel != null && viewModel.IsBottomTrayOpen.Value;
 
             if (harvestAllCol != null)
             {
@@ -113,12 +116,12 @@ namespace FS1.Views.Main.Sections
 
             if (homesteadCol != null)
             {
-                homesteadCol.EnableInClassList("hidden", !inOcean);
+                homesteadCol.EnableInClassList("hidden", !inOcean || catalogOpen);
             }
 
             if (portListCol != null)
             {
-                portListCol.EnableInClassList("hidden", !inOcean);
+                portListCol.EnableInClassList("hidden", !inOcean || catalogOpen);
             }
         }
     }

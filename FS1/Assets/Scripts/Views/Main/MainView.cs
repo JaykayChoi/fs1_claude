@@ -30,14 +30,17 @@ namespace FS1.Views.Main
         private IInteractionState interaction;
         private IReadOnlyFacilityEditState facilityEditState;
         private IAssetLoader assetLoader;
+        private ICmsProvider cmsProvider;
+        private IBottomTrayService bottomTrayService;
+        private IPortNavigationService portNavigationService;
 
         private HudHeaderSection hudHeader;
         private ChatSection chat;
         private NavButtonsSection navButtons;
-        private BuildCatalogSection buildCatalog;
+        private BottomTraySection bottomTray;
 
         [Inject]
-        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader)
+        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService)
         {
             this.viewModel = viewModel;
             this.popupManager = popupManager;
@@ -47,6 +50,9 @@ namespace FS1.Views.Main
             this.interaction = interaction;
             this.facilityEditState = facilityEditState;
             this.assetLoader = assetLoader;
+            this.cmsProvider = cmsProvider;
+            this.bottomTrayService = bottomTrayService;
+            this.portNavigationService = portNavigationService;
         }
 
         private void Start()
@@ -64,13 +70,13 @@ namespace FS1.Views.Main
 
             hudHeader = new HudHeaderSection(root, viewModel);
             chat = new ChatSection(root, viewModel);
-            navButtons = new NavButtonsSection(root, viewModel, gameScene);
-            buildCatalog = new BuildCatalogSection(root, viewModel, interaction, assetLoader, storageLabel);
+            navButtons = new NavButtonsSection(root, viewModel, gameScene, bottomTrayService);
+            bottomTray = new BottomTraySection(root, viewModel, interaction, assetLoader, storageLabel, cmsProvider, portNavigationService);
 
             hudHeader.Setup();
             chat.Setup();
             navButtons.Setup();
-            buildCatalog.Setup();
+            bottomTray.Setup();
         }
 
         private void OnDestroy()
@@ -81,7 +87,7 @@ namespace FS1.Views.Main
             hudHeader?.Teardown();
             chat?.Teardown();
             navButtons?.Teardown();
-            buildCatalog?.Teardown();
+            bottomTray?.Teardown();
         }
 
         private void Update()
@@ -109,22 +115,22 @@ namespace FS1.Views.Main
             hudHeader?.OnLocaleChanged();
             chat?.OnLocaleChanged();
             navButtons?.OnLocaleChanged();
-            buildCatalog?.OnLocaleChanged();
+            bottomTray?.OnLocaleChanged();
         }
 
         protected override void OnEnterHud(object shortcut)
         {
-            buildCatalog?.RestoreShortcut(shortcut);
+            bottomTray?.RestoreShortcut(shortcut);
         }
 
         protected override object OnLeaveHud()
         {
-            return buildCatalog?.GetShortcut();
+            return bottomTray?.GetShortcut();
         }
 
         public override bool OnBackRequested()
         {
-            return buildCatalog != null && buildCatalog.OnBackRequested();
+            return bottomTray != null && bottomTray.OnBackRequested();
         }
 
         private void OnFacilityClicked(FacilityId facilityId)

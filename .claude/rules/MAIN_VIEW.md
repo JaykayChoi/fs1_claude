@@ -35,7 +35,16 @@ public abstract class MainViewSection
 | `HudHeaderSection` | profile / quest / top-right buttons (unfold, event, mail, inven, extra menu) + expand-row visual |
 | `ChatSection` | chat panel + channel dropdown + 3-stage chat-msgs toggle |
 | `NavButtonsSection` | construct / ocean / homestead / port buttons + scene-and-catalog-aware column visibility + `SceneManager.sceneLoaded` subscription |
-| `BuildCatalogSection` | Storage tab + EConstructCategory tabs + drag-scroll + `BuyFacilityAsync` + `MainViewShortcut` save/restore + `OnBackRequested` |
+| `BottomTraySection` | Storage sentinel + EConstructCategory tabs (Build mode) or Region tabs (PortList mode) + drag-scroll + `BuyFacilityAsync` + `Shortcut` save/restore + `OnBackRequested` |
+
+## Bottom Tray Modes
+
+| Mode | Categories | Element source | Notes |
+|------|-----------|----------------|-------|
+| `Build` | Storage sentinel + EConstructCategory | `CmsFacilityRow` per category | Used in HomesteadScene |
+| `PortList` | Region tabs ordered by `Region.No` | `Region.PortNoRows` (CmsPortRow) | Used in OceanScene; no Storage tab |
+
+Population branches inside `BottomTraySection.PopulateBottomTray()` on `BottomTrayMode`. The shared `BottomTrayState` + `BottomTrayService` provide the single open/close + blocker-key contract (`"BottomTray"`).
 
 ## Section lifecycle contract
 

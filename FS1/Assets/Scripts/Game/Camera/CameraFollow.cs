@@ -84,7 +84,7 @@ namespace FS1.Game.Camera
 
         // Renamed from ForceDragPan: this flag suppresses auto-follow (camera tracking the
         // player target). It does NOT actively force drag panning. Set by GameplayInputBinder
-        // when BuildCatalog is open so the camera stays where the user placed it.
+        // when the bottom tray is open so the camera stays where the user placed it.
         public bool IsAutoFollowSuppressed { get; set; }
 
         private IInteractionState interaction;
@@ -274,7 +274,7 @@ namespace FS1.Game.Camera
             {
                 Vector2 mousePos = Mouse.current.position.ReadValue();
                 if (Mouse.current.leftButton.wasPressedThisFrame
-                    && !(interaction != null && interaction.IsPointerDownOnBuildCatalog.Value)
+                    && !(interaction != null && interaction.IsPointerDownOnBottomTray.Value)
                     && !FacilityClickHandler.IsPointerOverUIToolkit(mousePos))
                 {
                     dragPanOrigin = mousePos;
@@ -329,7 +329,7 @@ namespace FS1.Game.Camera
 
                     Vector2 touchPos = singleTouch.position.ReadValue();
                     if (phase == UnityEngine.InputSystem.TouchPhase.Began
-                        && !(interaction != null && interaction.IsPointerDownOnBuildCatalog.Value)
+                        && !(interaction != null && interaction.IsPointerDownOnBottomTray.Value)
                         && !FacilityClickHandler.IsPointerOverUIToolkit(touchPos))
                     {
                         dragPanOrigin = touchPos;

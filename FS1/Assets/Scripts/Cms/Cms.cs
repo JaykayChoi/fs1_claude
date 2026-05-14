@@ -858,11 +858,18 @@ namespace FS1.Cms
             {
                 {
                     row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                    if (row.ItemNoRow != null)
+                    {
+                        row.ItemNoRow.CrewNoRows.Add(row);
+                    }
                 }
                 foreach (var target in row.AssignableFacilities)
                 {
                     var fkRow = facilityTable.GetRow(target);
-                    if (fkRow != null) row.AssignableFacilitiesRows.Add(fkRow);
+                    if (fkRow != null)
+                    {
+                        row.AssignableFacilitiesRows.Add(fkRow);
+                    }
                 }
             }
             foreach (var row in defaultFacilityTable.GetAllRows())
@@ -881,20 +888,35 @@ namespace FS1.Cms
             {
                 {
                     row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                    if (row.ItemNoRow != null)
+                    {
+                        row.ItemNoRow.FacilityNoRows.Add(row);
+                    }
                 }
                 foreach (var target in row.MaterialItemNos)
                 {
                     var fkRow = itemTable.GetRow(target);
-                    if (fkRow != null) row.MaterialItemNosRows.Add(fkRow);
+                    if (fkRow != null)
+                    {
+                        row.MaterialItemNosRows.Add(fkRow);
+                    }
                 }
             }
             foreach (var row in goodsTable.GetAllRows())
             {
                 {
                     row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                    if (row.ItemNoRow != null)
+                    {
+                        row.ItemNoRow.GoodsNoRows.Add(row);
+                    }
                 }
                 {
                     row.FacilityNoRow = facilityTable.GetRow(row.FacilityNo);
+                    if (row.FacilityNoRow != null)
+                    {
+                        row.FacilityNoRow.GoodsNoRows.Add(row);
+                    }
                 }
                 {
                     row.ProductItemNoRow = itemTable.GetRow(row.ProductItemNo);
@@ -902,7 +924,10 @@ namespace FS1.Cms
                 foreach (var target in row.MaterialItemNos)
                 {
                     var fkRow = itemTable.GetRow(target);
-                    if (fkRow != null) row.MaterialItemNosRows.Add(fkRow);
+                    if (fkRow != null)
+                    {
+                        row.MaterialItemNosRows.Add(fkRow);
+                    }
                 }
             }
             foreach (var row in itemTable.GetAllRows())
@@ -910,6 +935,10 @@ namespace FS1.Cms
                 if (row.ItemBoxNo != 0)
                 {
                     row.ItemBoxNoRow = itemBoxTable.GetRow(row.ItemBoxNo);
+                    if (row.ItemBoxNoRow != null)
+                    {
+                        row.ItemBoxNoRow.ItemNoRows.Add(row);
+                    }
                 }
             }
             foreach (var row in itemBoxTable.GetAllRows())
@@ -917,13 +946,20 @@ namespace FS1.Cms
                 foreach (var target in row.ExchangeItemNo)
                 {
                     var fkRow = itemTable.GetRow(target);
-                    if (fkRow != null) row.ExchangeItemNoRows.Add(fkRow);
+                    if (fkRow != null)
+                    {
+                        row.ExchangeItemNoRows.Add(fkRow);
+                    }
                 }
             }
             foreach (var row in portTable.GetAllRows())
             {
                 {
                     row.RegionNoRow = regionTable.GetRow(row.RegionNo);
+                    if (row.RegionNoRow != null)
+                    {
+                        row.RegionNoRow.PortNoRows.Add(row);
+                    }
                 }
             }
             foreach (var row in regionTable.GetAllRows())

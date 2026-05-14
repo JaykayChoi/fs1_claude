@@ -152,11 +152,11 @@ namespace FS1.Core.DI
             builder.Register<ProductionPopupFactory>(Lifetime.Singleton);
 
             // Application State / Services — Singleton, sit between ViewModels and
-            // Stores. Owns global UI-mode flags (BuildCatalog open, gameplay input
+            // Stores. Owns global UI-mode flags (BottomTray open, gameplay input
             // blockers) so ViewModels stay narrow Presentation layer.
-            builder.Register<BuildCatalogState>(Lifetime.Singleton)
-                .As<IReadOnlyBuildCatalogState>()
-                .As<IBuildCatalogState>()
+            builder.Register<BottomTrayState>(Lifetime.Singleton)
+                .As<IReadOnlyBottomTrayState>()
+                .As<IBottomTrayState>()
                 .AsSelf();
             builder.Register<GameplayInputBlockState>(Lifetime.Singleton)
                 .As<IReadOnlyGameplayInputBlockState>()
@@ -164,8 +164,8 @@ namespace FS1.Core.DI
                 .AsSelf();
             builder.Register<ServerErrorService>(Lifetime.Singleton);
 
-            builder.Register<BuildCatalogService>(Lifetime.Singleton)
-                .As<IBuildCatalogService>().AsSelf();
+            builder.Register<BottomTrayService>(Lifetime.Singleton)
+                .As<IBottomTrayService>().AsSelf();
             builder.Register<FacilityEditState>(Lifetime.Singleton)
                 .As<IReadOnlyFacilityEditState>()
                 .As<IFacilityEditState>()
@@ -175,6 +175,9 @@ namespace FS1.Core.DI
             builder.Register<InteractionState>(Lifetime.Singleton)
                 .As<IReadOnlyInteractionState>()
                 .As<IInteractionState>()
+                .AsSelf();
+            builder.Register<PortNavigationService>(Lifetime.Singleton)
+                .As<IPortNavigationService>()
                 .AsSelf();
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into

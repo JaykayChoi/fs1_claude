@@ -108,7 +108,7 @@ namespace FS1.Game.World.Homestead
                 }
 
                 // Also check explicit "ui-block" overlay elements that cover world areas
-                // (e.g. the BuildCatalog panel background).
+                // (e.g. the bottom tray panel background).
                 foreach (VisualElement blocker in root.Query<VisualElement>(className: "ui-block").ToList())
                 {
                     if (blocker.worldBound.Contains(panelPos))
@@ -122,7 +122,7 @@ namespace FS1.Game.World.Homestead
 
         private IInteractionState interaction;
         private IReadOnlyFacilityEditState facilityEditState;
-        private IReadOnlyBuildCatalogState buildCatalogState;
+        private IReadOnlyBottomTrayState bottomTrayState;
         private IReadOnlyBuildPlacementState buildPlacementState;
 
         private FacilityId facilityId;
@@ -147,12 +147,12 @@ namespace FS1.Game.World.Homestead
         public void Construct(
             IInteractionState interaction,
             IReadOnlyFacilityEditState facilityEditState,
-            IReadOnlyBuildCatalogState buildCatalogState,
+            IReadOnlyBottomTrayState bottomTrayState,
             IReadOnlyBuildPlacementState buildPlacementState)
         {
             this.interaction = interaction;
             this.facilityEditState = facilityEditState;
-            this.buildCatalogState = buildCatalogState;
+            this.bottomTrayState = bottomTrayState;
             this.buildPlacementState = buildPlacementState;
         }
 
@@ -227,10 +227,10 @@ namespace FS1.Game.World.Homestead
                 Vector2 worldPos = mainCamera.ScreenToWorldPoint(mouseScreenPos);
                 if (sr != null && sr.bounds.Contains(new Vector3(worldPos.x, worldPos.y, sr.bounds.center.z)))
                 {
-                    bool buildCatalogOpen = buildCatalogState != null && buildCatalogState.IsOpen.Value;
-                    if (buildCatalogOpen)
+                    bool bottomTrayOpen = bottomTrayState != null && bottomTrayState.IsOpen.Value;
+                    if (bottomTrayOpen)
                     {
-                        // BuildCatalog is open: a press on a facility triggers long-press
+                        // Bottom tray is open: a press on a facility triggers long-press
                         // immediately (no hold delay) to enter edit mode right away.
                         longPressTriggered = true;
                         FacilityLongPressed?.Invoke(facilityId);
@@ -322,7 +322,7 @@ namespace FS1.Game.World.Homestead
             Vector2 mouseScreenPos, bool overUI)
         {
             // Start dragging on fresh press OR when edit mode activated while button is
-            // already held (e.g. BuildCatalog open + immediate long-press path above).
+            // already held (e.g. bottom tray open + immediate long-press path above).
             // Drag area is the full edit circle, not just the sprite bounds.
             //
             // IsDragBlockedByButton is set each frame by FacilityEditCircularUI via

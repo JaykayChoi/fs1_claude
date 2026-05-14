@@ -50,7 +50,7 @@ namespace FS1.Views.Main.Sections
             if (chatSendButton != null) chatSendButton.clicked += viewModel.OnChatSendClicked;
             if (chatToggleButton != null) chatToggleButton.clicked += OnChatToggleClicked;
             if (chatChannelButton != null) chatChannelButton.clicked += OnChatChannelButtonClicked;
-            viewModel.IsBuildCatalogOpen.ValueChanged += OnBuildCatalogOpenChanged;
+            viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
         }
 
         private void UnbindEvents()
@@ -58,7 +58,7 @@ namespace FS1.Views.Main.Sections
             if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
             if (chatToggleButton != null) chatToggleButton.clicked -= OnChatToggleClicked;
             if (chatChannelButton != null) chatChannelButton.clicked -= OnChatChannelButtonClicked;
-            viewModel.IsBuildCatalogOpen.ValueChanged -= OnBuildCatalogOpenChanged;
+            viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
         }
 
         private void OnChatToggleClicked()
@@ -113,7 +113,7 @@ namespace FS1.Views.Main.Sections
             chatChannelDropdown.ToggleInClassList("hidden");
         }
 
-        private void OnBuildCatalogOpenChanged(bool isOpen)
+        private void OnBottomTrayOpenChanged(bool isOpen)
         {
             if (chatPanel != null)
             {

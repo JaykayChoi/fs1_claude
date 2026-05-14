@@ -138,28 +138,28 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Build Catalog (shown when construct button clicked) -->
-        <ui:VisualElement name="main-hud__build-catalog" class="main-hud__build-catalog hidden">
-            <ui:Button name="main-hud__build-catalog-back" class="main-hud__build-catalog-back">
-                <ui:Label class="main-hud__build-catalog-back-icon" text="&#xAB;" picking-mode="Ignore" />
+        <!-- Bottom Tray (shown when construct button clicked) -->
+        <ui:VisualElement name="main-hud__bottom-tray" class="main-hud__bottom-tray hidden">
+            <ui:Button name="main-hud__bottom-tray-back" class="main-hud__bottom-tray-back">
+                <ui:Label class="main-hud__bottom-tray-back-icon" text="&#xAB;" picking-mode="Ignore" />
             </ui:Button>
-            <ui:VisualElement class="main-hud__build-catalog-right" picking-mode="Ignore">
-                <ui:ScrollView name="main-hud__build-catalog-cat-scroll"
-                               class="main-hud__build-catalog-cat-scroll"
+            <ui:VisualElement class="main-hud__bottom-tray-right" picking-mode="Ignore">
+                <ui:ScrollView name="main-hud__bottom-tray-cat-scroll"
+                               class="main-hud__bottom-tray-cat-scroll"
                                horizontal-scroller-visibility="Hidden"
                                vertical-scroller-visibility="Hidden"
                                mode="Horizontal"
                                touch-scroll-type="Elastic">
-                    <ui:VisualElement name="main-hud__build-catalog-cat-list" class="main-hud__build-catalog-cat-list">
+                    <ui:VisualElement name="main-hud__bottom-tray-cat-list" class="main-hud__bottom-tray-cat-list">
                     </ui:VisualElement>
                 </ui:ScrollView>
-                <ui:ScrollView name="main-hud__build-catalog-item-scroll"
-                               class="main-hud__build-catalog-item-scroll"
+                <ui:ScrollView name="main-hud__bottom-tray-item-scroll"
+                               class="main-hud__bottom-tray-item-scroll"
                                horizontal-scroller-visibility="Hidden"
                                vertical-scroller-visibility="Hidden"
                                mode="Horizontal"
                                touch-scroll-type="Elastic">
-                    <ui:VisualElement name="main-hud__build-catalog-list" class="main-hud__build-catalog-list">
+                    <ui:VisualElement name="main-hud__bottom-tray-list" class="main-hud__bottom-tray-list">
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
