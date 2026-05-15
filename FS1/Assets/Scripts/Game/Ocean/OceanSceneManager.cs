@@ -11,6 +11,7 @@ using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Clients;
+using FS1.Network.Core;
 using FS1.ViewModels.Ocean;
 using UnityEngine;
 using VContainer;
@@ -55,6 +56,9 @@ namespace FS1.Game.Ocean
         private ICameraFollowService cameraFollowService;
         private IFleetStore fleetStore;
         private ILobbyClient lobby;
+        // Server-time-aligned clock; replaces direct DateTimeOffset.UtcNow
+        // when comparing against server-issued _us timestamps.
+        private IGameClock gameClock;
         private PortPopupFactory portPopupFactory;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
@@ -75,6 +79,7 @@ namespace FS1.Game.Ocean
             IPortNavigationService portNavigationService,
             ICameraFollowService cameraFollowService,
             IFleetStore fleetStore, ILobbyClient lobby,
+            IGameClock gameClock,
             PortPopupFactory portPopupFactory)
         {
             this.assetLoader = assetLoader;
@@ -83,6 +88,7 @@ namespace FS1.Game.Ocean
             this.cameraFollowService = cameraFollowService;
             this.fleetStore = fleetStore;
             this.lobby = lobby;
+            this.gameClock = gameClock;
             this.portPopupFactory = portPopupFactory;
         }
 
@@ -204,7 +210,10 @@ namespace FS1.Game.Ocean
 
         private void ApplyFleetMovement(Fleet fleet, bool lockCameraToShip)
         {
-            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            // Server-anchored "now" so the elapsed-since-MoveStartUs math in
+            // FleetMovementCalculator stays correct even if the local device
+            // clock is wrong.
+            long now = gameClock.GetUnixSec();
             FleetMovementResult r = FleetMovementCalculator.Calculate(
                 fleet, config.OceanFixedSpeed, tilemapData, now);
 

@@ -11,9 +11,18 @@ namespace FS1.Network.Clients
 {
     public sealed class LobbyClient : NetworkClientBase, ILobbyClient
     {
-        public LobbyClient(NetworkSession session, NetworkEventBus eventBus, NetworkConfig config)
+        // Server-time clock. Re-seeded on Login and refreshed on every Pong.
+        // Owned by ProjectLifetimeScope; LobbyClient is the only writer.
+        private readonly IGameClock gameClock;
+
+        public LobbyClient(
+            NetworkSession session,
+            NetworkEventBus eventBus,
+            NetworkConfig config,
+            IGameClock gameClock)
             : base(session, eventBus, config)
         {
+            this.gameClock = gameClock;
         }
 
         public async UniTask<NetworkResponse<Login>> ReqDevLogin(
@@ -34,6 +43,18 @@ namespace FS1.Network.Clients
                 onSuccess: data =>
                 {
                     session.StoreLoginData(data);
+                    // Seed the server-time diff before any business logic
+                    // runs in this session. Subsequent Pongs refresh it.
+                    // Guard against a missing ServerUs field — if the server
+                    // omits or returns zero (e.g. older lobbyd during a
+                    // staged deploy, proxy stripping unknown fields, JSON
+                    // default for absent wrapper), skipping the update keeps
+                    // GameClock at diff=0 (local time) instead of jumping to
+                    // 1970 from a UpdateFromServerSec(0) catastrophe.
+                    if (data.ServerUs != null && data.ServerUs.Value > 0)
+                    {
+                        gameClock.UpdateFromServerSec(data.ServerUs.Value);
+                    }
                     onSuccess?.Invoke(data);
                     Debug.Log($"[LobbyClient] Login success: AccountId={data.AccountId}, Nickname={data.Nickname}");
                 },
@@ -52,7 +73,17 @@ namespace FS1.Network.Clients
                 url, packet, withSessionHeaders: true, onSuccess: null, onError: null);
             if (response.IsSuccess)
             {
-                session.ScheduleNextPing();
+                // Refresh the server-time diff so long sessions stay
+                // resilient to local-clock drift. Skip if the field is
+                // missing or zero — see the same guard rationale in
+                // ReqDevLogin. Ping cadence is driven by
+                // ClientNetworkBootstrap reading GameConfig.pingIntervalSec;
+                // NetworkSession.ScheduleNextPing is no longer the timing
+                // source and is intentionally not called here.
+                if (response.Data.ServerUs != null && response.Data.ServerUs.Value > 0)
+                {
+                    gameClock.UpdateFromServerSec(response.Data.ServerUs.Value);
+                }
             }
             return response;
         }

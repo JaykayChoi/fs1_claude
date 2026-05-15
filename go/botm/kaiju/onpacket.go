@@ -59,7 +59,11 @@ func (this *FKaiju) onPong() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	pingTime := time.Unix(int64(packet.ClientUs), 0)
+	// Use the locally-recorded send time stamped by Ping() instead of the
+	// removed Pong.ClientUs echo. Latency is precise to the local
+	// monotonic-ish clock (time.Now resolution), unaffected by the
+	// server-side second-precision ServerUs.
+	pingTime := this.lastPingSentTime
 
 	this.lastPingStat = &FPingStat{
 		PingTime:       pingTime,

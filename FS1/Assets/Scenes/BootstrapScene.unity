@@ -324,6 +324,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a827f1982f8a8a4b820ecfda4b7177a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Network.ClientNetworkBootstrap
+  gameConfig: {fileID: 11400000, guid: 70a08b43d17af944ba3a62c2f5e5d947, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

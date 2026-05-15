@@ -130,6 +130,10 @@ namespace FS1.Core.DI
             builder.RegisterInstance(networkConfig);
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
+            // Server-time-synchronized clock. LobbyClient feeds it from Login
+            // + Pong responses; business logic comparing against server _us
+            // fields reads through GetUnixSec / GetDateTimeOffset.
+            builder.Register<GameClock>(Lifetime.Singleton).As<IGameClock>().AsSelf();
             builder.Register<LobbyClient>(Lifetime.Singleton).As<ILobbyClient>().AsSelf();
 
             // Asset loader (Addressables-backed). CMS loads via CmsManager.InitializeAsync(IAssetLoader); non-CMS new assets via direct LoadAsync.

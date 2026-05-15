@@ -93,6 +93,12 @@ type FKaiju struct {
 	cfgSessionTimeout time.Duration
 	lastVerified      *l2c.FVerify
 	loginTime         time.Time
+	// lastPingSentTime is stamped right before each /ping POST and consumed
+	// by onPong to compute round-trip latency. Previously kaiju echoed the
+	// timestamp through Pong.ClientUs, but that field was removed from the
+	// protocol because the production client doesn't need server-side echo
+	// for its GameClock diff calculation.
+	lastPingSentTime  time.Time
 	lastPingStat      *FPingStat
 	email             string
 	accessToken       string
@@ -654,6 +660,9 @@ func (this *FKaiju) Ping() {
 		CurrentUs: cms.FI64Id(time.Now().Unix()),
 	}
 
+	// Stamp send time locally so onPong can compute RTT without relying on
+	// the server echoing the request timestamp.
+	this.lastPingSentTime = time.Now()
 	this.request("/ping", packet, this.onPong)
 }
 

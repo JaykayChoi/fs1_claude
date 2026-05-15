@@ -49,6 +49,8 @@ protocols:
 #        type: cms.chat_profile_image_no
       - name: account_created_us
         type: cms.i64_id
+      - name: server_us
+        type: cms.i64_id
       - name: invitor_user_id
         type: cms.user_id
       - name: cached
@@ -139,8 +141,6 @@ protocols:
     fields:
   - name: pong
     fields:
-      - name: client_us
-        type: cms.i64_id
       - name: server_us
         type: cms.i64_id
   - name: register_nickname

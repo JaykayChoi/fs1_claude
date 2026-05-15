@@ -54,6 +54,19 @@ namespace FS1.Core.Config
         [Range(1f, 16f)]
         public float maxZoom = 4f;
 
+        [Header("Network Settings")]
+        // Interval (in seconds) between client-driven /ping requests.
+        // Two purposes:
+        //   1. Session keepalive — must remain comfortably below the
+        //      server's SessionTimeoutSec (typically 120-180s).
+        //   2. GameClock diff refresh — each Pong response re-anchors the
+        //      client's server-time diff, so a shorter interval bounds the
+        //      maximum local-clock drift the GameClock can accumulate.
+        // 60s default leaves a healthy keepalive margin while limiting
+        // worst-case drift to ~60s of local-clock skew.
+        [Range(10f, 600f)]
+        public float pingIntervalSec = 60f;
+
         OceanSpeedMode IOceanConfig.OceanSpeedMode => oceanSpeedMode;
         float IOceanConfig.OceanFixedSpeed => oceanFixedSpeed;
         bool IOceanConfig.OceanOnlyCanMoveToPort => oceanOnlyCanMoveToPort;

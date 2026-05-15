@@ -339,6 +339,7 @@ type FLogin struct {
 	NicknameChangeCount     int32
 	HomesteadExpansionCount int32
 	AccountCreatedUs        cms.FI64Id
+	ServerUs                cms.FI64Id
 	InvitorUserId           cms.FUserId
 	Cached                  bool
 	SessionTimeoutSec       int32
@@ -444,7 +445,6 @@ func (this *FDeleteAccount) PacketType() EL2cType {
 }
 
 type FPong struct {
-	ClientUs cms.FI64Id
 	ServerUs cms.FI64Id
 }
 
