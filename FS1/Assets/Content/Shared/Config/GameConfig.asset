@@ -21,7 +21,7 @@ MonoBehaviour:
   HomesteadGrassSandBandWidth: 1
   cameraDragThreshold: 9
   oceanSpeedMode: 0
-  oceanFixedSpeed: 0.1375
+  oceanFixedSpeed: 1.375
   oceanOnlyCanMoveToPort: 0
   minZoom: 0.05
   maxZoom: 4

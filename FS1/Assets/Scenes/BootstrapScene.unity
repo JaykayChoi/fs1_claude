@@ -310,6 +310,8 @@ MonoBehaviour:
   popupManagerPrefab: {fileID: 5828949426961506860, guid: 6ad1aae432029c34c95af1146ca8b44f, type: 3}
   hudManagerPrefab: {fileID: 8981346203065814365, guid: 3c12a6fbb5f995546b23985da9e567c8, type: 3}
   productionPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}
+  portPopupViewPrefab: {fileID: 6728399075964626980, guid: ee8d28e0d605d934a8ecd56e23920e0b, type: 3}
+  networkConfigOverride: {fileID: 0}
 --- !u!114 &700000004
 MonoBehaviour:
   m_ObjectHideFlags: 0

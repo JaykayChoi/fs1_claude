@@ -1,0 +1,700 @@
+/* ── Port Popup ── */
+/* Color literals (translated from HTML :root vars — no linear-gradient per USS rules) */
+/* --bg: #0e1318  --ink: #f2e8d0  --ink-dim: #a89e88  --gold: #f3c44a             */
+/* --sea: #6fbfc2  --sea-dark: #1e5f7a  --green: #7be39e  --red: #ff8277           */
+/* --item-bg: rgba(14,18,24,0.7)  --item-border: rgba(180,210,230,0.22)            */
+/* --panel-border: rgba(230,210,160,0.45)  --panel-border-s: rgba(255,238,180,0.8) */
+
+/* ── Panel ── */
+.port-popup__panel {
+    width: 860px;
+    height: 530px;
+    background-color: rgb(13, 22, 32);
+    border-color: rgba(255, 238, 180, 0.8);
+    border-width: 1px;
+    border-radius: 12px;
+    flex-direction: column;
+    overflow: hidden;
+    scale: 1.8 1.8;
+}
+
+/* ── Header ── */
+.port-popup__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 16px 10px 16px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(230, 210, 160, 0.45);
+    flex-shrink: 0;
+}
+
+.port-popup__facility-icon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    background-color: rgb(18, 32, 52);
+    border-width: 1px;
+    border-color: rgba(255, 238, 180, 0.8);
+    border-radius: 8px;
+    align-items: center;
+    justify-content: center;
+}
+
+.port-popup__facility-icon-label {
+    font-size: 22px;
+    color: rgb(242, 232, 208);
+    -unity-text-align: middle-center;
+}
+
+.port-popup__facility-name {
+    flex: 1;
+    flex-direction: column;
+    margin-left: 12px;
+    min-width: 0;
+}
+
+.port-popup__name {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(242, 232, 208);
+}
+
+.port-popup__subtitle {
+    font-size: 11px;
+    color: rgb(168, 158, 136);
+    margin-top: 2px;
+}
+
+.port-popup__header-btns {
+    flex-direction: row;
+    margin-left: auto;
+}
+
+.port-popup__header-btn {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    border-width: 1px;
+    border-color: rgba(230, 210, 160, 0.45);
+    background-color: rgba(255, 255, 255, 0.04);
+    color: rgb(168, 158, 136);
+    margin-right: 6px;
+}
+
+.port-popup__close-button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 16px;
+    font-size: 13px;
+    border-width: 1px;
+    border-color: rgba(230, 210, 160, 0.45);
+    background-color: rgba(255, 255, 255, 0.04);
+    color: rgb(168, 158, 136);
+    -unity-text-align: middle-center;
+}
+
+/* ── Body grid ── */
+.port-popup__body {
+    flex-direction: row;
+    flex: 1;
+    overflow: hidden;
+}
+
+/* ── Left panel ── */
+.port-popup__left-panel {
+    width: 270px;
+    flex-shrink: 0;
+    flex-direction: column;
+    border-right-width: 1px;
+    border-right-color: rgba(230, 210, 160, 0.45);
+    padding: 14px;
+    overflow: hidden;
+}
+
+/* ── Navigation card ── */
+.port-popup__prod-card {
+    background-color: rgba(14, 18, 24, 0.7);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.22);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.port-popup__prod-card-label {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: rgb(168, 158, 136);
+    margin-bottom: 8px;
+}
+
+.port-popup__prod-current {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.port-popup__prod-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    background-color: rgba(30, 60, 80, 0.4);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.22);
+    border-radius: 8px;
+    align-items: center;
+    justify-content: center;
+}
+
+.port-popup__prod-icon-label {
+    font-size: 24px;
+    -unity-text-align: middle-center;
+}
+
+.port-popup__prod-info {
+    flex: 1;
+    flex-direction: column;
+    margin-left: 10px;
+    min-width: 0;
+}
+
+.port-popup__prod-name {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(242, 232, 208);
+}
+
+.port-popup__prod-count {
+    font-size: 12px;
+    color: rgb(168, 158, 136);
+    margin-top: 2px;
+}
+
+/* port stats row */
+.port-popup__port-stats {
+    flex-direction: row;
+    margin-bottom: 10px;
+}
+
+.port-popup__port-stat {
+    flex: 1;
+    background-color: rgba(255, 255, 255, 0.04);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.15);
+    border-radius: 7px;
+    padding: 6px 8px;
+    align-items: center;
+    margin-right: 6px;
+}
+
+.port-popup__port-stat--last {
+    margin-right: 0;
+}
+
+.port-popup__port-stat-val {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(243, 196, 74);
+    -unity-text-align: middle-center;
+}
+
+.port-popup__port-stat-val--green {
+    color: rgb(123, 227, 158);
+}
+
+.port-popup__port-stat-lbl {
+    font-size: 10px;
+    color: rgb(168, 158, 136);
+    margin-top: 1px;
+    -unity-text-align: middle-center;
+}
+
+/* timer row */
+.port-popup__timer-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.port-popup__timer-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.port-popup__timer-bar {
+    height: 100%;
+    width: 100%;
+    background-color: rgb(30, 95, 122);
+    border-radius: 3px;
+}
+
+.port-popup__eta-value {
+    font-size: 11px;
+    color: rgb(111, 191, 194);
+    margin-left: 8px;
+    white-space: nowrap;
+}
+
+/* navigate button */
+.port-popup__action-button {
+    width: 100%;
+    padding: 8px;
+    background-color: rgb(211, 146, 10);
+    color: rgb(26, 16, 0);
+    -unity-font-style: bold;
+    font-size: 13px;
+    border-width: 0;
+    border-radius: 7px;
+    -unity-text-align: middle-center;
+}
+
+/* ── Companion / customs section ── */
+.port-popup__companion-section {
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.port-popup__section-label {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: rgb(168, 158, 136);
+    margin-bottom: 8px;
+}
+
+.port-popup__companion-slot {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(14, 18, 24, 0.7);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.22);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.port-popup__companion-avatar {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 22px;
+    background-color: rgb(18, 32, 52);
+    border-width: 1px;
+    border-color: rgba(230, 210, 160, 0.45);
+    align-items: center;
+    justify-content: center;
+}
+
+.port-popup__companion-avatar-label {
+    font-size: 22px;
+    -unity-text-align: middle-center;
+}
+
+.port-popup__companion-info {
+    flex: 1;
+    flex-direction: column;
+    margin-left: 10px;
+    min-width: 0;
+}
+
+.port-popup__companion-name {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(242, 232, 208);
+}
+
+.port-popup__companion-buff {
+    font-size: 11px;
+    color: rgb(111, 191, 194);
+    margin-top: 2px;
+}
+
+/* ── Right panel ── */
+.port-popup__right-panel {
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ── Tabs ── */
+.port-popup__tabs {
+    flex-direction: row;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(230, 210, 160, 0.45);
+    padding: 0 14px;
+    flex-shrink: 0;
+}
+
+.port-popup__tab {
+    padding: 10px 14px 9px 14px;
+    font-size: 13px;
+    color: rgb(168, 158, 136);
+    border-width: 0;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    background-color: rgba(0, 0, 0, 0);
+    margin-bottom: -1px;
+}
+
+.port-popup__tab--active {
+    color: rgb(243, 196, 74);
+    border-bottom-color: rgb(243, 196, 74);
+}
+
+/* ── Tab panels ── */
+/* Active panel has no .hidden class → display: flex via default.        */
+/* Inactive panels carry .hidden from common.uss → display: none.        */
+.port-popup__tab-panel {
+    flex-direction: column;
+    flex: 1;
+}
+
+/* Thin HTML-style scrollbar — mirrors production-popup-view.uss. */
+.port-popup__tab-panel .unity-scroller--vertical {
+    width: 8px;
+    background-color: rgba(0, 0, 0, 0);
+}
+.port-popup__tab-panel .unity-scroller__low-button,
+.port-popup__tab-panel .unity-scroller__high-button {
+    display: none;
+}
+.port-popup__tab-panel .unity-base-slider__tracker {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+.port-popup__tab-panel .unity-base-slider__dragger {
+    background-color: rgba(180, 210, 230, 0.3);
+    border-radius: 4px;
+    border-width: 0;
+    width: 6px;
+    left: 1px;
+}
+
+/* ── Trade list ── */
+.port-popup__trade-section-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 2px 4px 2px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(180, 210, 230, 0.15);
+    margin-top: 4px;
+    margin-bottom: 2px;
+}
+
+.port-popup__trade-section-left {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: rgb(168, 158, 136);
+}
+
+.port-popup__trade-section-right {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: rgb(168, 158, 136);
+}
+
+/* trade-item: 5-column row via fixed widths */
+.port-popup__trade-item {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(14, 18, 24, 0.7);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.22);
+    border-radius: 9px;
+    padding: 7px 10px 7px 7px;
+    margin-bottom: 4px;
+}
+
+.port-popup__trade-item--locked {
+    opacity: 0.5;
+}
+
+.port-popup__item-icon {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    background-color: rgba(30, 60, 80, 0.35);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.22);
+    border-radius: 7px;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-right: 8px;
+}
+
+.port-popup__item-icon-label {
+    font-size: 20px;
+    -unity-text-align: middle-center;
+}
+
+.port-popup__cnt-badge {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    background-color: rgba(14, 18, 24, 0.95);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.22);
+    border-radius: 6px;
+    padding: 1px 4px;
+    font-size: 9px;
+    color: rgb(168, 158, 136);
+}
+
+.port-popup__item-name {
+    flex: 1;
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(242, 232, 208);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-right: 8px;
+}
+
+.port-popup__item-price {
+    width: 78px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgb(242, 232, 208);
+    -unity-text-align: middle-right;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.port-popup__item-price-wrap {
+    width: 78px;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.port-popup__item-price-wrap .port-popup__item-price {
+    width: auto;
+    margin-right: 0;
+}
+
+.port-popup__item-profit {
+    font-size: 10px;
+    color: rgb(123, 227, 158);
+    -unity-text-align: middle-right;
+}
+
+.port-popup__item-change {
+    width: 50px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.port-popup__item-change--up { color: rgb(123, 227, 158); }
+.port-popup__item-change--dn { color: rgb(255, 130, 119); }
+.port-popup__item-change--eq { color: rgb(168, 158, 136); }
+
+.port-popup__item-lock-msg {
+    flex: 1;
+    font-size: 11px;
+    color: rgb(255, 130, 119);
+    -unity-text-align: middle-right;
+}
+
+/* ── Market badge ── */
+.port-popup__market-badge {
+    width: 58px;
+    flex-shrink: 0;
+    padding: 4px 0;
+    border-radius: 6px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    border-width: 1px;
+}
+
+.port-popup__market-badge--normal {
+    background-color: rgba(168, 158, 136, 0.12);
+    color: rgb(168, 158, 136);
+    border-color: rgba(168, 158, 136, 0.3);
+}
+
+.port-popup__market-badge--surge {
+    background-color: rgba(127, 227, 158, 0.15);
+    color: rgb(123, 227, 158);
+    border-color: rgba(127, 227, 158, 0.4);
+}
+
+.port-popup__market-badge--crash {
+    background-color: rgba(255, 130, 119, 0.15);
+    color: rgb(255, 130, 119);
+    border-color: rgba(255, 130, 119, 0.4);
+}
+
+.port-popup__market-badge--trend {
+    background-color: rgba(199, 160, 232, 0.15);
+    color: rgb(199, 160, 232);
+    border-color: rgba(199, 160, 232, 0.4);
+}
+
+.port-popup__market-badge--excess {
+    background-color: rgba(243, 196, 74, 0.12);
+    color: rgb(243, 196, 74);
+    border-color: rgba(243, 196, 74, 0.35);
+}
+
+/* ── Port info tab ── */
+.port-popup__port-info-grid {
+    padding: 14px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+
+.port-popup__info-card {
+    width: 48%;
+    background-color: rgba(14, 18, 24, 0.7);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.22);
+    border-radius: 9px;
+    padding: 12px 14px;
+    margin-right: 10px;
+    margin-bottom: 10px;
+}
+
+
+.port-popup__info-card--wide {
+    width: 98%;
+    margin-right: 0;
+}
+
+.port-popup__info-card-label {
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: rgb(168, 158, 136);
+    margin-bottom: 6px;
+}
+
+.port-popup__info-card-val {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(243, 196, 74);
+}
+
+.port-popup__info-card-val--sm {
+    font-size: 15px;
+}
+
+.port-popup__info-card-sub {
+    font-size: 11px;
+    color: rgb(168, 158, 136);
+    margin-top: 3px;
+}
+
+.port-popup__facility-badges {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+/* ── Badges ── */
+.port-popup__badge {
+    font-size: 10px;
+    -unity-font-style: bold;
+    padding: 3px 7px;
+    border-radius: 4px;
+    border-width: 1px;
+    margin-right: 6px;
+    margin-bottom: 4px;
+}
+
+.port-popup__badge--sea {
+    background-color: rgba(111, 191, 194, 0.15);
+    color: rgb(111, 191, 194);
+    border-color: rgba(111, 191, 194, 0.3);
+}
+
+.port-popup__badge--gold {
+    background-color: rgba(243, 196, 74, 0.15);
+    color: rgb(243, 196, 74);
+    border-color: rgba(243, 196, 74, 0.3);
+}
+
+.port-popup__badge--purple {
+    background-color: rgba(199, 160, 232, 0.15);
+    color: rgb(199, 160, 232);
+    border-color: rgba(199, 160, 232, 0.3);
+}
+
+/* ── Invest tab ── */
+.port-popup__invest-item {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(14, 18, 24, 0.7);
+    border-width: 1px;
+    border-color: rgba(180, 210, 230, 0.22);
+    border-radius: 9px;
+    padding: 9px 12px 9px 9px;
+    margin-bottom: 6px;
+}
+
+.port-popup__invest-avatar {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 22px;
+    background-color: rgb(18, 32, 52);
+    border-width: 1px;
+    border-color: rgba(230, 210, 160, 0.45);
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+}
+
+.port-popup__invest-avatar-label {
+    font-size: 22px;
+    -unity-text-align: middle-center;
+}
+
+.port-popup__invest-info {
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.port-popup__invest-name {
+    font-size: 13px;
+    -unity-font-style: bold;
+    color: rgb(242, 232, 208);
+}
+
+.port-popup__invest-effect {
+    font-size: 11px;
+    color: rgb(111, 191, 194);
+    margin-top: 2px;
+}
+
+.port-popup__invest-action {
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.port-popup__btn-invest {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    -unity-font-style: bold;
+    background-color: rgb(211, 146, 10);
+    color: rgb(26, 16, 0);
+    border-width: 0;
+    margin-bottom: 4px;
+}
+
+.port-popup__invest-cost {
+    font-size: 10px;
+    color: rgb(243, 196, 74);
+}

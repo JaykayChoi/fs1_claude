@@ -12,8 +12,10 @@ using FS1.Network.Clients;
 using FS1.Network.Core;
 using FS1.ViewModels.Common;
 using FS1.ViewModels.Main;
+using FS1.ViewModels.Ocean;
 using FS1.Views.Common;
 using FS1.Views.Main;
+using FS1.Views.Ocean;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using VContainer;
@@ -32,6 +34,7 @@ namespace FS1.Core.DI
 
         [Header("Popup Prefabs")]
         [SerializeField] private ProductionPopupView productionPopupViewPrefab;
+        [SerializeField] private PortPopupView portPopupViewPrefab;
 
         [Header("Network")]
         [SerializeField] private NetworkConfig networkConfigOverride;
@@ -109,6 +112,10 @@ namespace FS1.Core.DI
             {
                 Debug.LogError("[ProjectLifetimeScope] ProductionPopupView prefab is not assigned.");
             }
+            if (portPopupViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] PortPopupView prefab is not assigned.");
+            }
         }
 
         protected override void Configure(IContainerBuilder builder)
@@ -151,6 +158,12 @@ namespace FS1.Core.DI
             }
             builder.Register<ProductionPopupViewModelFactory>(Lifetime.Singleton);
             builder.Register<ProductionPopupFactory>(Lifetime.Singleton);
+            if (portPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(portPopupViewPrefab);
+            }
+            builder.Register<PortPopupViewModelFactory>(Lifetime.Singleton);
+            builder.Register<PortPopupFactory>(Lifetime.Singleton);
 
             // Application State / Services — Singleton, sit between ViewModels and
             // Stores. Owns global UI-mode flags (BottomTray open, gameplay input

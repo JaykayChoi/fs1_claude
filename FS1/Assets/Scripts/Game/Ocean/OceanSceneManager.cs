@@ -5,11 +5,13 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Config;
+using FS1.Factories;
 using FS1.Game.Ocean.Rendering;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Clients;
+using FS1.ViewModels.Ocean;
 using UnityEngine;
 using VContainer;
 
@@ -52,6 +54,7 @@ namespace FS1.Game.Ocean
         private IPortNavigationService portNavigationService;
         private IFleetStore fleetStore;
         private ILobbyClient lobby;
+        private PortPopupFactory portPopupFactory;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
@@ -69,13 +72,15 @@ namespace FS1.Game.Ocean
         [Inject]
         public void Construct(IAssetLoader assetLoader, ICmsProvider cmsProvider,
             IPortNavigationService portNavigationService,
-            IFleetStore fleetStore, ILobbyClient lobby)
+            IFleetStore fleetStore, ILobbyClient lobby,
+            PortPopupFactory portPopupFactory)
         {
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
             this.portNavigationService = portNavigationService;
             this.fleetStore = fleetStore;
             this.lobby = lobby;
+            this.portPopupFactory = portPopupFactory;
         }
 
         private async UniTaskVoid Start()
@@ -275,28 +280,38 @@ namespace FS1.Game.Ocean
 
         private void HandlePortClicked(CmsPortRow port, bool fromTray)
         {
-            // Same gate as HandleWorldClick. Tray-marker clicks bypass the
-            // OceanOnlyCanMoveToPort filter — the user explicitly picked a
-            // port. In production this returns immediately and the tray
-            // marker just centres the camera (via HandleNavigateRequested).
-            if (!IsManualMoveUnlocked)
+            if (port == null) return;
+
+            // Snapshot fleet state for ETA / button-mode / move-source.
+            Vector2 fleetPos = Vector2.zero;
+            PortPopupButtonMode mode = PortPopupButtonMode.Disabled;
+            int? etaSeconds = null;
+
+            if (fleetStore.Fleets.Count > 0)
             {
-                return;
+                Fleet fleet = fleetStore.Fleets[0];
+                fleetPos = new Vector2(fleet.PosX, fleet.PosY);
+
+                // Wrap-aware Euclidean distance for Move/Enter threshold (2 tiles).
+                float dx = OceanCoordConverter.GetWrapAround(fleet.PosX, port.PosX);
+                float dy = port.PosY - fleet.PosY;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                mode = dist <= 2.0f ? PortPopupButtonMode.Enter : PortPopupButtonMode.Move;
+
+                // ETA via single FindPath call.
+                etaSeconds = PortEtaCalculator.Calculate(
+                    fleetPos,
+                    new Vector2(port.PosX, port.PosY),
+                    tilemapData,
+                    config.OceanFixedSpeed);
             }
 
-            // Stash for HandleShipArrived so port-entry logic can fire on
-            // arrival. Goal-side snapping is handled inside FindPath via the
-            // FleetTarget response → calculator pipeline.
+            // Stash port-entry context for HandleShipArrived.
             pendingPort = port;
-            // Defensive ship-position snap — see HandleWorldClick.
-            Vector2 curPos = shipController.Position;
-            if (OceanPathfinder.TrySnapToNavigable(curPos, tilemapData, out Vector2 snappedCur))
-            {
-                curPos = snappedCur;
-            }
-            int curX = Mathf.RoundToInt(curPos.x);
-            int curY = Mathf.RoundToInt(curPos.y);
-            lobby.ReqFleetTarget(curX, curY, port.PosX, port.PosY).Forget();
+
+            // Popup is the production path. IsManualMoveUnlocked no longer gates port
+            // clicks — only HandleWorldClick still respects that dev toggle.
+            portPopupFactory.Open(port, etaSeconds, mode, fleetPos);
         }
 
         private void HandleShipArrived()

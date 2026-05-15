@@ -1,0 +1,324 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Common/common.uss" />
+    <Style src="port-popup-view.uss" />
+    <ui:VisualElement name="port-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="port-popup__panel" class="port-popup__panel">
+
+            <!-- Header -->
+            <ui:VisualElement name="port-popup__header" class="port-popup__header">
+                <ui:VisualElement class="port-popup__facility-icon">
+                    <ui:Label class="port-popup__facility-icon-label" text="⚓" />
+                </ui:VisualElement>
+                <ui:VisualElement class="port-popup__facility-name">
+                    <ui:Label name="port-popup__name" class="port-popup__name" text="" />
+                    <ui:Label name="port-popup__subtitle" class="port-popup__subtitle" text="네덜란드동맹항 · 발전도 3754" />
+                </ui:VisualElement>
+                <ui:VisualElement class="port-popup__header-btns">
+                    <ui:Button class="port-popup__header-btn" text="⭐ 즐겨찾기" />
+                    <ui:Button name="port-popup__close-button" class="port-popup__close-button" text="✕" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Body -->
+            <ui:VisualElement name="port-popup__body" class="port-popup__body">
+
+                <!-- Left Panel -->
+                <ui:VisualElement class="port-popup__left-panel">
+
+                    <!-- Navigation Card -->
+                    <ui:VisualElement class="port-popup__prod-card">
+                        <ui:Label class="port-popup__prod-card-label" text="항해 정보" />
+                        <ui:VisualElement class="port-popup__prod-current">
+                            <ui:VisualElement class="port-popup__prod-icon">
+                                <ui:Label class="port-popup__prod-icon-label" text="🚢" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__prod-info">
+                                <ui:Label name="port-popup__prod-name" class="port-popup__prod-name" text="" />
+                                <ui:Label name="port-popup__prod-count" class="port-popup__prod-count" text="" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <!-- Port stats row -->
+                        <ui:VisualElement class="port-popup__port-stats">
+                            <ui:VisualElement class="port-popup__port-stat">
+                                <ui:Label class="port-popup__port-stat-val" text="3,754" />
+                                <ui:Label class="port-popup__port-stat-lbl" text="발전도" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__port-stat port-popup__port-stat--last">
+                                <ui:Label class="port-popup__port-stat-val port-popup__port-stat-val--green" text="정상" />
+                                <ui:Label class="port-popup__port-stat-lbl" text="항로 상태" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Button name="port-popup__action-button" class="port-popup__action-button" text="⚓  이  동" />
+                    </ui:VisualElement>
+
+                    <!-- Alliance / Customs Section -->
+                    <ui:VisualElement class="port-popup__companion-section">
+                        <ui:Label class="port-popup__section-label" text="관세" />
+                        <ui:VisualElement class="port-popup__companion-slot">
+                            <ui:VisualElement class="port-popup__companion-avatar">
+                                <ui:Label class="port-popup__companion-avatar-label" text="🏴" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__companion-info">
+                                <ui:Label class="port-popup__companion-name" text="네덜란드 동맹" />
+                                <ui:Label class="port-popup__companion-buff" text="🏷️ 거래세 −15%" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                </ui:VisualElement>
+
+                <!-- Right Panel -->
+                <ui:VisualElement class="port-popup__right-panel">
+
+                    <!-- Tabs -->
+                    <ui:VisualElement class="port-popup__tabs">
+                        <ui:Button name="port-popup__tab-trade" class="port-popup__tab port-popup__tab--active" text="교역" />
+                        <ui:Button name="port-popup__tab-info" class="port-popup__tab" text="항구 정보" />
+                        <ui:Button name="port-popup__tab-invest" class="port-popup__tab" text="투자" />
+                    </ui:VisualElement>
+
+                    <!-- Trade Tab Panel -->
+                    <ui:ScrollView name="port-popup__body-trade" class="port-popup__tab-panel" touch-scroll-type="Elastic">
+
+                        <!-- Section: 항구 화물 -->
+                        <ui:VisualElement class="port-popup__trade-section-head">
+                            <ui:Label class="port-popup__trade-section-left" text="항구 화물" />
+                            <ui:Label class="port-popup__trade-section-right" text="단가 · 변동" />
+                        </ui:VisualElement>
+
+                        <!-- 호박 -->
+                        <ui:VisualElement class="port-popup__trade-item">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="🎃" />
+                                <ui:Label class="port-popup__cnt-badge" text="87" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="호박" />
+                            <ui:Label class="port-popup__item-price" text="2,374" />
+                            <ui:Label class="port-popup__item-change port-popup__item-change--up" text="124%" />
+                            <ui:Label class="port-popup__market-badge port-popup__market-badge--surge" text="폭등" />
+                        </ui:VisualElement>
+
+                        <!-- 카밀레 -->
+                        <ui:VisualElement class="port-popup__trade-item">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="🌼" />
+                                <ui:Label class="port-popup__cnt-badge" text="62" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="카밀레" />
+                            <ui:Label class="port-popup__item-price" text="338" />
+                            <ui:Label class="port-popup__item-change port-popup__item-change--up" text="118%" />
+                            <ui:Label class="port-popup__market-badge port-popup__market-badge--trend" text="유행" />
+                        </ui:VisualElement>
+
+                        <!-- 은 -->
+                        <ui:VisualElement class="port-popup__trade-item">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="🥈" />
+                                <ui:Label class="port-popup__cnt-badge" text="—" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="은" />
+                            <ui:Label class="port-popup__item-price" text="2,956" />
+                            <ui:Label class="port-popup__item-change port-popup__item-change--eq" text="100%" />
+                            <ui:Label class="port-popup__market-badge port-popup__market-badge--normal" text="일반" />
+                        </ui:VisualElement>
+
+                        <!-- 귀리 -->
+                        <ui:VisualElement class="port-popup__trade-item">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="🌾" />
+                                <ui:Label class="port-popup__cnt-badge" text="100" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="귀리" />
+                            <ui:Label class="port-popup__item-price" text="55" />
+                            <ui:Label class="port-popup__item-change port-popup__item-change--dn" text="99%" />
+                            <ui:Label class="port-popup__market-badge port-popup__market-badge--excess" text="과잉" />
+                        </ui:VisualElement>
+
+                        <!-- 은제 그릇 (locked) -->
+                        <ui:VisualElement class="port-popup__trade-item port-popup__trade-item--locked">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="🍽️" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="은제 그릇" />
+                            <ui:Label class="port-popup__item-lock-msg" text="🔒 필요 발전도 4,000" />
+                        </ui:VisualElement>
+
+                        <!-- 이끼 향료 -->
+                        <ui:VisualElement class="port-popup__trade-item">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="🌿" />
+                                <ui:Label class="port-popup__cnt-badge" text="—" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="이끼 향료" />
+                            <ui:Label class="port-popup__item-price" text="652" />
+                            <ui:Label class="port-popup__item-change port-popup__item-change--dn" text="99%" />
+                            <ui:Label class="port-popup__market-badge port-popup__market-badge--normal" text="일반" />
+                        </ui:VisualElement>
+
+                        <!-- Section: 화물 적재 -->
+                        <ui:VisualElement class="port-popup__trade-section-head">
+                            <ui:Label class="port-popup__trade-section-left" text="화물 적재" />
+                            <ui:Label class="port-popup__trade-section-right" text="판매가 · 변동" />
+                        </ui:VisualElement>
+
+                        <!-- 은방울꽃 향료 -->
+                        <ui:VisualElement class="port-popup__trade-item">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="🌻" />
+                                <ui:Label class="port-popup__cnt-badge" text="93" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="은방울꽃 향료" />
+                            <ui:VisualElement class="port-popup__item-price-wrap">
+                                <ui:Label class="port-popup__item-price" text="1,411" />
+                                <ui:Label class="port-popup__item-profit" text="+797" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-change port-popup__item-change--dn" text="88%" />
+                            <ui:Label class="port-popup__market-badge port-popup__market-badge--crash" text="폭락" />
+                        </ui:VisualElement>
+
+                        <!-- 철광석 -->
+                        <ui:VisualElement class="port-popup__trade-item">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="🪨" />
+                                <ui:Label class="port-popup__cnt-badge" text="87" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="철광석" />
+                            <ui:VisualElement class="port-popup__item-price-wrap">
+                                <ui:Label class="port-popup__item-price" text="1,061" />
+                                <ui:Label class="port-popup__item-profit" text="+676" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-change port-popup__item-change--up" text="108%" />
+                            <ui:Label class="port-popup__market-badge port-popup__market-badge--trend" text="유행" />
+                        </ui:VisualElement>
+
+                        <!-- 석탄 -->
+                        <ui:VisualElement class="port-popup__trade-item">
+                            <ui:VisualElement class="port-popup__item-icon">
+                                <ui:Label class="port-popup__item-icon-label" text="⚫" />
+                                <ui:Label class="port-popup__cnt-badge" text="113" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-name" text="석탄" />
+                            <ui:VisualElement class="port-popup__item-price-wrap">
+                                <ui:Label class="port-popup__item-price" text="763" />
+                                <ui:Label class="port-popup__item-profit" text="+427" />
+                            </ui:VisualElement>
+                            <ui:Label class="port-popup__item-change port-popup__item-change--up" text="103%" />
+                            <ui:Label class="port-popup__market-badge port-popup__market-badge--normal" text="일반" />
+                        </ui:VisualElement>
+
+                    </ui:ScrollView>
+
+                    <!-- Info Tab Panel -->
+                    <ui:ScrollView name="port-popup__body-info" class="port-popup__tab-panel hidden" touch-scroll-type="Elastic">
+
+                        <ui:VisualElement class="port-popup__port-info-grid">
+
+                            <ui:VisualElement class="port-popup__info-card">
+                                <ui:Label class="port-popup__info-card-label" text="발전도" />
+                                <ui:Label class="port-popup__info-card-val" text="3,754" />
+                                <ui:Label class="port-popup__info-card-sub" text="다음 단계까지 246" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="port-popup__info-card">
+                                <ui:Label class="port-popup__info-card-label" text="항구 등급" />
+                                <ui:Label class="port-popup__info-card-val" text="★★★" />
+                                <ui:Label class="port-popup__info-card-sub" text="중형 무역항" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="port-popup__info-card">
+                                <ui:Label class="port-popup__info-card-label" text="거래 품목" />
+                                <ui:Label class="port-popup__info-card-val" text="9" />
+                                <ui:Label class="port-popup__info-card-sub" text="화물 6종 · 적재 3종" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="port-popup__info-card">
+                                <ui:Label class="port-popup__info-card-label" text="동맹" />
+                                <ui:Label class="port-popup__info-card-val port-popup__info-card-val--sm" text="네덜란드" />
+                                <ui:Label class="port-popup__info-card-sub" text="거래세 −15%" />
+                            </ui:VisualElement>
+
+                            <ui:VisualElement class="port-popup__info-card port-popup__info-card--wide">
+                                <ui:Label class="port-popup__info-card-label" text="항구 시설" />
+                                <ui:VisualElement class="port-popup__facility-badges">
+                                    <ui:Label class="port-popup__badge port-popup__badge--sea" text="조선소 LV.2" />
+                                    <ui:Label class="port-popup__badge port-popup__badge--gold" text="창고 LV.3" />
+                                    <ui:Label class="port-popup__badge port-popup__badge--sea" text="등대 LV.1" />
+                                    <ui:Label class="port-popup__badge port-popup__badge--purple" text="세관 LV.2" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                        </ui:VisualElement>
+
+                    </ui:ScrollView>
+
+                    <!-- Invest Tab Panel -->
+                    <ui:ScrollView name="port-popup__body-invest" class="port-popup__tab-panel hidden" touch-scroll-type="Elastic">
+
+                        <!-- 얀 피터스 -->
+                        <ui:VisualElement class="port-popup__invest-item">
+                            <ui:VisualElement class="port-popup__invest-avatar">
+                                <ui:Label class="port-popup__invest-avatar-label" text="🎩" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__invest-info">
+                                <ui:Label class="port-popup__invest-name" text="얀 피터스" />
+                                <ui:Label class="port-popup__invest-effect" text="📦 항구 화물 +2종 즉시 해금" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__invest-action">
+                                <ui:Button class="port-popup__btn-invest" text="투자" />
+                                <ui:Label class="port-popup__invest-cost" text="🪙 5,000" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- 크리스티나 공주 -->
+                        <ui:VisualElement class="port-popup__invest-item">
+                            <ui:VisualElement class="port-popup__invest-avatar">
+                                <ui:Label class="port-popup__invest-avatar-label" text="👑" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__invest-info">
+                                <ui:Label class="port-popup__invest-name" text="크리스티나 공주" />
+                                <ui:Label class="port-popup__invest-effect" text="⚡ 발전도 +500 즉시 획득" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__invest-action">
+                                <ui:Button class="port-popup__btn-invest" text="투자" />
+                                <ui:Label class="port-popup__invest-cost" text="🪙 12,000" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- 헨드릭 반 더 베르크 -->
+                        <ui:VisualElement class="port-popup__invest-item">
+                            <ui:VisualElement class="port-popup__invest-avatar">
+                                <ui:Label class="port-popup__invest-avatar-label" text="🧭" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__invest-info">
+                                <ui:Label class="port-popup__invest-name" text="헨드릭 반 더 베르크" />
+                                <ui:Label class="port-popup__invest-effect" text="🚢 항해 시간 −20%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__invest-action">
+                                <ui:Button class="port-popup__btn-invest" text="투자" />
+                                <ui:Label class="port-popup__invest-cost" text="🪙 8,000" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- 안나 판 더 마른 -->
+                        <ui:VisualElement class="port-popup__invest-item">
+                            <ui:VisualElement class="port-popup__invest-avatar">
+                                <ui:Label class="port-popup__invest-avatar-label" text="📜" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__invest-info">
+                                <ui:Label class="port-popup__invest-name" text="안나 판 더 마른" />
+                                <ui:Label class="port-popup__invest-effect" text="🏷️ 거래세 추가 −5%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__invest-action">
+                                <ui:Button class="port-popup__btn-invest" text="투자" />
+                                <ui:Label class="port-popup__invest-cost" text="🪙 6,500" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                    </ui:ScrollView>
+
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
