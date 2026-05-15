@@ -270,6 +270,16 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
+            // Pre-flight passability check: if any footprint cell is blocked, abort
+            // and toast the player. The red-tile overlay (FacilityEditTileOverlay) already
+            // shows this visually, but the server would otherwise reject silently with the
+            // generic "이동에 실패했습니다." toast — a placement-specific message is clearer.
+            if (HasBlockedFootprintCell())
+            {
+                ToastMsg.Show(CmsLocalization.Get("CommonUI", "Loc_CannotPlace", "배치할 수 없습니다"));
+                return;
+            }
+
             isProcessingButton = true;
             var response = await lobby.ReqFacilityMove(editingFacilityId, currentTileX, currentTileY);
             isProcessingButton = false;
@@ -322,6 +332,29 @@ namespace FS1.Game.World.Homestead
             {
                 tileOverlay.UpdatePosition(originalTileX, originalTileY, currentWidth, currentHeight, grid);
             }
+        }
+
+        // Returns true if any cell in the current footprint is non-passable.
+        // Mirrors the per-cell check FacilityEditTileOverlay uses for its red overlay,
+        // so visual feedback and OK-button validation always agree.
+        private bool HasBlockedFootprintCell()
+        {
+            if (passability == null || currentWidth <= 0 || currentHeight <= 0)
+            {
+                return false;
+            }
+            for (int dx = 0; dx < currentWidth; dx++)
+            {
+                for (int dy = 0; dy < currentHeight; dy++)
+                {
+                    var cell = new Vector3Int(currentTileX + dx, currentTileY + dy, 0);
+                    if (!passability.IsPassable(cell))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private void ReblockCurrentTiles()
