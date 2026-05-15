@@ -3,7 +3,8 @@ package tengu
 import (
 	"encoding/json"
 	"fmt"
-	"fs1/cms"
+	// FS1: cms.ChatCategory 사용 라인 모두 주석되어 unused. 복원 시 주석 해제.
+	// "fs1/cms"
 	"fs1/proto/p2c"
 	"fs1/proto/pf2c"
 	"fs1/pushd/hub"
@@ -17,8 +18,9 @@ func (this *FTengu) onStatus() error {
 
 	for _, channel := range packet.Channels {
 		temp := &hub.FChatChannelEx{
-			FChatChannel:    channel,
-			ChatCategoryRow: cms.ChatCategory[channel.ChatCategoryNo],
+			FChatChannel: channel,
+			// FS1: ChatCategoryRow 필드 + cms.ChatCategory 맵 + co.FChatChannel.ChatCategoryNo 모두 미정의. 복원 시 주석 해제.
+			// ChatCategoryRow: cms.ChatCategory[channel.ChatCategoryNo],
 		}
 		this.store.AddChannel(temp)
 	}
@@ -36,13 +38,15 @@ func (this *FTengu) onChannels() error {
 		return err
 	}
 
-	for _, channel := range packet.Channels {
-		c := &hub.FChatChannelEx{
-			FChatChannel:    channel,
-			ChatCategoryRow: cms.ChatCategory[channel.ChatCategoryNo],
-		}
-		this.store.AddChannel(c)
-	}
+	// FS1: p2c.FChannels.Channels 필드 미정의 (ChannelList로 변경됨). 채널 등록 루프 전체 주석.
+	// for _, channel := range packet.ChannelList {
+	// 	c := &hub.FChatChannelEx{
+	// 		FChatChannel: channel,
+	// 		// ChatCategoryRow: cms.ChatCategory[channel.ChatCategoryNo],
+	// 	}
+	// 	this.store.AddChannel(c)
+	// }
+	_ = packet
 
 	return nil
 }

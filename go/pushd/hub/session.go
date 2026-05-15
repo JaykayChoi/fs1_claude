@@ -36,7 +36,8 @@ type FPushSession struct {
 	// Player's name
 	userName string
 
-	chatProfileImageNo cms.FChatProfileImageNo
+	// FS1: cms.FChatProfileImageNo 미정의. 복원 시 주석 해제.
+	// chatProfileImageNo cms.FChatProfileImageNo
 
 	// Session ID of the player in the lobbyd
 	id uint64
@@ -73,14 +74,16 @@ func (this EFetchRetType) String() string {
 }
 
 // NewFPushSession creates a new FPushSession with a specified channel size
-func NewFPushSession(userId cms.FUserId, userName string, chatProfileImageNo cms.FChatProfileImageNo, id uint64, guildId cms.FGuildId) *FPushSession {
+// FS1: chatProfileImageNo 매개변수 제거 (cms.FChatProfileImageNo 미정의). 복원 시 시그니처와 필드 초기화 복원.
+func NewFPushSession(userId cms.FUserId, userName string, id uint64, guildId cms.FGuildId) *FPushSession {
 	ret := &FPushSession{
-		userId:             userId,
-		userName:           userName,
-		chatProfileImageNo: chatProfileImageNo,
-		id:                 id,
-		guildId:            guildId,
-		buffer:             container.NewCircularBuffer[*FMessage](gMaxOutputChan),
+		userId:   userId,
+		userName: userName,
+		// FS1: chatProfileImageNo 필드 미정의. 복원 시 주석 해제.
+		// chatProfileImageNo: chatProfileImageNo,
+		id:      id,
+		guildId: guildId,
+		buffer:  container.NewCircularBuffer[*FMessage](gMaxOutputChan),
 	}
 	return ret
 }
@@ -97,9 +100,10 @@ func (s *FPushSession) UserName() string {
 	return s.userName
 }
 
-func (s *FPushSession) ChatProfileImageNo() cms.FChatProfileImageNo {
-	return s.chatProfileImageNo
-}
+// FS1: ChatProfileImageNo 메서드 전체 주석 (cms.FChatProfileImageNo 미정의 + chatProfileImageNo 필드 주석됨).
+// func (s *FPushSession) ChatProfileImageNo() cms.FChatProfileImageNo {
+// 	return s.chatProfileImageNo
+// }
 
 func (s *FPushSession) SetGuildId(guildId cms.FGuildId) {
 	s.guildId = guildId

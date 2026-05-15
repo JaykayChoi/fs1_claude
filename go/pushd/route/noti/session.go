@@ -25,7 +25,8 @@ func handleRegister(c *gin.Context) {
 	}
 
 	// 시스템 채팅 채널은 채팅 unlock이 안되도 등록한다
-	s := hub.RegisterUserIfNotExists(packet.UserId, packet.UserName, packet.ChatProfileImageNo, packet.SessionId, packet.GuildId)
+	// FS1: packet.ChatProfileImageNo 인자 제거 (l2p.FRegisterUser에 필드 미정의 + hub 시그니처도 매개변수 제거됨).
+	s := hub.RegisterUserIfNotExists(packet.UserId, packet.UserName, packet.SessionId, packet.GuildId)
 	addedIntoNewChannel := hub.AddUserIntoSystemChannel(s)
 
 	// 서버/클러스터서버 채널은 언락 후 등록한다 (항상 동시에 존재하거나 아니거나 함)
@@ -95,7 +96,8 @@ func handleChangeProfile(c *gin.Context) {
 		return
 	}
 
-	if ok := hub.ChangeProfile(packet.SessionId, packet.UserId, packet.UserName, packet.ChatProfileImageNo); !ok {
+	// FS1: packet.ChatProfileImageNo 인자 제거 (l2p.FChangeProfile에 필드 미정의 + hub 시그니처도 매개변수 제거됨).
+	if ok := hub.ChangeProfile(packet.SessionId, packet.UserId, packet.UserName); !ok {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}

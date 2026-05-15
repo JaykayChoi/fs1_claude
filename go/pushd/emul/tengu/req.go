@@ -7,7 +7,8 @@ import (
 	"fs1/proto/c2p"
 	"fs1/proto/c2pf"
 	"fs1/proto/p2c"
-	"fs1/pushd/route/chat"
+	// FS1: Msg() 본문 비활성화로 chat.FClientMsg 사용 unused. 복원 시 주석 해제.
+	// "fs1/pushd/route/chat"
 )
 
 func (this *FTengu) Status() {
@@ -63,17 +64,22 @@ func (this *FTengu) Fetch(idx int) error {
 }
 
 func (this *FTengu) Msg(chanId cms.FChannelId, m string) {
-	packet := &c2p.FMsg{
-		ChanId: chanId,
-	}
+	// FS1: c2p.FMsg 미정의 (FMessage로 rename)로 본문 비활성화.
+	/*
+		packet := &c2p.FMsg{
+			ChanId: chanId,
+		}
 
-	clientMsg := &chat.FClientMsg{
-		Msg: m,
-	}
-	payload, _ := json.Marshal(clientMsg)
-	packet.Msg = string(payload)
+		clientMsg := &chat.FClientMsg{
+			Msg: m,
+		}
+		payload, _ := json.Marshal(clientMsg)
+		packet.Msg = string(payload)
 
-	this.Request("/chat/msg", packet, this.onSendMsg)
+		this.Request("/chat/msg", packet, this.onSendMsg)
+	*/
+	_ = chanId
+	_ = m
 }
 
 func (this *FTengu) Channels(all bool) {

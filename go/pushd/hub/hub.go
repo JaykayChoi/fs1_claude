@@ -59,7 +59,8 @@ func Start() bool {
 		return false
 	}
 	// 시스템 메시지를 작성하는 시스템 유저 생성
-	systemUser = NewFPushSession(cms.UserIdInvalid, "System", 1, 0, cms.GuildIdInvalid)
+	// FS1: NewFPushSession 시그니처에서 chatProfileImageNo (1) 제거.
+	systemUser = NewFPushSession(cms.UserIdInvalid, "System", 0, cms.GuildIdInvalid)
 
 	// 전체 채팅방 생성
 	globalChannel = newChannel(cms.ChatCategoryTypeGlobal, "Global")
@@ -148,12 +149,13 @@ func GetAllChannels() map[string]*FChatChannelEx {
 	return channels
 }
 
-func RegisterUserIfNotExists(userId cms.FUserId, userName string, chatProfileImageNo cms.FChatProfileImageNo, sessionId uint64, guildId cms.FGuildId) *FPushSession {
+// FS1: chatProfileImageNo 매개변수 제거 (cms.FChatProfileImageNo 미정의). 복원 시 매개변수 + NewFPushSession 인자 복원.
+func RegisterUserIfNotExists(userId cms.FUserId, userName string, sessionId uint64, guildId cms.FGuildId) *FPushSession {
 	s := gHub.getSession(sessionId)
 	if s != nil {
 		return s
 	}
-	s = NewFPushSession(userId, userName, chatProfileImageNo, sessionId, guildId)
+	s = NewFPushSession(userId, userName, sessionId, guildId)
 	gHub.registerUser(s)
 
 	return s
@@ -163,13 +165,14 @@ func UnregisterUser(sessionId uint64) bool {
 	return gHub.unregisterUser(sessionId)
 }
 
-func ChangeProfile(sessionId uint64, userId cms.FUserId, userName string, chatProfileImageNo cms.FChatProfileImageNo) bool {
+// FS1: chatProfileImageNo 매개변수 + s.chatProfileImageNo 할당 제거 (cms.FChatProfileImageNo / 필드 미정의).
+func ChangeProfile(sessionId uint64, userId cms.FUserId, userName string) bool {
 	s := gHub.getSession(sessionId)
 	if s == nil || s.userId != userId {
 		return false
 	}
 	s.userName = userName
-	s.chatProfileImageNo = chatProfileImageNo
+	// FS1: s.chatProfileImageNo = chatProfileImageNo  // 필드 + 매개변수 미정의
 	return true
 }
 
@@ -271,7 +274,8 @@ func BroadcastChatMsg(m *FMessage) {
 
 // 전체 유저에 대한 단방향 특성을 가진 시스템 채널은 이 전용 함수를 통해 유저에게 메시지를 전달한다.
 func BroadcastSystemMsg(payload string) {
-	m := NewMessage(cms.PushdEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName(), systemUser.ChatProfileImageNo())
+	// FS1: NewMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거 (ChatProfileImageNo 메서드 미정의).
+	m := NewMessage(cms.PushdEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName())
 
 	systemChannel.msgQueue.Enqueue(m)
 	gHub.sessions.each(func(s *FPushSession) {
@@ -283,14 +287,16 @@ func BroadcastSystemMsg(payload string) {
 
 // 특정 유저에게만 보내는 시스템 메시지
 func BroadcastPersonalSystemMsg(userId cms.FUserId, payload string) {
-	m := NewMessage(cms.PushdEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName(), systemUser.ChatProfileImageNo())
+	// FS1: NewMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거.
+	m := NewMessage(cms.PushdEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName())
 
 	s := GetSessionByUserId(userId)
 	s.WriteMessage(m)
 }
 
 func ReqRefreshChannel(user *FPushSession) {
-	m := NewMessage(cms.PushdEventTypeRefreshChannel, cms.ChatCategoryTypeSystem, systemChannel.ChanId, "", cms.UserIdInvalid, systemUser.UserName(), systemUser.ChatProfileImageNo())
+	// FS1: NewMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거.
+	m := NewMessage(cms.PushdEventTypeRefreshChannel, cms.ChatCategoryTypeSystem, systemChannel.ChanId, "", cms.UserIdInvalid, systemUser.UserName())
 	user.WriteMessage(m)
 }
 

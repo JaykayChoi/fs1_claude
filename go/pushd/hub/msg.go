@@ -11,7 +11,8 @@ type FMessage struct {
 	Payload            string
 	UserId             cms.FUserId
 	UserName           string
-	ChatProfileImageNo cms.FChatProfileImageNo
+	// FS1: cms.FChatProfileImageNo 미정의. 복원 시 주석 해제.
+	// ChatProfileImageNo cms.FChatProfileImageNo
 }
 
 // FChatMsgQueue 구조체 정의 (링 버퍼)
@@ -99,14 +100,16 @@ func (this FChatMsgQueue) Each(cb func(*FMessage)) {
 	}
 }
 
-func NewMessage(eventType cms.EPushdEventType, chatCategory cms.EChatCategoryType, chanId cms.FChannelId, payload string, userId cms.FUserId, userName string, chatProfileImageNo cms.FChatProfileImageNo) *FMessage {
+// FS1: chatProfileImageNo 매개변수 제거 (cms.FChatProfileImageNo 미정의). 복원 시 시그니처와 필드 할당 복원.
+func NewMessage(eventType cms.EPushdEventType, chatCategory cms.EChatCategoryType, chanId cms.FChannelId, payload string, userId cms.FUserId, userName string) *FMessage {
 	return &FMessage{
-		EventType:          eventType,
-		ChatCategory:       chatCategory,
-		ChanId:             chanId,
-		Payload:            payload,
-		UserId:             userId,
-		UserName:           userName,
-		ChatProfileImageNo: chatProfileImageNo,
+		EventType:    eventType,
+		ChatCategory: chatCategory,
+		ChanId:       chanId,
+		Payload:      payload,
+		UserId:       userId,
+		UserName:     userName,
+		// FS1: ChatProfileImageNo 필드 미정의. 복원 시 주석 해제.
+		// ChatProfileImageNo: chatProfileImageNo,
 	}
 }

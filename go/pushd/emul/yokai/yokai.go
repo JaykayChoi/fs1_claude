@@ -68,11 +68,13 @@ func (this *FYokaiStore) GetChannel(chanId cms.FChannelId) *hub.FChatChannelEx {
 }
 
 func (this *FYokaiStore) GetChannelByType(chatCategory cms.EChatCategoryType) *hub.FChatChannelEx {
-	for _, temp := range this.channels {
-		if temp.ChatCategoryRow.ChatCategoryType == chatCategory {
-			return temp
-		}
-	}
+	// FS1: temp.ChatCategoryRow 필드 미정의(주석됨)로 카테고리 검색 비활성화. 항상 nil 반환.
+	// for _, temp := range this.channels {
+	// 	if temp.ChatCategoryRow.ChatCategoryType == chatCategory {
+	// 		return temp
+	// 	}
+	// }
+	_ = chatCategory
 	return nil
 }
 

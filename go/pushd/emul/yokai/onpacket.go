@@ -2,7 +2,8 @@ package yokai
 
 import (
 	"encoding/json"
-	"fs1/cms"
+	// FS1: cms.ChatCategory 사용 라인 주석되어 unused. 복원 시 주석 해제.
+	// "fs1/cms"
 	"fs1/proto/p2l"
 	"fs1/pushd/hub"
 )
@@ -32,8 +33,9 @@ func (this *FYokai) onCreateChannel() error {
 	}
 
 	channel := &hub.FChatChannelEx{
-		FChatChannel:    packet.ChatChannel,
-		ChatCategoryRow: cms.ChatCategory[packet.ChatChannel.ChatCategoryNo],
+		FChatChannel: packet.ChatChannel,
+		// FS1: ChatCategoryRow 필드 + cms.ChatCategory 맵 + co.FChatChannel.ChatCategoryNo 모두 미정의. 복원 시 주석 해제.
+		// ChatCategoryRow: cms.ChatCategory[packet.ChatChannel.ChatCategoryNo],
 	}
 
 	this.Store().AddChannel(channel)

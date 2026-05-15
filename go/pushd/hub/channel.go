@@ -9,7 +9,8 @@ import (
 
 type FChatChannelEx struct {
 	co.FChatChannel
-	ChatCategoryRow *cms.FChatCategoryRow
+	// FS1: cms.FChatCategoryRow 미정의. 복원 시 주석 해제.
+	// ChatCategoryRow *cms.FChatCategoryRow
 }
 
 // fChannel represents a communication channel with an ID and a map of users.
@@ -27,26 +28,28 @@ var (
 )
 
 func newChannel(chatCategoryType cms.EChatCategoryType, name string) *fChannel {
-	row := cms.GetChatCategoryRow(chatCategoryType)
-	if row == nil {
-		return nil
-	}
-	chanName := row.Name
-	if len(name) > 0 {
-		chanName = name
-	}
+	// FS1: cms.GetChatCategoryRow / cms.FChatCategoryRow 미정의. row 조회/필드 사용 라인 모두 주석.
+	// row := cms.GetChatCategoryRow(chatCategoryType)
+	// if row == nil {
+	// 	return nil
+	// }
+	_ = chatCategoryType
+	chanName := name
 
 	return &fChannel{
 		FChatChannelEx: FChatChannelEx{
 			FChatChannel: co.FChatChannel{
-				ChatCategoryNo: row.No,
-				ChanId:         cms.FChannelId(generateId()),
-				ChanName:       chanName,
+				// FS1: co.FChatChannel.ChatCategoryNo 필드 + row.No 미정의. 복원 시 주석 해제.
+				// ChatCategoryNo: row.No,
+				ChanId:   cms.FChannelId(generateId()),
+				ChanName: chanName,
 			},
-			ChatCategoryRow: row,
+			// FS1: ChatCategoryRow 필드 + row 미정의. 복원 시 주석 해제.
+			// ChatCategoryRow: row,
 		},
-		users:    make(map[cms.FUserId]*FPushSession),
-		msgQueue: NewChatMsgQueue(int(row.LoadChatAmount)),
+		users: make(map[cms.FUserId]*FPushSession),
+		// FS1: row.LoadChatAmount 미정의로 0 사용. 복원 시 int(row.LoadChatAmount) 로 변경.
+		msgQueue: NewChatMsgQueue(0),
 	}
 }
 
