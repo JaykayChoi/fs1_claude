@@ -439,6 +439,27 @@ Cmds:
       - Type: Str
         Arg: --remote
 
+  -
+    Name: update claude package
+    Dir: "{gopath}\\runner\\scripts"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: "update claude package"
+      - Type: Str
+        Arg: cmd.exe
+      - Type: Str
+        Arg: /k
+      - Type: Path
+        Arg: "{gopath}\\runner\\scripts\\update_package.bat"
+
 Bats:
   - Name: Run startup
     OnError: Continue
