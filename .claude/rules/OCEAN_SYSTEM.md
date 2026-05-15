@@ -51,7 +51,7 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 ## Ship (`ShipController` + `ShipRenderer`)
 
 - Movement: 8-direction deltas (`XDeltas`, `YDeltas`); free continuous advance (`position += direction * speed * dt`). The pathfinder is the authority on the traversable corridor between waypoints, so no per-frame coast sliding is performed.
-- `VisualHeadingDeg` is a continuous heading derived from each frame's actual move delta via `Atan2`; `ShipRenderer` rotates the top-down sprite smoothly (no 8-way sprite pop)
+- `VisualHeadingDeg` is derived from the commanded 8-direction delta (`Atan2(xD, -yD)`) so heading updates are independent of per-frame movement size; `ShipRenderer` rotates the top-down sprite to match
 - Waypoints reached in the same frame are advanced without a 1-frame stall
 - `PathCompleted` event — fires **exactly once** when the final waypoint is consumed. Backed by a private `hadWaypoints` flag. `SetPath(null or empty)` resets the flag without firing (cancellation, not completion).
 - `ShipRenderer`: single top-down `worldShips.png` (128×128), rotated by `-VisualHeadingDeg` (Unity Z is CCW), with subtle sine-wave bob

@@ -122,8 +122,6 @@ namespace FS1.Game.Ocean
             bool isDiagonal = xD != 0f && yD != 0f;
             float multiplier = speed * Time.deltaTime / (isDiagonal ? Mathf.Sqrt(2f) : 1f);
 
-            Vector2 prev = position;
-
             // Simple free advance — no coast sliding. Pathfinder is the
             // authority on a traversable corridor between waypoints, and the
             // ship's 1-tile logical footprint matches the pathfinder's single-
@@ -137,16 +135,14 @@ namespace FS1.Game.Ocean
 
             position.x = WrapX(position.x);
 
-            // Continuous visual heading from actual move delta.
-            // World coords: +x = east, +y = south (worldY increases downward on screen).
-            // Atan2(dx, -dy) returns 0 for north (dy<0), 90 for east, 180 for south, -90 for west.
-            Vector2 moveDelta = new Vector2(
-                OceanCoordConverter.GetWrapAround(prev.x, position.x),
-                position.y - prev.y);
-            if (moveDelta.sqrMagnitude > 0.0001f)
-            {
-                visualHeadingDeg = Mathf.Atan2(moveDelta.x, -moveDelta.y) * Mathf.Rad2Deg;
-            }
+            // Visual heading from commanded 8-direction delta. World coords:
+            // +x = east, +y = south (worldY increases downward on screen).
+            // Atan2(xD, -yD) returns 0 for north (yD<0), 90 for east, 180 for south, -90 for west.
+            // Using xD/yD instead of (position - prev) keeps the heading update
+            // independent of per-frame distance: at low speeds the frame delta
+            // shrinks below any threshold, but xD/yD remain the snapped ±1/0
+            // values from heading8, so the sprite always faces the way it's moving.
+            visualHeadingDeg = Mathf.Atan2(xD, -yD) * Mathf.Rad2Deg;
 
             float dist = Vector2.Distance(
                 new Vector2(WrapX(position.x), position.y),
