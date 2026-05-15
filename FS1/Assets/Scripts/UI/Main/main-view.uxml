@@ -79,38 +79,38 @@
             <ui:VisualElement class="main-hud__expand-wrap" picking-mode="Ignore">
                 <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                     <ui:Button name="main-hud__unfold-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
-                    <ui:Label name="main-hud__unfold-label" class="main-hud__btn-label" text="더보기" picking-mode="Ignore" />
+                    <ui:Label name="main-hud__unfold-label" class="main-hud__btn-label" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement name="main-hud__expand-row" class="main-hud__expand-row hidden" picking-mode="Ignore">
                     <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                         <ui:Button class="main-hud__circle-btn main-hud__circle-btn--md" />
-                        <ui:Label class="main-hud__btn-label" text="동료" picking-mode="Ignore" />
+                        <ui:Label name="main-hud__companion-label" class="main-hud__btn-label" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                         <ui:Button class="main-hud__circle-btn main-hud__circle-btn--md" />
-                        <ui:Label class="main-hud__btn-label" text="스킬" picking-mode="Ignore" />
+                        <ui:Label name="main-hud__skill-label" class="main-hud__btn-label" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
             <!-- 이벤트 -->
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                 <ui:Button name="main-hud__event-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
-                <ui:Label class="main-hud__btn-label" text="이벤트" picking-mode="Ignore" />
+                <ui:Label name="main-hud__event-label" class="main-hud__btn-label" picking-mode="Ignore" />
             </ui:VisualElement>
             <!-- 우편 -->
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                 <ui:Button name="main-hud__mail-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
-                <ui:Label class="main-hud__btn-label" text="우편" picking-mode="Ignore" />
+                <ui:Label name="main-hud__mail-label" class="main-hud__btn-label" picking-mode="Ignore" />
             </ui:VisualElement>
             <!-- 창고 -->
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                 <ui:Button name="main-hud__inven-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
-                <ui:Label class="main-hud__btn-label" text="창고" picking-mode="Ignore" />
+                <ui:Label name="main-hud__inven-label" class="main-hud__btn-label" picking-mode="Ignore" />
             </ui:VisualElement>
             <!-- 메뉴 (largest, rightmost) -->
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                 <ui:Button name="main-hud__extra-menu-button" class="main-hud__circle-btn main-hud__circle-btn--lg" />
-                <ui:Label class="main-hud__btn-label" text="메뉴" picking-mode="Ignore" />
+                <ui:Label name="main-hud__menu-label" class="main-hud__btn-label" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -118,23 +118,27 @@
         <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns">
             <ui:VisualElement name="main-hud__harvest-all-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__harvest-all-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
-                <ui:Label class="main-hud__medal-label" text="모두 획득" picking-mode="Ignore" />
+                <ui:Label name="main-hud__harvest-all-label" class="main-hud__medal-label" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__construct-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__construct-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <ui:Label class="main-hud__medal-label" text="건설" picking-mode="Ignore" />
+                <ui:Label name="main-hud__construct-label" class="main-hud__medal-label" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__ocean-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <ui:Label class="main-hud__medal-label" text="항해" picking-mode="Ignore" />
+                <ui:Label name="main-hud__ocean-label" class="main-hud__medal-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="main-hud__cur-pos-col" class="main-hud__medal-col hidden">
+                <ui:Button name="main-hud__cur-pos-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
+                <ui:Label name="main-hud__cur-pos-label" class="main-hud__medal-label" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__port-list-col" class="main-hud__medal-col hidden">
                 <ui:Button name="main-hud__port-list-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <ui:Label class="main-hud__medal-label" text="항구 목록" picking-mode="Ignore" />
+                <ui:Label name="main-hud__port-list-label" class="main-hud__medal-label" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__homestead-col" class="main-hud__medal-col hidden">
                 <ui:Button name="main-hud__homestead-button" class="main-hud__medal-btn main-hud__medal-btn--lg main-hud__homestead-btn" />
-                <ui:Label class="main-hud__medal-label" text="정착지" picking-mode="Ignore" />
+                <ui:Label name="main-hud__homestead-label" class="main-hud__medal-label" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 

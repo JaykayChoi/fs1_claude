@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
 using FS1.ViewModels.Main;
 
@@ -6,6 +7,8 @@ namespace FS1.Views.Main.Sections
 {
     public sealed class HudHeaderSection : MainViewSection
     {
+        private const string LocTable = "CommonUI";
+
         private Label avatarInitial;
         private Label profileName;
         private VisualElement xpFill;
@@ -21,6 +24,12 @@ namespace FS1.Views.Main.Sections
 
         private VisualElement expandRow;
         private Label unfoldLabel;
+        private Label companionLabel;
+        private Label skillLabel;
+        private Label eventLabel;
+        private Label mailLabel;
+        private Label invenLabel;
+        private Label menuLabel;
 
         public HudHeaderSection(VisualElement root, MainViewModel viewModel)
             : base(root, viewModel)
@@ -32,11 +41,18 @@ namespace FS1.Views.Main.Sections
             QueryElements();
             BindEvents();
             RefreshInitial();
+            RefreshLabels();
         }
 
         public override void Teardown()
         {
             UnbindEvents();
+        }
+
+        public override void OnLocaleChanged()
+        {
+            RefreshLabels();
+            OnExpandRowOpenChanged(viewModel.IsExpandRowOpen.Value);
         }
 
         private void QueryElements()
@@ -56,6 +72,12 @@ namespace FS1.Views.Main.Sections
 
             expandRow = root.Q<VisualElement>("main-hud__expand-row");
             unfoldLabel = root.Q<Label>("main-hud__unfold-label");
+            companionLabel = root.Q<Label>("main-hud__companion-label");
+            skillLabel = root.Q<Label>("main-hud__skill-label");
+            eventLabel = root.Q<Label>("main-hud__event-label");
+            mailLabel = root.Q<Label>("main-hud__mail-label");
+            invenLabel = root.Q<Label>("main-hud__inven-label");
+            menuLabel = root.Q<Label>("main-hud__menu-label");
         }
 
         private void BindEvents()
@@ -94,6 +116,23 @@ namespace FS1.Views.Main.Sections
             OnXpProgressChanged(viewModel.XpProgress.Value);
             OnQuestGoalChanged(viewModel.QuestGoal.Value);
             OnQuestSubChanged(viewModel.QuestSub.Value);
+            OnExpandRowOpenChanged(viewModel.IsExpandRowOpen.Value);
+        }
+
+        private void RefreshLabels()
+        {
+            SetLabel(companionLabel, "Loc_Top_Companion");
+            SetLabel(skillLabel, "Loc_Top_Skill");
+            SetLabel(eventLabel, "Loc_Top_Event");
+            SetLabel(mailLabel, "Loc_Top_Mail");
+            SetLabel(invenLabel, "Loc_Top_Inven");
+            SetLabel(menuLabel, "Loc_Top_Menu");
+        }
+
+        private static void SetLabel(Label label, string key)
+        {
+            if (label == null) return;
+            label.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);
         }
 
         private void OnPlayerNameChanged(string value)
@@ -131,7 +170,8 @@ namespace FS1.Views.Main.Sections
             }
             if (unfoldLabel != null)
             {
-                unfoldLabel.text = isOpen ? "닫기" : "더보기";
+                string key = isOpen ? "Loc_Top_Close" : "Loc_Top_Unfold";
+                unfoldLabel.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);
             }
             if (unfoldButton != null)
             {

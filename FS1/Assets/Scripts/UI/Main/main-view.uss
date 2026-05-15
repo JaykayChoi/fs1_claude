@@ -388,7 +388,7 @@
 }
 
 .main-hud__btn-label {
-    font-size: 19px;
+    font-size: 22px;  /* 우상단 버튼 텍스트 */
     color: rgba(0, 0, 0, 0.9);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -475,7 +475,7 @@
 }
 
 .main-hud__medal-label {
-    font-size: 18px;
+    font-size: 22px;  /* 우하단 버튼 텍스트 */
     color: rgba(0, 0, 0, 0.9);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -523,6 +523,12 @@
 
 #main-hud__ocean-button {
     background-image: url("../../../Resources/Art/UI/Icons/icon-ocean.png");
+}
+
+#main-hud__cur-pos-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-cur-pos.png");
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
 }
 
 #main-hud__port-list-button {

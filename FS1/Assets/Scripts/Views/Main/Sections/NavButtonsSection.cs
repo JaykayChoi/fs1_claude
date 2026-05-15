@@ -1,3 +1,4 @@
+using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.Core.Navigation;
@@ -8,24 +9,36 @@ namespace FS1.Views.Main.Sections
 {
     public sealed class NavButtonsSection : MainViewSection
     {
+        private const string LocTable = "CommonUI";
+
         private readonly IGameSceneService gameScene;
         private readonly IBottomTrayService bottomTrayService;
+        private readonly ICameraFollowService cameraFollowService;
 
         private Button constructButton;
         private Button oceanButton;
         private Button homesteadButton;
         private Button portListButton;
+        private Button curPosButton;
         private VisualElement harvestAllCol;
         private VisualElement constructCol;
         private VisualElement oceanCol;
         private VisualElement homesteadCol;
         private VisualElement portListCol;
+        private VisualElement curPosCol;
+        private Label harvestAllLabel;
+        private Label constructLabel;
+        private Label oceanLabel;
+        private Label homesteadLabel;
+        private Label portListLabel;
+        private Label curPosLabel;
 
-        public NavButtonsSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene, IBottomTrayService bottomTrayService)
+        public NavButtonsSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene, IBottomTrayService bottomTrayService, ICameraFollowService cameraFollowService)
             : base(root, viewModel)
         {
             this.gameScene = gameScene;
             this.bottomTrayService = bottomTrayService;
+            this.cameraFollowService = cameraFollowService;
         }
 
         public override void Setup()
@@ -33,6 +46,7 @@ namespace FS1.Views.Main.Sections
             QueryElements();
             BindEvents();
             SceneManager.sceneLoaded += OnSceneLoaded;
+            RefreshLabels();
             RefreshNavigationButtonVisibility();
         }
 
@@ -42,17 +56,30 @@ namespace FS1.Views.Main.Sections
             UnbindEvents();
         }
 
+        public override void OnLocaleChanged()
+        {
+            RefreshLabels();
+        }
+
         private void QueryElements()
         {
             constructButton = root.Q<Button>("main-hud__construct-button");
             oceanButton = root.Q<Button>("main-hud__ocean-button");
             homesteadButton = root.Q<Button>("main-hud__homestead-button");
             portListButton = root.Q<Button>("main-hud__port-list-button");
+            curPosButton = root.Q<Button>("main-hud__cur-pos-button");
             harvestAllCol = root.Q<VisualElement>("main-hud__harvest-all-col");
             constructCol = root.Q<VisualElement>("main-hud__construct-col");
             oceanCol = root.Q<VisualElement>("main-hud__ocean-col");
             homesteadCol = root.Q<VisualElement>("main-hud__homestead-col");
             portListCol = root.Q<VisualElement>("main-hud__port-list-col");
+            curPosCol = root.Q<VisualElement>("main-hud__cur-pos-col");
+            harvestAllLabel = root.Q<Label>("main-hud__harvest-all-label");
+            constructLabel = root.Q<Label>("main-hud__construct-label");
+            oceanLabel = root.Q<Label>("main-hud__ocean-label");
+            homesteadLabel = root.Q<Label>("main-hud__homestead-label");
+            portListLabel = root.Q<Label>("main-hud__port-list-label");
+            curPosLabel = root.Q<Label>("main-hud__cur-pos-label");
         }
 
         private void BindEvents()
@@ -61,6 +88,7 @@ namespace FS1.Views.Main.Sections
             if (oceanButton != null) oceanButton.clicked += OnOceanButtonClicked;
             if (homesteadButton != null) homesteadButton.clicked += OnHomesteadButtonClicked;
             if (portListButton != null) portListButton.clicked += OnPortListButtonClicked;
+            if (curPosButton != null) curPosButton.clicked += OnCurPosButtonClicked;
             viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
         }
 
@@ -70,6 +98,7 @@ namespace FS1.Views.Main.Sections
             if (oceanButton != null) oceanButton.clicked -= OnOceanButtonClicked;
             if (homesteadButton != null) homesteadButton.clicked -= OnHomesteadButtonClicked;
             if (portListButton != null) portListButton.clicked -= OnPortListButtonClicked;
+            if (curPosButton != null) curPosButton.clicked -= OnCurPosButtonClicked;
             viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
         }
 
@@ -82,6 +111,11 @@ namespace FS1.Views.Main.Sections
             bottomTrayService.OpenPortList();
         }
 
+        private void OnCurPosButtonClicked()
+        {
+            cameraFollowService.RequestRecenterFleet();
+        }
+
         private void OnBottomTrayOpenChanged(bool _)
         {
             RefreshNavigationButtonVisibility();
@@ -90,6 +124,22 @@ namespace FS1.Views.Main.Sections
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             RefreshNavigationButtonVisibility();
+        }
+
+        private void RefreshLabels()
+        {
+            SetLabel(harvestAllLabel, "Loc_Nav_HarvestAll");
+            SetLabel(constructLabel, "Loc_Nav_Construct");
+            SetLabel(oceanLabel, "Loc_Nav_Ocean");
+            SetLabel(homesteadLabel, "Loc_Nav_Homestead");
+            SetLabel(portListLabel, "Loc_Nav_PortList");
+            SetLabel(curPosLabel, "Loc_Nav_CurPos");
+        }
+
+        private static void SetLabel(Label label, string key)
+        {
+            if (label == null) return;
+            label.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);
         }
 
         private void RefreshNavigationButtonVisibility()
@@ -122,6 +172,11 @@ namespace FS1.Views.Main.Sections
             if (portListCol != null)
             {
                 portListCol.EnableInClassList("hidden", !inOcean || catalogOpen);
+            }
+
+            if (curPosCol != null)
+            {
+                curPosCol.EnableInClassList("hidden", !inOcean || catalogOpen);
             }
         }
     }

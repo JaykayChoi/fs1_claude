@@ -26,6 +26,62 @@ MonoBehaviour:
     m_Localized: Not enough resources.
     m_Metadata:
       m_Items: []
+  - m_Id: 6926346272890880
+    m_Localized: Harvest All
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346360971264
+    m_Localized: Construct
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346365165568
+    m_Localized: Ocean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346365165569
+    m_Localized: Port List
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346365165570
+    m_Localized: Homestead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346365165571
+    m_Localized: Current Position
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501494366208
+    m_Localized: More
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863680
+    m_Localized: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863681
+    m_Localized: Companion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863682
+    m_Localized: Skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863683
+    m_Localized: Event
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863684
+    m_Localized: Mail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863685
+    m_Localized: Inventory
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863686
+    m_Localized: Menu
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

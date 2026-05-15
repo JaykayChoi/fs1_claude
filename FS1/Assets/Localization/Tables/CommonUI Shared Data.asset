@@ -23,6 +23,62 @@ MonoBehaviour:
     m_Key: Loc_NotEnoughItem
     m_Metadata:
       m_Items: []
+  - m_Id: 6926346272890880
+    m_Key: Loc_Nav_HarvestAll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346360971264
+    m_Key: Loc_Nav_Construct
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346365165568
+    m_Key: Loc_Nav_Ocean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346365165569
+    m_Key: Loc_Nav_PortList
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346365165570
+    m_Key: Loc_Nav_Homestead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6926346365165571
+    m_Key: Loc_Nav_CurPos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501494366208
+    m_Key: Loc_Top_Unfold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863680
+    m_Key: Loc_Top_Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863681
+    m_Key: Loc_Top_Companion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863682
+    m_Key: Loc_Top_Skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863683
+    m_Key: Loc_Top_Event
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863684
+    m_Key: Loc_Top_Mail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863685
+    m_Key: Loc_Top_Inven
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6930501569863686
+    m_Key: Loc_Top_Menu
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

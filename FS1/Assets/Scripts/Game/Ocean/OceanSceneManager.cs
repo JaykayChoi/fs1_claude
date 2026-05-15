@@ -52,6 +52,7 @@ namespace FS1.Game.Ocean
         private IAssetLoader assetLoader;
         private ICmsProvider cmsProvider;
         private IPortNavigationService portNavigationService;
+        private ICameraFollowService cameraFollowService;
         private IFleetStore fleetStore;
         private ILobbyClient lobby;
         private PortPopupFactory portPopupFactory;
@@ -72,12 +73,14 @@ namespace FS1.Game.Ocean
         [Inject]
         public void Construct(IAssetLoader assetLoader, ICmsProvider cmsProvider,
             IPortNavigationService portNavigationService,
+            ICameraFollowService cameraFollowService,
             IFleetStore fleetStore, ILobbyClient lobby,
             PortPopupFactory portPopupFactory)
         {
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
             this.portNavigationService = portNavigationService;
+            this.cameraFollowService = cameraFollowService;
             this.fleetStore = fleetStore;
             this.lobby = lobby;
             this.portPopupFactory = portPopupFactory;
@@ -153,6 +156,7 @@ namespace FS1.Game.Ocean
                 shipRenderer.Init(shipController, oceanCamera, shipSprite);
                 shipController.PathCompleted += HandleShipArrived;
                 portNavigationService.NavigateRequested += HandleNavigateRequested;
+                cameraFollowService.RecenterFleetRequested += HandleRecenterFleetRequested;
                 fleetStore.FleetTargetUpdated += HandleFleetTargetUpdated;
 
                 // Seed the fleet now if FleetStore is already populated.
@@ -430,6 +434,16 @@ namespace FS1.Game.Ocean
             portMarkerManager.RaisePortClicked(port, fromTray: true);
         }
 
+        private void HandleRecenterFleetRequested()
+        {
+            if (oceanCamera == null)
+            {
+                Debug.LogWarning("[Ocean] Recenter requested before OceanCamera was initialized.");
+                return;
+            }
+            oceanCamera.ResetToShipFollow();
+        }
+
         // Editor "Run In Background" is off (ProjectSettings.runInBackground=0)
         // so the game pauses on focus loss; on mobile the OS suspends the app
         // when backgrounded. Real time keeps advancing during the pause while
@@ -493,6 +507,8 @@ namespace FS1.Game.Ocean
                 shipController.PathCompleted -= HandleShipArrived;
             if (portNavigationService != null)
                 portNavigationService.NavigateRequested -= HandleNavigateRequested;
+            if (cameraFollowService != null)
+                cameraFollowService.RecenterFleetRequested -= HandleRecenterFleetRequested;
             if (fleetStore != null)
             {
                 fleetStore.FleetTargetUpdated -= HandleFleetTargetUpdated;

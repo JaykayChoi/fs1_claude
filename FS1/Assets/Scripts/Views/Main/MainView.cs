@@ -33,6 +33,7 @@ namespace FS1.Views.Main
         private ICmsProvider cmsProvider;
         private IBottomTrayService bottomTrayService;
         private IPortNavigationService portNavigationService;
+        private ICameraFollowService cameraFollowService;
 
         private HudHeaderSection hudHeader;
         private ChatSection chat;
@@ -40,7 +41,7 @@ namespace FS1.Views.Main
         private BottomTraySection bottomTray;
 
         [Inject]
-        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService)
+        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService, ICameraFollowService cameraFollowService)
         {
             this.viewModel = viewModel;
             this.popupManager = popupManager;
@@ -53,6 +54,7 @@ namespace FS1.Views.Main
             this.cmsProvider = cmsProvider;
             this.bottomTrayService = bottomTrayService;
             this.portNavigationService = portNavigationService;
+            this.cameraFollowService = cameraFollowService;
         }
 
         private void Start()
@@ -70,7 +72,7 @@ namespace FS1.Views.Main
 
             hudHeader = new HudHeaderSection(root, viewModel);
             chat = new ChatSection(root, viewModel);
-            navButtons = new NavButtonsSection(root, viewModel, gameScene, bottomTrayService);
+            navButtons = new NavButtonsSection(root, viewModel, gameScene, bottomTrayService, cameraFollowService);
             bottomTray = new BottomTraySection(root, viewModel, interaction, assetLoader, storageLabel, cmsProvider, portNavigationService);
 
             hudHeader.Setup();

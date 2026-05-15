@@ -193,6 +193,9 @@ namespace FS1.Core.DI
             builder.Register<PortNavigationService>(Lifetime.Singleton)
                 .As<IPortNavigationService>()
                 .AsSelf();
+            builder.Register<CameraFollowService>(Lifetime.Singleton)
+                .As<ICameraFollowService>()
+                .AsSelf();
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
