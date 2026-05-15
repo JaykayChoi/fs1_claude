@@ -1,38 +1,71 @@
+/* ============================================================================
+ * console-command.uss
+ *
+ * Debug console overlay (DOS-style green-on-black terminal) shown at the
+ * bottom of the screen. Toggled by ConsoleCommandView; coexists with the
+ * normal HUD by sitting above it via position:absolute.
+ * Paired UXML: console-command.uxml. Controller: ConsoleCommandView.cs.
+ * ============================================================================ */
+
+/* Root container.
+ * - position:absolute so it overlays the active HUD without affecting layout.
+ * - Pinned to the bottom edge across the full width; fixed 360px tall — large
+ *   enough to show a meaningful scrollback without dominating the screen.
+ * - 90% black background gives the classic translucent terminal look while
+ *   still letting the game faintly bleed through.
+ * - padding:12px keeps text away from the rounded inner edges.
+ * - column layout: output (scrollback) on top, input field on bottom. */
 .console-command {
     position: absolute;
     bottom: 0;
     left: 0;
     right: 0;
-    height: 360px;
-    background-color: rgba(0, 0, 0, 0.9);
+    height: 360px;                          /* fixed height, chosen to fit ~12 lines at 22px */
+    background-color: rgba(0, 0, 0, 0.9);   /* translucent black — terminal feel */
     padding: 12px;
     flex-direction: column;
 }
 
+/* Scrollback area (a ScrollView in UXML).
+ * flex-grow:1 makes it absorb all leftover vertical space above the input. */
 .console-command__output {
     flex-grow: 1;
-    margin-bottom: 8px;
+    margin-bottom: 8px;                     /* gap between scrollback and input row */
 }
 
+/* Each log line is a Label injected by the controller.
+ * - Green (#00FF00) on dark bg → classic CRT terminal palette, high contrast.
+ * - font-size:22px matches the input field so wrapped lines align visually.
+ * - white-space:normal allows long lines to wrap rather than overflow.
+ * - small 2/6 padding gives lines breathing room without wasting vertical space. */
 .console-command__output Label {
     color: rgb(0, 255, 0);
     font-size: 22px;
-    -unity-font-style: normal;
+    -unity-font-style: normal;              /* not bold — keep it lightweight/readable */
     white-space: normal;
     padding: 2px 6px;
 }
 
+/* The TextField the user types commands into.
+ * - 48px tall matches font-size:22px + comfortable hit target on touch.
+ * - Dark grey bg with green border visually marks it as the active prompt
+ *   (contrasts against pure-black scrollback above). */
 .console-command__input {
     height: 48px;
     background-color: rgba(30, 30, 30, 0.95);
     border-width: 2px;
-    border-color: rgb(0, 200, 0);
+    border-color: rgb(0, 200, 0);           /* slightly dimmer green than text */
     border-radius: 4px;
     color: rgb(0, 255, 0);
     font-size: 22px;
     -unity-font-style: normal;
 }
 
+/* Inner TextField input element override.
+ * UI Toolkit wraps the actual editable element in `.unity-text-field__input`.
+ * We strip its default chrome (white bg, grey border, padding) so it inherits
+ * the parent's terminal look seamlessly. The custom `--unity-cursor-color`
+ * variable recolors the caret to match the green palette. */
 .console-command__input > .unity-text-field__input {
     background-color: transparent;
     border-width: 0;

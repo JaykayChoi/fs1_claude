@@ -1,24 +1,50 @@
-/* ── Port Popup ── */
-/* Color literals (translated from HTML :root vars — no linear-gradient per USS rules) */
-/* --bg: #0e1318  --ink: #f2e8d0  --ink-dim: #a89e88  --gold: #f3c44a             */
-/* --sea: #6fbfc2  --sea-dark: #1e5f7a  --green: #7be39e  --red: #ff8277           */
-/* --item-bg: rgba(14,18,24,0.7)  --item-border: rgba(180,210,230,0.22)            */
-/* --panel-border: rgba(230,210,160,0.45)  --panel-border-s: rgba(255,238,180,0.8) */
+/* ============================================================================
+ * port-popup-view.uss
+ *
+ * Modal popup shown when the player taps a port marker on the ocean map.
+ * Displays navigation ETA, port stats, a trade list (buy/sell), and invest
+ * options for influence stakeholders.
+ *
+ * Visual language is the cooler sea-blue twin of production-popup-view.uss:
+ *   - Production popup = warm browns/cream (land/facility theme).
+ *   - Port popup       = deep navy / sea-teal (ocean/trade theme).
+ *
+ * NOTE on scale: the root panel uses `scale: 1.8 1.8` instead of larger
+ * px values everywhere. This is a deliberate compromise — the design was
+ * authored at the smaller dimensions, and rescaling at the root is cheaper
+ * than rewriting every property.
+ *
+ * Paired UXML: port-popup-view.uxml. Controller: PortPopupView.cs.
+ * ============================================================================ */
 
-/* ── Panel ── */
+/* Color palette reference (translated from HTML mockup :root vars; no
+ * linear-gradient is used since USS does not support it — UI_TOOLKIT.md §2).
+ *   --bg: #0e1318       --ink: #f2e8d0      --ink-dim: #a89e88
+ *   --gold: #f3c44a     --sea: #6fbfc2      --sea-dark: #1e5f7a
+ *   --green: #7be39e    --red: #ff8277
+ *   --item-bg: rgba(14,18,24,0.7)
+ *   --item-border: rgba(180,210,230,0.22)
+ *   --panel-border: rgba(230,210,160,0.45)
+ *   --panel-border-s: rgba(255,238,180,0.8)
+ */
+
+/* ── Panel ──
+ * Outer popup card. Authored small (860×530) then magnified 1.8× — see file
+ * header for the rationale. */
 .port-popup__panel {
     width: 860px;
     height: 530px;
-    background-color: rgb(13, 22, 32);
+    background-color: rgb(13, 22, 32);              /* deep navy "sea at night" */
     border-color: rgba(255, 238, 180, 0.8);
     border-width: 1px;
     border-radius: 12px;
     flex-direction: column;
     overflow: hidden;
-    scale: 1.8 1.8;
+    scale: 1.8 1.8;                                 /* root-level upscale; see file header */
 }
 
-/* ── Header ── */
+/* ── Header ──
+ * Top strip: icon + port name on the left, action buttons + close on right. */
 .port-popup__header {
     flex-direction: row;
     align-items: center;
@@ -28,11 +54,12 @@
     flex-shrink: 0;
 }
 
+/* Square port icon — sea-blue fill matches the ocean theme. */
 .port-popup__facility-icon {
     width: 42px;
     height: 42px;
     flex-shrink: 0;
-    background-color: rgb(18, 32, 52);
+    background-color: rgb(18, 32, 52);              /* slightly lighter than panel for elevation */
     border-width: 1px;
     border-color: rgba(255, 238, 180, 0.8);
     border-radius: 8px;
@@ -46,11 +73,13 @@
     -unity-text-align: middle-center;
 }
 
+/* Port name + subtitle stack. min-width:0 lets long names truncate when
+ * the row gets tight, instead of overflowing the parent. */
 .port-popup__facility-name {
     flex: 1;
     flex-direction: column;
     margin-left: 12px;
-    min-width: 0;
+    min-width: 0;                                   /* enables ellipsis on inner labels */
 }
 
 .port-popup__name {
@@ -65,11 +94,14 @@
     margin-top: 2px;
 }
 
+/* Action buttons cluster on the right. margin-left:auto pushes the cluster
+ * to the right edge of the header row. */
 .port-popup__header-btns {
     flex-direction: row;
     margin-left: auto;
 }
 
+/* Generic header action button (outline pill on subtle dark fill). */
 .port-popup__header-btn {
     padding: 6px 14px;
     border-radius: 6px;
@@ -78,14 +110,15 @@
     border-color: rgba(230, 210, 160, 0.45);
     background-color: rgba(255, 255, 255, 0.04);
     color: rgb(168, 158, 136);
-    margin-right: 6px;
+    margin-right: 6px;                              /* gap to next button (or close) */
 }
 
+/* Circular close (✕) button. 32px + radius 16 = circle. */
 .port-popup__close-button {
     width: 32px;
     height: 32px;
     padding: 0;
-    border-radius: 16px;
+    border-radius: 16px;                            /* circle = height/2 */
     font-size: 13px;
     border-width: 1px;
     border-color: rgba(230, 210, 160, 0.45);
@@ -94,14 +127,16 @@
     -unity-text-align: middle-center;
 }
 
-/* ── Body grid ── */
+/* ── Body grid ──
+ * Two-column body beneath header (left = info, right = tabbed lists). */
 .port-popup__body {
     flex-direction: row;
     flex: 1;
     overflow: hidden;
 }
 
-/* ── Left panel ── */
+/* ── Left panel ──
+ * Fixed 270px wide column with current navigation card + companion slot. */
 .port-popup__left-panel {
     width: 270px;
     flex-shrink: 0;
@@ -112,11 +147,15 @@
     overflow: hidden;
 }
 
-/* ── Navigation card ── */
+/* ── Navigation card ──
+ * Card showing the ship's current navigation target + ETA + Navigate button.
+ * The "prod" naming is shared with production-popup-view for layout
+ * symmetry — both popups use the same card scaffold even though semantics
+ * differ. */
 .port-popup__prod-card {
     background-color: rgba(14, 18, 24, 0.7);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);
+    border-color: rgba(180, 210, 230, 0.22);        /* sea-tinted hairline */
     border-radius: 10px;
     padding: 12px;
     margin-bottom: 12px;
@@ -129,12 +168,15 @@
     margin-bottom: 8px;
 }
 
+/* Row: ship icon + (destination name / cargo count). */
 .port-popup__prod-current {
     flex-direction: row;
     align-items: center;
     margin-bottom: 10px;
 }
 
+/* Ship icon tile. Slight sea-tint distinguishes it from the production
+ * popup's facility icons. */
 .port-popup__prod-icon {
     width: 44px;
     height: 44px;
@@ -152,6 +194,8 @@
     -unity-text-align: middle-center;
 }
 
+/* min-width:0 lets long destination names ellipsis-truncate inside the
+ * 270px column. */
 .port-popup__prod-info {
     flex: 1;
     flex-direction: column;
@@ -171,7 +215,9 @@
     margin-top: 2px;
 }
 
-/* port stats row */
+/* ── Port stats row ──
+ * Trio of stat tiles (e.g. Population / Demand / Influence). flex:1 on each
+ * tile splits the row into equal thirds. */
 .port-popup__port-stats {
     flex-direction: row;
     margin-bottom: 10px;
@@ -185,13 +231,16 @@
     border-radius: 7px;
     padding: 6px 8px;
     align-items: center;
-    margin-right: 6px;
+    margin-right: 6px;                              /* gap to next stat tile */
 }
 
+/* Last stat in the row → strip the trailing margin so the trio fills the
+ * row evenly without an awkward end gap. */
 .port-popup__port-stat--last {
     margin-right: 0;
 }
 
+/* The big number on a stat tile. Gold = neutral/positive value. */
 .port-popup__port-stat-val {
     font-size: 13px;
     -unity-font-style: bold;
@@ -199,10 +248,12 @@
     -unity-text-align: middle-center;
 }
 
+/* Variant: green value (e.g. "growing"). */
 .port-popup__port-stat-val--green {
     color: rgb(123, 227, 158);
 }
 
+/* Caption beneath the stat value. */
 .port-popup__port-stat-lbl {
     font-size: 10px;
     color: rgb(168, 158, 136);
@@ -210,21 +261,25 @@
     -unity-text-align: middle-center;
 }
 
-/* timer row */
+/* ── Timer row ──
+ * Voyage ETA bar + numeric ETA label. */
 .port-popup__timer-row {
     flex-direction: row;
     align-items: center;
     margin-bottom: 8px;
 }
 
+/* Bar track. */
 .port-popup__timer-bar-wrap {
     flex: 1;
     height: 6px;
     background-color: rgba(255, 255, 255, 0.08);
-    border-radius: 3px;
+    border-radius: 3px;                             /* pill = height/2 */
     overflow: hidden;
 }
 
+/* Bar fill. Starts full (100%) — controller animates it down to 0 as the
+ * voyage progresses. Color is sea-dark to evoke "depth of journey". */
 .port-popup__timer-bar {
     height: 100%;
     width: 100%;
@@ -232,6 +287,8 @@
     border-radius: 3px;
 }
 
+/* "ETA 1m 23s" text to the right of the bar. white-space:nowrap prevents
+ * the label from wrapping when the column is narrow. */
 .port-popup__eta-value {
     font-size: 11px;
     color: rgb(111, 191, 194);
@@ -239,7 +296,10 @@
     white-space: nowrap;
 }
 
-/* navigate button */
+/* ── Navigate button ──
+ * Primary CTA on the navigation card. Amber palette (vs production's
+ * brighter gold) so it doesn't look identical to the Collect button when
+ * popups stack mentally. */
 .port-popup__action-button {
     width: 100%;
     padding: 8px;
@@ -252,7 +312,10 @@
     -unity-text-align: middle-center;
 }
 
-/* ── Companion / customs section ── */
+/* ── Companion / customs section ──
+ * Mirror of production popup's companion section. min-height:0 lets the
+ * inner content shrink past its intrinsic size if necessary (needed when
+ * combined with flex:1 + overflow). */
 .port-popup__companion-section {
     flex: 1;
     flex-direction: column;
@@ -266,6 +329,8 @@
     margin-bottom: 8px;
 }
 
+/* Companion slot card — same scaffold as production popup, but with
+ * sea-tinted borders instead of cream. */
 .port-popup__companion-slot {
     flex-direction: row;
     align-items: center;
@@ -280,7 +345,7 @@
     width: 44px;
     height: 44px;
     flex-shrink: 0;
-    border-radius: 22px;
+    border-radius: 22px;                            /* circle = height/2 */
     background-color: rgb(18, 32, 52);
     border-width: 1px;
     border-color: rgba(230, 210, 160, 0.45);
@@ -308,11 +373,12 @@
 
 .port-popup__companion-buff {
     font-size: 11px;
-    color: rgb(111, 191, 194);
+    color: rgb(111, 191, 194);                      /* teal — buff/benefit */
     margin-top: 2px;
 }
 
 /* ── Right panel ── */
+
 .port-popup__right-panel {
     flex: 1;
     flex-direction: column;
@@ -320,6 +386,8 @@
 }
 
 /* ── Tabs ── */
+
+/* Tab strip across the top of the right panel. */
 .port-popup__tabs {
     flex-direction: row;
     border-bottom-width: 1px;
@@ -328,6 +396,9 @@
     flex-shrink: 0;
 }
 
+/* Tab button. margin-bottom:-1px overlaps the parent's 1px bottom border
+ * so the active underline visually replaces it (rather than stacking
+ * below it). */
 .port-popup__tab {
     padding: 10px 14px 9px 14px;
     font-size: 13px;
@@ -336,7 +407,7 @@
     border-bottom-width: 2px;
     border-bottom-color: rgba(0, 0, 0, 0);
     background-color: rgba(0, 0, 0, 0);
-    margin-bottom: -1px;
+    margin-bottom: -1px;                            /* visually merges with the tabs row divider */
 }
 
 .port-popup__tab--active {
@@ -344,15 +415,18 @@
     border-bottom-color: rgb(243, 196, 74);
 }
 
-/* ── Tab panels ── */
-/* Active panel has no .hidden class → display: flex via default.        */
-/* Inactive panels carry .hidden from common.uss → display: none.        */
+/* ── Tab panels ──
+ * Active panel has no `.hidden` class → renders normally (display: flex).
+ * Inactive panels carry `.hidden` from common.uss → display: none. The C#
+ * controller toggles `.hidden` to switch tabs. */
 .port-popup__tab-panel {
     flex-direction: column;
     flex: 1;
 }
 
-/* Thin HTML-style scrollbar — mirrors production-popup-view.uss. */
+/* Thin HTML-style scrollbar — mirrors production-popup-view.uss for visual
+ * consistency between the two popups. Comments there explain the rationale
+ * (hide arrow buttons, thin parchment thumb). */
 .port-popup__tab-panel .unity-scroller--vertical {
     width: 8px;
     background-color: rgba(0, 0, 0, 0);
@@ -365,6 +439,7 @@
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
 }
+/* Sea-tinted thumb (vs cream in production popup) keeps the theme. */
 .port-popup__tab-panel .unity-base-slider__dragger {
     background-color: rgba(180, 210, 230, 0.3);
     border-radius: 4px;
@@ -373,7 +448,10 @@
     left: 1px;
 }
 
-/* ── Trade list ── */
+/* ── Trade list ──
+ * Section header row at the top of the trade panel (e.g. "BUYING |
+ * SELLING"). The two children sit at left/right via space-between in the
+ * parent layout. */
 .port-popup__trade-section-head {
     flex-direction: row;
     align-items: center;
@@ -397,7 +475,11 @@
     color: rgb(168, 158, 136);
 }
 
-/* trade-item: 5-column row via fixed widths */
+/* Trade row.
+ * Visually a 5-column layout (icon | name | price | change | badge) with
+ * fixed-width siblings handling each column. Defining this via fixed widths
+ * (vs CSS grid) because USS has no grid layout — each child sets its own
+ * width and flex-shrink. */
 .port-popup__trade-item {
     flex-direction: row;
     align-items: center;
@@ -409,10 +491,14 @@
     margin-bottom: 4px;
 }
 
+/* "Locked" row variant — half opacity hints the row exists but is not yet
+ * available (e.g. requires unlock). */
 .port-popup__trade-item--locked {
     opacity: 0.5;
 }
 
+/* Square item icon at the left of a trade row. position:relative so the
+ * `__cnt-badge` child can absolute-position inside it. */
 .port-popup__item-icon {
     width: 38px;
     height: 38px;
@@ -423,7 +509,7 @@
     border-radius: 7px;
     align-items: center;
     justify-content: center;
-    position: relative;
+    position: relative;                             /* anchor for cnt-badge */
     margin-right: 8px;
 }
 
@@ -432,6 +518,9 @@
     -unity-text-align: middle-center;
 }
 
+/* Inventory count badge that overlaps the bottom-right corner of the icon
+ * tile. Negative right/bottom offsets pull it past the icon edge for the
+ * classic "1+" sticker look. */
 .port-popup__cnt-badge {
     position: absolute;
     right: -5px;
@@ -445,6 +534,9 @@
     color: rgb(168, 158, 136);
 }
 
+/* Item name column — flex:1 takes the leftover horizontal space.
+ * Ellipsis-truncates long names since long item names would otherwise push
+ * the price/change columns off the row. */
 .port-popup__item-name {
     flex: 1;
     font-size: 13px;
@@ -456,6 +548,8 @@
     margin-right: 8px;
 }
 
+/* Price column — fixed 78px width keeps numbers right-aligned in a clean
+ * vertical column across rows. */
 .port-popup__item-price {
     width: 78px;
     font-size: 12px;
@@ -466,6 +560,9 @@
     margin-right: 8px;
 }
 
+/* Wrapper used when price needs to stack a profit sub-line below it (e.g.
+ * "1.2K  +120 profit"). Same fixed width as the bare price column so rows
+ * stay aligned whether or not the profit line is present. */
 .port-popup__item-price-wrap {
     width: 78px;
     flex-direction: column;
@@ -474,17 +571,22 @@
     margin-right: 8px;
 }
 
+/* Inside the price-wrap variant, the price itself should fill the wrap's
+ * width — strip the fixed width and right margin set above. */
 .port-popup__item-price-wrap .port-popup__item-price {
     width: auto;
     margin-right: 0;
 }
 
+/* Profit sub-line below the price — green to signal positive profit. */
 .port-popup__item-profit {
     font-size: 10px;
     color: rgb(123, 227, 158);
     -unity-text-align: middle-right;
 }
 
+/* Price change column ("+5%", "-2%"). 50px gives just enough room for
+ * "-99%" without truncation. */
 .port-popup__item-change {
     width: 50px;
     font-size: 11px;
@@ -494,10 +596,14 @@
     margin-right: 8px;
 }
 
+/* Direction-tinted change variants (up=green, dn=coral, eq=grey). Each
+ * one-liner since they only override color. */
 .port-popup__item-change--up { color: rgb(123, 227, 158); }
 .port-popup__item-change--dn { color: rgb(255, 130, 119); }
 .port-popup__item-change--eq { color: rgb(168, 158, 136); }
 
+/* Lock-reason message shown in place of the price columns when a row is
+ * locked. Right-aligned + red to convey "blocked / restricted". */
 .port-popup__item-lock-msg {
     flex: 1;
     font-size: 11px;
@@ -505,7 +611,10 @@
     -unity-text-align: middle-right;
 }
 
-/* ── Market badge ── */
+/* ── Market badge ──
+ * Color-coded tag indicating market state (Normal / Surge / Crash / Trend
+ * / Excess). Fixed 58px width keeps every badge a uniform width across
+ * rows. */
 .port-popup__market-badge {
     width: 58px;
     flex-shrink: 0;
@@ -517,37 +626,46 @@
     border-width: 1px;
 }
 
+/* Each variant tints bg / text / border in a coherent hue so badges read
+ * as a "stamp" rather than a hand-drawn label. */
 .port-popup__market-badge--normal {
     background-color: rgba(168, 158, 136, 0.12);
     color: rgb(168, 158, 136);
     border-color: rgba(168, 158, 136, 0.3);
 }
 
+/* Surge = green (price spike, profitable to sell). */
 .port-popup__market-badge--surge {
     background-color: rgba(127, 227, 158, 0.15);
     color: rgb(123, 227, 158);
     border-color: rgba(127, 227, 158, 0.4);
 }
 
+/* Crash = coral/red (price collapse, profitable to buy). */
 .port-popup__market-badge--crash {
     background-color: rgba(255, 130, 119, 0.15);
     color: rgb(255, 130, 119);
     border-color: rgba(255, 130, 119, 0.4);
 }
 
+/* Trend = purple (a directional move, not yet extreme). */
 .port-popup__market-badge--trend {
     background-color: rgba(199, 160, 232, 0.15);
     color: rgb(199, 160, 232);
     border-color: rgba(199, 160, 232, 0.4);
 }
 
+/* Excess = gold (oversupply situation). */
 .port-popup__market-badge--excess {
     background-color: rgba(243, 196, 74, 0.12);
     color: rgb(243, 196, 74);
     border-color: rgba(243, 196, 74, 0.35);
 }
 
-/* ── Port info tab ── */
+/* ── Port info tab ──
+ * Wrapping grid of info cards.
+ * flex-wrap + align-content:flex-start so cards reflow into rows when the
+ * panel is narrow without pushing trailing rows toward the bottom edge. */
 .port-popup__port-info-grid {
     padding: 14px;
     flex-direction: row;
@@ -555,6 +673,8 @@
     align-content: flex-start;
 }
 
+/* Half-width info card. 48% + 10px margin-right ≈ two cards per row with
+ * a gap between them. */
 .port-popup__info-card {
     width: 48%;
     background-color: rgba(14, 18, 24, 0.7);
@@ -566,7 +686,7 @@
     margin-bottom: 10px;
 }
 
-
+/* Wide variant: full row (e.g. for the "Cargo Hold" summary). */
 .port-popup__info-card--wide {
     width: 98%;
     margin-right: 0;
@@ -579,29 +699,36 @@
     margin-bottom: 6px;
 }
 
+/* Big value display inside an info card (e.g. population number). Gold
+ * draws the eye to the headline metric. */
 .port-popup__info-card-val {
     font-size: 20px;
     -unity-font-style: bold;
     color: rgb(243, 196, 74);
 }
 
+/* Small-value variant — used when the value is text (faction name) rather
+ * than a quick-glance number. */
 .port-popup__info-card-val--sm {
     font-size: 15px;
 }
 
+/* Sub-line under the value (e.g. "+5% this week"). */
 .port-popup__info-card-sub {
     font-size: 11px;
     color: rgb(168, 158, 136);
     margin-top: 3px;
 }
 
+/* Wrapping row of facility-type badges within an info card. */
 .port-popup__facility-badges {
     flex-direction: row;
     flex-wrap: wrap;
     margin-top: 6px;
 }
 
-/* ── Badges ── */
+/* ── Badges ──
+ * Generic facility-type tag (sea route, gold port, purple invest, …). */
 .port-popup__badge {
     font-size: 10px;
     -unity-font-style: bold;
@@ -612,25 +739,29 @@
     margin-bottom: 4px;
 }
 
+/* Sea = teal. */
 .port-popup__badge--sea {
     background-color: rgba(111, 191, 194, 0.15);
     color: rgb(111, 191, 194);
     border-color: rgba(111, 191, 194, 0.3);
 }
 
+/* Gold = mustard. */
 .port-popup__badge--gold {
     background-color: rgba(243, 196, 74, 0.15);
     color: rgb(243, 196, 74);
     border-color: rgba(243, 196, 74, 0.3);
 }
 
+/* Purple = invest/luxury. */
 .port-popup__badge--purple {
     background-color: rgba(199, 160, 232, 0.15);
     color: rgb(199, 160, 232);
     border-color: rgba(199, 160, 232, 0.3);
 }
 
-/* ── Invest tab ── */
+/* ── Invest tab ──
+ * Row showing an investable stakeholder/companion + invest button. */
 .port-popup__invest-item {
     flex-direction: row;
     align-items: center;
@@ -646,7 +777,7 @@
     width: 44px;
     height: 44px;
     flex-shrink: 0;
-    border-radius: 22px;
+    border-radius: 22px;                            /* circle = height/2 */
     background-color: rgb(18, 32, 52);
     border-width: 1px;
     border-color: rgba(230, 210, 160, 0.45);
@@ -663,7 +794,7 @@
 .port-popup__invest-info {
     flex: 1;
     flex-direction: column;
-    min-width: 0;
+    min-width: 0;                                   /* enables ellipsis on long names */
 }
 
 .port-popup__invest-name {
@@ -672,17 +803,21 @@
     color: rgb(242, 232, 208);
 }
 
+/* Effect text ("+2% trade tariff revenue"). Teal = supporting/positive. */
 .port-popup__invest-effect {
     font-size: 11px;
     color: rgb(111, 191, 194);
     margin-top: 2px;
 }
 
+/* Right-side stack: Invest button on top, cost beneath. */
 .port-popup__invest-action {
     flex-direction: column;
     align-items: flex-end;
 }
 
+/* Invest CTA — amber to match the navigation Navigate button (both are
+ * port-popup primary actions). */
 .port-popup__btn-invest {
     padding: 5px 12px;
     border-radius: 6px;
@@ -691,9 +826,10 @@
     background-color: rgb(211, 146, 10);
     color: rgb(26, 16, 0);
     border-width: 0;
-    margin-bottom: 4px;
+    margin-bottom: 4px;                             /* gap to cost label below */
 }
 
+/* Cost line under the invest button. Gold matches stat values. */
 .port-popup__invest-cost {
     font-size: 10px;
     color: rgb(243, 196, 74);

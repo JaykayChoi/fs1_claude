@@ -1,26 +1,70 @@
+/* ============================================================================
+ * common.uss
+ *
+ * Project-wide design tokens (colors, sizes, spacing, radii) and a few shared
+ * primitives used by every screen/popup. This file is loaded globally via the
+ * PanelSettings' default stylesheet, so any other USS can reference the
+ * `--color-*` / `--font-size-*` / `--spacing-*` / `--radius-*` variables
+ * without re-declaring them.
+ *
+ * If you need a new token, add it here rather than hardcoding a literal in a
+ * feature stylesheet — that's the whole point of this file.
+ * ============================================================================ */
+
+/* Global design tokens.
+ * `:root` is the topmost element of every UIDocument, so variables declared
+ * here cascade everywhere. Keep this section the single source of truth for
+ * theme values. */
 :root {
+    /* ── Color palette ── */
+    /* Primary brand color (deep mustard) — used for the login button bg and
+       major call-to-action text. The "container" variant is lighter for
+       backgrounds behind primary text; "dim" is a darker hover/pressed state. */
     --color-primary: rgb(118, 99, 0);
     --color-primary-container: rgb(253, 216, 40);
     --color-primary-dim: rgb(104, 87, 0);
+
+    /* Secondary / tertiary accents — teal and green — used sparingly for
+       supporting info (e.g. completed states, friendly tags). */
     --color-secondary: rgb(0, 111, 123);
     --color-tertiary: rgb(0, 116, 59);
+
+    /* Error red — reserved for validation errors and destructive confirms. */
     --color-error: rgb(192, 38, 45);
+
+    /* Surface family — the layered "paper" backgrounds. `surface` is the
+       lightest; `container-low/mid/high` step gradually darker for nested
+       cards (Material 3 elevation idiom). */
     --color-surface: rgb(255, 251, 255);
     --color-surface-container: rgb(248, 244, 225);
     --color-surface-container-low: rgb(254, 250, 232);
     --color-surface-container-high: rgb(242, 238, 219);
+
+    /* Foreground text colors that pair with the surface family.
+       `on-surface` = primary text, `on-surface-variant` = secondary text. */
     --color-on-surface: rgb(57, 56, 45);
     --color-on-surface-variant: rgb(102, 101, 88);
+
+    /* Outline tokens for borders/dividers.
+       `outline` = primary stroke, `outline-variant` = subtle dividers. */
     --color-outline: rgb(131, 129, 115);
     --color-outline-variant: rgb(189, 185, 171);
+
+    /* Text color when sitting on a `--color-primary` background. */
     --color-on-primary: rgb(255, 255, 255);
 
+    /* ── Font sizes ── */
+    /* Type scale steps. Per UI_TOOLKIT.md, body text usually sits at `m`,
+       small captions at `s`, hero titles at `xl`. */
     --font-size-xs: 14px;
     --font-size-s: 18px;
     --font-size-m: 24px;
     --font-size-l: 32px;
     --font-size-xl: 48px;
 
+    /* ── Spacing scale ── */
+    /* Use for margin/padding so layouts share rhythm.
+       Each step roughly doubles to avoid "almost-but-not-quite" values. */
     --spacing-xs: 4px;
     --spacing-s: 8px;
     --spacing-m: 16px;
@@ -28,6 +72,12 @@
     --spacing-xl: 32px;
     --spacing-2xl: 48px;
 
+    /* ── Corner radii ── */
+    /* `s`–`xl` are progressive; `full` is "pill" (large enough to round any
+       reasonable element fully). NOTE: USS does NOT treat `9999px` as ellipse
+       like CSS does for non-square elements — for exact circles use
+       border-radius equal to half the height. See UI_TOOLKIT.md "USS vs CSS
+       gotchas". */
     --radius-s: 4px;
     --radius-m: 8px;
     --radius-l: 16px;
@@ -35,30 +85,50 @@
     --radius-full: 9999px;
 }
 
+/* Shared backdrop used by every modal popup.
+ * Stretches edge-to-edge, dims everything beneath with 80% black, and centers
+ * its sole child (the popup panel) in the middle of the screen.
+ * Popups should put their actual content inside this element. */
 .popup__backdrop {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.8);
+    background-color: rgba(0, 0, 0, 0.8);   /* 80% — readable below, focuses attention on popup */
     align-items: center;
     justify-content: center;
 }
 
+/* Root container for any full-screen view ("screen" in screen-stack terms).
+ * flex-grow:1 + 100% size lets the screen fill the UIDocument regardless of
+ * the parent's flex direction. */
 .screen {
     flex-grow: 1;
     width: 100%;
     height: 100%;
 }
 
+/* Generic "off" toggle.
+ * Prefer adding/removing `.hidden` over destroying/recreating elements, both
+ * for performance (UI Toolkit avoids relayouts) and to preserve internal
+ * state like ScrollView offsets. See UI_TOOLKIT.md §4 "Performance". */
 .hidden {
     display: none;
 }
 
+/* ── Screen push/pop animation classes ──
+ * Used by the screen-stack controller in C# to slide screens horizontally
+ * during navigation:
+ *   - `--entering` : start state when a new screen is pushed (off-screen right).
+ *   - `--visible`  : settled state.
+ *   - `--exiting`  : end state when a screen is popped/replaced (slides off-left).
+ * Push direction is right→left (forward feels like turning a page).
+ * Enter uses ease-out (decelerates into rest); exit uses ease-in (accelerates
+ * away) — together this matches the "Material Shared Axis" pattern. */
 .screen--entering {
     opacity: 0;
-    translate: 50px 0;
+    translate: 50px 0;                      /* 50px chosen as a subtle slide, not a full screen */
     transition: opacity 0.3s ease-out, translate 0.3s ease-out;
 }
 
@@ -69,6 +139,6 @@
 
 .screen--exiting {
     opacity: 0;
-    translate: -50px 0;
+    translate: -50px 0;                     /* exits to the left, mirroring the enter direction */
     transition: opacity 0.2s ease-in, translate 0.2s ease-in;
 }

@@ -1,13 +1,33 @@
+/* ============================================================================
+ * top-bar.uss
+ *
+ * Persistent resource HUD pinned to the top-left of the screen, showing the
+ * player's current gold / diamond / population counters as "pills". Stays
+ * visible across most screens (login excluded) and is driven by TopBarView.
+ * Paired UXML: top-bar.uxml.
+ * ============================================================================ */
+
+/* Root container.
+ * - flex-grow:1 + 100%/100% lets the bar fill its UIDocument so its
+ *   absolutely-positioned children (.top-bar__res-row) anchor against the
+ *   true screen edges, not a clipped rect.
+ * - The `--top-bar-*` custom properties are local theme tokens so the
+ *   pills, icons, and text values stay color-consistent without scattering
+ *   literals. Override the variable to retheme the whole bar at once. */
 .top-bar {
     flex-grow: 1;
     width: 100%;
     height: 100%;
-    --top-bar-parchment: rgba(255, 250, 235, 0.7);
-    --top-bar-border: rgba(200, 160, 48, 0.6);
-    --top-bar-text: rgb(60, 40, 18);
+    --top-bar-parchment: rgba(255, 250, 235, 0.7);  /* warm paper bg for pills */
+    --top-bar-border: rgba(200, 160, 48, 0.6);      /* gold-tinted stroke */
+    --top-bar-text: rgb(60, 40, 18);                /* deep brown for readable values */
 }
 
 /* ── Resource pill row (top-left) ─────────────────── */
+
+/* The horizontal strip that holds the three resource pills.
+ * Absolute position so it overlays the active screen without affecting
+ * layout. (30, 30) offsets clear the screen edge with a comfortable margin. */
 .top-bar__res-row {
     position: absolute;
     top: 30px;
@@ -16,26 +36,40 @@
     align-items: center;
 }
 
+/* One resource pill (icon + numeric value).
+ * - Height 68px + border-radius 34px = exact pill shape. Per UI_TOOLKIT.md
+ *   §2, USS does NOT render `border-radius: 9999px` as a true pill on
+ *   non-square elements — radius must equal half the height.
+ * - 2px gold border on warm-parchment bg matches the broader HUD theme.
+ * - padding is asymmetric (25px right, 18px left) so the icon hugs the
+ *   left edge while the value gets extra breathing room on the right.
+ * - margin-right:18px spaces pills from each other in the row. */
 .top-bar__res-pill {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(255, 250, 235, 0.84);
+    background-color: rgba(255, 250, 235, 0.84);    /* slightly more opaque than the token */
     border-width: 2px;
     border-color: rgba(160, 110, 40, 0.35);
-    border-radius: 34px;
+    border-radius: 34px;                            /* MUST equal height/2 for pill shape */
     height: 68px;
     padding: 0 25px 0 18px;
-    margin-right: 18px;
+    margin-right: 18px;                             /* gap between adjacent pills */
 }
 
+/* The icon image inside a pill.
+ * scale-to-fit keeps the aspect of the source PNG; flex-shrink:0 prevents
+ * the icon from being squeezed when the value text is unusually long. */
 .top-bar__res-ico {
     width: 42px;
     height: 42px;
-    margin-right: 10px;
+    margin-right: 10px;                             /* gap between icon and value */
     flex-shrink: 0;
     -unity-background-scale-mode: scale-to-fit;
 }
 
+/* Per-resource icon textures — assigned via element ID (not class) because
+ * each is unique and only ever appears once.
+ * Paths are relative to this USS file (../../../Content/Shared/Art/Items/...). */
 #top-bar__res-ico--gold {
     background-image: url("../../../Content/Shared/Art/Items/Item_Gold.png");
 }
@@ -48,6 +82,10 @@
     background-image: url("../../../Content/Shared/Art/Items/Item_Pop.png");
 }
 
+/* The numeric value Label.
+ * - 28px bold is large enough to read at a glance during gameplay.
+ * - flex-shrink:0 means the value never wraps or gets clipped — the pill
+ *   will widen via auto-sizing if the value gets very long (e.g. 1,234,567). */
 .top-bar__res-val {
     font-size: 28px;
     color: var(--top-bar-text);

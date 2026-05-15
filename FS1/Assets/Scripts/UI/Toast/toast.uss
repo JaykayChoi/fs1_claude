@@ -1,47 +1,82 @@
+/* ============================================================================
+ * toast.uss
+ *
+ * Transient on-screen messages stacked vertically near the top of the screen.
+ * Each toast fades in, holds, then fades out — driven by adding/removing the
+ * `.toast__panel--visible` modifier from C# (ToastView / ToastService).
+ * Pointer-events are disabled throughout so toasts never steal input from
+ * the gameplay HUD beneath them.
+ * Paired UXML: toast.uxml.
+ * ============================================================================ */
+
+/* Full-screen invisible layer that hosts the toast container.
+ * Lives above all other UI but is pointer-transparent — input passes through. */
 .toast__overlay {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
     bottom: 0;
-    pointer-events: none;
+    pointer-events: none;                   /* must NOT block clicks to underlying HUD */
 }
 
+/* Vertical stack of toasts.
+ * - Anchored 18% from the top — high enough to feel like a "notification banner"
+ *   region, low enough to clear the top-bar resource pills.
+ * - align-items:center horizontally centers each panel under the stack.
+ * - gap:8px separates stacked toasts when multiple are visible at once. */
 .toast__container {
     position: absolute;
     left: 0;
     right: 0;
-    top: 18%;
+    top: 18%;                               /* visually-tuned position, not equation-derived */
     flex-direction: column;
     align-items: center;
     gap: 8px;
     pointer-events: none;
 }
 
+/* Individual toast panel.
+ * - Width is bounded (720–960px) so short and long messages still look balanced.
+ * - 78% dark bg + cream border gives a "parchment-on-night" look that matches
+ *   the game's overall HUD theme without competing for attention.
+ * - overflow:hidden clips the progress bar (`.toast__bar`) to the rounded
+ *   corners.
+ *
+ * Enter/exit animation: the panel starts at opacity:0, translated up 8px and
+ * scaled to 0.98 — a subtle "drop-in & settle" effect. Adding the
+ * `--visible` modifier transitions to its final state over 0.26s.
+ * transition-property is listed explicitly (rather than `all`) so we don't
+ * accidentally animate unrelated property changes from JS-style code. */
 .toast__panel {
     min-width: 720px;
     max-width: 960px;
     background-color: rgba(28, 32, 36, 0.78);
-    border-color: rgb(255, 242, 200);
+    border-color: rgb(255, 242, 200);       /* warm cream — matches HUD trim */
     border-width: 3px;
     border-radius: 8px;
-    overflow: hidden;
+    overflow: hidden;                       /* clip progress bar to rounded corners */
     padding: 12px 28px;
-    opacity: 0;
-    translate: 0 -8px;
-    scale: 0.98;
+    opacity: 0;                             /* starting state — invisible until --visible */
+    translate: 0 -8px;                      /* enters from slightly above its final spot */
+    scale: 0.98;                            /* tiny zoom-in adds polish without being obvious */
     transition-property: opacity, translate, scale;
-    transition-duration: 0.26s, 0.26s, 0.26s;
+    transition-duration: 0.26s, 0.26s, 0.26s;   /* matches design system "toast" timing */
     transition-timing-function: ease-out, ease-out, ease-out;
     pointer-events: none;
 }
 
+/* Visible state — transitions from the resting (hidden) values above. */
 .toast__panel--visible {
     opacity: 1;
     translate: 0 0;
     scale: 1;
 }
 
+/* The message label inside a toast.
+ * - 34px bold cream text on near-black bg → readable from a distance.
+ * - white-space:normal allows wrapping for multi-line messages within the
+ *   max-width bound. */
 .toast__message {
     color: rgb(244, 236, 216);
     font-size: 34px;
@@ -51,11 +86,15 @@
     pointer-events: none;
 }
 
+/* Progress bar at the bottom of the panel.
+ * Driven from C# by animating `width` from 100% → 0% over the toast's
+ * display duration, giving users a visual countdown. Absolute position pins
+ * it to the bottom edge regardless of message height. */
 .toast__bar {
     position: absolute;
     left: 0;
     bottom: 0;
-    height: 4px;
-    background-color: rgb(243, 196, 74);
+    height: 4px;                            /* thin — informative, not distracting */
+    background-color: rgb(243, 196, 74);    /* gold — matches HUD accent palette */
     pointer-events: none;
 }

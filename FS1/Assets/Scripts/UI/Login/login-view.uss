@@ -1,6 +1,34 @@
-/* Login Screen - FS1 / Isle Harvest (1920x1080 HD) */
+/* ============================================================================
+ * login-view.uss
+ *
+ * Login screen for FS1 / Isle Harvest. Authored at the project's reference
+ * 1920×1080 resolution (PanelSettings scales the rest). Layout:
+ *
+ *   ┌─────────────────────────────────────────────────┐
+ *   │ [bg image]                              [icons] │   <- header
+ *   │                                                 │
+ *   │              ┌──────────────────────┐           │
+ *   │              │ logo                 │           │   <- glass card
+ *   │              │ id field             │           │      (centered)
+ *   │              │ pw field + forgot    │           │
+ *   │              │ [    LOGIN    ]      │           │
+ *   │              │ ── or ──             │           │
+ *   │              │ [G] [A] [F]          │           │   <- social
+ *   │              │ Don't have? Sign up  │           │
+ *   │              └──────────────────────┘           │
+ *   │ v1.0                            © 2026 Studio   │   <- footer
+ *   └─────────────────────────────────────────────────┘
+ *
+ * Paired UXML: login-view.uxml. Controller: LoginView.cs.
+ * ============================================================================ */
 
-/* Reset Unity Button defaults for all buttons in login */
+/* ── Unity Button defaults reset ──
+ * Unity's built-in Button paints a grey background image + grey border in
+ * every state. Every Button inside `.login` should be a clean transparent
+ * surface so our own background/colors actually show — these four blocks
+ * (default + hover + active + focus) zero those defaults out.
+ * Scoped under `.login` so we don't accidentally affect other screens that
+ * share this stylesheet. */
 .login .unity-button {
     border-width: 0;
     border-color: rgba(0, 0, 0, 0);
@@ -25,8 +53,10 @@
     background-image: none;
 }
 
-/* (Google border removed - now using circular icon button) */
-
+/* Root container.
+ * Column layout (header / card-wrapper / footer stacked vertically), with
+ * children horizontally centered. The card-wrapper absorbs leftover height
+ * via flex-grow so the card sits centered between header and footer. */
 .login {
     flex-grow: 1;
     width: 100%;
@@ -35,14 +65,17 @@
     align-items: center;
 }
 
-/* Background */
+/* ── Background ──
+ * Two stacked absolute layers: a full-bleed image and a soft white overlay
+ * that washes it out slightly so foreground text reads cleanly without us
+ * having to dim or blur the source artwork. */
 .login__background {
     position: absolute;
     left: 0;
     top: 0;
     right: 0;
     bottom: 0;
-    -unity-background-scale-mode: scale-and-crop;
+    -unity-background-scale-mode: scale-and-crop;   /* fill the screen, crop overflow */
 }
 
 .login__background-overlay {
@@ -51,15 +84,19 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(255, 251, 255, 0.1);
+    background-color: rgba(255, 251, 255, 0.1);     /* 10% near-white wash */
 }
 
-/* Header (icons only, right-aligned) */
+/* ── Header (icons only, right-aligned) ── */
+
+/* Top strip that hosts setting/help icons.
+ * fixed 80px tall, padding:0 64px sets the side gutter, flex-shrink:0 stops
+ * the header from collapsing when the card-wrapper tries to grow. */
 .login__header {
     width: 100%;
     height: 80px;
     flex-direction: row;
-    justify-content: flex-end;
+    justify-content: flex-end;              /* icons hug the right edge */
     align-items: center;
     padding: 0 64px;
     flex-shrink: 0;
@@ -70,14 +107,19 @@
     align-items: center;
 }
 
+/* Round icon button used in the header (settings, language, etc.).
+ * 72×72 + radius 36 → perfect circle (must be height/2, not 9999px).
+ * background-color is fully transparent so only the icon image shows.
+ * font-size 44 + bold lets us also render text glyphs (e.g. emoji) at the
+ * same visual weight as image icons. */
 .login__header-icon {
     width: 72px;
     height: 72px;
-    border-radius: 36px;
+    border-radius: 36px;                    /* circle = height/2 */
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     padding: 0;
-    margin-left: 24px;
+    margin-left: 24px;                      /* gap from previous icon in the row */
     align-items: center;
     justify-content: center;
     color: rgb(55, 55, 55);
@@ -85,23 +127,31 @@
     -unity-font-style: bold;
 }
 
+/* Image swatch inside the icon button — fits the 48×48 sweet spot for
+ * scalable PNGs while leaving padding inside the 72px hitbox. */
 .login__header-icon-img {
     width: 48px;
     height: 48px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
+/* First icon in the row has no left-sibling, so kill its left margin and
+ * tighten the right margin slightly (-8px) to pull the next icon closer —
+ * a small visual cohesion tweak for the leading pair. */
 .login__header-icon--first {
     margin-left: 0;
     margin-right: -8px;
 }
 
+/* Hover state: a gentle scale + tinted bg so users see clear feedback. */
 .login__header-icon:hover {
     scale: 1.1;
     background-color: rgba(0, 0, 0, 0.1);
 }
 
-/* Card Wrapper */
+/* ── Card Wrapper ──
+ * Absorbs all leftover vertical space between header and footer, and
+ * centers the card both horizontally and vertically inside that space. */
 .login__card-wrapper {
     flex-grow: 1;
     width: 100%;
@@ -110,41 +160,56 @@
     justify-content: center;
 }
 
-/* Glass Card */
+/* ── Glass Card ──
+ * The semi-transparent card that holds the entire login form. Fixed 760px
+ * wide; height auto-fits its content. 85% white gives a "frosted glass"
+ * feel against the background image while staying legible. The hairline
+ * inner border (1px @ 40% white) is barely visible but adds a subtle
+ * elevation cue. */
 .login__card {
     width: 760px;
     padding: 48px 48px;
     background-color: rgba(255, 251, 255, 0.85);
-    border-radius: 48px;
+    border-radius: 48px;                    /* large radius matches the soft "glass" look */
     border-width: 1px;
     border-color: rgba(255, 255, 255, 0.4);
     align-items: center;
 }
 
-/* Logo Section */
+/* ── Logo Section ── */
+
 .login__logo-section {
     align-items: center;
-    margin-bottom: 24px;
+    margin-bottom: 24px;                    /* gap to form below */
 }
 
+/* Big title: deep mustard for brand color, negative letter-spacing tightens
+ * the glyphs so the logo reads as a single shape rather than spaced letters. */
 .login__title {
     font-size: 128px;
-    color: rgb(91, 76, 0);
+    color: rgb(91, 76, 0);                  /* brand mustard, darker than --color-primary */
     -unity-font-style: bold;
     letter-spacing: -4px;
     -unity-text-align: middle-center;
 }
 
-/* Form */
+/* ── Form ── */
+
 .login__form {
     width: 100%;
     margin-bottom: 8px;
 }
 
+/* One field group (label + input row). 24px bottom margin gives consistent
+ * vertical rhythm between fields. */
 .login__field {
     margin-bottom: 24px;
 }
 
+/* Field header row containing the label on the left and a secondary link
+ * (e.g. "Forgot password?") on the right. padding:0 24px matches the
+ * input wrapper's horizontal padding so the label aligns visually with
+ * the input text below it. */
 .login__field-header {
     flex-direction: row;
     justify-content: space-between;
@@ -153,6 +218,10 @@
     padding: 0 24px;
 }
 
+/* Standalone field label (when not in a header row).
+ * Bold + wide letter-spacing makes labels feel like Material small-caps
+ * without us actually needing a caps font. margin-left:24px aligns it with
+ * input contents (which sit inside `padding: 0 24px` wrappers). */
 .login__field-label {
     font-size: 13px;
     color: var(--color-on-surface-variant);
@@ -162,11 +231,15 @@
     margin-left: 24px;
 }
 
+/* When the label IS inside a header row, the row already handles spacing,
+ * so we strip the redundant margins. */
 .login__field-header .login__field-label {
     margin-bottom: 0;
     margin-left: 0;
 }
 
+/* Secondary action link in a field header (right side). Same weight/spacing
+ * as the label but tinted with the primary color so it reads as a link. */
 .login__forgot-link {
     font-size: 12px;
     color: var(--color-primary);
@@ -174,6 +247,10 @@
     letter-spacing: 2px;
 }
 
+/* Wrapper for an input field: rounded "tray" that holds the icon and the
+ * text field. Visually replaces the input's own background.
+ * - Soft surface bg + radius xl + no border = pill-shaped chip.
+ * - Fixed 60px height keeps every field uniform across the form. */
 .login__field-input-wrapper {
     flex-direction: row;
     align-items: center;
@@ -184,10 +261,14 @@
     height: 60px;
 }
 
+/* Hover state: slightly darker bg signals the field is interactable. */
 .login__field-input-wrapper:hover {
     background-color: var(--color-surface-container);
 }
 
+/* Leading glyph icon (envelope, lock, etc.) inside an input wrapper.
+ * Fixed 28px slot keeps the input text aligned regardless of which icon
+ * is used. margin-right separates icon from the text caret. */
 .login__field-icon {
     font-size: 22px;
     color: var(--color-outline);
@@ -195,6 +276,8 @@
     width: 28px;
 }
 
+/* The actual TextField — transparent so the wrapper's bg shows through.
+ * flex-grow:1 fills the remaining horizontal space after the icon. */
 .login__field-input {
     flex-grow: 1;
     height: 100%;
@@ -205,30 +288,45 @@
     -unity-font-style: bold;
 }
 
+/* TextField's inner editable element — strip Unity's default chrome so it
+ * inherits the transparent wrapper look. Without these overrides the field
+ * paints a grey rectangle on top of our rounded wrapper. */
 .login__field-input .unity-text-field__input {
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     padding: 0;
 }
 
+/* Suppress the focus border drawn by Unity around the inner input — the
+ * wrapper itself already conveys focus via the surrounding hover/active
+ * states. */
 .login__field-input:focus .unity-text-field__input {
     border-width: 0;
 }
 
-/* Error */
+/* ── Error ──
+ * Validation error message shown above the submit button. min-height keeps
+ * the layout from jumping when the error appears/disappears. */
 .login__error {
     font-size: var(--font-size-xs);
     color: var(--color-error);
     -unity-text-align: middle-center;
-    min-height: 20px;
+    min-height: 20px;                       /* reserve space so layout doesn't shift */
 }
 
-/* Login Button - Sunlight Gradient (texture applied via C#) */
+/* ── Login Button — Sunlight Gradient ──
+ * The actual gradient texture is applied via C# (LoginView assigns a
+ * Texture2D to `style.backgroundImage`) — USS does NOT support
+ * `linear-gradient()`, per UI_TOOLKIT.md §2.
+ * - Full width, 72px tall + radius 36 = pill button.
+ * - background-color is the fallback solid in case the texture fails to
+ *   load; it should roughly match the texture's mid-tone.
+ * - transition:scale lets us animate hover/press without re-layouting. */
 .login .login__submit-button {
     width: 100%;
     height: 72px;
-    border-radius: 36px;
-    background-color: rgb(118, 99, 0);
+    border-radius: 36px;                    /* pill = height/2 */
+    background-color: rgb(118, 99, 0);      /* fallback when bg image unavailable */
     -unity-background-scale-mode: stretch-to-fill;
     -unity-background-image-tint-color: rgb(255, 255, 255);
     border-width: 0;
@@ -237,15 +335,18 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    overflow: hidden;                       /* clip the gradient inside the pill */
     transition: scale 0.15s;
 }
 
+/* Hover: a tiny zoom (1.01) feels like a subtle press response without
+ * being distracting. */
 .login__submit-button:hover {
     scale: 1.01;
     border-width: 0;
 }
 
+/* Active (mouse-down): scale down past 1.0 to give a tactile "press" feel. */
 .login__submit-button:active {
     scale: 0.95;
     border-width: 0;
@@ -255,68 +356,86 @@
     border-width: 0;
 }
 
+/* "Loading" state — set from C# while authenticating. Dim opacity hints
+ * the button is busy / non-interactable. */
 .login__submit-button--loading {
     opacity: 0.7;
 }
 
+/* Submit button text. Wide letter-spacing visually evokes a "ceremonial"
+ * stamp feel that matches the parchment aesthetic. */
 .login__submit-text {
     font-size: 28px;
     color: rgb(255, 255, 255);
     -unity-font-style: bold;
     letter-spacing: 8px;
-    margin-right: 16px;
+    margin-right: 16px;                     /* gap between text and trailing icon */
 }
 
+/* Trailing chevron/arrow icon glyph beside the submit text. */
 .login__submit-icon {
     font-size: 32px;
     color: rgb(255, 255, 255);
 }
 
-/* Social Section */
+/* ── Social Section ── */
+
 .login__social-section {
     width: 100%;
-    margin-top: 40px;
+    margin-top: 40px;                       /* large gap between primary form and OAuth options */
 }
 
+/* "── or ──" divider row above the social buttons. */
 .login__divider {
     flex-direction: row;
     align-items: center;
     margin-bottom: 24px;
 }
 
+/* The horizontal lines on either side of the divider text. flex-grow lets
+ * them stretch to fill the row dynamically. */
 .login__divider-line {
     flex-grow: 1;
     height: 2px;
     background-color: rgba(189, 185, 171, 0.4);
 }
 
+/* The literal "OR" text in the middle of the divider. */
 .login__divider-text {
     font-size: 12px;
     color: var(--color-outline-variant);
     -unity-font-style: bold;
     letter-spacing: 4px;
-    margin: 0 24px;
+    margin: 0 24px;                         /* breathing room from the lines on each side */
 }
 
-/* Social Buttons - Horizontal Circle Icons */
+/* ── Social Buttons — Horizontal Circle Icons ── */
+
 .login__social {
     flex-direction: row;
     justify-content: center;
 }
 
+/* Round OAuth provider button (Google, Apple, Facebook, …).
+ * - 64×64 + radius 32 = circle.
+ * - Transparent background lets the provider's branded icon image stand
+ *   alone without a competing chip color.
+ * - overflow:hidden clips the icon to the circle even if the source PNG
+ *   has square alpha. */
 .login__social-circle {
     width: 64px;
     height: 64px;
-    border-radius: 32px;
+    border-radius: 32px;                    /* circle = height/2 */
     border-width: 0;
     padding: 0;
-    margin: 0 16px;
+    margin: 0 16px;                         /* equal gap on both sides for an even row */
     background-color: rgba(0, 0, 0, 0);
     -unity-background-scale-mode: scale-to-fit;
     transition: scale 0.15s;
     overflow: hidden;
 }
 
+/* Hover/active/focus: same zoom feedback pattern as the primary button. */
 .login__social-circle:hover {
     scale: 1.08;
     border-width: 0;
@@ -331,7 +450,8 @@
     border-width: 0;
 }
 
-/* Signup Footer */
+/* ── Signup Footer ──
+ * The "Don't have an account? Sign up" row beneath the social buttons. */
 .login__signup {
     flex-direction: row;
     justify-content: center;
@@ -344,22 +464,29 @@
     -unity-font-style: bold;
 }
 
+/* "Sign up" link — tinted green for distinction from the primary mustard
+ * tone (so users can tell the secondary CTA apart from the main one). */
 .login__signup-link {
     font-size: 14px;
     color: rgb(0, 102, 51);
     -unity-font-style: bold;
 }
 
-/* Footer */
+/* ── Footer ──
+ * Bottom strip with the version number on the left and copyright on the
+ * right. flex-shrink:0 prevents it from being squeezed when the card-wrapper
+ * tries to grow on shorter aspect ratios. */
 .login__footer {
     width: 100%;
     flex-direction: row;
     justify-content: space-between;
     align-items: flex-end;
-    padding: 16px 64px;
+    padding: 16px 64px;                     /* matches header's 64px side gutter */
     flex-shrink: 0;
 }
 
+/* Version label — bold + tracked, brand brown tone. Larger than copyright
+ * because version is useful as a quick reference (bug reports, QA). */
 .login__footer-version {
     font-size: 32px;
     color: rgb(69, 46, 0);
@@ -367,6 +494,8 @@
     letter-spacing: 3px;
 }
 
+/* Copyright line — dimmed brown, smaller; it's legal boilerplate, not info
+ * users actively read. */
 .login__footer-copyright {
     font-size: 16px;
     color: rgba(69, 46, 0, 0.8);
