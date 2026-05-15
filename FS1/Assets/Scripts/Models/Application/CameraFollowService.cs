@@ -4,11 +4,11 @@ namespace FS1.Models.Application
 {
     public sealed class CameraFollowService : ICameraFollowService
     {
-        public event Action RecenterFleetRequested;
+        public event Action FleetFocusRequested;
 
-        public void RequestRecenterFleet()
+        public void FocusFleet()
         {
-            RecenterFleetRequested?.Invoke();
+            FleetFocusRequested?.Invoke();
         }
     }
 }

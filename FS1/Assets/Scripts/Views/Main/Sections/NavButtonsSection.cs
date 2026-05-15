@@ -113,7 +113,7 @@ namespace FS1.Views.Main.Sections
 
         private void OnCurPosButtonClicked()
         {
-            cameraFollowService.RequestRecenterFleet();
+            cameraFollowService.FocusFleet();
         }
 
         private void OnBottomTrayOpenChanged(bool _)

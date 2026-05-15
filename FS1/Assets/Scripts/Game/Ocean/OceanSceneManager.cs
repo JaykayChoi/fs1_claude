@@ -162,7 +162,7 @@ namespace FS1.Game.Ocean
                 shipRenderer.Init(shipController, oceanCamera, shipSprite);
                 shipController.PathCompleted += HandleShipArrived;
                 portNavigationService.NavigateRequested += HandleNavigateRequested;
-                cameraFollowService.RecenterFleetRequested += HandleRecenterFleetRequested;
+                cameraFollowService.FleetFocusRequested += HandleFleetFocusRequested;
                 fleetStore.FleetTargetUpdated += HandleFleetTargetUpdated;
 
                 // Seed the fleet now if FleetStore is already populated.
@@ -443,11 +443,11 @@ namespace FS1.Game.Ocean
             portMarkerManager.RaisePortClicked(port, fromTray: true);
         }
 
-        private void HandleRecenterFleetRequested()
+        private void HandleFleetFocusRequested()
         {
             if (oceanCamera == null)
             {
-                Debug.LogWarning("[Ocean] Recenter requested before OceanCamera was initialized.");
+                Debug.LogWarning("[Ocean] Fleet focus requested before OceanCamera was initialized.");
                 return;
             }
             oceanCamera.ResetToShipFollow();
@@ -517,7 +517,7 @@ namespace FS1.Game.Ocean
             if (portNavigationService != null)
                 portNavigationService.NavigateRequested -= HandleNavigateRequested;
             if (cameraFollowService != null)
-                cameraFollowService.RecenterFleetRequested -= HandleRecenterFleetRequested;
+                cameraFollowService.FleetFocusRequested -= HandleFleetFocusRequested;
             if (fleetStore != null)
             {
                 fleetStore.FleetTargetUpdated -= HandleFleetTargetUpdated;

@@ -2,6 +2,7 @@ using System;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Base;
+using FS1.Models.Application;
 using FS1.Network.Clients;
 using UnityEngine;
 
@@ -12,6 +13,7 @@ namespace FS1.ViewModels.Ocean
     public sealed class PortPopupViewModel : IDisposable
     {
         private readonly ILobbyClient lobby;
+        private readonly ICameraFollowService cameraFollowService;
 
         public CmsPortRow Port { get; private set; }
         public int? EtaSeconds { get; private set; }
@@ -28,9 +30,10 @@ namespace FS1.ViewModels.Ocean
 
         public event Action CloseRequested;
 
-        public PortPopupViewModel(ILobbyClient lobby)
+        public PortPopupViewModel(ILobbyClient lobby, ICameraFollowService cameraFollowService)
         {
             this.lobby = lobby;
+            this.cameraFollowService = cameraFollowService;
         }
 
         public void Initialize(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
@@ -63,6 +66,10 @@ namespace FS1.ViewModels.Ocean
                         Mathf.RoundToInt(fresh.x),
                         Mathf.RoundToInt(fresh.y),
                         Port.PosX, Port.PosY).Forget();
+                    // Re-focus the camera on the fleet so the user immediately
+                    // sees the ship begin its journey toward the target port,
+                    // matching the cur-pos nav button's behavior.
+                    cameraFollowService?.FocusFleet();
                     CloseRequested?.Invoke();
                     break;
                 case PortPopupButtonMode.Enter:
