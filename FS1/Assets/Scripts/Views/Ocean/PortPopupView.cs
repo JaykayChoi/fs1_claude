@@ -1,3 +1,4 @@
+using System;
 using FS1.Cms;
 using FS1.Core.Popup;
 using FS1.Core.UI;
@@ -13,6 +14,12 @@ namespace FS1.Views.Ocean
     {
         private PortPopupViewModelFactory vmFactory;
         private PortPopupViewModel viewModel;
+
+        // Fires after the popup is closed (via close button, backdrop, back
+        // button, or factory-driven Close). Lets PortPopupFactory keep its
+        // own `isOpen` state in sync with view-side close paths without the
+        // factory polling or owning a flag the view independently invalidates.
+        public event System.Action Closed;
 
         private Label nameLabel;
         private Label prodNameLabel;
@@ -32,10 +39,11 @@ namespace FS1.Views.Ocean
             this.vmFactory = vmFactory;
         }
 
-        public void OpenPopup(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode, Vector2 fleetPos)
+        public void OpenPopup(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
+            Func<Vector2> getCurrentFleetPos)
         {
             viewModel?.Dispose();
-            viewModel = vmFactory.Create(port, etaSeconds, mode, fleetPos);
+            viewModel = vmFactory.Create(port, etaSeconds, mode, getCurrentFleetPos);
 
             base.OpenPopup();
 
@@ -68,6 +76,7 @@ namespace FS1.Views.Ocean
             RemoveHandlers();
             viewModel?.Dispose();
             viewModel = null;
+            Closed?.Invoke();
         }
 
         private void QueryElements()
@@ -157,6 +166,14 @@ namespace FS1.Views.Ocean
         private void RefreshEta()
         {
             if (etaLabel == null || viewModel == null) return;
+            // Enter mode = ship is already at this port → ETA is 0 by
+            // definition. Hide the label rather than showing "예상 항해 시간 -".
+            if (viewModel.ButtonMode == PortPopupButtonMode.Enter)
+            {
+                etaLabel.style.display = DisplayStyle.None;
+                return;
+            }
+            etaLabel.style.display = DisplayStyle.Flex;
             etaLabel.text = $"예상 항해 시간 {PortEtaFormatter.Format(viewModel.EtaSeconds)}";
         }
 

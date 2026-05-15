@@ -282,28 +282,37 @@ namespace FS1.Game.Ocean
         {
             if (port == null) return;
 
-            // Snapshot fleet state for ETA / button-mode / move-source.
-            Vector2 fleetPos = Vector2.zero;
             PortPopupButtonMode mode = PortPopupButtonMode.Disabled;
             int? etaSeconds = null;
 
             if (fleetStore.Fleets.Count > 0)
             {
-                Fleet fleet = fleetStore.Fleets[0];
-                fleetPos = new Vector2(fleet.PosX, fleet.PosY);
+                // Live visual position — NOT fleet.PosX/Y, which is the
+                // server-recorded start of the current move and stays frozen
+                // until /fleet/arrive. Using the stale value would teleport
+                // the ship back to its previous origin on mid-flight retarget
+                // and would mis-classify "ship is at this port" when the ship
+                // is actually mid-leg.
+                Vector2 fleetPos = GetCurrentFleetPos();
 
                 // Wrap-aware Euclidean distance for Move/Enter threshold (2 tiles).
-                float dx = OceanCoordConverter.GetWrapAround(fleet.PosX, port.PosX);
-                float dy = port.PosY - fleet.PosY;
+                float dx = OceanCoordConverter.GetWrapAround(fleetPos.x, port.PosX);
+                float dy = port.PosY - fleetPos.y;
                 float dist = Mathf.Sqrt(dx * dx + dy * dy);
                 mode = dist <= 2.0f ? PortPopupButtonMode.Enter : PortPopupButtonMode.Move;
 
-                // ETA via single FindPath call.
-                etaSeconds = PortEtaCalculator.Calculate(
-                    fleetPos,
-                    new Vector2(port.PosX, port.PosY),
-                    tilemapData,
-                    config.OceanFixedSpeed);
+                // ETA is only meaningful for Move. Enter mode means "you are
+                // here" — ETA = 0, and FindPath(p, p) returns an empty list
+                // which PortEtaCalculator treats as failure (null), so calling
+                // it would only produce the misleading "예상 항해 시간 -" label.
+                if (mode == PortPopupButtonMode.Move)
+                {
+                    etaSeconds = PortEtaCalculator.Calculate(
+                        fleetPos,
+                        new Vector2(port.PosX, port.PosY),
+                        tilemapData,
+                        config.OceanFixedSpeed);
+                }
             }
 
             // Stash port-entry context for HandleShipArrived.
@@ -311,7 +320,25 @@ namespace FS1.Game.Ocean
 
             // Popup is the production path. IsManualMoveUnlocked no longer gates port
             // clicks — only HandleWorldClick still respects that dev toggle.
-            portPopupFactory.Open(port, etaSeconds, mode, fleetPos);
+            // Pass the closure (not a snapshot) so MoveCommand reads the live
+            // position at click time, not popup-open time.
+            portPopupFactory.Open(port, etaSeconds, mode, GetCurrentFleetPos);
+        }
+
+        // Returns the ship's live visual position, snapped to the nearest
+        // navigable sea tile. The snap is defensive — ShipController.Position
+        // is normally already on sea, but a stale server row or a focus-resume
+        // re-evaluation could leave it on land. Used by HandlePortClicked
+        // both for the popup-open snapshot (distance/ETA) and as the closure
+        // that PortPopupViewModel re-invokes at Move click time.
+        private Vector2 GetCurrentFleetPos()
+        {
+            Vector2 p = shipController.Position;
+            if (OceanPathfinder.TrySnapToNavigable(p, tilemapData, out Vector2 snapped))
+            {
+                p = snapped;
+            }
+            return p;
         }
 
         private void HandleShipArrived()
@@ -471,6 +498,14 @@ namespace FS1.Game.Ocean
                 fleetStore.FleetTargetUpdated -= HandleFleetTargetUpdated;
                 fleetStore.Loaded -= HandleFleetStoreLoaded;
             }
+
+            // PortPopupFactory caches a DontDestroyOnLoad view; without this,
+            // a popup left open during a scene unload would survive into the
+            // next scene with a VM whose getCurrentFleetPos closure captured
+            // *this* (now-destroyed) OceanSceneManager's shipController.
+            // Closing here disposes the VM and releases the closure.
+            if (portPopupFactory != null)
+                portPopupFactory.Close();
         }
     }
 }

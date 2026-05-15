@@ -30,12 +30,64 @@ namespace FS1.Game.Ocean
         private static readonly MinHeap reusableSnapHeap = new MinHeap(256);
         private static readonly HashSet<int> reusableSnapVisited = new HashSet<int>(1024);
 
+        // Empirical: 정착지↔에조 needs <1M, 에조↔타나 / Suva↔Lisbon need ~2M.
+        // 4M and 8M are pure safety steps for ports added later that approach
+        // the global path limit. Hoisted to static readonly so the per-click
+        // FindPath does not allocate (matches the file's zero-GC contract).
+        private static readonly int[] ExpansionBudgets = { 2_000_000, 4_000_000, 8_000_000 };
+
+        // Progressive-budget A*. Short coastal routes resolve in <1M
+        // expansions; transcontinental routes around the Cape of Good Hope
+        // need 1-2M; the longest reachable route in the current port table
+        // (에조 → 타나, ~1578 steps through the Black Sea via Bosphorus) needs
+        // ~2M. The geometric 2M → 4M → 8M cascade caps total work at ~14M
+        // expansions in the unlikely "unreachable goal" case while the common
+        // case (path resolves on first attempt) pays the same as a single 2M
+        // call. Each attempt restarts A* — the static reusable buffers are
+        // cleared at the top of FindPathAttempt — so growing the budget
+        // gracefully re-explores beyond the prior horizon.
         public static List<Vector2> FindPath(
             Vector2 startPos,
             Vector2 goalPos,
             WorldTilemapData tilemap,
-            int maxExpansions = 200000,
             int snapRadius = 20)
+        {
+            for (int i = 0; i < ExpansionBudgets.Length; i++)
+            {
+                List<Vector2> result = FindPathAttempt(startPos, goalPos, tilemap, ExpansionBudgets[i], snapRadius);
+                if (result != null)
+                {
+                    return result;
+                }
+            }
+            // All budgets exhausted. OceanReachability is supposed to collapse
+            // the map to a single sea component so this is unreachable, but log
+            // loudly so QA catches the reachability regression or a new port
+            // landing inside a disconnected pocket.
+            int totalBudget = 0;
+            for (int i = 0; i < ExpansionBudgets.Length; i++)
+            {
+                totalBudget += ExpansionBudgets[i];
+            }
+            Debug.LogWarning(
+                $"[OceanPathfinder] FindPath exhausted all {ExpansionBudgets.Length} budgets " +
+                $"(~{totalBudget:N0} expansions): ({startPos.x}, {startPos.y}) → ({goalPos.x}, {goalPos.y}). " +
+                $"Either the goal is in a disconnected sea pocket OceanReachability did not collapse, " +
+                $"or one endpoint is on land and the caller forgot to pre-snap.");
+            return null;
+        }
+
+        // Public so the EditMode test in Assembly-CSharp-Editor
+        // (RunOceanPathfinderTests) can verify the retry cascade actually
+        // narrows on budget exhaustion. Production code MUST go through the
+        // public FindPath above — a direct attempt does not have the
+        // automatic budget escalation that catches transcontinental routes.
+        public static List<Vector2> FindPathAttempt(
+            Vector2 startPos,
+            Vector2 goalPos,
+            WorldTilemapData tilemap,
+            int maxExpansions,
+            int snapRadius)
         {
             int sx = WrapX(Mathf.RoundToInt(startPos.x));
             int sy = Mathf.Clamp(Mathf.RoundToInt(startPos.y), 0, Rows - 1);

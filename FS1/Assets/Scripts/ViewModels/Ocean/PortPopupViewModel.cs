@@ -16,8 +16,15 @@ namespace FS1.ViewModels.Ocean
         public CmsPortRow Port { get; private set; }
         public int? EtaSeconds { get; private set; }
         public PortPopupButtonMode ButtonMode { get; private set; }
-        public Vector2 FleetPos { get; private set; }
         public ReactiveProperty<string> PortName { get; } = new ReactiveProperty<string>(string.Empty);
+
+        // Resolves the fleet's *live* visual position at command time. Stored
+        // as a closure rather than a snapshot so a Move click sent after the
+        // ship has drifted (or arrived at its prior target) while the popup
+        // was open still uses the current position — without this, the server
+        // would re-stamp PosX/Y to the popup-open snapshot and the ship would
+        // visibly snap backwards.
+        private Func<Vector2> getCurrentFleetPos;
 
         public event Action CloseRequested;
 
@@ -26,12 +33,13 @@ namespace FS1.ViewModels.Ocean
             this.lobby = lobby;
         }
 
-        public void Initialize(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode, Vector2 fleetPos)
+        public void Initialize(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
+            Func<Vector2> getCurrentFleetPos)
         {
             Port = port;
             EtaSeconds = etaSeconds;
             ButtonMode = mode;
-            FleetPos = fleetPos;
+            this.getCurrentFleetPos = getCurrentFleetPos;
             PortName.Value = port.Name;
         }
 
@@ -40,7 +48,21 @@ namespace FS1.ViewModels.Ocean
             switch (ButtonMode)
             {
                 case PortPopupButtonMode.Move:
-                    lobby.ReqFleetTarget((int)FleetPos.x, (int)FleetPos.y, Port.PosX, Port.PosY).Forget();
+                    // A null closure here means the factory chain skipped
+                    // wiring it — a programmer error. Sending (0,0) to the
+                    // server would silently teleport the fleet to the world
+                    // origin (the server trusts client PosX/Y verbatim), so
+                    // prefer a logged no-op the next maintainer will see.
+                    if (getCurrentFleetPos == null)
+                    {
+                        Debug.LogError("[PortPopupViewModel] getCurrentFleetPos missing; Move ignored.");
+                        return;
+                    }
+                    Vector2 fresh = getCurrentFleetPos();
+                    lobby.ReqFleetTarget(
+                        Mathf.RoundToInt(fresh.x),
+                        Mathf.RoundToInt(fresh.y),
+                        Port.PosX, Port.PosY).Forget();
                     CloseRequested?.Invoke();
                     break;
                 case PortPopupButtonMode.Enter:
@@ -60,6 +82,7 @@ namespace FS1.ViewModels.Ocean
         public void Dispose()
         {
             PortName.Dispose();
+            getCurrentFleetPos = null;
         }
     }
 }
