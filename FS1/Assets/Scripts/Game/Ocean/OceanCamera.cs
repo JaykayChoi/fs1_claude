@@ -35,6 +35,15 @@ namespace FS1.Game.Ocean
 
         public Vector2 CameraWorldPos { get; private set; }
 
+        // Follow policy:
+        //   true  → camera tracks the ship (used on scene entry and after
+        //           an explicit ResetToShipFollow call).
+        //   false → camera is detached; user-drag has paused follow. The
+        //           detach point is captured into absoluteCameraPos at the
+        //           moment the drag is recognised. Cleared only by scene
+        //           reload (ResetToShipFollow), never by clicking.
+        public bool CameraAutoFollow { get; private set; } = true;
+
         // Legacy: previous indexTex-based renderer used this to position the output
         // RawImage with sub-pixel accuracy. The current screen-space shader ignores
         // it (fractional camera position flows straight into the fragment program).
@@ -55,6 +64,7 @@ namespace FS1.Game.Ocean
             absoluteCameraMode = false;
             absoluteCameraPos = Vector2.zero;
             panOffset = Vector2.zero;
+            CameraAutoFollow = true;
             RefreshScreenDimensions();
         }
 
@@ -62,6 +72,16 @@ namespace FS1.Game.Ocean
         {
             panOffset = Vector2.zero;
             absoluteCameraMode = false;
+        }
+
+        // Restores follow-the-ship mode after scene entry / fleet seed. Also
+        // clears tray-driven absolute mode and any user-drag pan so the next
+        // frame starts from a clean ship-anchored camera.
+        public void ResetToShipFollow()
+        {
+            CameraAutoFollow = true;
+            absoluteCameraMode = false;
+            panOffset = Vector2.zero;
         }
 
         /// <summary>
@@ -150,14 +170,35 @@ namespace FS1.Game.Ocean
             {
                 Vector2 currentPos = mouse.position.ReadValue();
                 if (!isDragging && Vector2.Distance(currentPos, dragStartScreenPos) >= 5f)
+                {
                     isDragging = true;
+
+                    // First-frame drag-off transition: detach the camera from
+                    // the ship anchor and capture the current world position
+                    // so subsequent drag deltas accumulate from where the
+                    // camera is right now, not from (0,0). Skip when already
+                    // in tray-absolute mode — that path captured its anchor
+                    // via CenterPortAt and exits via ResetPan.
+                    if (CameraAutoFollow && !absoluteCameraMode)
+                    {
+                        absoluteCameraPos = CameraWorldPos;
+                        dragStartAbsolutePos = CameraWorldPos;
+                        CameraAutoFollow = false;
+                    }
+                }
 
                 if (isDragging)
                 {
                     Vector2 delta = currentPos - dragStartScreenPos;
                     float ts = OceanCoordConverter.TileSize * zoomScale;
                     Vector2 worldDelta = new Vector2(-delta.x / ts, delta.y / ts);
-                    if (absoluteCameraMode)
+                    // After the drag-off transition above, CameraAutoFollow is
+                    // false, so any drag (tray-absolute or user-drag) uses the
+                    // absolute branch. The ship-relative panOffset branch is
+                    // unreachable here in normal flow — kept as defensive code
+                    // for the edge case where Init's `CameraAutoFollow = true`
+                    // is set but a drag is somehow processed in the same frame.
+                    if (absoluteCameraMode || !CameraAutoFollow)
                     {
                         Vector2 next = dragStartAbsolutePos + worldDelta;
                         // Clamp Y and wrap X so accumulated drag past the world
@@ -180,15 +221,19 @@ namespace FS1.Game.Ocean
         {
             float cx;
             float cy;
-            if (absoluteCameraMode)
-            {
-                cx = absoluteCameraPos.x;
-                cy = absoluteCameraPos.y;
-            }
-            else
+            // Ship-relative anchor is used only while both flags allow it:
+            // CameraAutoFollow is the user-drag detach switch (cleared on the
+            // first drag frame), absoluteCameraMode is the tray detach switch
+            // (cleared on the next ResetPan).
+            if (CameraAutoFollow && !absoluteCameraMode)
             {
                 cx = ship.Position.x + ShipController.Width / 2f - ViewW / 2f + panOffset.x;
                 cy = ship.Position.y + ShipController.Height / 2f - ViewH / 2f + panOffset.y;
+            }
+            else
+            {
+                cx = absoluteCameraPos.x;
+                cy = absoluteCameraPos.y;
             }
 
             cy = Mathf.Clamp(cy, 0f, WorldTilemapData.Rows - ViewH);

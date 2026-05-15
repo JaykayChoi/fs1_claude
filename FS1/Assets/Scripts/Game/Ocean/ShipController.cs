@@ -4,11 +4,13 @@ using UnityEngine;
 namespace FS1.Game.Ocean
 {
     /// <summary>
-    /// Port of worldPlayer.ts movement. The ship follows waypoints set via SetPath()
-    /// using 8-direction deltas and reference-parity collision sliding. A continuous
-    /// visual heading (VisualHeadingDeg) is derived from each frame's actual move delta
-    /// so the renderer can rotate the top-down sprite smoothly.
-    /// No direct input handling — clicks are routed through OceanCamera.OnWorldTileClicked.
+    /// The ship follows waypoints set via SetPath() using 8-direction deltas
+    /// and free continuous advance (no collision sliding — the pathfinder is
+    /// the authority on a traversable corridor between waypoints). A
+    /// continuous visual heading (VisualHeadingDeg) is derived from each
+    /// frame's actual move delta so the renderer can rotate the top-down
+    /// sprite smoothly. No direct input handling — clicks are routed through
+    /// OceanCamera.OnWorldTileClicked.
     /// </summary>
     public sealed class ShipController : MonoBehaviour
     {
@@ -22,7 +24,6 @@ namespace FS1.Game.Ocean
         private Vector2 position;
         private int heading8 = -1;
         private float visualHeadingDeg;
-        private float blockedTimer;
 
         private List<Vector2> waypoints;
         private int waypointIdx;
@@ -32,6 +33,12 @@ namespace FS1.Game.Ocean
 
         public Vector2 Position => position;
         public float VisualHeadingDeg => visualHeadingDeg;
+
+        // Sprite dimensions in tiles — visual only. The logical footprint is
+        // a single tile (matching `OceanCollision.IsBlocked` and the
+        // pathfinder's IsNavigable); these constants are consumed by
+        // ShipRenderer (sprite quad size) and OceanCamera (sprite-centred
+        // framing) to draw the larger ship icon over the 1-tile position.
         public const int Width = 2;
         public const int Height = 1;
 
@@ -45,11 +52,20 @@ namespace FS1.Game.Ocean
             speedStrategy = speed;
         }
 
+        // Allows OceanSceneManager to teleport the ship to a server-derived
+        // current position (e.g. resuming a mid-flight fleet on scene entry,
+        // or applying a FleetTarget response while user-drag has paused the
+        // camera). Re-initialising via Init is not appropriate because the
+        // collision/speed strategy must stay bound.
+        public void SetPosition(Vector2 pos)
+        {
+            position = pos;
+        }
+
         public void SetPath(List<Vector2> path)
         {
             waypoints = path;
             waypointIdx = 0;
-            blockedTimer = 0f;
             hadWaypoints = path != null && path.Count > 0;
 
             if (!hadWaypoints)
@@ -90,7 +106,6 @@ namespace FS1.Game.Ocean
                 SetHeadingToward(target);
                 if (heading8 >= 0) break;
                 waypointIdx++;
-                blockedTimer = 0f;
             }
 
             if (waypointIdx >= waypoints.Count || heading8 < 0)
@@ -109,15 +124,16 @@ namespace FS1.Game.Ocean
 
             Vector2 prev = position;
 
-            if (!isDiagonal)
-            {
-                position = CalculateDestination(position, xD, yD, multiplier, collision.IsBlocked);
-            }
-            else
-            {
-                Vector2 midPos = CalculateDestination(position, xD, 0f, multiplier, collision.IsBlocked);
-                position = CalculateDestination(midPos, 0f, yD, multiplier, collision.IsBlocked);
-            }
+            // Simple free advance — no coast sliding. Pathfinder is the
+            // authority on a traversable corridor between waypoints, and the
+            // ship's 1-tile logical footprint matches the pathfinder's single-
+            // tile IsNavigable check, so collision-aware sliding is no longer
+            // required. If something ever does place the ship on a land tile
+            // (server drift, focus-resume calculation), defences upstream snap
+            // it back; we don't try to recover here mid-step.
+            position = new Vector2(
+                position.x + xD * multiplier,
+                position.y + yD * multiplier);
 
             position.x = WrapX(position.x);
 
@@ -132,21 +148,6 @@ namespace FS1.Game.Ocean
                 visualHeadingDeg = Mathf.Atan2(moveDelta.x, -moveDelta.y) * Mathf.Rad2Deg;
             }
 
-            bool didNotMove = Vector2.Distance(position, prev) < 0.001f;
-            if (didNotMove)
-            {
-                blockedTimer += Time.deltaTime;
-                if (blockedTimer >= 0.1f)
-                {
-                    waypointIdx++;
-                    blockedTimer = 0f;
-                }
-            }
-            else
-            {
-                blockedTimer = 0f;
-            }
-
             float dist = Vector2.Distance(
                 new Vector2(WrapX(position.x), position.y),
                 new Vector2(WrapX(target.x), target.y));
@@ -154,7 +155,6 @@ namespace FS1.Game.Ocean
             if (dist < 0.5f)
             {
                 waypointIdx++;
-                blockedTimer = 0f;
             }
         }
 
@@ -189,164 +189,5 @@ namespace FS1.Game.Ocean
             return x;
         }
 
-        /// <summary>
-        /// Exact C# port of worldUtils.ts calculateDestination().
-        /// Implements collision-slide: when blocked, redirects movement along the obstacle.
-        /// </summary>
-        private static Vector2 CalculateDestination(
-            Vector2 pos, float xDelta, float yDelta, float multiplier,
-            System.Func<Vector2, bool> collisionAt)
-        {
-            var dest = new Vector2(
-                pos.x + xDelta * multiplier,
-                pos.y + yDelta * multiplier);
-
-            if (xDelta > 0f)
-            {
-                float xNext = Mathf.Ceil(dest.x);
-                int y = Mathf.FloorToInt(pos.y);
-
-                bool upperMid = collisionAt(new Vector2(xNext, y));
-                bool lower = pos.y % 1f != 0f && collisionAt(new Vector2(xNext, y + 1));
-
-                if (!upperMid && !lower) return dest;
-
-                float yUp = Mathf.Ceil(pos.y) - 1f;
-                float yDn = Mathf.Floor(pos.y) + 1f;
-                bool upOk = !collisionAt(new Vector2(xNext, yUp));
-                bool dnOk = !collisionAt(new Vector2(xNext, yDn));
-
-                if (upOk)
-                {
-                    float excess = dest.x - (xNext - 1f);
-                    float need = pos.y - yUp;
-                    float rem = excess - need;
-                    if (rem >= 0f) { dest.y = yUp; dest.x = xNext - 1f + rem; }
-                    else { dest.y -= excess; dest.x -= excess; }
-                }
-                else if (dnOk)
-                {
-                    float excess = dest.x - (xNext - 1f);
-                    float need = yDn - pos.y;
-                    float rem = excess - need;
-                    if (rem >= 0f) { dest.y = yDn; dest.x = xNext - 1f + rem; }
-                    else { dest.y += excess; dest.x -= excess; }
-                }
-                else
-                {
-                    dest.x = Mathf.Min(dest.x, xNext - 1f);
-                }
-            }
-            else if (xDelta < 0f)
-            {
-                float xNext = Mathf.Floor(dest.x);
-                int y = Mathf.FloorToInt(pos.y);
-
-                bool upperMid = collisionAt(new Vector2(xNext, y));
-                bool lower = pos.y % 1f != 0f && collisionAt(new Vector2(xNext, y + 1));
-
-                if (!upperMid && !lower) return dest;
-
-                float yUp = Mathf.Ceil(pos.y) - 1f;
-                float yDn = Mathf.Floor(pos.y) + 1f;
-                bool upOk = !collisionAt(new Vector2(xNext, yUp));
-                bool dnOk = !collisionAt(new Vector2(xNext, yDn));
-
-                if (upOk)
-                {
-                    float excess = xNext + 1f - dest.x;
-                    float need = pos.y - yUp;
-                    float rem = excess - need;
-                    if (rem >= 0f) { dest.y = yUp; dest.x = xNext + 1f - rem; }
-                    else { dest.y -= excess; dest.x += excess; }
-                }
-                else if (dnOk)
-                {
-                    float excess = xNext + 1f - dest.x;
-                    float need = yDn - pos.y;
-                    float rem = excess - need;
-                    if (rem >= 0f) { dest.y = yDn; dest.x = xNext + 1f - rem; }
-                    else { dest.y += excess; dest.x += excess; }
-                }
-                else
-                {
-                    dest.x = Mathf.Max(dest.x, xNext + 1f);
-                }
-            }
-            else if (yDelta < 0f)
-            {
-                float yNext = Mathf.Floor(dest.y);
-                int x = Mathf.FloorToInt(pos.x);
-
-                bool leftMid = collisionAt(new Vector2(x, yNext));
-                bool right = pos.x % 1f != 0f && collisionAt(new Vector2(x + 1, yNext));
-
-                if (!leftMid && !right) return dest;
-
-                float xLft = Mathf.Ceil(pos.x) - 1f;
-                float xRgt = Mathf.Floor(pos.x) + 1f;
-                bool lftOk = !collisionAt(new Vector2(xLft, yNext));
-                bool rgtOk = !collisionAt(new Vector2(xRgt, yNext));
-
-                if (lftOk)
-                {
-                    float excess = yNext + 1f - dest.y;
-                    float need = pos.x - xLft;
-                    float rem = excess - need;
-                    if (rem >= 0f) { dest.x = xLft; dest.y = yNext + 1f - rem; }
-                    else { dest.x -= excess; dest.y += excess; }
-                }
-                else if (rgtOk)
-                {
-                    float excess = yNext + 1f - dest.y;
-                    float need = xRgt - pos.x;
-                    float rem = excess - need;
-                    if (rem >= 0f) { dest.x = xRgt; dest.y = yNext + 1f - rem; }
-                    else { dest.x += excess; dest.y += excess; }
-                }
-                else
-                {
-                    dest.y = Mathf.Max(dest.y, yNext + 1f);
-                }
-            }
-            else if (yDelta > 0f)
-            {
-                float yNext = Mathf.Ceil(dest.y);
-                int x = Mathf.FloorToInt(pos.x);
-
-                bool leftMid = collisionAt(new Vector2(x, yNext));
-                bool right = pos.x % 1f != 0f && collisionAt(new Vector2(x + 1, yNext));
-
-                if (!leftMid && !right) return dest;
-
-                float xLft = Mathf.Ceil(pos.x) - 1f;
-                float xRgt = Mathf.Floor(pos.x) + 1f;
-                bool lftOk = !collisionAt(new Vector2(xLft, yNext));
-                bool rgtOk = !collisionAt(new Vector2(xRgt, yNext));
-
-                if (lftOk)
-                {
-                    float excess = dest.y - (yNext - 1f);
-                    float need = pos.x - xLft;
-                    float rem = excess - need;
-                    if (rem >= 0f) { dest.x = xLft; dest.y = yNext - 1f + rem; }
-                    else { dest.x -= excess; dest.y -= excess; }
-                }
-                else if (rgtOk)
-                {
-                    float excess = dest.y - (yNext - 1f);
-                    float need = xRgt - pos.x;
-                    float rem = excess - need;
-                    if (rem >= 0f) { dest.x = xRgt; dest.y = yNext - 1f + rem; }
-                    else { dest.x += excess; dest.y -= excess; }
-                }
-                else
-                {
-                    dest.y = Mathf.Min(dest.y, yNext - 1f);
-                }
-            }
-
-            return dest;
-        }
     }
 }

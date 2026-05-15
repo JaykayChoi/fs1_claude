@@ -134,6 +134,41 @@ namespace FS1.Network.Clients
                 onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FleetTarget>> ReqFleetTarget(
+            int posX, int posY, int targetPosX, int targetPosY,
+            Action<L2C.FleetTarget> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.FleetTarget
+            {
+                FleetIdx = new DefaultFleetNo(Models.FleetStore.FirstFleetIdx),
+                PosX = posX,
+                PosY = posY,
+                TargetPosX = targetPosX,
+                TargetPosY = targetPosY,
+            };
+            string url = config.ServerAddress + NetworkConfig.Routes.FleetTarget;
+            return SendAsync<C2L.FleetTarget, L2C.FleetTarget>(
+                url, packet, withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] FleetTarget set: fleet={data.Fleet?.No.Value}"); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FleetArrive>> ReqFleetArrive(
+            Action<L2C.FleetArrive> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.FleetArrive
+            {
+                FleetIdx = new DefaultFleetNo(Models.FleetStore.FirstFleetIdx),
+            };
+            string url = config.ServerAddress + NetworkConfig.Routes.FleetArrive;
+            return SendAsync<C2L.FleetArrive, L2C.FleetArrive>(
+                url, packet, withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] FleetArrive ack: fleet={data.Fleet?.No.Value}"); },
+                onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
             ItemNo no, long amount, int lv = 0,
             Action<L2C.CheatItem> onSuccess = null,

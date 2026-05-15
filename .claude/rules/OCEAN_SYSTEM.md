@@ -18,13 +18,11 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 ## Data Loading Pipeline (`OceanSceneManager.LoadAndInit`)
 
 1. Async-load raw tilemap bytes + wind/current bytes + tileset + ship sprite
-2. `OceanReachability.MarkInlandWaterAsLand(bytes)` — flood fill, water components disconnected from the largest ocean become land. One-time ~300 ms.
+2. `OceanReachability.MarkInlandWaterAsLand(bytes)` — single-tile sea connectivity flood fill (4-direction, X-axis wrap-aware). Water cells outside the single largest connected ocean component become land, removing inland lakes/ponds the ship can never sail to. One-time ~300 ms at scene load.
 3. `new WorldTilemapData(cleanedBytes)`
 4. `OceanCollision(tilemap)` for ship physics
-5. Resolve ship spawn point via `FindNearestSeaPosition`
-6. `OceanPathfinder.ComputeReachableNavigableMask(startPos, tilemap)` — flood-fill the ship's 2x2 connectivity component **once**. Reused by every per-port snap to reject unreachable river pockets.
-7. `cmsProvider.GetAllPortRows()` — snapshot the CMS port table into a `List<CmsPortRow>`; empty result logs a warning
-8. Ship, camera, renderer, port markers wired; `portMarkerManager.PortClicked` + `shipController.PathCompleted` subscriptions registered
+5. `cmsProvider.GetAllPortRows()` — snapshot the CMS port table into a `List<CmsPortRow>`; empty result logs a warning
+6. Ship, camera, renderer, port markers wired; `portMarkerManager.PortClicked` + `shipController.PathCompleted` subscriptions registered; `SeedFleet` then drives the first `ApplyFleetMovement` to position the ship from the FleetStore snapshot
 
 ## Rendering (`ShaderRenderer` + `Shaders/OceanTilemap.shader`)
 
@@ -52,7 +50,7 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 
 ## Ship (`ShipController` + `ShipRenderer`)
 
-- Movement: 8-direction deltas (`XDeltas`, `YDeltas`); `CalculateDestination` does reference-parity collision sliding
+- Movement: 8-direction deltas (`XDeltas`, `YDeltas`); free continuous advance (`position += direction * speed * dt`). The pathfinder is the authority on the traversable corridor between waypoints, so no per-frame coast sliding is performed.
 - `VisualHeadingDeg` is a continuous heading derived from each frame's actual move delta via `Atan2`; `ShipRenderer` rotates the top-down sprite smoothly (no 8-way sprite pop)
 - Waypoints reached in the same frame are advanced without a 1-frame stall
 - `PathCompleted` event — fires **exactly once** when the final waypoint is consumed. Backed by a private `hadWaypoints` flag. `SetPath(null or empty)` resets the flag without firing (cancellation, not completion).
@@ -60,14 +58,14 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 
 ## Pathfinding (`OceanPathfinder`)
 
-- `FindPath(start, goal, tilemap, maxExpansions = 200000, snapRadius = 20, reachableMask = null)`
-- A* with a binary min-heap, Euclidean heuristic, no diagonal corner-cutting
-- `IsNavigable` = 4-corner clearance check (2x2 footprint). Stricter than the ship's `Width=2, Height=1`; matches `OceanCollision.IsBlocked` so A*'s graph is physically traversable.
-- **Goal snapping**: if the goal is on land, fails `IsNavigable`, or isn't in `reachableMask`, `FindNearestNavigable` snaps to the nearest candidate. The snap uses a **priority queue ordered by squared Euclidean distance from the seed** — ties at the same Chebyshev BFS distance break by true proximity (a directly-west tile beats a diagonal-SW tile).
+- `FindPath(start, goal, tilemap, maxExpansions = 200000, snapRadius = 20)`
+- A* with a binary min-heap, Euclidean heuristic, lenient corner-cut for diagonals (reject only when both adjacent cardinal neighbours are land — sea ≥ one side allows the diagonal cleanly for a 1-tile ship)
+- `IsNavigable` = single-tile sea check (`!IsLand`). Matches `OceanCollision.IsBlocked` so A*'s graph is physically traversable by the ship's 1-tile logical footprint.
+- **Goal snapping**: if the goal tile fails `IsNavigable`, `FindNearestNavigable` snaps to the nearest navigable sea tile. The snap uses a **priority queue ordered by squared Euclidean distance from the seed** — ties at the same Chebyshev BFS distance break by true proximity (a directly-west tile beats a diagonal-SW tile).
 - `snapRadius` caps the search budget (`budget = radius² × 4`). Default 20 handles almost every port; larger values exist for ports buried deep inland.
-- `reachableMask` (non-null) restricts snap targets to the ship's 2x2 connectivity component. Populated once at scene init via `ComputeReachableNavigableMask(seedPos, tilemap)`. Prevents snapping into unreachable pockets (e.g. Seville inside the Guadalquivir where some 2x2 tiles exist but A* cannot reach them).
+- `TrySnapToNavigable(pos, tilemap, out snapped, snapRadius)` exposes the same snap for callers that want to defensively pull a stale land position onto sea before pathing (used by `OceanSceneManager.HandleWorldClick`/`HandlePortClicked` for ship-position snap and by `FleetMovementCalculator.Calculate` for start/stationary fallback).
 - X-axis wrap is handled in both the A* expansion and the Euclidean heuristic
-- Returns `List<Vector2>` of tile-center waypoints, smoothed via string-pulling, or `null` on failure
+- Returns `List<Vector2>` of raw 1-tile-step waypoints (no line-of-sight smoothing — would diverge from ShipController's 8-direction stair-step traversal) or `null` on failure
 - Uses static reusable buffers (`reusableOpen`, `reusableGScore`, etc.) to avoid GC allocations per call. Main thread only.
 
 ## Port Markers (`PortMarkerManager` + `PortMarkerClickHandler`)
@@ -81,23 +79,25 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 
 ## Click-to-Navigate Flow (`OceanSceneManager`)
 
-Two entry points, both converging on `OceanPathfinder.FindPath` with the shared `reachableMask`:
+Production gameplay clicks do not directly mutate the path — the client sends `ReqFleetTarget` to the server with `(cur, goal)`, and the L2C.FleetTarget response drives `FleetStore.FleetTargetUpdated` → `ApplyFleetMovement` → `FleetMovementCalculator.Calculate` → `OceanPathfinder.FindPath` → `ShipController.SetPath`. The two click entry points only build the `(cur, goal)` payload.
 
-### World click — `HandleWorldClick` (general sea/coast click)
+### World click — `HandleWorldClick`
 
-1. If `config.OceanOnlyCanMoveToPort`, snap target to the nearest port via `FindNearestPortPosition`
-2. If target tile is on land, snap to nearest non-land via `FindNearestSeaPosition`
-3. `OceanPathfinder.FindPath(ship.Position, goal, tilemap, reachableMask: ...)` — default `snapRadius = 20`
-4. On success: `pendingPort = null` (world clicks cancel any pending port-entry context), `shipController.SetPath(path)`, `oceanCamera.ResetPan()`
-5. No arrival log
+1. Gated by `IsManualMoveUnlocked` (the `unlockmove` dev console toggle). In production this returns immediately.
+2. If `config.OceanOnlyCanMoveToPort`, snap `goal` to the nearest port via `FindNearestPortPosition`.
+3. If `goal` tile is land, snap to nearest navigable via `FindNearestSeaPosition`.
+4. Snap `cur = shipController.Position` defensively via `OceanPathfinder.TrySnapToNavigable` so a stale land position never reaches the server.
+5. Clear `pendingPort` (world clicks cancel any pending port-entry context).
+6. `lobby.ReqFleetTarget(cur, goal)` — server stores the new target and replies with the updated Fleet row.
 
-### Port click — `HandlePortClicked(CmsPortRow)` (from `PortMarkerManager.PortClicked`)
+### Port click — `HandlePortClicked(CmsPortRow)`
 
-1. `snapRadius = port.SnapRadius > 0 ? port.SnapRadius : DefaultPortSnapRadius` (20)
-2. Pass the port's raw `(PosX, PosY)` tile straight to `FindPath(..., snapRadius, reachableMask)`; the pathfinder snaps to the nearest reachable 2x2-navigable tile, guaranteed A*-reachable thanks to the mask
-3. On success: `pendingPort = port`, `shipController.SetPath(path)`, `oceanCamera.ResetPan()`, log `Heading to port '...' snapRadius=N`
-4. On path completion (`ShipController.PathCompleted`) → `HandleShipArrived()` sees `pendingPort != null`, logs `Attempting port entry: '...'`, clears `pendingPort`
-5. If no path exists (truly landlocked port after all snap attempts), warning log only; no movement
+1. Gated by `IsManualMoveUnlocked`.
+2. `pendingPort = port` so `HandleShipArrived` can fire port-entry logic on arrival.
+3. Same `TrySnapToNavigable` defensive snap on the ship's current position.
+4. `lobby.ReqFleetTarget(cur, port.PosX, port.PosY)`. Goal-side snapping is handled inside `FindPath` once the FleetTarget response runs through the calculator.
+
+In both flows: the server response drives all subsequent visual state; the click handler itself never calls `FindPath` or `SetPath`.
 
 ## Port Data Source (CMS `CmsPortTable`)
 
@@ -111,7 +111,7 @@ Port records live in the CMS pipeline. `CmsPortRow` fields used by Ocean:
 | `SnapRadius` | Per-port pathfinder snap budget; `≤ 0` falls back to `DefaultPortSnapRadius = 20` |
 | `RegionNo` (FK) | Region affiliation; not consumed by Ocean today |
 
-`reachableMask` lets default 20 work for every port in the current table. Per-port `SnapRadius` overrides remain available for future inland ports that would otherwise fail to snap.
+Default `snapRadius = 20` works for every port in the current table because `OceanReachability` collapses the world into a single navigable component. Per-port `SnapRadius` is reserved for future inland ports that need a larger budget; the current code path does not yet read it.
 
 ## Asset Paths
 
@@ -128,6 +128,6 @@ OceanSceneManager loads runtime data via `IAssetLoader` (Addressables group `Oce
 
 ## Known Design Notes
 
-- `ShipController.Width = 2`, `Height = 1`, but `OceanPathfinder.IsNavigable` checks a 2x2 (4-corner) clearance to match `OceanCollision.IsBlocked`. The consequence: a ship can't snap right up against a port whose immediate neighbor is coastline — the 2x2 footprint would clip land. Geometric limit, not a bug.
-- `CalculateDestination` is a ~155-line port of `worldUtils.ts`; faithful reference parity is what makes coast sliding feel right. Do not refactor.
+- Ship logical footprint is 1 tile. The sprite (128×128 px ≈ 2 tile) is visual only — `OceanCollision.IsBlocked` and `OceanPathfinder.IsNavigable` both check a single tile (`!IsLand`). Sprite-on-coast 1-tile overlap reads as a normal top-down convention; gameplay only cares about the 1-tile authoritative position.
+- ShipController advances `position += direction * speed * dt` along the active waypoint without coast sliding or per-frame collision rejection. Pathfinder is the authority on the corridor; movement follows it directly.
 - `_TodOffset` shader uniform is wired but `ShaderRenderer` currently sets it to 0 (daytime only). See `.claude/memory/TODO.md` for the activation plan.

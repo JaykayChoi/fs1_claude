@@ -3,13 +3,16 @@ using System.Collections.Generic;
 namespace FS1.Game.Ocean
 {
     /// <summary>
-    /// Pre-processes the raw tilemap bytes so that any water cell (below
-    /// WorldTilemapData.LandByteThreshold) not reachable from the open ocean becomes
-    /// land. Removes visual "blue dots" for inland lakes that the player's ship can
-    /// never sail to.
+    /// Pre-processes the raw tilemap so any water cell not part of the single
+    /// largest connected ocean component becomes land. The connectivity rule is
+    /// single-tile sea (4-direction with X-axis wrap-around): tiles below
+    /// `WorldTilemapData.LandByteThreshold` are sea and neighbour each other if
+    /// they share an edge. Smaller disconnected ponds (inland lakes, isolated
+    /// pockets) are normalised to the land threshold so the ship cannot reach
+    /// them and the renderer does not show stray blue dots.
     ///
-    /// Runs once at scene load on the 2160x1080 map (~2.3M cells).
-    /// Worst case ~300ms on mid-range hardware; runtime cost is zero afterwards.
+    /// One-time work at scene load on a 2160x1080 map (~2.3M cells). Worst case
+    /// ~300 ms on mid-range hardware; runtime cost is zero afterwards.
     /// </summary>
     public static class OceanReachability
     {
@@ -19,11 +22,6 @@ namespace FS1.Game.Ocean
         private static readonly int[] Dx = { -1, 1, 0, 0 };
         private static readonly int[] Dy = { 0, 0, -1, 1 };
 
-        /// <summary>
-        /// Returns a new byte[] identical to <paramref name="original"/> except that
-        /// every water cell not belonging to the single largest ocean component is
-        /// overwritten with byte 50 (land).
-        /// </summary>
         public static byte[] MarkInlandWaterAsLand(byte[] original)
         {
             int total = Cols * Rows;

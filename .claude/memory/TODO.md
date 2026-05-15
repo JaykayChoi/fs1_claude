@@ -109,6 +109,7 @@ Completed items are deleted from this file, not checked off.
 
 ## Network Security (프로덕션 전 필수)
 
+- **Fleet 이동 서버 권위화**: `/fleet/target` 이 클라가 보낸 `PosX/PosY` 를 검증 없이 DB+메모리에 그대로 저장 → 변조 클라가 임의 좌표로 텔레포트 가능. `/fleet/arrive` 는 `FleetIdx` 만 받고 즉시 target 으로 snap → 먼 target 설정 직후 arrive 호출하면 영구 텔레포트. 서버가 `(stored Pos, Target, MoveStartTime, speed)` 로 expected position 직접 계산해야 함. 계획서: `.omc/plans/fleet-server-authority.md`
 - **HTTPS 전환**: 현재 `http://127.0.0.1:9001` (로컬 개발용). 프로덕션 배포 시 HTTPS 필수 — `X-Secret-Session` 헤더 스니핑 방지
 - **Rate Limiting 도입**: 서버(`go/lobbyd`)에 rate limiting 구현 없음. `/login/*` 엔드포인트 브루트포스 공격 가능. gin middleware로 추가 필요 (예: `ulule/limiter`)
 - **인증서 피닝 (Certificate Pinning)**: HTTPS만으로는 루팅 디바이스에서 프록시 감청 가능. IAP 있으므로 권장. Unity 클라이언트에서 `UnityWebRequest` 인증서 검증 커스텀 필요. AppSealing 루팅 탐지 스펙 확인 후 중복 여부 판단

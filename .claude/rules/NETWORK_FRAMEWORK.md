@@ -21,7 +21,7 @@ Unity client network framework implemented in `FS1/Assets/Scripts/Network/`.
 ## Communication
 
 HTTP POST + JSON (PascalCase fields via DefaultContractResolver, Newtonsoft.Json `com.unity.nuget.newtonsoft-json` 3.2.1).
-All Req methods return `UniTask<NetworkResponse<L2C.T>>` and accept `CancellationToken ct = default`.
+All Req methods return `UniTask<NetworkResponse<L2C.T>>` and accept optional `onSuccess` / `onError` callbacks.
 
 ## Adding a New Request
 
@@ -30,30 +30,33 @@ All Req methods return `UniTask<NetworkResponse<L2C.T>>` and accept `Cancellatio
 ```csharp
 // Network/Clients/ILobbyClient.cs
 UniTask<NetworkResponse<L2C.ResponseType>> ReqSomething(
-    string param1, int param2, CancellationToken ct = default);
+    string param1, int param2,
+    Action<L2C.ResponseType> onSuccess = null,
+    Action<Proto> onError = null);
 ```
 
 ```csharp
 // Network/Clients/LobbyClient.cs (extends NetworkClientBase)
-public async UniTask<NetworkResponse<L2C.ResponseType>> ReqSomething(
-    string param1, int param2, CancellationToken ct = default)
+public UniTask<NetworkResponse<L2C.ResponseType>> ReqSomething(
+    string param1, int param2,
+    Action<L2C.ResponseType> onSuccess = null,
+    Action<Proto> onError = null)
 {
     var packet = new C2L.RequestType { Field1 = param1, Field2 = param2 };
     string url = config.ServerAddress + NetworkConfig.Routes.RouteName;
-    var response = await SendAsync<C2L.RequestType, L2C.ResponseType>(
-        url, packet, session.GetSessionHeaders(), ct);
-    if (response.IsSuccess) PublishL2CResponse(response.Data);
-    else HandleError(response);
-    return response;
+    return SendAsync<C2L.RequestType, L2C.ResponseType>(
+        url, packet, withSessionHeaders: true,
+        onSuccess: data => { onSuccess?.Invoke(data); },
+        onError: onError);
 }
 ```
 
 Key points:
 - Return type: `UniTask<NetworkResponse<L2C.XxxType>>` — never `Task<>`.
-- Always accept `CancellationToken ct = default` so callers can cancel on scene leave.
-- `session.GetSessionHeaders()` for authenticated requests; omit for login/public.
-- `PublishL2CResponse` (inherited from `NetworkClientBase`) publishes to `NetworkEventBus` for Store subscribers — wire all server-state responses through it.
-- `HandleError` (inherited) routes by `EErrorHandle` (Toast / Close / Login).
+- Method signatures take optional `Action<TRes> onSuccess` / `Action<Proto> onError` callbacks. `CancellationToken` is **not** part of the signature — `SendAsync` does not currently accept one.
+- Third positional arg of `SendAsync` is `bool withSessionHeaders` — `true` for authenticated requests, `false` for login/public.
+- `SendAsync` (in `NetworkClientBase`) internally invokes `PublishL2CResponse(response.Data)` on success and `HandleError(response, onError)` on failure. Do **not** call `PublishL2CResponse` again from the Req method.
+- `HandleError` (inherited) routes by `EErrorHandle` (Toast / Close / Login) and forwards to the per-call `onError` callback.
 
 ### 2. Add route (if needed)
 
@@ -99,7 +102,7 @@ builder.Register<SomeStore>(Lifetime.Singleton).As<ISomeStore>().AsSelf();
 
 ## Calling a Request
 
-Inject `ILobbyClient` and `await`:
+Inject `ILobbyClient` and `await` (or fire-and-forget via `Forget()`):
 
 ```csharp
 public sealed class SomeViewModel
@@ -107,15 +110,23 @@ public sealed class SomeViewModel
     private readonly ILobbyClient lobby;
     public SomeViewModel(ILobbyClient lobby) { this.lobby = lobby; }
 
-    public async UniTaskVoid OnButtonClickedAsync(CancellationToken ct)
+    public async UniTaskVoid OnButtonClickedAsync()
     {
-        var result = await lobby.ReqSomething("a", 1, ct);
+        var result = await lobby.ReqSomething("a", 1);
         if (result.IsSuccess) { /* result.Data */ }
+    }
+
+    // Fire-and-forget: response is published to NetworkEventBus and consumed
+    // by the relevant Store subscription. Use when the caller doesn't need
+    // the immediate return value.
+    public void TriggerSomething()
+    {
+        lobby.ReqSomething("a", 1).Forget();
     }
 }
 ```
 
-`async void` is forbidden except on Unity event handler signatures. Use `async UniTaskVoid` and `try { } catch (OperationCanceledException) { } catch { } finally { }`.
+`async void` is forbidden except on Unity event handler signatures. Use `async UniTaskVoid` and `try { } catch { } finally { }`.
 
 `ClientNetwork` (legacy singleton) no longer exists. Service-locator-style static access is forbidden — every consumer constructor-injects the interface.
 

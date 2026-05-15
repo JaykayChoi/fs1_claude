@@ -58,17 +58,41 @@ func CountFleets(userId cms.FUserId) (int, error) {
 	return n, nil
 }
 
-// SetFleetTarget updates target_pos_x/y and move_start_dt for a single fleet row.
+// SetFleetTarget updates pos_x/y (client-reported current position snapshot),
+// target_pos_x/y, and move_start_dt for a single fleet row. The client sends
+// its current position together with the new target so a mid-flight retarget
+// records an accurate departure point — without this, the next retarget would
+// resume from the stale pre-move position stored in DB.
 func SetFleetTarget(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
-	targetPosX, targetPosY int32, moveStartTime time.Time) error {
+	posX, posY, targetPosX, targetPosY int32, moveStartTime time.Time) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
 	}
 	batch.ModifySingle(
-		`UPDATE fleets SET target_pos_x = ?, target_pos_y = ?, move_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
+		`UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, move_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
 		 WHERE user_id = ? AND fleet_idx = ?`,
-		targetPosX, targetPosY, moveStartTime, userId, fleetIdx,
+		posX, posY, targetPosX, targetPosY, moveStartTime, userId, fleetIdx,
+	)
+	return batch.End()
+}
+
+// SetFleetArrive snaps the row's pos_x/y to the existing target_pos_x/y and
+// stamps move_start_dt = now. The client calls this when its calculator
+// reports arrival so the server's stored snapshot reflects that the fleet is
+// now at rest. target_pos_x/y are intentionally untouched — the row's
+// (pos_x == target_pos_x && pos_y == target_pos_y) invariant becomes the
+// "fleet is stationary" signal for subsequent reads.
+func SetFleetArrive(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
+	posX, posY int32, moveStartTime time.Time) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+	batch.ModifySingle(
+		`UPDATE fleets SET pos_x = ?, pos_y = ?, move_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND fleet_idx = ?`,
+		posX, posY, moveStartTime, userId, fleetIdx,
 	)
 	return batch.End()
 }

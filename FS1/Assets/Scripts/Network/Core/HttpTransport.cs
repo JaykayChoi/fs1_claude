@@ -49,6 +49,14 @@ namespace FS1.Network.Core
             string requestBody = JsonConvert.SerializeObject(request, SerializerSettings);
             byte[] bodyBytes = Encoding.UTF8.GetBytes(requestBody);
 
+            string route = ExtractRoute(url);
+#if UNITY_EDITOR
+            if (route != "ping")
+            {
+                Debug.Log($"[HttpTransport] Tx {route} body {requestBody}");
+            }
+#endif
+
             using UnityWebRequest webRequest = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST);
             webRequest.uploadHandler = new UploadHandlerRaw(bodyBytes);
             webRequest.downloadHandler = new DownloadHandlerBuffer();
@@ -65,11 +73,20 @@ namespace FS1.Network.Core
             await SendWebRequestAsync(webRequest);
 
             int statusCode = (int)webRequest.responseCode;
+            string responseText = webRequest.downloadHandler != null
+                ? webRequest.downloadHandler.text
+                : string.Empty;
+#if UNITY_EDITOR
+            if (route != "ping")
+            {
+                Debug.Log($"[HttpTransport] Rx {route} ({statusCode}) body {responseText}");
+            }
+#endif
 
             if (statusCode == 200)
             {
                 TResp data = JsonConvert.DeserializeObject<TResp>(
-                    webRequest.downloadHandler.text,
+                    responseText,
                     SerializerSettings);
                 return new NetworkResponse<TResp>
                 {
@@ -99,7 +116,7 @@ namespace FS1.Network.Core
 
             if (statusCode >= 400 && statusCode < 500)
             {
-                Error errorData = TryParseError(webRequest.downloadHandler.text);
+                Error errorData = TryParseError(responseText);
                 return new NetworkResponse<TResp>
                 {
                     IsSuccess = false,
@@ -123,6 +140,30 @@ namespace FS1.Network.Core
                     },
                 },
             };
+        }
+
+        // Trim scheme + host + leading "/secure/" so the diagnostic log shows
+        // a short route like "fleet/target" rather than the full URL. Keeps
+        // logs readable when the server address changes (localhost vs prod).
+        private static string ExtractRoute(string url)
+        {
+            if (string.IsNullOrEmpty(url))
+            {
+                return url;
+            }
+            int schemeEnd = url.IndexOf("://", StringComparison.Ordinal);
+            int pathStart = schemeEnd < 0 ? 0 : url.IndexOf('/', schemeEnd + 3);
+            if (pathStart < 0)
+            {
+                return url;
+            }
+            string path = url.Substring(pathStart);
+            const string SecurePrefix = "/secure/";
+            if (path.StartsWith(SecurePrefix, StringComparison.Ordinal))
+            {
+                return path.Substring(SecurePrefix.Length);
+            }
+            return path.TrimStart('/');
         }
 
         private static UniTask SendWebRequestAsync(UnityWebRequest webRequest)

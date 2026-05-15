@@ -318,6 +318,9 @@ namespace FS1.Game.DebugTools
                 case "grid":
                     CmdGrid();
                     break;
+                case "unlockmove":
+                    CmdUnlockMove();
+                    break;
                 case "collision":
                     CmdCollision();
                     break;
@@ -360,6 +363,7 @@ namespace FS1.Game.DebugTools
             Log("unlimitzoom                    - Remove zoom-out limit");
             Log("speed <value>                  - Set player move speed");
             Log("grid                           - Toggle tile grid overlay");
+            Log("unlockmove                     - Toggle ocean click-to-move (calls fleet/target on click)");
             Log("collision                      - Toggle blocked tile overlay (red)");
             Log("noclip                         - Toggle player collision off/on");
             Log("poslog                         - Toggle continuous position logging");
@@ -448,6 +452,18 @@ namespace FS1.Game.DebugTools
             {
                 Log("Could not find moveSpeed field.");
             }
+        }
+
+        private void CmdUnlockMove()
+        {
+            var osm = FindFirstObjectByType<OceanSceneManager>();
+            if (osm == null)
+            {
+                Log("OceanSceneManager not found (run in OceanScene).");
+                return;
+            }
+            osm.IsManualMoveUnlocked = !osm.IsManualMoveUnlocked;
+            Log($"Manual move {(osm.IsManualMoveUnlocked ? "UNLOCKED (clicks call fleet/target)" : "LOCKED")}");
         }
 
         private void CmdGrid()

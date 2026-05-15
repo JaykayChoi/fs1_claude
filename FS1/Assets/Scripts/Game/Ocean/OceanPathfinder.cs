@@ -4,13 +4,13 @@ using UnityEngine;
 namespace FS1.Game.Ocean
 {
     /// <summary>
-    /// A* pathfinder on the 2160x1080 ocean grid with X-axis wrap-around.
-    /// Uses a binary min-heap and Euclidean heuristic. Returns tile-center waypoints.
-    /// Passability uses a 4-corner clearance check matching OceanCollision.IsBlocked,
-    /// so the path is always physically traversable by the ship.
-    /// Main thread only — internal buffers are static and reused across calls to avoid
-    /// GC spikes on port clicks. If multi-threaded use is ever needed, swap to
-    /// [ThreadStatic] or a caller-supplied workspace.
+    /// A* pathfinder on the 2160x1080 ocean grid with X-axis wrap-around. Uses
+    /// a binary min-heap, Euclidean heuristic, and 8-direction expansion with
+    /// lenient corner-cut on diagonals. Single-tile sea passability mirrors
+    /// `OceanCollision.IsBlocked`, so paths are always physically traversable
+    /// by the ship's 1-tile logical footprint.
+    /// Main thread only — internal buffers are static and reused across calls
+    /// to avoid GC spikes on port clicks.
     /// </summary>
     public static class OceanPathfinder
     {
@@ -26,7 +26,6 @@ namespace FS1.Game.Ocean
         private static readonly Dictionary<int, int> reusableCameFrom = new Dictionary<int, int>(8192);
         private static readonly HashSet<int> reusableClosed = new HashSet<int>(8192);
         private static readonly List<Vector2> reusablePath = new List<Vector2>(256);
-        private static readonly List<Vector2> reusableSmoothed = new List<Vector2>(256);
 
         private static readonly MinHeap reusableSnapHeap = new MinHeap(256);
         private static readonly HashSet<int> reusableSnapVisited = new HashSet<int>(1024);
@@ -36,25 +35,19 @@ namespace FS1.Game.Ocean
             Vector2 goalPos,
             WorldTilemapData tilemap,
             int maxExpansions = 200000,
-            int snapRadius = 20,
-            bool[] reachableMask = null)
+            int snapRadius = 20)
         {
             int sx = WrapX(Mathf.RoundToInt(startPos.x));
             int sy = Mathf.Clamp(Mathf.RoundToInt(startPos.y), 0, Rows - 1);
             int gx = WrapX(Mathf.RoundToInt(goalPos.x));
             int gy = Mathf.Clamp(Mathf.RoundToInt(goalPos.y), 0, Rows - 1);
 
-            // Goal on land, without 2x2 ship clearance, or in an isolated 2x2-navigable
-            // pocket (e.g. port deep in a narrow inlet): snap to the nearest fully-
-            // navigable tile within snapRadius. When reachableMask is supplied, only
-            // tiles in the ship's 2x2 connectivity component are accepted — this keeps
-            // ports like Seville from snapping into unreachable river pockets.
-            bool goalValid = !tilemap.IsLand(gx, gy)
-                          && IsNavigable(tilemap, gx, gy)
-                          && (reachableMask == null || reachableMask[gy * Cols + gx]);
-            if (!goalValid)
+            // Goal on land: snap to the nearest navigable sea tile within
+            // snapRadius. Keeps a clicked port-centre or coast tile from
+            // failing pathfinding outright.
+            if (!IsNavigable(tilemap, gx, gy))
             {
-                (gx, gy) = FindNearestNavigable(tilemap, gx, gy, snapRadius, reachableMask);
+                (gx, gy) = FindNearestNavigable(tilemap, gx, gy, snapRadius);
                 if (gx < 0) return null;
             }
 
@@ -78,9 +71,12 @@ namespace FS1.Game.Ocean
 
                 if (current == goalIdx)
                 {
+                    // Raw 1-tile-step path. Line-of-sight smoothing would
+                    // walk a different tile set than ShipController's
+                    // 8-direction stair-step traversal and produce stuck-
+                    // on-coast cases, so smoothing is intentionally absent.
                     ReconstructPathInto(reusableCameFrom, current, reusablePath);
-                    SmoothPathInto(reusablePath, tilemap, reusableSmoothed);
-                    return new List<Vector2>(reusableSmoothed);
+                    return new List<Vector2>(reusablePath);
                 }
 
                 if (!reusableClosed.Add(current)) continue;
@@ -97,17 +93,15 @@ namespace FS1.Game.Ocean
 
                     int nIdx = ny * Cols + nx;
 
-                    // 4-corner clearance check: tile must have ship-footprint room.
                     if (!IsNavigable(tilemap, nx, ny)) continue;
 
-                    // No diagonal corner-cutting: both cardinal intermediate tiles must be open.
+                    // Lenient corner-cut: reject diagonal only when BOTH
+                    // adjacent cardinals are land (a true 1-tile "corner clip"
+                    // through which a continuous ship path cannot pass).
                     bool isDiagonal = Dx[d] != 0 && Dy[d] != 0;
-                    if (isDiagonal)
-                    {
-                        int midY = cy + Dy[d];
-                        if (midY < 0 || midY >= Rows) continue;
-                        if (tilemap.IsLand(WrapX(cx + Dx[d]), cy) || tilemap.IsLand(cx, midY)) continue;
-                    }
+                    if (isDiagonal
+                        && tilemap.IsLand(WrapX(cx + Dx[d]), cy)
+                        && tilemap.IsLand(cx, cy + Dy[d])) continue;
                     if (reusableClosed.Contains(nIdx)) continue;
 
                     float tentativeG = reusableGScore[current] + MoveCost[d];
@@ -124,17 +118,13 @@ namespace FS1.Game.Ocean
         }
 
         /// <summary>
-        /// Finds the nearest (by squared Euclidean distance from the seed) tile that
-        /// passes IsNavigable. Uses a priority queue rather than FIFO BFS so ties at
-        /// equal Chebyshev distance are broken by true proximity — e.g. a tile directly
-        /// west (ddx=2, ddy=0, dist²=4) is preferred over a diagonal-SW tile (ddx=1,
-        /// ddy=2, dist²=5) even though both sit at Chebyshev distance 2.
-        /// When reachableMask is non-null, the tile must also be part of that mask
-        /// (typically the ship's 2x2 connectivity component). Returns (-1, -1) if no
-        /// candidate is found within the search budget.
+        /// Finds the nearest tile that passes IsNavigable, ordered by squared
+        /// Euclidean distance from the seed (so ties at equal Chebyshev BFS
+        /// distance break by true proximity). Returns (-1, -1) if nothing is
+        /// found within the search budget.
         /// </summary>
         private static (int x, int y) FindNearestNavigable(
-            WorldTilemapData tilemap, int cx, int cy, int maxRadius, bool[] reachableMask = null)
+            WorldTilemapData tilemap, int cx, int cy, int maxRadius)
         {
             reusableSnapHeap.Clear();
             reusableSnapVisited.Clear();
@@ -151,8 +141,7 @@ namespace FS1.Game.Ocean
                 int x = current % Cols;
                 int y = current / Cols;
 
-                if (IsNavigable(tilemap, x, y)
-                    && (reachableMask == null || reachableMask[current]))
+                if (IsNavigable(tilemap, x, y))
                 {
                     return (x, y);
                 }
@@ -176,111 +165,35 @@ namespace FS1.Game.Ocean
         }
 
         /// <summary>
-        /// Flood-fills the ship's 2x2 connectivity component (8-directional, no corner-
-        /// cutting over land, matching the A* expansion rules). The returned bool[] has
-        /// length Rows*Cols; indices corresponding to tiles reachable from seedPos via
-        /// navigable 2x2 moves are true. Designed to be computed once at scene load and
-        /// reused for every port-click snap.
+        /// Public snap entry. Returns true with the nearest navigable tile in
+        /// `snapped`; false if none was found within `snapRadius`. Callers use
+        /// this defensively to pull a stale land position onto sea before
+        /// invoking the full pathfinder.
         /// </summary>
-        public static bool[] ComputeReachableNavigableMask(Vector2 seedPos, WorldTilemapData tilemap)
+        public static bool TrySnapToNavigable(
+            Vector2 pos, WorldTilemapData tilemap,
+            out Vector2 snapped, int snapRadius = 20)
         {
-            var mask = new bool[Cols * Rows];
-
-            int sx = WrapX(Mathf.RoundToInt(seedPos.x));
-            int sy = Mathf.Clamp(Mathf.RoundToInt(seedPos.y), 0, Rows - 1);
-            if (!IsNavigable(tilemap, sx, sy)) return mask;
-
-            var queue = new Queue<int>();
-            int seedIdx = sy * Cols + sx;
-            mask[seedIdx] = true;
-            queue.Enqueue(seedIdx);
-
-            while (queue.Count > 0)
+            int cx = WrapX(Mathf.RoundToInt(pos.x));
+            int cy = Mathf.Clamp(Mathf.RoundToInt(pos.y), 0, Rows - 1);
+            (int sx, int sy) = FindNearestNavigable(tilemap, cx, cy, snapRadius);
+            if (sx < 0)
             {
-                int current = queue.Dequeue();
-                int cx = current % Cols;
-                int cy = current / Cols;
-
-                for (int d = 0; d < 8; d++)
-                {
-                    int nx = WrapX(cx + Dx[d]);
-                    int ny = cy + Dy[d];
-                    if (ny < 0 || ny >= Rows) continue;
-                    if (!IsNavigable(tilemap, nx, ny)) continue;
-
-                    // Match A*'s no-diagonal-corner-cutting rule so the mask matches the
-                    // actual reachable set.
-                    bool isDiagonal = Dx[d] != 0 && Dy[d] != 0;
-                    if (isDiagonal
-                        && (tilemap.IsLand(WrapX(cx + Dx[d]), cy) || tilemap.IsLand(cx, cy + Dy[d])))
-                    {
-                        continue;
-                    }
-
-                    int nIdx = ny * Cols + nx;
-                    if (mask[nIdx]) continue;
-                    mask[nIdx] = true;
-                    queue.Enqueue(nIdx);
-                }
+                snapped = pos;
+                return false;
             }
-            return mask;
+            snapped = new Vector2(sx, sy);
+            return true;
         }
 
         /// <summary>
-        /// Checks that the ship's 2x2 footprint fits at (nx, ny), matching OceanCollision.IsBlocked.
+        /// Single-tile sea check. The ship's logical footprint is one tile, so
+        /// navigability is just `!IsLand`. Sprite size is decoupled (visual).
         /// </summary>
         private static bool IsNavigable(WorldTilemapData tilemap, int nx, int ny)
         {
-            if (ny + 1 >= Rows) return false;
-            return !tilemap.IsLand(nx, ny)
-                && !tilemap.IsLand(WrapX(nx + 1), ny)
-                && !tilemap.IsLand(nx, ny + 1)
-                && !tilemap.IsLand(WrapX(nx + 1), ny + 1);
-        }
-
-        /// <summary>
-        /// String-pulling: removes waypoints that can be reached via direct line-of-sight,
-        /// reducing zigzag patterns and unnecessary waypoints in open water.
-        /// </summary>
-        private static void SmoothPathInto(List<Vector2> path, WorldTilemapData tilemap, List<Vector2> dest)
-        {
-            dest.Clear();
-            if (path.Count <= 2)
-            {
-                for (int k = 0; k < path.Count; k++) dest.Add(path[k]);
-                return;
-            }
-
-            dest.Add(path[0]);
-            int i = 0;
-            while (i < path.Count - 1)
-            {
-                int j = path.Count - 1;
-                while (j > i + 1)
-                {
-                    if (HasLineOfSight(path[i], path[j], tilemap)) break;
-                    j--;
-                }
-                dest.Add(path[j]);
-                i = j;
-            }
-        }
-
-        private static bool HasLineOfSight(Vector2 from, Vector2 to, WorldTilemapData tilemap)
-        {
-            int x0 = Mathf.RoundToInt(from.x), y0 = Mathf.RoundToInt(from.y);
-            int x1 = Mathf.RoundToInt(to.x), y1 = Mathf.RoundToInt(to.y);
-            int dx = Mathf.Abs(x1 - x0), dy = Mathf.Abs(y1 - y0);
-            int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-            int err = dx - dy;
-            while (true)
-            {
-                if (!IsNavigable(tilemap, WrapX(x0), y0)) return false;
-                if (x0 == x1 && y0 == y1) return true;
-                int e2 = err * 2;
-                if (e2 > -dy) { err -= dy; x0 += sx; }
-                if (e2 < dx) { err += dx; y0 += sy; }
-            }
+            if (ny < 0 || ny >= Rows) return false;
+            return !tilemap.IsLand(nx, ny);
         }
 
         private static float Heuristic(int x1, int y1, int x2, int y2)

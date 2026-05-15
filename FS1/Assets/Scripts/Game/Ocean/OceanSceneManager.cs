@@ -6,7 +6,10 @@ using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Config;
 using FS1.Game.Ocean.Rendering;
+using FS1.Models;
 using FS1.Models.Application;
+using FS1.Network;
+using FS1.Network.Clients;
 using UnityEngine;
 using VContainer;
 
@@ -47,19 +50,32 @@ namespace FS1.Game.Ocean
         private IAssetLoader assetLoader;
         private ICmsProvider cmsProvider;
         private IPortNavigationService portNavigationService;
+        private IFleetStore fleetStore;
+        private ILobbyClient lobby;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
         private IReadOnlyList<CmsPortRow> cmsPorts;
         private CmsPortRow pendingPort;
-        private bool[] reachableNavigableMask;
+        private bool fleetSeeded;
+
+        // Console-toggled (`unlockmove`). When false, world / port clicks do
+        // nothing — production behaviour. When true, clicks emit a
+        // ReqFleetTarget against the player's single fleet. DEVELOPMENT_BUILD
+        // gating happens at the console layer; this flag itself is benign in
+        // production because no UI exposes it.
+        public bool IsManualMoveUnlocked { get; set; }
 
         [Inject]
-        public void Construct(IAssetLoader assetLoader, ICmsProvider cmsProvider, IPortNavigationService portNavigationService)
+        public void Construct(IAssetLoader assetLoader, ICmsProvider cmsProvider,
+            IPortNavigationService portNavigationService,
+            IFleetStore fleetStore, ILobbyClient lobby)
         {
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
             this.portNavigationService = portNavigationService;
+            this.fleetStore = fleetStore;
+            this.lobby = lobby;
         }
 
         private async UniTaskVoid Start()
@@ -111,17 +127,12 @@ namespace FS1.Game.Ocean
                     ? (IShipSpeedStrategy)new FixedSpeedStrategy(config)
                     : new WindCurrentSystem(windData);
 
-                // Debug/test start: just offshore of Lisbon so the port marker is visible.
-                var startPos = new Vector2(835f, 358f);
-
-                startPos = FindNearestSeaPosition(startPos);
-
-                // Flood-fill the ship's 2x2 connectivity component once so per-port snaps
-                // reject isolated river pockets (e.g. Seville's Guadalquivir narrows) and
-                // only pick goal tiles A* can actually reach.
-                reachableNavigableMask = OceanPathfinder.ComputeReachableNavigableMask(startPos, tilemapData);
-
-                shipController.Init(startPos, collision, speedStrategy);
+                // ShipController and OceanCamera need to be wired before the
+                // renderer driver / port markers depend on them. Position is
+                // a no-op (Update guards on `collision == null`) until
+                // SeedFleet runs, so an arbitrary zero start is harmless —
+                // the visible ship position arrives via SeedFleet → SetPosition.
+                shipController.Init(Vector2.zero, collision, speedStrategy);
                 oceanCamera.Init(shipController, config.MinZoom, config.MaxZoom);
                 oceanCamera.OnWorldTileClicked += HandleWorldClick;
 
@@ -137,14 +148,100 @@ namespace FS1.Game.Ocean
                 shipRenderer.Init(shipController, oceanCamera, shipSprite);
                 shipController.PathCompleted += HandleShipArrived;
                 portNavigationService.NavigateRequested += HandleNavigateRequested;
+                fleetStore.FleetTargetUpdated += HandleFleetTargetUpdated;
+
+                // Seed the fleet now if FleetStore is already populated.
+                // Otherwise wait for FleetStatus to arrive and replay once.
+                if (fleetStore.Fleets.Count > 0)
+                {
+                    SeedFleet(fleetStore.Fleets[0]);
+                }
+                else
+                {
+                    fleetStore.Loaded += HandleFleetStoreLoaded;
+                }
             }
             catch (OperationCanceledException)
             {
             }
         }
 
+        private void SeedFleet(Fleet fleet)
+        {
+            ApplyFleetMovement(fleet, lockCameraToShip: true);
+            fleetSeeded = true;
+        }
+
+        private void HandleFleetStoreLoaded()
+        {
+            // Only react once — subsequent FleetStatus refreshes go through
+            // the FleetTargetUpdated path or are no-ops here.
+            if (fleetSeeded || fleetStore.Fleets.Count == 0)
+            {
+                return;
+            }
+            SeedFleet(fleetStore.Fleets[0]);
+            fleetStore.Loaded -= HandleFleetStoreLoaded;
+        }
+
+        private void HandleFleetTargetUpdated()
+        {
+            if (fleetStore.Fleets.Count == 0) return;
+            // FleetTarget / FleetArrive responses must not re-snap the camera
+            // to the ship — that would undo a user-initiated drag-off. Mid-
+            // flight retarget and arrival ACK both flow through here.
+            ApplyFleetMovement(fleetStore.Fleets[0], lockCameraToShip: false);
+        }
+
+        private void ApplyFleetMovement(Fleet fleet, bool lockCameraToShip)
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            FleetMovementResult r = FleetMovementCalculator.Calculate(
+                fleet, config.OceanFixedSpeed, tilemapData, now);
+
+            shipController.SetPosition(r.CurrentPos);
+
+            // The calculator returns an empty array for stationary results,
+            // which clears the active path on SetPath.
+            List<Vector2> waypoints = r.RemainingWaypoints as List<Vector2>
+                                   ?? new List<Vector2>(r.RemainingWaypoints);
+            shipController.SetPath(waypoints);
+
+            if (lockCameraToShip)
+            {
+                oceanCamera.ResetToShipFollow();
+            }
+
+            TryEmitArrivalAck(fleet, r);
+        }
+
+        private void TryEmitArrivalAck(Fleet fleet, FleetMovementResult r)
+        {
+            // Only ACK when the calculator reports an actual arrival (walked
+            // the full path). Calculator returns IsMoving=false in three other
+            // cases that must NOT ACK: stationary state (PosXY==TargetXY),
+            // MoveStartUs<=0 fallback, and pathfinder failure. Without the
+            // IsArrived guard, a path failure would let this ACK snap server
+            // PosXY to TargetXY → response → ship teleports to target.
+            if (!r.IsArrived) return;
+            bool serverThinksMoving = fleet.PosX != fleet.TargetPosX || fleet.PosY != fleet.TargetPosY;
+            if (!serverThinksMoving) return;
+
+            lobby.ReqFleetArrive().Forget();
+        }
+
         private void HandleWorldClick(Vector2 worldPos)
         {
+            // Default behaviour: clicking the sea does not move the fleet.
+            // The dev console toggle `unlockmove` flips this gate for manual
+            // testing — clicks then translate into a server fleet/target call
+            // and the L2C.FleetTarget response drives the actual movement
+            // through the FleetStore → ApplyFleetMovement pipeline.
+            if (!IsManualMoveUnlocked)
+            {
+                return;
+            }
+
             Vector2 goal = worldPos;
 
             if (config.OceanOnlyCanMoveToPort)
@@ -153,7 +250,6 @@ namespace FS1.Game.Ocean
                 goal = FindNearestPortPosition(worldPos);
             }
 
-            // Ports (and coast clicks) often land on land tiles — snap to adjacent sea.
             int gx = Mathf.RoundToInt(goal.x);
             int gy = Mathf.RoundToInt(goal.y);
             if (gy < 0 || gy >= WorldTilemapData.Rows || tilemapData.IsLand(gx, gy))
@@ -161,63 +257,76 @@ namespace FS1.Game.Ocean
                 goal = FindNearestSeaPosition(goal);
             }
 
-            var path = OceanPathfinder.FindPath(
-                shipController.Position, goal, tilemapData,
-                reachableMask: reachableNavigableMask);
-            if (path != null)
+            pendingPort = null;
+            // Snap the ship's parked position onto a navigable tile FindPath
+            // can expand from — defensive against a stale land position from
+            // a prior broken row.
+            Vector2 curPos = shipController.Position;
+            if (OceanPathfinder.TrySnapToNavigable(curPos, tilemapData, out Vector2 snappedCur))
             {
-                pendingPort = null;
-                shipController.SetPath(path);
-                oceanCamera.ResetPan();
+                curPos = snappedCur;
             }
-            else
-            {
-                Debug.Log($"[OceanSceneManager] No path from {shipController.Position} to {goal}");
-            }
+            int curX = Mathf.RoundToInt(curPos.x);
+            int curY = Mathf.RoundToInt(curPos.y);
+            int gX = Mathf.RoundToInt(goal.x);
+            int gY = Mathf.RoundToInt(goal.y);
+            lobby.ReqFleetTarget(curX, curY, gX, gY).Forget();
         }
 
         private void HandlePortClicked(CmsPortRow port, bool fromTray)
         {
-            // Pass the port's raw tile straight to the pathfinder; it will snap to the
-            // nearest 2x2-navigable tile within `snapRadius`. Per-port overrides in CMS
-            // let inland ports (e.g. Seville in the Guadalquivir) use a larger radius
-            // so the snap reaches open sea.
-            int snapRadius = port.SnapRadius > 0 ? port.SnapRadius : DefaultPortSnapRadius;
-
-            Vector2 portPos = new Vector2(port.PosX, port.PosY);
-            var path = OceanPathfinder.FindPath(
-                shipController.Position, portPos, tilemapData,
-                snapRadius: snapRadius,
-                reachableMask: reachableNavigableMask);
-
-            if (path != null)
+            // Same gate as HandleWorldClick. Tray-marker clicks bypass the
+            // OceanOnlyCanMoveToPort filter — the user explicitly picked a
+            // port. In production this returns immediately and the tray
+            // marker just centres the camera (via HandleNavigateRequested).
+            if (!IsManualMoveUnlocked)
             {
-                pendingPort = port;
-                shipController.SetPath(path);
-                // Tray-driven navigation: CenterPortAt already set the pan; preserve it.
-                if (!fromTray)
-                {
-                    oceanCamera.ResetPan();
-                }
+                return;
             }
-            else
+
+            // Stash for HandleShipArrived so port-entry logic can fire on
+            // arrival. Goal-side snapping is handled inside FindPath via the
+            // FleetTarget response → calculator pipeline.
+            pendingPort = port;
+            // Defensive ship-position snap — see HandleWorldClick.
+            Vector2 curPos = shipController.Position;
+            if (OceanPathfinder.TrySnapToNavigable(curPos, tilemapData, out Vector2 snappedCur))
             {
-                pendingPort = null;
-                // Tray navigation enters absolute camera mode BEFORE pathfinding runs
-                // (HandleNavigateRequested → CenterPortAt → RaisePortClicked). If the
-                // path lookup fails, drop absolute mode so the camera doesn't get
-                // stranded at an unreachable port.
-                if (fromTray)
-                {
-                    oceanCamera.ResetPan();
-                }
-                Debug.LogWarning($"[OceanSceneManager] No path to port '{port.Name}' at ({port.PosX}, {port.PosY}) with snapRadius={snapRadius}");
+                curPos = snappedCur;
             }
+            int curX = Mathf.RoundToInt(curPos.x);
+            int curY = Mathf.RoundToInt(curPos.y);
+            lobby.ReqFleetTarget(curX, curY, port.PosX, port.PosY).Forget();
         }
 
         private void HandleShipArrived()
         {
-            if (pendingPort == null) return;
+            // The client visually finished the path. If the server still
+            // records the fleet as moving, call /fleet/arrive so the server
+            // snaps PosXY = TargetXY and stamps MoveStartTime — the
+            // FleetArrive response then satisfies serverThinksMoving=false
+            // on the next ApplyFleetMovement pass, terminating the ACK chain.
+            //
+            // Distance guard: /fleet/arrive unconditionally sets PosXY =
+            // TargetXY. ACK only when the ship is actually close to that
+            // target, so an off-path PathCompleted (e.g. ShipController quirk)
+            // cannot teleport the ship to a tile it never reached.
+            if (fleetStore.Fleets.Count > 0)
+            {
+                Fleet fleet = fleetStore.Fleets[0];
+                bool serverThinksMoving = fleet.PosX != fleet.TargetPosX || fleet.PosY != fleet.TargetPosY;
+                if (serverThinksMoving)
+                {
+                    Vector2 shipPos = shipController != null ? shipController.Position : Vector2.zero;
+                    float dx = OceanCoordConverter.GetWrapAround(shipPos.x, fleet.TargetPosX);
+                    float dy = shipPos.y - fleet.TargetPosY;
+                    if (Mathf.Sqrt(dx * dx + dy * dy) <= 2f)
+                    {
+                        lobby.ReqFleetArrive().Forget();
+                    }
+                }
+            }
+
             pendingPort = null;
         }
 
@@ -226,7 +335,7 @@ namespace FS1.Game.Ocean
             int x = Mathf.RoundToInt(pos.x);
             int y = Mathf.RoundToInt(pos.y);
 
-            if (!tilemapData.IsLand(x, y)) return pos;
+            if (!collision.IsBlocked(new Vector2(x, y))) return pos;
 
             for (int r = 1; r <= searchRadius; r++)
             {
@@ -239,13 +348,13 @@ namespace FS1.Game.Ocean
                                % WorldTilemapData.Columns;
                         int ny = y + dy;
                         if (ny < 0 || ny >= WorldTilemapData.Rows) continue;
-                        if (!tilemapData.IsLand(nx, ny))
+                        if (!collision.IsBlocked(new Vector2(nx, ny)))
                             return new Vector2(nx, ny);
                     }
                 }
             }
 
-            Debug.LogWarning($"[OceanSceneManager] No sea tile found within {searchRadius} tiles of {pos}");
+            Debug.LogWarning($"[OceanSceneManager] No navigable tile found within {searchRadius} tiles of {pos}");
             return pos;
         }
 
@@ -279,6 +388,59 @@ namespace FS1.Game.Ocean
             portMarkerManager.RaisePortClicked(port, fromTray: true);
         }
 
+        // Editor "Run In Background" is off (ProjectSettings.runInBackground=0)
+        // so the game pauses on focus loss; on mobile the OS suspends the app
+        // when backgrounded. Real time keeps advancing during the pause while
+        // client time stalls, so on resume we must re-evaluate the fleet
+        // against the new wall clock — otherwise the ship would render at the
+        // stale pre-pause position. Treat resume like scene entry: snap to
+        // calculator output and re-frame the camera on the ship (teleport is
+        // intentional here per spec — fast-forward, not animation).
+        //
+        // Both Focus(true) and Pause(false) fire on Editor/Android resume; the
+        // `wasPaused` latch ensures ApplyFleetMovement runs ONCE per pause
+        // cycle. Without the debounce, the second apply would re-set ship
+        // position after one frame of ShipController.Update had already
+        // walked it forward — a visible micro-snap backwards.
+        private bool wasPaused;
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus)
+            {
+                wasPaused = true;
+            }
+            else if (wasPaused)
+            {
+                wasPaused = false;
+                ResumeFleetState();
+            }
+        }
+
+        private void OnApplicationPause(bool pauseStatus)
+        {
+            if (pauseStatus)
+            {
+                wasPaused = true;
+            }
+            else if (wasPaused)
+            {
+                wasPaused = false;
+                ResumeFleetState();
+            }
+        }
+
+        private void ResumeFleetState()
+        {
+            // Skip while the scene has not completed its first SeedFleet pass —
+            // the focus/pause callbacks fire during initial play-mode entry
+            // before Start() finishes loading assets, and ApplyFleetMovement
+            // would crash on null tilemapData.
+            if (!fleetSeeded) return;
+            if (fleetStore == null || fleetStore.Fleets.Count == 0) return;
+            ApplyFleetMovement(fleetStore.Fleets[0], lockCameraToShip: true);
+        }
+
         private void OnDestroy()
         {
             if (oceanCamera != null)
@@ -289,6 +451,11 @@ namespace FS1.Game.Ocean
                 shipController.PathCompleted -= HandleShipArrived;
             if (portNavigationService != null)
                 portNavigationService.NavigateRequested -= HandleNavigateRequested;
+            if (fleetStore != null)
+            {
+                fleetStore.FleetTargetUpdated -= HandleFleetTargetUpdated;
+                fleetStore.Loaded -= HandleFleetStoreLoaded;
+            }
         }
     }
 }

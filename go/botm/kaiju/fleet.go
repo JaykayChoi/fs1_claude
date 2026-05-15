@@ -18,17 +18,40 @@ func (this *FKaiju) ReqFleetStatus() {
 	this.request("/secure/fleet/status", &c2l.FFleetStatus{}, this.onFleetStatus)
 }
 
-func (this *FKaiju) ReqFleetTarget(fleetIdx cms.FDefaultFleetNo, posX, posY int32) {
+func (this *FKaiju) ReqFleetTarget(fleetIdx cms.FDefaultFleetNo,
+	posX, posY, targetPosX, targetPosY int32) {
 	packet := &c2l.FFleetTarget{
-		FleetIdx: fleetIdx,
-		PosX:     posX,
-		PosY:     posY,
+		FleetIdx:   fleetIdx,
+		PosX:       posX,
+		PosY:       posY,
+		TargetPosX: targetPosX,
+		TargetPosY: targetPosY,
 	}
 	this.request("/secure/fleet/target", packet, this.onFleetTarget)
 }
 
 func (this *FKaiju) onFleetTarget() (l2c.IPacket, error) {
 	packet := &l2c.FFleetTarget{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	if item, ok := this.store.Fleet.MapByIdx[packet.Fleet.No]; ok {
+		applyFleetProto(item, packet.Fleet)
+	}
+
+	return packet, nil
+}
+
+func (this *FKaiju) ReqFleetArrive(fleetIdx cms.FDefaultFleetNo) {
+	packet := &c2l.FFleetArrive{
+		FleetIdx: fleetIdx,
+	}
+	this.request("/secure/fleet/arrive", packet, this.onFleetArrive)
+}
+
+func (this *FKaiju) onFleetArrive() (l2c.IPacket, error) {
+	packet := &l2c.FFleetArrive{}
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
 		return nil, err
 	}

@@ -3,9 +3,10 @@ using UnityEngine;
 namespace FS1.Game.Ocean
 {
     /// <summary>
-    /// Port of map.ts collisionAt() for the world map (non-port path).
-    /// Checks 4 tile corners around the given float position.
-    /// Blocked if any tile index is land (see WorldTilemapData.LandByteThreshold).
+    /// Software collision check for the ocean grid. Logical ship footprint is a
+    /// single tile — the sprite is rendered larger for visual presence, but the
+    /// ship's authoritative position is one tile cell. A position is blocked
+    /// iff the tile it sits on is land.
     /// </summary>
     public sealed class OceanCollision
     {
@@ -19,17 +20,12 @@ namespace FS1.Game.Ocean
         public bool IsBlocked(Vector2 pos)
         {
             if (IsOutOfBounds(pos)) return true;
-
             int x = Mathf.FloorToInt(pos.x);
             int y = Mathf.FloorToInt(pos.y);
-
-            return tilemap.IsLand(x, y)
-                || tilemap.IsLand(x + 1, y)
-                || tilemap.IsLand(x, y + 1)
-                || tilemap.IsLand(x + 1, y + 1);
+            return tilemap.IsLand(x, y);
         }
 
         private static bool IsOutOfBounds(Vector2 pos) =>
-            pos.y < 0f || pos.y + 1f >= WorldTilemapData.Rows;
+            pos.y < 0f || pos.y >= WorldTilemapData.Rows;
     }
 }

@@ -333,6 +333,10 @@ protocols:
     fields:
       - name: fleet
         type: co.fleet
+  - name: fleet_arrive
+    fields:
+      - name: fleet
+        type: co.fleet
   - name: item_combine
     fields:
       - name: item_diff

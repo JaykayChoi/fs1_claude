@@ -8,6 +8,7 @@ namespace FS1.Models
     {
         IReadOnlyList<Fleet> Fleets { get; }
         event Action Loaded;
+        event Action FleetTargetUpdated;
         void Clear();
     }
 }
