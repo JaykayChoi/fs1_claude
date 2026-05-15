@@ -43,7 +43,7 @@ namespace FS1.Core.Config
         // FixedSpeedStrategy.GetSpeed() 와 FleetMovementCalculator(서버 스냅샷 재계산) 양쪽이
         // 같은 값을 사용하므로 여기만 바꾸면 일관 적용됨. 추후 정식 로직 도입 시 단위를 노트로
         // 바꾸고 내부 변환 상수(0.006875)로 곱하는 구조로 교체 예정.
-        [Range(0.01f, 5f)]
+        [Range(0.01f, 10f)]
         public float oceanFixedSpeed = 0.1375f;
 
         public bool oceanOnlyCanMoveToPort;
