@@ -222,6 +222,20 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        // 클라 로그인 직후 ClientNetworkBootstrap이 1회 호출.
+        // URL은 lobbyd /secure/user/registerChat — lobbyd가 내부에서 notifier.RegisterUser RPC로 pushd에 세션을 등록.
+        // 성공 시 caller가 IPushClient.StartFetchLoop()를 호출해 long-poll fetch 루프를 시작.
+        // 요청/응답 본문 모두 marker (C2L.RegisterChat / L2C.RegisterChat 둘 다 빈 클래스) — 식별 정보는 X-Secret-Session 헤더로 충분.
+        public UniTask<NetworkResponse<L2C.RegisterChat>> ReqRegisterChat(
+            Action<L2C.RegisterChat> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.RegisterChat;
+            return SendAsync<C2L.RegisterChat, L2C.RegisterChat>(
+                url, new C2L.RegisterChat(), withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
         private LoginClient CreateLoginClient()
         {
             return new LoginClient

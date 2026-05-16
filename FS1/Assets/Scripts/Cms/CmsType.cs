@@ -10,6 +10,54 @@ namespace FS1.Cms
 {
     
     
+    public struct ChatCategoryNo : IEquatable<ChatCategoryNo>
+    {
+        public int Value { get; }
+        
+        public ChatCategoryNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(ChatCategoryNo id) => id.Value;
+        public static implicit operator ChatCategoryNo(int value) => new ChatCategoryNo(value);
+
+        public static ChatCategoryNo Invalid => new ChatCategoryNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(ChatCategoryNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is ChatCategoryNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(ChatCategoryNo left, ChatCategoryNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(ChatCategoryNo left, ChatCategoryNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct CrewNo : IEquatable<CrewNo>
     {
         public int Value { get; }

@@ -74,5 +74,13 @@ namespace FS1.Network.Clients
             ItemNo no,
             Action<L2C.CheatNewUniqueItem> onSuccess = null,
             Action<Proto> onError = null);
+
+        // 클라 로그인 직후 1회 호출. lobbyd가 notifier.RegisterUser RPC로 pushd에 세션을 등록한다.
+        // URL은 lobbyd /secure/user/registerChat (NetworkConfig.Routes.RegisterChat) — pushd 직통 아님.
+        // 응답 본문은 비어 있음 (L2C.RegisterChat 는 marker 클래스).
+        // 성공 시 caller(ClientNetworkBootstrap)가 PushClient.StartFetchLoop()를 호출.
+        UniTask<NetworkResponse<L2C.RegisterChat>> ReqRegisterChat(
+            Action<L2C.RegisterChat> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 11 tables
+    /// AUTO-GENERATED from schema: 12 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -27,6 +27,11 @@ namespace FS1.Editor.Cms
             var csvDataPath = CmsScriptableObjectImporterTestHelper.GetCsvDataPath();
             Debug.Log("CSV 데이터 경로: " + csvDataPath);
             
+            
+            // ChatCategory.csv 파일 존재 확인
+            var chatCategoryCsvPath = Path.Combine(csvDataPath, "ChatCategory.csv");
+            var chatCategoryCsvExists = File.Exists(chatCategoryCsvPath);
+            Debug.Log("ChatCategory.csv 존재: " + chatCategoryCsvExists + " (" + chatCategoryCsvPath + ")");
             
             // Crew.csv 파일 존재 확인
             var crewCsvPath = Path.Combine(csvDataPath, "Crew.csv");
@@ -89,6 +94,11 @@ namespace FS1.Editor.Cms
             var resourcesCmsExists = Directory.Exists(resourcesCmsPath);
             Debug.Log("Tables 디렉토리 존재: " + resourcesCmsExists + " (" + resourcesCmsPath + ")");
             
+            
+            // ChatCategoryTable.asset 파일 확인
+            var chatCategoryTablePath = resourcesCmsPath + "CmsChatCategoryTable.asset";
+            var chatCategoryTableExists = File.Exists(chatCategoryTablePath);
+            Debug.Log("CmsChatCategoryTable.asset 존재: " + chatCategoryTableExists + " (" + chatCategoryTablePath + ")");
             
             // CrewTable.asset 파일 확인
             var crewTablePath = resourcesCmsPath + "CmsCrewTable.asset";
@@ -196,7 +206,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && portCsvExists && regionCsvExists)
+            
+            
+            
+            
+            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && portCsvExists && regionCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -267,6 +281,31 @@ namespace FS1.Editor.Cms
         private static void TestCsvFileReading()
         {
             var csvDataPath = CmsScriptableObjectImporterTestHelper.GetCsvDataPath();
+            
+            var chatCategoryCsvPath = Path.Combine(csvDataPath, "ChatCategory.csv");
+            
+            if (File.Exists(chatCategoryCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(chatCategoryCsvPath);
+                    Debug.Log("ChatCategory.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
             
             var crewCsvPath = Path.Combine(csvDataPath, "Crew.csv");
             
@@ -552,6 +591,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseChatCategoryRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseChatCategoryRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseChatCategoryRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseChatCategoryRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseCrewRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseCrewRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -809,6 +871,22 @@ namespace FS1.Editor.Cms
         {
             Debug.Log("리플렉션 메서드 테스트:");
             
+            
+            // CmsChatCategoryTable 타입 확인
+            var chatCategoryTableType = typeof(CmsChatCategoryTable);
+            Debug.Log("  CmsChatCategoryTable 타입: " + chatCategoryTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var chatCategoryClearMethod = chatCategoryTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (chatCategoryClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var chatCategoryAddMethod = chatCategoryTableType.GetMethod("AddRow", new[] { typeof(CmsChatCategoryRow) });
+            Debug.Log("  AddRow 메서드: " + (chatCategoryAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var chatCategoryGetAllMethod = chatCategoryTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (chatCategoryGetAllMethod != null));
             
             // CmsCrewTable 타입 확인
             var crewTableType = typeof(CmsCrewTable);

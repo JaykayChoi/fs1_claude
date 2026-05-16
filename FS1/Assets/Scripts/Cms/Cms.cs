@@ -19,6 +19,29 @@ namespace FS1.Cms
 {
 
     [Serializable]
+    public class CmsChatCategoryRow
+    {
+        public int No;
+        public EChatCategoryType ChatCategoryType;
+        public string NameSource;
+        public bool UseNotChat;
+        public int LoadChatAmount;
+        public int TextLimit;
+        public string Name =>
+            CmsLocalization.Get("CMS", $"chat_category_{No}_name", NameSource);
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public ChatCategoryNo GetCmsType()
+        {
+            return new ChatCategoryNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsCrewRow
     {
         public int No;
@@ -325,6 +348,9 @@ namespace FS1.Cms
     public static class CmsManager
     {
         
+        private static CmsChatCategoryTable chatCategoryTable;
+        public static CmsChatCategoryTable ChatCategoryTable => chatCategoryTable;
+        
         private static CmsCrewTable crewTable;
         public static CmsCrewTable CrewTable => crewTable;
         
@@ -385,6 +411,7 @@ namespace FS1.Cms
             {
                 // Parallel load all tables via Addressables, then sync-initialize and resolve FK.
                 
+                async UniTask LoadChatCategory() { chatCategoryTable = await LoadTableAsync<CmsChatCategoryTable>(loader, "CmsChatCategoryTable", ct); }
                 async UniTask LoadCrew() { crewTable = await LoadTableAsync<CmsCrewTable>(loader, "CmsCrewTable", ct); }
                 async UniTask LoadDefaultFacility() { defaultFacilityTable = await LoadTableAsync<CmsDefaultFacilityTable>(loader, "CmsDefaultFacilityTable", ct); }
                 async UniTask LoadDefaultFleet() { defaultFleetTable = await LoadTableAsync<CmsDefaultFleetTable>(loader, "CmsDefaultFleetTable", ct); }
@@ -399,6 +426,7 @@ namespace FS1.Cms
 
                 var loadTasks = new UniTask[]
                 {
+                    LoadChatCategory(),
                     LoadCrew(),
                     LoadDefaultFacility(),
                     LoadDefaultFleet(),
@@ -413,6 +441,9 @@ namespace FS1.Cms
                 };
                 await UniTask.WhenAll(loadTasks);
 
+                
+                chatCategoryTable.Initialize();
+                Debug.Log($"Loaded ChatCategoryTable with {chatCategoryTable.GetAllRows().Count()} rows");
                 
                 crewTable.Initialize();
                 Debug.Log($"Loaded CrewTable with {crewTable.GetAllRows().Count()} rows");
@@ -491,6 +522,14 @@ namespace FS1.Cms
 
             try
             {
+                
+                chatCategoryTable = AssetDatabase.LoadAssetAtPath<CmsChatCategoryTable>(TablesAssetFolder + "CmsChatCategoryTable.asset");
+                if (chatCategoryTable == null)
+                {
+                    throw new Exception($"Failed to load ChatCategoryTable at {TablesAssetFolder}CmsChatCategoryTable.asset");
+                }
+                chatCategoryTable.Initialize();
+                Debug.Log($"Loaded ChatCategoryTable with {chatCategoryTable.GetAllRows().Count()} rows");
                 
                 crewTable = AssetDatabase.LoadAssetAtPath<CmsCrewTable>(TablesAssetFolder + "CmsCrewTable.asset");
                 if (crewTable == null)
@@ -594,6 +633,35 @@ namespace FS1.Cms
         }
 #endif
         
+        
+        public static CmsChatCategoryTable GetChatCategoryTable()
+        {
+            EnsureInitialized();
+            return chatCategoryTable;
+        }
+
+        public static CmsChatCategoryRow GetChatCategory(int id)
+        {
+            var table = GetChatCategoryTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsChatCategoryRow GetChatCategory(ChatCategoryNo id)
+        {
+            return GetChatCategory(id.Value);
+        }
+
+        public static IEnumerable<CmsChatCategoryRow> GetAllChatCategoryRows()
+        {
+            var table = GetChatCategoryTable();
+            return table?.GetAllRows() ?? new List<CmsChatCategoryRow>();
+        }
+
+        public static bool ContainsChatCategory(int id)
+        {
+            var table = GetChatCategoryTable();
+            return table?.Contains(id) ?? false;
+        }
         
         public static CmsCrewTable GetCrewTable()
         {
@@ -1040,6 +1108,8 @@ namespace FS1.Cms
         
         public static void Clear()
         {
+            
+            chatCategoryTable = null;
             
             crewTable = null;
             

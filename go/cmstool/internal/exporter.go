@@ -9,6 +9,7 @@ import (
 	"fs1/common/zapper"
 	"os"
 	"path"
+	"strings"
 
 	"github.com/iancoleman/strcase"
 )
@@ -64,10 +65,9 @@ func Export(filter FExportFilter) error {
 		return fmt.Errorf("failed to export structs: %w", err)
 	}
 
-	// BlockedText export removed - not needed for Unity testing
-	// if err := exportBlockedText(srcFiles); err != nil {
-	// 	return fmt.Errorf("failed to export forbidden word: %w", err)
-	// }
+	if err := exportBlockedText(srcFiles); err != nil {
+		return fmt.Errorf("failed to export forbidden word: %w", err)
+	}
 
 	// Client output removed - Unity output handles client data
 
@@ -128,28 +128,26 @@ func checkFilter(fileName, sheetName string, filter FExportFilter) bool {
 	return false
 }
 
-// exportBlockedText 함수 제거됨 - Unity 테스트에는 필요하지 않음
-// func exportBlockedText(srcFiles xlsx.FDic) error {
-// 	blockedTextFile := config.GetString("blockedTextFile")
-//
-// 	filePrefix := strings.TrimSuffix(blockedTextFile, path.Ext(blockedTextFile))
-// 	sheetName := filePrefix
-//
-// 	srcFile, ok := srcFiles[filePrefix]
-// 	if !ok {
-// 		// BlockedText Excel 파일이 없으면 스킵 (테스트용)
-// 		zapper.Warn("Skipping BlockedText export", "Reason", "Excel file not found", "File", filePrefix)
-// 		return nil
-// 	}
-//
-// 	structSchema := schema.GetBlockedTextSchema(sheetName)
-//
-// 	if err := exportStruct(srcFile, sheetName, structSchema); err != nil {
-// 		return fmt.Errorf("failed to export file %s: %w", srcFile.Path, err)
-// 	}
-//
-// 	return nil
-// }
+func exportBlockedText(srcFiles xlsx.FDic) error {
+	blockedTextFile := config.GetString("blockedTextFile")
+
+	filePrefix := strings.TrimSuffix(blockedTextFile, path.Ext(blockedTextFile))
+	sheetName := filePrefix
+
+	srcFile, ok := srcFiles[filePrefix]
+	if !ok {
+		zapper.Warn("Skipping BlockedText export", "Reason", "Excel file not found", "File", filePrefix)
+		return nil
+	}
+
+	structSchema := schema.GetBlockedTextSchema(sheetName)
+
+	if err := exportStruct(srcFile, sheetName, structSchema); err != nil {
+		return fmt.Errorf("failed to export file %s: %w", srcFile.Path, err)
+	}
+
+	return nil
+}
 
 func exportAllStructs(srcFiles xlsx.FDic, filter FExportFilter) error {
 

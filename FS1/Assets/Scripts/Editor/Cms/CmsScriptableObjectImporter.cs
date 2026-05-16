@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 11 tables
+    /// AUTO-GENERATED from schema: 12 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,13 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 11f; // 11 tables
+                float step = 1f / 12f; // 12 tables
+                
+                
+                // Import chat_category table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing chat_category table...", progress);
+                ImportCsvToScriptableObject<CmsChatCategoryTable, CmsChatCategoryRow>("ChatCategory", ParseChatCategoryRow);
+                progress += step;
                 
                 
                 // Import crew table
@@ -116,7 +122,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 11));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 12));
             }
             catch (Exception ex)
             {
@@ -135,6 +141,14 @@ namespace FS1.Editor.Cms
             {
                 try
                 {
+                    
+                    // Clear chat_category table
+                    var chatCategoryTable = AssetDatabase.LoadAssetAtPath<CmsChatCategoryTable>(ResourcesCmsPath + "CmsChatCategoryTable.asset");
+                    if (chatCategoryTable != null)
+                    {
+                        chatCategoryTable.ClearRows();
+                        EditorUtility.SetDirty(chatCategoryTable);
+                    }
                     
                     // Clear crew table
                     var crewTable = AssetDatabase.LoadAssetAtPath<CmsCrewTable>(ResourcesCmsPath + "CmsCrewTable.asset");
@@ -228,7 +242,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 11));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 12));
                 }
                 catch (Exception ex)
                 {
@@ -245,6 +259,16 @@ namespace FS1.Editor.Cms
                 Debug.Log("Validating CMS data...");
                 
                 // Check if CSV files exist
+                
+                var chatCategoryCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "ChatCategory.csv"));
+                if (!File.Exists(chatCategoryCsvPath))
+                {
+                    Debug.LogError(string.Format("ChatCategory.csv not found at: {0}", chatCategoryCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ ChatCategory.csv found: {0}", chatCategoryCsvPath));
+                }
                 
                 var crewCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Crew.csv"));
                 if (!File.Exists(crewCsvPath))
@@ -358,6 +382,16 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check if ScriptableObjects exist
+                
+                var chatCategoryTable = AssetDatabase.LoadAssetAtPath<CmsChatCategoryTable>(ResourcesCmsPath + "CmsChatCategoryTable.asset");
+                if (chatCategoryTable == null)
+                {
+                    Debug.LogError(string.Format("ChatCategoryTable.asset not found at: {0}CmsChatCategoryTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ ChatCategoryTable.asset found with {0} rows", chatCategoryTable.GetAllRows().Count()));
+                }
                 
                 var crewTable = AssetDatabase.LoadAssetAtPath<CmsCrewTable>(ResourcesCmsPath + "CmsCrewTable.asset");
                 if (crewTable == null)
@@ -503,6 +537,9 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 
+                Debug.Log($"[CMS Batch Mode] Importing chat_category table...");
+                ImportCsvToScriptableObjectBatchMode<CmsChatCategoryTable, CmsChatCategoryRow>("ChatCategory", ParseChatCategoryRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing crew table...");
                 ImportCsvToScriptableObjectBatchMode<CmsCrewTable, CmsCrewRow>("Crew", ParseCrewRow);
                 
@@ -540,7 +577,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 11 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 12 tables.");
             }
             catch (Exception ex)
             {
@@ -565,6 +602,27 @@ namespace FS1.Editor.Cms
             {
                 Debug.Log("[CMS Batch Mode] Fixing script references...");
                 
+                
+                // Fix script references for chat_category table
+                var chatCategoryTablePath = ResourcesCmsPath + "CmsChatCategoryTable.asset";
+                var chatCategoryTable = AssetDatabase.LoadAssetAtPath<CmsChatCategoryTable>(chatCategoryTablePath);
+                
+                if (chatCategoryTable != null)
+                {
+                    var serializedObject = new SerializedObject(chatCategoryTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(chatCategoryTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(chatCategoryTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsChatCategoryTable");
+                        }
+                    }
+                }
                 
                 // Fix script references for crew table
                 var crewTablePath = ResourcesCmsPath + "CmsCrewTable.asset";
@@ -801,7 +859,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 11 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 12 tables.");
             }
             catch (Exception ex)
             {
@@ -810,6 +868,36 @@ namespace FS1.Editor.Cms
             }
         }
 
+        
+        private static CmsChatCategoryRow ParseChatCategoryRow(string[] values)
+        {
+            // chat_category.csv format: no,chat_category_type,name,use_not_chat,load_chat_amount,text_limit
+            var row = new CmsChatCategoryRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                ChatCategoryType = ParseEnum<EChatCategoryType>(values[2]),
+                
+                
+                NameSource = values[3],
+                
+                
+                UseNotChat = ParseBool(values[4]),
+                
+                
+                LoadChatAmount = ParseInt(values[5]),
+                
+                
+                TextLimit = ParseInt(values[6]),
+                
+                
+            };
+            
+            return row;
+        }
         
         private static CmsCrewRow ParseCrewRow(string[] values)
         {

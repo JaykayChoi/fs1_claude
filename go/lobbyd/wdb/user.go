@@ -477,6 +477,15 @@ func RegisterNickname(userId cms.FUserId, nickname string /*, chatProfileImageNo
 	return gDbe.ModifySingle(query, userId, nickname)
 }
 
+// RegisterNicknameAuto — 신규 계정 생성 직후 호출되는 자동 닉네임 INSERT 경로.
+// 본 함수는 RegisterNickname 의 thin alias 로 유지된다 (호출부 의도 표현용). 현재 두 경로
+// 모두 동일한 INSERT 라 본 함수 자체에는 분기가 없지만, 향후 자동 생성 경로에 한해 다른
+// 컬럼(예: chat_profile_image_no 기본값, registered_by 플래그 등)을 채워야 할 때 본 함수만
+// 손대면 되도록 분리되어 있다.
+func RegisterNicknameAuto(userId cms.FUserId, nickname string) error {
+	return RegisterNickname(userId, nickname)
+}
+
 // func ChangeNickname(userId cms.FUserId, nickname string, changeCount int, itemDiff *genv.FItemDiff) error {
 // 	query := `
 // 	UPDATE nicknames SET nickname = ?, nickname_change_count = ?,

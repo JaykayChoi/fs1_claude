@@ -14,6 +14,27 @@ type ICmsTable interface {
 	KeyName() string
 }
 
+type FChatCategoryRow struct {
+	No               FChatCategoryNo
+	ChatCategoryType EChatCategoryType
+	Name             string
+	UseNotChat       bool
+	LoadChatAmount   int32
+	TextLimit        int32
+}
+
+func (this *FChatCategoryRow) IsInvalid() bool {
+	return this.No == ChatCategoryNoInvalid
+}
+
+type FChatCategoryTable map[FChatCategoryNo]*FChatCategoryRow
+
+func (this FChatCategoryTable) KeyName() string {
+	return "No"
+}
+
+type FChatCategoryArr []*FChatCategoryRow
+
 type FCrewRow struct {
 	No                       FCrewNo
 	ItemNo                   FItemNo
@@ -271,6 +292,8 @@ type FRegionArr []*FRegionRow
 // G prefix is omitted for cms tables
 // because exporting cms tables is major objective of this package
 
+var ChatCategory = make(FChatCategoryTable)
+var ChatCategoryArr = make(FChatCategoryArr, 0)
 var Crew = make(FCrewTable)
 var CrewArr = make(FCrewArr, 0)
 var DefaultFacility = make(FDefaultFacilityTable)
@@ -299,6 +322,7 @@ var gArrs []interface{}
 
 func loadCms() error {
 	gTables = []ICmsTable{
+		ChatCategory,
 		Crew,
 		DefaultFacility,
 		DefaultFleet,
@@ -313,6 +337,7 @@ func loadCms() error {
 	}
 
 	gArrs = []interface{}{
+		&ChatCategoryArr,
 		&CrewArr,
 		&DefaultFacilityArr,
 		&DefaultFleetArr,

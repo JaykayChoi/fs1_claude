@@ -70,6 +70,9 @@ namespace FS1.Editor.Cms
             // Single text fields (type: text)
             
             GatherSingleField(
+                Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "ChatCategory.csv")),
+                gathered, rowNo => $"chat_category_{rowNo}_name", "Name");
+            GatherSingleField(
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Item.csv")),
                 gathered, rowNo => $"item_{rowNo}_name", "Name");
             GatherSingleField(

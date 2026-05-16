@@ -67,6 +67,26 @@ namespace FS1.Core.Config
         [Range(10f, 600f)]
         public float pingIntervalSec = 60f;
 
+        [Header("Pushd (Chat / Notifications)")]
+        // pushd long-polling 연결 활성화. false면 PushClient가 VContainer에 등록되지 않아
+        // 인스턴스 자체가 존재하지 않음 (Container.Resolve<IPushClient> 실패).
+        // 프로덕션에서 채팅 서비스를 시작할 때만 true. 기본 false.
+        // 서버 측 lobbyd 의 gconf.IsPushdEnabled 와는 별개 토글 — 클라 단독으로 끄거나 켤 수 있음.
+        [Tooltip(
+            "pushd long-polling 연결 활성화. false면 PushClient 가 VContainer 에 등록되지 않아 인스턴스 자체가 존재하지 않음. " +
+            "프로덕션에서 채팅 서비스를 시작할 때만 true로 변경. 기본 false 유지.")]
+        public bool enablePushd;
+
+        // /chat/msg 송신 전 클라가 거부하는 최대 문자열 길이.
+        // 서버 측 정책은 pushd /chat/msg 핸들러에서 cms.FChatCategoryRow.TextLimit + chatMsgLengthMargin 로 enforce.
+        // 서버 핸들러가 현재 일부 코멘트 처리되어 있어 본 작업 범위에서는 클라 측 보수적 기본값 200 사용.
+        // 서버가 진실의 원천이므로 동기화 어긋나면 클라는 통과시키지만 서버에서 차단되어 토스트가 표시됨.
+        [Tooltip(
+            "/chat/msg 송신 전 클라 거부 max 길이. 서버 측 enforce(cms.FChatCategoryRow.TextLimit)와 동기화 권장. " +
+            "기본 200.")]
+        [Range(1, 4096)]
+        public int maxChatMessageLength = 200;
+
         OceanSpeedMode IOceanConfig.OceanSpeedMode => oceanSpeedMode;
         float IOceanConfig.OceanFixedSpeed => oceanFixedSpeed;
         bool IOceanConfig.OceanOnlyCanMoveToPort => oceanOnlyCanMoveToPort;

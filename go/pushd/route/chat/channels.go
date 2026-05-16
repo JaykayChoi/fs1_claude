@@ -11,6 +11,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// handleChannels — 클라가 /chat/channels POST 로 채널 목록을 요청.
+//
+// packet.All:
+//   true  → hub.GetAllChannels() (서버 전체 동적 채널 + cached map).
+//   false → 현재 user 가 가입된 채널만 (s.Store.Channels.ToProto()).
+//
+// 응답: p2c.FChannels.ChannelList ([]co.FChatChannel).
+// 레거시 필드 이름은 Channels 였으나 FS1 proto 에서 ChannelList 로 rename.
 func handleChannels(c *gin.Context) {
 	packet := &c2p.FChannels{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -22,16 +30,13 @@ func handleChannels(c *gin.Context) {
 
 	out := &p2c.FChannels{}
 
-	// FS1: p2c.FChannels.Channels 필드 미정의 (ChannelList로 변경). 채널 목록 채우기 비활성화.
-	// if packet.All {
-	// 	for _, temp := range hub.GetAllChannels() {
-	// 		out.Channels = append(out.Channels, temp.FChatChannel)
-	// 	}
-	// } else {
-	// 	out.Channels = s.Store.Channels.ToProto()
-	// }
-	_ = packet
-	_ = s
+	if packet.All {
+		for _, temp := range hub.GetAllChannels() {
+			out.ChannelList = append(out.ChannelList, temp.FChatChannel)
+		}
+	} else {
+		out.ChannelList = s.Store.Channels.ToProto()
+	}
 
 	c.JSON(http.StatusOK, out)
 }

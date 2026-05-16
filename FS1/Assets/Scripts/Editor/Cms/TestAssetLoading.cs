@@ -14,13 +14,32 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 11 tables
+        /// AUTO-GENERATED from schema: 12 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
             Debug.Log("=== TESTING RESOURCES.LOAD IN BATCH MODE ===");
             Debug.Log("Application.isBatchMode: " + Application.isBatchMode);
             
+            
+            // Test ChatCategoryTable loading
+            Debug.Log("\n1. Testing CmsChatCategoryTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var chatCategoryTableResource = Resources.Load<CmsChatCategoryTable>("Cms/CmsChatCategoryTable");
+            Debug.Log("   Resources.Load result: " + (chatCategoryTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var chatCategoryTableAsset = AssetDatabase.LoadAssetAtPath<CmsChatCategoryTable>("Assets/Scripts/Cms/Tables/CmsChatCategoryTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (chatCategoryTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var chatCategoryFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsChatCategoryTable.asset");
+            Debug.Log("   Full path: " + chatCategoryFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(chatCategoryFullPath));
             
             // Test CrewTable loading
             Debug.Log("\n1. Testing CmsCrewTable loading...");
@@ -244,6 +263,19 @@ namespace FS1.Editor.Cms
             // Test 5: Try different resource paths
             Debug.Log("\n3. Testing different resource paths...");
             
+            var chatCategoryTestPaths = new[] {
+                "Cms/CmsChatCategoryTable",
+                "Cms/ChatCategoryTable",
+                "CmsChatCategoryTable",
+                "ChatCategoryTable"
+            };
+            
+            foreach (var path in chatCategoryTestPaths)
+            {
+                var testResource = Resources.Load<CmsChatCategoryTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var crewTestPaths = new[] {
                 "Cms/CmsCrewTable",
                 "Cms/CrewTable",
@@ -439,7 +471,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || portTableResource != null || regionTableResource != null)
+            
+            
+            
+            
+            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || portTableResource != null || regionTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

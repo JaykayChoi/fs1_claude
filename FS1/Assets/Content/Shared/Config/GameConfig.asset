@@ -25,3 +25,6 @@ MonoBehaviour:
   oceanOnlyCanMoveToPort: 0
   minZoom: 0.05
   maxZoom: 4
+  pingIntervalSec: 60
+  enablePushd: 1
+  maxChatMessageLength: 200

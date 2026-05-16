@@ -111,6 +111,114 @@ func TestDevLogin(t *testing.T) {
 	}
 }
 
+// TestDevLoginCreatesAccountDefaults — 신규 계정 생성 직후 서버가 자동으로 부여하는
+// 항목을 한 번에 검증한다.
+//   1) 자동 닉네임: cms.AutoNicknamePrefix("Port") + 접미부(길이 AutoNicknamePostfixLen).
+//      auth.createNicknameAuto 가 nicknames 테이블에 INSERT 했고 login 응답 / 세션
+//      Store.User.Name 에 반영되어 k.Nickname() 으로 노출되어야 한다.
+//   2) 기본 아이템 지급(cms.DefaultItemArr): auth.giveDefaultItems → wdb.SaveInventory.
+//      ReqStatus → /item/status 응답으로 Inven 이 로드된 뒤 CountItem 으로 확인.
+//   3) 기본 시설물 지급(cms.DefaultFacilityArr 중 IsOwned=true 만): auth.giveDefaultFacilities.
+//      ReqFacilityStatus → /facility/status 응답으로 Store.Facility 가 로드된 뒤 확인.
+//   4) 기본 함대 지급(cms.DefaultFleetArr): auth.giveDefaultFleets.
+//      ReqFleetStatus → /fleet/status 응답으로 Store.Fleet 이 로드된 뒤 확인.
+//
+// 단 한 번의 dev login 으로 위 네 가지를 모두 검증하므로, giveDefaults 단계 중 하나가
+// 깨지면 즉시 빨간색으로 드러난다. CMS 데이터 변경으로 default array 가 비게 되면
+// 해당 sub-check 는 자연 패스 (no-op) — false-positive 위험 없음.
+func TestDevLoginCreatesAccountDefaults(t *testing.T) {
+	config := &kaiju.FConfig{
+		HttpClient: newTestHttpClient(),
+	}
+
+	k := kaiju.New(config)
+	k.DevLogin(random.Alphabet(6), "Pa1234$!")
+
+	if !verifyNewAccountLogin(t, k) {
+		return
+	}
+
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	// 1) 자동 닉네임 검증 — "Port" 접두 + 접미부 길이 = 4 + AutoNicknamePostfixLen.
+	nickname := k.Nickname()
+	if !strings.HasPrefix(nickname, cms.AutoNicknamePrefix) {
+		t.Fatalf(color.Red("auto nickname missing prefix %q: got %q"),
+			cms.AutoNicknamePrefix, nickname)
+	}
+	expectedLen := len(cms.AutoNicknamePrefix) + cms.AutoNicknamePostfixLen
+	if len(nickname) != expectedLen {
+		t.Fatalf(color.Red("auto nickname length mismatch: got %d (%q), want %d"),
+			len(nickname), nickname, expectedLen)
+	}
+
+	// 2) 기본 아이템 — Inven 을 채우기 위해 ReqStatus 호출 (현 FS1 의 ReqStatus 는 ItemStatus 만).
+	k.ReqStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("ReqStatus failed: %v"), k.GetLastErr())
+	}
+	// 가드: CMS 데이터 누락으로 DefaultItemArr 가 비면 본 test 가 "신규 계정 기본 지급" 을
+	// 실제로 검증하지 못한 채 조용히 통과한다. CMS 가 적어도 한 행을 갖고 있다고 단정.
+	if len(cms.DefaultItemArr) == 0 {
+		t.Fatal(color.Red("cms.DefaultItemArr is empty — CMS 데이터 누락"))
+	}
+	for _, df := range cms.DefaultItemArr {
+		got := k.CountItem(df.ItemNo)
+		if got < int(df.Amount) {
+			t.Fatalf(color.Red("default item shortfall: itemNo=%d want>=%d got=%d"),
+				df.ItemNo, df.Amount, got)
+		}
+	}
+
+	// 3) 기본 시설물 — IsOwned=true 인 row 만 nicknames 테이블처럼 INSERT 되었어야 한다.
+	k.ReqFacilityStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("ReqFacilityStatus failed: %v"), k.GetLastErr())
+	}
+	if len(cms.DefaultFacilityArr) == 0 {
+		t.Fatal(color.Red("cms.DefaultFacilityArr is empty — CMS 데이터 누락"))
+	}
+	for _, df := range cms.DefaultFacilityArr {
+		if !df.IsOwned {
+			continue
+		}
+		// 위치(PosX,PosY) 와 facility_no 가 일치하는 시설이 한 건 이상이면 통과.
+		found := false
+		for _, item := range k.GetFacility().MapByFacilityId {
+			if item.No == df.FacilityNo && item.PosX == df.PosX && item.PosY == df.PosY {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf(color.Red("default facility missing: no=%d pos=(%d,%d)"),
+				df.FacilityNo, df.PosX, df.PosY)
+		}
+	}
+
+	// 4) 기본 함대 — DefaultFleet.No 가 그대로 fleet idx 로 사용됨 (auth.giveDefaultFleets).
+	k.ReqFleetStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("ReqFleetStatus failed: %v"), k.GetLastErr())
+	}
+	if len(cms.DefaultFleetArr) == 0 {
+		t.Fatal(color.Red("cms.DefaultFleetArr is empty — CMS 데이터 누락"))
+	}
+	fleet := k.GetFleet()
+	for _, df := range cms.DefaultFleetArr {
+		item, ok := fleet.MapByIdx[df.No]
+		if !ok {
+			t.Fatalf(color.Red("default fleet missing: idx(no)=%d"), df.No)
+		}
+		if item.PosX != df.PosX || item.PosY != df.PosY {
+			t.Fatalf(color.Red("default fleet pos mismatch: idx=%d want=(%d,%d) got=(%d,%d)"),
+				df.No, df.PosX, df.PosY, item.PosX, item.PosY)
+		}
+	}
+}
+
 /*
 func TestGuestLogin(t *testing.T) {
 	config := &kaiju.FConfig{

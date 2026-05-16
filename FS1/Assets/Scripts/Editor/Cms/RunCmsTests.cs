@@ -20,6 +20,8 @@ namespace FS1.Editor.Cms
         
         TestCmsManagerInitialization();
         
+        TestChatCategoryDataAccess();
+        
         TestCrewDataAccess();
         
         TestDefaultFacilityDataAccess();
@@ -67,9 +69,58 @@ namespace FS1.Editor.Cms
     }
     
     
+    static void TestChatCategoryDataAccess()
+    {
+        Debug.Log("\n[테스트 13] ChatCategory 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allChatCategoryRows = CmsManager.GetAllChatCategoryRows();
+            Debug.Log("✓ GetAllChatCategoryRows() 성공: " + allChatCategoryRows.Count() + " 개 항목");
+            
+            var chatCategory = CmsManager.GetChatCategory(1);
+            if (chatCategory != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetChatCategory(1) 성공: " + chatCategory.Name);
+                
+                
+                
+                
+                
+                
+                
+                
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetChatCategory(1) 반환값 null (데이터 없음)");
+            }
+            
+            var chatCategoryTable = CmsManager.GetChatCategoryTable();
+            Debug.Log("✓ GetChatCategoryTable() 성공: " + (chatCategoryTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ ChatCategory 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestCrewDataAccess()
     {
-        Debug.Log("\n[테스트 12] Crew 데이터 접근");
+        Debug.Log("\n[테스트 13] Crew 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -115,7 +166,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 12] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 13] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -161,7 +212,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFleetDataAccess()
     {
-        Debug.Log("\n[테스트 12] DefaultFleet 데이터 접근");
+        Debug.Log("\n[테스트 13] DefaultFleet 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -203,7 +254,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 12] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 13] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -245,7 +296,7 @@ namespace FS1.Editor.Cms
     
     static void TestEnumTextDataAccess()
     {
-        Debug.Log("\n[테스트 12] EnumText 데이터 접근");
+        Debug.Log("\n[테스트 13] EnumText 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -287,7 +338,7 @@ namespace FS1.Editor.Cms
     
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 12] Facility 데이터 접근");
+        Debug.Log("\n[테스트 13] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -351,7 +402,7 @@ namespace FS1.Editor.Cms
     
     static void TestGoodsDataAccess()
     {
-        Debug.Log("\n[테스트 12] Goods 데이터 접근");
+        Debug.Log("\n[테스트 13] Goods 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -403,7 +454,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 12] Item 데이터 접근");
+        Debug.Log("\n[테스트 13] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -472,7 +523,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 12] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 13] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -516,7 +567,7 @@ namespace FS1.Editor.Cms
     
     static void TestPortDataAccess()
     {
-        Debug.Log("\n[테스트 12] Port 데이터 접근");
+        Debug.Log("\n[테스트 13] Port 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -565,7 +616,7 @@ namespace FS1.Editor.Cms
     
     static void TestRegionDataAccess()
     {
-        Debug.Log("\n[테스트 12] Region 데이터 접근");
+        Debug.Log("\n[테스트 13] Region 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -609,8 +660,12 @@ namespace FS1.Editor.Cms
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 13] 메서드 이름 검증");
+        Debug.Log("\n[테스트 14] 메서드 이름 검증");
         
+        
+        Debug.Log("✓ CmsManager.GetAllChatCategoryRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetChatCategoryTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.ChatCategoryTable - 올바른 속성 이름");
         
         Debug.Log("✓ CmsManager.GetAllCrewRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetCrewTable() - 올바른 메서드 이름");
@@ -658,6 +713,8 @@ namespace FS1.Editor.Cms
         
         
         Debug.Log("\n메서드 이름 변경 사항:");
+        
+        Debug.Log("   - GetAllChatCategorys() → GetAllChatCategoryRows()");
         
         Debug.Log("   - GetAllCrews() → GetAllCrewRows()");
         

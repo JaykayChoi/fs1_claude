@@ -1,6 +1,8 @@
+using System;
 using FS1.Cms;
 using FS1.Core;
 using FS1.Core.Assets;
+using FS1.Core.Config;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
 using FS1.Core.Toast;
@@ -38,6 +40,12 @@ namespace FS1.Core.DI
 
         [Header("Network")]
         [SerializeField] private NetworkConfig networkConfigOverride;
+
+        // GameConfig는 PushClient ctor 주입용 — 같은 .asset 인스턴스가
+        // ClientNetworkBootstrap의 [SerializeField] gameConfig 와 동일하게 Inspector 할당돼야 함.
+        // (RegisterInstance(gameConfig)로 컨테이너 노출하면 PushClient는 ctor로 받음.)
+        [Header("Config")]
+        [SerializeField] private GameConfig gameConfig;
 
         private bool persistentHudCreated;
 
@@ -128,6 +136,14 @@ namespace FS1.Core.DI
                 ? networkConfigOverride
                 : ScriptableObject.CreateInstance<NetworkConfig>();
             builder.RegisterInstance(networkConfig);
+
+            // GameConfig: PushClient ctor 주입에 필요. ClientNetworkBootstrap은 자체 [SerializeField] gameConfig를 계속 사용 — 같은 .asset 인스턴스를 가리키는 dual access path.
+            // Inspector slot이 비어 있으면 fallback으로 default ScriptableObject 생성 (enablePushd=false라 PushClient 등록 안 됨).
+            GameConfig effectiveGameConfig = gameConfig != null
+                ? gameConfig
+                : ScriptableObject.CreateInstance<GameConfig>();
+            builder.RegisterInstance(effectiveGameConfig);
+
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
             // Server-time-synchronized clock. LobbyClient feeds it from Login
@@ -135,6 +151,18 @@ namespace FS1.Core.DI
             // fields reads through GetUnixSec / GetDateTimeOffset.
             builder.Register<GameClock>(Lifetime.Singleton).As<IGameClock>().AsSelf();
             builder.Register<LobbyClient>(Lifetime.Singleton).As<ILobbyClient>().AsSelf();
+
+            // PushClient: GameConfig.enablePushd=true 일 때만 등록.
+            // false면 IPushClient resolve 시도가 VContainerException (AC: "PushClient 아예 생성 안 함").
+            // ClientNetworkBootstrap은 IObjectResolver로 try-resolve 후 push==null이면 short-circuit.
+            // IDisposable로도 등록 — VContainer 컨테이너 teardown 시 자동 Dispose(StopFetchLoop).
+            if (effectiveGameConfig.enablePushd)
+            {
+                builder.Register<PushClient>(Lifetime.Singleton)
+                    .As<IPushClient>()
+                    .As<IDisposable>()
+                    .AsSelf();
+            }
 
             // Asset loader (Addressables-backed). CMS loads via CmsManager.InitializeAsync(IAssetLoader); non-CMS new assets via direct LoadAsync.
             builder.Register<AddressablesAssetLoader>(Lifetime.Singleton).As<IAssetLoader>().AsSelf();

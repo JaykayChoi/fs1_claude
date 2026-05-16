@@ -38,15 +38,15 @@ func (this *FTengu) onChannels() error {
 		return err
 	}
 
-	// FS1: p2c.FChannels.Channels 필드 미정의 (ChannelList로 변경됨). 채널 등록 루프 전체 주석.
-	// for _, channel := range packet.ChannelList {
-	// 	c := &hub.FChatChannelEx{
-	// 		FChatChannel: channel,
-	// 		// ChatCategoryRow: cms.ChatCategory[channel.ChatCategoryNo],
-	// 	}
-	// 	this.store.AddChannel(c)
-	// }
-	_ = packet
+	// 서버가 반환한 채널 목록을 클라 store 에 적재 — GetChannelByName lookup 가능해짐.
+	// FS1: ChatCategoryRow 는 proto 에 ChatCategoryNo 가 없어 클라 측에서 역추적 불가 → 빈 상태로 유지.
+	// 서버 측 (FChatChannelEx) 만이 ChatCategoryRow 를 알고 있다.
+	for _, channel := range packet.ChannelList {
+		c := &hub.FChatChannelEx{
+			FChatChannel: channel,
+		}
+		this.store.AddChannel(c)
+	}
 
 	return nil
 }

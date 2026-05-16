@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 11 tables
+        /// AUTO-GENERATED from schema: 12 tables
         /// </summary>
         public static void RunTests()
         {
@@ -46,8 +46,29 @@ namespace FS1.Editor.Cms
                 
                 
                 
-                // 2. Check CrewTable
-                Debug.Log("2. Checking CrewTable...");
+                // 2. Check ChatCategoryTable
+                Debug.Log("2. Checking ChatCategoryTable...");
+                var chatCategoryTable = CmsManager.GetChatCategoryTable();
+                if (chatCategoryTable == null)
+                {
+                    Debug.LogError("✗ ChatCategoryTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var chatCategoryRows = CmsManager.GetAllChatCategoryRows().ToList();
+                Debug.Log("   ✓ ChatCategoryTable loaded: " + chatCategoryRows.Count + " rows");
+                
+                if (chatCategoryRows.Count == 0)
+                {
+                    Debug.LogError("✗ ChatCategoryTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 3. Check CrewTable
+                Debug.Log("3. Checking CrewTable...");
                 var crewTable = CmsManager.GetCrewTable();
                 if (crewTable == null)
                 {
@@ -67,8 +88,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 3. Check DefaultFacilityTable
-                Debug.Log("3. Checking DefaultFacilityTable...");
+                // 4. Check DefaultFacilityTable
+                Debug.Log("4. Checking DefaultFacilityTable...");
                 var defaultFacilityTable = CmsManager.GetDefaultFacilityTable();
                 if (defaultFacilityTable == null)
                 {
@@ -88,8 +109,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 4. Check DefaultFleetTable
-                Debug.Log("4. Checking DefaultFleetTable...");
+                // 5. Check DefaultFleetTable
+                Debug.Log("5. Checking DefaultFleetTable...");
                 var defaultFleetTable = CmsManager.GetDefaultFleetTable();
                 if (defaultFleetTable == null)
                 {
@@ -109,8 +130,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 5. Check DefaultItemTable
-                Debug.Log("5. Checking DefaultItemTable...");
+                // 6. Check DefaultItemTable
+                Debug.Log("6. Checking DefaultItemTable...");
                 var defaultItemTable = CmsManager.GetDefaultItemTable();
                 if (defaultItemTable == null)
                 {
@@ -130,8 +151,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 6. Check EnumTextTable
-                Debug.Log("6. Checking EnumTextTable...");
+                // 7. Check EnumTextTable
+                Debug.Log("7. Checking EnumTextTable...");
                 var enumTextTable = CmsManager.GetEnumTextTable();
                 if (enumTextTable == null)
                 {
@@ -151,8 +172,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 7. Check FacilityTable
-                Debug.Log("7. Checking FacilityTable...");
+                // 8. Check FacilityTable
+                Debug.Log("8. Checking FacilityTable...");
                 var facilityTable = CmsManager.GetFacilityTable();
                 if (facilityTable == null)
                 {
@@ -172,8 +193,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 8. Check GoodsTable
-                Debug.Log("8. Checking GoodsTable...");
+                // 9. Check GoodsTable
+                Debug.Log("9. Checking GoodsTable...");
                 var goodsTable = CmsManager.GetGoodsTable();
                 if (goodsTable == null)
                 {
@@ -193,8 +214,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 9. Check ItemTable
-                Debug.Log("9. Checking ItemTable...");
+                // 10. Check ItemTable
+                Debug.Log("10. Checking ItemTable...");
                 var itemTable = CmsManager.GetItemTable();
                 if (itemTable == null)
                 {
@@ -214,8 +235,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 10. Check ItemBoxTable
-                Debug.Log("10. Checking ItemBoxTable...");
+                // 11. Check ItemBoxTable
+                Debug.Log("11. Checking ItemBoxTable...");
                 var itemBoxTable = CmsManager.GetItemBoxTable();
                 if (itemBoxTable == null)
                 {
@@ -235,8 +256,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 11. Check PortTable
-                Debug.Log("11. Checking PortTable...");
+                // 12. Check PortTable
+                Debug.Log("12. Checking PortTable...");
                 var portTable = CmsManager.GetPortTable();
                 if (portTable == null)
                 {
@@ -256,8 +277,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 12. Check RegionTable
-                Debug.Log("12. Checking RegionTable...");
+                // 13. Check RegionTable
+                Debug.Log("13. Checking RegionTable...");
                 var regionTable = CmsManager.GetRegionTable();
                 if (regionTable == null)
                 {
@@ -278,9 +299,36 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("13. Checking specific items...");
+                Debug.Log("14. Checking specific items...");
                 // Check specific items
-                Debug.Log("13. Checking specific items...");
+                Debug.Log("14. Checking specific items...");
+                
+                var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
+                if (chatCategory1 == null)
+                {
+                    Debug.LogError("✗ ChatCategory 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ ChatCategory 1: " + chatCategory1.Name);
+                
+                
+                
+                
+                
+                
+                
+                
+                
                 
                 var crew1 = CmsManager.GetCrew(1); // Using ID 1 as sample
                 if (crew1 == null)
@@ -585,6 +633,9 @@ namespace FS1.Editor.Cms
                 Debug.Log("✓ CmsManager initialized: " + CmsManager.IsInitialized);
                 Debug.Log("=== TEST SUMMARY ===");
                 Debug.Log("✓ CmsManager initialized: " + CmsManager.IsInitialized);
+                
+                Debug.Log("✓ ChatCategoryTable rows: " + CmsManager.GetAllChatCategoryRows().Count());
+                Debug.Log("✓ ChatCategory assets loaded from: Scripts/Cms/Tables/CmsChatCategoryTable.asset");
                 
                 Debug.Log("✓ CrewTable rows: " + CmsManager.GetAllCrewRows().Count());
                 Debug.Log("✓ Crew assets loaded from: Scripts/Cms/Tables/CmsCrewTable.asset");

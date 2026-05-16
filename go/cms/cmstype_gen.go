@@ -10,6 +10,29 @@ import (
 	"fmt"
 )
 
+// chat_category
+type FChatCategoryNo int32
+
+const ChatCategoryNoInvalid FChatCategoryNo = 0
+
+func (this FChatCategoryNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FChatCategoryNo) IsInvalid() bool {
+	return this == ChatCategoryNoInvalid
+}
+
+func (this FChatCategoryNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FChatCategoryNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FChatCategoryNo(n)
+	return err
+}
+
 // crew
 type FCrewNo int32
 

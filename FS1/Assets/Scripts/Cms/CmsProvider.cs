@@ -11,6 +11,12 @@ namespace FS1.Cms
     public interface ICmsProvider
     {
 
+        public CmsChatCategoryRow GetChatCategory(ChatCategoryNo id);
+        public CmsChatCategoryRow GetChatCategory(int id);
+        public IEnumerable<CmsChatCategoryRow> GetAllChatCategoryRows();
+        public bool ContainsChatCategory(ChatCategoryNo id);
+        public bool ContainsChatCategory(int id);
+
         public CmsCrewRow GetCrew(CrewNo id);
         public CmsCrewRow GetCrew(int id);
         public IEnumerable<CmsCrewRow> GetAllCrewRows();
@@ -80,6 +86,31 @@ namespace FS1.Cms
 
     public class CmsProvider : ICmsProvider
     {
+
+        public CmsChatCategoryRow GetChatCategory(ChatCategoryNo id)
+        {
+            return CmsManager.GetChatCategory(id);
+        }
+
+        public CmsChatCategoryRow GetChatCategory(int id)
+        {
+            return CmsManager.GetChatCategory(id);
+        }
+
+        public IEnumerable<CmsChatCategoryRow> GetAllChatCategoryRows()
+        {
+            return CmsManager.GetAllChatCategoryRows();
+        }
+
+        public bool ContainsChatCategory(ChatCategoryNo id)
+        {
+            return CmsManager.ContainsChatCategory(id.Value);
+        }
+
+        public bool ContainsChatCategory(int id)
+        {
+            return CmsManager.ContainsChatCategory(id);
+        }
 
         public CmsCrewRow GetCrew(CrewNo id)
         {

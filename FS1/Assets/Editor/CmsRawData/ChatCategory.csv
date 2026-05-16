@@ -1,0 +1,6 @@
+﻿OID,No,ChatCategoryType,Name,UseNotChat,LoadChatAmount,TextLimit
+1,1,Server,서버,0,100,70
+2,2,Cluster,서버군,0,100,70
+3,3,Global,전체 채팅,0,100,70
+4,4,Guild,길드,0,50,150
+5,5,System,시스템,TRUE,300,0

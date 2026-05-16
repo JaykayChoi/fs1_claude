@@ -532,6 +532,8 @@ Bats:
       - 데이터베이스 업 마이그레이션
       - 로비서버 빌드
       - 로비서버 실행
+      - pushd 빌드
+      - pushd 실행
 
   -
     Name: Build Server and Run minimal fast

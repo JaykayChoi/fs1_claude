@@ -84,7 +84,7 @@ wredis:     # world redis https://pkg.go.dev/github.com/redis/go-redis/v9#Option
   poolSize: 0             # if 0, default is 10 * runtime.GOMAXPROCS
 
 pushd:
-  enabled: false
+  enabled: true
   bindAddr: "http://127.0.0.1:9021"
   reqTimeoutMs: 1900      # request timeout in milliseconds
 

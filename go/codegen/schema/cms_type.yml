@@ -1,3 +1,19 @@
+chat_category:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: chat_category_type
+      type: ref.enum.chat_category_type
+    - name: name
+      type: text
+    - name: use_not_chat
+      type: bool
+    - name: load_chat_amount
+      type: int32
+    - name: text_limit
+      type: int32
+
 crew:
   export: all
   fields:

@@ -5,8 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"fs1/cms"
+	"fs1/common/dbe"
 	"fs1/common/num"
+	"fs1/common/random"
 	"fs1/common/websvc"
+	"fs1/common/zapper"
 	"fs1/proto/c2l"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
@@ -258,44 +261,51 @@ func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.
 	}
 }
 
-func createNicknameAuto(user *wdb.FUser) error {
-	// FS1: cms.DefaultChatProfileImageRow, cms.AutoNicknameMaxTry 등 미생성으로 비활성화
-	return nil
-}
-
-/*
+// createNicknameAuto — 신규 계정 생성 직후 한 번 호출되어 자동 닉네임을 nicknames 테이블에
+// INSERT 한다. gconf.GameRule.GenNicknameAuto=false 면 no-op 이라 클라가 별도 닉네임 등록
+// API 를 호출해야 한다. UNIQUE 충돌은 cms.AutoNicknameMaxTry 회까지 다른 닉네임으로 재시도.
+//
+// 의도적으로 *모든* 실패 경로에서 nil 을 반환한다 (orphan user 방지). 이미 wdb.CreateUser /
+// GetUser 로 users 행이 디스크에 들어간 시점이라, 여기서 err 를 상위로 던지면 caller 는
+// (nil,false,err) 를 반환하지만 user row 와 last_login_server_id 가 불일치 상태로 남아
+// 다음 로그인에서 영원히 CreateUser PK 충돌로 실패하는 사용 불능 계정이 된다. 닉네임 부재는
+// 클라의 후속 /user/registerNickname 으로 회복 가능한 비치명 상태이므로 로그만 남기고 진행.
+//
+// FS1: 레거시 japchae 의 chatProfileImageNo 인자는 cms.FChatProfileImageNo 미생성으로
+// 인해 제거. nicknames.chat_profile_image_no 컬럼은 NOT NULL DEFAULT 0 이라 INSERT 측에서
+// 명시하지 않아도 안전. ChatProfileImage 시스템 복원 시 RegisterNicknameAuto 시그니처와
+// 함께 인자를 되살릴 것.
 func createNicknameAuto(user *wdb.FUser) error {
 	if !gconf.GameRule.GenNicknameAuto {
 		return nil
 	}
 
-	chatProfileImageNo := cms.DefaultChatProfileImageRow.No
 	var nickname string
-
+	var lastErr error
 	for tryCount := 0; tryCount < cms.AutoNicknameMaxTry; tryCount++ {
 		nickname = genNickname()
-		err := wdb.RegisterNicknameAuto(user.Id, nickname, chatProfileImageNo)
+		err := wdb.RegisterNicknameAuto(user.Id, nickname)
 		if err == nil {
 			return nil
 		}
-
+		lastErr = err
+		// UNIQUE 충돌은 다른 닉네임으로 재시도. 그 외 DB 에러(연결 끊김, FK 위반 등)는
+		// 같은 INSERT 를 재시도해도 결과가 바뀌지 않으므로 즉시 루프 탈출.
 		if !dbe.IsUniqueViolationMySQL(err) {
-			return err
+			break
 		}
 	}
 
-	zapper.Error("Failed to generate automatic nickname", "UserId", int(user.Id),
-		"Nickname", nickname)
+	zapper.Error("Failed to generate automatic nickname",
+		"UserId", int(user.Id), "Nickname", nickname, "LastErr", lastErr)
 	return nil
 }
 
+// genNickname — cms.AutoNicknamePrefix("Port") + random.GlobalNicknameAuto 로 만든 접미부의
+// 결합. 접미부는 [숫자 1자 + 영소문자/숫자 (AutoNicknamePostfixLen-1)자] 패턴이라
+// "Port5a3f9" 같은 결과가 나온다. 레거시의 Ko/Global 이원 정책은 FS1 에서 필요 없으므로
+// 단일 GlobalNicknameAuto 경로로 단순화.
 func genNickname() string {
-	if gconf.GameRule.UseGlobalNicknamePolicy {
-		return fmt.Sprintf("%s%s", cms.AutoNicknameGlobalPrefix,
-			random.GlobalNicknameAuto(cms.AutoNicknamePostfixLen))
-	}
-
-	return fmt.Sprintf("%s%s", cms.AutoNicknameKoPrefix,
-		random.KoNicknameAuto(cms.AutoNicknamePostfixLen))
+	return fmt.Sprintf("%s%s", cms.AutoNicknamePrefix,
+		random.GlobalNicknameAuto(cms.AutoNicknamePostfixLen))
 }
-*/

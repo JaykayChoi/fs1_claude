@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 11 tables
+        /// AUTO-GENERATED from schema: 12 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -38,8 +38,36 @@ namespace FS1.Editor.Cms
                 
                 
                 
-                // 1. Verify CrewTable asset
-                Debug.Log("1. Verifying CmsCrewTable asset...");
+                // 1. Verify ChatCategoryTable asset
+                Debug.Log("1. Verifying CmsChatCategoryTable asset...");
+                var chatCategoryTablePath = "Assets/Scripts/Cms/Tables/CmsChatCategoryTable.asset";
+                var chatCategoryTable = AssetDatabase.LoadAssetAtPath<CmsChatCategoryTable>(chatCategoryTablePath);
+                
+                if (chatCategoryTable == null)
+                {
+                    Debug.LogError("✗ CmsChatCategoryTable not found at: " + chatCategoryTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsChatCategoryTable asset found at: " + chatCategoryTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(chatCategoryTablePath) + " bytes");
+                
+                // Initialize and check rows
+                chatCategoryTable.Initialize();
+                var chatCategoryRows = chatCategoryTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsChatCategoryTable initialized: " + chatCategoryRows.Count + " rows");
+                
+                if (chatCategoryRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsChatCategoryTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 2. Verify CrewTable asset
+                Debug.Log("2. Verifying CmsCrewTable asset...");
                 var crewTablePath = "Assets/Scripts/Cms/Tables/CmsCrewTable.asset";
                 var crewTable = AssetDatabase.LoadAssetAtPath<CmsCrewTable>(crewTablePath);
                 
@@ -66,8 +94,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 2. Verify DefaultFacilityTable asset
-                Debug.Log("2. Verifying CmsDefaultFacilityTable asset...");
+                // 3. Verify DefaultFacilityTable asset
+                Debug.Log("3. Verifying CmsDefaultFacilityTable asset...");
                 var defaultFacilityTablePath = "Assets/Scripts/Cms/Tables/CmsDefaultFacilityTable.asset";
                 var defaultFacilityTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFacilityTable>(defaultFacilityTablePath);
                 
@@ -94,8 +122,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 3. Verify DefaultFleetTable asset
-                Debug.Log("3. Verifying CmsDefaultFleetTable asset...");
+                // 4. Verify DefaultFleetTable asset
+                Debug.Log("4. Verifying CmsDefaultFleetTable asset...");
                 var defaultFleetTablePath = "Assets/Scripts/Cms/Tables/CmsDefaultFleetTable.asset";
                 var defaultFleetTable = AssetDatabase.LoadAssetAtPath<CmsDefaultFleetTable>(defaultFleetTablePath);
                 
@@ -122,8 +150,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 4. Verify DefaultItemTable asset
-                Debug.Log("4. Verifying CmsDefaultItemTable asset...");
+                // 5. Verify DefaultItemTable asset
+                Debug.Log("5. Verifying CmsDefaultItemTable asset...");
                 var defaultItemTablePath = "Assets/Scripts/Cms/Tables/CmsDefaultItemTable.asset";
                 var defaultItemTable = AssetDatabase.LoadAssetAtPath<CmsDefaultItemTable>(defaultItemTablePath);
                 
@@ -150,8 +178,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 5. Verify EnumTextTable asset
-                Debug.Log("5. Verifying CmsEnumTextTable asset...");
+                // 6. Verify EnumTextTable asset
+                Debug.Log("6. Verifying CmsEnumTextTable asset...");
                 var enumTextTablePath = "Assets/Scripts/Cms/Tables/CmsEnumTextTable.asset";
                 var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(enumTextTablePath);
                 
@@ -178,8 +206,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 6. Verify FacilityTable asset
-                Debug.Log("6. Verifying CmsFacilityTable asset...");
+                // 7. Verify FacilityTable asset
+                Debug.Log("7. Verifying CmsFacilityTable asset...");
                 var facilityTablePath = "Assets/Scripts/Cms/Tables/CmsFacilityTable.asset";
                 var facilityTable = AssetDatabase.LoadAssetAtPath<CmsFacilityTable>(facilityTablePath);
                 
@@ -206,8 +234,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 7. Verify GoodsTable asset
-                Debug.Log("7. Verifying CmsGoodsTable asset...");
+                // 8. Verify GoodsTable asset
+                Debug.Log("8. Verifying CmsGoodsTable asset...");
                 var goodsTablePath = "Assets/Scripts/Cms/Tables/CmsGoodsTable.asset";
                 var goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(goodsTablePath);
                 
@@ -234,8 +262,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 8. Verify ItemTable asset
-                Debug.Log("8. Verifying CmsItemTable asset...");
+                // 9. Verify ItemTable asset
+                Debug.Log("9. Verifying CmsItemTable asset...");
                 var itemTablePath = "Assets/Scripts/Cms/Tables/CmsItemTable.asset";
                 var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(itemTablePath);
                 
@@ -262,8 +290,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 9. Verify ItemBoxTable asset
-                Debug.Log("9. Verifying CmsItemBoxTable asset...");
+                // 10. Verify ItemBoxTable asset
+                Debug.Log("10. Verifying CmsItemBoxTable asset...");
                 var itemBoxTablePath = "Assets/Scripts/Cms/Tables/CmsItemBoxTable.asset";
                 var itemBoxTable = AssetDatabase.LoadAssetAtPath<CmsItemBoxTable>(itemBoxTablePath);
                 
@@ -290,8 +318,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 10. Verify PortTable asset
-                Debug.Log("10. Verifying CmsPortTable asset...");
+                // 11. Verify PortTable asset
+                Debug.Log("11. Verifying CmsPortTable asset...");
                 var portTablePath = "Assets/Scripts/Cms/Tables/CmsPortTable.asset";
                 var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(portTablePath);
                 
@@ -318,8 +346,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 11. Verify RegionTable asset
-                Debug.Log("11. Verifying CmsRegionTable asset...");
+                // 12. Verify RegionTable asset
+                Debug.Log("12. Verifying CmsRegionTable asset...");
                 var regionTablePath = "Assets/Scripts/Cms/Tables/CmsRegionTable.asset";
                 var regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(regionTablePath);
                 
@@ -347,9 +375,36 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("12. Checking specific data...");
+                Debug.Log("13. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("12. Checking specific data...");
+                Debug.Log("13. Checking specific data...");
+                
+                var sampleChatCategory = chatCategoryTable.GetRow(1); // Using ID 1 as sample
+                if (sampleChatCategory == null)
+                {
+                    Debug.LogError("✗ ChatCategory 1 not found in CmsChatCategoryTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ ChatCategory 1: " + sampleChatCategory.Name);
+                
+                
+                
+                
+                
+                
+                
+                
+                
                 
                 var sampleCrew = crewTable.GetRow(1); // Using ID 1 as sample
                 if (sampleCrew == null)
@@ -650,9 +705,19 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("13. Verifying asset GUIDs...");
+                Debug.Log("14. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("13. Verifying asset GUIDs...");
+                Debug.Log("14. Verifying asset GUIDs...");
+                
+                var chatCategoryTableGuid = AssetDatabase.AssetPathToGUID(chatCategoryTablePath);
+                Debug.Log("   CmsChatCategoryTable GUID: " + chatCategoryTableGuid);
+                
+                if (chatCategoryTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsChatCategoryTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
                 
                 var crewTableGuid = AssetDatabase.AssetPathToGUID(crewTablePath);
                 Debug.Log("   CmsCrewTable GUID: " + crewTableGuid);

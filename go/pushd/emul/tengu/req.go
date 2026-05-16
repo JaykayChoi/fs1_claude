@@ -7,8 +7,7 @@ import (
 	"fs1/proto/c2p"
 	"fs1/proto/c2pf"
 	"fs1/proto/p2c"
-	// FS1: Msg() 본문 비활성화로 chat.FClientMsg 사용 unused. 복원 시 주석 해제.
-	// "fs1/pushd/route/chat"
+	"fs1/pushd/route/chat"
 )
 
 func (this *FTengu) Status() {
@@ -63,23 +62,22 @@ func (this *FTengu) Fetch(idx int) error {
 	})
 }
 
+// Msg sends a chat message to the given channel.
+// 패킷 구조: c2p.FMessage { ChanId, Msg string } 인데 Msg 필드는 클라 원문이 아니라
+// chat.FClientMsg 를 JSON 으로 한 번 더 감싼 봉투. (서버 측 handleMsg 가 다시 디코드함.)
+// FS1: 레거시 c2p.FMsg → 현재 c2p.FMessage 로 rename.
 func (this *FTengu) Msg(chanId cms.FChannelId, m string) {
-	// FS1: c2p.FMsg 미정의 (FMessage로 rename)로 본문 비활성화.
-	/*
-		packet := &c2p.FMsg{
-			ChanId: chanId,
-		}
+	packet := &c2p.FMessage{
+		ChanId: chanId,
+	}
 
-		clientMsg := &chat.FClientMsg{
-			Msg: m,
-		}
-		payload, _ := json.Marshal(clientMsg)
-		packet.Msg = string(payload)
+	clientMsg := &chat.FClientMsg{
+		Msg: m,
+	}
+	payload, _ := json.Marshal(clientMsg)
+	packet.Msg = string(payload)
 
-		this.Request("/chat/msg", packet, this.onSendMsg)
-	*/
-	_ = chanId
-	_ = m
+	this.Request("/chat/msg", packet, this.onSendMsg)
 }
 
 func (this *FTengu) Channels(all bool) {
