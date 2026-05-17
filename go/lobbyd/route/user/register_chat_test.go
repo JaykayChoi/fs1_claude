@@ -3,6 +3,7 @@ package user
 import (
 	"errors"
 	"os"
+	"sync/atomic"
 	"testing"
 
 	"fs1/cms"
@@ -244,5 +245,97 @@ func TestPickPushdForUser_DBErrorFallsThroughToListLive(t *testing.T) {
 	}
 	if got != 11 {
 		t.Errorf("got=%d, want 11 (fallback to ListLive)", got)
+	}
+}
+
+func TestRollbackPushdWithRetry_FirstFailSecondSuccess(t *testing.T) {
+	// 첫 호출 fail, 두 번째 호출 success → 정확히 2회 호출됐는지 + backoff 작동.
+	// backoff 를 0 으로 단축해 테스트 latency 회피.
+	var calls atomic.Int32
+	origFn := fnUnregisterUserDirect
+	fnUnregisterUserDirect = func(pushdNodeId int, sessionId uint64) error {
+		n := calls.Add(1)
+		if n == 1 {
+			return errors.New("transient blip")
+		}
+		return nil
+	}
+	t.Cleanup(func() { fnUnregisterUserDirect = origFn })
+
+	origBackoff := fnRollbackBackoff
+	fnRollbackBackoff = 0
+	t.Cleanup(func() { fnRollbackBackoff = origBackoff })
+
+	rollbackPushdWithRetry(7, 1234)
+
+	if got := calls.Load(); got != 2 {
+		t.Errorf("UnregisterUserDirect calls=%d, want 2 (retry once after first fail)", got)
+	}
+}
+
+func TestRollbackPushdWithRetry_BothFail_BoundedAttempts(t *testing.T) {
+	// 두 번 다 fail → 정확히 2회 호출 (무한 retry 회피). caller 가 orphan 을 idle
+	// timeout 으로 정리.
+	var calls atomic.Int32
+	origFn := fnUnregisterUserDirect
+	fnUnregisterUserDirect = func(pushdNodeId int, sessionId uint64) error {
+		calls.Add(1)
+		return errors.New("persistent failure")
+	}
+	t.Cleanup(func() { fnUnregisterUserDirect = origFn })
+
+	origBackoff := fnRollbackBackoff
+	fnRollbackBackoff = 0
+	t.Cleanup(func() { fnRollbackBackoff = origBackoff })
+
+	rollbackPushdWithRetry(7, 1234)
+
+	if got := calls.Load(); got != 2 {
+		t.Errorf("UnregisterUserDirect calls=%d, want exactly 2 (no infinite retry)", got)
+	}
+}
+
+func TestRollbackPushdWithRetry_FirstSuccess_NoRetry(t *testing.T) {
+	// 첫 호출이 성공하면 더 이상 호출 안 함.
+	var calls atomic.Int32
+	origFn := fnUnregisterUserDirect
+	fnUnregisterUserDirect = func(pushdNodeId int, sessionId uint64) error {
+		calls.Add(1)
+		return nil
+	}
+	t.Cleanup(func() { fnUnregisterUserDirect = origFn })
+
+	rollbackPushdWithRetry(7, 1234)
+
+	if got := calls.Load(); got != 1 {
+		t.Errorf("UnregisterUserDirect calls=%d, want 1 (first success — no retry)", got)
+	}
+}
+
+func TestPickPushdForUser_GetNodeInfoTransientErr_StickyFailSafeAsAlive(t *testing.T) {
+	// existing=42, GetNodeInfo 가 transient err (Redis blip). fail-safe-as-alive
+	// 정책 — sticky 노드 유지 (existingId 반환). err 무시 + ok=false 경로로 빠지면
+	// healthy node 에서 의도치 않게 migrate 되는 회귀 (consistency w/ wredis.IsLive).
+	var listLiveCalled bool
+	swapPickFns(t,
+		func(a cms.FAccountId, s cms.FServerId) (int, error) { return 42, nil },
+		func(svc string, nodeId int) (wredis.FNodeInfo, bool, error) {
+			return wredis.FNodeInfo{}, false, errors.New("redis transient")
+		},
+		func(svc string) ([]wredis.FNodeInfo, error) {
+			listLiveCalled = true
+			return []wredis.FNodeInfo{{NodeId: 99, Addr: "other:1"}}, nil
+		},
+	)
+
+	got, err := pickPushdForUser(testPickAcc, testPickServerId)
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if got != 42 {
+		t.Errorf("got=%d, want 42 (sticky on transient — fail-safe-as-alive)", got)
+	}
+	if listLiveCalled {
+		t.Error("ListLive should NOT be called when sticky-on-transient — would migrate from healthy")
 	}
 }

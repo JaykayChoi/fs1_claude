@@ -1,6 +1,7 @@
 package notifier
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -129,12 +130,18 @@ func RegisterUser(userId cms.FUserId, name string, sessionId uint64,
 // 어느 pushd 에 등록돼 있었는지 확인 → 그 pushd 에 /unregister RPC → 성공 시 DB
 // last_pushd_id 0 으로 reset.
 //
+// 반환은 항상 nil — best-effort 의미. orphan pushd 세션이 남아도 idle timeout
+// (5분, Phase D5) 이 bounded fallback. RPC 실패조차 caller 에게 surface 하지
+// 않고 본 함수 내부에서 Warn log 로 가시화. caller 가 retry 정책 결정할 필요
+// 없도록 단순화 (logout 흐름 차단 회피).
+//
 // 실패 모드:
-//   - DB lookup err / pushdNodeId=0: 등록 자체가 없음. no-op + nil.
-//   - addr resolution fail: pushd 가 down 또는 evicted. realmd 가 ClearLast-
-//     PushdIdForNode 로 일괄 정리하므로 best-effort DB clear 후 nil.
-//   - request fail: RPC 자체 실패. DB clear 하지 않음 (caller 가 retry / 운영
-//     모니터로 인지).
+//   - sql.ErrNoRows: user row 자체 없음 (e.g. account 삭제 직후). 정상 — Debug log.
+//   - 그 외 DB err: transient (connection / timeout / deadlock). orphan 위험 →
+//     operator 가 인지하도록 Error log + best-effort 진행 (return nil).
+//   - addr resolution fail: pushd 가 down/evicted. realmd 가 ClearLastPushdId
+//     ForNode 로 일괄 정리하므로 DB clear 만 try 후 nil.
+//   - RPC fail: orphan 남음, idle timeout 이 정리. Warn log + return nil.
 //
 // G2 의 compensation rollback 에서는 UnregisterUserDirect 를 써야 한다 — DB 에
 // 아직 last_pushd_id 가 쓰여있지 않은 (RegisterUser 성공 후 SetUserLastPushdId
@@ -142,8 +149,12 @@ func RegisterUser(userId cms.FUserId, name string, sessionId uint64,
 func UnregisterUser(accountId cms.FAccountId, serverId cms.FServerId, sessionId uint64) error {
 	pushdNodeId, err := fnGetUserLastPushdId(accountId, serverId)
 	if err != nil {
-		// errors.Is(err, sql.ErrNoRows) 등 — 결국 "등록 안 됨" 으로 취급.
-		zapper.Warn("UnregisterUser: GetUserLastPushdId failed",
+		if errors.Is(err, sql.ErrNoRows) {
+			// user row 자체 없음 — 등록 안 됨과 동등. 조용히 진행.
+			return nil
+		}
+		// transient DB error — orphan pushd 세션 위험 신호. Error 로 격상.
+		zapper.Error("UnregisterUser: GetUserLastPushdId transient DB error — best-effort skip, orphan bounded by pushd idle timeout",
 			"AccountId", int(accountId), "ServerId", int(serverId), "Error", err)
 		return nil
 	}

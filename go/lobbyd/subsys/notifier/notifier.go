@@ -56,10 +56,7 @@ func doRequest(addr, path string, packet any, handler func([]byte) error) error 
 
 	defer res.Body.Close()
 
-	if res == nil {
-		return fmt.Errorf("no response but no error")
-	}
-
+	// net/http 의 Client.Do contract: err==nil 이면 res 는 non-nil 보장. nil-check 불필요.
 	if res.ContentLength == 0 {
 		code := res.StatusCode
 		if code == http.StatusOK {

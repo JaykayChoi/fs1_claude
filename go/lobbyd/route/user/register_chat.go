@@ -1,6 +1,8 @@
 package user
 
 import (
+	"database/sql"
+	"errors"
 	"fs1/cms"
 	"fs1/common/wredis"
 	"fs1/common/zapper"
@@ -13,6 +15,7 @@ import (
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -85,10 +88,8 @@ func handleRegisterChat(c *gin.Context) {
 		zapper.Error("SetUserLastPushdId failed — rolling back pushd registration",
 			"AccountId", int(s.AccountId()), "ServerId", int(s.ServerId()),
 			"PushdNodeId", pushdNodeId, "Error", err)
-		if rbErr := notifier.UnregisterUserDirect(pushdNodeId, s.NumId()); rbErr != nil {
-			zapper.Error("Pushd direct rollback also failed; orphan bounded by idle timeout",
-				"PushdNodeId", pushdNodeId, "SessionId", s.NumId(), "Error", rbErr)
-		}
+		// Rollback: pushd 에 /unregister 직접 호출 (retry 1회 + 50ms backoff).
+		rollbackPushdWithRetry(pushdNodeId, s.NumId())
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
@@ -142,8 +143,25 @@ func resolveChatUrl(pushdNodeId int) string {
 //
 // Phase E2: 새 노드 할당 시 first-pick → P2C 로 강화. multi-pushd 부하 평탄화.
 func pickPushdForUser(accountId cms.FAccountId, serverId cms.FServerId) (int, error) {
-	if existingId, _ := fnGetUserLastPushdIdForPick(accountId, serverId); existingId != 0 {
-		if _, ok, _ := fnGetNodeInfoForPick(wredis.ServiceTypePushd, existingId); ok {
+	existingId, getErr := fnGetUserLastPushdIdForPick(accountId, serverId)
+	if getErr != nil && !errors.Is(getErr, sql.ErrNoRows) {
+		// transient DB error — fragile silent fall-through 회피. Warn 로 surface
+		// 후 fresh pick 으로 진행 (best-effort: 새로 할당).
+		zapper.Warn("pickPushdForUser: GetUserLastPushdId transient error — fresh pick",
+			"AccountId", int(accountId), "ServerId", int(serverId), "Error", getErr)
+	}
+	if existingId != 0 {
+		// `wredis.IsLive` 의 fail-safe-as-alive 정책과 일관성 — Redis 장애 시
+		// "모르면 alive 취급" 으로 sticky 노드 유지. err 무시하면 ok=false 가 dead
+		// 와 분리되지 않아 healthy node 에서 migrate 되는 회귀.
+		_, ok, infoErr := fnGetNodeInfoForPick(wredis.ServiceTypePushd, existingId)
+		if infoErr != nil {
+			zapper.Warn("pickPushdForUser: GetNodeInfo transient error — fail-safe-as-alive (sticky)",
+				"AccountId", int(accountId), "ServerId", int(serverId),
+				"ExistingPushdId", existingId, "Error", infoErr)
+			return existingId, nil
+		}
+		if ok {
 			return existingId, nil
 		}
 	}
@@ -157,8 +175,35 @@ func pickPushdForUser(accountId cms.FAccountId, serverId cms.FServerId) (int, er
 	return wredis.PickP2C(nodes, fnP2CIntnForPick).NodeId, nil
 }
 
-// 테스트 seam — register_chat.go 내부의 pickPushdForUser 가 사용하는 외부 호출.
-// 운영에서는 실제 구현에 binding; 테스트는 fake 주입.
+// rollbackPushdWithRetry — pushd direct unregister 의 rollback. 첫 시도 실패 시
+// transient (네트워크 blip) 일 수 있어 단발 retry — orphan window 단축. 둘 다
+// 실패해도 pushd idle timeout (Phase D5, 5분) 이 bounded fallback.
+//
+// 시도 사이 짧은 backoff — instant retry 는 같은 blip 에 다시 걸려 의미 없음.
+// 50ms 는 TCP reset / 짧은 GC pause 회피 + rollback 흐름 latency 미세.
+//
+// 단위 테스트는 `fnUnregisterUserDirect` / `fnRollbackBackoff` seam 으로 검증.
+func rollbackPushdWithRetry(pushdNodeId int, sessionId uint64) {
+	var rbErr error
+	for attempt := 1; attempt <= 2; attempt++ {
+		if rbErr = fnUnregisterUserDirect(pushdNodeId, sessionId); rbErr == nil {
+			break
+		}
+		if attempt == 1 {
+			zapper.Warn("Pushd direct rollback failed — retrying once after backoff",
+				"PushdNodeId", pushdNodeId, "SessionId", sessionId, "Error", rbErr)
+			time.Sleep(fnRollbackBackoff)
+		}
+	}
+	if rbErr != nil {
+		zapper.Error("Pushd direct rollback failed after retry — orphan bounded by idle timeout",
+			"PushdNodeId", pushdNodeId, "SessionId", sessionId,
+			"Attempts", 2, "Error", rbErr)
+	}
+}
+
+// 테스트 seam — register_chat.go 내부의 pickPushdForUser / rollbackPushdWithRetry
+// 가 사용하는 외부 호출. 운영에서는 실제 구현에 binding; 테스트는 fake 주입.
 var (
 	fnGetUserLastPushdIdForPick = wdb.GetUserLastPushdId
 	fnGetNodeInfoForPick        = wredis.GetNodeInfo
@@ -166,4 +211,9 @@ var (
 	// fnP2CIntnForPick — Phase E2 P2C random source. nil = wredis.PickP2C 기본.
 	// 테스트가 deterministic intn 주입.
 	fnP2CIntnForPick func(int) int
+	// fnUnregisterUserDirect — rollback 시 호출. 단위 테스트가 first-fail / both-
+	// fail 시나리오 fake 주입.
+	fnUnregisterUserDirect = notifier.UnregisterUserDirect
+	// fnRollbackBackoff — 시도 사이 sleep 간격. 단위 테스트가 0 으로 줄여 빠르게.
+	fnRollbackBackoff = 50 * time.Millisecond
 )
