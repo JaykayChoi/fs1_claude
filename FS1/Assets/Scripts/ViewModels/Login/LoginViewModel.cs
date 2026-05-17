@@ -13,6 +13,7 @@ namespace FS1.ViewModels.Login
         private readonly ILobbyClient lobby;
         private readonly IGameSceneService gameScene;
         private readonly IAuthCredentialStore credentialStore;
+        private readonly IPostLoginGameStateLoader stateLoader;
 
         public ReactiveProperty<string> Account { get; } = new("");
         public ReactiveProperty<string> Password { get; } = new("");
@@ -24,11 +25,13 @@ namespace FS1.ViewModels.Login
         public LoginViewModel(
             ILobbyClient lobby,
             IGameSceneService gameScene,
-            IAuthCredentialStore credentialStore)
+            IAuthCredentialStore credentialStore,
+            IPostLoginGameStateLoader stateLoader)
         {
             this.lobby = lobby;
             this.gameScene = gameScene;
             this.credentialStore = credentialStore;
+            this.stateLoader = stateLoader;
         }
 
         public async UniTask LoginAsync()
@@ -67,7 +70,7 @@ namespace FS1.ViewModels.Login
                 credentialStore.SaveDevCredential(account, password);
                 LoginSucceeded?.Invoke();
 
-                await LoadAllStatusAsync();
+                await stateLoader.LoadAllAsync();
 
                 IsLoading.Value = false;
                 AllStatusLoaded?.Invoke();
@@ -86,14 +89,6 @@ namespace FS1.ViewModels.Login
                     ErrorMessage.Value = "Network error. Please try again.";
                 }
             }
-        }
-
-        private async UniTask LoadAllStatusAsync()
-        {
-            await lobby.ReqItemStatus();
-            await lobby.ReqFacilityStatus();
-            await lobby.ReqCrewStatus();
-            await lobby.ReqFleetStatus();
         }
 
         public override void Dispose()

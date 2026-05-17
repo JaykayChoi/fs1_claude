@@ -5,8 +5,11 @@ namespace FS1.Network
     // 자동 re-login 불가, 사용자가 LoginScene 에서 manual 입력 → store 채워짐
     // → 그 이후 OnSessionExpired 발생 시점부터 자동 re-login 동작.
     //
-    // Production 에서는 EncryptedPlayerPrefs 또는 platform-native secure storage
-    // 로 교체 (SESSION_TODO).
+    // **production 빌드 금지** — password 를 평문으로 보관해 process dump / heap
+    // inspection 으로 추출 가능. `#if UNITY_EDITOR || DEVELOPMENT_BUILD` 가드로
+    // release 빌드에서는 컴파일 자체 제외 (code review MEDIUM #5). production 은
+    // EncryptedPlayerPrefs 또는 platform-native secure storage 로 교체 (SESSION_TODO).
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     public sealed class MemoryAuthCredentialStore : IAuthCredentialStore
     {
         private string devAccount;
@@ -34,4 +37,5 @@ namespace FS1.Network
             devPassword = null;
         }
     }
+#endif
 }

@@ -38,7 +38,9 @@ namespace FS1.Network.Clients
                 Client = CreateLoginClient()
             };
             string url = config.ServerAddress + NetworkConfig.Routes.LoginDev;
-            var response = await SendAsync<DevLogin, Login>(
+            // [Idempotent] — server 의 handleDevLogin 가 재호출 안전. 자동
+            // re-login 흐름이 transient 5xx 에 견딜 수 있게 SendWithRetry.
+            var response = await SendWithRetry<DevLogin, Login>(
                 url, packet, withSessionHeaders: false,
                 onSuccess: data =>
                 {

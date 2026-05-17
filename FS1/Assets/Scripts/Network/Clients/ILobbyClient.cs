@@ -26,6 +26,12 @@ namespace FS1.Network.Clients
         void On<T>(Action<T> handler);
         void Off<T>(Action<T> handler);
 
+        // ReqDevLogin — 첫 호출 시 account create + session 발급, 재호출 시
+        // 기존 account 반환 + 새 session 발급 (덮어쓰기). server handleDevLogin
+        // 가 동일 (account, password) 재호출에 안전. SessionRecoveryManager 의
+        // 자동 re-login 의 핵심 호출이라 transient 5xx 에 대한 retry 가 가장
+        // 중요한 endpoint.
+        [Idempotent]
         UniTask<NetworkResponse<Login>> ReqDevLogin(
             string account,
             string password,
@@ -94,8 +100,13 @@ namespace FS1.Network.Clients
 
         // 클라 로그인 직후 1회 호출. lobbyd가 notifier.RegisterUser RPC로 pushd에 세션을 등록한다.
         // URL은 lobbyd /secure/user/registerChat (NetworkConfig.Routes.RegisterChat) — pushd 직통 아님.
-        // 응답 본문은 비어 있음 (L2C.RegisterChat 는 marker 클래스).
+        // 응답 본문은 PushdUrl 만 (L2C.RegisterChat).
         // 성공 시 caller(ClientNetworkBootstrap)가 PushClient.StartFetchLoop()를 호출.
+        //
+        // **NOT [Idempotent]** — handleRegisterChat 의 G2 compensation rollback 패턴 (RPC 성공 후
+        // DB write 실패 시 UnregisterUserDirect) 가 단일 호출 단위로만 안전. client 측 retry 가
+        // mid-rollback 상태와 race 하면 orphan pushd session 가능. retry 정책은 서버 측 idempotency
+        // 가 강화될 때까지 미적용.
         UniTask<NetworkResponse<L2C.RegisterChat>> ReqRegisterChat(
             Action<L2C.RegisterChat> onSuccess = null,
             Action<Proto> onError = null);

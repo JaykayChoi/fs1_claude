@@ -37,19 +37,24 @@ namespace FS1.Network
         private readonly IGatewayConfig gatewayConfig;
         private readonly IGameSceneService gameScene;
         private readonly IAuthCredentialStore credentialStore;
-        private readonly IStatusClient statusClient; // EnableGateway=false 면 null
+        private readonly IPostLoginGameStateLoader stateLoader;
+        private readonly IStatusClient statusClient;
         private readonly int jitterMaxMs;
 
         // 이미 회복 중이면 추가 OnSessionExpired 이벤트는 무시 (재진입 방지).
         private bool recoveryInProgress;
 
+        // IStatusClient 는 항상 등록됨 — EnableGateway=false 일 때도 StatusClient
+        // 가 DI 에 존재하지만 본 manager 의 분기에서 호출 안 함. null default 제거
+        // (이전 코드의 VContainer-version-fragile 패턴 회피, code review MEDIUM #2).
         public SessionRecoveryManager(
             ILobbyClient lobby,
             NetworkConfig networkConfig,
             IGatewayConfig gatewayConfig,
             IGameSceneService gameScene,
             IAuthCredentialStore credentialStore,
-            IStatusClient statusClient = null,
+            IPostLoginGameStateLoader stateLoader,
+            IStatusClient statusClient,
             int jitterMaxMs = DefaultJitterMaxMs)
         {
             this.lobby = lobby;
@@ -57,6 +62,7 @@ namespace FS1.Network
             this.gatewayConfig = gatewayConfig;
             this.gameScene = gameScene;
             this.credentialStore = credentialStore;
+            this.stateLoader = stateLoader;
             this.statusClient = statusClient;
             this.jitterMaxMs = jitterMaxMs;
 
@@ -85,7 +91,7 @@ namespace FS1.Network
             try
             {
                 // 1. Gateway 호출 (옵션) — 동적 URL 갱신.
-                if (gatewayConfig.EnableGateway && statusClient != null)
+                if (gatewayConfig.EnableGateway)
                 {
                     await CallStatusAndApplyUrls();
                 }
@@ -97,9 +103,10 @@ namespace FS1.Network
                     await UniTask.Delay(delay);
                 }
 
-                // 3. credential 있으면 자동 re-login 시도. 성공 → HomesteadScene
-                // 으로 직접 이동 (LoginScene 거치지 않음). 실패 → LoginScene
-                // fallback.
+                // 3. credential 있으면 자동 re-login 시도. 성공 → 모든 Store
+                // 다시 채워서 (HIGH #1 회귀 방지) HomesteadScene 으로. 실패 시
+                // HIGH #2 정책: auth 거부 (401) 만 credential clear, transient/
+                // network 실패는 credential 보존 후 LoginScene fallback.
                 if (credentialStore.HasDevCredential &&
                     credentialStore.TryGetDevCredential(out var account, out var password))
                 {
@@ -107,12 +114,21 @@ namespace FS1.Network
                     var result = await lobby.ReqDevLogin(account, password);
                     if (result.IsSuccess)
                     {
-                        Debug.Log("[SessionRecoveryManager] Auto re-login OK — HomesteadScene");
+                        // PostLoginGameStateLoader 가 LoginViewModel 의 manual login
+                        // 흐름과 동일하게 모든 status 를 fetch. 누락 시 자동 복구
+                        // 후 빈 화면 (HIGH #1).
+                        await stateLoader.LoadAllAsync();
+                        Debug.Log("[SessionRecoveryManager] Auto re-login OK + state loaded — HomesteadScene");
                         gameScene.LoadHomestead();
                         return;
                     }
                     Debug.LogWarning($"[SessionRecoveryManager] Auto re-login failed (status={result.StatusCode}); fallback to LoginScene");
-                    credentialStore.Clear();
+                    // 401 만 credential 무효 — transient/network 실패는 valid
+                    // credential 을 wipe 하면 안 됨 (HIGH #2).
+                    if (result.StatusCode == 401)
+                    {
+                        credentialStore.Clear();
+                    }
                 }
 
                 // 4. LoginScene 으로 navigate.

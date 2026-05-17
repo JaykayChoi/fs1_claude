@@ -163,26 +163,40 @@ namespace FS1.Core.DI
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
 
-            // Phase I: IStatusClient — gatewayd 의 /endpoint/status 호출. EnableGateway
-            // 가 true 일 때만 DI 에 등록. false 면 SessionRecoveryManager 의 생성자
-            // 인자가 null 받음 ([InjectOptional] 패턴이지만 VContainer 의 ctor
-            // 매개변수 default 값으로 동등 효과).
-            if (((IGatewayConfig)effectiveGameConfig).EnableGateway)
-            {
-                builder.Register<StatusClient>(Lifetime.Singleton).As<IStatusClient>().AsSelf();
-            }
+            // Phase I: IStatusClient — gatewayd 의 /endpoint/status 호출.
+            // EnableGateway 분기는 SessionRecoveryManager 내부에서 (호출 여부 조절).
+            // 항상 등록해야 SessionRecoveryManager 의 ctor 가 안전하게 inject 받음
+            // — 이전엔 EnableGateway 조건부 등록 + ctor 의 = null default 가 VContainer
+            // 버전 의존성으로 fragile (code review MEDIUM #2 fix).
+            builder.Register<StatusClient>(Lifetime.Singleton).As<IStatusClient>().AsSelf();
+
+            // IPostLoginGameStateLoader — LoginViewModel 의 manual login 과
+            // SessionRecoveryManager 의 자동 re-login 이 동일한 status fetch 단계를
+            // 거치도록 추출 (HIGH #1 회귀 방지).
+            builder.Register<PostLoginGameStateLoader>(Lifetime.Singleton)
+                .As<IPostLoginGameStateLoader>().AsSelf();
 
             // IAuthCredentialStore — 자동 re-login 용 credential 저장소.
             // Walking-skeleton: 메모리 기반 (process lifetime). production 은
             // EncryptedPlayerPrefs 또는 platform-native secure storage 로 교체
             // (SESSION_TODO Phase I follow-up).
+            //
+            // MemoryAuthCredentialStore 는 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`
+            // 가드 (평문 password 보관, production 금지). release 빌드에서는
+            // 클래스가 컴파일에서 제외되므로 본 등록도 같은 가드. release 빌드의
+            // SessionRecoveryManager 가 IAuthCredentialStore 를 resolve 못 하면
+            // VContainerException — production credential store 가 land 되기 전
+            // 까지 release 빌드에서는 자동 re-login 미동작 (LoginScene fallback).
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             builder.Register<MemoryAuthCredentialStore>(Lifetime.Singleton)
                 .As<IAuthCredentialStore>().AsSelf();
+#endif
 
             // SessionRecoveryManager — OnSessionExpired 받아서 status 호출 + jitter +
             // 자동 re-login (credential 있을 시) + LoginScene fallback. IDisposable
-            // 이라 컨테이너 teardown 시 자동 unsubscribe. EnableGateway=false 면
-            // statusClient=null 로 생성 (gateway 호출 단계 skip).
+            // 이라 컨테이너 teardown 시 자동 unsubscribe.
+            // RegisterBuildCallback 에서 eager-resolve — VContainer Singleton 은
+            // lazy 라 누군가 Resolve 하기 전엔 ctor 실행 안 됨 (CRITICAL fix).
             builder.Register<SessionRecoveryManager>(Lifetime.Singleton).AsSelf();
             // Server-time-synchronized clock. LobbyClient feeds it from Login
             // + Pong responses; business logic comparing against server _us
@@ -321,6 +335,9 @@ namespace FS1.Core.DI
                 resolver.Resolve<CrewStore>();
                 resolver.Resolve<FleetStore>();
                 resolver.Resolve<ServerErrorService>();
+                // SessionRecoveryManager — ctor 안에서 lobby.OnSessionExpired 구독.
+                // VContainer Singleton 의 lazy 동작 회피 위해 명시 eager-resolve.
+                resolver.Resolve<SessionRecoveryManager>();
 
                 // Eagerly instantiate persistent UI prefabs so static entry points
                 // (e.g. ToastMsg.Show) work immediately after container build.
