@@ -32,6 +32,10 @@ type FRedisConfig struct {
 	Password  string
 	Db        int
 	PoolSize  int
+	// HeartbeatFailThreshold — C3: heartbeat write 가 N 연속 실패 시 lobbyd 가
+	// graceful self-shutdown 트리거. 0 (yml 누락) 면 disabled. 3 권장 (운영자가
+	// 일시적 Redis hiccup 으로 노드가 죽지 않도록 충분한 retry 윈도우).
+	HeartbeatFailThreshold int
 }
 
 type FMailConfig struct {
@@ -337,6 +341,7 @@ func InitAfterApp() error {
 	WredisConfig.Password = config.GetString("wredis.password")
 	WredisConfig.Db = config.GetInt("wredis.db")
 	WredisConfig.PoolSize = config.GetInt("wredis.poolSize")
+	WredisConfig.HeartbeatFailThreshold = config.GetInt("wredis.heartbeatFailThreshold")
 
 	IsPushdEnabled = config.GetBool("pushd.enabled")
 	PushdReqTimeout = time.Millisecond * time.Duration(config.GetInt("pushd.reqTimeoutMs"))

@@ -25,11 +25,19 @@ type FConfig struct {
 	Addr     string // host:port, e.g. "localhost:6379"
 	Password string
 	DB       int
+
+	// HeartbeatFailThreshold — consecutive heartbeat write failures 가 이 값에
+	// 도달하면 Register 가 반환한 FRegistration.FailSignal 채널이 닫힘. 0 (zero
+	// value) 은 disabled — 어떤 실패 수에도 signal close 안 함. lobbyd 가 graceful
+	// self-shutdown 트리거용으로 사용 (3 권장); pushd/gatewayd 는 보통 0 유지.
+	// 성공이 한 번이라도 들어오면 counter 0 으로 reset (3-strikes-in-a-row).
+	HeartbeatFailThreshold int
 }
 
 var (
-	gClient redis.UniversalClient
-	gMu     sync.RWMutex
+	gClient                 redis.UniversalClient
+	gMu                     sync.RWMutex
+	gHeartbeatFailThreshold int // Init 에서 cfg 로부터 캡처 — Register 가 사용.
 )
 
 // Init opens the Redis connection and verifies it via PING. Must be called
@@ -53,6 +61,7 @@ func Init(cfg *FConfig) error {
 
 	gMu.Lock()
 	gClient = client
+	gHeartbeatFailThreshold = cfg.HeartbeatFailThreshold
 	gMu.Unlock()
 
 	// Caller logs success. Package stays free of zapper dependency so tests

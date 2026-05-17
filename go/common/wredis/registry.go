@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -60,13 +61,30 @@ type FNodeInfo struct {
 	LastHeartbeat int64 // unix seconds
 }
 
+// FRegistration — Register 의 반환 핸들. Stop 으로 entry 삭제 + heartbeat 종료,
+// FailSignal 로 heartbeat 가 임계 횟수 연속 실패했을 때 (gHeartbeatFailThreshold
+// > 0 인 경우) 알림 수신. FailSignal 은 한 번만 close 되며 (close-once via
+// sync.Once), 임계 도달 후 추가 실패는 panic 없이 그대로 흐른다. caller 는 select
+// 로 받아 graceful self-shutdown 트리거 등에 사용.
+//
+// Future fields 가 추가될 때 caller 시그니처가 변경되지 않도록 struct return 채택.
+type FRegistration struct {
+	Stop       func()
+	FailSignal <-chan struct{}
+}
+
 // Register adds (or refreshes) a registry entry for {serviceType, nodeId} and
-// spawns a heartbeat goroutine. The returned stop function MUST be called on
+// spawns a heartbeat goroutine. The returned Stop function MUST be called on
 // graceful shutdown to delete the entry promptly (TTL is the safety net for
 // non-graceful exits).
 //
 // ccuFn is read on every heartbeat to reflect current load.
-func Register(serviceType string, nodeId int, addr, ver string, ccuFn func() int32) (stop func(), err error) {
+//
+// FailSignal: heartbeat write 가 gHeartbeatFailThreshold (Init 시 cfg 에서 캡처)
+// 연속 횟수만큼 실패하면 close. threshold=0 (zero value, default) 면 어떤 실패에도
+// close 안 함 — pushd/gatewayd 는 opt-out, lobbyd 는 opt-in (3 권장). 성공이 한 번
+// 들어오면 counter 0 으로 reset (3-strikes-in-a-row, 누적 아님).
+func Register(serviceType string, nodeId int, addr, ver string, ccuFn func() int32) (*FRegistration, error) {
 	if gClient == nil {
 		return nil, fmt.Errorf("wredis: Init not called")
 	}
@@ -75,33 +93,77 @@ func Register(serviceType string, nodeId int, addr, ver string, ccuFn func() int
 	}
 
 	stopCh := make(chan struct{})
-	go heartbeatLoop(serviceType, nodeId, addr, ver, ccuFn, stopCh)
+	failSignal := make(chan struct{})
+	var failOnce sync.Once
+	closeFailSignal := func() { failOnce.Do(func() { close(failSignal) }) }
 
-	return func() {
-		select {
-		case <-stopCh:
-			// already stopped
-		default:
+	// gHeartbeatFailThreshold 의 read 를 lock 안에서 capture — Init (writer) 와의
+	// race 방지. 캡처 후 goroutine 에 값으로 전달되므로 더 이상 global 안 읽음.
+	gMu.RLock()
+	threshold := gHeartbeatFailThreshold
+	gMu.RUnlock()
+
+	go heartbeatLoop(serviceType, nodeId, addr, ver, ccuFn, stopCh, closeFailSignal, threshold)
+
+	// stop 의 전체 본문이 한 번만 실행 — defer chain 에서 같은 stop 이 outer/inner
+	// 양쪽에 걸려있어도 `unregister` Redis round-trip 이 한 번. select-default 만으로는
+	// close(stopCh) 만 dedup 됐는데 unregister 는 매번 실행돼 wasted call 됐다.
+	var stopOnce sync.Once
+	stop := func() {
+		stopOnce.Do(func() {
 			close(stopCh)
-		}
-		if err := unregister(serviceType, nodeId); err != nil {
-			log.Printf("[wredis] unregister failed (TTL fallback applies): service=%s nodeId=%d err=%v",
-				serviceType, nodeId, err)
-		}
-	}, nil
+			if err := unregister(serviceType, nodeId); err != nil {
+				log.Printf("[wredis] unregister failed (TTL fallback applies): service=%s nodeId=%d err=%v",
+					serviceType, nodeId, err)
+			}
+		})
+	}
+	return &FRegistration{Stop: stop, FailSignal: failSignal}, nil
 }
 
-func heartbeatLoop(serviceType string, nodeId int, addr, ver string, ccuFn func() int32, stopCh <-chan struct{}) {
+// fHeartbeatFailTracker — heartbeat write 결과를 연속 실패 횟수로 추적. 임계 도달
+// 시 closeFailSignal 한 번 호출. 분리된 struct 라 단위 테스트가 Redis 없이 정책
+// 검증 가능 (heartbeatLoop 의 Redis 라운드트립과 ticker 의존성 우회).
+//
+// 동시성: heartbeatLoop 의 단일 goroutine 에서만 호출. 외부 sync 없이 다중 writer
+// 가 호출하면 consecutive counter race — 그런 사용 패턴은 추가하지 말 것. close-
+// once 자체는 closeFailSignal 의 sync.Once 가 보장.
+type fHeartbeatFailTracker struct {
+	threshold       int
+	consecutive     int
+	closeFailSignal func()
+}
+
+func (t *fHeartbeatFailTracker) onSuccess() {
+	t.consecutive = 0
+}
+
+func (t *fHeartbeatFailTracker) onFailure() {
+	t.consecutive++
+	if t.threshold > 0 && t.consecutive >= t.threshold {
+		// FailSignal 한 번만 close — closeFailSignal 자체가 sync.Once 로 보호됨.
+		t.closeFailSignal()
+	}
+}
+
+func heartbeatLoop(serviceType string, nodeId int, addr, ver string, ccuFn func() int32, stopCh <-chan struct{}, closeFailSignal func(), threshold int) {
 	t := time.NewTicker(HeartbeatPeriod)
 	defer t.Stop()
+	tracker := &fHeartbeatFailTracker{
+		threshold:       threshold,
+		closeFailSignal: closeFailSignal,
+	}
 	for {
 		select {
 		case <-stopCh:
 			return
 		case <-t.C:
 			if err := writeEntry(serviceType, nodeId, addr, ver, ccuFn()); err != nil {
-				log.Printf("[wredis] heartbeat failed: service=%s nodeId=%d err=%v",
-					serviceType, nodeId, err)
+				tracker.onFailure()
+				log.Printf("[wredis] heartbeat failed: service=%s nodeId=%d consecutive=%d err=%v",
+					serviceType, nodeId, tracker.consecutive, err)
+			} else {
+				tracker.onSuccess()
 			}
 		}
 	}

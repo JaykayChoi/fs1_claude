@@ -3,6 +3,7 @@ package wredis
 import (
 	"context"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -39,11 +40,11 @@ func constCcuFn(v int32) func() int32 {
 func TestRegister_WritesEntry(t *testing.T) {
 	mr := setupRegistryTest(t)
 
-	stop, err := Register("lobbyd", 7, "127.0.0.1:9001", "v1.2.3", constCcuFn(42))
+	reg, err := Register("lobbyd", 7, "127.0.0.1:9001", "v1.2.3", constCcuFn(42))
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	defer stop()
+	defer reg.Stop()
 
 	key := "live:lobbyd:7"
 	if !mr.Exists(key) {
@@ -73,7 +74,7 @@ func TestRegister_WritesEntry(t *testing.T) {
 
 func TestRegister_StopUnregisters(t *testing.T) {
 	mr := setupRegistryTest(t)
-	stop, err := Register("lobbyd", 8, "127.0.0.1:9001", "v1", constCcuFn(0))
+	reg, err := Register("lobbyd", 8, "127.0.0.1:9001", "v1", constCcuFn(0))
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
@@ -82,7 +83,7 @@ func TestRegister_StopUnregisters(t *testing.T) {
 		t.Fatalf("entry %q should exist before stop", key)
 	}
 
-	stop()
+	reg.Stop()
 
 	if mr.Exists(key) {
 		t.Errorf("entry %q should be deleted after stop()", key)
@@ -100,22 +101,22 @@ func TestRegister_NotInit(t *testing.T) {
 func TestListLive_ReturnsLiveEntries(t *testing.T) {
 	setupRegistryTest(t)
 
-	stop1, err := Register("lobbyd", 1, "127.0.0.1:9001", "v1", constCcuFn(10))
+	reg1, err := Register("lobbyd", 1, "127.0.0.1:9001", "v1", constCcuFn(10))
 	if err != nil {
 		t.Fatalf("Register 1: %v", err)
 	}
-	defer stop1()
-	stop2, err := Register("lobbyd", 2, "127.0.0.1:9002", "v1", constCcuFn(20))
+	defer reg1.Stop()
+	reg2, err := Register("lobbyd", 2, "127.0.0.1:9002", "v1", constCcuFn(20))
 	if err != nil {
 		t.Fatalf("Register 2: %v", err)
 	}
-	defer stop2()
+	defer reg2.Stop()
 	// 다른 서비스 type 의 entry — 결과에 섞이면 안 됨.
-	stop3, err := Register("pushd", 99, "127.0.0.1:9999", "v1", constCcuFn(0))
+	reg3, err := Register("pushd", 99, "127.0.0.1:9999", "v1", constCcuFn(0))
 	if err != nil {
 		t.Fatalf("Register 3: %v", err)
 	}
-	defer stop3()
+	defer reg3.Stop()
 
 	got, err := ListLive("lobbyd")
 	if err != nil {
@@ -151,11 +152,11 @@ func TestListLive_FiltersStaleEntries(t *testing.T) {
 	mr := setupRegistryTest(t)
 
 	// Fresh entry: 정상 register.
-	stop, err := Register("lobbyd", 1, "127.0.0.1:9001", "v1", constCcuFn(0))
+	reg, err := Register("lobbyd", 1, "127.0.0.1:9001", "v1", constCcuFn(0))
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	defer stop()
+	defer reg.Stop()
 
 	// Stale entry: 직접 write 하되 lastHeartbeat 를 TTL 이전 시각으로.
 	staleTs := time.Now().Unix() - int64(RegistryTTL.Seconds()) - 5
@@ -203,8 +204,8 @@ func TestListLive_EmptyResult(t *testing.T) {
 
 func TestIsLive_Fresh(t *testing.T) {
 	setupRegistryTest(t)
-	stop, _ := Register("lobbyd", 5, "addr:1", "v", constCcuFn(0))
-	defer stop()
+	reg, _ := Register("lobbyd", 5, "addr:1", "v", constCcuFn(0))
+	defer reg.Stop()
 	alive, fromCache, ok := IsLive("lobbyd", 5)
 	if !alive {
 		t.Error("alive=false, want true (fresh entry)")
@@ -362,11 +363,11 @@ func TestKeyFor(t *testing.T) {
 // 로 TTL 시간을 advance.
 func TestRegistry_TTLExpiry_ViaMiniredis(t *testing.T) {
 	mr := setupRegistryTest(t)
-	stop, err := Register("lobbyd", 1, "a:1", "v", constCcuFn(0))
+	reg, err := Register("lobbyd", 1, "a:1", "v", constCcuFn(0))
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	defer stop()
+	defer reg.Stop()
 	if !mr.Exists("live:lobbyd:1") {
 		t.Fatal("entry should exist initially")
 	}
@@ -392,7 +393,7 @@ func TestRegistry_TTLExpiry_ViaMiniredis(t *testing.T) {
 func TestRegister_Overwrites(t *testing.T) {
 	mr := setupRegistryTest(t)
 
-	stop1, err := Register("lobbyd", 1, "first:9001", "v1", constCcuFn(0))
+	reg1, err := Register("lobbyd", 1, "first:9001", "v1", constCcuFn(0))
 	if err != nil {
 		t.Fatalf("Register 1: %v", err)
 	}
@@ -401,13 +402,13 @@ func TestRegister_Overwrites(t *testing.T) {
 	}
 
 	// 같은 slot 으로 재등록 (이전 stop 없이) — 덮어쓰기.
-	stop2, err := Register("lobbyd", 1, "second:9001", "v2", constCcuFn(0))
+	reg2, err := Register("lobbyd", 1, "second:9001", "v2", constCcuFn(0))
 	if err != nil {
 		t.Fatalf("Register 2: %v", err)
 	}
 	defer func() {
-		stop1()
-		stop2()
+		reg1.Stop()
+		reg2.Stop()
 	}()
 
 	if addr2 := mr.HGet("live:lobbyd:1", "addr"); addr2 != "second:9001" {
@@ -434,11 +435,11 @@ func TestWriteEntry_SetsExpiry(t *testing.T) {
 // GetNodeInfo: fresh entry — returns (info, true, nil) with parsed fields.
 func TestGetNodeInfo_Fresh(t *testing.T) {
 	setupRegistryTest(t)
-	stop, err := Register("lobbyd", 42, "10.0.0.7:9001", "v2.0", constCcuFn(123))
+	reg, err := Register("lobbyd", 42, "10.0.0.7:9001", "v2.0", constCcuFn(123))
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	defer stop()
+	defer reg.Stop()
 
 	info, ok, err := GetNodeInfo("lobbyd", 42)
 	if err != nil {
@@ -519,4 +520,101 @@ func TestWriteEntry_UsesValidContext(t *testing.T) {
 	// Should not panic regardless of how writeEntry uses ctx.
 	_ = writeEntry("lobbyd", 1, "a", "v", 0)
 	_ = context.Background() // suppress unused import warning if writeEntry inlines
+}
+
+// --- C3: heartbeat fail tracker 정책 단위 테스트 ---
+//
+// 임계 도달 시 closeFailSignal 가 정확히 한 번만 호출. 성공 한 번에 counter 리셋.
+// threshold=0 (disabled) 면 어떤 실패 수에도 호출 안 함. heartbeatLoop 의 Redis +
+// ticker 의존성 우회 — 정책만 검증.
+
+func newTestTracker(threshold int) (*fHeartbeatFailTracker, *int, *sync.Once) {
+	calls := 0
+	once := &sync.Once{}
+	t := &fHeartbeatFailTracker{
+		threshold: threshold,
+		closeFailSignal: func() {
+			once.Do(func() { calls++ })
+		},
+	}
+	return t, &calls, once
+}
+
+func TestHeartbeatFailTracker_ThresholdReached_CallsCloseOnce(t *testing.T) {
+	tracker, calls, _ := newTestTracker(3)
+	tracker.onFailure()
+	tracker.onFailure()
+	if *calls != 0 {
+		t.Errorf("close called too early: calls=%d after 2 failures (threshold=3)", *calls)
+	}
+	tracker.onFailure() // 3 번째 → 임계 도달.
+	if *calls != 1 {
+		t.Errorf("close calls=%d after threshold, want 1", *calls)
+	}
+}
+
+func TestHeartbeatFailTracker_SuccessResetsCounter(t *testing.T) {
+	// 2 fail + 1 success + 2 fail → no close (counter 가 0 으로 reset 됐어야 함).
+	tracker, calls, _ := newTestTracker(3)
+	tracker.onFailure()
+	tracker.onFailure()
+	tracker.onSuccess() // reset
+	tracker.onFailure()
+	tracker.onFailure()
+	if *calls != 0 {
+		t.Errorf("close called=%d, want 0 — counter 가 success 로 reset 됐어야 함", *calls)
+	}
+}
+
+func TestHeartbeatFailTracker_ContinuedFailures_NoDoubleClose(t *testing.T) {
+	// 임계 도달 후 추가 실패 — close 가 한 번만 호출 (sync.Once 보호).
+	tracker, calls, _ := newTestTracker(2)
+	tracker.onFailure()
+	tracker.onFailure() // 임계 도달.
+	tracker.onFailure()
+	tracker.onFailure()
+	tracker.onFailure()
+	if *calls != 1 {
+		t.Errorf("close calls=%d, want exactly 1 (no double-close)", *calls)
+	}
+}
+
+func TestHeartbeatFailTracker_ThresholdZero_Disabled(t *testing.T) {
+	// threshold=0 (disabled) → 어떤 실패 수에도 close 호출 안 함. pushd/gatewayd
+	// 의 opt-out 의미.
+	tracker, calls, _ := newTestTracker(0)
+	for range 10 {
+		tracker.onFailure()
+	}
+	if *calls != 0 {
+		t.Errorf("close calls=%d, want 0 (threshold=0 disabled)", *calls)
+	}
+}
+
+func TestHeartbeatFailTracker_NegativeThreshold_Disabled(t *testing.T) {
+	// 음수 threshold 도 disabled 와 동일 동작 — defensive (yml 오타 등).
+	tracker, calls, _ := newTestTracker(-1)
+	for range 5 {
+		tracker.onFailure()
+	}
+	if *calls != 0 {
+		t.Errorf("close calls=%d, want 0 (negative threshold ~ disabled)", *calls)
+	}
+}
+
+func TestRegister_FailSignal_NotClosedInitially(t *testing.T) {
+	// Register 직후 FailSignal 이 open 상태인지 확인. select-default 로 non-blocking.
+	setupRegistryTest(t)
+	reg, err := Register("lobbyd", 1, "addr:1", "v", constCcuFn(0))
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	defer reg.Stop()
+
+	select {
+	case <-reg.FailSignal:
+		t.Error("FailSignal closed immediately after Register — expected open")
+	default:
+		// good
+	}
 }

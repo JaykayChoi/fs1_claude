@@ -65,7 +65,7 @@ func main() {
 			chatAdvertise := wredis.BindToAdvertise(gconf.ChatSvcConfig.BindAddr)
 			notifyAdvertise := wredis.BindToAdvertise(gconf.NotiSvcConfig.BindAddr)
 
-			stopChat, chatErr := wredis.Register(
+			regChat, chatErr := wredis.Register(
 				wredis.ServiceTypePushd,
 				gconf.SqflakeNodeId,
 				chatAdvertise,
@@ -80,7 +80,7 @@ func main() {
 					"BindAddr", gconf.ChatSvcConfig.BindAddr, "AdvertiseAddr", chatAdvertise)
 			}
 
-			stopNotify, notifyErr := wredis.Register(
+			regNotify, notifyErr := wredis.Register(
 				wredis.ServiceTypePushdNotify,
 				gconf.SqflakeNodeId,
 				notifyAdvertise,
@@ -95,12 +95,14 @@ func main() {
 					"BindAddr", gconf.NotiSvcConfig.BindAddr, "AdvertiseAddr", notifyAdvertise)
 			}
 
+			// pushd 는 HeartbeatFailThreshold=0 (default) — FailSignal 사용 안 함.
+			// Redis 장애 시에도 self-shutdown 안 하고 운영자가 인지하도록 stderr log 만.
 			gWredisStop = func() {
-				if stopChat != nil {
-					stopChat()
+				if regChat != nil {
+					regChat.Stop()
 				}
-				if stopNotify != nil {
-					stopNotify()
+				if regNotify != nil {
+					regNotify.Stop()
 				}
 			}
 		}

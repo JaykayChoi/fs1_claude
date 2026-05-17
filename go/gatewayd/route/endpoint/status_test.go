@@ -57,11 +57,11 @@ func TestResolveDynamicUrl_FallbackWhenNoLiveNodes(t *testing.T) {
 
 func TestResolveDynamicUrl_ReturnsLiveNodeAddr(t *testing.T) {
 	setupWredisForTest(t)
-	stop, err := wredis.Register(testServiceType, 1, "10.0.0.5:9001", "v1.0", func() int32 { return 0 })
+	reg, err := wredis.Register(testServiceType, 1, "10.0.0.5:9001", "v1.0", func() int32 { return 0 })
 	if err != nil {
 		t.Fatalf("wredis.Register: %v", err)
 	}
-	defer stop()
+	defer reg.Stop()
 
 	got := resolveDynamicUrl(testServiceType, testStaticURL)
 	want := "http://10.0.0.5:9001"
@@ -74,16 +74,16 @@ func TestResolveDynamicUrl_PicksOneOfRegisteredLive(t *testing.T) {
 	// P2C 가 두 entry 중 하나를 선택. intn 미주입 — 어느 addr 든 registered 중
 	// 하나여야 한다. ccu 비교 자체의 결정성 검증은 다음 테스트.
 	setupWredisForTest(t)
-	stop1, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 100 })
+	reg1, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 100 })
 	if err != nil {
 		t.Fatalf("Register 1: %v", err)
 	}
-	defer stop1()
-	stop2, err := wredis.Register(testServiceType, 2, "10.0.0.2:9001", "v1", func() int32 { return 50 })
+	defer reg1.Stop()
+	reg2, err := wredis.Register(testServiceType, 2, "10.0.0.2:9001", "v1", func() int32 { return 50 })
 	if err != nil {
 		t.Fatalf("Register 2: %v", err)
 	}
-	defer stop2()
+	defer reg2.Stop()
 
 	got := resolveDynamicUrl(testServiceType, testStaticURL)
 	if got != "http://10.0.0.1:9001" && got != "http://10.0.0.2:9001" {
@@ -99,16 +99,16 @@ func TestResolveDynamicUrl_E2_PicksLowerCcuWithDeterministicIntn(t *testing.T) {
 	// 단, ListLive 의 반환 순서는 Redis SCAN 순서이며 결정적 아님 — 그래서 두
 	// nodes 의 ccu 가 항상 다른 값이라면 어느 순서로 와도 P2C 가 50 을 픽한다.
 	setupWredisForTest(t)
-	stop1, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 100 })
+	reg1, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 100 })
 	if err != nil {
 		t.Fatalf("Register 1: %v", err)
 	}
-	defer stop1()
-	stop2, err := wredis.Register(testServiceType, 2, "10.0.0.2:9001", "v1", func() int32 { return 50 })
+	defer reg1.Stop()
+	reg2, err := wredis.Register(testServiceType, 2, "10.0.0.2:9001", "v1", func() int32 { return 50 })
 	if err != nil {
 		t.Fatalf("Register 2: %v", err)
 	}
-	defer stop2()
+	defer reg2.Stop()
 
 	// intn=0,0 → P2C 가 nodes[0] 와 nodes[1] 둘 다 sample → 둘의 ccu 비교 → 50 우승.
 	// 두 nodes 의 ccu 가 unique 라 ListLive 의 순서와 무관하게 50 (= NodeId 2) 이 픽됨.
@@ -125,11 +125,11 @@ func TestResolveDynamicUrl_E2_PicksLowerCcuWithDeterministicIntn(t *testing.T) {
 func TestResolveDynamicUrl_IndependentServiceTypes(t *testing.T) {
 	// "lobbyd" 등록 — "pushd" 조회는 여전히 fallback 이어야 한다.
 	setupWredisForTest(t)
-	stop, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 0 })
+	reg, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 0 })
 	if err != nil {
 		t.Fatalf("Register lobbyd: %v", err)
 	}
-	defer stop()
+	defer reg.Stop()
 
 	if got := resolveDynamicUrl(testServiceType, testStaticURL); got != "http://10.0.0.1:9001" {
 		t.Errorf("lobbyd resolve got %q, want dynamic", got)
@@ -143,11 +143,11 @@ func TestResolveDynamicUrl_PrependsHttpScheme(t *testing.T) {
 	// addr 는 "host:port" 형태로 저장됨 (scheme 없음). resolveDynamicUrl 이
 	// "http://" 를 prepend 해 완전 URL 반환. 스킴 누락 회귀 방지.
 	setupWredisForTest(t)
-	stop, err := wredis.Register(testServiceType, 7, "lobbyd-host.internal:9001", "v1", func() int32 { return 0 })
+	reg, err := wredis.Register(testServiceType, 7, "lobbyd-host.internal:9001", "v1", func() int32 { return 0 })
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	defer stop()
+	defer reg.Stop()
 
 	got := resolveDynamicUrl(testServiceType, testStaticURL)
 	want := "http://lobbyd-host.internal:9001"

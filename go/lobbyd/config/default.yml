@@ -82,6 +82,7 @@ wredis:     # world redis https://pkg.go.dev/github.com/redis/go-redis/v9#Option
   password: ""            # default no password
   db: 0                   # default db
   poolSize: 0             # if 0, default is 10 * runtime.GOMAXPROCS
+  heartbeatFailThreshold: 3  # C3: 연속 실패 N회 도달 시 lobbyd self-shutdown 트리거. 0=disabled
 
 pushd:
   enabled: true

@@ -26,6 +26,7 @@ import (
 
 	"net/http"
 	_ "net/http/pprof"
+	"os"
 )
 
 // Phase A-full: kick subscriber goroutine cancel.
@@ -33,6 +34,11 @@ var gKickSubscriberCancel context.CancelFunc
 
 // Phase A0: wredis Register stop function, captured at boot, invoked on shutdown.
 var gWredisStop func()
+
+// C3: heartbeat-fail watcher goroutine 종료 signal — graceful shutdown 시 close
+// 해서 goroutine 회수. threshold=0 (FailSignal 영구 open) 환경에서 in-process
+// 재시작 시 goroutine leak 방지.
+var gWredisFailWatchStop chan struct{}
 
 func main() {
 	gconf.InitBeforeApp()
@@ -84,9 +90,10 @@ func initToServe() {
 	// register this lobbyd so gatewayd's /endpoint/status can return its URL.
 	if gconf.WredisConfig.Addr != "" {
 		wredisCfg := &wredis.FConfig{
-			Addr:     gconf.WredisConfig.Addr,
-			Password: gconf.WredisConfig.Password,
-			DB:       gconf.WredisConfig.Db,
+			Addr:                   gconf.WredisConfig.Addr,
+			Password:               gconf.WredisConfig.Password,
+			DB:                     gconf.WredisConfig.Db,
+			HeartbeatFailThreshold: gconf.WredisConfig.HeartbeatFailThreshold,
 		}
 		if err := wredis.Init(wredisCfg); err != nil {
 			zapper.Error("wredis.Init failed — running without registry", "Error", err)
@@ -101,7 +108,7 @@ func initToServe() {
 			// Codex #2: bind ":9001" 같은 host-less addr 를 registry 에 그대로 넣으면
 			// 외부 클라가 도달 못 함. BindToAdvertise 가 ":port" 면 hostname prepend.
 			advertiseAddr := wredis.BindToAdvertise(gconf.UserBindAddr)
-			stop, regErr := wredis.Register(
+			reg, regErr := wredis.Register(
 				wredis.ServiceTypeLobbyd,
 				gconf.SqflakeNodeId,
 				advertiseAddr,
@@ -112,10 +119,30 @@ func initToServe() {
 				zapper.Error("wredis.Register failed — gatewayd P2C will skip this node",
 					"NodeId", gconf.SqflakeNodeId, "Error", regErr)
 			} else {
-				gWredisStop = stop
+				gWredisStop = reg.Stop
 				zapper.Info("wredis registered",
 					"Service", wredis.ServiceTypeLobbyd, "NodeId", gconf.SqflakeNodeId,
 					"BindAddr", gconf.UserBindAddr, "AdvertiseAddr", advertiseAddr)
+
+				// C3: heartbeat 연속 실패 (gconf.WredisConfig.HeartbeatFailThreshold)
+				// 시 self-signal SIGINT 보내 graceful shutdown 트리거. websvc 의 기존
+				// signal handler 가 받아 routine shutdown 흐름을 그대로 탐 — 별도
+				// shutdown path 없이 단일 경로 유지. threshold=0 면 FailSignal close
+				// 안 됨 → 이 goroutine 은 gWredisFailWatchStop 으로 graceful exit.
+				gWredisFailWatchStop = make(chan struct{})
+				go func(failSignal <-chan struct{}, stopCh <-chan struct{}) {
+					select {
+					case <-failSignal:
+						zapper.Error("wredis heartbeat fail threshold reached — initiating graceful self-shutdown",
+							"NodeId", gconf.SqflakeNodeId,
+							"Threshold", gconf.WredisConfig.HeartbeatFailThreshold)
+						if p, err := os.FindProcess(os.Getpid()); err == nil {
+							_ = p.Signal(os.Interrupt)
+						}
+					case <-stopCh:
+						// graceful shutdown 경로 — goroutine 회수.
+					}
+				}(reg.FailSignal, gWredisFailWatchStop)
 			}
 		}
 	}
@@ -145,8 +172,15 @@ func cleanupAfterServe() {
 	world.Shutdown()
 	aid.Shutdown()
 	social.Shutdown()
+	// 순서: heartbeat goroutine 먼저 종료 (gWredisStop) → fail-watch goroutine 회수
+	// (gWredisFailWatchStop close). 반대 순서면 heartbeat 가 마지막 한 번 write
+	// 실패 시 closeFailSignal 가 fire 하고 그 사이 fail-watch 가 이미 stop 받고
+	// 종료 — error log "heartbeat fail threshold reached" 가 spurious 하게 찍힘.
 	if gWredisStop != nil {
 		gWredisStop() // unregister + stop heartbeat goroutine
+	}
+	if gWredisFailWatchStop != nil {
+		close(gWredisFailWatchStop) // C3 self-shutdown goroutine release
 	}
 	// Phase A-full: kick subscriber 종료 — wredis.Close 보다 먼저 cancel 해야
 	// Subscribe 의 ReceiveMessage 가 ctx done 으로 깔끔히 빠진다.
