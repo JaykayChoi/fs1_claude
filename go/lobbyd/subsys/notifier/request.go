@@ -95,12 +95,14 @@ func pickFirstLivePushd() (addr string, nodeId int, err error) {
 	return nodes[0].Addr, nodes[0].NodeId, nil
 }
 
+// FS1-G1: signature changed in Phase G1 — 6th arg `pushdNodeId int` 추가됨.
+// Pre-G1 의 5-arg form (pushdNodeId 없음, 단일 정적 pushd addr 사용) 은 multi-
+// pushd 라우팅 못 함. dormant caller (route/user/profile.go, social/guild/*) 복원
+// 시 P2C 선택한 pushdNodeId 를 호출처에서 결정해 넘겨야 한다.
+//
 // RegisterUser — Phase G G2 의 register_chat 핸들러가 P2C 선택한 pushdNodeId 를
 // 전달. notifier 는 addr 변환 후 RPC. 성공/실패는 caller 가 처리하고, 성공 시
 // 후속으로 wdb.SetUserLastPushdId 가 호출되어 ownership 이 DB 에 기록된다.
-//
-// Pre-G state 는 5-arg (pushdNodeId 없음, 단일 정적 pushd addr 사용). G1 의
-// signature breaking change.
 func RegisterUser(userId cms.FUserId, name string, sessionId uint64,
 	regServer *co.FRegServer, guildId cms.FGuildId, pushdNodeId int,
 ) error {
@@ -118,6 +120,11 @@ func RegisterUser(userId cms.FUserId, name string, sessionId uint64,
 	return request(addr, "/register", packet, onRegisterUser)
 }
 
+// FS1-G1: signature changed in Phase G1 — `userId` 단일 인자 → `(accountId,
+// serverId, sessionId)` 3-tuple. DB-routed lookup (last_pushd_id) 가 (accountId,
+// serverId) 키 기반이라 caller 가 두 식별자를 모두 알아야 한다. dormant caller
+// 복원 시 s.AccountId() + s.ServerId() + s.NumId() 전달.
+//
 // UnregisterUser — graceful logout 경로. DB 의 users.last_pushd_id 로 user 가
 // 어느 pushd 에 등록돼 있었는지 확인 → 그 pushd 에 /unregister RPC → 성공 시 DB
 // last_pushd_id 0 으로 reset.

@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fs1/cms"
 	"fs1/common/wredis"
@@ -63,6 +64,15 @@ func swapKickFns(t *testing.T,
 	})
 }
 
+// swapKickNonce 가 nonce 생성을 결정적 값으로 교체. cross-talk / 매칭 테스트에서
+// 발신자 nonce 를 알아야 ack 를 일치/불일치시킬 수 있음.
+func swapKickNonce(t *testing.T, nonce string) {
+	t.Helper()
+	orig := fnGenerateNonce
+	fnGenerateNonce = func() string { return nonce }
+	t.Cleanup(func() { fnGenerateNonce = orig })
+}
+
 func TestHandleKickMessage_InvalidJSON_NoCalls(t *testing.T) {
 	var anyCall atomic.Bool
 	swapKickFns(t,
@@ -109,6 +119,7 @@ func TestHandleKickMessage_HappyPath_KickoutAndAck(t *testing.T) {
 	var kickoutAcc atomic.Int64
 	var kickoutReason atomic.Int32
 	var ackChannel atomic.Value
+	var ackPayload atomic.Value
 	swapKickFns(t,
 		func(cms.FAccountId) bool { return true },
 		func(a cms.FAccountId, r ELogoutReason) error {
@@ -118,10 +129,11 @@ func TestHandleKickMessage_HappyPath_KickoutAndAck(t *testing.T) {
 		},
 		func(ch, payload string) error {
 			ackChannel.Store(ch)
+			ackPayload.Store(payload)
 			return nil
 		},
 	)
-	handleKickMessage(`{"accountId":777,"fromNode":99,"reason":"duplicate"}`)
+	handleKickMessage(`{"accountId":777,"fromNode":99,"reason":"duplicate","nonce":"abc-1"}`)
 	if got := kickoutAcc.Load(); got != 777 {
 		t.Errorf("Kickout accountId=%d, want 777", got)
 	}
@@ -130,6 +142,29 @@ func TestHandleKickMessage_HappyPath_KickoutAndAck(t *testing.T) {
 	}
 	if got, _ := ackChannel.Load().(string); got != "kick:confirmed:777" {
 		t.Errorf("ack channel=%q, want kick:confirmed:777", got)
+	}
+	// ack 가 request 의 nonce 를 echo 해야 함 — cross-talk 방지의 핵심.
+	if got, _ := ackPayload.Load().(string); got != `{"ok":true,"nonce":"abc-1"}` {
+		t.Errorf("ack payload=%q, want {\"ok\":true,\"nonce\":\"abc-1\"}", got)
+	}
+}
+
+func TestHandleKickMessage_LegacyRequestNoNonce_AckHasEmptyNonce(t *testing.T) {
+	// 구버전 발신자가 Nonce 없이 보낸 요청 — ack 도 Nonce="" 로 echo.
+	// 구버전 발신자는 message-arrived 만 보고 success 판단 (Channel() 만 listen)
+	// 하므로 호환됨.
+	var ackPayload atomic.Value
+	swapKickFns(t,
+		func(cms.FAccountId) bool { return true },
+		func(cms.FAccountId, ELogoutReason) error { return nil },
+		func(ch, payload string) error {
+			ackPayload.Store(payload)
+			return nil
+		},
+	)
+	handleKickMessage(`{"accountId":1,"fromNode":99,"reason":"duplicate"}`)
+	if got, _ := ackPayload.Load().(string); got != `{"ok":true,"nonce":""}` {
+		t.Errorf("ack payload=%q, want {\"ok\":true,\"nonce\":\"\"}", got)
 	}
 }
 
@@ -148,8 +183,9 @@ func TestHandleKickMessage_KickoutError_NoAck(t *testing.T) {
 
 func TestKickPrevLobbydAndWait_PeerAcks(t *testing.T) {
 	setupWredisForTest(t)
+	swapKickNonce(t, "test-nonce-1")
 
-	// Background goroutine 이 ChannelLobbydKick 을 듣고 즉시 ack publish.
+	// Background goroutine 이 ChannelLobbydKick 을 듣고 ack 를 매칭 nonce 와 함께 echo.
 	go func() {
 		c := wredis.Client().(*redis.Client)
 		ps := c.Subscribe(t.Context(), wredis.ChannelLobbydKick)
@@ -160,12 +196,14 @@ func TestKickPrevLobbydAndWait_PeerAcks(t *testing.T) {
 		if err != nil {
 			return
 		}
-		_ = msg // payload 검증은 별도 — 여기서는 ack 만.
+		// 발신자의 nonce 를 read 해서 echo. 실제 운영의 handleKickMessage 동작 재현.
+		var req FKickReq
+		_ = json.Unmarshal([]byte(msg.Payload), &req)
 		// Give the caller a microsecond to set up its own subscription before
-		// we publish — KickPrevLobbydAndWait subscribes BEFORE publish so this
-		// race is technically protected, but small sleep makes timing robust.
+		// we publish. small sleep makes timing robust.
 		time.Sleep(50 * time.Millisecond)
-		_ = wredis.Publish(wredis.ChannelKickConfirmed(123), `{"ok":true}`)
+		ackPayload, _ := json.Marshal(FKickAck{Ok: true, Nonce: req.Nonce})
+		_ = wredis.Publish(wredis.ChannelKickConfirmed(123), string(ackPayload))
 	}()
 
 	// peer goroutine 의 subscribe 가 ready 까지 대기 (miniredis race 방지).
@@ -177,7 +215,86 @@ func TestKickPrevLobbydAndWait_PeerAcks(t *testing.T) {
 
 	acked := KickPrevLobbydAndWait(cms.FAccountId(123), 99)
 	if !acked {
-		t.Error("KickPrevLobbydAndWait should return true after peer acks")
+		t.Error("KickPrevLobbydAndWait should return true after peer acks with matching nonce")
+	}
+}
+
+func TestKickPrevLobbydAndWait_IgnoresCrossTalkAckThenAcceptsMatching(t *testing.T) {
+	// Cross-talk 회귀 가드: 두 번의 ack 가 들어오는데 첫 번째는 다른 발신자 것
+	// (nonce 불일치), 두 번째는 우리 것 (일치). 발신자는 첫 ack 를 ignore 하고
+	// 두 번째에 반응해야 한다. nonce 가드 없으면 첫 ack 에 잘못 success 반환.
+	setupWredisForTest(t)
+	swapKickNonce(t, "mine-1")
+
+	go func() {
+		c := wredis.Client().(*redis.Client)
+		ps := c.Subscribe(t.Context(), wredis.ChannelLobbydKick)
+		defer ps.Close()
+		_, _ = ps.Receive(t.Context())
+		_, _ = ps.ReceiveMessage(t.Context())
+		time.Sleep(50 * time.Millisecond)
+		// 다른 발신자 nonce 의 ack — KickPrevLobbydAndWait 가 이걸 ignore 해야 한다.
+		otherAck, _ := json.Marshal(FKickAck{Ok: true, Nonce: "other-9"})
+		_ = wredis.Publish(wredis.ChannelKickConfirmed(456), string(otherAck))
+		// 잠시 후 매칭 ack.
+		time.Sleep(50 * time.Millisecond)
+		myAck, _ := json.Marshal(FKickAck{Ok: true, Nonce: "mine-1"})
+		_ = wredis.Publish(wredis.ChannelKickConfirmed(456), string(myAck))
+	}()
+	time.Sleep(100 * time.Millisecond)
+
+	origTimeout := kickWaitTimeout
+	kickWaitTimeout = 2 * time.Second
+	t.Cleanup(func() { kickWaitTimeout = origTimeout })
+
+	t0 := time.Now()
+	acked := KickPrevLobbydAndWait(cms.FAccountId(456), 99)
+	dur := time.Since(t0)
+	if !acked {
+		t.Error("KickPrevLobbydAndWait should return true when matching ack eventually arrives")
+	}
+	// timeout 이 loop 안에서 reset 되면 안 됨 — 매칭 ack 도착 시간이 발신부터 ~150ms.
+	// 따라서 dur 가 200ms 이내여야 함 (timeout 으로 종료된 게 아니라 ack 매칭으로 종료).
+	if dur > 500*time.Millisecond {
+		t.Errorf("dur=%v, want < 500ms (ack matching, not timeout)", dur)
+	}
+}
+
+func TestKickPrevLobbydAndWait_OnlyCrossTalkAckThenTimeout(t *testing.T) {
+	// Cross-talk-only: 다른 nonce 의 ack 만 도착. 발신자는 모두 ignore 하고
+	// timeout 으로 false 반환. timeout 이 loop 밖에 있어 첫 비매칭 ack 가 timer
+	// 를 reset 하지 않는다 — 정확히 kickWaitTimeout 만큼만 기다린 뒤 종료.
+	setupWredisForTest(t)
+	swapKickNonce(t, "mine-2")
+
+	go func() {
+		c := wredis.Client().(*redis.Client)
+		ps := c.Subscribe(t.Context(), wredis.ChannelLobbydKick)
+		defer ps.Close()
+		_, _ = ps.Receive(t.Context())
+		_, _ = ps.ReceiveMessage(t.Context())
+		// 비매칭 ack 를 짧은 간격으로 3개.
+		for range 3 {
+			time.Sleep(30 * time.Millisecond)
+			ackPayload, _ := json.Marshal(FKickAck{Ok: true, Nonce: "other-x"})
+			_ = wredis.Publish(wredis.ChannelKickConfirmed(789), string(ackPayload))
+		}
+	}()
+	time.Sleep(100 * time.Millisecond)
+
+	origTimeout := kickWaitTimeout
+	kickWaitTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { kickWaitTimeout = origTimeout })
+
+	t0 := time.Now()
+	acked := KickPrevLobbydAndWait(cms.FAccountId(789), 99)
+	dur := time.Since(t0)
+	if acked {
+		t.Error("KickPrevLobbydAndWait should return false when only cross-talk acks arrive")
+	}
+	// dur 가 kickWaitTimeout 근처여야 — timeout reset bug 가 있다면 더 길어진다.
+	if dur > kickWaitTimeout+200*time.Millisecond {
+		t.Errorf("dur=%v, want ~%v (timeout must not reset on non-matching acks)", dur, kickWaitTimeout)
 	}
 }
 
@@ -280,11 +397,12 @@ func TestEndToEnd_KickSubscriber_ReceivesAndAcks(t *testing.T) {
 		t.Fatal("Kickout was not called within 2s — subscriber did not receive kick")
 	}
 
-	// ack 가 ChannelKickConfirmed 로 publish 되었는지 확인.
+	// ack 가 ChannelKickConfirmed 로 publish 되었는지 확인. 이 테스트는 발신자
+	// nonce 없이 publish 했으므로 ack 의 nonce 도 빈 문자열로 echo 된다.
 	select {
 	case ackMsg := <-ackSub.Channel():
-		if ackMsg.Payload != `{"ok":true}` {
-			t.Errorf("ack payload=%q, want {\"ok\":true}", ackMsg.Payload)
+		if ackMsg.Payload != `{"ok":true,"nonce":""}` {
+			t.Errorf("ack payload=%q, want {\"ok\":true,\"nonce\":\"\"}", ackMsg.Payload)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("ack was not published within 2s")

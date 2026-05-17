@@ -7,6 +7,8 @@ import (
 	"fs1/common/wredis"
 	"fs1/common/zapper"
 	"fs1/lobbyd/gconf"
+	"strconv"
+	"sync/atomic"
 	"time"
 )
 
@@ -33,10 +35,29 @@ var kickWaitTimeout = 3 * time.Second
 //     완결성을 ack 대기로 막지 않음 — prev 의 세션은 idle timer 가 정리).
 
 // FKickReq 가 ChannelLobbydKick 의 payload 스키마.
+//
+// Nonce 는 발신자가 생성한 correlation-id. 동시에 여러 lobbyd 가 같은 accountId
+// 에 대해 kick 요청을 보내면 `ChannelKickConfirmed(accountId)` 가 모든 발신자에
+// 의해 공유 구독되어 ack cross-talk 가 발생한다 (다른 발신자의 kick 에 대한 ack
+// 를 자기 것으로 오인). Nonce 가 "내 kick 의 ack 만 받아들임" 보장.
 type FKickReq struct {
 	AccountId int64  `json:"accountId"`
 	FromNode  int    `json:"fromNode"`
 	Reason    string `json:"reason"`
+	Nonce     string `json:"nonce"`
+}
+
+// FKickAck 가 ChannelKickConfirmed 의 payload 스키마. 처리자가 받은 FKickReq 의
+// Nonce 를 그대로 echo — 발신자가 자기 nonce 와 비교하여 매칭 ack 만 accept.
+//
+// 롤링 deploy 호환: 구버전 lobbyd 가 `{"ok":true}` (Nonce 미포함) 으로 ack 하면
+// 신버전 발신자의 Unmarshal 은 성공하지만 ack.Nonce == "" 라 발신자 nonce 와
+// 불일치 → 발신자는 timeout 처리. 신버전 처리자가 구버전 FKickReq (Nonce="")
+// 받으면 ack 의 Nonce 도 "" — 구버전 발신자는 message-arrived 만 보고 success
+// 판단 (기존 동작). 즉 신→구 방향은 timeout, 구→신 방향은 정상.
+type FKickAck struct {
+	Ok    bool   `json:"ok"`
+	Nonce string `json:"nonce"`
 }
 
 // 진행 흐름 식별용 — fmt.Sprintf 회피 + lint-friendly.
@@ -107,10 +128,12 @@ func KickPrevLobbydAndWait(accountId cms.FAccountId, prevNodeId int) (acked bool
 	}
 	defer ps.Close()
 
+	nonce := fnGenerateNonce()
 	payload, _ := json.Marshal(FKickReq{
 		AccountId: int64(accountId),
 		FromNode:  gconf.SqflakeNodeId,
 		Reason:    KickReasonDuplicate,
+		Nonce:     nonce,
 	})
 	if err := fnPublish(wredis.ChannelLobbydKick, string(payload)); err != nil {
 		zapper.Warn("KickPrevLobbydAndWait: Publish failed",
@@ -118,25 +141,60 @@ func KickPrevLobbydAndWait(accountId cms.FAccountId, prevNodeId int) (acked bool
 		return false
 	}
 
+	// ack loop: 매칭 nonce 가 올 때까지 받음. timeout 은 loop 밖에서 한 번만 set —
+	// 매칭 안 되는 ack 가 들어와도 timer reset 되지 않아 전체 대기 한도는 그대로.
 	// go-redis 의 PubSub.ReceiveMessage(ctx) 가 ctx-deadline 을 항상 지키지 않아
-	// (특히 miniredis 환경) Channel() + time.After 패턴으로 timeout 처리.
-	select {
-	case <-ps.Channel():
-		return true
-	case <-time.After(kickWaitTimeout):
-		zapper.Warn("KickPrevLobbydAndWait: ack timeout — prev session may persist briefly",
-			"AccountId", int(accountId), "PrevNodeId", prevNodeId)
-		return false
+	// (특히 miniredis 환경) Channel() + Timer 패턴으로 timeout 처리.
+	// time.NewTimer + defer Stop — 매칭 ack 로 빨리 빠질 때 leftover timer goroutine
+	// 즉시 회수 (login hot path 라 leak 방지).
+	deadlineTimer := time.NewTimer(kickWaitTimeout)
+	defer deadlineTimer.Stop()
+	for {
+		select {
+		case msg, ok := <-ps.Channel():
+			if !ok {
+				return false
+			}
+			var ack FKickAck
+			if err := json.Unmarshal([]byte(msg.Payload), &ack); err != nil {
+				zapper.Warn("KickPrevLobbydAndWait: ack unmarshal failed",
+					"AccountId", int(accountId), "Payload", msg.Payload, "Error", err)
+				continue
+			}
+			if ack.Nonce != nonce {
+				// 다른 발신자의 kick 에 대한 ack (cross-talk). 계속 대기.
+				continue
+			}
+			return true
+		case <-deadlineTimer.C:
+			zapper.Warn("KickPrevLobbydAndWait: ack timeout — prev session may persist briefly",
+				"AccountId", int(accountId), "PrevNodeId", prevNodeId)
+			return false
+		}
 	}
+}
+
+// generateKickNonce — 프로세스 내에서 충돌 없는 correlation-id 생성. 형식:
+// `{nodeId}-{nano}-{seq}` 로 노드 간 + 프로세스 재시작 충돌도 회피. 같은 ns 에 두
+// goroutine 의 atomic.Int64 seq 가 distinct 값을 보장. SqflakeNodeId 가 0 (미설정)
+// 이어도 nano+seq 만으로 단일 프로세스 안에서는 unique — 운영 환경 노드 ID 충돌 시
+// 무한 같은 ns 재시작 같은 극단 케이스에서만 잠재적 충돌.
+var kickNonceSeq atomic.Int64
+
+func generateKickNonce() string {
+	return strconv.Itoa(gconf.SqflakeNodeId) + "-" +
+		strconv.FormatInt(time.Now().UnixNano(), 10) + "-" +
+		strconv.FormatInt(kickNonceSeq.Add(1), 10)
 }
 
 // Test seam — KickPrevLobbydAndWait + handleKickMessage 의 외부 호출을 fake 로
 // 교체 가능. 단위 테스트가 wredis / gManager 없이 동작 검증.
 var (
-	fnSubscribe = wredis.Subscribe
-	fnPublish   = wredis.Publish
-	fnIsOnline  = IsOnline
-	fnKickout   = Kickout
+	fnSubscribe     = wredis.Subscribe
+	fnPublish       = wredis.Publish
+	fnIsOnline      = IsOnline
+	fnKickout       = Kickout
+	fnGenerateNonce = generateKickNonce
 )
 
 // handleKickMessage 가 단일 kick 요청을 처리. 외부에서 호출 가능 — 단위
@@ -162,7 +220,10 @@ func handleKickMessage(payload string) {
 		// ack 를 보내지 않음 — 요청자는 timeout 으로 처리.
 		return
 	}
-	if err := fnPublish(wredis.ChannelKickConfirmed(req.AccountId), `{"ok":true}`); err != nil {
+	// ack 에 request 의 Nonce 를 echo — cross-talk 방지. 구버전 발신자 (Nonce="")
+	// 가 보낸 요청은 ack 의 Nonce 도 "" 가 되어 구버전 발신자 호환 유지.
+	ackPayload, _ := json.Marshal(FKickAck{Ok: true, Nonce: req.Nonce})
+	if err := fnPublish(wredis.ChannelKickConfirmed(req.AccountId), string(ackPayload)); err != nil {
 		zapper.Warn("Kick: ack publish failed (best-effort)",
 			"AccountId", req.AccountId, "Error", err)
 	}
