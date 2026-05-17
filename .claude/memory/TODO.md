@@ -111,6 +111,10 @@ Walking-skeleton 진행 중 lobbyd 일부 caller (GM / 프로필 / 길드 시스
   caller: `go/lobbyd/route/gm/gm_handler.go` 의 `SendGmBroadcasting`, `go/lobbyd/social/guild/guild_status.go` 의 `SendAssumeGuildMaster`. caller restore 시 broadcast 채널 전략 (per-server vs all-servers) 확정 + RPC → Pub/Sub 일관화 + 엔드포인트 제거. 단독 진행 시 caller restore 때 다시 엔드포인트 추가해야 하므로 묶어서.
 - **notifier per-user 라우팅 활성화**
   `ChangeProfile` / `JoinGuildChannel` / `LeaveGuildChannel` 가 현재 `pickFirstLivePushd` 사용. caller (profile / guild) restore 시 `wdb.GetLastPushdIdByUserId` 추가 + per-user 라우팅 전환. `// FS1-G1:` 마커로 callsite 안내됨.
+- **통합 테스트 D2 / D3** — `go/integration/d_dormant_deferred_test.go` 가 `t.Skip` stub 으로 등록되어 있다. caller restore 사이클에 같이 land 할 것:
+  - [ ] `d_dormant_deferred_test.go` stub 파일 삭제
+  - [ ] D2 dynamic per-user ref-count: 2 user 길드 동시 가입 시 `chat:guild:{G}` ref=2→1→0, 0 일 때 unsubscribe — `PUBSUB CHANNELS chat:guild:*` exact-set + 메시지 도달 검증
+  - [ ] D3 cross-pushd broadcast fan-out: 2 pushd 모두 `serverIds:[1]` 일 때 `SendItemBroadcasting` 양쪽 모두 도달 — 봇 long-poll chat fetch 통해 확인
 
 ## Architecture / DI
 
@@ -125,6 +129,7 @@ Items required before launching the multi-lobbyd/multi-pushd deployment. Functio
 - **Sentinel support in `common/wredis`**: current `FConfig` is single-mode only. Add `SentinelAddrs []string` + `MasterName string`; switch to `redis.NewFailoverClient`. Without this, Redis is a single point of failure for service discovery + Pub/Sub kick + heartbeat registry.
 - **Last-known-good cache for `ListLive`/`GetNodeInfo`**: Phase A-full plan. When Redis SCAN/HGETALL fails, return the most recent successful result (in-memory, TTL-bounded) instead of empty. Same-TTL cache shared between `ListLive` callers so the view stays consistent during a brief Redis outage. Caller already falls back to static URL on empty, so this only matters during partial outages where the registry has data but Redis is briefly unreachable.
 - **`wredis.AcquireNodeId(serviceType)` slot lease**: replaces `gconf.SqflakeNodeId` static config. Lobbyd/pushd contend for a Redis slot (e.g. `lease:lobbyd:1..1024`) with TTL refresh; on lost lease (EXPIRE returns false), the process triggers graceful self-shutdown. Prevents nodeId collision from operator misconfiguration that would corrupt sqflake-generated IDs.
+- **`wredis.FConfig` per-call ReadTimeout / WriteTimeout**: current `wredis.Init` builds `redis.NewClient(&redis.Options{Addr, Password, DB})` without per-command timeouts. When the Redis container freezes (e.g. `docker pause`, network partition with TCP keepalive still alive), `ListLive` / `HGet` / `HSet` block indefinitely instead of returning an error, so the last-known-good cache fallback in `GetNodeInfo` / `ListLive` never executes and lobbyd's `HeartbeatFailThreshold` tracker cannot count failures. Add `ReadTimeout` (~1s) + `WriteTimeout` (~1s) to `FConfig` and forward to `redis.Options`. **Prereq for integration scenarios F1 (brief Redis outage cache absorption), F2 (lobbyd self-shutdown on sustained outage), F3 (pushd opt-out)** which are currently `t.Skip` stubs in `go/integration/f_redis_outage_test.go`. After timeout lands, delete that stub file and add real F1/F2/F3 implementations.
 
 ### Pushd per-environment yml (`serverIds` roster)
 
