@@ -46,6 +46,10 @@ var PrefCacheTimeout time.Duration
 var PrefCacheMaxEntries int
 var SqflakeNodeId int
 var WredisConfig wredis.FConfig
+
+// Phase D5: idle 한 FPushSession 정리. 운영자가 yml 에서 조정 가능.
+var PushdIdleTimeoutSec int      // default 300 (= 5분 무활동)
+var PushdIdleReaperPeriodSec int // default 60 (= 1분 마다 점검)
 var GlobalAntiSpamLog []config.FAntiSpamEntry
 var SessionAntiSpamLog []config.FAntiSpamEntry
 
@@ -111,6 +115,16 @@ func InitAfterApp() error {
 
 	// For Id generator
 	SqflakeNodeId = config.GetInt("sqflake.nodeId")
+
+	// Phase D5: pushd idle reaper. yml 누락 시 default fallback.
+	PushdIdleTimeoutSec = config.GetInt("idle.timeoutSec")
+	if PushdIdleTimeoutSec == 0 {
+		PushdIdleTimeoutSec = 300
+	}
+	PushdIdleReaperPeriodSec = config.GetInt("idle.reaperPeriodSec")
+	if PushdIdleReaperPeriodSec == 0 {
+		PushdIdleReaperPeriodSec = 60
+	}
 
 	// Word filter
 	BlockedTextPath = config.GetString("wordFilter.blockedTextPath")

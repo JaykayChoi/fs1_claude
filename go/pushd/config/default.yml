@@ -59,5 +59,13 @@ wredis:
   password: ""
   db: 0
 
+# Phase D5: idle 한 FPushSession 정리 (메모리/구독 누수 방지).
+#   timeoutSec — 이 시간 동안 활동(OnConnected/GetMessages/WriteMessage) 없으면 unregister.
+#   reaperPeriodSec — 점검 주기.
+# 0 또는 누락 시 코드 default (300 / 60) 적용.
+idle:
+  timeoutSec: 300
+  reaperPeriodSec: 60
+
 wordFilter:
   blockedTextPath: "../cms/data/BlockedText.csv"

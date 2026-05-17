@@ -52,6 +52,15 @@ type FPushSession struct {
 	// Connection status
 	open atomic.Bool
 
+	// Phase D5: 마지막 *클라이언트 활동* 시각 (unix sec). idle reaper 가 비교용.
+	// 갱신 경로는 클라가 직접 트리거한 호출만:
+	//   - OnConnected (handleStatus 호출 시점)
+	//   - GetMessages (long-poll fetch 진입)
+	// WriteMessage 는 서버→클라 push 라 client liveness 의 신호가 *아니다* —
+	// BroadcastSystemMsg 같은 서버 push 가 모든 session 의 last 를 refresh 하면
+	// disconnected session 이 영원히 idle 판정 안 받아 reaper 가 무력화된다.
+	lastActivityUnix atomic.Int64
+
 	// Store
 	Store *FStore
 
@@ -85,7 +94,20 @@ func NewFPushSession(userId cms.FUserId, userName string, id uint64, guildId cms
 		guildId: guildId,
 		buffer:  container.NewCircularBuffer[*FMessage](gMaxOutputChan),
 	}
+	// Phase D5: register 즉시 활성. OnConnected 직전까지의 idle 도 카운트.
+	ret.Touch()
 	return ret
+}
+
+// Touch 가 마지막 활동 시각을 now 로 갱신. Phase D5 idle reaper 의 기준점.
+// atomic 이라 goroutine-safe — fetch loop 와 background reaper 가 동시 접근.
+func (s *FPushSession) Touch() {
+	s.lastActivityUnix.Store(time.Now().Unix())
+}
+
+// LastActivityUnix 가 마지막 Touch 시각 (unix sec). reaper / 모니터 용도.
+func (s *FPushSession) LastActivityUnix() int64 {
+	return s.lastActivityUnix.Load()
 }
 
 func (s *FPushSession) Id() uint64 {
@@ -124,11 +146,18 @@ func (s *FPushSession) WriteMessage(msg *FMessage) error {
 		return gErrClosed
 	}
 
+	// Phase D5: Touch 호출하지 않음. 이 함수는 서버→클라 push (BroadcastChatMsg,
+	// BroadcastSystemMsg 등) 의 호출 경로라 client liveness 신호 아님. 잘못 Touch
+	// 하면 disconnected session 이 broadcast 받을 때마다 refresh 되어 reaper
+	// 영구 무력화.
 	s.PushMessageToBuffer(msg)
 	return nil
 }
 
 func (s *FPushSession) GetMessages(c *gin.Context) []*FMessage {
+	// Phase D5: 클라가 fetch 호출했다 = 활성. fetch loop 진입 시 갱신.
+	s.Touch()
+
 	startTime := time.Now()
 	endTime := startTime.Add(time.Duration(gconf.ChatSvcConfig.FetchIntervalInSec) * time.Second)
 
@@ -158,6 +187,8 @@ func newEmptyMessages(eventType cms.EPushdEventType) []*FMessage {
 // 유저가 pushd에 handleStatus 호출할 때 설정.
 // 채팅 메시지의 전송 시작을 트리거한다.
 func (s *FPushSession) OnConnected() bool {
+	// Phase D5: OnConnected 도 활성 신호 (long-poll 시작점).
+	s.Touch()
 	return s.open.CompareAndSwap(false, true)
 }
 

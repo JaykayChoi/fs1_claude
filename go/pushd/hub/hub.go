@@ -10,6 +10,7 @@ import (
 	"fs1/pushd/route/rtutil"
 	"strconv"
 	"sync/atomic"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -39,6 +40,10 @@ var (
 	systemChannel      *fChannel
 	systemUser         *FPushSession
 	protoChannelsCache atomic.Value // stores map[string]*FChatChannelEx
+
+	// Phase D5: idle reaper goroutine stop channel — Start 에서 만들고 Shutdown
+	// 에서 close.
+	gIdleReaperStop chan struct{}
 )
 
 func Start() bool {
@@ -72,6 +77,24 @@ func Start() bool {
 
 	gHub.open.Store(true)
 
+	// Phase D5: idle reaper 시작. period 마다 sessions iterate → idle (last <
+	// now-timeout) 한 session unregister. 끊긴 클라의 FPushSession 누수 방지.
+	gIdleReaperStop = make(chan struct{})
+	idleTimeout := time.Duration(gconf.PushdIdleTimeoutSec) * time.Second
+	reaperPeriod := time.Duration(gconf.PushdIdleReaperPeriodSec) * time.Second
+	go RunIdleReaperLoop(
+		&FIdleReaperDeps{
+			EachSession: gHub.sessions.each,
+			Unregister:  gHub.unregisterUser,
+			Now:         time.Now,
+		},
+		idleTimeout, reaperPeriod, gIdleReaperStop,
+		func(reaped []uint64) {
+			zapper.Info("Idle reaper unregistered sessions",
+				"Count", len(reaped), "SessionIds", reaped)
+		},
+	)
+
 	return true
 }
 
@@ -79,7 +102,17 @@ func Close() {
 	gHub.open.Store(false)
 }
 
+// Shutdown 은 single-call 가정 — process 종료 직전에 한 번만 호출. 이중 호출은
+// gIdleReaperStop 의 이중 close 로 panic 가능. websvc.RunUntilSignal 의 lifecycle
+// 이 이 invariant 를 보장한다. 미래에 다중 호출 시나리오가 생기면 sync.Once 로
+// 감쌀 것.
 func Shutdown() {
+	// Phase D5: reaper goroutine 종료 신호. sessions clear 전에 close 하여
+	// race 회피 (reaper 가 iterating 중 sessions.Clear 와 충돌 방지).
+	if gIdleReaperStop != nil {
+		close(gIdleReaperStop)
+		gIdleReaperStop = nil
+	}
 	gHub.sessions.each(func(s *FPushSession) {
 		s.Close()
 	})
