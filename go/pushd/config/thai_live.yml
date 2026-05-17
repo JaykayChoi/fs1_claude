@@ -9,3 +9,11 @@ preference: # preference load/save service for players
     enabled: true
     timeoutHour: 120   # cache player data for 120 hours
     maxEntries: 50000  # max entries in the cache
+
+# Phase D2-D6 / Step 4 pre-launch — pushd 가 service 하는 server (cms.FServerId) 리스트.
+# 정적 Pub/Sub 채널 (chat:global:server:{N}, system:server:{N}) 의 boot-time 구독 단위.
+# 운영 plan 에 따라 이 cluster 가 담당하는 모든 server 번호를 명시. 미설정 시
+# production 환경은 panic (silent broadcast drop 방지).
+# serverIds:
+#   - 1
+#   - 2

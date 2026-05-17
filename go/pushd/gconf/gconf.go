@@ -71,6 +71,21 @@ func InitBeforeApp() {
 	}
 }
 
+// resolveServerIds 는 yml 의 serverIds 항목을 환경에 따라 해석한다.
+// development: 미설정 시 [1] fallback (단일 서버 로컬 개발 편의).
+// production : 미설정/빈 리스트 시 panic — 운영 plan 누락으로 인한 system:server:N
+// 채널 silent drop 을 차단.
+// 외부에서 호출하기 위함이 아닌, InitAfterApp 의 unit-test 가능한 분리 helper.
+func resolveServerIds(raw []int, isSet bool, isDev bool) []int {
+	if isSet && len(raw) > 0 {
+		return raw
+	}
+	if isDev {
+		return []int{1}
+	}
+	panic("pushd: serverIds not configured for production — must list every cms.FServerId routed to this pushd cluster in env yml (silent broadcast drop prevention)")
+}
+
 func InitAfterApp() error {
 	RunEnv = config.GetRunEnv()
 
@@ -131,11 +146,15 @@ func InitAfterApp() error {
 		PushdIdleReaperPeriodSec = 60
 	}
 
-	// Phase D2-D6: pushd 가 service 하는 server 리스트. yml 누락 시 [1] (dev 기본).
-	ServerIds = config.GetIntSlice("serverIds")
-	if len(ServerIds) == 0 {
-		ServerIds = []int{1}
-	}
+	// Phase D2-D6 / Step 4 pre-launch: pushd 가 service 하는 server 리스트.
+	// 정적 Pub/Sub 채널 (chat:global:server:{N}, system:server:{N}) boot-time
+	// 구독 단위. 운영에서 잘못 떨어지면 server=N 메시지가 silent drop 되므로
+	// production 환경에서는 명시 강제 (fail-fast). development 만 fallback [1].
+	ServerIds = resolveServerIds(
+		config.GetIntSlice("serverIds"),
+		config.IsSet("serverIds"),
+		config.IsDevelopment(),
+	)
 
 	// Word filter
 	BlockedTextPath = config.GetString("wordFilter.blockedTextPath")

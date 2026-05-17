@@ -69,9 +69,18 @@ idle:
 
 # Phase D2-D6: 이 pushd 가 service 하는 server (= 월드) ID 리스트.
 # 정적 Pub/Sub 채널 (chat:global:server:{N}, system:server:{N}) 의 boot-time
-# 구독 단위. dev 환경에서는 단일 server [1].
-serverIds:
-  - 1
+# 구독 단위.
+#
+# 의도적으로 default.yml 에는 두지 않는다 — production env yml (kr_live 등) 이
+# 누락 시 silent 하게 default 값 [1] 로 떨어져 server=2,3,... 메시지가 silent
+# drop 되는 위험 방지. 미설정 시:
+#   - development: gconf 가 [1] fallback
+#   - production : gconf 가 panic (fail-fast)
+#
+# 예시:
+# serverIds:
+#   - 1
+#   - 2
 
 wordFilter:
   blockedTextPath: "../cms/data/BlockedText.csv"
