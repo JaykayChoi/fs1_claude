@@ -159,6 +159,18 @@ func serve() {
 		},
 	})
 
+	// pushd/gatewayd 와 일관성: Configure() 를 명시 호출해야 MiddleWareCb /
+	// RouterCb 가 실제 gin engine 에 등록된다 (`go/common/websvc/svc.go:75-82`
+	// 의 Configure 가 RouterCb 를 invoke). 누락 시 /healthz, /readyz,
+	// /admin/allKick 모두 404 — pre-existing standalone-boot 버그였음.
+	//
+	// 동일 패턴: `go/pushd/route/route.go:28`, `go/gatewayd/route/route.go:27`
+	// 의 `w.Configure()` 호출.
+	//
+	// 호출 횟수: 정확히 1회 (gin 은 같은 path 중복 GET 등록 시 panic). 본 main
+	// 은 single-call path 라 OK 지만 future refactor 시 주의.
+	adminSvc.Configure()
+
 	websvc.RunUntilSignal([]*websvc.FWebSvc{adminSvc}, nil)
 }
 

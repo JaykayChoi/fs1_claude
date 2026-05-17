@@ -2,11 +2,23 @@
 #
 # Cleanup 데몬 + admin HTTP. Sentinel/Lua/메트릭 같은 운영 강화는 launch-prep.
 
+log:
+  nodeId: 1
+  console:
+    level: info
+  file:
+    level: info
+    path: "./log/realmd-%Y-%m-%d-%H.log"
+    rotationTimeHour: 1
+    maxAgeDay: 7
+
 shutdownTimeoutSec: 5
 trustedProxies: []
 
 wdb:
-  dataSource: "fs1:fs1@tcp(localhost:3306)/fs1?parseTime=true&loc=Local&clientFoundRows=true"
+  # tools/docker/docker-compose.yml 의 dev MySQL 과 일치 — root:sq123$ / fs1_game.
+  # production env yml 에서 datasource override.
+  dataSource: "root:sq123$@tcp(localhost:3306)/fs1_game?parseTime=true&loc=Local&clientFoundRows=true"
   maxOpenConns: 8
   maxIdleConns: 4
   maxLifeTimeSec: 600
