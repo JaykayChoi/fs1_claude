@@ -3,7 +3,7 @@ panic:
     enabled: true
     dsn: "https://fdfadfed71e6e9592d875958236c2fc3@o4508340322107392.ingest.us.sentry.io/4508808806662144"
 
-player:
+user:
   trustedProxies: ['172.31.0.0/16']
 wdb:        # world database, only one database now
   datasource: admin:sqit123$@tcp(dev-mysql.jc.corp)/fs1_game?parseTime=true&loc=Local&clientFoundRows=true

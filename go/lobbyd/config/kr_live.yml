@@ -8,7 +8,7 @@ panic:
     enabled: true
     dsn: "https://da799daaf762597791ed4eb36732f396@o4508340322107392.ingest.us.sentry.io/4509754399588352"
 
-player: 
+user:
   trustedProxies: ['172.31.0.0/16']
   blockExceptGm: true
   blockDevLogin: true
