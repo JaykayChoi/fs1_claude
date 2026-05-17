@@ -103,6 +103,15 @@ Completed items are deleted from this file, not checked off.
 
   관련: `.claude/rules/LOCALIZATION.md` Font Policy 섹션, weight-split 폰트 교체 항목.
 
+## Dormant Caller Restore Carry-Overs
+
+Walking-skeleton 진행 중 lobbyd 일부 caller (GM / 프로필 / 길드 시스템) 가 미구현 의존성 때문에 `/* */` 통째로 비활성화된 상태. 해당 caller 가 다시 살아나는 시점에 함께 land 해야 하는 항목들.
+
+- **G3 pushd `/systemMsg` / `/personalMsg` 엔드포인트 제거**
+  caller: `go/lobbyd/route/gm/gm_handler.go` 의 `SendGmBroadcasting`, `go/lobbyd/social/guild/guild_status.go` 의 `SendAssumeGuildMaster`. caller restore 시 broadcast 채널 전략 (per-server vs all-servers) 확정 + RPC → Pub/Sub 일관화 + 엔드포인트 제거. 단독 진행 시 caller restore 때 다시 엔드포인트 추가해야 하므로 묶어서.
+- **notifier per-user 라우팅 활성화**
+  `ChangeProfile` / `JoinGuildChannel` / `LeaveGuildChannel` 가 현재 `pickFirstLivePushd` 사용. caller (profile / guild) restore 시 `wdb.GetLastPushdIdByUserId` 추가 + per-user 라우팅 전환. `// FS1-G1:` 마커로 callsite 안내됨.
+
 ## Architecture / DI
 
 - **`TopBarView.ViewModel` public getter 제거**: `topBarView.ViewModel.Gold.Value = ...` 외부 set 경로 차단. 선행: 사용처 grep. 0건이면 1줄 제거, N건이면 `ICurrencyState`/`IReadOnlyCurrencyState` 신설 후 `TopBarViewModel` 이 구독
