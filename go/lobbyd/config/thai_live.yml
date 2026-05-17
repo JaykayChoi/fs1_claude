@@ -20,7 +20,6 @@ wredis:     # world redis
 
 pushd:
   enabled: true
-  bindAddr: "http://live-pushd.jc-th.corp:9021"
 
 profile:
   enabled: true

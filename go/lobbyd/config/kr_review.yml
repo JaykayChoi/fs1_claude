@@ -19,7 +19,6 @@ wredis:     # world redis
 
 pushd:
   enabled: true
-  bindAddr: "http://review-pushd.jc.corp:9021"
 
 profile:
   enabled: true

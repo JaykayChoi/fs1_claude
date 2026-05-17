@@ -16,7 +16,6 @@ wredis:     # world redis
   db: 0              # default db
 pushd:
   enabled: true
-  bindAddr: "http://dev-pushd.jc.corp:9021"
 
 profile:
   enabled: true

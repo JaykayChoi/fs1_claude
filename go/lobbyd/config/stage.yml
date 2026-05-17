@@ -14,7 +14,6 @@ wredis:     # world redis
   db: 1              # stage db
 pushd:
   enabled: true
-  bindAddr: "http://stage-pushd.jc.corp:9021"
 
 cheatEnabled: true
 

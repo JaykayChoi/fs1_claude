@@ -231,9 +231,9 @@ var SesForGlobal FSesForGlobal
 // gm listen port
 var GmServiceConfig FGmServiceConfig
 
-// pushd
+// pushd — Phase G1: lobbyd→pushd RPC 는 wredis registry 의 live entry 기반 라우팅
+// 으로 전환. 정적 PushdBindAddr 는 더 이상 사용하지 않으며 G4 에서 제거됨.
 var IsPushdEnabled bool
-var PushdBindAddr string
 var PushdReqTimeout time.Duration
 
 // profile
@@ -339,7 +339,6 @@ func InitAfterApp() error {
 	WredisConfig.PoolSize = config.GetInt("wredis.poolSize")
 
 	IsPushdEnabled = config.GetBool("pushd.enabled")
-	PushdBindAddr = config.GetString("pushd.bindAddr")
 	PushdReqTimeout = time.Millisecond * time.Duration(config.GetInt("pushd.reqTimeoutMs"))
 
 	IsProfileEnabled = config.GetBool("profile.enabled")
@@ -518,7 +517,6 @@ func InitAfterCms() error {
 	)
 
 	zapper.Debug("Config in detail",
-		"PushdBindAddr", PushdBindAddr,
 		"PushdReqTimeout", PushdReqTimeout,
 		"AdMobUrl", AdMob.Url,
 		"AdMobReqTimeout", AdMob.ReqTimeout,
