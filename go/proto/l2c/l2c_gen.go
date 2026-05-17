@@ -472,6 +472,7 @@ func (this *FChangeNickname) PacketType() EL2cType {
 }
 
 type FRegisterChat struct {
+	PushdUrl string
 }
 
 func (this *FRegisterChat) PacketType() EL2cType {

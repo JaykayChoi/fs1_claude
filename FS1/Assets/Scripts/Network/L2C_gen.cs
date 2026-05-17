@@ -374,6 +374,7 @@ namespace FS1.Network.L2C
     [Serializable]
     public class RegisterChat : IL2cPacket
     {
+        public string PushdUrl { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.RegisterChat;

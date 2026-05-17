@@ -2,12 +2,20 @@ package user
 
 import (
 	"errors"
+	"os"
 	"testing"
 
 	"fs1/cms"
 	"fs1/common/wredis"
+	"fs1/common/zapper"
 	"fs1/lobbyd/subsys/notifier"
 )
+
+func TestMain(m *testing.M) {
+	// resolveChatUrl 의 err path 가 zapper.Warn 호출 — globals 안 깨지게 noop init.
+	zapper.InitForTest()
+	os.Exit(m.Run())
+}
 
 // pickPushdForUser 의 선택 로직 단위 테스트.
 //
@@ -139,6 +147,77 @@ func TestPickPushdForUser_NoPushdAvailable(t *testing.T) {
 	_, err := pickPushdForUser(testPickAcc, testPickServerId)
 	if !errors.Is(err, notifier.ErrNoPushdAvailable) {
 		t.Errorf("err = %v, want ErrNoPushdAvailable", err)
+	}
+}
+
+// resolveChatUrl (AC #25 step 6) — pushdNodeId → client-facing chat URL.
+//
+// 정책:
+//   - nodeId == 0 → 빈 문자열 (pickPushdForUser 자체가 0 반환 안 하지만 방어)
+//   - GetNodeInfo ok=false (dead/missing) → 빈 문자열
+//   - 정상 → "http://" + info.Addr
+//
+// service type 은 "pushd" (chat addr). notifier 의 "pushd-notify" 와 분리됨.
+
+func TestResolveChatUrl_NodeIdZero_ReturnsEmpty(t *testing.T) {
+	var called bool
+	swapPickFns(t, nil,
+		func(svc string, nodeId int) (wredis.FNodeInfo, bool, error) {
+			called = true
+			return wredis.FNodeInfo{}, true, nil
+		},
+		nil,
+	)
+	if got := resolveChatUrl(0); got != "" {
+		t.Errorf("got %q, want \"\" for nodeId=0", got)
+	}
+	if called {
+		t.Error("GetNodeInfo should be skipped for nodeId=0")
+	}
+}
+
+func TestResolveChatUrl_LiveNode_ReturnsHttpUrl(t *testing.T) {
+	swapPickFns(t, nil,
+		func(svc string, nodeId int) (wredis.FNodeInfo, bool, error) {
+			if svc != wredis.ServiceTypePushd {
+				t.Errorf("svc=%q, want %q (chat service type, not pushd-notify)",
+					svc, wredis.ServiceTypePushd)
+			}
+			if nodeId != 7 {
+				t.Errorf("nodeId=%d, want 7", nodeId)
+			}
+			return wredis.FNodeInfo{NodeId: 7, Addr: "chat-host:9022"}, true, nil
+		},
+		nil,
+	)
+	got := resolveChatUrl(7)
+	want := "http://chat-host:9022"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestResolveChatUrl_DeadNode_ReturnsEmpty(t *testing.T) {
+	swapPickFns(t, nil,
+		func(svc string, nodeId int) (wredis.FNodeInfo, bool, error) {
+			return wredis.FNodeInfo{}, false, nil
+		},
+		nil,
+	)
+	if got := resolveChatUrl(7); got != "" {
+		t.Errorf("got %q, want \"\" for dead node", got)
+	}
+}
+
+func TestResolveChatUrl_GetNodeInfoError_ReturnsEmpty(t *testing.T) {
+	swapPickFns(t, nil,
+		func(svc string, nodeId int) (wredis.FNodeInfo, bool, error) {
+			return wredis.FNodeInfo{}, false, errors.New("redis offline")
+		},
+		nil,
+	)
+	if got := resolveChatUrl(7); got != "" {
+		t.Errorf("got %q, want \"\" on GetNodeInfo error", got)
 	}
 }
 

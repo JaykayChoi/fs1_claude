@@ -57,7 +57,9 @@ func handleRegisterChat(c *gin.Context) {
 	guildId := cms.GuildIdInvalid
 
 	if !gconf.IsPushdEnabled {
-		c.JSON(http.StatusOK, &l2c.FRegisterChat{})
+		// pushd 비활성화 — 빈 PushdUrl. 클라가 chat 기능 disabled 인지 알 수 있음.
+		// 명시 literal 로 작성 — 향후 FRegisterChat 에 필드 추가 시 양쪽 분기 일치.
+		c.JSON(http.StatusOK, &l2c.FRegisterChat{PushdUrl: ""})
 		return
 	}
 
@@ -91,7 +93,41 @@ func handleRegisterChat(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, &l2c.FRegisterChat{})
+	// Step 6 (AC #25): client 에게 chat-facing pushd URL 응답.
+	// notifier 가 쓰는 "pushd-notify" 와 다른 service type ("pushd" = chat addr,
+	// default :9022) 조회 — internal RPC 포트와 client long-poll 포트는 서로
+	// 다른 service. 미해결 시 빈 문자열 (클라가 fallback 처리).
+	c.JSON(http.StatusOK, &l2c.FRegisterChat{
+		PushdUrl: resolveChatUrl(pushdNodeId),
+	})
+}
+
+// resolveChatUrl 가 pushdNodeId → client-facing chat URL.
+//
+// PushdUrl="" 반환의 의미는 세 가지로 collapsed 됨:
+//   1. pushdNodeId == 0 — caller 의 defensive 경로 (정상 흐름에서는 안 옴)
+//   2. wredis.GetNodeInfo 의 ok=false — 노드가 dead 또는 registry 에 없음
+//   3. wredis.GetNodeInfo 의 err != nil — Redis 자체 장애
+//
+// 운영자 시각: #3 만이 알람 대상이라 zapper.Warn 분기 — #1/#2 는 정상 흐름의
+// 일부. 클라는 빈 PushdUrl 을 "chat 잠시 미사용 가능" 의미로 해석해야 한다
+// (현재 클라 spec 명시는 별도 작업 — SESSION_TODO MEDIUM #1).
+//
+// 단위 테스트 가능: fnGetNodeInfoForPick test seam 을 그대로 사용.
+func resolveChatUrl(pushdNodeId int) string {
+	if pushdNodeId == 0 {
+		return ""
+	}
+	info, ok, err := fnGetNodeInfoForPick(wredis.ServiceTypePushd, pushdNodeId)
+	if err != nil {
+		zapper.Warn("resolveChatUrl: GetNodeInfo failed (Redis issue, returning empty PushdUrl)",
+			"PushdNodeId", pushdNodeId, "Error", err)
+		return ""
+	}
+	if !ok {
+		return ""
+	}
+	return "http://" + info.Addr
 }
 
 // pickPushdForUser 가 user 에게 할당할 pushd nodeId 를 결정.
@@ -106,11 +142,11 @@ func handleRegisterChat(c *gin.Context) {
 // fresh-live 가 보장되면 같은 노드 유지가 안전.
 func pickPushdForUser(accountId cms.FAccountId, serverId cms.FServerId) (int, error) {
 	if existingId, _ := fnGetUserLastPushdIdForPick(accountId, serverId); existingId != 0 {
-		if _, ok, _ := fnGetNodeInfoForPick("pushd", existingId); ok {
+		if _, ok, _ := fnGetNodeInfoForPick(wredis.ServiceTypePushd, existingId); ok {
 			return existingId, nil
 		}
 	}
-	nodes, err := fnListLiveForPick("pushd")
+	nodes, err := fnListLiveForPick(wredis.ServiceTypePushd)
 	if err != nil {
 		return 0, err
 	}

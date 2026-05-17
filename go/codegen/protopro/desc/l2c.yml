@@ -161,6 +161,8 @@ protocols:
         type: array.co.item
   - name: register_chat
     fields:
+      - name: pushd_url
+        type: string
   - name: change_profile
     fields:
 #      - name: chat_profile_image_no
