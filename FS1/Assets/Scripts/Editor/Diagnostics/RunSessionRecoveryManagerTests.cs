@@ -9,6 +9,7 @@ using FS1.Network.Core;
 using FS1.Network.E2C;
 using FS1.Network.L2C;
 using FS1.Network.Errors;
+using FS1.ViewModels.Login;
 using UnityEditor;
 using UnityEngine;
 
@@ -80,6 +81,15 @@ namespace FS1.Editor.Diagnostics
 
             await Run("branch: re-login 500 → credential 보존 + LoadLogin (transient)",
                 TestAutoRelogin500PreservesCredential, v => passed += v, e => failed += e);
+
+            await Run("BeginExternalLogin: HandleSessionExpired 차단",
+                TestBeginExternalLoginBlocksHandleSessionExpired, v => passed += v, e => failed += e);
+
+            await Run("EndExternalLogin: 다시 HandleSessionExpired 허용",
+                TestEndExternalLoginAllowsHandleSessionExpired, v => passed += v, e => failed += e);
+
+            await Run("LoginViewModel.LoginAsync: BeginExternalLogin/EndExternalLogin 로 wrap",
+                TestLoginViewModelWrapsWithBeginEnd, v => passed += v, e => failed += e);
 
             Debug.Log($"=== SessionRecoveryManager 테스트 완료: {passed} passed, {failed} failed ===");
         }
@@ -303,6 +313,106 @@ namespace FS1.Editor.Diagnostics
             if (fakes.GameScene.LoadLoginCalls != 1)
             {
                 throw new Exception($"LoadLoginCalls={fakes.GameScene.LoadLoginCalls}, expected 1");
+            }
+        }
+
+        private static async UniTask TestLoginViewModelWrapsWithBeginEnd()
+        {
+            // LoginViewModel.LoginAsync 의 try/finally 가 sessionRecovery.BeginExternalLogin
+            // / EndExternalLogin 을 호출하는지 contract 검증. 직접 flag 접근 대신 side
+            // effect 로 추론:
+            //   1. LoginAsync 가 ReqDevLogin 에서 yield 한 상태에서 HandleSessionExpired
+            //      → external-login window 라 skip (LoadX 카운터 변경 없음).
+            //   2. ReqDevLogin 완료 + LoginAsync 의 finally 실행 후 HandleSessionExpired
+            //      → 정상 진행 (LoadX 카운터 증가).
+            // ctor signature 회귀 (SessionRecoveryManager 인자 제거) 가드도 함께.
+            var fakes = new TestFakes();
+            var devLoginGate = new UniTaskCompletionSource<NetworkResponse<Login>>();
+            fakes.Lobby.DevLoginImpl = () => devLoginGate.Task;
+
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                var loginVm = new LoginViewModel(
+                    fakes.Lobby, fakes.GameScene, fakes.CredentialStore,
+                    fakes.StateLoader, mgr);
+                loginVm.Account.Value = "alice";
+                loginVm.Password.Value = "pw1234";
+
+                var loginTask = loginVm.LoginAsync();
+                // ReqDevLogin await 까지 진행되도록 한 frame yield.
+                await UniTask.Yield();
+
+                // 외부 로그인 window 안에서 OnSessionExpired 가 도착해도 skip.
+                mgr.HandleSessionExpired();
+                await UniTask.Yield();
+                int totalDuring = fakes.GameScene.LoadLoginCalls + fakes.GameScene.LoadHomesteadCalls;
+                if (totalDuring != 0)
+                {
+                    throw new Exception(
+                        $"LoadX during external login = {totalDuring}, expected 0 (BeginExternalLogin must block during await)");
+                }
+
+                // ReqDevLogin 풀어줌 — failure path 로 (LoginAsync 가 LoadX 안 함).
+                // 그러면 LoginAsync 가 finally 까지 도달해 EndExternalLogin 호출.
+                devLoginGate.TrySetResult(new NetworkResponse<Login>
+                {
+                    IsSuccess = false,
+                    StatusCode = 500,
+                });
+                await loginTask;
+
+                // EndExternalLogin 후 HandleSessionExpired 가 정상 진행.
+                mgr.HandleSessionExpired();
+                await fakes.GameScene.WaitForAnyLoadAsync(TimeSpan.FromSeconds(2));
+                int totalAfter = fakes.GameScene.LoadLoginCalls + fakes.GameScene.LoadHomesteadCalls;
+                if (totalAfter != 1)
+                {
+                    throw new Exception(
+                        $"LoadX after LoginAsync finally = {totalAfter}, expected 1 (EndExternalLogin must restore)");
+                }
+            }
+        }
+
+        private static async UniTask TestBeginExternalLoginBlocksHandleSessionExpired()
+        {
+            // External-login window 동안 HandleSessionExpired 가 RunRecoveryAsync 를
+            // 스폰하지 않음. LoginViewModel.LoginAsync 가 try/finally 로 wrap 하는
+            // 동안 OnSessionExpired 가 도착해도 parallel recovery 차단 — scene 전이
+            // 2회 race 방지 (Step 3 MEDIUM #1).
+            var fakes = new TestFakes();
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                mgr.BeginExternalLogin();
+                mgr.HandleSessionExpired(); // skip — external login in progress
+                // 한 frame yield — 만약 가드가 깨졌으면 RunRecoveryAsync 가 진행해서
+                // fake gameScene.LoadX 가 fire 됨.
+                await UniTask.Yield();
+                await UniTask.Yield();
+                int total = fakes.GameScene.LoadLoginCalls + fakes.GameScene.LoadHomesteadCalls;
+                if (total != 0)
+                {
+                    throw new Exception($"LoadX total={total}, expected 0 (BeginExternalLogin must block recovery)");
+                }
+            }
+        }
+
+        private static async UniTask TestEndExternalLoginAllowsHandleSessionExpired()
+        {
+            // BeginExternalLogin → EndExternalLogin 후 HandleSessionExpired 가 정상
+            // 진행. flag toggle 정합성 검증.
+            var fakes = new TestFakes();
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                mgr.BeginExternalLogin();
+                mgr.EndExternalLogin();
+                mgr.HandleSessionExpired(); // 이제 진행해야 함
+                // 완료 대기 — fake GameScene WaitForAnyLoadAsync 이용.
+                await fakes.GameScene.WaitForAnyLoadAsync(TimeSpan.FromSeconds(2));
+                int total = fakes.GameScene.LoadLoginCalls + fakes.GameScene.LoadHomesteadCalls;
+                if (total != 1)
+                {
+                    throw new Exception($"LoadX total={total}, expected 1 (EndExternalLogin must restore recovery)");
+                }
             }
         }
 
