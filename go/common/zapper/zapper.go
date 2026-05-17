@@ -45,6 +45,24 @@ func Init(cfg *config.FConfig) error {
 	return nil
 }
 
+// InitForTest 가 zapper 의 globals 를 노옵 / 안전한 default 로 초기화한다.
+//
+// 용도: 단위 테스트가 zapper 의존 코드 (dbe, session, ...) 를 호출할 때 nil-deref
+// (gSugar / gIdGen) 를 막기 위한 minimal init. 출력은 어디로도 가지 않는다 —
+// 로그 검증이 필요한 테스트는 zapper.Init 로 정식 초기화를 쓸 것.
+//
+// 운영 코드에서는 절대 호출 금지. main 진입은 항상 zapper.Init.
+func InitForTest() {
+	if gIdGen == nil {
+		gIdGen = sqflake.NewGen(0)
+	}
+	if gSugar == nil {
+		nop := zap.NewNop()
+		gLogger = &FLogger{z: nop}
+		gSugar = nop.Sugar()
+	}
+}
+
 // Cleanup flushes pending logs
 // always call it defer zapper.Cleanup() in the main after zapper.Init()
 func Cleanup() {
