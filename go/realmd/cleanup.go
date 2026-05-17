@@ -1,18 +1,20 @@
-// Package realmd 가 lobbyd/pushd 노드 evict 시 users 테이블의 stale ownership
-// (last_lobbyd_id, last_pushd_id) 를 정리하는 cleaner 데몬.
+// realmd 의 cleanup 로직 — lobbyd/pushd 노드 evict 시 users 테이블의 stale
+// ownership (last_lobbyd_id, last_pushd_id) 정리.
+//
+// realmd binary 와 같은 package main 에 위치. 단위 테스트는 cleanup_test.go.
 //
 // Walking-skeleton 범위:
 //   - DB 에서 DISTINCT non-zero nodeId 수집
 //   - 각 nodeId 가 wredis registry 에 fresh entry 인지 검사
 //   - 부재 (evict) 면 ClearLastXxxForNode 일괄 UPDATE
 //
-// Phase H 전체 범위에서 deferred:
-//   - Redis Lua atomic scan + DEL (TTL 만으로도 expire 되지만 명시적 eviction
-//     은 운영 가시성을 향상)
-//   - admin HTTP route (allKick, GM 강제 정리)
+// Phase H 전체 범위에서 deferred (.claude/memory/TODO.md 의 Server Scalability
+// 항목):
+//   - Redis Lua atomic scan + DEL
+//   - allKick / GM 강제 정리 실 구현
 //   - scheduler (cron-style 작업 framework)
 //   - keyspace notification subscriber (__keyevent@*__:expired)
-package realmd
+package main
 
 import (
 	"fmt"

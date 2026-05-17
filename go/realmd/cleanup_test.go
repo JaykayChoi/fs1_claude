@@ -1,4 +1,4 @@
-package realmd
+package main
 
 import (
 	"errors"

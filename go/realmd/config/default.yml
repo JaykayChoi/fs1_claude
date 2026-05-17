@@ -1,0 +1,29 @@
+# realmd default config. Phase H walking-skeleton.
+#
+# Cleanup 데몬 + admin HTTP. Sentinel/Lua/메트릭 같은 운영 강화는 launch-prep.
+
+shutdownTimeoutSec: 5
+trustedProxies: []
+
+wdb:
+  dataSource: "fs1:fs1@tcp(localhost:3306)/fs1?parseTime=true&loc=Local&clientFoundRows=true"
+  maxOpenConns: 8
+  maxIdleConns: 4
+  maxLifeTimeSec: 600
+  maxIdleTimeSec: 300
+
+wredis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+
+admin:
+  bindAddr: ":9101"
+  readHeaderTimeoutSec: 5
+  maxHeaderKb: 16
+  preAcceptQueue: 100
+
+cleanup:
+  # Cleanup cycle 주기. wredis.RegistryTTL(30s) 보다 빠르게 돌아 evict 된 노드를
+  # 즉시 발견. 0 또는 누락 시 코드 default (30).
+  periodSec: 30
