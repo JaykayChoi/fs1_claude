@@ -24,6 +24,12 @@ import (
 // 마지막 본 시점이 다를 수 있으나 운영상 RegistryTTL 윈도우(수십 초) 안에서는
 // 무시 가능 — 어차피 Redis 가 다시 살아나면 다음 호출에서 정합.
 
+// IMPORTANT: cache layer 는 FNodeInfo 의 shallow copy 만 한다 (cachePutListLive /
+// cachePutNode 가 `copy` slice 또는 직접 struct 복사). FNodeInfo 가 현재 value-only
+// (`NodeId int / Addr string / Ccu int32 / Ver string / LastHeartbeat int64`) 라
+// 안전. 향후 FNodeInfo 에 slice / map / pointer 필드 추가 시 본 cache 의 defensive
+// copy 가 깨지므로 같은 PR 에서 cache 측 copy 로직도 deep 으로 수정 필요.
+
 type flkgListEntry struct {
 	result []FNodeInfo
 	at     time.Time
@@ -81,6 +87,12 @@ func cacheGetListLive(serviceType string) ([]FNodeInfo, bool) {
 // cachePutNode 는 GetNodeInfo 호출이 Redis 응답을 받아낸 모든 결과를 캐시한다.
 // ok=true (fresh) / ok=false (stale 또는 missing) 양쪽 모두 — caller 가 받아본
 // 마지막 응답 그대로 재현해야 partial outage 시 정합.
+//
+// 의도된 동작: "node 가 등록 → 해제 → Redis 죽음" 순서에서 cache 는 해제 직후의
+// 빈 FNodeInfo + ok=false 를 반환한다 (마지막으로 본 응답 = "key 없음"). 이건
+// "last successfully observed response" semantics 와 일치. 만약 "마지막으로 본
+// **존재했던 node**" semantics 가 필요하면 ok=true 만 캐시하도록 분기. 현 walking-
+// skeleton 운영 요구는 전자.
 func cachePutNode(serviceType string, nodeId int, info FNodeInfo, ok bool) {
 	key := flkgNodeKey{serviceType: serviceType, nodeId: nodeId}
 	glkgMu.Lock()
