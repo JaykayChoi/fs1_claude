@@ -117,6 +117,15 @@ Items required before launching the multi-lobbyd/multi-pushd deployment. Functio
 - **Last-known-good cache for `ListLive`/`GetNodeInfo`**: Phase A-full plan. When Redis SCAN/HGETALL fails, return the most recent successful result (in-memory, TTL-bounded) instead of empty. Same-TTL cache shared between `ListLive` callers so the view stays consistent during a brief Redis outage. Caller already falls back to static URL on empty, so this only matters during partial outages where the registry has data but Redis is briefly unreachable.
 - **`wredis.AcquireNodeId(serviceType)` slot lease**: replaces `gconf.SqflakeNodeId` static config. Lobbyd/pushd contend for a Redis slot (e.g. `lease:lobbyd:1..1024`) with TTL refresh; on lost lease (EXPIRE returns false), the process triggers graceful self-shutdown. Prevents nodeId collision from operator misconfiguration that would corrupt sqflake-generated IDs.
 
+### Pushd per-environment yml (`serverIds` roster)
+
+- **Problem**: pushd's `gconf.ServerIds` controls boot-time static subscription of `system:server:{N}` and `chat:global:server:{N}` channels (Phase D2-D6). `go/pushd/config/default.yml` declares `serverIds: [1]` as a dev default. There is no env-specific yml for pushd (`kr_live`/`thai_live`/etc), so prod pushd boots with `[1]`. Any `SendItemBroadcasting(... serverId=2)` published to `system:server:2` has zero subscribers and is silently dropped (Pub/Sub has no delivery feedback).
+- **Required before launch**:
+  - Add `go/pushd/config/{kr_live,kr_review,thai_live,thai_review,stage,deploy}.yml` mirroring lobbyd's environment matrix.
+  - Each env file's `serverIds:` must list every server (`cms.FServerId`) routed to that pushd cluster — sourced from the operational plan, not inferred.
+  - Pre-launch verification: run a smoke test that publishes a `system:server:{N}` message for each registered server in registry and asserts the matching pushd reports a hit (e.g. metric `pushd_broadcast_received_total{channel=system:server:N}`).
+- **Why pre-launch**: the failure mode is silent message loss bounded by routing scope — dev with single server is correct, multi-server prod is silently wrong. No code change required, only env config.
+
 ### Observability (Prometheus + dashboards + alerts)
 
 - **Metrics** to expose from each binary:
