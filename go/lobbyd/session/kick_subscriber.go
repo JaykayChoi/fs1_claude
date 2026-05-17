@@ -240,4 +240,12 @@ func handleKickMessage(payload string) {
 		zapper.Warn("Kick: ack publish failed (best-effort)",
 			"AccountId", req.AccountId, "Error", err)
 	}
+	// 운영 가시성 + 통합 테스트 검증 surface — dup-kick 이 본 노드에서 처리됐음을
+	// 명시 로그. 운영자가 dup-kick 빈도 / 어느 노드에서 처리했는지 추적 + C2
+	// (cross-lobbyd dup-login kick) 시나리오가 stderr tail 로 처리 노드 확인.
+	zapper.Info("Kick: processed",
+		"AccountId", req.AccountId,
+		"FromNode", req.FromNode,
+		"TargetNode", req.TargetNode,
+		"Nonce", req.Nonce)
 }
