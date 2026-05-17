@@ -229,6 +229,110 @@ func TestClaim_CASError(t *testing.T) {
 	}
 }
 
+// rollbackLobbydClaim — claimUserLobbydOwnership 의 대응 rollback (Codex #3
+// follow-up). CAS WHERE-self predicate 가 concurrent reclaim 으로부터 새 owner
+// 를 보호.
+
+func TestRollbackLobbydClaim_StillOwner_ResetsToPrev(t *testing.T) {
+	// 우리가 아직 owner (DB 의 last_lobbyd_id == myNodeId) → CAS 가 1-row UPDATE
+	// → rolledBack=true. prev 가 0 이면 ownership 해제.
+	var casCalls int
+	var capExpected, capNew int
+	swapClaimFns(t,
+		nil,
+		func(a cms.FAccountId, s cms.FServerId, expected, newId int) (bool, error) {
+			casCalls++
+			capExpected = expected
+			capNew = newId
+			return true, nil
+		},
+	)
+
+	rolledBack, err := rollbackLobbydClaim(testAccountId, testServerId, testMyNodeId, 0)
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if !rolledBack {
+		t.Error("rolledBack=false, want true (still owner)")
+	}
+	if casCalls != 1 {
+		t.Errorf("CAS calls=%d, want 1", casCalls)
+	}
+	if capExpected != testMyNodeId {
+		t.Errorf("CAS expected=%d, want myNodeId=%d (WHERE-self)", capExpected, testMyNodeId)
+	}
+	if capNew != 0 {
+		t.Errorf("CAS new=%d, want 0 (prev was 0)", capNew)
+	}
+}
+
+func TestRollbackLobbydClaim_ConcurrentReclaim_NoOp(t *testing.T) {
+	// 다른 lobbyd 가 take-over → last_lobbyd_id != myNodeId → 0-row UPDATE → no-op.
+	// 새 owner 의 ownership 안전.
+	swapClaimFns(t,
+		nil,
+		func(a cms.FAccountId, s cms.FServerId, expected, newId int) (bool, error) {
+			// 명시 검증: rollback CAS 의 expected 가 myNodeId 인지 — WHERE-self
+			// predicate 가 잘못 prev 로 설정되면 다른 owner 의 row 를 덮어쓰는
+			// 회귀가 가능.
+			if expected != testMyNodeId {
+				t.Errorf("CAS expected=%d, want myNodeId=%d", expected, testMyNodeId)
+			}
+			return false, nil
+		},
+	)
+
+	rolledBack, err := rollbackLobbydClaim(testAccountId, testServerId, testMyNodeId, 42)
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if rolledBack {
+		t.Error("rolledBack=true, want false (concurrent reclaim should no-op)")
+	}
+}
+
+func TestRollbackLobbydClaim_CASError_Propagates(t *testing.T) {
+	sentinel := errors.New("deadlock detected")
+	swapClaimFns(t,
+		nil,
+		func(a cms.FAccountId, s cms.FServerId, expected, newId int) (bool, error) {
+			return false, sentinel
+		},
+	)
+
+	rolledBack, err := rollbackLobbydClaim(testAccountId, testServerId, testMyNodeId, 0)
+	if !errors.Is(err, sentinel) {
+		t.Errorf("err = %v, want sentinel", err)
+	}
+	if rolledBack {
+		t.Error("rolledBack=true on err, want false")
+	}
+}
+
+func TestRollbackLobbydClaim_MyNodeIdZero_Rejects(t *testing.T) {
+	// myNodeId=0 호출은 부팅 안 된 노드 의미 — 명시 reject. CAS 호출되면 안 됨
+	// (DB 의 last_lobbyd_id=0 인 row 를 잘못 매치할 수 있음).
+	var casCalled bool
+	swapClaimFns(t,
+		nil,
+		func(a cms.FAccountId, s cms.FServerId, expected, newId int) (bool, error) {
+			casCalled = true
+			return false, nil
+		},
+	)
+
+	rolledBack, err := rollbackLobbydClaim(testAccountId, testServerId, 0, 5)
+	if err == nil {
+		t.Fatal("expected error for myNodeId=0, got nil")
+	}
+	if rolledBack {
+		t.Error("rolledBack=true on reject, want false")
+	}
+	if casCalled {
+		t.Error("CAS should not be called when myNodeId=0")
+	}
+}
+
 func TestClaim_PassesAccountServerIdToWdb(t *testing.T) {
 	// account/server id 가 caller → fnGetUserLoginState → fnCompareAndSwap 까지
 	// 정확히 전달되는지 가드. row mismatch (다른 user 의 last_lobbyd_id 를 CAS)

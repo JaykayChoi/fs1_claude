@@ -93,16 +93,16 @@ func handleDevLogin(c *gin.Context) {
 		return
 	}
 
-	// Defer CAS rollback: post-claim 실패 시 DB 의 last_lobbyd_id 를 prev 로 되돌림.
-	// expected=myNodeId WHERE-predicate 가 concurrent reclaim 으로부터 보호 —
-	// 다른 lobbyd 가 이미 row 를 가져갔다면 rollback CAS 가 0-row no-op.
-	// sessionCreated 를 success path 마지막에 true 로 set → defer 가 skip.
+	// Defer CAS rollback: post-claim 실패 시 ownership 되돌림. rollbackLobbydClaim
+	// 의 CAS WHERE-predicate (expected=myNodeId) 가 concurrent reclaim 으로부터
+	// 새 owner 를 보호 — 다른 lobbyd 가 이미 take-over 했으면 0-row no-op.
+	// sessionCreated 가 success path 마지막에 true 로 set → defer 가 skip.
 	var sessionCreated bool
 	defer func() {
 		if sessionCreated {
 			return
 		}
-		won, rbErr := wdb.CompareAndSwapUserLastLobbydId(
+		rolledBack, rbErr := rollbackLobbydClaim(
 			dbAccount.Id, dbUser.RegServer.ServerId, gconf.SqflakeNodeId, prevNodeId,
 		)
 		if rbErr != nil {
@@ -110,7 +110,7 @@ func handleDevLogin(c *gin.Context) {
 				"AccountId", int(dbAccount.Id),
 				"ServerId", int(dbUser.RegServer.ServerId),
 				"Error", rbErr)
-		} else if !won {
+		} else if !rolledBack {
 			zapper.Info("CAS rollback noop (concurrent writer reclaimed)",
 				"AccountId", int(dbAccount.Id),
 				"ServerId", int(dbUser.RegServer.ServerId))

@@ -189,6 +189,27 @@ func claimUserLobbydOwnership(
 	return 0, fmt.Errorf("claim ownership failed after %d retries", maxClaimRetries)
 }
 
+// rollbackLobbydClaim 가 claimUserLobbydOwnership 의 대응 rollback. 호출자 (dev.go
+// 의 defer) 가 자신이 claim 한 ownership 을 prev 로 되돌릴 때 사용.
+//
+// CAS 의 WHERE-predicate (`last_lobbyd_id = myNodeId`) 가 concurrent reclaim 으
+// 로부터 새 owner 를 보호:
+//   - 다른 lobbyd 가 이미 take-over 했다면 last_lobbyd_id != myNodeId → 0-row
+//     UPDATE → rolledBack=false. 새 owner 의 ownership 안전.
+//   - 우리가 아직 owner 면 1-row UPDATE → rolledBack=true. prev 가 0 이면 ownership
+//     해제, prev != 0 이면 그 lobbyd 로 되돌림.
+//
+// myNodeId=0 호출은 의미상 잘못 — 자기 노드 ID 가 0 이라는 건 부팅 안 됨. 명시
+// reject.
+func rollbackLobbydClaim(
+	accountId cms.FAccountId, serverId cms.FServerId, myNodeId, prevNodeId int,
+) (rolledBack bool, err error) {
+	if myNodeId == 0 {
+		return false, errors.New("rollbackLobbydClaim: myNodeId 0 not allowed")
+	}
+	return fnCompareAndSwapUserLastLobbydId(accountId, serverId, myNodeId, prevNodeId)
+}
+
 func checkIfEntranceIsAllowed(dbAccount *wdb.FAccount) serr.ECodeType {
 	if dbAccount.BanStatus == cms.GmBanStatusBanned {
 		return serr.CodeBannedAccount
