@@ -1,0 +1,131 @@
+package endpoint
+
+import (
+	"testing"
+
+	"fs1/common/wredis"
+
+	"github.com/alicebob/miniredis/v2"
+)
+
+// resolveDynamicUrl 의 walking-skeleton 거동 가드:
+//   1. wredis 미초기화 → static fallback
+//   2. wredis 초기화됐지만 live 노드 0개 → static fallback
+//   3. live 노드 ≥ 1 → "http://" + nodes[0].Addr
+//
+// 에러 경로 (ListLive 가 Redis 호출 실패) 는 zapper.Warn 을 거치며 — gatewayd
+// 가 정상 운영 시엔 zapper 초기화돼 있으므로 production 에선 동작하지만,
+// test 환경에서는 panic 위험이라 의도적으로 skip. miniredis 가 안정적이라
+// 자연스럽게 발생시키기도 어렵다.
+
+const (
+	testServiceType   = "lobbyd"
+	testStaticURL     = "http://static-fallback.example.com:9001"
+	testServiceType2  = "pushd"
+	testStaticURLChat = "http://static-fallback.example.com:9022"
+)
+
+func setupWredisForTest(t *testing.T) *miniredis.Miniredis {
+	t.Helper()
+	mr := miniredis.RunT(t)
+	if err := wredis.Init(&wredis.FConfig{Addr: mr.Addr()}); err != nil {
+		t.Fatalf("wredis.Init: %v", err)
+	}
+	t.Cleanup(func() {
+		wredis.Close()
+	})
+	return mr
+}
+
+func TestResolveDynamicUrl_FallbackWhenWredisNotInit(t *testing.T) {
+	// wredis 초기화 안 됨 — Client() == nil → fallback.
+	wredis.Close() // 이전 test 잔존 state 방어
+	got := resolveDynamicUrl(testServiceType, testStaticURL)
+	if got != testStaticURL {
+		t.Errorf("got %q, want static fallback %q", got, testStaticURL)
+	}
+}
+
+func TestResolveDynamicUrl_FallbackWhenNoLiveNodes(t *testing.T) {
+	// wredis 초기화됐지만 등록된 live entry 0개 → fallback.
+	setupWredisForTest(t)
+	got := resolveDynamicUrl(testServiceType, testStaticURL)
+	if got != testStaticURL {
+		t.Errorf("got %q, want static fallback %q (no live nodes)", got, testStaticURL)
+	}
+}
+
+func TestResolveDynamicUrl_ReturnsLiveNodeAddr(t *testing.T) {
+	setupWredisForTest(t)
+	stop, err := wredis.Register(testServiceType, 1, "10.0.0.5:9001", "v1.0", func() int32 { return 0 })
+	if err != nil {
+		t.Fatalf("wredis.Register: %v", err)
+	}
+	defer stop()
+
+	got := resolveDynamicUrl(testServiceType, testStaticURL)
+	want := "http://10.0.0.5:9001"
+	if got != want {
+		t.Errorf("got %q, want dynamic %q (registry has 1 live node)", got, want)
+	}
+}
+
+func TestResolveDynamicUrl_PicksFirstWhenMultipleLive(t *testing.T) {
+	setupWredisForTest(t)
+	stop1, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 100 })
+	if err != nil {
+		t.Fatalf("Register 1: %v", err)
+	}
+	defer stop1()
+	stop2, err := wredis.Register(testServiceType, 2, "10.0.0.2:9001", "v1", func() int32 { return 50 })
+	if err != nil {
+		t.Fatalf("Register 2: %v", err)
+	}
+	defer stop2()
+
+	got := resolveDynamicUrl(testServiceType, testStaticURL)
+	// Walking-skeleton: nodes[0] 만 사용. ListLive 의 순서는 Redis SCAN 순서이며
+	// 결정적 보장 없음. 따라서 got 가 "10.0.0.1:9001" 이든 "10.0.0.2:9001" 이든
+	// "http://10.0.0.X:9001" 형태로 *registered* 두 addr 중 하나여야 한다.
+	// Phase E2 가 P2C 로 바뀌면 ccu 가 적은 쪽 (50) 선택을 검증으로 강화.
+	if got != "http://10.0.0.1:9001" && got != "http://10.0.0.2:9001" {
+		t.Errorf("got %q, want one of registered live URLs", got)
+	}
+	if got == testStaticURL {
+		t.Errorf("fell back to static %q while live entries exist", testStaticURL)
+	}
+}
+
+func TestResolveDynamicUrl_IndependentServiceTypes(t *testing.T) {
+	// "lobbyd" 등록 — "pushd" 조회는 여전히 fallback 이어야 한다.
+	setupWredisForTest(t)
+	stop, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 0 })
+	if err != nil {
+		t.Fatalf("Register lobbyd: %v", err)
+	}
+	defer stop()
+
+	if got := resolveDynamicUrl(testServiceType, testStaticURL); got != "http://10.0.0.1:9001" {
+		t.Errorf("lobbyd resolve got %q, want dynamic", got)
+	}
+	if got := resolveDynamicUrl(testServiceType2, testStaticURLChat); got != testStaticURLChat {
+		t.Errorf("pushd resolve got %q, want fallback %q", got, testStaticURLChat)
+	}
+}
+
+func TestResolveDynamicUrl_PrependsHttpScheme(t *testing.T) {
+	// addr 는 "host:port" 형태로 저장됨 (scheme 없음). resolveDynamicUrl 이
+	// "http://" 를 prepend 해 완전 URL 반환. 스킴 누락 회귀 방지.
+	setupWredisForTest(t)
+	stop, err := wredis.Register(testServiceType, 7, "lobbyd-host.internal:9001", "v1", func() int32 { return 0 })
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	defer stop()
+
+	got := resolveDynamicUrl(testServiceType, testStaticURL)
+	want := "http://lobbyd-host.internal:9001"
+	if got != want {
+		t.Errorf("got %q, want %q (scheme prepended)", got, want)
+	}
+}
