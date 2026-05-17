@@ -149,6 +149,120 @@ func TestHandleKickMessage_HappyPath_KickoutAndAck(t *testing.T) {
 	}
 }
 
+func TestHandleKickMessage_TargetNodeMismatch_Skips(t *testing.T) {
+	// TargetNode 가 self 아닐 때 — IsOnline 이 true 더라도 처리하지 않고 ack 도
+	// 안 보냄. stale lobbyd 가 false ack 보내는 cross-talk 방지의 핵심.
+	origNodeId := gconf.SqflakeNodeId
+	gconf.SqflakeNodeId = 1
+	t.Cleanup(func() { gconf.SqflakeNodeId = origNodeId })
+
+	var kickoutCalled, ackCalled atomic.Bool
+	swapKickFns(t,
+		func(cms.FAccountId) bool { return true },
+		func(cms.FAccountId, ELogoutReason) error {
+			kickoutCalled.Store(true)
+			return nil
+		},
+		func(string, string) error {
+			ackCalled.Store(true)
+			return nil
+		},
+	)
+	// fromNode=99 (다른 lobbyd 가 publish), targetNode=2 (이 lobbyd 가 self=1 이라
+	// 본인 아님). IsOnline=true 라도 처리하면 안 됨.
+	handleKickMessage(`{"accountId":100,"fromNode":99,"targetNode":2,"reason":"duplicate","nonce":"x"}`)
+	if kickoutCalled.Load() {
+		t.Error("Kickout should NOT be called when TargetNode != self")
+	}
+	if ackCalled.Load() {
+		t.Error("ack should NOT be published when TargetNode != self")
+	}
+}
+
+func TestHandleKickMessage_TargetNodeMatchesSelf_Processes(t *testing.T) {
+	// TargetNode == self → 정상 처리 + ack publish.
+	origNodeId := gconf.SqflakeNodeId
+	gconf.SqflakeNodeId = 7
+	t.Cleanup(func() { gconf.SqflakeNodeId = origNodeId })
+
+	var kickoutCalled atomic.Bool
+	swapKickFns(t,
+		func(cms.FAccountId) bool { return true },
+		func(cms.FAccountId, ELogoutReason) error {
+			kickoutCalled.Store(true)
+			return nil
+		},
+		func(string, string) error { return nil },
+	)
+	handleKickMessage(`{"accountId":100,"fromNode":99,"targetNode":7,"reason":"duplicate","nonce":"x"}`)
+	if !kickoutCalled.Load() {
+		t.Error("Kickout should be called when TargetNode == self")
+	}
+}
+
+func TestHandleKickMessage_LegacyRequestNoTargetNode_Processes(t *testing.T) {
+	// TargetNode=0 (legacy publisher) → 모든 IsOnline lobbyd 가 처리 (rolling
+	// deploy 호환 — 구버전이 TargetNode 없이 publish).
+	origNodeId := gconf.SqflakeNodeId
+	gconf.SqflakeNodeId = 5
+	t.Cleanup(func() { gconf.SqflakeNodeId = origNodeId })
+
+	var kickoutCalled atomic.Bool
+	swapKickFns(t,
+		func(cms.FAccountId) bool { return true },
+		func(cms.FAccountId, ELogoutReason) error {
+			kickoutCalled.Store(true)
+			return nil
+		},
+		func(string, string) error { return nil },
+	)
+	// targetNode omitted (zero value 0)
+	handleKickMessage(`{"accountId":100,"fromNode":99,"reason":"duplicate","nonce":"x"}`)
+	if !kickoutCalled.Load() {
+		t.Error("Kickout should be called when TargetNode==0 (legacy compat)")
+	}
+}
+
+func TestKickPrevLobbydAndWait_PublishesTargetNode(t *testing.T) {
+	// KickPrevLobbydAndWait 가 publish 하는 FKickReq.TargetNode == prevNodeId 인지.
+	setupWredisForTest(t)
+	swapKickNonce(t, "test-target")
+
+	var capturedPayload string
+	go func() {
+		c := wredis.Client().(*redis.Client)
+		ps := c.Subscribe(t.Context(), wredis.ChannelLobbydKick)
+		defer ps.Close()
+		_, _ = ps.Receive(t.Context())
+		msg, _ := ps.ReceiveMessage(t.Context())
+		capturedPayload = msg.Payload
+		// 매칭 ack — KickPrevLobbydAndWait 가 success 로 빠지도록.
+		time.Sleep(50 * time.Millisecond)
+		ack, _ := json.Marshal(FKickAck{Ok: true, Nonce: "test-target"})
+		_ = wredis.Publish(wredis.ChannelKickConfirmed(int64(testTargetAccount)), string(ack))
+	}()
+	time.Sleep(100 * time.Millisecond)
+
+	origTimeout := kickWaitTimeout
+	kickWaitTimeout = 1 * time.Second
+	t.Cleanup(func() { kickWaitTimeout = origTimeout })
+
+	_ = KickPrevLobbydAndWait(testTargetAccount, testTargetPrevNode)
+
+	var req FKickReq
+	if err := json.Unmarshal([]byte(capturedPayload), &req); err != nil {
+		t.Fatalf("payload unmarshal: %v", err)
+	}
+	if req.TargetNode != testTargetPrevNode {
+		t.Errorf("TargetNode=%d, want %d (prev nodeId)", req.TargetNode, testTargetPrevNode)
+	}
+}
+
+const (
+	testTargetAccount  cms.FAccountId = 8888
+	testTargetPrevNode int            = 42
+)
+
 func TestHandleKickMessage_LegacyRequestNoNonce_AckHasEmptyNonce(t *testing.T) {
 	// 구버전 발신자가 Nonce 없이 보낸 요청 — ack 도 Nonce="" 로 echo.
 	// 구버전 발신자는 message-arrived 만 보고 success 판단 (Channel() 만 listen)

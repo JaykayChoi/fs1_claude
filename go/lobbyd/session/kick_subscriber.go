@@ -40,11 +40,17 @@ var kickWaitTimeout = 3 * time.Second
 // 에 대해 kick 요청을 보내면 `ChannelKickConfirmed(accountId)` 가 모든 발신자에
 // 의해 공유 구독되어 ack cross-talk 가 발생한다 (다른 발신자의 kick 에 대한 ack
 // 를 자기 것으로 오인). Nonce 가 "내 kick 의 ack 만 받아들임" 보장.
+//
+// TargetNode 는 발신자가 CAS prev 로 알아낸 "kick 받아야 할 lobbyd" 의 nodeId.
+// receiver 가 자기 SqflakeNodeId 와 일치할 때만 처리 — N lobbyd 중 stale 한
+// 노드가 (IsOnline=true 라서) false ack 보내는 race 방지. 0 (zero value /
+// 미설정) 은 legacy 호환 — receiver 가 무조건 처리.
 type FKickReq struct {
-	AccountId int64  `json:"accountId"`
-	FromNode  int    `json:"fromNode"`
-	Reason    string `json:"reason"`
-	Nonce     string `json:"nonce"`
+	AccountId  int64  `json:"accountId"`
+	FromNode   int    `json:"fromNode"`
+	TargetNode int    `json:"targetNode"`
+	Reason     string `json:"reason"`
+	Nonce      string `json:"nonce"`
 }
 
 // FKickAck 가 ChannelKickConfirmed 의 payload 스키마. 처리자가 받은 FKickReq 의
@@ -114,11 +120,10 @@ func RunKickSubscriber(ctx context.Context) {
 // 실패 시 false 반환 — caller 가 best-effort 진행 (prev 세션은 idle timer 가
 // 결국 정리).
 //
-// fnXxx 가 package var 로 노출돼 있어 단위 테스트가 wredis 우회 가능.
+// fnXxx 가 package var 로 노출돼 있어 단위 테스트가 wredis 우회 가능. 운영
+// 환경에서 fnSubscribe / fnPublish 가 nil 인 경우는 없음 (package init 시 wredis
+// 함수 binding) — guard 는 dead-code 라 제거.
 func KickPrevLobbydAndWait(accountId cms.FAccountId, prevNodeId int) (acked bool) {
-	if fnSubscribe == nil || fnPublish == nil {
-		return false
-	}
 	confirmCh := wredis.ChannelKickConfirmed(int64(accountId))
 	ps, err := fnSubscribe(confirmCh)
 	if err != nil {
@@ -130,10 +135,11 @@ func KickPrevLobbydAndWait(accountId cms.FAccountId, prevNodeId int) (acked bool
 
 	nonce := fnGenerateNonce()
 	payload, _ := json.Marshal(FKickReq{
-		AccountId: int64(accountId),
-		FromNode:  gconf.SqflakeNodeId,
-		Reason:    KickReasonDuplicate,
-		Nonce:     nonce,
+		AccountId:  int64(accountId),
+		FromNode:   gconf.SqflakeNodeId,
+		TargetNode: prevNodeId,
+		Reason:     KickReasonDuplicate,
+		Nonce:      nonce,
 	})
 	if err := fnPublish(wredis.ChannelLobbydKick, string(payload)); err != nil {
 		zapper.Warn("KickPrevLobbydAndWait: Publish failed",
@@ -207,6 +213,13 @@ func handleKickMessage(payload string) {
 	}
 	// 자기 자신이 publish 한 메시지 (모든 subscriber 가 받음) → skip.
 	if req.FromNode == gconf.SqflakeNodeId {
+		return
+	}
+	// TargetNode 매치 검사 — 발신자가 CAS prev 로 알아낸 "kick 받아야 할" 노드만
+	// 처리. TargetNode==0 (legacy publisher) 면 모든 IsOnline 가 처리하여 이전
+	// 호환 유지. TargetNode>0 인데 self 아니면 skip — stale 한 다른 lobbyd 가
+	// (IsOnline=true 라도) false ack 보내는 race 방지.
+	if req.TargetNode != 0 && req.TargetNode != gconf.SqflakeNodeId {
 		return
 	}
 	accountId := cms.FAccountId(req.AccountId)
