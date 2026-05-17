@@ -1,7 +1,6 @@
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
-using FS1.Core.Config;
 using FS1.Network.Clients;
 using FS1.Network.Core;
 using FS1.Network.L2C;
@@ -10,12 +9,13 @@ namespace FS1.Network
 {
     /// <summary>
     /// Drives periodic /ping requests once the session is valid, and orchestrates
-    /// pushd register/fetch lifecycle when <see cref="GameConfig.enablePushd"/> is true.
+    /// pushd register/fetch lifecycle when <see cref="IPushdConfig.EnablePushd"/> is true
+    /// (backed by GameConfig.asset's enablePushd field).
     /// </summary>
     /// <remarks>
-    /// Ping cadence comes from <see cref="GameConfig.pingIntervalSec"/> (designer-
-    /// editable in the Inspector). The interval must stay below the server's
-    /// SessionTimeoutSec so the session never expires between pings.
+    /// Ping cadence comes from <see cref="IPingConfig.PingIntervalSec"/> (designer-
+    /// editable in the GameConfig.asset Inspector). The interval must stay below
+    /// the server's SessionTimeoutSec so the session never expires between pings.
     ///
     /// pushd lifecycle:
     ///  • Login 성공 → NetworkEventBus 가 L2C.Login publish → OnLoginReceived 호출 →
@@ -31,13 +31,12 @@ namespace FS1.Network
     /// </remarks>
     public sealed class ClientNetworkBootstrap : MonoBehaviour
     {
-        [Tooltip("Project GameConfig asset. Inspector-assigned. " +
-                 "Provides pingIntervalSec for the /ping cadence and enablePushd toggle.")]
-        [SerializeField]
-        private GameConfig gameConfig;
-
         private ILobbyClient lobbyClient;
         private NetworkEventBus eventBus;
+        // IPingConfig 로 좁게 주입 — concrete GameConfig 의존 금지 (GameConfig.cs 규칙).
+        // GameConfig.asset 가 ProjectLifetimeScope 에서 IPingConfig 로 등록되어 같은 .asset
+        // 인스턴스의 pingIntervalSec 값이 전달된다.
+        private IPingConfig pingConfig;
         // enablePushd=true 시에만 ProjectLifetimeScope 가 IPushClient 를 등록 → 여기 주입됨.
         // false 면 try-resolve 가 실패해 null 유지 — 모든 pushd 트리거가 short-circuit.
         private IPushClient pushClient;
@@ -46,11 +45,12 @@ namespace FS1.Network
         private float nextPingTime;
 
         [Inject]
-        public void Construct(ILobbyClient lobbyClient, NetworkEventBus eventBus, IObjectResolver resolver)
+        public void Construct(ILobbyClient lobbyClient, NetworkEventBus eventBus, IPingConfig pingConfig, IObjectResolver resolver)
         {
             this.lobbyClient = lobbyClient;
             this.eventBus = eventBus;
-            // IPushClient 는 GameConfig.enablePushd=false 시 컨테이너에 등록되지 않음 (ProjectLifetimeScope 의 조건부 Register).
+            this.pingConfig = pingConfig;
+            // IPushClient 는 IPushdConfig.EnablePushd=false 시 컨테이너에 등록되지 않음 (ProjectLifetimeScope 의 조건부 Register).
             // 등록 없으면 Resolve 가 VContainerException 던지므로 try/catch 로 swallow 하고 null 유지.
             // VContainer 버전마다 TryResolve 메서드 유무가 달라 try/catch 가 가장 호환성 높음.
             try
@@ -106,7 +106,7 @@ namespace FS1.Network
 
         private void Update()
         {
-            if (lobbyClient == null || gameConfig == null)
+            if (lobbyClient == null || pingConfig == null)
             {
                 return;
             }
@@ -119,7 +119,7 @@ namespace FS1.Network
                 return;
             }
 
-            nextPingTime = Time.realtimeSinceStartup + gameConfig.pingIntervalSec;
+            nextPingTime = Time.realtimeSinceStartup + pingConfig.PingIntervalSec;
             lobbyClient.ReqPing().Forget();
         }
 

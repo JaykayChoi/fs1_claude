@@ -9,6 +9,8 @@ using FS1.Core.Toast;
 using FS1.Factories;
 using FS1.Models;
 using FS1.Models.Application;
+using FS1.Game.Ocean;
+using FS1.Game.World.Homestead;
 using FS1.Network;
 using FS1.Network.Clients;
 using FS1.Network.Core;
@@ -137,12 +139,23 @@ namespace FS1.Core.DI
                 : ScriptableObject.CreateInstance<NetworkConfig>();
             builder.RegisterInstance(networkConfig);
 
-            // GameConfig: PushClient ctor 주입에 필요. ClientNetworkBootstrap은 자체 [SerializeField] gameConfig를 계속 사용 — 같은 .asset 인스턴스를 가리키는 dual access path.
-            // Inspector slot이 비어 있으면 fallback으로 default ScriptableObject 생성 (enablePushd=false라 PushClient 등록 안 됨).
+            // GameConfig 의 모든 designer 값은 좁은 read-only 인터페이스 5개로만 노출한다
+            // (IInputConfig / IHomesteadMapConfig / IOceanConfig / IPingConfig / IPushdConfig).
+            // 소비자는 자신이 쓰는 인터페이스 하나만 [Inject] 받아야 하며 concrete GameConfig
+            // 를 참조하면 코드 리뷰에서 막힘. 자세한 규칙은 GameConfig.cs 상단 주석 참고.
+            //
+            // Inspector slot 이 비어 있으면 fallback 으로 default ScriptableObject 를 생성
+            // — 이 때는 EnablePushd=false 라 PushClient 가 등록되지 않는다.
             GameConfig effectiveGameConfig = gameConfig != null
                 ? gameConfig
                 : ScriptableObject.CreateInstance<GameConfig>();
-            builder.RegisterInstance(effectiveGameConfig);
+            builder.RegisterInstance(effectiveGameConfig)
+                .As<IInputConfig>()
+                .As<IHomesteadMapConfig>()
+                .As<IOceanConfig>()
+                .As<IPingConfig>()
+                .As<IPushdConfig>()
+                .AsSelf();
 
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
@@ -156,7 +169,9 @@ namespace FS1.Core.DI
             // false면 IPushClient resolve 시도가 VContainerException (AC: "PushClient 아예 생성 안 함").
             // ClientNetworkBootstrap은 IObjectResolver로 try-resolve 후 push==null이면 short-circuit.
             // IDisposable로도 등록 — VContainer 컨테이너 teardown 시 자동 Dispose(StopFetchLoop).
-            if (effectiveGameConfig.enablePushd)
+            // EnablePushd 는 IPushdConfig 를 거쳐서만 읽는다 — concrete 필드 접근 금지 규칙
+            // (GameConfig.cs 주석)을 composition root 본인이 어기지 않도록 캐스팅.
+            if (((IPushdConfig)effectiveGameConfig).EnablePushd)
             {
                 builder.Register<PushClient>(Lifetime.Singleton)
                     .As<IPushClient>()

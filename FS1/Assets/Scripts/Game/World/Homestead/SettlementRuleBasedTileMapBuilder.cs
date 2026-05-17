@@ -11,13 +11,21 @@ namespace FS1.Game.World.Homestead
     {
         [SerializeField] private Tilemap groundTilemap;
         [SerializeField] private TileCatalog tileCatalog;
-        [SerializeField] private GameConfig gameConfig;
+
+        // Inspector 슬롯은 concrete GameConfig 로 유지 — Unity 직렬화가 인터페이스를 직접
+        // 직렬화하지 못하므로 SerializeField 는 concrete 일 수밖에 없다. 단 실제 런타임 읽기는
+        // IHomesteadMapConfig 접근자만 사용해 GameConfig 의 다른 필드(Ocean / Pushd 등)
+        // 가 본 빌더 본문에 새 나오지 않게 막는다. 전역 규칙: GameConfig.cs 상단 주석.
+        // 이 컴포넌트는 DI 등록되지 않고 ConsoleCommand / HomesteadBakeMenu 에서 직접
+        // 호출되므로 Pattern A (Inject) 대신 Pattern B (SerializeField + 캐스팅) 적용.
+        [SerializeField] private GameConfig gameConfigAsset;
+        private IHomesteadMapConfig MapConfig => gameConfigAsset;
 
         public void Build()
         {
             ValidateReferences();
 
-            int mapSize = gameConfig.HomesteadMapSideLengthInTiles;
+            int mapSize = MapConfig.MapSideLengthInTiles;
             groundTilemap.ClearAllTiles();
 
             for (int y = 0; y < mapSize; y++)
@@ -51,7 +59,7 @@ namespace FS1.Game.World.Homestead
                 throw new InvalidOperationException("[SettlementRuleBasedTileMapBuilder] TileCatalog is missing.");
             }
 
-            if (gameConfig == null)
+            if (gameConfigAsset == null)
             {
                 throw new InvalidOperationException("[SettlementRuleBasedTileMapBuilder] GameConfig is missing.");
             }
@@ -97,10 +105,11 @@ namespace FS1.Game.World.Homestead
 
         private TerrainKind ResolveTerrainKind(int x, int y)
         {
-            int coastLine = gameConfig.HomesteadSeaBandWidth;
+            IHomesteadMapConfig cfg = MapConfig;
+            int coastLine = cfg.SeaBandWidth;
             int offset = coastLine - y;
 
-            if (offset >= gameConfig.HomesteadSandSeaBandWidth)
+            if (offset >= cfg.SandSeaBandWidth)
             {
                 return TerrainKind.Sea;
             }
@@ -110,12 +119,12 @@ namespace FS1.Game.World.Homestead
                 return TerrainKind.SandSea;
             }
 
-            if (offset >= -gameConfig.HomesteadSandBandWidth)
+            if (offset >= -cfg.SandBandWidth)
             {
                 return TerrainKind.Sand;
             }
 
-            if (offset >= -(gameConfig.HomesteadSandBandWidth + gameConfig.HomesteadGrassSandBandWidth))
+            if (offset >= -(cfg.SandBandWidth + cfg.GrassSandBandWidth))
             {
                 return TerrainKind.GrassSand;
             }

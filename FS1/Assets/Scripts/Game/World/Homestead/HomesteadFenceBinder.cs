@@ -5,7 +5,6 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
 using FS1.Core.Assets;
-using FS1.Core.Config;
 
 using FS1.Game.World.Coords;
 
@@ -18,8 +17,10 @@ namespace FS1.Game.World.Homestead
         [SerializeField] private string cornerLeftSpriteName = "BoundaryFence_5";
         [SerializeField] private string cornerRightSpriteName = "BoundaryFence_3";
         [SerializeField] private Transform fenceRoot;
-        [SerializeField] private GameConfig gameConfig;
 
+        // GameConfig 의 Homestead 맵 치수만 필요 — IHomesteadMapConfig 로 좁게 주입받는다
+        // (GameConfig.cs 주석의 "no public field" 규칙).
+        private IHomesteadMapConfig mapConfig;
         private IOwnedAreaService ownedArea;
         private IGridCoordinateService grid;
         private PassabilityManager passability;
@@ -35,12 +36,13 @@ namespace FS1.Game.World.Homestead
         private readonly List<BoundsInt> blockedBounds = new List<BoundsInt>();
 
         [Inject]
-        public void Construct(IOwnedAreaService ownedArea, IGridCoordinateService grid, PassabilityManager passability, IAssetLoader assetLoader)
+        public void Construct(IOwnedAreaService ownedArea, IGridCoordinateService grid, PassabilityManager passability, IAssetLoader assetLoader, IHomesteadMapConfig mapConfig)
         {
             this.ownedArea = ownedArea;
             this.grid = grid;
             this.passability = passability;
             this.assetLoader = assetLoader;
+            this.mapConfig = mapConfig;
         }
 
         private async UniTaskVoid Start()
@@ -86,11 +88,11 @@ namespace FS1.Game.World.Homestead
 
         private void BlockOutsideOwnedArea(BoundsInt bounds)
         {
-            if (gameConfig == null)
+            if (mapConfig == null)
             {
                 return;
             }
-            int mapSize = gameConfig.HomesteadMapSideLengthInTiles;
+            int mapSize = mapConfig.MapSideLengthInTiles;
 
             // SW direction (x < xMin) — full y range, sea overlap is harmless.
             if (bounds.xMin > 0)
@@ -118,17 +120,17 @@ namespace FS1.Game.World.Homestead
         // querying the tile builder (avoids Start() ordering issues).
         private void BlockSeaBand()
         {
-            if (gameConfig == null)
+            if (mapConfig == null)
             {
                 return;
             }
-            int seaYExclusiveMax = gameConfig.HomesteadSeaBandWidth
-                - gameConfig.HomesteadSandSeaBandWidth + 1;
+            int seaYExclusiveMax = mapConfig.SeaBandWidth
+                - mapConfig.SandSeaBandWidth + 1;
             if (seaYExclusiveMax <= 0)
             {
                 return;
             }
-            int mapSize = gameConfig.HomesteadMapSideLengthInTiles;
+            int mapSize = mapConfig.MapSideLengthInTiles;
             BlockAndTrack(new BoundsInt(0, 0, 0, mapSize, seaYExclusiveMax, 1));
         }
 

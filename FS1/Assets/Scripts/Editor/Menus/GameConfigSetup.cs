@@ -31,7 +31,11 @@ namespace FS1.Editor
             if (config == null)
             {
                 config = ScriptableObject.CreateInstance<GameConfig>();
-                config.controlMode = ControlMode.Manual;
+                // controlMode 필드는 private — SerializedObject 로 설정 (GameConfig.cs 규칙:
+                // public 필드/접근자 추가 금지, 에디터 도구도 SerializedObject 경로를 사용).
+                var newSo = new SerializedObject(config);
+                newSo.FindProperty("controlMode").enumValueIndex = (int)ControlMode.Manual;
+                newSo.ApplyModifiedPropertiesWithoutUndo();
                 AssetDatabase.CreateAsset(config, AssetPath);
                 AssetDatabase.SaveAssets();
                 Debug.Log($"[FS1] GameConfig asset 생성: {AssetPath}");

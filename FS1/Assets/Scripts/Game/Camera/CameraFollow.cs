@@ -58,8 +58,9 @@ namespace FS1.Game.Camera
         [SerializeField]
         private float zoomSmoothSpeed = 8f;
 
-        [SerializeField]
-        private GameConfig gameConfig;
+        // GameConfig 의 ControlMode / CameraDragThreshold 만 필요 — IInputConfig 로 좁게
+        // [Inject] 받는다. concrete GameConfig 의존 금지 (GameConfig.cs 상단 주석 규칙).
+        private IInputConfig inputConfig;
 
         [SerializeField]
         private float dragPanSpeed = 0.01f;
@@ -90,9 +91,10 @@ namespace FS1.Game.Camera
         private IInteractionState interaction;
 
         [Inject]
-        public void Construct(IInteractionState interaction)
+        public void Construct(IInteractionState interaction, IInputConfig inputConfig)
         {
             this.interaction = interaction;
+            this.inputConfig = inputConfig;
         }
 
         private void Awake()
@@ -109,8 +111,8 @@ namespace FS1.Game.Camera
 
             if (!isDragPanning && !userHasPanned && target != null)
             {
-                bool autoFollow = gameConfig == null
-                    || gameConfig.controlMode == ControlMode.Manual;
+                bool autoFollow = inputConfig == null
+                    || inputConfig.ControlMode == ControlMode.Manual;
                 if (autoFollow && !IsAutoFollowSuppressed)
                 {
                     var desiredPosition = target.position + offset;
@@ -263,7 +265,7 @@ namespace FS1.Game.Camera
             }
             wasMultiTouch = isMultiTouch;
 
-            float dragThreshold = gameConfig != null ? gameConfig.cameraDragThreshold : 9f;
+            float dragThreshold = inputConfig != null ? inputConfig.CameraDragThreshold : 9f;
 
             // ── Mouse drag pan ───────────────────────────────────────────────────────────
             // NOTE: Do NOT guard this block with `activeTouchCount == 0`.
@@ -287,7 +289,8 @@ namespace FS1.Game.Camera
                     Vector2 delta = current - dragPanOrigin;
 
                     // dragThreshold is sqrMagnitude (pixels²), not pixel distance.
-                    // Default 9 ≈ 3 px movement. Tune via GameConfig.cameraDragThreshold.
+                    // Default 9 ≈ 3 px movement. Tune via IInputConfig.CameraDragThreshold
+                    // (backed by GameConfig.asset cameraDragThreshold field).
                     if (delta.sqrMagnitude > dragThreshold)
                     {
                         transform.position -= (Vector3)(delta * dragPanSpeed);

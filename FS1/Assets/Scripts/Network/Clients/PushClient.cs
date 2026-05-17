@@ -4,7 +4,6 @@ using Cysharp.Threading.Tasks;
 using Newtonsoft.Json;
 using UnityEngine;
 using FS1.Cms;
-using FS1.Core.Config;
 using FS1.Network.Core;
 using FS1.Network.Errors;
 
@@ -29,7 +28,8 @@ namespace FS1.Network.Clients
     //    generation + ct 체크가 publish 게이트가 된다.
     public sealed class PushClient : NetworkClientBase, IPushClient, IDisposable
     {
-        private readonly GameConfig gameConfig;
+        // MaxChatMessageLength 만 본다 — IPushdConfig 로 좁게 주입 (GameConfig.cs 규칙).
+        private readonly IPushdConfig pushdConfig;
         private CancellationTokenSource fetchCts;
         // generation: StartFetchLoop 호출 시마다 증가. RunFetchLoopAsync 의 로컬 myGen 과 다르면
         // "이미 새 세대가 시작됐다" 의미이므로 publish 금지하고 자신은 종료.
@@ -39,10 +39,10 @@ namespace FS1.Network.Clients
             NetworkSession session,
             NetworkEventBus eventBus,
             NetworkConfig config,
-            GameConfig gameConfig)
+            IPushdConfig pushdConfig)
             : base(session, eventBus, config)
         {
-            this.gameConfig = gameConfig;
+            this.pushdConfig = pushdConfig;
         }
 
         public UniTask<NetworkResponse<P2C.Status>> ReqStatus(
@@ -73,8 +73,8 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null)
         {
             // 클라 측 단일 검증 — 길이만. 차단어/도배/카테고리 권한은 서버 신뢰.
-            // GameConfig.maxChatMessageLength 와 pushd 서버 측 한도가 어긋날 경우 서버 에러로 fallback.
-            if (msg != null && msg.Length > gameConfig.maxChatMessageLength)
+            // IPushdConfig.MaxChatMessageLength 와 pushd 서버 측 한도가 어긋날 경우 서버 에러로 fallback.
+            if (msg != null && msg.Length > pushdConfig.MaxChatMessageLength)
             {
                 var errorResp = new NetworkResponse<P2C.Msg>
                 {
@@ -86,7 +86,7 @@ namespace FS1.Network.Clients
                         {
                             Code = EErrorCode.InvalidParam,
                             Handle = EErrorHandle.Toast,
-                            Dev = $"Message length {msg.Length} exceeds client limit {gameConfig.maxChatMessageLength}.",
+                            Dev = $"Message length {msg.Length} exceeds client limit {pushdConfig.MaxChatMessageLength}.",
                         },
                     },
                 };

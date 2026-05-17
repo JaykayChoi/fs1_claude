@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using FS1.Core.Config;
 
 using FS1.Game.World.Coords;
 
@@ -8,13 +7,16 @@ namespace FS1.Game.World.Homestead
 {
     public sealed class OwnedAreaService : IOwnedAreaService
     {
-        private readonly GameConfig gameConfig;
+        // IHomesteadMapConfig 만 의존 — concrete GameConfig 를 끌어오지 않는 것이 규칙
+        // (GameConfig.cs 상단 주석 참조). ExpansionCount 가 서버 데이터로 옮겨가도 이
+        // 서비스는 인터페이스만 바라보므로 ctor 시그니처 변경 없이 백엔드만 교체 가능.
+        private readonly IHomesteadMapConfig mapConfig;
         private int lastExpansionCount = -1;
         private BoundsInt currentBounds;
 
-        public OwnedAreaService(GameConfig gameConfig)
+        public OwnedAreaService(IHomesteadMapConfig mapConfig)
         {
-            this.gameConfig = gameConfig;
+            this.mapConfig = mapConfig;
             Recompute();
         }
 
@@ -22,7 +24,9 @@ namespace FS1.Game.World.Homestead
         {
             get
             {
-                if (gameConfig != null && gameConfig.expansionCount != lastExpansionCount)
+                // expansionCount 가 Inspector 에서 바뀌면 지연 재계산. 향후 서버 푸시로 교체되면
+                // Refresh() 명시 호출 경로가 단일 진실이 되고 이 lazy check 는 제거 가능.
+                if (mapConfig != null && mapConfig.ExpansionCount != lastExpansionCount)
                 {
                     Recompute();
                 }
@@ -34,7 +38,7 @@ namespace FS1.Game.World.Homestead
         {
             get
             {
-                int mapSize = gameConfig != null ? gameConfig.HomesteadMapSideLengthInTiles : 200;
+                int mapSize = mapConfig != null ? mapConfig.MapSideLengthInTiles : 200;
                 int origin = (mapSize - MaxOwnedAreaSideLength) / 2;
                 return new BoundsInt(origin, origin, 0, MaxOwnedAreaSideLength, MaxOwnedAreaSideLength, 1);
             }
@@ -44,12 +48,12 @@ namespace FS1.Game.World.Homestead
         {
             get
             {
-                int mapSize = gameConfig != null ? gameConfig.HomesteadMapSideLengthInTiles : 200;
+                int mapSize = mapConfig != null ? mapConfig.MapSideLengthInTiles : 200;
                 return new BoundsInt(0, 0, 0, mapSize, mapSize, 1);
             }
         }
 
-        public int ExpansionCount => gameConfig != null ? gameConfig.expansionCount : 0;
+        public int ExpansionCount => mapConfig != null ? mapConfig.ExpansionCount : 0;
 
         public int CurrentSideLength => HomesteadInitialOwnedAreaSideLengthInTiles + ExpansionCount * HomesteadExpansionStepSideLengthInTiles;
 
@@ -76,12 +80,12 @@ namespace FS1.Game.World.Homestead
         private void Recompute()
         {
             int side = CurrentSideLength;
-            int mapSize = gameConfig != null ? gameConfig.HomesteadMapSideLengthInTiles : 200;
+            int mapSize = mapConfig != null ? mapConfig.MapSideLengthInTiles : 200;
             int baseOrigin = (mapSize - MaxOwnedAreaSideLength) / 2;
             int originX = baseOrigin + (MaxOwnedAreaSideLength - side) / 2;
             int originY = baseOrigin;
             currentBounds = new BoundsInt(originX, originY, 0, side, side, 1);
-            lastExpansionCount = gameConfig != null ? gameConfig.expansionCount : 0;
+            lastExpansionCount = mapConfig != null ? mapConfig.ExpansionCount : 0;
             BoundsChanged?.Invoke(currentBounds);
         }
 

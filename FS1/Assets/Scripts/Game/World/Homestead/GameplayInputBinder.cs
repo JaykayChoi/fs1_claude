@@ -16,16 +16,18 @@ namespace FS1.Game.World.Homestead
     /// </summary>
     public sealed class GameplayInputBinder : MonoBehaviour
     {
-        [SerializeField] private GameConfig gameConfig;
         [SerializeField] private PlayerController playerController;
         [SerializeField] private CameraFollow cameraFollow;
 
+        // ControlMode 만 본다 — IInputConfig 로 좁게 주입받는다 (GameConfig.cs 주석 규칙).
+        private IInputConfig inputConfig;
         private IReadOnlyGameplayInputBlockState input;
 
         [Inject]
-        public void Construct(IReadOnlyGameplayInputBlockState input)
+        public void Construct(IReadOnlyGameplayInputBlockState input, IInputConfig inputConfig)
         {
             this.input = input;
+            this.inputConfig = inputConfig;
         }
 
         private void Start()
@@ -52,7 +54,7 @@ namespace FS1.Game.World.Homestead
 
         private bool IsManualMode()
         {
-            return gameConfig != null && gameConfig.controlMode == ControlMode.Manual;
+            return inputConfig != null && inputConfig.ControlMode == ControlMode.Manual;
         }
 
         private void OnMovementBlockedChanged(bool blocked)

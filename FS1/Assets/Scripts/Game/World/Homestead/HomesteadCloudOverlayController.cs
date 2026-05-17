@@ -31,8 +31,12 @@ namespace FS1.Game.World.Homestead
         [SerializeField] private HomesteadCloudOverlayProfile profile;
 
 #if UNITY_EDITOR
+        // Editor-only bake. Inspector 슬롯은 concrete GameConfig 로 유지 (Unity 가
+        // interface 를 직렬화하지 못함). 본문에서는 IHomesteadMapConfig 한 줄 접근자만 사용 —
+        // 다른 서브시스템 필드가 새 나오지 않도록 (GameConfig.cs 상단 주석의 규칙).
         [Header("Editor Bake")]
-        [SerializeField] private GameConfig gameConfig;
+        [SerializeField] private GameConfig gameConfigAsset;
+        private IHomesteadMapConfig MapConfig => gameConfigAsset;
 #endif
 
         private IOwnedAreaService ownedAreaService;
@@ -73,13 +77,13 @@ namespace FS1.Game.World.Homestead
         // The dynamic zone (MaxBounds) is handled at runtime in Start().
         public void BakeStaticClouds()
         {
-            if (cloudTilemap == null || cloudTile == null || profile == null || gameConfig == null)
+            if (cloudTilemap == null || cloudTile == null || profile == null || gameConfigAsset == null)
             {
-                Debug.LogError("[HomesteadCloudOverlayController] Assign cloudTilemap, cloudTile, profile, and gameConfig before baking.", this);
+                Debug.LogError("[HomesteadCloudOverlayController] Assign cloudTilemap, cloudTile, profile, and gameConfigAsset before baking.", this);
                 return;
             }
 
-            int mapSize = gameConfig.HomesteadMapSideLengthInTiles;
+            int mapSize = MapConfig.MapSideLengthInTiles;
             const int maxOwnedSide = 100;
             const int initialSide = FS1.Cms.HomesteadInitialOwnedAreaSideLengthInTiles.Value;
             int baseOrigin = (mapSize - maxOwnedSide) / 2;

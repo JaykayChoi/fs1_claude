@@ -48,8 +48,9 @@ namespace FS1.Game.Player
         [SerializeField]
         private bool useIsometricInput;
 
-        [SerializeField]
-        private GameConfig gameConfig;
+        // ControlMode 만 보면 되므로 IInputConfig 로 좁게 주입받는다 — concrete GameConfig
+        // 의존 금지 (GameConfig.cs 상단 주석 규칙).
+        private IInputConfig inputConfig;
 
         [SerializeField]
         private AutoCharacterMover autoMover;
@@ -59,9 +60,10 @@ namespace FS1.Game.Player
         private IAssetLoader assetLoader;
 
         [Inject]
-        public void Construct(IAssetLoader assetLoader)
+        public void Construct(IAssetLoader assetLoader, IInputConfig inputConfig)
         {
             this.assetLoader = assetLoader;
+            this.inputConfig = inputConfig;
         }
 
         private void Awake()
@@ -219,8 +221,8 @@ namespace FS1.Game.Player
                 return Vector2.zero;
             }
 
-            if (gameConfig != null
-                && gameConfig.controlMode == ControlMode.Auto)
+            if (inputConfig != null
+                && inputConfig.ControlMode == ControlMode.Auto)
             {
                 return autoMover != null
                     ? autoMover.GetMoveDirection()
