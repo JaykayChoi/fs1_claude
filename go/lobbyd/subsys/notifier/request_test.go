@@ -1,6 +1,7 @@
 package notifier
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync/atomic"
@@ -392,6 +393,127 @@ func TestPickFirstLivePushd_ReturnsErrNoPushdAvailable_OnEmpty(t *testing.T) {
 	_, _, err := pickFirstLivePushd()
 	if !errors.Is(err, ErrNoPushdAvailable) {
 		t.Errorf("err = %v, want ErrNoPushdAvailable", err)
+	}
+}
+
+// --- SendItemBroadcasting — Pub/Sub 전환 (D2-D6) ---
+
+// swapPublish 가 wredis.Publish seam 교체 + 마지막 캡처 반환. 단위 테스트가
+// Redis 없이 (channel, payload) 검증.
+type capturedPublish struct {
+	calls   int
+	channel string
+	payload string
+}
+
+func swapPublish(t *testing.T, returnErr error) *capturedPublish {
+	t.Helper()
+	cap := &capturedPublish{}
+	orig := fnPublish
+	fnPublish = func(channel, payload string) error {
+		cap.calls++
+		cap.channel = channel
+		cap.payload = payload
+		return returnErr
+	}
+	t.Cleanup(func() { fnPublish = orig })
+	return cap
+}
+
+func TestSendItemBroadcasting_PublishesToSystemServerChannel(t *testing.T) {
+	// listLive 가 호출되면 fail — Publish 전환 후 pickFirstLivePushd 의 ListLive
+	// 경로는 더 이상 사용되지 않아야 한다.
+	swapWdbWredis(t,
+		nil,
+		func(svc string) ([]wredis.FNodeInfo, error) {
+			t.Errorf("ListLive must not be called after Publish transition (svc=%s)", svc)
+			return nil, nil
+		},
+		nil, nil,
+	)
+	cap := swapPublish(t, nil)
+
+	const serverId cms.FServerId = 7
+	if err := SendItemBroadcasting("Alice", cms.FItemNo(123), 5, serverId); err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if cap.calls != 1 {
+		t.Errorf("fnPublish calls=%d, want 1", cap.calls)
+	}
+	if cap.channel != "system:server:7" {
+		t.Errorf("channel=%q, want system:server:7", cap.channel)
+	}
+}
+
+func TestSendItemBroadcasting_PayloadHasItemPrefixAndJsonBody(t *testing.T) {
+	cap := swapPublish(t, nil)
+
+	if err := SendItemBroadcasting("Bob", cms.FItemNo(42), 9, cms.FServerId(1)); err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	// payload format: "{SystemMsgType}:{json}" — RPC path 와 동일해야 pushd 가
+	// onSystemMsg 와 dispatcher.routeSystem (BroadcastSystemMsg) 양쪽 해석 가능.
+	prefix := cms.SystemMsgTypeItem.String() + ":"
+	if !strings.HasPrefix(cap.payload, prefix) {
+		t.Errorf("payload=%q does not start with prefix %q", cap.payload, prefix)
+	}
+	body := strings.TrimPrefix(cap.payload, prefix)
+	var msg co.FSystemItemMsg
+	if err := json.Unmarshal([]byte(body), &msg); err != nil {
+		t.Fatalf("payload body not valid FSystemItemMsg JSON: %v\nbody=%q", err, body)
+	}
+	if msg.UserName != "Bob" || msg.ItemNo != cms.FItemNo(42) ||
+		msg.ItemAmount != cms.FI64Id(9) || msg.ServerId != cms.FServerId(1) {
+		t.Errorf("decoded msg = %+v, want UserName=Bob ItemNo=42 ItemAmount=9 ServerId=1", msg)
+	}
+}
+
+func TestSendItemBroadcasting_PropagatesPublishError(t *testing.T) {
+	sentinel := errors.New("redis offline")
+	swapPublish(t, sentinel)
+
+	err := SendItemBroadcasting("x", cms.FItemNo(1), 1, cms.FServerId(1))
+	if !errors.Is(err, sentinel) {
+		t.Errorf("err = %v, want sentinel %v", err, sentinel)
+	}
+}
+
+func TestSendAssumeGuildMaster_PublishesToNotifyUserChannel(t *testing.T) {
+	// D3 land 후 SendAssumeGuildMaster 가 RPC → Publish 전환됐는지 검증.
+	// 채널 = `notify:user:{userId}` — pushd 의 routePersonal (BroadcastPersonalSystemMsg)
+	// 가 받아서 해당 userId session 으로 fanout.
+	swapWdbWredis(t,
+		nil,
+		func(svc string) ([]wredis.FNodeInfo, error) {
+			t.Errorf("ListLive must not be called after Publish transition (svc=%s)", svc)
+			return nil, nil
+		},
+		nil, nil,
+	)
+	cap := swapPublish(t, nil)
+
+	const targetUserId cms.FUserId = 555
+	if err := SendAssumeGuildMaster(targetUserId, cms.FUserId(100), "OldMaster"); err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if cap.calls != 1 || cap.channel != "notify:user:555" {
+		t.Errorf("fnPublish call = (calls=%d, channel=%q), want (1, notify:user:555)",
+			cap.calls, cap.channel)
+	}
+	// payload prefix 검증 — pushd 의 onSystemMsg 와 동일 형식.
+	prefix := cms.SystemMsgTypeAssumeGuildMaster.String() + ":"
+	if !strings.HasPrefix(cap.payload, prefix) {
+		t.Errorf("payload = %q, want prefix %q", cap.payload, prefix)
+	}
+}
+
+func TestSendAssumeGuildMaster_PropagatesPublishError(t *testing.T) {
+	sentinel := errors.New("redis offline")
+	swapPublish(t, sentinel)
+
+	err := SendAssumeGuildMaster(cms.FUserId(1), cms.FUserId(2), "x")
+	if !errors.Is(err, sentinel) {
+		t.Errorf("err = %v, want sentinel %v", err, sentinel)
 	}
 }
 

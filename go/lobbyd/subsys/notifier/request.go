@@ -38,6 +38,9 @@ var (
 	fnListLive                    = wredis.ListLive
 	fnGetUserLastPushdId          = wdb.GetUserLastPushdId
 	fnClearUserLastPushdIdIfOwner = wdb.ClearUserLastPushdIdIfOwner
+	// Phase D2-D6: notifier broadcast 가 RPC pickFirstLivePushd → Pub/Sub 전환.
+	// 단위 테스트가 (channel, payload) 캡처 가능하도록 seam 추출.
+	fnPublish                     = wredis.Publish
 )
 
 // resolvePushdAddrByNodeId 가 nodeId → notify addr 조회. lobbyd→pushd 내부 RPC
@@ -96,7 +99,7 @@ func pickFirstLivePushd() (addr string, nodeId int, err error) {
 // 전달. notifier 는 addr 변환 후 RPC. 성공/실패는 caller 가 처리하고, 성공 시
 // 후속으로 wdb.SetUserLastPushdId 가 호출되어 ownership 이 DB 에 기록된다.
 //
-// Pre-G state 는 5-arg (pushdNodeId 없음, gconf.PushdBindAddr 사용). G1 의
+// Pre-G state 는 5-arg (pushdNodeId 없음, 단일 정적 pushd addr 사용). G1 의
 // signature breaking change.
 func RegisterUser(userId cms.FUserId, name string, sessionId uint64,
 	regServer *co.FRegServer, guildId cms.FGuildId, pushdNodeId int,
@@ -257,10 +260,19 @@ func CheckForbiddenName(nickname string) error {
 	return lastErr
 }
 
-// SendItemBroadcasting / SendGmBroadcasting / SendAssumeGuildMaster —
-// Walking-skeleton: first live pushd 에 RPC. Phase A-full 에서 Pub/Sub 으로
-// 변환 (서버별 broadcast 채널 + per-user channel). 그 전까지는 단일 pushd 운영
-// 또는 multi-pushd 에서 (의도하지 않은) 첫 노드에만 broadcast 되는 한계를 감수.
+// SendItemBroadcasting — 서버 단위 item 획득 시스템 메시지를 해당 서버의 모든
+// 접속 pushd 에 fan-out.
+//
+// 채널: `system:server:{serverId}` (= `wredis.ChannelSystem(serverId)`).
+// pushd 의 FPubSubDispatcher 가 boot time 에 정적 구독 — 메시지 수신 시
+// BroadcastSystemMsg(payload) 로 local fanout.
+//
+// payload format: `getSystemMsgPayload(SystemMsgTypeItem, json)` — 기존 RPC
+// path 의 FSystemMsg.Msg field 와 동일한 형식이라 pushd 의 onSystemMsg 핸들러
+// 로직과 dispatcher.routeSystem (= BroadcastSystemMsg) 모두 같은 string 을
+// 해석한다.
+//
+// multi-pushd 에서 첫 노드에만 도달하던 RPC pickFirstLivePushd 한계를 해결.
 func SendItemBroadcasting(userName string, itemNo cms.FItemNo, itemAmount int,
 	serverId cms.FServerId) error {
 
@@ -276,16 +288,18 @@ func SendItemBroadcasting(userName string, itemNo cms.FItemNo, itemAmount int,
 		return err
 	}
 
-	addr, _, err := pickFirstLivePushd()
-	if err != nil {
-		return err
-	}
-	packet := l2p.FSystemMsg{
-		Msg: getSystemMsgPayload(cms.SystemMsgTypeItem, string(jsonData)),
-	}
-	return request(addr, "/systemMsg", packet, onSystemMsg)
+	payload := getSystemMsgPayload(cms.SystemMsgTypeItem, string(jsonData))
+	return fnPublish(wredis.ChannelSystem(int(serverId)), payload)
 }
 
+// SendGmBroadcasting — caller (`gm/gm_handler.go`) 가 현재 dormant (전체 /* */).
+// GM broadcast 가 어느 서버 범위인지 (특정 서버 vs all-servers) 는 caller restore
+// 시점에 g2l.FSystemGmMsg packet 정의로 확정. 전환 옵션:
+//   - per-server: SendItemBroadcasting 처럼 serverId 받아 `system:server:{N}`.
+//   - all-servers: 새 `system:all` 채널 도입 후 모든 pushd 가 정적 구독.
+// 결정 전까지 RPC 경로 유지 (multi-pushd 환경에서 첫 노드만 도달하는 한계 있음 —
+// pickFirstLivePushd 의 Warn 가드가 운영자에게 알림).
+// FS1: gm_handler.go 복원 시 채널 전략 결정 + Publish 전환.
 func SendGmBroadcasting(gmMsg co.FL10NMsg) error {
 	jsonData, err := json.Marshal(gmMsg)
 	if err != nil {
@@ -309,25 +323,29 @@ func getSystemMsgPayload(msgType cms.ESystemMsgType, jsonStr string) string {
 // FS1: BattleField CMS 미구현으로 주석 처리
 // func SendLostBattleField(userId cms.FUserId, zoneNo cms.FBattlefieldZoneNo) error { ... }
 
+// SendAssumeGuildMaster — 길드 마스터 위임 시 신규 마스터에게 보내는 개인 시스템
+// 메시지. Caller (`route/social/guild_status.go`) 는 현재 dormant (/* */) 라 호출
+// 경로는 닫혀있지만, D3 (notify:user 동적 구독) 가 land 했으므로 함수 자체는
+// Publish 경로로 정렬한다 — caller restore 시 추가 작업 불필요.
+//
+// 채널: `notify:user:{userId}` (= `wredis.ChannelNotifyUser`). pushd 의 dispatcher
+// 가 register 시점에 사용자별 동적 구독 (D3 SubscribeUser), unregister 때 해제.
+// 메시지 도달은 사용자가 해당 pushd 에 등록돼 있을 때만 보장 — 비등록 상태면
+// 메시지 drop (pub/sub buffering 없음). 이는 RPC 경로와 동일한 의미 (oldMaster
+// 가 로그아웃 상태면 메시지 사라짐).
+//
+// payload format: `getSystemMsgPayload(SystemMsgTypeAssumeGuildMaster, json)` —
+// 기존 RPC FPersonalMsg.Msg field 형식 그대로. pushd 의 BroadcastPersonalSystemMsg
+// (= routePersonal) 가 동일 string 해석.
 func SendAssumeGuildMaster(userId, oldMasterId cms.FUserId, oldMasterName string) error {
-
 	msgAssume := co.FAssumeGuildMasterMsg{
 		OldMasterId:   oldMasterId,
 		OldMasterName: oldMasterName,
 	}
-
 	jsonData, err := json.Marshal(msgAssume)
 	if err != nil {
 		return err
 	}
-
-	addr, _, err := pickFirstLivePushd()
-	if err != nil {
-		return err
-	}
-	packet := l2p.FPersonalMsg{
-		UserId: userId,
-		Msg:    getSystemMsgPayload(cms.SystemMsgTypeAssumeGuildMaster, string(jsonData)),
-	}
-	return request(addr, "/personalMsg", packet, onSystemMsg)
+	payload := getSystemMsgPayload(cms.SystemMsgTypeAssumeGuildMaster, string(jsonData))
+	return fnPublish(wredis.ChannelNotifyUser(int64(userId)), payload)
 }
