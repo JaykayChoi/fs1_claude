@@ -50,7 +50,10 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null)
         {
             string url = config.PushdAddress + NetworkConfig.Routes.PushdStatus;
-            return SendAsync<C2P.Status, P2C.Status>(
+            // [Idempotent] — READ-only. 5xx transient 시 SendWithRetry 가 jitter+backoff
+            // 3회. ClientNetworkBootstrap 의 register → status 흐름이 transient 장애에
+            // 견딜 수 있게 한다.
+            return SendWithRetry<C2P.Status, P2C.Status>(
                 url, new C2P.Status(), withSessionHeaders: true,
                 onSuccess: onSuccess, onError: onError);
         }

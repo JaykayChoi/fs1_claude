@@ -31,13 +31,23 @@ namespace FS1.Network.Clients
         // 401 을 잡든 즉시 StopFetchLoop 가 실행되도록 한다.
         event Action OnSessionExpired;
 
-        // 등록 직후 클라가 호출해 pushd 측 세션 상태를 조회. globalChannel 자동 가입 결과 + fetch 주기 등을 응답에 포함.
+        // 등록 직후 클라가 호출해 pushd 측 세션 상태를 조회. globalChannel 자동 가입
+        // 결과 + fetch 주기 등을 응답에 포함.
+        //
+        // [Idempotent] — pure read. 서버 state 변경 없음 (state-mutating join 은 register
+        // 단계에서 끝). 5xx transient 시 SendWithRetry 가 안전.
+        [Idempotent]
         UniTask<NetworkResponse<P2C.Status>> ReqStatus(
             Action<P2C.Status> onSuccess = null,
             Action<Proto> onError = null);
 
         // 장기 폴링 fetch. reqTimeUs는 클라가 현재 unix microseconds 를 보냄 — 서버는 echo 하며 실제 필터링은 server-side buffer drain.
         // 응답 Events 배열에 EPushdEventType.FetchTimeout 한 개만 들어오면 보류 만료 sentinel — PushClient 가 필터 후 다음 fetch 호출.
+        //
+        // **NOT [Idempotent]** — long-poll 이라 서버가 호출마다 자신의 buffer 를 drain.
+        // retry 가 같은 호출을 두 번 실행하면 이미 drain 된 buffer 를 또 한 번 비워서
+        // 중간 이벤트가 누락될 수 있다. transient 실패는 RunFetchLoopAsync 의 retry
+        // interval (PushdFetchRetryIntervalSec) 이 자체 처리.
         UniTask<NetworkResponse<P2C.Fetch>> ReqFetch(
             long reqTimeUs,
             Action<P2C.Fetch> onSuccess = null,
@@ -47,6 +57,8 @@ namespace FS1.Network.Clients
         // 응답 타입은 P2C.Msg (빈 ack).
         // 클라 측 검증: GameConfig.maxChatMessageLength 초과 시 로컬 에러 반환만 (HTTP 호출 없이).
         // 차단어 / 도배 방지는 서버 측 pushd chatFilter + AntiSpamLog 가 처리.
+        //
+        // **NOT [Idempotent]** — state-mutating write. retry 시 같은 메시지가 중복 publish.
         UniTask<NetworkResponse<P2C.Msg>> ReqMsg(
             ChannelId chanId,
             string msg,
