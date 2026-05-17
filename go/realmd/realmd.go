@@ -88,16 +88,20 @@ func main() {
 	deps := &FCleanerDeps{
 		DistinctLastLobbydIds: wdb.GetDistinctNonZeroLastLobbydIds,
 		DistinctLastPushdIds:  wdb.GetDistinctNonZeroLastPushdIds,
+		// IsLive 3-tuple fail-safe (plan iter 4.1): cleanup 에서 Redis 장애로
+		// ok=false 면 alive=true 취급 — Redis 일시 장애로 멀쩡한 노드의
+		// ownership 을 wipe 하는 catastrophic 회귀 회피. ok=true 일 때만
+		// alive=false 를 신뢰해 evict.
 		IsLobbydLive: func(id int) bool {
-			return wredis.IsLive(wredis.ServiceTypeLobbyd, id)
+			alive, _, ok := wredis.IsLive(wredis.ServiceTypeLobbyd, id)
+			return alive || !ok
 		},
 		// IsPushdLive — "pushd" (chat) service type 만 검사. pushd 는 같은
 		// process 에서 "pushd" + "pushd-notify" 두 service type 으로 register
-		// 하므로 한쪽만 dead 인 비대칭 케이스는 극히 희소 (heartbeat goroutine
-		// 이 같은 process 내 동시 실패). 정확성을 위해 양쪽 IsLive 모두 false
-		// 일 때만 evict 하도록 강화하는 건 SESSION_TODO 의 후속 항목.
+		// 하므로 한쪽만 dead 인 비대칭 케이스는 극히 희소. SESSION_TODO 의 후속.
 		IsPushdLive: func(id int) bool {
-			return wredis.IsLive(wredis.ServiceTypePushd, id)
+			alive, _, ok := wredis.IsLive(wredis.ServiceTypePushd, id)
+			return alive || !ok
 		},
 		ClearLobbydForNode: wdb.ClearLastLobbydIdForNode,
 		ClearPushdForNode:  wdb.ClearLastPushdIdForNode,

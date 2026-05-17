@@ -194,19 +194,37 @@ func TestListLive_EmptyResult(t *testing.T) {
 	}
 }
 
+// IsLive 의 3-tuple semantics (plan iter 4.1):
+//   - alive    : lastHeartbeat 가 RegistryTTL 윈도우 안.
+//   - fromCache: last-known-good cache 응답 (현재 walking-skeleton 미구현, 항상 false).
+//   - ok       : Redis 호출 자체 성공 + 응답 파싱 성공.
+//
+// caller (dev.go dup-kick, realmd cleanup) 는 ok=false 일 때 alive=true 취급 (fail-safe).
+
 func TestIsLive_Fresh(t *testing.T) {
 	setupRegistryTest(t)
 	stop, _ := Register("lobbyd", 5, "addr:1", "v", constCcuFn(0))
 	defer stop()
-	if !IsLive("lobbyd", 5) {
-		t.Error("IsLive(fresh entry) = false, want true")
+	alive, fromCache, ok := IsLive("lobbyd", 5)
+	if !alive {
+		t.Error("alive=false, want true (fresh entry)")
+	}
+	if fromCache {
+		t.Error("fromCache=true, want false (walking-skeleton: no cache yet)")
+	}
+	if !ok {
+		t.Error("ok=false, want true (Redis call succeeded)")
 	}
 }
 
 func TestIsLive_NotExists(t *testing.T) {
 	setupRegistryTest(t)
-	if IsLive("lobbyd", 999) {
-		t.Error("IsLive(non-existent) = true, want false")
+	alive, _, ok := IsLive("lobbyd", 999)
+	if alive {
+		t.Error("alive=true, want false (non-existent)")
+	}
+	if !ok {
+		t.Error("ok=false, want true (redis.Nil = entry 없음은 정상 응답)")
 	}
 }
 
@@ -214,15 +232,36 @@ func TestIsLive_Stale(t *testing.T) {
 	mr := setupRegistryTest(t)
 	staleTs := time.Now().Unix() - int64(RegistryTTL.Seconds()) - 1
 	mr.HSet("live:lobbyd:7", "lastHeartbeat", strconv.FormatInt(staleTs, 10))
-	if IsLive("lobbyd", 7) {
-		t.Error("IsLive(stale entry) = true, want false")
+	alive, _, ok := IsLive("lobbyd", 7)
+	if alive {
+		t.Error("alive=true, want false (stale entry)")
+	}
+	if !ok {
+		t.Error("ok=false, want true (Redis call 정상)")
 	}
 }
 
 func TestIsLive_NotInit(t *testing.T) {
 	Close()
-	if IsLive("lobbyd", 1) {
-		t.Error("IsLive without Init = true, want false")
+	alive, _, ok := IsLive("lobbyd", 1)
+	if alive {
+		t.Error("alive=true, want false")
+	}
+	if ok {
+		t.Error("ok=true, want false (gClient nil = Redis call 못 함)")
+	}
+}
+
+// 손상된 entry — lastHeartbeat 가 숫자 아닌 경우 ok=false (fail-safe).
+func TestIsLive_CorruptedEntry_OkFalse(t *testing.T) {
+	mr := setupRegistryTest(t)
+	mr.HSet("live:lobbyd:7", "lastHeartbeat", "not-a-number")
+	alive, _, ok := IsLive("lobbyd", 7)
+	if alive {
+		t.Error("alive=true, want false")
+	}
+	if ok {
+		t.Error("ok=true, want false (parse 실패는 fail-safe ok=false)")
 	}
 }
 

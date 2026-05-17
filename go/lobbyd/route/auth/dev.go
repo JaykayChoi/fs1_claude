@@ -121,7 +121,14 @@ func handleDevLogin(c *gin.Context) {
 		// Cross-lobbyd dup-login. Phase A-full: prev 가 live 면 lobbyd:kick
 		// 채널로 retire 요청 publish 후 ack 대기. 실패 / timeout 시에도 login 은
 		// 계속 진행 — prev 의 세션은 idle 만료 (~3분) 가 결국 정리한다.
-		if wredis.IsLive("lobbyd", prevNodeId) {
+		//
+		// IsLive 3-tuple fail-safe (plan iter 4.1): Redis 장애로 ok=false 면
+		// "확인 못 함" — alive 취급하고 kick 시도. ok=true 일 때만 alive=false
+		// 를 신뢰해 skip. Redis 장애 시 두 lobbyd 가 같은 사용자 보유하는
+		// catastrophic 시나리오 회피.
+		alive, _, ok := wredis.IsLive("lobbyd", prevNodeId)
+		treatAsAlive := alive || !ok
+		if treatAsAlive {
 			if session.KickPrevLobbydAndWait(dbAccount.Id, prevNodeId) {
 				zapper.Info("Dup-login kick acked",
 					"AccountId", int(dbAccount.Id), "PrevNodeId", prevNodeId)

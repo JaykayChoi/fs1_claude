@@ -2,10 +2,13 @@ package wredis
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"strconv"
 	"time"
+
+	"github.com/redis/go-redis/v9"
 )
 
 // wredis 는 logging framework (zapper) 비의존 — 테스트 환경에서 zapper.gIdGen
@@ -171,23 +174,48 @@ func ListLive(serviceType string) ([]FNodeInfo, error) {
 }
 
 // IsLive reports whether {serviceType, nodeId} has a fresh heartbeat.
-// Walking-skeleton: direct HGET. Phase A full will share cache with ListLive
-// for consistent outage semantics.
-func IsLive(serviceType string, nodeId int) bool {
+//
+// 3-tuple return (plan iter 4.1): caller 가 "Redis 자체 통신 실패" 와 "노드가
+// 확인됨 dead" 를 구분할 수 있게 한다.
+//   - alive:     `lastHeartbeat` 가 RegistryTTL 윈도우 안. fresh heartbeat 가
+//                 보이는 노드.
+//   - fromCache: last-known-good cache 에서 응답한 경우 (Phase A-full 의 cache
+//                 도입 시점부터 의미 가짐). 현재 walking-skeleton 에서는 항상
+//                 false — 직접 HGET 만 사용.
+//   - ok:        Redis 호출 자체 성공 + 응답 파싱 성공. false = "확인 못 함"
+//                 (Redis 끊김, parse 실패 등). caller 가 fail-safe 정책 결정.
+//
+// caller 별 정책 권장:
+//   - dev.go dup-kick: ok=false 면 fail-safe 로 alive 취급 (kick 시도) — 사용자
+//                       세션이 두 lobbyd 에 동시 존재할 risk 회피.
+//   - realmd cleanup:  ok=false 면 fail-safe 로 alive 취급 (evict 안 함) —
+//                       Redis 일시 장애로 멀쩡한 노드의 ownership 을 wipe 하는
+//                       catastrophic 회귀 회피.
+func IsLive(serviceType string, nodeId int) (alive bool, fromCache bool, ok bool) {
 	if gClient == nil {
-		return false
+		return false, false, false
 	}
 	ctx := context.Background()
 	key := keyFor(serviceType, nodeId)
 	hb, err := gClient.HGet(ctx, key, "lastHeartbeat").Result()
 	if err != nil {
-		return false
+		if errors.Is(err, redis.Nil) {
+			// missing key — Redis 호출 자체는 성공, entry 가 없거나 TTL 만료.
+			// ok=true, alive=false ("확인됨, dead").
+			return false, false, true
+		}
+		// Redis 자체 에러 (connection 끊김, timeout 등). ok=false — caller 가
+		// fail-safe 결정.
+		return false, false, false
 	}
 	ts, err := strconv.ParseInt(hb, 10, 64)
 	if err != nil {
-		return false
+		// 파싱 실패 — entry 의 lastHeartbeat 필드가 손상. 매우 드문 케이스.
+		// ok=false 로 fail-safe.
+		return false, false, false
 	}
-	return ts >= time.Now().Unix()-int64(RegistryTTL.Seconds())
+	alive = ts >= time.Now().Unix()-int64(RegistryTTL.Seconds())
+	return alive, false, true
 }
 
 // GetNodeInfo 가 단일 (serviceType, nodeId) entry 를 O(1) HGETALL 로 조회.
