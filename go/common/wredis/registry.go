@@ -208,12 +208,28 @@ func unregister(serviceType string, nodeId int) error {
 // RegistryTTL of now. Returns empty slice when no live entries (or Redis
 // reports zero keys).
 //
-// Walking-skeleton: no last-known-good cache. Phase A full will add cache
-// with same TTL so callers see consistent view during brief Redis outages.
+// Last-known-good cache (Step 4 pre-launch): Redis SCAN/HGETALL 실패 시 직전
+// 성공 결과를 RegistryTTL 윈도우 안에서 그대로 반환. partial outage 동안
+// caller 가 "0 nodes" 결정 (예: P2C 가 routing 못함 → 모든 트래픽 fallback URL)
+// 으로 떨어지는 catastrophic 회귀 회피. cache hit 시 err 는 nil.
 func ListLive(serviceType string) ([]FNodeInfo, error) {
 	if gClient == nil {
 		return nil, fmt.Errorf("wredis: Init not called")
 	}
+	out, err := scanLive(serviceType)
+	if err == nil {
+		cachePutListLive(serviceType, out)
+		return out, nil
+	}
+	if cached, ok := cacheGetListLive(serviceType); ok {
+		log.Printf("[wredis] ListLive(%s) Redis err=%v — serving %d entries from last-known-good cache", serviceType, err, len(cached))
+		return cached, nil
+	}
+	return nil, err
+}
+
+// scanLive 는 Redis SCAN + HGETALL 로 실제 조회. ListLive 가 cache wrap.
+func scanLive(serviceType string) ([]FNodeInfo, error) {
 	ctx := context.Background()
 	pattern := fmt.Sprintf("live:%s:*", serviceType)
 	var cursor uint64
@@ -307,6 +323,21 @@ func GetNodeInfo(serviceType string, nodeId int) (FNodeInfo, bool, error) {
 	if gClient == nil {
 		return FNodeInfo{}, false, fmt.Errorf("wredis: Init not called")
 	}
+	info, ok, err := fetchNodeInfo(serviceType, nodeId)
+	if err == nil {
+		cachePutNode(serviceType, nodeId, info, ok)
+		return info, ok, nil
+	}
+	// Redis 통신 실패 — last-known-good cache fallback. RegistryTTL 윈도우 내
+	// cache 가 있으면 그 결과를 그대로 사용 (ok 도 직전 응답 그대로 복원).
+	if cInfo, cOk, found := cacheGetNode(serviceType, nodeId); found {
+		log.Printf("[wredis] GetNodeInfo(%s,%d) Redis err=%v — serving from last-known-good cache (ok=%v)", serviceType, nodeId, err, cOk)
+		return cInfo, cOk, nil
+	}
+	return FNodeInfo{}, false, err
+}
+
+func fetchNodeInfo(serviceType string, nodeId int) (FNodeInfo, bool, error) {
 	ctx := context.Background()
 	key := keyFor(serviceType, nodeId)
 	m, err := gClient.HGetAll(ctx, key).Result()
