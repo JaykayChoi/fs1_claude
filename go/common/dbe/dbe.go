@@ -1,6 +1,7 @@
 package dbe
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"fs1/common/random"
@@ -139,6 +140,13 @@ func (this *FEnv) GetBatchInTransaction() bool {
 
 func (this *FEnv) Query(query string, args ...any) (*sql.Rows, error) {
 	return this.db.Query(query, args...)
+}
+
+// QueryRowContext — context-aware variant. ctx 의 deadline/cancel 이 query 에 전파.
+// /readyz 같은 bounded health check 가 driver default timeout 이전에 deadline 안에
+// 끝나도록.
+func (this *FEnv) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	return this.db.QueryRowContext(ctx, query, args...)
 }
 
 func (this *FEnv) QueryRow(query string, args ...any) *sql.Row {

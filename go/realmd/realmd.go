@@ -96,12 +96,14 @@ func main() {
 			alive, _, ok := wredis.IsLive(wredis.ServiceTypeLobbyd, id)
 			return alive || !ok
 		},
-		// IsPushdLive — "pushd" (chat) service type 만 검사. pushd 는 같은
-		// process 에서 "pushd" + "pushd-notify" 두 service type 으로 register
-		// 하므로 한쪽만 dead 인 비대칭 케이스는 극히 희소. SESSION_TODO 의 후속.
+		// IsPushdLive — pushd 가 같은 process 에서 "pushd" (chat) + "pushd-notify"
+		// 두 service type 으로 register. half-dead (한쪽만 alive) 시 evict 하지
+		// 않도록 OR 의미: 양쪽 중 하나라도 alive 면 live 취급. 양쪽 다 dead 면 evict.
+		// fail-safe (`alive || !ok`) 는 각각 적용 — Redis 장애 시 보수적으로 live.
 		IsPushdLive: func(id int) bool {
-			alive, _, ok := wredis.IsLive(wredis.ServiceTypePushd, id)
-			return alive || !ok
+			chatAlive, _, chatOk := wredis.IsLive(wredis.ServiceTypePushd, id)
+			notifyAlive, _, notifyOk := wredis.IsLive(wredis.ServiceTypePushdNotify, id)
+			return chatAlive || !chatOk || notifyAlive || !notifyOk
 		},
 		ClearLobbydForNode: wdb.ClearLastLobbydIdForNode,
 		ClearPushdForNode:  wdb.ClearLastPushdIdForNode,
@@ -150,7 +152,10 @@ func serve() {
 			// pushd/lobbyd 와 일관성: reverse proxy 뒤 운영 시 c.ClientIP() 와
 			// X-Forwarded-For 처리 위함. 빈 slice 면 proxy 무신뢰 (정상 모드).
 			_ = engine.SetTrustedProxies(gconf.TrustedProxies)
-			admin.Route(engine)
+			admin.Route(engine, &admin.FDeps{
+				WredisPing: wredis.Ping,
+				WdbPing:    wdb.Ping,
+			})
 		},
 	})
 

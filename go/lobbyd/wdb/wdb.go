@@ -4,6 +4,7 @@ package wdb
 // http://go-database-sql.org
 
 import (
+	"context"
 	"errors"
 	"fs1/common/dbe"
 	"fs1/common/zapper"
@@ -101,6 +102,20 @@ func Cleanup() {
 
 func GetDbe() *dbe.FEnv {
 	return gDbe
+}
+
+// Ping verifies the DB connection with a trivial `SELECT 1`. ctx 가 cancel /
+// deadline 되면 query 도 중단 — caller 가 timeout 강제 (realmd /readyz 의 500ms).
+// 없으면 driver default timeout (수 초) 까지 stall 가능.
+func Ping(ctx context.Context) error {
+	if gDbe == nil {
+		return errors.New("wdb: not initialized")
+	}
+	var n int
+	if err := gDbe.QueryRowContext(ctx, "SELECT 1").Scan(&n); err != nil {
+		return err
+	}
+	return nil
 }
 
 /*

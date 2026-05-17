@@ -88,3 +88,16 @@ func Close() error {
 	gClient = nil
 	return err
 }
+
+// Ping verifies the Redis connection. Returns error if Init was not called or
+// the underlying client cannot reach Redis. Caller (e.g. realmd `/readyz` deep
+// health endpoint) decides how to surface the failure.
+func Ping(ctx context.Context) error {
+	gMu.RLock()
+	client := gClient
+	gMu.RUnlock()
+	if client == nil {
+		return fmt.Errorf("wredis: Init not called")
+	}
+	return client.Ping(ctx).Err()
+}
