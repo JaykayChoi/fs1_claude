@@ -16,6 +16,13 @@ namespace FS1.Network.Core
         [SerializeField]
         private string pushdAddress = "http://127.0.0.1:9022";
 
+        // gatewayd 의 /endpoint/status base URL. IStatusClient 가 부팅 시
+        // 호출해서 lobbyd / pushd 의 동적 URL 을 받는다. GameConfig.EnableGateway
+        // 가 false 면 IStatusClient 자체가 DI 에 등록되지 않으므로 이 필드는
+        // 미사용. 기본값 :9000 — go/gatewayd/config/default.yml user.bindAddr 와 일치.
+        [SerializeField]
+        private string gatewayAddress = "http://127.0.0.1:9000";
+
         // PushClient.RunFetchLoopAsync가 fetch 응답 실패 시 다음 호출까지 대기하는 초.
         // 지수 백오프 아닌 고정 주기 — Spec Round 5 결정.
         [SerializeField, Range(1, 60)]
@@ -28,11 +35,33 @@ namespace FS1.Network.Core
         [SerializeField]
         private int l2cProtocolVersion = 4;
 
-        public string ServerAddress => serverAddress;
-        public string PushdAddress => pushdAddress;
+        // Runtime URL overrides — gatewayd /endpoint/status 응답으로 동적 갱신.
+        // ScriptableObject 인스턴스 자체의 SerializeField 는 건드리지 않고
+        // 별도 변수로 보관 (Editor 의 .asset 자동 저장 회피).
+        // null/empty 면 SerializeField 값을 사용.
+        private string serverAddressOverride;
+        private string pushdAddressOverride;
+
+        public string ServerAddress =>
+            string.IsNullOrEmpty(serverAddressOverride) ? serverAddress : serverAddressOverride;
+        public string PushdAddress =>
+            string.IsNullOrEmpty(pushdAddressOverride) ? pushdAddress : pushdAddressOverride;
+        public string GatewayAddress => gatewayAddress;
         public int PushdFetchRetryIntervalSec => pushdFetchRetryIntervalSec;
         public int C2LProtocolVersion => c2lProtocolVersion;
         public int L2CProtocolVersion => l2cProtocolVersion;
+
+        // SessionRecoveryManager 가 IStatusClient.ReqStatus 응답의 ServerUrl /
+        // ChatUrl 로 호출. 빈 문자열을 전달하면 SerializeField 기본값으로 fallback.
+        public void SetRuntimeServerAddress(string url)
+        {
+            serverAddressOverride = url;
+        }
+
+        public void SetRuntimePushdAddress(string url)
+        {
+            pushdAddressOverride = url;
+        }
 
         // Constants (not configurable per build)
         public const string SessionHeaderKey = "X-Secret-Session";
@@ -72,6 +101,10 @@ namespace FS1.Network.Core
             public const string PushdStatus = "/chat/status";
             public const string PushdFetch  = "/chat/fetch";
             public const string PushdMsg    = "/chat/msg";
+
+            // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).
+            // /endpoint/status 가 multi-node 운영 시 클라에 동적 lobbyd / pushd URL 반환.
+            public const string EndpointStatus = "/endpoint/status";
         }
     }
 }
