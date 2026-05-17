@@ -5,6 +5,15 @@ using FS1.Network.Core;
 using FS1.Network.L2C;
 using FS1.Network.Errors;
 
+// Phase I AC #27 — [Idempotent] 마커는 5xx transient failure 에 대해
+// SendWithRetry (jitter+backoff 3 retries) 적용 가능한 endpoint 임을 명시.
+// 호출부 (LobbyClient.cs) 도 SendAsync → SendWithRetry 로 교체되어야 일관성.
+//
+// Eligibility 기준 (IdempotentAttribute.cs 의 명세):
+//   - READ-only (*/status, */fetch, */get) → safe
+//   - 가용성 체크 (uniqueness lookup) — 서버가 마지막 retry 에서만 commit → safe
+//   - State-mutating writes (purchase, consume, move, etc.) — NOT eligible
+
 namespace FS1.Network.Clients
 {
     public interface ILobbyClient
@@ -23,12 +32,18 @@ namespace FS1.Network.Clients
             Action<Login> onSuccess = null,
             Action<Proto> onError = null);
 
+        // ReqPing — 서버 keepalive. state 변경은 SessionUpdatedAt 갱신뿐이라
+        // retry 가 동일 결과 (idempotent). client perspective 에서 5xx 잃으면
+        // 다음 ping 까지 대기 — retry 로 즉시 회복.
+        [Idempotent]
         UniTask<NetworkResponse<Pong>> ReqPing();
 
+        [Idempotent]
         UniTask<NetworkResponse<L2C.ItemStatus>> ReqItemStatus(
             Action<L2C.ItemStatus> onSuccess = null,
             Action<Proto> onError = null);
 
+        [Idempotent]
         UniTask<NetworkResponse<L2C.FacilityStatus>> ReqFacilityStatus(
             Action<L2C.FacilityStatus> onSuccess = null,
             Action<Proto> onError = null);
@@ -48,10 +63,12 @@ namespace FS1.Network.Clients
             Action<L2C.FacilityBuy> onSuccess = null,
             Action<Proto> onError = null);
 
+        [Idempotent]
         UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
             Action<Proto> onError = null);
 
+        [Idempotent]
         UniTask<NetworkResponse<L2C.FleetStatus>> ReqFleetStatus(
             Action<L2C.FleetStatus> onSuccess = null,
             Action<Proto> onError = null);

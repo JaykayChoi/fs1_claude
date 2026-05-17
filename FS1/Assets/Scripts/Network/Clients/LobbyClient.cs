@@ -69,7 +69,8 @@ namespace FS1.Network.Clients
                 CurrentUs = new I64Id((long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000))
             };
             string url = config.ServerAddress + NetworkConfig.Routes.Ping;
-            var response = await SendAsync<C2L.Ping, Pong>(
+            // [Idempotent] — 5xx transient 시 SendWithRetry 가 jitter+backoff 3회.
+            var response = await SendWithRetry<C2L.Ping, Pong>(
                 url, packet, withSessionHeaders: true, onSuccess: null, onError: null);
             if (response.IsSuccess)
             {
@@ -93,7 +94,8 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.ItemStatus;
-            return SendAsync<C2L.ItemStatus, L2C.ItemStatus>(
+            // [Idempotent] — READ-only.
+            return SendWithRetry<C2L.ItemStatus, L2C.ItemStatus>(
                 url, new C2L.ItemStatus(), withSessionHeaders: true,
                 onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] ItemStatus loaded: {data.Items?.Count ?? 0} items"); },
                 onError: onError);
@@ -104,7 +106,8 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.FacilityStatus;
-            return SendAsync<C2L.FacilityStatus, L2C.FacilityStatus>(
+            // [Idempotent] — READ-only.
+            return SendWithRetry<C2L.FacilityStatus, L2C.FacilityStatus>(
                 url, new C2L.FacilityStatus(), withSessionHeaders: true,
                 onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] FacilityStatus loaded: {data.Facilities?.Count ?? 0} facilities"); },
                 onError: onError);
@@ -148,7 +151,8 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.CrewStatus;
-            return SendAsync<C2L.CrewStatus, L2C.CrewStatus>(
+            // [Idempotent] — READ-only.
+            return SendWithRetry<C2L.CrewStatus, L2C.CrewStatus>(
                 url, new C2L.CrewStatus(), withSessionHeaders: true,
                 onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] CrewStatus loaded: {data.Crews?.Count ?? 0} crews"); },
                 onError: onError);
@@ -159,7 +163,8 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.FleetStatus;
-            return SendAsync<C2L.FleetStatus, L2C.FleetStatus>(
+            // [Idempotent] — READ-only.
+            return SendWithRetry<C2L.FleetStatus, L2C.FleetStatus>(
                 url, new C2L.FleetStatus(), withSessionHeaders: true,
                 onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] FleetStatus loaded: {data.Fleets?.Count ?? 0} fleets"); },
                 onError: onError);
