@@ -46,6 +46,17 @@ namespace FS1.Network
         // 직접 노출은 회피.
         private bool recoveryInProgress;
 
+        // 외부 로그인 흐름 (LoginViewModel.LoginAsync) 진행 중인지. true 면
+        // OnSessionExpired 가 도착해도 HandleSessionExpired 가 RunRecoveryAsync 를
+        // 스폰하지 않음 — 외부 로그인 흐름이 자체적으로 결과를 처리.
+        //
+        // recoveryInProgress 와 별도 flag 인 이유: SessionRecoveryManager 의 자체
+        // RunRecoveryAsync 가 finally 에서 recoveryInProgress=false 로 reset 함.
+        // 단일 flag 면 외부 로그인 도중 recovery 가 완료되면 recoveryInProgress 가
+        // false 로 풀려 후속 OnSessionExpired 가 또 trigger 될 수 있음. 두 flag 로
+        // 분리하면 외부 로그인 종료 시점만 외부가 책임.
+        private bool externalLoginInProgress;
+
         // IStatusClient 는 항상 등록됨 — EnableGateway=false 일 때도 StatusClient
         // 가 DI 에 존재하지만 본 manager 의 분기에서 호출 안 함. null default 제거
         // (이전 코드의 VContainer-version-fragile 패턴 회피, code review MEDIUM #2).
@@ -79,14 +90,23 @@ namespace FS1.Network
         // 단위 테스트가 직접 호출 가능 — OnSessionExpired event 우회.
         public void HandleSessionExpired()
         {
-            if (recoveryInProgress)
+            if (recoveryInProgress || externalLoginInProgress)
             {
-                Debug.Log("[SessionRecoveryManager] Recovery already in progress, skip");
+                Debug.Log("[SessionRecoveryManager] Recovery skipped (in-progress: " +
+                    $"recovery={recoveryInProgress}, externalLogin={externalLoginInProgress})");
                 return;
             }
             recoveryInProgress = true;
             RunRecoveryAsync().Forget();
         }
+
+        // BeginExternalLogin / EndExternalLogin — LoginViewModel.LoginAsync 가 try/finally
+        // 로 wrap. 외부 로그인 흐름이 직접 status fetch + scene 진입을 처리하는 동안
+        // OnSessionExpired 가 도착하면 SessionRecoveryManager 가 parallel recovery 를
+        // 스폰하지 않도록 가드. 둘이 동시에 scene 전이를 시도하면 사용자 화면이 두 번
+        // 깜빡이거나 잘못된 scene 으로 fallback.
+        public void BeginExternalLogin() => externalLoginInProgress = true;
+        public void EndExternalLogin() => externalLoginInProgress = false;
 
         // public UniTask (구 `private UniTaskVoid`) — 운영 흐름은 HandleSessionExpired 의
         // .Forget() 이 결과 대기 없이 진행하지만, 단위 테스트는 await 으로 완료 후 assert

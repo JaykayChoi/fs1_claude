@@ -13,18 +13,19 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Core.Config.GameConfig
   controlMode: 0
-  expansionCount: 0
-  HomesteadMapSideLengthInTiles: 200
-  HomesteadSeaBandWidth: 49
-  HomesteadSandSeaBandWidth: 1
-  HomesteadSandBandWidth: 1
-  HomesteadGrassSandBandWidth: 1
   cameraDragThreshold: 9
+  expansionCount: 0
+  homesteadMapSideLengthInTiles: 200
+  homesteadSeaBandWidth: 49
+  homesteadSandSeaBandWidth: 1
+  homesteadSandBandWidth: 1
+  homesteadGrassSandBandWidth: 1
   oceanSpeedMode: 0
   oceanFixedSpeed: 10
   oceanOnlyCanMoveToPort: 0
   minZoom: 0.05
   maxZoom: 4
   pingIntervalSec: 60
+  enableGateway: 1
   enablePushd: 1
   maxChatMessageLength: 200

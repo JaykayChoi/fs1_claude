@@ -150,14 +150,31 @@ When this skill triggers, also load the relevant knowledge skill based on the ta
 
 | Task | Load Skill |
 |------|-----------|
-| UI Toolkit 작업 (UXML, USS, VisualElement) | `/unity-dev-toolkit:unity-uitoolkit` |
-| UGUI vs UI Toolkit 선택 | `/unity-dev-toolkit:unity-ui-selector` |
-| 새 스크립트 템플릿 생성 | `/unity-dev-toolkit:unity-template-generator` |
-| C# 스크립트 품질 검증 | `/unity-dev-toolkit:unity-script-validator` |
-| 씬 퍼포먼스 분석 | `/unity-dev-toolkit:unity-scene-optimizer` |
-<!-- | ECS/DOTS 패턴 | `/game-development:unity-ecs-patterns` | -->
+| UI Toolkit work (UXML, USS, VisualElement) | `/unity-dev-toolkit:unity-uitoolkit` |
+| UGUI vs UI Toolkit selection | `/unity-dev-toolkit:unity-ui-selector` |
+| New script template generation | `/unity-dev-toolkit:unity-template-generator` |
+| C# script quality validation | `/unity-dev-toolkit:unity-script-validator` |
+| Scene performance analysis | `/unity-dev-toolkit:unity-scene-optimizer` |
+| Unity Test Framework execution / result analysis (EditMode/PlayMode) | `/unity-dev-toolkit:unity-test-runner` |
+| Compile error diagnosis (when root cause is unclear even after `unity-cli refresh`) | `/unity-dev-toolkit:unity-compile-fixer` |
+<!-- | ECS/DOTS patterns | `/game-development:unity-ecs-patterns` | -->
 
 Always load the matching knowledge skill BEFORE starting implementation. Multiple skills can be loaded if the task spans several areas.
+
+## Related Agents (delegate via Agent tool)
+
+For deeper, multi-file Unity work, delegate to a specialist agent instead of doing it inline. Pass relevant file paths and findings in the prompt — agents do not auto-load project rules.
+
+| Situation | Agent (`subagent_type`) | Why |
+|------|------|-----|
+| New game system / module design, folder structure / namespace / dependency organization | `unity-dev-toolkit:unity-architect` | System design + project structure specialist (read-only) |
+| Frame drop / draw call / memory and other performance issue diagnosis and improvement | `unity-dev-toolkit:unity-performance` | Unity Profiler-oriented optimization (rendering, batching, GC) |
+| Legacy script refactoring, design pattern application, code duplication removal | `unity-dev-toolkit:unity-refactor` | Code quality / testability improvement specialist |
+
+Routing principles:
+- **Simple read/edit work** → handle directly in the current session (delegation overhead is larger).
+- **Design / refactor / optimization spanning 3+ files** → delegate to the agents above.
+- **Pure knowledge lookups** (UI Toolkit syntax, script validation rules, etc.) → load the Knowledge Skill above.
 
 ## Gotchas
 

@@ -39,6 +39,12 @@ namespace FS1.Network.Core
         // ScriptableObject 인스턴스 자체의 SerializeField 는 건드리지 않고
         // 별도 변수로 보관 (Editor 의 .asset 자동 저장 회피).
         // null/empty 면 SerializeField 값을 사용.
+        //
+        // Domain Reload (Editor recompile) 시 override 가 휘발되는 것은 의도된 동작 —
+        // override 가 [SerializeField] 가 아니라 plain instance 필드라 ScriptableObject
+        // 재로드 시 reset 됨. Reload 후 첫 OnSessionExpired 가 SessionRecoveryManager
+        // 의 CallStatusAndApplyUrls 를 다시 호출 → ReqStatus 응답으로 override 가
+        // 재적용되므로 사용자 체감 회복 시간 = 다음 session-expire 까지.
         private string serverAddressOverride;
         private string pushdAddressOverride;
 
