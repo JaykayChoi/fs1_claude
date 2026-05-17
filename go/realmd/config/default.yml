@@ -27,3 +27,9 @@ cleanup:
   # Cleanup cycle 주기. wredis.RegistryTTL(30s) 보다 빠르게 돌아 evict 된 노드를
   # 즉시 발견. 0 또는 누락 시 코드 default (30).
   periodSec: 30
+
+# Sqflake — realmd 가 현재 발행하는 DB write 는 sqflake-id 미사용 (UPDATE / SELECT
+# DISTINCT 만). 미래에 mail/notification 같은 sqflake-tagged insert 가 추가되면
+# 이 값으로 sqflake.NewGen 을 init. lobbyd=1, pushd=2 와 충돌 없는 100 default.
+sqflake:
+  nodeId: 100

@@ -36,6 +36,13 @@ var (
 	WredisConfig wredis.FConfig
 )
 
+// SqflakeNodeId — 미래에 realmd 가 mail/notification 등 sqflake-tagged DB write
+// 를 발행할 때 사용. 현재 realmd 는 UPDATE / SELECT DISTINCT 만 발행하므로 nil-
+// guard 처럼 wiring 만 유지. yml `sqflake.nodeId` 누락 시 0 — 그 상태에서 sqflake-
+// tagged write 코드가 추가되면 panic / 잘못된 id 발생하므로 yml 명시가 필수.
+// lobbyd=1, pushd=2 와 충돌 없는 값 선택 필요 (default.yml 의 100).
+var SqflakeNodeId int
+
 // Admin HTTP 서비스.
 var AdminSvcConfig FSvcConfig
 
@@ -99,11 +106,18 @@ func InitAfterApp() error {
 	if WdbConfig.MaxIdleTime == 0 {
 		WdbConfig.MaxIdleTime = 5 * time.Minute
 	}
-	// Phase H walking-skeleton: realmd 는 sqflake-tagged DB write (id 생성)를
-	// 발행하지 않음 — 단순 UPDATE / SELECT DISTINCT 만 사용. SqflakeNodeId 는
-	// 의도적으로 0. 미래에 mail/notification insert 같은 sqflake-id 사용 경로가
-	// 추가되면 별도 config 키 (sqflake.nodeId) 도입 + lobbyd/pushd 와 충돌 없는
-	// 값 할당 필요. SESSION_TODO 에 추적.
+	// Sqflake — yml `sqflake.nodeId` 로 받음. realmd 자체는 현재 sqflake-tagged
+	// write 안 발행 (UPDATE / SELECT DISTINCT 만). 미래 mail/notification insert
+	// 같은 경로가 추가될 때 sqflake.NewGen(SqflakeNodeId) 호출 + 사용. yml 누락
+	// 시 0 — 매 부팅 Warn 은 노이즈만 만들고 정작 위험은 sqflake write 추가 시점
+	// 이라, write 코드가 들어가는 PR 에서 명시적 fail-on-zero 가드를 그 함수
+	// 입구에 두는 패턴이 적절. 본 wiring 만 둠.
+	//
+	// TODO: realmd 에 sqflake-tagged INSERT (e.g. mail / notification) 추가하는
+	// PR 에서 sqflake.NewGen 호출 직전에 `if gconf.SqflakeNodeId == 0 { Fatal(...) }`
+	// 가드 추가. 이 wiring 만 있는 상태로 sqflake write 가 들어가면 lobbyd=1 /
+	// pushd=2 와 ID 충돌 silent 발생.
+	SqflakeNodeId = config.GetInt("sqflake.nodeId")
 
 	// Wredis — gatewayd / lobbyd / pushd 가 등록한 노드 조회.
 	WredisConfig.Addr = config.GetString("wredis.addr")
@@ -127,7 +141,8 @@ func InitAfterApp() error {
 		"WdbDataSource", WdbConfig.DataSource,
 		"WredisAddr", WredisConfig.Addr,
 		"AdminBindAddr", AdminSvcConfig.BindAddr,
-		"CleanupPeriodSec", CleanupPeriodSec)
+		"CleanupPeriodSec", CleanupPeriodSec,
+		"SqflakeNodeId", SqflakeNodeId)
 
 	return nil
 }
