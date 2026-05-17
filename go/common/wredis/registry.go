@@ -170,9 +170,20 @@ func heartbeatLoop(serviceType string, nodeId int, addr, ver string, ccuFn func(
 }
 
 func writeEntry(serviceType string, nodeId int, addr, ver string, ccu int32) error {
+	// gClient 를 lock 안에서 capture — Close 가 `gClient = nil` 로 동시에 갱신할 때
+	// nil deref / use-after-close 회피. nil 이면 ErrClientClosed 처럼 명시적 에러.
+	// RUnlock 과 HSet 호출 사이에 Close 가 실행돼도 go-redis 의 closed client 는
+	// HSet 호출 시 `redis.ErrClosed` 반환 (no panic) — heartbeat 가 일반 err 로 surface.
+	gMu.RLock()
+	client := gClient
+	gMu.RUnlock()
+	if client == nil {
+		return fmt.Errorf("wredis: client closed")
+	}
+
 	key := keyFor(serviceType, nodeId)
 	ctx := context.Background()
-	if err := gClient.HSet(ctx, key,
+	if err := client.HSet(ctx, key,
 		"addr", addr,
 		"ccu", int(ccu),
 		"ver", ver,
@@ -180,7 +191,7 @@ func writeEntry(serviceType string, nodeId int, addr, ver string, ccu int32) err
 	).Err(); err != nil {
 		return fmt.Errorf("wredis HSet %s: %w", key, err)
 	}
-	if err := gClient.Expire(ctx, key, RegistryTTL).Err(); err != nil {
+	if err := client.Expire(ctx, key, RegistryTTL).Err(); err != nil {
 		return fmt.Errorf("wredis Expire %s: %w", key, err)
 	}
 	return nil
@@ -206,7 +217,7 @@ func ListLive(serviceType string) ([]FNodeInfo, error) {
 	ctx := context.Background()
 	pattern := fmt.Sprintf("live:%s:*", serviceType)
 	var cursor uint64
-	out := []FNodeInfo{}
+	var out []FNodeInfo
 	cutoff := time.Now().Unix() - int64(RegistryTTL.Seconds())
 	for {
 		keys, next, err := gClient.Scan(ctx, cursor, pattern, 100).Result()
