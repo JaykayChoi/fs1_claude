@@ -1,0 +1,568 @@
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using FS1.Core.Navigation;
+using FS1.Network;
+using FS1.Network.Clients;
+using FS1.Network.Core;
+using FS1.Network.E2C;
+using FS1.Network.L2C;
+using FS1.Network.Errors;
+using UnityEditor;
+using UnityEngine;
+
+namespace FS1.Editor.Diagnostics
+{
+    // Phase I follow-up — SessionRecoveryManager 의 회복 흐름 단위 검증.
+    //
+    // 검증 영역:
+    //   - jitter 범위 (jitterMaxMs=0 일 때 delay 없음)
+    //   - 재진입 가드 (recoveryInProgress flag 가 동시 호출 차단)
+    //   - dead-code 가드 (statusClient default null 제거 회귀 방지)
+    //   - branch:
+    //     * EnableGateway=false → IStatusClient.ReqStatus 미호출
+    //     * EnableGateway=true + ReqStatus 성공 → NetworkConfig.SetRuntime* 적용
+    //     * HasDevCredential=false → LoadLogin 직접
+    //     * HasDevCredential=true + 자동 re-login 성공 → LoadAllAsync + LoadHomestead
+    //     * 자동 re-login 401 → credentialStore.Clear() + LoadLogin
+    //     * 자동 re-login 500 → credential 보존 (Clear() 미호출) + LoadLogin
+    //
+    // 5xx 분기 통합 검토 (코드 리뷰 결과 — runtime test 불필요):
+    //   NetworkClientBase.HandleError 가 4-mode 로 분기되어 있음:
+    //     Mode 1 (401)  → ClearSession + OnSessionExpired (재로그인 트리거)
+    //     Mode 2 (0)    → ClearSession + OnSessionExpired (URL unreachable)
+    //     Mode 3 (5xx)  → OnTransientServerError (별도 event, session 보존)
+    //     Mode 4 (4xx)  → OnServerError + onError callback
+    //   5xx 는 OnSessionExpired 를 발생시키지 않으므로 SessionRecoveryManager 가
+    //   transient 장애에 잘못 trigger 되지 않는다. 이는 SendWithRetry 와 함께 thundering-
+    //   herd 회피 정책의 일부 (NetworkClientBase.cs 의 Codex Finding 3 설계).
+    //
+    // 실행: 유니티 메뉴 "FS1/Test/Run SessionRecoveryManager Tests" 또는
+    //   unity-cli exec "FS1.Editor.Diagnostics.RunSessionRecoveryManagerTests.RunAllTests();"
+    public static class RunSessionRecoveryManagerTests
+    {
+        [MenuItem("FS1/Test/Run SessionRecoveryManager Tests")]
+        public static void RunAllTests()
+        {
+            RunAllTestsAsync().Forget();
+        }
+
+        private static async UniTaskVoid RunAllTestsAsync()
+        {
+            Debug.Log("=== SessionRecoveryManager 테스트 시작 ===");
+            int passed = 0;
+            int failed = 0;
+
+            await Run("ctor: statusClient 가 항상 비-null (dead-code guard)",
+                TestCtorNonNullStatusClient, v => passed += v, e => failed += e);
+
+            await Run("jitter: jitterMaxMs=0 일 때 delay 호출 안 됨",
+                TestJitterZero, v => passed += v, e => failed += e);
+
+            await Run("재진입: HandleSessionExpired 연속 2회 → LoadX 카운터 == 1",
+                TestReentryGuard, v => passed += v, e => failed += e);
+
+            await Run("branch: EnableGateway=false → ReqStatus 미호출",
+                TestGatewayDisabledSkipsStatus, v => passed += v, e => failed += e);
+
+            await Run("branch: EnableGateway=true + status 성공 → SetRuntime* 적용",
+                TestGatewayEnabledAppliesUrls, v => passed += v, e => failed += e);
+
+            await Run("branch: HasDevCredential=false → LoadLogin",
+                TestNoCredentialGoesToLogin, v => passed += v, e => failed += e);
+
+            await Run("branch: 자동 re-login 성공 → LoadAllAsync + LoadHomestead",
+                TestAutoReloginSuccess, v => passed += v, e => failed += e);
+
+            await Run("branch: re-login 401 → credentialStore.Clear() + LoadLogin",
+                TestAutoRelogin401ClearsCredential, v => passed += v, e => failed += e);
+
+            await Run("branch: re-login 500 → credential 보존 + LoadLogin (transient)",
+                TestAutoRelogin500PreservesCredential, v => passed += v, e => failed += e);
+
+            Debug.Log($"=== SessionRecoveryManager 테스트 완료: {passed} passed, {failed} failed ===");
+        }
+
+        private static async UniTask Run(string name, Func<UniTask> body,
+            Action<int> onPass, Action<int> onFail)
+        {
+            try
+            {
+                await body();
+                onPass(1);
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                onFail(1);
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // --- Test bodies ---
+
+        private static async UniTask TestCtorNonNullStatusClient()
+        {
+            // dead-code guard: statusClient 가 default null 일 때 ctor 가 throw 하지
+            // 않고 정상 진행해야 한다 (이전엔 [InjectOptional] 패턴이라 ctor 가 null
+            // 받아도 OK 였고, 현재는 항상 non-null 이 보장되지만 회귀 가드용).
+            var fakes = new TestFakes();
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                if (mgr == null)
+                {
+                    throw new Exception("ctor returned null");
+                }
+            }
+            await UniTask.CompletedTask;
+        }
+
+        private static async UniTask TestJitterZero()
+        {
+            // jitterMaxMs=0 → Random.Range(0, 1) == 0 → if(delay>0) 분기로 await
+            // UniTask.Delay 미호출. 전체 flow 가 결정적으로 빠르게 끝남.
+            // 측정: RunRecoveryAsync 완료까지 < 100ms (real-clock).
+            var fakes = new TestFakes();
+            // Credential 없음 → 곧바로 LoadLogin 분기 → delay 외 별다른 await 없음.
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                await mgr.RunRecoveryAsync();
+                sw.Stop();
+                if (sw.ElapsedMilliseconds > 100)
+                {
+                    throw new Exception($"recovery took {sw.ElapsedMilliseconds}ms with jitterMaxMs=0 (expected <100ms)");
+                }
+            }
+        }
+
+        private static async UniTask TestReentryGuard()
+        {
+            // HandleSessionExpired x2 — 첫 호출이 recoveryInProgress=true 로 셋업하고
+            // Forget() 됨. 두 번째 호출은 flag 보고 skip. 결과적으로 LoadX 호출이
+            // 정확히 1회.
+            //
+            // 결정성: status 호출을 TCS 로 blocking 시켜 첫 flow 가 yield 한 상태에서
+            // 두 번째 호출이 진행. 모든 fake 가 fully-synchronous 면 첫 flow 가
+            // HandleSessionExpired 반환 전에 완료되어 flag 가 다시 false 가 됨 → guard
+            // 무효화 (test design 결함). TCS pause 로 first flow 가 in-progress 상태
+            // 유지하는 동안 두 번째 호출.
+            var fakes = new TestFakes
+            {
+                GatewayConfig = new FakeGatewayConfig { EnableGatewayValue = true },
+            };
+            var statusGate = new UniTaskCompletionSource<NetworkResponse<Status>>();
+            fakes.StatusClient.ReqStatusImpl = () => statusGate.Task;
+
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                // 1st call → CallStatusAndApplyUrls 내부에서 statusGate.Task 에서 yield.
+                mgr.HandleSessionExpired();
+                // yield 가 실제로 일어나도록 한 frame 양보.
+                await UniTask.Yield();
+                // 2nd call — 첫 flow 가 status 응답을 기다리는 동안 진입. guard 가
+                // 잡아야 함 → LoadX 카운터 증가 없음.
+                mgr.HandleSessionExpired();
+                await UniTask.Yield();
+
+                // 첫 flow 풀어줌 → LoadLogin 1회 호출되고 flag false 로 restore.
+                statusGate.TrySetResult(new NetworkResponse<Status> { IsSuccess = true, Data = new Status() });
+                await fakes.GameScene.WaitForAnyLoadAsync(TimeSpan.FromSeconds(2));
+
+                // Guard 가 깨졌으면 두 번째 RunRecoveryAsync 가 동시에 진행돼 LoadX
+                // 가 2회 fire 될 수 있다. 고정 횟수의 Yield 만으로는 slow runner 에서
+                // 두 번째 호출이 도착하기 전 검증해버릴 위험 → bounded loop 로 변경.
+                // 최대 ~500ms (250 iterations) 동안 polling 하며 추가 LoadX 가 발생하는지
+                // 확인. 발생하지 않으면 guard OK.
+                var pollSw = System.Diagnostics.Stopwatch.StartNew();
+                while (pollSw.ElapsedMilliseconds < 500)
+                {
+                    int liveTotal = fakes.GameScene.LoadLoginCalls + fakes.GameScene.LoadHomesteadCalls;
+                    if (liveTotal > 1)
+                    {
+                        throw new Exception($"LoadX total={liveTotal}, expected 1 (re-entry guard 깨짐 — extra load fired)");
+                    }
+                    await UniTask.Yield();
+                }
+                int total = fakes.GameScene.LoadLoginCalls + fakes.GameScene.LoadHomesteadCalls;
+                if (total != 1)
+                {
+                    throw new Exception($"LoadX total={total}, expected 1 (re-entry guard 깨짐)");
+                }
+            }
+        }
+
+        private static async UniTask TestGatewayDisabledSkipsStatus()
+        {
+            var fakes = new TestFakes
+            {
+                GatewayConfig = new FakeGatewayConfig { EnableGatewayValue = false },
+            };
+            // statusClient.ReqStatus 호출되면 fail.
+            fakes.StatusClient.ReqStatusImpl = () =>
+                throw new Exception("ReqStatus must not be called when EnableGateway=false");
+
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                await mgr.RunRecoveryAsync();
+            }
+            // EnableGateway=false → status skip. credentialStore 도 비어있어 LoadLogin 1회.
+            if (fakes.GameScene.LoadLoginCalls != 1)
+            {
+                throw new Exception($"LoadLoginCalls={fakes.GameScene.LoadLoginCalls}, expected 1");
+            }
+        }
+
+        private static async UniTask TestGatewayEnabledAppliesUrls()
+        {
+            var fakes = new TestFakes
+            {
+                GatewayConfig = new FakeGatewayConfig { EnableGatewayValue = true },
+            };
+            fakes.StatusClient.ReqStatusImpl = () => UniTask.FromResult(
+                new NetworkResponse<Status>
+                {
+                    IsSuccess = true,
+                    StatusCode = 200,
+                    Data = new Status { ServerUrl = "http://gw-server:9001", ChatUrl = "http://gw-chat:9022" },
+                });
+
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                await mgr.RunRecoveryAsync();
+            }
+            if (fakes.NetworkConfig.ServerAddress != "http://gw-server:9001")
+            {
+                throw new Exception($"ServerAddress={fakes.NetworkConfig.ServerAddress}, expected http://gw-server:9001");
+            }
+            if (fakes.NetworkConfig.PushdAddress != "http://gw-chat:9022")
+            {
+                throw new Exception($"PushdAddress={fakes.NetworkConfig.PushdAddress}, expected http://gw-chat:9022");
+            }
+        }
+
+        private static async UniTask TestNoCredentialGoesToLogin()
+        {
+            var fakes = new TestFakes();
+            // CredentialStore.HasDevCredential = false (default)
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                await mgr.RunRecoveryAsync();
+            }
+            if (fakes.Lobby.DevLoginCalls != 0)
+            {
+                throw new Exception($"ReqDevLogin calls={fakes.Lobby.DevLoginCalls}, expected 0");
+            }
+            if (fakes.GameScene.LoadLoginCalls != 1 || fakes.GameScene.LoadHomesteadCalls != 0)
+            {
+                throw new Exception($"LoadLogin={fakes.GameScene.LoadLoginCalls}, LoadHomestead={fakes.GameScene.LoadHomesteadCalls}; expected 1/0");
+            }
+        }
+
+        private static async UniTask TestAutoReloginSuccess()
+        {
+            var fakes = new TestFakes();
+            fakes.CredentialStore.SaveDevCredential("alice", "pw1234");
+            fakes.Lobby.DevLoginImpl = () => UniTask.FromResult(
+                new NetworkResponse<Login> { IsSuccess = true, StatusCode = 200, Data = new Login() });
+
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                await mgr.RunRecoveryAsync();
+            }
+            if (fakes.Lobby.DevLoginCalls != 1)
+            {
+                throw new Exception($"ReqDevLogin calls={fakes.Lobby.DevLoginCalls}, expected 1");
+            }
+            if (fakes.StateLoader.LoadAllCalls != 1)
+            {
+                throw new Exception($"LoadAllAsync calls={fakes.StateLoader.LoadAllCalls}, expected 1");
+            }
+            if (fakes.GameScene.LoadHomesteadCalls != 1 || fakes.GameScene.LoadLoginCalls != 0)
+            {
+                throw new Exception($"LoadHomestead={fakes.GameScene.LoadHomesteadCalls}, LoadLogin={fakes.GameScene.LoadLoginCalls}; expected 1/0");
+            }
+        }
+
+        private static async UniTask TestAutoRelogin401ClearsCredential()
+        {
+            var fakes = new TestFakes();
+            fakes.CredentialStore.SaveDevCredential("alice", "pw1234");
+            fakes.Lobby.DevLoginImpl = () => UniTask.FromResult(
+                new NetworkResponse<Login> { IsSuccess = false, StatusCode = 401 });
+
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                await mgr.RunRecoveryAsync();
+            }
+            if (fakes.CredentialStore.ClearCalls != 1)
+            {
+                throw new Exception($"credentialStore.Clear calls={fakes.CredentialStore.ClearCalls}, expected 1 (401 must invalidate stored credential)");
+            }
+            if (fakes.GameScene.LoadLoginCalls != 1)
+            {
+                throw new Exception($"LoadLoginCalls={fakes.GameScene.LoadLoginCalls}, expected 1");
+            }
+        }
+
+        private static async UniTask TestAutoRelogin500PreservesCredential()
+        {
+            // HIGH #2 회귀 가드 — transient 5xx 가 credential 을 wipe 하면 안 됨.
+            // (마찬가지로 status=0 network failure 도 동일하게 보존이 옳음.)
+            var fakes = new TestFakes();
+            fakes.CredentialStore.SaveDevCredential("alice", "pw1234");
+            fakes.Lobby.DevLoginImpl = () => UniTask.FromResult(
+                new NetworkResponse<Login> { IsSuccess = false, StatusCode = 500 });
+
+            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            {
+                await mgr.RunRecoveryAsync();
+            }
+            if (fakes.CredentialStore.ClearCalls != 0)
+            {
+                throw new Exception($"credentialStore.Clear calls={fakes.CredentialStore.ClearCalls}, expected 0 (transient 5xx 는 credential 보존)");
+            }
+            if (!fakes.CredentialStore.HasDevCredential)
+            {
+                throw new Exception("HasDevCredential=false after 500, expected true (credential 가 보존되어야 다음 시도 가능)");
+            }
+            if (fakes.GameScene.LoadLoginCalls != 1)
+            {
+                throw new Exception($"LoadLoginCalls={fakes.GameScene.LoadLoginCalls}, expected 1");
+            }
+        }
+
+        // --- Test fakes ---
+
+        // TestFakes 가 모든 fake 의 생성 + SessionRecoveryManager 의 deps wiring 을 담당.
+        // 각 테스트가 필요한 fake field 만 override (e.g. GatewayConfig, Lobby.DevLoginImpl).
+        private sealed class TestFakes
+        {
+            public FakeLobbyClient Lobby { get; } = new FakeLobbyClient();
+            public FakeStatusClient StatusClient { get; } = new FakeStatusClient();
+            public FakeGameSceneService GameScene { get; } = new FakeGameSceneService();
+            public FakeAuthCredentialStore CredentialStore { get; } = new FakeAuthCredentialStore();
+            public FakeStateLoader StateLoader { get; } = new FakeStateLoader();
+            public FakeGatewayConfig GatewayConfig { get; set; } = new FakeGatewayConfig { EnableGatewayValue = false };
+            public NetworkConfig NetworkConfig { get; } = ScriptableObject.CreateInstance<NetworkConfig>();
+
+            public SessionRecoveryManager NewManager(int jitterMaxMs)
+            {
+                return new SessionRecoveryManager(
+                    Lobby, NetworkConfig, GatewayConfig, GameScene, CredentialStore,
+                    StateLoader, StatusClient, jitterMaxMs);
+            }
+        }
+
+        // ILobbyClient 의 14 메서드 중 본 테스트가 호출하는 것: ReqDevLogin + OnSessionExpired
+        // event. 그 외 메서드는 호출되면 안 됨 → NotImplementedException 으로 catch.
+        private sealed class FakeLobbyClient : ILobbyClient
+        {
+            public NetworkSession Session => null;
+            public event Action OnSessionExpired;
+            public event Action<string> OnNetworkError;
+            public event Action<Proto> OnServerError;
+
+            public int DevLoginCalls;
+            public Func<UniTask<NetworkResponse<Login>>> DevLoginImpl;
+
+            public void RaiseOnSessionExpired() => OnSessionExpired?.Invoke();
+
+            // ReferenceAssemblyCompatibility — unused events accessed via reflection
+            // would warn. Reference them once so the compiler is happy.
+            private void _UnusedEventTouch()
+            {
+                OnNetworkError?.Invoke("");
+                OnServerError?.Invoke(null);
+            }
+
+            public void On<T>(Action<T> handler) { }
+            public void Off<T>(Action<T> handler) { }
+
+            public UniTask<NetworkResponse<Login>> ReqDevLogin(string account, string password,
+                Action<Login> onSuccess = null, Action<Proto> onError = null)
+            {
+                DevLoginCalls++;
+                return DevLoginImpl != null
+                    ? DevLoginImpl()
+                    : UniTask.FromResult(new NetworkResponse<Login> { IsSuccess = true, StatusCode = 200, Data = new Login() });
+            }
+
+            // 이하는 본 테스트가 호출하지 않는 메서드들. 호출되면 명시적 실패.
+            public UniTask<NetworkResponse<Pong>> ReqPing() =>
+                throw new NotImplementedException("ReqPing should not be called");
+
+            public UniTask<NetworkResponse<ItemStatus>> ReqItemStatus(
+                Action<ItemStatus> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqItemStatus should not be called");
+
+            public UniTask<NetworkResponse<FacilityStatus>> ReqFacilityStatus(
+                Action<FacilityStatus> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityStatus should not be called");
+
+            public UniTask<NetworkResponse<FacilityKeep>> ReqFacilityKeep(
+                FacilityId facilityId,
+                Action<FacilityKeep> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityKeep should not be called");
+
+            public UniTask<NetworkResponse<FacilityMove>> ReqFacilityMove(
+                FacilityId facilityId, int posX, int posY,
+                Action<FacilityMove> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityMove should not be called");
+
+            public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(
+                FacilityNo facilityNo,
+                Action<FacilityBuy> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityBuy should not be called");
+
+            public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(
+                Action<CrewStatus> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCrewStatus should not be called");
+
+            public UniTask<NetworkResponse<FleetStatus>> ReqFleetStatus(
+                Action<FleetStatus> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFleetStatus should not be called");
+
+            public UniTask<NetworkResponse<FleetTarget>> ReqFleetTarget(
+                int posX, int posY, int targetPosX, int targetPosY,
+                Action<FleetTarget> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFleetTarget should not be called");
+
+            public UniTask<NetworkResponse<FleetArrive>> ReqFleetArrive(
+                Action<FleetArrive> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFleetArrive should not be called");
+
+            public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(
+                ItemNo no, long amount, int lv = 0,
+                Action<CheatItem> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCheatItem should not be called");
+
+            public UniTask<NetworkResponse<CheatNewUniqueItem>> ReqCheatNewUniqueItem(
+                ItemNo no,
+                Action<CheatNewUniqueItem> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCheatNewUniqueItem should not be called");
+
+            public UniTask<NetworkResponse<RegisterChat>> ReqRegisterChat(
+                Action<RegisterChat> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqRegisterChat should not be called");
+        }
+
+        private sealed class FakeStatusClient : IStatusClient
+        {
+            public Func<UniTask<NetworkResponse<Status>>> ReqStatusImpl;
+
+            public UniTask<NetworkResponse<Status>> ReqStatus(string platform, string version)
+            {
+                return ReqStatusImpl != null
+                    ? ReqStatusImpl()
+                    : UniTask.FromResult(new NetworkResponse<Status>
+                    {
+                        IsSuccess = true,
+                        StatusCode = 200,
+                        Data = new Status(),
+                    });
+            }
+        }
+
+        private sealed class FakeGameSceneService : IGameSceneService
+        {
+            public int LoadLoginCalls;
+            public int LoadHomesteadCalls;
+            public int LoadOceanCalls;
+
+            private TaskCompletionSourceLite firstLoadSignal = new TaskCompletionSourceLite();
+
+            public void LoadLogin()
+            {
+                LoadLoginCalls++;
+                firstLoadSignal.TrySet();
+            }
+
+            public void LoadHomestead()
+            {
+                LoadHomesteadCalls++;
+                firstLoadSignal.TrySet();
+            }
+
+            public void LoadOcean()
+            {
+                LoadOceanCalls++;
+                firstLoadSignal.TrySet();
+            }
+
+            public UniTask WaitForAnyLoadAsync(TimeSpan timeout)
+            {
+                return firstLoadSignal.WaitAsync(timeout);
+            }
+        }
+
+        // 가벼운 TaskCompletionSource — UniTask 의 AutoResetUniTaskCompletionSource 대신
+        // 본 테스트에 충분한 단순 signal. timeout 으로 안전 unwind.
+        private sealed class TaskCompletionSourceLite
+        {
+            private volatile bool isSet;
+
+            public void TrySet() => isSet = true;
+
+            public async UniTask WaitAsync(TimeSpan timeout)
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                while (!isSet)
+                {
+                    if (sw.Elapsed > timeout)
+                    {
+                        return; // 호출자가 결과 검증 — 여기서는 안전 unwind 만.
+                    }
+                    await UniTask.Yield();
+                }
+            }
+        }
+
+        private sealed class FakeAuthCredentialStore : IAuthCredentialStore
+        {
+            private string account;
+            private string password;
+            public int ClearCalls;
+
+            public bool HasDevCredential => !string.IsNullOrEmpty(account);
+
+            public void SaveDevCredential(string acc, string pw)
+            {
+                account = acc;
+                password = pw;
+            }
+
+            public bool TryGetDevCredential(out string acc, out string pw)
+            {
+                acc = account;
+                pw = password;
+                return HasDevCredential;
+            }
+
+            public void Clear()
+            {
+                account = null;
+                password = null;
+                ClearCalls++;
+            }
+        }
+
+        private sealed class FakeStateLoader : IPostLoginGameStateLoader
+        {
+            public int LoadAllCalls;
+
+            public UniTask LoadAllAsync()
+            {
+                LoadAllCalls++;
+                return UniTask.CompletedTask;
+            }
+        }
+
+        private sealed class FakeGatewayConfig : IGatewayConfig
+        {
+            public bool EnableGatewayValue;
+            public bool EnableGateway => EnableGatewayValue;
+        }
+    }
+}

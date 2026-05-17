@@ -42,6 +42,8 @@ namespace FS1.Network
         private readonly int jitterMaxMs;
 
         // 이미 회복 중이면 추가 OnSessionExpired 이벤트는 무시 (재진입 방지).
+        // 단위 테스트는 fake gameScene 의 LoadX-call 카운터로 간접 검증 — flag 자체
+        // 직접 노출은 회피.
         private bool recoveryInProgress;
 
         // IStatusClient 는 항상 등록됨 — EnableGateway=false 일 때도 StatusClient
@@ -86,7 +88,10 @@ namespace FS1.Network
             RunRecoveryAsync().Forget();
         }
 
-        private async UniTaskVoid RunRecoveryAsync()
+        // public UniTask (구 `private UniTaskVoid`) — 운영 흐름은 HandleSessionExpired 의
+        // .Forget() 이 결과 대기 없이 진행하지만, 단위 테스트는 await 으로 완료 후 assert
+        // 가능해야 한다. UniTask 로 노출하면 Forget() 도 그대로 작동 (compat).
+        public async UniTask RunRecoveryAsync()
         {
             try
             {
