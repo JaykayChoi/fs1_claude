@@ -1,8 +1,11 @@
 package notifier
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"fs1/common/zapper"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -11,6 +14,14 @@ import (
 	"fs1/common/wredis"
 	"fs1/proto/co"
 )
+
+func TestMain(m *testing.M) {
+	// UnregisterUser 의 transient err 경로 (Step 3) 가 zapper.Error 호출. 기존
+	// 테스트는 zapper path 를 우회하지만 신규 테스트가 명시적으로 진입 →
+	// gIdGen 미초기화 nil deref 회피용 noop init.
+	zapper.InitForTest()
+	os.Exit(m.Run())
+}
 
 // Phase G 의 notifier 라우팅 동작 단위 테스트.
 //
@@ -151,6 +162,70 @@ func TestRegisterUser_ErrPushdUnavailable_WhenNodeIdUnknown(t *testing.T) {
 	}
 	if requestCalled {
 		t.Error("request should not be called when addr unresolvable")
+	}
+}
+
+func TestUnregisterUser_SqlErrNoRows_SilentReturn(t *testing.T) {
+	// sql.ErrNoRows — user row 자체 없음 (account 삭제 직후 등). transient 아닌
+	// expected case 라 Error log 안 찍고 silent return nil. 다른 transient err 와
+	// 격리 — 운영 환경에서 false-positive alert 회피.
+	var requestCalled, clearCalled bool
+	swapWdbWredis(t,
+		nil, nil,
+		func(a cms.FAccountId, s cms.FServerId) (int, error) {
+			return 0, sql.ErrNoRows
+		},
+		func(a cms.FAccountId, s cms.FServerId, expected int) (bool, error) {
+			clearCalled = true
+			return false, nil
+		},
+	)
+	orig := request
+	request = func(addr, path string, packet any, handler func([]byte) error) error {
+		requestCalled = true
+		return nil
+	}
+	t.Cleanup(func() { request = orig })
+
+	if err := UnregisterUser(testAccId, testServerId, testSessionId); err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if requestCalled {
+		t.Error("request should not be called on ErrNoRows")
+	}
+	if clearCalled {
+		t.Error("ClearUserLastPushdId should not be called on ErrNoRows (no row to clear)")
+	}
+}
+
+func TestUnregisterUser_TransientDbErr_BestEffortNil(t *testing.T) {
+	// non-ErrNoRows DB err (connection / timeout / deadlock) — orphan 위험 신호.
+	// 함수는 항상 nil 반환 (best-effort: logout 흐름 차단 회피). 구현이 transient
+	// err 경로에서 Error log 격상하지만 return value 는 여전히 nil.
+	// 회귀 가드: 미래에 누가 이 err 를 caller 에 propagate 하면 logout 이 막힘 →
+	// 이 테스트가 catch.
+	transientErr := errors.New("connection refused")
+	swapWdbWredis(t,
+		nil, nil,
+		func(a cms.FAccountId, s cms.FServerId) (int, error) {
+			return 0, transientErr
+		},
+		nil,
+	)
+	orig := request
+	requestCalled := false
+	request = func(addr, path string, packet any, handler func([]byte) error) error {
+		requestCalled = true
+		return nil
+	}
+	t.Cleanup(func() { request = orig })
+
+	err := UnregisterUser(testAccId, testServerId, testSessionId)
+	if err != nil {
+		t.Errorf("err=%v, want nil (best-effort — orphan bounded by pushd idle timeout)", err)
+	}
+	if requestCalled {
+		t.Error("request should be skipped when DB lookup fails")
 	}
 }
 
