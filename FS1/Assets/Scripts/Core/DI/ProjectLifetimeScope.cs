@@ -139,13 +139,15 @@ namespace FS1.Core.DI
                 : ScriptableObject.CreateInstance<NetworkConfig>();
             builder.RegisterInstance(networkConfig);
 
-            // GameConfig 의 모든 designer 값은 좁은 read-only 인터페이스 5개로만 노출한다
-            // (IInputConfig / IHomesteadMapConfig / IOceanConfig / IPingConfig / IPushdConfig).
+            // GameConfig 의 모든 designer 값은 좁은 read-only 인터페이스 6개로만 노출한다
+            // (IInputConfig / IHomesteadMapConfig / IOceanConfig / IPingConfig / IPushdConfig /
+            //  IGatewayConfig).
             // 소비자는 자신이 쓰는 인터페이스 하나만 [Inject] 받아야 하며 concrete GameConfig
             // 를 참조하면 코드 리뷰에서 막힘. 자세한 규칙은 GameConfig.cs 상단 주석 참고.
             //
             // Inspector slot 이 비어 있으면 fallback 으로 default ScriptableObject 를 생성
-            // — 이 때는 EnablePushd=false 라 PushClient 가 등록되지 않는다.
+            // — 이 때는 EnablePushd=false / EnableGateway=false 라 PushClient 등록 안 됨 +
+            // gateway URL resolution 도 미사용 (NetworkConfig.ServerAddress hardcoded).
             GameConfig effectiveGameConfig = gameConfig != null
                 ? gameConfig
                 : ScriptableObject.CreateInstance<GameConfig>();
@@ -155,10 +157,33 @@ namespace FS1.Core.DI
                 .As<IOceanConfig>()
                 .As<IPingConfig>()
                 .As<IPushdConfig>()
+                .As<IGatewayConfig>()
                 .AsSelf();
 
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
+
+            // Phase I: IStatusClient — gatewayd 의 /endpoint/status 호출. EnableGateway
+            // 가 true 일 때만 DI 에 등록. false 면 SessionRecoveryManager 의 생성자
+            // 인자가 null 받음 ([InjectOptional] 패턴이지만 VContainer 의 ctor
+            // 매개변수 default 값으로 동등 효과).
+            if (((IGatewayConfig)effectiveGameConfig).EnableGateway)
+            {
+                builder.Register<StatusClient>(Lifetime.Singleton).As<IStatusClient>().AsSelf();
+            }
+
+            // IAuthCredentialStore — 자동 re-login 용 credential 저장소.
+            // Walking-skeleton: 메모리 기반 (process lifetime). production 은
+            // EncryptedPlayerPrefs 또는 platform-native secure storage 로 교체
+            // (SESSION_TODO Phase I follow-up).
+            builder.Register<MemoryAuthCredentialStore>(Lifetime.Singleton)
+                .As<IAuthCredentialStore>().AsSelf();
+
+            // SessionRecoveryManager — OnSessionExpired 받아서 status 호출 + jitter +
+            // 자동 re-login (credential 있을 시) + LoginScene fallback. IDisposable
+            // 이라 컨테이너 teardown 시 자동 unsubscribe. EnableGateway=false 면
+            // statusClient=null 로 생성 (gateway 호출 단계 skip).
+            builder.Register<SessionRecoveryManager>(Lifetime.Singleton).AsSelf();
             // Server-time-synchronized clock. LobbyClient feeds it from Login
             // + Pong responses; business logic comparing against server _us
             // fields reads through GetUnixSec / GetDateTimeOffset.

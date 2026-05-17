@@ -423,6 +423,49 @@ Cmds:
       -
         Type: Path
         Arg: "{pushdpath}\\pushd.exe"
+  -
+    Name: gatewayd 테스트
+    Dir: "{gatewaydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: test
+      - Type: Str
+        Arg: .
+      - Type: Str
+        Arg: -cover
+  -
+    Name: gatewayd 빌드
+    Dir: "{gatewaydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: build
+      - Type: Str
+        Arg: .
+  -
+    Name: gatewayd 실행
+    Dir: "{gatewaydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "wt.exe"
+      -
+        Type: Str
+        Arg: -d
+      -
+        Type: Path
+        Arg: "{gatewaydpath}"
+      -
+        Type: Path
+        Arg: "{gatewaydpath}\\gatewayd.exe"
 
   -
     Name: git submodule update
@@ -530,6 +573,8 @@ Bats:
     Cmds:
       - 데이터베이스 마이그레이터 빌드
       - 데이터베이스 업 마이그레이션
+      - gatewayd 빌드
+      - gatewayd 실행
       - 로비서버 빌드
       - 로비서버 실행
       - pushd 빌드

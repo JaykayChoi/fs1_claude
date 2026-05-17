@@ -40,7 +40,8 @@ namespace FS1.Core.Config
     //      field — the .asset YAML key must stay matchable or designers
     //      lose their values.
     //   b. Pick the matching narrow interface (IInputConfig,
-    //      IHomesteadMapConfig, IPingConfig, IPushdConfig, IOceanConfig).
+    //      IHomesteadMapConfig, IPingConfig, IPushdConfig, IGatewayConfig,
+    //      IOceanConfig).
     //      If none fits, create a new one alongside its primary consumer.
     //      DO NOT widen an existing interface to cover an unrelated concern.
     //   c. Add an explicit interface implementation at the bottom of this
@@ -67,6 +68,7 @@ namespace FS1.Core.Config
         IHomesteadMapConfig,
         IPingConfig,
         IPushdConfig,
+        IGatewayConfig,
         IOceanConfig
     {
         // ── Input / Camera ──────────────────────────────────────────────────
@@ -146,6 +148,21 @@ namespace FS1.Core.Config
         [Range(10f, 600f)]
         [SerializeField] private float pingIntervalSec = 60f;
 
+        // ── Gateway (dynamic URL resolution) ────────────────────────────────
+        // gatewayd 의 /endpoint/status 로 동적 lobbyd / pushd URL 받기 활성화.
+        // false 면 NetworkConfig.ServerAddress 의 hardcoded URL 만 사용 (dev /
+        // 단일 노드). true 일 때 multi-lobbyd / multi-pushd 운영에서 클라가
+        // P2C 선택 / 재할당 흐름을 거친다. Phase I 의 IStatusClient wiring 시
+        // 사용. 기본 false 유지 (단일 노드 dev 환경 호환).
+        //
+        // 서버 측 gatewayd 자체는 항상 떠 있을 수 있음 — 이 토글은 *클라*
+        // 측의 사용 여부.
+        [Header("Gateway (Dynamic URL Resolution)")]
+        [Tooltip(
+            "gatewayd 의 /endpoint/status 호출로 동적 URL 받기. false면 NetworkConfig 의 " +
+            "hardcoded ServerAddress 만 사용. multi-node 운영 시 true. 기본 false.")]
+        [SerializeField] private bool enableGateway;
+
         // ── Pushd (chat / notifications) ────────────────────────────────────
         // pushd long-polling 연결 활성화. false면 PushClient가 VContainer에 등록되지 않아
         // 인스턴스 자체가 존재하지 않음 (Container.Resolve<IPushClient> 실패).
@@ -197,5 +214,8 @@ namespace FS1.Core.Config
         // IPushdConfig
         bool IPushdConfig.EnablePushd => enablePushd;
         int IPushdConfig.MaxChatMessageLength => maxChatMessageLength;
+
+        // IGatewayConfig
+        bool IGatewayConfig.EnableGateway => enableGateway;
     }
 }

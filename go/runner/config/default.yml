@@ -24,6 +24,7 @@ paths:  # !!Remark!! Weirdly, viper automatically converts maps keys to lowercas
   devenvpath: "C:\\Program Files\\Microsoft Visual Studio\\2022\\Professional\\Common7\\IDE\\devenv.com"
   lobbydpath: "C:\\work\\fs1_claude\\go\\lobbyd"
   pushdpath: "C:\\work\\fs1_claude\\go\\pushd"
+  gatewaydpath: "C:\\work\\fs1_claude\\go\\gatewayd"
   migpath: "C:\\work\\fs1_claude\\go\\mig"
   cmstoolpath: "C:\\work\\fs1_claude\\go\\cmstool"
   codegenpath: "C:\\work\\fs1_claude\\go\\codegen"
