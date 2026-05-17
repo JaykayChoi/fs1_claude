@@ -169,11 +169,28 @@ func Default(c *gin.Context) *FPushSession {
 	return ret.(*FPushSession)
 }
 
+// UserCnt 는 process 의 활성 pushd 세션 수. wredis.Register 의 ccuFn 으로
+// 사용됨 — Register 는 boot 시점에 초기 entry 를 즉시 작성하면서 ccuFn 을 호출,
+// 그 시점에는 hub.Start() 가 아직 안 호출돼서 gHub == nil 일 수 있다. 그래서
+// nil-safe — Start 전에는 0 반환.
+//
+// 정상 lifecycle 에선 nil 안 나와야 함 — `pushd.go` 가 boot 시 wredis.Register
+// 직후 곧 serve() 안에서 hub.Start() 를 부른다. 만약 steady-state log 에서 본
+// 함수가 0 을 반환하고 sessionLen 증가가 없다면 hub.Start() 호출이 누락된
+// 회귀 — 운영자/개발자가 즉시 인지 필요. (TestUserCnt_BeforeStart_ReturnsZero
+// 가 invariant 잠금.)
 func UserCnt() int {
+	if gHub == nil {
+		return 0
+	}
 	return gHub.sessionLen()
 }
 
+// ChannelCnt — UserCnt 와 동일한 nil-safe 가드 사유.
 func ChannelCnt() int {
+	if gHub == nil {
+		return 0
+	}
 	return gHub.channelLen()
 }
 
