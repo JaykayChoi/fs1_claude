@@ -29,8 +29,11 @@ import (
 	"os"
 )
 
-// Phase A-full: kick subscriber goroutine cancel.
+// Phase A-full: kick subscriber goroutine cancel + completion 채널. Cancel 후
+// Done 을 await 해서 wredis.Close 와 ps.Close 의 race (subscriber 의 deferred
+// ps.Close 가 wredis gClient 와 동시에 닫히면 use-after-close) 방지.
 var gKickSubscriberCancel context.CancelFunc
+var gKickSubscriberDone chan struct{}
 
 // Phase A0: wredis Register stop function, captured at boot, invoked on shutdown.
 var gWredisStop func()
@@ -102,7 +105,11 @@ func initToServe() {
 			// 등록 즉시 다른 lobbyd 가 dup-kick 보내는 race 를 최소화.
 			ctx, cancel := context.WithCancel(context.Background())
 			gKickSubscriberCancel = cancel
-			go session.RunKickSubscriber(ctx)
+			gKickSubscriberDone = make(chan struct{})
+			go func() {
+				defer close(gKickSubscriberDone)
+				session.RunKickSubscriber(ctx)
+			}()
 
 			ccuFn := func() int32 { return int32(session.Ccu()) }
 			// Codex #2: bind ":9001" 같은 host-less addr 를 registry 에 그대로 넣으면
@@ -182,10 +189,15 @@ func cleanupAfterServe() {
 	if gWredisFailWatchStop != nil {
 		close(gWredisFailWatchStop) // C3 self-shutdown goroutine release
 	}
-	// Phase A-full: kick subscriber 종료 — wredis.Close 보다 먼저 cancel 해야
-	// Subscribe 의 ReceiveMessage 가 ctx done 으로 깔끔히 빠진다.
+	// Phase A-full: kick subscriber 종료 — wredis.Close 전에 cancel + completion
+	// 대기. Cancel 만 호출하고 wredis.Close 로 바로 진행하면 subscriber goroutine
+	// 안의 `defer ps.Close()` 가 이미 닫힌 gClient 의 connection 을 만져 race /
+	// use-after-close. Done 채널이 close 될 때까지 await.
 	if gKickSubscriberCancel != nil {
 		gKickSubscriberCancel()
+	}
+	if gKickSubscriberDone != nil {
+		<-gKickSubscriberDone
 	}
 	_ = wredis.Close()
 	wdb.Cleanup()

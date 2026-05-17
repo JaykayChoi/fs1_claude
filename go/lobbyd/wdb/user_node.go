@@ -40,6 +40,12 @@ func GetUserLoginState(accountId cms.FAccountId, serverId cms.FServerId) (
 // 두 동시 호출이 같은 row 를 노릴 때, InnoDB 의 row lock 이 직렬화하고
 // 두 번째 호출의 WHERE 가 false 가 되어 rows-affected = 0 으로 반환.
 //
+// 격리 수준 의존성: 이 CAS 동작은 MySQL InnoDB 의 default REPEATABLE READ +
+// row-level lock (X lock on UPDATE) 가정에 기반. 운영 yml 의 transaction
+// isolation 을 READ UNCOMMITTED 로 낮추거나 별도 storage engine 으로 바꾸면
+// lost-update 가능성. Phase J 통합 테스트가 N goroutine 으로 동일 row 의 CAS
+// race 를 돌려 정확히 1 winner 가 나오는지 검증해야 함 (SESSION_TODO).
+//
 // returns:
 //   won = true  → 1 row updated. 이 호출자가 claim 획득. expectedPrev != newNodeId
 //                 일 때만 dup-kick 필요 여부 판단.

@@ -55,9 +55,7 @@ var AdminSvcConfig FSvcConfig
 //
 // CleanupPeriodSec — RunCleanupLoop 의 ticker. default 30s — TTL 보다 빠르게
 // 돌아야 새로 evict 된 노드를 빠르게 정리.
-var (
-	CleanupPeriodSec int
-)
+var CleanupPeriodSec int
 
 // FSvcConfig — pushd/lobbyd 의 동일 구조를 가벼운 copy. 별도 common 으로
 // 추출 가능하지만 walking-skeleton 에서는 중복 감수.

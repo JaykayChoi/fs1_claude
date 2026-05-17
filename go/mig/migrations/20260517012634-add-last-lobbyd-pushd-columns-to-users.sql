@@ -6,7 +6,7 @@
 -- 용도는 두 가지:
 --   1. GM kick: 운영 툴이 user_id → lobbyd nodeId → addr (Redis 조회) → kick API 호출
 --   2. Cross-lobbyd dup-login 감지: 다른 lobbyd 에 로그인하는 사용자의 prev_node_id
---      를 CAS UPDATE 로 atomic 하게 read+write (Phase F UpdateUserLoginAtomic).
+--      를 CAS UPDATE 로 atomic 하게 read+write (Phase F CompareAndSwapUserLastLobbydId).
 -- Login 시 SET, logout/expire 시 NULL/0 으로 reset.
 -- realmd 가 evict 된 노드의 stale entry 를 cleanup (WHERE last_lobbyd_id = N).
 
