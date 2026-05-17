@@ -328,8 +328,8 @@ func InitAfterApp() error {
 	WdbConfig.DataSource = config.GetString("wdb.datasource")
 	WdbConfig.MaxOpenConns = config.GetInt("wdb.maxOpenConns")
 	WdbConfig.MaxIdleConns = config.GetInt("wdb.maxIdleConns")
-	WdbConfig.MaxLifeTime = time.Second * time.Duration(config.GetInt("wdb.MaxLifeTimeSec"))
-	WdbConfig.MaxIdleTime = time.Second * time.Duration(config.GetInt("wdb.MaxIdleTimeSec"))
+	WdbConfig.MaxLifeTime = time.Second * time.Duration(config.GetInt("wdb.maxLifeTimeSec"))
+	WdbConfig.MaxIdleTime = time.Second * time.Duration(config.GetInt("wdb.maxIdleTimeSec"))
 	WdbConfig.BatchInTransaction = config.GetBool("wdb.batchInTransaction")
 
 	WredisConfig.Clustered = config.GetBool("wredis.clustered")
