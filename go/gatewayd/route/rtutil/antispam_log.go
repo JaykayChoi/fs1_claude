@@ -2,7 +2,7 @@ package rtutil
 
 import (
 	"fs1/common/config"
-	"fs1/etcd/gconf"
+	"fs1/gatewayd/gconf"
 	"sync/atomic"
 )
 

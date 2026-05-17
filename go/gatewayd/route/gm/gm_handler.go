@@ -1,10 +1,10 @@
 package gm
 
 import (
-	"fs1/etcd/gconf"
-	"fs1/etcd/maintenance"
-	"fs1/etcd/route/rtutil"
-	"fs1/etcd/selector"
+	"fs1/gatewayd/gconf"
+	"fs1/gatewayd/maintenance"
+	"fs1/gatewayd/route/rtutil"
+	"fs1/gatewayd/selector"
 	"fs1/proto/e2g"
 	"fs1/proto/g2e"
 	"fs1/serr"

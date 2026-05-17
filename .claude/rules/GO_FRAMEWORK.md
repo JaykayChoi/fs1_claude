@@ -29,7 +29,7 @@ Most files were carried over from the previous project (japchae). Module name ch
 
 **lobbyd compilation: Success** — ~200 files with old project CMS/Proto references block-commented with `/* */`. Targets: `genv/`, `wdb/`, `route/`, `world/`, `social/`, `session/`, `wredis/`, `aid/`, `prom/`, `gm/`, `hack/`, etc. Searchable via `// FS1:` marker. Reference when implementing new features to restore/rewrite.
 
-**Needs cleanup**: `botm/`, `botv/`, `common/`, `config/`, `etcd/`, `excel/`, `jcvm/`, `log/`, `metrics/`, `mig/`, `pushd/`, `rif/`, `serr/`
+**Needs cleanup**: `botm/`, `botv/`, `common/`, `config/`, `gatewayd/`, `excel/`, `jcvm/`, `log/`, `metrics/`, `mig/`, `pushd/`, `rif/`, `serr/`
 
 ## Import Layering (lobbyd) — Cycle Prevention
 

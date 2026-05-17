@@ -3,16 +3,17 @@ package main
 import (
 	"fs1/common/app"
 	"fs1/common/websvc"
+	"fs1/common/wredis"
 	"fs1/common/zapper"
 	"os"
 	"runtime/pprof"
 
-	"fs1/etcd/gconf"
-	"fs1/etcd/maintenance"
-	"fs1/etcd/route"
-	"fs1/etcd/route/endpoint"
-	"fs1/etcd/route/gm"
-	"fs1/etcd/selector"
+	"fs1/gatewayd/gconf"
+	"fs1/gatewayd/maintenance"
+	"fs1/gatewayd/route"
+	"fs1/gatewayd/route/endpoint"
+	"fs1/gatewayd/route/gm"
+	"fs1/gatewayd/selector"
 
 	"github.com/gin-gonic/gin"
 )
@@ -31,6 +32,18 @@ func main() {
 		return
 	}
 
+	// Phase A0 walking skeleton: connect to Redis registry. If Addr unset (older
+	// config), wredis stays uninitialized and handleStatus falls back to static URLs.
+	if gconf.WredisConfig.Addr != "" {
+		if err := wredis.Init(&gconf.WredisConfig); err != nil {
+			zapper.Error("wredis.Init failed — falling back to static URLs", "Error", err)
+			// Non-fatal: gatewayd still serves static URLs from config. Phase A full
+			// will harden this with last-known-good cache; walking skeleton just degrades.
+		} else {
+			defer wredis.Close()
+		}
+	}
+
 	if gconf.CpuProfile != "" {
 		f, err := os.Create(gconf.CpuProfile)
 		if err != nil {
@@ -46,7 +59,7 @@ func main() {
 	}
 
 	if _, err := maintenance.RefreshMaintenance(); err != nil {
-		zapper.Error("maintenace initialization failed", "error", err)
+		zapper.Error("maintenance initialization failed", "Error", err)
 	}
 
 	svcs := initSvcs()

@@ -3,8 +3,8 @@ package maintenance
 import (
 	"encoding/json"
 	"fmt"
-	"fs1/etcd/gconf"
-	"fs1/etcd/s3con"
+	"fs1/gatewayd/gconf"
+	"fs1/gatewayd/s3con"
 	"sync"
 	"time"
 
@@ -37,7 +37,7 @@ func RefreshMaintenance() (*FGmMaintenanceInfo, error) {
 	}
 
 	if len(data) == 0 {
-		return nil, fmt.Errorf("empty maintenace")
+		return nil, fmt.Errorf("empty maintenance")
 	}
 
 	var info FGmMaintenanceInfo

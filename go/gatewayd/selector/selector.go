@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"fs1/cms"
-	"fs1/etcd/gconf"
-	"fs1/etcd/s3con"
+	"fs1/gatewayd/gconf"
+	"fs1/gatewayd/s3con"
 	"fs1/proto/co"
 	"os"
 	"sync"
@@ -102,7 +102,7 @@ func downloadVersionFile() error {
 	}
 
 	if len(data) == 0 {
-		return fmt.Errorf("emtpy version file")
+		return fmt.Errorf("empty version file")
 	}
 
 	localPath := gconf.VersionCtrl.LocalFilePath

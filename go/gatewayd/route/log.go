@@ -3,7 +3,7 @@ package route
 import (
 	"fs1/common/config"
 	"fs1/common/zapper"
-	"fs1/etcd/route/rtutil"
+	"fs1/gatewayd/route/rtutil"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -36,7 +36,7 @@ func ginLogger(c *gin.Context) {
 	if len(c.Errors) > 0 {
 		// Append error field if this is an erroneous request.
 		gLogger.Info("Failed",
-			zapper.Strings("error", c.Errors.Errors()),
+			zapper.Strings("Error", c.Errors.Errors()),
 			zapper.String("path", path),
 			zapper.String("query", query),
 			zapper.Int("status", c.Writer.Status()),

@@ -3,7 +3,7 @@ package route
 import (
 	"fs1/common/websvc"
 	"fs1/common/zapper"
-	"fs1/etcd/gconf"
+	"fs1/gatewayd/gconf"
 )
 
 func Init(svcs []*websvc.FWebSvc) {

@@ -4,7 +4,7 @@ log:
     level: info
   file:
     level: info
-    path: "./log/etcd-%Y-%m-%d-%H.log"  # rotation log file name with format
+    path: "./log/gatewayd-%Y-%m-%d-%H.log"  # rotation log file name with format
     rotationTimeHour: 1                   # rotation time in hour
     maxAgeDay: 7                          # max age in day
   antiSpamLog:         # log unimportant and frequent requests at the specified interval
@@ -34,6 +34,14 @@ s3:
   bucketName: "fs1-gmtool"
   vFileName: "gm_version.json"
   mFileName: "gm_maintenance.json"
+
+# Phase A0 walking skeleton: gatewayd reads service registry from Redis to
+# answer /endpoint/status with live lobbyd/pushd URLs. If Redis is unreachable
+# OR no live entries, falls back to static `urls.*.lobbyd` below.
+wredis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
 
 urls:
   review:

@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"fs1/common/config"
+	"fs1/common/wredis"
 	"fs1/common/zapper"
 	"fs1/proto/co"
 	"os"
@@ -12,9 +13,24 @@ import (
 	"github.com/robfig/cron/v3"
 )
 
-const AppName string = "etcd"
-const AppShortName string = "ED"
+const AppName string = "gatewayd"
+const AppShortName string = "GW"
 const UserAgentKey string = "user-agent"
+
+// Service names — flow into websvc.FDesc.Name → log fields, metric labels,
+// operational dashboards. Extracted to const so gconf_test.go can guard
+// against accidental revert to historical "EtcSvc"/etc.
+const UserSvcName string = "UserSvc"
+const GmSvcName string = "GmSvc"
+
+// applyDefaultSvcNames seeds UserSvcConfig.Name and GmSvcConfig.Name from the
+// canonical const. Extracted from InitAfterApp so gconf_test can verify the
+// runtime assignment — catches the "someone replaces UserSvcName const ref with
+// a string literal" regression that the const test alone cannot detect.
+func applyDefaultSvcNames() {
+	UserSvcConfig.Name = UserSvcName
+	GmSvcConfig.Name = GmSvcName
+}
 
 var CpuProfile string
 
@@ -65,6 +81,7 @@ var S3Config FS3Config
 var MaintenanceSchedule FMaintenanceSchedule
 var VersionCtrl FVersionCtrl
 var SvcUrls [MaxRedirectionUrlType]FSvcUrls
+var WredisConfig wredis.FConfig
 var GlobalAntiSpamLog []config.FAntiSpamEntry
 var KvForClent []co.FKvPair
 
@@ -93,15 +110,17 @@ func InitAfterApp() error {
 	ShutdownTimeout = time.Second * time.Duration(config.GetInt("shutdownTimeoutSec"))
 	TrustedProxies = config.GetStringSlice("user.trustedProxies")
 
+	// Service names (UserSvcConfig.Name + GmSvcConfig.Name) set together to
+	// keep operational identifiers in one canonical place.
+	applyDefaultSvcNames()
+
 	// For the client
-	UserSvcConfig.Name = "EtcSvc"
 	UserSvcConfig.Locale = config.GetString("user.locale")
 	UserSvcConfig.BindAddr = config.GetString("user.bindAddr")
 	UserSvcConfig.ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("user.readHeaderTimeoutSec"))
 	UserSvcConfig.MaxHeaderBytes = config.GetInt("user.maxHeaderKb") << 10
 	UserSvcConfig.PreAcceptQueue = config.GetInt("user.preAcceptQueue")
-	// For GM tool
-	GmSvcConfig.Name = "GmSvc"
+	// For GM tool (Name already set via applyDefaultSvcNames above)
 	GmSvcConfig.BindAddr = config.GetString("gmService.bindAddr")
 	GmSvcConfig.ReadHeaderTimeout = time.Second * time.Duration(config.GetInt("gmService.readHeaderTimeoutSec"))
 	GmSvcConfig.MaxHeaderBytes = config.GetInt("gmService.maxHeaderKb") << 10
@@ -111,6 +130,10 @@ func InitAfterApp() error {
 	S3Config.BucketName = config.GetString("s3.bucketName")
 	S3Config.VObjectKey = config.GetString("s3.vFileName")
 	S3Config.MObjectKey = config.GetString("s3.mFileName")
+	// Wredis (service registry — Phase A0)
+	WredisConfig.Addr = config.GetString("wredis.addr")
+	WredisConfig.Password = config.GetString("wredis.password")
+	WredisConfig.DB = config.GetInt("wredis.db")
 	// Version control
 	VersionCtrl = FVersionCtrl{
 		UseS3:         config.GetBool("version.useS3"),

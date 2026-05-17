@@ -33,11 +33,11 @@
             "program": "${workspaceFolder}/pushd"
         },
         {
-            "name": "Launch etcd",
+            "name": "Launch gatewayd",
             "type": "go",
             "request": "launch",
             "mode": "auto",
-            "program": "${workspaceFolder}/etcd"
+            "program": "${workspaceFolder}/gatewayd"
         },
         {
             "name": "Attach to cmstool",

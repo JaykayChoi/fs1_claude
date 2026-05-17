@@ -2,7 +2,7 @@ package s3con
 
 import (
 	aws_s3 "fs1/common/aws/s3"
-	"fs1/etcd/gconf"
+	"fs1/gatewayd/gconf"
 )
 
 var gS3ClientEx *aws_s3.FS3ClientEx

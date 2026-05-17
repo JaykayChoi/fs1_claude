@@ -101,7 +101,7 @@ func updateVersion(vi *fVersionInfo) {
 }
 
 func createOrReplaceEtcVersionFile(minVs string) {
-	localPath := "../../go/etcd/config/gm_version.json"
+	localPath := "../../go/gatewayd/config/gm_version.json"
 
 	var versionInfo co.FVersionInfo
 
@@ -130,13 +130,13 @@ func createOrReplaceEtcVersionFile(minVs string) {
 
 	jsonData, err := json.Marshal(versionInfo)
 	if err != nil {
-		fmt.Printf("error marshaling etcd version JSON: %v", err)
+		fmt.Printf("error marshaling gatewayd version JSON: %v", err)
 		return
 	}
 
 	fmt.Printf("++ %s\n\n", string(jsonData))
 
 	if err := os.WriteFile(localPath, jsonData, 0644); err != nil {
-		fmt.Printf("etcd version의 디스크 저장에 실패하였습니다: %v", err)
+		fmt.Printf("gatewayd version의 디스크 저장에 실패하였습니다: %v", err)
 	}
 }
