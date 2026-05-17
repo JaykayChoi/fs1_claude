@@ -1,7 +1,7 @@
 # MySQL Schema
 
 > This file represents the final schema result from `go/mig/migrations/` migration files.
-> Last applied migration: `20260514103656-create-fleets-table.sql`
+> Last applied migration: `20260517012634-add-last-lobbyd-pushd-columns-to-users.sql`
 
 ## accounts
 
@@ -49,9 +49,13 @@ CREATE TABLE `users` (
 	`homestead_expansion_count` INT NOT NULL DEFAULT '0',
 	`last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	`last_logout_dt` DATETIME NULL DEFAULT NULL,
+	`last_lobbyd_id` INT NOT NULL DEFAULT '0',
+	`last_pushd_id` INT NOT NULL DEFAULT '0',
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`) USING BTREE,
-	UNIQUE INDEX `idx_users_account_id_server_id` (`account_id`, `server_id`) USING BTREE
+	UNIQUE INDEX `idx_users_account_id_server_id` (`account_id`, `server_id`) USING BTREE,
+	INDEX `idx_users_last_lobbyd_id` (`last_lobbyd_id`),
+	INDEX `idx_users_last_pushd_id` (`last_pushd_id`)
 );
 ```
 
