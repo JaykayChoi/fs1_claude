@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"fs1/cms"
 	"fs1/common/appsealing"
+	"fs1/common/wredis"
 	"fs1/common/zapper"
 	"fs1/proto/c2l"
 	"fs1/serr"
@@ -80,14 +81,78 @@ func handleDevLogin(c *gin.Context) {
 		return
 	}
 
-	err = s.Login(dbAccount, dbUser, yard.client)
+	// Phase F3: users.last_lobbyd_id 를 CAS 로 자신의 nodeId 클레임 — cross-lobbyd
+	// dup-login 감지 지점. s.Login 호출보다 *반드시 먼저* 와야 한다 — 그래야
+	// 두 동시 로그인이 같은 (account, server) 를 노릴 때 한쪽이 0-row UPDATE 로
+	// 실패하면서 caller 가 retry/abort 결정을 내릴 수 있다.
+	prevNodeId, err := claimUserLobbydOwnership(
+		dbAccount.Id, dbUser.RegServer.ServerId, gconf.SqflakeNodeId,
+	)
 	if err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
 
+	// Defer CAS rollback: post-claim 실패 시 DB 의 last_lobbyd_id 를 prev 로 되돌림.
+	// expected=myNodeId WHERE-predicate 가 concurrent reclaim 으로부터 보호 —
+	// 다른 lobbyd 가 이미 row 를 가져갔다면 rollback CAS 가 0-row no-op.
+	// sessionCreated 를 success path 마지막에 true 로 set → defer 가 skip.
+	var sessionCreated bool
+	defer func() {
+		if sessionCreated {
+			return
+		}
+		won, rbErr := wdb.CompareAndSwapUserLastLobbydId(
+			dbAccount.Id, dbUser.RegServer.ServerId, gconf.SqflakeNodeId, prevNodeId,
+		)
+		if rbErr != nil {
+			zapper.Error("CAS rollback failed (stale claim left for realmd cleanup)",
+				"AccountId", int(dbAccount.Id),
+				"ServerId", int(dbUser.RegServer.ServerId),
+				"Error", rbErr)
+		} else if !won {
+			zapper.Info("CAS rollback noop (concurrent writer reclaimed)",
+				"AccountId", int(dbAccount.Id),
+				"ServerId", int(dbUser.RegServer.ServerId))
+		}
+	}()
+
+	if prevNodeId != 0 && prevNodeId != gconf.SqflakeNodeId {
+		// Cross-lobbyd dup-login. Phase A-full: prev 가 live 면 lobbyd:kick
+		// 채널로 retire 요청 publish 후 ack 대기. 실패 / timeout 시에도 login 은
+		// 계속 진행 — prev 의 세션은 idle 만료 (~3분) 가 결국 정리한다.
+		if wredis.IsLive("lobbyd", prevNodeId) {
+			if session.KickPrevLobbydAndWait(dbAccount.Id, prevNodeId) {
+				zapper.Info("Dup-login kick acked",
+					"AccountId", int(dbAccount.Id), "PrevNodeId", prevNodeId)
+			}
+		} else {
+			zapper.Info("Dup-login claim — prev confirmed not live, skip kick",
+				"AccountId", int(dbAccount.Id), "PrevNodeId", prevNodeId)
+		}
+	}
+
+	err = s.Login(dbAccount, dbUser, yard.client)
+	if err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+	// s.Login 성공 — in-memory 세션 + DB CAS 클레임 모두 우리 노드 소유. 이 시점
+	// 부터는 defer CAS rollback 이 활성화되면 위험 (in-memory 세션은 살아있는데
+	// DB ownership 만 prev 로 되돌리는 split-brain). 따라서 sessionCreated 를
+	// *여기서* set. 이후 setupNewUser 등 후속 단계 실패는 명시적 Kickout 로 처리
+	// — Kickout 의 onLogout 흐름이 wdb.ClearUserLastLobbydId 까지 호출하므로
+	// 세션 + DB 가 함께 정리되어 다음 로그인이 깨끗하게 진행 가능.
+	sessionCreated = true
+
 	if bIsUserCreated {
 		if err := setupNewUser(c, s); err != nil {
+			// In-memory 세션 + DB ownership 모두 우리 노드 소유한 상태에서 후속
+			// 초기화만 실패. 두 곳 다 정리해야 다음 로그인 재시도가 가능.
+			if kickErr := session.Kickout(dbAccount.Id, session.LogoutReasonRace); kickErr != nil {
+				zapper.Warn("setupNewUser failed and Kickout also failed",
+					"AccountId", int(dbAccount.Id), "KickError", kickErr)
+			}
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 			return
 		}

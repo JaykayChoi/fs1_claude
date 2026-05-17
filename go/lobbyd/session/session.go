@@ -553,6 +553,29 @@ func (this *FSession) onLogout(reason ELogoutReason) {
 	this.lockedOnLogout(reason)
 }
 
+// shouldReleaseOwnership — Phase F4 옵션 C 의 정책 layer.
+//
+// users.last_lobbyd_id 의 0-reset 을 *이 reason 으로 logout 할 때 시도해도 되는
+// 지* 결정. UWO 의 kickReasonThatShouldChangeIsOnline 패턴을 옮긴 것.
+//
+// 다음 reason 은 false: 이미 다른 lobbyd 가 take-over 했으므로 ownership 컬럼은
+// 새 owner 의 nodeId 를 가리키고 있어야 함. 호출 자체를 막아 race 차단.
+//   - LogoutReasonDuplicate: 다른 lobbyd 의 dup-kick 으로 우리가 떠밀려난 경우
+//   - LogoutReasonRace: Phase F3 dev.go 의 post-Login 실패 복구 경로 — 이 노드
+//     의 in-memory 세션은 정리하지만 DB ownership 은 이미 CAS 로 우리 노드 소유
+//     라 IfOwner 메커니즘이 정상 처리. 그러나 setupNewUser 실패 직후 다른 lobbyd
+//     가 동시에 take-over 하는 race 도 가능 — 안전 차원에서 정책으로도 차단.
+//
+// 그 외 reason (Request, Expire, Gm, Relink, Delete, Handler, Shutdown) 은
+// true: ownership 도 함께 정리해야 함. CAS WHERE-self 메커니즘이 추가 안전망.
+func shouldReleaseOwnership(reason ELogoutReason) bool {
+	switch reason {
+	case LogoutReasonDuplicate, LogoutReasonRace:
+		return false
+	}
+	return true
+}
+
 func (this *FSession) lockedOnLogout(reason ELogoutReason) {
 	if !this.IsAuthorized() {
 		this.logoutDone = true
@@ -584,6 +607,33 @@ func (this *FSession) lockedOnLogout(reason ELogoutReason) {
 		}
 	}
 
+	// Phase F4 (옵션 C): users.last_lobbyd_id ownership 해제 — 정책 + 메커니즘
+	// 이중 안전망.
+	//
+	// 정책 layer (shouldReleaseOwnership): UWO 의 kickReasonThatShouldChangeIsOnline
+	// 패턴을 차용. Duplicate / Race 처럼 *새 owner 가 이미 take-over 한* reason
+	// 은 ownership 코드 path 자체를 안 들어감 → race 자체가 발생할 수 없음.
+	//
+	// 메커니즘 layer (ClearUserLastLobbydIdIfOwner): CAS WHERE last_lobbyd_id =
+	// myNodeId. 정책이 들어가더라도 시점 race 로 take-over 됐으면 0-row no-op.
+	// defense in depth.
+	if shouldReleaseOwnership(reason) {
+		_, err := wdb.ClearUserLastLobbydIdIfOwner(
+			this.AccountId(), this.ServerId(), gconf.SqflakeNodeId,
+		)
+		if err != nil {
+			// wdb.Logout 의 라인 582 패턴과 동일 — 테스트에서는 계정이 lobbyd
+			// 종료 전에 삭제되어 쿼리가 예상대로 실패. 운영 환경에서만 경고.
+			if !gconf.GoTestingStarted {
+				zapper.Warn("Clear users.last_lobbyd_id failed and ignored",
+					"AccountId", this.NumAccountId(),
+					"ServerId", int(this.ServerId()),
+					"Reason", reason.String(),
+					"Error", err)
+			}
+		}
+	}
+
 	gCache.PutStore(this.AccountId(), this.store)
 	// you can't use the store anymore, make it panic if someone tries
 	this.store = nil
@@ -592,7 +642,10 @@ func (this *FSession) lockedOnLogout(reason ELogoutReason) {
 	this.antiSpamLog = nil
 
 	if gconf.IsPushdEnabled {
-		if err := notifier.UnregisterUser(this.id); err != nil {
+		// Phase G1: signature change — UnregisterUser 가 (accountId, serverId,
+		// sessionId) 를 받아 내부에서 users.last_pushd_id 로 RPC 라우팅. session 은
+		// 세 식별자를 모두 보유.
+		if err := notifier.UnregisterUser(this.AccountId(), this.ServerId(), this.id); err != nil {
 			zapper.Warn("Unregister user failed and ignored", "Error", err)
 		}
 	}

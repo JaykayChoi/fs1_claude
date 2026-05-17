@@ -3,6 +3,7 @@ package gconf
 import (
 	"flag"
 	"fs1/common/config"
+	"fs1/common/wredis"
 	"fs1/common/zapper"
 	"os"
 	"time"
@@ -44,6 +45,7 @@ var PrefCacheEnabled bool
 var PrefCacheTimeout time.Duration
 var PrefCacheMaxEntries int
 var SqflakeNodeId int
+var WredisConfig wredis.FConfig
 var GlobalAntiSpamLog []config.FAntiSpamEntry
 var SessionAntiSpamLog []config.FAntiSpamEntry
 
@@ -112,6 +114,11 @@ func InitAfterApp() error {
 
 	// Word filter
 	BlockedTextPath = config.GetString("wordFilter.blockedTextPath")
+
+	// Wredis (service registry — Phase A0)
+	WredisConfig.Addr = config.GetString("wredis.addr")
+	WredisConfig.Password = config.GetString("wredis.password")
+	WredisConfig.DB = config.GetInt("wredis.db")
 
 	return nil
 }

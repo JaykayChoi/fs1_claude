@@ -52,5 +52,12 @@ preference: # preference load/save service for players
 sqflake:
   nodeId: 2
 
+# Phase A0 walking skeleton: pushd registers itself in Redis registry so
+# gatewayd /endpoint/status can return its URL.
+wredis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+
 wordFilter:
   blockedTextPath: "../cms/data/BlockedText.csv"

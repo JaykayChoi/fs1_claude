@@ -35,6 +35,14 @@ var (
 	gErrLinkToBannedAccount = errors.New("linking to a banned account is not allowed")
 )
 
+// Test seams for claimUserLobbydOwnership — package-level function vars so
+// unit tests can inject fakes without touching the real DB. Real DB semantics
+// (InnoDB row lock, atomic UPDATE) live in Phase J integration tests.
+var (
+	fnGetUserLoginState              = wdb.GetUserLoginState
+	fnCompareAndSwapUserLastLobbydId = wdb.CompareAndSwapUserLastLobbydId
+)
+
 func Route(w *websvc.FWebSvc) {
 	w.Engine().POST("/login/dev", handleDevLogin)
 	// FS1: 이전 프로젝트 코드 주석 처리. 차후 복원 예정.
@@ -134,6 +142,51 @@ func compareHashAndPassword(hashedPassword, password string) error {
 	}
 
 	return bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password))
+}
+
+// claimUserLobbydOwnership 가 CAS UPDATE 로 users.last_lobbyd_id 를 자신의
+// nodeId 로 atomic claim. 같은 row 를 노리는 두 동시 호출이 있으면 InnoDB row
+// lock 이 직렬화 → 두 번째 호출의 WHERE 가 false → rows-affected = 0 → caller
+// 가 prev 재조회 후 retry. 재시도 한도는 maxClaimRetries.
+//
+// 호출 시점은 모든 auth validation 통과 후, session.Login 직전. 락 점유 시간을
+// 최소화한다.
+//
+// 반환되는 prevNodeId:
+//   0           — 이전 소유자 없음 (최초 로그인 또는 이전이 graceful logout 으로 0 reset)
+//   == myNodeId — 같은 lobbyd 의 동일 노드 재진입 (동일 process 내 dup 은 session
+//                  단의 Kickout 이 이미 처리)
+//   != myNodeId — cross-lobbyd dup-login. Phase A-full 이 Pub/Sub 채널
+//                  (lobbyd:kick) 으로 prev 노드에 retire 요청 → ack 대기. walking-
+//                  skeleton 에서는 caller 가 log 만 남기고 prev 의 세션 idle
+//                  만료 (~3분) 에 의존.
+func claimUserLobbydOwnership(
+	accountId cms.FAccountId, serverId cms.FServerId, myNodeId int,
+) (int, error) {
+	// maxClaimRetries=3 + 10-50ms jitter → 경합 시 추가 latency 상한 ~150ms.
+	// 동일 계정 동시 로그인은 운영상 sub-1% 빈도 → 3회 retry 면 sub-0.01% 만
+	// exhaust. 모두 실패 시 caller 는 client 에게 error 반환 → (ε) 프로토콜의
+	// re-status+re-login 이 자연스럽게 다시 시도.
+	const maxClaimRetries = 3
+	for try := range maxClaimRetries {
+		_, prev, err := fnGetUserLoginState(accountId, serverId)
+		if err != nil {
+			return 0, fmt.Errorf("get user login state: %w", err)
+		}
+		won, err := fnCompareAndSwapUserLastLobbydId(accountId, serverId, prev, myNodeId)
+		if err != nil {
+			return 0, fmt.Errorf("CAS claim: %w", err)
+		}
+		if won {
+			return prev, nil
+		}
+		// CAS 실패 → 동시에 다른 caller 가 last_lobbyd_id 변경. lockstep 동조를
+		// 막기 위해 jitter sleep 후 재read.
+		if try < maxClaimRetries-1 {
+			time.Sleep(time.Duration(random.Range(10, 50)) * time.Millisecond)
+		}
+	}
+	return 0, fmt.Errorf("claim ownership failed after %d retries", maxClaimRetries)
 }
 
 func checkIfEntranceIsAllowed(dbAccount *wdb.FAccount) serr.ECodeType {

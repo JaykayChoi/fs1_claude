@@ -4,6 +4,7 @@ import (
 	"fs1/cms"
 	"fs1/common/app"
 	"fs1/common/websvc"
+	"fs1/common/wredis"
 	"fs1/common/zapper"
 	"fs1/pushd/gconf"
 	"fs1/pushd/hub"
@@ -16,6 +17,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+// Phase A0: wredis Register stop function, captured at boot, invoked on shutdown.
+var gWredisStop func()
 
 func main() {
 	gconf.InitBeforeApp()
@@ -44,8 +48,70 @@ func main() {
 		defer pprof.StopCPUProfile()
 	}
 
+	// Phase A0/Codex#1: pushd 는 두 service type 으로 등록:
+	//   "pushd"        — ChatSvcConfig.BindAddr (clients → /chat/fetch 등)
+	//   "pushd-notify" — NotiSvcConfig.BindAddr (lobbyd → /register, /unregister 등)
+	// gatewayd 는 "pushd" 를 보고 client URL 반환, notifier 는 "pushd-notify" 를
+	// 보고 internal RPC. 둘 다 같은 nodeId 라 P2C / pickPushdForUser 일관성 유지.
+	// 두 등록이 다 성공한 뒤에야 gWredisStop 캡쳐 — 한쪽이 실패하면 양쪽 모두
+	// best-effort 청소.
+	if gconf.WredisConfig.Addr != "" {
+		if err := wredis.Init(&gconf.WredisConfig); err != nil {
+			zapper.Error("wredis.Init failed — running without registry", "Error", err)
+		} else {
+			ccuFn := func() int32 { return int32(hub.UserCnt()) }
+
+			// Codex #2: ":9022" / ":9021" 같은 host-less bind addr → advertise 로 변환.
+			chatAdvertise := wredis.BindToAdvertise(gconf.ChatSvcConfig.BindAddr)
+			notifyAdvertise := wredis.BindToAdvertise(gconf.NotiSvcConfig.BindAddr)
+
+			stopChat, chatErr := wredis.Register(
+				wredis.ServiceTypePushd,
+				gconf.SqflakeNodeId,
+				chatAdvertise,
+				"", // ver: empty for now; Phase A full will inject build SHA
+				ccuFn,
+			)
+			if chatErr != nil {
+				zapper.Error("wredis.Register pushd (chat) failed", "Error", chatErr)
+			} else {
+				zapper.Info("wredis registered",
+					"Service", wredis.ServiceTypePushd, "NodeId", gconf.SqflakeNodeId,
+					"BindAddr", gconf.ChatSvcConfig.BindAddr, "AdvertiseAddr", chatAdvertise)
+			}
+
+			stopNotify, notifyErr := wredis.Register(
+				wredis.ServiceTypePushdNotify,
+				gconf.SqflakeNodeId,
+				notifyAdvertise,
+				"",
+				ccuFn,
+			)
+			if notifyErr != nil {
+				zapper.Error("wredis.Register pushd-notify failed", "Error", notifyErr)
+			} else {
+				zapper.Info("wredis registered",
+					"Service", wredis.ServiceTypePushdNotify, "NodeId", gconf.SqflakeNodeId,
+					"BindAddr", gconf.NotiSvcConfig.BindAddr, "AdvertiseAddr", notifyAdvertise)
+			}
+
+			gWredisStop = func() {
+				if stopChat != nil {
+					stopChat()
+				}
+				if stopNotify != nil {
+					stopNotify()
+				}
+			}
+		}
+	}
+
 	serve()
 
+	if gWredisStop != nil {
+		gWredisStop()
+	}
+	_ = wredis.Close()
 	app.Cleanup()
 }
 
