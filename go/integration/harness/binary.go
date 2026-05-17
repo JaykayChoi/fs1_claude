@@ -54,9 +54,15 @@ func buildAllOnce() (*BinarySet, error) {
 	}
 	goDir := filepath.Join(repoRoot, "go")
 
-	tempDir, err := os.MkdirTemp("", "fs1-integration-bin-*")
-	if err != nil {
-		return nil, fmt.Errorf("mkdir temp bin: %w", err)
+	// **고정 경로** — 매 실행마다 새 temp dir 에 빌드하면 Windows 방화벽이
+	// "처음 보는 .exe" 로 인식해 매번 팝업이 뜬다. 같은 경로 유지하면 첫 허용
+	// 후 조용. go build 의 incremental 빌드 캐시 효과도 함께 누림 — source 안
+	// 바뀌면 재빌드 0 cost.
+	// `.bin/` 은 .gitignore 처리 권장 (현재 `go/integration/` 디렉토리는 신규
+	// 라 디렉토리 단위 ignore 정책 별도 추가 필요).
+	tempDir := filepath.Join(repoRoot, "go", "integration", ".bin")
+	if err := os.MkdirAll(tempDir, 0o755); err != nil {
+		return nil, fmt.Errorf("mkdir integration bin dir: %w", err)
 	}
 
 	set := &BinarySet{tempDir: tempDir}
@@ -111,10 +117,8 @@ func findRepoRoot() (string, error) {
 	}
 }
 
-// Cleanup 은 BuildAll 이 생성한 temp dir 을 제거.
-func (s *BinarySet) Cleanup() {
-	if s == nil || s.tempDir == "" {
-		return
-	}
-	_ = os.RemoveAll(s.tempDir)
-}
+// Cleanup — 고정 경로 `.bin/` 사용으로 전환 후 의도적 no-op. 이전 temp dir
+// 모델에서는 RemoveAll 했으나, 고정 경로는 다음 실행의 incremental 빌드 + 방화벽
+// 허용 재사용 위해 그대로 둔다. 운영자가 cleanup 원하면 `go/integration/.bin/`
+// 디렉토리 수동 삭제.
+func (s *BinarySet) Cleanup() {}

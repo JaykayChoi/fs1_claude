@@ -36,6 +36,8 @@ type FHarness struct {
 }
 
 // New 는 prereq (Redis/MySQL) 검증하고 binary 빌드를 보장한 뒤 빈 harness 반환.
+// 또한 이전 실행에서 남은 stale test data (`it-` prefix accounts + `live:*`
+// registry keys) 를 정리 — 시나리오 격리.
 // 실패 시 t.Fatalf — caller 가 nil 체크 안 해도 됨.
 func New(t *testing.T) *FHarness {
 	t.Helper()
@@ -46,6 +48,7 @@ func New(t *testing.T) *FHarness {
 	if err != nil {
 		t.Fatalf("build binaries: %v", err)
 	}
+	MustCleanupTestData(t)
 	return &FHarness{t: t, binaries: bins}
 }
 
@@ -105,6 +108,33 @@ func (h *FHarness) Teardown() {
 
 // Stderr 는 한 process 의 누적 stderr — test assertion 에 사용.
 func (p *FProcess) Stderr() string { return p.stderr.String() }
+
+// Kill 은 단일 process 를 graceful kill (Unix: SIGTERM → 1.5s → SIGKILL).
+//
+// Windows 주의: `os/exec` 에는 SIGTERM 등가 IPC 가 없어 `kill_windows.go` 의
+// `killGracefully` 는 즉시 `cmd.Process.Kill()` (= TerminateProcess) 만 수행 —
+// Unix 의 graceful drain 단계가 없다. 즉 같은 메서드가 OS 별로 다른 path 를
+// 탄다. CI 가 Linux 면 lobbyd 가 wredis unregister / kick subscriber 정리 같은
+// shutdown hook 을 실행한 뒤 종료. Windows 에서는 그 hook 실행 못함.
+//
+// "진짜 crash 모사" (heartbeat 가 끊기는 순간 process 즉시 사라짐) 가 필요한
+// 시나리오는 KillNow 를 사용. E1 같은 crash failover test 가 해당.
+func (p *FProcess) Kill() {
+	_ = killGracefully(p.cmd, 1500*time.Millisecond)
+}
+
+// KillNow 는 SIGTERM 없이 즉시 process 강제 종료 — graceful drain 단계 skip.
+// Unix/Windows 동일 (`cmd.Process.Kill()`).
+// 자식이 wredis unregister, kick subscriber 정리 등의 shutdown hook 을 실행할
+// 기회 없음 — "선언적으로 crash" 가 필요한 시나리오 (E1 lobbyd crash failover
+// 등) 용.
+func (p *FProcess) KillNow() {
+	if p.cmd == nil || p.cmd.Process == nil {
+		return
+	}
+	_ = p.cmd.Process.Kill()
+	_ = p.cmd.Wait()
+}
 
 // --- helpers ---
 

@@ -2,8 +2,25 @@
 
 Subprocess-based end-to-end tests that spawn real `lobbyd` / `pushd` / `gatewayd` / `realmd` binaries against real Redis + MySQL, then drive bots through them to verify distributed correctness.
 
-Tests live under build tag `integration` so they do NOT run as part of `go test ./...`. Run them explicitly:
+Tests live under build tag `integration` so they do NOT run as part of `go test ./...`.
 
+## Running
+
+**Recommended (fixed-path test binary)** — Windows 방화벽이 매번 prompt 띄우는 걸 회피하려면 `run.ps1` / `run.sh` 사용. 자식 server binary 와 test binary 둘 다 `.bin/` 에 고정 경로로 빌드되므로 한 번 방화벽 허용하면 다음부터 조용.
+
+```powershell
+# Windows
+go\integration\run.ps1
+go\integration\run.ps1 -Run TestA1 -V
+```
+
+```bash
+# Linux/macOS
+go/integration/run.sh
+go/integration/run.sh -run TestA1 -v
+```
+
+**Direct (편의용 — Windows 면 매번 방화벽 prompt)**:
 ```bash
 go test -tags integration -count=1 -v ./go/integration/...
 ```
