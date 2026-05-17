@@ -134,12 +134,13 @@ func resolveChatUrl(pushdNodeId int) string {
 //
 // 정책:
 //   - existing last_pushd_id 가 있고 그 노드가 fresh live → 재사용 (sticky).
-//   - 그 외 → live entries 중 첫 entry 선택 (walking-skeleton P2C ≈ first-pick).
-//     Phase A-full 에서 least-CCU 또는 weighted random 으로 강화.
+//   - 그 외 → live entries 중 Power-of-Two-Choices (lower ccu 승) 로 선택.
 //
 // "Sticky reuse" 의 이유: 같은 user 가 짧은 시간 내 재로그인할 때 다른 pushd 로
 // 자꾸 옮겨가면 cache locality 손실 + 메시지 정합성 (publish ordering) 위협.
 // fresh-live 가 보장되면 같은 노드 유지가 안전.
+//
+// Phase E2: 새 노드 할당 시 first-pick → P2C 로 강화. multi-pushd 부하 평탄화.
 func pickPushdForUser(accountId cms.FAccountId, serverId cms.FServerId) (int, error) {
 	if existingId, _ := fnGetUserLastPushdIdForPick(accountId, serverId); existingId != 0 {
 		if _, ok, _ := fnGetNodeInfoForPick(wredis.ServiceTypePushd, existingId); ok {
@@ -153,7 +154,7 @@ func pickPushdForUser(accountId cms.FAccountId, serverId cms.FServerId) (int, er
 	if len(nodes) == 0 {
 		return 0, notifier.ErrNoPushdAvailable
 	}
-	return nodes[0].NodeId, nil
+	return wredis.PickP2C(nodes, fnP2CIntnForPick).NodeId, nil
 }
 
 // 테스트 seam — register_chat.go 내부의 pickPushdForUser 가 사용하는 외부 호출.
@@ -162,4 +163,7 @@ var (
 	fnGetUserLastPushdIdForPick = wdb.GetUserLastPushdId
 	fnGetNodeInfoForPick        = wredis.GetNodeInfo
 	fnListLiveForPick           = wredis.ListLive
+	// fnP2CIntnForPick — Phase E2 P2C random source. nil = wredis.PickP2C 기본.
+	// 테스트가 deterministic intn 주입.
+	fnP2CIntnForPick func(int) int
 )

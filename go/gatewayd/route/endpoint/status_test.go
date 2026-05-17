@@ -70,7 +70,9 @@ func TestResolveDynamicUrl_ReturnsLiveNodeAddr(t *testing.T) {
 	}
 }
 
-func TestResolveDynamicUrl_PicksFirstWhenMultipleLive(t *testing.T) {
+func TestResolveDynamicUrl_PicksOneOfRegisteredLive(t *testing.T) {
+	// P2C 가 두 entry 중 하나를 선택. intn 미주입 — 어느 addr 든 registered 중
+	// 하나여야 한다. ccu 비교 자체의 결정성 검증은 다음 테스트.
 	setupWredisForTest(t)
 	stop1, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 100 })
 	if err != nil {
@@ -84,15 +86,39 @@ func TestResolveDynamicUrl_PicksFirstWhenMultipleLive(t *testing.T) {
 	defer stop2()
 
 	got := resolveDynamicUrl(testServiceType, testStaticURL)
-	// Walking-skeleton: nodes[0] 만 사용. ListLive 의 순서는 Redis SCAN 순서이며
-	// 결정적 보장 없음. 따라서 got 가 "10.0.0.1:9001" 이든 "10.0.0.2:9001" 이든
-	// "http://10.0.0.X:9001" 형태로 *registered* 두 addr 중 하나여야 한다.
-	// Phase E2 가 P2C 로 바뀌면 ccu 가 적은 쪽 (50) 선택을 검증으로 강화.
 	if got != "http://10.0.0.1:9001" && got != "http://10.0.0.2:9001" {
 		t.Errorf("got %q, want one of registered live URLs", got)
 	}
 	if got == testStaticURL {
 		t.Errorf("fell back to static %q while live entries exist", testStaticURL)
+	}
+}
+
+func TestResolveDynamicUrl_E2_PicksLowerCcuWithDeterministicIntn(t *testing.T) {
+	// E2 강화 검증: deterministic intn 으로 P2C 가 ccu 적은 쪽 (50) 선택을 보장.
+	// 단, ListLive 의 반환 순서는 Redis SCAN 순서이며 결정적 아님 — 그래서 두
+	// nodes 의 ccu 가 항상 다른 값이라면 어느 순서로 와도 P2C 가 50 을 픽한다.
+	setupWredisForTest(t)
+	stop1, err := wredis.Register(testServiceType, 1, "10.0.0.1:9001", "v1", func() int32 { return 100 })
+	if err != nil {
+		t.Fatalf("Register 1: %v", err)
+	}
+	defer stop1()
+	stop2, err := wredis.Register(testServiceType, 2, "10.0.0.2:9001", "v1", func() int32 { return 50 })
+	if err != nil {
+		t.Fatalf("Register 2: %v", err)
+	}
+	defer stop2()
+
+	// intn=0,0 → P2C 가 nodes[0] 와 nodes[1] 둘 다 sample → 둘의 ccu 비교 → 50 우승.
+	// 두 nodes 의 ccu 가 unique 라 ListLive 의 순서와 무관하게 50 (= NodeId 2) 이 픽됨.
+	origIntn := fnP2CIntn
+	fnP2CIntn = func(n int) int { return 0 }
+	t.Cleanup(func() { fnP2CIntn = origIntn })
+
+	got := resolveDynamicUrl(testServiceType, testStaticURL)
+	if got != "http://10.0.0.2:9001" {
+		t.Errorf("got %q, want http://10.0.0.2:9001 (P2C must pick lower-ccu=50 node)", got)
 	}
 }
 

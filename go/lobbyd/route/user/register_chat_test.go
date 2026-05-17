@@ -87,7 +87,8 @@ func TestPickPushdForUser_StickyReuseFreshExisting(t *testing.T) {
 }
 
 func TestPickPushdForUser_FallbackWhenExistingIsDead(t *testing.T) {
-	// existing=3 + GetNodeInfo(pushd,3)=ok=false (dead) → ListLive 의 첫 entry.
+	// existing=3 + GetNodeInfo(pushd,3)=ok=false (dead) → live list 에서 P2C.
+	// 두 노드의 Ccu 가 다르고 intn deterministic 이므로 lower-ccu (NodeId 8) 선택.
 	swapPickFns(t,
 		func(a cms.FAccountId, s cms.FServerId) (int, error) { return 3, nil },
 		func(svc string, nodeId int) (wredis.FNodeInfo, bool, error) {
@@ -95,18 +96,21 @@ func TestPickPushdForUser_FallbackWhenExistingIsDead(t *testing.T) {
 		},
 		func(svc string) ([]wredis.FNodeInfo, error) {
 			return []wredis.FNodeInfo{
-				{NodeId: 7, Addr: "alt:1"},
-				{NodeId: 8, Addr: "alt2:1"},
+				{NodeId: 7, Addr: "alt:1", Ccu: 100},
+				{NodeId: 8, Addr: "alt2:1", Ccu: 30},
 			}, nil
 		},
 	)
+	origIntn := fnP2CIntnForPick
+	fnP2CIntnForPick = func(n int) int { return 0 } // i=0, j 보정→1 — 둘 다 sample
+	t.Cleanup(func() { fnP2CIntnForPick = origIntn })
 
 	got, err := pickPushdForUser(testPickAcc, testPickServerId)
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
-	if got != 7 {
-		t.Errorf("got=%d, want 7 (first live)", got)
+	if got != 8 {
+		t.Errorf("got=%d, want 8 (P2C must pick lower-ccu=30 node)", got)
 	}
 }
 

@@ -44,9 +44,8 @@ func handleStatus(c *gin.Context) {
 		maintanenceOn = false
 	}
 
-	// Phase A0 walking skeleton: try Redis registry first, fall back to static
-	// URL on miss/error. Walking-skeleton P2C is "pick first" — Phase E2 will
-	// replace with real Power-of-Two-Choices comparing ccu.
+	// Phase E2: live node 선택은 wredis.PickP2C — 무작위 2-sample 후 lower-ccu 승.
+	// registry miss / error 시 static fallback 유지.
 	serverUrl := resolveDynamicUrl("lobbyd", gconf.SvcUrls[redirectionType].Lobbyd)
 	chatUrl := resolveDynamicUrl("pushd", gconf.SvcUrls[redirectionType].Chat)
 
@@ -67,13 +66,19 @@ func handleStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
+// fnP2CIntn — E2 P2C random source 의 테스트 seam. nil 이면 wredis.PickP2C 의
+// 기본 (math/rand/v2) 사용. 단위 테스트가 deterministic intn 주입해 lower-ccu
+// 선택 검증.
+var fnP2CIntn func(int) int
+
 // resolveDynamicUrl reads the live node list from the Redis registry and
-// returns one node's URL. On Redis miss / no live entries / error, falls back
-// to staticFallback so gatewayd degrades gracefully when registry is empty
-// (e.g. fresh deployment before any lobbyd has registered).
+// returns one node's URL using Power-of-Two-Choices (lower ccu wins). On Redis
+// miss / no live entries / error, falls back to staticFallback so gatewayd
+// degrades gracefully when registry is empty (e.g. fresh deployment before any
+// lobbyd has registered).
 //
-// Walking-skeleton: returns nodes[0].Addr. Phase E2 will replace with P2C
-// (Power-of-Two-Choices comparing ccu) and stale-entry filtering.
+// addr convention: "host:port" — gatewayd prepends "http://" (TLS termination
+// at ALB in production).
 func resolveDynamicUrl(serviceType, staticFallback string) string {
 	if wredis.Client() == nil {
 		return staticFallback
@@ -87,7 +92,5 @@ func resolveDynamicUrl(serviceType, staticFallback string) string {
 	if len(nodes) == 0 {
 		return staticFallback
 	}
-	// Walking-skeleton: first node. Convention: addr stored as "host:port";
-	// gatewayd prepends "http://" (TLS termination at ALB in production).
-	return "http://" + nodes[0].Addr
+	return "http://" + wredis.PickP2C(nodes, fnP2CIntn).Addr
 }
