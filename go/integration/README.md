@@ -6,7 +6,7 @@ Tests live under build tag `integration` so they do NOT run as part of `go test 
 
 ## Running
 
-**Recommended (fixed-path test binary)** — Windows 방화벽이 매번 prompt 띄우는 걸 회피하려면 `run.ps1` / `run.sh` 사용. 자식 server binary 와 test binary 둘 다 `.bin/` 에 고정 경로로 빌드되므로 한 번 방화벽 허용하면 다음부터 조용.
+**Recommended (fixed-path test binary)** — to avoid the Windows firewall prompting on every run, use the `run.ps1` / `run.sh` wrappers. Both the test binary and the four server binaries are built into the same fixed `.bin/` directory, so a one-time firewall allow covers every subsequent run.
 
 ```powershell
 # Windows
@@ -15,12 +15,13 @@ go\integration\run.ps1 -Run TestA1 -V
 ```
 
 ```bash
-# Linux/macOS
+# Linux / macOS
 go/integration/run.sh
 go/integration/run.sh -run TestA1 -v
 ```
 
-**Direct (편의용 — Windows 면 매번 방화벽 prompt)**:
+**Direct (convenient, but Windows will prompt the firewall on every invocation because the test binary lands in a new temp path each time):**
+
 ```bash
 go test -tags integration -count=1 -v ./go/integration/...
 ```
@@ -28,42 +29,50 @@ go test -tags integration -count=1 -v ./go/integration/...
 ## Prerequisites
 
 - **Docker** with `tools/docker/docker-compose.yml` running (Redis @ 6379, MySQL @ 3306).
-- **MySQL schema** initialized for the integration test DB (the harness validates connectivity; schema migration is currently a manual prerequisite — see `go/mig/`).
-- **Free TCP ports** in the range used by the test (default base 19000+).
-- **Go toolchain** — binaries are built into a temp directory at test start.
+- **MySQL schema** initialized for the integration test DB. The harness validates connectivity at start, but schema migration is a manual prerequisite — see `go/mig/`.
+- **Free TCP ports** in the 19000+ range used by the harness.
+- **Go toolchain** — server binaries are built once into `go/integration/.bin/` per `go test` invocation (incremental — no rebuild when sources are unchanged).
 
-The harness asserts both prerequisites at start. If either is missing, the test fails fast with a clear error rather than hanging.
+If either Redis or MySQL is unreachable, the harness fails fast with a clear error instead of hanging.
 
 ## Layout
 
 | Path | Role |
 |---|---|
-| `harness/binary.go` | Builds the 4 server binaries into a temp dir once per test run. |
-| `harness/prereq.go` | Checks Redis + MySQL reachability before any test starts. |
-| `harness/process.go` | Spawns a binary with env overrides, captures stdout/stderr, waits for HTTP readiness, kills cleanly on teardown. |
-| `harness/ports.go` | Allocates unique TCP ports per binary so multiple instances don't collide. |
-| `a1_smoke_test.go` | Scenario A1 — full stack boots, one bot completes a round trip. |
-| `*_test.go` (future) | A2, B1, C1, E1, etc. per `.omc/plans/integration-tests.md`. |
+| `harness/binary.go` | Builds the four server binaries into `go/integration/.bin/` (fixed path so the firewall allow rule survives across runs). |
+| `harness/prereq.go` | Pings Redis + MySQL before any test starts. |
+| `harness/process.go` | Spawns a binary with env overrides, captures stdout/stderr, waits for HTTP readiness, kills (graceful or `KillNow`) on teardown. |
+| `harness/ports.go` | Allocates unique TCP ports in the 19000+ range so multiple instances don't collide. |
+| `harness/kill_unix.go` / `kill_windows.go` | OS-specific graceful kill (Unix: SIGTERM → grace → SIGKILL; Windows: TerminateProcess — see godoc for the divergence). |
+| `harness/cleanup.go` | `CleanupTestData()` — deletes `dev_account` rows whose name starts with `IntegrationAccountPrefix` (`it-`) and flushes `live:lobbyd:*` / `live:pushd:*` / `live:pushd-notify:*` keys in Redis. Called automatically by `harness.New(t)`. |
+| `a1_smoke_test.go` | Scenario A1 — full stack boots, one bot completes a `/devLogin → /verify` round trip. |
+| `a2_multi_instance_test.go` | Scenario A2 — three lobbyd + two pushd register with distinct nodeIds; verifies dual registration (`pushd` + `pushd-notify`). |
+| `c1_dup_kick_test.go` | Scenario C1 — same account logs in to two lobbyd nodes; first session is kicked, `users.last_lobbyd_id` migrates. |
+| `e1_lobbyd_crash_test.go` | Scenario E1 — lobbyd is `KillNow`'d; the bot re-logs into the surviving lobbyd, ownership migrates via timeout-then-claim. |
+| `db_helper_test.go` | `queryLastLobbydId(t, account)` — direct MySQL probe used by scenario assertions. |
+| `run.ps1` / `run.sh` | Test runner wrappers — build the test binary into `.bin/integration.test[.exe]` and execute it. |
+| `.bin/` | Build output directory (git-ignored). Contains all five binaries plus the test binary. |
+
+Catalog of additional scenarios is tracked in `.omc/plans/integration-tests.md`.
 
 ## Environment overrides
 
-Each binary reads its config from `./config/default.yml` (cwd) and merges env vars matching its `EnvPrefix`:
+Each binary reads its config from `./config/default.yml` (relative to its cwd) and merges environment variables matching its viper prefix. Viper translates `.` in config keys to `_` in env vars, and uppercases the result.
 
-| Binary | Prefix | Example override |
+| Binary | Prefix | Example overrides |
 |---|---|---|
-| lobbyd | `LD_` | `LD_USER_BINDADDR=":19101"`, `LD_SQFLAKE_NODEID=1` |
-| pushd | `PD_` | `PD_CHAT_BINDADDR=":19201"`, `PD_NOTIFY_BINDADDR=":19211"`, `PD_SQFLAKE_NODEID=1` |
-| gatewayd | `GW_` | `GW_BINDADDR=":19301"` |
-| realmd | `RM_` | `RM_BINDADDR=":19401"` |
-
-Viper translates `.` in keys to `_` in env vars, so `chat.bindAddr` becomes `PD_CHAT_BINDADDR`.
+| lobbyd | `LD_` | `LD_USER_BINDADDR=:19101`, `LD_SQFLAKE_NODEID=1` |
+| pushd | `PD_` | `PD_CHAT_BINDADDR=:19201`, `PD_NOTIFY_BINDADDR=:19211`, `PD_PREFERENCE_BINDADDR=:19221`, `PD_SQFLAKE_NODEID=10` |
+| gatewayd | `GW_` | `GW_USER_BINDADDR=:19301` (the `/endpoint/status` route lives on the user service) |
+| realmd | `RM_` | `RM_ADMIN_BINDADDR=:19401` |
 
 ## Adding a new scenario
 
-1. Add a `<scenario>_test.go` under `go/integration/` with `//go:build integration` at the top.
-2. Use `harness.New(t)` to get a fresh harness; defer `h.Teardown()`.
-3. Spawn the binaries you need; allocate ports via `h.NextPort()`.
-4. Drive bots via `botm/kaiju`.
-5. Assert via HTTP calls, direct Redis queries (`wredis.ListLive`), direct MySQL queries.
+1. Create `<scenario>_test.go` under `go/integration/` with `//go:build integration` at the top.
+2. `h := harness.New(t); defer h.Teardown()` — `New` runs the prereq pings, ensures the binaries are built, and clears any leftover test data from a previous run.
+3. Allocate ports via `harness.NextPort()` and spawn each binary you need with `h.Spawn(name, bin, env, readyURL, timeout)`.
+4. Drive bots via `botm/kaiju`. Set `gconf.RequiredVersions[cms.ClientPlatformBot] = [3]int{1, 0, 0}` before the first kaiju call so the app version check passes.
+5. Use `harness.IntegrationAccountPrefix + random.Alphabet(6)` for any account name — that prefix is what the auto-cleanup recognises.
+6. Assert via HTTP calls, direct Redis queries (`wredis.ListLive`), or direct MySQL queries (see `db_helper_test.go`).
 
-Scenarios are tracked in `.omc/plans/integration-tests.md`.
+For destructive scenarios (crash failover), use `process.KillNow()` to skip the graceful shutdown hook — that ensures the server's wredis entry stays around with a stale `lastHeartbeat`, which is the realistic crash state.
