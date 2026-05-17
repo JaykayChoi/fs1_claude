@@ -28,6 +28,12 @@ type FProcess struct {
 
 // FHarness 는 한 testcase scope 의 모든 spawn 된 process / temp resource 를 추적.
 // New 로 만들고 Teardown 으로 일괄 정리. binary build 는 process-lifetime 1회.
+//
+// **t.Parallel() 금지**: 통합 시나리오들이 `wredis.Init/Close` 의 패키지-글로벌
+// gClient 와 dev MySQL/Redis 의 공유 데이터 (account, registry keys) 를 함께
+// 사용한다. `t.Parallel` 을 켜면 두 시나리오가 동시에 `wredis.Init` 으로 글로벌
+// client 를 덮어쓰거나, 같은 `it-XXX` account name 이 충돌. integration tests
+// 는 sequential 로 유지.
 type FHarness struct {
 	t         *testing.T
 	binaries  *BinarySet
