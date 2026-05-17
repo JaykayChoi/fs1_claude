@@ -2,6 +2,7 @@ using System;
 using Cysharp.Threading.Tasks;
 using FS1.Core.Base;
 using FS1.Core.Navigation;
+using FS1.Network;
 using FS1.Network.Clients;
 using UnityEngine;
 
@@ -11,6 +12,7 @@ namespace FS1.ViewModels.Login
     {
         private readonly ILobbyClient lobby;
         private readonly IGameSceneService gameScene;
+        private readonly IAuthCredentialStore credentialStore;
 
         public ReactiveProperty<string> Account { get; } = new("");
         public ReactiveProperty<string> Password { get; } = new("");
@@ -19,10 +21,14 @@ namespace FS1.ViewModels.Login
         public event Action LoginSucceeded;
         public event Action AllStatusLoaded;
 
-        public LoginViewModel(ILobbyClient lobby, IGameSceneService gameScene)
+        public LoginViewModel(
+            ILobbyClient lobby,
+            IGameSceneService gameScene,
+            IAuthCredentialStore credentialStore)
         {
             this.lobby = lobby;
             this.gameScene = gameScene;
+            this.credentialStore = credentialStore;
         }
 
         public async UniTask LoginAsync()
@@ -55,6 +61,10 @@ namespace FS1.ViewModels.Login
             if (result.IsSuccess)
             {
                 Debug.Log($"[LoginViewModel] Login success: {result.Data.Nickname}");
+                // Phase I: 자동 re-login 위해 credential 보관. process lifetime
+                // 만 유지 (MemoryAuthCredentialStore). production 에서는 secure
+                // storage 로 교체 (SESSION_TODO).
+                credentialStore.SaveDevCredential(account, password);
                 LoginSucceeded?.Invoke();
 
                 await LoadAllStatusAsync();

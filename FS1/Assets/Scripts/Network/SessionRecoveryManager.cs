@@ -1,0 +1,165 @@
+using System;
+using Cysharp.Threading.Tasks;
+using FS1.Core.Navigation;
+using FS1.Network.Clients;
+using FS1.Network.Core;
+using UnityEngine;
+
+namespace FS1.Network
+{
+    // Phase I — ILobbyClient.OnSessionExpired 발생 시 회복 흐름의 orchestrator.
+    //
+    // 흐름:
+    //   1. (옵션) IStatusClient.ReqStatus 호출 — gatewayd 의 동적 URL 갱신
+    //      → NetworkConfig.SetRuntimeServerAddress / SetRuntimePushdAddress
+    //      EnableGateway 가 false 면 이 단계 skip (NetworkConfig 의 hardcoded URL
+    //      만 사용).
+    //   2. jitter delay (0..jitterMaxMs) — thundering-herd 방지. 다수 클라가
+    //      동시 session 만료 시 동시 재로그인으로 서버 폭주 회피.
+    //   3. LoginScene 으로 navigate.
+    //
+    // 자동 re-login (status → re-login → 게임씬 복귀) 은 dev 의 username/password
+    // 와 OAuth 의 stored token 양쪽 credential 저장소 필요 — 별도 작업 (SESSION_TODO
+    // Phase I follow-up). 본 manager 는 *gateway 호출 + jitter + LoginScene
+    // 진입* 까지만 책임.
+    //
+    // ProjectLifetimeScope 가 singleton 으로 등록 (IDisposable, 컨테이너 teardown
+    // 시 자동 unsubscribe). IStatusClient 는 EnableGateway=true 시에만 DI 에
+    // 존재 → 생성자 주입은 optional (VContainer 의 [InjectOptional] 또는
+    // Container.TryResolve 패턴 — 본 클래스는 직접 IObjectResolver 받지 않고
+    // 옵션 인자로 받는 형태).
+    public sealed class SessionRecoveryManager : IDisposable
+    {
+        private const int DefaultJitterMaxMs = 500;
+
+        private readonly ILobbyClient lobby;
+        private readonly NetworkConfig networkConfig;
+        private readonly IGatewayConfig gatewayConfig;
+        private readonly IGameSceneService gameScene;
+        private readonly IAuthCredentialStore credentialStore;
+        private readonly IStatusClient statusClient; // EnableGateway=false 면 null
+        private readonly int jitterMaxMs;
+
+        // 이미 회복 중이면 추가 OnSessionExpired 이벤트는 무시 (재진입 방지).
+        private bool recoveryInProgress;
+
+        public SessionRecoveryManager(
+            ILobbyClient lobby,
+            NetworkConfig networkConfig,
+            IGatewayConfig gatewayConfig,
+            IGameSceneService gameScene,
+            IAuthCredentialStore credentialStore,
+            IStatusClient statusClient = null,
+            int jitterMaxMs = DefaultJitterMaxMs)
+        {
+            this.lobby = lobby;
+            this.networkConfig = networkConfig;
+            this.gatewayConfig = gatewayConfig;
+            this.gameScene = gameScene;
+            this.credentialStore = credentialStore;
+            this.statusClient = statusClient;
+            this.jitterMaxMs = jitterMaxMs;
+
+            lobby.OnSessionExpired += HandleSessionExpired;
+        }
+
+        public void Dispose()
+        {
+            lobby.OnSessionExpired -= HandleSessionExpired;
+        }
+
+        // 단위 테스트가 직접 호출 가능 — OnSessionExpired event 우회.
+        public void HandleSessionExpired()
+        {
+            if (recoveryInProgress)
+            {
+                Debug.Log("[SessionRecoveryManager] Recovery already in progress, skip");
+                return;
+            }
+            recoveryInProgress = true;
+            RunRecoveryAsync().Forget();
+        }
+
+        private async UniTaskVoid RunRecoveryAsync()
+        {
+            try
+            {
+                // 1. Gateway 호출 (옵션) — 동적 URL 갱신.
+                if (gatewayConfig.EnableGateway && statusClient != null)
+                {
+                    await CallStatusAndApplyUrls();
+                }
+
+                // 2. Jitter — 0..jitterMaxMs ms.
+                int delay = UnityEngine.Random.Range(0, jitterMaxMs + 1);
+                if (delay > 0)
+                {
+                    await UniTask.Delay(delay);
+                }
+
+                // 3. credential 있으면 자동 re-login 시도. 성공 → HomesteadScene
+                // 으로 직접 이동 (LoginScene 거치지 않음). 실패 → LoginScene
+                // fallback.
+                if (credentialStore.HasDevCredential &&
+                    credentialStore.TryGetDevCredential(out var account, out var password))
+                {
+                    Debug.Log("[SessionRecoveryManager] Stored credential found — auto re-login");
+                    var result = await lobby.ReqDevLogin(account, password);
+                    if (result.IsSuccess)
+                    {
+                        Debug.Log("[SessionRecoveryManager] Auto re-login OK — HomesteadScene");
+                        gameScene.LoadHomestead();
+                        return;
+                    }
+                    Debug.LogWarning($"[SessionRecoveryManager] Auto re-login failed (status={result.StatusCode}); fallback to LoginScene");
+                    credentialStore.Clear();
+                }
+
+                // 4. LoginScene 으로 navigate.
+                Debug.Log("[SessionRecoveryManager] Navigating to LoginScene");
+                gameScene.LoadLogin();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[SessionRecoveryManager] Recovery flow failed: {e}");
+                // Last-resort fallback — 어쨌든 LoginScene 으로.
+                try { gameScene.LoadLogin(); } catch { /* swallow */ }
+            }
+            finally
+            {
+                recoveryInProgress = false;
+            }
+        }
+
+        private async UniTask CallStatusAndApplyUrls()
+        {
+            string platform = Application.platform.ToString();
+            string version = Application.version;
+            try
+            {
+                var response = await statusClient.ReqStatus(platform, version);
+                if (response.IsSuccess && response.Data != null)
+                {
+                    if (!string.IsNullOrEmpty(response.Data.ServerUrl))
+                    {
+                        networkConfig.SetRuntimeServerAddress(response.Data.ServerUrl);
+                        Debug.Log($"[SessionRecoveryManager] ServerAddress overridden: {response.Data.ServerUrl}");
+                    }
+                    if (!string.IsNullOrEmpty(response.Data.ChatUrl))
+                    {
+                        networkConfig.SetRuntimePushdAddress(response.Data.ChatUrl);
+                        Debug.Log($"[SessionRecoveryManager] PushdAddress overridden: {response.Data.ChatUrl}");
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning("[SessionRecoveryManager] IStatusClient.ReqStatus failed; fallback to hardcoded NetworkConfig URLs");
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SessionRecoveryManager] IStatusClient.ReqStatus threw: {e.Message}; fallback to hardcoded URLs");
+            }
+        }
+    }
+}
