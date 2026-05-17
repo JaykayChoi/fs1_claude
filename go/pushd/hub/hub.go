@@ -5,6 +5,7 @@ import (
 	"fs1/cms"
 	"fs1/common/cache"
 	"fs1/common/sqflake"
+	"fs1/common/wredis"
 	"fs1/common/zapper"
 	"fs1/pushd/gconf"
 	"fs1/pushd/route/rtutil"
@@ -44,6 +45,11 @@ var (
 	// Phase D5: idle reaper goroutine stop channel — Start 에서 만들고 Shutdown
 	// 에서 close.
 	gIdleReaperStop chan struct{}
+
+	// Phase D2-D6: Pub/Sub dispatcher — Start 에서 정적 채널 (system / global
+	// chat per server) 구독 + Shutdown 에서 stop. 동적 (notify:user, chat:guild)
+	// 구독은 후속 sub-work 에서 추가.
+	gPubSubDispatcher *FPubSubDispatcher
 )
 
 func Start() bool {
@@ -76,6 +82,18 @@ func Start() bool {
 	protoChannelsCache.Store(make(map[string]*FChatChannelEx))
 
 	gHub.open.Store(true)
+
+	// Phase D2-D6: Pub/Sub dispatcher 시작. wredis 미초기화 (Init 안 됨) 면 skip
+	// — dev 환경에서 wredis 없이도 pushd 단독 부팅 가능. notifier 가 wredis.Publish
+	// 안 보내므로 dispatcher 도 받을 게 없음.
+	if wredis.Client() != nil && len(gconf.ServerIds) > 0 {
+		gPubSubDispatcher = NewFPubSubDispatcher()
+		if err := gPubSubDispatcher.Start(gconf.ServerIds); err != nil {
+			zapper.Error("FPubSubDispatcher.Start failed — broadcasts via Pub/Sub disabled",
+				"Error", err)
+			gPubSubDispatcher = nil
+		}
+	}
 
 	// Phase D5: idle reaper 시작. period 마다 sessions iterate → idle (last <
 	// now-timeout) 한 session unregister. 끊긴 클라의 FPushSession 누수 방지.
@@ -112,6 +130,12 @@ func Shutdown() {
 	if gIdleReaperStop != nil {
 		close(gIdleReaperStop)
 		gIdleReaperStop = nil
+	}
+	// Phase D2-D6: Pub/Sub dispatcher 종료. reaper 와 마찬가지로 sessions.Clear
+	// 전에 stop — dispatcher 가 sessions 에 fanout 중이면 일관성 회피.
+	if gPubSubDispatcher != nil {
+		gPubSubDispatcher.Stop()
+		gPubSubDispatcher = nil
 	}
 	gHub.sessions.each(func(s *FPushSession) {
 		s.Close()
@@ -190,6 +214,10 @@ func RegisterUserIfNotExists(userId cms.FUserId, userName string, sessionId uint
 	}
 	s = NewFPushSession(userId, userName, sessionId, guildId)
 	gHub.registerUser(s)
+
+	// D3: register 시 dispatcher 의 notify:user / chat:guild 채널 ref-count 증가.
+	// dispatcher 가 nil (테스트 / wredis 미초기화) 이면 noop.
+	subscribeForSession(s)
 
 	return s
 }
@@ -318,6 +346,67 @@ func BroadcastSystemMsg(payload string) {
 	})
 }
 
+// --- D3: 외부 (route/noti) 에서 사용하는 dispatcher 게이트웨이 ---
+
+// OnUserJoinGuild 가 길드 가입 시점에 dispatcher 의 chat:guild ref-count 증가.
+// gPubSubDispatcher 가 nil 이면 noop (테스트 환경 / wredis 미초기화).
+func OnUserJoinGuild(guildId cms.FGuildId) {
+	if gPubSubDispatcher == nil || guildId == cms.GuildIdInvalid {
+		return
+	}
+	if err := gPubSubDispatcher.SubscribeGuild(guildId); err != nil {
+		zapper.Warn("OnUserJoinGuild: SubscribeGuild failed",
+			"GuildId", int(guildId), "Error", err)
+	}
+}
+
+// OnUserLeaveGuild 가 길드 탈퇴 시점에 dispatcher 의 chat:guild ref-count 감소.
+func OnUserLeaveGuild(guildId cms.FGuildId) {
+	if gPubSubDispatcher == nil || guildId == cms.GuildIdInvalid {
+		return
+	}
+	if err := gPubSubDispatcher.UnsubscribeGuild(guildId); err != nil {
+		zapper.Warn("OnUserLeaveGuild: UnsubscribeGuild failed",
+			"GuildId", int(guildId), "Error", err)
+	}
+}
+
+// subscribeForSession — register 후 호출. notify:user 는 항상, chat:guild 는
+// 사용자가 길드 소속일 때만 subscribe.
+func subscribeForSession(s *FPushSession) {
+	if gPubSubDispatcher == nil {
+		return
+	}
+	if err := gPubSubDispatcher.SubscribeUser(s.UserId()); err != nil {
+		zapper.Warn("subscribeForSession: SubscribeUser failed",
+			"UserId", int(s.UserId()), "Error", err)
+	}
+	if gid := s.GuildId(); gid != cms.GuildIdInvalid {
+		if err := gPubSubDispatcher.SubscribeGuild(gid); err != nil {
+			zapper.Warn("subscribeForSession: SubscribeGuild failed",
+				"GuildId", int(gid), "Error", err)
+		}
+	}
+}
+
+// unsubscribeForSession — unregister 직전 호출. session.guildId 가 0/invalid 면
+// chat:guild 는 skip.
+func unsubscribeForSession(s *FPushSession) {
+	if gPubSubDispatcher == nil {
+		return
+	}
+	if err := gPubSubDispatcher.UnsubscribeUser(s.UserId()); err != nil {
+		zapper.Warn("unsubscribeForSession: UnsubscribeUser failed",
+			"UserId", int(s.UserId()), "Error", err)
+	}
+	if gid := s.GuildId(); gid != cms.GuildIdInvalid {
+		if err := gPubSubDispatcher.UnsubscribeGuild(gid); err != nil {
+			zapper.Warn("unsubscribeForSession: UnsubscribeGuild failed",
+				"GuildId", int(gid), "Error", err)
+		}
+	}
+}
+
 // 특정 유저에게만 보내는 시스템 메시지
 func BroadcastPersonalSystemMsg(userId cms.FUserId, payload string) {
 	// FS1: NewMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거.
@@ -417,6 +506,10 @@ func (h *FHub) unregisterUser(id uint64) bool {
 		// Session not found
 		return false
 	}
+
+	// D3: dispatcher 의 ref-count 감소를 session.Close 전에 — Close 가 guildId 를
+	// 건드릴 수 있으면 정보 소실 위험. dispatcher 가 nil 이면 noop.
+	unsubscribeForSession(s)
 
 	s.Close()
 

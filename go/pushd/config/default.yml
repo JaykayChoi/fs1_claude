@@ -67,5 +67,11 @@ idle:
   timeoutSec: 300
   reaperPeriodSec: 60
 
+# Phase D2-D6: 이 pushd 가 service 하는 server (= 월드) ID 리스트.
+# 정적 Pub/Sub 채널 (chat:global:server:{N}, system:server:{N}) 의 boot-time
+# 구독 단위. dev 환경에서는 단일 server [1].
+serverIds:
+  - 1
+
 wordFilter:
   blockedTextPath: "../cms/data/BlockedText.csv"

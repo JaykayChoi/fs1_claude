@@ -50,6 +50,11 @@ var WredisConfig wredis.FConfig
 // Phase D5: idle 한 FPushSession 정리. 운영자가 yml 에서 조정 가능.
 var PushdIdleTimeoutSec int      // default 300 (= 5분 무활동)
 var PushdIdleReaperPeriodSec int // default 60 (= 1분 마다 점검)
+
+// Phase D2-D6: 이 pushd 가 service 하는 서버 (월드) ID 리스트. 정적 Pub/Sub
+// 채널 (chat:global:server:{N}, system:server:{N}) 의 boot-time 구독 단위.
+// dev 환경 server 1 개일 때는 [1]. multi-server 운영 시 yml 에 명시.
+var ServerIds []int
 var GlobalAntiSpamLog []config.FAntiSpamEntry
 var SessionAntiSpamLog []config.FAntiSpamEntry
 
@@ -124,6 +129,12 @@ func InitAfterApp() error {
 	PushdIdleReaperPeriodSec = config.GetInt("idle.reaperPeriodSec")
 	if PushdIdleReaperPeriodSec == 0 {
 		PushdIdleReaperPeriodSec = 60
+	}
+
+	// Phase D2-D6: pushd 가 service 하는 server 리스트. yml 누락 시 [1] (dev 기본).
+	ServerIds = config.GetIntSlice("serverIds")
+	if len(ServerIds) == 0 {
+		ServerIds = []int{1}
 	}
 
 	// Word filter

@@ -44,6 +44,11 @@ func handleJoinGuildChannel(c *gin.Context) {
 	}
 
 	if added {
+		// D3: 새 길드 소속 — dispatcher 의 chat:guild ref-count 증가. SetGuildId
+		// 전에 호출하여 subscribe 실패 시 session state 가 바뀌지 않게 한다 (단,
+		// 현재 OnUserJoinGuild 는 에러를 log+swallow — 실패해도 단방향 local
+		// fanout 은 동작하므로 session state 진행 차단까지는 불필요).
+		hub.OnUserJoinGuild(packet.GuildId)
 		s.SetGuildId(packet.GuildId)
 		hub.ReqRefreshChannel(s)
 	}
@@ -88,6 +93,9 @@ func handleLeaveGuildChannel(c *gin.Context) {
 
 	chatChannels := hub.GetAllChannels()
 	removeUserFromDynamicBidirectionalChannel(cms.ChatCategoryTypeGuild, packet.GuildId.String(), chatChannels, s)
+	// D3: dispatcher 의 chat:guild ref-count 감소. local fanout 정리 후 호출 —
+	// 마지막 멤버일 때만 Redis UNSUBSCRIBE.
+	hub.OnUserLeaveGuild(packet.GuildId)
 	hub.ReqRefreshChannel(s)
 
 	out := &p2l.FLeaveGuildChannel{
