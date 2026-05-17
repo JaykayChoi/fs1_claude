@@ -107,6 +107,52 @@ Completed items are deleted from this file, not checked off.
 
 - **`TopBarView.ViewModel` public getter 제거**: `topBarView.ViewModel.Gold.Value = ...` 외부 set 경로 차단. 선행: 사용처 grep. 0건이면 1줄 제거, N건이면 `ICurrencyState`/`IReadOnlyCurrencyState` 신설 후 `TopBarViewModel` 이 구독
 
+## Server Scalability (Pre-Launch Required)
+
+Items required before launching the multi-lobbyd/multi-pushd deployment. Functional walking-skeleton is implemented; these cover infrastructure HA, observability, and operational hardening. See `.omc/SESSION_TODO.md` for the in-progress functional work.
+
+### Redis HA & registry resilience
+
+- **Sentinel support in `common/wredis`**: current `FConfig` is single-mode only. Add `SentinelAddrs []string` + `MasterName string`; switch to `redis.NewFailoverClient`. Without this, Redis is a single point of failure for service discovery + Pub/Sub kick + heartbeat registry.
+- **Last-known-good cache for `ListLive`/`GetNodeInfo`**: Phase A-full plan. When Redis SCAN/HGETALL fails, return the most recent successful result (in-memory, TTL-bounded) instead of empty. Same-TTL cache shared between `ListLive` callers so the view stays consistent during a brief Redis outage. Caller already falls back to static URL on empty, so this only matters during partial outages where the registry has data but Redis is briefly unreachable.
+- **`wredis.AcquireNodeId(serviceType)` slot lease**: replaces `gconf.SqflakeNodeId` static config. Lobbyd/pushd contend for a Redis slot (e.g. `lease:lobbyd:1..1024`) with TTL refresh; on lost lease (EXPIRE returns false), the process triggers graceful self-shutdown. Prevents nodeId collision from operator misconfiguration that would corrupt sqflake-generated IDs.
+
+### Observability (Prometheus + dashboards + alerts)
+
+- **Metrics** to expose from each binary:
+  - `lobbyd_session_count{nodeId}`, `lobbyd_register_total{result}`, `lobbyd_dup_login_total{result=detected|skipped|confirmed|timeout}`
+  - `gatewayd_p2c_pick_total{lobbyd_node}` (after Phase E2 P2C lands)
+  - `pushd_session_count{nodeId}`, `pushd_subscription_count{channel_kind}`
+  - `realmd_eviction_total{type=lobbyd|pushd}`, `realmd_last_run_unix`
+  - `wredis_heartbeat_failures_total{service_type}`
+  - `wdb_pool_in_use`, `wdb_pool_waits_total`
+- **Structured log field-name standardization**: register/unregister/dup-detect/kick-publish/kick-confirm/eviction/CAS-claim. Same `AccountId`, `ServerId`, `NodeId`, `Reason` field naming across `go/lobbyd/`, `go/pushd/`, `go/realmd/`, `go/gatewayd/`. Enables single Loki/Grafana query across services.
+- **Dashboards**:
+  - Gatewayd P2C distribution (per-node selection rate vs target uniform)
+  - Per-node ccu over time (lobbyd, pushd)
+  - Redis registry size + heartbeat freshness
+  - Realmd settlement timestamps (last successful cycle per type)
+  - DB pool utilization (in-use, wait events, max-conn pressure)
+- **Alerts**:
+  - Any node with >1 consecutive heartbeat failure
+  - Gatewayd P2C imbalance: max(ccu) - min(ccu) > 30% sustained 5 min
+  - Realmd downtime >5 min (no successful cycle)
+  - DB pool wait events > N per minute
+  - Dup-login confirmed rate spike (potential dup-kick storm)
+
+### Load testing
+
+- **100 simultaneous logins across 3 lobbyds**: verify no 429s with `maxOpenConns=64`, no CAS exhaustion, P2C distribution within ±20% of uniform.
+- **100K DAU sustained scenario** (synthetic bot fleet): kaiju-driven `/login → /status → API loop → /logout` at expected concurrency. Measure tail latencies, Redis SCAN cost, DB pool saturation, realmd cleanup lag.
+- **Crash failover scenario**: kill lobbyd-A with 100 active sessions, verify redistribution within ±20% of even split across remaining lobbyds within 30 s, no stuck `last_lobbyd_id = A` rows after realmd settles.
+- **2-Editor manual E2E**: cross-lobbyd guild chat, dup-login kick within 3 s, pushd transition on dup-kick (long-poll close → re-status → new pushd assignment), `ε` protocol round-trip after 3-min idle.
+
+### Operational procedures
+
+- **Incident runbook**: Redis outage, lobbyd crash, pushd crash, realmd crash, DB pool exhaustion, P2C imbalance, dup-kick storm. Per-symptom: detection signal → triage steps → mitigation → escalation.
+- **Migration deployment hint**: the `users.last_lobbyd_id`/`last_pushd_id` migration (`20260517012634-add-last-lobbyd-pushd-columns-to-users.sql`) holds metadata locks during InnoDB online-DDL. For production deployment, either add `ALGORITHM=INPLACE, LOCK=NONE` hints or document a `pt-online-schema-change` path.
+- **gconf semantic separation if multi-shard rollout**: currently `gconf.SqflakeNodeId` (process identity) is overloaded; `session.ServerId()` carries shard identity per user. For multi-shard GM kick / cross-shard admin operations, plan G4 wants `gconf.NodeId` (process) and `gconf.ServerId` (shard, when single-shard-per-lobbyd) as separate fields. Defer unless multi-shard ships.
+
 ## Network Security (프로덕션 전 필수)
 
 - **Fleet 이동 서버 권위화**: `/fleet/target` 이 클라가 보낸 `PosX/PosY` 를 검증 없이 DB+메모리에 그대로 저장 → 변조 클라가 임의 좌표로 텔레포트 가능. `/fleet/arrive` 는 `FleetIdx` 만 받고 즉시 target 으로 snap → 먼 target 설정 직후 arrive 호출하면 영구 텔레포트. 서버가 `(stored Pos, Target, MoveStartTime, speed)` 로 expected position 직접 계산해야 함. 계획서: `.omc/plans/fleet-server-authority.md`
