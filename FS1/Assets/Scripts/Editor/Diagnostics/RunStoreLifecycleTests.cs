@@ -1,0 +1,440 @@
+using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using FS1.Models;
+using FS1.Network;
+using FS1.Network.Clients;
+using FS1.Network.Core;
+using FS1.Network.L2C;
+using FS1.Network.Errors;
+using UnityEditor;
+using UnityEngine;
+
+namespace FS1.Editor.Diagnostics
+{
+    // 모든 Store 의 핵심 contract 검증 — Subscribe/Unsubscribe 라이프사이클 + 세션
+    // 만료 시 상태 clear. VContainer teardown 시 메모리/이벤트 leak 방지의 핵심 가드.
+    //
+    // 검증 패턴 (각 Store 별 동일):
+    //   1. 응답 이벤트 publish → store state 반영
+    //   2. lobby.OnSessionExpired raise → store state cleared
+    //   3. Dispose → 후속 이벤트 publish 시 state 변경 없음 (Unsubscribe 가 잘 작동)
+    //
+    // 실행: "FS1/Test/Run Store Lifecycle Tests" 또는
+    //   unity-cli exec "FS1.Editor.Diagnostics.RunStoreLifecycleTests.RunAllTests();"
+    public static class RunStoreLifecycleTests
+    {
+        [MenuItem("FS1/Test/Run Store Lifecycle Tests")]
+        public static void RunAllTests()
+        {
+            Debug.Log("=== Store Lifecycle 테스트 시작 ===");
+            int passed = 0;
+            int failed = 0;
+
+            Run("AccountStore: Login event → LoginData 저장",
+                TestAccountStoreLoginSets, ref passed, ref failed);
+            Run("AccountStore: OnSessionExpired → LoginData clear",
+                TestAccountStoreSessionExpiredClears, ref passed, ref failed);
+            Run("AccountStore: Dispose 후 event 발행 → state 변경 없음",
+                TestAccountStoreDisposeUnsubscribes, ref passed, ref failed);
+
+            Run("ItemStore: ItemStatus event → items 저장",
+                TestItemStoreStatusSets, ref passed, ref failed);
+            Run("ItemStore: OnSessionExpired → items clear",
+                TestItemStoreSessionExpiredClears, ref passed, ref failed);
+            Run("ItemStore: Dispose 후 event 발행 → state 변경 없음",
+                TestItemStoreDisposeUnsubscribes, ref passed, ref failed);
+
+            Run("FacilityStore: FacilityStatus event → facilities 저장",
+                TestFacilityStoreStatusSets, ref passed, ref failed);
+            Run("FacilityStore: OnSessionExpired → facilities clear",
+                TestFacilityStoreSessionExpiredClears, ref passed, ref failed);
+            Run("FacilityStore: Dispose 후 event 발행 → state 변경 없음",
+                TestFacilityStoreDisposeUnsubscribes, ref passed, ref failed);
+
+            Run("CrewStore: CrewStatus event → crews 저장",
+                TestCrewStoreStatusSets, ref passed, ref failed);
+            Run("CrewStore: OnSessionExpired → crews clear",
+                TestCrewStoreSessionExpiredClears, ref passed, ref failed);
+            Run("CrewStore: Dispose 후 event 발행 → state 변경 없음",
+                TestCrewStoreDisposeUnsubscribes, ref passed, ref failed);
+
+            Run("FleetStore: FleetStatus event → fleets 저장",
+                TestFleetStoreStatusSets, ref passed, ref failed);
+            Run("FleetStore: OnSessionExpired → fleets clear",
+                TestFleetStoreSessionExpiredClears, ref passed, ref failed);
+            Run("FleetStore: Dispose 후 event 발행 → state 변경 없음",
+                TestFleetStoreDisposeUnsubscribes, ref passed, ref failed);
+
+            Debug.Log($"=== Store Lifecycle 테스트 완료: {passed} passed, {failed} failed ===");
+        }
+
+        private static void Run(string name, Action body, ref int passed, ref int failed)
+        {
+            try
+            {
+                body();
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // --- AccountStore ---
+
+        private static void TestAccountStoreLoginSets()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new AccountStore(bus, lobby);
+            var login = new Login { Nickname = "Alice" };
+            bus.Publish(login);
+            if (store.LoginData != login)
+            {
+                throw new Exception("LoginData not set after Login event publish");
+            }
+            if (store.Nickname != "Alice")
+            {
+                throw new Exception($"Nickname={store.Nickname}, want Alice");
+            }
+        }
+
+        private static void TestAccountStoreSessionExpiredClears()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new AccountStore(bus, lobby);
+            bus.Publish(new Login { Nickname = "Bob" });
+            if (!store.IsLoggedIn)
+            {
+                throw new Exception("IsLoggedIn=false after Login publish");
+            }
+            lobby.RaiseOnSessionExpired();
+            if (store.IsLoggedIn)
+            {
+                throw new Exception("IsLoggedIn=true after OnSessionExpired, want false");
+            }
+        }
+
+        private static void TestAccountStoreDisposeUnsubscribes()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            var store = new AccountStore(bus, lobby);
+            bus.Publish(new Login { Nickname = "Pre" });
+            store.Dispose();
+            // Dispose 후 publish — handler 가 unsubscribed 되었으면 LoginData 변경 없음.
+            bus.Publish(new Login { Nickname = "Post" });
+            if (store.Nickname == "Post")
+            {
+                throw new Exception("Nickname updated after Dispose — Unsubscribe failed");
+            }
+            // OnSessionExpired 도 -= 됐는지 — raise 해도 state 변경 없어야.
+            // LoginData 가 "Pre" 인 상태에서 OnSessionExpired raise 했을 때 clear 되면 안 됨.
+            lobby.RaiseOnSessionExpired();
+            if (!store.IsLoggedIn || store.Nickname != "Pre")
+            {
+                throw new Exception($"OnSessionExpired after Dispose cleared state — Nickname={store.Nickname}, IsLoggedIn={store.IsLoggedIn}");
+            }
+        }
+
+        // --- ItemStore ---
+
+        private static void TestItemStoreStatusSets()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new ItemStore(bus, lobby);
+            var status = new ItemStatus
+            {
+                Items = new List<Item> { new Item { Id = new ItemId(1), Amount = new I64Id(10) } },
+            };
+            bus.Publish(status);
+            if (store.Items.Count != 1)
+            {
+                throw new Exception($"Items.Count={store.Items.Count}, want 1");
+            }
+        }
+
+        private static void TestItemStoreSessionExpiredClears()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new ItemStore(bus, lobby);
+            bus.Publish(new ItemStatus
+            {
+                Items = new List<Item> { new Item { Id = new ItemId(1), Amount = new I64Id(5) } },
+            });
+            lobby.RaiseOnSessionExpired();
+            if (store.Items.Count != 0)
+            {
+                throw new Exception($"Items.Count={store.Items.Count} after OnSessionExpired, want 0");
+            }
+        }
+
+        private static void TestItemStoreDisposeUnsubscribes()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            var store = new ItemStore(bus, lobby);
+            bus.Publish(new ItemStatus
+            {
+                Items = new List<Item> { new Item { Id = new ItemId(1), Amount = new I64Id(7) } },
+            });
+            int preCount = store.Items.Count;
+            store.Dispose();
+            // Dispose 후 publish — items 변경 없음.
+            bus.Publish(new ItemStatus
+            {
+                Items = new List<Item>
+                {
+                    new Item { Id = new ItemId(2), Amount = new I64Id(99) },
+                    new Item { Id = new ItemId(3), Amount = new I64Id(99) },
+                },
+            });
+            if (store.Items.Count != preCount)
+            {
+                throw new Exception($"Items.Count changed after Dispose: pre={preCount}, post={store.Items.Count}");
+            }
+        }
+
+        // --- FacilityStore ---
+
+        private static void TestFacilityStoreStatusSets()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new FacilityStore(bus, lobby);
+            bus.Publish(new FacilityStatus
+            {
+                Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },
+            });
+            if (store.Facilities.Count != 1)
+            {
+                throw new Exception($"Facilities.Count={store.Facilities.Count}, want 1");
+            }
+        }
+
+        private static void TestFacilityStoreSessionExpiredClears()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new FacilityStore(bus, lobby);
+            bus.Publish(new FacilityStatus
+            {
+                Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },
+            });
+            lobby.RaiseOnSessionExpired();
+            if (store.Facilities.Count != 0)
+            {
+                throw new Exception($"Facilities.Count={store.Facilities.Count} after OnSessionExpired, want 0");
+            }
+        }
+
+        private static void TestFacilityStoreDisposeUnsubscribes()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            var store = new FacilityStore(bus, lobby);
+            bus.Publish(new FacilityStatus
+            {
+                Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },
+            });
+            int preCount = store.Facilities.Count;
+            store.Dispose();
+            bus.Publish(new FacilityStatus
+            {
+                Facilities = new List<Facility>
+                {
+                    new Facility { Id = new FacilityId(2), No = new FacilityNo(200) },
+                    new Facility { Id = new FacilityId(3), No = new FacilityNo(300) },
+                },
+            });
+            if (store.Facilities.Count != preCount)
+            {
+                throw new Exception($"Facilities.Count changed after Dispose: pre={preCount}, post={store.Facilities.Count}");
+            }
+        }
+
+        // --- CrewStore ---
+
+        private static void TestCrewStoreStatusSets()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new CrewStore(bus, lobby);
+            bus.Publish(new CrewStatus
+            {
+                Crews = new List<Crew> { new Crew { No = new CrewNo(1) } },
+            });
+            if (store.Crews.Count != 1)
+            {
+                throw new Exception($"Crews.Count={store.Crews.Count}, want 1");
+            }
+        }
+
+        private static void TestCrewStoreSessionExpiredClears()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new CrewStore(bus, lobby);
+            bus.Publish(new CrewStatus
+            {
+                Crews = new List<Crew> { new Crew { No = new CrewNo(1) } },
+            });
+            lobby.RaiseOnSessionExpired();
+            if (store.Crews.Count != 0)
+            {
+                throw new Exception($"Crews.Count={store.Crews.Count} after OnSessionExpired, want 0");
+            }
+        }
+
+        private static void TestCrewStoreDisposeUnsubscribes()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            var store = new CrewStore(bus, lobby);
+            bus.Publish(new CrewStatus
+            {
+                Crews = new List<Crew> { new Crew { No = new CrewNo(1) } },
+            });
+            int preCount = store.Crews.Count;
+            store.Dispose();
+            bus.Publish(new CrewStatus
+            {
+                Crews = new List<Crew>
+                {
+                    new Crew { No = new CrewNo(2) },
+                    new Crew { No = new CrewNo(3) },
+                },
+            });
+            if (store.Crews.Count != preCount)
+            {
+                throw new Exception($"Crews.Count changed after Dispose: pre={preCount}, post={store.Crews.Count}");
+            }
+        }
+
+        // --- FleetStore ---
+
+        private static void TestFleetStoreStatusSets()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new FleetStore(bus, lobby);
+            bus.Publish(new FleetStatus
+            {
+                Fleets = new List<Fleet> { new Fleet { No = new DefaultFleetNo(1) } },
+            });
+            if (store.Fleets.Count != 1)
+            {
+                throw new Exception($"Fleets.Count={store.Fleets.Count}, want 1");
+            }
+        }
+
+        private static void TestFleetStoreSessionExpiredClears()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new FleetStore(bus, lobby);
+            bus.Publish(new FleetStatus
+            {
+                Fleets = new List<Fleet> { new Fleet { No = new DefaultFleetNo(1) } },
+            });
+            lobby.RaiseOnSessionExpired();
+            if (store.Fleets.Count != 0)
+            {
+                throw new Exception($"Fleets.Count={store.Fleets.Count} after OnSessionExpired, want 0");
+            }
+        }
+
+        private static void TestFleetStoreDisposeUnsubscribes()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            var store = new FleetStore(bus, lobby);
+            bus.Publish(new FleetStatus
+            {
+                Fleets = new List<Fleet> { new Fleet { No = new DefaultFleetNo(1) } },
+            });
+            int preCount = store.Fleets.Count;
+            store.Dispose();
+            bus.Publish(new FleetStatus
+            {
+                Fleets = new List<Fleet>
+                {
+                    new Fleet { No = new DefaultFleetNo(2) },
+                    new Fleet { No = new DefaultFleetNo(3) },
+                },
+            });
+            if (store.Fleets.Count != preCount)
+            {
+                throw new Exception($"Fleets.Count changed after Dispose: pre={preCount}, post={store.Fleets.Count}");
+            }
+        }
+
+        // --- Stub ---
+
+        // ILobbyClient 의 minimum stub. 본 테스트가 사용하는 OnSessionExpired event 만
+        // 의미 있고 그 외 메서드는 호출되지 않아야 — 호출되면 NotImplementedException
+        // 으로 즉시 실패 알림.
+        private sealed class StubLobbyClient : ILobbyClient
+        {
+            public NetworkSession Session => null;
+            public event Action OnSessionExpired;
+            public event Action<string> OnNetworkError;
+            public event Action<Proto> OnServerError;
+
+            public void RaiseOnSessionExpired() => OnSessionExpired?.Invoke();
+            private void _UnusedTouch() { OnNetworkError?.Invoke(""); OnServerError?.Invoke(null); }
+
+            public void On<T>(Action<T> handler) { }
+            public void Off<T>(Action<T> handler) { }
+
+            public UniTask<NetworkResponse<Login>> ReqDevLogin(string a, string p, Action<Login> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException("ReqDevLogin not used in store lifecycle tests");
+
+            public UniTask<NetworkResponse<Pong>> ReqPing() => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<ItemStatus>> ReqItemStatus(Action<ItemStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FacilityStatus>> ReqFacilityStatus(Action<FacilityStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FacilityKeep>> ReqFacilityKeep(FacilityId id, Action<FacilityKeep> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FacilityMove>> ReqFacilityMove(FacilityId id, int x, int y, Action<FacilityMove> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(FacilityNo no, Action<FacilityBuy> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(Action<CrewStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FleetStatus>> ReqFleetStatus(Action<FleetStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FleetTarget>> ReqFleetTarget(int x, int y, int tx, int ty, Action<FleetTarget> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FleetArrive>> ReqFleetArrive(Action<FleetArrive> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(ItemNo no, long amt, int lv = 0, Action<CheatItem> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<CheatNewUniqueItem>> ReqCheatNewUniqueItem(ItemNo no, Action<CheatNewUniqueItem> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<RegisterChat>> ReqRegisterChat(Action<RegisterChat> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+        }
+    }
+}
