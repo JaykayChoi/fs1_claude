@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.Tilemaps;
 using FS1.Core.Config;
 
@@ -18,6 +19,9 @@ namespace FS1.Game.World.Homestead
         // 가 본 빌더 본문에 새 나오지 않게 막는다. 전역 규칙: GameConfig.cs 상단 주석.
         // 이 컴포넌트는 DI 등록되지 않고 ConsoleCommand / HomesteadBakeMenu 에서 직접
         // 호출되므로 Pattern A (Inject) 대신 Pattern B (SerializeField + 캐스팅) 적용.
+        // [FormerlySerializedAs("gameConfig")]: 리네임 전 직렬화 키 매핑 — 기존 씬/프리팹의
+        // GameConfig 참조가 그대로 살아남는다. 제거하면 Inspector 슬롯이 비어 NRE.
+        [FormerlySerializedAs("gameConfig")]
         [SerializeField] private GameConfig gameConfigAsset;
         private IHomesteadMapConfig MapConfig => gameConfigAsset;
 

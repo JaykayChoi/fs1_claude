@@ -3,6 +3,7 @@ using UnityEngine.Tilemaps;
 using VContainer;
 #if UNITY_EDITOR
 using FS1.Core.Config;
+using UnityEngine.Serialization;
 #endif
 
 using FS1.Game.World.Coords;
@@ -34,7 +35,10 @@ namespace FS1.Game.World.Homestead
         // Editor-only bake. Inspector 슬롯은 concrete GameConfig 로 유지 (Unity 가
         // interface 를 직렬화하지 못함). 본문에서는 IHomesteadMapConfig 한 줄 접근자만 사용 —
         // 다른 서브시스템 필드가 새 나오지 않도록 (GameConfig.cs 상단 주석의 규칙).
+        // [FormerlySerializedAs("gameConfig")]: 리네임 전 직렬화 키 매핑 — 기존 씬/프리팹의
+        // Inspector 참조가 자동 복원된다.
         [Header("Editor Bake")]
+        [FormerlySerializedAs("gameConfig")]
         [SerializeField] private GameConfig gameConfigAsset;
         private IHomesteadMapConfig MapConfig => gameConfigAsset;
 #endif
