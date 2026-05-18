@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>Go 서버 테스트 정책 (FS1)</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif; max-width: 920px; margin: 2em auto; padding: 0 1em; line-height: 1.65; color: #222; }
+  h1, h2, h3 { color: #1a3a52; }
+  h1 { border-bottom: 2px solid #1a3a52; padding-bottom: 0.4em; }
+  h2 { margin-top: 2em; border-left: 4px solid #1a3a52; padding-left: 0.6em; }
+  h3 { margin-top: 1.4em; color: #2c5f80; }
+  code { background: #f4f4f4; padding: 1px 5px; border-radius: 3px; font-family: Consolas, "D2Coding", monospace; font-size: 0.92em; }
+  pre { background: #f4f4f4; padding: 1em; border-radius: 5px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  th, td { border: 1px solid #ccc; padding: 0.5em 0.8em; text-align: left; vertical-align: top; }
+  th { background: #eef2f5; }
+  .warn { border-left: 4px solid #c0392b; background: #fdedeb; padding: 0.6em 1em; margin: 0.8em 0; }
+  .note { border-left: 4px solid #2980b9; background: #ecf0f7; padding: 0.6em 1em; margin: 0.8em 0; }
+  .ok { border-left: 4px solid #27ae60; background: #eaf7f0; padding: 0.6em 1em; margin: 0.8em 0; }
+  .meta { color: #888; font-size: 0.9em; margin-bottom: 1.5em; }
+</style>
+</head>
+<body>
+
+<h1>Go 서버 테스트 정책 (FS1)</h1>
+
+<p class="meta">정책 원본: <code>.claude/rules/GO_TEST_POLICY.md</code> · 자동 attach 대상: <code>go/**/*_test.go</code>, <code>go/integration/**/*.go</code>, <code>go/botm/kaiju/**/*.go</code></p>
+
+<div class="note"><strong>Mirror 의무:</strong> 본 HTML 은 <code>.claude/rules/GO_TEST_POLICY.md</code> 의 한국어 풀어쓴 버전입니다. <strong>두 파일은 항상 함께 갱신</strong>해야 하며, 정책 변경 시 MD 를 먼저 수정한 뒤 본 HTML 도 같이 업데이트하세요.</div>
+
+<p>이 문서는 FS1 의 Go 서버 테스트 (in-process unit / integration / multi-process integration / load test) 가 공통적으로 따라야 하는 정책을 설명합니다. 정책을 위반하면 운영 환경에서 다음과 같은 위험이 생깁니다:</p>
+
+<ul>
+  <li>테스트가 만든 row 가 DB 에 영구 누적 (silent data pollution)</li>
+  <li>schema 변경 후 cleanup helper 가 따라오지 않아 stale row 가 다음 테스트를 오염</li>
+  <li>"통과해야 할 invariant" 가 실은 검증되지 않은 false-pass</li>
+</ul>
+
+<p>본문은 8개 정책 + 운영 절차로 구성됩니다.</p>
+
+<hr>
+
+<h2>1. 봇 boot/teardown — <code>prepareDevToPlay</code> + <code>removeKaijuFromDb</code> 분리 패턴</h2>
+
+<p>in-process 테스트 (<code>go/lobbyd/*_test.go</code>) 와 통합 테스트 (<code>go/integration/*_test.go</code>) 모두 같은 형태로 봇을 만들고 정리합니다:</p>
+
+<pre><code>// in-process 테스트
+k, err := prepareDevToPlay()
+if err != nil { t.Fatalf(...) }
+defer removeKaijuFromDb(k)
+
+// 통합 테스트
+k, err := harness.PrepareDevToPlay(lobbydBaseURL)
+if err != nil { t.Fatalf(...) }
+defer harness.RemoveKaijuFromDb(k)
+</code></pre>
+
+<h3>왜 두 함수로 분리?</h3>
+
+<p>한 함수에 묶으면 <code>defer cleanup</code> 패턴을 못 씁니다. 테스트가 중간에 fail 한 시점에 cleanup 이 자동으로 호출되지 않아 stale row 가 남고, 다음 테스트가 그 잔재와 race 가 됩니다. <strong>분리가 정공법</strong>이고, 통합 환경의 wrapper 도 같은 패턴을 유지합니다.</p>
+
+<div class="warn">
+<strong>주의:</strong> <code>go/lobbyd/*_test.go</code> 의 기존 <code>prepareDevToPlay</code> / <code>removeKaijuFromDb</code> 함수는 수십 개 단위 테스트가 의존하는 검증된 패턴입니다. <strong>원본을 변경하지 말 것.</strong> 새 invariant 가 필요하면 <code>kaiju.ReqStatus()</code> 한 곳만 갱신하면 자동 통합됩니다 (다음 항목 참고).
+</div>
+
+<hr>
+
+<h2>2. <code>kaiju.ReqStatus()</code> 단일 truth invariant</h2>
+
+<p>봇이 로그인한 직후 호출해야 할 status sequence 는 <strong><code>kaiju.go</code> 의 <code>ReqStatus()</code> 함수 한 곳에만</strong> 모입니다. 이건 클라이언트의 <code>FS1/Assets/Scripts/Network/PostLoginGameStateLoader.cs</code> 와 1:1 매핑입니다.</p>
+
+<h3>새 status 추가 절차 (예: <code>MailStatus</code>)</h3>
+
+<ol>
+  <li><code>c2l</code> / <code>l2c</code> 에 packet type 정의 (codegen).</li>
+  <li><code>go/botm/kaiju/mail.go</code> 신설 — <code>func (this *FKaiju) ReqMailStatus()</code> + <code>func (this *FKaiju) onMailStatus()</code>. <code>facility.go</code> / <code>crew.go</code> 패턴을 그대로 따릅니다.</li>
+  <li><strong><code>kaiju.go</code> 의 <code>ReqStatus()</code> 에 한 줄만 추가</strong>:
+<pre><code>this.ReqMailStatus()
+if this.GetLastErr() != nil { return }</code></pre>
+  </li>
+  <li>모든 caller — in-process 의 <code>prepareDevToPlay</code>, 통합의 <code>harness.PrepareDevToPlay</code>, load test 봇 — 이 <strong>자동으로 새 status 를 호출</strong>합니다. 별도 list 나 registry 갱신은 필요 없습니다.</li>
+</ol>
+
+<div class="warn">
+<strong>위반 시:</strong> 새 status 가 일부 봇에선 호출되고 다른 봇에선 누락되어 검증 surface 가 불일치합니다. 정확히 같은 시나리오가 환경에 따라 다른 결과를 줄 수 있습니다.
+</div>
+
+<hr>
+
+<h2>3. DB schema 변경 → cleanup helper 동시 갱신 invariant</h2>
+
+<p><code>users</code> 또는 <code>accounts</code> 에 외래키가 잡힌 새 테이블을 추가했다면 다음 <strong>두 곳을 같이</strong> 갱신해야 합니다:</p>
+
+<h3>(a) <code>go/lobbyd/wdb_test.go</code> 의 <code>removeTestAccount</code></h3>
+<p>in-process 테스트의 cleanup. 한 줄 추가합니다:</p>
+<pre><code>wdb.GetDbe().Modify("DELETE FROM &lt;new_table&gt; WHERE user_id = ?", userId)</code></pre>
+
+<h3>(b) <code>go/integration/harness/cleanup.go</code> 의 <code>deleteTestRows</code></h3>
+<p>통합 / load 테스트의 cleanup. <code>byUserId</code> 또는 <code>byAccountId</code> slice 에 한 줄 추가합니다. 본 영역은 <code>// FS1-CLEANUP:</code> marker 로 가드되어 있습니다.</p>
+
+<h3>schema 변경 시 체크리스트</h3>
+<ol>
+  <li><code>go/mysql_schema.md</code> 업데이트 (codegen 또는 migration 후 반영).</li>
+  <li>위 두 cleanup 함수 모두 갱신.</li>
+  <li>통합 테스트 한 번 돌린 뒤 <code>SELECT COUNT(*) FROM &lt;new_table&gt;</code> 가 0 인지 확인 (<code>run.ps1</code> 직후).</li>
+</ol>
+
+<div class="warn">
+<strong>위반 시:</strong> 새 테이블의 row 가 cleanup 되지 않고 dev DB 가 점점 부풀어 결국 unique constraint 충돌 또는 alloc 한도 도달.
+</div>
+
+<hr>
+
+<h2>4. wredis schema 변경 → cleanup helper 동시 갱신 invariant</h2>
+
+<p>wredis 에 새 key prefix 가 도입되면 (예: <code>chat:guild:</code>, <code>notify:user:</code> 같은 user-scoped key):</p>
+
+<ul>
+  <li><strong><code>go/integration/harness/cleanup.go</code> 의 <code>cleanupRedis</code></strong> 의 <code>patterns</code> slice 에 한 줄 추가합니다.</li>
+  <li>SCAN 명령으로 prefix 매칭 후 DEL. 안전성: 통합 테스트는 dev <code>localhost:6379</code> 만 대상이고 build tag 로 격리되어 운영 Redis 와 절대 안 부딪칩니다.</li>
+</ul>
+
+<h3>현재 cleanup 대상</h3>
+<ul>
+  <li><code>live:lobbyd:*</code>, <code>live:pushd:*</code>, <code>live:pushd-notify:*</code> (서비스 registry)</li>
+  <li>추후 추가 예정 (caller restore 후): <code>chat:guild:*</code>, <code>notify:user:*</code></li>
+</ul>
+
+<hr>
+
+<h2>5. 통합 vs in-process 테스트 분리</h2>
+
+<table>
+  <thead>
+    <tr><th></th><th>In-process</th><th>Integration</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Build tag</td><td>(없음)</td><td><code>//go:build integration</code></td></tr>
+    <tr><td>서버</td><td><code>httptest.NewRecorder</code> (<code>fTestHttpClient</code>)</td><td>자식 process spawn (<code>go/integration/harness/</code>)</td></tr>
+    <tr><td>바이너리</td><td>1 (test process 가 lobbyd 직접 init)</td><td>4 binary (lobbyd/pushd/gatewayd/realmd) 를 고정 경로 <code>go/integration/.bin/</code> 에 빌드</td></tr>
+    <tr><td>Account prefix</td><td>random alphabet</td><td><code>harness.IntegrationAccountPrefix</code> = <code>"it-"</code> (cleanup 가 prefix 매칭)</td></tr>
+    <tr><td>Cleanup</td><td><code>removeKaijuFromDb</code></td><td><code>defer harness.RemoveKaijuFromDb(k)</code> + 자동 <code>MustCleanupTestData</code> (시작 시)</td></tr>
+    <tr><td><code>t.Parallel()</code></td><td>패키지 globals 안 만지면 OK</td><td><strong>금지</strong> — wredis singleton + dev DB/Redis 공유</td></tr>
+    <tr><td>Runner</td><td><code>go test ./lobbyd/...</code></td><td><code>go/integration/run.ps1</code> 또는 <code>run.sh</code></td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>6. Load test 작성 — multi-instance harness + 봇 fleet</h2>
+
+<p>위치: <code>go/integration/</code> (build tag <code>integration</code>; ENV gate 로 nightly/on-demand 만 실행). N 봇 fleet 형태입니다.</p>
+
+<h3>봇 1 개 = 1 goroutine</h3>
+<ol>
+  <li><code>harness.PrepareDevToPlay(lobbydURL)</code> — <code>zapper.InitForTest</code> + <code>DevLogin</code> + <code>RegisterNickname</code> + <code>ReqStatus</code>.</li>
+  <li>(옵션) <code>kaiju.ReqRegisterChat()</code> — pushd 와 chat 등록.</li>
+  <li><code>defer harness.RemoveKaijuFromDb(k)</code>.</li>
+</ol>
+
+<h3>Multi-instance harness</h3>
+<p>다음 helper 하나로 풀세트 cluster 가 boot 됩니다:</p>
+<pre><code>cluster := harness.SpawnCluster(t, h, harness.FClusterSpec{
+    Gateways: 1,
+    Lobbyds:  3,
+    Pushds:   1,
+})</code></pre>
+<p>각 봇은 gatewayd 의 <code>/endpoint/status</code> 를 호출해 P2C 알고리즘으로 lobbyd URL 을 받습니다 (운영 client 흐름과 동일).</p>
+
+<h3>측정</h3>
+<p>stdout 요약 — 성공 / 실패 카운트, latency p50 / p99, lobbyd 별 분포. ENV <code>INTEGRATION_NIGHTLY=1</code> (또는 <code>LOAD_TEST=1</code>) 로 gate 되어 기본 <code>go test</code> 가 부담을 안 짊어집니다.</p>
+
+<div class="note">
+<strong>실행 예 (PowerShell):</strong>
+<pre><code>$env:LOAD_TEST = "1"
+$env:LOAD_BOTS = "100"
+.\go\integration\run.ps1 -Run TestLoad_LoginSequence -V -TimeoutSec 600</code></pre>
+</div>
+
+<hr>
+
+<h2>7. Cleanup marker convention</h2>
+
+<p>cleanup invariant 가 적용되는 영역에는 다음 marker 를 코멘트로 표시합니다 — 이후 reader 가 schema/registry 변경 시 본 위치를 같이 갱신하라는 명시적 신호:</p>
+
+<ul>
+  <li><strong><code>// FS1-CLEANUP:</code></strong> — 본 라인 / 함수 / list 가 schema 또는 registry 변경 시 같이 갱신되어야 함.</li>
+  <li><strong><code>// FS1-LOADTEST:</code></strong> — load test 봇이 호출하는 sequence. 새 status / API 추가 시 같이 갱신.</li>
+</ul>
+
+<p>marker 가 표시된 곳 한꺼번에 찾기:</p>
+<pre><code>grep -rn "FS1-CLEANUP\|FS1-LOADTEST" go/</code></pre>
+
+<hr>
+
+<h2>8. Pre-existing 테스트 코드 손대지 말 것 (restoration 정책)</h2>
+
+<p><code>go/lobbyd/*_test.go</code> 의 <code>prepareDevToPlay</code> / <code>removeKaijuFromDb</code> 는 walking-skeleton 진행 동안 검증된 패턴입니다. 통합 환경에 맞는 wrapper 신설 (<code>harness/bot.go</code>) 은 가능하지만 <strong>원본은 변경하지 말 것</strong> — 광범위한 in-process 테스트가 의존하고 있어서 회귀 위험이 큽니다.</p>
+
+<p>원본의 새 status 통합은 <code>kaiju.ReqStatus()</code> 한 곳만 갱신하면 충분하다는 단일 truth invariant (정책 2번) 가 본 안전망입니다.</p>
+
+<hr>
+
+<h2>요약 — 8개 정책 한 줄 정리</h2>
+
+<ol>
+  <li>봇 boot/teardown 은 <strong>두 함수로 분리</strong> 해서 <code>defer</code> 가능하게.</li>
+  <li>새 status 는 <code>kaiju.ReqStatus()</code> <strong>한 곳만</strong> 갱신.</li>
+  <li>DB schema 변경 시 cleanup helper <strong>두 곳</strong> 같이 갱신.</li>
+  <li>wredis schema 변경 시 cleanup <code>patterns</code> 같이 갱신.</li>
+  <li>통합 vs in-process — build tag, prefix, parallel 정책 분명히.</li>
+  <li>Load test — <code>SpawnCluster</code> + 봇 fleet + ENV gate.</li>
+  <li><code>FS1-CLEANUP:</code> / <code>FS1-LOADTEST:</code> marker 로 위반 가능성 가시화.</li>
+  <li>기존 in-process helper 는 절대 수정 금지.</li>
+</ol>
+
+<div class="ok">
+이 정책의 기준 파일은 <code>.claude/rules/GO_TEST_POLICY.md</code> 입니다. 본 HTML 은 그 문서의 풀어쓴 한국어 버전이고, 정책 자체가 갱신되면 <strong>원본 MD 를 먼저 수정</strong>한 뒤 본 HTML 을 동기화해 주세요.
+</div>
+
+</body>
+</html>
