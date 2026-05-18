@@ -288,7 +288,6 @@ type FStore struct {
 	cached         bool
 	shouldNotCache bool
 
-	// set by final status request(adv)
 	IsComplete bool
 
 	// can be nil after all status requests
