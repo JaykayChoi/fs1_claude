@@ -38,6 +38,7 @@ type FHarness struct {
 	t         *testing.T
 	binaries  *BinarySet
 	processes []*FProcess
+	job       *FProcessJob // Windows: JobObject for OS-level kill-on-close. Unix: no-op.
 	mu        sync.Mutex
 }
 
@@ -55,7 +56,11 @@ func New(t *testing.T) *FHarness {
 		t.Fatalf("build binaries: %v", err)
 	}
 	MustCleanupTestData(t)
-	return &FHarness{t: t, binaries: bins}
+	job, err := newProcessJob()
+	if err != nil {
+		t.Fatalf("create process job: %v", err)
+	}
+	return &FHarness{t: t, binaries: bins, job: job}
 }
 
 // Binaries 는 미리 빌드된 4 개 바이너리 셋 — 테스트가 어떤 걸 spawn 할지 결정.
@@ -88,6 +93,13 @@ func (h *FHarness) Spawn(name string, bin Binary, env []string, waitReadyURL str
 		h.t.Fatalf("spawn %s: %v", name, err)
 	}
 	p.cmd = cmd
+	// Windows: 즉시 JobObject 에 assign — child 가 grandchild 띄우기 전에. job
+	// close 시 OS 가 tree 전체 atomic terminate. Unix 는 no-op.
+	if err := h.job.assign(cmd.Process); err != nil {
+		// best-effort — assign 실패해도 spawn 자체는 성공. Teardown 에서
+		// individual Kill 으로 fallback.
+		h.t.Logf("warn: %s job.assign failed: %v", name, err)
+	}
 	h.mu.Lock()
 	h.processes = append(h.processes, p)
 	h.mu.Unlock()
@@ -101,15 +113,39 @@ func (h *FHarness) Spawn(name string, bin Binary, env []string, waitReadyURL str
 	return p
 }
 
-// Teardown 은 모든 자식 프로세스를 graceful kill (SIGTERM 후 1.5s, 그래도 살아있으면
-// SIGKILL). 빌드 temp dir 도 정리.
+// Teardown 은 모든 자식 프로세스 + 그들이 남긴 wredis 흔적을 정리.
+//
+// 순서:
+//  1. (Unix) 각 process 에 SIGTERM → 1.5s grace → SIGKILL — shutdown hook 실행.
+//  2. JobObject close (Windows 만 실효, Unix no-op) — OS-level 보장으로 살아있는
+//     descendant tree 까지 atomic terminate. Step 1 의 graceful kill 이 실패해도
+//     본 step 이 fallback.
+//  3. wredis cleanup — Windows JobObject 의 즉시 SIGKILL 은 자식의 wredis
+//     unregister hook 을 못 돌게 함. 자식이 `live:lobbyd:N` / `live:pushd:N` 같은
+//     entry 를 남긴 채 죽으면 RegistryTTL(30s) 까지 stale entry 잔존. 본 run
+//     종료 직후에도 Redis 가 깨끗하도록 명시 cleanup.
+//
+// 빌드 temp dir 은 fixed `.bin/` 경로 사용 후 보존 (incremental build cache).
 func (h *FHarness) Teardown() {
+	// capture-then-release: 이후 process kill + network I/O (CleanupTestData) 가
+	// 수 초 걸릴 수 있어 lock 짧게 유지. 향후 concurrent caller (예: 봇
+	// goroutine 에서 h.Stderr(name) 조회 등) 가 추가돼도 block 안 됨.
 	h.mu.Lock()
-	defer h.mu.Unlock()
-	for _, p := range h.processes {
+	procs := h.processes
+	h.processes = nil
+	job := h.job
+	h.job = nil
+	h.mu.Unlock()
+
+	for _, p := range procs {
 		_ = killGracefully(p.cmd, 1500*time.Millisecond)
 	}
-	h.processes = nil
+	// Windows: JobObject 의 KILL_ON_JOB_CLOSE flag 가 assigned tree 정리. Unix:
+	// no-op (step 1 이 충분).
+	job.close()
+	// graceful drain 부재 시 자식이 남긴 wredis live:* entry 정리. mysql 의
+	// it-prefix accounts 도 같이 (defer RemoveKaijuFromDb 가 누락된 봇 대비).
+	_ = CleanupTestData()
 }
 
 // Stderr 는 한 process 의 누적 stderr — test assertion 에 사용.
