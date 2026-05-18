@@ -163,6 +163,11 @@ func removeTestAccount(accountId cms.FAccountId, userId cms.FUserId) {
 	wdb.GetDbe().Modify("DELETE FROM guests WHERE account_id = ?", accountId)
 	wdb.GetDbe().Modify("DELETE FROM apple_accounts WHERE account_id = ?", accountId)
 	wdb.GetDbe().Modify("DELETE FROM google_accounts WHERE account_id = ?", accountId)
+	// FS1-CLEANUP: walking-skeleton 신규 user-FK 테이블. `harness/cleanup.go` 의
+	// `deleteTestRows` 와 sync 유지. 정책: `.claude/rules/GO_TEST_POLICY.md` §3.
+	wdb.GetDbe().Modify("DELETE FROM facilities WHERE user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM crews WHERE user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM fleets WHERE user_id = ?", userId)
 
 	// wredis.Del(wredis.MakeHeroKey(userId))
 	// lastServer := server.GetLast()

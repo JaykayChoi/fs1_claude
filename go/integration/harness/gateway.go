@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
 
 // FetchServerURLFromGateway 는 gatewayd `/endpoint/status` POST 응답에서
@@ -29,6 +30,24 @@ import (
 //     도 빈 값이면) 시 명시적 error
 //   - HTTP non-200 또는 JSON parse 실패 시 명시적 error
 func FetchServerURLFromGateway(hc *http.Client, statusURL string) (string, error) {
+	// retry: gatewayd 가 boot 직후 wredis registry watcher 가 첫 SCAN 안 끝났을
+	// 수 있음 → 빈 ServerUrl 응답. 짧은 backoff 후 재시도. cluster spawn 과 봇
+	// 시작 사이에 settle 윈도우 없는 race 회피.
+	const maxAttempts = 5
+	const backoff = 100 * time.Millisecond
+	var lastErr error
+	for attempt := 0; attempt < maxAttempts; attempt++ {
+		url, err := fetchServerURLOnce(hc, statusURL)
+		if err == nil {
+			return url, nil
+		}
+		lastErr = err
+		time.Sleep(backoff)
+	}
+	return "", fmt.Errorf("after %d attempts: %w", maxAttempts, lastErr)
+}
+
+func fetchServerURLOnce(hc *http.Client, statusURL string) (string, error) {
 	reqBody, _ := json.Marshal(map[string]any{
 		"Platform": "Bot",
 		"Version":  "99.0.0",

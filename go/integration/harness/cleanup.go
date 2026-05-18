@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	_ "github.com/go-sql-driver/mysql"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -17,6 +18,13 @@ import (
 // 로 시작. cleanup 이 production / dev 운영자가 만든 account 와 정확히 구분
 // 가능하도록 명시 prefix.
 const IntegrationAccountPrefix = "it-"
+
+// devDSN — integration 테스트의 dev MySQL connection string. 모든 cleanup
+// helper 가 단일 truth 사용. credential 변경 (운영자 password rotate 등) 시 본
+// 한 곳만 갱신.
+//
+// 안전: build tag `integration` 으로 격리. dev `localhost:3306` 만 대상.
+const devDSN = "root:sq123$@tcp(localhost:3306)/fs1_game?parseTime=true&loc=Local&clientFoundRows=true&timeout=2s"
 
 // CleanupTestData — test 시작/종료 시 dev MySQL + dev Redis 의 이전 통합 테스트
 // 잔재를 정리. 격리 안 하면:
@@ -39,8 +47,7 @@ func CleanupTestData() error {
 }
 
 func cleanupMySQL() error {
-	const dsn = "root:sq123$@tcp(localhost:3306)/fs1_game?parseTime=true&loc=Local&clientFoundRows=true&timeout=2s"
-	db, err := sql.Open("mysql", dsn)
+	db, err := sql.Open("mysql", devDSN)
 	if err != nil {
 		return err
 	}
@@ -48,53 +55,142 @@ func cleanupMySQL() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// account_id 들을 먼저 모은다 — users / nicknames / dev_accounts 등 FK 가
-	// 걸린 모든 table 에서 같은 account_id 를 지워야 하므로 정확한 set 필요.
-	rows, err := db.QueryContext(ctx,
-		"SELECT account_id FROM accounts WHERE dev_account LIKE ?",
+	// account_id + user_id 들을 먼저 모은다 — schema 의 user-FK 테이블 (items,
+	// vaults, facilities, crews, fleets) 가 user_id 로 묶여서 별도 IN list 필요.
+	rows, err := db.QueryContext(ctx, `
+		SELECT a.account_id, COALESCE(u.user_id, 0)
+		FROM accounts a
+		LEFT JOIN users u ON u.account_id = a.account_id
+		WHERE a.dev_account LIKE ?`,
 		IntegrationAccountPrefix+"%")
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	var ids []any
+	var accountIds, userIds []any
 	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
+		var accountId, userId int64
+		if err := rows.Scan(&accountId, &userId); err != nil {
 			return err
 		}
-		ids = append(ids, id)
+		accountIds = append(accountIds, accountId)
+		if userId != 0 {
+			userIds = append(userIds, userId)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	if len(ids) == 0 {
+	if len(accountIds) == 0 {
 		return nil
 	}
+	return deleteTestRows(ctx, db, accountIds, userIds)
+}
 
-	// 순서: users (last_lobbyd_id 관련 row) → accounts.
-	// nicknames 도 dev account 시 자동 발급되므로 정리 — accounts 에 onDelete
-	// cascade 가 없는 경우 대비. lobbyd_locking_order 와 별개로 cleanup 은
-	// transaction 없이 best-effort (각 DELETE 가 실패해도 다른 단계 진행).
-	placeholders := strings.Repeat("?,", len(ids))
-	placeholders = placeholders[:len(placeholders)-1] // trailing comma
-
-	deletes := []string{
-		"DELETE FROM users WHERE account_id IN (" + placeholders + ")",
-		"DELETE FROM nicknames WHERE account_id IN (" + placeholders + ")",
-		"DELETE FROM accounts WHERE account_id IN (" + placeholders + ")",
+// deleteTestRows — user-FK 테이블들 DELETE.
+//
+// FS1-CLEANUP: 본 list 는 `go/mysql_schema.md` 의 user/account-FK 테이블 전체.
+// **schema 변경 시 본 list 도 함께 갱신.** 누락 시 cleanup 가 orphan row 남김.
+// 신규 user-FK 테이블 추가 시:
+//
+//	1. mysql_schema.md 의 새 테이블 entry 확인
+//	2. 본 함수의 byUserId 또는 byAccountId list 에 한 줄 추가
+//	3. `go/lobbyd/wdb_test.go` 의 `removeTestAccount` 도 같이 갱신
+//	4. `.claude/rules/GO_TEST_POLICY.md` 의 cleanup invariant 참고
+//
+// 운영 환경 안전: dev_account LIKE 'it-%' 필터링된 row 만 대상. operator 가 만든
+// account 와 절대 안 부딪침. build tag `integration` 으로 격리도.
+func deleteTestRows(ctx context.Context, db *sql.DB, accountIds, userIds []any) error {
+	// guard: 빈 list 면 `IN ()` 같은 invalid SQL 생성 회피. caller 가 이미 검사
+	// 하지만 helper 차원에서 defensive.
+	if len(accountIds) == 0 {
+		return nil
 	}
-	for _, stmt := range deletes {
-		if _, err := db.ExecContext(ctx, stmt, ids...); err != nil {
-			// nicknames table 이 없는 경우 등 — best-effort 로 무시.
-			// users / accounts 의 실패만 fatal.
-			if strings.Contains(stmt, "nicknames") {
+	// account_id 로 FK 잡힌 테이블.
+	byAccountId := []string{
+		"DELETE FROM apple_accounts WHERE account_id IN (%s)",
+		"DELETE FROM google_accounts WHERE account_id IN (%s)",
+		"DELETE FROM guests WHERE account_id IN (%s)",
+		"DELETE FROM users WHERE account_id IN (%s)",
+		"DELETE FROM accounts WHERE account_id IN (%s)", // 마지막 — FK target.
+	}
+	// user_id 로 FK 잡힌 테이블 (users 보다 먼저 정리).
+	byUserId := []string{
+		"DELETE FROM vaults WHERE user_id IN (%s)",
+		"DELETE FROM items WHERE user_id IN (%s)",
+		"DELETE FROM nicknames WHERE user_id IN (%s)",
+		"DELETE FROM facilities WHERE user_id IN (%s)",
+		"DELETE FROM crews WHERE user_id IN (%s)",
+		"DELETE FROM fleets WHERE user_id IN (%s)",
+	}
+
+	// 순서: user_id 의존 → account_id 의존 (FK chain).
+	if len(userIds) > 0 {
+		uPh := placeholders(len(userIds))
+		for _, tpl := range byUserId {
+			stmt := fmt.Sprintf(tpl, uPh)
+			if _, err := db.ExecContext(ctx, stmt, userIds...); err != nil {
+				// best-effort — 테이블이 아직 schema 에 없을 수 있음 (walking-skeleton).
 				continue
 			}
-			return fmt.Errorf("exec %q: %w", stmt, err)
+		}
+	}
+	aPh := placeholders(len(accountIds))
+	for _, tpl := range byAccountId {
+		stmt := fmt.Sprintf(tpl, aPh)
+		if _, err := db.ExecContext(ctx, stmt, accountIds...); err != nil {
+			// users / accounts 실패는 critical.
+			if strings.Contains(stmt, "FROM users") || strings.Contains(stmt, "FROM accounts") {
+				return fmt.Errorf("exec %q: %w", stmt, err)
+			}
 		}
 	}
 	return nil
+}
+
+func placeholders(n int) string {
+	if n == 0 {
+		return ""
+	}
+	s := strings.Repeat("?,", n)
+	return s[:len(s)-1]
+}
+
+// RemoveKaijuFromDb — load test / 통합 test 의 봇 cleanup. `lobbyd_test` 의
+// `removeKaijuFromDb` 와 같은 의미를 통합 환경에서 제공.
+//
+// 사용:
+//
+//	k, err := harness.PrepareDevToPlay(baseURL)
+//	if err != nil { ... }
+//	defer harness.RemoveKaijuFromDb(t, k)   // ← 본 메서드
+//
+// 실패 시 `t.Logf` 로 surface — silent swallow 방지 (failure 가 누적되어 다음
+// MustCleanupTestData 가 5s timeout 에 걸리는 silent regression 회피). 최종
+// fallback 은 다음 test 시작의 prefix 매칭 cleanup. interface 는 numeric
+// getter (`int`) 만 사용 — `cms` package 의존 안 함.
+func RemoveKaijuFromDb(t *testing.T, k interface {
+	NumAccountId() int
+	NumUserId() int
+}) {
+	t.Helper()
+	db, err := sql.Open("mysql", devDSN)
+	if err != nil {
+		t.Logf("RemoveKaijuFromDb: sql.Open failed (skipping per-bot cleanup, fallback to MustCleanupTestData): %v", err)
+		return
+	}
+	defer db.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	accountIds := []any{int64(k.NumAccountId())}
+	var userIds []any
+	if uid := int64(k.NumUserId()); uid != 0 {
+		userIds = append(userIds, uid)
+	}
+	if err := deleteTestRows(ctx, db, accountIds, userIds); err != nil {
+		t.Logf("RemoveKaijuFromDb: deleteTestRows account=%d user=%d failed (fallback to MustCleanupTestData next run): %v",
+			k.NumAccountId(), k.NumUserId(), err)
+	}
 }
 
 func cleanupRedis() error {
