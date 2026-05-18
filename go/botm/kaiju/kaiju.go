@@ -82,6 +82,11 @@ type FKaiju struct {
 	lastRes    FLastRes
 	header     map[string]string
 
+	// register chat — ReqRegisterChat 응답에서 set. pushdUrlSet 가 false 면
+	// 아직 호출 안 됨 (PushdUrl() 의 (string, bool) 반환으로 caller 가 구분).
+	pushdUrl    string
+	pushdUrlSet bool
+
 	// account
 	loginClient       co.FLoginClient
 	devAccount        string
@@ -715,6 +720,22 @@ func (this *FKaiju) RegisterNickname(name string) {
 
 func (this *FKaiju) ReqStatus() {
 	this.ItemStatus()
+	if this.GetLastErr() != nil {
+		return
+	}
+
+	// FS1-LOADTEST: walking-skeleton 의 PostLoginGameStateLoader.cs 와 1:1 미러.
+	// 새 ReqXxxStatus 추가 시 본 sequence 에 한 줄 추가 → 모든 caller (in-process
+	// tests + integration tests + load test 봇) 자동 통합. 정책: `.claude/rules/GO_TEST_POLICY.md`.
+	this.ReqFacilityStatus()
+	if this.GetLastErr() != nil {
+		return
+	}
+	this.ReqCrewStatus()
+	if this.GetLastErr() != nil {
+		return
+	}
+	this.ReqFleetStatus()
 	if this.GetLastErr() != nil {
 		return
 	}
@@ -1362,6 +1383,11 @@ func (this *FKaiju) ItemStatus() {
 
 	this.request("/secure/item/status", packet, this.onItemStatus)
 }
+
+// FS1: walking-skeleton 의 status sequence wrapper 는 ReqStatus(). Item/Facility/
+// Crew/Fleet 4 status 가 본 sequence 에 묶임. 새 status 추가 시 sender + handler 를
+// 각 domain 파일 (facility.go / crew.go 등) 에 두고 ReqStatus() 에 한 줄만 wiring.
+// 자세한 규약은 .claude/rules/GO_TEST_POLICY.md.
 
 // func (this *FKaiju) MateStatus() {
 // 	packet := &c2l.FMateStatus{}
