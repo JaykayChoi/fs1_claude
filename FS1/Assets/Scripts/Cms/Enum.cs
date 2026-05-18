@@ -261,7 +261,8 @@ namespace FS1.Cms
         Win = 3,
         Mac = 4,
         Bot = 5,
-        Max = 6
+        Editor = 6,
+        Max = 7
     }
 
     public static class EClientPlatformExtensions
@@ -274,6 +275,7 @@ namespace FS1.Cms
             { "Win", EClientPlatform.Win },
             { "Mac", EClientPlatform.Mac },
             { "Bot", EClientPlatform.Bot },
+            { "Editor", EClientPlatform.Editor },
         };
         
         private static readonly Dictionary<EClientPlatform, string> valueToName = new Dictionary<EClientPlatform, string>
@@ -284,9 +286,10 @@ namespace FS1.Cms
             { EClientPlatform.Win, "Win" },
             { EClientPlatform.Mac, "Mac" },
             { EClientPlatform.Bot, "Bot" },
+            { EClientPlatform.Editor, "Editor" },
         };
         
-        public const int Max = 6;
+        public const int Max = 7;
         
         public static bool IsValid(this EClientPlatform value)
         {

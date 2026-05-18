@@ -7,7 +7,7 @@
 - name: client_language
   elems: [none, ko, en, ja, es, zh_hans, zh_hant]
 - name: client_platform
-  elems: [n_a, i_o_s, a_o_s, win, mac, bot]
+  elems: [n_a, i_o_s, a_o_s, win, mac, bot, editor]
 - name: client_cache_json
   elems: [mon_stat_acc_cache, mon_stat_inc_cache]
 - name: content_ticket_type

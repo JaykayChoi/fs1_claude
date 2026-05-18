@@ -243,31 +243,34 @@ func IsValidClientLanguage(val int32) bool {
 type EClientPlatform uint8
 
 const (
-	ClientPlatformNA  EClientPlatform = 0
-	ClientPlatformIOS EClientPlatform = 1
-	ClientPlatformAOS EClientPlatform = 2
-	ClientPlatformWin EClientPlatform = 3
-	ClientPlatformMac EClientPlatform = 4
-	ClientPlatformBot EClientPlatform = 5
+	ClientPlatformNA     EClientPlatform = 0
+	ClientPlatformIOS    EClientPlatform = 1
+	ClientPlatformAOS    EClientPlatform = 2
+	ClientPlatformWin    EClientPlatform = 3
+	ClientPlatformMac    EClientPlatform = 4
+	ClientPlatformBot    EClientPlatform = 5
+	ClientPlatformEditor EClientPlatform = 6
 )
-const ClientPlatformMax EClientPlatform = 6
+const ClientPlatformMax EClientPlatform = 7
 
 var gClientPlatformValues = map[string]EClientPlatform{
-	"NA":  ClientPlatformNA,
-	"IOS": ClientPlatformIOS,
-	"AOS": ClientPlatformAOS,
-	"Win": ClientPlatformWin,
-	"Mac": ClientPlatformMac,
-	"Bot": ClientPlatformBot,
+	"NA":     ClientPlatformNA,
+	"IOS":    ClientPlatformIOS,
+	"AOS":    ClientPlatformAOS,
+	"Win":    ClientPlatformWin,
+	"Mac":    ClientPlatformMac,
+	"Bot":    ClientPlatformBot,
+	"Editor": ClientPlatformEditor,
 }
 
 var gClientPlatformNames = map[EClientPlatform]string{
-	ClientPlatformNA:  "NA",
-	ClientPlatformIOS: "IOS",
-	ClientPlatformAOS: "AOS",
-	ClientPlatformWin: "Win",
-	ClientPlatformMac: "Mac",
-	ClientPlatformBot: "Bot",
+	ClientPlatformNA:     "NA",
+	ClientPlatformIOS:    "IOS",
+	ClientPlatformAOS:    "AOS",
+	ClientPlatformWin:    "Win",
+	ClientPlatformMac:    "Mac",
+	ClientPlatformBot:    "Bot",
+	ClientPlatformEditor: "Editor",
 }
 
 func (this EClientPlatform) String() string {
