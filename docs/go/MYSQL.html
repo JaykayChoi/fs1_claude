@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>MYSQL — MySQL 설정</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / go / <strong>MYSQL.md</strong></div>
+  <h1>🐬 MySQL 셋업 (Apple Silicon Mac)</h1>
+  <p>homebrew로 MySQL + phpmyadmin 설치 가이드. <span class="badge server">SERVER</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>homebrew로 MySQL·php·phpmyadmin·apache2(httpd) 설치 후 phpmyadmin으로 DB 관리. root 비밀번호는 <code>sq123$</code>. 게임 DB는 <code>utf8mb4_unicode_ci</code>.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>homebrew → mysql → php → phpmyadmin → httpd 순서</li>
+    <li>root 비밀번호: <code>sq123$</code> (<code>mysql_secure_installation</code>)</li>
+    <li>httpd.conf 편집: Listen 80, ServerName localhost, php·phpmyadmin Alias</li>
+    <li>DB 생성: <code>CREATE DATABASE fs1_game CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci;</code></li>
+    <li>접근: <code>http://localhost/phpmyadmin</code></li>
+  </ul>
+</section>
+
+<h2>설치 순서</h2>
+
+<h3>homebrew</h3>
+<p>Mac 패키지 매니저. <a href="https://brew.sh">brew.sh</a></p>
+
+<h3>MySQL</h3>
+<pre><code>brew install mysql
+brew services start mysql
+mysql_secure_installation   # root 비밀번호 sq123$ 설정</code></pre>
+
+<h3>php</h3>
+<p>Mac 내장 php 있지만 관리 편의를 위해 brew로 설치.</p>
+<pre><code>brew install php
+brew info php   # httpd.conf 가이드 재확인</code></pre>
+<p>httpd.conf에 추가할 라인:</p>
+<pre><code>LoadModule php_module /opt/homebrew/opt/php/lib/httpd/modules/libphp.so
+
+&lt;FilesMatch \.php$&gt;
+    SetHandler application/x-httpd-php
+&lt;/FilesMatch&gt;
+
+# DirectoryIndex에 index.php 포함
+DirectoryIndex index.php index.html</code></pre>
+
+<h3>phpmyadmin</h3>
+<pre><code>brew install phpmyadmin</code></pre>
+<p>httpd.conf에 추가:</p>
+<pre><code>Alias /phpmyadmin /opt/homebrew/share/phpmyadmin
+&lt;Directory /opt/homebrew/share/phpmyadmin/&gt;
+    Options Indexes FollowSymLinks MultiViews
+    AllowOverride All
+    &lt;IfModule mod_authz_core.c&gt;
+        Require all granted
+    &lt;/IfModule&gt;
+    &lt;IfModule !mod_authz_core.c&gt;
+        Order allow,deny
+        Allow from all
+    &lt;/IfModule&gt;
+&lt;/Directory&gt;</code></pre>
+
+<h3>apache2 (httpd)</h3>
+<p>Mac 내장 apache2 있지만 brew로 별도 설치 권장.</p>
+<pre><code>brew install httpd</code></pre>
+<p><code>/opt/homebrew/etc/httpd/httpd.conf</code> 편집:</p>
+<ul>
+  <li><code>Listen 80</code></li>
+  <li><code>ServerName localhost</code></li>
+  <li>php·phpmyadmin 가이드 라인 적용</li>
+</ul>
+<pre><code>brew services start httpd</code></pre>
+<p><code>http://localhost/phpmyadmin</code>에 root + MySQL 비밀번호로 로그인.</p>
+
+<h2>DB 셋업</h2>
+<p>phpmyadmin이나 쿼리로 게임 DB 생성. 캐릭터셋만 주의:</p>
+<pre><code>CREATE DATABASE fs1_game CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci;</code></pre>
+<p>최대 4바이트 utf8 + 대소문자 구분 없는 ordering.</p>
+
+<footer class="page-footer"><p>원본: <code>go/MYSQL.md</code></p></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>NETWORK_FRAMEWORK — 클라이언트 네트워크 프레임워크</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>NETWORK_FRAMEWORK.md</strong></div>
+  <h1>🌐 클라이언트 네트워크 프레임워크</h1>
+  <p>Unity 클라이언트의 네트워크 계층 (<code>FS1/Assets/Scripts/Network/</code>). <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>HTTP POST + JSON 기반의 클라이언트 네트워크 계층. <code>NetworkClientBase</code> 추상 클래스를 상속한 <code>LobbyClient</code>가 lobby(C2L) 채널을 담당하고, 응답은 <code>NetworkEventBus</code>를 통해 Store들에게 pub/sub으로 전달됩니다. 모든 소비자는 <code>ILobbyClient</code>를 DI 주입받습니다 (싱글톤 접근 금지).</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>통신: HTTP POST + Newtonsoft.Json (PascalCase)</li>
+    <li>모든 Req 메서드는 <code>UniTask&lt;NetworkResponse&lt;L2C.T&gt;&gt;</code> 반환</li>
+    <li>응답은 자동으로 <code>NetworkEventBus</code>에 publish되어 Store들이 처리</li>
+    <li>Store는 ctor에서 <code>Subscribe&lt;T&gt;</code>, <code>Dispose</code>에서 <code>Unsubscribe&lt;T&gt;</code> (모든 Store는 <code>IDisposable</code>)</li>
+    <li>레거시 싱글톤 <code>ClientNetwork</code> 폐기 — 정적 접근 금지, 무조건 DI</li>
+  </ul>
+</section>
+
+<h2>1. 아키텍처</h2>
+<div class="mermaid">
+flowchart LR
+  C["호출자<br/>(ViewModel·Service)"] -->|"Req…() await"| L["LobbyClient<br/>(ILobbyClient)"]
+  L --> NCB["NetworkClientBase<br/>SendAsync()"]
+  NCB --> HT["HttpTransport<br/>UnityWebRequest + JSON"]
+  HT --> SRV["lobbyd server"]
+  SRV --> HT2["응답 JSON"]
+  HT2 --> NCB
+  NCB -->|"PublishL2CResponse"| EB["NetworkEventBus"]
+  EB --> S1["AccountStore"]
+  EB --> S2["ItemStore"]
+  EB --> S3["FacilityStore"]
+  EB --> S4["CrewStore"]
+</div>
+
+<table>
+<thead><tr><th>구성요소</th><th>역할</th></tr></thead>
+<tbody>
+<tr><td><code>NetworkClientBase</code></td><td>추상 — <code>NetworkSession</code>, <code>NetworkEventBus</code>, <code>NetworkConfig</code>. <code>SendAsync&lt;TReq,TRes&gt;</code>, <code>PublishL2CResponse</code>, <code>HandleError</code>, 공용 이벤트(<code>OnSessionExpired</code>, <code>OnNetworkError</code>, <code>OnServerError</code>)</td></tr>
+<tr><td><code>ILobbyClient</code> / <code>LobbyClient</code></td><td>lobby(C2L) 채널. <strong>DI 주입 인터페이스로만 접근</strong>, concrete나 싱글톤 금지</td></tr>
+<tr><td><code>HttpTransport</code></td><td>UnityWebRequest + Newtonsoft.Json HTTP POST 레이어. <strong>수정 금지</strong></td></tr>
+<tr><td><code>NetworkSession</code></td><td>세션 상태 (<code>X-Secret-Session</code> 헤더), ping 스케줄링</td></tr>
+<tr><td><code>NetworkConfig</code></td><td>서버 주소(기본 <code>localhost:9001</code>), 프로토콜 버전, 라우트 상수</td></tr>
+<tr><td><code>NetworkEventBus</code></td><td>DI 싱글톤. 타입 기반 pub/sub. Store가 구독</td></tr>
+<tr><td><code>ClientNetworkBootstrap</code></td><td>MonoBehaviour, Update에서 <code>lobby.ReqPing()</code> 호출</td></tr>
+</tbody>
+</table>
+
+<h2>2. 통신 규약</h2>
+<ul>
+  <li>HTTP POST + JSON (PascalCase via <code>DefaultContractResolver</code>)</li>
+  <li>Newtonsoft.Json — <code>com.unity.nuget.newtonsoft-json</code> 3.2.1</li>
+  <li>모든 Req 메서드는 <code>UniTask&lt;NetworkResponse&lt;L2C.T&gt;&gt;</code> 반환</li>
+  <li>선택적 <code>onSuccess</code> / <code>onError</code> 콜백 인자</li>
+</ul>
+
+<h2>3. 새 요청 추가하기</h2>
+
+<h3>3.1 인터페이스 + 구현에 Req 메서드 추가</h3>
+<pre><code>// Network/Clients/ILobbyClient.cs
+UniTask&lt;NetworkResponse&lt;L2C.ResponseType&gt;&gt; ReqSomething(
+    string param1, int param2,
+    Action&lt;L2C.ResponseType&gt; onSuccess = null,
+    Action&lt;Proto&gt; onError = null);</code></pre>
+
+<pre><code>// Network/Clients/LobbyClient.cs
+public UniTask&lt;NetworkResponse&lt;L2C.ResponseType&gt;&gt; ReqSomething(
+    string param1, int param2,
+    Action&lt;L2C.ResponseType&gt; onSuccess = null,
+    Action&lt;Proto&gt; onError = null)
+{
+    var packet = new C2L.RequestType { Field1 = param1, Field2 = param2 };
+    string url = config.ServerAddress + NetworkConfig.Routes.RouteName;
+    return SendAsync&lt;C2L.RequestType, L2C.ResponseType&gt;(
+        url, packet, withSessionHeaders: true,
+        onSuccess: data =&gt; { onSuccess?.Invoke(data); },
+        onError: onError);
+}</code></pre>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ 주의사항</div>
+  <ul>
+    <li>반환 타입은 반드시 <code>UniTask&lt;NetworkResponse&lt;L2C.XxxType&gt;&gt;</code> — <code>Task&lt;&gt;</code> 금지</li>
+    <li><code>CancellationToken</code>은 시그니처에 <strong>없음</strong> — <code>SendAsync</code>가 받지 않음</li>
+    <li>3번째 인자 <code>withSessionHeaders</code>: 인증 요청 <code>true</code>, 로그인/공용 <code>false</code></li>
+    <li><code>SendAsync</code>가 내부적으로 <code>PublishL2CResponse</code>를 호출하므로, Req 메서드에서 다시 부르지 말 것</li>
+    <li><code>HandleError</code>는 <code>EErrorHandle</code>(Toast/Close/Login)에 따라 라우팅 + <code>onError</code> 콜백 전달</li>
+  </ul>
+</div>
+
+<h3>3.2 라우트 추가 (필요 시)</h3>
+<pre><code>// Network/Core/NetworkConfig.cs
+public static class Routes
+{
+    public const string NewRoute = "/secure/newRoute";
+}</code></pre>
+
+<h3>3.3 Store 구독 (응답이 캐시되는 경우)</h3>
+<pre><code>public sealed class SomeStore : ISomeStore, IDisposable
+{
+    private readonly NetworkEventBus eventBus;
+    private readonly ILobbyClient lobby;
+
+    public SomeStore(NetworkEventBus eventBus, ILobbyClient lobby)
+    {
+        this.eventBus = eventBus;
+        this.lobby = lobby;
+        eventBus.Subscribe&lt;L2C.ResponseType&gt;(HandleResponse);
+        lobby.OnSessionExpired += HandleSessionExpired;
+    }
+
+    public void Dispose()
+    {
+        eventBus.Unsubscribe&lt;L2C.ResponseType&gt;(HandleResponse);
+        lobby.OnSessionExpired -= HandleSessionExpired;
+    }
+}</code></pre>
+
+<p><code>ProjectLifetimeScope</code>에 싱글톤으로 등록:</p>
+<pre><code>builder.Register&lt;SomeStore&gt;(Lifetime.Singleton).As&lt;ISomeStore&gt;().AsSelf();</code></pre>
+
+<h2>4. 요청 호출하기</h2>
+<pre><code>public sealed class SomeViewModel
+{
+    private readonly ILobbyClient lobby;
+    public SomeViewModel(ILobbyClient lobby) { this.lobby = lobby; }
+
+    public async UniTaskVoid OnButtonClickedAsync()
+    {
+        var result = await lobby.ReqSomething("a", 1);
+        if (result.IsSuccess) { /* result.Data */ }
+    }
+
+    // Fire-and-forget — 응답은 NetworkEventBus를 통해 Store가 처리
+    public void TriggerSomething()
+    {
+        lobby.ReqSomething("a", 1).Forget();
+    }
+}</code></pre>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 금지사항</div>
+  <ul>
+    <li><code>async void</code> 금지 (Unity 이벤트 핸들러 시그니처 제외)</li>
+    <li>레거시 싱글톤 <code>ClientNetwork</code> 사용 금지 — 모든 소비자는 인터페이스 ctor 주입</li>
+  </ul>
+  <p>대신 <code>async UniTaskVoid</code> + <code>try / catch / finally</code> 사용.</p>
+</div>
+
+<h2>5. 파일 위치</h2>
+<table>
+<thead><tr><th>파일</th><th>역할</th></tr></thead>
+<tbody>
+<tr><td><code>Network/Clients/ILobbyClient.cs</code></td><td>Lobby Req 메서드 선언</td></tr>
+<tr><td><code>Network/Clients/LobbyClient.cs</code></td><td>Lobby 구현체</td></tr>
+<tr><td><code>Network/Core/NetworkClientBase.cs</code></td><td>추상 베이스 — <code>SendAsync</code>, <code>HandleError</code>, <code>PublishL2CResponse</code></td></tr>
+<tr><td><code>Network/Core/HttpTransport.cs</code></td><td>HTTP POST + JSON (수정 금지)</td></tr>
+<tr><td><code>Network/Core/NetworkSession.cs</code></td><td>세션 상태, ping (수정 금지)</td></tr>
+<tr><td><code>Network/Core/NetworkConfig.cs</code></td><td>서버 주소, 라우트</td></tr>
+<tr><td><code>Network/Core/NetworkEventBus.cs</code></td><td>타입 기반 pub/sub (수정 금지)</td></tr>
+<tr><td><code>Network/ClientNetworkBootstrap.cs</code></td><td>Ping 드라이버</td></tr>
+<tr><td><code>Models/AccountStore.cs</code></td><td>로그인 데이터 저장 (VContainer 싱글톤)</td></tr>
+<tr><td><code>Network/*_gen.cs</code></td><td>자동 생성 패킷 (수정 금지)</td></tr>
+</tbody>
+</table>
+
+<h2>6. 네임스페이스</h2>
+<table>
+<thead><tr><th>네임스페이스</th><th>포함</th></tr></thead>
+<tbody>
+<tr><td><code>FS1.Network.C2L</code></td><td>Client→Lobby 요청 패킷</td></tr>
+<tr><td><code>FS1.Network.L2C</code></td><td>Lobby→Client 응답 패킷</td></tr>
+<tr><td><code>FS1.Network</code></td><td>공용 타입 (<code>LoginClient</code>, <code>NetworkResponse</code>)</td></tr>
+<tr><td><code>FS1.Network.Clients</code></td><td><code>ILobbyClient</code>, <code>LobbyClient</code></td></tr>
+<tr><td><code>FS1.Network.Core</code></td><td><code>NetworkClientBase</code>, <code>HttpTransport</code>, <code>NetworkSession</code>, <code>NetworkConfig</code>, <code>NetworkEventBus</code></td></tr>
+<tr><td><code>FS1.Network.Errors</code></td><td><code>Proto</code>, <code>EErrorCode</code>, <code>EErrorHandle</code></td></tr>
+<tr><td><code>FS1.Models</code></td><td>데이터 Store 들</td></tr>
+</tbody>
+</table>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ 네임스페이스 충돌 주의</div>
+  <p><code>FS1.Network.Error</code>는 <strong>클래스이자 네임스페이스</strong>입니다 (<code>Co_gen.cs</code>와 <code>Error_gen.cs</code>). 항상 <code>using FS1.Network.Errors;</code>를 사용하고 Error 타입은 한정자 없이 (<code>Proto</code>, <code>EErrorCode</code>, <code>EErrorHandle</code>) 참조하세요.</p>
+</div>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/NETWORK_FRAMEWORK.md</code></p></footer>
+</div>
+</body>
+</html>

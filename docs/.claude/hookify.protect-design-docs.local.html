@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>hookify.protect-design-docs — 디자인 docs 쓰기 차단</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>hookify.protect-design-docs.local.md</strong></div>
+  <h1>🔒 hookify.protect-design-docs — 디자인 문서 쓰기 차단</h1>
+  <p><code>fs1_design_docs/</code> 안 파일의 Edit/Write/MultiEdit 차단. <span class="badge danger">BLOCK</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>fs1_design_docs/</code>는 git 서브모듈. 직접 수정하면 서브모듈 충돌 발생. 사용자가 디자인 문서를 직접 편집해야 함.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>이벤트: <code>file</code> (Edit/Write/MultiEdit)</li>
+    <li>패턴: <code>fs1_design_docs.</code> 일치, 단 <code>Cheat (Console command).md</code>는 예외</li>
+    <li><code>fs1_design_docs/07. Tech/Cheat (Console command).md</code>는 Claude 직접 편집 허용</li>
+    <li>그 외엔 사용자에게 직접 편집 요청</li>
+  </ul>
+</section>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 서브모듈 충돌 방지</div>
+  <p>예외 파일 외 직접 수정 금지. 사용자에게 위임.</p>
+</div>
+
+<footer class="page-footer"><p>원본: <code>.claude/hookify.protect-design-docs.local.md</code></p></footer>
+</div>
+</body>
+</html>

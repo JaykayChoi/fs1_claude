@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>lobbyd README — API 스펙</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / go / lobbyd / <strong>README.md</strong></div>
+  <h1>📡 lobbyd API 스펙</h1>
+  <p>모든 요청 POST + JSON body, 응답도 JSON(파일 요청 제외). <span class="badge server">SERVER</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>HTTP POST + JSON 기반. 헤더 <code>Content-Type</code>, <code>X-Secret-Session</code>. 인증 실패 시 401, lobbyd 코드 실패 시 400 + 에러 JSON. dev 모드에서만 <code>Dev</code> 필드에 에러 메시지.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>모든 요청 POST, JSON body</li>
+    <li><code>X-Secret-Session</code> 헤더 = 로그인 응답에서 받은 session id</li>
+    <li>401 = 세션 무효 (인증 필요한 API)</li>
+    <li>400 = 인증 통과 후 lobbyd 코드 실패. body에 <code>Info.{Code,Handle,Dev}</code></li>
+    <li><code>Dev</code> 필드는 dev 모드에서만 (Error() 함수 결과)</li>
+  </ul>
+</section>
+
+<h2>개요</h2>
+<p>모든 요청은 POST 메서드로 JSON body를 request 패킷으로 전송. 모든 응답도 JSON body. 파일 요청은 예외.</p>
+
+<h3>HTTP 헤더</h3>
+<table>
+<thead><tr><th>Header Key</th><th>Header Value</th></tr></thead>
+<tbody>
+<tr><td>Content-Type</td><td><code>application/json; charset=UTF-8</code></td></tr>
+<tr><td>X-Secret-Session</td><td>로그인 응답에서 받은 Session ID</td></tr>
+</tbody>
+</table>
+
+<h2>에러 응답</h2>
+<p>세션이 무효(인증 필요한 API)면 서버가 401(<code>http.StatusUnauthorized</code>) 전송.</p>
+
+<p>요청이 서버에 도달하고 인증을 통과했지만 lobbyd 코드에서 실패하면 400(<code>http.StatusBadRequest</code>) + 다음 에러 정보 JSON body:</p>
+<pre><code>{
+    "Info": {"Code":&lt;number&gt;, "Handle":&lt;number&gt;, "Dev":"&lt;string&gt;"}
+}</code></pre>
+
+<p><code>Dev</code> 필드는 서버가 development 모드일 때 에러 메시지. <code>Error()</code> 함수가 생성.</p>
+
+<p>400과 401 외 모든 응답 코드는 다른 곳에서 요청이 실패했음을 시그널.</p>
+
+<footer class="page-footer"><p>원본: <code>go/lobbyd/README.md</code></p></footer>
+</div>
+</body>
+</html>

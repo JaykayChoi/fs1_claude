@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>GO_RULE — Go 서버 코딩 가이드</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>GO_RULE.md</strong></div>
+  <h1>🐹 Go 서버 코딩 가이드</h1>
+  <p>네이밍, 에러 처리, API 작성 순서, RDB 락 순서, 시간 처리, CmsEx 규칙. <span class="badge server">SERVER</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>Go 서버 코드의 컨벤션 모음. 가장 중요한 부분은 <strong>Write API의 6단계 절차</strong>(빠뜨리면 silent data-loss), <strong>RDB 락 순서</strong>(데드락 방지), 그리고 <strong>CMS 배열을 순회로 검색하지 않기</strong>(<code>cms/ex.go</code> 파생 맵 사용)입니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>파일명은 <code>snake_case</code>, 타입은 prefix(<code>F</code>/<code>I</code>/<code>E</code>) + CamelCase</li>
+    <li>Write API: 패킷 검증 → 세션 검증 → diff 빌드 → DB 저장 → <strong>메모리 저장</strong> → 응답</li>
+    <li>락 순서 위반은 데드락 — accounts → guests → apple/google → users → ... 순서 엄수</li>
+    <li>시간은 서버 로컬 TZ(Asia/Seoul). DB <code>_dt</code> / Go <code>XxxTime</code> / Proto <code>_us</code>/<code>_um</code> 세 레이어</li>
+    <li>CMS 비-PK 검색은 <code>cms/ex.go</code> 파생 맵으로만</li>
+  </ul>
+</section>
+
+<h2>1. 파일·네이밍</h2>
+
+<table>
+<thead><tr><th>요소</th><th>컨벤션</th><th>예</th></tr></thead>
+<tbody>
+<tr><td>인터페이스</td><td><code>i</code> 또는 <code>I</code> + CamelCase</td><td><code>iFoo</code>, <code>IFoo</code></td></tr>
+<tr><td>Enum 컬렉션</td><td><code>e</code> 또는 <code>E</code> + CamelCase</td><td><code>eState</code></td></tr>
+<tr><td>그 외 모든 타입</td><td><code>f</code> 또는 <code>F</code> + CamelCase</td><td><code>fPlayer</code></td></tr>
+<tr><td>전역 변수</td><td><code>g</code> 또는 <code>G</code> + CamelCase (패키지로 묶이면 <code>G</code> 생략)</td><td><code>gEnv</code></td></tr>
+<tr><td>전역 함수·상수</td><td>CamelCase</td><td><code>GetPlayer</code></td></tr>
+<tr><td>로컬 변수·함수</td><td>camelCase</td><td><code>playerCount</code></td></tr>
+<tr><td>멤버 함수 self</td><td><code>this</code></td><td></td></tr>
+</tbody>
+</table>
+
+<h3>소스 파일 레이아웃</h3>
+<pre><code>package ...
+
+import (
+    ...
+)
+
+// type declarations
+type ...
+
+// const declarations
+const ...
+
+// global variable declarations
+var ...
+
+// main and exported(global) functions
+func main() { ... }
+
+// type member functions
+
+// local functions</code></pre>
+
+<h2>2. 에러 & 로깅</h2>
+<ul>
+  <li>에러 문자열은 <strong>소문자</strong>로 시작</li>
+  <li><code>%w</code>로 wrap: <code>fmt.Errorf("cannot make directory: %w", err)</code></li>
+  <li>로깅은 zapper(JSON), 메시지는 <strong>대문자</strong> 시작, 키는 CamelCase</li>
+  <li>예: <code>zapper.Info("Cleanup app", "Name", gCtx.Name, "Runtime", elapsed)</code></li>
+</ul>
+
+<h2>3. DB 네이밍</h2>
+
+<h3>테이블</h3>
+<ul>
+  <li>복수 + <code>snake_case</code>: <code>accounts</code>, <code>heroes</code>, <code>found_monsters</code></li>
+  <li><code>user_</code>나 <code>player_</code> 접두사 금지</li>
+</ul>
+
+<h3>컬럼 접미사 규칙</h3>
+<table>
+<thead><tr><th>접미사</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>_id</code></td><td>코드에서 Id로 사용</td></tr>
+<tr><td><code>_no</code></td><td>CMS 타입</td></tr>
+<tr><td><code>_dt</code></td><td>datetime</td></tr>
+<tr><td><code>_sec</code></td><td>초 단위 duration</td></tr>
+<tr><td><code>_ms</code></td><td>밀리초 단위 duration</td></tr>
+</tbody>
+</table>
+
+<h2>4. API 코딩 흐름 — CRITICAL</h2>
+
+<div class="mermaid">
+flowchart TB
+  S1["1. 패킷 읽기 + 검증"]
+  S2["2. 세션 읽기 + 상태 검증<br/>session.Default(c)"]
+  S3["3. 변경 사항 빌드<br/>(메모리 기반 diff, witem.IncItemGroupToDiff 등)"]
+  S4["4. DB 저장<br/>wdb.SaveInventory 등"]
+  S5["5. 메모리 저장<br/>s.Store() 필드 갱신 (생략 불가!)"]
+  S6["6. 응답 패킷 전송"]
+  S1 --> S2 --> S3 --> S4 --> S5 --> S6
+  classDef critical fill:#3a1a1a,stroke:#ff7b72;
+  class S5 critical;
+</div>
+
+<p>3단계는 필요 없으면 생략 가능. 4·5는 짝으로 묶여야 합니다.</p>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 메모리 저장 절대 누락 금지</div>
+  <p><strong>왜 메모리 저장이 옵션이 아닌가:</strong> 변경 사항 빌드(3단계)는 메모리 Store에서 읽습니다. DB는 저장했는데 메모리 갱신을 빼먹으면, 같은 세션의 다음 API 호출이 stale 메모리 기준으로 diff를 만들어 <strong>silent data-loss 버그</strong>가 발생합니다.</p>
+  <p>전형 버그: "플레이어가 아이템 구매. DB는 <code>gold -= 100</code>·<code>items += 1 potion</code>인데 메모리는 옛 gold. 다음 API가 stale 메모리로 'can afford' 계산 → 무료 구매 한 번 더 허용."</p>
+  <p>Read API(<code>status</code> 엔드포인트)만 예외 — load → 메모리 캐시 → 응답으로 끝.</p>
+</div>
+
+<h2>5. Store & Cache 패턴</h2>
+<ul>
+  <li><code>session.FSession</code> → <code>genv.FStore</code> (플레이어 전체 게임 데이터 캐시)</li>
+  <li>새 Store 필드는 <strong>포인터 타입</strong> 또는 slice/map (nil-check 가능)</li>
+  <li><code>status</code> API: nil이면 DB 로드 → 캐시 → 응답. 이미 캐시되면 그대로 응답</li>
+  <li>non-status API: Store 필드가 nil이면 <code>CodeInvalidState</code> 반환 (클라가 먼저 <code>status</code> 호출해야 함)</li>
+  <li><strong>모든 write API는 응답 전에 DB 변경을 <code>s.Store()</code>에 미러링</strong></li>
+</ul>
+
+<h2>6. RDB 락 순서 — CRITICAL (데드락 방지)</h2>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ 다중 테이블 트랜잭션 (<code>gDbe.NewBatch</code>) 작성 전 락 순서 확인 필수</div>
+</div>
+
+<p>현재 락 순서:</p>
+<ol>
+  <li><strong>accounts</strong></li>
+  <li><strong>guests</strong></li>
+  <li><strong>apple_accounts</strong></li>
+  <li><strong>google_accounts</strong></li>
+  <li><strong>users</strong></li>
+  <li>nicknames</li>
+  <li><strong>vaults</strong></li>
+  <li><strong>items</strong></li>
+  <li><strong>facilities</strong></li>
+  <li><strong>crews</strong></li>
+</ol>
+<p>새 테이블 추가 시: 트랜잭션 코드 작성 전에 이 파일의 순서 리스트부터 갱신.</p>
+
+<h3>세션 레벨 락</h3>
+<p><code>session.go</code>의 <code>/secure</code> API 핸들러는 API 실행 전체 동안 <code>session.FSession</code>을 락합니다.</p>
+
+<h2>7. DB 함수 (affected rows)</h2>
+
+<p>서버 MySQL은 <code>clientFoundRows=true</code> 설정이라 update 쿼리가 matched rows를 보고합니다.</p>
+<table>
+<thead><tr><th>함수</th><th>기대 결과</th></tr></thead>
+<tbody>
+<tr><td><code>ModifySingle</code></td><td>정확히 1행 업데이트</td></tr>
+<tr><td><code>ModifyN(n)</code></td><td>정확히 n행 (아이템 개수 전달)</td></tr>
+<tr><td><code>Modify</code></td><td>영향 행 수 무관 (테스트/cleanup용)</td></tr>
+</tbody>
+</table>
+<p>raw 쿼리보다 <code>ModifySingle</code>·<code>Modify</code> 우선 — 실수로 mass-update 사고 방지.</p>
+<p><code>INSERT INTO ... ON DUPLICATE KEY</code>: <code>ModifyN</code> 사용 (1=insert, 2=update, 0=변경 없음. 단 <code>CLIENT_FOUND_ROWS</code>로 인해 0이 1이 됨).</p>
+
+<h2>8. 시간</h2>
+
+<p>모든 시간 값은 서버 로컬 TZ(현재 <code>Asia/Seoul</code>)로 저장·처리. DSN은 <code>loc=Local</code>.</p>
+
+<h3>3-레이어 네이밍 — 절대 혼용 금지</h3>
+<table>
+<thead><tr><th>레이어</th><th>접미사</th><th>예</th><th>비고</th></tr></thead>
+<tbody>
+<tr><td>DB 컬럼</td><td><code>_dt</code></td><td><code>end_dt</code>, <code>created_dt</code></td><td>DATETIME, 서버/DB 로컬 TZ</td></tr>
+<tr><td>Go 구조체 필드</td><td><code>XxxTime</code> (<code>time.Time</code>)</td><td><code>EndTime</code>, <code>CreatedTime</code></td><td>인메모리 런타임 타입</td></tr>
+<tr><td>Proto / 클라이언트</td><td><code>_us</code> 또는 <code>_um</code></td><td><code>end_us</code>, <code>reset_um</code></td><td>Unix epoch 초 또는 ms</td></tr>
+</tbody>
+</table>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 Proto yaml에 절대 <code>_dt</code> 쓰지 말 것</div>
+  <p>클라이언트 통신은 항상 Unix epoch입니다.</p>
+</div>
+
+<h3>NULL DATETIME 처리</h3>
+<ul>
+  <li>DB DATETIME NULL → <code>sql.NullTime</code>로 scan, <code>dbe.ToTime(&amp;nt)</code> 변환. NULL → <code>time.Time{}</code> (zero)</li>
+  <li><strong>별도 <code>HasXxx bool</code> 플래그 두지 말 것</strong> — <code>t.IsZero()</code>로 판별</li>
+  <li>Zero time을 NULL로 저장: <code>interface{}</code> 사용. <code>!t.IsZero()</code>면 time, 아니면 <code>nil</code></li>
+  <li>DATETIME(0)에 현재 시각 insert 시 <code>time.Now()</code> 대신 <code>dbe.UnixSecNow()</code> 사용 (Go의 반올림 vs 절단 off-by-one 방지)</li>
+</ul>
+
+<h3>예시 패턴</h3>
+<pre><code>// 인메모리 (genv)
+type FFacilityItem struct {
+    EndTime time.Time // zero == DB NULL
+}
+
+// DB 로드 — 컬럼 end_dt
+var endDt sql.NullTime
+rows.Scan(..., &amp;endDt, ...)
+item.EndTime = dbe.ToTime(&amp;endDt)
+
+// DB 저장 — 컬럼 end_dt
+var endDt any
+if !f.EndTime.IsZero() { endDt = f.EndTime } else { endDt = nil }
+builder.AddValues(..., endDt, ...)
+
+// Proto 매핑 — 필드 end_us (절대 end_dt 아님!)
+endUs := cms.FI64Id(0)
+if !f.EndTime.IsZero() { endUs = cms.FI64Id(f.EndTime.Unix()) }
+return co.FFacility{ ..., EndUs: endUs }</code></pre>
+
+<h2>9. CmsEx 규칙 — Raw CMS 배열 순회 금지</h2>
+
+<p>비-PK 필드로 CMS row를 찾기 위해 <code>XxxArr</code> 슬라이스를 순회하지 마세요. <code>go/cms/ex.go</code>에 파생 맵을 추가해 사용합니다.</p>
+
+<h3>올바른 패턴</h3>
+<pre><code>// ex.go: var EnumTextByEnum map[string][]string
+texts, ok := cms.EnumTextByEnum["EConstructCategory"]</code></pre>
+
+<h3>금지 패턴</h3>
+<pre><code>// O(n) 스캔 — 금지
+for _, row := range cms.EnumTextArr {
+    if row.Enum == "EConstructCategory" {
+        texts = row.Texts
+        break
+    }
+}</code></pre>
+
+<h3>새 파생 컨테이너 추가</h3>
+<ol>
+  <li><code>go/cms/ex.go</code>에 패키지 레벨 <code>var</code> 추가</li>
+  <li><code>loadXxx()</code> 함수가 <code>loadCms()</code> 후 <code>XxxArr</code>에서 채움</li>
+  <li><code>postLoad()</code>에서 <code>loadXxx()</code> 호출</li>
+  <li>호출부는 맵 사용, 배열 순회 금지</li>
+</ol>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/GO_RULE.md</code></p></footer>
+</div>
+</body>
+</html>

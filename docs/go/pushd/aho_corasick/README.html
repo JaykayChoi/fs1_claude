@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>aho-corasick README</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../../index.html">📚 문서 홈</a> / go / pushd / aho_corasick / <strong>README.md</strong></div>
+  <h1>🔍 aho-corasick — Golang 효율적 문자열 매칭</h1>
+  <p>aho-corasick 알고리즘 기반. cloudflare 대비 ×20 빠름, anknown 대비 ×3 빠름. <span class="badge">LIB</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>github.com/petar-dambovaliev/aho-corasick</code> 라이브러리의 vendored 사본. NFA(O(N+M)) 또는 DFA(O(N), 더 많은 메모리) 매칭. 패턴 replacement 지원. read-only automaton이라 병렬에서도 안전(<code>ac := ac</code> 트릭).</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>cloudflare 대비 메모리 1/8, anknown 대비 1/2</li>
+    <li>BurntSushi/aho-corasick에서 영감</li>
+    <li>NFA: O(N+M) 시간, DFA: O(N) 시간 + 더 많은 메모리</li>
+    <li><code>FindAll</code>·<code>Iter</code> + <code>Replacer.ReplaceAll</code>/<code>ReplaceAllFunc</code></li>
+    <li>병렬 사용: read-only automaton 공유, 카운터만 복사 (<code>ac := ac</code>)</li>
+  </ul>
+</section>
+
+<h2>사용</h2>
+<pre><code>go get -u github.com/petar-dambovaliev/aho-corasick</code></pre>
+
+<pre><code>builder := ahocorasick.NewAhoCorasickBuilder(Opts{
+    AsciiCaseInsensitive: true,
+    MatchOnlyWholeWords:  true,
+    MatchKind:            LeftMostLongestMatch,
+    DFA:                  true,
+})
+
+ac := builder.Build([]string{"bear", "masha"})
+haystack := "The Bear and Masha"
+matches := ac.FindAll(haystack)
+
+for _, match := range matches {
+    println(haystack[match.Start():match.End()])
+}</code></pre>
+
+<h2>매칭 모드</h2>
+<table>
+<thead><tr><th>모드</th><th>복잡도</th><th>비고</th></tr></thead>
+<tbody>
+<tr><td>NFA</td><td>O(N + M)</td><td>haystack과 매치 수에 비례</td></tr>
+<tr><td>DFA</td><td>O(N)</td><td>haystack에만 비례, 더 많은 메모리</td></tr>
+</tbody>
+</table>
+
+<h2>패턴 Replacement</h2>
+<p><code>replaceWith</code> 길이는 <code>patterns</code>와 같아야 함:</p>
+<pre><code>r := ahocorasick.NewReplacer(ac)
+replaced := r.ReplaceAll(haystack, replaceWith)</code></pre>
+
+<p><code>ReplaceAllFunc</code>는 case-insensitive 매칭 시 원본 casing 보존 등에 유용. false 반환하면 그 지점부터 원본 보존:</p>
+<pre><code>replaced := r.ReplaceAllFunc(haystack, func(match Match) (string, bool) {
+    return `&lt;a&gt;` + haystack[match.Start():match.End()] + `&lt;\a&gt;`, true
+})</code></pre>
+
+<h2>Iterator</h2>
+<pre><code>iter := ac.Iter(haystack)
+for next := iter.Next(); next != nil; next = iter.Next() {
+    ...
+}</code></pre>
+
+<h2>병렬 사용</h2>
+<p>read-only automaton은 실제 복사 없이 카운터만 복사:</p>
+<pre><code>var w sync.WaitGroup
+w.Add(50)
+for i := 0; i &lt; 50; i++ {
+    go func() {
+        ac := ac          // 매직 라인
+        matches := ac.FindAll(haystack)
+        println(len(matches))
+        w.Done()
+    }()
+}
+w.Wait()</code></pre>
+
+<footer class="page-footer"><p>원본: <code>go/pushd/aho_corasick/README.md</code></p></footer>
+</div>
+</body>
+</html>

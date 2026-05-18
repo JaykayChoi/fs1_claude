@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>appstore README — Apple App Store Server 라이브러리</title>
+<link rel="stylesheet" href="../../../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../../../index.html">📚 문서 홈</a> / go / common / iap / appstore / <strong>README.md</strong></div>
+  <h1>🍎 Apple App Store Server Golang 라이브러리</h1>
+  <p>App Store Server API와 App Store Server Notifications 클라이언트. <span class="badge server">SERVER</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>github.com/richzw/appstore</code>의 vendored 사본. App Store Server REST API 호출(트랜잭션 조회·order ID lookup·환불·구독 히스토리)과 App Store Server Notification 파싱용. RSA private key + KeyID + BundleID + Issuer로 <code>StoreConfig</code> 구성, sandbox/production 분기.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li><code>StoreConfig</code>: <code>KeyContent</code>, <code>KeyID</code>, <code>BundleID</code>, <code>Issuer</code>, <code>Sandbox</code></li>
+    <li>Production: <code>https://api.storekit.itunes.apple.com/</code></li>
+    <li>Sandbox: <code>https://api.storekit-sandbox.itunes.apple.com/</code></li>
+    <li>환경 불명 시: production 먼저 → <code>4040010 TransactionIdNotFoundError</code>면 sandbox 시도</li>
+    <li>HTTP 429 시 <code>Retry-After</code> 헤더 확인 (Unix time, ms)</li>
+    <li>JWS payload + transaction + renewal info 각각 별도 파싱</li>
+  </ul>
+</section>
+
+<h2>설치</h2>
+<pre><code>go get github.com/richzw/appstore</code></pre>
+
+<h2>주요 API</h2>
+
+<h3>Get Transaction Info</h3>
+<pre><code>c := &amp;appstore.StoreConfig{
+    KeyContent: []byte(ACCOUNTPRIVATEKEY),
+    KeyID:      "FAKEKEYID",
+    BundleID:   "fake.bundle.id",
+    Issuer:     "xxxxx-xx-xx-xx-xxxxxxxxxx",
+    Sandbox:    false,
+}
+a := appstore.NewStoreClient(c)
+response, err := a.GetTransactionInfo(context.TODO(), transactionId)
+transactions, err := a.ParseSignedTransactions([]string{response.SignedTransactionInfo})
+if transactions[0].TransactionID == transactionId { /* valid */ }</code></pre>
+
+<h3>Look Up Order ID</h3>
+<pre><code>rsp, err := a.LookupOrderID(context.TODO(), invoiceOrderId)
+orders, err := a.ParseSignedTransactions(rsp.SignedTransactions)</code></pre>
+
+<h3>Get Transaction History</h3>
+<pre><code>query := &amp;url.Values{}
+query.Set("productType", "AUTO_RENEWABLE")
+query.Set("productType", "NON_CONSUMABLE")
+gotRsp, err := a.GetTransactionHistory(context.TODO(), originalTransactionId, query)</code></pre>
+
+<h3>Get Refund History</h3>
+<pre><code>gotRsp, err := a.GetRefundHistory(context.TODO(), originalTransactionId)</code></pre>
+
+<h3>Parse Notification</h3>
+<pre><code>token, err := a.ParseNotificationV2(tokenStr)
+claims, ok := token.Claims.(jwt.MapClaims)
+
+// 또는 typed:
+jws, err := a.ParseNotificationV2WithClaim(tokenStr)</code></pre>
+
+<h3>Notification Payload 파싱</h3>
+<pre><code>var notification appstore.NotificationV2
+json.Unmarshal(reqBody, &amp;notification)
+
+payload, err := a.ParseNotificationV2Payload(notification.SignedPayload)
+transactionInfo, err := a.ParseNotificationV2TransactionInfo(payload.Data.SignedTransactionInfo)
+renewalInfo, err := a.ParseNotificationV2RenewalInfo(payload.Data.SignedRenewalInfo)</code></pre>
+
+<h2>운영 주의</h2>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ Rate Limit</div>
+  <p>HTTP 429 + <code>RateLimitExceededError</code> body. 응답의 <code>Retry-After</code> 헤더 확인 — Unix time(ms). 에러 핸들링에 포함 + 주기적 호출은 throttle.</p>
+</div>
+
+<h2>환경 분기</h2>
+<table>
+<thead><tr><th>환경</th><th>URL</th></tr></thead>
+<tbody>
+<tr><td>Production</td><td><code>https://api.storekit.itunes.apple.com/</code></td></tr>
+<tr><td>Sandbox</td><td><code>https://api.storekit-sandbox.itunes.apple.com/</code></td></tr>
+</tbody>
+</table>
+<p>환경 불명 시: production URL로 먼저 호출. 성공 시 production 트랜잭션. <code>4040010 TransactionIdNotFoundError</code>면 sandbox로 재시도.</p>
+
+<h2>지원·라이선스</h2>
+<p>App Store Server API 1.12+. MIT 라이선스.</p>
+
+<footer class="page-footer"><p>원본: <code>go/common/iap/appstore/README.md</code></p></footer>
+</div>
+</body>
+</html>

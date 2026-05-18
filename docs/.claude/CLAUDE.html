@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>CLAUDE.md — 프로젝트 최상위 지침</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>CLAUDE.md</strong></div>
+  <h1>🧭 CLAUDE.md — 프로젝트 최상위 지침</h1>
+  <p>Claude Code 에이전트가 이 FS1 프로젝트에서 반드시 따라야 하는 최상위 운영 규칙. <span class="badge rule">RULE</span> <span class="badge">OMC</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>이 문서는 <strong>oh-my-claudecode(OMC) 다중 에이전트 오케스트레이션 레이어</strong>의 기본 동작 원칙과 FS1 프로젝트 고유 규칙(메모리 정책, 깃 정책, MD 작성 규칙, 코드젠/AI 이미지/Unity 자동화 등)을 정의합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>전문 작업은 적합한 에이전트에 위임하고, 사소한 일은 직접 처리</li>
+    <li>모델 라우팅: <code>haiku</code>(간단 조회) → <code>sonnet</code>(표준) → <code>opus</code>(아키텍처/심층)</li>
+    <li>완료를 선언하기 전 반드시 검증(verification)</li>
+    <li><code>.kr.md</code> 파일은 Claude가 절대 읽거나 쓰지 않음</li>
+    <li>모든 기록용 <code>.md</code>는 영문 작성, 히스토리 흔적(날짜·이전→이후) 금지</li>
+    <li>"깃에 올려줘"는 commit + push 동시 실행, 그 외엔 명시 요청 시에만</li>
+    <li>Unity Editor 작업은 <code>unity-cli</code>로 자동 처리, 사용자에게 묻지 않음</li>
+  </ul>
+</section>
+
+<h2>1. 운영 원칙 (Operating Principles)</h2>
+<ul>
+  <li><strong>위임 우선</strong> — 전문성을 가진 에이전트에게 작업을 넘긴다.</li>
+  <li><strong>증거 기반</strong> — 가정보다 결과 검증을 우선한다.</li>
+  <li><strong>최소한의 무게</strong> — 품질을 유지하는 가장 가벼운 경로를 선택한다.</li>
+  <li><strong>공식 문서 우선</strong> — SDK·프레임워크·API는 공식 docs를 먼저 확인한다.</li>
+</ul>
+
+<h2>2. 위임 vs 직접 처리</h2>
+<table>
+<thead><tr><th>위임이 필요한 경우</th><th>직접 처리해도 되는 경우</th></tr></thead>
+<tbody>
+<tr><td>여러 파일을 건드리는 변경, 리팩토링, 디버깅, 리뷰, 계획 수립, 리서치, 검증</td><td>간단한 명령, 작은 명확화, 단일 셸 명령</td></tr>
+</tbody>
+</table>
+<p>코드 작성은 <code>executor</code> 에이전트로, 복잡한 작업은 <code>model=opus</code> 옵션을 함께 넘긴다. SDK 사용법이 불확실하면 <code>document-specialist</code>로 라우팅.</p>
+
+<h2>3. 모델 라우팅</h2>
+<div class="mermaid">
+flowchart LR
+  Task["요청 들어옴"] --> Q{난이도?}
+  Q -->|간단한 조회| H["haiku<br/>(빠름·저렴)"]
+  Q -->|표준 작업| S["sonnet<br/>(밸런스)"]
+  Q -->|아키텍처/심층 분석| O["opus<br/>(고품질)"]
+</div>
+<p>직접 쓰기가 허용된 경로: <code>~/.claude/**</code>, <code>.omc/**</code>, <code>.claude/**</code>, <code>CLAUDE.md</code>, <code>AGENTS.md</code></p>
+
+<h2>4. 스킬 (Skills)</h2>
+<p><code>/oh-my-claudecode:&lt;name&gt;</code> 형태로 호출하거나 키워드로 자동 트리거.</p>
+<ul>
+  <li><strong>Tier-0 워크플로</strong>: <code>autopilot</code>, <code>ultrawork</code>, <code>ralph</code>, <code>team</code>, <code>ralplan</code></li>
+  <li>키워드 자동 인식: <code>autopilot</code>, <code>ralph</code>, <code>ulw</code> → ultrawork, <code>ccg</code>, <code>ralplan</code>, <code>deep interview</code>, <code>deslop/anti-slop</code> → ai-slop-cleaner, <code>tdd</code>, <code>deepsearch</code>, <code>ultrathink</code>, <code>cancelomc</code></li>
+  <li>팀 오케스트레이션은 명시적으로 <code>/team</code>으로만</li>
+</ul>
+
+<h2>5. 검증 (Verification)</h2>
+<div class="callout warn">
+  <div class="callout-title">⚠️ 완료 선언 전 검증 필수</div>
+  <p>크기에 맞게 검증 모델을 선택한다: small→haiku, standard→sonnet, large/security→opus. 검증 실패 시 계속 반복한다.</p>
+</div>
+
+<h2>6. 실행 프로토콜</h2>
+<ul>
+  <li>광범위한 요청: <strong>먼저 탐색(explore)</strong> 후 계획 수립</li>
+  <li>독립 작업 2개 이상은 <strong>병렬</strong>로</li>
+  <li>빌드/테스트는 <code>run_in_background</code></li>
+  <li>작성(writer)과 리뷰(reviewer)는 별도 패스로 분리 — 같은 컨텍스트에서 자기 승인 금지</li>
+  <li>종결 조건: pending 태스크 0, 테스트 통과, 검증자 증거 수집</li>
+</ul>
+
+<h2>7. 훅과 컨텍스트</h2>
+<table>
+<thead><tr><th>패턴</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>hook success: Success</code></td><td>정상 진행</td></tr>
+<tr><td><code>[MAGIC KEYWORD: ...]</code></td><td>해당 스킬 호출</td></tr>
+<tr><td><code>The boulder never stops</code></td><td>ralph/ultrawork 활성</td></tr>
+<tr><td><code>&lt;remember&gt;</code></td><td>7일간 유지</td></tr>
+<tr><td><code>&lt;remember priority&gt;</code></td><td>영구 보존</td></tr>
+<tr><td><code>DISABLE_OMC</code>, <code>OMC_SKIP_HOOKS</code></td><td>비상 정지 스위치</td></tr>
+</tbody>
+</table>
+
+<h2>8. FS1 프로젝트 고유 규칙</h2>
+
+<h3>8.1 메모리와 룰 정책</h3>
+<ul>
+  <li>도메인 룰은 <code>.claude/rules/</code> 아래에 두고, frontmatter의 <code>paths:</code>로 자동 첨부</li>
+  <li><code>.claude/memory/</code>는 경로 기반 자동 첨부에 맞지 않는 참고 문서 (game_concept, art, ai_image_processing, TODO, QA)</li>
+  <li>서브에이전트에 도메인 일을 맡길 땐 룰 내용을 프롬프트에 직접 박아준다 (자동 로드 안 됨)</li>
+  <li>별도의 <code>feedback</code> 메모리 파일을 만들지 말고 이 <code>CLAUDE.md</code>에 직접 기록</li>
+</ul>
+
+<h3>8.2 깃 규칙</h3>
+<div class="callout danger">
+  <div class="callout-title">🚫 절대 금지</div>
+  <ul>
+    <li>사용자가 명시 요청하지 않은 자발적 commit/push 금지</li>
+  </ul>
+</div>
+<ul>
+  <li><strong>"깃에 올려줘"</strong>는 commit + push 동시 실행 (commit만 X)</li>
+  <li>서브모듈 처리:
+    <ul>
+      <li>커밋 해시 변경 → 커밋에 <strong>포함</strong> (의도된 HEAD 이동)</li>
+      <li><code>-dirty</code> 접미사만 → 커밋에서 <strong>제외</strong> (서브모듈 내부에서 먼저 커밋해야 함)</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>8.3 MD 파일 작성 규칙</h3>
+<ul>
+  <li>기록용 MD는 모두 <strong>영문</strong></li>
+  <li><code>.kr.md</code> 파일은 사용자 전용 — Claude는 절대 읽거나 쓰지 않음</li>
+  <li><strong>히스토리 금지</strong>: 날짜, 취소선, "이전→지금", 커밋 해시, 상태 추적 표 사용 금지. 오래된 내용은 지우고 "현재 상태"만 새로 적기</li>
+</ul>
+
+<h3>8.4 폴더 구조</h3>
+<table>
+<thead><tr><th>폴더</th><th>설명</th></tr></thead>
+<tbody>
+<tr><td><code>FS1/</code></td><td>Unity 클라이언트 <span class="badge client">CLIENT</span></td></tr>
+<tr><td><code>go/</code></td><td>Go 서버 및 도구 <span class="badge server">SERVER</span></td></tr>
+</tbody>
+</table>
+
+<h3>8.5 AI 이미지 생성 규칙</h3>
+<div class="callout info">
+  <div class="callout-title">🎨 이미지는 사용자가 생성</div>
+  <p>Claude는 이미지를 직접 생성하지 않는다. 새 이미지가 필요하면 프롬프트 텍스트·해상도·출력 경로를 작성해 사용자에게 요청하고, 사용자가 완료 후 알려줄 때까지 기다린다.</p>
+</div>
+
+<h3>8.6 CMS / 코드젠 규칙</h3>
+<ul>
+  <li>Claude는 <code>go/codegen/codegen.exe</code>, <code>graphify</code> 등 코드젠을 <strong>직접 실행</strong> 가능</li>
+  <li>자동 생성 결과를 바꾸려면 <strong>스키마/디스크립터를 수정 후 코드젠 재실행</strong> (생성 파일 직접 편집 X)</li>
+  <li>CMS 데이터 CSV/Excel은 사용자가 직접 관리 — 이슈 발견 시 옵션 제시 후 사용자 결정 대기</li>
+</ul>
+
+<h3>8.7 Unity Editor 자동화</h3>
+<ul>
+  <li>Inspector 연결, 씬 편집, 컴포넌트 설정은 <code>unity-cli</code>로 자동 처리, 사용자에게 묻지 않음</li>
+  <li>먼저 <code>unity-cli status --ignore-version-mismatch</code>로 가용성 확인 — 한 명령 실패가 Editor가 닫혀있다는 뜻은 아님</li>
+</ul>
+
+<h3>8.8 지식 그래프 (graphify)</h3>
+<div class="callout tip">
+  <div class="callout-title">💡 세션 시작 시 GRAPH_REPORT.md 1회 읽기</div>
+  <p>두 개의 그래프: <code>graphify-out_unity/</code> (Unity 클라), <code>graphify-out_lobbyd/</code> (Go 서버). 아키텍처 질문에 답하거나 3개 이상 파일이 걸린 브라운필드 기능에 손대기 전, 해당 <code>GRAPH_REPORT.md</code>를 1회 읽는다. 50번 Grep/Read 라운드 트립보다 1번 그래프 리포트 읽기가 훨씬 효율적이다.</p>
+</div>
+
+<footer class="page-footer">
+  <p>원본: <code>.claude/CLAUDE.md</code> · 한국어 시각화 문서. 사실관계가 의심스러우면 항상 원본을 신뢰하세요.</p>
+</footer>
+</div>
+</body>
+</html>

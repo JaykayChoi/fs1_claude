@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>OCEAN_SYSTEM — Ocean 씬 시스템</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>OCEAN_SYSTEM.md</strong></div>
+  <h1>🌊 Ocean 씬 시스템</h1>
+  <p>월드 맵 해상 씬. 2160×1080 그리드 + 스크린 스페이스 픽셀 쉐이더 + A* pathfinding + 항구 마커. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>reference/github_uncharted-waters-2</code>에서 포팅된 그리드 기반 탑다운 해상 씬. 화면 픽셀당 쉐이더로 RenderTexture 없이 렌더링, A* pathfinding + 1-tile 논리적 풋프린트, 클릭 시 서버로 <code>ReqFleetTarget</code> 전송 후 응답으로 ship path 갱신. X축은 실린더 월드처럼 wrap.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>그리드: 2160×1080, 타일 64px, X축 wrap, Y축 clamp, <code>byte &lt; 50</code>이 바다</li>
+    <li>로드 시 <code>OceanReachability.MarkInlandWaterAsLand</code>로 inland 호수 제거(~300ms)</li>
+    <li>렌더링: 스크린 스페이스 픽셀 쉐이더 1 draw call, RT 없음. 매 프레임 uniform 2개만 갱신</li>
+    <li>Ship 1-tile 풋프린트(스프라이트는 128×128 비주얼만), <code>PathCompleted</code>는 정확히 1회 발화</li>
+    <li>Pathfinding: A* + 바이너리 min-heap + Euclidean heuristic + diagonal 코너컷 + goal snap</li>
+    <li>클릭 흐름: 클라이언트는 <code>ReqFleetTarget(cur, goal)</code>만 전송, 서버 응답이 path를 만듦</li>
+    <li>항구는 CMS <code>CmsPortRow</code>에서. <code>RaycastTarget=1</code> 유지로 UGUI가 클릭 intercept</li>
+  </ul>
+</section>
+
+<h2>1. 그리드 & 바이트 시맨틱</h2>
+<ul>
+  <li>월드 그리드: <code>WorldTilemapData.Columns = 2160</code>, <code>WorldTilemapData.Rows = 1080</code></li>
+  <li>타일 픽셀 크기: <code>OceanCoordConverter.TileSize = 64</code></li>
+  <li>X축 wrap (실린더 월드), Y축 clamp</li>
+  <li>타일 바이트: <code>&lt; WorldTilemapData.LandByteThreshold (50)</code> = 바다, <code>&gt;= 50</code> = 육지</li>
+  <li>threshold 소비처: <code>OceanCollision</code>, <code>OceanReachability</code>, <code>WorldTilemapData.IsLand</code>, <code>ShaderRenderer.BuildBinaryLandMask</code></li>
+</ul>
+
+<h2>2. 데이터 로딩 파이프라인 (<code>OceanSceneManager.LoadAndInit</code>)</h2>
+<div class="mermaid">
+flowchart TB
+  L1["1. 비동기 로드<br/>타일맵 bytes + wind/current + tileset + ship sprite"]
+  L2["2. OceanReachability.MarkInlandWaterAsLand<br/>(4방향 flood fill, ~300ms)"]
+  L3["3. new WorldTilemapData(cleanedBytes)"]
+  L4["4. OceanCollision(tilemap)"]
+  L5["5. cmsProvider.GetAllPortRows()"]
+  L6["6. Ship/Camera/Renderer/PortMarker wiring<br/>+ PortClicked·PathCompleted 구독<br/>+ SeedFleet → ApplyFleetMovement"]
+  L1 --> L2 --> L3 --> L4 --> L5 --> L6
+</div>
+
+<h2>3. 렌더링 — 스크린 스페이스 픽셀 쉐이더</h2>
+<p><strong>RenderTexture 없음.</strong> <code>ShaderRenderer</code> + <code>Shaders/OceanTilemap.shader</code>.</p>
+<ul>
+  <li><code>landMaskTex</code>: 2160×1080 R8 텍스처를 <code>Init</code>에서 한 번만 빌드. 육지 255, 바다 0, Y-flip. <code>wrapModeU = Repeat</code>(경도 wrap), <code>wrapModeV = Clamp</code>(극지방), Bilinear</li>
+  <li><code>display.material = tilemapMaterial</code>, <code>display.texture = tileset</code> (UGUI 자동 바인딩용 placeholder, fragment program은 무시). RawImage가 부모 캔버스 채움 (anchors <code>(0,0)-(1,1)</code>, <code>sizeDelta = Vector2.zero</code>)</li>
+  <li>매 프레임 uniform 2개만 갱신: <code>_CameraWorldPos</code> (fractional 좌상단 월드 타일) + <code>_ViewTilesSize</code>. 다른 uniform은 <code>Init</code>에서 1회 설정</li>
+  <li>Fragment shader: 각 출력 픽셀의 UV를 월드 타일 좌표로 역변환 → <code>_LandMaskTex</code> bilinear 샘플 → <code>smoothstep(0.48, 0.52, landness)</code> 안티에일리어스 코스트라인 → <code>lerp(ocean, land, landAmount)</code></li>
+  <li>Sub-pixel 스크롤은 fractional 카메라 위치에 내재 (RawImage translation 불필요)</li>
+  <li>Draw call: CPU 매 프레임 작업 0, RT 할당 0, UGUI draw call 1개</li>
+</ul>
+
+<p><code>CopyTextureRenderer</code>는 레거시 fallback (<code>Rendering/</code>). <code>IWorldRenderer</code>를 구현하지만 현재 씬에 wiring 안 됨. <code>OceanSceneManager</code>는 <code>ShaderRenderer</code>만 초기화.</p>
+
+<h2>4. 카메라 (<code>OceanCamera</code>)</h2>
+<ul>
+  <li><code>CameraWorldPos</code> = 뷰포트 좌상단의 fractional 타일 (쉐이더와 <code>OceanCoordConverter.WorldToScreen</code>이 소비)</li>
+  <li><code>SubPixelOffset</code> = 레거시. 스크린 스페이스 쉐이더는 무시. <code>ShipRenderer</code> backward compat용 populate</li>
+  <li><code>ZoomScale</code> = <code>GameConfig.minZoom</code>/<code>maxZoom</code> 기반 (기본 <code>0.05</code>/<code>4</code>, Inspector 범위 <code>[0.05..1]</code>/<code>[1..16]</code>), 스크롤 휠 제어</li>
+  <li><code>panOffset</code>로 ship 독립 카메라 드래그</li>
+  <li>클릭(press+release, &lt;5px 변위, 포인터가 UI 위 아님)이 <code>OnWorldTileClicked</code> 발화. UI 위 여부는 <code>EventSystem.IsPointerOverGameObject()</code>로 — 항구 마커 클릭은 자체 핸들러로 fall through</li>
+  <li><code>ScreenToWorld</code>/<code>WorldToScreen</code>은 역함수 — <code>CameraWorldPos</code>가 이미 sub-pixel 스크롤을 인코딩하므로 <code>WorldToScreen</code>에 <code>SubPixelOffset</code> 또 전달하지 말 것</li>
+</ul>
+
+<h2>5. Ship (<code>ShipController</code> + <code>ShipRenderer</code>)</h2>
+<ul>
+  <li>이동: 8방향 델타(<code>XDeltas</code>, <code>YDeltas</code>), 자유 연속 진행(<code>position += direction * speed * dt</code>). Pathfinder가 waypoint 간 통과 회랑의 권위자라 매 프레임 코스트 슬라이딩 없음</li>
+  <li><code>VisualHeadingDeg</code>는 명령된 8방향 델타에서 유도(<code>Atan2(xD, -yD)</code>). heading은 매 프레임 이동 크기와 독립</li>
+  <li>같은 프레임에 도달한 waypoint는 1프레임 stall 없이 진행</li>
+  <li><strong><code>PathCompleted</code> 이벤트는 정확히 1회</strong> — 마지막 waypoint 소비 시 발화. <code>hadWaypoints</code> private 플래그가 backing. <code>SetPath(null or empty)</code>는 발화 없이 플래그 리셋(취소, 완료 아님)</li>
+  <li><code>ShipRenderer</code>: 탑다운 <code>worldShips.png</code>(128×128), <code>-VisualHeadingDeg</code>로 회전(Unity Z는 CCW), 미세 사인파 흔들림</li>
+</ul>
+
+<h2>6. Pathfinding (<code>OceanPathfinder</code>)</h2>
+<ul>
+  <li><code>FindPath(start, goal, tilemap, maxExpansions = 200000, snapRadius = 20)</code></li>
+  <li>A* + 바이너리 min-heap, Euclidean heuristic, 관대한 코너컷(인접 cardinal 둘 다 land일 때만 거부 — 1-tile ship에 한쪽이 바다면 대각선 통과 OK)</li>
+  <li><code>IsNavigable</code> = single-tile 바다 체크(<code>!IsLand</code>). <code>OceanCollision.IsBlocked</code>와 일치 → A* 그래프가 ship의 1-tile 논리적 풋프린트로 실제 통과 가능</li>
+  <li><strong>Goal snapping</strong>: goal 타일이 <code>IsNavigable</code> 실패면 <code>FindNearestNavigable</code>이 최근접 navigable로 snap. snap은 <strong>seed에서의 제곱 Euclidean 거리</strong> 우선순위 큐 — 같은 Chebyshev BFS 거리의 동률은 진짜 근접도로 깨짐</li>
+  <li><code>snapRadius</code>가 search budget cap(<code>budget = radius² × 4</code>). 기본 20이 대부분 포트 처리</li>
+  <li><code>TrySnapToNavigable(pos, tilemap, out snapped, snapRadius)</code>는 호출자가 stale land position을 바다로 pull하기 위한 같은 snap 노출</li>
+  <li>X축 wrap은 A* 확장과 Euclidean heuristic 둘 다에서 처리</li>
+  <li><code>List&lt;Vector2&gt;</code> raw 1-tile-step waypoint 반환(line-of-sight 스무딩 없음 — ShipController의 8방향 stair-step 트래버스와 발산하므로) 또는 실패 시 <code>null</code></li>
+  <li>static 재사용 버퍼(<code>reusableOpen</code>, <code>reusableGScore</code> 등)로 GC 할당 회피. 메인 스레드 전용</li>
+</ul>
+
+<h2>7. 항구 마커 (<code>PortMarkerManager</code> + <code>PortMarkerClickHandler</code>)</h2>
+<ul>
+  <li>항구 리스트 소스: <code>ICmsProvider.GetAllPortRows()</code>. <code>CmsPortRow</code>가 <code>No</code>(PortNo 기본키), <code>NameSource</code>(영문), <code>PosX</code>, <code>PosY</code>, <code>SnapRadius</code>, <code>RegionNo</code> 노출</li>
+  <li><code>PortMarkerManager.Init(OceanCamera, IReadOnlyList&lt;CmsPortRow&gt;)</code>이 리스트 캐시 + <code>BuildMarkers</code> 호출</li>
+  <li><code>BuildMarkers</code>가 row당 프리팹 하나 instantiate, <code>anchorMin/Max = pivot = (0, 0)</code>, <code>PortMarkerClickHandler</code> attach 후 <code>CmsPortRow</code> + 콜백 바인딩</li>
+  <li><code>PortMarkerClickHandler</code>가 <code>IPointerClickHandler</code> 구현. 좌클릭 시 바인딩된 콜백을 <code>CmsPortRow</code>와 함께 invoke. <code>m_RaycastTarget = 1</code> 유지 — UGUI 이벤트 시스템이 클릭 intercept 후 dispatch, <code>OceanCamera.HandleInput</code>은 동일 포인터 press를 "UI 위"로 취급해 월드 클릭 suppress</li>
+  <li><code>LateUpdate</code>가 활성 마커를 <code>OceanCoordConverter.WorldToScreen</code>으로 재배치, 화면 밖은 hide</li>
+  <li>마커 <code>sizeDelta</code>는 매 프레임 <code>max(BaseMarkerSizeTiles * TileSize * zoom, MinMarkerSizePx)</code>로 재계산 — zoom 비례 스케일링 + 극단 zoom-out에서도 클릭/판독 가능</li>
+</ul>
+
+<h2>8. 클릭-투-이동 흐름</h2>
+<p>프로덕션 게임플레이 클릭은 path를 직접 mutate하지 않습니다 — 클라이언트는 <code>ReqFleetTarget(cur, goal)</code>을 서버에 보내고, <code>L2C.FleetTarget</code> 응답이 <code>FleetStore.FleetTargetUpdated</code> → <code>ApplyFleetMovement</code> → <code>FleetMovementCalculator.Calculate</code> → <code>OceanPathfinder.FindPath</code> → <code>ShipController.SetPath</code>를 구동. 클릭 진입점 둘은 <code>(cur, goal)</code> 페이로드만 빌드.</p>
+
+<h3>월드 클릭 — <code>HandleWorldClick</code></h3>
+<ol>
+  <li><code>IsManualMoveUnlocked</code>(<code>unlockmove</code> dev 콘솔 토글)로 게이팅. 프로덕션에선 바로 return</li>
+  <li><code>config.OceanOnlyCanMoveToPort</code>면 <code>FindNearestPortPosition</code>으로 goal을 최근접 포트로 snap</li>
+  <li>goal 타일이 육지면 <code>FindNearestSeaPosition</code>으로 snap</li>
+  <li><code>cur = shipController.Position</code>을 <code>OceanPathfinder.TrySnapToNavigable</code>로 방어적 snap — stale land position이 서버에 도달하지 않게</li>
+  <li><code>pendingPort</code> clear (월드 클릭은 pending 포트 진입 컨텍스트를 취소)</li>
+  <li><code>lobby.ReqFleetTarget(cur, goal)</code> — 서버가 새 target 저장 후 갱신된 Fleet row 응답</li>
+</ol>
+
+<h3>포트 클릭 — <code>HandlePortClicked(CmsPortRow)</code></h3>
+<ol>
+  <li><code>IsManualMoveUnlocked</code> 게이팅</li>
+  <li><code>pendingPort = port</code> — <code>HandleShipArrived</code>가 도착 시 포트 진입 로직 발화</li>
+  <li>ship 현재 위치에 같은 <code>TrySnapToNavigable</code> 방어적 snap</li>
+  <li><code>lobby.ReqFleetTarget(cur, port.PosX, port.PosY)</code>. Goal 사이드 snapping은 FleetTarget 응답이 계산기를 통과한 후 <code>FindPath</code> 내부에서 처리</li>
+</ol>
+
+<p>두 흐름 모두: 서버 응답이 후속 비주얼 상태를 구동. 클릭 핸들러 자체는 <code>FindPath</code>나 <code>SetPath</code>를 절대 직접 호출 안 함.</p>
+
+<h2>9. 포트 데이터 소스 (CMS <code>CmsPortTable</code>)</h2>
+<table>
+<thead><tr><th>필드</th><th>용도</th></tr></thead>
+<tbody>
+<tr><td><code>No</code> (PortNo)</td><td>기본키</td></tr>
+<tr><td><code>NameSource</code></td><td>영문 이름 (표시 + 로그)</td></tr>
+<tr><td><code>PosX</code>, <code>PosY</code></td><td>월드 타일 좌표</td></tr>
+<tr><td><code>SnapRadius</code></td><td>포트별 pathfinder snap budget. <code>≤ 0</code>이면 <code>DefaultPortSnapRadius = 20</code></td></tr>
+<tr><td><code>RegionNo</code> (FK)</td><td>Region 소속. 현재 Ocean에서 소비 안 함</td></tr>
+</tbody>
+</table>
+<p>기본 <code>snapRadius = 20</code>이 현재 테이블의 모든 포트에 충분 — <code>OceanReachability</code>가 월드를 단일 navigable 컴포넌트로 collapse하기 때문. 포트별 <code>SnapRadius</code>는 큰 budget이 필요한 미래의 inland 포트용 예약.</p>
+
+<h2>10. 에셋 경로</h2>
+<p>OceanSceneManager가 <code>IAssetLoader</code>를 통해 런타임 데이터 로드 (Addressables 그룹 <code>OceanMap</code>). 짧은 별칭 = 확장자 없는 파일명.</p>
+<ul>
+  <li><code>Content/Ocean/Data/worldTilemap.bytes</code> (addr <code>worldTilemap</code>) — raw 2160×1080 타일 바이트</li>
+  <li><code>Content/Ocean/Data/windsCurrent.bytes</code> (addr <code>windsCurrent</code>) — 바람/해류 필드. <code>config.OceanSpeedMode == WindCurrent</code>일 때 <code>WindCurrentSystem</code>이 소비</li>
+  <li><code>Content/Ocean/Art/worldTileset.png</code> (addr <code>worldTileset</code>) — 2칸 tileset (바다 + 육지), 옵션 TOD row</li>
+  <li><code>Content/Ocean/Art/worldShips.png</code> (addr <code>worldShips</code>) — 128×128 단일 탑다운 ship 스프라이트, 뱃머리 위</li>
+  <li><code>Content/Shared/Config/GameConfig.asset</code> (addr <code>GameConfig</code>, 그룹 <code>Config</code>) — <code>IOceanConfig</code> 구현</li>
+  <li><code>Content/Ocean/Art/OceanTilemap.mat</code> — <code>Shaders/OceanTilemap.shader</code> 사용 머티리얼, Inspector wired</li>
+  <li><code>Assets/Shaders/OceanTilemap.shader</code> — 스크린 스페이스 픽셀 타일 쉐이더</li>
+  <li><code>Assets/Prefabs/Ocean/PortMarker.prefab</code> — 포트 마커 UGUI 프리팹</li>
+</ul>
+
+<h2>11. 알려진 디자인 노트</h2>
+<ul>
+  <li>Ship 논리적 풋프린트는 1 타일. 스프라이트(128×128 px ≈ 2 타일)는 비주얼만 — <code>OceanCollision.IsBlocked</code>와 <code>OceanPathfinder.IsNavigable</code> 둘 다 single-tile 체크. 코스트 위 1-tile 오버랩 스프라이트는 탑다운 컨벤션으로 자연스러움</li>
+  <li>ShipController는 활성 waypoint 따라 <code>position += direction * speed * dt</code> 진행. 코스트 슬라이딩이나 매 프레임 충돌 거부 없음. Pathfinder가 회랑 권위자</li>
+  <li><code>_TodOffset</code> 쉐이더 uniform은 wired돼 있지만 <code>ShaderRenderer</code>가 현재 0으로 설정(주간만). 활성화 계획은 <code>.claude/memory/TODO.md</code> 참조</li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/OCEAN_SYSTEM.md</code></p></footer>
+</div>
+</body>
+</html>

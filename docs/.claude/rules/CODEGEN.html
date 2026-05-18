@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>CODEGEN — 코드젠 파이프라인</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>CODEGEN.md</strong></div>
+  <h1>⚙️ Codegen 파이프라인 (go/codegen/)</h1>
+  <p>YAML 스키마와 Excel을 입력받아 Go·Unity 코드를 자동 생성하는 파이프라인. <span class="badge server">SERVER</span> <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>YAML 스키마(<code>enum</code>, <code>id</code>, <code>const</code>, <code>cms_type</code>)와 Excel 디자인 데이터를 입력으로 받아 <code>FAllSchema</code>를 만들고, Go 서버용 코드(<code>go/cms/*_gen.go</code>)와 Unity 클라용 코드(<code>FS1/Assets/Scripts/Cms/*.cs</code>)를 모두 생성합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>Go <code>text/template</code> 문법 사용 (Jinja2 아님)</li>
+    <li>클라/서버 필터: <code>GetSchemaForClient()</code>, <code>GetSchemaForServer()</code>, <code>GetAll()</code></li>
+    <li>생성 파일은 모두 첫 줄에 <code>// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY</code></li>
+    <li>출력은 자동으로 CRLF로 정규화</li>
+    <li>사용 가능한 템플릿 함수: <code>upper</code>, <code>camel</code>, <code>snake</code>, <code>parseFunc</code>, <code>add</code></li>
+  </ul>
+</section>
+
+<h2>1. 데이터 흐름</h2>
+<div class="mermaid">
+flowchart TB
+  S1["YAML Schema<br/>(go/codegen/schema/)<br/>enum.yaml · id.yaml<br/>const.yaml · cms_type.yaml"]
+  S2["Excel<br/>(Design Data)"]
+  S2 -.read values.-> S1
+  S1 --> SI["schema.Init() → FAllSchema"]
+  SI --> G["cmspro.Golang()<br/>→ go/cms/*_gen.go"]
+  SI --> U["cmspro.Unity()<br/>→ FS1/Assets/Scripts/Cms/*.cs<br/>+ Tables/*.asset"]
+</div>
+
+<h2>2. 핵심 스키마 타입 (<code>schema.go</code>)</h2>
+<table>
+<thead><tr><th>타입</th><th>설명</th><th>주요 필드</th></tr></thead>
+<tbody>
+<tr><td><code>FAllSchema</code></td><td>전체 스키마 컨테이너</td><td><code>.CmsStructs</code>, <code>.EnumList</code>, <code>.ConstList</code>, <code>.IdList</code></td></tr>
+<tr><td><code>FCmsStructSchema</code></td><td>CMS 테이블 하나</td><td><code>.GetName()</code>, <code>.GetIdName()</code>, <code>.GetCSharpIdType()</code>, <code>.Fields</code>, <code>.HasFK()</code></td></tr>
+<tr><td><code>FCmsFieldSchema</code></td><td>테이블 필드 하나</td><td><code>.Name</code>, <code>.CSharpType</code>, <code>.IsFK()</code>, <code>.IsFR()</code>, <code>.IsSequence()</code>, <code>.CodeOnly</code></td></tr>
+<tr><td><code>FEnumSchema</code></td><td>Enum</td><td><code>.Name</code>, <code>.Elems</code>, <code>.GenInvalid</code></td></tr>
+<tr><td><code>FConstSchema</code></td><td>상수 그룹</td><td><code>.Name</code>, <code>.CSharpType</code>, <code>.CSharpLiteralSuffix</code>, <code>.Elems</code></td></tr>
+<tr><td><code>FIdSchema</code></td><td>엔티티 ID 타입</td><td><code>.Name</code>, <code>.CSharpType</code>, <code>.Arithmetic</code></td></tr>
+</tbody>
+</table>
+
+<h2>3. 클라/서버 필터링</h2>
+<ul>
+  <li><code>schema.GetSchemaForClient()</code> — <code>Export="client"</code> 또는 <code>"all"</code> 필드만</li>
+  <li><code>schema.GetSchemaForServer()</code> — <code>Export="server"</code> 또는 <code>"all"</code> 필드만</li>
+  <li><code>schema.GetAll()</code> — 필터 없음, 모든 필드</li>
+</ul>
+
+<h2>4. Unity C# 생성 (<code>cmspro/unity.go</code>)</h2>
+<pre><code>func Unity() error {
+    tmpl := template.New("master").Funcs(funcMap)
+
+    // 전체 스키마 받는 파일들
+    runUnityTemplate(tmpl, "cms_gen_cs.tmpl", "Cms.cs", schema.GetSchemaForClient())
+    runUnityTemplate(tmpl, "cmstype_gen_cs.tmpl", "CmsType.cs", ...)
+    runUnityTemplate(tmpl, "const_gen_cs.tmpl", "Const.cs", ...)
+    runUnityTemplate(tmpl, "id_gen_cs.tmpl", "Id.cs", ...)
+    runUnityTemplate(tmpl, "enum_gen_cs.tmpl", "Enum.cs", ...)
+    runUnityTemplate(tmpl, "cms_provider_gen_cs.tmpl", "CmsProvider.cs", ...)
+
+    // 테이블별 파일
+    for _, structInfo := range schema.GetAll().CmsStructs {
+        runUnityTemplate(tmpl, "cms_table_gen_cs.tmpl",
+            "Cms" + structInfo.GetName() + "Table.cs", structInfo)
+    }
+
+    // 에디터 스크립트
+    runUnityEditorTemplate(tmpl, "cms_importer_gen_cs_complete.tmpl",
+        "CmsScriptableObjectImporter.cs")
+}</code></pre>
+
+<h3>3개의 실행 함수</h3>
+<table>
+<thead><tr><th>함수</th><th>출력 경로</th><th>data</th></tr></thead>
+<tbody>
+<tr><td><code>runUnityTemplate()</code></td><td><code>gUnityDestPath/</code> = <code>FS1/Assets/Scripts/Cms/</code></td><td>직접 지정</td></tr>
+<tr><td><code>runUnityTableTemplate()</code></td><td><code>gUnityDestPath/</code></td><td><code>*FCmsStructSchema</code></td></tr>
+<tr><td><code>runUnityEditorTemplate()</code></td><td><code>{parent(gUnityDestPath)}/Editor/Cms/</code></td><td><code>GetSchemaForClient()</code></td></tr>
+</tbody>
+</table>
+
+<h3>템플릿 함수 (funcMap)</h3>
+<table>
+<thead><tr><th>함수</th><th>목적</th><th>예</th></tr></thead>
+<tbody>
+<tr><td><code>upper</code></td><td>PascalCase</td><td><code>item</code> → <code>Item</code></td></tr>
+<tr><td><code>camel</code></td><td>camelCase</td><td><code>item</code> → <code>item</code></td></tr>
+<tr><td><code>snake</code></td><td>snake_case</td><td><code>ItemNo</code> → <code>item_no</code></td></tr>
+<tr><td><code>parseFunc</code></td><td>C# parse 함수명</td><td><code>int</code> → <code>ParseInt</code>, <code>EItemType</code> → <code>ParseEnum&lt;EItemType&gt;</code></td></tr>
+<tr><td><code>add</code></td><td>정수 덧셈</td><td><code>add 1 2</code> → <code>3</code></td></tr>
+</tbody>
+</table>
+
+<h2>5. 템플릿 → 출력 매핑</h2>
+<table>
+<thead><tr><th>템플릿</th><th>출력</th><th>data</th><th>내용</th></tr></thead>
+<tbody>
+<tr><td><code>cms_gen_cs.tmpl</code></td><td><code>Cms.cs</code></td><td>Full</td><td>Row 클래스 + <code>CmsManager</code> (런타임 <code>InitializeAsync</code> + 에디터 <code>Initialize</code>)</td></tr>
+<tr><td><code>cmstype_gen_cs.tmpl</code></td><td><code>CmsType.cs</code></td><td>Full</td><td>타입 안전 ID 구조체</td></tr>
+<tr><td><code>cms_table_gen_cs.tmpl</code></td><td><code>Cms{Name}Table.cs</code></td><td>Per struct</td><td>ScriptableObject 테이블</td></tr>
+<tr><td><code>const_gen_cs.tmpl</code></td><td><code>Const.cs</code></td><td>Full</td><td>상수</td></tr>
+<tr><td><code>id_gen_cs.tmpl</code></td><td><code>Id.cs</code></td><td>Full</td><td>엔티티 ID (AccountId, FacilityId 등)</td></tr>
+<tr><td><code>enum_gen_cs.tmpl</code></td><td><code>Enum.cs</code></td><td>Full</td><td>Enum + Extensions</td></tr>
+<tr><td><code>cms_provider_gen_cs.tmpl</code></td><td><code>CmsProvider.cs</code></td><td>Full</td><td><code>ICmsProvider</code> + <code>CmsProvider</code> (DI wrapper)</td></tr>
+<tr><td><code>cms_importer_gen_cs_complete.tmpl</code></td><td>Editor/Cms/CmsScriptableObjectImporter.cs</td><td>Full</td><td>CSV→ScriptableObject importer</td></tr>
+<tr><td><code>cms_batchmode_verifier_gen_cs.tmpl</code></td><td>Editor/Cms/CmsBatchModeVerifier.cs</td><td>Full</td><td>배치 모드 검증</td></tr>
+<tr><td><code>cms_batchmode_testrunner_gen_cs.tmpl</code></td><td>Editor/Cms/CmsBatchModeTestRunner.cs</td><td>Full</td><td>배치 모드 테스트 러너</td></tr>
+<tr><td><code>cms_importer_test_gen_cs.tmpl</code></td><td>Editor/Cms/CmsScriptableObjectImporterTest.cs</td><td>Full</td><td>Importer 통합 테스트</td></tr>
+<tr><td><code>cms_test_asset_loading_gen_cs.tmpl</code></td><td>Editor/Cms/TestAssetLoading.cs</td><td>Full</td><td>에셋 로딩 진단</td></tr>
+<tr><td><code>cms_run_tests_gen_cs.tmpl</code></td><td>Editor/Cms/RunCmsTests.cs</td><td>Full</td><td>에디터 메뉴 테스트 스위트</td></tr>
+<tr><td><code>cms_locgather_gen_cs.tmpl</code></td><td>Editor/Cms/CmsLocalizationGather.cs</td><td>Full</td><td>CMS text → Unity Localization 테이블</td></tr>
+</tbody>
+</table>
+
+<h2>6. 에셋 위치와 로딩</h2>
+<ul>
+  <li><code>cmspro/unity_asset.go</code>가 <code>{gUnityDestPath}/Tables/</code> 디렉터리를 만들어 ScriptableObject <code>.asset</code>을 배치 (<code>Resources/</code> 바깥 — 빌드에 자동 번들 안 됨, Addressables로만 접근)</li>
+  <li>생성된 <code>Cms.cs</code>는 두 경로를 모두 노출:
+    <ul>
+      <li><strong>런타임</strong>: <code>await CmsManager.InitializeAsync(IAssetLoader, CancellationToken)</code> — 모든 테이블에 대해 <code>UniTask.WhenAll</code>로 <code>IAssetLoader.LoadCachedAsync&lt;T&gt;("Cms{Name}Table")</code> 병렬 호출. Addressables 짧은 별칭(<code>CmsCrewTable</code> 등)이 <code>Cms</code> 그룹을 통해 resolve</li>
+      <li><strong>에디터</strong> (<code>#if UNITY_EDITOR</code>): <code>CmsManager.Initialize()</code> — <code>AssetDatabase.LoadAssetAtPath</code>를 직접 호출. <code>RunCmsTests.cs</code>, <code>CmsBatchModeTestRunner.cs</code> 등에서 사용</li>
+    </ul>
+  </li>
+</ul>
+
+<h2>7. Codegen 실행</h2>
+<pre><code>cd go/codegen
+./codegen.exe -target=cms -output=unity      # CMS Unity만
+./codegen.exe -target=cms -output=all        # CMS Go + Unity
+./codegen.exe -target=proto -output=all      # 프로토콜만
+./codegen.exe                                # 전체 (target=all, output=all)</code></pre>
+<p><code>unity_asset.go</code> 등 <code>.go</code> 파일 변경 후엔 먼저 <code>go build -o codegen.exe .</code>.</p>
+
+<h2>8. 새 생성 파일 추가하기</h2>
+<ol>
+  <li><code>go/codegen/cmspro/</code>에 <code>.tmpl</code> 파일 생성</li>
+  <li><code>unity.go</code>의 <code>Unity()</code>에 <code>runUnityTemplate()</code> 또는 <code>runUnityEditorTemplate()</code> 호출 추가</li>
+  <li><code>go build -o codegen.exe .</code> 후 코드젠 실행</li>
+  <li><code>unity-cli console --type error</code>로 Unity 컴파일 검증</li>
+</ol>
+
+<h2>9. 템플릿 작성 규칙</h2>
+<ul>
+  <li>Go <code>text/template</code> 문법 (Jinja2 아님)</li>
+  <li>테이블 순회: <code>{{range $name, $info := .CmsStructs}}</code></li>
+  <li>Row 필드 순회 시 <code>IsFR</code>, <code>CodeOnly</code> 스킵</li>
+  <li>타입 안전 ID 이름: <code>{{upper (printf "%s_%s" $name $info.GetIdName)}}</code></li>
+  <li>C# 타입은 <code>.CSharpType</code> 사용 (<code>.Type</code> X)</li>
+  <li>출력은 자동으로 CRLF로 정규화</li>
+  <li>사용 가능한 함수: <code>upper</code>, <code>camel</code>, <code>snake</code>, <code>parseFunc</code>, <code>add</code></li>
+</ul>
+
+<h2>10. Config 경로 (<code>config.yaml</code>)</h2>
+<ul>
+  <li><code>cms.golangDestPath</code> — Go 생성 출력 경로 (<code>go/cms</code>)</li>
+  <li><code>cms.unityDestPath</code> — Unity 생성 출력 경로 (<code>FS1/Assets/Scripts/Cms</code>)</li>
+  <li><code>cms.sourcePath</code> — Excel 소스 경로 (<code>fs1_design_docs/excel</code>)</li>
+</ul>
+
+<h2>11. 생성 파일 — 수동 편집 금지</h2>
+<p>모두 첫 줄에 <code>// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY</code>. 수정하려면 소스 스키마/템플릿을 편집하고 코드젠 재실행.</p>
+<ul>
+  <li><code>FS1/Assets/Scripts/Network/*_gen.cs</code> (C2L, L2C, C2E, E2C, C2P, P2C, C2Pf, Pf2C, Co, Error)</li>
+  <li><code>FS1/Assets/Scripts/Cms/{Cms,Const,Enum,Id,CmsType,CmsProvider}.cs</code> 및 <code>Cms{Name}Table.cs</code></li>
+  <li><code>FS1/Assets/Scripts/Editor/Cms/Cms*.cs</code> (importer / verifier / test runner / locgather)</li>
+  <li><code>go/cms/*_gen.go</code>, <code>go/proto/**/*.go</code></li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/CODEGEN.md</code></p></footer>
+</div>
+</body>
+</html>

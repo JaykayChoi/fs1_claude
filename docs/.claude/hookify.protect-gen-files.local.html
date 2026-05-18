@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>hookify.protect-gen-files — 자동 생성 파일 쓰기 차단</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>hookify.protect-gen-files.local.md</strong></div>
+  <h1>🔒 hookify.protect-gen-files — 자동 생성 파일 쓰기 차단</h1>
+  <p><code>*_gen.go</code>와 <code>cms/data/*.csv</code>의 Edit/Write/MultiEdit 차단. <span class="badge danger">BLOCK</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>자동 생성 파일은 직접 편집하지 않습니다. 결과를 바꾸려면 <strong>스키마/템플릿</strong>(Go 코드젠) 또는 <strong>Excel</strong>(CMS data)을 수정 후 재생성합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>이벤트: <code>file</code> (Edit / Write / MultiEdit 도구)</li>
+    <li>패턴: <code>_gen.go$ | cms/data/.+\.csv$</code></li>
+    <li><code>*_gen.go</code> → codegen 스키마/템플릿 수정 후 재생성</li>
+    <li><code>cms/data/*.csv</code> → Excel 수정 후 cmstool로 재생성</li>
+    <li>이슈는 사용자에게 설명하고 결정 대기</li>
+  </ul>
+</section>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 차단</div>
+  <p>자동 생성 파일은 직접 수정 불가. 발견 시 사용자에게 이슈 설명 후 결정 대기.</p>
+</div>
+
+<footer class="page-footer"><p>원본: <code>.claude/hookify.protect-gen-files.local.md</code></p></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>hookify.protect-reference — reference/ 쓰기 차단</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>hookify.protect-reference.local.md</strong></div>
+  <h1>🔒 hookify.protect-reference — reference/ 편집 차단</h1>
+  <p><code>reference/</code> 내 파일의 Edit/MultiEdit 차단. <span class="badge danger">BLOCK</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>reference/</code>는 읽기 전용 아카이브 폴더. 내부 파일 수정 불가. 새 파일 생성은 허용. 변경이 필요하면 현재 프로젝트 파일에서 작업.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>이벤트: <code>file</code> (Edit/MultiEdit) — Write는 패턴에 미포함 (새 파일 생성 허용)</li>
+    <li>패턴: <code>reference[/\\]</code></li>
+    <li>변경하려면 현재 프로젝트 파일에서 작업</li>
+  </ul>
+</section>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 보호 영역</div>
+  <p><code>reference/</code> 내 기존 파일은 수정 불가. 신규 생성만 허용.</p>
+</div>
+
+<footer class="page-footer"><p>원본: <code>.claude/hookify.protect-reference.local.md</code></p></footer>
+</div>
+</body>
+</html>

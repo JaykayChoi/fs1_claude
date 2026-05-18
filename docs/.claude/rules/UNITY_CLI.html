@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>UNITY_CLI — Unity CLI 사용</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>UNITY_CLI.md</strong></div>
+  <h1>🛠️ Unity CLI 사용</h1>
+  <p>Unity 변경 사항을 소스 읽기만이 아니라 에디터를 통해 검증. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>unity-cli</code>가 설치·구성됨. Unity 코드/자산 변경 후엔 <code>refresh --compile</code> + <code>console</code> 에러 체크가 완료 보고 전 필수. 런타임 동작·DI·UI 바인딩에 영향 있으면 Play 모드 검증.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>변경 후 워크플로: <code>status</code> → <code>refresh --compile</code> → <code>console --type error,warning</code></li>
+    <li>Inspector wiring·씬 편집·컴포넌트 셋업은 사용자에게 묻지 말고 <code>unity-cli</code>로 직접</li>
+    <li>YAML 자산(<code>.prefab</code>/<code>.unity</code>/<code>.asset</code>/<code>.mat</code>) 텍스트 편집 후 <code>reserialize</code></li>
+    <li><code>exec</code>는 빠른 inspection만, 영구 로직은 소스 파일 편집</li>
+  </ul>
+</section>
+
+<h2>1. 기본 워크플로</h2>
+<p>Unity 코드/자산 변경 후:</p>
+<pre><code>unity-cli status
+unity-cli editor refresh --compile
+unity-cli console --type error,warning --stacktrace user</code></pre>
+<p>에러 보이면 수정 후 반복.</p>
+
+<h2>2. 자주 쓰는 명령</h2>
+<pre><code>unity-cli status                                              # Unity 연결 확인
+unity-cli editor refresh                                      # 자산 refresh
+unity-cli editor refresh --compile                            # refresh + C# 컴파일
+unity-cli console --type error,warning --stacktrace user      # 콘솔 읽기
+unity-cli test                                                # EditMode 테스트
+unity-cli test --mode PlayMode                                # PlayMode 테스트
+unity-cli editor play --wait                                  # Play 모드 진입 + 대기
+unity-cli editor stop                                         # Play 모드 종료</code></pre>
+
+<h2>3. 런타임 검증</h2>
+<p>씬 로드·MonoBehaviour 라이프사이클·DI·UI 바인딩·애니메이션·물리·게임플레이 로직에 영향 있으면 Play 모드 검증:</p>
+<pre><code>unity-cli editor play --wait
+unity-cli console --type error,warning,log --stacktrace user
+unity-cli editor stop</code></pre>
+
+<h2>4. Unity C# 스니펫 실행</h2>
+<p><code>exec</code>는 빠른 inspection 전용.</p>
+<pre><code>unity-cli exec "return UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().name;"</code></pre>
+
+<p>복잡한 스니펫은 stdin pipe:</p>
+<pre><code>echo 'Debug.Log("check"); return null;' | unity-cli exec</code></pre>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ 사용 제한</div>
+  <p><code>exec</code>를 영구 프로젝트 로직으로 쓰지 말 것. 소스 파일을 정상 편집하세요.</p>
+</div>
+
+<h2>5. Unity YAML 자산 reserialize</h2>
+<p><code>.prefab</code> / <code>.unity</code> / <code>.asset</code> / <code>.mat</code>을 텍스트로 편집했다면:</p>
+<pre><code>unity-cli reserialize &lt;asset-path&gt;
+unity-cli editor refresh
+unity-cli console --type error,warning --stacktrace user</code></pre>
+
+<h2>6. 커스텀 도구</h2>
+<pre><code>unity-cli list                                # 빌트인 + 프로젝트 도구 나열
+unity-cli my_custom_tool                      # 커스텀 도구 실행
+unity-cli my_custom_tool --params '{"k":"v"}' # 파라미터 함께 실행</code></pre>
+
+<h2>7. 규칙</h2>
+<ul>
+  <li>Unity 명령에 의존하기 전 항상 <code>unity-cli status</code> 확인</li>
+  <li>코드 변경 후: refresh + 콘솔 에러 체크가 완료 보고 전 필수</li>
+  <li>Unity Editor 작업(Inspector wiring, 씬 편집, 컴포넌트 셋업, GUID 변경)은 <code>unity-cli</code>로 직접 — 사용자에게 수동으로 요청 X</li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/UNITY_CLI.md</code></p></footer>
+</div>
+</body>
+</html>

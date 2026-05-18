@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>hookify.protect-design-docs-delete — 디자인 docs 삭제 차단</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>hookify.protect-design-docs-delete.local.md</strong></div>
+  <h1>🔒 hookify.protect-design-docs-delete — 디자인 문서 삭제 차단</h1>
+  <p>Bash/PowerShell에서 <code>fs1_design_docs/</code> 내 파일 삭제 차단. <span class="badge danger">BLOCK</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>fs1_design_docs/</code>는 git 서브모듈. 직접 삭제는 서브모듈 충돌을 일으킵니다. 사용자에게 직접 삭제 요청.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>이벤트: <code>bash</code> (Bash/PowerShell)</li>
+    <li>패턴: <code>(rm|Remove-Item|del|rmdir|rd)\b.*fs1_design_docs[/\\]</code></li>
+  </ul>
+</section>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 서브모듈 충돌 방지</div>
+  <p>직접 삭제 금지. 사용자에게 위임.</p>
+</div>
+
+<footer class="page-footer"><p>원본: <code>.claude/hookify.protect-design-docs-delete.local.md</code></p></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>mysql_schema — 최종 MySQL 스키마</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / go / <strong>mysql_schema.md</strong></div>
+  <h1>🗄️ MySQL 스키마</h1>
+  <p><code>go/mig/migrations/</code> 마이그레이션 누적 후 최종 스키마. <span class="badge server">SERVER</span></p>
+  <p><small>마지막 적용 마이그레이션: <code>20260517012634-add-last-lobbyd-pushd-columns-to-users.sql</code></small></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>12개 테이블: 인증(accounts/users/guests/apple_accounts/google_accounts/nicknames) + 서버(servers) + 게임 데이터(vaults/items/facilities/crews/fleets). <code>accounts</code>가 계정, <code>users</code>가 서버별 캐릭터. 인벤토리는 <code>vaults</code>(스택가능 통화)와 <code>items</code>(개별 장비)로 분리.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>1 account → N users (서버별)</li>
+    <li><code>users.last_lobbyd_id</code>/<code>last_pushd_id</code>로 세션 추적</li>
+    <li>vaults: 통화·스택 가능 아이템 (gold·gems 등)</li>
+    <li>items: 개별 장비 (level + opt JSON)</li>
+    <li>facilities: <code>opt JSON</code> + 생산 상태·crew·position</li>
+    <li>fleets: 유저당 fleet 슬롯별 월드 위치</li>
+  </ul>
+</section>
+
+<h2>관계 다이어그램</h2>
+<div class="mermaid">
+flowchart LR
+  A[accounts] -->|1:N| U[users]
+  U -->|N:1| S[servers]
+  AA[apple_accounts] --> A
+  GA[google_accounts] --> A
+  GU[guests device_id] --> A
+  U --> N[nicknames]
+  U --> V[vaults]
+  U --> I[items]
+  U --> F[facilities]
+  U --> C[crews]
+  U --> FL[fleets]
+  F --> C
+</div>
+
+<h2>accounts</h2>
+<p>계정 정보. 로그인 인증(dev/apple/google/email)과 ban 상태 관리.</p>
+<pre><code>CREATE TABLE `accounts` (
+    `account_id` INT NOT NULL,
+    `account_type` INT NOT NULL DEFAULT '0',
+    `ban_status` INT NOT NULL DEFAULT '0',
+    `ban_reason` VARCHAR(80) NULL DEFAULT NULL,
+    `ban_start_dt` DATETIME NULL,
+    `ban_end_dt` DATETIME NULL,
+    `dev_account` VARCHAR(48) NULL,
+    `dev_password` VARCHAR(60) NULL,
+    `apple_id` VARCHAR(80) NULL,
+    `google_id` VARCHAR(80) NULL,
+    `email` VARCHAR(80) NULL,
+    `created_device_id` BINARY(16) NOT NULL,
+    `last_login_server_id` INT NOT NULL DEFAULT '0',
+    `created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
+    `created_platform` VARCHAR(16) NOT NULL DEFAULT 'NA',
+    `last_login_dt` DATETIME NULL,
+    `last_login_device_id` BINARY(16) NULL,
+    `last_login_platform` VARCHAR(16) NOT NULL DEFAULT 'NA',
+    `last_logout_dt` DATETIME NULL,
+    `acc_play_time_sec` INT NOT NULL DEFAULT '0',
+    `deleted_dt` DATETIME NULL,
+  PRIMARY KEY (`account_id`),
+  UNIQUE KEY `dev_account` (`dev_account`)
+);</code></pre>
+
+<h2>users</h2>
+<p>유저 정보. 한 account가 여러 서버에 user를 가질 수 있음.</p>
+<pre><code>CREATE TABLE `users` (
+    `user_id` INT NOT NULL AUTO_INCREMENT,
+    `account_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `server_flag` TINYINT NOT NULL DEFAULT '0',
+    `ban_status` INT NOT NULL DEFAULT '0',
+    `homestead_expansion_count` INT NOT NULL DEFAULT '0',
+    `last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `last_logout_dt` DATETIME NULL,
+    `last_lobbyd_id` INT NOT NULL DEFAULT '0',
+    `last_pushd_id` INT NOT NULL DEFAULT '0',
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`),
+    UNIQUE INDEX `idx_users_account_id_server_id` (`account_id`, `server_id`),
+    INDEX `idx_users_last_lobbyd_id` (`last_lobbyd_id`),
+    INDEX `idx_users_last_pushd_id` (`last_pushd_id`)
+);</code></pre>
+
+<h2>servers</h2>
+<p>서버 리스트. 클러스터별 서버 관리.</p>
+<pre><code>CREATE TABLE `servers` (
+  `server_id` INT NOT NULL,
+  `cluster_id` INT NOT NULL,
+  `population` INT NOT NULL DEFAULT '0',
+  `created_dt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP(),
+  `updated_dt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP(),
+  PRIMARY KEY (`server_id`)
+);</code></pre>
+
+<h2>vaults</h2>
+<p>통화·스택 가능 아이템 (gold·gem 등) 저장.</p>
+<pre><code>CREATE TABLE `vaults` (
+    `user_id` INT NOT NULL,
+    `item_id` BIGINT NOT NULL DEFAULT '0',
+    `item_no` INT NOT NULL,
+    `amount` BIGINT NOT NULL DEFAULT '0',
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `item_id`),
+    INDEX `idx_vaults_item_no` (`item_no`)
+);</code></pre>
+
+<h2>items</h2>
+<p>장비·고유 아이템. 유저당 level + opt JSON.</p>
+<pre><code>CREATE TABLE `items` (
+    `user_id` INT NOT NULL,
+    `item_id` BIGINT NOT NULL DEFAULT '0',
+    `item_no` INT NOT NULL,
+    `amount` BIGINT NOT NULL DEFAULT '0',
+    `lv` INT NOT NULL DEFAULT '0',
+    `opt` JSON NOT NULL,
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `item_id`),
+    INDEX `idx_items_item_no` (`item_no`)
+);</code></pre>
+
+<h2>nicknames</h2>
+<p>유저 닉네임과 chat profile. 유저당 1개.</p>
+<pre><code>CREATE TABLE `nicknames` (
+    `user_id` INT UNSIGNED NOT NULL,
+    `nickname` VARCHAR(24) NOT NULL,
+    `nickname_change_count` INT NOT NULL DEFAULT '0',
+    `chat_profile_image_no` INT NOT NULL DEFAULT '0',
+    `created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
+    `updated_dt` DATETIME NULL,
+    PRIMARY KEY (`user_id`),
+    UNIQUE KEY `nickname` (`nickname`)
+);</code></pre>
+
+<h2>apple_accounts / google_accounts</h2>
+<p>외부 로그인 매핑.</p>
+<pre><code>CREATE TABLE `apple_accounts` (
+    `apple_id` VARCHAR(255) NOT NULL,
+    `account_id` INT NOT NULL,
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`apple_id`)
+);
+
+CREATE TABLE `google_accounts` (
+    `google_id` VARCHAR(255) NOT NULL,
+    `account_id` INT NOT NULL,
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`google_id`)
+);</code></pre>
+
+<h2>guests</h2>
+<p>게스트 로그인 매핑. 디바이스 ID → account.</p>
+<pre><code>CREATE TABLE `guests` (
+    `device_id` BINARY(16) NOT NULL,
+    `account_id` INT NOT NULL,
+    PRIMARY KEY (`device_id`)
+);</code></pre>
+
+<h2>facilities</h2>
+<p>섬 시설. 생산 정보·crew 배정·position·옵션 JSON.</p>
+<pre><code>CREATE TABLE `facilities` (
+    `user_id` INT NOT NULL,
+    `facility_id` BIGINT NOT NULL DEFAULT '0',
+    `facility_no` INT NOT NULL,
+    `state` TINYINT NOT NULL DEFAULT '0',
+    `producing_Item_no` INT NOT NULL DEFAULT '0',
+    `produced_count` INT NOT NULL DEFAULT '0',
+    `producing_start_dt` DATETIME NULL,
+    `assigned_crew_no` INT NOT NULL DEFAULT '0',
+    `pos_x` INT NOT NULL DEFAULT '0',
+    `pos_y` INT NOT NULL DEFAULT '0',
+    `opt` JSON NOT NULL,
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `facility_id`),
+    INDEX `idx_facilities_facility_no` (`facility_no`)
+);</code></pre>
+
+<h2>crews</h2>
+<p>유저가 소유한 crew. facility에 배정 가능.</p>
+<pre><code>CREATE TABLE `crews` (
+    `user_id` INT NOT NULL,
+    `crew_no` INT NOT NULL,
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `crew_no`)
+);</code></pre>
+
+<h2>fleets</h2>
+<p>유저당 fleet. 슬롯별 월드 위치.</p>
+<pre><code>CREATE TABLE `fleets` (
+    `user_id` INT NOT NULL,
+    `fleet_idx` INT NOT NULL,
+    `pos_x` INT NOT NULL DEFAULT 0,
+    `pos_y` INT NOT NULL DEFAULT 0,
+    `target_pos_x` INT NOT NULL DEFAULT 0,
+    `target_pos_y` INT NOT NULL DEFAULT 0,
+    `move_start_dt` DATETIME NULL,
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `fleet_idx`)
+);</code></pre>
+
+<h2>관계</h2>
+<ul>
+  <li><code>users.account_id</code> → <code>accounts.account_id</code> (1:N, 한 account가 여러 server user)</li>
+  <li><code>users.server_id</code> → <code>servers.server_id</code> (N:1)</li>
+  <li><code>vaults.user_id</code>·<code>items.user_id</code>·<code>nicknames.user_id</code>·<code>facilities.user_id</code>·<code>crews.user_id</code>·<code>fleets.user_id</code> → <code>users.user_id</code></li>
+  <li><code>apple_accounts.account_id</code>·<code>google_accounts.account_id</code>·<code>guests.account_id</code> → <code>accounts.account_id</code></li>
+  <li><code>facilities.assigned_crew_no</code> → <code>crews.crew_no</code></li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>go/mysql_schema.md</code></p></footer>
+</div>
+</body>
+</html>

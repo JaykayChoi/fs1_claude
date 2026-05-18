@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>game_concept — FS1 게임 컨셉</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>game_concept.md</strong></div>
+  <h1>🎮 FS1 게임 컨셉</h1>
+  <p>장르·핵심 시스템·세계관 요약. 상세는 <code>fs1_design_docs/01. Concept/Concept.md</code>.</p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><strong>방치형 자동화 산업 마을 경영 시뮬레이션</strong>. 2D QuarterView 아이소메트릭 그리드 + 탑다운 바다 씬. 3단계 생산 체인, 컨베이어 물류, 24/7 무정지 방치 생산, 섬 점진 해금.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>참고 게임: Arknights: Endfield, EverTown, Hay Day, Factorio</li>
+    <li>HomesteadScene: 2D QuarterView 아이소 (cellSize 1×0.5×1)</li>
+    <li>OceanScene: 탑다운 (2160×1080, screen-space 픽셀 쉐이더)</li>
+    <li>제한 스킬 트리 → 강제 특화 → P2P 거래 촉진</li>
+    <li>세계관: AGI 혁명 + 화산 연쇄 분화 + 빙하기 이후 폴리네시안 섬</li>
+  </ul>
+</section>
+
+<h2>기본 정보</h2>
+<ul>
+  <li><strong>장르</strong>: 방치형 자동화 산업 마을 경영 시뮬레이션</li>
+  <li><strong>플랫폼</strong>: 모바일 / PC</li>
+  <li><strong>그래픽</strong>:
+    <ul>
+      <li>HomesteadScene — 2D QuarterView 아이소메트릭 그리드(cellSize 1×0.5×1, 다이아몬드 레이아웃) + 아이소메트릭 합성 스프라이트 (열대 storybook 스타일)</li>
+      <li>OceanScene — 탑다운 항공 뷰 (스크린 스페이스 픽셀 쉐이더)</li>
+    </ul>
+  </li>
+  <li><strong>참고 게임</strong>: Arknights: Endfield, EverTown, Hay Day, Factorio</li>
+</ul>
+
+<h2>핵심 시스템</h2>
+
+<h3>자동화 산업 (핵심)</h3>
+<ul>
+  <li>3단계 생산 체인: 원자재 → 가공 → 완성품</li>
+  <li>컨베이어 벨트 + 수송 파이프 물류</li>
+  <li>전력 그리드 (풍차/물레방아/증기 발전기)</li>
+  <li>24/7 방치 생산</li>
+</ul>
+
+<h3>섬 해금 시스템</h3>
+<ul>
+  <li>순차 해금: 해안 평원 → 정글 → 초원 → 암석 지형</li>
+  <li>존마다 다른 자원·시설</li>
+</ul>
+
+<h3>경제 시스템</h3>
+<ul>
+  <li>제한 스킬 트리 (강제 특화 → 플레이어 간 거래 유도)</li>
+  <li>마켓플레이스 (P2P 거래)</li>
+  <li>무역 콘텐츠 (NPC 상선 배달, 미래 해상 무역 확장)</li>
+</ul>
+
+<h3>캐릭터 시스템</h3>
+<ul>
+  <li>인간 캐릭터 (시나리오 진행으로 무료 해금)</li>
+  <li>패시브 스킬 + 스탯, 생산 시설 배치용</li>
+  <li>SD 2.5~3등신 2D Spine 애니메이션</li>
+</ul>
+
+<h3>소셜</h3>
+<ul>
+  <li>협동 배송, 친구 마을 방문</li>
+  <li>시즌 축제 "Grand Artisan Championship" (품질 경쟁)</li>
+</ul>
+
+<h2>세계관</h2>
+<ul>
+  <li>AGI 혁명 + 화산 연쇄 분화 + 빙하기 이후의 포스트 디스토피아</li>
+  <li>폴리네시안 섬 배경</li>
+  <li>다중 스레드 내러티브 (반전/성장/관계/미스터리)</li>
+</ul>
+
+<h2>기술 디자인</h2>
+<ul>
+  <li>HomesteadScene: 2D QuarterView 아이소 그리드, Y-Sort 깊이. 건물·캐릭터 스프라이트는 QuarterView 3/4 perspective (지붕 + 전면 벽 가시)</li>
+  <li>OceanScene: 탑다운 항공 뷰, 사각 그리드 (2160×1080), 스크린 스페이스 픽셀 쉐이더</li>
+  <li>물류 아이템: 타일 중심 점 사이 그리드 이동 + 시각 보간</li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>.claude/memory/game_concept.md</code></p></footer>
+</div>
+</body>
+</html>

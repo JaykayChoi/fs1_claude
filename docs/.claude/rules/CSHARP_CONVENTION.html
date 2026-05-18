@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>CSHARP_CONVENTION — Unity C# 코딩 컨벤션</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>CSHARP_CONVENTION.md</strong></div>
+  <h1>🎨 Unity C# 코딩 컨벤션</h1>
+  <p>네이밍·포맷·클래스 구조·var 사용·UI Toolkit BEM 등 전체 C# 코드의 표준. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>FS1의 모든 C# 코드(<code>.cs</code>, <code>.csx</code>, <code>.uxml</code>, <code>.uss</code>)가 따라야 하는 표준. PascalCase / camelCase / Allman 중괄호 / 4 spaces / 100자 줄 / 명시적 접근자 / file-scoped namespace 금지(C# 9.0) 등.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>4 spaces 들여쓰기, 최대 100자, Allman 중괄호 (개행 후 시작)</li>
+    <li>단일 라인 블록에도 중괄호 생략 금지</li>
+    <li><code>#region</code> 금지 — 필요하면 클래스를 쪼개라</li>
+    <li><code>var</code>은 우변에서 타입이 명확할 때만 (<code>new</code>, 캐스트, 리터럴)</li>
+    <li>file-scoped <code>namespace X;</code> 금지 (Unity는 C# 9.0)</li>
+    <li>UI Toolkit UXML/USS는 BEM kebab-case: <code>block__element--modifier</code></li>
+  </ul>
+</section>
+
+<h2>1. 네이밍</h2>
+
+<table>
+<thead><tr><th>요소</th><th>표기</th><th>예</th></tr></thead>
+<tbody>
+<tr><td>네임스페이스</td><td>PascalCase</td><td><code>MyGame.GameFlow</code></td></tr>
+<tr><td>클래스 / 구조체</td><td>PascalCase</td><td><code>PlayerController</code></td></tr>
+<tr><td>인터페이스</td><td>I + PascalCase</td><td><code>IDamageable</code></td></tr>
+<tr><td>메서드</td><td>PascalCase</td><td><code>GetDirection()</code></td></tr>
+<tr><td>public 필드</td><td>PascalCase</td><td><code>MaxHealth</code></td></tr>
+<tr><td>private / protected 필드</td><td>camelCase (접두사 없음)</td><td><code>currentHealth</code></td></tr>
+<tr><td>static 필드</td><td>PascalCase</td><td><code>SharedInstance</code></td></tr>
+<tr><td>const</td><td>PascalCase</td><td><code>MaxItems</code></td></tr>
+<tr><td>프로퍼티</td><td>PascalCase</td><td><code>IsAlive</code></td></tr>
+<tr><td>이벤트</td><td>PascalCase 동사구</td><td><code>DoorOpened</code></td></tr>
+<tr><td>Enum 타입</td><td>PascalCase 단수형</td><td><code>WeaponType</code></td></tr>
+<tr><td>Enum 값</td><td>PascalCase</td><td><code>RocketLauncher</code></td></tr>
+<tr><td><code>[Flags]</code> Enum 타입</td><td>PascalCase 복수형</td><td><code>AttackModes</code></td></tr>
+<tr><td>로컬 변수</td><td>camelCase</td><td><code>elapsedTime</code></td></tr>
+<tr><td>파라미터</td><td>camelCase</td><td><code>damageAmount</code></td></tr>
+<tr><td>타입 파라미터</td><td>T + PascalCase</td><td><code>TElement</code></td></tr>
+</tbody>
+</table>
+
+<h3>네이밍 디테일</h3>
+<ul>
+  <li>변수는 서술적 명사. 루프 카운터와 수학 변수 외 약어 금지</li>
+  <li><code>bool</code>은 동사로 시작: <code>isDead</code>, <code>hasKey</code>, <code>canJump</code></li>
+  <li>메서드는 동사로 시작. 불을 반환하는 메서드는 질문형: <code>IsGameOver()</code></li>
+  <li>약어는 단어처럼: <code>XmlHttpRequest</code> (<code>XMLHTTPRequest</code> 아님)</li>
+  <li>멤버명에 클래스명 중복 금지: <code>Player</code> 클래스에서 <code>score</code> (<code>playerScore</code> X)</li>
+  <li>접근 제어자는 <code>private</code>도 항상 명시</li>
+  <li>한 줄에 변수 선언 하나</li>
+  <li>의미 없는 기본값 초기화 생략 (<code>= 0</code>, <code>= null</code>, <code>= false</code>)</li>
+</ul>
+
+<h2>2. 포맷</h2>
+
+<h3>들여쓰기와 공백</h3>
+<ul>
+  <li><strong>4 spaces, 탭 금지</strong></li>
+  <li>최대 줄 길이 <strong>100자</strong></li>
+  <li>연속 라인: 추가 4 spaces 들여쓰기</li>
+</ul>
+
+<h3>중괄호 — Allman</h3>
+<ul>
+  <li>여는 중괄호는 <strong>새 줄</strong>에</li>
+  <li>단일 라인 블록에도 <strong>중괄호 생략 금지</strong></li>
+</ul>
+
+<pre><code>if (isAlive)
+{
+    TakeDamage(10f);
+}
+else
+{
+    Die();
+}</code></pre>
+
+<h3>공백 규칙</h3>
+<ul>
+  <li>인자 사이 <code>,</code> 뒤에 공백: <code>Foo(a, b, c)</code></li>
+  <li>메서드명과 <code>(</code> 사이 공백 없음: <code>DoSomething()</code></li>
+  <li><code>()</code>·<code>[]</code> 내부 공백 없음</li>
+  <li><code>if</code>/<code>for</code>/<code>while</code> 뒤에는 공백</li>
+  <li>이항 연산자 주위 공백: <code>x == y</code>, <code>a + b</code></li>
+  <li>단항 연산자 뒤에는 공백 없음: <code>!isDead</code>, <code>++count</code></li>
+</ul>
+
+<h3>세로 공백</h3>
+<ul>
+  <li>메서드 사이 빈 줄 1</li>
+  <li>클래스 사이 빈 줄 2</li>
+  <li>연관 메서드는 모아두기. 타입 멤버 사이 빈 줄은 최대 1</li>
+</ul>
+
+<h3><code>#region</code> 금지</h3>
+<p>리전이 필요하다면 클래스가 너무 크다는 신호 — 쪼개세요.</p>
+
+<h3>switch</h3>
+<p><code>case</code>는 <code>switch</code>에서 한 단계 들여쓰기. <code>default</code> 항상 포함.</p>
+<pre><code>switch (state)
+{
+    case State.Idle:
+        DoIdle();
+        break;
+    default:
+        break;
+}</code></pre>
+
+<h2>3. 클래스 구조</h2>
+
+<h3>파일 규칙</h3>
+<ul>
+  <li>한 파일에 MonoBehaviour(또는 주 클래스) 하나</li>
+  <li>파일명은 MonoBehaviour 클래스명과 일치</li>
+  <li>파일·디렉터리 이름은 PascalCase</li>
+</ul>
+
+<h3>멤버 순서</h3>
+<ol>
+  <li>Constants (<code>const</code>)</li>
+  <li>Static 필드</li>
+  <li>필드</li>
+  <li>프로퍼티</li>
+  <li>이벤트 / Delegates</li>
+  <li>Unity 라이프사이클 메서드 (Awake, OnEnable, Start, Update, FixedUpdate, LateUpdate, OnDisable, OnDestroy)</li>
+  <li>Public 메서드</li>
+  <li>Private 메서드</li>
+</ol>
+<p>각 그룹 내부는 접근 수준 순: <code>public</code> &gt; <code>internal</code> &gt; <code>protected</code> &gt; <code>private</code>.</p>
+
+<h3>제어자 순서</h3>
+<p><code>public</code> / <code>protected</code> / <code>internal</code> / <code>private</code> → <code>new</code> → <code>abstract</code>/<code>virtual</code>/<code>override</code>/<code>sealed</code> → <code>static</code> → <code>readonly</code> → <code>extern</code> → <code>unsafe</code> → <code>volatile</code> → <code>async</code></p>
+
+<h3>클래스 크기</h3>
+<ul>
+  <li>작게 유지, 단일 책임 원칙 따르기</li>
+  <li>큰 MonoBehaviour는 분리 (예: <code>PaddleInput</code>, <code>PaddleMovement</code>, <code>PaddleAudio</code>)</li>
+  <li>상속 안 받는 <code>internal</code>/<code>private</code> 클래스는 <code>sealed</code></li>
+  <li>인스턴스 상태 없는 유틸은 <code>static</code></li>
+</ul>
+
+<h2>4. 프로퍼티</h2>
+<ul>
+  <li>한 줄 read-only: expression body <code>=&gt;</code></li>
+  <li>그 외: <code>{ get; set; }</code></li>
+  <li>쓰기 제한 시 <code>private set</code> 또는 <code>init</code></li>
+</ul>
+<pre><code>public int MaxHealth =&gt; maxHealth;
+public int CurrentHealth { get; private set; }
+public int Armor
+{
+    get =&gt; armor;
+    set =&gt; armor = Mathf.Max(0, value);
+}</code></pre>
+
+<h2>5. 메서드</h2>
+<ul>
+  <li>파라미터는 최소화. 연관 파라미터는 struct/class로 묶기</li>
+  <li>부수 효과 피하기 — 이름이 말하는 일만</li>
+  <li>bool 플래그 파라미터 대신 별도 메서드 (<code>GetAngleInDegrees()</code>, <code>GetAngleInRadians()</code> &gt; <code>GetAngle(bool inRadians)</code>)</li>
+  <li>확장 메서드는 <code>{Type}Extensions</code> static 클래스</li>
+</ul>
+
+<h2>6. 직렬화 (Serialization)</h2>
+<ul>
+  <li>Inspector에 노출할 private 필드는 <code>[SerializeField]</code></li>
+  <li>public 필드도 Inspector용 허용</li>
+  <li>숫자 필드는 <code>[Range(min, max)]</code></li>
+  <li>연관 데이터는 <code>[Serializable]</code> struct로 묶기</li>
+</ul>
+
+<pre><code>[SerializeField]
+private float moveSpeed = 5f;
+
+[SerializeField, Range(0f, 100f)]
+private float maxHealth = 100f;
+
+[Serializable]
+public struct PlayerStats
+{
+    public int MovementSpeed;
+    public int HitPoints;
+}</code></pre>
+
+<h2>7. <code>var</code> 사용 (보수적)</h2>
+<ul>
+  <li>우변에서 타입이 명확할 때만 (<code>new</code>, 캐스트, 리터럴)</li>
+  <li>명확하지 않으면 명시 타입</li>
+  <li><code>foreach</code> 루프는 명시 타입</li>
+  <li><code>for</code> 카운터와 LINQ 결과는 <code>var</code> 허용</li>
+</ul>
+
+<pre><code>// OK: 타입 명확
+var player = new PlayerController();
+var enemies = new List&lt;Enemy&gt;();
+
+// 필수: 타입 불명확
+int maxScore = ExampleClass.ResultSoFar();
+PlayerController controller = GetComponent&lt;PlayerController&gt;();
+
+// foreach: 명시 타입
+foreach (Enemy enemy in enemies)
+{
+    enemy.TakeDamage(10f);
+}</code></pre>
+
+<h2>8. 주석</h2>
+<ul>
+  <li>코드는 자명하게. 주석은 <strong>why</strong>를 설명, <strong>what</strong>이 아님</li>
+  <li><code>//</code> 사용, <code>/* */</code> 회피</li>
+  <li>주석은 별도 줄에, 코드 끝이 아님</li>
+  <li>대문자로 시작, 마침표로 끝, <code>//</code> 뒤 공백 한 칸</li>
+  <li>주석 처리된 코드는 삭제. 히스토리는 소스 컨트롤로</li>
+  <li>public 멤버는 <code>&lt;summary&gt;</code> XML 주석</li>
+  <li>SerializeField는 주석 대신 <code>[Tooltip("...")]</code></li>
+  <li>TODO 포맷: <code>// TODO(author, YYYY-MM-DD): Description.</code></li>
+</ul>
+
+<h2>9. 이벤트</h2>
+<ul>
+  <li>동사구 명명. before는 현재분사(<code>OpeningDoor</code>), after는 과거분사(<code>DoorOpened</code>)</li>
+  <li><code>System.Action&lt;T&gt;</code> delegate 사용</li>
+  <li>발화 메서드 접두사 <code>On</code>: <code>OnDoorOpened()</code></li>
+  <li>null-safe invocation: <code>?.Invoke()</code></li>
+  <li>핸들러 이름: <code>{Publisher}_{EventName}</code></li>
+</ul>
+
+<h2>10. 네임스페이스</h2>
+<ul>
+  <li><code>using</code>은 네임스페이스 <strong>밖</strong>, 파일 상단</li>
+  <li>정렬: <code>System.*</code> 먼저, 그 후 알파벳</li>
+  <li><strong>file-scoped namespace 금지</strong> (<code>namespace X;</code>) — Unity는 C# 9.0이라 미지원. 항상 block-scoped로</li>
+  <li>폴더 구조를 미러링: <code>MyGame.AI</code>, <code>MyGame.UI</code></li>
+  <li>최대 2-3 레벨</li>
+</ul>
+
+<h2>11. 기타 규칙</h2>
+
+<h3>언어 키워드</h3>
+<p>BCL 타입 대신 C# 키워드: <code>string</code> (<code>String</code> X), <code>int</code> (<code>Int32</code> X)</p>
+
+<h3>문자열</h3>
+<ul>
+  <li>concat은 보간 <code>$""</code></li>
+  <li>루프 내 반복 concat은 <code>StringBuilder</code></li>
+</ul>
+
+<h3>연산자</h3>
+<p>항상 단락 평가 <code>&amp;&amp;</code>, <code>||</code> (<code>&amp;</code>, <code>|</code> 아님)</p>
+
+<h3><code>new</code></h3>
+<p>타입 명확하면 <code>var</code> 또는 target-typed <code>new()</code>. 오브젝트 이니셜라이저 사용:</p>
+<pre><code>var config = new GameConfig
+{
+    MaxPlayers = 4,
+    RoundTime = 120f,
+};</code></pre>
+
+<h3>컬렉션</h3>
+<ul>
+  <li>가변 컨테이너는 <code>List&lt;T&gt;</code></li>
+  <li>고정 크기는 배열</li>
+  <li>컬렉션 표현식 가능 시 사용: <code>string[] vowels = ["a", "e"];</code></li>
+</ul>
+
+<h3><code>using</code> 선언</h3>
+<p><code>IDisposable</code>은 brace 없는 <code>using</code> 선언 사용</p>
+
+<h3>LINQ</h3>
+<ul>
+  <li>쿼리 변수에 의미 있는 이름</li>
+  <li><code>where</code>를 다른 절보다 먼저</li>
+  <li>긴 체인보다 짧은 메서드 체인 선호</li>
+</ul>
+
+<h3><code>nameof</code></h3>
+<p>식별자 참조는 문자열 리터럴 대신 <code>nameof()</code></p>
+
+<h3><code>struct</code> vs <code>class</code></h3>
+<p>기본은 <code>class</code>. value-type 의미가 필요할 때만 <code>struct</code> (<code>Vector3</code>, <code>Bounds</code>)</p>
+
+<h2>12. UI Toolkit 네이밍 (UXML/USS)</h2>
+
+<p><strong>BEM</strong> + kebab-case:</p>
+<pre><code>block-name__element-name--modifier-name</code></pre>
+
+<ul>
+  <li>Block: 독립 UI 컴포넌트 (<code>navbar-menu</code>)</li>
+  <li>Element: block의 자식, <code>__</code>로 연결 (<code>navbar-menu__shop-button</code>)</li>
+  <li>Modifier: 변형/상태, <code>--</code>로 연결 (<code>navbar-menu__shop-button--small</code>)</li>
+  <li>의미적 이름 사용, 표현적 X: <code>button--quit</code> (<code>button--red</code> X)</li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/CSHARP_CONVENTION.md</code></p></footer>
+</div>
+</body>
+</html>

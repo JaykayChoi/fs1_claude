@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>ADAPTED_FOLDERS — 정리 완료 폴더 구조</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / go / <strong>ADAPTED_FOLDERS.md</strong></div>
+  <h1>📁 Go Adapted Folder 구조</h1>
+  <p>FS1 프로젝트에 정리 완료된 5개 폴더 구조. <span class="badge server">SERVER</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>FS1로 정리 완료된 5개 폴더: <code>cms/</code>, <code>cmstool/</code>, <code>codegen/</code>, <code>proto/</code>, <code>runner/</code>. <code>codegen/</code>이 YAML 스키마를 읽어 Go/C# 코드 생성, <code>cmstool/</code>이 Excel→CSV, <code>cms/</code>가 런타임에서 CSV 로드.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>cms/ — 디자인 데이터 런타임 패키지 (CSV → in-memory Map/Slice)</li>
+    <li>cmstool/ — CMS Excel→CSV export 도구 + 스키마 검증</li>
+    <li>codegen/ — YAML 스키마 → Go/C# 코드 생성</li>
+    <li>proto/ — codegen 출력 protocol 메시지 정의</li>
+    <li>runner/ — Fyne GUI + CLI, EC2/Route53 + Git LFS 도구</li>
+  </ul>
+</section>
+
+<h2>폴더 간 의존</h2>
+<div class="mermaid">
+flowchart LR
+  C["codegen/"] -->|generates| CMSGEN["cms/*_gen.go"]
+  C -->|generates| PROTOGEN["proto/*_gen.go"]
+  CT["cmstool/"] --> CS["codegen/schema"]
+  CT --> CO["codegen/option"]
+  CT --> XL["Excel → CSV"]
+  R["runner/"] --> COMMON["common/*"]
+  R --> AWS["AWS SDK"]
+  R --> FYNE["Fyne UI"]
+</div>
+
+<h2>1. cms/ — 디자인 데이터 런타임 패키지</h2>
+<p>CSV에서 디자인 데이터를 로드해 in-memory Map/Slice로 제공.</p>
+<table>
+<thead><tr><th>파일</th><th>역할</th></tr></thead>
+<tbody>
+<tr><td><code>cms.go</code></td><td><code>Init(csvPath, locale)</code> 진입점, 리플렉션 기반 CSV 로딩</td></tr>
+<tr><td><code>csvdec/csvdec.go</code></td><td>CSV 행 iterator, struct tag (<code>field:"Name"</code>)로 필드 매핑</td></tr>
+<tr><td><code>csvdec/decode.go</code></td><td>타입별 디코더 (primitive)</td></tr>
+<tr><td><code>vector.go</code></td><td>Vector 유틸리티</td></tr>
+<tr><td><code>*_gen.go</code> (5개)</td><td>codegen 생성: cms_gen, cmstype_gen, const_gen, enum_gen, id_gen</td></tr>
+</tbody>
+</table>
+<p><strong>핵심 인터페이스</strong>: <code>ICmsTable</code> — CSV 행 ↔ struct 매핑</p>
+
+<h2>2. cmstool/ — CMS Excel→CSV Export 도구</h2>
+<p>Excel 워크북에서 CMS 데이터를 읽어 스키마 검증 후 서버/클라이언트 CSV로 export하는 CLI.</p>
+<table>
+<thead><tr><th>파일</th><th>역할</th></tr></thead>
+<tbody>
+<tr><td><code>cmstool.go</code></td><td>CLI 진입점 (flag: env, filter, file, output)</td></tr>
+<tr><td><code>internal/exporter.go</code></td><td>Export 오케스트레이션 (sheet별 처리, UTF-8 BOM)</td></tr>
+<tr><td><code>internal/validator.go</code></td><td>Sheet ↔ 스키마 검증</td></tr>
+<tr><td><code>internal/helper.go</code></td><td>유틸 함수</td></tr>
+</tbody>
+</table>
+<p><strong>Config 경로</strong>: <code>cms.sourcePath</code>, <code>cms.serverPath</code>, <code>cms.clientPath</code>, <code>cms.unityDestPath</code> 등</p>
+
+<h2>3. codegen/ — 코드 생성기</h2>
+<p>YAML 스키마를 읽어 Go/C# 코드 생성. CMS·Protocol 두 파이프라인 모두 처리.</p>
+<pre><code>codegen/
+├── codegen.go              # CLI (flag: env, output, target)
+├── option/                 # Output/target 선택 (all/golang/unity, all/cms/proto)
+├── cmspro/                 # CMS 코드 생성
+│   ├── pro.go, golang.go, unity.go, unity_asset.go
+│   └── *.tmpl (13)         # Go/C# 템플릿
+├── protopro/               # Protocol 코드 생성
+│   ├── pro.go, golang.go, unity.go
+│   └── template/*.tmpl (4)
+└── schema/
+    ├── schema.go (856 lines)  # CMS schema: Enum, Field, Struct, Id, Ref
+    ├── decode.go              # YAML 파싱
+    ├── util/util.go           # 타입 check/매핑
+    └── proto/proto.go (518)   # Protocol schema</code></pre>
+
+<ul>
+  <li><strong>CMS Field 타입</strong>: Normal, Id, Ref (Foreign Key / Field Reference / Back Reference)</li>
+  <li><strong>Protocol Field 타입</strong>: Primitive, Array, Set, Table, Enum, Cms, Error</li>
+  <li><strong>타입 매핑</strong>: <code>int32</code>→<code>int</code>, <code>time.Time</code>→<code>DateTime</code>, <code>FVector</code>→<code>Vector3</code></li>
+</ul>
+
+<h2>4. proto/ — Protocol 정의 (자동 생성)</h2>
+<table>
+<thead><tr><th>디렉터리</th><th>방향</th><th>설명</th></tr></thead>
+<tbody>
+<tr><td><code>co/</code></td><td>—</td><td>공통 struct</td></tr>
+<tr><td><code>c2l/</code></td><td>Client → Lobby</td><td>Client→Lobby 메시지</td></tr>
+<tr><td><code>l2c/</code></td><td>Lobby → Client</td><td>Lobby→Client</td></tr>
+<tr><td><code>c2p/</code>, <code>c2pf/</code></td><td>Client → Push</td><td>Client→Push</td></tr>
+<tr><td><code>p2c/</code>, <code>pf2c/</code></td><td>Push → Client</td><td>Push→Client</td></tr>
+<tr><td><code>l2g/</code></td><td>Lobby → Game</td><td></td></tr>
+<tr><td><code>g2l/</code></td><td>Game → Lobby</td><td></td></tr>
+<tr><td><code>c2e/</code>, <code>e2c/</code></td><td>Client ↔ Gatewayd</td><td>(proto 패키지가 historical <code>e</code> 유지, 서비스명은 gatewayd)</td></tr>
+<tr><td><code>e2g/</code>, <code>g2e/</code></td><td>Gatewayd ↔ Game</td><td></td></tr>
+<tr><td><code>l2p/</code>, <code>p2l/</code></td><td>Lobby ↔ Push</td><td></td></tr>
+<tr><td><code>gm/</code></td><td>—</td><td>내부 게임 메시지</td></tr>
+<tr><td><code>botco/</code>, <code>botm2v/</code>, <code>botv2m/</code></td><td>—</td><td>봇 관련</td></tr>
+</tbody>
+</table>
+<p><strong>네이밍</strong>: <code>F</code> 접두 struct (예: <code>FClient</code>, <code>FServer</code>, <code>FPacket</code>)</p>
+
+<h2>5. runner/ — 실행·운영 데스크톱 도구</h2>
+<p>Fyne GUI + CLI. 프로세스 관리·Git 작업·AWS EC2 작업.</p>
+<pre><code>runner/
+├── runner.go           # CLI (flag: aws, cmd, profile, region, ec2, type...)
+├── ui/                 # Fyne GUI (탭: Run, Zenga, Unlock)
+│   ├── main.go         # 메인 윈도우 (탭 인터페이스)
+│   ├── run.go          # 명령/스크립트 실행
+│   ├── zenga.go        # 게임 서비스 운영
+│   ├── unlock.go       # Git LFS 파일 unlock
+│   ├── theme.go        # 커스텀 테마
+│   └── *_dialog.go     # 다이얼로그 (3개)
+├── aws/aws.go (357 lines)  # EC2 List/Start/Stop/Modify, Route53 UPSERT
+├── process/process.go      # 프로세스 spawn·관리
+├── gconf/gconf.go          # 설정 관리
+├── gitop/gitop.go          # Git 명령 실행
+├── resource/               # 임베디드 리소스 (아이콘)
+└── yml/yml.go              # YAML 처리</code></pre>
+<p><strong>외부 의존</strong>: Fyne (UI), AWS SDK v2 (EC2/Route53)</p>
+
+<h2>공용 외부 의존</h2>
+<table>
+<thead><tr><th>패키지</th><th>용도</th><th>사용처</th></tr></thead>
+<tbody>
+<tr><td><code>common/app</code></td><td>App 초기화/정리</td><td>cmstool, codegen, runner</td></tr>
+<tr><td><code>common/zapper</code></td><td>로깅</td><td>전부</td></tr>
+<tr><td><code>common/config</code></td><td>설정 관리 (Viper)</td><td>cmstool, codegen, runner</td></tr>
+<tr><td><code>common/xlsx</code></td><td>Excel 처리</td><td>cmstool, codegen</td></tr>
+<tr><td><code>strcase</code></td><td>네이밍 변환</td><td>codegen, cmstool</td></tr>
+</tbody>
+</table>
+
+<footer class="page-footer"><p>원본: <code>go/ADAPTED_FOLDERS.md</code></p></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>unity-cli skill — Unity Editor 제어</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../../index.html">📚 문서 홈</a> / .claude / skills / unity-cli / <strong>SKILL.md</strong></div>
+  <h1>🎮 unity-cli skill — 터미널에서 Unity Editor 제어</h1>
+  <p>Unity 멘션('유니티', 'unity', 'Unity')에 트리거. C# 작성 후 반드시 refresh + 에러 체크. <span class="badge client">CLIENT</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>unity-cli</code>는 Unity Editor를 HTTP로 제어하는 CLI. Unity 안의 connector 패키지가 HTTP 서버를 띄우고 CLI가 명령 전송. C# 작성/편집 후 <code>refresh_unity --compile request</code> → 3-5초 대기 → <code>console --type error</code>가 표준 워크플로.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>전제: Unity Editor 열림 + <code>com.youngwoocho02.unity-cli-connector</code> 패키지 + <code>unity-cli</code> 바이너리</li>
+    <li>C# 변경 후 워크플로: refresh → 대기 → console error 체크</li>
+    <li><code>exec</code>는 빠른 검사만, 영구 로직은 소스 파일</li>
+    <li>새 스크립트는 컴파일 후에야 <code>exec</code>에서 참조 가능</li>
+    <li>"connection closed before response"는 재컴파일 중 정상</li>
+    <li>관련 지식 스킬과 에이전트는 작업 타입에 따라 추가 로드</li>
+  </ul>
+</section>
+
+<h2>컴파일 에러 체크</h2>
+<pre><code>unity-cli console --type error
+unity-cli console --type error --stacktrace short
+unity-cli console --type error,warning --lines 10</code></pre>
+<p><code>--stacktrace short</code>는 필터된 stack, <code>full</code>은 raw.</p>
+
+<h2>Refresh + 컴파일</h2>
+<pre><code>unity-cli refresh_unity --compile request
+sleep 3 &amp;&amp; unity-cli console --type error</code></pre>
+<p>"connection closed before response"는 재컴파일 중 정상.</p>
+
+<h2>Play 모드</h2>
+<pre><code>unity-cli editor play          # play 모드 진입
+unity-cli editor play --wait   # 진입 + 시작 대기
+unity-cli editor stop          # play 모드 종료
+unity-cli editor pause         # 일시정지</code></pre>
+
+<h2>C# 코드 실행</h2>
+<pre><code># 간단 expression
+unity-cli exec "return Application.dataPath;"
+
+# GameObject 생성
+unity-cli exec "var go = new GameObject(\"MyObject\"); return go.name;"
+
+# 씬 생성 + 저장
+unity-cli exec "
+var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+    UnityEditor.SceneManagement.NewSceneSetup.DefaultGameObjects,
+    UnityEditor.SceneManagement.NewSceneMode.Single);
+var go = new GameObject(\"Player\");
+go.AddComponent&lt;MyNamespace.MyComponent&gt;();
+Camera.main.backgroundColor = Color.black;
+UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, \"Assets/Scenes/MyScene.unity\");
+return \"Done\";
+"
+
+# 커스텀 namespace using
+unity-cli exec --usings "MyGame.Core,MyGame.UI" "return typeof(GameManager).Name;"</code></pre>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ 컴파일 필수</div>
+  <p>스크립트는 <code>exec</code>에서 참조하기 전 컴파일돼야 함. missing type 컴파일 에러면 먼저 <code>refresh_unity --compile request</code> + 대기.</p>
+</div>
+
+<h2>스크린샷</h2>
+<pre><code>unity-cli screenshot                                    # Scene 뷰 기본 크기
+unity-cli screenshot --view game                        # Game 뷰
+unity-cli screenshot --view game --width 1280 --height 720
+unity-cli screenshot --output_path "Screenshots/test.png"</code></pre>
+
+<h2>테스트 실행</h2>
+<pre><code>unity-cli run_tests --mode EditMode
+unity-cli run_tests --mode PlayMode
+unity-cli run_tests --mode EditMode --filter "MyNamespace.MyTestClass"</code></pre>
+
+<h2>콘솔 로그</h2>
+<pre><code>unity-cli console                              # 모든 로그
+unity-cli console --type error                 # 에러만
+unity-cli console --type log --lines 5         # 최근 5개
+unity-cli console --clear true                 # 클리어</code></pre>
+
+<h2>메뉴 아이템</h2>
+<pre><code>unity-cli menu "File/Save Project"
+unity-cli menu "Assets/Refresh"</code></pre>
+
+<h2>프로파일러</h2>
+<pre><code>unity-cli profiler --action status
+unity-cli profiler --action enable
+unity-cli profiler --action hierarchy              # 마지막 프레임
+unity-cli profiler --action hierarchy --depth 2    # 2 레벨</code></pre>
+
+<h2>공용 워크플로</h2>
+
+<h3>C# 작성/편집 후</h3>
+<ol>
+  <li><code>unity-cli refresh_unity --compile request</code></li>
+  <li>3-5초 대기</li>
+  <li><code>unity-cli console --type error</code></li>
+  <li>에러 없으면 진행. 있으면 fix 후 반복</li>
+</ol>
+
+<h3>테스트 씬 프로그램으로 생성</h3>
+<ol>
+  <li>MonoBehaviour 스크립트 작성</li>
+  <li><code>refresh_unity --compile request</code> + 컴파일 대기</li>
+  <li><code>exec</code>로 씬 생성·GameObject 추가·컴포넌트 attach·저장</li>
+  <li><code>editor play</code>로 테스트</li>
+</ol>
+
+<h3>런타임 이슈 디버깅</h3>
+<ol>
+  <li><code>console --clear true</code> — 옛 로그 클리어</li>
+  <li><code>editor play</code></li>
+  <li>실행 후: <code>console --type error --stacktrace short</code></li>
+  <li><code>editor stop</code></li>
+</ol>
+
+<h2>관련 지식 스킬 (작업 타입별)</h2>
+<table>
+<thead><tr><th>작업</th><th>로드할 스킬</th></tr></thead>
+<tbody>
+<tr><td>UI Toolkit (UXML, USS, VisualElement)</td><td><code>/unity-dev-toolkit:unity-uitoolkit</code></td></tr>
+<tr><td>UGUI vs UI Toolkit 선택</td><td><code>/unity-dev-toolkit:unity-ui-selector</code></td></tr>
+<tr><td>신규 스크립트 템플릿 생성</td><td><code>/unity-dev-toolkit:unity-template-generator</code></td></tr>
+<tr><td>C# 스크립트 품질 검증</td><td><code>/unity-dev-toolkit:unity-script-validator</code></td></tr>
+<tr><td>씬 성능 분석</td><td><code>/unity-dev-toolkit:unity-scene-optimizer</code></td></tr>
+<tr><td>Unity Test Framework 실행·결과 분석</td><td><code>/unity-dev-toolkit:unity-test-runner</code></td></tr>
+<tr><td>컴파일 에러 진단 (refresh 후에도 원인 불명)</td><td><code>/unity-dev-toolkit:unity-compile-fixer</code></td></tr>
+</tbody>
+</table>
+
+<h2>관련 에이전트 (Agent 도구로 위임)</h2>
+<table>
+<thead><tr><th>상황</th><th>에이전트</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td>새 게임 시스템·모듈 디자인, 폴더/네임스페이스/의존 구조</td><td><code>unity-dev-toolkit:unity-architect</code></td><td>시스템 설계 + 프로젝트 구조 전문가 (read-only)</td></tr>
+<tr><td>프레임 드랍·draw call·메모리 등 성능 이슈 진단·개선</td><td><code>unity-dev-toolkit:unity-performance</code></td><td>Unity Profiler 기반 최적화 (렌더링·배칭·GC)</td></tr>
+<tr><td>레거시 스크립트 리팩토링·디자인 패턴 적용·중복 제거</td><td><code>unity-dev-toolkit:unity-refactor</code></td><td>코드 품질·테스트 가능성 향상</td></tr>
+</tbody>
+</table>
+
+<h3>라우팅 원칙</h3>
+<ul>
+  <li><strong>단순 read/edit</strong> → 현재 세션에서 직접 (위임 오버헤드 더 큼)</li>
+  <li><strong>3+파일 걸친 디자인·리팩터·최적화</strong> → 위 에이전트에 위임</li>
+  <li><strong>순수 지식 룩업</strong> → 위 지식 스킬 로드</li>
+</ul>
+
+<h2>함정</h2>
+<ul>
+  <li><strong>Input System</strong>: 이 프로젝트는 새 Input System 패키지 사용. <code>UnityEngine.InputSystem</code>(<code>Keyboard.current</code>, <code>Mouse.current</code>) 사용, 레거시 <code>UnityEngine.Input</code> 금지</li>
+  <li><strong>connection closed before response</strong>: <code>refresh_unity</code>와 <code>exec</code>가 재컴파일 중일 때 정상. 결과는 대기 후 확인</li>
+  <li><strong>exec 타임아웃</strong>: 복잡 연산은 시간 걸림. 실패 시 단순화</li>
+  <li><strong>새 스크립트</strong>: <code>exec</code>가 참조하기 전 컴파일 필요. 항상 refresh 먼저</li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>.claude/skills/unity-cli/SKILL.md</code></p></footer>
+</div>
+</body>
+</html>

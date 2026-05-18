@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>hookify.protect-gen-files-delete — 자동 생성 파일 삭제 차단</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>hookify.protect-gen-files-delete.local.md</strong></div>
+  <h1>🔒 hookify.protect-gen-files-delete — 자동 생성 파일 삭제 차단</h1>
+  <p>Bash/PowerShell에서 <code>*_gen.go</code>·<code>cms/data/*.csv</code> 삭제 차단. <span class="badge danger">BLOCK</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>자동 생성 파일은 Bash·PowerShell의 <code>rm</code>/<code>Remove-Item</code>/<code>del</code>/<code>rmdir</code>/<code>rd</code>로도 삭제할 수 없습니다. 결과를 바꾸려면 스키마/템플릿(Go 코드젠) 또는 Excel(CMS data)을 수정 후 재생성.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>이벤트: <code>bash</code> (Bash/PowerShell)</li>
+    <li>패턴: <code>(rm|Remove-Item|del|rmdir|rd)\b.*(_gen\.go|cms[/\\]data[/\\].*\.csv)</code></li>
+    <li>발견 시 사용자에게 이슈 설명 후 결정 대기</li>
+  </ul>
+</section>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 차단</div>
+  <p>자동 생성 파일 삭제 직접 시도 금지. 사용자 결정 대기.</p>
+</div>
+
+<footer class="page-footer"><p>원본: <code>.claude/hookify.protect-gen-files-delete.local.md</code></p></footer>
+</div>
+</body>
+</html>

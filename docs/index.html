@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>FS1 프로젝트 문서</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="layout">
+
+<section class="index-hero">
+  <h1>📚 FS1 프로젝트 문서</h1>
+  <p>Unity 클라이언트 + Go 서버 프로젝트의 한국어 시각화 문서 모음. 원본 <code>.md</code>를 사람이 이해하기 쉽게 풀어쓴 다크 모드 HTML 버전입니다.</p>
+  <p><small>총 <strong>52개 문서</strong>가 원본 프로젝트 폴더 구조를 그대로 따라 배치됨. 원본 수정 후 <code>/docs-sync</code> 실행 시 변경된 문서만 자동 재생성됩니다.</small></p>
+</section>
+
+<div class="cat-grid">
+
+  <div class="cat-card">
+    <h3>🧭 .claude/ — 프로젝트 최상위</h3>
+    <p class="cat-desc">Claude 에이전트 운영 규칙과 개발 표준 절차</p>
+    <ul>
+      <li><a href=".claude/CLAUDE.html">CLAUDE.md</a><span class="one-liner">OMC 다중 에이전트 + FS1 프로젝트 최상위 규칙</span></li>
+      <li><a href=".claude/EDITOR_TESTING.html">EDITOR_TESTING.md</a><span class="one-liner">Unity 에디터 스모크 테스트 절차 (Bootstrap → Login → Homestead)</span></li>
+      <li><a href=".claude/TROUBLESHOOTING_CLIENT.html">TROUBLESHOOTING_CLIENT.md</a><span class="one-liner">알려진 함정 — Input System, 씬 전환 후 입력 죽음</span></li>
+    </ul>
+  </div>
+
+  <div class="cat-card">
+    <h3>⚡ .claude/commands/ — 슬래시 커맨드</h3>
+    <p class="cat-desc">반복 작업을 자동화하는 프로젝트 전용 커맨드</p>
+    <ul>
+      <li><a href=".claude/commands/db-schema-update.html">db-schema-update.md</a><span class="one-liner">마이그레이션 누적 결과를 <code>go/mysql_schema.md</code>에 재생성</span></li>
+      <li><a href=".claude/commands/graphify-update.html">graphify-update.md</a><span class="one-liner">Unity 클라/Go 서버 지식 그래프 (graphify) 증분 갱신</span></li>
+      <li><a href=".claude/commands/docs-sync.html">docs-sync.md</a><span class="one-liner">이 문서 사이트 자동 동기화 (SHA-256 diff 기반)</span></li>
+    </ul>
+  </div>
+
+  <div class="cat-card">
+    <h3>📐 .claude/rules/ — 도메인 규칙 (20)</h3>
+    <p class="cat-desc">경로 기반 자동 attach 되는 도메인별 코딩·아키텍처 룰</p>
+    <ul>
+      <li><a href=".claude/rules/CLIENT_RULE.html">CLIENT_RULE.md</a><span class="one-liner">FS1 클라이언트 아키텍처 — MVVM + Application 레이어</span></li>
+      <li><a href=".claude/rules/GO_FRAMEWORK.html">GO_FRAMEWORK.md</a><span class="one-liner">Go 서버 폴더 구조, 7계층 import 위계, 레거시 복구 가이드</span></li>
+      <li><a href=".claude/rules/GO_RULE.html">GO_RULE.md</a><span class="one-liner">Go 코딩 가이드 — Write API 6단계, RDB 락 순서</span></li>
+      <li><a href=".claude/rules/NETWORK_FRAMEWORK.html">NETWORK_FRAMEWORK.md</a><span class="one-liner">클라 HTTP/JSON 네트워크 — <code>ILobbyClient</code>·EventBus</span></li>
+      <li><a href=".claude/rules/DI_GUIDE.html">DI_GUIDE.md</a><span class="one-liner">VContainer 라이프타임 스코프 — Bootstrap + DontDestroyOnLoad</span></li>
+      <li><a href=".claude/rules/CMS_RULES.html">CMS_RULES.md</a><span class="one-liner">CMS 생성 파일 금지, <code>CmsEx</code> 파생 맵, 런타임/에디터 초기화</span></li>
+      <li><a href=".claude/rules/CODEGEN.html">CODEGEN.md</a><span class="one-liner">YAML 스키마 → Go/Unity 코드 자동 생성 파이프라인</span></li>
+      <li><a href=".claude/rules/CSHARP_CONVENTION.html">CSHARP_CONVENTION.md</a><span class="one-liner">Unity C# 표준 — 네이밍·Allman·var 보수적·UI Toolkit BEM</span></li>
+      <li><a href=".claude/rules/COMMENT_POLICY.html">COMMENT_POLICY.md</a><span class="one-liner">주석은 코드에, <code>.md</code>는 cross-cutting 룰만</span></li>
+      <li><a href=".claude/rules/GO_TEST_POLICY.html">GO_TEST_POLICY.md</a><span class="one-liner">봇 boot/teardown split, <code>kaiju.ReqStatus()</code> single-truth</span></li>
+      <li><a href=".claude/rules/COMMON_UI.html">COMMON_UI.md</a><span class="one-liner">TopBar(통화)·ToastMsg(전역 토스트)</span></li>
+      <li><a href=".claude/rules/MAIN_VIEW.html">MAIN_VIEW.md</a><span class="one-liner">MainView 컴포지션 — Section 분할 + ESC 라우팅</span></li>
+      <li><a href=".claude/rules/UI_TOOLKIT.html">UI_TOOLKIT.md</a><span class="one-liner">해상도·UXML/USS·ScrollView 마우스 드래그·ListView</span></li>
+      <li><a href=".claude/rules/OCEAN_SYSTEM.html">OCEAN_SYSTEM.md</a><span class="one-liner">월드 맵 해상 씬 — 2160×1080 + A* + 픽셀 쉐이더</span></li>
+      <li><a href=".claude/rules/FACILITY_ANCHOR.html">FACILITY_ANCHOR.md</a><span class="one-liner">아이소 그리드 facility 앵커 + 비주얼 캐싱</span></li>
+      <li><a href=".claude/rules/NAVIGATION.html">NAVIGATION.md</a><span class="one-liner">씬 전환·지속 HUD·Popup 팩토리·백버튼 우선순위</span></li>
+      <li><a href=".claude/rules/TILE_GRID.html">TILE_GRID.md</a><span class="one-liner">타일·그리드·Y-sort·Passability·Owned Area</span></li>
+      <li><a href=".claude/rules/UNITY_CLI.html">UNITY_CLI.md</a><span class="one-liner">unity-cli 명령 + 변경 후 refresh·console 워크플로</span></li>
+      <li><a href=".claude/rules/LOCALIZATION.html">LOCALIZATION.md</a><span class="one-liner">Noto Sans KR + 하이브리드(CmsLocalization·LocalizedString)</span></li>
+      <li><a href=".claude/rules/ADDRESSABLES_AUTO_REGISTRAR.html">ADDRESSABLES_AUTO_REGISTRAR.md</a><span class="one-liner">Content/ 자산 자동 등록 + 룰 테이블 편집 시점</span></li>
+    </ul>
+  </div>
+
+  <div class="cat-card">
+    <h3>📚 .claude/memory/ — 메모리 (8)</h3>
+    <p class="cat-desc">경로 기반 자동 attach에 안 맞는 참고 문서</p>
+    <ul>
+      <li><a href=".claude/memory/MEMORY.html">MEMORY.md</a><span class="one-liner">메모리 인덱스</span></li>
+      <li><a href=".claude/memory/game_concept.html">game_concept.md</a><span class="one-liner">FS1 게임 컨셉 (방치형 자동화 산업 마을 시뮬레이션)</span></li>
+      <li><a href=".claude/memory/art.html">art.md</a><span class="one-liner">아트 룰 (2D QuarterView 아이소·AI 파이프라인)</span></li>
+      <li><a href=".claude/memory/QA.html">QA.md</a><span class="one-liner">QA 체크리스트 (ManufactoryPopup 10 TC)</span></li>
+      <li><a href=".claude/memory/ai_image_processing.html">ai_image_processing.md</a><span class="one-liner">AI 이미지 처리 가이드 (크롭·배경 제거·워터마크)</span></li>
+      <li><a href=".claude/memory/ui_image_crop_guide.html">ui_image_crop_guide.md</a><span class="one-liner">UI 아이콘 tight-crop 절차 (alpha ≥ 128)</span></li>
+      <li><a href=".claude/memory/RUNBOOK.html">RUNBOOK.md</a><span class="one-liner">서버 인시던트 대응 — Redis/lobbyd/pushd/realmd/DB</span></li>
+      <li><a href=".claude/memory/TODO.html">TODO.md</a><span class="one-liner">미래 작업·폰트 정책·서버 확장성·네트워크 보안</span></li>
+    </ul>
+  </div>
+
+  <div class="cat-card">
+    <h3>📖 .claude/skills/ — 스킬 (2)</h3>
+    <p class="cat-desc">자동 트리거되는 OMC 빌트인 스킬</p>
+    <ul>
+      <li><a href=".claude/skills/omc-reference/SKILL.html">omc-reference</a><span class="one-liner">OMC 에이전트 카탈로그·모델 라우팅·팀·커밋 프로토콜</span></li>
+      <li><a href=".claude/skills/unity-cli/SKILL.html">unity-cli</a><span class="one-liner">터미널에서 Unity Editor 제어 — refresh·exec·테스트</span></li>
+    </ul>
+  </div>
+
+  <div class="cat-card">
+    <h3>🔒 .claude/hookify — 보호 훅 (7)</h3>
+    <p class="cat-desc">Bash/파일 도구 사용을 자동 차단하는 hookify 룰</p>
+    <ul>
+      <li><a href=".claude/hookify.git-rules.local.html">hookify.git-rules</a><span class="one-liner">master 외 브랜치·force push·PR 생성 차단</span></li>
+      <li><a href=".claude/hookify.protect-gen-files.local.html">hookify.protect-gen-files</a><span class="one-liner"><code>*_gen.go</code>·<code>cms/data/*.csv</code> 편집 차단</span></li>
+      <li><a href=".claude/hookify.protect-gen-files-delete.local.html">hookify.protect-gen-files-delete</a><span class="one-liner">위 파일 삭제 차단</span></li>
+      <li><a href=".claude/hookify.protect-design-docs.local.html">hookify.protect-design-docs</a><span class="one-liner">서브모듈 <code>fs1_design_docs/</code> 편집 차단</span></li>
+      <li><a href=".claude/hookify.protect-design-docs-delete.local.html">hookify.protect-design-docs-delete</a><span class="one-liner">위 파일 삭제 차단</span></li>
+      <li><a href=".claude/hookify.protect-reference.local.html">hookify.protect-reference</a><span class="one-liner"><code>reference/</code> 내 파일 편집 차단</span></li>
+      <li><a href=".claude/hookify.protect-reference-delete.local.html">hookify.protect-reference-delete</a><span class="one-liner"><code>reference/</code> 내 파일 삭제 차단</span></li>
+    </ul>
+  </div>
+
+  <div class="cat-card">
+    <h3>🐹 go/ — Go 서버 (8)</h3>
+    <p class="cat-desc">서버 셋업·스키마·서브패키지 README</p>
+    <ul>
+      <li><a href="go/MYSQL.html">MYSQL.md</a><span class="one-liner">MySQL · phpmyadmin · httpd 셋업 (Apple Silicon Mac)</span></li>
+      <li><a href="go/ADAPTED_FOLDERS.html">ADAPTED_FOLDERS.md</a><span class="one-liner">정리 완료 5개 폴더 구조 (cms·cmstool·codegen·proto·runner)</span></li>
+      <li><a href="go/mysql_schema.html">mysql_schema.md</a><span class="one-liner">최종 MySQL 스키마 (12개 테이블)</span></li>
+      <li><a href="go/lobbyd/README.html">lobbyd/README.md</a><span class="one-liner">lobbyd API 스펙 (POST + JSON + X-Secret-Session)</span></li>
+      <li><a href="go/common/iap/appstore/README.html">common/iap/appstore/README.md</a><span class="one-liner">Apple App Store Server Go 라이브러리</span></li>
+      <li><a href="go/pushd/aho_corasick/README.html">pushd/aho_corasick/README.md</a><span class="one-liner">Go 효율적 문자열 매칭 (aho-corasick)</span></li>
+      <li><a href="go/runner/README.html">runner/README.md</a><span class="one-liner">runner 빌드·gcc 셋업·트러블슈팅</span></li>
+      <li><a href="go/integration/README.html">integration/README.md</a><span class="one-liner">멀티노드 통합 테스트 — 실제 4 바이너리 spawn</span></li>
+    </ul>
+  </div>
+
+  <div class="cat-card">
+    <h3>🎮 FS1/ — Unity 클라이언트</h3>
+    <p class="cat-desc">FS1 프로젝트 내 도큐먼트</p>
+    <ul>
+      <li><a href="FS1/Assets/Localization/WORKFLOW.html">FS1/Assets/Localization/WORKFLOW.md</a><span class="one-liner">CMS 데이터의 KO 수집 + EN 번역 import 워크플로</span></li>
+    </ul>
+  </div>
+
+</div>
+
+<section style="margin-top:48px; padding:20px; background:var(--bg-elev); border:1px solid var(--border); border-radius:8px;">
+  <h2 style="border:none; margin-top:0; font-size:1.1rem; color:var(--accent-2);">🔄 문서 동기화 방법</h2>
+  <p>원본 <code>.md</code>를 수정·추가·삭제한 후 Claude Code에서:</p>
+  <pre style="margin:8px 0;"><code>/docs-sync</code></pre>
+  <p>매니페스트(<code>docs/.manifest.json</code>)의 SHA-256과 현재 파일을 비교해 <strong>신규 / 변경 / 삭제</strong>만 처리합니다. 변경이 있으면 이 페이지(<code>docs/index.html</code>)도 자동으로 다시 만들어집니다. 한 번의 <code>/docs-sync</code>가 <strong>끝까지 자동 반복</strong>하므로 (남은 파일이 있으면 다음 배치를 fresh context에서 자동 실행) 따로 <code>/loop</code>를 붙일 필요가 없습니다.</p>
+  <p>진단/디버그 목적으로 한 배치만 돌리려면 <code>/docs-sync --once</code>.</p>
+  <p style="margin-bottom:0;"><strong>제외 경로</strong>: <code>*.kr.md</code>, <code>FS1/Library/**</code>, <code>reference/old_*/**</code>, <code>graphify-out*/**</code>, <code>node_modules</code>, <code>.git</code>, <code>.omc</code></p>
+</section>
+
+<footer class="page-footer">
+  <p>FS1 프로젝트 한국어 문서 사이트 · 다크 모드 · mermaid 다이어그램 지원 · 52/52 문서 완료. 원본은 항상 진실의 출처입니다.</p>
+</footer>
+
+</div>
+</body>
+</html>

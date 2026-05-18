@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>graphify-update — 지식 그래프 갱신 명령</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / commands / <strong>graphify-update.md</strong></div>
+  <h1>🕸️ graphify-update — 지식 그래프 재생성</h1>
+  <p>FS1 클라이언트·서버의 코드베이스 지식 그래프를 갱신하는 슬래시 커맨드. <span class="badge">TOOL</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>graphify</code>로 Unity 클라이언트와 Go 서버의 그래프를 만들거나 갱신합니다. 인자로 <code>클라</code>·<code>서버</code>·<code>둘다</code>를 받습니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li><strong>클라</strong>: <code>FS1/Assets/Scripts</code> → <code>graphify-out_unity/</code></li>
+    <li><strong>서버</strong>: <code>go/lobbyd</code>, <code>go/cms</code>, <code>go/common</code>, <code>go/proto</code> → <code>graphify-out_lobbyd/</code></li>
+    <li><strong>둘다</strong>: 위 둘을 순차로 실행 (임시 파일 공유)</li>
+    <li>각 파이프라인 끝에 <code>graphify-out</code> 폴더 이름을 <code>_unity</code>/<code>_lobbyd</code>로 바꿔야 함</li>
+    <li>인자가 없으면 사용자에게 어떤 그래프인지 물어본다</li>
+  </ul>
+</section>
+
+<h2>타겟 매트릭스</h2>
+<table>
+<thead><tr><th>인자</th><th>입력 경로</th><th>출력 폴더</th></tr></thead>
+<tbody>
+<tr><td><code>클라</code></td><td><code>FS1/Assets/Scripts</code></td><td><code>graphify-out_unity/</code></td></tr>
+<tr><td><code>서버</code></td><td><code>go/lobbyd</code>, <code>go/cms</code>, <code>go/common</code>, <code>go/proto</code></td><td><code>graphify-out_lobbyd/</code></td></tr>
+<tr><td><code>둘다</code></td><td>위 둘 모두</td><td>각각 (순차)</td></tr>
+</tbody>
+</table>
+
+<h2>Unity 그래프 갱신 (클라)</h2>
+<pre><code>from graphify.detect import detect_incremental
+from pathlib import Path
+result = detect_incremental(Path('FS1/Assets/Scripts'),
+                            manifest_path='graphify-out_unity/manifest.json')</code></pre>
+<p>manifest가 없거나 풀 리빌드를 원하면 <code>detect</code>를 사용.</p>
+
+<h2>lobbyd 그래프 갱신 (서버)</h2>
+<p>표준 <code>detect</code>는 원치 않는 경로까지 포함하므로 4개 디렉터리를 따로 합쳐야 합니다.</p>
+<pre><code>from graphify.detect import detect, detect_incremental
+from pathlib import Path
+
+dirs = ['go/lobbyd', 'go/cms', 'go/common', 'go/proto']
+merged = {'total_files': 0, 'total_words': 0, 'files': {},
+          'skipped_sensitive': [], 'needs_graph': True, 'warning': None}
+for d in dirs:
+    r = detect_incremental(Path(d),
+                           manifest_path='graphify-out_lobbyd/manifest.json')
+    merged['total_files'] += r.get('total_files', 0)
+    merged['total_words'] += r.get('total_words', 0)
+    for ftype, flist in r.get('files', {}).items():
+        merged['files'].setdefault(ftype, [])
+        merged['files'][ftype].extend(flist)
+    merged['skipped_sensitive'].extend(r.get('skipped_sensitive', []))</code></pre>
+<p>풀 리빌드는 <code>detect_incremental</code> 대신 <code>detect</code>.</p>
+
+<h2>증분 갱신 vs 풀 리빌드</h2>
+<ul>
+  <li><strong>증분(<code>--update</code>)</strong>: 일부 파일만 변경된 일반 개발 — 훨씬 빠름</li>
+  <li><strong>풀 리빌드</strong>: 아키텍처 대규모 재편 또는 최초 셋업</li>
+</ul>
+
+<h2>알려진 함정</h2>
+<table>
+<thead><tr><th>문제</th><th>해결</th></tr></thead>
+<tbody>
+<tr><td>셸이 PowerShell이 아니라 bash</td><td><code>New-Item</code> 대신 <code>mkdir -p</code></td></tr>
+<tr><td>lobbyd 캐시가 <code>go/lobbyd/session</code> (디렉터리)에서 크래시</td><td>lobbyd에서는 <code>save_semantic_cache()</code> 전부 스킵</td></tr>
+<tr><td>Python 파일 읽기에서 cp949 에러</td><td>항상 <code>encoding='utf-8'</code> 또는 <code>errors='replace'</code></td></tr>
+<tr><td><code>to_html()</code>이 <code>source_file=None</code>에서 크래시</td><td>패치: <code>for n in nodes: if not n.get('source_file'): n['source_file'] = ''</code></td></tr>
+<tr><td>lobbyd 200+ 파일 경고</td><td>사용자가 이미 4개 디렉터리로 필터링했으므로 묻지 말고 진행</td></tr>
+</tbody>
+</table>
+
+<h2>서브에이전트 규칙</h2>
+<ul>
+  <li>JSON은 절대 경로로 쓰기: <code>C:/work/fs1_claude/.graphify_chunk_N.json</code></li>
+  <li>Write 툴 사용 (응답에 JSON만 반환 X)</li>
+  <li>프롬프트에 "Write the result JSON to <code>C:/work/fs1_claude/.graphify_chunk_N.json</code>"을 반드시 포함</li>
+</ul>
+
+<h2>스케일 참고</h2>
+<table>
+<thead><tr><th></th><th>Unity</th><th>lobbyd</th></tr></thead>
+<tbody>
+<tr><td>파일 수</td><td>83</td><td>288</td></tr>
+<tr><td>청크 (22개/청크)</td><td>4</td><td>14</td></tr>
+<tr><td>AST 노드</td><td>~2044</td><td>~3068</td></tr>
+<tr><td>최종 노드</td><td>~2083</td><td>~3972</td></tr>
+<tr><td>커뮤니티</td><td>238</td><td>452</td></tr>
+</tbody>
+</table>
+
+<div class="mermaid">
+flowchart LR
+  subgraph 클라
+    A1["FS1/Assets/Scripts"] --> G1["graphify-out_unity/"]
+  end
+  subgraph 서버
+    B1["go/lobbyd"] --> G2["graphify-out_lobbyd/"]
+    B2["go/cms"] --> G2
+    B3["go/common"] --> G2
+    B4["go/proto"] --> G2
+  end
+</div>
+
+<footer class="page-footer"><p>원본: <code>.claude/commands/graphify-update.md</code></p></footer>
+</div>
+</body>
+</html>

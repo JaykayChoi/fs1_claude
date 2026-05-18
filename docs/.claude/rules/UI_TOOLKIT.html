@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>UI_TOOLKIT — UI Toolkit 규칙</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>UI_TOOLKIT.md</strong></div>
+  <h1>🖼️ UI Toolkit 규칙</h1>
+  <p>해상도·UXML/USS·ScrollView 마우스 드래그·성능·검증·체크리스트. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>기준 해상도 1920×1080(16:9). PanelSettings: <code>Scale With Screen Size</code> + <code>Match 0.5</code>. UXML/USS는 BEM. <strong>ScrollView 마우스 드래그</strong>는 UI Toolkit이 기본 지원하지 않으므로 공용 헬퍼 <code>ScrollViewDragScroll.Enable</code>를 사용합니다. ListView는 <code>fixedItemHeight</code> 필수.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>레퍼런스 해상도 1920×1080, 16:9 + 21:9 둘 다 테스트</li>
+    <li>BEM: <code>name</code> = <code>block__element</code>, <code>class</code> = <code>block__element--modifier</code></li>
+    <li>USS gotcha: pill은 <code>border-radius: height/2</code>, <code>linear-gradient()</code> 미지원, <code>gap</code>은 Button에서 불안정</li>
+    <li>ScrollView는 <code>touch-scroll-type="Elastic"</code> + <code>ScrollViewDragScroll.Enable(sv, axis)</code></li>
+    <li>캐시된 팝업의 ScrollView는 <code>OnPopupOpened</code>에서 <code>scrollOffset = Vector2.zero</code> 리셋</li>
+    <li>ListView는 <code>fixedItemHeight</code> 필수, 500+ 아이템 스크롤 테스트</li>
+    <li>UI Toolkit은 <code>unity-cli screenshot</code>으로 안 잡힘 — <code>unity-cli exec</code>로 <code>resolvedStyle</code> 쿼리</li>
+  </ul>
+</section>
+
+<h2>1. 해상도 & 화면 셋업</h2>
+<ul>
+  <li><strong>레퍼런스 해상도</strong>: 1920×1080 (16:9, 가로). 가로 회전만, 세로 비활성</li>
+  <li><strong>Safe area</strong>: 모바일에서 루트 <code>VisualElement</code>에 inset 적용</li>
+</ul>
+
+<h3>PanelSettings</h3>
+<table>
+<thead><tr><th>속성</th><th>값</th></tr></thead>
+<tbody>
+<tr><td>Scale Mode</td><td>Scale With Screen Size</td></tr>
+<tr><td>Reference Resolution</td><td>1920 × 1080</td></tr>
+<tr><td>Screen Match Mode</td><td>Match Width Or Height</td></tr>
+<tr><td>Match</td><td>0.5</td></tr>
+</tbody>
+</table>
+<p>전체 UIDocument에 단일 공유 <code>PanelSettings</code>를 쓰세요. 오버라이드가 진짜 필요한 경우만 예외.</p>
+
+<h3>비율 지원</h3>
+<table>
+<thead><tr><th>비율</th><th>예</th><th>비고</th></tr></thead>
+<tbody>
+<tr><td>16:9</td><td>1920×1080</td><td>주요 타겟</td></tr>
+<tr><td>16:10</td><td>1920×1200</td><td>약간 더 높음</td></tr>
+<tr><td>21:9</td><td>2560×1080</td><td>울트라 와이드 — 좌우 여백 추가</td></tr>
+<tr><td>18:9</td><td>2160×1080</td><td>모바일 가로</td></tr>
+</tbody>
+</table>
+<p><code>flex-grow</code>, <code>flex-shrink</code>, <code>%</code> 기반 사이징 사용. 핵심 게임플레이 UI는 모든 지원 비율에서 보여야 함. 최소 16:9 + 21:9 테스트.</p>
+
+<h2>2. UXML & USS 가이드라인</h2>
+
+<h3>UXML 최소 예시</h3>
+<pre><code>&lt;ui:UXML xmlns:ui="UnityEngine.UIElements"&gt;
+    &lt;ui:VisualElement name="inventory" class="screen"&gt;
+        &lt;ui:VisualElement name="inventory__header" class="header"&gt;
+            &lt;ui:Label name="inventory__title" text="Inventory" class="header__title" /&gt;
+        &lt;/ui:VisualElement&gt;
+    &lt;/ui:VisualElement&gt;
+&lt;/ui:UXML&gt;</code></pre>
+
+<p>네이밍: BEM <code>block__element--modifier</code>. <a href="CSHARP_CONVENTION.html">CSHARP_CONVENTION</a>의 "UI Toolkit Naming" 참조.</p>
+<ul>
+  <li><code>name</code> 속성 → BEM <code>block__element</code> (<code>Q&lt;&gt;()</code>가 사용)</li>
+  <li><code>class</code> 속성 → BEM with modifier (USS가 사용)</li>
+</ul>
+
+<h3>USS 규칙</h3>
+<ul>
+  <li>매칭되는 <code>.uxml</code> 하나당 <code>.uss</code> 하나(같은 파일명). 공용 스타일은 <code>UI/Common/common.uss</code></li>
+  <li><code>flex</code> 레이아웃 선호, 팝업/오버레이 밖의 <code>position: absolute</code> 회피</li>
+  <li>테마 토큰은 USS 변수로 (color, spacing, font size, radius)</li>
+  <li>단위: 고정 크기는 <code>px</code>, 반응형은 <code>%</code></li>
+</ul>
+
+<h3>USS 변수 (테마 토큰, <code>UI/Common/common.uss</code>)</h3>
+<p><code>--color-primary/secondary/bg/text/text-dim</code>, <code>--font-size-s/m/l/xl</code>, <code>--spacing-s/m/l/xl</code>, <code>--radius-s/m/l</code>.</p>
+
+<h3>USS vs CSS 함정</h3>
+<div class="callout warn">
+  <div class="callout-title">⚠️ 함정</div>
+  <ul>
+    <li><strong>Pill 모양</strong>: <code>border-radius: 9999px</code> 쓰지 말 것 (ellipse로 렌더링). 정확히 <code>border-radius: height/2</code> 사용</li>
+    <li><strong><code>linear-gradient()</code> 미지원</strong> — <code>Texture2D</code>를 <code>style.backgroundImage</code>로 적용</li>
+    <li><strong>Button 기본값</strong>: 오버라이드 시 <code>.unity-button { border-width: 0; background-image: none; }</code>로 리셋</li>
+    <li><strong><code>gap</code>이 Button에서 불안정</strong> — 자식에 <code>margin-left</code> 사용</li>
+  </ul>
+</div>
+
+<h3>USS 클래스로 전환 (GPU 가속)</h3>
+<p>스크린 push/pop: 0.25-0.35s. 팝업 open/close: 0.2-0.3s. 토스트: 0.26s enter / duration / 0.26s exit.</p>
+<pre><code>.screen--entering { opacity: 0; translate: 50px 0;
+    transition: opacity 0.3s ease-out, translate 0.3s ease-out; }
+.screen--visible  { opacity: 1; translate: 0 0; }
+.screen--exiting  { opacity: 0; translate: -50px 0;
+    transition: opacity 0.2s ease-in, translate 0.2s ease-in; }</code></pre>
+
+<h2>3. ScrollView — 마우스 드래그 필수</h2>
+
+<p>이 프로젝트는 모든 ScrollView에서 <strong>마우스 드래그-투-스크롤</strong>을 요구합니다 (마우스 휠·스크롤바 드래그·터치에 더하여). UI Toolkit의 <code>ScrollView</code>는 마우스 드래그를 네이티브로 지원하지 않습니다 — 웹/HTML 시맨틱을 따라 마우스는 스크롤바·휠만, 터치만 콘텐츠 드래그. UGUI <code>ScrollRect</code>는 반대(모든 포인터 동일 처리)이며, 그 레거시 동작을 작은 커스텀 핸들러로 복제합니다.</p>
+
+<h3>ScrollView 추가 시</h3>
+
+<h4>UXML — 필수</h4>
+<p>모든 <code>&lt;ui:ScrollView&gt;</code>에 <code>touch-scroll-type="Elastic"</code> 추가:</p>
+<pre><code>&lt;ui:ScrollView name="my-feature__list" class="my-feature__list" touch-scroll-type="Elastic" /&gt;</code></pre>
+<p>터치 입력에서 네이티브 elastic bounce-back 활성화.</p>
+
+<h4>C# — 필수</h4>
+<p>ScrollView를 query한 후 공용 헬퍼 <code>FS1.Core.UI.ScrollViewDragScroll.Enable(scrollView, axis)</code> 사용. 헬퍼가 pointer capture, threshold, clamping, <code>StopPropagation</code>, reset을 모두 처리 — 직접 만들지 마세요.</p>
+<pre><code>using FS1.Core.UI;
+ScrollViewDragScroll.Enable(myScrollView, ScrollAxis.Horizontal); // 또는 Vertical</code></pre>
+
+<p>참조 호출 지점:</p>
+<ul>
+  <li>Vertical: <code>Views/Main/ProductionPopupView.cs</code> (<code>panelRecipes</code>, <code>panelCompanions</code>)</li>
+  <li>Horizontal: <code>Views/Main/Sections/BuildCatalogSection.cs</code> (<code>buildCatalogItemScroll</code>)</li>
+</ul>
+
+<p>view-specific 부수 효과(예: ScrollView 인터랙션 중 게임플레이 단축키 차단)가 필요하면, <code>Enable(...)</code> 후 <strong>별도</strong> PointerDown/Up/Cancel 콜백을 등록하세요. 헬퍼를 수정하거나 fork하지 말 것. 패턴 참조는 <code>BuildCatalogSection.RegisterBuildCatalogInteractionTracking</code>.</p>
+
+<h4>헬퍼 동작</h4>
+<ol>
+  <li><code>PointerDownEvent</code>, <code>PointerMoveEvent</code>, <code>PointerUpEvent</code>, <code>PointerCancelEvent</code>를 <code>TrickleDown.TrickleDown</code>에 등록</li>
+  <li><code>pointerType == touch</code> 스킵 — 네이티브 elastic 터치 스크롤 유지</li>
+  <li>드래그 threshold 넘으면 포인터 capture — 패널 밖으로 나가도 후속 이벤트가 ScrollView에 유지</li>
+  <li><code>scrollOffset</code>을 <code>[0, contentContainer.size - contentViewport.size]</code>로 clamp. 원시 unclamped 값 절대 안 씀(미충 ScrollView가 무한 오버스크롤)</li>
+  <li>드래그 중 <code>e.StopPropagation()</code> — 팝업 backdrop이 trailing <code>ClickEvent</code>를 받아 팝업을 닫지 않음</li>
+  <li><code>PointerUpEvent</code>/<code>PointerCancelEvent</code>에서 포인터 release + 추적 플래그 리셋</li>
+</ol>
+
+<h3>캐시된 팝업의 ScrollView 재오픈</h3>
+<p>팝업이 캐시된 프리팹 인스턴스라 <code>ScrollView.scrollOffset</code>이 open/close 사이에 유지됩니다. <code>OnPopupOpened()</code>에서 콘텐츠 rebuild 후 리셋:</p>
+<pre><code>if (scrollView != null) scrollView.scrollOffset = Vector2.zero;</code></pre>
+<p>탭 전환으로 ScrollView가 숨겨지면, 콘텐츠 빌드 후 표시 상태 변경 전 패널에서 리셋.</p>
+
+<h2>4. 성능</h2>
+
+<h3>UI Toolkit</h3>
+<ul>
+  <li>깊은 중첩 회피 (&gt;5 레벨)</li>
+  <li>요소 제거/재추가 대신 <code>display: none</code> / <code>.hidden</code> 사용</li>
+  <li><code>UIDocument.rootVisualElement</code> 가용 시 <code>Q&lt;&gt;()</code> 결과 캐싱. 아니면 <code>Start()</code>/<code>OnEnable()</code>에서 lazy init</li>
+  <li>opacity/translate/scale는 USS 전환(GPU) 선호 (C# 트윈 대신)</li>
+</ul>
+
+<h3>ListView 가상화</h3>
+<pre><code>itemList.makeItem = () =&gt; itemTemplate.Instantiate();
+itemList.bindItem = (element, index) =&gt;
+{
+    var item = viewModel.Items.Value[index];
+    element.Q&lt;Label&gt;("item__name").text = item.Name;
+    element.Q&lt;Label&gt;("item__count").text = item.Count.ToString();
+};
+itemList.itemsSource = viewModel.Items.Value;
+itemList.fixedItemHeight = 80;
+itemList.selectionType = SelectionType.Single;</code></pre>
+<ul>
+  <li><code>fixedItemHeight</code> 항상 설정 (일관된 가상화)</li>
+  <li><code>makeItem</code> 템플릿은 단순하게 (&lt;20 요소)</li>
+  <li><code>bindItem</code>에서 할당 최소화</li>
+  <li>500+ 아이템 스크롤 테스트</li>
+</ul>
+
+<h3>Sprite atlases</h3>
+<p>기능별 그룹(주 기능당 atlas 1개). 최대 2048×2048.</p>
+
+<h3>UGUI 월드 스페이스</h3>
+<p>스폰 UI 풀링. 비인터랙티브 요소는 <code>Raycast Target</code> 비활성. 동적/정적은 별도 캔버스.</p>
+
+<h2>5. unity-cli로 검증</h2>
+
+<p><code>unity-cli screenshot</code>은 UI Toolkit을 캡처하지 못합니다(별도 오버레이). Play 모드에서 <code>unity-cli exec</code>로 <code>resolvedStyle</code> 쿼리:</p>
+<pre><code>unity-cli exec --usings "UnityEngine.UIElements" "
+var root = GameObject.Find(\"UI\").GetComponent&lt;UIDocument&gt;().rootVisualElement;
+var btn = root.Q&lt;Button&gt;(\"main-hud__menu-button\");
+return $\"{btn?.resolvedStyle.width}x{btn?.resolvedStyle.height}\";"</code></pre>
+<p>position·size·color·backgroundImage·opacity·display·visibility 검증.</p>
+
+<h2>6. 체크리스트 — 새 UI 기능</h2>
+<ul>
+  <li>[ ] 프레임워크 선택 (기본 UI Toolkit, 월드 스페이스만 UGUI)</li>
+  <li>[ ] UXML + 매칭 USS를 <code>UI/{Feature}/</code> 아래에 생성</li>
+  <li>[ ] ViewModel을 <code>ViewModels/{Feature}/</code>에 생성 (순수 C#, 인터페이스 기반 의존)</li>
+  <li>[ ] View 컨트롤러를 <code>Views/{Feature}/</code>에 생성 (MonoBehaviour + UIDocument). <code>[Inject] Construct(...)</code> 사용. <code>FindAnyObjectByType</code>/<code>Container.Resolve</code>/<code>Object.Instantiate</code> 금지</li>
+  <li>[ ] 게임플레이 상태에 영향: <code>IReadOnlyXxxState</code> + <code>IXxxState</code> + <code>IXxxService</code>를 <code>Models/Application/</code>에 추가. <code>IGameplayInputBlockState</code> blocker 키 재사용</li>
+  <li>[ ] 씬 바운드 부수 효과: 해당 씬에 <code>XxxBinder</code> MonoBehaviour 추가 + <code>RegisterComponentInHierarchy&lt;T&gt;()</code></li>
+  <li>[ ] ViewModel/팩토리를 <code>ProjectLifetimeScope</code>에 등록. 지속 View: 프리팹 + <code>RegisterComponentInNewPrefab(...).DontDestroyOnLoad()</code>. 팝업 프리팹: <code>RegisterInstance(prefab)</code> + Factory</li>
+  <li>[ ] 새 씬: <code>{Scene}LifetimeScope</code> 생성, <code>parentReference.TypeName = "FS1.Core.DI.ProjectLifetimeScope"</code></li>
+  <li>[ ] <code>Awake()</code>/<code>Start()</code>에서 bind, <code>OnDestroy()</code>에서 unbind</li>
+  <li>[ ] VContainer 관리 ViewModel의 <code>Dispose()</code>를 View에서 호출 금지</li>
+  <li>[ ] 팩토리 생성 ViewModel은 rebinding/closing/destroying 시 Dispose</li>
+  <li>[ ] CMS 텍스트 사용 시 <code>OnLocaleChanged()</code> override</li>
+  <li>[ ] UXML 이름 + USS 클래스에 BEM</li>
+  <li>[ ] 16:9 + 21:9 테스트</li>
+  <li>[ ] 500+ 아이템 ListView 가상화 검증</li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/UI_TOOLKIT.md</code></p></footer>
+</div>
+</body>
+</html>

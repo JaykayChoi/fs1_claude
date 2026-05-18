@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>ai_image_processing — AI 이미지 처리 가이드</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>ai_image_processing.md</strong></div>
+  <h1>🖼️ AI 이미지 처리 가이드</h1>
+  <p>AI 생성 이미지(UI/아이템/기타) 처리 — 크롭·배경 제거·워터마크 제거·리사이즈.</p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>AI 생성 이미지를 게임에 사용하기 전 <strong>반드시</strong> 읽기. 표준 파이프라인: 배경 제거 → tight crop (alpha threshold) → 타일 그리드 리사이즈. <code>getbbox()</code>는 반투명 픽셀 잡혀서 거의 풀 이미지 반환 — alpha threshold(&gt;50)로 대체.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>먼저 <code>pixels[0,0]</code>과 alpha 범위로 배경 타입 진단</li>
+    <li>크롭은 <code>alpha &gt;= 50</code> 임계값 기반 (img.getbbox()는 ❌)</li>
+    <li>PPU=64 → 1 타일 = 64 px</li>
+    <li>Gemini 워터마크는 사용자 명시 요청 시에만 제거 (자동 X)</li>
+    <li>완료 후 Unity TextureImporter 세팅 (sprite, PPU=64, FilterMode 등)</li>
+  </ul>
+</section>
+
+<h2>1. 배경 제거</h2>
+<p>AI 이미지는 흰색·근흰색·반투명 배경일 수 있음.</p>
+
+<h3>배경 타입 진단</h3>
+<pre><code>from PIL import Image
+import numpy as np
+
+img = Image.open('input.png').convert('RGBA')
+pixels = np.array(img)
+
+# 모서리 체크
+print('Top-left:', pixels[0,0])        # [R,G,B,A]
+print('Alpha range:', pixels[:,:,3].min(), '-', pixels[:,:,3].max())</code></pre>
+<ul>
+  <li>모서리에서 <strong>Alpha=0 everywhere</strong> → 이미 투명, 단 반투명 아티팩트 있을 수 있음</li>
+  <li><strong>Alpha=255 with white RGB</strong> → 흰 배경, 제거 필요</li>
+  <li><strong>Alpha=255 with colored RGB</strong> → 컬러 배경, 제거 필요</li>
+</ul>
+
+<h3>배경 제거</h3>
+<pre><code># 반투명 아티팩트가 있는 투명 배경:
+pixels[pixels[:,:,3] &lt; 20] = [0,0,0,0]  # 반투명 픽셀 제거
+
+# 흰 배경:
+r, g, b = pixels[:,:,0], pixels[:,:,1], pixels[:,:,2]
+white_mask = (r &gt; 220) &amp; (g &gt; 220) &amp; (b &gt; 220)
+pixels[white_mask, 3] = 0</code></pre>
+
+<h2>2. 크롭 (Tight Crop)</h2>
+<p>AI 이미지는 보통 큰 빈 여백. 표준 <code>getbbox()</code>는 흩어진 반투명 픽셀이 있을 때 실패.</p>
+
+<h3>올바른 방법 — alpha threshold</h3>
+<pre><code>alpha = pixels[:,:,3]
+THRESHOLD = 50  # alpha &lt; 50 픽셀 무시
+
+rows = np.where(alpha.max(axis=1) &gt; THRESHOLD)[0]
+cols = np.where(alpha.max(axis=0) &gt; THRESHOLD)[0]
+y0, y1 = rows[0], rows[-1] + 1
+x0, x1 = cols[0], cols[-1] + 1
+
+cropped = img.crop((x0, y0, x1, y1))</code></pre>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 <code>img.getbbox()</code> 단독 사용 금지</div>
+  <p>반투명 아티팩트를 잡아 거의 풀 이미지 크기의 bbox 반환.</p>
+</div>
+
+<h2>3. 타일 그리드로 리사이즈</h2>
+<p>스프라이트는 타일 그리드에 맞아야 함: PPU=64 → 1 타일 = 64px.</p>
+<pre><code># 예: 4 타일 너비 × 6 타일 높이
+tile_w, tile_h = 4, 6
+target_w = tile_w * 64  # 256px
+target_h = tile_h * 64  # 384px
+resized = cropped.resize((target_w, target_h), Image.LANCZOS)</code></pre>
+
+<h2>4. Gemini 워터마크 제거 (사용자 요청 시에만)</h2>
+<div class="callout warn">
+  <div class="callout-title">⚠️ 자동 제거 금지</div>
+  <p>사용자가 명시 요청할 때만 제거. Gemini는 우하단에 sparkle 아이콘 추가.</p>
+</div>
+
+<h3>방법: 근처 깨끗한 영역 복사해 덮기</h3>
+<pre><code># 우하단이 바다/균일 영역인 이미지:
+patch = 200  # 워터마크 크기에 맞게
+src = img.crop((0, h - patch, patch, h))  # 좌하단에서 복사
+img.paste(src, (w - patch, h - patch))     # 우하단에 paste</code></pre>
+
+<h3>스크립트</h3>
+<pre><code>python tools/python/remove_watermark.py input_dir/ output_dir/
+python tools/python/remove_watermark.py single_file.png output_file.png</code></pre>
+<p>현재 워터마크 크기 설정 180px. 워터마크가 더 크/작으면 조정 필요.</p>
+
+<h2>5. 표준 파이프라인</h2>
+<pre><code>from PIL import Image
+import numpy as np
+
+# 1. 로드
+img = Image.open('ai_output.png').convert('RGBA')
+pixels = np.array(img)
+
+# 2. 반투명 아티팩트 제거
+pixels[pixels[:,:,3] &lt; 20] = [0,0,0,0]
+
+# 3. Tight crop
+alpha = pixels[:,:,3]
+rows = np.where(alpha.max(axis=1) &gt; 50)[0]
+cols = np.where(alpha.max(axis=0) &gt; 50)[0]
+img2 = Image.fromarray(pixels)
+cropped = img2.crop((cols[0], rows[0], cols[-1]+1, rows[-1]+1))
+
+# 4. 타깃 타일 차원으로 리사이즈
+resized = cropped.resize((TILE_W * 64, TILE_H * 64), Image.LANCZOS)
+
+# 5. 저장
+resized.save('FS1/Assets/Content/Homestead/Art/Facility/output.png')</code></pre>
+
+<h2>6. 흔한 함정</h2>
+<table>
+<thead><tr><th>이슈</th><th>원인</th><th>해결</th></tr></thead>
+<tbody>
+<tr><td><code>getbbox()</code>가 거의 풀 이미지 반환</td><td>여백 안 반투명 픽셀</td><td>alpha threshold (&gt;50)</td></tr>
+<tr><td>스프라이트 주변 흰 halo</td><td>흰 배경 미완전 제거</td><td>threshold를 200-220으로 낮춤</td></tr>
+<tr><td>리사이즈 후 흐림</td><td>작은 크기에서 Lanczos 스무딩</td><td>픽셀 아트엔 <code>Image.NEAREST</code></td></tr>
+<tr><td>워터마크 여전히 보임</td><td>패치 크기 부족</td><td><code>WM_WIDTH</code>/<code>WM_HEIGHT</code> 증가</td></tr>
+<tr><td>처리 후 색상 변함</td><td>모드 변환 문제</td><td>항상 <code>.convert('RGBA')</code></td></tr>
+</tbody>
+</table>
+
+<h2>7. Unity 텍스처 import 세팅</h2>
+<pre><code>unity-cli exec "
+var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(
+    \"Assets/Content/Homestead/Art/Facility/YOUR_FILE.png\");
+imp.textureType = UnityEditor.TextureImporterType.Sprite;
+imp.spritePixelsPerUnit = 64;
+imp.filterMode = UnityEngine.FilterMode.Bilinear;  // 픽셀 아트엔 Point
+imp.textureCompression = UnityEditor.TextureImporterCompression.Uncompressed;
+imp.SaveAndReimport();
+"</code></pre>
+
+<footer class="page-footer"><p>원본: <code>.claude/memory/ai_image_processing.md</code></p></footer>
+</div>
+</body>
+</html>

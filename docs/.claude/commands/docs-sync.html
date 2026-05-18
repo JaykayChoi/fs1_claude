@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>docs-sync — 문서 동기화 커맨드</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / commands / <strong>docs-sync.md</strong></div>
+  <h1>🔄 docs-sync — 문서 동기화 커맨드</h1>
+  <p>원본 <code>.md</code>의 변경에 맞춰 <code>docs/</code> HTML 동기화. SHA-256 매니페스트 기반 diff.</p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>docs/.manifest.json</code>과 현재 파일시스템을 비교해 <strong>신규/변경/삭제</strong>된 문서만 처리. 변경이 있으면 <code>docs/index.html</code>도 재생성. 출력은 한국어 HTML.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>변경 감지는 <strong>SHA-256</strong>이 source of truth (mtime은 정보용)</li>
+    <li>In-scope: <code>*.md</code>, <code>.claude/**/*.md</code>, <code>go/**/*.md</code>, <code>FS1/**/*.md</code></li>
+    <li>Exclude: <code>*.kr.md</code>, <code>FS1/Library/**</code>, <code>reference/old_*/**</code>, <code>node_modules</code>, <code>.git</code>, <code>graphify-out*</code>, <code>.omc</code>, <code>docs/</code></li>
+    <li>출력: 다크 테마, mermaid 지원, 한국어 번역 + 요약 카드 + 시각화</li>
+    <li>PowerShell 5.1 함정: <code>TrimStart('.\')</code> 금지, <code>-AsHashtable</code> 없음, <code>-Force</code> 필수, <code>-Encoding UTF8</code></li>
+  </ul>
+</section>
+
+<h2>출력 레이아웃</h2>
+<ul>
+  <li>원본 <code>&lt;repo&gt;/&lt;path&gt;/foo.md</code> → HTML <code>&lt;repo&gt;/docs/&lt;path&gt;/foo.html</code></li>
+  <li>공통 CSS: <code>docs/assets/style.css</code> (이미 존재)</li>
+  <li>매니페스트: <code>docs/.manifest.json</code> (없으면 첫 실행)</li>
+</ul>
+
+<h2>매니페스트 스키마</h2>
+<pre><code>{
+  "version": 1,
+  "last_sync_at": "ISO-8601",
+  "files": {
+    "&lt;md_path_relative_to_repo&gt;": {
+      "sha256": "&lt;hex&gt;",
+      "mtime": "ISO-8601",
+      "html_path": "docs/&lt;...&gt;.html"
+    }
+  }
+}</code></pre>
+
+<h2>실행 단계</h2>
+<div class="mermaid">
+flowchart TB
+  S1["1. 매니페스트 읽기"] --> S2["2. 파일시스템 스캔<br/>(SHA-256 계산)"]
+  S2 --> S3["3. Diff 계산<br/>new / changed / deleted / unchanged"]
+  S3 --> S4["4. 변경 적용<br/>HTML 생성·재생성·삭제"]
+  S4 --> S5["5. docs/index.html 재생성<br/>(변경 있으면)"]
+  S5 --> S6["6. 매니페스트 저장"]
+  S6 --> S7["7. 리포트 출력"]
+</div>
+
+<h3>Diff 분류</h3>
+<table>
+<thead><tr><th>Bucket</th><th>조건</th><th>액션</th></tr></thead>
+<tbody>
+<tr><td><strong>new</strong></td><td>스캔에 있고 매니페스트에 없음</td><td>HTML 생성</td></tr>
+<tr><td><strong>changed</strong></td><td>양쪽 있고 sha256 다름</td><td>HTML 재생성 (overwrite)</td></tr>
+<tr><td><strong>deleted</strong></td><td>매니페스트에 있고 스캔에 없음</td><td>사용자 확인 후 HTML 삭제</td></tr>
+<tr><td><strong>unchanged</strong></td><td>양쪽 있고 sha256 같음</td><td>스킵</td></tr>
+</tbody>
+</table>
+
+<h2>변환 규칙</h2>
+<ul>
+  <li>모든 HTML이 같은 <code>style.css</code> 참조</li>
+  <li>한국어로 번역. 파일 경로·코드 식별자·패키지명·CLI 명령은 원본 그대로</li>
+  <li><code>&lt;table&gt;</code>로 field/description 등 적극 정리</li>
+  <li><strong>mermaid 다이어그램</strong>: 시스템 아키텍처·dataflow·의존 layering·state machine·decision flow. 짧은 README는 스킵</li>
+  <li><code>.callout.info|.warn|.danger|.success|.tip</code>로 경고·금지·팁</li>
+  <li>코드 블록은 <code>&lt;</code>·<code>&gt;</code>·<code>&amp;</code> HTML escape</li>
+  <li>원본 사실관계 절대 변경 X — 풀어 설명만</li>
+  <li>마지막에 원본 md 경로 footer</li>
+</ul>
+
+<h2>PowerShell 5.1 함정 (실제 실행 중 관찰)</h2>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 <code>(Resolve-Path -Relative).TrimStart('.\')</code> 금지</div>
+  <p><code>TrimStart</code>는 <strong>문자 집합</strong>을 받음(문자열 X). <code>.</code>과 <code>\</code> 둘 다 strip → <code>.\.claude\CLAUDE.md</code>가 <code>claude\CLAUDE.md</code>로 잘못 변환 → dot-prefixed 디렉터리(<code>.claude/</code>)가 include 필터에서 잘못 제외.</p>
+  <p>대신:</p>
+  <pre><code>$repoRoot = (Get-Location).Path
+$rel = $f.FullName.Substring($repoRoot.Length + 1).Replace('\','/')</code></pre>
+</div>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ <code>Get-ChildItem -Recurse</code>가 hidden 디렉터리 무시</div>
+  <p><code>.claude/</code>가 hidden 속성일 수 있음. <code>-Force</code> 추가:</p>
+  <pre><code>Get-ChildItem -Path . -Filter *.md -Recurse -File -Force</code></pre>
+</div>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ <code>ConvertFrom-Json -AsHashtable</code> 없음 (PS 5.1)</div>
+  <p>항상 <code>PSCustomObject</code> 반환. hashtable처럼 indexing하면 silent null:</p>
+  <pre><code>$json = Get-Content 'docs/.manifest.json' -Raw | ConvertFrom-Json
+$files = @{}
+foreach ($p in $json.files.PSObject.Properties) {
+  $files[$p.Name] = @{
+    sha256    = $p.Value.sha256
+    mtime     = $p.Value.mtime
+    html_path = $p.Value.html_path
+  }
+}</code></pre>
+</div>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ 출력 인코딩</div>
+  <p><code>Set-Content</code>/<code>Out-File</code> 기본은 UTF-16 LE BOM. 매니페스트나 다른 도구가 읽을 파일은 <code>-Encoding UTF8</code> 명시.</p>
+</div>
+
+<h2>금지 사항</h2>
+<ul>
+  <li><code>*.kr.md</code> 파일 read/write/delete 절대 금지</li>
+  <li><code>docs/</code> 밖 파일 생성 금지</li>
+  <li>원본 <code>.md</code> 수정 금지</li>
+  <li>sha256 매치 = 스킵 (재생성 금지)</li>
+  <li><code>.kr.md</code> 엔트리 매니페스트에 추가 금지</li>
+  <li><code>docs/.manifest.json</code>을 gitignore 할지 사용자에게 묻지 말 것 (사용자 결정)</li>
+</ul>
+
+<h2>엣지 케이스</h2>
+<ul>
+  <li><strong>HTML 변환 에러</strong>: 파일 스킵, 리포트 "errors"에 표시, 매니페스트 갱신 X → 다음 실행에 재시도</li>
+  <li><strong>매니페스트 파싱 실패</strong>: <code>docs/.manifest.json.bak</code>로 이름 변경 후 empty로 시작 (실질 전체 재변환). 사용자에게 경고</li>
+  <li><strong>non-UTF-8 source</strong>: UTF-8 가정. 읽기 실패 시 리포트 + 스킵</li>
+  <li><strong>mtime 읽기 불가</strong>: 콘텐츠 hash는 그대로, mtime은 현재 시각으로 fallback</li>
+</ul>
+
+<footer class="page-footer"><p>원본: <code>.claude/commands/docs-sync.md</code></p></footer>
+</div>
+</body>
+</html>

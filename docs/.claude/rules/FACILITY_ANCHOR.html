@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>FACILITY_ANCHOR — Facility 앵커 컨벤션</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>FACILITY_ANCHOR.md</strong></div>
+  <h1>📐 Facility 앵커 컨벤션</h1>
+  <p>QuarterView 아이소메트릭 그리드의 facility 스프라이트 pivot + 월드 배치 규칙. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>아이소메트릭 그리드(<code>cellSize = (1, 0.5, 1)</code>)에서 multi-tile facility는 <strong>footprint의 남쪽(bottom) vertex</strong>를 앵커로 둡니다. <code>grid.CellToWorld(anchor)</code>가 그 vertex를 반환하므로 크기 의존 오프셋이 불필요합니다. 스프라이트 PNG 크기는 footprint와 독립이며, 위쪽으로 더 클 수 있습니다(지붕).</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>CMS footprint: <code>(originCell, widthTiles, depthTiles)</code>. <code>originCell</code>은 다이아몬드 footprint의 남쪽 셀</li>
+    <li><code>grid.CellToWorld(originCell)</code>이 footprint 다이아몬드의 남쪽 vertex 반환 — 크기 보정 불필요</li>
+    <li>스프라이트 pivot <code>(0.5, 0)</code> → 스프라이트 발끝이 worldPos에 위치</li>
+    <li>Footprint(충돌) ≠ Sprite PNG 크기. 위쪽 잉여 픽셀은 지붕/캐노피</li>
+    <li>비주얼 해석: 매 프레임 <code>controllerCache</code>(애니메이터) → <code>spriteCache</code>(정적) → <code>PlaceholderSprites</code> 순</li>
+    <li>모든 cell↔world 변환은 <code>IGridCoordinateService</code>로만 — 수동 iso 수학 금지</li>
+  </ul>
+</section>
+
+<h2>1. 활성: QuarterView (Isometric)</h2>
+<p><code>HomesteadScene.unity</code>가 아이소메트릭 그리드 사용. Multi-tile facility는 footprint의 남쪽(bottom) vertex에 앵커링.</p>
+
+<h3>Footprint 데이터</h3>
+<ul>
+  <li>CMS에 <code>(originCell, widthTiles, depthTiles)</code>로 저장. <code>originCell</code>은 다이아몬드 footprint의 가장 남쪽 셀</li>
+  <li>Footprint는 셀 <code>(originCell.x .. originCell.x + widthTiles - 1, originCell.y .. originCell.y + depthTiles - 1)</code> 점유</li>
+  <li>아이소에서 <code>x</code> 증가 = NE 방향, <code>y</code> 증가 = NW 방향. <code>originCell</code>은 결과 다이아몬드의 최남단 셀</li>
+</ul>
+
+<h3>월드 배치</h3>
+<pre><code>worldPos = grid.CellToWorld(originCell);</code></pre>
+<p>아이소 그리드에서 <code>grid.CellToWorld</code>는 앵커 셀 다이아몬드의 <strong>남쪽 vertex</strong> 반환. 아이소 footprint 다이아몬드는 크기에 관계없이 남쪽에서 한 점으로 좁아지므로, 너비 의존 오프셋이 필요 없습니다.</p>
+<ul>
+  <li>1×1 facility at <code>(0, 0)</code> → 스프라이트 발끝 월드 <code>(0, 0, 0)</code></li>
+  <li>2×2 facility at <code>(0, 0)</code> → 스프라이트 발끝도 월드 <code>(0, 0, 0)</code> (셀 <code>(0,0)</code>의 남쪽 모서리 = 4-cell 다이아몬드 footprint의 최남단 vertex)</li>
+</ul>
+<p>스프라이트 pivot <code>(0.5, 0)</code>이 <code>worldPos</code>에 놓이므로 스프라이트 아랫중심이 footprint 남쪽 vertex에 위치하고 위로/측면으로 펼쳐져 다이아몬드를 덮습니다.</p>
+
+<h3>Animator vs 정적 스프라이트 fallback</h3>
+<p><code>FacilitySpawner</code>가 씬 init 시 모든 facility 아트를 <code>IAssetLoader.TryLoadCachedAsync</code>로 사전 로드 (Addressables 그룹 <code>Art_Facility</code>, 짧은 별칭 = <code>{Sprite}</code>). <code>SpawnFacility</code>가 다음 순서로 캐시에서 비주얼 해석:</p>
+<ol>
+  <li><code>controllerCache[Sprite]</code> — <code>.controller</code> 자산 등록 시 <code>Animator</code> attach 후 play (클립 프레임 자동 swap)</li>
+  <li><code>spriteCache[Sprite]</code> — import된 <code>.png</code>에서 정적 스프라이트</li>
+  <li><code>FS1.Core.Utility.PlaceholderSprites.For(code)</code> — 런타임 생성 tinted 아이소 다이아몬드 placeholder</li>
+</ol>
+
+<h2>2. CMS 데이터 모델 (authoritative)</h2>
+<p><code>FS1/Assets/Editor/CmsRawData/Facility.csv</code>:</p>
+<table>
+<thead><tr><th>컬럼</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>Width</code></td><td>Footprint 너비 (셀, 충돌 너비)</td></tr>
+<tr><td><code>Height</code></td><td>Footprint 깊이 (셀, 충돌 깊이)</td></tr>
+<tr><td><code>Sprite</code></td><td><code>FS1/Assets/Content/Homestead/Art/Facility/</code> 아래 스프라이트 또는 animator-controller 이름 (확장자 X). Addressables 짧은 별칭</td></tr>
+<tr><td><code>IsPassable</code></td><td>캐릭터가 footprint 셀 위를 걸을 수 있는지</td></tr>
+<tr><td><code>IsMovable</code></td><td>유저가 long-press로 edit mode 진입 + move/keep/remove 가능한지</td></tr>
+</tbody>
+</table>
+<p>"sprite size" 별도 컬럼 없음. <code>Width × Height</code> = footprint = 충돌이 배치 수학의 single source of truth. 스프라이트 PNG 크기는 독립이며 <code>Width*64 × Height*64</code>를 초과할 수 있음 — 위쪽 잉여 픽셀은 지붕/캐노피로 Y-sort 존중하며 시각적 확장.</p>
+
+<h2>3. 엔진 흐름</h2>
+<ol>
+  <li><code>FacilitySpawner</code>가 facility 엔트리당 CMS <code>Width × Height</code> 읽기</li>
+  <li><code>IObjectResolver.Instantiate(facilityPrefab, facilityRoot)</code>로 prefab 스폰</li>
+  <li>스프라이트/Animator 설정. SpriteRenderer는 <code>sortingLayerName = "GameplayYSort"</code>와 <code>spriteSortPoint = SpriteSortPoint.Pivot</code></li>
+  <li>위치: <code>instance.transform.position = grid.CellToWorld(anchor)</code> (<code>anchor = (PosX, PosY, 0)</code>)</li>
+  <li><code>!IsPassable</code>이면 <code>passability.Block(grid.MakeFootprintBounds(anchor, (Width, Height)))</code>로 collider 타일맵 위의 셀을 impassable로 표시</li>
+  <li><code>IsMovable &amp;&amp; State &gt;= Placed</code>면 <code>BoxCollider2D</code>(<code>SpriteRenderer.bounds</code>에서 sizing) + <code>FacilityClickHandler</code> attach (long-press edit-mode 진입용)</li>
+</ol>
+
+<h2>4. Y-sort</h2>
+<p><code>SortingLayerName = "GameplayYSort"</code>, <code>SpriteSortPoint = Pivot</code>. 카메라의 Custom Axis <code>(0, 1, 0)</code>가 <code>transform.y</code> 내림차순 정렬 — 월드 y 높을수록 먼저 그림(뒤), 낮을수록 나중(앞). Facility pivot이 남쪽 vertex에 있으므로 북쪽 것 앞에, 남쪽 것 뒤에 그려짐. Facility에는 수동 <code>sortingOrder</code> 수학 필요 없음.</p>
+<p>(PlayerController는 예외 — 매 프레임 수동으로 <code>sortingOrder</code> 설정. <a href="TILE_GRID.html">TILE_GRID</a> 참조.)</p>
+
+<h2>5. 좌표 변환</h2>
+<p>모든 cell ↔ world 변환은 <code>IGridCoordinateService</code> (씬 스코프, <code>HomesteadLifetimeScope</code>에 등록)를 통과. 수동 iso 수학(<code>(x-y)*0.5</code>, <code>wx + 2*wy</code>) 금지.</p>
+<table>
+<thead><tr><th>메서드</th><th>용도</th></tr></thead>
+<tbody>
+<tr><td><code>WorldToCell(worldPos)</code></td><td>마우스/클릭 → 그리드 셀</td></tr>
+<tr><td><code>CellToWorld(cell)</code></td><td>셀 앵커 (남쪽 vertex), facility 배치용</td></tr>
+<tr><td><code>CellToCenterWorld(cell)</code></td><td>셀 중심, 캐릭터/오브젝트 배치·hover preview</td></tr>
+<tr><td><code>MakeFootprintBounds(anchor, size)</code></td><td>(anchor, w×h) → <code>BoundsInt</code> (passability 연산용)</td></tr>
+<tr><td><code>WorldAabbToCandidateCellBounds(bounds)</code></td><td>스프라이트 AABB → 후보 셀 (4 모서리 샘플 — iso AABB는 사각 셀 범위에 매핑되지 않음)</td></tr>
+<tr><td><code>EnumerateCells(bounds)</code></td><td><code>BoundsInt</code>의 모든 셀 순회</td></tr>
+</tbody>
+</table>
+
+<h2>6. 강제되는 위치</h2>
+<ul>
+  <li><code>FS1/Assets/Scripts/Game/World/Homestead/FacilitySpawner.cs</code></li>
+  <li><code>FS1/Assets/Scripts/Game/World/Homestead/PassabilityManager.cs</code> (순수 C#, DI)</li>
+  <li><code>FS1/Assets/Scripts/Game/World/Coords/GridCoordinateService.cs</code> — <code>IGridCoordinateService</code> 구현 (<code>Lifetime.Scoped</code>). 네임스페이스 <code>FS1.Game.World.Coords</code> (UnityEngine.Grid와 충돌 회피)</li>
+  <li><code>FS1/Assets/Scripts/Game/World/Homestead/FacilityEditController.cs</code> — edit-mode 흐름 (drag-move가 <code>grid.CellToWorld</code> 사용)</li>
+</ul>
+
+<p>관련: <a href="TILE_GRID.html">TILE_GRID</a> — 전체 타일/그리드 사양, 좌표 변환 규칙, Y-sort 규칙.</p>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/FACILITY_ANCHOR.md</code></p></footer>
+</div>
+</body>
+</html>

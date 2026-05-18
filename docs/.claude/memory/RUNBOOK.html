@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>RUNBOOK — FS1 서버 운영 런북</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>RUNBOOK.md</strong></div>
+  <h1>🚨 운영 런북 — FS1 서버 클러스터</h1>
+  <p>multi-lobbyd / multi-pushd / realmd / gatewayd 배포의 인시던트 대응 절차. <span class="badge server">SERVER</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>각 시나리오는 <strong>탐지(Detection) → 분류(Triage) → 완화(Mitigation) → 에스컬레이션(Escalation)</strong>의 4단계 구조. 단일 region 클러스터: N×lobbyd + M×pushd + 1×realmd + K×gatewayd, Redis(Sentinel HA pending) 백킹. 구조화 로그 필드 표준: <code>AccountId</code>/<code>ServerId</code>/<code>NodeId</code>/<code>Reason</code>.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>Redis가 현재 가장 catastrophic SPOF (Sentinel HA가 pending)</li>
+    <li>lobbyd <code>HeartbeatFailThreshold</code> 도달 시 graceful self-shutdown</li>
+    <li>pushd는 <code>HeartbeatFailThreshold=0</code> (opt-out, 의도)</li>
+    <li>realmd는 단일 인스턴스 (Active-Passive HA는 미구현 갭)</li>
+    <li>realmd downtime &gt; 15분이면 correctness 저하 — paging</li>
+    <li>DB pool 고갈 시 <code>SHOW FULL PROCESSLIST</code>로 slow query 우선 진단</li>
+    <li>Gatewayd P2C 불균형은 stale heartbeat / nodeId 충돌 의심</li>
+  </ul>
+</section>
+
+<h2>1. Redis 장애</h2>
+<p>현재 가장 catastrophic SPOF. 서비스 디스커버리(<code>wredis.ListLive</code>/<code>GetNodeInfo</code>), kick Pub/Sub, heartbeat 레지스트리, broadcast Pub/Sub 모두 Redis 의존.</p>
+
+<h3>탐지</h3>
+<ul>
+  <li><code>wredis_heartbeat_failures_total{service_type}</code>가 모든 바이너리에서 동시 상승</li>
+  <li>gatewayd <code>/endpoint/status</code>가 정적 fallback URL 반환 (라이브 lobbyd 엔트리 없음)</li>
+  <li>realmd <code>/readyz</code>가 503 (wredis.Ping 실패)</li>
+  <li>lobbyd/pushd 로그: <code>connection refused</code> / <code>i/o timeout</code></li>
+</ul>
+
+<h3>분류</h3>
+<ol>
+  <li>Redis 직접 hit: <code>redis-cli -h &lt;addr&gt; PING</code>. <code>PONG</code>이면 네트워크 분할, 무반응이면 프로세스 다운</li>
+  <li>Redis 컨테이너/서비스 상태 확인</li>
+  <li>메모리·영속화: <code>INFO memory</code>, <code>INFO persistence</code>. OOM kill은 깨끗한 exit, AOF 손상은 start-loop</li>
+</ol>
+
+<h3>완화</h3>
+<ul>
+  <li><strong>짧은 장애</strong> (&lt;RegistryTTL): last-known-good 캐시가 갭 흡수. operator 액션 불필요</li>
+  <li><strong>지속 장애</strong>: 정적 fallback URL로 단일 lobbyd만 hit. throughput 저하, dup-login 감지 정지 (cross-node kick은 Pub/Sub 의존). Redis 재시작 후 한 사이클 내 lobbyd/pushd heartbeat 갱신</li>
+  <li><strong>lobbyd <code>HeartbeatFailThreshold</code> 도달</strong>: lobbyd self-shutdown (graceful, 세션 drain). Redis 복구 후 재시작. pushd는 <code>HeartbeatFailThreshold=0</code>(opt-out)이라 self-shutdown 안 함</li>
+</ul>
+
+<h3>에스컬레이션</h3>
+<p>Redis 5분 이상 다운 시 인프라 owner paging. Sentinel HA 롤아웃은 known 런치 블로커.</p>
+
+<h2>2. lobbyd 크래시</h2>
+
+<h3>탐지</h3>
+<ul>
+  <li><code>lobbyd_session_count{nodeId=N}</code>가 0으로 급락</li>
+  <li>gatewayd P2C 분배가 다른 lobbyd 노드로 이동</li>
+  <li>크래시 노드의 세션이 <code>RegistryTTL</code> 후 Redis에서 사라짐</li>
+  <li>realmd가 <code>users.last_lobbyd_id = N</code> 행을 한 cleanup 사이클 내 0으로 settle</li>
+</ul>
+
+<h3>분류·완화</h3>
+<ol>
+  <li>lobbyd stderr/stdout 로그. zapper는 <code>./log/lobbyd-YYYY-MM-DD-HH.log</code></li>
+  <li>panic stack, OOM-killer (<code>dmesg | tail</code>), <code>gWredisFailWatchStop</code>의 graceful self-shutdown 트리거 확인</li>
+  <li>Redis 건강성 확인 (Redis 장애가 cascade했다면 그것부터 처리)</li>
+  <li>재시작 — Redis에 부트 시 재등록 + 서빙 재개</li>
+  <li>크래시 노드의 active 유저는 세션 손실. 클라 <code>SessionRecoveryManager</code>가 재로그인, gateway P2C가 survivor로 라우팅</li>
+  <li><code>last_lobbyd_id</code>가 ~5분 내 클리어되는지 확인. 안 되면 realmd 실패(§4)</li>
+</ol>
+
+<h3>에스컬레이션</h3>
+<p>동일 바이너리 버전에서 1시간 내 크래시 2회 이상: stack trace 확보, server owner paging, deploy 롤백 고려.</p>
+
+<h2>3. pushd 크래시</h2>
+
+<h3>탐지</h3>
+<ul>
+  <li><code>pushd_session_count{nodeId=N}</code>가 0으로 급락</li>
+  <li>gatewayd <code>/endpoint/status</code>가 죽은 pushd URL 더 이상 반환 안 함</li>
+  <li>영향받은 유저는 <code>/chat/fetch</code> long-poll close 관찰 → Unity <code>StatusClient</code>가 <code>FGatewayStatusFailedEvent</code> publish, <code>/endpoint/status</code> 재쿼리 + survivor 재연결</li>
+</ul>
+
+<h3>완화</h3>
+<ul>
+  <li>pushd 재시작. 재등록 + <code>serverIds</code> 채널 재구독</li>
+  <li>죽은 pushd의 유저는 다음 <code>/endpoint/status</code> poll에서 survivor로 라우팅. <code>/chat/fetch</code> long-poll 재개. 죽은 노드의 in-flight 메시지는 손실 — Pub/Sub은 replay 없음 (known 한계, chat은 best-effort 설계)</li>
+</ul>
+
+<h3>에스컬레이션</h3>
+<ul>
+  <li>여러 pushd 노드가 한 윈도우에 크래시: Redis Pub/Sub 오버로드 또는 malformed broadcast 페이로드 의심. server owner paging</li>
+  <li>survivor pushd들의 <code>serverIds</code> roster가 영향 <code>cms.FServerId</code>를 커버하는지 확인. 0 subscriber인 server는 <code>system:server:{N}</code> 트래픽 silent drop</li>
+</ul>
+
+<h2>4. realmd 크래시</h2>
+<p>realmd는 디자인상 <strong>단일 인스턴스</strong> (Step A-full atomic Lua eviction). stale lobbyd/pushd 엔트리와 <code>users.last_lobbyd_id</code>/<code>last_pushd_id</code> 정리.</p>
+
+<h3>탐지</h3>
+<ul>
+  <li><code>realmd_last_run_unix</code>가 정지. &gt;5분 stale 시 알람</li>
+  <li>stale 레지스트리 엔트리 누적: <code>redis-cli KEYS 'live:lobbyd:*'</code></li>
+  <li><code>users.last_lobbyd_id</code>가 죽은 노드 가리켜서 rapid 재로그인의 dup-login 감지 실패</li>
+</ul>
+
+<h3>분류·완화</h3>
+<ol>
+  <li>realmd 로그. 마지막 성공 <code>ProcessTimeout</code> 사이클과 그 후 에러</li>
+  <li>realmd <code>/readyz</code> — 503이면 wredis 또는 wdb Ping 실패</li>
+  <li>wdb Ping 실패 시 DB가 upstream 문제 (§5)</li>
+  <li>재시작. 다음 사이클(<code>CleanupPeriodSec</code>)에서 cleanup 픽업</li>
+  <li>재시작 후 orphan 행이 2 사이클 내 클리어되는지 수동 확인</li>
+</ol>
+
+<h3>에스컬레이션</h3>
+<ul>
+  <li>realmd downtime &gt;15분은 correctness 의미 있게 저하 (dup-kick mis-target, <code>pickPushdForUser</code> sticky 로직 혼란). 임계값에서 paging</li>
+  <li>realmd active-passive HA는 known 갭. 두 번째 인스턴스 provision 후 수동 failover 계획 문서화</li>
+</ul>
+
+<h2>5. DB 풀 고갈</h2>
+
+<h3>탐지</h3>
+<ul>
+  <li><code>wdb_pool_waits_total</code>가 급상승</li>
+  <li><code>wdb_pool_in_use</code>가 <code>maxOpenConns</code>에 핀</li>
+  <li>lobbyd 요청 레이턴시 p99가 모든 엔드포인트에서 동시 상승</li>
+  <li>realmd <code>/readyz</code>가 503 (wdb.Ping 자체가 connection 못 얻음)</li>
+</ul>
+
+<h3>분류</h3>
+<ol>
+  <li>slow query 식별 — MySQL <code>SHOW FULL PROCESSLIST</code></li>
+  <li>바이너리별 <code>gconf.WdbConfig.MaxOpenConns</code> (lobbyd 보통 64). lobbyd 수 × 이것 = 클러스터 ceiling. MySQL <code>max_connections</code>과 비교</li>
+  <li>진행 중 migration 확인 — long-running <code>ALTER TABLE</code>이 metadata lock 보유해서 풀 starve</li>
+</ol>
+
+<h3>완화</h3>
+<ul>
+  <li><strong>Slow query</strong> → MySQL session kill, index 추가, fix 배포</li>
+  <li><strong>Capacity</strong> → lobbyd별 <code>maxOpenConns</code> 증가 또는 lobbyd 수평 스케일. MySQL ceiling 주의 — <code>max_connections</code> 안 올리면 bottleneck만 이동</li>
+  <li><strong>Stuck migration</strong> → <code>ALGORITHM=INPLACE, LOCK=NONE</code> 또는 <code>pt-online-schema-change</code></li>
+</ul>
+
+<h3>에스컬레이션</h3>
+<p><code>wdb_pool_waits_total</code>가 10분 이상 elevated인데 obvious slow query 없으면 DB owner paging. MySQL이 cascading failure되기 전 load shedding(gatewayd에서 신규 로그인 거부) 고려.</p>
+
+<h2>6. Gatewayd P2C 불균형</h2>
+
+<h3>탐지</h3>
+<ul>
+  <li>알람: <code>max(ccu) - min(ccu) &gt; 30%</code>가 live lobbyd 노드들에서 5분 지속</li>
+  <li><code>gatewayd_p2c_pick_total{lobbyd_node}</code> 분배 skew</li>
+  <li>한 lobbyd 노드만 동료보다 일관되게 hotter</li>
+</ul>
+
+<h3>분류·완화</h3>
+<ol>
+  <li><code>ListLive</code>가 기대한 lobbyd 노드 전부 반환 확인. 누락 노드가 있으면 나머지가 작은 set 기준으로 balanced 보임</li>
+  <li>Redis 레지스트리 확인: 노드별 <code>redis-cli HGETALL live:lobbyd:N</code>. stale <code>lastHeartbeat</code> 노드는 실행 중이라도 P2C 관점에서 "dead"</li>
+  <li>lobbyd 노드들이 <code>ccu</code> 올바르게 publish하는지 (<code>wredis.Register</code> heartbeat fn)</li>
+  <li><strong>Stale heartbeat</strong>: 해당 lobbyd의 heartbeat goroutine 막힘. 재시작</li>
+  <li><strong>Roster mismatch</strong>: 잘못된 <code>sqflake.nodeId</code> 설정 노드가 다른 슬롯에 이중 등록. <code>gconf.SqflakeNodeId</code> 노드별 audit</li>
+  <li><strong>저 CCU 시 진짜 load skew</strong>: 수십 유저만 있을 땐 two-choice 랜덤이 high-variance. CCU 성장 후 재측정, 과잉 보정 X</li>
+</ol>
+
+<h3>에스컬레이션</h3>
+<p>healthy heartbeat + 올바른 nodeId인데 지속 불균형은 P2C 알고리즘 버그. 이슈 등록, server owner paging.</p>
+
+<h2>7. Dup-kick 스톰</h2>
+<p>"dup-kick 스톰" = dup-login 확인 비율이 steady-state baseline 위로 spike. 클라가 reconnect loop 또는 cross-node 감지 버그.</p>
+
+<h3>탐지</h3>
+<ul>
+  <li>알람: <code>lobbyd_dup_login_total{result="confirmed"}</code>가 baseline 밖 spike</li>
+  <li>로그에 <code>KickPrevLobbydAndWait</code> / <code>handleKickMessage</code> 활동 가득</li>
+  <li>영향 유저 계정들이 빠르게 in/out cycling</li>
+</ul>
+
+<h3>분류·완화</h3>
+<ol>
+  <li>spike를 <code>AccountId</code>로 집계. 몇 계정 집중 → 클라 reconnect loop. 다수 분산 → cross-node 감지 이슈</li>
+  <li>집중 케이스: 해당 유저 Unity 클라 로그 점검. <code>SessionRecoveryManager</code> 5xx에서 오발화? UI stuck에서 재로그인 loop? <code>BeginExternalLogin</code>/<code>EndExternalLogin</code> 플래그 unset 안 됨?</li>
+  <li>분산 케이스: <code>FKickReq.TargetNode</code>가 올바르게 채워지는지 확인 (재시작 후 옛 노드 타겟 kick ack는 <code>// FS1-G1:</code> 수신자-가드가 무시해야 함)</li>
+  <li><strong>집중</strong>: gatewayd 레벨에서 misbehaving 세션 ban (rate limit per <code>AccountId</code>)</li>
+  <li><strong>분산</strong>: 최근 lobbyd deploy 롤백 (spike가 deploy 타임스탬프와 상관 시)</li>
+  <li><strong>Deploy 중 스톰</strong>: rolling restart 중 dup-kick spike는 예상 (세션이 새 노드로 마이그)</li>
+</ol>
+
+<h3>에스컬레이션</h3>
+<ul>
+  <li><code>result="timeout"</code> 비율도 spike: kick ack 전달 저하 — Redis Pub/Sub backlog 의심 (§1)</li>
+  <li>한 계정이 kick nonce space 고갈 (불가능한 속도 재연결): malformed 클라 또는 공격 의심. security owner paging</li>
+</ul>
+
+<h2>부록 A. 표준 로그 필드명</h2>
+<table>
+<thead><tr><th>필드</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>AccountId</code></td><td>DB account/user 정체성</td></tr>
+<tr><td><code>ServerId</code></td><td>유저가 있는 <code>cms.FServerId</code> 샤드</td></tr>
+<tr><td><code>NodeId</code></td><td>로그 emit하는 바이너리의 <code>gconf.SqflakeNodeId</code></td></tr>
+<tr><td><code>Reason</code></td><td>전환 free-text 이유 (register, kick, evict 등)</td></tr>
+</tbody>
+</table>
+
+<h2>부록 B. 헬스 엔드포인트</h2>
+<ul>
+  <li><code>realmd /readyz</code> — wredis.Ping + wdb.Ping, 500ms 타임아웃. 둘 다 통과 시에만 200</li>
+  <li>다른 바이너리는 더 단순한 <code>/health</code> 노출. lobbyd/pushd/gatewayd용 deep readiness probe는 TODO</li>
+</ul>
+
+<h2>부록 C. 코드 vs 여기</h2>
+<p>이 문서는 <strong>운영 응답</strong> 캡처. 코드 레벨 불변식(kick ack nonce 설계, eviction Lua atomicity, lobbyd locking 순서 등)은 코드 옆에 — <code>go/common/wredis/</code>, <code>go/lobbyd/session/</code>, <code>go/realmd/</code> 주석을 root cause 조사 시 먼저 읽으세요.</p>
+
+<footer class="page-footer"><p>원본: <code>.claude/memory/RUNBOOK.md</code></p></footer>
+</div>
+</body>
+</html>

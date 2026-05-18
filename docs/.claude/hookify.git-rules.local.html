@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>hookify.git-rules — master 브랜치 외 차단</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>hookify.git-rules.local.md</strong></div>
+  <h1>🔒 hookify.git-rules — Master 브랜치 단일 운용 정책</h1>
+  <p>master 외 브랜치 생성·이동·푸시, force push, PR 생성 차단. <span class="badge danger">BLOCK</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>이 프로젝트는 <strong>master 브랜치만</strong> 사용합니다. 브랜치 생성·전환, 비-master 푸시, force push, GitHub PR 생성을 모두 차단합니다. 사용자가 명시 요청하면 그때만 진행.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>이벤트: <code>bash</code> 명령에 발화</li>
+    <li>액션: <code>block</code> (실행 차단)</li>
+    <li>허용: <code>git checkout master</code>, <code>git push origin master</code>, 브랜치 미지정 <code>git push</code></li>
+    <li>차단: 브랜치 생성/전환, 비-master 푸시, <code>--force</code>, <code>--force-with-lease</code>, <code>gh pr create</code></li>
+  </ul>
+</section>
+
+<h2>허용 명령</h2>
+<pre><code>git checkout master
+git push origin master
+git push -u origin master
+git push                              # 브랜치 미지정</code></pre>
+
+<h2>차단 명령</h2>
+<table>
+<thead><tr><th>명령</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td><code>git checkout -b &lt;branch&gt;</code></td><td>새 브랜치 생성</td></tr>
+<tr><td><code>git switch -c &lt;branch&gt;</code></td><td>새 브랜치 생성</td></tr>
+<tr><td><code>git branch &lt;name&gt;</code></td><td>브랜치 생성</td></tr>
+<tr><td><code>git checkout &lt;non-master&gt;</code></td><td>비-master로 전환</td></tr>
+<tr><td><code>git push origin &lt;non-master&gt;</code></td><td>비-master 푸시</td></tr>
+<tr><td><code>git push -u origin &lt;non-master&gt;</code></td><td>비-master 푸시</td></tr>
+<tr><td><code>git push --force</code> / <code>-f</code></td><td>force push</td></tr>
+<tr><td><code>git push --force-with-lease</code></td><td>force push</td></tr>
+<tr><td><code>gh pr create</code></td><td>PR 생성</td></tr>
+</tbody>
+</table>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ 우회 조건</div>
+  <p>사용자가 명시적으로 요청한 경우에만 진행하세요.</p>
+</div>
+
+<footer class="page-footer"><p>원본: <code>.claude/hookify.git-rules.local.md</code></p></footer>
+</div>
+</body>
+</html>

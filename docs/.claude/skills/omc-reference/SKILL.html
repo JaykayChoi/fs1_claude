@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>omc-reference — OMC 카탈로그</title>
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../../index.html">📚 문서 홈</a> / .claude / skills / omc-reference / <strong>SKILL.md</strong></div>
+  <h1>📖 omc-reference — OMC 카탈로그</h1>
+  <p>에이전트·도구·팀 파이프라인·커밋 프로토콜·스킬 레지스트리. <span class="badge">OMC</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>OMC 빌트인 레퍼런스 스킬. 매 <code>CLAUDE.md</code> 세션에 들어갈 필요 없는 상세 카탈로그를 담음. 에이전트 위임·OMC 도구 사용·팀 오케스트레이션·커밋·스킬 호출 시 auto-load.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>에이전트 prefix: <code>oh-my-claudecode:</code></li>
+    <li>모델 라우팅: haiku(빠른 조회) / sonnet(표준) / opus(아키텍처·심층)</li>
+    <li>Tier-0 워크플로: autopilot, ralph, ultrawork, team, ralplan</li>
+    <li>팀 파이프라인: plan → prd → exec → verify → fix(loop)</li>
+    <li>커밋: trailer로 의사결정 컨텍스트 보존 (<code>Constraint:</code>, <code>Rejected:</code>, <code>Confidence:</code> 등)</li>
+  </ul>
+</section>
+
+<h2>에이전트 카탈로그</h2>
+<table>
+<thead><tr><th>이름</th><th>모델</th><th>역할</th></tr></thead>
+<tbody>
+<tr><td><code>explore</code></td><td>haiku</td><td>빠른 코드베이스 검색·매핑</td></tr>
+<tr><td><code>analyst</code></td><td>opus</td><td>요구사항 명료성·숨은 제약</td></tr>
+<tr><td><code>planner</code></td><td>opus</td><td>순서·실행 계획</td></tr>
+<tr><td><code>architect</code></td><td>opus</td><td>시스템 설계·경계·장기 트레이드오프</td></tr>
+<tr><td><code>debugger</code></td><td>sonnet</td><td>근본 원인 분석·실패 진단</td></tr>
+<tr><td><code>executor</code></td><td>sonnet</td><td>구현·리팩토링</td></tr>
+<tr><td><code>verifier</code></td><td>sonnet</td><td>완료 증거·검증</td></tr>
+<tr><td><code>tracer</code></td><td>sonnet</td><td>trace 수집·증거 캡처</td></tr>
+<tr><td><code>security-reviewer</code></td><td>sonnet</td><td>신뢰 경계·취약성</td></tr>
+<tr><td><code>code-reviewer</code></td><td>opus</td><td>종합 코드 리뷰</td></tr>
+<tr><td><code>test-engineer</code></td><td>sonnet</td><td>테스트 전략·회귀 커버리지</td></tr>
+<tr><td><code>designer</code></td><td>sonnet</td><td>UX·인터랙션 디자인</td></tr>
+<tr><td><code>writer</code></td><td>haiku</td><td>문서·간결 콘텐츠</td></tr>
+<tr><td><code>qa-tester</code></td><td>sonnet</td><td>런타임/수동 검증</td></tr>
+<tr><td><code>scientist</code></td><td>sonnet</td><td>데이터 분석·통계</td></tr>
+<tr><td><code>document-specialist</code></td><td>sonnet</td><td>SDK/API/프레임워크 문서 조회</td></tr>
+<tr><td><code>git-master</code></td><td>sonnet</td><td>커밋 전략·히스토리 위생</td></tr>
+<tr><td><code>code-simplifier</code></td><td>opus</td><td>동작 보존 단순화</td></tr>
+<tr><td><code>critic</code></td><td>opus</td><td>계획/디자인 도전·리뷰</td></tr>
+</tbody>
+</table>
+
+<h2>모델 라우팅</h2>
+<ul>
+  <li><code>haiku</code> — 빠른 조회, 가벼운 검사, 좁은 문서 작업</li>
+  <li><code>sonnet</code> — 표준 구현·디버깅·리뷰</li>
+  <li><code>opus</code> — 아키텍처·심층 분석·합의 계획·고위험 리뷰</li>
+</ul>
+
+<h2>스킬 레지스트리</h2>
+<p><code>/oh-my-claudecode:&lt;name&gt;</code>으로 호출.</p>
+
+<h3>워크플로 스킬</h3>
+<ul>
+  <li><code>autopilot</code> — 아이디어부터 동작 코드까지 full autonomous</li>
+  <li><code>ralph</code> — 완료까지 verification 반복</li>
+  <li><code>ultrawork</code> — 고처리량 병렬 실행</li>
+  <li><code>visual-verdict</code> — 구조화된 시각 QA verdict</li>
+  <li><code>team</code> — 조율된 팀 오케스트레이션</li>
+  <li><code>ccg</code> — Codex + Gemini + Claude 합성</li>
+  <li><code>ultraqa</code> — QA 사이클(test, verify, fix, repeat)</li>
+  <li><code>omc-plan</code> — 계획 워크플로</li>
+  <li><code>ralplan</code> — 합의 계획 워크플로</li>
+  <li><code>sciomc</code>·<code>external-context</code>·<code>deepinit</code>·<code>deep-interview</code>·<code>ai-slop-cleaner</code></li>
+</ul>
+
+<h3>키워드 트리거</h3>
+<ul>
+  <li><code>"autopilot"</code>→autopilot, <code>"ralph"</code>→ralph, <code>"ulw"</code>→ultrawork, <code>"ccg"</code>→ccg</li>
+  <li><code>"ralplan"</code>, <code>"deep interview"</code>, <code>"deslop"</code>/<code>"anti-slop"</code>→ai-slop-cleaner</li>
+  <li><code>"deep-analyze"</code>, <code>"tdd"</code>, <code>"deepsearch"</code>, <code>"ultrathink"</code>, <code>"cancelomc"</code>→cancel</li>
+</ul>
+
+<h2>팀 파이프라인</h2>
+<p>스테이지: <code>team-plan</code> → <code>team-prd</code> → <code>team-exec</code> → <code>team-verify</code> → <code>team-fix</code> (loop).</p>
+<ul>
+  <li><code>team-fix</code>는 bounded remediation loop</li>
+  <li><code>team ralph</code>가 팀 파이프라인 + Ralph 스타일 순차 검증 결합</li>
+  <li>독립 병렬 lane이 조율 오버헤드를 정당화할 때 팀 모드 선호</li>
+</ul>
+
+<h2>커밋 프로토콜</h2>
+<p>모든 커밋 메시지에 git trailer로 의사결정 컨텍스트 보존.</p>
+
+<h3>포맷</h3>
+<ul>
+  <li>Intent 라인 먼저: 변경 이유</li>
+  <li>옵션 body: 컨텍스트·근거</li>
+  <li>적용 시 구조화 trailer</li>
+</ul>
+
+<h3>공용 Trailer</h3>
+<table>
+<thead><tr><th>Trailer</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>Constraint:</code></td><td>결정을 형성한 active 제약</td></tr>
+<tr><td><code>Rejected:</code></td><td>고려된 대안 | 거부 이유</td></tr>
+<tr><td><code>Directive:</code></td><td>미래 지향 경고/지시</td></tr>
+<tr><td><code>Confidence:</code></td><td><code>high</code>/<code>medium</code>/<code>low</code></td></tr>
+<tr><td><code>Scope-risk:</code></td><td><code>narrow</code>/<code>moderate</code>/<code>broad</code></td></tr>
+<tr><td><code>Not-tested:</code></td><td>알려진 검증 갭</td></tr>
+</tbody>
+</table>
+
+<h3>예시</h3>
+<pre><code>feat(docs): reduce always-loaded OMC instruction footprint
+
+Move reference-only orchestration content into a native Claude skill so
+session-start guidance stays small while detailed OMC reference remains available.
+
+Constraint: Preserve CLAUDE.md marker-based installation flow
+Rejected: Sync all built-in skills in legacy install | broader behavior change than issue requires
+Confidence: high
+Scope-risk: narrow
+Not-tested: End-to-end plugin marketplace install in a fresh Claude profile</code></pre>
+
+<footer class="page-footer"><p>원본: <code>.claude/skills/omc-reference/SKILL.md</code></p></footer>
+</div>
+</body>
+</html>

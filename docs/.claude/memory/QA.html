@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>QA — QA 체크리스트</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>QA.md</strong></div>
+  <h1>✅ QA 체크리스트</h1>
+  <p>아직 실행되지 않은 테스트 케이스. 통과하면 제거, 새 기능 구현하면 추가.</p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>현재 보류 중인 케이스는 <strong>ManufactoryPopup</strong> 관련 10개. <code>PopupViewBase</code>, <code>PopupManager</code>, <code>HudManager</code>, <code>FacilityClickHandler</code>, <code>ManufactoryPopupView</code>, <code>MainView</code> 변경 후 실행.</p>
+</section>
+
+<h2>ManufactoryPopup</h2>
+<p><strong>실행 시점</strong>: <code>PopupViewBase</code>, <code>PopupManager</code>, <code>HudManager</code>, <code>FacilityClickHandler</code>, <code>ManufactoryPopupView</code>, <code>MainView</code> 변경 후.</p>
+<p><strong>전제 조건</strong>: 서버 실행 중, 로그인됨, HomesteadScene 로드됨, FacilityStore에 <code>State &gt;= Producing</code>인 Manufactory facility 최소 1개.</p>
+
+<table>
+<thead><tr><th>ID</th><th>설명</th><th>기대</th></tr></thead>
+<tbody>
+<tr><td>TC-01</td><td>Manufactory facility (State ≥ Producing) 클릭</td><td>팝업 표시. 타이틀 = facility 이름. recipe 리스트 ≥1행. 캐릭터 카드 3개 (Mari, Kai, Lena). 빨간 에러 없음</td></tr>
+<tr><td>TC-02</td><td>× 닫기 버튼 클릭</td><td>팝업 닫힘. 빨간 에러 없음</td></tr>
+<tr><td>TC-03</td><td>패널 밖 어두운 backdrop 영역 클릭</td><td>팝업 닫힘</td></tr>
+<tr><td>TC-04</td><td>패널 콘텐츠 영역 안쪽 클릭</td><td>팝업 유지 (StopPropagation 작동)</td></tr>
+<tr><td>TC-05</td><td>팝업 열린 상태에서 Esc</td><td>팝업 닫힘. build catalog 토글되지 않음</td></tr>
+<tr><td>TC-06</td><td>Esc — 팝업 없음, catalog 닫힘</td><td><code>ToggleMenu()</code> 발화 (기존 동작)</td></tr>
+<tr><td>TC-07</td><td>Esc — 팝업 없음, catalog 열림</td><td>catalog 닫힘. 메뉴 토글되지 않음</td></tr>
+<tr><td>TC-08</td><td>비-Manufactory facility 클릭</td><td>팝업 안 열림</td></tr>
+<tr><td>TC-09</td><td>State &lt; Producing인 Manufactory 클릭</td><td>팝업 안 열림 (FacilityClickHandler 미부착)</td></tr>
+<tr><td>TC-10</td><td>unity-cli로 <code>PopupManager.ForceCloseAll()</code></td><td><code>ok</code> 반환. Console 예외 없음</td></tr>
+</tbody>
+</table>
+
+<h3>TC-10 명령</h3>
+<pre><code>unity-cli exec "
+var pm = UnityEngine.Object.FindAnyObjectByType&lt;FS1.Core.Popup.PopupManager&gt;();
+pm.ForceCloseAll();
+return \"ok\";
+" --usings "FS1.Core.Popup"
+
+# 각 케이스 후 에러 확인
+unity-cli console --type error --lines 20</code></pre>
+
+<footer class="page-footer"><p>원본: <code>.claude/memory/QA.md</code></p></footer>
+</div>
+</body>
+</html>

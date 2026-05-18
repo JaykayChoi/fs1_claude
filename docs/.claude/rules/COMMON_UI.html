@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>COMMON_UI — 공통 UI 컴포넌트</title>
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>COMMON_UI.md</strong></div>
+  <h1>🧩 공통 UI 컴포넌트</h1>
+  <p>TopBar(통화 표시)와 ToastMsg(전역 토스트). <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>좌상단 통화 표시(TopBarView)와 전역 토스트(ToastMsg). 두 컴포넌트 모두 <strong>MainView 안에 인라인하지 말 것</strong>. 통화는 <code>AccountStore</code>/<code>ItemStore</code>/전용 Application State에서 파생, 토스트는 <code>ToastMsg.Show()</code> 정적 진입점만 허용.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>TopBar는 별도 GameObject (<code>sortingOrder: 1</code>) — MainView 자식 아님</li>
+    <li>통화 추가: <code>top-bar.uxml</code>에 <code>top-bar__res-cell</code> + <code>TopBarViewModel</code>에 read-only 프로퍼티</li>
+    <li><code>main-view.uxml</code> / <code>MainViewModel</code>에 통화 두지 말 것</li>
+    <li><code>ToastMsg.Show(message, duration)</code> 유일한 진입점, 기본 3초</li>
+    <li><code>ToastMsg</code> 인스턴스는 <code>ProjectLifetimeScope</code>가 <code>RegisterBuildCallback</code>에서 생성 + <code>.DontDestroyOnLoad()</code></li>
+    <li><code>ToastMsg</code>는 큐 처리 전 UIDocument 요소 초기화 보장 필요 (인스턴스화 같은 프레임 호출 시 <code>Start()</code> 타이밍 의존 금지)</li>
+  </ul>
+</section>
+
+<h2>1. TopBarView — 통화 표시</h2>
+
+<p>좌상단 통화(Gold/Gem/Labor)는 <strong>독립 GameObject</strong>에 둡니다. MainView의 자식이 아님. <code>sortingOrder: 1</code>로 MainView(0) 위에 렌더링.</p>
+
+<table>
+<thead><tr><th>레이어</th><th>경로</th></tr></thead>
+<tbody>
+<tr><td>UXML</td><td><code>UI/Common/top-bar.uxml</code></td></tr>
+<tr><td>USS</td><td><code>UI/Common/top-bar.uss</code></td></tr>
+<tr><td>ViewModel</td><td><code>ViewModels/Common/TopBarViewModel.cs</code></td></tr>
+<tr><td>View</td><td><code>Views/Common/TopBarView.cs</code></td></tr>
+</tbody>
+</table>
+
+<p><code>TopBarViewModel</code>의 표시값은 <code>AccountStore</code>, <code>ItemStore</code>, 또는 전용 통화/Application State에서 파생되어야 합니다. 외부 코드가 <code>TopBarView.ViewModel.Gold.Value</code>를 직접 mutate하면 안 됩니다.</p>
+
+<h3>새 통화 슬롯 추가</h3>
+<ol>
+  <li><code>top-bar.uxml</code>에 다른 <code>top-bar__res-cell</code> 추가</li>
+  <li><code>TopBarViewModel</code>에 read-only 표시 프로퍼티 추가</li>
+</ol>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 절대 금지</div>
+  <p>통화를 <code>main-view.uxml</code> / <code>MainViewModel</code> 안에 두지 마세요. TopBar는 별도 컴포넌트입니다.</p>
+</div>
+
+<h2>2. ToastMsg — 전역 토스트</h2>
+
+<p><code>ToastMsg.Show(message, duration)</code>가 <strong>유일한 공인 진입점</strong>. 기본 duration 3초.</p>
+
+<p>인스턴스는 <code>ProjectLifetimeScope</code>의 <code>RegisterBuildCallback</code>에서 생성되고 <code>.DontDestroyOnLoad()</code>로 유지됩니다.</p>
+
+<div class="callout danger">
+  <div class="callout-title">🚫 직접 인스턴스화 금지</div>
+  <p><code>ToastMsg</code>를 수동으로 <code>new</code>하거나 씬에 직접 배치하지 마세요.</p>
+</div>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ 초기화 타이밍</div>
+  <p><code>ToastMsg</code>는 큐된 메시지를 처리하기 전에 UIDocument 요소가 초기화돼야 합니다. <code>ToastMsg.Show()</code>가 인스턴스화와 같은 프레임에 호출될 수 있다면 <code>Start()</code> 타이밍에만 의존하지 말 것.</p>
+</div>
+
+<p><code>ToastMsg.Show()</code>는 no-static-access 규칙의 명시적 실용 예외입니다. 비슷한 정적 진입점을 아키텍처 리뷰 없이 추가하지 마세요.</p>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/COMMON_UI.md</code></p></footer>
+</div>
+</body>
+</html>
