@@ -1,5 +1,5 @@
 ﻿{
-    "last_sync_at":  "2026-05-18T03:28:20.8312819Z",
+    "last_sync_at":  "2026-05-19T08:09:49.4616992Z",
     "files":  {
                   ".claude/rules/NAVIGATION.md":  {
                                                       "html_path":  "docs/.claude/rules/NAVIGATION.html",
@@ -11,26 +11,11 @@
                                                      "sha256":  "6378de9f9f65796c1291cf39e995c651da7d5c632f55c38e534b7fe46512a7ba",
                                                      "mtime":  "2026-05-13T08:47:21.8919260Z"
                                                  },
-                  ".claude/memory/game_concept.md":  {
-                                                         "html_path":  "docs/.claude/memory/game_concept.html",
-                                                         "sha256":  "f7408a641ae0d0c3a100040f4ba166977274964ae13014cc59318bce19b7676a",
-                                                         "mtime":  "2026-05-03T12:25:44.3056231Z"
-                                                     },
-                  ".claude/rules/GO_FRAMEWORK.md":  {
-                                                        "html_path":  "docs/.claude/rules/GO_FRAMEWORK.html",
-                                                        "sha256":  "96ccb7b908646d54d2da0aa818ccde130b3abc0b08007f57bccf73de96aa4ebf",
-                                                        "mtime":  "2026-05-16T15:26:33Z"
-                                                    },
                   ".claude/skills/omc-reference/SKILL.md":  {
                                                                 "html_path":  "docs/.claude/skills/omc-reference/SKILL.html",
                                                                 "sha256":  "ce42d55ab1b96772778af17015ca0b61e7238342b6fd640e703e3cba0eecf3ff",
                                                                 "mtime":  "2026-05-14T00:47:33.6529943Z"
                                                             },
-                  "FS1/Assets/Localization/WORKFLOW.md":  {
-                                                              "html_path":  "docs/FS1/Assets/Localization/WORKFLOW.html",
-                                                              "sha256":  "ffb09a71bb607d19bd81ce056f0e89ff6f413b57cd1bd49efc24489d37287708",
-                                                              "mtime":  "2026-05-13T08:47:22.7966880Z"
-                                                          },
                   ".claude/hookify.protect-design-docs-delete.local.md":  {
                                                                               "html_path":  "docs/.claude/hookify.protect-design-docs-delete.local.html",
                                                                               "sha256":  "c4f079335277bfdd8f5b661fda3dd049c13428094aca78039e1c3a89c0e6a315",
@@ -46,21 +31,11 @@
                                                     "sha256":  "c6e0806e5355d16000a51ae7b15920e97009d90140ce94d7e5206ecf9c16d84b",
                                                     "mtime":  "2026-05-17T12:58:43.9833363Z"
                                                 },
-                  "go/pushd/aho_corasick/README.md":  {
-                                                          "html_path":  "docs/go/pushd/aho_corasick/README.html",
-                                                          "sha256":  "4b92c837fdfe8a4573b786e6fc0104e937ab99df91bd023617775a43c351e305",
-                                                          "mtime":  "2026-03-27T12:32:01.4657171Z"
-                                                      },
                   ".claude/hookify.protect-gen-files-delete.local.md":  {
                                                                             "html_path":  "docs/.claude/hookify.protect-gen-files-delete.local.html",
                                                                             "sha256":  "233085fb746aabd11b6fb18afcb7ce449f20cda7ace6bfedb10c6d190bd68512",
                                                                             "mtime":  "2026-04-24T15:54:15.1961314Z"
                                                                         },
-                  ".claude/memory/ai_image_processing.md":  {
-                                                                "html_path":  "docs/.claude/memory/ai_image_processing.html",
-                                                                "sha256":  "90e2282d88a7ff1c5cab9585054e02b3ac43f62c0ebda6ee654725d0eefca5dd",
-                                                                "mtime":  "2026-05-13T08:47:21.8770367Z"
-                                                            },
                   "go/runner/README.md":  {
                                               "html_path":  "docs/go/runner/README.html",
                                               "sha256":  "989b0cdd8eccbe283ec7b29cbcba5b2acdc70e8f32d8e93285807a08bf75f4e1",
@@ -81,6 +56,11 @@
                                                      "sha256":  "f316282635c924a3875b8d535861f46871c9ae110b4eb7b7439a5de0b4ca68c2",
                                                      "mtime":  "2026-05-13T08:47:21.8811707Z"
                                                  },
+                  ".claude/commands/graphify-update.md":  {
+                                                              "html_path":  "docs/.claude/commands/graphify-update.html",
+                                                              "sha256":  "83ab93bc042bacc7b7db8d07e654d15153b97e62d9b69371011d80408e6dd9d2",
+                                                              "mtime":  "2026-04-20T14:52:55Z"
+                                                          },
                   ".claude/rules/GO_RULE.md":  {
                                                    "html_path":  "docs/.claude/rules/GO_RULE.html",
                                                    "sha256":  "08c736dc7f77492a9799250250b10188515d3942981cb7a99e3cf2dd07b9f7b5",
@@ -101,16 +81,21 @@
                                                                "sha256":  "dc20eee029c5e4626e0fc48fef200cc2d0f15785859fa7dbe4b036ecac33a9d4",
                                                                "mtime":  "2026-04-20T14:51:25Z"
                                                            },
+                  ".claude/memory/ui_image_crop_guide.md":  {
+                                                                "html_path":  "docs/.claude/memory/ui_image_crop_guide.html",
+                                                                "sha256":  "ffc08dfbc12a1d951c6d5c3a719b13b580ca6f67ef446a8b3fc5fd33d66b3d9d",
+                                                                "mtime":  "2026-05-15T08:22:23.2003252Z"
+                                                            },
+                  ".claude/rules/CODEGEN.md":  {
+                                                   "html_path":  "docs/.claude/rules/CODEGEN.html",
+                                                   "sha256":  "3aece1b8fed19589017c773081b7212e4b9d57bd4769351331bd1327dedc2e7b",
+                                                   "mtime":  "2026-05-13T08:47:21Z"
+                                               },
                   "go/MYSQL.md":  {
                                       "html_path":  "docs/go/MYSQL.html",
                                       "sha256":  "2a17bee4d3f4bd2bf18918ae2452bfb3fdaebf9c80237c7ee663e964463068be",
                                       "mtime":  "2026-03-29T14:04:20.3048069Z"
                                   },
-                  ".claude/hookify.git-rules.local.md":  {
-                                                             "html_path":  "docs/.claude/hookify.git-rules.local.html",
-                                                             "sha256":  "76edc2b5172aa421761451d06de3e4d6702775fd3fb9e856f39590c71b1f71d5",
-                                                             "mtime":  "2026-04-14T03:52:39.6858090Z"
-                                                         },
                   ".claude/hookify.protect-reference.local.md":  {
                                                                      "html_path":  "docs/.claude/hookify.protect-reference.local.html",
                                                                      "sha256":  "243963701331c8a936ed91da8a386bef855f606399b0a4fe298c065ebc1ff06f",
@@ -131,16 +116,16 @@
                                                    "sha256":  "e88865d92854ca493c4c3e98f623d3924659fd6730ea00fc47eff9e8d71eea84",
                                                    "mtime":  "2026-05-15T09:32:39.1217962Z"
                                                },
-                  ".claude/rules/CODEGEN.md":  {
-                                                   "html_path":  "docs/.claude/rules/CODEGEN.html",
-                                                   "sha256":  "3aece1b8fed19589017c773081b7212e4b9d57bd4769351331bd1327dedc2e7b",
-                                                   "mtime":  "2026-05-13T08:47:21Z"
-                                               },
-                  ".claude/hookify.protect-reference-delete.local.md":  {
-                                                                            "html_path":  "docs/.claude/hookify.protect-reference-delete.local.html",
-                                                                            "sha256":  "4b2f13e3255c671726202da676b521af347a22c7b66837496a380158ad44acf7",
-                                                                            "mtime":  "2026-04-24T15:58:59.8988141Z"
-                                                                        },
+                  ".claude/memory/game_concept.md":  {
+                                                         "html_path":  "docs/.claude/memory/game_concept.html",
+                                                         "sha256":  "f7408a641ae0d0c3a100040f4ba166977274964ae13014cc59318bce19b7676a",
+                                                         "mtime":  "2026-05-03T12:25:44.3056231Z"
+                                                     },
+                  ".claude/hookify.git-rules.local.md":  {
+                                                             "html_path":  "docs/.claude/hookify.git-rules.local.html",
+                                                             "sha256":  "76edc2b5172aa421761451d06de3e4d6702775fd3fb9e856f39590c71b1f71d5",
+                                                             "mtime":  "2026-04-14T03:52:39.6858090Z"
+                                                         },
                   ".claude/CLAUDE.md":  {
                                             "html_path":  "docs/.claude/CLAUDE.html",
                                             "sha256":  "961f73a6fa09a324925715670eb1ffc59ee577e62db3a797c8f41c05b6961ae7",
@@ -158,14 +143,14 @@
                                                          },
                   ".claude/memory/TODO.md":  {
                                                  "html_path":  "docs/.claude/memory/TODO.html",
-                                                 "sha256":  "0d9014fa8514ac38f476f1784e53662cb44e9083a06be96acfc332b4d395ef2f",
-                                                 "mtime":  "2026-05-17T16:08:43.6495423Z"
+                                                 "sha256":  "226f4f01928f8a5464a7f3f510c65c04f80897c30fc462211ef15841af30c092",
+                                                 "mtime":  "2026-05-19T06:41:50.9714365Z"
                                              },
-                  ".claude/rules/OCEAN_SYSTEM.md":  {
-                                                        "html_path":  "docs/.claude/rules/OCEAN_SYSTEM.html",
-                                                        "sha256":  "b1716d834c4ee69a5e8914592e18947afe9391c4762af5c707bffe6135d953d7",
-                                                        "mtime":  "2026-05-15T01:53:48.9384384Z"
-                                                    },
+                  "FS1/Assets/Localization/WORKFLOW.md":  {
+                                                              "html_path":  "docs/FS1/Assets/Localization/WORKFLOW.html",
+                                                              "sha256":  "ffb09a71bb607d19bd81ce056f0e89ff6f413b57cd1bd49efc24489d37287708",
+                                                              "mtime":  "2026-05-13T08:47:22.7966880Z"
+                                                          },
                   ".claude/rules/GO_TEST_POLICY.md":  {
                                                           "html_path":  "docs/.claude/rules/GO_TEST_POLICY.html",
                                                           "sha256":  "6b3d9b5739741d6b0a7b6e2a848ca6edd636b0c1b5c8378ce80af32d2eda100c",
@@ -181,6 +166,11 @@
                                               "sha256":  "f5f2bfb58969e71f8b3eaa9b78402ac5e0eca685b891ced4c5e2dfd22ea46824",
                                               "mtime":  "2026-03-27T12:31:58.5736261Z"
                                           },
+                  ".claude/hookify.protect-reference-delete.local.md":  {
+                                                                            "html_path":  "docs/.claude/hookify.protect-reference-delete.local.html",
+                                                                            "sha256":  "4b2f13e3255c671726202da676b521af347a22c7b66837496a380158ad44acf7",
+                                                                            "mtime":  "2026-04-24T15:58:59.8988141Z"
+                                                                        },
                   ".claude/memory/art.md":  {
                                                 "html_path":  "docs/.claude/memory/art.html",
                                                 "sha256":  "88c59cbc981c01eeee6a1821400606f2280fb2ddd5e5f24cbeffff4f553d7fe8",
@@ -201,16 +191,26 @@
                                                         "sha256":  "047578a1408b880e4350175b497528ccaf50b7f2810acc6563f013fd42361102",
                                                         "mtime":  "2026-05-18T02:12:11.2143820Z"
                                                     },
-                  ".claude/memory/ui_image_crop_guide.md":  {
-                                                                "html_path":  "docs/.claude/memory/ui_image_crop_guide.html",
-                                                                "sha256":  "ffc08dfbc12a1d951c6d5c3a719b13b580ca6f67ef446a8b3fc5fd33d66b3d9d",
-                                                                "mtime":  "2026-05-15T08:22:23.2003252Z"
+                  ".claude/memory/ai_image_processing.md":  {
+                                                                "html_path":  "docs/.claude/memory/ai_image_processing.html",
+                                                                "sha256":  "90e2282d88a7ff1c5cab9585054e02b3ac43f62c0ebda6ee654725d0eefca5dd",
+                                                                "mtime":  "2026-05-13T08:47:21.8770367Z"
                                                             },
+                  ".claude/rules/OCEAN_SYSTEM.md":  {
+                                                        "html_path":  "docs/.claude/rules/OCEAN_SYSTEM.html",
+                                                        "sha256":  "b1716d834c4ee69a5e8914592e18947afe9391c4762af5c707bffe6135d953d7",
+                                                        "mtime":  "2026-05-15T01:53:48.9384384Z"
+                                                    },
                   ".claude/hookify.protect-design-docs.local.md":  {
                                                                        "html_path":  "docs/.claude/hookify.protect-design-docs.local.html",
                                                                        "sha256":  "246cffdf3cd23b19f1e95b3cc2f9d202d892902d091e474628de643e84655aa3",
                                                                        "mtime":  "2026-04-24T15:54:13.3133638Z"
                                                                    },
+                  ".claude/rules/LOCALIZATION.md":  {
+                                                        "html_path":  "docs/.claude/rules/LOCALIZATION.html",
+                                                        "sha256":  "2661df5b20d7644c15122152cc88a97d71a0fa95503273f276c365a1a4926e09",
+                                                        "mtime":  "2026-05-13T15:01:44.1898250Z"
+                                                    },
                   ".claude/memory/QA.md":  {
                                                "html_path":  "docs/.claude/memory/QA.html",
                                                "sha256":  "b384e3fe8beecdd4428964e8e7051a825e18c4eed56b9f258d6c97010e288c58",
@@ -221,10 +221,10 @@
                                                 "sha256":  "2d93de7f6957655b27bb279d30dfeca93bc91f501e57e83e20e90e7248462477",
                                                 "mtime":  "2026-05-16T15:09:10.1786025Z"
                                             },
-                  ".claude/rules/LOCALIZATION.md":  {
-                                                        "html_path":  "docs/.claude/rules/LOCALIZATION.html",
-                                                        "sha256":  "2661df5b20d7644c15122152cc88a97d71a0fa95503273f276c365a1a4926e09",
-                                                        "mtime":  "2026-05-13T15:01:44.1898250Z"
+                  ".claude/rules/GO_FRAMEWORK.md":  {
+                                                        "html_path":  "docs/.claude/rules/GO_FRAMEWORK.html",
+                                                        "sha256":  "96ccb7b908646d54d2da0aa818ccde130b3abc0b08007f57bccf73de96aa4ebf",
+                                                        "mtime":  "2026-05-16T15:26:33Z"
                                                     },
                   ".claude/rules/COMMENT_POLICY.md":  {
                                                           "html_path":  "docs/.claude/rules/COMMENT_POLICY.html",
@@ -236,11 +236,11 @@
                                                            "sha256":  "8c8fa1dd89f270c4ccd21e15bffbb036247eeb3d300b18babc1795679a127446",
                                                            "mtime":  "2026-05-13T08:47:21.8833468Z"
                                                        },
-                  ".claude/commands/graphify-update.md":  {
-                                                              "html_path":  "docs/.claude/commands/graphify-update.html",
-                                                              "sha256":  "83ab93bc042bacc7b7db8d07e654d15153b97e62d9b69371011d80408e6dd9d2",
-                                                              "mtime":  "2026-04-20T14:52:55Z"
-                                                          },
+                  "go/pushd/aho_corasick/README.md":  {
+                                                          "html_path":  "docs/go/pushd/aho_corasick/README.html",
+                                                          "sha256":  "4b92c837fdfe8a4573b786e6fc0104e937ab99df91bd023617775a43c351e305",
+                                                          "mtime":  "2026-03-27T12:32:01.4657171Z"
+                                                      },
                   ".claude/rules/DI_GUIDE.md":  {
                                                     "html_path":  "docs/.claude/rules/DI_GUIDE.html",
                                                     "sha256":  "c4f2a3ce4faa9326dde4b1c06b9acc0a13d94a858333e3410efc0d4af859453d",
