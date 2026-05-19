@@ -40,14 +40,15 @@ namespace FS1.Views.Ocean
         }
 
         public void OpenPopup(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
-            Func<Vector2> getCurrentFleetPos)
+            int navigableTargetX, int navigableTargetY)
         {
             viewModel?.Dispose();
-            viewModel = vmFactory.Create(port, etaSeconds, mode, getCurrentFleetPos);
+            viewModel = vmFactory.Create(port, etaSeconds, mode, navigableTargetX, navigableTargetY);
 
             base.OpenPopup();
 
-            Debug.Log($"[PortPopup] Open(portNo={port.No}, eta={(etaSeconds?.ToString() ?? "null")}, mode={mode})");
+            Debug.Log($"[PortPopup] Open(portNo={port.No}, eta={(etaSeconds?.ToString() ?? "null")}, mode={mode}, " +
+                $"navTarget=({navigableTargetX},{navigableTargetY}))");
         }
 
         protected override void OnLocaleChanged()

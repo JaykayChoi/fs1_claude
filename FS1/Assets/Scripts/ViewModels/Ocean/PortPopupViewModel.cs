@@ -20,13 +20,13 @@ namespace FS1.ViewModels.Ocean
         public PortPopupButtonMode ButtonMode { get; private set; }
         public ReactiveProperty<string> PortName { get; } = new ReactiveProperty<string>(string.Empty);
 
-        // Resolves the fleet's *live* visual position at command time. Stored
-        // as a closure rather than a snapshot so a Move click sent after the
-        // ship has drifted (or arrived at its prior target) while the popup
-        // was open still uses the current position — without this, the server
-        // would re-stamp PosX/Y to the popup-open snapshot and the ship would
-        // visibly snap backwards.
-        private Func<Vector2> getCurrentFleetPos;
+        // Navigable target the server can accept. Port.PosX/Y itself may sit on
+        // a land tile (Seville, e.g.) — the server rejects raw land coords with
+        // InvalidParam, so OceanSceneManager pre-snaps the port location to the
+        // nearest sea tile via FindNearestSeaPosition before opening this popup.
+        // MoveCommand sends this pre-snapped value instead of Port.PosX/Y.
+        public int NavigableTargetX { get; private set; }
+        public int NavigableTargetY { get; private set; }
 
         public event Action CloseRequested;
 
@@ -37,12 +37,13 @@ namespace FS1.ViewModels.Ocean
         }
 
         public void Initialize(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
-            Func<Vector2> getCurrentFleetPos)
+            int navigableTargetX, int navigableTargetY)
         {
             Port = port;
             EtaSeconds = etaSeconds;
             ButtonMode = mode;
-            this.getCurrentFleetPos = getCurrentFleetPos;
+            NavigableTargetX = navigableTargetX;
+            NavigableTargetY = navigableTargetY;
             PortName.Value = port.Name;
         }
 
@@ -51,21 +52,16 @@ namespace FS1.ViewModels.Ocean
             switch (ButtonMode)
             {
                 case PortPopupButtonMode.Move:
-                    // A null closure here means the factory chain skipped
-                    // wiring it — a programmer error. Sending (0,0) to the
-                    // server would silently teleport the fleet to the world
-                    // origin (the server trusts client PosX/Y verbatim), so
-                    // prefer a logged no-op the next maintainer will see.
-                    if (getCurrentFleetPos == null)
-                    {
-                        Debug.LogError("[PortPopupViewModel] getCurrentFleetPos missing; Move ignored.");
-                        return;
-                    }
-                    Vector2 fresh = getCurrentFleetPos();
-                    lobby.ReqFleetTarget(
-                        Mathf.RoundToInt(fresh.x),
-                        Mathf.RoundToInt(fresh.y),
-                        Port.PosX, Port.PosY).Forget();
+                    // Server is now authoritative for the leg's start (derived
+                    // from the previous leg's expected_pos). The client's live
+                    // visual position is no longer part of the wire payload —
+                    // the `fresh` closure is intentionally not invoked here.
+                    //
+                    // Send the navigable target — Port.PosX/Y itself can be land
+                    // (e.g. Seville's port marker sits on a land tile); the server
+                    // would reject that with InvalidParam. The pre-snap happens
+                    // in OceanSceneManager.HandlePortClicked.
+                    lobby.ReqFleetTarget(NavigableTargetX, NavigableTargetY).Forget();
                     // Re-focus the camera on the fleet so the user immediately
                     // sees the ship begin its journey toward the target port,
                     // matching the cur-pos nav button's behavior.
@@ -89,7 +85,6 @@ namespace FS1.ViewModels.Ocean
         public void Dispose()
         {
             PortName.Dispose();
-            getCurrentFleetPos = null;
         }
     }
 }

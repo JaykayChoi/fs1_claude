@@ -1,8 +1,6 @@
-using System;
 using FS1.Cms;
 using FS1.Models.Application;
 using FS1.Network.Clients;
-using UnityEngine;
 
 namespace FS1.ViewModels.Ocean
 {
@@ -18,10 +16,10 @@ namespace FS1.ViewModels.Ocean
         }
 
         public PortPopupViewModel Create(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
-            Func<Vector2> getCurrentFleetPos)
+            int navigableTargetX, int navigableTargetY)
         {
             var vm = new PortPopupViewModel(lobby, cameraFollowService);
-            vm.Initialize(port, etaSeconds, mode, getCurrentFleetPos);
+            vm.Initialize(port, etaSeconds, mode, navigableTargetX, navigableTargetY);
             return vm;
         }
     }

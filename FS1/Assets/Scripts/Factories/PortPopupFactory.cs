@@ -1,8 +1,6 @@
-using System;
 using FS1.Cms;
 using FS1.ViewModels.Ocean;
 using FS1.Views.Ocean;
-using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
@@ -10,10 +8,10 @@ namespace FS1.Factories
 {
     /// <summary>
     /// Owns the lazily-instantiated PortPopupView prefab. OceanSceneManager
-    /// requests Open(port, eta, mode, getCurrentFleetPos) and never touches
-    /// Container/prefab directly. The view is cached and reused across calls.
-    /// Close() is exposed so the owning scene can force-close the popup on
-    /// teardown — without it, a cached popup whose VM closed over the dying
+    /// requests Open(port, eta, mode) and never touches Container/prefab
+    /// directly. The view is cached and reused across calls. Close() is
+    /// exposed so the owning scene can force-close the popup on teardown —
+    /// without it, a cached popup whose VM closed over the dying
     /// OceanSceneManager would survive the scene transition with a stale
     /// reference.
     /// </summary>
@@ -34,7 +32,7 @@ namespace FS1.Factories
         }
 
         public void Open(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
-            Func<Vector2> getCurrentFleetPos)
+            int navigableTargetX, int navigableTargetY)
         {
             if (cachedView == null)
             {
@@ -45,7 +43,7 @@ namespace FS1.Factories
                 // sync without polling.
                 cachedView.Closed += HandleClosed;
             }
-            cachedView.OpenPopup(port, etaSeconds, mode, getCurrentFleetPos);
+            cachedView.OpenPopup(port, etaSeconds, mode, navigableTargetX, navigableTargetY);
             isOpen = true;
         }
 
