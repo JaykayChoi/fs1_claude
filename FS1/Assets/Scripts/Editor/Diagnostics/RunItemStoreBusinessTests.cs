@@ -383,7 +383,9 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FleetStatus>> ReqFleetStatus(Action<FleetStatus> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
-            public UniTask<NetworkResponse<FleetTarget>> ReqFleetTarget(int x, int y, int tx, int ty, Action<FleetTarget> s = null, Action<Proto> e = null)
+            public UniTask<NetworkResponse<FleetTarget>> ReqFleetTarget(int tx, int ty, Action<FleetTarget> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetPath>> ReqFleetPath(DefaultFleetNo idx, Action<FleetPath> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FleetArrive>> ReqFleetArrive(Action<FleetArrive> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();

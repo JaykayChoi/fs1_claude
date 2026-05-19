@@ -58,6 +58,9 @@ namespace FS1.Editor.Diagnostics
             await Run("ctor: statusClient 가 항상 비-null (dead-code guard)",
                 TestCtorNonNullStatusClient, v => passed += v, e => failed += e);
 
+            await Run("lifecycle: Initialize 호출 전엔 OnSessionExpired 구독 없음",
+                TestInitializeRequiredForSubscription, v => passed += v, e => failed += e);
+
             await Run("jitter: jitterMaxMs=0 일 때 delay 호출 안 됨",
                 TestJitterZero, v => passed += v, e => failed += e);
 
@@ -112,13 +115,36 @@ namespace FS1.Editor.Diagnostics
 
         // --- Test bodies ---
 
+        private static async UniTask TestInitializeRequiredForSubscription()
+        {
+            // 회귀 가드: lobby.OnSessionExpired 구독은 ctor 가 아니라 Initialize()
+            // 안에서 일어난다 (VContainer entry-point 패턴). Initialize 없이 생성만
+            // 한 manager 에 SessionExpired 가 발화돼도 RunRecoveryAsync 가 trigger
+            // 되지 않아야 한다 — 만약 누군가 ctor 안으로 다시 구독을 옮기면 (이전의
+            // 부수효과 회귀) 이 테스트가 실패한다.
+            var fakes = new TestFakes();
+            using (var mgr = fakes.NewManagerWithoutInitialize())
+            {
+                fakes.Lobby.RaiseOnSessionExpired();
+                // recovery 가 Forget() 으로 동작하므로 task 가 진행할 기회를 한 번 yield.
+                await UniTask.Yield();
+                int total = fakes.GameScene.LoadLoginCalls + fakes.GameScene.LoadHomesteadCalls;
+                if (total != 0)
+                {
+                    throw new Exception(
+                        $"Initialize 호출 없이도 recovery 가 트리거됨 (LoadLogin={fakes.GameScene.LoadLoginCalls}, " +
+                        $"LoadHomestead={fakes.GameScene.LoadHomesteadCalls}). ctor side-effect 회귀 의심.");
+                }
+            }
+        }
+
         private static async UniTask TestCtorNonNullStatusClient()
         {
             // dead-code guard: statusClient 가 default null 일 때 ctor 가 throw 하지
             // 않고 정상 진행해야 한다 (이전엔 [InjectOptional] 패턴이라 ctor 가 null
             // 받아도 OK 였고, 현재는 항상 non-null 이 보장되지만 회귀 가드용).
             var fakes = new TestFakes();
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 if (mgr == null)
                 {
@@ -135,7 +161,7 @@ namespace FS1.Editor.Diagnostics
             // 측정: RunRecoveryAsync 완료까지 < 100ms (real-clock).
             var fakes = new TestFakes();
             // Credential 없음 → 곧바로 LoadLogin 분기 → delay 외 별다른 await 없음.
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 await mgr.RunRecoveryAsync();
@@ -165,7 +191,7 @@ namespace FS1.Editor.Diagnostics
             var statusGate = new UniTaskCompletionSource<NetworkResponse<Status>>();
             fakes.StatusClient.ReqStatusImpl = () => statusGate.Task;
 
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 // 1st call → CallStatusAndApplyUrls 내부에서 statusGate.Task 에서 yield.
                 mgr.HandleSessionExpired();
@@ -213,7 +239,7 @@ namespace FS1.Editor.Diagnostics
             fakes.StatusClient.ReqStatusImpl = () =>
                 throw new Exception("ReqStatus must not be called when EnableGateway=false");
 
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 await mgr.RunRecoveryAsync();
             }
@@ -238,7 +264,7 @@ namespace FS1.Editor.Diagnostics
                     Data = new Status { ServerUrl = "http://gw-server:9001", ChatUrl = "http://gw-chat:9022" },
                 });
 
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 await mgr.RunRecoveryAsync();
             }
@@ -256,7 +282,7 @@ namespace FS1.Editor.Diagnostics
         {
             var fakes = new TestFakes();
             // CredentialStore.HasDevCredential = false (default)
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 await mgr.RunRecoveryAsync();
             }
@@ -277,7 +303,7 @@ namespace FS1.Editor.Diagnostics
             fakes.Lobby.DevLoginImpl = () => UniTask.FromResult(
                 new NetworkResponse<Login> { IsSuccess = true, StatusCode = 200, Data = new Login() });
 
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 await mgr.RunRecoveryAsync();
             }
@@ -302,7 +328,7 @@ namespace FS1.Editor.Diagnostics
             fakes.Lobby.DevLoginImpl = () => UniTask.FromResult(
                 new NetworkResponse<Login> { IsSuccess = false, StatusCode = 401 });
 
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 await mgr.RunRecoveryAsync();
             }
@@ -330,7 +356,7 @@ namespace FS1.Editor.Diagnostics
             var devLoginGate = new UniTaskCompletionSource<NetworkResponse<Login>>();
             fakes.Lobby.DevLoginImpl = () => devLoginGate.Task;
 
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 var loginVm = new LoginViewModel(
                     fakes.Lobby, fakes.GameScene, fakes.CredentialStore,
@@ -380,7 +406,7 @@ namespace FS1.Editor.Diagnostics
             // 동안 OnSessionExpired 가 도착해도 parallel recovery 차단 — scene 전이
             // 2회 race 방지 (Step 3 MEDIUM #1).
             var fakes = new TestFakes();
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 mgr.BeginExternalLogin();
                 mgr.HandleSessionExpired(); // skip — external login in progress
@@ -401,7 +427,7 @@ namespace FS1.Editor.Diagnostics
             // BeginExternalLogin → EndExternalLogin 후 HandleSessionExpired 가 정상
             // 진행. flag toggle 정합성 검증.
             var fakes = new TestFakes();
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 mgr.BeginExternalLogin();
                 mgr.EndExternalLogin();
@@ -425,7 +451,7 @@ namespace FS1.Editor.Diagnostics
             fakes.Lobby.DevLoginImpl = () => UniTask.FromResult(
                 new NetworkResponse<Login> { IsSuccess = false, StatusCode = 500 });
 
-            using (var mgr = fakes.NewManager(jitterMaxMs: 0))
+            using (var mgr = fakes.NewManager())
             {
                 await mgr.RunRecoveryAsync();
             }
@@ -457,11 +483,26 @@ namespace FS1.Editor.Diagnostics
             public FakeGatewayConfig GatewayConfig { get; set; } = new FakeGatewayConfig { EnableGatewayValue = false };
             public NetworkConfig NetworkConfig { get; } = ScriptableObject.CreateInstance<NetworkConfig>();
 
-            public SessionRecoveryManager NewManager(int jitterMaxMs)
+            // delayPolicy 기본값은 SessionRecoveryOptions(0) 의 random 정책 — 즉
+            // Random.Range(0, 1) == 0 으로 단축되어 delay 가 실제로 발생하지 않는다.
+            // 따라서 ms 단위 timing 의존성 없이 동기적으로 흐른다. Initialize() 도
+            // helper 안에서 호출 — 모든 테스트가 "lifecycle 이 시작된 manager" 를
+            // 받도록 단일 진입점을 유지. 단, "Initialize 없이 생성만 한" 상태를
+            // 검증해야 하는 테스트는 NewManagerWithoutInitialize 를 쓴다.
+            public SessionRecoveryManager NewManager(ISessionRecoveryDelayPolicy delayPolicy = null)
             {
+                var mgr = NewManagerWithoutInitialize(delayPolicy);
+                mgr.Initialize();
+                return mgr;
+            }
+
+            public SessionRecoveryManager NewManagerWithoutInitialize(ISessionRecoveryDelayPolicy delayPolicy = null)
+            {
+                var policy = delayPolicy
+                    ?? new RandomSessionRecoveryDelayPolicy(new SessionRecoveryOptions(0));
                 return new SessionRecoveryManager(
                     Lobby, NetworkConfig, GatewayConfig, GameScene, CredentialStore,
-                    StateLoader, StatusClient, jitterMaxMs);
+                    StateLoader, StatusClient, policy);
             }
         }
 
@@ -535,9 +576,14 @@ namespace FS1.Editor.Diagnostics
                 throw new NotImplementedException("ReqFleetStatus should not be called");
 
             public UniTask<NetworkResponse<FleetTarget>> ReqFleetTarget(
-                int posX, int posY, int targetPosX, int targetPosY,
+                int targetPosX, int targetPosY,
                 Action<FleetTarget> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFleetTarget should not be called");
+
+            public UniTask<NetworkResponse<FleetPath>> ReqFleetPath(
+                DefaultFleetNo fleetIdx,
+                Action<FleetPath> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFleetPath should not be called");
 
             public UniTask<NetworkResponse<FleetArrive>> ReqFleetArrive(
                 Action<FleetArrive> onSuccess = null, Action<Proto> onError = null) =>

@@ -54,6 +54,12 @@ namespace FS1.Editor.Diagnostics
                 () => TestSeamCrossing(tilemap), ref passed, ref failed);
             Run("FindPath null → stationary fallback at start",
                 () => TestNullPath(tilemap), ref passed, ref failed);
+            Run("PathLength field computed over full path (mid-flight)",
+                () => TestPathLengthFieldComputedOverFullPath(tilemap), ref passed, ref failed);
+            Run("FullPathWaypointCount field tracks A* path length",
+                () => TestFullPathWaypointCountField(tilemap), ref passed, ref failed);
+            Run("ShouldFallback divergence-detection logic",
+                () => TestEtaDiffFallbackCountSignal(tilemap), ref passed, ref failed);
 
             Debug.Log($"=== FleetMovementCalculator 테스트 완료: {passed} passed, {failed} failed ===");
         }
@@ -213,6 +219,169 @@ namespace FS1.Editor.Diagnostics
             AssertTrue(r.RemainingWaypoints.Count == 0, "Waypoints empty on null path");
             AssertApprox(r.CurrentPos.x, 835f, "Fallback CurrentPos.x at start", tolerance: 1.5f);
             AssertApprox(r.CurrentPos.y, 358f, "Fallback CurrentPos.y at start", tolerance: 1.5f);
+        }
+
+        // Regression guard for the FleetMovementResult.PathLength field.
+        // PathLength must equal the wrap-aware Euclidean sum over the FULL
+        // A* result from leg-origin (server-derived start) to the
+        // pathfinder-snapped goal, NOT just the remaining tail from the
+        // current cursor. This is what makes the client's local eta
+        // computation (`moveStartUs + ceil(PathLength / speed)`) match the
+        // server's EtaArrivalUnix arithmetic apples-to-apples — the eta-
+        // diff cross-check in OceanSceneManager depends on the two
+        // quantities being defined identically.
+        private static void TestPathLengthFieldComputedOverFullPath(WorldTilemapData tilemap)
+        {
+            // Mid-flight snapshot: 1s elapsed at 5 tiles/s = 5 tiles covered.
+            // Open-Atlantic leg keeps the calculation focused on the
+            // PathLength invariant rather than on snap displacement.
+            Fleet movingFleet = MakeFleet(835, 358, 815, 358, moveStartSec: 1000);
+            FleetMovementResult moving = FleetMovementCalculator.Calculate(
+                movingFleet, TestSpeed, tilemap, nowUnixSec: 1001);
+            AssertTrue(moving.IsMoving, "fixture precondition: moving fleet should be IsMoving");
+            // 20-tile leg over open sea — PathLength should be ≈20 tiles.
+            // Tolerance covers minor wrap-distance rounding.
+            AssertTrue(moving.PathLength > 15f && moving.PathLength < 25f,
+                $"PathLength expected ≈20 (full leg), got {moving.PathLength}");
+
+            // Stationary fleet (PosXY==TargetXY): PathLength must be 0.
+            Fleet stationaryFleet = MakeFleet(100, 100, 100, 100, moveStartSec: 1000);
+            FleetMovementResult stationary = FleetMovementCalculator.Calculate(
+                stationaryFleet, TestSpeed, tilemap, nowUnixSec: 9999);
+            AssertTrue(!stationary.IsMoving, "fixture precondition: stationary fleet should be !IsMoving");
+            AssertApprox(stationary.PathLength, 0f, "stationary PathLength == 0");
+        }
+
+        // Regression guard for FleetMovementResult.FullPathWaypointCount.
+        // The field must equal len(A* result) from server-derived start to
+        // pathfinder-snapped goal — the same quantity the server packs
+        // into co.fleet.waypoint_count. At t=moveStart (elapsed=0), the
+        // cursor hasn't advanced, so RemainingWaypoints.Count must equal
+        // the full count.
+        private static void TestFullPathWaypointCountField(WorldTilemapData tilemap)
+        {
+            // At elapsed=0 the cursor sits on `start`, no waypoint has
+            // been consumed yet, so RemainingWaypoints.Count must equal the
+            // full path length packed into FullPathWaypointCount.
+            const long moveStart = 1000;
+            Fleet movingFleet = MakeFleet(835, 358, 815, 358, moveStart);
+            FleetMovementResult zeroElapsed = FleetMovementCalculator.Calculate(
+                movingFleet, TestSpeed, tilemap, nowUnixSec: moveStart);
+            AssertTrue(zeroElapsed.IsMoving, "fixture precondition: zero-elapsed fleet should be IsMoving");
+            AssertTrue(zeroElapsed.FullPathWaypointCount > 0,
+                $"FullPathWaypointCount must be >0 for moving fleet, got {zeroElapsed.FullPathWaypointCount}");
+            AssertTrue(zeroElapsed.FullPathWaypointCount == zeroElapsed.RemainingWaypoints.Count,
+                $"at elapsed=0, FullPathWaypointCount ({zeroElapsed.FullPathWaypointCount}) must equal RemainingWaypoints.Count ({zeroElapsed.RemainingWaypoints.Count})");
+
+            // Stationary fleet: FullPathWaypointCount must be 0.
+            Fleet stationaryFleet = MakeFleet(100, 100, 100, 100, moveStartSec: 1000);
+            FleetMovementResult stationary = FleetMovementCalculator.Calculate(
+                stationaryFleet, TestSpeed, tilemap, nowUnixSec: 9999);
+            AssertTrue(stationary.FullPathWaypointCount == 0,
+                $"stationary FullPathWaypointCount must be 0, got {stationary.FullPathWaypointCount}");
+        }
+
+        // Validates the AC #22.5 corridor-divergence fallback decision via
+        // the extracted ShouldFallback pure function. Four cases:
+        //   (1) eta matches + count matches → no fallback (baseline).
+        //   (2) eta drift > 5s → fallback (existing signal).
+        //   (3) eta matches BUT count differs → fallback (the new
+        //       waypoint-count signal — independent of total distance).
+        //   (4) stationary (EtaArrivalUs == 0) → no fallback regardless of
+        //       any other field (the server's eta math collapses to 0).
+        private static void TestEtaDiffFallbackCountSignal(WorldTilemapData tilemap)
+        {
+            _ = tilemap; // pure logic test — tilemap parameter kept for signature parity
+
+            // Hand-built fleet snapshots. EtaArrivalUs and WaypointCount are
+            // the server-reported values; PathLength and FullPathWaypointCount
+            // are the client-computed result. Speed is fixed at 5 tiles/s.
+            const float speed = 5f;
+            const long moveStartUs = 1000;
+            // Choose PathLength such that localEta = moveStartUs +
+            // ceil(PathLength/speed) = 1100 (i.e. PathLength = 500 tiles).
+            const float pathLength = 500f;
+            const long matchingEtaArrivalUs = 1100; // matches local
+            const int waypointCount = 354;          // matches local
+
+            FleetMovementResult result = new FleetMovementResult(
+                currentPos: new Vector2(0, 0),
+                remainingWaypoints: Array.Empty<Vector2>(),
+                isMoving: true, isArrived: false,
+                pathLength: pathLength,
+                fullPathWaypointCount: waypointCount);
+
+            // (1) Baseline: both signals agree → no fallback.
+            Fleet baseline = new Fleet
+            {
+                No = new DefaultFleetNo(1),
+                PosX = 100, PosY = 100,
+                TargetPosX = 500, TargetPosY = 500,
+                MoveStartUs = new I64Id(moveStartUs),
+                EtaArrivalUs = new I64Id(matchingEtaArrivalUs),
+                Speed = speed,
+                WaypointCount = waypointCount,
+            };
+            AssertTrue(
+                !OceanSceneManager.ShouldFallback(baseline, result, speed,
+                    out _, out _, out _, out _, out _),
+                "baseline (both signals match) must NOT trigger fallback");
+
+            // (2) eta drift > 5s → fallback. Server eta 6s earlier.
+            Fleet etaDrift = new Fleet
+            {
+                No = new DefaultFleetNo(1),
+                PosX = 100, PosY = 100,
+                TargetPosX = 500, TargetPosY = 500,
+                MoveStartUs = new I64Id(moveStartUs),
+                EtaArrivalUs = new I64Id(matchingEtaArrivalUs - 6),
+                Speed = speed,
+                WaypointCount = waypointCount,
+            };
+            AssertTrue(
+                OceanSceneManager.ShouldFallback(etaDrift, result, speed,
+                    out _, out _, out _, out _, out _),
+                "eta drift > 5s must trigger fallback");
+
+            // (3) eta matches but waypoint count differs → fallback. Same
+            // total distance, different corridor — exactly the divergence
+            // signal that PathLength alone cannot detect.
+            Fleet countDriftFleet = new Fleet
+            {
+                No = new DefaultFleetNo(1),
+                PosX = 100, PosY = 100,
+                TargetPosX = 500, TargetPosY = 500,
+                MoveStartUs = new I64Id(moveStartUs),
+                EtaArrivalUs = new I64Id(matchingEtaArrivalUs),
+                Speed = speed,
+                WaypointCount = waypointCount + 10, // corridor drift
+            };
+            AssertTrue(
+                OceanSceneManager.ShouldFallback(countDriftFleet, result, speed,
+                    out _, out _, out _, out _, out int countDiffOut),
+                "waypoint-count mismatch must trigger fallback even when eta matches");
+            AssertTrue(countDiffOut != 0,
+                $"countDiff out-param must reflect the mismatch, got {countDiffOut}");
+
+            // (4) Stationary (EtaArrivalUs == 0) → no fallback regardless of
+            // PathLength / WaypointCount mismatch. The server's
+            // toProtoFleet short-circuits to EtaArrivalUs=0 for stationary
+            // fleets, so the client must treat 0 as "skip the divergence
+            // check" rather than computing a spurious diff.
+            Fleet stationary = new Fleet
+            {
+                No = new DefaultFleetNo(1),
+                PosX = 100, PosY = 100,
+                TargetPosX = 100, TargetPosY = 100, // PosXY==TargetXY → stationary
+                MoveStartUs = new I64Id(0),
+                EtaArrivalUs = new I64Id(0),
+                Speed = speed,
+                WaypointCount = 0,
+            };
+            AssertTrue(
+                !OceanSceneManager.ShouldFallback(stationary, result, speed,
+                    out _, out _, out _, out _, out _),
+                "stationary (EtaArrivalUs==0) must NOT trigger fallback regardless of PathLength/Count");
         }
 
         private static Fleet MakeFleet(
