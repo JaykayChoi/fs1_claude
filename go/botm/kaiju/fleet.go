@@ -19,11 +19,9 @@ func (this *FKaiju) ReqFleetStatus() {
 }
 
 func (this *FKaiju) ReqFleetTarget(fleetIdx cms.FDefaultFleetNo,
-	posX, posY, targetPosX, targetPosY int32) {
+	targetPosX, targetPosY int32) {
 	packet := &c2l.FFleetTarget{
 		FleetIdx:   fleetIdx,
-		PosX:       posX,
-		PosY:       posY,
 		TargetPosX: targetPosX,
 		TargetPosY: targetPosY,
 	}
@@ -40,6 +38,21 @@ func (this *FKaiju) onFleetTarget() (l2c.IPacket, error) {
 		applyFleetProto(item, packet.Fleet)
 	}
 
+	return packet, nil
+}
+
+func (this *FKaiju) ReqFleetPath(fleetIdx cms.FDefaultFleetNo) {
+	packet := &c2l.FFleetPath{
+		FleetIdx: fleetIdx,
+	}
+	this.request("/secure/fleet/path", packet, this.onFleetPath)
+}
+
+func (this *FKaiju) onFleetPath() (l2c.IPacket, error) {
+	packet := &l2c.FFleetPath{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
 	return packet, nil
 }
 
@@ -73,6 +86,11 @@ func applyFleetProto(dst *genv.FFleetItem, src co.FFleet) {
 	} else {
 		dst.MoveStartTime = time.Time{}
 	}
+	// Pos/Target fields just shifted to the server's reported values.
+	// genv.FFleetItem carries an A* cache field that callers may inspect
+	// via GetOrComputePath; invalidating here keeps the bot's mirror
+	// type-safe against any future test that runs path math on it.
+	dst.InvalidatePathCache()
 }
 
 func (this *FKaiju) onFleetStatus() (l2c.IPacket, error) {

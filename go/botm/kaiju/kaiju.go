@@ -1374,6 +1374,16 @@ func (this *FKaiju) GetLastSerr() serr.ECodeType {
 	return this.lastRes.Error.Info.Code
 }
 
+// GetLastSerrHandle returns the Handle field from the last server error.
+// Use this to distinguish HandleNone (no quit) from HandleClose (client quit).
+func (this *FKaiju) GetLastSerrHandle() serr.EHandleType {
+	if this.lastRes.Error == nil {
+		return serr.HandleNone
+	}
+
+	return this.lastRes.Error.Info.Handle
+}
+
 func (this *FKaiju) LastL2cPacket() l2c.IPacket {
 	return this.lastL2cPacket
 }
@@ -2820,6 +2830,16 @@ func (this *FKaiju) procError(url string, res *http.Response, err error) {
 	}
 
 	if res.StatusCode == http.StatusOK {
+		// HandleNone errors (e.g. CodeArriveTooEarly, CodePathUnreachable) arrive
+		// as HTTP 200 with a co.FError JSON body. Try to parse it so that
+		// GetLastSerr() returns the correct code without tripping the quit path.
+		// If parsing fails or Info.Code is CodeNoError the response is a genuine
+		// success and we leave lastRes.Error nil.
+		candidate := &co.FError{}
+		if json.Unmarshal(this.lastRes.body, candidate) == nil &&
+			candidate.Info.Code != serr.CodeNoError {
+			this.lastRes.Error = candidate
+		}
 		return
 	}
 
