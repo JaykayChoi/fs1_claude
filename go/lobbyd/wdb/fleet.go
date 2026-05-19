@@ -58,13 +58,17 @@ func CountFleets(userId cms.FUserId) (int, error) {
 	return n, nil
 }
 
-// SetFleetTarget updates pos_x/y (client-reported current position snapshot),
-// target_pos_x/y, and move_start_dt for a single fleet row. The client sends
-// its current position together with the new target so a mid-flight retarget
-// records an accurate departure point — without this, the next retarget would
-// resume from the stale pre-move position stored in DB.
+// SetFleetTarget updates pos_x/y, target_pos_x/y, and move_start_dt for a
+// single fleet row. After ocean-server-authority the column semantics of
+// pos_x/pos_y change from "client-reported current snapshot" to
+// "server-derived previous-leg expected_pos" — the caller (handleTarget)
+// computes ExpectedPosition for the live leg before the retarget and
+// passes the rounded result here as the new leg's start. The client no
+// longer ships its own position, so there is no defensive role for raw
+// client coordinates in this path. See AC #7 + AC #14 + AC #5.5 for the
+// rounding contract on the values reaching this function.
 func SetFleetTarget(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
-	posX, posY, targetPosX, targetPosY int32, moveStartTime time.Time) error {
+	startX, startY, targetPosX, targetPosY int32, moveStartTime time.Time) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -72,7 +76,7 @@ func SetFleetTarget(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
 	batch.ModifySingle(
 		`UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, move_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
 		 WHERE user_id = ? AND fleet_idx = ?`,
-		posX, posY, targetPosX, targetPosY, moveStartTime, userId, fleetIdx,
+		startX, startY, targetPosX, targetPosY, moveStartTime, userId, fleetIdx,
 	)
 	return batch.End()
 }
@@ -83,6 +87,14 @@ func SetFleetTarget(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
 // now at rest. target_pos_x/y are intentionally untouched — the row's
 // (pos_x == target_pos_x && pos_y == target_pos_y) invariant becomes the
 // "fleet is stationary" signal for subsequent reads.
+//
+// IMPORTANT: Use this ONLY for the canonical "client says it arrived"
+// flow where the caller is already setting pos_x/y = target_pos_x/y. For
+// stuck-position self-repair paths (handleStatus + handleArrive's
+// path_unreachable_repaired) that need to write pos AND target together
+// to a snapped sea tile, use SetFleetStationary instead — otherwise the
+// DB row's target_pos_x/y silently retains the original leg target and
+// diverges from the in-memory mirror (the C1 bug surfaced by code review).
 func SetFleetArrive(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
 	posX, posY int32, moveStartTime time.Time) error {
 	batch, err := gDbe.NewBatch()
@@ -93,6 +105,33 @@ func SetFleetArrive(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
 		`UPDATE fleets SET pos_x = ?, pos_y = ?, move_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
 		 WHERE user_id = ? AND fleet_idx = ?`,
 		posX, posY, moveStartTime, userId, fleetIdx,
+	)
+	return batch.End()
+}
+
+// SetFleetStationary writes pos_x = target_pos_x = stationaryX,
+// pos_y = target_pos_y = stationaryY, and move_start_dt = now as a single
+// atomic update. The "fleet is parked here, no in-flight leg" semantic
+// is enforced at the DB layer — no caller has to remember to also
+// rewrite target_pos_x/y separately. Used by the stuck-position
+// self-repair paths (handleStatus + handleArrive path_unreachable_repaired)
+// where the snap result must replace BOTH the recorded pos and the
+// dangling target from any prior leg.
+//
+// move_start_dt is stamped to the repair time. Wire-side toProtoFleet's
+// stationary short-circuit emits MoveStartUs=0 (per AC #17), so the
+// repair timestamp never leaks to clients; it stays as an ops-side
+// "last touched" record on the DB row.
+func SetFleetStationary(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
+	stationaryX, stationaryY int32, moveStartTime time.Time) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+	batch.ModifySingle(
+		`UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, move_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND fleet_idx = ?`,
+		stationaryX, stationaryY, stationaryX, stationaryY, moveStartTime, userId, fleetIdx,
 	)
 	return batch.End()
 }

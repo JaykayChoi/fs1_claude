@@ -9,6 +9,7 @@ import (
 	"fs1/common/zapper"
 	"fs1/lobbyd/aid"
 	"fs1/lobbyd/gconf"
+	"fs1/lobbyd/genv"
 	// "fs1/lobbyd/gm"        // FS1: 주석 처리된 패키지
 	"fs1/lobbyd/plog"
 	// "fs1/lobbyd/prom"      // FS1: 주석 처리된 패키지
@@ -79,6 +80,8 @@ func initToServe() {
 	if err := gconf.InitAfterCms(); err != nil {
 		zapper.Fatal("Cannot initialize gconf after cms loading", "Error", err)
 	}
+
+	genv.LoadOceanData()
 
 	if err := subsys.Init(); err != nil {
 		zapper.Fatal("Cannot initialize subsystems", "Error", err)

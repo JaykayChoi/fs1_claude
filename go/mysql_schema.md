@@ -205,6 +205,26 @@ CREATE TABLE `crews` (
 
 Per-user fleets. Stores fleet world position indexed by fleet slot.
 
+`pos_x` / `pos_y` are the **server-derived previous-leg expected_pos** —
+each `/fleet/target` write captures `ExpectedPosition(item, now, speed)`
+of the live leg as the new leg's start, rounded via `int32(math.Round(...))`
+per AC #5.5. The client no longer ships its own position to the server.
+`target_pos_x` / `target_pos_y` is the requested destination; when
+`pos_x == target_pos_x && pos_y == target_pos_y` the fleet is stationary.
+
+`move_start_dt` is the **start of the current leg** (server clock), used by
+`ExpectedPosition` and `EtaArrivalUnix` to compute the live leg's elapsed
+distance along the A* path. NULL (Go `time.Time{}`) means "no active leg" —
+either the row was just seeded, or the fleet is at rest. On
+`/fleet/target` the column is stamped to `nowFn()`. On `/fleet/arrive`
+success and on stuck-position self-repair (the path the row enters when
+`MaybeRepairStuckPosition` snaps `pos` onto a navigable tile, or when
+`handleArrive` falls back to its `radius=50` snap) the column is **also**
+stamped to `nowFn()` — the fleet is parked at the new pos/target, and the
+"last touched" timestamp survives in the DB row for ops investigations even
+though `toProtoFleet`'s stationary short-circuit emits `MoveStartUs=0` to
+the client.
+
 ```sql
 CREATE TABLE `fleets` (
 	`user_id` INT NOT NULL,

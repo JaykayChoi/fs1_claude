@@ -34,12 +34,11 @@ func TestFleetTarget(t *testing.T) {
 		break
 	}
 
-	const newPosX, newPosY int32 = 100, 200
 	const newTargetX, newTargetY int32 = 42, 73
 
 	beforeReq := time.Now().Add(-time.Second) // tolerate ~1s skew vs server clock
 
-	k.ReqFleetTarget(targetIdx, newPosX, newPosY, newTargetX, newTargetY)
+	k.ReqFleetTarget(targetIdx, newTargetX, newTargetY)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("fleet/target failed: %v"), k.GetLastErr())
 	}
@@ -50,12 +49,9 @@ func TestFleetTarget(t *testing.T) {
 		t.Fatalf(color.Red("memory target_pos mismatch: got (%d,%d), want (%d,%d)"),
 			item.TargetPosX, item.TargetPosY, newTargetX, newTargetY)
 	}
-	// pos_x/pos_y are now updated to the client-reported current position so a
-	// mid-flight retarget records an accurate departure point.
-	if item.PosX != newPosX || item.PosY != newPosY {
-		t.Fatalf(color.Red("pos should be updated to req values: got (%d,%d), want (%d,%d)"),
-			item.PosX, item.PosY, newPosX, newPosY)
-	}
+	// pos_x/pos_y are server-derived (ExpectedPosition at call time); just
+	// verify MoveStartTime was stamped — we cannot assert specific pos values
+	// since the server uses its own expected-position math.
 	if item.MoveStartTime.Before(beforeReq) {
 		t.Fatalf(color.Red("MoveStartTime should be ~now, got %v (before %v)"),
 			item.MoveStartTime, beforeReq)
@@ -100,7 +96,7 @@ func TestFleetTargetInvalidIdx(t *testing.T) {
 		t.Skip("99999 unexpectedly exists in DefaultFleetArr — pick a different bogus idx")
 	}
 
-	k.ReqFleetTarget(bogusIdx, 0, 0, 1, 2)
+	k.ReqFleetTarget(bogusIdx, 1, 2)
 	if k.GetLastErr() == nil {
 		t.Fatal(color.Red("expected error for invalid fleet_idx, got nil"))
 	}

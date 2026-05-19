@@ -7,6 +7,21 @@ import (
 
 // FFleetItem mirrors one row of the `fleets` table. Fleets are keyed by
 // (user_id, fleet_idx) — there is no per-row instance id like facility_id.
+//
+// cachedPath is an in-memory cache of the A* result for the current
+// (PosX, PosY → TargetPosX, TargetPosY) leg. It is NOT persisted to DB
+// (LoadFleet creates fresh FFleetItem with cachedPath == nil). MUST be
+// invalidated via InvalidatePathCache() before any write that changes
+// PosX/PosY or TargetPosX/PosY — otherwise the next reader sees a stale
+// path matching the OLD leg, not the new one. Each FStore is single-
+// goroutine per user (gin handler holds session lock) so no atomic /
+// mutex is required.
+//
+// A nil cachedPath means "not yet computed" — the cache miss path runs
+// FindPath and stores the result. An empty slice means "computed and
+// start == goal" (FindPath returns []). A failed FindPath (nil result,
+// e.g. unreachable goal or budget exhausted) is intentionally NOT
+// cached so the rare retry case still gets a fresh attempt.
 type FFleetItem struct {
 	Idx            cms.FDefaultFleetNo
 	PosX           int32
@@ -14,7 +29,56 @@ type FFleetItem struct {
 	TargetPosX     int32
 	TargetPosY     int32
 	MoveStartTime  time.Time // zero == DB NULL (fleet is not moving)
+	cachedPath     []FVec2   // in-memory only; see InvalidatePathCache
 }
+
+// InvalidatePathCache clears the cached A* result. Callers MUST invoke
+// this before (or atomically with) any write that changes PosX/PosY or
+// TargetPosX/PosY. The cache is keyed implicitly by the (pos, target)
+// tuple — leaving stale entries would make ExpectedPosition, EtaArrival,
+// and toProtoFleet's WaypointCount read paths return values for the
+// PRIOR leg, silently breaking the anti-hack derivation.
+func (this *FFleetItem) InvalidatePathCache() {
+	this.cachedPath = nil
+}
+
+// GetOrComputePath returns the defensively-snapped leg start (matching
+// the client's FleetMovementCalculator stale-land-start snap) and the
+// cached or freshly-computed A* waypoint list to the fleet's target.
+//
+// Behaviour:
+//   - Snap is always recomputed (TrySnapToNavigable is deterministic and
+//     cheap on sea starts; caching it isn't worth the extra invalidation
+//     surface).
+//   - On cache hit, returns the stored waypoints with zero A* cost.
+//   - On cache miss, runs FindPath once and stores the result.
+//   - Failed FindPath (nil) is NOT stored — keeps the rare retry case
+//     producing a fresh attempt rather than memoising the failure.
+//   - The empty-path case (start == goal after snap, FindPath returns []) IS
+//     stored to short-circuit subsequent calls.
+//
+// Cache invalidation is the caller's responsibility on every write.
+func (this *FFleetItem) GetOrComputePath(tilemap *FOceanTilemap) (snappedStartX, snappedStartY int32, path []FVec2) {
+	snappedStartX, snappedStartY = this.PosX, this.PosY
+	if sx, sy, ok := OceanPathfinder.TrySnapToNavigable(snappedStartX, snappedStartY, 20, tilemap); ok {
+		snappedStartX, snappedStartY = sx, sy
+	}
+	if this.cachedPath != nil {
+		return snappedStartX, snappedStartY, this.cachedPath
+	}
+	path = OceanPathfinder.FindPath(snappedStartX, snappedStartY, this.TargetPosX, this.TargetPosY, tilemap, 20)
+	if path != nil {
+		this.cachedPath = path
+	}
+	return snappedStartX, snappedStartY, path
+}
+
+// OceanFleetSpeed is the authoritative movement speed for all fleets, in tiles/second.
+// TODO(owner, 2026-12-01): replace with per-fleet derivation from ship spec + wind/current bytemap
+const OceanFleetSpeed float64 = 5.0
+
+// Speed returns the fleet's movement speed in tiles/second.
+func (this *FFleetItem) Speed() float64 { return OceanFleetSpeed }
 
 // FFleetIdxMap indexes fleet items by their fleet_idx (== CMS DefaultFleet no).
 type FFleetIdxMap map[cms.FDefaultFleetNo]*FFleetItem

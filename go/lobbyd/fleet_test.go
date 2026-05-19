@@ -71,8 +71,12 @@ func TestFleetDefaultSeeded(t *testing.T) {
 			t.Fatalf(color.Red("DefaultFleet no=%d target_pos mismatch: got (%d,%d), want (%d,%d)"),
 				df.No, got.TargetPosX, got.TargetPosY, df.PosX, df.PosY)
 		}
-		if got.MoveStartTime.IsZero() {
-			t.Fatalf(color.Red("DefaultFleet no=%d move_start_dt should be set on seed"), df.No)
+		// Seeded fleets are stationary (PosXY == TargetXY) and have not moved
+		// yet, so MoveStartTime is zero — this is the AC #17 contract: stationary
+		// fleets emit MoveStartUs=0 in toProtoFleet responses.
+		if !got.MoveStartTime.IsZero() {
+			t.Fatalf(color.Red("DefaultFleet no=%d move_start_dt should be ZERO on fresh seed (stationary fleet); got %v"),
+				df.No, got.MoveStartTime)
 		}
 	}
 }
