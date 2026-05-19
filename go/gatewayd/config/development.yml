@@ -1,0 +1,13 @@
+# Development env override for gatewayd.
+#
+# version.useS3 is forced false here so the dev box does not need AWS
+# credentials (~/.aws/credentials) to boot. selector.RefreshVersion
+# skips the S3 download path and reads the seed gm_version.json that
+# ships next to default.yml. Live and stage configs keep useS3=true,
+# so the GM-tool ↔ S3 ↔ gatewayd refresh flow is unchanged there.
+#
+# See FS1/.claude/memory/TODO.md "Before live launch" section for the
+# pre-launch checklist on AWS credentials, gm_version.json bootstrap,
+# and the maintenance.go useS3 branch follow-up.
+version:
+  useS3: false
