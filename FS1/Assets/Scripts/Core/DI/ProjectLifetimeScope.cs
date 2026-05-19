@@ -193,11 +193,15 @@ namespace FS1.Core.DI
 #endif
 
             // SessionRecoveryManager — OnSessionExpired 받아서 status 호출 + jitter +
-            // 자동 re-login (credential 있을 시) + LoginScene fallback. IDisposable
-            // 이라 컨테이너 teardown 시 자동 unsubscribe.
-            // RegisterBuildCallback 에서 eager-resolve — VContainer Singleton 은
-            // lazy 라 누군가 Resolve 하기 전엔 ctor 실행 안 됨 (CRITICAL fix).
-            builder.Register<SessionRecoveryManager>(Lifetime.Singleton).AsSelf();
+            // 자동 re-login (credential 있을 시) + LoginScene fallback.
+            // RegisterEntryPoint 는 build 직후 IInitializable.Initialize 를 호출하므로
+            // 부팅 시점에 OnSessionExpired 구독이 보장된다 (이전의 RegisterBuildCallback
+            // + eager Resolve 패턴 대체).
+            builder.RegisterInstance(
+                new SessionRecoveryOptions(SessionRecoveryOptions.ProductionJitterMaxMs));
+            builder.Register<RandomSessionRecoveryDelayPolicy>(Lifetime.Singleton)
+                .As<ISessionRecoveryDelayPolicy>();
+            builder.RegisterEntryPoint<SessionRecoveryManager>(Lifetime.Singleton).AsSelf();
             // Server-time-synchronized clock. LobbyClient feeds it from Login
             // + Pong responses; business logic comparing against server _us
             // fields reads through GetUnixSec / GetDateTimeOffset.
@@ -335,9 +339,9 @@ namespace FS1.Core.DI
                 resolver.Resolve<CrewStore>();
                 resolver.Resolve<FleetStore>();
                 resolver.Resolve<ServerErrorService>();
-                // SessionRecoveryManager — ctor 안에서 lobby.OnSessionExpired 구독.
-                // VContainer Singleton 의 lazy 동작 회피 위해 명시 eager-resolve.
-                resolver.Resolve<SessionRecoveryManager>();
+                // SessionRecoveryManager 는 RegisterEntryPoint 로 등록되어 있어
+                // build 직후 Initialize 가 호출되며 거기서 OnSessionExpired 를
+                // 구독한다 — 여기서 별도로 Resolve 할 필요 없음.
 
                 // Eagerly instantiate persistent UI prefabs so static entry points
                 // (e.g. ToastMsg.Show) work immediately after container build.

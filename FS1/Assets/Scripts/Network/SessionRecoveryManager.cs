@@ -4,6 +4,7 @@ using FS1.Core.Navigation;
 using FS1.Network.Clients;
 using FS1.Network.Core;
 using UnityEngine;
+using VContainer.Unity;
 
 namespace FS1.Network
 {
@@ -14,24 +15,17 @@ namespace FS1.Network
     //      → NetworkConfig.SetRuntimeServerAddress / SetRuntimePushdAddress
     //      EnableGateway 가 false 면 이 단계 skip (NetworkConfig 의 hardcoded URL
     //      만 사용).
-    //   2. jitter delay (0..jitterMaxMs) — thundering-herd 방지. 다수 클라가
+    //   2. delayPolicy.DelayAsync — thundering-herd 방지. 다수 클라가
     //      동시 session 만료 시 동시 재로그인으로 서버 폭주 회피.
-    //   3. LoginScene 으로 navigate.
+    //   3. credential 있으면 자동 re-login + 게임씬 복귀, 없거나 실패면 LoginScene.
     //
-    // 자동 re-login (status → re-login → 게임씬 복귀) 은 dev 의 username/password
-    // 와 OAuth 의 stored token 양쪽 credential 저장소 필요 — 별도 작업 (SESSION_TODO
-    // Phase I follow-up). 본 manager 는 *gateway 호출 + jitter + LoginScene
-    // 진입* 까지만 책임.
-    //
-    // ProjectLifetimeScope 가 singleton 으로 등록 (IDisposable, 컨테이너 teardown
-    // 시 자동 unsubscribe). IStatusClient 는 EnableGateway=true 시에만 DI 에
-    // 존재 → 생성자 주입은 optional (VContainer 의 [InjectOptional] 또는
-    // Container.TryResolve 패턴 — 본 클래스는 직접 IObjectResolver 받지 않고
-    // 옵션 인자로 받는 형태).
-    public sealed class SessionRecoveryManager : IDisposable
+    // Lifecycle: ProjectLifetimeScope 가 RegisterEntryPoint 로 등록. ctor 는
+    // 의존성 저장만 하고, lobby.OnSessionExpired 구독은 IInitializable.Initialize
+    // 에서 일어남 — VContainer 가 컨테이너 빌드 직후 호출한다. ctor 에서 부수효과
+    // (이벤트 구독) 를 일으키지 않는 것이 DI 패턴의 정석. IDisposable 은 컨테이너
+    // teardown 시 자동으로 unsubscribe.
+    public sealed class SessionRecoveryManager : IInitializable, IDisposable
     {
-        private const int DefaultJitterMaxMs = 500;
-
         private readonly ILobbyClient lobby;
         private readonly NetworkConfig networkConfig;
         private readonly IGatewayConfig gatewayConfig;
@@ -39,7 +33,7 @@ namespace FS1.Network
         private readonly IAuthCredentialStore credentialStore;
         private readonly IPostLoginGameStateLoader stateLoader;
         private readonly IStatusClient statusClient;
-        private readonly int jitterMaxMs;
+        private readonly ISessionRecoveryDelayPolicy delayPolicy;
 
         // 이미 회복 중이면 추가 OnSessionExpired 이벤트는 무시 (재진입 방지).
         // 단위 테스트는 fake gameScene 의 LoadX-call 카운터로 간접 검증 — flag 자체
@@ -57,9 +51,13 @@ namespace FS1.Network
         // 분리하면 외부 로그인 종료 시점만 외부가 책임.
         private bool externalLoginInProgress;
 
-        // IStatusClient 는 항상 등록됨 — EnableGateway=false 일 때도 StatusClient
-        // 가 DI 에 존재하지만 본 manager 의 분기에서 호출 안 함. null default 제거
-        // (이전 코드의 VContainer-version-fragile 패턴 회피, code review MEDIUM #2).
+        // IStatusClient 는 항상 등록됨 — EnableGateway=false 일 때도 DI 에 존재
+        // 하지만 본 manager 의 분기에서 호출 안 함.
+        //
+        // 생성자는 의존성 저장만 — 부수효과(이벤트 구독)는 Initialize() 로 분리.
+        // 이전 ctor 가 jitterMaxMs primitive 를 default value 로 받던 패턴은
+        // VContainer 의 ReflectionInjector 와 호환되지 않아 부팅을 깨뜨렸다.
+        // 정책 객체(ISessionRecoveryDelayPolicy) 로 승격해 두 문제를 동시에 해결.
         public SessionRecoveryManager(
             ILobbyClient lobby,
             NetworkConfig networkConfig,
@@ -68,7 +66,7 @@ namespace FS1.Network
             IAuthCredentialStore credentialStore,
             IPostLoginGameStateLoader stateLoader,
             IStatusClient statusClient,
-            int jitterMaxMs = DefaultJitterMaxMs)
+            ISessionRecoveryDelayPolicy delayPolicy)
         {
             this.lobby = lobby;
             this.networkConfig = networkConfig;
@@ -77,8 +75,15 @@ namespace FS1.Network
             this.credentialStore = credentialStore;
             this.stateLoader = stateLoader;
             this.statusClient = statusClient;
-            this.jitterMaxMs = jitterMaxMs;
+            this.delayPolicy = delayPolicy;
+        }
 
+        // VContainer entry point — RegisterEntryPoint 로 등록된 인스턴스는
+        // 컨테이너 빌드 직후 Initialize 가 호출된다. ctor 는 의존성 저장만 하고
+        // 부수효과(이벤트 구독)는 여기서 시작 — "생성된 객체" 와 "lifecycle 이
+        // 시작된 객체" 의 경계를 분명히 한다.
+        public void Initialize()
+        {
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -121,12 +126,9 @@ namespace FS1.Network
                     await CallStatusAndApplyUrls();
                 }
 
-                // 2. Jitter — 0..jitterMaxMs ms.
-                int delay = UnityEngine.Random.Range(0, jitterMaxMs + 1);
-                if (delay > 0)
-                {
-                    await UniTask.Delay(delay);
-                }
+                // 2. Delay policy — thundering-herd 방지. 운영은 random jitter,
+                //    테스트는 SessionRecoveryOptions(JitterMaxMs=0) 로 사실상 no-op.
+                await delayPolicy.DelayAsync();
 
                 // 3. credential 있으면 자동 re-login 시도. 성공 → 모든 Store
                 // 다시 채워서 (HIGH #1 회귀 방지) HomesteadScene 으로. 실패 시

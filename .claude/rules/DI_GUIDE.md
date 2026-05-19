@@ -270,7 +270,107 @@ The current pattern is fine to keep using. Consider migrating if **two or more**
 
 ---
 
-## 7. Reference Files
+## 7. Constructor design rules (re-occurrence prevention)
+
+These rules exist because VContainer's `ReflectionInjector` makes the following patterns silently dangerous. The pitfall surfaces only when the type is actually resolved (e.g. via `RegisterBuildCallback` eager-resolve or as an `IInitializable` entry point), so it can hide for a long time when the registered type is sitting unused as a lazy `Lifetime.Singleton`.
+
+### Rule 1. No primitive / `string` parameters in DI-resolved constructors
+
+VContainer resolves every constructor parameter against the container at the moment of resolution. Primitives and `string` are not registered, so the resolve fails with `No such registration of type: System.Int32` (or `System.String`, etc.).
+
+Forbidden:
+
+```csharp
+public FooService(int timeoutMs, string baseUrl, bool enableCache) { ... }
+```
+
+Allowed — wrap the values in a class:
+
+```csharp
+public sealed class FooServiceOptions
+{
+    public int TimeoutMs { get; }
+    public string BaseUrl { get; }
+    public bool EnableCache { get; }
+    public FooServiceOptions(int timeoutMs, string baseUrl, bool enableCache) { ... }
+}
+
+public FooService(FooServiceOptions options) { ... }
+```
+
+Register the options with `builder.RegisterInstance(new FooServiceOptions(...));` in `ProjectLifetimeScope`.
+
+### Rule 2. No C# default-value parameters in DI-resolved constructors
+
+VContainer does **not** consult the C# default value when a parameter cannot be resolved — it throws. A signature like the one below looks safe but breaks the first time the type is resolved.
+
+Forbidden:
+
+```csharp
+public FooService(IDep dep, int retries = 3) { ... }
+public FooService(IDep dep, IOptionalDep optional = null) { ... }
+```
+
+Allowed — promote the optional dimension to a policy / options class (Rule 1) or split the constructor into a DI ctor without defaults plus a separate non-DI test ctor.
+
+VContainer's official docs explicitly note that constructor optional dependency is unsupported.
+
+### Rule 3. No side effects in constructors of DI-resolved types
+
+Event subscription, `async` kickoff, scene loading, network calls, file I/O — none of these belong in a constructor. The constructor stores dependencies and validates invariants; lifecycle starts elsewhere.
+
+Move side effects to one of VContainer's entry-point interfaces:
+
+| Need | Interface | When called |
+|---|---|---|
+| One-shot setup at container build | `VContainer.Unity.IInitializable` | Right after container build, before first `Update` |
+| Frame-driven work | `ITickable` / `ILateTickable` / `IFixedTickable` | PlayerLoop |
+| Async setup | `IAsyncStartable` | Awaitable from container build |
+
+Pair every subscription with `IDisposable.Dispose` so VContainer auto-unsubscribes at teardown.
+
+Why this matters: putting `lobby.OnSessionExpired += ...` in a constructor makes the constructor a hidden Initialize. If the type is later registered as a lazy singleton without an eager-resolve, the subscription silently never happens (dead code). If the type is later wrapped by a factory or factory-lambda registration, the subscription still happens but the "create" / "start" boundary is gone and unit tests cannot distinguish them.
+
+### Rule 4. Boot-mandatory services use `RegisterEntryPoint`, not `RegisterBuildCallback + Resolve`
+
+When a service must be alive from the moment the container finishes building (typically because it subscribes to events that the system starts publishing immediately), register it as an entry point:
+
+```csharp
+builder.RegisterEntryPoint<SessionRecoveryManager>(Lifetime.Singleton).AsSelf();
+```
+
+VContainer will instantiate it and call `Initialize()` right after build. This is preferred over the `RegisterBuildCallback(resolver => resolver.Resolve<T>())` pattern because the registration site itself states the lifecycle intent. The callback pattern is fine for ad-hoc "warm caches at boot" cases that have no `Initialize` work.
+
+### Rule 5. EditMode smoke test for the boot container
+
+Add (at least) one EditMode test that loads `BootstrapScene` and confirms `ProjectLifetimeScope.Awake` finishes without exceptions. This is the only practical guard against a future regression that puts a primitive / default-value parameter into a DI-resolved constructor or that introduces a ctor side effect on an unregistered dependency.
+
+```csharp
+[Test]
+public void ProjectLifetimeScope_Builds_Without_Di_Error()
+{
+    // Load BootstrapScene (or instantiate the ProjectLifetimeScope prefab/scene fixture)
+    // and assert that the container builds without throwing.
+}
+```
+
+### Rule 6. Test helpers must mirror production lifecycle
+
+If a class uses `IInitializable.Initialize()` to start its lifecycle, the test helper that constructs the instance must also call `Initialize()` — otherwise tests silently exercise a "created but not started" object that does not match production behaviour. The test fixture for `SessionRecoveryManager` calls `mgr.Initialize()` inside its `NewManager(...)` helper exactly to avoid this drift, and reserves a separate `NewManagerWithoutInitialize(...)` for the one test that asserts the un-initialized state.
+
+### Reference incident
+
+A single class with all four anti-patterns at once:
+
+- Constructor had `int jitterMaxMs = DefaultJitterMaxMs` (Rules 1 + 2).
+- Constructor subscribed to `lobby.OnSessionExpired` (Rule 3).
+- Was registered as `Lifetime.Singleton` and never resolved — so the bugs hid (Rule 4 → 5 absence).
+
+When eager-resolve was finally added to make the subscription actually happen, the latent primitive parameter problem fataled `ProjectLifetimeScope.Awake` on every boot. The fix promoted the int to `SessionRecoveryOptions` + `ISessionRecoveryDelayPolicy` (Rules 1-2), moved subscription to `Initialize()` (Rule 3), switched to `RegisterEntryPoint` (Rule 4), and the test helper began calling `Initialize()` (Rule 6).
+
+---
+
+## 8. Reference Files
 
 - `FS1/Assets/Scripts/Core/DI/ProjectLifetimeScope.cs`
 - `FS1/Assets/Scripts/Core/DI/LoginLifetimeScope.cs`
