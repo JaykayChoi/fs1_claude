@@ -26,6 +26,6 @@ MonoBehaviour:
   minZoom: 0.05
   maxZoom: 4
   pingIntervalSec: 60
-  enableGateway: 1
-  enablePushd: 1
+  enableGateway: 0
+  enablePushd: 0
   maxChatMessageLength: 200
