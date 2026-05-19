@@ -47,6 +47,8 @@ namespace FS1.Network.Errors
         NicknameForbidden = 24,
         PushdError = 25,
         ChatMsgMaxLength = 26,
+        ArriveTooEarly = 27,
+        PathUnreachable = 28,
     }
 
     [Serializable]
@@ -103,6 +105,8 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.NicknameForbidden, CodeStr = "NicknameForbidden", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.PushdError, CodeStr = "PushdError", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.ChatMsgMaxLength, CodeStr = "ChatMsgMaxLength", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.ArriveTooEarly, CodeStr = "ArriveTooEarly", Handle = EErrorHandle.None },
+            new ErrorInfo { Code = EErrorCode.PathUnreachable, CodeStr = "PathUnreachable", Handle = EErrorHandle.None },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

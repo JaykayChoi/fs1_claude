@@ -339,6 +339,10 @@ protocols:
     fields:
       - name: fleet
         type: co.fleet
+  - name: fleet_path
+    fields:
+      - name: path
+        type: co.fleet_waypoints
   - name: item_combine
     fields:
       - name: item_diff

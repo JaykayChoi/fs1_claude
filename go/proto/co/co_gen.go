@@ -81,12 +81,21 @@ type FCrew struct {
 }
 
 type FFleet struct {
-	No          cms.FDefaultFleetNo
-	PosX        int32
-	PosY        int32
-	TargetPosX  int32
-	TargetPosY  int32
-	MoveStartUs cms.FI64Id
+	No            cms.FDefaultFleetNo
+	PosX          int32
+	PosY          int32
+	TargetPosX    int32
+	TargetPosY    int32
+	MoveStartUs   cms.FI64Id
+	EtaArrivalUs  cms.FI64Id
+	Speed         float64
+	WaypointCount int32
+}
+
+type FFleetWaypoints struct {
+	No    cms.FDefaultFleetNo
+	PathX []int32
+	PathY []int32
 }
 
 type FStackDropItem struct {

@@ -112,6 +112,17 @@ namespace FS1.Network
         public int TargetPosX { get; set; }
         public int TargetPosY { get; set; }
         public I64Id MoveStartUs { get; set; }
+        public I64Id EtaArrivalUs { get; set; }
+        public double Speed { get; set; }
+        public int WaypointCount { get; set; }
+    }
+
+    [Serializable]
+    public class FleetWaypoints
+    {
+        public DefaultFleetNo No { get; set; }
+        public List<int> PathX { get; set; }
+        public List<int> PathY { get; set; }
     }
 
     [Serializable]

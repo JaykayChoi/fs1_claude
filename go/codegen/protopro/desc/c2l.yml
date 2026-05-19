@@ -305,14 +305,14 @@ protocols:
     fields:
       - name: fleet_idx
         type: cms.default_fleet_no
-      - name: pos_x
-        type: int32
-      - name: pos_y
-        type: int32
       - name: target_pos_x
         type: int32
       - name: target_pos_y
         type: int32
+  - name: fleet_path
+    fields:
+      - name: fleet_idx
+        type: cms.default_fleet_no
   - name: fleet_arrive
     fields:
       - name: fleet_idx

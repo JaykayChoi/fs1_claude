@@ -134,6 +134,35 @@ protocols:
         type: int32
       - name: move_start_us
         type: cms.i64_id
+      - name: eta_arrival_us
+        type: cms.i64_id
+      - name: speed
+        type: float64
+      # waypoint_count: server A* path length (number of waypoints, NOT tiles).
+      # The client cross-validates by running its own A* and comparing
+      # len(localPath) against this value — any mismatch triggers a
+      # /fleet/path fetch for an authoritative override.
+      # OVERLOAD: 0 means EITHER (a) stationary (paired with
+      # move_start_us=0 and eta_arrival_us=0) OR (b) the moving fleet's
+      # path is currently unreachable on the server (move_start_us≠0
+      # and eta_arrival_us=0 — rare; pathfinder failed). The two
+      # signatures differ on the wire by move_start_us, but the client
+      # currently routes both through the same `eta_arrival_us == 0`
+      # stationary branch — case (b) is rare enough that no separate
+      # handling exists today. If the divergence cross-validation
+      # discrimination is ever tightened to fire on count mismatch
+      # alone, that's the point where the move_start_us distinction
+      # would need to be consumed.
+      - name: waypoint_count
+        type: int32
+  - name: fleet_waypoints
+    fields:
+      - name: "no"
+        type: cms.default_fleet_no
+      - name: path_x
+        type: array.int32
+      - name: path_y
+        type: array.int32
   - name: stack_drop_item
     fields:
       - name: "no"

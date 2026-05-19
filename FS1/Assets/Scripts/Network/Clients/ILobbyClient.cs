@@ -80,8 +80,13 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<L2C.FleetTarget>> ReqFleetTarget(
-            int posX, int posY, int targetPosX, int targetPosY,
+            int targetPosX, int targetPosY,
             Action<L2C.FleetTarget> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FleetPath>> ReqFleetPath(
+            DefaultFleetNo fleetIdx,
+            Action<L2C.FleetPath> onSuccess = null,
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<L2C.FleetArrive>> ReqFleetArrive(

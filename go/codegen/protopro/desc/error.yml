@@ -54,3 +54,7 @@ errors:
     handle: toast
   - name: chat_msg_max_length
     handle: toast
+  - name: arrive_too_early
+    handle: none
+  - name: path_unreachable
+    handle: none

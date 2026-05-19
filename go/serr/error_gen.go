@@ -59,8 +59,10 @@ const (
 	CodeNicknameForbidden       ECodeType = 24
 	CodePushdError              ECodeType = 25
 	CodeChatMsgMaxLength        ECodeType = 26
+	CodeArriveTooEarly          ECodeType = 27
+	CodePathUnreachable         ECodeType = 28
 )
-const CodeMax ECodeType = 27
+const CodeMax ECodeType = 29
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -90,6 +92,8 @@ var gStrsCode = [...]string{
 	"NicknameForbidden",
 	"PushdError",
 	"ChatMsgMaxLength",
+	"ArriveTooEarly",
+	"PathUnreachable",
 }
 
 func (this ECodeType) String() string {
@@ -234,6 +238,16 @@ var gErrorList = []*FError{
 	{
 		CodeChatMsgMaxLength,
 		HandleToast,
+		nil,
+	},
+	{
+		CodeArriveTooEarly,
+		HandleNone,
+		nil,
+	},
+	{
+		CodePathUnreachable,
+		HandleNone,
 		nil,
 	},
 }
