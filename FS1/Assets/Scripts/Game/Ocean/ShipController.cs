@@ -19,7 +19,7 @@ namespace FS1.Game.Ocean
         private static readonly int[] YDeltas = { -1, -1, 0, 1, 1, 1, 0, -1 };
 
         private OceanCollision collision;
-        private IShipSpeedStrategy speedStrategy;
+        private float currentSpeed;
 
         private Vector2 position;
         private int heading8 = -1;
@@ -45,18 +45,28 @@ namespace FS1.Game.Ocean
         public void Init(
             Vector2 startPosition,
             OceanCollision col,
-            IShipSpeedStrategy speed)
+            float initialSpeed)
         {
             position = startPosition;
             collision = col;
-            speedStrategy = speed;
+            currentSpeed = initialSpeed;
+        }
+
+        // Updated whenever a new FleetTarget/FleetStatus/FleetArrive response
+        // arrives in OceanSceneManager.ApplyFleetMovement. The server is the
+        // sole authority on fleet speed; the client only mirrors it for
+        // per-frame motion. No interpolation across changes — the per-frame
+        // movement step picks up the new value on the next Update tick.
+        public void SetSpeed(float speed)
+        {
+            currentSpeed = speed;
         }
 
         // Allows OceanSceneManager to teleport the ship to a server-derived
         // current position (e.g. resuming a mid-flight fleet on scene entry,
         // or applying a FleetTarget response while user-drag has paused the
         // camera). Re-initialising via Init is not appropriate because the
-        // collision/speed strategy must stay bound.
+        // collision binding must stay intact.
         public void SetPosition(Vector2 pos)
         {
             position = pos;
@@ -114,7 +124,7 @@ namespace FS1.Game.Ocean
                 return;
             }
 
-            float speed = speedStrategy.GetSpeed(position, heading8);
+            float speed = currentSpeed;
             if (speed <= 0f) return;
 
             float xD = XDeltas[heading8];

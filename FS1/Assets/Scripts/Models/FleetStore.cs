@@ -14,6 +14,14 @@ namespace FS1.Models
         // Multi-fleet support is out of scope; expand here when introduced.
         public const int FirstFleetIdx = 1;
 
+        // Initial speed assigned to the client's local ShipController before
+        // the first server FleetStatus arrives. Matches genv.OceanFleetSpeed
+        // (= 5.0) on the server so the first frame of movement uses the same
+        // speed the server will assert in its response. Once a real fleet
+        // row populates the cache, ApplyFleetMovement reads (float)fleet.Speed
+        // and overrides this default via ShipController.SetSpeed.
+        public const float OceanFleetSpeedDefault = 5f;
+
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
 
@@ -23,6 +31,7 @@ namespace FS1.Models
 
         public event Action Loaded;
         public event Action FleetTargetUpdated;
+        public event Action<FS1.Network.FleetWaypoints> FleetPathReceived;
 
         public FleetStore(NetworkEventBus eventBus, ILobbyClient lobby)
         {
@@ -31,6 +40,7 @@ namespace FS1.Models
             eventBus.Subscribe<FleetStatus>(HandleFleetStatus);
             eventBus.Subscribe<FleetTarget>(HandleFleetTarget);
             eventBus.Subscribe<FleetArrive>(HandleFleetArrive);
+            eventBus.Subscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -39,6 +49,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<FleetStatus>(HandleFleetStatus);
             eventBus.Unsubscribe<FleetTarget>(HandleFleetTarget);
             eventBus.Unsubscribe<FleetArrive>(HandleFleetArrive);
+            eventBus.Unsubscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -90,6 +101,15 @@ namespace FS1.Models
             }
 
             FleetTargetUpdated?.Invoke();
+        }
+
+        private void HandleFleetPath(FS1.Network.L2C.FleetPath data)
+        {
+            if (data?.Path == null) return;
+            if (fleets.Count > 0 && fleets[0].No.Equals(data.Path.No))
+            {
+                FleetPathReceived?.Invoke(data.Path);
+            }
         }
 
         public void Clear()

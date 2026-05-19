@@ -21,16 +21,40 @@ namespace FS1.Game.Ocean
         public bool IsMoving { get; }
         public bool IsArrived { get; }
 
+        // Wrap-aware sum of leg distances over the FULL A* result from the
+        // leg's origin (fleet.PosX/PosY = server-derived start_pos) to the
+        // fleet target — NOT just the remaining tail from CurrentPos. This
+        // matches the server's PathLength(FindPath(item.PosX/Y, item.TargetX/Y))
+        // used in EtaArrivalUnix, so a `MoveStartUs + ceil(PathLength/Speed)`
+        // computed on the client is apples-to-apples with server-side
+        // fleet.EtaArrivalUs (the eta-diff comparison in AC #22 step 5).
+        // Zero for stationary fleets and pathfinder-failed results.
+        public float PathLength { get; }
+
+        // len(path) from the FULL A* result — same quantity the server packs
+        // into co.fleet.waypoint_count. Acts as a corridor-divergence signal
+        // on top of PathLength: two paths can yield identical total distance
+        // (and thus identical eta) while traversing different corridors with
+        // different cardinal/diagonal step ratios — those will disagree on
+        // waypoint count. OceanSceneManager compares this against
+        // fleet.WaypointCount and triggers /fleet/path on any mismatch.
+        // Zero for stationary fleets and pathfinder-failed results.
+        public int FullPathWaypointCount { get; }
+
         public FleetMovementResult(
             Vector2 currentPos,
             IReadOnlyList<Vector2> remainingWaypoints,
             bool isMoving,
-            bool isArrived)
+            bool isArrived,
+            float pathLength,
+            int fullPathWaypointCount)
         {
             CurrentPos = currentPos;
             RemainingWaypoints = remainingWaypoints;
             IsMoving = isMoving;
             IsArrived = isArrived;
+            PathLength = pathLength;
+            FullPathWaypointCount = fullPathWaypointCount;
         }
     }
 
@@ -73,7 +97,9 @@ namespace FS1.Game.Ocean
                     displayPos,
                     Array.Empty<Vector2>(),
                     isMoving: false,
-                    isArrived: false);
+                    isArrived: false,
+                    pathLength: 0f,
+                    fullPathWaypointCount: 0);
             }
 
             Vector2 start = new Vector2(fleet.PosX, fleet.PosY);
@@ -97,7 +123,23 @@ namespace FS1.Game.Ocean
                 // server snap PosXY to TargetXY and teleport the ship.
                 return new FleetMovementResult(
                     start, Array.Empty<Vector2>(),
-                    isMoving: false, isArrived: false);
+                    isMoving: false, isArrived: false,
+                    pathLength: 0f,
+                    fullPathWaypointCount: 0);
+            }
+
+            // Full-path length from leg origin → goal (= sum of leg distances
+            // along every waypoint). Computed up-front so the eta-diff check
+            // in OceanSceneManager has the same quantity the server uses for
+            // EtaArrivalUnix(item) = move_start + ceil(PathLength/speed).
+            float pathLength = 0f;
+            {
+                Vector2 c = start;
+                for (int i = 0; i < waypoints.Count; i++)
+                {
+                    pathLength += WrapDistance(c, waypoints[i]);
+                    c = waypoints[i];
+                }
             }
 
             long elapsedSec = Math.Max(0, nowUnixSec - moveStart);
@@ -121,7 +163,9 @@ namespace FS1.Game.Ocean
                     }
                     return new FleetMovementResult(
                         currentPos, tail,
-                        isMoving: true, isArrived: false);
+                        isMoving: true, isArrived: false,
+                        pathLength: pathLength,
+                        fullPathWaypointCount: waypoints.Count);
                 }
                 remaining -= legLen;
                 cursor = next;
@@ -136,7 +180,9 @@ namespace FS1.Game.Ocean
             return new FleetMovementResult(
                 waypoints[waypoints.Count - 1],
                 Array.Empty<Vector2>(),
-                isMoving: false, isArrived: true);
+                isMoving: false, isArrived: true,
+                pathLength: pathLength,
+                fullPathWaypointCount: waypoints.Count);
         }
 
         // Wrap-aware Euclidean distance. The world wraps in X at

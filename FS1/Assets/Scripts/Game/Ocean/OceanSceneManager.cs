@@ -12,6 +12,7 @@ using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Clients;
 using FS1.Network.Core;
+using FS1.Network.Errors;
 using FS1.ViewModels.Ocean;
 using UnityEngine;
 using VContainer;
@@ -66,6 +67,17 @@ namespace FS1.Game.Ocean
         private IReadOnlyList<CmsPortRow> cmsPorts;
         private CmsPortRow pendingPort;
         private bool fleetSeeded;
+
+        // Per-leg counter capping the arrival-rejection recovery loop in
+        // HandleArriveError. The server can reject /fleet/arrive with
+        // EErrorCode.ArriveTooEarly when its A* path is longer than the
+        // client's local A* — we re-fetch the server-authoritative path
+        // via /fleet/path and the ship animates the longer route, then
+        // re-fires arrival. Capped at 3 attempts so a stuck fleet cannot
+        // loop indefinitely. Resets on success and on every new leg via
+        // HandleFleetTargetUpdated.
+        private const int MaxArriveRejectAttempts = 3;
+        private int arriveRejectCount;
 
         // Console-toggled (`unlockmove`). When false, world / port clicks do
         // nothing — production behaviour. When true, clicks emit a
@@ -134,19 +146,17 @@ namespace FS1.Game.Ocean
                 // unreachable lakes render as land and A* never picks them as targets.
                 byte[] cleanedBytes = OceanReachability.MarkInlandWaterAsLand(tilemapAsset.bytes);
                 tilemapData = new WorldTilemapData(cleanedBytes);
-                var windData = new WindCurrentData(windsAsset.bytes);
                 collision = new OceanCollision(tilemapData);
-
-                IShipSpeedStrategy speedStrategy = config.OceanSpeedMode == OceanSpeedMode.Fixed
-                    ? (IShipSpeedStrategy)new FixedSpeedStrategy(config)
-                    : new WindCurrentSystem(windData);
 
                 // ShipController and OceanCamera need to be wired before the
                 // renderer driver / port markers depend on them. Position is
                 // a no-op (Update guards on `collision == null`) until
                 // SeedFleet runs, so an arbitrary zero start is harmless —
                 // the visible ship position arrives via SeedFleet → SetPosition.
-                shipController.Init(Vector2.zero, collision, speedStrategy);
+                // Initial speed is the client-side default that matches the
+                // server's genv.OceanFleetSpeed const; ApplyFleetMovement
+                // overrides it with `(float)fleet.Speed` on the first reply.
+                shipController.Init(Vector2.zero, collision, FleetStore.OceanFleetSpeedDefault);
                 oceanCamera.Init(shipController, config.MinZoom, config.MaxZoom);
                 oceanCamera.OnWorldTileClicked += HandleWorldClick;
 
@@ -164,6 +174,7 @@ namespace FS1.Game.Ocean
                 portNavigationService.NavigateRequested += HandleNavigateRequested;
                 cameraFollowService.FleetFocusRequested += HandleFleetFocusRequested;
                 fleetStore.FleetTargetUpdated += HandleFleetTargetUpdated;
+                fleetStore.FleetPathReceived += HandleFleetPathReceived;
 
                 // Seed the fleet now if FleetStore is already populated.
                 // Otherwise wait for FleetStatus to arrive and replay once.
@@ -204,18 +215,50 @@ namespace FS1.Game.Ocean
             if (fleetStore.Fleets.Count == 0) return;
             // FleetTarget / FleetArrive responses must not re-snap the camera
             // to the ship — that would undo a user-initiated drag-off. Mid-
-            // flight retarget and arrival ACK both flow through here.
+            // flight retarget and arrival ACK both flow through here. A new
+            // leg also resets the arrival-rejection retry counter — each leg
+            // gets its own MaxArriveRejectAttempts budget.
+            arriveRejectCount = 0;
             ApplyFleetMovement(fleetStore.Fleets[0], lockCameraToShip: false);
         }
 
         private void ApplyFleetMovement(Fleet fleet, bool lockCameraToShip)
         {
+            // Server-authority + elapsed-aware position sync.
+            //
+            // fleet.PosX/Y is the expected_pos the server computed at the
+            // moment the response was BUILT — not the position "now". Any time
+            // gap between response build and this method running makes it
+            // stale:
+            //   - Editor focus loss / pause-resume cycles (`OnApplicationFocus`
+            //     / `OnApplicationPause`) reuse the cached snapshot many seconds
+            //     after it was received.
+            //   - Game-quit → re-launch loads a fleet/status response whose
+            //     wire PosX/Y was server-computed before the client's local
+            //     clock and ShipController had a chance to advance.
+            //   - Even fresh /fleet/target responses can lag by sub-second
+            //     network latency.
+            //
+            // Using fleet.PosX/Y to SetPosition() in those situations teleports
+            // the ship backwards to a stale point, then SetPath() restarts the
+            // walk from the genuinely-current calculator output — the visible
+            // "ship snaps back to a previous position and re-walks" bug.
+            //
+            // Fix: drive both SetPosition and SetPath from the same
+            // FleetMovementResult, whose CurrentPos is fleet.PosX/Y + elapsed
+            // since MoveStartUs (computed against gameClock, which is server-
+            // aligned). That value matches the server-side ExpectedPosition
+            // math, so /fleet/target sync still produces sub-pixel corrections,
+            // while resume / cold-boot no longer rubber-band.
+            float speed = (float)fleet.Speed;
+            shipController.SetSpeed(speed);
+
             // Server-anchored "now" so the elapsed-since-MoveStartUs math in
             // FleetMovementCalculator stays correct even if the local device
             // clock is wrong.
             long now = gameClock.GetUnixSec();
             FleetMovementResult r = FleetMovementCalculator.Calculate(
-                fleet, config.OceanFixedSpeed, tilemapData, now);
+                fleet, speed, tilemapData, now);
 
             shipController.SetPosition(r.CurrentPos);
 
@@ -230,22 +273,136 @@ namespace FS1.Game.Ocean
                 oceanCamera.ResetToShipFollow();
             }
 
-            TryEmitArrivalAck(fleet, r);
+            CheckEtaDiffAndMaybeFallback(fleet, r, speed);
         }
 
-        private void TryEmitArrivalAck(Fleet fleet, FleetMovementResult r)
+        // Apples-to-apples eta-diff check: both sides compute the absolute
+        // Unix-second arrival timestamp as `MoveStartUs + ceil(PathLength /
+        // Speed)`. A divergence over 5s means the client A* found a
+        // materially different path than the server's — fetch the server's
+        // canonical waypoints via /fleet/path and overlay them on top of
+        // the local path. Stationary fleets are skipped because the server's
+        // eta arithmetic collapses to 0 and there's no divergence to detect.
+        private void CheckEtaDiffAndMaybeFallback(Fleet fleet, FleetMovementResult r, float speed)
         {
-            // Only ACK when the calculator reports an actual arrival (walked
-            // the full path). Calculator returns IsMoving=false in three other
-            // cases that must NOT ACK: stationary state (PosXY==TargetXY),
-            // MoveStartUs<=0 fallback, and pathfinder failure. Without the
-            // IsArrived guard, a path failure would let this ACK snap server
-            // PosXY to TargetXY → response → ship teleports to target.
-            if (!r.IsArrived) return;
-            bool serverThinksMoving = fleet.PosX != fleet.TargetPosX || fleet.PosY != fleet.TargetPosY;
-            if (!serverThinksMoving) return;
+            if (!ShouldFallback(fleet, r, speed, out long localEtaArrivalUs,
+                out long etaDiff, out int localWaypointCount,
+                out int serverWaypointCount, out int countDiff))
+            {
+                return;
+            }
+            // LogError 인 이유: 이 분기가 실제로 발화한다는 건 서버와 클라이언트의
+            // A* 가 같은 (start, goal) 에 대해 다른 결과를 냈다는 뜻이다. 정상
+            // 운영에서는 일어나면 안 되는 결정성 차이이며, /fleet/path fallback 은
+            // 어디까지나 비상 복구 경로다. 로그를 Warning 보다 강하게 잡아 두면
+            // QA / 운영 대시보드에서 이 event 의 빈도를 추적해 회귀를 조기에
+            // 잡을 수 있다.
+            Debug.LogError(
+                $"[Ocean] /fleet/path fallback triggered (server↔client A* diverged): fleet={fleet.No.Value}, " +
+                $"localEta={localEtaArrivalUs}, serverEta={fleet.EtaArrivalUs.Value}, etaDiff={etaDiff}s, " +
+                $"localCount={localWaypointCount}, serverCount={serverWaypointCount}, countDiff={countDiff}");
+            lobby.ReqFleetPath(fleet.No).Forget();
+        }
 
-            lobby.ReqFleetArrive().Forget();
+        // Pure divergence-detection logic, factored out of
+        // CheckEtaDiffAndMaybeFallback so Editor tests can drive it with
+        // hand-built fleet snapshots. Returns true when the local view
+        // disagrees with the server view by either:
+        //   - more than 5 seconds of predicted ETA, OR
+        //   - any non-zero waypoint-count delta (corridor-drift signal).
+        //
+        // Out parameters echo intermediate values so callers can include
+        // them in diagnostic logs without recomputing. Stationary fleets
+        // (PosXY==TargetXY or EtaArrivalUs==0) and zero-PathLength results
+        // (pathfinder failed locally) short-circuit to false — the server's
+        // own eta math collapses to 0 in those cases, so any divergence
+        // would be spurious and trigger a useless /fleet/path round-trip.
+        //
+        // Public so the Editor test in Assembly-CSharp-Editor can call it.
+        // Not part of the runtime contract — do not consume from gameplay
+        // code; CheckEtaDiffAndMaybeFallback is the only intended caller.
+        public static bool ShouldFallback(
+            Fleet fleet, FleetMovementResult r, float speed,
+            out long localEtaArrivalUs, out long etaDiff,
+            out int localWaypointCount, out int serverWaypointCount, out int countDiff)
+        {
+            localEtaArrivalUs = 0;
+            etaDiff = 0;
+            localWaypointCount = r.FullPathWaypointCount;
+            serverWaypointCount = fleet.WaypointCount;
+            countDiff = localWaypointCount - serverWaypointCount;
+
+            long etaArrivalUs = fleet.EtaArrivalUs.Value;
+            bool stationary =
+                etaArrivalUs == 0 ||
+                (fleet.PosX == fleet.TargetPosX && fleet.PosY == fleet.TargetPosY);
+            if (stationary) return false;
+
+            if (speed <= 0f || r.PathLength <= 0f) return false;
+
+            long moveStartUs = fleet.MoveStartUs.Value;
+            localEtaArrivalUs = moveStartUs + (long)Math.Ceiling(r.PathLength / speed);
+            etaDiff = localEtaArrivalUs - etaArrivalUs;
+
+            // Waypoint-count divergence: even when total path distance (hence
+            // eta) matches, two A* runs can pick different corridors with
+            // different cardinal/diagonal step ratios — e.g. 100 cardinal
+            // steps and 71 diagonal steps both cover ≈100 tiles of distance
+            // but produce path lengths of 100 vs 71 waypoints. A non-zero
+            // count mismatch is therefore an independent corridor-drift
+            // signal and triggers the same /fleet/path override.
+            return Math.Abs(etaDiff) > 5L || countDiff != 0;
+        }
+
+        // Overlays server-authoritative waypoints on top of the locally-
+        // animated path. The server returns the FULL leg path (from the
+        // leg's original start tile to its goal tile), while the ship's
+        // current position is the elapsed-aware expected_pos mid-leg.
+        // Feeding the raw full path into SetPath would rewind the ship to
+        // the leg-start waypoint and re-walk the whole leg from scratch —
+        // the visible "ship spawns at homestead end and walks back toward
+        // Seville" cold-boot / focus-resume bug. Trim the path to the
+        // segment ahead of the ship by skipping every waypoint at or
+        // before the one closest to shipController.Position.
+        private void HandleFleetPathReceived(FleetWaypoints path)
+        {
+            if (path == null || path.PathX == null || path.PathY == null) return;
+            int len = Math.Min(path.PathX.Count, path.PathY.Count);
+            if (len == 0)
+            {
+                shipController.SetPath(new List<Vector2>(0));
+                return;
+            }
+
+            Vector2 shipPos = shipController.Position;
+            int nearestIdx = 0;
+            float nearestSqr = float.PositiveInfinity;
+            for (int i = 0; i < len; i++)
+            {
+                float dx = path.PathX[i] - shipPos.x;
+                float dy = path.PathY[i] - shipPos.y;
+                float sqr = dx * dx + dy * dy;
+                if (sqr < nearestSqr)
+                {
+                    nearestSqr = sqr;
+                    nearestIdx = i;
+                }
+            }
+
+            // Start from the waypoint AFTER the nearest one so the ship
+            // doesn't briefly reverse toward a waypoint it has effectively
+            // already passed. If the nearest is the final waypoint we still
+            // include it — that's the goal tile and the ship hasn't reached
+            // it yet (otherwise the leg would be stationary and /fleet/path
+            // wouldn't have been requested).
+            int startIdx = (nearestIdx < len - 1) ? nearestIdx + 1 : nearestIdx;
+
+            var waypoints = new List<Vector2>(len - startIdx);
+            for (int i = startIdx; i < len; i++)
+            {
+                waypoints.Add(new Vector2(path.PathX[i], path.PathY[i]));
+            }
+            shipController.SetPath(waypoints);
         }
 
         private void HandleWorldClick(Vector2 worldPos)
@@ -276,19 +433,13 @@ namespace FS1.Game.Ocean
             }
 
             pendingPort = null;
-            // Snap the ship's parked position onto a navigable tile FindPath
-            // can expand from — defensive against a stale land position from
-            // a prior broken row.
-            Vector2 curPos = shipController.Position;
-            if (OceanPathfinder.TrySnapToNavigable(curPos, tilemapData, out Vector2 snappedCur))
-            {
-                curPos = snappedCur;
-            }
-            int curX = Mathf.RoundToInt(curPos.x);
-            int curY = Mathf.RoundToInt(curPos.y);
+            // Server is now authoritative for the leg's start (derives it
+            // from the previous leg's expected_pos), so the client only
+            // sends the target. Server-side reachability/land validation
+            // closes the gap removed by dropping the local TrySnapToNavigable.
             int gX = Mathf.RoundToInt(goal.x);
             int gY = Mathf.RoundToInt(goal.y);
-            lobby.ReqFleetTarget(curX, curY, gX, gY).Forget();
+            lobby.ReqFleetTarget(gX, gY).Forget();
         }
 
         private void HandlePortClicked(CmsPortRow port, bool fromTray)
@@ -302,11 +453,10 @@ namespace FS1.Game.Ocean
             {
                 // Live visual position — NOT fleet.PosX/Y, which is the
                 // server-recorded start of the current move and stays frozen
-                // until /fleet/arrive. Using the stale value would teleport
-                // the ship back to its previous origin on mid-flight retarget
-                // and would mis-classify "ship is at this port" when the ship
-                // is actually mid-leg.
-                Vector2 fleetPos = GetCurrentFleetPos();
+                // until /fleet/arrive. Using the stale value would
+                // mis-classify "ship is at this port" when the ship is
+                // actually mid-leg.
+                Vector2 fleetPos = shipController.Position;
 
                 // Wrap-aware Euclidean distance for Move/Enter threshold (2 tiles).
                 float dx = OceanCoordConverter.GetWrapAround(fleetPos.x, port.PosX);
@@ -315,43 +465,39 @@ namespace FS1.Game.Ocean
                 mode = dist <= 2.0f ? PortPopupButtonMode.Enter : PortPopupButtonMode.Move;
 
                 // ETA is only meaningful for Move. Enter mode means "you are
-                // here" — ETA = 0, and FindPath(p, p) returns an empty list
-                // which PortEtaCalculator treats as failure (null), so calling
-                // it would only produce the misleading "예상 항해 시간 -" label.
+                // here" — ETA is 0 by definition and the popup hides the
+                // label. The server's fleet.EtaArrivalUs is the absolute
+                // arrival timestamp for the current leg; subtract gameClock
+                // (server-aligned) to get the user-visible remaining seconds.
+                // Math.Max(0L, ...) clamp prevents a tick of negative ETA when
+                // gameClock briefly runs ahead of the server snapshot.
                 if (mode == PortPopupButtonMode.Move)
                 {
-                    etaSeconds = PortEtaCalculator.Calculate(
-                        fleetPos,
-                        new Vector2(port.PosX, port.PosY),
-                        tilemapData,
-                        config.OceanFixedSpeed);
+                    long etaUs = fleetStore.Fleets[0].EtaArrivalUs.Value;
+                    if (etaUs > 0)
+                    {
+                        etaSeconds = (int)Math.Max(0L, etaUs - gameClock.GetUnixSec());
+                    }
                 }
             }
 
             // Stash port-entry context for HandleShipArrived.
             pendingPort = port;
 
+            // Port markers can sit on land tiles (Seville's PosX/Y is land, for
+            // example) — the server rejects raw land coordinates on fleet/target
+            // with InvalidParam. Pre-snap to the nearest navigable sea tile with
+            // the same helper that HandleWorldClick uses for its land→sea
+            // recovery. The ring-expanding search in FindNearestSeaPosition is
+            // also what eliminated the earlier "diagonal preference picks a
+            // wrong tile" bug — keep that single source of truth.
+            Vector2 navTarget = FindNearestSeaPosition(new Vector2(port.PosX, port.PosY));
+            int navX = Mathf.RoundToInt(navTarget.x);
+            int navY = Mathf.RoundToInt(navTarget.y);
+
             // Popup is the production path. IsManualMoveUnlocked no longer gates port
             // clicks — only HandleWorldClick still respects that dev toggle.
-            // Pass the closure (not a snapshot) so MoveCommand reads the live
-            // position at click time, not popup-open time.
-            portPopupFactory.Open(port, etaSeconds, mode, GetCurrentFleetPos);
-        }
-
-        // Returns the ship's live visual position, snapped to the nearest
-        // navigable sea tile. The snap is defensive — ShipController.Position
-        // is normally already on sea, but a stale server row or a focus-resume
-        // re-evaluation could leave it on land. Used by HandlePortClicked
-        // both for the popup-open snapshot (distance/ETA) and as the closure
-        // that PortPopupViewModel re-invokes at Move click time.
-        private Vector2 GetCurrentFleetPos()
-        {
-            Vector2 p = shipController.Position;
-            if (OceanPathfinder.TrySnapToNavigable(p, tilemapData, out Vector2 snapped))
-            {
-                p = snapped;
-            }
-            return p;
+            portPopupFactory.Open(port, etaSeconds, mode, navX, navY);
         }
 
         private void HandleShipArrived()
@@ -377,12 +523,67 @@ namespace FS1.Game.Ocean
                     float dy = shipPos.y - fleet.TargetPosY;
                     if (Mathf.Sqrt(dx * dx + dy * dy) <= 2f)
                     {
-                        lobby.ReqFleetArrive().Forget();
+                        // Pass an onError callback so server-side anti-hack
+                        // rejects route into HandleArriveError instead of
+                        // being silently dropped. The outer `.Forget()` keeps
+                        // the UniTask itself fire-and-forget — only the
+                        // server-error branch is handled.
+                        lobby.ReqFleetArrive(onError: HandleArriveError).Forget();
                     }
                 }
             }
 
             pendingPort = null;
+        }
+
+        // Server-side anti-hack rejects on /fleet/arrive route here.
+        // EErrorCode.ArriveTooEarly: server's A* path was longer than
+        // client's local A*, so the client's PathCompleted fired before
+        // the ship was actually far enough. Re-fetch server waypoints via
+        // /fleet/path and let HandleFleetPathReceived overlay them on the
+        // ShipController — when the longer server path completes,
+        // PathCompleted re-fires and we re-issue ReqFleetArrive. Capped
+        // at MaxArriveRejectAttempts to bound a stuck-fleet loop.
+        //
+        // EErrorCode.PathUnreachable: server self-repair exhausted its snap
+        // budget (radius 50). Terminal log; do NOT retry — that would loop
+        // until the cap. Pending-port and rejection counter both reset so
+        // the user can retarget via a normal click.
+        private void HandleArriveError(Proto error)
+        {
+            if (error == null) return;
+            switch (error.Code)
+            {
+                case EErrorCode.ArriveTooEarly:
+                    arriveRejectCount++;
+                    if (fleetStore.Fleets.Count == 0) return;
+                    DefaultFleetNo fleetNo = fleetStore.Fleets[0].No;
+                    if (arriveRejectCount <= MaxArriveRejectAttempts)
+                    {
+                        Debug.LogWarning(
+                            $"[Ocean] arrive rejected (ArriveTooEarly): fleet={fleetNo.Value}, " +
+                            $"attempt={arriveRejectCount}/{MaxArriveRejectAttempts}");
+                        lobby.ReqFleetPath(fleetNo).Forget();
+                    }
+                    else
+                    {
+                        Debug.LogError(
+                            $"[Ocean] arrive recovery exhausted after {MaxArriveRejectAttempts} attempts: " +
+                            $"fleet={fleetNo.Value}");
+                        pendingPort = null;
+                    }
+                    break;
+                case EErrorCode.PathUnreachable:
+                    Debug.LogError(
+                        $"[Ocean] fleet position unrepairable: " +
+                        $"fleet={(fleetStore.Fleets.Count > 0 ? fleetStore.Fleets[0].No.Value : 0)}");
+                    pendingPort = null;
+                    arriveRejectCount = 0;
+                    break;
+                default:
+                    Debug.LogWarning($"[Ocean] unexpected arrive error: code={error.Code}");
+                    break;
+            }
         }
 
         private Vector2 FindNearestSeaPosition(Vector2 pos, int searchRadius = 15)
@@ -521,14 +722,14 @@ namespace FS1.Game.Ocean
             if (fleetStore != null)
             {
                 fleetStore.FleetTargetUpdated -= HandleFleetTargetUpdated;
+                fleetStore.FleetPathReceived -= HandleFleetPathReceived;
                 fleetStore.Loaded -= HandleFleetStoreLoaded;
             }
 
             // PortPopupFactory caches a DontDestroyOnLoad view; without this,
             // a popup left open during a scene unload would survive into the
-            // next scene with a VM whose getCurrentFleetPos closure captured
-            // *this* (now-destroyed) OceanSceneManager's shipController.
-            // Closing here disposes the VM and releases the closure.
+            // next scene over the dying OceanSceneManager. Closing here
+            // disposes the VM and re-resets the popup state for re-entry.
             if (portPopupFactory != null)
                 portPopupFactory.Close();
         }

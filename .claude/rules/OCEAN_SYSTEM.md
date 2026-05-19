@@ -79,25 +79,39 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 
 ## Click-to-Navigate Flow (`OceanSceneManager`)
 
-Production gameplay clicks do not directly mutate the path — the client sends `ReqFleetTarget` to the server with `(cur, goal)`, and the L2C.FleetTarget response drives `FleetStore.FleetTargetUpdated` → `ApplyFleetMovement` → `FleetMovementCalculator.Calculate` → `OceanPathfinder.FindPath` → `ShipController.SetPath`. The two click entry points only build the `(cur, goal)` payload.
+Server is authoritative for both the leg's start (derived from the previous leg's `expected_pos`) and goal. The client sends `ReqFleetTarget(goalX, goalY)` only — no `cur` payload. The L2C.FleetTarget response drives `FleetStore.FleetTargetUpdated` → `ApplyFleetMovement` → `FleetMovementCalculator.Calculate` → `OceanPathfinder.FindPath` → `ShipController.SetPosition(r.CurrentPos)` + `SetPath(r.RemainingWaypoints)`.
 
 ### World click — `HandleWorldClick`
 
 1. Gated by `IsManualMoveUnlocked` (the `unlockmove` dev console toggle). In production this returns immediately.
 2. If `config.OceanOnlyCanMoveToPort`, snap `goal` to the nearest port via `FindNearestPortPosition`.
-3. If `goal` tile is land, snap to nearest navigable via `FindNearestSeaPosition`.
-4. Snap `cur = shipController.Position` defensively via `OceanPathfinder.TrySnapToNavigable` so a stale land position never reaches the server.
-5. Clear `pendingPort` (world clicks cancel any pending port-entry context).
-6. `lobby.ReqFleetTarget(cur, goal)` — server stores the new target and replies with the updated Fleet row.
+3. If `goal` tile is land or out of range, snap to nearest navigable via `FindNearestSeaPosition`.
+4. Clear `pendingPort` (world clicks cancel any pending port-entry context).
+5. `lobby.ReqFleetTarget(goalX, goalY)`. Server-side reachability/land validation closes the gap.
 
-### Port click — `HandlePortClicked(CmsPortRow)`
+### Port click — `HandlePortClicked(CmsPortRow, bool fromTray)`
 
 1. Gated by `IsManualMoveUnlocked`.
-2. `pendingPort = port` so `HandleShipArrived` can fire port-entry logic on arrival.
-3. Same `TrySnapToNavigable` defensive snap on the ship's current position.
-4. `lobby.ReqFleetTarget(cur, port.PosX, port.PosY)`. Goal-side snapping is handled inside `FindPath` once the FleetTarget response runs through the calculator.
+2. Pre-snap the port marker's tile to the nearest navigable sea tile via `FindNearestSeaPosition`, since a port marker can sit on a land tile (e.g. Seville) and the server would reject raw land coords with `InvalidParam`. The snap result is `(navX, navY)`.
+3. `pendingPort = port` so `HandleShipArrived` can fire port-entry logic on arrival.
+4. Open `PortPopupView` via `PortPopupFactory.Open(port, eta, mode, navX, navY)`. The popup chain (`PortPopupFactory` → `PortPopupView.OpenPopup` → `PortPopupViewModelFactory.Create` → `PortPopupViewModel.Initialize`) threads `navX/navY` through and stores them on the ViewModel as `NavigableTargetX/Y`.
+5. On the user's Move button press, `PortPopupViewModel.MoveCommand` sends `lobby.ReqFleetTarget(NavigableTargetX, NavigableTargetY)` — never `Port.PosX/Y`.
 
 In both flows: the server response drives all subsequent visual state; the click handler itself never calls `FindPath` or `SetPath`.
+
+## Server-Authoritative Position Sync (`ApplyFleetMovement`)
+
+`fleet.PosX/Y` on the wire is the `expected_pos` the server computed at the moment the response was built, not "now". Any latency between response build and `ApplyFleetMovement` (network RTT, editor focus loss / pause-resume, game-quit → relaunch loading a cached fleet/status, …) makes that snapshot stale.
+
+`ApplyFleetMovement` therefore drives both `SetPosition` and `SetPath` from the same `FleetMovementResult`, whose `CurrentPos` is `fleet.PosX/Y + elapsed since MoveStartUs` against `gameClock` (server-aligned). That value matches the server-side `ExpectedPosition` math, so fresh `/fleet/target` syncs produce sub-pixel corrections while resume / cold-boot no longer rubber-band to a stale start point.
+
+## Divergence Fallback (`/fleet/path` Overlay)
+
+`CheckEtaDiffAndMaybeFallback` runs after every `ApplyFleetMovement`. If the client's local A* result diverges materially from the server's (`|etaDiff| > 5s` OR any non-zero `waypointCount` delta), the client logs at **`Debug.LogError`** severity (`[Ocean] /fleet/path fallback triggered (server↔client A* diverged): …`) and calls `lobby.ReqFleetPath(fleet.No)` to request the server's canonical waypoint list. `Debug.LogError` (not Warning) because deterministic A* should never diverge in steady state — the log is a regression signal for QA / operational dashboards.
+
+`HandleFleetPathReceived` receives the server's full leg path (from the leg's original start to its goal) and overlays it on the ShipController. Because the ship is mid-leg at `r.CurrentPos` and the wire path's first waypoint is the leg-start tile, the handler **trims** the path to the segment ahead of the ship: it finds the path index closest to `shipController.Position` and submits waypoints from `(nearest + 1) .. end` via `SetPath`. Without this trim, the ship would teleport-walk back to the leg-start waypoint and re-walk the entire leg — visible as "ship spawns at leg-end and walks back toward leg-start" on cold-boot / focus-resume.
+
+`ShouldFallback` is a pure static helper (Editor tests call it directly with hand-built fleet snapshots). Stationary fleets (`PosXY == TargetXY` or `EtaArrivalUs == 0`) and zero-PathLength locals short-circuit to false to avoid useless round-trips.
 
 ## Port Data Source (CMS `CmsPortTable`)
 
