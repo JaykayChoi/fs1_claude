@@ -21,7 +21,7 @@ MonoBehaviour:
   homesteadSandBandWidth: 1
   homesteadGrassSandBandWidth: 1
   oceanSpeedMode: 0
-  oceanFixedSpeed: 10
+  oceanFixedSpeed: 5
   oceanOnlyCanMoveToPort: 0
   minZoom: 0.05
   maxZoom: 4
