@@ -507,9 +507,10 @@ Bats:
   - Name: Run startup
     OnError: Continue
     Cmds:
-      - exec cmd
       - open unity
       - open code
+      - 로비서버 빌드
+      - 로비서버 실행
   -
     Name: Run All
     OnError: Continue
