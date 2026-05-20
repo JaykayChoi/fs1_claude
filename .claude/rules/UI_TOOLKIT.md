@@ -51,7 +51,7 @@ Use `flex-grow`, `flex-shrink`, and `%`-based sizing. Critical gameplay UI must 
 </ui:UXML>
 ```
 
-Naming: BEM `block__element--modifier`. See `CSHARP_CONVENTION.md` "UI Toolkit Naming (UXML/USS)".
+Naming: BEM `block__element--modifier`.
 - `name` attribute → BEM `block__element` (used by `Q<>()`).
 - `class` attribute → BEM with modifier (used by USS).
 

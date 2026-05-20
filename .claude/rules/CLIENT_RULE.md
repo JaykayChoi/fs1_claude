@@ -6,8 +6,6 @@ paths:
 
 # FS1 Client Architecture
 
-> Single source of truth for the FS1 Unity client architecture. UI-specific rules live in `UI_TOOLKIT.md`; text/localization in `LOCALIZATION.md`.
-
 ## 1. Project Overview
 
 * **Engine**: Unity 6 (C#)
@@ -21,7 +19,6 @@ paths:
 
 ### Work Rules
 
-- Before client testing or editing test flows: see `../EDITOR_TESTING.md`.
 - When architecture (folder layout, DI registration, navigation patterns) changes, update this file — it must reflect the actual codebase.
 
 ---
@@ -179,8 +176,6 @@ When you need to build a new system, model it on these proven patterns from `Gam
 | Screen UI (menu, inventory, shop), popups | **UI Toolkit** (default) |
 | World-space UI (damage text, health bar) | **UGUI** |
 | Heavy animation UI (gacha, card flip) | UGUI or custom |
-
-UI Toolkit specifics (resolution, UXML/USS, ScrollView, performance, verification, new-feature checklist) live in `UI_TOOLKIT.md`. Text/localization rules live in `LOCALIZATION.md`.
 
 ---
 

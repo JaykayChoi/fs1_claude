@@ -5,7 +5,7 @@ paths:
 
 # Go Server Framework
 
-Project structure, legacy reference, and CMS type conventions for the Go server. Coding patterns (locking order, error handling, DB write flow, etc.) live in `GO_RULE.md`.
+Project structure, legacy reference, and CMS type conventions for the Go server.
 
 ## Folder Structure
 
@@ -207,10 +207,3 @@ func (this *FKaiju) ReqStatus() {
 ### Standard Library Preference
 
 Use Go standard library functions when available (e.g., `slices.ContainsFunc`) rather than writing custom helpers. Matches old_go patterns and reduces unnecessary code.
-
-## Reference Documents
-
-- `go/ADAPTED_FOLDERS.md` — Structure docs for 5 adapted folders (cms, cmstool, codegen, proto, runner)
-- `go/mysql_schema.md` — Final MySQL schema. Reference for DB work
-- `CODEGEN.md` (rules/) — Codegen pipeline details
-- `GO_RULE.md` (rules/) — Go coding conventions, locking order, time handling, error patterns

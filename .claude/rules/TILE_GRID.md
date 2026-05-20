@@ -143,10 +143,6 @@ Conditions: `HomesteadMapSideLengthInTiles=200`, `InitialOwnedAreaSideLength=20`
 | 3                       | 80                  | `(60, 50)`      | `60~139`  | `50~129`   |
 | 4                       | 100                 | `(50, 50)`      | `50~149`  | `50~149`   |
 
-## Related
-
-- `FACILITY_ANCHOR.md` — Sprite pivot + world-placement rules
-
 ## Passability System
 
 `PassabilityManager` (pure C#, scene-scoped via VContainer) manages tile blocking via a dedicated invisible collider tilemap.

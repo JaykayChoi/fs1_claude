@@ -89,11 +89,11 @@ func cleanupMySQL() error {
 
 // deleteTestRows — user-FK 테이블들 DELETE.
 //
-// FS1-CLEANUP: 본 list 는 `go/mysql_schema.md` 의 user/account-FK 테이블 전체.
+// FS1-CLEANUP: 본 list 는 `.claude/rules/MYSQL_SCHEMA.md` 의 user/account-FK 테이블 전체.
 // **schema 변경 시 본 list 도 함께 갱신.** 누락 시 cleanup 가 orphan row 남김.
 // 신규 user-FK 테이블 추가 시:
 //
-//	1. mysql_schema.md 의 새 테이블 entry 확인
+//	1. MYSQL_SCHEMA.md 의 새 테이블 entry 확인
 //	2. 본 함수의 byUserId 또는 byAccountId list 에 한 줄 추가
 //	3. `go/lobbyd/wdb_test.go` 의 `removeTestAccount` 도 같이 갱신
 //	4. `.claude/rules/GO_TEST_POLICY.md` 의 cleanup invariant 참고

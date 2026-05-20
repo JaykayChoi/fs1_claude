@@ -63,7 +63,7 @@ There is no separate "sprite size" column. `Width × Height` = footprint = colli
 
 ### Y-sort
 
-`SortingLayerName = "GameplayYSort"`, `SpriteSortPoint = Pivot`. Custom Axis `(0, 1, 0)` on the camera sorts by `transform.y` descending — higher world y draws first (behind), lower world y draws last (in front). The facility's pivot at the south vertex means the building draws in front of anything to its north and behind anything to its south. No manual `sortingOrder` math needed for facilities. (PlayerController is an exception — it sets `sortingOrder` manually every frame; see `TILE_GRID.md`.)
+`SortingLayerName = "GameplayYSort"`, `SpriteSortPoint = Pivot`. Custom Axis `(0, 1, 0)` on the camera sorts by `transform.y` descending — higher world y draws first (behind), lower world y draws last (in front). The facility's pivot at the south vertex means the building draws in front of anything to its north and behind anything to its south. No manual `sortingOrder` math needed for facilities. (PlayerController is an exception — it sets `sortingOrder` manually every frame.)
 
 ### Coordinate transforms
 
@@ -84,7 +84,3 @@ All cell ↔ world conversion goes through `IGridCoordinateService` (scene-scope
 - `FS1/Assets/Scripts/Game/World/Homestead/PassabilityManager.cs` (pure C#, DI)
 - `FS1/Assets/Scripts/Game/World/Coords/GridCoordinateService.cs` — `IGridCoordinateService` implementation (`Lifetime.Scoped`). Namespace `FS1.Game.World.Coords` (avoids collision with `UnityEngine.Grid`).
 - `FS1/Assets/Scripts/Game/World/Homestead/FacilityEditController.cs` — edit-mode flow (drag-move uses `grid.CellToWorld`).
-
-## Related
-
-- `TILE_GRID.md` — full tile/grid spec, coordinate-transform rules, Y-sort rules

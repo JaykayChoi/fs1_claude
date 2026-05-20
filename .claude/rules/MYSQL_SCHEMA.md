@@ -1,6 +1,14 @@
+---
+paths:
+  - "go/mig/migrations/**"
+  - "go/lobbyd/**/*.go"
+  - "go/common/wdb/**"
+---
+
 # MySQL Schema
 
 > This file represents the final schema result from `go/mig/migrations/` migration files.
+> Regenerate with `/db-schema-update` after editing any migration.
 
 ## accounts
 

@@ -1,3 +1,8 @@
+---
+paths:
+  - "go/integration/**"
+---
+
 # Integration Tests — Multi-Node E2E
 
 Subprocess-based end-to-end tests that spawn real `lobbyd` / `pushd` / `gatewayd` / `realmd` binaries against real Redis + MySQL, then drive bots through them to verify distributed correctness.

@@ -10,7 +10,7 @@ paths:
 
 `Cms.cs`, `Const.cs`, `Enum.cs`, `Id.cs`, `CmsType.cs`, `CmsProvider.cs`, and the per-table `Cms{Name}Table.cs` are codegen output. Access via `ICmsProvider` (DI singleton) and `CmsEx` only.
 
-To change generated output, edit the source schema/template under `go/codegen/` and re-run codegen (see `CODEGEN.md`).
+To change generated output, edit the source schema/template under `go/codegen/` and re-run codegen.
 
 ## CmsEx — No Raw CMS Iteration
 

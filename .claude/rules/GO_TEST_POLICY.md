@@ -57,7 +57,7 @@ wdb.GetDbe().Modify("DELETE FROM <new_table> WHERE user_id = ?", userId)
 **(b) `go/integration/harness/cleanup.go::deleteTestRows`** — cleanup for integration / load tests. Append a line to `byUserId` or `byAccountId`. The `// FS1-CLEANUP:` marker guards this section.
 
 **Checklist when changing schema**:
-1. Update `go/mysql_schema.md` (via codegen or migration).
+1. Update the MySQL schema (via codegen or migration).
 2. Update both cleanup functions (a + b).
 3. Run an integration test once and verify no orphan rows are left in the new table (`SELECT COUNT(*) FROM <new_table>` returns 0 after `run.ps1`).
 

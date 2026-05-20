@@ -1,6 +1,15 @@
+---
+paths:
+  - "FS1/Assets/Scripts/Game/Bootstrap/**"
+  - "FS1/Assets/Scripts/Views/Login/**"
+  - "FS1/Assets/Scenes/BootstrapScene.unity"
+  - "FS1/Assets/Scenes/LoginScene.unity"
+  - "FS1/Assets/Scenes/HomesteadScene.unity"
+---
+
 # Editor Testing Guide
 
-> For known issues and solutions encountered during client development, see [TROUBLESHOOTING_CLIENT.md](TROUBLESHOOTING_CLIENT.md).
+> For known issues and solutions encountered during client development, see `.claude/TROUBLESHOOTING_CLIENT.md`.
 
 ## Prerequisites
 
