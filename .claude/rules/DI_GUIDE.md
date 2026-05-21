@@ -30,6 +30,12 @@ BootstrapScene
           - Persistent UI prefabs (MainView, TopBarView, PopupManager, HudManager, ToastMsg)
           - ICmsProvider
           - ProductionPopupFactory
+          - Debug console (dev-only, `#if UNITY_EDITOR || DEVELOPMENT_BUILD`):
+            IConsoleCommandRegistry, ConsoleSceneObserver (RegisterEntryPoint),
+            I*Feature services (CollisionOverlay / ColliderVisualizer / PosLog),
+            all IConsoleCommand implementors (auto-registered via reflection scan),
+            and the ConsoleCommand prefab itself (RegisterComponentInNewPrefab +
+            DontDestroyOnLoad, ToastMsg pattern).
 
 LoginScene
  └─ LoginLifetimeScope GameObject
