@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  IL2CPP / Managed Code Stripping preservation.
+
+  The debug console subsystem uses VContainer reflection to discover every
+  IConsoleCommand implementor in the FS1 assembly at boot. Without explicit
+  preservation, IL2CPP / Mono code stripping may remove command types that
+  have no direct compile-time reference, leaving the console help list empty
+  in DEVELOPMENT_BUILD player builds.
+
+  IMPORTANT: Unity's <type fullname="..."> attribute does NOT support glob /
+  wildcards. Use <namespace fullname="..."> for whole-namespace preservation
+  (Codex adversarial-review finding — the original `Commands.*` glob would
+  have silently failed to preserve anything).
+-->
+<linker>
+  <assembly fullname="Assembly-CSharp">
+    <!-- Interfaces VContainer scans for; preserve so reflection finds them. -->
+    <type fullname="FS1.Game.DebugTools.Console.IConsoleCommand" preserve="all"/>
+    <type fullname="FS1.Game.DebugTools.Console.IConsoleSceneObserver" preserve="all"/>
+    <type fullname="FS1.Game.DebugTools.Console.IConsoleTickable" preserve="all"/>
+
+    <!-- Every IConsoleCommand implementor. -->
+    <namespace fullname="FS1.Game.DebugTools.Console.Commands" preserve="all"/>
+
+    <!-- Feature services that own scene-bound state for the 3 stateful commands. -->
+    <namespace fullname="FS1.Game.DebugTools.Console.Features" preserve="all"/>
+  </assembly>
+</linker>
