@@ -92,10 +92,11 @@ Server is authoritative for both the leg's start (derived from the previous leg'
 ### Port click — `HandlePortClicked(CmsPortRow, bool fromTray)`
 
 1. Gated by `IsManualMoveUnlocked`.
-2. Pre-snap the port marker's tile to the nearest navigable sea tile via `FindNearestSeaPosition`, since a port marker can sit on a land tile (e.g. Seville) and the server would reject raw land coords with `InvalidParam`. The snap result is `(navX, navY)`.
-3. `pendingPort = port` so `HandleShipArrived` can fire port-entry logic on arrival.
-4. Open `PortPopupView` via `PortPopupFactory.Open(port, eta, mode, navX, navY)`. The popup chain (`PortPopupFactory` → `PortPopupView.OpenPopup` → `PortPopupViewModelFactory.Create` → `PortPopupViewModel.Initialize`) threads `navX/navY` through and stores them on the ViewModel as `NavigableTargetX/Y`.
-5. On the user's Move button press, `PortPopupViewModel.MoveCommand` sends `lobby.ReqFleetTarget(NavigableTargetX, NavigableTargetY)` — never `Port.PosX/Y`.
+2. Resolve the dock tile via `FindPortDockTile(port, shipController.Position)`. Port markers can sit on a tile the server would treat as the marker itself (Santiago's `port.PosX/Y` is sea by byte threshold but is the port tile — sending it leaves `TargetPos == PosX/Y` and the server creates no waypoints; Seville sits on land outright). The helper does a lexicographic search: minimize squared distance from the **port** (so straight-2 beats diagonal-2 at the same Chebyshev ring), break ties by squared distance from the **fleet** (so the picked tile is on the ship's side). Port tile itself is excluded. Wrap-aware on X.
+3. The Enter/Move decision compares `shipController.Position` against the resolved dock tile (not `port.PosX/Y`), so a fleet parked at the dock always shows `입장`. Threshold is 2.0 tiles wrap-aware Euclidean.
+4. `pendingPort = port` so `HandleShipArrived` can fire port-entry logic on arrival.
+5. Open `PortPopupView` via `PortPopupFactory.Open(port, eta, mode, navX, navY)`. The popup chain (`PortPopupFactory` → `PortPopupView.OpenPopup` → `PortPopupViewModelFactory.Create` → `PortPopupViewModel.Initialize`) threads `navX/navY` through and stores them on the ViewModel as `NavigableTargetX/Y`.
+6. On the user's Move button press, `PortPopupViewModel.MoveCommand` sends `lobby.ReqFleetTarget(NavigableTargetX, NavigableTargetY)` — never `Port.PosX/Y`.
 
 In both flows: the server response drives all subsequent visual state; the click handler itself never calls `FindPath` or `SetPath`.
 

@@ -47,6 +47,11 @@ namespace FS1.Game.Ocean
         // Default A* snap radius used when a port has no override in CMS.
         private const int DefaultPortSnapRadius = 20;
 
+        // FindPortDockTile search radius. A 31x31 window is overkill for any
+        // current port; the cost is one IsBlocked call per candidate (~961 max)
+        // which is invisible at port-click cadence.
+        private const int PortDockSearchRadius = 15;
+
         // Debug-only. Do not consume from production code.
         public WorldTilemapData TilemapData => tilemapData;
         public IReadOnlyList<CmsPortRow> Ports => cmsPorts;
@@ -449,18 +454,31 @@ namespace FS1.Game.Ocean
             PortPopupButtonMode mode = PortPopupButtonMode.Disabled;
             int? etaSeconds = null;
 
+            // Live visual position — NOT fleet.PosX/Y, which is the
+            // server-recorded start of the current move and stays frozen
+            // until /fleet/arrive. Using the stale value would
+            // mis-classify "ship is at this port" when the ship is
+            // actually mid-leg.
+            Vector2 fleetPos = shipController != null ? shipController.Position : Vector2.zero;
+
+            // Port markers can sit on a tile the server rejects as the move
+            // target (Santiago: port.PosX/Y is sea by byte threshold but is
+            // the port tile itself — sending it leaves TargetPos==PosX/Y and
+            // the server creates no waypoints). FindPortDockTile snaps off the
+            // port tile with strict orthogonal-first priority and a
+            // fleet-bias tie-break; see that method for rationale.
+            Vector2 navTarget = FindPortDockTile(port, fleetPos);
+            int navX = Mathf.RoundToInt(navTarget.x);
+            int navY = Mathf.RoundToInt(navTarget.y);
+
             if (fleetStore.Fleets.Count > 0)
             {
-                // Live visual position — NOT fleet.PosX/Y, which is the
-                // server-recorded start of the current move and stays frozen
-                // until /fleet/arrive. Using the stale value would
-                // mis-classify "ship is at this port" when the ship is
-                // actually mid-leg.
-                Vector2 fleetPos = shipController.Position;
-
                 // Wrap-aware Euclidean distance for Move/Enter threshold (2 tiles).
-                float dx = OceanCoordConverter.GetWrapAround(fleetPos.x, port.PosX);
-                float dy = port.PosY - fleetPos.y;
+                // Distance is measured against navTarget — the tile the fleet
+                // actually arrives at — so the popup never says "이동" while
+                // the fleet is already parked at the resolved dock tile.
+                float dx = OceanCoordConverter.GetWrapAround(fleetPos.x, navTarget.x);
+                float dy = navTarget.y - fleetPos.y;
                 float dist = Mathf.Sqrt(dx * dx + dy * dy);
                 mode = dist <= 2.0f ? PortPopupButtonMode.Enter : PortPopupButtonMode.Move;
 
@@ -483,17 +501,6 @@ namespace FS1.Game.Ocean
 
             // Stash port-entry context for HandleShipArrived.
             pendingPort = port;
-
-            // Port markers can sit on land tiles (Seville's PosX/Y is land, for
-            // example) — the server rejects raw land coordinates on fleet/target
-            // with InvalidParam. Pre-snap to the nearest navigable sea tile with
-            // the same helper that HandleWorldClick uses for its land→sea
-            // recovery. The ring-expanding search in FindNearestSeaPosition is
-            // also what eliminated the earlier "diagonal preference picks a
-            // wrong tile" bug — keep that single source of truth.
-            Vector2 navTarget = FindNearestSeaPosition(new Vector2(port.PosX, port.PosY));
-            int navX = Mathf.RoundToInt(navTarget.x);
-            int navY = Mathf.RoundToInt(navTarget.y);
 
             // Popup is the production path. IsManualMoveUnlocked no longer gates port
             // clicks — only HandleWorldClick still respects that dev toggle.
@@ -634,6 +641,73 @@ namespace FS1.Game.Ocean
                 }
             }
 
+            return best;
+        }
+
+        // Port-click navTarget snap. Picks a sea tile near the port using a
+        // lexicographic sort: first by squared Euclidean distance from the
+        // PORT (so straight-out tiles beat diagonal-out tiles at the same
+        // Chebyshev ring — (dx=0,dy=2) has d²=4 while (dx=1,dy=2) has d²=5),
+        // then by squared distance from the FLEET (so among equally-ranked
+        // candidates the one on the ship's side is picked).
+        //
+        // The port tile itself is excluded so the fleet always has a target
+        // that differs from its current position — Santiago's port tile is
+        // sea by byte threshold but is the marker tile itself; sending it
+        // leaves TargetPos==PosX/Y and the server creates no waypoints.
+        //
+        // Note this REPLACES the previous FindNearestSeaPosition snap, which
+        // (a) short-circuited when port.PosX/Y was sea (Santiago bug) and
+        // (b) iterated dy=-1..1, dx=-1..1 so NW diagonal beat N/E/S/W
+        // orthogonals.
+        private Vector2 FindPortDockTile(CmsPortRow port, Vector2 fleetPos)
+        {
+            int px = port.PosX;
+            int py = port.PosY;
+
+            int bestDist2Port = int.MaxValue;
+            float bestDist2Fleet = float.MaxValue;
+            Vector2 best = new Vector2(px, py);
+            bool found = false;
+
+            int r = PortDockSearchRadius;
+            for (int dy = -r; dy <= r; dy++)
+            {
+                int ny = py + dy;
+                if (ny < 0 || ny >= WorldTilemapData.Rows) continue;
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+
+                    // Early reject by port-distance: we can never improve on
+                    // bestDist2Port unless this candidate's port-distance is
+                    // <= it. Skips most of the inner work for far cells.
+                    int dist2Port = dx * dx + dy * dy;
+                    if (dist2Port > bestDist2Port) continue;
+
+                    int nx = ((px + dx) % WorldTilemapData.Columns + WorldTilemapData.Columns) % WorldTilemapData.Columns;
+                    if (collision.IsBlocked(new Vector2(nx, ny))) continue;
+
+                    // Only X wraps (cylinder world); Y is bounded and used raw.
+                    float wdx = OceanCoordConverter.GetWrapAround(fleetPos.x, nx);
+                    float wdy = fleetPos.y - ny;
+                    float dist2Fleet = wdx * wdx + wdy * wdy;
+
+                    if (dist2Port < bestDist2Port ||
+                        (dist2Port == bestDist2Port && dist2Fleet < bestDist2Fleet))
+                    {
+                        bestDist2Port = dist2Port;
+                        bestDist2Fleet = dist2Fleet;
+                        best = new Vector2(nx, ny);
+                        found = true;
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                Debug.LogWarning($"[OceanSceneManager] No dock tile within {PortDockSearchRadius} of port {port.No} at ({px},{py})");
+            }
             return best;
         }
 
