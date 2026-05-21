@@ -60,9 +60,11 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<HomesteadFenceBinder>();
             builder.RegisterComponentInHierarchy<HomesteadCloudOverlayController>();
             builder.RegisterComponentInHierarchy<PlayerController>();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            builder.RegisterComponentInHierarchy<FS1.Game.DebugTools.ConsoleCommand>();
-#endif
+            // ConsoleCommand was previously RegisterComponentInHierarchy'd
+            // here; it has been elevated to a Persistent HUD prefab owned by
+            // ProjectLifetimeScope (RegisterDebugConsole) so the debug console
+            // works in every scene including Login / Bootstrap. Do not
+            // re-register in scene scopes — that would double-instantiate.
 
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()

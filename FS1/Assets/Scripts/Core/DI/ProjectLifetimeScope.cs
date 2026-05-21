@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using FS1.Cms;
 using FS1.Core;
 using FS1.Core.Assets;
@@ -24,6 +25,10 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using FS1.Game.DebugTools.Console;
+using FS1.Game.DebugTools.Console.Features;
+#endif
 
 namespace FS1.Core.DI
 {
@@ -35,6 +40,15 @@ namespace FS1.Core.DI
         [SerializeField] private MainView mainViewPrefab;
         [SerializeField] private PopupManager popupManagerPrefab;
         [SerializeField] private HudManager hudManagerPrefab;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [Header("Debug")]
+        // In-game console overlay (backtick toggle). Wired into the same
+        // Persistent-HUD ToastMsg pattern so it stays alive across every
+        // scene including Login / Bootstrap. Compiled out of release/IL2CPP
+        // builds via the DEVELOPMENT_BUILD guard.
+        [SerializeField] private FS1.Game.DebugTools.ConsoleCommand consoleCommandPrefab;
+#endif
 
         [Header("Popup Prefabs")]
         [SerializeField] private ProductionPopupView productionPopupViewPrefab;
@@ -325,6 +339,10 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<BootstrapController>();
             builder.RegisterComponentInHierarchy<ClientNetworkBootstrap>();
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            RegisterDebugConsole(builder);
+#endif
+
             // Eagerly instantiate stores at container build time so their
             // ClientNetwork event subscriptions are active BEFORE login.
             // Without this, VContainer's Singleton lifetime is lazy and the
@@ -353,5 +371,94 @@ namespace FS1.Core.DI
                 }
             });
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Debug console (in-game backtick-toggled overlay) registrations.
+        // Whole subsystem is dev-only — guarded so release/IL2CPP player
+        // builds never see these types. The console MonoBehaviour itself is
+        // still scene-bound here in Phase 3 (registered by Homestead/Ocean
+        // LifetimeScopes); Phase 5 elevates it to a Persistent HUD prefab.
+        private void RegisterDebugConsole(IContainerBuilder builder)
+        {
+            // Registry: stateless aggregator over IEnumerable<IConsoleCommand>.
+            // Singleton — survives across scenes, matches command lifetime.
+            builder.Register<ConsoleCommandRegistry>(Lifetime.Singleton)
+                .As<IConsoleCommandRegistry>().AsSelf();
+
+            // Scene-change fan-out hub. RegisterEntryPoint guarantees
+            // Initialize() fires right after container build so SceneManager
+            // subscription is always live (DI_GUIDE §7 Rule 4 — the lazy-
+            // singleton ctor-subscription anti-pattern is the reference
+            // incident this avoids).
+            builder.RegisterEntryPoint<ConsoleSceneObserver>(Lifetime.Singleton);
+
+            // Feature services own scene-bound state for the 3 stateful
+            // commands. Each implements I*Feature for command access, plus
+            // IConsoleSceneObserver (so they reset on scene change) and
+            // IConsoleTickable where they need per-frame work.
+            builder.Register<CollisionOverlayFeature>(Lifetime.Singleton)
+                .As<ICollisionOverlayFeature>()
+                .As<IConsoleSceneObserver>();
+            builder.Register<ColliderVisualizerFeature>(Lifetime.Singleton)
+                .As<IColliderVisualizerFeature>()
+                .As<IConsoleSceneObserver>()
+                .As<IConsoleTickable>();
+            builder.Register<PosLogFeature>(Lifetime.Singleton)
+                .As<IPosLogFeature>()
+                .As<IConsoleSceneObserver>()
+                .As<IConsoleTickable>();
+
+            // Auto-register every IConsoleCommand implementor in the FS1
+            // assembly. Adding a stateless command later is "create one file
+            // under Console/Commands/", with no edit needed here (Principle 2:
+            // Open/Closed). IL2CPP stripping is held off via link.xml
+            // (Phase 6 step 27).
+            System.Reflection.Assembly asm = typeof(IConsoleCommand).Assembly;
+            foreach (Type t in asm.GetTypes())
+            {
+                if (t.IsAbstract || t.IsInterface)
+                {
+                    continue;
+                }
+                if (!typeof(IConsoleCommand).IsAssignableFrom(t))
+                {
+                    continue;
+                }
+                builder.Register(t, Lifetime.Singleton).As<IConsoleCommand>();
+            }
+
+            // Persistent HUD prefab — ToastMsg pattern. Scoped + DontDestroyOnLoad
+            // means the GO survives every scene transition without leaking
+            // multiple instances. Eager Resolve below forces instantiation at
+            // boot so backtick works from Bootstrap onward.
+            if (consoleCommandPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(consoleCommandPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+
+            // Eager resolve doubles as a boot smoke test: catches (1) the
+            // HelpCommand-cycle regression, (2) duplicate command name/alias,
+            // (3) registry resolving empty (e.g. namespace misplaced or
+            // assembly-scan miss). Throwing here surfaces the bug before any
+            // user presses backtick. Also instantiates the console prefab so
+            // the GO is live in Bootstrap.
+            builder.RegisterBuildCallback(resolver =>
+            {
+                IConsoleCommandRegistry registry =
+                    resolver.Resolve<IConsoleCommandRegistry>();
+                if (!registry.AvailableIn(SceneScope.Any).Any())
+                {
+                    throw new InvalidOperationException(
+                        "ConsoleCommandRegistry resolved with zero "
+                        + "IConsoleCommand registrations.");
+                }
+                if (consoleCommandPrefab != null)
+                {
+                    resolver.Resolve<FS1.Game.DebugTools.ConsoleCommand>();
+                }
+            });
+        }
+#endif
     }
 }

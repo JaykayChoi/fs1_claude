@@ -7,12 +7,10 @@ public class OceanLifetimeScope : LifetimeScope
     protected override void Configure(IContainerBuilder builder)
     {
         builder.RegisterComponentInHierarchy<OceanSceneManager>();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // ConsoleCommand is the same prefab/instance used in HomesteadScene.
-        // It depends on ILobbyClient (cheat commands) and reaches into the
-        // active OceanSceneManager via FindFirstObjectByType for ocean-only
-        // toggles like `unlockmove`. Registering here ensures [Inject] runs.
-        builder.RegisterComponentInHierarchy<FS1.Game.DebugTools.ConsoleCommand>();
-#endif
+        // ConsoleCommand was previously RegisterComponentInHierarchy'd here;
+        // it has been elevated to a Persistent HUD prefab owned by
+        // ProjectLifetimeScope (RegisterDebugConsole) so the debug console
+        // works in every scene including Login / Bootstrap. Do not re-register
+        // in scene scopes — that would double-instantiate.
     }
 }
