@@ -290,7 +290,8 @@ namespace FS1.Game.Ocean
         // eta arithmetic collapses to 0 and there's no divergence to detect.
         private void CheckEtaDiffAndMaybeFallback(Fleet fleet, FleetMovementResult r, float speed)
         {
-            if (!ShouldFallback(fleet, r, speed, out long localEtaArrivalUs,
+            long nowUs = gameClock.GetUnixSec();
+            if (!ShouldFallback(fleet, r, speed, nowUs, out long localEtaArrivalUs,
                 out long etaDiff, out int localWaypointCount,
                 out int serverWaypointCount, out int countDiff))
             {
@@ -312,9 +313,25 @@ namespace FS1.Game.Ocean
         // Pure divergence-detection logic, factored out of
         // CheckEtaDiffAndMaybeFallback so Editor tests can drive it with
         // hand-built fleet snapshots. Returns true when the local view
-        // disagrees with the server view by either:
-        //   - more than 5 seconds of predicted ETA, OR
-        //   - any non-zero waypoint-count delta (corridor-drift signal).
+        // disagrees with the server view by more than 5 seconds of
+        // predicted absolute arrival time.
+        //
+        // localEta uses `nowUnixSec + remainingPath/speed` — the absolute
+        // arrival time predicted from the CURRENT moment. The earlier
+        // formula `moveStartUs + r.PathLength/speed` mixed a leg-start
+        // baseline with a remaining-distance pathLength, producing a
+        // systematic etaDiff ≈ -elapsedSec mid-leg that false-fired the
+        // fallback on every /fleet/status during an in-progress leg.
+        // Server's frozen EtaArrivalUs (= MoveStart + fullLeg/speed) is
+        // algebraically equal to nowUs + remaining/speed when client and
+        // server agree on the path, so etaDiff cleanly reflects A* drift.
+        //
+        // Waypoint-count comparison was removed. Server's WaypointCount is
+        // frozen at len(path) for `leg-origin → goal`, while the client's
+        // FullPathWaypointCount is len(path) for `current expected_pos →
+        // goal`. Those quantities are inherently different mid-leg, so the
+        // comparison generated false positives proportional to elapsed
+        // time. Count out-params are still computed for diagnostic logging.
         //
         // Out parameters echo intermediate values so callers can include
         // them in diagnostic logs without recomputing. Stationary fleets
@@ -327,7 +344,7 @@ namespace FS1.Game.Ocean
         // Not part of the runtime contract — do not consume from gameplay
         // code; CheckEtaDiffAndMaybeFallback is the only intended caller.
         public static bool ShouldFallback(
-            Fleet fleet, FleetMovementResult r, float speed,
+            Fleet fleet, FleetMovementResult r, float speed, long nowUnixSec,
             out long localEtaArrivalUs, out long etaDiff,
             out int localWaypointCount, out int serverWaypointCount, out int countDiff)
         {
@@ -345,18 +362,10 @@ namespace FS1.Game.Ocean
 
             if (speed <= 0f || r.PathLength <= 0f) return false;
 
-            long moveStartUs = fleet.MoveStartUs.Value;
-            localEtaArrivalUs = moveStartUs + (long)Math.Ceiling(r.PathLength / speed);
+            localEtaArrivalUs = nowUnixSec + (long)Math.Ceiling(r.PathLength / speed);
             etaDiff = localEtaArrivalUs - etaArrivalUs;
 
-            // Waypoint-count divergence: even when total path distance (hence
-            // eta) matches, two A* runs can pick different corridors with
-            // different cardinal/diagonal step ratios — e.g. 100 cardinal
-            // steps and 71 diagonal steps both cover ≈100 tiles of distance
-            // but produce path lengths of 100 vs 71 waypoints. A non-zero
-            // count mismatch is therefore an independent corridor-drift
-            // signal and triggers the same /fleet/path override.
-            return Math.Abs(etaDiff) > 5L || countDiff != 0;
+            return Math.Abs(etaDiff) > 5L;
         }
 
         // Overlays server-authoritative waypoints on top of the locally-
