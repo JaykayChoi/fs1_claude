@@ -1,3 +1,4 @@
+using System;
 using FS1.Cms;
 using FS1.Core.Navigation;
 using FS1.Views.Port;
@@ -8,6 +9,7 @@ namespace FS1.Models.Application
     public sealed class PortHudService : IPortHudService
     {
         private readonly IPortHudState state;
+        private readonly IHudOverlayState overlay;
         private readonly HudManager hudManager;
 
         // Resolve PortHudView lazily via IObjectResolver. This breaks the
@@ -23,9 +25,19 @@ namespace FS1.Models.Application
         // "No such registration of type: System.Func`1[FS1.Views.Port.PortHudView]".)
         private readonly IObjectResolver resolver;
 
-        public PortHudService(IPortHudState state, HudManager hudManager, IObjectResolver resolver)
+        // Live overlay-stack entry while Port is open; Dispose pops Port off
+        // the shared HudOverlayState. Reassigned to null on Close so Open ↔
+        // Close pairs can repeat without leaking entries.
+        private IDisposable overlayScope;
+
+        public PortHudService(
+            IPortHudState state,
+            IHudOverlayState overlay,
+            HudManager hudManager,
+            IObjectResolver resolver)
         {
             this.state = state;
+            this.overlay = overlay;
             this.hudManager = hudManager;
             this.resolver = resolver;
         }
@@ -37,22 +49,29 @@ namespace FS1.Models.Application
                 return;
             }
 
-            // Double-open idempotency: if PortHud is already active, only refresh
-            // the port name. Pushing the same view onto its own history would
-            // corrupt the back stack so that one Close() leaves it visible.
+            // Double-open idempotency: if PortHud is already active, only
+            // refresh the port name (the overlay's title source is PortName,
+            // so updating it is enough — re-pushing would corrupt the back
+            // stack so that one Close() leaves it visible).
             state.SetPortName(port.Name);
             if (state.IsActive.Value)
             {
                 return;
             }
 
-            // Order matters: set IsActive FIRST so TopBar's port-center + close
-            // button overlays render within the same frame the HUD appears;
-            // THEN ask HudManager to push the view. Reversing the order would
-            // produce a one-frame flash where PortHudView is visible but the
-            // top-bar still shows the resource-only layout. This is the
-            // symmetric counterpart of Close()'s state→hud ordering below.
+            // state.SetActive precedes overlay.Push + hudManager.NavigateTo so
+            // subscribers of IsActive observe the new value before any
+            // OnEnter/OnLeave navigation work runs. Synchronous today but the
+            // ordering preserves the invariant if OnEnterHud ever becomes
+            // async (e.g. a fade-in animation).
             state.SetActive(true);
+
+            // Push PortName (a live ReactiveProperty) as the title source —
+            // future port-name changes flow through HudOverlayState into
+            // TopBar without TopBar knowing this came from Port. Close is
+            // wired as the on-X-click callback.
+            overlayScope = overlay.Push(state.PortName, Close);
+
             hudManager.NavigateTo(resolver.Resolve<PortHudView>());
         }
 
@@ -63,11 +82,13 @@ namespace FS1.Models.Application
                 return;
             }
 
-            // Order matters: clear IsActive FIRST so TopBar's overlay groups hide
-            // synchronously within this frame; THEN ask HudManager to pop back to
-            // the previous HudView. Reversing the order would leave the port name
-            // visible during the transition frame.
+            // Symmetric counterpart of Open — clear IsActive and pop the
+            // overlay entry before HudManager.GoBack runs the leaving HUD's
+            // OnLeave (synchronous today, ordering preserves the invariant if
+            // OnLeave ever becomes async via a fade-out).
             state.SetActive(false);
+            overlayScope?.Dispose();
+            overlayScope = null;
             hudManager.GoBack();
         }
     }

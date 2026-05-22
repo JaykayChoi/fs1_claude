@@ -43,6 +43,7 @@ namespace FS1.Core.DI
         [SerializeField] private PopupManager popupManagerPrefab;
         [SerializeField] private HudManager hudManagerPrefab;
         [SerializeField] private PortHudView portHudViewPrefab;
+        [SerializeField] private InnHudView innHudViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [Header("Debug")]
@@ -114,10 +115,18 @@ namespace FS1.Core.DI
             Container.Resolve<HudManager>();
             Container.Resolve<TopBarView>();
             Container.Resolve<MainView>();
-            if (portHudViewPrefab != null)
-            {
-                Container.Resolve<PortHudView>();
-            }
+            // Port and Inn HUD prefabs are mandatory — ValidateRequiredPrefabs
+            // LogErrors a missing inspector assignment at build time, and any
+            // attempt to Resolve without registration throws VContainerException
+            // here. No need for per-call null guards: the boot smoke (DI_GUIDE
+            // §7 Rule 5) already covers the "did the container build?" case.
+            //
+            // InnHudView is resolved after PortHudView because InnHudService.Open()
+            // calls resolver.Resolve<InnHudView>(); the prefab must already be
+            // instantiated and have its Awake/Start run (root + element queries
+            // cached) before the user clicks 여관.
+            Container.Resolve<PortHudView>();
+            Container.Resolve<InnHudView>();
             persistentHudCreated = true;
         }
 
@@ -154,6 +163,10 @@ namespace FS1.Core.DI
             if (portHudViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] PortHudView prefab is not assigned.");
+            }
+            if (innHudViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] InnHudView prefab is not assigned.");
             }
         }
 
@@ -316,6 +329,17 @@ namespace FS1.Core.DI
                 .As<ICameraFollowService>()
                 .AsSelf();
 
+            // Shared HUD-overlay stack. Each feature HUD's Service pushes a
+            // title source + Close callback when it opens, and disposes the
+            // returned scope when it closes. TopBarView subscribes to this
+            // single state — it no longer references any feature-specific
+            // HudState/Service. Registered before Port/Inn services so they
+            // can constructor-inject IHudOverlayState.
+            builder.Register<HudOverlayState>(Lifetime.Singleton)
+                .As<IReadOnlyHudOverlayState>()
+                .As<IHudOverlayState>()
+                .AsSelf();
+
             // PortHud state + service. PortHudService resolves PortHudView
             // lazily via IObjectResolver at Open() time, breaking the apparent
             // Service←View cycle without a View→Service Bind callback. This
@@ -330,11 +354,26 @@ namespace FS1.Core.DI
                 .As<IPortHudService>()
                 .AsSelf();
 
+            // Inn HUD state + service. Slim 1-file state (only IsActive); the
+            // service mirrors PortHudService's lazy-resolve idiom so the
+            // apparent Service←View cycle does not require a View→Service Bind
+            // callback. Eager Container.Resolve<InnHudView>() in OnSceneLoaded
+            // guarantees the prefab is instantiated and its Awake/Start have
+            // run by the time the 여관 button calls IInnHudService.Open().
+            builder.Register<InnHudState>(Lifetime.Singleton)
+                .As<IReadOnlyInnHudState>()
+                .As<IInnHudState>()
+                .AsSelf();
+            builder.Register<InnHudService>(Lifetime.Singleton)
+                .As<IInnHudService>()
+                .AsSelf();
+
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
             builder.Register<MainViewModel>(Lifetime.Scoped);
             builder.Register<TopBarViewModel>(Lifetime.Scoped);
             builder.Register<PortHudViewModel>(Lifetime.Scoped);
+            builder.Register<InnHudViewModel>(Lifetime.Scoped);
 
             // Persistent UI prefabs — VContainer instantiates and keeps them alive
             // across scene transitions. Registers the MonoBehaviour itself so
@@ -367,6 +406,11 @@ namespace FS1.Core.DI
             if (portHudViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(portHudViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (innHudViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(innHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
 

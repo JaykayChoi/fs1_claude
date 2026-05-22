@@ -86,6 +86,14 @@ MonoBehaviour:
     m_Localized: Cannot place here
     m_Metadata:
       m_Items: []
+  - m_Id: 6974241076404225
+    m_Localized: Inn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404226
+    m_Localized: Low intimacy may cause hire failure. No resources are spent on a failed hire.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

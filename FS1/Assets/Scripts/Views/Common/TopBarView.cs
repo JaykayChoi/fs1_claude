@@ -9,6 +9,13 @@ using VContainer;
 
 namespace FS1.Views.Common
 {
+    // Shared TopBar overlay across every gameplay scene. Currency labels
+    // (gold / gem / labor) come from TopBarViewModel. The center title + X
+    // close-button row are driven entirely by IReadOnlyHudOverlayState — a
+    // generic overlay stack that any feature HUD (Port, Inn, future Trade /
+    // Harbor / Gov) pushes onto. This View intentionally knows NOTHING about
+    // which feature is currently on top: it just subscribes to IsActive +
+    // CurrentTitle and forwards X clicks to RequestCloseTop.
     [RequireComponent(typeof(UIDocument))]
     public sealed class TopBarView : MonoBehaviour
     {
@@ -16,8 +23,8 @@ namespace FS1.Views.Common
         private const string PortCloseRowShowClass = "top-bar__port-close-row--show";
 
         private TopBarViewModel viewModel;
-        private IReadOnlyPortHudState portHudState;
-        private IPortHudService portHudService;
+        private IReadOnlyHudOverlayState overlayState;
+        private IHudOverlayState overlay;
 
         private Label goldLabel;
         private Label gemLabel;
@@ -30,12 +37,20 @@ namespace FS1.Views.Common
 
         public TopBarViewModel ViewModel => viewModel;
 
+        // Note: we inject both the read-only and writable interfaces of the
+        // same HudOverlayState singleton. The read-only side is for the title
+        // / IsActive subscriptions; the writable side is needed only for the
+        // X-button -> RequestCloseTop fan-out. Splitting the two interfaces
+        // keeps a future ViewModel safe from mutating the overlay stack.
         [Inject]
-        public void Construct(TopBarViewModel viewModel, IReadOnlyPortHudState portHudState, IPortHudService portHudService)
+        public void Construct(
+            TopBarViewModel viewModel,
+            IReadOnlyHudOverlayState overlayState,
+            IHudOverlayState overlay)
         {
             this.viewModel = viewModel;
-            this.portHudState = portHudState;
-            this.portHudService = portHudService;
+            this.overlayState = overlayState;
+            this.overlay = overlay;
         }
 
         private void Start()
@@ -60,21 +75,21 @@ namespace FS1.Views.Common
             OnGemChanged(viewModel.GemCount.Value);
             OnLaborChanged(viewModel.Labor.Value);
 
-            // Port-HUD overlay subscriptions. PortHudState is the single source
-            // of truth — the close button delegates to PortHudService.Close()
-            // so TopBarView never touches HudManager directly.
-            if (portHudState != null)
-            {
-                portHudState.PortName.ValueChanged += OnPortNameChanged;
-                portHudState.IsActive.ValueChanged += OnPortHudActiveChanged;
+            // Overlay-stack subscriptions. HudOverlayState is the single
+            // source of truth — the close button forwards to its
+            // RequestCloseTop so TopBarView never touches HudManager or any
+            // feature-specific service directly.
+            overlayState.IsActive.ValueChanged += OnOverlayActiveChanged;
+            overlayState.CurrentTitle.ValueChanged += OnOverlayTitleChanged;
 
-                OnPortNameChanged(portHudState.PortName.Value);
-                OnPortHudActiveChanged(portHudState.IsActive.Value);
-            }
+            // Prime in case the persistent HUD is ever rebuilt while an
+            // overlay is already active.
+            OnOverlayActiveChanged(overlayState.IsActive.Value);
+            OnOverlayTitleChanged(overlayState.CurrentTitle.Value);
 
             if (portCloseButton != null)
             {
-                portCloseButton.clicked += OnPortCloseClicked;
+                portCloseButton.clicked += OnCloseClicked;
             }
         }
 
@@ -89,15 +104,15 @@ namespace FS1.Views.Common
                 viewModel.Labor.ValueChanged -= OnLaborChanged;
             }
 
-            if (portHudState != null)
+            if (overlayState != null)
             {
-                portHudState.PortName.ValueChanged -= OnPortNameChanged;
-                portHudState.IsActive.ValueChanged -= OnPortHudActiveChanged;
+                overlayState.IsActive.ValueChanged -= OnOverlayActiveChanged;
+                overlayState.CurrentTitle.ValueChanged -= OnOverlayTitleChanged;
             }
 
             if (portCloseButton != null)
             {
-                portCloseButton.clicked -= OnPortCloseClicked;
+                portCloseButton.clicked -= OnCloseClicked;
             }
         }
 
@@ -116,15 +131,7 @@ namespace FS1.Views.Common
             if (laborLabel != null) laborLabel.text = value;
         }
 
-        private void OnPortNameChanged(string newName)
-        {
-            if (titleLabel != null)
-            {
-                titleLabel.text = newName ?? string.Empty;
-            }
-        }
-
-        private void OnPortHudActiveChanged(bool isActive)
+        private void OnOverlayActiveChanged(bool isActive)
         {
             // Toggle via class modifier rather than style.display — keeps the
             // toggle observable in the UXML inspector and lets USS own the
@@ -133,9 +140,20 @@ namespace FS1.Views.Common
             portCloseRow?.EnableInClassList(PortCloseRowShowClass, isActive);
         }
 
-        private void OnPortCloseClicked()
+        private void OnOverlayTitleChanged(string newTitle)
         {
-            portHudService?.Close();
+            if (titleLabel != null)
+            {
+                titleLabel.text = newTitle ?? string.Empty;
+            }
+        }
+
+        private void OnCloseClicked()
+        {
+            // Route to whatever overlay is currently on top — the stack maps
+            // the click back to that feature's Close callback (Port.Close,
+            // Inn.Close, …) without TopBarView knowing the routing.
+            overlay.RequestCloseTop();
         }
     }
 }

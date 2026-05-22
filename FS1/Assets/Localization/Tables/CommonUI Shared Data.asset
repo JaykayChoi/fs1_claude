@@ -83,6 +83,14 @@ MonoBehaviour:
     m_Key: Loc_CannotPlace
     m_Metadata:
       m_Items: []
+  - m_Id: 6974241076404225
+    m_Key: Loc_Inn_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404226
+    m_Key: Loc_Inn_HireDisclaimer
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -1,6 +1,7 @@
 using FS1.Core.Navigation;
 using FS1.Core.Toast;
 using FS1.Core.UI;
+using FS1.Models.Application;
 using FS1.ViewModels.Port;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -14,13 +15,14 @@ namespace FS1.Views.Port
     // regardless of visibility (HudViewBase auto-subscribes).
     //
     // Layout/typography matches reference/claude_design/port.html exactly via
-    // port-hud-view.uss. Building tile clicks are currently stubs that emit a
-    // toast — real per-building screens are tracked as follow-up tasks in the
-    // consensus plan ADR.
+    // port-hud-view.uss. 여관 tile now opens the Inn HUD; the other three
+    // building tiles remain stub toasts until their per-building screens land.
     [RequireComponent(typeof(UIDocument))]
     public sealed class PortHudView : HudViewBase
     {
         private PortHudViewModel viewModel;
+        private IInnHudService innHudService;
+        private IPortHudService portHudService;
 
         private Label cityNameLabel;
         private Button bldGov;
@@ -29,9 +31,21 @@ namespace FS1.Views.Port
         private Button bldHarbor;
 
         [Inject]
-        public void Construct(PortHudViewModel viewModel)
+        public void Construct(PortHudViewModel viewModel, IInnHudService innHudService, IPortHudService portHudService)
         {
             this.viewModel = viewModel;
+            this.innHudService = innHudService;
+            this.portHudService = portHudService;
+        }
+
+        // Hide the root in Awake (before UIDocument's first frame paint) to
+        // avoid a one-frame flash at default display:Flex on the initial
+        // gameplay-scene load — the eager Resolve happens in OnSceneLoaded so
+        // by the time Start runs the UXML has already had a chance to paint.
+        protected override void Awake()
+        {
+            base.Awake();
+            root.style.display = DisplayStyle.None;
         }
 
         private void Start()
@@ -63,11 +77,6 @@ namespace FS1.Views.Port
                 viewModel.PortName.ValueChanged += OnPortNameChanged;
                 OnPortNameChanged(viewModel.PortName.Value);
             }
-
-            // HudViewBase doesn't hide the root in Awake (display starts at
-            // whatever the prefab UXML serializes). Start hidden so the HUD only
-            // appears after HudManager.NavigateTo flips it.
-            root.style.display = DisplayStyle.None;
         }
 
         private void OnDestroy()
@@ -95,6 +104,18 @@ namespace FS1.Views.Port
             return null;
         }
 
+        // ESC / system back routes through HudManager.HandleBackButton, which
+        // calls OnBackRequested before falling through to GoBack. Closing
+        // through PortHudService keeps portHudState.IsActive in sync with the
+        // navigation stack — without this override, GoBack would hide the View
+        // but leave IsActive=true, leaving TopBar's port-center + close-row
+        // overlays visible over MainView.
+        public override bool OnBackRequested()
+        {
+            portHudService.Close();
+            return true;
+        }
+
         private void OnPortNameChanged(string newName)
         {
             if (cityNameLabel != null)
@@ -103,9 +124,12 @@ namespace FS1.Views.Port
             }
         }
 
+        // Drop the null-conditional: if VContainer failed to inject these the
+        // app is in an unrecoverable state and we want the NullReferenceException
+        // surfaced immediately (silent dead buttons are worse than loud crashes).
         private void OnBldGovClicked()    => ShowStubToast("총독부");
         private void OnBldTradeClicked()  => ShowStubToast("교역소");
-        private void OnBldInnClicked()    => ShowStubToast("여관");
+        private void OnBldInnClicked()    => innHudService.Open();
         private void OnBldHarborClicked() => ShowStubToast("출항소");
 
         private static void ShowStubToast(string buildingName)
