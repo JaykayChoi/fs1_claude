@@ -119,6 +119,14 @@ MonoBehaviour:
     m_Key: ChatMsgMaxLength
     m_Metadata:
       m_Items: []
+  - m_Id: 67
+    m_Key: ArriveTooEarly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 68
+    m_Key: PathUnreachable
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

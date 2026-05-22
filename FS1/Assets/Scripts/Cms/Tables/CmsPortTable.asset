@@ -22,8 +22,8 @@ MonoBehaviour:
   - No: 2
     NameSource: "\uC0B0 \uC544\uAD6C\uC2A4\uD2F4"
     RegionNo: 1
-    PosX: 0
-    PosY: 0
+    PosX: 390
+    PosY: 440
     SnapRadius: 0
   - No: 3
     NameSource: "\uC544\uBC14\uB098"
@@ -40,8 +40,8 @@ MonoBehaviour:
   - No: 5
     NameSource: "\uBA54\uB9AC\uB2E4"
     RegionNo: 1
-    PosX: 0
-    PosY: 0
+    PosX: 338
+    PosY: 517
     SnapRadius: 0
   - No: 6
     NameSource: "\uC790\uBA54\uC774\uCE74"
@@ -58,8 +58,8 @@ MonoBehaviour:
   - No: 8
     NameSource: "\uC0B0\uD6C4\uC548"
     RegionNo: 1
-    PosX: 0
-    PosY: 0
+    PosX: 472
+    PosY: 538
     SnapRadius: 0
   - No: 9
     NameSource: "\uBCA0\uB77C\uD06C\uB8E8\uC988"
@@ -70,8 +70,8 @@ MonoBehaviour:
   - No: 10
     NameSource: "\uD2B8\uB8E8\uD788\uC694"
     RegionNo: 1
-    PosX: 0
-    PosY: 0
+    PosX: 360
+    PosY: 557
     SnapRadius: 0
   - No: 11
     NameSource: "\uD3EC\uB974\uD1A0\uBCA8\uB85C"
@@ -121,443 +121,467 @@ MonoBehaviour:
     PosX: 594
     PosY: 824
     SnapRadius: 0
-  - No: 23
+  - No: 19
     NameSource: "\uB9C8\uB370\uC774\uB77C"
-    RegionNo: 5
+    RegionNo: 2
     PosX: 794
     PosY: 402
     SnapRadius: 0
-  - No: 24
+  - No: 20
     NameSource: "\uC0B0\uD0C0\uD06C\uB8E8\uC988"
-    RegionNo: 5
+    RegionNo: 2
     PosX: 794
     PosY: 438
     SnapRadius: 0
-  - No: 25
+  - No: 21
     NameSource: "\uB77C\uC2A4\uD314\uB9C8\uC2A4"
-    RegionNo: 5
-    PosX: 0
-    PosY: 0
+    RegionNo: 2
+    PosX: 798
+    PosY: 440
     SnapRadius: 0
-  - No: 26
-    NameSource: "\uC544\uB974\uAE34\uC12C"
-    RegionNo: 5
-    PosX: 790
-    PosY: 494
-    SnapRadius: 0
-  - No: 27
-    NameSource: "\uBC14\uC0AC\uC2A4\uD2B8"
-    RegionNo: 5
-    PosX: 792
-    PosY: 538
-    SnapRadius: 0
-  - No: 28
+  - No: 22
     NameSource: "\uB9AC\uC2A4\uBCF8"
     RegionNo: 2
     PosX: 840
     PosY: 358
     SnapRadius: 0
-  - No: 29
-    NameSource: "\uBE44\uC0AC\uC6B0"
-    RegionNo: 5
-    PosX: 796
-    PosY: 546
-    SnapRadius: 0
-  - No: 30
+  - No: 23
     NameSource: "\uC138\uBE4C\uB9AC\uC544"
     RegionNo: 2
     PosX: 862
     PosY: 372
     SnapRadius: 0
-  - No: 31
+  - No: 24
     NameSource: "\uC138\uC6B0\uD0C0"
     RegionNo: 2
     PosX: 864
     PosY: 384
     SnapRadius: 0
-  - No: 32
-    NameSource: "\uB0AD\uD2B8"
-    RegionNo: 2
-    PosX: 886
-    PosY: 296
-    SnapRadius: 0
-  - No: 33
-    NameSource: "\uB354\uBE14\uB9B0"
-    RegionNo: 4
-    PosX: 856
-    PosY: 252
-    SnapRadius: 0
-  - No: 34
-    NameSource: "\uBE0C\uB9AC\uC2A4\uD2C0"
-    RegionNo: 4
-    PosX: 880
-    PosY: 264
-    SnapRadius: 0
-  - No: 35
-    NameSource: "\uC2DC\uC5D0\uB77C\uB9AC\uC628"
-    RegionNo: 5
-    PosX: 0
-    PosY: 0
-    SnapRadius: 0
-  - No: 36
-    NameSource: "\uB7F0\uB358"
-    RegionNo: 4
-    PosX: 900
-    PosY: 262
-    SnapRadius: 0
-  - No: 37
+  - No: 25
     NameSource: "\uBCF4\uB974\uB3C4"
     RegionNo: 2
     PosX: 890
     PosY: 314
     SnapRadius: 0
-  - No: 38
-    NameSource: "\uBCA0\uB974\uAC90"
-    RegionNo: 4
-    PosX: 930
-    PosY: 192
+  - No: 26
+    NameSource: "\uB0AD\uD2B8"
+    RegionNo: 2
+    PosX: 886
+    PosY: 296
     SnapRadius: 0
-  - No: 39
+  - No: 27
+    NameSource: "\uB7F0\uB358"
+    RegionNo: 3
+    PosX: 900
+    PosY: 262
+    SnapRadius: 0
+  - No: 28
+    NameSource: "\uB354\uBE14\uB9B0"
+    RegionNo: 3
+    PosX: 856
+    PosY: 252
+    SnapRadius: 0
+  - No: 29
+    NameSource: "\uBE0C\uB9AC\uC2A4\uD2C0"
+    RegionNo: 3
+    PosX: 880
+    PosY: 264
+    SnapRadius: 0
+  - No: 30
     NameSource: "\uC5D4\uD2B8\uC6CC\uD504"
-    RegionNo: 4
+    RegionNo: 3
     PosX: 934
     PosY: 258
     SnapRadius: 0
-  - No: 40
+  - No: 31
     NameSource: "\uC554\uC2A4\uD14C\uB974\uB2F4"
-    RegionNo: 4
+    RegionNo: 3
     PosX: 936
     PosY: 248
     SnapRadius: 0
-  - No: 41
-    NameSource: "\uAC04\uB514\uC544"
-    RegionNo: 3
-    PosX: 1050
-    PosY: 386
-    SnapRadius: 0
-  - No: 42
-    NameSource: "\uBC1C\uB80C\uC2DC\uC544"
-    RegionNo: 3
-    PosX: 898
-    PosY: 356
-    SnapRadius: 0
-  - No: 43
-    NameSource: "\uC54C\uC81C"
-    RegionNo: 3
-    PosX: 920
-    PosY: 376
-    SnapRadius: 0
-  - No: 44
-    NameSource: "\uD314\uB9C8"
-    RegionNo: 3
-    PosX: 916
-    PosY: 358
-    SnapRadius: 0
-  - No: 45
-    NameSource: "\uD1B0\uBD81\uD22C"
-    RegionNo: 5
-    PosX: 874
-    PosY: 530
-    SnapRadius: 0
-  - No: 46
+  - No: 32
     NameSource: "\uD568\uBD80\uB974\uD06C"
-    RegionNo: 4
+    RegionNo: 3
     PosX: 960
     PosY: 244
     SnapRadius: 0
-  - No: 47
+  - No: 33
+    NameSource: "\uBC1C\uB80C\uC2DC\uC544"
+    RegionNo: 4
+    PosX: 898
+    PosY: 356
+    SnapRadius: 0
+  - No: 34
+    NameSource: "\uC54C\uC81C"
+    RegionNo: 4
+    PosX: 920
+    PosY: 376
+    SnapRadius: 0
+  - No: 35
+    NameSource: "\uD314\uB9C8"
+    RegionNo: 4
+    PosX: 916
+    PosY: 358
+    SnapRadius: 0
+  - No: 36
     NameSource: "\uBC14\uB974\uC140\uB85C\uB098"
-    RegionNo: 3
+    RegionNo: 4
     PosX: 914
     PosY: 342
     SnapRadius: 0
-  - No: 48
-    NameSource: "\uCF54\uD39C\uD558\uAC90"
+  - No: 37
+    NameSource: "\uB9C8\uB974\uC138\uC774\uC720"
     RegionNo: 4
+    PosX: 932
+    PosY: 326
+    SnapRadius: 0
+  - No: 38
+    NameSource: "\uD280\uB2C8\uC2A4"
+    RegionNo: 4
+    PosX: 962
+    PosY: 372
+    SnapRadius: 0
+  - No: 39
+    NameSource: "\uC81C\uB178\uBC14"
+    RegionNo: 4
+    PosX: 950
+    PosY: 320
+    SnapRadius: 0
+  - No: 40
+    NameSource: "\uD53C\uC0AC"
+    RegionNo: 4
+    PosX: 960
+    PosY: 328
+    SnapRadius: 0
+  - No: 41
+    NameSource: "\uD2B8\uB9AC\uD3F4\uB9AC"
+    RegionNo: 4
+    PosX: 978
+    PosY: 406
+    SnapRadius: 0
+  - No: 42
+    NameSource: "\uB098\uD3F4\uB9AC"
+    RegionNo: 4
+    PosX: 980
+    PosY: 348
+    SnapRadius: 0
+  - No: 43
+    NameSource: "\uC2DC\uB77C\uCFE0\uC0AC"
+    RegionNo: 4
+    PosX: 990
+    PosY: 376
+    SnapRadius: 0
+  - No: 44
+    NameSource: "\uBCA0\uB124\uCE58\uC544"
+    RegionNo: 4
+    PosX: 978
+    PosY: 318
+    SnapRadius: 0
+  - No: 45
+    NameSource: "\uB77C\uAD6C\uC0AC"
+    RegionNo: 4
+    PosX: 1008
+    PosY: 338
+    SnapRadius: 0
+  - No: 46
+    NameSource: "\uBCB5\uAE30\uC9C0"
+    RegionNo: 4
+    PosX: 1019
+    PosY: 410
+    SnapRadius: 0
+  - No: 47
+    NameSource: "\uAC04\uB514\uC544"
+    RegionNo: 4
+    PosX: 1050
+    PosY: 386
+    SnapRadius: 0
+  - No: 48
+    NameSource: "\uC544\uD14C\uB124"
+    RegionNo: 4
+    PosX: 1044
+    PosY: 366
+    SnapRadius: 0
+  - No: 49
+    NameSource: "\uC0AC\uB85C\uB2C8\uCE74"
+    RegionNo: 4
+    PosX: 1036
+    PosY: 344
+    SnapRadius: 0
+  - No: 50
+    NameSource: "\uC774\uC2A4\uD0C4\uBD88"
+    RegionNo: 4
+    PosX: 1072
+    PosY: 344
+    SnapRadius: 0
+  - No: 51
+    NameSource: "\uC54C\uB809\uC0B0\uB4DC\uB9AC\uC544"
+    RegionNo: 4
+    PosX: 1078
+    PosY: 416
+    SnapRadius: 0
+  - No: 52
+    NameSource: "\uB2C8\uCF54\uC2DC\uC544"
+    RegionNo: 4
+    PosX: 1098
+    PosY: 386
+    SnapRadius: 0
+  - No: 53
+    NameSource: "\uC58D\uD30C"
+    RegionNo: 4
+    PosX: 1110
+    PosY: 410
+    SnapRadius: 0
+  - No: 54
+    NameSource: "\uBCA0\uC774\uB8E8\uD2B8"
+    RegionNo: 4
+    PosX: 1112
+    PosY: 402
+    SnapRadius: 0
+  - No: 55
+    NameSource: "\uBCA0\uB974\uAC90"
+    RegionNo: 3
+    PosX: 930
+    PosY: 192
+    SnapRadius: 0
+  - No: 56
+    NameSource: "\uC624\uC2AC\uB85C"
+    RegionNo: 3
+    PosX: 962
+    PosY: 190
+    SnapRadius: 0
+  - No: 57
+    NameSource: "\uCF54\uD39C\uD558\uAC90"
+    RegionNo: 3
     PosX: 974
     PosY: 230
     SnapRadius: 0
-  - No: 49
+  - No: 58
+    NameSource: "\uB93C\uBCA0\uD06C"
+    RegionNo: 3
+    PosX: 964
+    PosY: 242
+    SnapRadius: 0
+  - No: 59
+    NameSource: "\uB2E8\uCE58\uD788"
+    RegionNo: 3
+    PosX: 1008
+    PosY: 240
+    SnapRadius: 0
+  - No: 60
+    NameSource: "\uC2A4\uD1A1\uD640\uB984"
+    RegionNo: 3
+    PosX: 1014
+    PosY: 196
+    SnapRadius: 0
+  - No: 61
+    NameSource: "\uB9AC\uAC00"
+    RegionNo: 3
+    PosX: 1042
+    PosY: 218
+    SnapRadius: 0
+  - No: 62
+    NameSource: "\uB098\uB974\uBE44\uD06C"
+    RegionNo: 3
+    PosX: 998
+    PosY: 114
+    SnapRadius: 0
+  - No: 63
+    NameSource: "\uCE85\uD30C"
+    RegionNo: 4
+    PosX: 1106
+    PosY: 316
+    SnapRadius: 0
+  - No: 64
+    NameSource: "\uD0C0\uB098"
+    RegionNo: 4
+    PosX: 1130
+    PosY: 302
+    SnapRadius: 0
+  - No: 65
+    NameSource: "\uD2B8\uB808\uBE44\uC874\uD2B8"
+    RegionNo: 4
+    PosX: 1138
+    PosY: 344
+    SnapRadius: 0
+  - No: 66
+    NameSource: "\uC544\uB974\uAE34\uC12C"
+    RegionNo: 5
+    PosX: 790
+    PosY: 494
+    SnapRadius: 0
+  - No: 67
+    NameSource: "\uBC14\uC0AC\uC2A4\uD2B8"
+    RegionNo: 5
+    PosX: 792
+    PosY: 538
+    SnapRadius: 0
+  - No: 68
+    NameSource: "\uBE44\uC0AC\uC6B0"
+    RegionNo: 5
+    PosX: 796
+    PosY: 546
+    SnapRadius: 0
+  - No: 69
+    NameSource: "\uC2DC\uC5D0\uB77C\uB9AC\uC628"
+    RegionNo: 5
+    PosX: 815
+    PosY: 571
+    SnapRadius: 0
+  - No: 70
     NameSource: "\uC544\uBE44\uC7A5"
     RegionNo: 5
     PosX: 868
     PosY: 594
     SnapRadius: 0
-  - No: 50
-    NameSource: "\uB9C8\uB974\uC138\uC774\uC720"
-    RegionNo: 3
-    PosX: 932
-    PosY: 326
-    SnapRadius: 0
-  - No: 51
-    NameSource: "\uC624\uC2AC\uB85C"
-    RegionNo: 4
-    PosX: 962
-    PosY: 190
-    SnapRadius: 0
-  - No: 52
-    NameSource: "\uB93C\uBCA0\uD06C"
-    RegionNo: 4
-    PosX: 964
-    PosY: 242
-    SnapRadius: 0
-  - No: 53
-    NameSource: "\uB098\uB974\uBE44\uD06C"
-    RegionNo: 4
-    PosX: 998
-    PosY: 114
-    SnapRadius: 0
-  - No: 54
-    NameSource: "\uD280\uB2C8\uC2A4"
-    RegionNo: 3
-    PosX: 962
-    PosY: 372
-    SnapRadius: 0
-  - No: 55
+  - No: 71
     NameSource: "\uC0B0\uC870\uC9C0"
     RegionNo: 5
     PosX: 882
     PosY: 596
     SnapRadius: 0
-  - No: 56
-    NameSource: "\uC81C\uB178\uBC14"
-    RegionNo: 3
-    PosX: 950
-    PosY: 320
-    SnapRadius: 0
-  - No: 57
-    NameSource: "\uB2E8\uCE58\uD788"
-    RegionNo: 4
-    PosX: 1008
-    PosY: 240
-    SnapRadius: 0
-  - No: 58
-    NameSource: "\uD53C\uC0AC"
-    RegionNo: 3
-    PosX: 960
-    PosY: 328
-    SnapRadius: 0
-  - No: 59
-    NameSource: "\uC2A4\uD1A1\uD640\uB984"
-    RegionNo: 4
-    PosX: 1014
-    PosY: 196
-    SnapRadius: 0
-  - No: 60
-    NameSource: "\uD2B8\uB9AC\uD3F4\uB9AC"
-    RegionNo: 3
-    PosX: 978
-    PosY: 406
-    SnapRadius: 0
-  - No: 61
-    NameSource: "\uB098\uD3F4\uB9AC"
-    RegionNo: 3
-    PosX: 980
-    PosY: 348
-    SnapRadius: 0
-  - No: 62
-    NameSource: "\uBCA0\uB124\uCE58\uC544"
-    RegionNo: 3
-    PosX: 978
-    PosY: 318
-    SnapRadius: 0
-  - No: 63
-    NameSource: "\uB9AC\uAC00"
-    RegionNo: 4
-    PosX: 1042
-    PosY: 218
-    SnapRadius: 0
-  - No: 64
-    NameSource: "\uC2DC\uB77C\uCFE0\uC0AC"
-    RegionNo: 3
-    PosX: 990
-    PosY: 376
-    SnapRadius: 0
-  - No: 65
-    NameSource: "\uB77C\uAD6C\uC0AC"
-    RegionNo: 3
-    PosX: 1008
-    PosY: 338
-    SnapRadius: 0
-  - No: 66
-    NameSource: "\uCF54\uB974\uD504"
-    RegionNo: 10
-    PosX: 1880
-    PosY: 200
-    SnapRadius: 0
-  - No: 67
-    NameSource: "\uBCB5\uAE30\uC9C0"
-    RegionNo: 3
-    PosX: 0
-    PosY: 0
-    SnapRadius: 0
-  - No: 68
-    NameSource: "\uC0C1\uD22C\uBA54"
-    RegionNo: 5
-    PosX: 0
-    PosY: 0
-    SnapRadius: 0
-  - No: 69
-    NameSource: "\uC0AC\uB85C\uB2C8\uCE74"
-    RegionNo: 3
-    PosX: 1036
-    PosY: 344
-    SnapRadius: 0
-  - No: 70
-    NameSource: "\uC544\uD14C\uB124"
-    RegionNo: 3
-    PosX: 1044
-    PosY: 366
-    SnapRadius: 0
-  - No: 71
-    NameSource: "\uC774\uC2A4\uD0C4\uBD88"
-    RegionNo: 3
-    PosX: 1072
-    PosY: 344
-    SnapRadius: 0
   - No: 72
-    NameSource: "\uC54C\uB809\uC0B0\uB4DC\uB9AC\uC544"
-    RegionNo: 3
-    PosX: 1078
-    PosY: 416
+    NameSource: "\uD1B0\uBD81\uD22C"
+    RegionNo: 5
+    PosX: 874
+    PosY: 530
     SnapRadius: 0
   - No: 73
-    NameSource: "\uCE74\uC774\uB85C"
-    RegionNo: 7
-    PosX: 1096
-    PosY: 428
+    NameSource: "\uC0C1\uD22C\uBA54"
+    RegionNo: 5
+    PosX: 949
+    PosY: 630
     SnapRadius: 0
   - No: 74
-    NameSource: "\uB2C8\uCF54\uC2DC\uC544"
-    RegionNo: 3
-    PosX: 1098
-    PosY: 386
-    SnapRadius: 0
-  - No: 75
     NameSource: "\uB8E8\uC548\uB2E4"
     RegionNo: 5
     PosX: 974
     PosY: 704
     SnapRadius: 0
-  - No: 76
-    NameSource: "\uB515\uC190"
-    RegionNo: 4
-    PosX: 1386
-    PosY: 60
-    SnapRadius: 0
-  - No: 77
-    NameSource: "\uC58D\uD30C"
-    RegionNo: 3
-    PosX: 1110
-    PosY: 410
-    SnapRadius: 0
-  - No: 78
-    NameSource: "\uBCA0\uC774\uB8E8\uD2B8"
-    RegionNo: 3
-    PosX: 1112
-    PosY: 402
-    SnapRadius: 0
-  - No: 79
-    NameSource: "\uCE85\uD30C"
-    RegionNo: 3
-    PosX: 1106
-    PosY: 316
-    SnapRadius: 0
-  - No: 80
-    NameSource: "\uD2B8\uB808\uBE44\uC874\uD2B8"
-    RegionNo: 3
-    PosX: 1138
-    PosY: 344
-    SnapRadius: 0
-  - No: 81
-    NameSource: "\uD0C0\uB098"
-    RegionNo: 3
-    PosX: 1130
-    PosY: 302
-    SnapRadius: 0
-  - No: 82
+  - No: 75
     NameSource: "\uCF00\uC774\uD504\uD0C0\uC6B4"
     RegionNo: 5
     PosX: 1006
     PosY: 860
     SnapRadius: 0
-  - No: 83
+  - No: 76
     NameSource: "\uC18C\uD314\uB77C"
     RegionNo: 6
     PosX: 1108
     PosY: 762
     SnapRadius: 0
-  - No: 84
+  - No: 77
     NameSource: "\uD0A4\uB9AC\uB9C8\uB128"
     RegionNo: 6
     PosX: 1120
     PosY: 748
     SnapRadius: 0
-  - No: 85
+  - No: 78
     NameSource: "\uBAA8\uC7A0\uBE44\uD06C"
     RegionNo: 6
     PosX: 1140
     PosY: 734
     SnapRadius: 0
-  - No: 86
+  - No: 79
     NameSource: "\uB9C8\uB2E4\uAC00\uC2A4\uCE74\uB974"
     RegionNo: 6
     PosX: 1192
     PosY: 758
     SnapRadius: 0
-  - No: 87
-    NameSource: "\uB974\uC644\uB2E4"
-    RegionNo: 6
-    PosX: 0
-    PosY: 0
-    SnapRadius: 0
-  - No: 88
+  - No: 80
     NameSource: "\uBAB8\uBC14\uC0AC"
     RegionNo: 6
     PosX: 1134
     PosY: 670
     SnapRadius: 0
-  - No: 89
+  - No: 81
     NameSource: "\uB9C8\uB9B0\uB514"
     RegionNo: 6
     PosX: 1138
     PosY: 662
     SnapRadius: 0
-  - No: 90
+  - No: 82
     NameSource: "\uBAA8\uAC00\uB514\uC288"
     RegionNo: 6
     PosX: 1174
     PosY: 614
     SnapRadius: 0
-  - No: 91
+  - No: 83
     NameSource: "\uC544\uB374"
     RegionNo: 7
     PosX: 1178
     PosY: 540
     SnapRadius: 0
-  - No: 92
+  - No: 84
     NameSource: "\uB9DB\uC0AC\uC640"
     RegionNo: 7
     PosX: 1146
     PosY: 528
     SnapRadius: 0
-  - No: 93
+  - No: 85
     NameSource: "\uBA54\uCE74"
     RegionNo: 7
     PosX: 1136
     PosY: 488
     SnapRadius: 0
-  - No: 94
-    NameSource: "\uCF54\uCE5C"
-    RegionNo: 8
-    PosX: 1352
-    PosY: 562
+  - No: 86
+    NameSource: "\uCE74\uC774\uB85C"
+    RegionNo: 7
+    PosX: 1096
+    PosY: 428
     SnapRadius: 0
-  - No: 95
+  - No: 87
+    NameSource: "\uBB34\uC2A4\uCE74\uD2B8"
+    RegionNo: 7
+    PosX: 1252
+    PosY: 464
+    SnapRadius: 0
+  - No: 88
+    NameSource: "\uACF0\uBE0C\uB8EC"
+    RegionNo: 7
+    PosX: 1240
+    PosY: 450
+    SnapRadius: 0
+  - No: 89
+    NameSource: "\uC2DC\uB77C\uD750"
+    RegionNo: 7
+    PosX: 1222
+    PosY: 450
+    SnapRadius: 0
+  - No: 90
+    NameSource: "\uCE74\uD0C0\uB974"
+    RegionNo: 7
+    PosX: 1216
+    PosY: 458
+    SnapRadius: 0
+  - No: 91
+    NameSource: "\uBC14\uC2A4\uB77C"
+    RegionNo: 7
+    PosX: 1190
+    PosY: 426
+    SnapRadius: 0
+  - No: 92
+    NameSource: "\uB514\uC6B0"
+    RegionNo: 8
+    PosX: 1296
+    PosY: 458
+    SnapRadius: 0
+  - No: 93
+    NameSource: "\uACE0\uC544"
+    RegionNo: 8
+    PosX: 1342
+    PosY: 536
+    SnapRadius: 0
+  - No: 94
     NameSource: "\uCE98\uB9AC\uCEF7"
     RegionNo: 8
     PosX: 1348
     PosY: 552
+    SnapRadius: 0
+  - No: 95
+    NameSource: "\uCF54\uCE5C"
+    RegionNo: 8
+    PosX: 1352
+    PosY: 562
     SnapRadius: 0
   - No: 96
     NameSource: "\uC2E4\uB860"
@@ -566,50 +590,8 @@ MonoBehaviour:
     PosY: 576
     SnapRadius: 0
   - No: 97
-    NameSource: "\uACF0\uBE0C\uB8EC"
-    RegionNo: 7
-    PosX: 1240
-    PosY: 450
-    SnapRadius: 0
-  - No: 98
-    NameSource: "\uACE0\uC544"
-    RegionNo: 8
-    PosX: 1342
-    PosY: 536
-    SnapRadius: 0
-  - No: 99
-    NameSource: "\uC2DC\uB77C\uD750"
-    RegionNo: 7
-    PosX: 1222
-    PosY: 450
-    SnapRadius: 0
-  - No: 100
-    NameSource: "\uBB34\uC2A4\uCE74\uD2B8"
-    RegionNo: 7
-    PosX: 1252
-    PosY: 464
-    SnapRadius: 0
-  - No: 101
-    NameSource: "\uB514\uC6B0"
-    RegionNo: 8
-    PosX: 1296
-    PosY: 458
-    SnapRadius: 0
-  - No: 102
-    NameSource: "\uCE74\uD0C0\uB974"
-    RegionNo: 7
-    PosX: 1216
-    PosY: 458
-    SnapRadius: 0
-  - No: 103
-    NameSource: "\uBC14\uC2A4\uB77C"
-    RegionNo: 7
-    PosX: 1190
-    PosY: 426
-    SnapRadius: 0
-  - No: 105
     NameSource: "\uCE98\uCEE4\uD0C0"
     RegionNo: 8
-    PosX: 0
-    PosY: 0
+    PosX: 1441
+    PosY: 479
     SnapRadius: 0

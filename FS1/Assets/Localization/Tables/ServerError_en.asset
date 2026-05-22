@@ -122,6 +122,14 @@ MonoBehaviour:
     m_Localized: Message is too long.
     m_Metadata:
       m_Items: []
+  - m_Id: 67
+    m_Localized: 
+    m_Metadata:
+      m_Items: []
+  - m_Id: 68
+    m_Localized: 
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
