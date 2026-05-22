@@ -22,6 +22,7 @@ namespace FS1.Views.Port
     {
         private PortHudViewModel viewModel;
         private IInnHudService innHudService;
+        private ITradeHudService tradeHudService;
         private IPortHudService portHudService;
 
         private Label cityNameLabel;
@@ -31,10 +32,15 @@ namespace FS1.Views.Port
         private Button bldHarbor;
 
         [Inject]
-        public void Construct(PortHudViewModel viewModel, IInnHudService innHudService, IPortHudService portHudService)
+        public void Construct(
+            PortHudViewModel viewModel,
+            IInnHudService innHudService,
+            ITradeHudService tradeHudService,
+            IPortHudService portHudService)
         {
             this.viewModel = viewModel;
             this.innHudService = innHudService;
+            this.tradeHudService = tradeHudService;
             this.portHudService = portHudService;
         }
 
@@ -128,7 +134,7 @@ namespace FS1.Views.Port
         // app is in an unrecoverable state and we want the NullReferenceException
         // surfaced immediately (silent dead buttons are worse than loud crashes).
         private void OnBldGovClicked()    => ShowStubToast("총독부");
-        private void OnBldTradeClicked()  => ShowStubToast("교역소");
+        private void OnBldTradeClicked()  => tradeHudService.Open();
         private void OnBldInnClicked()    => innHudService.Open();
         private void OnBldHarborClicked() => ShowStubToast("출항소");
 

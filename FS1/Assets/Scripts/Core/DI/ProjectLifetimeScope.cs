@@ -44,6 +44,7 @@ namespace FS1.Core.DI
         [SerializeField] private HudManager hudManagerPrefab;
         [SerializeField] private PortHudView portHudViewPrefab;
         [SerializeField] private InnHudView innHudViewPrefab;
+        [SerializeField] private TradeHudView tradeHudViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [Header("Debug")]
@@ -121,12 +122,14 @@ namespace FS1.Core.DI
             // here. No need for per-call null guards: the boot smoke (DI_GUIDE
             // §7 Rule 5) already covers the "did the container build?" case.
             //
-            // InnHudView is resolved after PortHudView because InnHudService.Open()
-            // calls resolver.Resolve<InnHudView>(); the prefab must already be
-            // instantiated and have its Awake/Start run (root + element queries
-            // cached) before the user clicks 여관.
+            // Inn / Trade HUDs are resolved after PortHudView because their
+            // Services call resolver.Resolve<XxxHudView>() on Open(); the
+            // prefabs must already be instantiated and have their Awake/Start
+            // run (root + element queries cached) before the user clicks the
+            // 여관 / 교역소 building tiles.
             Container.Resolve<PortHudView>();
             Container.Resolve<InnHudView>();
+            Container.Resolve<TradeHudView>();
             persistentHudCreated = true;
         }
 
@@ -167,6 +170,10 @@ namespace FS1.Core.DI
             if (innHudViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] InnHudView prefab is not assigned.");
+            }
+            if (tradeHudViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] TradeHudView prefab is not assigned.");
             }
         }
 
@@ -368,12 +375,23 @@ namespace FS1.Core.DI
                 .As<IInnHudService>()
                 .AsSelf();
 
+            // Trade HUD — same shape as Inn (slim 1-file state, service uses
+            // HudOverlayState's PushLocalized for the localized "교역소" title).
+            builder.Register<TradeHudState>(Lifetime.Singleton)
+                .As<IReadOnlyTradeHudState>()
+                .As<ITradeHudState>()
+                .AsSelf();
+            builder.Register<TradeHudService>(Lifetime.Singleton)
+                .As<ITradeHudService>()
+                .AsSelf();
+
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
             builder.Register<MainViewModel>(Lifetime.Scoped);
             builder.Register<TopBarViewModel>(Lifetime.Scoped);
             builder.Register<PortHudViewModel>(Lifetime.Scoped);
             builder.Register<InnHudViewModel>(Lifetime.Scoped);
+            builder.Register<TradeHudViewModel>(Lifetime.Scoped);
 
             // Persistent UI prefabs — VContainer instantiates and keeps them alive
             // across scene transitions. Registers the MonoBehaviour itself so
@@ -411,6 +429,11 @@ namespace FS1.Core.DI
             if (innHudViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(innHudViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (tradeHudViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(tradeHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
 

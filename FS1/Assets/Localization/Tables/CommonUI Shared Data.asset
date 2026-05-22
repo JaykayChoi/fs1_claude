@@ -91,6 +91,10 @@ MonoBehaviour:
     m_Key: Loc_Inn_HireDisclaimer
     m_Metadata:
       m_Items: []
+  - m_Id: 6974241076404227
+    m_Key: Loc_Trade_Title
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

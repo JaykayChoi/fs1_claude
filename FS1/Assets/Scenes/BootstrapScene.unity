@@ -311,6 +311,7 @@ MonoBehaviour:
   hudManagerPrefab: {fileID: 8981346203065814365, guid: 3c12a6fbb5f995546b23985da9e567c8, type: 3}
   portHudViewPrefab: {fileID: 2468391679555093560, guid: 4903f37ae9d3cd34c8fbb1e55ff27bfe, type: 3}
   innHudViewPrefab: {fileID: 7234901112358901237, guid: a8c2f493e6b71d480a5f9c3e8b1d764f, type: 3}
+  tradeHudViewPrefab: {fileID: 5519284736210394524, guid: b5d7a92e3f1c4806c89e1f4a7b3d52e9, type: 3}
   consoleCommandPrefab: {fileID: 6821639116317164244, guid: 3832430ba6f2876498f27564d497e309, type: 3}
   productionPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}
   portPopupViewPrefab: {fileID: 6728399075964626980, guid: ee8d28e0d605d934a8ecd56e23920e0b, type: 3}

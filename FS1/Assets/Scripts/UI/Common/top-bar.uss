@@ -140,6 +140,13 @@
     -unity-font-style: bold;
     color: rgb(243, 196, 74);
     letter-spacing: 4.5px;
+    /* Vertically center the glyphs within the Label box. UI Toolkit Labels
+     * default to upper-left, which at this font-size leaves the text
+     * floating against the top of the 68px parent group — the parent's
+     * align-items:center centers the Label box but not the glyphs inside
+     * it. middle-left preserves the existing left-aligned layout while
+     * pulling the baseline down to true vertical center. */
+    -unity-text-align: middle-left;
 }
 
 /* Right close-button wrapper — anchored to the screen's top-right.

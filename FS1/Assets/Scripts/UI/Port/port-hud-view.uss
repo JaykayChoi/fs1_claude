@@ -43,12 +43,14 @@
     bottom: 0;
 }
 
-/* Main two-column grid: left city-card + right bld-grid. Padding-top clears
-   the persistent TopBar (height ~68px + 30px offset = 98px clearance). */
+/* Main two-column grid: left city-card + right bld-grid.
+   TopBar occupies ~98px (res-row top:30 + 68px pill height); 170px gives
+   a comfortable ~70px breathing zone matching Inn/Trade so navigating
+   between the three HUDs does not produce a visual jump. */
 .port-hud__main {
     flex-grow: 1;
     flex-direction: row;
-    padding-top: 120px;
+    padding-top: 170px;
     padding-right: 40px;
     padding-bottom: 40px;
     padding-left: 40px;

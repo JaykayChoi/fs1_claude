@@ -1,0 +1,314 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Common/common.uss" />
+    <Style src="trade-hud-view.uss" />
+
+    <!-- Root: full-screen stage. The header strip from market.html ("교역소 ⚖️")
+         is NOT included here — the shared TopBarView overlays a localized
+         "교역소" title + ✕ close button while IReadOnlyHudOverlayState.IsActive
+         is true. -->
+    <ui:VisualElement name="trade-hud" class="trade-hud">
+
+        <!-- Background atmosphere layer (radial overlays from market.html
+             aren't supported in USS, see UI_TOOLKIT.md §2 — solid mid-tone). -->
+        <ui:VisualElement name="trade-hud__bg" class="trade-hud__bg" picking-mode="Ignore" />
+
+        <!-- =================== Two-panel split: BUY | SELL =================== -->
+        <ui:VisualElement name="trade-hud__body" class="trade-hud__body">
+
+            <!-- ── BUY panel (left) ── -->
+            <ui:VisualElement name="trade-hud__buy-panel" class="trade-hud__panel">
+                <ui:VisualElement class="trade-hud__panel-hdr">
+                    <ui:VisualElement class="trade-hud__ptitle-row">
+                        <ui:Label class="trade-hud__pbadge trade-hud__pbadge--buy" text="BUY" />
+                        <ui:Label class="trade-hud__ptitle" text="교역품 매입" />
+                        <ui:Label class="trade-hud__pcnt" text="8 품목" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="trade-hud__panel-hr" picking-mode="Ignore" />
+
+                <!-- Item list — 8 hardcoded buy rows. Static stand-ins matching
+                     market.html's seed data with prices computed at base × (1+chg%). -->
+                <ui:ScrollView name="trade-hud__buy-list" class="trade-hud__item-list" mode="Vertical" touch-scroll-type="Elastic">
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore"><ui:Label text="🌶️" class="trade-hud__item-ico-glyph" /></ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="후추" />
+                            <ui:Label class="trade-hud__item-cat" text="향신료" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--up" text="▲ +18%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--surge" text="폭등" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="378" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-buy" text="구매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore"><ui:Label text="🫙" class="trade-hud__item-ico-glyph" /></ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="계피" />
+                            <ui:Label class="trade-hud__item-cat" text="향신료" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--up" text="▲ +5%" />
+                            <ui:Label class="trade-hud__evt-empty" text=" " picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="294" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-buy" text="구매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore"><ui:Label text="🌿" class="trade-hud__item-ico-glyph" /></ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="정향" />
+                            <ui:Label class="trade-hud__item-cat" text="향신료" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--dn" text="▼ -8%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--crash" text="폭락" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="377" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-buy" text="구매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore"><ui:Label text="🧵" class="trade-hud__item-ico-glyph" /></ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="비단" />
+                            <ui:Label class="trade-hud__item-cat" text="직물" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--up" text="▲ +12%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--trend" text="유행" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="728" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-buy" text="구매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore"><ui:Label text="🐑" class="trade-hud__item-ico-glyph" /></ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="양모" />
+                            <ui:Label class="trade-hud__item-cat" text="직물" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--dn" text="▼ -15%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--excess" text="과잉" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="153" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-buy" text="구매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore"><ui:Label text="🍬" class="trade-hud__item-ico-glyph" /></ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="설탕" />
+                            <ui:Label class="trade-hud__item-cat" text="식료품" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--up" text="▲ +22%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--surge" text="폭등" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="116" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-buy" text="구매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore"><ui:Label text="💎" class="trade-hud__item-ico-glyph" /></ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="보석" />
+                            <ui:Label class="trade-hud__item-cat" text="사치품" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--up" text="▲ +30%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--surge" text="폭등" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="1,560" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-buy" text="구매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore"><ui:Label text="🏺" class="trade-hud__item-ico-glyph" /></ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="도자기" />
+                            <ui:Label class="trade-hud__item-cat" text="사치품" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--up" text="▲ +18%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--trend" text="유행" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="448" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-buy" text="구매" />
+                    </ui:VisualElement>
+
+                </ui:ScrollView>
+            </ui:VisualElement>
+
+            <!-- ── SELL panel (right) ── -->
+            <ui:VisualElement name="trade-hud__sell-panel" class="trade-hud__panel trade-hud__panel--sell">
+                <ui:VisualElement class="trade-hud__panel-hdr">
+                    <ui:VisualElement class="trade-hud__ptitle-row">
+                        <ui:Label class="trade-hud__pbadge trade-hud__pbadge--sell" text="SELL" />
+                        <ui:Label class="trade-hud__ptitle" text="보유 물품 판매" />
+                        <ui:Label class="trade-hud__pcnt" text="6 품목" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="trade-hud__panel-hr" picking-mode="Ignore" />
+
+                <!-- Sell-side items carry an extra qty badge over the icon
+                     representing the player's inventory holdings. -->
+                <ui:ScrollView name="trade-hud__sell-list" class="trade-hud__item-list" mode="Vertical" touch-scroll-type="Elastic">
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore">
+                            <ui:Label text="🫙" class="trade-hud__item-ico-glyph" />
+                            <ui:Label class="trade-hud__qty-badge" text="×12" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="계피" />
+                            <ui:Label class="trade-hud__item-cat" text="향신료" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--up" text="▲ +5%" />
+                            <ui:Label class="trade-hud__evt-empty" text=" " picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="294" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-sell" text="판매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore">
+                            <ui:Label text="🍬" class="trade-hud__item-ico-glyph" />
+                            <ui:Label class="trade-hud__qty-badge" text="×20" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="설탕" />
+                            <ui:Label class="trade-hud__item-cat" text="식료품" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--up" text="▲ +22%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--surge" text="폭등" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="116" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-sell" text="판매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore">
+                            <ui:Label text="🍷" class="trade-hud__item-ico-glyph" />
+                            <ui:Label class="trade-hud__qty-badge" text="×15" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="포도주" />
+                            <ui:Label class="trade-hud__item-cat" text="식료품" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--dn" text="▼ -6%" />
+                            <ui:Label class="trade-hud__evt-empty" text=" " picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="136" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-sell" text="판매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore">
+                            <ui:Label text="🧂" class="trade-hud__item-ico-glyph" />
+                            <ui:Label class="trade-hud__qty-badge" text="×50" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="소금" />
+                            <ui:Label class="trade-hud__item-cat" text="식료품" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--flat" text="— 0%" />
+                            <ui:Label class="trade-hud__evt-empty" text=" " picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="45" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-sell" text="판매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore">
+                            <ui:Label text="🪵" class="trade-hud__item-ico-glyph" />
+                            <ui:Label class="trade-hud__qty-badge" text="×40" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="목재" />
+                            <ui:Label class="trade-hud__item-cat" text="원자재" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--dn" text="▼ -12%" />
+                            <ui:Label class="trade-hud__evt trade-hud__evt--excess" text="과잉" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="48" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-sell" text="판매" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="trade-hud__item">
+                        <ui:VisualElement class="trade-hud__item-ico" picking-mode="Ignore">
+                            <ui:Label text="📜" class="trade-hud__item-ico-glyph" />
+                            <ui:Label class="trade-hud__qty-badge" text="×25" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-main">
+                            <ui:Label class="trade-hud__item-name" text="종이" />
+                            <ui:Label class="trade-hud__item-cat" text="공예품" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-meta">
+                            <ui:Label class="trade-hud__trend trade-hud__trend--flat" text="— 0%" />
+                            <ui:Label class="trade-hud__evt-empty" text=" " picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="trade-hud__item-price">
+                            <ui:VisualElement class="trade-hud__gold-ico" picking-mode="Ignore" />
+                            <ui:Label class="trade-hud__price-val" text="65" />
+                        </ui:VisualElement>
+                        <ui:Button class="trade-hud__act-btn trade-hud__btn-sell" text="판매" />
+                    </ui:VisualElement>
+
+                </ui:ScrollView>
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

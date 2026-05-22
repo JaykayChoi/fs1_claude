@@ -44,14 +44,17 @@
     bottom: 0;
 }
 
-/* Main 3-card row — padding-top clears the persistent TopBar
-   (~68px height + 30px breathing room = ~100px clearance to match PortHud). */
+/* Main 3-card row — padding-top clears the persistent TopBar.
+   TopBar occupies ~98px (res-row top:30 + 68px pill height); 170px gives
+   a comfortable ~70px breathing zone between the chrome and card tops.
+   Same value as PortHud / Trade so navigating between the three HUDs
+   does not produce a visual jump. */
 .inn-hud__main {
     flex-grow: 1;
     flex-direction: row;
     justify-content: center;
     align-items: stretch;
-    padding-top: 120px;
+    padding-top: 170px;
     padding-right: 60px;
     /* Bottom padding shrunk because .inn-hud__disclaimer-bottom now sits
        below this grid and carries its own padding. */
