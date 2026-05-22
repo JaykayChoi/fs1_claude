@@ -21,6 +21,8 @@ using FS1.ViewModels.Ocean;
 using FS1.Views.Common;
 using FS1.Views.Main;
 using FS1.Views.Ocean;
+using FS1.Views.Port;
+using FS1.ViewModels.Port;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using VContainer;
@@ -40,6 +42,7 @@ namespace FS1.Core.DI
         [SerializeField] private MainView mainViewPrefab;
         [SerializeField] private PopupManager popupManagerPrefab;
         [SerializeField] private HudManager hudManagerPrefab;
+        [SerializeField] private PortHudView portHudViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [Header("Debug")]
@@ -103,10 +106,18 @@ namespace FS1.Core.DI
 
             // Resolve dependencies first (PopupManager / HudManager are injected
             // into MainView), then the views that depend on them.
+            // PortHudView is eagerly resolved AFTER MainView so its Awake/Start
+            // has run before PortHudService.Open() invokes the Func<PortHudView>
+            // provider — guarantees `root` and element queries are cached when
+            // HudManager.NavigateTo calls OnEnter on it.
             Container.Resolve<PopupManager>();
             Container.Resolve<HudManager>();
             Container.Resolve<TopBarView>();
             Container.Resolve<MainView>();
+            if (portHudViewPrefab != null)
+            {
+                Container.Resolve<PortHudView>();
+            }
             persistentHudCreated = true;
         }
 
@@ -139,6 +150,10 @@ namespace FS1.Core.DI
             if (portPopupViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] PortPopupView prefab is not assigned.");
+            }
+            if (portHudViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] PortHudView prefab is not assigned.");
             }
         }
 
@@ -301,10 +316,25 @@ namespace FS1.Core.DI
                 .As<ICameraFollowService>()
                 .AsSelf();
 
+            // PortHud state + service. PortHudService resolves PortHudView
+            // lazily via IObjectResolver at Open() time, breaking the apparent
+            // Service←View cycle without a View→Service Bind callback. This
+            // VContainer version does not auto-generate an implicit Func<T>
+            // factory for arbitrary registered types, so IObjectResolver is
+            // used directly instead of an injected Func<PortHudView>.
+            builder.Register<PortHudState>(Lifetime.Singleton)
+                .As<IReadOnlyPortHudState>()
+                .As<IPortHudState>()
+                .AsSelf();
+            builder.Register<PortHudService>(Lifetime.Singleton)
+                .As<IPortHudService>()
+                .AsSelf();
+
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
             builder.Register<MainViewModel>(Lifetime.Scoped);
             builder.Register<TopBarViewModel>(Lifetime.Scoped);
+            builder.Register<PortHudViewModel>(Lifetime.Scoped);
 
             // Persistent UI prefabs — VContainer instantiates and keeps them alive
             // across scene transitions. Registers the MonoBehaviour itself so
@@ -332,6 +362,11 @@ namespace FS1.Core.DI
             if (mainViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(mainViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (portHudViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(portHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
 

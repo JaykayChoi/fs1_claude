@@ -92,3 +92,101 @@
     -unity-font-style: bold;
     flex-shrink: 0;
 }
+
+/* ── Port-HUD overlay groups ─────────────────────────
+ * Mirrors port.html's .hdr-title (center) and .btn-x (right). Both groups
+ * default to display:none and are toggled by TopBarView when
+ * IReadOnlyPortHudState.IsActive flips. Absolute positioning so they don't
+ * affect the resource-row layout. */
+
+/* Center port-name group — anchored to the screen's top-center.
+ * Mirrors port.html's .hdr-title: a transparent flex-row of flag + bold gold
+ * title text, with NO pill chrome of its own. The HUD header backdrop behind
+ * it (rendered by PortHudView) supplies the dark strip; the top-bar must not
+ * paint its own parchment pill here or it visually fights with the HUD.
+ * Initially hidden; TopBarView flips display:flex when PortHud opens. */
+.top-bar__port-center {
+    display: none;
+    position: absolute;
+    top: 30px;                                      /* match res-row vertical alignment */
+    left: 50%;
+    translate: -50% 0;                              /* horizontally center against the screen */
+    height: 68px;                                   /* visually align with resource pills */
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Country flag — html .hdr-flag (30x22, gold border, rounded 3px). Placeholder
+ * gold fill remains until per-country art is wired. */
+.top-bar__port-flag {
+    width: 30px;
+    height: 22px;
+    background-color: rgba(243, 196, 74, 0.55);
+    border-width: 1px;
+    border-color: rgba(243, 196, 74, 0.45);
+    border-radius: 3px;
+    margin-right: 12px;                             /* html .hdr-title gap */
+}
+
+/* Center title label — generic top-bar headline element. Today its only
+ * binding source is PortHudState.PortName (the current port's display name);
+ * the class name was kept generic so future HUDs can reuse the same slot
+ * without an alias. Styling follows html .hdr-main: gold #f3c44a, bold,
+ * letter-spacing .16em. Font scaled up so the title doesn't read smaller
+ * than the 28px resource-pill values under PanelSettings ScaleWithScreenSize.
+ * 4.5px letter-spacing ≈ .16em at this font-size. */
+.top-bar__title {
+    font-size: 50px;
+    -unity-font-style: bold;
+    color: rgb(243, 196, 74);
+    letter-spacing: 4.5px;
+}
+
+/* Right close-button wrapper — anchored to the screen's top-right.
+ * Wrapper is a separate VisualElement so the Button itself can be a small
+ * round target without inheriting the wrapper's display toggle complexity. */
+.top-bar__port-close-row {
+    display: none;
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    height: 68px;
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Close (X) Button — html .btn-x: 34x34 circle, near-transparent white fill,
+ * gold-tinted hairline border, dim ink color, red on hover. Scaled 1.5x to
+ * 50px to stay legible against the 68px-tall resource-pill row (raw 34px
+ * looks tiny next to the pills at our reference resolution). */
+.top-bar__port-close-button {
+    width: 76px;
+    height: 76px;
+    background-color: rgba(255, 255, 255, 0.04);
+    background-image: none;                         /* reset Unity default button image */
+    border-width: 1px;
+    border-color: rgba(230, 200, 120, 0.32);        /* html --card-border */
+    border-radius: 38px;                            /* exact circle = width/2 per UI_TOOLKIT.md §2 */
+    color: rgb(154, 142, 120);                      /* html --ink-dim */
+    font-size: 30px;                                /* 20px × 1.5 alongside the 50% chrome bump */
+    -unity-font-style: bold;
+    padding: 0;
+    margin: 0;
+}
+
+.top-bar__port-close-button:hover {
+    background-color: rgba(255, 130, 119, 0.1);     /* html .btn-x:hover */
+    border-color: rgb(255, 130, 119);
+    color: rgb(255, 130, 119);
+}
+
+/* `--show` modifier classes added by TopBarView via EnableInClassList when
+ * PortHudState.IsActive flips true. Cleaner than scripting style.display
+ * directly because the toggle is observable in the UXML inspector. */
+.top-bar__port-center--show {
+    display: flex;
+}
+
+.top-bar__port-close-row--show {
+    display: flex;
+}

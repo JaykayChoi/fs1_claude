@@ -66,6 +66,7 @@ namespace FS1.Game.Ocean
         // when comparing against server-issued _us timestamps.
         private IGameClock gameClock;
         private PortPopupFactory portPopupFactory;
+        private IPortHudService portHudService;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
@@ -97,7 +98,8 @@ namespace FS1.Game.Ocean
             ICameraFollowService cameraFollowService,
             IFleetStore fleetStore, ILobbyClient lobby,
             IGameClock gameClock,
-            PortPopupFactory portPopupFactory)
+            PortPopupFactory portPopupFactory,
+            IPortHudService portHudService)
         {
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
@@ -107,6 +109,7 @@ namespace FS1.Game.Ocean
             this.lobby = lobby;
             this.gameClock = gameClock;
             this.portPopupFactory = portPopupFactory;
+            this.portHudService = portHudService;
         }
 
         private async UniTaskVoid Start()
@@ -508,7 +511,18 @@ namespace FS1.Game.Ocean
                 }
             }
 
-            // Stash port-entry context for HandleShipArrived.
+            // Fleet is already at the dock — skip the popup and enter the port
+            // immediately. The popup's only Enter-mode payload is the 입장 button,
+            // so showing it just to require one extra click is pure friction.
+            // No pendingPort stash here: arrival has already happened, so there
+            // is no /fleet/arrive round-trip whose error handler would consult it.
+            if (mode == PortPopupButtonMode.Enter)
+            {
+                portHudService.Open(port);
+                return;
+            }
+
+            // Stash port-entry context for HandleShipArrived (Move path only).
             pendingPort = port;
 
             // Popup is the production path. IsManualMoveUnlocked no longer gates port

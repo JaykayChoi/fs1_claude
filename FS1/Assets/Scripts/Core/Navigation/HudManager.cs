@@ -15,6 +15,28 @@ namespace FS1.Core.Navigation
             currentView = root;
         }
 
+        // Push the current view onto the history stack and switch to `target`.
+        // Documented in .claude/rules/UI_RULE.md §"In-scene HUD". The null-guard
+        // protects against a race where Open() runs before MainView.Start has
+        // called SetRoot(this) — without the guard, currentView.OnLeave() NREs.
+        public void NavigateTo(HudViewBase target)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            if (currentView != null)
+            {
+                // OnLeave returns a shortcut object the view wants to restore on
+                // GoBack — stash it alongside the view reference.
+                history.Push((currentView, currentView.OnLeave()));
+            }
+
+            currentView = target;
+            target.OnEnter(null);
+        }
+
         public bool GoBack()
         {
             if (history.Count == 0)

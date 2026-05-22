@@ -1,0 +1,14 @@
+using FS1.Core.Base;
+
+namespace FS1.Models.Application
+{
+    // Read-only view consumed by TopBarView (to toggle the port-center / port-close
+    // overlay groups) and PortHudViewModel (to surface the current port name).
+    // ViewModels and Views depend on this interface, not on the writable IPortHudState
+    // or the concrete PortHudState — per CLIENT_RULE.md §3.
+    public interface IReadOnlyPortHudState
+    {
+        IReadOnlyReactiveProperty<string> PortName { get; }
+        IReadOnlyReactiveProperty<bool> IsActive { get; }
+    }
+}

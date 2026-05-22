@@ -1,0 +1,178 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Common/common.uss" />
+    <Style src="port-hud-view.uss" />
+
+    <!-- Root: full-screen stage. Header strip is intentionally NOT included here
+         because the shared TopBarView overlays on top of every HudViewBase
+         instance and provides the port-name + close button via PortHudState. -->
+    <ui:VisualElement name="port-hud" class="port-hud">
+
+        <!-- Background atmosphere layer — port silhouette would normally be art,
+             rendered here as solid gradient stops via USS (no linear-gradient,
+             see UI_TOOLKIT.md §2). -->
+        <ui:VisualElement name="port-hud__bg" class="port-hud__bg" picking-mode="Ignore" />
+
+        <!-- Main two-column grid: city-card | bld-grid. -->
+        <ui:VisualElement name="port-hud__main" class="port-hud__main">
+
+            <!-- =================== LEFT: City info card =================== -->
+            <ui:VisualElement name="port-hud__city-card" class="port-hud__city-card">
+                <!-- TODO(jaykay, 2026-05-22): LocalizedString migration when CommonUI table is extended. -->
+
+                <!-- Corner ornaments — USS pseudo-elements aren't supported in UI Toolkit,
+                     so these top-left / bottom-right gold brackets are explicit children. -->
+                <ui:VisualElement class="port-hud__ornament port-hud__ornament--tl" picking-mode="Ignore" />
+                <ui:VisualElement class="port-hud__ornament port-hud__ornament--br" picking-mode="Ignore" />
+
+                <!-- Crest block: shield (placeholder) + city name + country pill. -->
+                <ui:VisualElement class="port-hud__crest-block">
+                    <ui:VisualElement class="port-hud__crest-shield" />
+                    <ui:Label name="port-hud__city-name" class="port-hud__city-name" text="" />
+                    <ui:VisualElement class="port-hud__country-row">
+                        <ui:VisualElement class="port-hud__flag-chip" />
+                        <ui:Label class="port-hud__country-name" text="—" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Stats column: 발전도 + 투자 순위. 총독/교역품 sections removed per
+                     spec; the rank list takes the remaining vertical space. -->
+                <ui:VisualElement class="port-hud__stats">
+
+                    <ui:VisualElement class="port-hud__stat">
+                        <ui:VisualElement class="port-hud__stat-head">
+                            <ui:Label class="port-hud__stat-lbl" text="발전도" />
+                            <ui:Label class="port-hud__stat-val port-hud__stat-val--gold" text="78 / 100" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="port-hud__dev-bar">
+                            <ui:VisualElement class="port-hud__dev-bar-fill" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- 투자 순위: top-10 investor list, vertically scrollable. The 10
+                         placeholder rows are static stand-ins until a real investor
+                         model is wired. Each row: rank number, investor name, share %. -->
+                    <ui:VisualElement class="port-hud__stat port-hud__stat--rank">
+                        <ui:VisualElement class="port-hud__stat-head">
+                            <ui:Label class="port-hud__stat-lbl" text="투자 순위" />
+                        </ui:VisualElement>
+                        <!-- Placeholder rows: rank/name/share are static stand-ins until a
+                             real investor model is wired. Do not run these through the
+                             LocalizedString pipeline — they are not user-facing copy. -->
+                        <ui:ScrollView name="port-hud__rank-list" class="port-hud__rank-list" touch-scroll-type="Elastic">
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="1" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 1" />
+                                <ui:Label class="port-hud__rank-item-share" text="22.5%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="2" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 2" />
+                                <ui:Label class="port-hud__rank-item-share" text="18.7%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="3" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 3" />
+                                <ui:Label class="port-hud__rank-item-share" text="14.2%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="4" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 4" />
+                                <ui:Label class="port-hud__rank-item-share" text="11.0%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="5" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 5" />
+                                <ui:Label class="port-hud__rank-item-share" text="8.6%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="6" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 6" />
+                                <ui:Label class="port-hud__rank-item-share" text="7.1%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="7" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 7" />
+                                <ui:Label class="port-hud__rank-item-share" text="5.4%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="8" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 8" />
+                                <ui:Label class="port-hud__rank-item-share" text="4.2%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="9" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 9" />
+                                <ui:Label class="port-hud__rank-item-share" text="3.1%" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-hud__rank-item">
+                                <ui:Label class="port-hud__rank-item-num" text="10" />
+                                <ui:Label class="port-hud__rank-item-name" text="투자자 10" />
+                                <ui:Label class="port-hud__rank-item-share" text="2.0%" />
+                            </ui:VisualElement>
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+
+            <!-- =================== RIGHT: 2x2 building grid =================== -->
+            <ui:VisualElement name="port-hud__bld-grid" class="port-hud__bld-grid">
+
+                <ui:Button name="port-hud__bld--gov" class="port-hud__bld port-hud__bld--gov">
+                    <ui:VisualElement class="port-hud__bld-scene" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__bld-figure port-hud__bld-figure--gov" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="port-hud__bld-body" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__bld-row">
+                            <ui:Label class="port-hud__bld-name" text="총독부" />
+                            <ui:Label class="port-hud__bld-arrow" text="›" />
+                        </ui:VisualElement>
+                        <ui:Label class="port-hud__bld-hint" text="총독 면담 · 작위 수여 · 도시 투자" />
+                    </ui:VisualElement>
+                </ui:Button>
+
+                <ui:Button name="port-hud__bld--trade" class="port-hud__bld port-hud__bld--trade">
+                    <ui:VisualElement class="port-hud__bld-scene" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__bld-figure port-hud__bld-figure--trade" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="port-hud__bld-body" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__bld-row">
+                            <ui:Label class="port-hud__bld-name" text="교역소" />
+                            <ui:Label class="port-hud__bld-arrow" text="›" />
+                        </ui:VisualElement>
+                        <ui:Label class="port-hud__bld-hint" text="상품 매매 · 시세 확인 · 6종 거래 중" />
+                    </ui:VisualElement>
+                </ui:Button>
+
+                <ui:Button name="port-hud__bld--inn" class="port-hud__bld port-hud__bld--inn">
+                    <ui:VisualElement class="port-hud__bld-scene" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__bld-figure port-hud__bld-figure--inn" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="port-hud__bld-body" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__bld-row">
+                            <ui:Label class="port-hud__bld-name" text="여관" />
+                            <ui:Label class="port-hud__bld-arrow" text="›" />
+                        </ui:VisualElement>
+                        <ui:Label class="port-hud__bld-hint" text="동료 모집 · 정보 수집 · 휴식 (식음료)" />
+                    </ui:VisualElement>
+                </ui:Button>
+
+                <ui:Button name="port-hud__bld--harbor" class="port-hud__bld port-hud__bld--harbor">
+                    <ui:VisualElement class="port-hud__bld-scene" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__bld-figure port-hud__bld-figure--harbor" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="port-hud__bld-body" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__bld-row">
+                            <ui:Label class="port-hud__bld-name" text="출항소" />
+                            <ui:Label class="port-hud__bld-arrow" text="›" />
+                        </ui:VisualElement>
+                        <ui:Label class="port-hud__bld-hint" text="출항 · 보급 (물/식량) · 선원 충원" />
+                    </ui:VisualElement>
+                </ui:Button>
+
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

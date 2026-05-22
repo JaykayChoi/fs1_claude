@@ -14,6 +14,7 @@ namespace FS1.ViewModels.Ocean
     {
         private readonly ILobbyClient lobby;
         private readonly ICameraFollowService cameraFollowService;
+        private readonly IPortHudService portHudService;
 
         public CmsPortRow Port { get; private set; }
         public int? EtaSeconds { get; private set; }
@@ -30,10 +31,11 @@ namespace FS1.ViewModels.Ocean
 
         public event Action CloseRequested;
 
-        public PortPopupViewModel(ILobbyClient lobby, ICameraFollowService cameraFollowService)
+        public PortPopupViewModel(ILobbyClient lobby, ICameraFollowService cameraFollowService, IPortHudService portHudService)
         {
             this.lobby = lobby;
             this.cameraFollowService = cameraFollowService;
+            this.portHudService = portHudService;
         }
 
         public void Initialize(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
@@ -69,7 +71,15 @@ namespace FS1.ViewModels.Ocean
                     CloseRequested?.Invoke();
                     break;
                 case PortPopupButtonMode.Enter:
-                    // TODO(jaykay, 2026-05-15): 항구 입장 로직 구현 - 차후 작업.
+                    // Order matters: see plan R-PopupRace — do NOT swap these two
+                    // lines. CloseRequested → PortPopupView.RequestClose →
+                    // PopupManager.UnregisterPopup runs synchronously in this
+                    // call frame. The popup MUST be unregistered before the HUD
+                    // transition, otherwise MainView.Update's ESC chain
+                    // (Popup → Hud → Menu) routes ESC into the stale popup
+                    // instead of returning to MainView.
+                    CloseRequested?.Invoke();
+                    portHudService?.Open(Port);
                     break;
             }
         }
