@@ -44,13 +44,13 @@
 }
 
 /* Main two-column grid: left city-card + right building-grid.
-   TopBar occupies ~98px (res-row top:30 + 68px pill height); 140px gives
-   a snug ~42px breathing zone matching Inn/Trade so navigating between
+   TopBar occupies ~84px (res-row top:30 + 54px base pill height); 120px
+   gives a snug ~36px breathing zone matching Inn/Trade so navigating between
    the three HUDs does not produce a visual jump. */
 .port-hud__main {
     flex-grow: 1;
     flex-direction: row;
-    padding-top: 140px;
+    padding-top: 100px;
     padding-right: 40px;
     padding-bottom: 40px;
     padding-left: 40px;

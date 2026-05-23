@@ -32,6 +32,14 @@ namespace FS1.Models.Application
         // dynamic title (e.g. PortName changing port-to-port) flows through
         // without TopBar re-subscribing.
         IReadOnlyReactiveProperty<string> CurrentTitle { get; }
+
+        // Currency-pill visibility set declared by whichever HUD is currently
+        // on top. When the stack is empty (Main HUD context), this falls back
+        // to the default set passed in at construction time (typically `All`).
+        // TopBarView subscribes to this and toggles per-pill .hidden classes
+        // — same decoupling pattern as CurrentTitle so TopBar still never
+        // learns which feature is on top.
+        IReadOnlyReactiveProperty<HudCurrencySet> CurrentCurrencies { get; }
     }
 
     public interface IHudOverlayState : IReadOnlyHudOverlayState
@@ -40,13 +48,27 @@ namespace FS1.Models.Application
         // property (e.g. PortHudState.PortName). The returned IDisposable is
         // the entry's scope — disposing it pops only THIS entry, regardless of
         // its current depth in the stack.
-        IDisposable Push(IReadOnlyReactiveProperty<string> titleSource, Action onCloseRequested);
+        //
+        // `currencies` declares which TopBar pills should be visible while
+        // this entry is the active top. Defaults to GoldAndGem because the
+        // overwhelming majority of overlay HUDs (Port, Inn, Trade, future
+        // dialogues) are minimal-currency surfaces — accidentally pushing
+        // without specifying a set is safer than accidentally exposing the
+        // full Main-HUD pill row inside a focused overlay.
+        IDisposable Push(
+            IReadOnlyReactiveProperty<string> titleSource,
+            Action onCloseRequested,
+            HudCurrencySet currencies = HudCurrencySet.GoldAndGem);
 
         // Convenience for fixed localized titles. The state subscribes
         // internally to LocalizationSettings.SelectedLocaleChanged so the
         // displayed text refreshes when the locale flips, without requiring
-        // each caller to wire that up.
-        IDisposable PushLocalized(string tableName, string entryKey, Action onCloseRequested);
+        // each caller to wire that up. Currency-set semantics match Push().
+        IDisposable PushLocalized(
+            string tableName,
+            string entryKey,
+            Action onCloseRequested,
+            HudCurrencySet currencies = HudCurrencySet.GoldAndGem);
 
         // Invokes the onCloseRequested callback of the top entry, if any.
         // Wired to TopBar's X button.
@@ -72,19 +94,34 @@ namespace FS1.Models.Application
             public IReadOnlyReactiveProperty<string> Source { get; }
             public Action OnClose { get; }
 
+            // Per-entry currency-pill visibility. Captured at Push-time so
+            // each HUD owns its own declaration and stack pops automatically
+            // restore the lower entry's set (or the state's default).
+            public HudCurrencySet Currencies { get; }
+
             // External-source variant — owner just observes the caller's
             // ReactiveProperty for ValueChanged; no resource owned by Entry.
-            public Entry(HudOverlayState owner, IReadOnlyReactiveProperty<string> source, Action onClose)
+            public Entry(
+                HudOverlayState owner,
+                IReadOnlyReactiveProperty<string> source,
+                Action onClose,
+                HudCurrencySet currencies)
             {
                 this.owner = owner;
                 Source = source;
                 OnClose = onClose;
+                Currencies = currencies;
             }
 
             // Localized variant — Entry owns an internal ReactiveProperty fed
             // by LocalizationSettings.SelectedLocaleChanged. The owned source
             // is disposed alongside the locale subscription in Dispose().
-            public Entry(HudOverlayState owner, string tableName, string entryKey, Action onClose)
+            public Entry(
+                HudOverlayState owner,
+                string tableName,
+                string entryKey,
+                Action onClose,
+                HudCurrencySet currencies)
             {
                 this.owner = owner;
                 this.tableName = tableName;
@@ -92,6 +129,7 @@ namespace FS1.Models.Application
                 ownedSource = new ReactiveProperty<string>(ResolveLocalized());
                 Source = ownedSource;
                 OnClose = onClose;
+                Currencies = currencies;
 
                 // Locale-change handler — refreshes the owned source on every
                 // SelectedLocaleChanged. Stored in a field so we can detach in
@@ -135,6 +173,14 @@ namespace FS1.Models.Application
         private readonly ReactiveProperty<bool> isActive = new ReactiveProperty<bool>(false);
         private readonly ReactiveProperty<string> currentTitle = new ReactiveProperty<string>(string.Empty);
 
+        // The set advertised when the overlay stack is empty — i.e. the
+        // Main HUD context. Captured at construction time so Main HUD does
+        // not need to push a sentinel entry just to declare its pill set.
+        // currentCurrencies is initialized to this value so the first frame
+        // already reflects Main HUD even before any HUD touches the state.
+        private readonly HudCurrencySet defaultCurrencies;
+        private readonly ReactiveProperty<HudCurrencySet> currentCurrencies;
+
         // Reference to the source we're currently echoing into currentTitle.
         // Tracked separately so we can detach the old ValueChanged handler
         // when the top of the stack changes.
@@ -142,8 +188,24 @@ namespace FS1.Models.Application
 
         public IReadOnlyReactiveProperty<bool> IsActive => isActive;
         public IReadOnlyReactiveProperty<string> CurrentTitle => currentTitle;
+        public IReadOnlyReactiveProperty<HudCurrencySet> CurrentCurrencies => currentCurrencies;
 
-        public IDisposable Push(IReadOnlyReactiveProperty<string> titleSource, Action onCloseRequested)
+        // Single ctor — uses HudCurrencySet.All for the empty-stack (Main
+        // HUD) case. Kept parameter-less so VContainer can resolve the
+        // singleton without needing to register HudCurrencySet itself. If a
+        // scene ever needs a different Main-HUD default, factor this into a
+        // small config interface and inject that — don't reintroduce a
+        // parameter-taking ctor here.
+        public HudOverlayState()
+        {
+            defaultCurrencies = HudCurrencySet.All;
+            currentCurrencies = new ReactiveProperty<HudCurrencySet>(defaultCurrencies);
+        }
+
+        public IDisposable Push(
+            IReadOnlyReactiveProperty<string> titleSource,
+            Action onCloseRequested,
+            HudCurrencySet currencies = HudCurrencySet.GoldAndGem)
         {
             // Null source is a programmer error — Push requires a live
             // reactive property. Surfacing immediately rather than silently
@@ -152,14 +214,26 @@ namespace FS1.Models.Application
             {
                 throw new ArgumentNullException(nameof(titleSource));
             }
-            var entry = new Entry(this, titleSource, onCloseRequested);
+            var entry = new Entry(this, titleSource, onCloseRequested, currencies);
             AddEntry(entry);
             return entry;
         }
 
-        public IDisposable PushLocalized(string tableName, string entryKey, Action onCloseRequested)
+        public IDisposable PushLocalized(
+            string tableName,
+            string entryKey,
+            Action onCloseRequested,
+            HudCurrencySet currencies = HudCurrencySet.GoldAndGem)
         {
-            var entry = new Entry(this, tableName, entryKey, onCloseRequested);
+            if (string.IsNullOrEmpty(tableName))
+            {
+                throw new ArgumentNullException(nameof(tableName));
+            }
+            if (string.IsNullOrEmpty(entryKey))
+            {
+                throw new ArgumentNullException(nameof(entryKey));
+            }
+            var entry = new Entry(this, tableName, entryKey, onCloseRequested, currencies);
             AddEntry(entry);
             return entry;
         }
@@ -186,6 +260,7 @@ namespace FS1.Models.Application
             }
             isActive.Dispose();
             currentTitle.Dispose();
+            currentCurrencies.Dispose();
         }
 
         private void AddEntry(Entry entry)
@@ -218,6 +293,11 @@ namespace FS1.Models.Application
             {
                 isActive.Value = false;
                 currentTitle.Value = string.Empty;
+                // Fall back to the Main-HUD set when nothing is on top.
+                // ReactiveProperty's Value setter is a no-op when the value
+                // matches, so this won't churn subscribers if Main HUD was
+                // already in effect.
+                currentCurrencies.Value = defaultCurrencies;
                 return;
             }
 
@@ -225,6 +305,7 @@ namespace FS1.Models.Application
             subscribedTop = top.Source;
             subscribedTop.ValueChanged += OnTopSourceChanged;
             currentTitle.Value = subscribedTop.Value;
+            currentCurrencies.Value = top.Currencies;
             isActive.Value = true;
         }
 

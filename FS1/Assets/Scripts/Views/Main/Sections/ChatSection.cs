@@ -1,4 +1,5 @@
 using UnityEngine.UIElements;
+using FS1.Core.UI;
 using FS1.ViewModels.Main;
 
 namespace FS1.Views.Main.Sections
@@ -12,7 +13,7 @@ namespace FS1.Views.Main.Sections
         private Button chatChannelButton;
         private VisualElement chatChannelDropdown;
         private Label chatChannelLabel;
-        private VisualElement chatMsgsContainer;
+        private ScrollView chatMsgsContainer;
         private int chatStage = 2; // 2=normal(default) → 3=collapsed → 1=expanded → 2
 
         public ChatSection(VisualElement root, MainViewModel viewModel)
@@ -40,7 +41,12 @@ namespace FS1.Views.Main.Sections
             chatChannelButton   = root.Q<Button>("main-hud__chat-channel-btn");
             chatChannelDropdown = root.Q<VisualElement>("main-hud__chat-channel-dropdown");
             chatChannelLabel    = root.Q<Label>("main-hud__chat-channel-label");
-            chatMsgsContainer   = root.Q<VisualElement>("main-hud__chat-msgs");
+            chatMsgsContainer   = root.Q<ScrollView>("main-hud__chat-msgs");
+
+            if (chatMsgsContainer != null)
+            {
+                ScrollViewDragScroll.Enable(chatMsgsContainer, ScrollAxis.Vertical);
+            }
 
             WireChannelDropdown();
         }

@@ -2,8 +2,17 @@
  * top-bar.uss
  *
  * Persistent resource HUD pinned to the top-left of the screen, showing the
- * player's current gold / diamond / population counters as "pills". Stays
- * visible across most screens (login excluded) and is driven by TopBarView.
+ * player's current gold / diamond / population (+ static provisions placeholder)
+ * counters as compact dark pills. Stays visible across most screens (login
+ * excluded) and is driven by TopBarView.
+ *
+ * Visual reference: reference/claude_design/main3.html `.res-pill`:
+ *   - dark card bg (solid stand-in for html's `linear-gradient(160deg,#1e1910,
+ *     #15100a,#120e08)`; USS has no `linear-gradient()` — see UI_TOOLKIT.md §2)
+ *   - hairline gold-tinted border + subtle inner highlight
+ *   - small rounded corners (NOT pill-shaped — the html design uses 8px radius)
+ *   - monospace-feeling numeric value in warm ink color
+ *
  * Paired UXML: top-bar.uxml.
  * ============================================================================ */
 
@@ -11,23 +20,28 @@
  * - flex-grow:1 + 100%/100% lets the bar fill its UIDocument so its
  *   absolutely-positioned children (.top-bar__res-row) anchor against the
  *   true screen edges, not a clipped rect.
- * - The `--top-bar-*` custom properties are local theme tokens so the
- *   pills, icons, and text values stay color-consistent without scattering
- *   literals. Override the variable to retheme the whole bar at once. */
+ * - The `--top-bar-*` custom properties mirror main3.html's CSS variables so
+ *   any future re-theme only needs to touch this block. Names chosen to match
+ *   the html source: `ink`, `card-border`, `item-bg`. */
 .top-bar {
     flex-grow: 1;
     width: 100%;
     height: 100%;
-    --top-bar-parchment: rgba(255, 250, 235, 0.7);  /* warm paper bg for pills */
-    --top-bar-border: rgba(200, 160, 48, 0.6);      /* gold-tinted stroke */
-    --top-bar-text: rgb(60, 40, 18);                /* deep brown for readable values */
+    --top-bar-item-bg: rgb(20, 16, 12);              /* html --item-bg solid. Overridden by .top-bar--light for daytime scenes. */
+    --top-bar-card-border: rgba(230, 200, 120, 0.32); /* html --card-border */
+    --top-bar-card-border-hi: rgba(255, 230, 150, 0.72); /* html --card-border-hi */
+    --top-bar-ink: rgb(255, 255, 255);               /* pure white for dark theme legibility */
+    --top-bar-ink-dim: rgb(154, 142, 120);           /* html --ink-dim */
+    --top-bar-ink-muted: rgb(94, 86, 72);            /* html --ink-muted */
+    --top-bar-gold: rgb(243, 196, 74);               /* html --gold */
 }
 
 /* ── Resource pill row (top-left) ─────────────────── */
 
-/* The horizontal strip that holds the three resource pills.
+/* The horizontal strip that holds the resource pills.
  * Absolute position so it overlays the active screen without affecting
- * layout. (30, 30) offsets clear the screen edge with a comfortable margin. */
+ * layout. (30, 30) offsets match the original design and clear the screen
+ * edge with a comfortable margin at 1920×1080. */
 .top-bar__res-row {
     position: absolute;
     top: 30px;
@@ -37,38 +51,41 @@
 }
 
 /* One resource pill (icon + numeric value).
- * - Height 68px + border-radius 34px = exact pill shape. Per UI_TOOLKIT.md
- *   §2, USS does NOT render `border-radius: 9999px` as a true pill on
- *   non-square elements — radius must equal half the height.
- * - 2px gold border on warm-parchment bg matches the broader HUD theme.
- * - padding is asymmetric (25px right, 18px left) so the icon hugs the
- *   left edge while the value gets extra breathing room on the right.
- * - margin-right:18px spaces pills from each other in the row. */
+ * - Dark card surface + 1px gold-tinted border per main3.html `.res-pill`.
+ * - border-radius:12px (≈ html 8px scaled 1.5×) — NOT pill-shaped (the html
+ *   design intentionally uses a rounded rectangle here, not an ellipse).
+ *   Per UI_TOOLKIT.md §2, `border-radius: 9999px` does not render as ellipse
+ *   in USS so we always specify the literal radius.
+ * - Height 54px chosen to roughly mirror html's 30-ish px pill at 1.5× scale
+ *   while still being visually balanced against the 68px-tall port-center
+ *   overlay group further down.
+ * - margin-right:12px spaces pills from each other in the row (html gap:6px → 12px). */
 .top-bar__res-pill {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(255, 250, 235, 0.84);    /* slightly more opaque than the token */
-    border-width: 2px;
-    border-color: rgba(160, 110, 40, 0.35);
-    border-radius: 34px;                            /* MUST equal height/2 for pill shape */
-    height: 68px;
-    padding: 0 25px 0 18px;
-    margin-right: 18px;                             /* gap between adjacent pills */
+    background-color: var(--top-bar-item-bg);
+    border-width: 1px;
+    border-color: var(--top-bar-card-border);
+    border-radius: 12px;                             /* html-derived base size */
+    height: 54px;                                    /* html .res-pill base height */
+    padding: 0 18px 0 14px;                          /* asymmetric: icon hugs left, value gets breathing room */
+    margin-right: 12px;                              /* gap between pills */
 }
 
 /* The icon image inside a pill.
  * scale-to-fit keeps the aspect of the source PNG; flex-shrink:0 prevents
- * the icon from being squeezed when the value text is unusually long. */
+ * the icon from being squeezed when the value text is unusually long.
+ * Sized to ~60% of the pill height to stay visually balanced. */
 .top-bar__res-ico {
-    width: 42px;
-    height: 42px;
-    margin-right: 10px;                             /* gap between icon and value */
+    width: 32px;
+    height: 32px;
+    margin-right: 8px;                               /* gap between icon and value */
     flex-shrink: 0;
     -unity-background-scale-mode: scale-to-fit;
 }
 
 /* Per-resource icon textures — assigned via element ID (not class) because
- * each is unique and only ever appears once.
+ * each is unique and only ever appears once per row.
  * Paths are relative to this USS file (../../../Content/Shared/Art/Items/...). */
 #top-bar__res-ico--gold {
     background-image: url("../../../Content/Shared/Art/Items/Item_Gold.png");
@@ -82,16 +99,26 @@
     background-image: url("../../../Content/Shared/Art/Items/Item_Pop.png");
 }
 
+/* Provisions placeholder — Item_Bread.png stands in for the 4th pill until a
+ * dedicated housing/provisions icon ships. Keep the selector + sprite together
+ * so swapping the texture later is a one-line change. */
+#top-bar__res-ico--bread {
+    background-image: url("../../../Content/Shared/Art/Items/Item_Bread.png");
+}
+
 /* The numeric value Label.
- * - 28px bold is large enough to read at a glance during gameplay.
+ * - 22px bold reads cleanly at gameplay distance and is visually proportional
+ *   to the 54px pill height (previously 28px on a 68px pill; ratio preserved).
  * - flex-shrink:0 means the value never wraps or gets clipped — the pill
- *   will widen via auto-sizing if the value gets very long (e.g. 1,234,567). */
+ *   widens via auto-sizing if the value grows very long (e.g. 1,234,567).
+ * - Light ink color for contrast against the dark item-bg surface. */
 .top-bar__res-val {
-    font-size: 28px;
-    color: var(--top-bar-text);
+    font-size: 22px;                                 /* html-derived base size */
+    color: var(--top-bar-ink);
     -unity-font-style: bold;
     flex-shrink: 0;
 }
+
 
 /* ── Port-HUD overlay groups ─────────────────────────
  * Mirrors port.html's .hdr-title (center) and .btn-x (right). Both groups
@@ -103,15 +130,15 @@
  * Mirrors port.html's .hdr-title: a transparent flex-row of flag + bold gold
  * title text, with NO pill chrome of its own. The HUD header backdrop behind
  * it (rendered by PortHudView) supplies the dark strip; the top-bar must not
- * paint its own parchment pill here or it visually fights with the HUD.
+ * paint its own surface here or it visually fights with the HUD.
  * Initially hidden; TopBarView flips display:flex when PortHud opens. */
 .top-bar__port-center {
     display: none;
     position: absolute;
-    top: 30px;                                      /* match res-row vertical alignment */
+    top: 30px;                                       /* match res-row vertical alignment */
     left: 50%;
-    translate: -50% 0;                              /* horizontally center against the screen */
-    height: 68px;                                   /* visually align with resource pills */
+    translate: -50% 0;                               /* horizontally center against the screen */
+    height: 54px;                                    /* visually align with base resource pills */
     flex-direction: row;
     align-items: center;
 }
@@ -125,24 +152,24 @@
     border-width: 1px;
     border-color: rgba(243, 196, 74, 0.45);
     border-radius: 3px;
-    margin-right: 12px;                             /* html .hdr-title gap */
+    margin-right: 12px;                              /* html .hdr-title gap */
 }
 
 /* Center title label — generic top-bar headline element. Today its only
  * binding source is PortHudState.PortName (the current port's display name);
  * the class name was kept generic so future HUDs can reuse the same slot
- * without an alias. Styling follows html .hdr-main: gold #f3c44a, bold,
+ * without an alias. Styling follows html .hdr-main: gold, bold,
  * letter-spacing .16em. Font scaled up so the title doesn't read smaller
- * than the 28px resource-pill values under PanelSettings ScaleWithScreenSize.
+ * than the resource-pill values under PanelSettings ScaleWithScreenSize.
  * 4.5px letter-spacing ≈ .16em at this font-size. */
 .top-bar__title {
-    font-size: 50px;
+    font-size: 40px;
     -unity-font-style: bold;
-    color: rgb(243, 196, 74);
+    color: var(--top-bar-gold);
     letter-spacing: 4.5px;
     /* Vertically center the glyphs within the Label box. UI Toolkit Labels
      * default to upper-left, which at this font-size leaves the text
-     * floating against the top of the 68px parent group — the parent's
+     * floating against the top of the parent group — the parent's
      * align-items:center centers the Label box but not the glyphs inside
      * it. middle-left preserves the existing left-aligned layout while
      * pulling the baseline down to true vertical center. */
@@ -157,38 +184,37 @@
     position: absolute;
     top: 30px;
     right: 30px;
-    height: 68px;
+    height: 54px;                                    /* match base resource-pill row height */
     flex-direction: row;
     align-items: center;
 }
 
-/* Close (X) Button — html .btn-x: 34x34 circle, near-transparent white fill,
- * gold-tinted hairline border, dim ink color, red on hover. Scaled 1.5x to
- * 50px to stay legible against the 68px-tall resource-pill row (raw 34px
- * looks tiny next to the pills at our reference resolution). */
+/* Close (X) Button — html .btn-x: near-transparent fill, gold-tinted hairline
+ * border, dim ink color, red on hover. Scaled to 60px to stay legible against
+ * the resource-pill row at the reference resolution. */
 .top-bar__port-close-button {
-    width: 76px;
-    height: 76px;
+    width: 60px;
+    height: 60px;
     background-color: rgba(255, 255, 255, 0.04);
-    background-image: none;                         /* reset Unity default button image */
+    background-image: none;                          /* reset Unity default button image */
     border-width: 1px;
-    border-color: rgba(230, 200, 120, 0.32);        /* html --card-border */
-    border-radius: 38px;                            /* exact circle = width/2 per UI_TOOLKIT.md §2 */
-    color: rgb(154, 142, 120);                      /* html --ink-dim */
-    font-size: 30px;                                /* 20px × 1.5 alongside the 50% chrome bump */
+    border-color: var(--top-bar-card-border);
+    border-radius: 30px;                             /* exact circle = width/2 per UI_TOOLKIT.md §2 */
+    color: var(--top-bar-ink-dim);
+    font-size: 26px;
     -unity-font-style: bold;
     padding: 0;
     margin: 0;
 }
 
 .top-bar__port-close-button:hover {
-    background-color: rgba(255, 130, 119, 0.1);     /* html .btn-x:hover */
+    background-color: rgba(255, 130, 119, 0.1);      /* html .btn-x:hover */
     border-color: rgb(255, 130, 119);
     color: rgb(255, 130, 119);
 }
 
 /* `--show` modifier classes added by TopBarView via EnableInClassList when
- * PortHudState.IsActive flips true. Cleaner than scripting style.display
+ * HudOverlayState.IsActive flips true. Cleaner than scripting style.display
  * directly because the toggle is observable in the UXML inspector. */
 .top-bar__port-center--show {
     display: flex;
@@ -196,4 +222,35 @@
 
 .top-bar__port-close-row--show {
     display: flex;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * LIGHT THEME OVERRIDE — activated by TopBarView when HudThemeState = Light
+ * AND no overlay HUD is on top. Overlay HUDs (Port/Inn/Trade) always use
+ * the Dark palette, so the light tokens only apply in the unobstructed
+ * main-scene context (Homestead).
+ *
+ * Parchment bg + brown text + warm border — same family as the original
+ * pre-dark-restyle TopBar so it harmonises with the bright daytime scene.
+ * ══════════════════════════════════════════════════════════════════════════ */
+.top-bar--light {
+    --top-bar-item-bg: rgba(255, 250, 235, 0.84);   /* parchment pill bg */
+    --top-bar-card-border: rgba(160, 110, 40, 0.35); /* warm brown border */
+    --top-bar-card-border-hi: rgba(200, 160, 48, 0.6);
+    --top-bar-ink: rgb(0, 0, 0);                     /* pure black for light theme legibility */
+    --top-bar-ink-dim: rgba(80, 55, 15, 0.65);
+    --top-bar-ink-muted: rgba(100, 75, 30, 0.5);
+    --top-bar-gold: rgb(196, 156, 60);               /* deeper gold for light bg */
+}
+
+/* Light close button: brown border + dim brown text on semi-transparent bg. */
+.top-bar--light .top-bar__port-close-button {
+    border-color: var(--top-bar-card-border);
+    color: var(--top-bar-ink-dim);
+}
+
+.top-bar--light .top-bar__port-close-button:hover {
+    background-color: rgba(255, 130, 119, 0.1);
+    border-color: rgb(255, 130, 119);
+    color: rgb(255, 130, 119);
 }

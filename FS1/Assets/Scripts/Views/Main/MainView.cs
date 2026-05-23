@@ -34,6 +34,11 @@ namespace FS1.Views.Main
         private IBottomTrayService bottomTrayService;
         private IPortNavigationService portNavigationService;
         private ICameraFollowService cameraFollowService;
+        private IReadOnlyHudThemeState themeState;
+
+        private const string LightThemeClass = "main-hud--light";
+
+        private VisualElement hudRoot;
 
         private HudHeaderSection hudHeader;
         private ChatSection chat;
@@ -41,7 +46,7 @@ namespace FS1.Views.Main
         private BottomTraySection bottomTray;
 
         [Inject]
-        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService, ICameraFollowService cameraFollowService)
+        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService, ICameraFollowService cameraFollowService, IReadOnlyHudThemeState themeState)
         {
             this.viewModel = viewModel;
             this.popupManager = popupManager;
@@ -55,6 +60,7 @@ namespace FS1.Views.Main
             this.bottomTrayService = bottomTrayService;
             this.portNavigationService = portNavigationService;
             this.cameraFollowService = cameraFollowService;
+            this.themeState = themeState;
         }
 
         private void Start()
@@ -70,6 +76,8 @@ namespace FS1.Views.Main
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
             FacilityClickHandler.RegisterUIDocument(GetComponent<UIDocument>());
 
+            hudRoot = root.Q<VisualElement>("main-hud");
+
             hudHeader = new HudHeaderSection(root, viewModel);
             chat = new ChatSection(root, viewModel);
             navButtons = new NavButtonsSection(root, viewModel, gameScene, bottomTrayService, cameraFollowService);
@@ -79,12 +87,23 @@ namespace FS1.Views.Main
             chat.Setup();
             navButtons.Setup();
             bottomTray.Setup();
+
+            if (themeState != null)
+            {
+                themeState.CurrentTheme.ValueChanged += OnThemeChanged;
+                OnThemeChanged(themeState.CurrentTheme.Value);
+            }
         }
 
         private void OnDestroy()
         {
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             FacilityClickHandler.UnregisterUIDocument(GetComponent<UIDocument>());
+
+            if (themeState != null)
+            {
+                themeState.CurrentTheme.ValueChanged -= OnThemeChanged;
+            }
 
             hudHeader?.Teardown();
             chat?.Teardown();
@@ -110,6 +129,11 @@ namespace FS1.Views.Main
             }
 
             viewModel.ToggleMenu();
+        }
+
+        private void OnThemeChanged(HudTheme theme)
+        {
+            hudRoot?.EnableInClassList(LightThemeClass, theme == HudTheme.Light);
         }
 
         protected override void OnLocaleChanged()

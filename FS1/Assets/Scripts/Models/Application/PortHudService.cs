@@ -69,8 +69,10 @@ namespace FS1.Models.Application
             // Push PortName (a live ReactiveProperty) as the title source —
             // future port-name changes flow through HudOverlayState into
             // TopBar without TopBar knowing this came from Port. Close is
-            // wired as the on-X-click callback.
-            overlayScope = overlay.Push(state.PortName, Close);
+            // wired as the on-X-click callback. Port shows only the minimal
+            // gold+gem pair in the TopBar; the labor/provisions pills are
+            // Main-HUD concerns and are hidden while Port is the top entry.
+            overlayScope = overlay.Push(state.PortName, Close, HudCurrencySet.GoldAndGem);
 
             hudManager.NavigateTo(resolver.Resolve<PortHudView>());
         }

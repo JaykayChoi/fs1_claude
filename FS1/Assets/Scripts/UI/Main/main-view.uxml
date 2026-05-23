@@ -40,17 +40,39 @@
 
         <!-- Chat: parchment card (bottom-left) -->
         <ui:VisualElement name="main-hud__chat" class="main-hud__chat ui-block">
-            <!-- Header: channel label + collapse toggle -->
-            <ui:VisualElement class="main-hud__chat-header">
-                <ui:Label name="main-hud__chat-channel-label" class="main-hud__chat-channel-label" text="&#x2756; 항해 일지 — #전체" picking-mode="Ignore" />
-                <ui:Button name="main-hud__chat-toggle" class="main-hud__chat-toggle" text="&#x25BC;" />
-            </ui:VisualElement>
-            <!-- Collapsible message area -->
-            <ui:VisualElement name="main-hud__chat-msgs" class="main-hud__chat-msgs">
-                <ui:Label name="main-hud__chat-line-0" class="main-hud__chat-line" text="" picking-mode="Ignore" />
-                <ui:Label name="main-hud__chat-line-1" class="main-hud__chat-line" text="" picking-mode="Ignore" />
-                <ui:Label name="main-hud__chat-line-2" class="main-hud__chat-line" text="" picking-mode="Ignore" />
-            </ui:VisualElement>
+            <!-- Collapse toggle — floats top-right over the message area so
+                 the full panel height is used for messages. -->
+            <ui:Button name="main-hud__chat-toggle" class="main-hud__chat-toggle" text="&#x25BC;" />
+            <!-- Hidden channel label kept for ChatSection.cs Q<> compatibility -->
+            <ui:Label name="main-hud__chat-channel-label" class="main-hud__chat-channel-label hidden" text="" picking-mode="Ignore" />
+            <!-- Collapsible message area — ScrollView so overflow scrolls
+                 instead of stretching the panel. touch-scroll-type per
+                 UI_TOOLKIT.md §3. -->
+            <ui:ScrollView name="main-hud__chat-msgs" class="main-hud__chat-msgs"
+                           horizontal-scroller-visibility="Hidden"
+                           vertical-scroller-visibility="Hidden"
+                           touch-scroll-type="Elastic">
+                <ui:Label class="main-hud__chat-line" text="테스트1" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트2" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트3" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트4" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트5" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트6" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트7" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트8" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트9" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트10" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트11" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트12" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트13" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트14" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트15" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트16" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트17" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트18" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트19" picking-mode="Ignore" />
+                <ui:Label class="main-hud__chat-line" text="테스트20" picking-mode="Ignore" />
+            </ui:ScrollView>
             <!-- Divider -->
             <ui:VisualElement class="main-hud__chat-divider" picking-mode="Ignore" />
             <!-- Input row -->

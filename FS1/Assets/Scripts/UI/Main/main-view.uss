@@ -30,16 +30,42 @@
     flex-grow: 1;
     width: 100%;
     height: 100%;
-    --parchment-bg: rgba(255, 250, 235, 0.82);      /* warm paper card bg */
-    --parchment-border: rgba(160, 110, 40, 0.35);   /* aged-paper border */
-    --parchment-text: rgba(50, 30, 10, 0.9);        /* primary text on parchment */
-    --parchment-text-dim: rgba(80, 55, 15, 0.65);   /* secondary text on parchment */
-    --brass-bg: rgb(196, 156, 60);                  /* metallic accent (XP fill, medals) */
-    --brass-border: rgb(120, 88, 24);
-    --scroll-bg: rgba(244, 232, 200, 0.96);         /* slightly more opaque than parchment — for chat */
-    --scroll-border: rgba(100, 70, 20, 0.38);
-    --scroll-curl-bg: rgba(220, 190, 136, 0.90);    /* reserved for scroll-edge "curl" detail */
-    --scroll-curl-bar: rgba(100, 70, 20, 0.15);
+
+    /* ── Dark-card theme tokens (mirror main3.html `:root`) ──
+     * The visual reference (reference/claude_design/main3.html) replaced the
+     * earlier parchment palette with a dark "tarred wood" card style accented
+     * by gold. Variable names match the html source so the two stay easy to
+     * diff. The previous `--parchment-*` / `--scroll-*` names are retained as
+     * aliases below so any selectors that still reference them keep working
+     * — they now resolve to the dark palette. */
+    --ink: rgb(255, 255, 255);                      /* pure white for dark-theme primary text */
+    --ink-dim: rgb(180, 170, 155);                  /* secondary text — slightly brighter to pair with white primary */
+    --ink-muted: rgb(120, 112, 100);                /* tertiary / cap counters */
+    --gold: rgb(243, 196, 74);                      /* html --gold — accent / pulse */
+    --gold-deep: rgb(196, 122, 10);                 /* html --gold-deep — start of bar gradient */
+    --gold-dark: rgb(122, 78, 16);                  /* html --gold-dark */
+    --teal: rgb(111, 191, 194);                     /* html --teal — own-sender chat color */
+    --card-bg: rgb(20, 16, 12);                     /* html .panel solid approx (USS has no gradient). Overridden by .main-hud--light for daytime scenes — see bottom of this file. */
+    --card-border: rgba(230, 200, 120, 0.32);       /* html --card-border */
+    --card-border-hi: rgba(255, 230, 150, 0.72);    /* html --card-border-hi */
+    --divider: rgba(210, 190, 140, 0.16);           /* html --divider */
+    --item-bg: rgb(16, 12, 8);                      /* html --item-bg solid approx — inputs/inner surfaces */
+
+    /* ── Legacy aliases ──
+     * Older selectors below still read `--parchment-*`, `--brass-*`,
+     * `--scroll-*`. They now resolve to the dark-card values so the rest of
+     * the file doesn't need a sweeping rename. New rules should use the
+     * canonical tokens above. */
+    --parchment-bg: var(--card-bg);
+    --parchment-border: var(--card-border);
+    --parchment-text: var(--ink);
+    --parchment-text-dim: var(--ink-dim);
+    --brass-bg: var(--gold);
+    --brass-border: var(--gold-dark);
+    --scroll-bg: var(--card-bg);
+    --scroll-border: var(--card-border);
+    --scroll-curl-bg: var(--card-bg);
+    --scroll-curl-bar: var(--divider);
 }
 
 /* ── Profile panel (parchment card, left-top) ───────
@@ -49,34 +75,39 @@
 .main-hud__profile {
     position: absolute;
     left: 18px;
-    top: 113px;                                     /* clears the top-bar resource pills */
-    width: 402px;
+    top: 90px;                                      /* tight gap below the base top-bar pills (top:30 + height:54 + 6px) */
+    width: 482px;                                   /* ×1.2 of 402 */
     flex-direction: row;
     align-items: center;
     background-color: var(--parchment-bg);
     border-width: 1.5px;
     border-color: var(--parchment-border);
-    border-radius: 12px;
-    padding: 12px;
+    border-radius: 14px;                            /* ×1.2 of 12 */
+    padding: 14px;                                  /* ×1.2 of 12 */
 }
 
-/* Round avatar tile. 70 + radius 35 = circle. */
+/* Round avatar tile. 70 + radius 35 = circle.
+ * Bright gold rim (`--card-border-hi`) + dark fill match the main3.html avatar
+ * which uses `box-shadow: 0 0 16px gold + inset 0 0 8px black` to glow against
+ * the dark panel. USS has no box-shadow, so the rim color alone carries the
+ * "highlighted portrait" feel. */
 .main-hud__avatar {
-    width: 70px;
-    height: 70px;
-    border-radius: 35px;                            /* circle = height/2 */
+    width: 84px;                                    /* ×1.2 of 70 */
+    height: 84px;
+    border-radius: 42px;                            /* circle = height/2 */
     border-width: 2px;
-    border-color: var(--parchment-border);
-    background-color: rgba(220, 200, 150, 0.6);     /* soft tan fallback when no portrait */
+    border-color: var(--card-border-hi);
+    background-color: rgb(30, 21, 8);               /* dark portrait surface — html #1e1508 */
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
 
-/* Initial letter shown inside the avatar when no portrait is set. */
+/* Initial letter shown inside the avatar when no portrait is set.
+ * Light ink so it reads against the new dark portrait surface. */
 .main-hud__avatar-initial {
-    font-size: 28px;
-    color: var(--parchment-text);
+    font-size: 34px;                                /* ×1.2 of 28 */
+    color: var(--ink);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
 }
@@ -85,11 +116,11 @@
 .main-hud__profile-meta {
     flex-direction: column;
     flex-grow: 1;
-    margin-left: 12px;
+    margin-left: 14px;                              /* ×1.2 of 12 */
 }
 
 .main-hud__profile-name {
-    font-size: 18px;
+    font-size: 22px;                                /* ×1.2 of 18 */
     color: var(--parchment-text);
     -unity-font-style: bold;
     margin-bottom: 4px;
@@ -101,29 +132,33 @@
     margin-bottom: 5px;
 }
 
-/* "Lv 42" pill badge. Slightly tinted bg + dark hairline border feels like
- * an embossed stamp on the paper card. */
+/* "LV 24" pill badge. Gold-tinted bg + hairline gold border mirror main3.html
+ * which uses `background:rgba(243,196,74,0.15)`, gold text, and a 4px radius
+ * — the badge reads as a small gilded stamp against the dark card. */
 .main-hud__profile-lv-badge {
-    font-size: 15px;
-    color: var(--parchment-text);
+    font-size: 18px;                                /* ×1.2 of 15 */
+    color: var(--gold);
     -unity-font-style: bold;
-    background-color: rgba(90, 60, 15, 0.15);
+    background-color: rgba(243, 196, 74, 0.15);
     border-width: 1px;
-    border-color: rgba(140, 90, 30, 0.4);
+    border-color: rgba(243, 196, 74, 0.4);
     border-radius: 4px;
     padding: 1px 8px;
     margin-right: 8px;                              /* gap to XP text */
+    letter-spacing: 1.5px;                          /* html .1em — gives the cap label its etched feel */
 }
 
+/* "3,240 / 5,000 XP" tracker — muted ink, no italic. Italic was a parchment-era
+ * affordance; on the dark card a plain monospace-feeling label is cleaner. */
 .main-hud__profile-xp-text {
-    font-size: 14px;
-    color: var(--parchment-text-dim);
-    -unity-font-style: bold-and-italic;
+    font-size: 17px;                                /* ×1.2 of 14 */
+    color: var(--ink);
+    -unity-font-style: bold;
 }
 
 /* XP bar track. overflow:hidden clips the fill to the rounded corners. */
 .main-hud__xp-bar {
-    height: 8px;
+    height: 10px;                                   /* ×1.2 of 8 */
     background-color: rgba(0, 0, 0, 0.12);
     border-radius: 4px;                             /* pill = height/2 */
     overflow: hidden;
@@ -146,14 +181,14 @@
 .main-hud__quest {
     position: absolute;
     left: 18px;
-    top: 242px;                                     /* tuned to clear the profile card above */
-    width: 402px;
+    top: 228px;                                     /* tight gap below the ×1.2 profile panel */
+    width: 482px;                                   /* ×1.2 of 402 */
     flex-direction: column;
     background-color: var(--parchment-bg);
     border-width: 1.5px;
     border-color: var(--parchment-border);
-    border-radius: 12px;
-    padding: 12px 14px;
+    border-radius: 14px;                            /* ×1.2 of 12 */
+    padding: 14px 17px;                             /* ×1.2 of 12/14 */
 }
 
 /* Title row: small brass dot + quest title. */
@@ -163,46 +198,58 @@
     margin-bottom: 5px;
 }
 
-/* Decorative dot to the left of the title — a tiny brass circle that
- * echoes the medal buttons in the bottom-right corner. */
+/* Decorative gold dot to the left of the title — mirrors main3.html's
+ * `width:7px;height:7px;background:var(--gold);box-shadow:0 0 6px gold` plus
+ * a `pulse` keyframe animation. USS has no box-shadow and the project does not
+ * currently run `@keyframes`, so we approximate the glow with a slightly bright
+ * gold fill on a faint outer ring (border). A future animation pass can add
+ * `.main-hud__quest-dot--pulse` toggling via C# if a live pulse is required. */
 .main-hud__quest-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 5px;                             /* circle */
-    border-width: 0;
-    background-color: var(--brass-bg);
+    width: 12px;                                    /* ×1.2 of 10 */
+    height: 12px;
+    border-radius: 6px;                             /* circle = height/2 */
+    border-width: 1px;
+    border-color: rgba(243, 196, 74, 0.45);         /* faint outer "glow" ring */
+    background-color: var(--gold);
     flex-shrink: 0;
     margin-right: 8px;
 }
 
+/* "MAIN QUEST" cap label. Small, gold, heavily letter-spaced — html
+ * `font-size:9px;font-weight:700;color:var(--gold);letter-spacing:.14em`.
+ * At 1920×1080 the 9px html source ~= 14px here, scaled to keep the gold
+ * cap readable next to the body line. */
 .main-hud__quest-title {
-    font-size: 17px;
-    color: var(--parchment-text);
+    font-size: 17px;                                /* ×1.2 of 14 */
+    color: var(--gold);
     -unity-font-style: bold;
+    letter-spacing: 2px;                            /* html .14em equivalent at this size */
 }
 
-/* Hairline divider between title and quest body. */
+/* Hairline divider between cap label and quest body — html
+ * `height:1px;background:var(--divider)`. */
 .main-hud__quest-divider {
     height: 1px;
-    background-color: rgba(160, 110, 40, 0.3);
+    background-color: var(--divider);
     margin-bottom: 6px;
 }
 
-/* Quest objective line. bold-and-italic + white-space:normal lets longer
- * quest goals wrap across two lines cleanly. */
+/* Quest body paragraph (objective description). Ink on dark; not italic —
+ * html `font-size:11px;color:var(--ink-dim);line-height:1.55`. white-space:
+ * normal lets longer goals wrap across multiple lines cleanly. */
 .main-hud__quest-goal {
-    font-size: 18px;
-    color: var(--parchment-text);
-    -unity-font-style: bold-and-italic;
+    font-size: 20px;                                /* ×1.2 of 17 */
+    color: var(--ink);
+    -unity-font-style: normal;
     white-space: normal;
     margin-bottom: 3px;
 }
 
-/* Optional sub-line (dimmed) for secondary detail. */
+/* Optional sub-line (dimmer) for secondary detail. */
 .main-hud__quest-sub {
-    font-size: 18px;
-    color: var(--parchment-text-dim);
-    -unity-font-style: bold-and-italic;
+    font-size: 19px;                                /* ×1.2 of 16 */
+    color: var(--ink);
+    -unity-font-style: normal;
     white-space: normal;
 }
 
@@ -213,30 +260,34 @@
     margin-top: 8px;
 }
 
+/* Quest progress track — html `height:5px;background:rgba(255,255,255,0.07);
+ * border-radius:3px`. Scaled to 7px on the 1920×1080 reference. No border —
+ * the dark card already separates the bar from the surface. */
 .main-hud__quest-progress-track {
     flex-grow: 1;
-    height: 8px;
-    background-color: rgba(0, 0, 0, 0.1);
+    height: 8px;                                    /* ×1.2 of 7 */
+    background-color: rgba(255, 255, 255, 0.07);
     border-radius: 4px;
     overflow: hidden;
-    border-width: 1px;
-    border-color: rgba(160, 110, 40, 0.2);
 }
 
-/* Fill starts at 35% (designer-chosen placeholder); controller updates
- * width as quest progresses. */
+/* Fill starts at 35% (designer-chosen placeholder); controller updates the
+ * width as the quest progresses. main3.html uses
+ * `linear-gradient(90deg,gold-dark,gold)`; USS has no gradient so we use a
+ * solid gold that lands between the two stops visually. */
 .main-hud__quest-progress-fill {
     width: 35%;
     height: 100%;
-    background-color: var(--brass-bg);
-    border-radius: 4px;
+    background-color: var(--gold);
+    border-radius: 3px;
 }
 
-/* "3 / 10" ratio label. flex-shrink:0 keeps the numbers from being squeezed
- * when the bar takes the rest of the row. */
+/* "1 / 3" ratio label — html `font-size:9px;color:var(--ink-muted)` (cap
+ * counter style). flex-shrink:0 keeps the numbers from being squeezed when
+ * the bar takes the rest of the row. */
 .main-hud__quest-progress-ratio {
-    font-size: 14px;
-    color: var(--parchment-text-dim);
+    font-size: 16px;                                /* ×1.2 of 13 */
+    color: var(--ink);
     -unity-font-style: bold;
     margin-left: 8px;
     flex-shrink: 0;
@@ -260,72 +311,76 @@
     padding: 12px 16px;
 }
 
-/* Chat header row: channel label + collapse toggle button. */
-.main-hud__chat-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-}
-
-/* Current channel name ("Global", "Guild"). flex-grow:1 pushes the toggle
- * to the right. */
+/* Channel label — hidden but kept for ChatSection.cs Q<> compatibility. */
 .main-hud__chat-channel-label {
     font-size: 18px;
-    color: var(--parchment-text-dim);
-    -unity-font-style: bold-and-italic;
+    color: var(--ink);
+    -unity-font-style: bold;
+    letter-spacing: 2px;
     flex-grow: 1;
 }
 
-/* Round 36px collapse/expand toggle button. */
+/* Collapse/expand toggle button — floats top-right over the message area
+ * so the full panel height is used for chat lines. z-index:2 ensures it
+ * sits above the ScrollView's scroller. */
 .main-hud__chat-toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
     width: 36px;
     height: 36px;
     border-radius: 18px;                            /* circle = height/2 */
-    background-color: rgba(100, 70, 20, 0.12);
+    background-color: rgba(243, 196, 74, 0.08);
     border-width: 1px;
-    border-color: rgba(100, 70, 20, 0.28);
+    border-color: var(--card-border);
     background-image: none;
     padding: 0;
     font-size: 16px;
-    color: var(--parchment-text-dim);
+    color: rgba(243, 196, 74, 0.5);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
 }
 
 /* The scrolling list of chat lines. min-height reserves space so the card
  * doesn't pop when messages first arrive. */
+/* Fixed height so the ScrollView scrolls instead of stretching the panel.
+ * flex-shrink:0 prevents the parent flex container from squishing this.
+ * padding-right leaves room for the absolute-positioned toggle button so
+ * the last few characters of long lines don't disappear behind it. */
 .main-hud__chat-msgs {
-    flex-direction: column;
-    min-height: 156px;
+    height: 156px;
+    flex-shrink: 0;
 }
 
 /* Expanded variant: doubles the visible message area when the user opens
  * the chat fully. */
 .main-hud__chat-msgs--expanded {
-    min-height: 312px;
+    height: 312px;
 }
+
 
 /* Override: still collapse to zero when explicitly hidden. */
 .main-hud__chat-msgs.hidden {
     display: none;
 }
 
-/* One chat message line. white-space:nowrap + overflow:hidden ellipses
- * overly long messages — clicking the chat opens a fuller view in C#. */
+/* One chat message line — html `.log-text`: dim ink, regular weight, tight
+ * line-height. Smaller than the parchment-era 22px so more lines fit in the
+ * same panel height. */
 .main-hud__chat-line {
-    font-size: 22px;
-    color: var(--parchment-text);
-    -unity-font-style: bold-and-italic;
+    font-size: 21px;                                /* ×1.3 of 16 */
+    color: var(--ink);
+    -unity-font-style: bold;
     white-space: nowrap;
     overflow: hidden;
     margin-bottom: 4px;                             /* vertical rhythm between lines */
 }
 
-/* Hairline divider between the message list and the input row. */
+/* Hairline divider between the message list and the input row — html
+ * `.scroll-rule` equivalent: very faint warm-gray line. */
 .main-hud__chat-divider {
     height: 1px;
-    background-color: rgba(100, 70, 20, 0.25);
+    background-color: var(--divider);
     margin-top: 8px;
     margin-bottom: 8px;
 }
@@ -336,49 +391,61 @@
     align-items: center;
 }
 
-/* "Channel: Global ▼" button at the left of the input row. */
+/* "#전체 ▾" channel button at the left of the input row — html `#ch-btn`:
+ * faint gold-tinted fill, hairline gold border, gold cap text. Smaller and
+ * tighter than the parchment-era button to match the html proportion. */
 .main-hud__chat-channel-btn {
     min-width: 85px;
-    height: 44px;
+    height: 38px;
     border-radius: 8px;
-    background-color: rgba(160, 110, 40, 0.12);
+    background-color: rgba(243, 196, 74, 0.08);
     border-width: 1px;
-    border-color: rgba(100, 70, 20, 0.38);
+    border-color: var(--card-border);
     background-image: none;
     padding: 0 12px;
-    font-size: 20px;
+    font-size: 21px;                                /* ×1.3 of 16 */
     -unity-font-style: bold;
-    color: var(--parchment-text);
+    color: var(--gold);
+    letter-spacing: 1px;
     margin-right: 10px;                             /* gap to the input field */
 }
 
-/* The actual TextField area. justify-content:center vertically centers
- * the placeholder/text within the 44px height. */
+/* The actual TextField area — html input wrapper:
+ * `background:rgba(255,255,255,0.04);border:1px solid var(--divider)`.
+ * Very dark transparent surface so it sits inside the dark card without
+ * fighting the surrounding chrome. justify-content:center vertically centers
+ * the placeholder/text within the 38px height. */
 .main-hud__chat-input-area {
     flex-grow: 1;
-    height: 44px;
+    height: 38px;
     justify-content: center;
-    background-color: rgba(255, 255, 255, 0.38);    /* near-white for input contrast */
+    background-color: rgba(255, 255, 255, 0.04);
     border-width: 1px;
-    border-color: rgba(100, 70, 20, 0.28);
+    border-color: var(--divider);
     border-radius: 6px;
     padding: 0 12px 0 10px;
 }
 
-/* Placeholder text — dimmed and italic to feel distinct from real input. */
+/* Placeholder text — html `placeholder` style: dim ink, regular weight.
+ * Italic was a parchment-era affordance; plain reads cleaner on the dark
+ * input. */
 .main-hud__chat-placeholder {
-    font-size: 20px;
-    color: var(--parchment-text-dim);
-    -unity-font-style: bold-and-italic;
+    font-size: 21px;                                /* ×1.3 of 16 */
+    color: var(--ink);
+    -unity-font-style: normal;
 }
 
-/* Square 50px Send button at the right of the input row. */
+/* Square Send button at the right of the input row — html send glyph
+ * container: `background:rgba(243,196,74,0.12);border:1px solid card-border`.
+ * Matches the channel button's gold accent so the row reads as a balanced
+ * gold pair around the dark input. */
 .main-hud__chat-send {
-    width: 50px;
-    height: 50px;
-    border-radius: 8px;
-    border-width: 0;
-    background-color: rgba(80, 50, 10, 0.75);       /* dark brown — stands out against parchment */
+    width: 44px;
+    height: 38px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: var(--card-border);
+    background-color: rgba(243, 196, 74, 0.12);
     background-image: none;
     padding: 0;
     align-items: center;
@@ -387,27 +454,29 @@
 }
 
 .main-hud__chat-send:hover {
-    background-color: rgba(100, 65, 12, 0.85);
+    background-color: rgba(243, 196, 74, 0.22);
 }
 
-/* The ▶ glyph inside the Send button. */
+/* The ▶ glyph inside the Send button — gold to match the accent border. */
 .main-hud__chat-send-icon {
-    font-size: 26px;
-    color: rgba(255, 240, 200, 0.9);
+    font-size: 29px;                                /* ×1.3 of 22 */
+    color: var(--gold);
     -unity-text-align: middle-center;
 }
 
-/* Channel dropdown popover.
- * Absolute-positioned above the input row (bottom:78px ≈ input area height
- * + small gap). Hidden by default via the `.hidden` class. */
+/* Channel dropdown popover — html `#ch-dropdown`:
+ * dark card surface with a brighter (`card-border-hi`) top border to feel
+ * like it's lifted off the input row. Absolute-positioned above the input row
+ * (bottom:78px ≈ input area height + small gap). Hidden by default via
+ * `.hidden`. */
 .main-hud__chat-channel-dropdown {
     position: absolute;
     left: 0;
     bottom: 78px;
     width: 150px;
-    background-color: var(--parchment-bg);
+    background-color: var(--card-bg);
     border-width: 1px;
-    border-color: var(--scroll-border);
+    border-color: var(--card-border-hi);
     border-radius: 8px;
     overflow: hidden;                               /* clip items' borders to rounded corners */
 }
@@ -416,23 +485,25 @@
     display: none;
 }
 
-/* One row in the channel dropdown. Hairline bottom border separates items;
- * the last item's border is visually clipped by the parent's overflow. */
+/* One row in the channel dropdown — html `.ch-item`:
+ * dim ink text on transparent fill, hairline bottom divider, gold-tinted hover.
+ * The last item's border is visually clipped by the parent's overflow. */
 .main-hud__chat-channel-item {
     padding: 10px 18px;
     background-color: rgba(0, 0, 0, 0);
     background-image: none;
     border-width: 0;
     border-bottom-width: 1px;
-    border-color: rgba(100, 70, 20, 0.2);
-    font-size: 21px;
+    border-color: var(--divider);
+    font-size: 21px;                                /* ×1.3 of 16 */
     -unity-font-style: bold;
-    color: var(--parchment-text);
+    color: var(--ink);
     -unity-text-align: middle-left;
 }
 
 .main-hud__chat-channel-item:hover {
-    background-color: rgba(160, 110, 40, 0.1);
+    background-color: rgba(243, 196, 74, 0.08);
+    color: var(--ink);
 }
 
 /* ── Top-right: icon-only transparent buttons ────────
@@ -478,7 +549,7 @@
  * world" feel that stays readable against any background the HUD overlays. */
 .main-hud__btn-label {
     font-size: 22px;                                /* 우상단 버튼 텍스트 */
-    color: rgba(0, 0, 0, 0.9);
+    color: var(--ink);                              /* theme-aware: dark→white, light→black */
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     -unity-text-outline-width: 1.5px;
@@ -572,7 +643,7 @@
 /* Caption beneath a medal — same outlined style as the top-right labels. */
 .main-hud__medal-label {
     font-size: 22px;                                /* 우하단 버튼 텍스트 */
-    color: rgba(0, 0, 0, 0.9);
+    color: var(--ink);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     -unity-text-outline-width: 1.5px;
@@ -1038,4 +1109,97 @@
     color: rgb(255, 210, 138);                      /* warm amber — informative, not alarming */
     font-size: 20px;
     -unity-text-align: middle-center;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * LIGHT THEME OVERRIDE — activated by MainView when HudThemeState = Light
+ * (e.g. Homestead's bright daytime backdrop).
+ *
+ * Only the tokens that differ between Dark ↔ Light are listed here.
+ * Selectors that read those tokens (profile, quest, chat, bottom-tray)
+ * automatically pick up the overridden values — no per-selector duplicates.
+ *
+ * The parchment palette is a warm paper/tan that reads comfortably against
+ * green grass, sandy paths, and pastel sky while keeping the gold accent
+ * system intact (gold on parchment = "aged treasure map" vibe).
+ * ══════════════════════════════════════════════════════════════════════════ */
+.main-hud--light {
+    --ink: rgb(0, 0, 0);                            /* pure black for light-theme primary text */
+    --ink-dim: rgba(30, 20, 5, 0.65);               /* secondary text */
+    --ink-muted: rgba(50, 35, 10, 0.5);             /* tertiary / cap counters */
+    --gold: rgb(196, 156, 60);                      /* slightly deeper gold so it reads on light bg */
+    --gold-deep: rgb(160, 100, 10);
+    --gold-dark: rgb(120, 78, 16);
+    --card-bg: rgba(255, 250, 235, 0.82);           /* warm parchment paper */
+    --card-border: rgba(160, 110, 40, 0.35);        /* aged-paper border */
+    --card-border-hi: rgba(200, 160, 48, 0.6);      /* highlighted gold rim */
+    --divider: rgba(160, 110, 40, 0.2);             /* warm hairline */
+    --item-bg: rgba(255, 255, 255, 0.38);           /* bright input surface on parchment */
+
+    /* Legacy aliases resolve to the Light values too. */
+    --parchment-bg: var(--card-bg);
+    --parchment-border: var(--card-border);
+    --parchment-text: var(--ink);
+    --parchment-text-dim: var(--ink-dim);
+    --brass-bg: var(--gold);
+    --brass-border: var(--gold-dark);
+    --scroll-bg: var(--card-bg);
+    --scroll-border: var(--card-border);
+}
+
+/* Light-theme avatar: tan surface + warm brown rim instead of dark fill +
+ * bright gold rim. */
+.main-hud--light .main-hud__avatar {
+    background-color: rgba(220, 200, 150, 0.6);
+    border-color: var(--card-border);
+}
+
+/* Light-theme LV badge: black text on tan. */
+.main-hud--light .main-hud__profile-lv-badge {
+    color: var(--ink);
+    background-color: rgba(90, 60, 15, 0.15);
+    border-color: rgba(140, 90, 30, 0.4);
+}
+
+/* Light-theme chat toggle: brown-tinted, positioned same as dark. */
+.main-hud--light .main-hud__chat-toggle {
+    background-color: rgba(100, 70, 20, 0.12);
+    border-color: rgba(100, 70, 20, 0.28);
+    color: rgba(80, 55, 15, 0.65);
+}
+
+
+/* Light-theme channel button: black text on warm bg. */
+.main-hud--light .main-hud__chat-channel-btn {
+    background-color: rgba(160, 110, 40, 0.12);
+    border-color: rgba(100, 70, 20, 0.38);
+    color: var(--ink);
+}
+
+/* Light-theme send button: dark brown on parchment. */
+.main-hud--light .main-hud__chat-send {
+    background-color: rgba(80, 50, 10, 0.75);
+    border-width: 0;
+}
+
+.main-hud--light .main-hud__chat-send:hover {
+    background-color: rgba(100, 65, 12, 0.85);
+}
+
+.main-hud--light .main-hud__chat-send-icon {
+    color: rgba(255, 240, 200, 0.9);
+}
+
+/* Light-theme channel dropdown: parchment surface. */
+.main-hud--light .main-hud__chat-channel-dropdown {
+    border-color: var(--card-border);
+}
+
+/* Light-theme dropdown items: same ink as everything else. */
+.main-hud--light .main-hud__chat-channel-item {
+    color: var(--ink);
+}
+
+.main-hud--light .main-hud__chat-channel-item:hover {
+    background-color: rgba(160, 110, 40, 0.1);
 }

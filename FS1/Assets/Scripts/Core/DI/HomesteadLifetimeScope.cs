@@ -76,6 +76,13 @@ namespace FS1.Core.DI
 
             builder.RegisterBuildCallback(resolver =>
             {
+                // Homestead's bright daytime palette clashes with the default
+                // Dark HUD chrome. Flip to Light so Profile/Quest/Chat/TopBar
+                // use the warm parchment palette. Reverts to Dark automatically
+                // when the player leaves Homestead (OceanLifetimeScope does
+                // nothing → default Dark kicks in on next resolve cycle, or
+                // the scene-specific scope rebuild resets it).
+                resolver.Resolve<IHudThemeState>().SetTheme(HudTheme.Light);
                 resolver.Resolve<FacilitySpawner>().SpawnAll();
                 resolver.Resolve<ObjectSpawner>().SpawnAll();
             });

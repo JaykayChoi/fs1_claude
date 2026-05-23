@@ -41,11 +41,11 @@
 }
 
 /* Two-panel split. TopBar occupies ~98px (res-row top:30 + 68px pill height);
-   140px gives a snug ~42px breathing zone matching InnHud / PortHud spacing. */
+   120px gives a snug ~36px breathing zone matching InnHud / PortHud spacing. */
 .trade-hud__body {
     flex-grow: 1;
     flex-direction: row;
-    padding-top: 140px;
+    padding-top: 100px;
     padding-right: 40px;
     padding-bottom: 40px;
     padding-left: 40px;
@@ -57,10 +57,10 @@
     flex-direction: column;
     min-height: 0;
     background-color: rgb(22, 17, 10);
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
     border-top-color: rgba(230, 200, 120, 0.28);
     border-right-color: rgba(230, 200, 120, 0.28);
     border-bottom-color: rgba(230, 200, 120, 0.28);
@@ -72,11 +72,9 @@
     overflow: hidden;
 }
 
-/* Right panel — left margin creates the gap between BUY and SELL columns.
-   market.html used a 1px border-left; UI Toolkit doesn't share borders so
-   we use a left margin to visually separate the two panels. */
+/* Right panel — left margin creates the gap between BUY and SELL columns. */
 .trade-hud__panel--sell {
-    margin-left: 24px;
+    margin-left: 32px;
 }
 
 /* ─────────────────── Panel header (badge + title + count + search) ─────────────────── */
@@ -109,10 +107,10 @@
     border-top-right-radius: 4px;
     border-bottom-left-radius: 4px;
     border-bottom-right-radius: 4px;
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
     margin-right: 12px;
 }
 
@@ -205,10 +203,10 @@
     flex-direction: row;
     align-items: center;
     background-color: rgba(16, 12, 8, 0.65);
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
     border-top-color: rgba(230, 200, 120, 0.28);
     border-right-color: rgba(230, 200, 120, 0.28);
     border-bottom-color: rgba(230, 200, 120, 0.28);
@@ -221,7 +219,7 @@
     padding-right: 14px;
     padding-bottom: 10px;
     padding-left: 14px;
-    margin-bottom: 6px;
+    margin-bottom: 10px;                             /* was 6px — more breathing room between items */
 }
 
 .trade-hud__item:hover {
@@ -239,12 +237,12 @@
     width: 80px;
     height: 80px;
     flex-shrink: 0;
-    margin-right: 12px;
+    margin-right: 14px;
     background-color: rgba(255, 255, 255, 0.05);
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
     border-top-color: rgba(210, 190, 140, 0.22);
     border-right-color: rgba(210, 190, 140, 0.22);
     border-bottom-color: rgba(210, 190, 140, 0.22);
@@ -271,10 +269,10 @@
     -unity-font-style: bold;
     color: rgb(243, 196, 74);
     background-color: rgba(20, 15, 8, 0.92);
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
     border-top-color: rgba(243, 196, 74, 0.38);
     border-right-color: rgba(243, 196, 74, 0.38);
     border-bottom-color: rgba(243, 196, 74, 0.38);
