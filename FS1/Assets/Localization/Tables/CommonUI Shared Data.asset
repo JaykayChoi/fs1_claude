@@ -95,6 +95,30 @@ MonoBehaviour:
     m_Key: Loc_Trade_Title
     m_Metadata:
       m_Items: []
+  - m_Id: 6974241076404228
+    m_Key: Loc_Port_Building_Gov
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404229
+    m_Key: Loc_Port_Building_Trade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404230
+    m_Key: Loc_Port_Building_Inn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404231
+    m_Key: Loc_Port_Building_Harbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404232
+    m_Key: Loc_Port_Development
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404233
+    m_Key: Loc_Port_InvestRank
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

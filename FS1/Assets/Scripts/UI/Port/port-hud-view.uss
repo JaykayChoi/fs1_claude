@@ -43,7 +43,7 @@
     bottom: 0;
 }
 
-/* Main two-column grid: left city-card + right bld-grid.
+/* Main two-column grid: left city-card + right building-grid.
    TopBar occupies ~98px (res-row top:30 + 68px pill height); 140px gives
    a snug ~42px breathing zone matching Inn/Trade so navigating between
    the three HUDs does not produce a visual jump. */
@@ -253,14 +253,14 @@
 }
 
 /* ─────────────────── RIGHT: 2x2 building grid ─────────────────── */
-.port-hud__bld-grid {
+.port-hud__building-grid {
     flex-grow: 1;
     flex-direction: row;
     flex-wrap: wrap;
 }
 
 /* Each building tile — clickable Button. Reset default Unity chrome. */
-.port-hud__bld {
+.port-hud__building {
     width: 49%;
     height: 49%;
     background-color: rgb(21, 16, 10);
@@ -288,14 +288,14 @@
     justify-content: flex-start;
 }
 
-.port-hud__bld:hover {
+.port-hud__building:hover {
     border-top-color: rgba(255, 230, 150, 0.78);
     border-right-color: rgba(255, 230, 150, 0.78);
     border-bottom-color: rgba(255, 230, 150, 0.78);
     border-left-color: rgba(255, 230, 150, 0.78);
 }
 
-.port-hud__bld-scene {
+.port-hud__building-scene {
     flex-grow: 1;
     border-bottom-width: 1px;
     border-bottom-color: rgba(210, 190, 140, 0.16);
@@ -303,7 +303,7 @@
     justify-content: center;
 }
 
-.port-hud__bld-figure {
+.port-hud__building-figure {
     width: 60%;
     height: 60%;
     background-color: rgba(243, 196, 74, 0.10);
@@ -313,23 +313,23 @@
     border-bottom-right-radius: 8px;
 }
 
-.port-hud__bld-figure--gov {
+.port-hud__building-figure--gov {
     background-color: rgba(243, 196, 74, 0.10);
 }
 
-.port-hud__bld-figure--trade {
+.port-hud__building-figure--trade {
     background-color: rgba(123, 227, 158, 0.10);
 }
 
-.port-hud__bld-figure--inn {
+.port-hud__building-figure--inn {
     background-color: rgba(240, 160, 80, 0.10);
 }
 
-.port-hud__bld-figure--harbor {
+.port-hud__building-figure--harbor {
     background-color: rgba(111, 191, 194, 0.10);
 }
 
-.port-hud__bld-body {
+.port-hud__building-body {
     padding-top: 16px;
     padding-right: 22px;
     padding-bottom: 18px;
@@ -337,22 +337,23 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
-.port-hud__bld-row {
+.port-hud__building-row {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
 }
 
 /* Visible text: the building-tile headline on the right grid
- * (e.g. "총독부", "교역소", "여관", "출항소"). */
-.port-hud__bld-name {
+ * (e.g. "공관", "교역소", "여관", "출항소" — actual text comes from
+ * CommonUI localized strings set by PortHudView). */
+.port-hud__building-name {
     font-size: 32px;
     -unity-font-style: bold;
     color: rgb(242, 232, 208);
     -unity-text-align: middle-left;
 }
 
-.port-hud__bld-arrow {
+.port-hud__building-arrow {
     width: 36px;
     height: 36px;
     border-top-left-radius: 18px;
@@ -373,14 +374,6 @@
      * affordance on the right side of each tile header. */
     font-size: 30px;
     -unity-text-align: middle-center;
-}
-
-/* Visible text: the dimmed one-line hint under each building name
- * (e.g. "총독 면담 · 작위 수여 · 도시 투자"). */
-.port-hud__bld-hint {
-    font-size: 30px;
-    color: rgb(154, 142, 120);
-    margin-top: 10px;
 }
 
 /* ─────────────────── Investment rank — scrollable top-10 list ───────────────────

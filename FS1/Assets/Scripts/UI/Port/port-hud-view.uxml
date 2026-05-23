@@ -12,7 +12,7 @@
              see UI_TOOLKIT.md §2). -->
         <ui:VisualElement name="port-hud__bg" class="port-hud__bg" picking-mode="Ignore" />
 
-        <!-- Main two-column grid: city-card | bld-grid. -->
+        <!-- Main two-column grid: city-card | building-grid. -->
         <ui:VisualElement name="port-hud__main" class="port-hud__main">
 
             <!-- =================== LEFT: City info card =================== -->
@@ -40,7 +40,7 @@
 
                     <ui:VisualElement class="port-hud__stat">
                         <ui:VisualElement class="port-hud__stat-head">
-                            <ui:Label class="port-hud__stat-lbl" text="발전도" />
+                            <ui:Label name="port-hud__stat-lbl--development" class="port-hud__stat-lbl" text="" />
                             <ui:Label class="port-hud__stat-val port-hud__stat-val--gold" text="78 / 100" />
                         </ui:VisualElement>
                         <ui:VisualElement class="port-hud__dev-bar">
@@ -53,7 +53,7 @@
                          model is wired. Each row: rank number, investor name, share %. -->
                     <ui:VisualElement class="port-hud__stat port-hud__stat--rank">
                         <ui:VisualElement class="port-hud__stat-head">
-                            <ui:Label class="port-hud__stat-lbl" text="투자 순위" />
+                            <ui:Label name="port-hud__stat-lbl--rank" class="port-hud__stat-lbl" text="" />
                         </ui:VisualElement>
                         <!-- Placeholder rows: rank/name/share are static stand-ins until a
                              real investor model is wired. Do not run these through the
@@ -117,57 +117,53 @@
             </ui:VisualElement>
 
             <!-- =================== RIGHT: 2x2 building grid =================== -->
-            <ui:VisualElement name="port-hud__bld-grid" class="port-hud__bld-grid">
+            <ui:VisualElement name="port-hud__building-grid" class="port-hud__building-grid">
 
-                <ui:Button name="port-hud__bld--gov" class="port-hud__bld port-hud__bld--gov">
-                    <ui:VisualElement class="port-hud__bld-scene" picking-mode="Ignore">
-                        <ui:VisualElement class="port-hud__bld-figure port-hud__bld-figure--gov" picking-mode="Ignore" />
+                <ui:Button name="port-hud__building--gov" class="port-hud__building port-hud__building--gov">
+                    <ui:VisualElement class="port-hud__building-scene" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__building-figure port-hud__building-figure--gov" picking-mode="Ignore" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="port-hud__bld-body" picking-mode="Ignore">
-                        <ui:VisualElement class="port-hud__bld-row">
-                            <ui:Label class="port-hud__bld-name" text="총독부" />
-                            <ui:Label class="port-hud__bld-arrow" text="›" />
+                    <ui:VisualElement class="port-hud__building-body" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__building-row">
+                            <ui:Label name="port-hud__building-name--gov" class="port-hud__building-name" text="" />
+                            <ui:Label class="port-hud__building-arrow" text="›" />
                         </ui:VisualElement>
-                        <ui:Label class="port-hud__bld-hint" text="총독 면담 · 작위 수여 · 도시 투자" />
                     </ui:VisualElement>
                 </ui:Button>
 
-                <ui:Button name="port-hud__bld--trade" class="port-hud__bld port-hud__bld--trade">
-                    <ui:VisualElement class="port-hud__bld-scene" picking-mode="Ignore">
-                        <ui:VisualElement class="port-hud__bld-figure port-hud__bld-figure--trade" picking-mode="Ignore" />
+                <ui:Button name="port-hud__building--trade" class="port-hud__building port-hud__building--trade">
+                    <ui:VisualElement class="port-hud__building-scene" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__building-figure port-hud__building-figure--trade" picking-mode="Ignore" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="port-hud__bld-body" picking-mode="Ignore">
-                        <ui:VisualElement class="port-hud__bld-row">
-                            <ui:Label class="port-hud__bld-name" text="교역소" />
-                            <ui:Label class="port-hud__bld-arrow" text="›" />
+                    <ui:VisualElement class="port-hud__building-body" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__building-row">
+                            <ui:Label name="port-hud__building-name--trade" class="port-hud__building-name" text="" />
+                            <ui:Label class="port-hud__building-arrow" text="›" />
                         </ui:VisualElement>
-                        <ui:Label class="port-hud__bld-hint" text="상품 매매 · 시세 확인 · 6종 거래 중" />
                     </ui:VisualElement>
                 </ui:Button>
 
-                <ui:Button name="port-hud__bld--inn" class="port-hud__bld port-hud__bld--inn">
-                    <ui:VisualElement class="port-hud__bld-scene" picking-mode="Ignore">
-                        <ui:VisualElement class="port-hud__bld-figure port-hud__bld-figure--inn" picking-mode="Ignore" />
+                <ui:Button name="port-hud__building--inn" class="port-hud__building port-hud__building--inn">
+                    <ui:VisualElement class="port-hud__building-scene" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__building-figure port-hud__building-figure--inn" picking-mode="Ignore" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="port-hud__bld-body" picking-mode="Ignore">
-                        <ui:VisualElement class="port-hud__bld-row">
-                            <ui:Label class="port-hud__bld-name" text="여관" />
-                            <ui:Label class="port-hud__bld-arrow" text="›" />
+                    <ui:VisualElement class="port-hud__building-body" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__building-row">
+                            <ui:Label name="port-hud__building-name--inn" class="port-hud__building-name" text="" />
+                            <ui:Label class="port-hud__building-arrow" text="›" />
                         </ui:VisualElement>
-                        <ui:Label class="port-hud__bld-hint" text="동료 모집 · 정보 수집 · 휴식 (식음료)" />
                     </ui:VisualElement>
                 </ui:Button>
 
-                <ui:Button name="port-hud__bld--harbor" class="port-hud__bld port-hud__bld--harbor">
-                    <ui:VisualElement class="port-hud__bld-scene" picking-mode="Ignore">
-                        <ui:VisualElement class="port-hud__bld-figure port-hud__bld-figure--harbor" picking-mode="Ignore" />
+                <ui:Button name="port-hud__building--harbor" class="port-hud__building port-hud__building--harbor">
+                    <ui:VisualElement class="port-hud__building-scene" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__building-figure port-hud__building-figure--harbor" picking-mode="Ignore" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="port-hud__bld-body" picking-mode="Ignore">
-                        <ui:VisualElement class="port-hud__bld-row">
-                            <ui:Label class="port-hud__bld-name" text="출항소" />
-                            <ui:Label class="port-hud__bld-arrow" text="›" />
+                    <ui:VisualElement class="port-hud__building-body" picking-mode="Ignore">
+                        <ui:VisualElement class="port-hud__building-row">
+                            <ui:Label name="port-hud__building-name--harbor" class="port-hud__building-name" text="" />
+                            <ui:Label class="port-hud__building-arrow" text="›" />
                         </ui:VisualElement>
-                        <ui:Label class="port-hud__bld-hint" text="출항 · 보급 (물/식량) · 선원 충원" />
                     </ui:VisualElement>
                 </ui:Button>
 

@@ -98,6 +98,30 @@ MonoBehaviour:
     m_Localized: Trade
     m_Metadata:
       m_Items: []
+  - m_Id: 6974241076404228
+    m_Localized: Government Residence
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404229
+    m_Localized: Trade Post
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404230
+    m_Localized: Inn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404231
+    m_Localized: Harbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404232
+    m_Localized: Development
+    m_Metadata:
+      m_Items: []
+  - m_Id: 6974241076404233
+    m_Localized: Investor Ranking
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
