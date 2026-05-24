@@ -1,4 +1,5 @@
 using UnityEngine.UIElements;
+using FS1.Core.UI;
 using FS1.Factories;
 using FS1.ViewModels.Chat;
 using FS1.Views.Chat;
@@ -20,8 +21,8 @@ namespace FS1.Views.Main.Sections
         private const int MaxMessageLength = 20;
 
         private VisualElement chatBar;
-        private Label nickLabel;
-        private Label textLabel;
+        private StrokeFillLabel nickLabel;
+        private StrokeFillLabel textLabel;
 
         public ChatSection(
             VisualElement root,
@@ -49,8 +50,8 @@ namespace FS1.Views.Main.Sections
         private void QueryElements()
         {
             chatBar = root.Q<VisualElement>("main-hud__chat-bar");
-            nickLabel = root.Q<Label>("main-hud__chat-bar-nick");
-            textLabel = root.Q<Label>("main-hud__chat-bar-text");
+            nickLabel = root.Q<StrokeFillLabel>("main-hud__chat-bar-nick");
+            textLabel = root.Q<StrokeFillLabel>("main-hud__chat-bar-text");
         }
 
         /// <summary>

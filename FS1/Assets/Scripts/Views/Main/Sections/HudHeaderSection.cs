@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
+using FS1.Core.UI;
 using FS1.ViewModels.Main;
 
 namespace FS1.Views.Main.Sections
@@ -10,11 +11,11 @@ namespace FS1.Views.Main.Sections
         private const string LocTable = "CommonUI";
 
         private Label avatarInitial;
-        private Label profileName;
+        private StrokeFillLabel profileName;
         private VisualElement xpFill;
 
-        private Label questGoal;
-        private Label questSub;
+        private StrokeFillLabel questGoal;
+        private StrokeFillLabel questSub;
 
         private Button unfoldButton;
         private Button eventButton;
@@ -23,13 +24,13 @@ namespace FS1.Views.Main.Sections
         private Button extraMenuButton;
 
         private VisualElement expandRow;
-        private Label unfoldLabel;
-        private Label companionLabel;
-        private Label skillLabel;
-        private Label eventLabel;
-        private Label mailLabel;
-        private Label invenLabel;
-        private Label menuLabel;
+        private StrokeFillLabel unfoldLabel;
+        private StrokeFillLabel companionLabel;
+        private StrokeFillLabel skillLabel;
+        private StrokeFillLabel eventLabel;
+        private StrokeFillLabel mailLabel;
+        private StrokeFillLabel invenLabel;
+        private StrokeFillLabel menuLabel;
 
         public HudHeaderSection(VisualElement root, MainViewModel viewModel)
             : base(root, viewModel)
@@ -58,11 +59,11 @@ namespace FS1.Views.Main.Sections
         private void QueryElements()
         {
             avatarInitial = root.Q<Label>("main-hud__avatar-initial");
-            profileName = root.Q<Label>("main-hud__profile-name");
+            profileName = root.Q<StrokeFillLabel>("main-hud__profile-name");
             xpFill = root.Q<VisualElement>("main-hud__xp-fill");
 
-            questGoal = root.Q<Label>("main-hud__quest-goal");
-            questSub = root.Q<Label>("main-hud__quest-sub");
+            questGoal = root.Q<StrokeFillLabel>("main-hud__quest-goal");
+            questSub = root.Q<StrokeFillLabel>("main-hud__quest-sub");
 
             unfoldButton = root.Q<Button>("main-hud__unfold-button");
             eventButton = root.Q<Button>("main-hud__event-button");
@@ -71,13 +72,13 @@ namespace FS1.Views.Main.Sections
             extraMenuButton = root.Q<Button>("main-hud__extra-menu-button");
 
             expandRow = root.Q<VisualElement>("main-hud__expand-row");
-            unfoldLabel = root.Q<Label>("main-hud__unfold-label");
-            companionLabel = root.Q<Label>("main-hud__companion-label");
-            skillLabel = root.Q<Label>("main-hud__skill-label");
-            eventLabel = root.Q<Label>("main-hud__event-label");
-            mailLabel = root.Q<Label>("main-hud__mail-label");
-            invenLabel = root.Q<Label>("main-hud__inven-label");
-            menuLabel = root.Q<Label>("main-hud__menu-label");
+            unfoldLabel = root.Q<StrokeFillLabel>("main-hud__unfold-label");
+            companionLabel = root.Q<StrokeFillLabel>("main-hud__companion-label");
+            skillLabel = root.Q<StrokeFillLabel>("main-hud__skill-label");
+            eventLabel = root.Q<StrokeFillLabel>("main-hud__event-label");
+            mailLabel = root.Q<StrokeFillLabel>("main-hud__mail-label");
+            invenLabel = root.Q<StrokeFillLabel>("main-hud__inven-label");
+            menuLabel = root.Q<StrokeFillLabel>("main-hud__menu-label");
         }
 
         private void BindEvents()
@@ -129,7 +130,7 @@ namespace FS1.Views.Main.Sections
             SetLabel(menuLabel, "Loc_Top_Menu");
         }
 
-        private static void SetLabel(Label label, string key)
+        private static void SetLabel(StrokeFillLabel label, string key)
         {
             if (label == null) return;
             label.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);

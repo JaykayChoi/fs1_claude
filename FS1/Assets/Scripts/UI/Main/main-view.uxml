@@ -4,91 +4,87 @@
 
     <ui:VisualElement name="main-hud" class="main-hud screen" picking-mode="Ignore">
 
-        <!-- Profile: parchment card (left-top) — avatar + name + lv-row + xp bar -->
+        <!-- Profile: floating outlined (left-top) — avatar + badge + name + xp bar "below" style per main5.html -->
         <ui:VisualElement name="main-hud__profile" class="main-hud__profile ui-block">
-            <ui:VisualElement class="main-hud__avatar" picking-mode="Ignore">
-                <ui:Label name="main-hud__avatar-initial" class="main-hud__avatar-initial" text="C" picking-mode="Ignore" />
+            <!-- Avatar (no badge — Lv shown in xp bar row) -->
+            <ui:VisualElement class="main-hud__avatar-wrap" picking-mode="Ignore">
+                <ui:VisualElement class="main-hud__avatar" picking-mode="Ignore">
+                    <ui:Label name="main-hud__avatar-initial" class="main-hud__avatar-initial" text="C" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
+            <!-- Meta column: name + xp "below" bar -->
             <ui:VisualElement class="main-hud__profile-meta" picking-mode="Ignore">
-                <ui:Label name="main-hud__profile-name" class="main-hud__profile-name" text="Captain" picking-mode="Ignore" />
-                <ui:VisualElement class="main-hud__profile-lv-row" picking-mode="Ignore">
-                    <ui:Label class="main-hud__profile-lv-badge" text="Lv.1" picking-mode="Ignore" />
-                    <ui:Label class="main-hud__profile-xp-text" text="0 / 100 XP" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__profile-name" class="main-hud__profile-name" text="Captain" />
+                <!-- XP "below" style: Lv + bar row, then xp text right-aligned below -->
+                <ui:VisualElement class="main-hud__xp-row" picking-mode="Ignore">
+                    <FS1.Core.UI.StrokeFillLabel class="main-hud__xp-lv" text="Lv 1" />
+                    <ui:VisualElement class="main-hud__xp-bar" picking-mode="Ignore">
+                        <ui:VisualElement name="main-hud__xp-fill" class="main-hud__xp-fill" picking-mode="Ignore" />
+                    </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement class="main-hud__xp-bar" picking-mode="Ignore">
-                    <ui:VisualElement name="main-hud__xp-fill" class="main-hud__xp-fill" picking-mode="Ignore" />
-                </ui:VisualElement>
+                <FS1.Core.UI.StrokeFillLabel class="main-hud__profile-xp-text" text="0 / 100" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Quest: parchment card (below profile) -->
+        <!-- Quest: floating outlined (below profile) -->
         <ui:VisualElement name="main-hud__quest" class="main-hud__quest ui-block">
             <ui:VisualElement class="main-hud__quest-title-row" picking-mode="Ignore">
                 <ui:VisualElement class="main-hud__quest-dot" picking-mode="Ignore" />
-                <ui:Label class="main-hud__quest-title" text="Main Quest" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel class="main-hud__quest-title" text="MAIN QUEST" />
             </ui:VisualElement>
             <ui:VisualElement class="main-hud__quest-divider" picking-mode="Ignore" />
-            <ui:Label name="main-hud__quest-goal" class="main-hud__quest-goal" text="&#x2014; 퀘스트를 수락하세요." picking-mode="Ignore" />
-            <ui:Label name="main-hud__quest-sub" class="main-hud__quest-sub" text="" picking-mode="Ignore" />
+            <FS1.Core.UI.StrokeFillLabel name="main-hud__quest-goal" class="main-hud__quest-goal" text="퀘스트를 수락하세요" />
+            <FS1.Core.UI.StrokeFillLabel name="main-hud__quest-sub" class="main-hud__quest-sub" text="" />
             <ui:VisualElement class="main-hud__quest-progress-row" picking-mode="Ignore">
                 <ui:VisualElement class="main-hud__quest-progress-track" picking-mode="Ignore">
                     <ui:VisualElement class="main-hud__quest-progress-fill" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:Label class="main-hud__quest-progress-ratio" text="0/1" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel class="main-hud__quest-progress-ratio" text="0/1" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Chat: collapsed bar (bottom-left, bare style). Clicking opens
-             the full chat popup via the injected popup factory. The root element
-             keeps default picking-mode to receive click events; children
-             are Ignore so clicks propagate upward. -->
+        <!-- Chat: collapsed bar (bottom-left). Clicking opens ChatPopupView. -->
         <ui:VisualElement name="main-hud__chat-bar" class="main-hud__chat-bar">
             <ui:VisualElement name="main-hud__chat-bar-icon" class="main-hud__chat-bar-icon" picking-mode="Ignore" />
             <ui:VisualElement name="main-hud__chat-bar-msg" class="main-hud__chat-bar-msg" picking-mode="Ignore">
-                <ui:Label name="main-hud__chat-bar-nick" class="main-hud__chat-bar-nick" picking-mode="Ignore" />
-                <ui:Label name="main-hud__chat-bar-text" class="main-hud__chat-bar-text" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__chat-bar-nick" class="main-hud__chat-bar-nick" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__chat-bar-text" class="main-hud__chat-bar-text" />
             </ui:VisualElement>
         </ui:VisualElement>
 
         <!-- Top-right: icon buttons (transparent, PNG icons) -->
-        <!-- Visual order left→right: 더보기, [동료, 스킬 when expanded], 이벤트, 우편, 창고, 메뉴 -->
         <ui:VisualElement name="main-hud__top-right" class="main-hud__top-right" picking-mode="Ignore">
-            <!-- expand-wrap: 더보기 (leftmost) + expand-row to its right -->
             <ui:VisualElement class="main-hud__expand-wrap" picking-mode="Ignore">
                 <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                     <ui:Button name="main-hud__unfold-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
-                    <ui:Label name="main-hud__unfold-label" class="main-hud__btn-label" picking-mode="Ignore" />
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__unfold-label" class="main-hud__btn-label" />
                 </ui:VisualElement>
                 <ui:VisualElement name="main-hud__expand-row" class="main-hud__expand-row hidden" picking-mode="Ignore">
                     <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                         <ui:Button class="main-hud__circle-btn main-hud__circle-btn--md" />
-                        <ui:Label name="main-hud__companion-label" class="main-hud__btn-label" picking-mode="Ignore" />
+                        <FS1.Core.UI.StrokeFillLabel name="main-hud__companion-label" class="main-hud__btn-label" />
                     </ui:VisualElement>
                     <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                         <ui:Button class="main-hud__circle-btn main-hud__circle-btn--md" />
-                        <ui:Label name="main-hud__skill-label" class="main-hud__btn-label" picking-mode="Ignore" />
+                        <FS1.Core.UI.StrokeFillLabel name="main-hud__skill-label" class="main-hud__btn-label" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
-            <!-- 이벤트 -->
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                 <ui:Button name="main-hud__event-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
-                <ui:Label name="main-hud__event-label" class="main-hud__btn-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__event-label" class="main-hud__btn-label" />
             </ui:VisualElement>
-            <!-- 우편 -->
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                 <ui:Button name="main-hud__mail-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
-                <ui:Label name="main-hud__mail-label" class="main-hud__btn-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__mail-label" class="main-hud__btn-label" />
             </ui:VisualElement>
-            <!-- 창고 -->
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                 <ui:Button name="main-hud__inven-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
-                <ui:Label name="main-hud__inven-label" class="main-hud__btn-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__inven-label" class="main-hud__btn-label" />
             </ui:VisualElement>
-            <!-- 메뉴 (largest, rightmost) -->
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
                 <ui:Button name="main-hud__extra-menu-button" class="main-hud__circle-btn main-hud__circle-btn--lg" />
-                <ui:Label name="main-hud__menu-label" class="main-hud__btn-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__menu-label" class="main-hud__btn-label" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -96,27 +92,27 @@
         <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns">
             <ui:VisualElement name="main-hud__harvest-all-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__harvest-all-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
-                <ui:Label name="main-hud__harvest-all-label" class="main-hud__medal-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__harvest-all-label" class="main-hud__medal-label" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__construct-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__construct-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <ui:Label name="main-hud__construct-label" class="main-hud__medal-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__construct-label" class="main-hud__medal-label" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__ocean-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <ui:Label name="main-hud__ocean-label" class="main-hud__medal-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__ocean-label" class="main-hud__medal-label" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__cur-pos-col" class="main-hud__medal-col hidden">
                 <ui:Button name="main-hud__cur-pos-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
-                <ui:Label name="main-hud__cur-pos-label" class="main-hud__medal-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__cur-pos-label" class="main-hud__medal-label" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__port-list-col" class="main-hud__medal-col hidden">
                 <ui:Button name="main-hud__port-list-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <ui:Label name="main-hud__port-list-label" class="main-hud__medal-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__port-list-label" class="main-hud__medal-label" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__homestead-col" class="main-hud__medal-col hidden">
                 <ui:Button name="main-hud__homestead-button" class="main-hud__medal-btn main-hud__medal-btn--lg main-hud__homestead-btn" />
-                <ui:Label name="main-hud__homestead-label" class="main-hud__medal-label" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__homestead-label" class="main-hud__medal-label" />
             </ui:VisualElement>
         </ui:VisualElement>
 

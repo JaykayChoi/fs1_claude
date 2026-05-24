@@ -2,6 +2,7 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using FS1.Core.Navigation;
+using FS1.Core.UI;
 using FS1.Models.Application;
 using FS1.ViewModels.Main;
 
@@ -26,12 +27,12 @@ namespace FS1.Views.Main.Sections
         private VisualElement homesteadCol;
         private VisualElement portListCol;
         private VisualElement curPosCol;
-        private Label harvestAllLabel;
-        private Label constructLabel;
-        private Label oceanLabel;
-        private Label homesteadLabel;
-        private Label portListLabel;
-        private Label curPosLabel;
+        private StrokeFillLabel harvestAllLabel;
+        private StrokeFillLabel constructLabel;
+        private StrokeFillLabel oceanLabel;
+        private StrokeFillLabel homesteadLabel;
+        private StrokeFillLabel portListLabel;
+        private StrokeFillLabel curPosLabel;
 
         public NavButtonsSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene, IBottomTrayService bottomTrayService, ICameraFollowService cameraFollowService)
             : base(root, viewModel)
@@ -74,12 +75,12 @@ namespace FS1.Views.Main.Sections
             homesteadCol = root.Q<VisualElement>("main-hud__homestead-col");
             portListCol = root.Q<VisualElement>("main-hud__port-list-col");
             curPosCol = root.Q<VisualElement>("main-hud__cur-pos-col");
-            harvestAllLabel = root.Q<Label>("main-hud__harvest-all-label");
-            constructLabel = root.Q<Label>("main-hud__construct-label");
-            oceanLabel = root.Q<Label>("main-hud__ocean-label");
-            homesteadLabel = root.Q<Label>("main-hud__homestead-label");
-            portListLabel = root.Q<Label>("main-hud__port-list-label");
-            curPosLabel = root.Q<Label>("main-hud__cur-pos-label");
+            harvestAllLabel = root.Q<StrokeFillLabel>("main-hud__harvest-all-label");
+            constructLabel = root.Q<StrokeFillLabel>("main-hud__construct-label");
+            oceanLabel = root.Q<StrokeFillLabel>("main-hud__ocean-label");
+            homesteadLabel = root.Q<StrokeFillLabel>("main-hud__homestead-label");
+            portListLabel = root.Q<StrokeFillLabel>("main-hud__port-list-label");
+            curPosLabel = root.Q<StrokeFillLabel>("main-hud__cur-pos-label");
         }
 
         private void BindEvents()
@@ -136,7 +137,7 @@ namespace FS1.Views.Main.Sections
             SetLabel(curPosLabel, "Loc_Nav_CurPos");
         }
 
-        private static void SetLabel(Label label, string key)
+        private static void SetLabel(StrokeFillLabel label, string key)
         {
             if (label == null) return;
             label.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);

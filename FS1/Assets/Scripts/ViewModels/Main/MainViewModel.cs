@@ -22,7 +22,7 @@ namespace FS1.ViewModels.Main
         public ReactiveProperty<bool> IsMenuOpen { get; } = new ReactiveProperty<bool>(false);
         public ReactiveProperty<string> PlayerName { get; } = new ReactiveProperty<string>("Captain");
         public ReactiveProperty<float> XpProgress { get; } = new ReactiveProperty<float>(0f);
-        public ReactiveProperty<string> QuestGoal { get; } = new ReactiveProperty<string>("— 퀘스트를 수락하세요.");
+        public ReactiveProperty<string> QuestGoal { get; } = new ReactiveProperty<string>("퀘스트를 수락하세요.");
         public ReactiveProperty<string> QuestSub { get; } = new ReactiveProperty<string>("");
 
         public IReadOnlyReactiveProperty<bool> IsBottomTrayOpen => bottomTrayState.IsOpen;
