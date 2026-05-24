@@ -317,12 +317,12 @@ namespace FS1.Core.DI
             // Chat popup + settings popup — no ViewModelFactory needed
             // (singleton VM, no per-open context argument).
             builder.Register<FS1.ViewModels.Chat.ChatPopupViewModel>(Lifetime.Singleton);
-            builder.Register<ChatPopupFactory>(Lifetime.Singleton);
+            builder.Register<PopupFactory<FS1.Views.Chat.ChatPopupView>>(Lifetime.Singleton);
             if (chatPopupViewPrefab != null)
             {
                 builder.RegisterInstance(chatPopupViewPrefab);
             }
-            builder.Register<ChatSettingsPopupFactory>(Lifetime.Singleton);
+            builder.Register<PopupFactory<FS1.Views.Chat.ChatSettingsPopupView>>(Lifetime.Singleton);
             if (chatSettingsPopupViewPrefab != null)
             {
                 builder.RegisterInstance(chatSettingsPopupViewPrefab);

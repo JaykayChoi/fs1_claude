@@ -39,7 +39,7 @@
         </ui:VisualElement>
 
         <!-- Chat: collapsed bar (bottom-left, bare style). Clicking opens
-             the full chat popup via ChatPopupFactory. The root element
+             the full chat popup via the injected popup factory. The root element
              keeps default picking-mode to receive click events; children
              are Ignore so clicks propagate upward. -->
         <ui:VisualElement name="main-hud__chat-bar" class="main-hud__chat-bar">

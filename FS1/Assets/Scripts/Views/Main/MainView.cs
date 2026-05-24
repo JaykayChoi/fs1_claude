@@ -13,6 +13,7 @@ using FS1.Game.World.Homestead;
 using FS1.Models.Application;
 using FS1.ViewModels.Chat;
 using FS1.ViewModels.Main;
+using FS1.Views.Chat;
 using FS1.Views.Main.Sections;
 using VContainer;
 
@@ -36,7 +37,7 @@ namespace FS1.Views.Main
         private IPortNavigationService portNavigationService;
         private ICameraFollowService cameraFollowService;
         private IReadOnlyHudThemeState themeState;
-        private ChatPopupFactory chatPopupFactory;
+        private PopupFactory<ChatPopupView> chatPopupFactory;
         private ChatPopupViewModel chatPopupViewModel;
 
         private const string LightThemeClass = "main-hud--light";
@@ -49,7 +50,7 @@ namespace FS1.Views.Main
         private BottomTraySection bottomTray;
 
         [Inject]
-        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService, ICameraFollowService cameraFollowService, IReadOnlyHudThemeState themeState, ChatPopupFactory chatPopupFactory, ChatPopupViewModel chatPopupViewModel)
+        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService, ICameraFollowService cameraFollowService, IReadOnlyHudThemeState themeState, PopupFactory<ChatPopupView> chatPopupFactory, ChatPopupViewModel chatPopupViewModel)
         {
             this.viewModel = viewModel;
             this.popupManager = popupManager;

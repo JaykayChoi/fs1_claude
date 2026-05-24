@@ -94,6 +94,11 @@ Factory-created ViewModels that are not registered in VContainer must be dispose
 
 Popup prefabs are registered as **assets** on `ProjectLifetimeScope` via `RegisterInstance(prefab)`. Factories decide when to instantiate. Never instantiate a popup with `Object.Instantiate(prefab)` from a View.
 
+### Popup Factory pattern
+
+- **Parameterless popups**: Use `PopupFactory<TView>` (`Factories/PopupFactory.cs`). No dedicated factory class needed — just register `PopupFactory<MyPopupView>` as singleton in DI and inject it.
+- **Parameterized popups** (Open takes arguments): Create a dedicated `XxxPopupFactory` class with the custom `Open(...)` signature (e.g. `ProductionPopupFactory`, `PortPopupFactory`).
+
 USS: `.popup__backdrop` MUST use `position: absolute; left/right/top/bottom: 0;`.
 
 ## USS Color Tokens

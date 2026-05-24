@@ -19,7 +19,7 @@ namespace FS1.Views.Chat
     public sealed class ChatPopupView : PopupViewBase
     {
         private ChatPopupViewModel viewModel;
-        private ChatSettingsPopupFactory settingsFactory;
+        private PopupFactory<ChatSettingsPopupView> settingsFactory;
 
         // Sidebar elements
         private Label brandLabel;
@@ -60,7 +60,7 @@ namespace FS1.Views.Chat
         [Inject]
         public void Construct(
             ChatPopupViewModel viewModel,
-            ChatSettingsPopupFactory settingsFactory)
+            PopupFactory<ChatSettingsPopupView> settingsFactory)
         {
             this.viewModel = viewModel;
             this.settingsFactory = settingsFactory;

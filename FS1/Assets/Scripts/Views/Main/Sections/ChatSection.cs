@@ -1,6 +1,7 @@
 using UnityEngine.UIElements;
 using FS1.Factories;
 using FS1.ViewModels.Chat;
+using FS1.Views.Chat;
 using FS1.ViewModels.Main;
 
 namespace FS1.Views.Main.Sections
@@ -13,7 +14,7 @@ namespace FS1.Views.Main.Sections
     /// </summary>
     public sealed class ChatSection : MainViewSection
     {
-        private readonly ChatPopupFactory chatPopupFactory;
+        private readonly PopupFactory<ChatPopupView> chatPopupFactory;
         private readonly ChatPopupViewModel chatViewModel;
 
         private const int MaxMessageLength = 20;
@@ -25,7 +26,7 @@ namespace FS1.Views.Main.Sections
         public ChatSection(
             VisualElement root,
             MainViewModel viewModel,
-            ChatPopupFactory chatPopupFactory,
+            PopupFactory<ChatPopupView> chatPopupFactory,
             ChatPopupViewModel chatViewModel)
             : base(root, viewModel)
         {

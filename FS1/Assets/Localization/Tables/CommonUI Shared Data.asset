@@ -119,6 +119,42 @@ MonoBehaviour:
     m_Key: Loc_Port_InvestRank
     m_Metadata:
       m_Items: []
+  - m_Id: 10194914156163072
+    m_Key: Loc_Chat_World
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466240
+    m_Key: Loc_Chat_System
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466241
+    m_Key: Loc_Chat_Whisper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466242
+    m_Key: Loc_Chat_Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466243
+    m_Key: Loc_Chat_InputPlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466244
+    m_Key: Loc_Chat_Send
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466245
+    m_Key: Loc_Chat_AddPartnerPlaceholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466246
+    m_Key: Loc_Chat_Add
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466247
+    m_Key: Loc_Chat_PartnerListLabel
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
