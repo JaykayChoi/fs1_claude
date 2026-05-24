@@ -371,13 +371,6 @@ namespace FS1.Core.DI
                 .As<IHudOverlayState>()
                 .AsSelf();
 
-            // Per-scene HUD palette. Default = Dark (Ocean, overlays).
-            // HomesteadLifetimeScope flips to Light at build time.
-            builder.Register<HudThemeState>(Lifetime.Singleton)
-                .As<IReadOnlyHudThemeState>()
-                .As<IHudThemeState>()
-                .AsSelf();
-
             // PortHud state + service. PortHudService resolves PortHudView
             // lazily via IObjectResolver at Open() time, breaking the apparent
             // Service←View cycle without a View→Service Bind callback. This
