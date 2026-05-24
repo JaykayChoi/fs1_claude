@@ -61,6 +61,37 @@ cropped = img.crop((x0, y0, x1, y1))
 
 ### DO NOT use `img.getbbox()` alone — it catches semi-transparent artifacts and gives a bbox that's nearly the full image size.
 
+### Centering non-square content on a square canvas (icons)
+
+When producing a square icon (e.g. 256×256) from a cropped image whose width and height differ, the longer axis determines the scale. The shorter axis gets equal padding on both sides.
+
+**Rules:**
+1. Scale the cropped image so the **longer side fills the canvas** (with optional breathing room, e.g. 92%).
+2. The **shorter side** is centered — padding on both sides of that axis must be equal.
+3. The **longer side** has minimal or zero padding.
+
+For example, a cropped image that is wider than tall (916×756):
+- Width is the longer axis → scale width to fill (or near-fill) the canvas.
+- Height is shorter → center vertically with equal top/bottom padding.
+- Left/right padding is zero or minimal.
+
+```python
+cw, ch = cropped.size
+target = 256
+
+# Scale by the LONGER axis so it fills the canvas edge-to-edge
+scale = target / max(cw, ch)
+new_w = int(cw * scale)
+new_h = int(ch * scale)
+resized = cropped.resize((new_w, new_h), Image.LANCZOS)
+
+# Center on transparent square canvas — the shorter axis gets equal padding
+canvas = Image.new('RGBA', (target, target), (0, 0, 0, 0))
+paste_x = (target - new_w) // 2
+paste_y = (target - new_h) // 2
+canvas.paste(resized, (paste_x, paste_y), resized)
+```
+
 ## 3. Resizing to Tile Grid
 
 Sprites must fit the tile grid: PPU=64, so 1 tile = 64px.

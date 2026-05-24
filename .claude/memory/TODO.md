@@ -221,6 +221,11 @@ Walking-skeleton functionality is complete. Below covers infrastructure HA, obse
 
 Items deliberately deferred because they depend on a feature or restore cycle that has not yet landed. Each entry names the **trigger**: when that trigger fires, land the deferred item together with the trigger work.
 
+### When the same persistent HUD must look different per scene
+
+- **Trigger: a design requirement arrives where the same UI element (MainView, TopBar, etc.) needs distinct visual styling per scene (e.g. bright parchment palette in Homestead vs dark palette in Ocean), or day/night cycle changes the HUD color scheme.**
+  - **Restore the HudThemeState light/dark theme system.** The full architecture (enum, interfaces, DI wiring, USS class names, token override values, step-by-step restoration guide) is documented in `.claude/memory/UI_THEME_GUIDE.md`. Read that guide before implementing — it covers the complete system that was removed and why.
+
 ### When dormant lobbyd callers come back online
 
 Walking-skeleton progress switched off some lobbyd callers (GM / profile / guild systems) by wrapping them in `/* */` because of missing dependencies. Bring these back in the same commit cycle as the original caller restore.

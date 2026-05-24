@@ -108,11 +108,23 @@ Game UI color tokens (`--ink`, `--gold`, `--divider`, etc.) are defined in `UI/C
 ### Rules
 
 - **Always use `var(--token)`** in USS instead of hardcoding hex/rgba values. `common.uss` `:root` is the single source of truth.
-- **MainView overrides** some tokens on `.main-hud` (e.g. `--ink` for pure white) and `.main-hud--light` (light theme). These overrides cascade only within the MainView UIDocument.
+- **MainView overrides** some tokens on `.main-hud` (e.g. `--ink` for pure white, brighter `--ink-dim`). These overrides cascade only within the MainView UIDocument.
 - **Popups and separate UIDocuments** inherit the `common.uss` `:root` defaults automatically. Do not redeclare tokens in popup USS files.
 - **Non-modal popups** (e.g. chat popup) that always use the dark palette need no theme handling — the `:root` defaults are already dark.
 - When adding a new color, add it to `common.uss` `:root` first. Only add a per-feature USS variable if the color is truly local to one component.
 - **Every UXML must include `common.uss`** as its first `<ui:Style>`: `<ui:Style src="../Common/common.uss" />`. Without this, `var()` references to shared tokens resolve to default/black and text becomes invisible.
+
+## Text Outline (Unity 6)
+
+USS properties for text floating over game backgrounds without card/panel behind it:
+
+```uss
+-unity-text-outline-width: 4px;
+-unity-text-outline-color: #1a0e04;
+text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+```
+
+Tiers: **Heavy (3-4px)** for primary HUD text, **Medium (2px)** for secondary labels, **Light (1-1.5px)** for chat. Omit for text on solid backgrounds. Always pair with `text-shadow`. Outline width must be less than font asset's SDF atlas padding in texels — if 4px clips, fall back to 3px.
 
 ## Back-button priority (in `MainView.Update`)
 
