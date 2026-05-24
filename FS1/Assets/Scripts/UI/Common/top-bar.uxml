@@ -4,35 +4,25 @@
 
     <ui:VisualElement name="top-bar" class="top-bar screen" picking-mode="Ignore">
         <ui:VisualElement name="top-bar__res-row" class="top-bar__res-row">
-            <!-- Each pill carries a stable `name=` so TopBarView can toggle
-                 the `.hidden` class per HudCurrencySet flag without depending
-                 on child positions. -->
             <ui:VisualElement name="top-bar__pill--gold" class="top-bar__res-pill">
                 <ui:VisualElement name="top-bar__res-ico--gold" class="top-bar__res-ico" picking-mode="Ignore" />
-                <ui:Label name="top-bar__gold-label" class="top-bar__res-val" text="0" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__gold-label" class="top-bar__res-val" text="0" />
             </ui:VisualElement>
             <ui:VisualElement name="top-bar__pill--gem" class="top-bar__res-pill">
                 <ui:VisualElement name="top-bar__res-ico--diamond" class="top-bar__res-ico" picking-mode="Ignore" />
-                <ui:Label name="top-bar__gem-label" class="top-bar__res-val" text="0" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__gem-label" class="top-bar__res-val" text="0" />
             </ui:VisualElement>
             <ui:VisualElement name="top-bar__pill--labor" class="top-bar__res-pill">
                 <ui:VisualElement name="top-bar__res-ico--pop" class="top-bar__res-ico" picking-mode="Ignore" />
-                <ui:Label name="top-bar__labor-label" class="top-bar__res-val" text="0/0" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__labor-label" class="top-bar__res-val" text="0/0" />
             </ui:VisualElement>
-            <!-- 4th pill: static provisions placeholder. Not bound to TopBarViewModel
-                 because no VM field exists yet — the slot is reserved to match the
-                 main3.html 4-pill layout. Replace the static label and add a binding
-                 when the provisions/housing resource ships in the data layer. -->
             <ui:VisualElement name="top-bar__pill--provisions" class="top-bar__res-pill">
                 <ui:VisualElement name="top-bar__res-ico--bread" class="top-bar__res-ico" picking-mode="Ignore" />
-                <ui:Label name="top-bar__provisions-label" class="top-bar__res-val" text="450/600" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__provisions-label" class="top-bar__res-val" text="450/600" />
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Port-HUD overlay: center port-name + right close button. Hidden by
-             default (display:none in USS); toggled by TopBarView in response to
-             IReadOnlyHudOverlayState.IsActive. Only appears while an overlay
-             HUD (Port/Inn/Trade) is the active top entry. -->
+        <!-- Port-HUD overlay: center port-name + right close button. -->
         <ui:VisualElement name="top-bar__port-center" class="top-bar__port-center" picking-mode="Ignore">
             <ui:VisualElement name="top-bar__port-flag" class="top-bar__port-flag" picking-mode="Ignore" />
             <ui:Label name="top-bar__title" class="top-bar__title" text="" picking-mode="Ignore" />

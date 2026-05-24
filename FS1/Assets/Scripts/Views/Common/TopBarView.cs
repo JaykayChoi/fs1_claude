@@ -1,3 +1,4 @@
+using FS1.Core.UI;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Game.World.Coords;
@@ -22,17 +23,15 @@ namespace FS1.Views.Common
         private const string PortCenterShowClass = "top-bar__port-center--show";
         private const string PortCloseRowShowClass = "top-bar__port-close-row--show";
         private const string HiddenClass = "hidden";
-        private const string LightThemeClass = "top-bar--light";
 
         private TopBarViewModel viewModel;
         private IReadOnlyHudOverlayState overlayState;
         private IHudOverlayState overlay;
-        private IReadOnlyHudThemeState themeState;
 
         private VisualElement topBarRoot;
-        private Label goldLabel;
-        private Label gemLabel;
-        private Label laborLabel;
+        private StrokeFillLabel goldLabel;
+        private StrokeFillLabel gemLabel;
+        private StrokeFillLabel laborLabel;
 
         private VisualElement portCenter;
         private VisualElement portCloseRow;
@@ -57,13 +56,11 @@ namespace FS1.Views.Common
         public void Construct(
             TopBarViewModel viewModel,
             IReadOnlyHudOverlayState overlayState,
-            IHudOverlayState overlay,
-            IReadOnlyHudThemeState themeState)
+            IHudOverlayState overlay)
         {
             this.viewModel = viewModel;
             this.overlayState = overlayState;
             this.overlay = overlay;
-            this.themeState = themeState;
         }
 
         private void Start()
@@ -72,9 +69,9 @@ namespace FS1.Views.Common
             FacilityClickHandler.RegisterUIDocument(doc);
             var root = doc.rootVisualElement;
             topBarRoot = root.Q<VisualElement>("top-bar");
-            goldLabel = root.Q<Label>("top-bar__gold-label");
-            gemLabel = root.Q<Label>("top-bar__gem-label");
-            laborLabel = root.Q<Label>("top-bar__labor-label");
+            goldLabel = root.Q<StrokeFillLabel>("top-bar__gold-label");
+            gemLabel = root.Q<StrokeFillLabel>("top-bar__gem-label");
+            laborLabel = root.Q<StrokeFillLabel>("top-bar__labor-label");
 
             portCenter = root.Q<VisualElement>("top-bar__port-center");
             portCloseRow = root.Q<VisualElement>("top-bar__port-close-row");
@@ -109,17 +106,11 @@ namespace FS1.Views.Common
             overlayState.CurrentTitle.ValueChanged += OnOverlayTitleChanged;
             overlayState.CurrentCurrencies.ValueChanged += OnCurrenciesChanged;
 
-            if (themeState != null)
-            {
-                themeState.CurrentTheme.ValueChanged += OnThemeOrOverlayChanged;
-            }
-
             // Prime in case the persistent HUD is ever rebuilt while an
             // overlay is already active.
             OnOverlayActiveChanged(overlayState.IsActive.Value);
             OnOverlayTitleChanged(overlayState.CurrentTitle.Value);
             OnCurrenciesChanged(overlayState.CurrentCurrencies.Value);
-            RefreshThemeClass();
 
             if (portCloseButton != null)
             {
@@ -143,11 +134,6 @@ namespace FS1.Views.Common
                 overlayState.IsActive.ValueChanged -= OnOverlayActiveChanged;
                 overlayState.CurrentTitle.ValueChanged -= OnOverlayTitleChanged;
                 overlayState.CurrentCurrencies.ValueChanged -= OnCurrenciesChanged;
-            }
-
-            if (themeState != null)
-            {
-                themeState.CurrentTheme.ValueChanged -= OnThemeOrOverlayChanged;
             }
 
             if (portCloseButton != null)
@@ -178,10 +164,6 @@ namespace FS1.Views.Common
             // display strategy.
             portCenter?.EnableInClassList(PortCenterShowClass, isActive);
             portCloseRow?.EnableInClassList(PortCloseRowShowClass, isActive);
-
-            // Overlay surfaces are always dark chrome, so entering/leaving one
-            // changes the effective TopBar theme.
-            RefreshThemeClass();
         }
 
         private void OnOverlayTitleChanged(string newTitle)
@@ -213,27 +195,6 @@ namespace FS1.Views.Common
                 bool visible = (currencies & flag) != 0;
                 element.EnableInClassList(HiddenClass, !visible);
             }
-        }
-
-        // Fired when the scene-level theme changes (e.g. Homestead→Ocean).
-        // Delegates to RefreshThemeClass which also factors in overlay state.
-        private void OnThemeOrOverlayChanged(HudTheme theme)
-        {
-            RefreshThemeClass();
-        }
-
-        // Effective theme: when an overlay HUD is on top (Port/Inn/Trade),
-        // the TopBar is always Dark regardless of the scene default — those
-        // overlays have dark chrome and a light TopBar would clash. When no
-        // overlay is active, the scene's declared theme applies.
-        private void RefreshThemeClass()
-        {
-            bool overlayActive = overlayState != null && overlayState.IsActive.Value;
-            bool sceneLight = themeState != null
-                && themeState.CurrentTheme.Value == HudTheme.Light;
-            bool effectiveLight = sceneLight && !overlayActive;
-
-            topBarRoot?.EnableInClassList(LightThemeClass, effectiveLight);
         }
 
         private void OnCloseClicked()

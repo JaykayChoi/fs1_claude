@@ -34,7 +34,7 @@ namespace FS1.ViewModels.Chat
         public const string AddPartnerHint = "▸ 귓속말 상대 닉네임을 입력하고 » 추가 버튼을 눌러주세요";
         public const string PartnerListLabel = "귓속말 상대";
         public const string LastMsgNick = "루카스";
-        public const string LastMsgText = "럼 증류소 3렙 찍었다 — 카리브 럼 레시피 풀리니까 진짜 좋네";
+        public const string LastMsgText = "안녕하세요";
         public const string SettingsHeading = "채팅 옵션";
         public const string SettingsGroup1Label = "채널 표시";
         public const string SettingsGroup2Label = "알림 / 효과";
@@ -143,7 +143,7 @@ namespace FS1.ViewModels.Chat
                 new("🧑‍🌾", "sea", "마리아", "LV.42", false, "21:14",
                     "페드로 고마워!! 받았어요 🍬", null),
                 new("🧑‍🎓", "gold", "루카스", "LV.47", false, "21:16",
-                    "럼 증류소 3렙 찍었다 — 카리브 럼 레시피 풀리니까 진짜 좋네",
+                    "안녕하세요",
                     new[] { new RichSpan("3렙", "highlight") }),
             };
         }

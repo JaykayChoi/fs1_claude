@@ -27,7 +27,7 @@
     flex-grow: 1;
     width: 100%;
     height: 100%;
-    --top-bar-item-bg: rgb(20, 16, 12);              /* html --item-bg solid. Overridden by .top-bar--light for daytime scenes. */
+    --top-bar-item-bg: rgb(20, 16, 12);              /* html --item-bg solid */
     --top-bar-card-border: rgba(230, 200, 120, 0.32); /* html --card-border */
     --top-bar-card-border-hi: rgba(255, 230, 150, 0.72); /* html --card-border-hi */
     --top-bar-ink: rgb(255, 255, 255);               /* pure white for dark theme legibility */
@@ -51,25 +51,18 @@
 }
 
 /* One resource pill (icon + numeric value).
- * - Dark card surface + 1px gold-tinted border per main3.html `.res-pill`.
- * - border-radius:12px (≈ html 8px scaled 1.5×) — NOT pill-shaped (the html
- *   design intentionally uses a rounded rectangle here, not an ellipse).
- *   Per UI_TOOLKIT.md §2, `border-radius: 9999px` does not render as ellipse
- *   in USS so we always specify the literal radius.
- * - Height 54px chosen to roughly mirror html's 30-ish px pill at 1.5× scale
- *   while still being visually balanced against the 68px-tall port-center
- *   overlay group further down.
- * - margin-right:12px spaces pills from each other in the row (html gap:6px → 12px). */
+ * Card chrome removed per main4.html — floating icons + outlined text over
+ * game world. Height 54px MUST be preserved for vertical alignment with
+ * port-center (line 141) and port-close-row (line 187) overlay groups. */
 .top-bar__res-pill {
     flex-direction: row;
     align-items: center;
-    background-color: var(--top-bar-item-bg);
-    border-width: 1px;
-    border-color: var(--top-bar-card-border);
-    border-radius: 12px;                             /* html-derived base size */
-    height: 54px;                                    /* html .res-pill base height */
+    background-color: transparent;                   /* was: var(--top-bar-item-bg) — card removed */
+    border-width: 0;                                 /* was: 1px — card removed */
+    border-radius: 0;                                /* was: 12px — card removed */
+    height: 54px;                                    /* KEEP — aligned with port overlay groups */
     padding: 0 18px 0 14px;                          /* asymmetric: icon hugs left, value gets breathing room */
-    margin-right: 12px;                              /* gap between pills */
+    margin-right: 0px;                               /* gap between pills — halved */
 }
 
 /* The icon image inside a pill.
@@ -77,8 +70,8 @@
  * the icon from being squeezed when the value text is unusually long.
  * Sized to ~60% of the pill height to stay visually balanced. */
 .top-bar__res-ico {
-    width: 32px;
-    height: 32px;
+    width: 46px;
+    height: 46px;
     margin-right: 8px;                               /* gap between icon and value */
     flex-shrink: 0;
     -unity-background-scale-mode: scale-to-fit;
@@ -112,9 +105,12 @@
  * - flex-shrink:0 means the value never wraps or gets clipped — the pill
  *   widens via auto-sizing if the value grows very long (e.g. 1,234,567).
  * - Light ink color for contrast against the dark item-bg surface. */
+/* Currency value — outlined text for readability over game world.
+ * 4px dark outline + drop shadow per reference/claude_design/main4.html
+ * (outlineWidth:4, outlineColor:#1a0e04, textColor:#FFFFFF). */
+/* [StrokeFillLabel] Currency value. */
 .top-bar__res-val {
-    font-size: 22px;                                 /* html-derived base size */
-    color: var(--top-bar-ink);
+    font-size: 26px;
     -unity-font-style: bold;
     flex-shrink: 0;
 }
@@ -224,33 +220,3 @@
     display: flex;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
- * LIGHT THEME OVERRIDE — activated by TopBarView when HudThemeState = Light
- * AND no overlay HUD is on top. Overlay HUDs (Port/Inn/Trade) always use
- * the Dark palette, so the light tokens only apply in the unobstructed
- * main-scene context (Homestead).
- *
- * Parchment bg + brown text + warm border — same family as the original
- * pre-dark-restyle TopBar so it harmonises with the bright daytime scene.
- * ══════════════════════════════════════════════════════════════════════════ */
-.top-bar--light {
-    --top-bar-item-bg: rgba(255, 250, 235, 0.84);   /* parchment pill bg */
-    --top-bar-card-border: rgba(160, 110, 40, 0.35); /* warm brown border */
-    --top-bar-card-border-hi: rgba(200, 160, 48, 0.6);
-    --top-bar-ink: rgb(0, 0, 0);                     /* pure black for light theme legibility */
-    --top-bar-ink-dim: rgba(80, 55, 15, 0.65);
-    --top-bar-ink-muted: rgba(100, 75, 30, 0.5);
-    --top-bar-gold: rgb(196, 156, 60);               /* deeper gold for light bg */
-}
-
-/* Light close button: brown border + dim brown text on semi-transparent bg. */
-.top-bar--light .top-bar__port-close-button {
-    border-color: var(--top-bar-card-border);
-    color: var(--top-bar-ink-dim);
-}
-
-.top-bar--light .top-bar__port-close-button:hover {
-    background-color: rgba(255, 130, 119, 0.1);
-    border-color: rgb(255, 130, 119);
-    color: rgb(255, 130, 119);
-}
