@@ -1,29 +1,42 @@
 using UnityEngine.UIElements;
-using FS1.Core.UI;
+using FS1.Factories;
+using FS1.ViewModels.Chat;
 using FS1.ViewModels.Main;
 
 namespace FS1.Views.Main.Sections
 {
+    /// <summary>
+    /// Manages the collapsed chat bar in MainView (bottom-left). Shows a
+    /// chat icon + the last received message. Clicking the bar opens the
+    /// full ChatPopupView via the injected factory. The bar hides when the
+    /// bottom tray is open or the chat popup is visible.
+    /// </summary>
     public sealed class ChatSection : MainViewSection
     {
-        private VisualElement chatPanel;
-        private Button chatSendButton;
+        private readonly ChatPopupFactory chatPopupFactory;
+        private readonly ChatPopupViewModel chatViewModel;
 
-        private Button chatToggleButton;
-        private Button chatChannelButton;
-        private VisualElement chatChannelDropdown;
-        private Label chatChannelLabel;
-        private ScrollView chatMsgsContainer;
-        private int chatStage = 2; // 2=normal(default) → 3=collapsed → 1=expanded → 2
+        private const int MaxMessageLength = 20;
 
-        public ChatSection(VisualElement root, MainViewModel viewModel)
+        private VisualElement chatBar;
+        private Label nickLabel;
+        private Label textLabel;
+
+        public ChatSection(
+            VisualElement root,
+            MainViewModel viewModel,
+            ChatPopupFactory chatPopupFactory,
+            ChatPopupViewModel chatViewModel)
             : base(root, viewModel)
         {
+            this.chatPopupFactory = chatPopupFactory;
+            this.chatViewModel = chatViewModel;
         }
 
         public override void Setup()
         {
             QueryElements();
+            SetTempData();
             BindEvents();
         }
 
@@ -34,117 +47,72 @@ namespace FS1.Views.Main.Sections
 
         private void QueryElements()
         {
-            chatPanel = root.Q<VisualElement>("main-hud__chat");
-            chatSendButton = root.Q<Button>("main-hud__chat-send");
+            chatBar = root.Q<VisualElement>("main-hud__chat-bar");
+            nickLabel = root.Q<Label>("main-hud__chat-bar-nick");
+            textLabel = root.Q<Label>("main-hud__chat-bar-text");
+        }
 
-            chatToggleButton    = root.Q<Button>("main-hud__chat-toggle");
-            chatChannelButton   = root.Q<Button>("main-hud__chat-channel-btn");
-            chatChannelDropdown = root.Q<VisualElement>("main-hud__chat-channel-dropdown");
-            chatChannelLabel    = root.Q<Label>("main-hud__chat-channel-label");
-            chatMsgsContainer   = root.Q<ScrollView>("main-hud__chat-msgs");
-
-            if (chatMsgsContainer != null)
+        /// <summary>
+        /// Populates the collapsed bar with the last message from the
+        /// reference HTML (루카스's world chat message).
+        /// </summary>
+        private void SetTempData()
+        {
+            // TODO(localization): replace with real chat data when available
+            if (nickLabel != null) nickLabel.text = ChatPopupViewModel.LastMsgNick;
+            if (textLabel != null)
             {
-                ScrollViewDragScroll.Enable(chatMsgsContainer, ScrollAxis.Vertical);
+                string msg = ChatPopupViewModel.LastMsgText;
+                textLabel.text = msg.Length > MaxMessageLength
+                    ? msg.Substring(0, MaxMessageLength) + "..."
+                    : msg;
             }
-
-            WireChannelDropdown();
         }
 
         private void BindEvents()
         {
-            if (chatSendButton != null) chatSendButton.clicked += viewModel.OnChatSendClicked;
-            if (chatToggleButton != null) chatToggleButton.clicked += OnChatToggleClicked;
-            if (chatChannelButton != null) chatChannelButton.clicked += OnChatChannelButtonClicked;
+            if (chatBar != null)
+            {
+                chatBar.RegisterCallback<ClickEvent>(OnChatBarClicked);
+            }
             viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
+            chatViewModel.IsPopupOpen.ValueChanged += OnPopupOpenChanged;
         }
 
         private void UnbindEvents()
         {
-            if (chatSendButton != null) chatSendButton.clicked -= viewModel.OnChatSendClicked;
-            if (chatToggleButton != null) chatToggleButton.clicked -= OnChatToggleClicked;
-            if (chatChannelButton != null) chatChannelButton.clicked -= OnChatChannelButtonClicked;
+            if (chatBar != null)
+            {
+                chatBar.UnregisterCallback<ClickEvent>(OnChatBarClicked);
+            }
             viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
+            chatViewModel.IsPopupOpen.ValueChanged -= OnPopupOpenChanged;
         }
 
-        private void OnChatToggleClicked()
+        private void OnChatBarClicked(ClickEvent evt)
         {
-            if (chatMsgsContainer == null || chatToggleButton == null)
-            {
-                return;
-            }
-
-            chatStage = chatStage switch
-            {
-                2 => 3,
-                3 => 1,
-                _ => 2,
-            };
-            ApplyChatStage();
-        }
-
-        private void ApplyChatStage()
-        {
-            if (chatMsgsContainer == null || chatToggleButton == null)
-            {
-                return;
-            }
-
-            switch (chatStage)
-            {
-                case 1:
-                    chatMsgsContainer.RemoveFromClassList("hidden");
-                    chatMsgsContainer.AddToClassList("main-hud__chat-msgs--expanded");
-                    chatToggleButton.text = "▼";
-                    break;
-                case 3:
-                    chatMsgsContainer.AddToClassList("hidden");
-                    chatMsgsContainer.RemoveFromClassList("main-hud__chat-msgs--expanded");
-                    chatToggleButton.text = "▲";
-                    break;
-                default:
-                    chatMsgsContainer.RemoveFromClassList("hidden");
-                    chatMsgsContainer.RemoveFromClassList("main-hud__chat-msgs--expanded");
-                    chatToggleButton.text = "▼";
-                    break;
-            }
-        }
-
-        private void OnChatChannelButtonClicked()
-        {
-            if (chatChannelDropdown == null)
-            {
-                return;
-            }
-            chatChannelDropdown.ToggleInClassList("hidden");
+            chatPopupFactory?.Open();
         }
 
         private void OnBottomTrayOpenChanged(bool isOpen)
         {
-            if (chatPanel != null)
-            {
-                chatPanel.EnableInClassList("hidden", isOpen);
-            }
+            UpdateBarVisibility();
         }
 
-        private void WireChannelDropdown()
+        private void OnPopupOpenChanged(bool isOpen)
         {
-            if (chatChannelDropdown == null)
-            {
-                return;
-            }
-            foreach (Button item in chatChannelDropdown.Query<Button>(className: "main-hud__chat-channel-item").ToList())
-            {
-                Button captured = item;
-                captured.RegisterCallback<ClickEvent>(_ =>
-                {
-                    if (chatChannelLabel != null)
-                    {
-                        chatChannelLabel.text = $"항해 일지 — #{captured.text}";
-                    }
-                    chatChannelDropdown.AddToClassList("hidden");
-                });
-            }
+            UpdateBarVisibility();
+        }
+
+        /// <summary>
+        /// Hides the collapsed bar when either the bottom tray or the
+        /// chat popup is open. Shows it otherwise.
+        /// </summary>
+        private void UpdateBarVisibility()
+        {
+            bool shouldHide = viewModel.IsBottomTrayOpen.Value
+                || chatViewModel.IsPopupOpen.Value;
+            chatBar?.EnableInClassList("hidden", shouldHide);
         }
     }
 }

@@ -1,0 +1,758 @@
+/* ══════════════════════════════════════════════════════════════════════
+ * chat-popup-view.uss
+ *
+ * Styles for the full chat popup — left-anchored side panel replicating
+ * reference/claude_design/chat.html. Ported from HTML/CSS to UI Toolkit
+ * USS with adaptations noted inline.
+ *
+ * CSS → USS adaptations applied throughout:
+ *   linear-gradient  → flat color (midpoint approximation)
+ *   backdrop-filter   → solid semi-transparent bg (USS has no blur)
+ *   border-radius:999px → exact height/2 per UI_TOOLKIT.md
+ *   gap               → margin-left / margin-top on children
+ *   font-family       → omitted (PanelTextSettings default = Noto Sans KR)
+ * ══════════════════════════════════════════════════════════════════════ */
+
+/* ── Chat-specific design tokens ──
+ * Reuses common.uss --ink, --gold, --divider etc. where they match the
+ * reference HTML palette. Chat-only tokens defined here for colors that
+ * don't exist in the shared set. */
+/* Colors reference the shared game palette tokens defined in common.uss :root.
+ * No light/dark theme distinction — chat popup always uses the dark defaults. */
+
+/* ── Backdrop ──
+ * Full-screen overlay with picking-mode=Ignore (set in UXML) so world
+ * clicks pass through. Unlike centered popups, this backdrop is purely
+ * structural — it does not dim the background or intercept clicks. */
+.chat-popup__backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ── Panel ──
+ * Left-anchored side panel covering 70% of the screen width, full height.
+ * Slide-in via translate: -100% (off-screen left) → 0 (visible).
+ * Background approximates the HTML's linear-gradient(180deg,
+ * rgba(28,23,16,0.97), rgba(20,17,12,0.97)) as a flat midpoint.
+ * Right border uses the brighter --chat-border-hi accent. */
+.chat-popup__panel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 70%;
+    background-color: rgb(28, 23, 16);
+    border-right-width: 1.5px;
+    border-right-color: rgba(255, 238, 180, 0.8);
+    flex-direction: row;
+    translate: -100% 0;
+    transition: translate 0.26s ease-out;
+}
+
+/* Open state — panel slides into view. Added by C# one frame after
+ * display:Flex so the transition actually plays. */
+.chat-popup__panel--open {
+    translate: 0 0;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+ * LEFT SIDEBAR — channel categories (170px)
+ * ══════════════════════════════════════════════════════════════════════ */
+
+/* Sidebar container — fixed 250px column on the left edge of the panel.
+ * Darker tint than the main column to create visual hierarchy. */
+.chat-popup__sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    flex-direction: column;
+    padding: 18px 14px 16px;
+    border-right-width: 1px;
+    border-right-color: rgba(210, 190, 140, 0.18);
+    background-color: rgba(0, 0, 0, 0.25);
+}
+
+/* "CHANNELS" brand label at the top of the sidebar — small caps,
+ * monospace feel, preceded by a gold dot indicator. */
+.chat-popup__sidebar-brand {
+    font-size: 24px;
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    color: var(--ink-dim);
+    margin-bottom: 18px;
+    padding: 0 4px;
+}
+
+/* Channel list — vertical stack of channel items. */
+.chat-popup__sidebar-list {
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+/* ── Channel item ──
+ * One channel row in the sidebar (월드, 시스템, 귓속말). Shows a colored
+ * dot, label, and optional unread badge. Hover brightens, active state
+ * applies gold accent. */
+.chat-popup__channel-item {
+    flex-direction: row;
+    align-items: center;
+    padding: 11px 14px;
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 8px;
+    font-size: 24px;
+    color: var(--ink-dim);
+    margin-bottom: 4px;
+    transition: background-color 0.15s ease;
+}
+
+.chat-popup__channel-item:hover {
+    background-color: rgba(255, 238, 180, 0.04);
+    color: var(--ink);
+}
+
+/* Active channel — gold gradient approximation (flat) with gold border
+ * and subtle inner glow via inset-like border. */
+.chat-popup__channel-item--active {
+    background-color: rgba(243, 196, 74, 0.10);
+    border-color: rgba(243, 196, 74, 0.55);
+    color: var(--gold);
+}
+
+/* Small colored dot preceding the channel label — inherits text color
+ * from the parent channel-item so it changes with active/hover state. */
+.chat-popup__channel-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
+    background-color: var(--ink-dim);
+    flex-shrink: 0;
+}
+
+.chat-popup__channel-item--active .chat-popup__channel-dot {
+    background-color: var(--gold);
+}
+
+/* Channel label text — fills available width, pushes badge to the right.
+ * Reduced right padding so the whisper badge sits close to the text. */
+.chat-popup__channel-label {
+    flex-grow: 0;
+    margin-left: 10px;
+    margin-right: 10px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+/* Unread badge — pill-shaped count indicator at the right edge of the
+ * channel item. Default muted style for non-alert channels. */
+.chat-popup__channel-badge {
+    font-size: 24px;
+    -unity-font-style: bold;
+    padding: 1px 6px;
+    border-radius: 8px;
+    min-width: 18px;
+    -unity-text-align: middle-center;
+    background-color: rgba(0, 0, 0, 0);
+    color: var(--ink-soft);
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.18);
+}
+
+/* Alert badge variant — red background for channels with unread messages
+ * that demand attention (시스템, 귓속말). */
+.chat-popup__channel-badge--alert {
+    background-color: var(--red);
+    color: #2a0d09;
+    border-width: 0;
+    margin-left: 4px;
+}
+
+/* ── Whisper sub-categories ──
+ * Container for per-partner sidebar tabs that appear when a whisper
+ * conversation is opened. Indented under the 귓속말 channel with a
+ * dashed left border to show hierarchy. */
+.chat-popup__whisper-subs {
+    flex-direction: column;
+    margin-left: 12px;
+    padding-left: 10px;
+    border-left-width: 1px;
+    border-left-color: rgba(210, 190, 140, 0.18);
+    margin-top: 2px;
+    margin-bottom: 4px;
+}
+
+.chat-popup__whisper-subs.hidden {
+    display: none;
+}
+
+/* Individual whisper partner tab in the sidebar sub-list. */
+.chat-popup__whisper-sub-item {
+    flex-direction: row;
+    align-items: center;
+    padding: 7px 10px;
+    font-size: 24px;
+    color: var(--ink-dim);
+    border-width: 1px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 6px;
+    margin-bottom: 2px;
+    transition: background-color 0.12s ease;
+}
+
+.chat-popup__whisper-sub-item:hover {
+    color: var(--ink);
+    background-color: rgba(255, 238, 180, 0.04);
+}
+
+/* Active whisper partner — pink accent matching the whisper theme. */
+.chat-popup__whisper-sub-item--active {
+    background-color: rgba(255, 121, 176, 0.10);
+    border-color: rgba(255, 121, 176, 0.4);
+    color: var(--pink);
+}
+
+/* Small avatar circle for whisper partner in the sub-list. */
+.chat-popup__whisper-sub-avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.18);
+    flex-shrink: 0;
+}
+
+/* Partner name in the sub-list — truncate with ellipsis. */
+.chat-popup__whisper-sub-name {
+    flex-grow: 1;
+    margin-left: 8px;
+    white-space: nowrap;
+    color: var(--ink-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: 0.5px;
+}
+
+/* Close (X) button on whisper sub-item — appears on hover. */
+.chat-popup__whisper-sub-close {
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-soft);
+    font-size: 24px;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    margin-left: 4px;
+}
+
+.chat-popup__whisper-sub-item:hover .chat-popup__whisper-sub-close {
+    opacity: 0.8;
+}
+
+/* Divider line between channel list and settings button.
+ * margin-top:auto pushes it to the bottom so it aligns with
+ * the input-row border-top in the main column. */
+.chat-popup__sidebar-divider {
+    height: 1px;
+    background-color: rgba(210, 190, 140, 0.18);
+    margin-top: auto;
+    margin-bottom: 8px;
+}
+
+/* ── Settings gear button ──
+ * Bottom of sidebar. Opens the ChatSettingsPopupView. */
+.chat-popup__settings-btn {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 14px;
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.35);
+    border-radius: 8px;
+    background-color: rgba(18, 15, 10, 0.6);
+    transition: border-color 0.15s ease;
+}
+
+.chat-popup__settings-btn:hover {
+    border-color: rgba(255, 238, 180, 0.8);
+}
+
+/* Gear icon and label vertically centered via -unity-text-align. */
+.chat-popup__settings-icon {
+    font-size: 24px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-center;
+}
+
+.chat-popup__settings-label {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--ink-dim);
+    margin-left: 10px;
+    -unity-text-align: middle-center;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+ * MAIN COLUMN — header, messages, input
+ * ══════════════════════════════════════════════════════════════════════ */
+
+/* Main content area — takes remaining width after sidebar. */
+.chat-popup__main {
+    flex-grow: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* ── Header ── */
+.chat-popup__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 18px 12px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(210, 190, 140, 0.18);
+    flex-shrink: 0;
+}
+
+/* Channel title — bold, fills width so close button stays right-aligned. */
+.chat-popup__title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    letter-spacing: 1px;
+    flex-grow: 1;
+}
+
+/* Close button uses .common__close-btn from common.uss (60×60 circle,
+ * gold border, red on hover). No additional styling needed here. */
+
+/* ══════════════════════════════════════════════════════════════════════
+ * MESSAGES AREA — shared styles for world & system message ScrollViews
+ * ══════════════════════════════════════════════════════════════════════ */
+
+/* ScrollView for chat messages — fills available height between header
+ * and input row. Thin scrollbar matches the dark theme. */
+.chat-popup__messages {
+    flex-grow: 1;
+    padding: 14px 18px 8px;
+}
+
+.chat-popup__messages.hidden {
+    display: none;
+}
+
+/* ── Single message row ──
+ * Row layout: avatar on the left, vertically centered against the
+ * nick+message block. Matches reference HTML .msg grid layout. */
+.chat-popup__msg {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+/* Avatar circle — 60×60 matching reference HTML .msg-avatar (40px scaled
+ * ~1.5× for 1920 reference). Vertically centered via parent align-items. */
+.chat-popup__msg-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 30px;
+    background-color: rgba(42, 36, 24, 0.8);
+    border-width: 2px;
+    border-color: rgba(210, 190, 140, 0.45);
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Avatar color variants — colored borders matching reference HTML. */
+.chat-popup__msg-avatar--sea   { background-color: rgba(30, 95, 122, 0.6); border-color: var(--teal); }
+.chat-popup__msg-avatar--rose  { background-color: rgba(122, 30, 74, 0.6); border-color: var(--pink); }
+.chat-popup__msg-avatar--leaf  { background-color: rgba(30, 122, 63, 0.6); border-color: var(--green); }
+.chat-popup__msg-avatar--gold  { background-color: rgba(122, 93, 30, 0.6); border-color: var(--gold); }
+.chat-popup__msg-avatar--purp  { background-color: rgba(90, 30, 122, 0.6); border-color: var(--purple); }
+.chat-popup__msg-avatar--sys   { background-color: rgba(42, 42, 42, 0.8); border-color: var(--gold); color: var(--gold); font-size: 24px; }
+
+/* Message body — min-width:0 prevents flex overflow of long text. */
+.chat-popup__msg-body {
+    flex-grow: 1;
+    min-width: 0;
+    margin-left: 12px;
+}
+
+/* Message header row: nickname + tier badge + timestamp. */
+.chat-popup__msg-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+/* Sender nickname — gold for other players, teal for self ("나").
+ * Unified per user request — no per-speaker color variants. */
+.chat-popup__msg-nick {
+    -unity-font-style: bold;
+    font-size: 24px;
+    color: var(--gold);
+    letter-spacing: 0.5px;
+}
+
+/* Self nickname — teal to distinguish from others. */
+.chat-popup__msg-nick--self { color: var(--teal); }
+
+/* Tier badge (e.g. "LV.42", "VIP·3") — small monospace pill. */
+.chat-popup__msg-tier {
+    font-size: 18px;
+    -unity-font-style: bold;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.18);
+    color: var(--ink-dim);
+    letter-spacing: 1px;
+    margin-left: 8px;
+}
+
+/* VIP tier variant — gold accent. */
+.chat-popup__msg-tier--vip {
+    background-color: rgba(243, 196, 74, 0.14);
+    color: var(--gold);
+    border-color: rgba(243, 196, 74, 0.35);
+}
+
+/* Timestamp — right-aligned, dim monospace text. */
+.chat-popup__msg-time {
+    font-size: 24px;
+    color: var(--ink-soft);
+    margin-left: auto;
+    letter-spacing: 1px;
+}
+
+/* Message text body. */
+.chat-popup__msg-text {
+    font-size: 24px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+/* Inline text color classes for rich message content. */
+.chat-popup__text-highlight { color: var(--gold); -unity-font-style: bold; }
+.chat-popup__text-item      { color: var(--teal); -unity-font-style: bold; }
+.chat-popup__text-rare      { color: var(--purple); -unity-font-style: bold; }
+
+/* ── System message variant ──
+ * Italic text with a gold left border to distinguish announcements. */
+.chat-popup__msg--system .chat-popup__msg-text {
+    font-size: 24px;
+    color: var(--ink-dim);
+    background-color: rgba(243, 196, 74, 0.04);
+    border-left-width: 2px;
+    border-left-color: rgba(243, 196, 74, 0.5);
+    padding: 6px 10px;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+    -unity-font-style: italic;
+}
+
+/* ── Whisper message variant ──
+ * Pink-tinted bubble with rounded corners (except top-left). */
+.chat-popup__msg--whisper .chat-popup__msg-text {
+    background-color: rgba(255, 121, 176, 0.06);
+    border-width: 1px;
+    border-color: rgba(255, 121, 176, 0.2);
+    padding: 8px 12px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+ * WHISPER PARTNER LIST — shown when 귓속말 channel is active
+ * ══════════════════════════════════════════════════════════════════════ */
+
+.chat-popup__partner-list {
+    flex-grow: 1;
+    padding: 16px 18px 10px;
+}
+
+.chat-popup__partner-list.hidden {
+    display: none;
+}
+
+/* Section label at the top of the partner list. */
+.chat-popup__partner-list-label {
+    font-size: 24px;
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    margin-bottom: 20px;
+    color: var(--ink-dim);
+    padding: 2px 4px 6px;
+}
+
+/* One partner row — grid-like with avatar, info block, and meta column. */
+.chat-popup__partner-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 12px;
+    background-color: rgba(18, 15, 10, 0.6);
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.35);
+    border-radius: 10px;
+    margin-bottom: 6px;
+    transition: border-color 0.14s ease, translate 0.14s ease;
+}
+
+.chat-popup__partner-row:hover {
+    border-color: rgba(255, 121, 176, 0.4);
+    background-color: rgba(255, 121, 176, 0.04);
+    translate: 2px 0;
+}
+
+/* Partner avatar — 44×44 circle with colored gradient approximation. */
+.chat-popup__partner-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 30px;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    border-width: 2px;
+    border-color: rgba(210, 190, 140, 0.45);
+    background-color: rgba(42, 36, 24, 0.8);
+    flex-shrink: 0;
+}
+
+/* Partner info block — name + message preview, truncated. */
+.chat-popup__partner-info {
+    flex-grow: 1;
+    min-width: 0;
+    margin-left: 12px;
+}
+
+/* Name + time row. */
+.chat-popup__partner-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 3px;
+}
+
+.chat-popup__partner-name {
+    -unity-font-style: bold;
+    font-size: 24px;
+    color: var(--gold);
+}
+
+/* Partner name color variants removed — unified gold for all. */
+
+.chat-popup__partner-time {
+    font-size: 24px;
+    color: var(--ink-soft);
+    margin-left: auto;
+    letter-spacing: 1px;
+}
+
+/* Last message preview — dim, single line, truncated. */
+.chat-popup__partner-preview {
+    font-size: 24px;
+    color: var(--ink-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Meta column — unread badge + chevron, right-aligned. */
+.chat-popup__partner-meta {
+    flex-direction: column;
+    align-items: flex-end;
+    margin-left: 12px;
+}
+
+/* Unread count badge — pink pill. */
+.chat-popup__partner-unread {
+    background-color: var(--pink);
+    color: #2a081a;
+    font-size: 24px;
+    -unity-font-style: bold;
+    padding: 1px 6px;
+    border-radius: 8px;
+    min-width: 18px;
+    -unity-text-align: middle-center;
+    margin-bottom: 6px;
+}
+
+/* Chevron indicator. */
+.chat-popup__partner-chevron {
+    color: var(--ink-soft);
+    font-size: 24px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+ * INPUT ROW — bottom of main column
+ * ══════════════════════════════════════════════════════════════════════ */
+
+/* Input container — dark bottom strip with channel picker, text field,
+ * emoji button, and send button. */
+.chat-popup__input-row {
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 16px 16px;
+    border-top-width: 1px;
+    border-top-color: rgba(210, 190, 140, 0.18);
+    background-color: rgba(0, 0, 0, 0.18);
+}
+
+/* Add-partner hint text — positioned above input row, shown in add mode. */
+.chat-popup__add-hint {
+    position: absolute;
+    left: 18px;
+    top: -47px;
+    font-size: 24px;
+    color: var(--pink);
+    letter-spacing: 1px;
+    opacity: 0;
+    translate: 0 4px;
+    transition: opacity 0.2s ease, translate 0.2s ease;
+}
+
+/* ── Whisper add-partner mode ──
+ * When the whisper channel is selected and no partner is active, the input
+ * row switches to "add mode" with pink accent colors. */
+.chat-popup__input-row--add-mode {
+}
+
+.chat-popup__input-row--add-mode .chat-popup__add-hint {
+    opacity: 0.9;
+    translate: 0 0;
+}
+
+.chat-popup__input-row--add-mode .chat-popup__channel-picker {
+    color: var(--pink);
+    border-color: rgba(255, 121, 176, 0.4);
+    background-color: rgba(255, 121, 176, 0.06);
+}
+
+.chat-popup__input-row--add-mode .chat-popup__send-btn {
+    background-color: rgba(255, 121, 176, 0.7);
+    color: #2a081a;
+}
+
+/* Channel picker button — shows current channel with a colored dot. */
+.chat-popup__channel-picker {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    background-color: rgba(18, 15, 10, 0.6);
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.35);
+    border-radius: 7px;
+    font-size: 24px;
+    color: var(--gold);
+    -unity-font-style: bold;
+    white-space: nowrap;
+}
+
+.chat-popup__picker-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background-color: var(--gold);
+    margin-right: 6px;
+}
+
+.chat-popup__picker-label {
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+/* Text input field — dark surface with subtle border. Height increased
+ * to match the scaled-up 20px minimum text. Inner TextElement styled
+ * below to ensure the caret and placeholder render correctly. */
+.chat-popup__input {
+    flex-grow: 1;
+    margin-left: 10px;
+    height: 64px;
+    background-color: rgba(0, 0, 0, 0.4);
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.35);
+    border-radius: 7px;
+    padding: 0 14px;
+    font-size: 28px;
+    color: var(--ink);
+}
+
+/* TextField inner elements — Unity wraps TextField content in
+ * .unity-text-field__input which needs explicit styling to match. */
+.chat-popup__input .unity-text-field__input {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    color: var(--ink);
+    font-size: 28px;
+    padding: 0 14px;
+    -unity-text-align: middle-left;
+    --unity-cursor-color: var(--ink);
+}
+
+.chat-popup__input:focus {
+    border-color: var(--gold);
+}
+
+.chat-popup__input-row--add-mode .chat-popup__input:focus {
+    border-color: var(--pink);
+}
+
+/* Emoji button — circular icon button. */
+.chat-popup__icon-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 32px;
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.35);
+    background-color: rgba(18, 15, 10, 0.6);
+    background-image: none;
+    color: var(--ink-dim);
+    font-size: 24px;
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin-left: 8px;
+    transition: border-color 0.12s ease;
+}
+
+.chat-popup__icon-btn:hover {
+    border-color: rgba(255, 238, 180, 0.8);
+    color: var(--ink);
+}
+
+/* Send button — gold gradient approximated as flat gold. */
+.chat-popup__send-btn {
+    height: 64px;
+    padding: 0 22px;
+    background-color: rgba(220, 160, 30, 0.85);
+    background-image: none;
+    color: #1a1200;
+    -unity-font-style: bold;
+    font-size: 24px;
+    border-width: 0;
+    border-radius: 19px;
+    margin-left: 8px;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.12s ease;
+}
+
+.chat-popup__send-btn:hover {
+    background-color: rgba(243, 196, 74, 0.95);
+}
+
+.chat-popup__send-label {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: #1a1200;
+}
+
+/* No light theme variant — chat popup always uses the dark style
+ * matching reference/claude_design/chat.html regardless of HUD theme. */

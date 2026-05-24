@@ -1,0 +1,92 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="chat-popup-view.uss" />
+
+    <!-- PopupViewBase convention: root > backdrop (ElementAt(0)) > panel (ElementAt(0)).
+         Backdrop uses picking-mode=Ignore so world clicks pass through (non-modal chat).
+         Panel is left-anchored, full-height, 720px wide. -->
+    <ui:VisualElement name="chat-popup__backdrop" class="chat-popup__backdrop">
+        <ui:VisualElement name="chat-popup__panel" class="chat-popup__panel">
+
+            <!-- ── Left sidebar: channel categories ── -->
+            <ui:VisualElement name="chat-popup__sidebar" class="chat-popup__sidebar">
+                <ui:Label name="chat-popup__sidebar-brand" class="chat-popup__sidebar-brand" picking-mode="Ignore" />
+
+                <ui:VisualElement name="chat-popup__sidebar-list" class="chat-popup__sidebar-list">
+                    <!-- Channel items: text set from C# (no hardcoded Korean) -->
+                    <ui:VisualElement name="chat-popup__channel-world" class="chat-popup__channel-item chat-popup__channel-item--active">
+                        <ui:VisualElement class="chat-popup__channel-dot" picking-mode="Ignore" />
+                        <ui:Label name="chat-popup__channel-world-label" class="chat-popup__channel-label" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="chat-popup__channel-system" class="chat-popup__channel-item">
+                        <ui:VisualElement class="chat-popup__channel-dot" picking-mode="Ignore" />
+                        <ui:Label name="chat-popup__channel-system-label" class="chat-popup__channel-label" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="chat-popup__channel-whisper" class="chat-popup__channel-item">
+                        <ui:VisualElement class="chat-popup__channel-dot" picking-mode="Ignore" />
+                        <ui:Label name="chat-popup__channel-whisper-label" class="chat-popup__channel-label" picking-mode="Ignore" />
+                        <ui:Label name="chat-popup__channel-whisper-badge" class="chat-popup__channel-badge chat-popup__channel-badge--alert" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <!-- Whisper sub-category container: partner tabs appear here dynamically -->
+                    <ui:VisualElement name="chat-popup__whisper-subs" class="chat-popup__whisper-subs hidden" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="chat-popup__sidebar-divider" picking-mode="Ignore" />
+
+                <!-- Settings gear button -->
+                <ui:VisualElement name="chat-popup__settings-btn" class="chat-popup__settings-btn">
+                    <ui:Label class="chat-popup__settings-icon" text="&#x2699;" picking-mode="Ignore" />
+                    <ui:Label name="chat-popup__settings-label" class="chat-popup__settings-label" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- ── Main column ── -->
+            <ui:VisualElement name="chat-popup__main" class="chat-popup__main">
+
+                <!-- Header -->
+                <ui:VisualElement name="chat-popup__header" class="chat-popup__header">
+                    <ui:Label name="chat-popup__title" class="chat-popup__title" picking-mode="Ignore" />
+                    <ui:Button name="chat-popup__close-btn" class="common__close-btn" text="&#x2715;" />
+                </ui:VisualElement>
+
+                <!-- World messages -->
+                <ui:ScrollView name="chat-popup__messages-world" class="chat-popup__messages"
+                               horizontal-scroller-visibility="Hidden"
+                               vertical-scroller-visibility="Hidden"
+                               touch-scroll-type="Elastic">
+                    <!-- Messages populated from C# -->
+                </ui:ScrollView>
+
+                <!-- System messages (hidden by default) -->
+                <ui:ScrollView name="chat-popup__messages-system" class="chat-popup__messages hidden"
+                               horizontal-scroller-visibility="Hidden"
+                               vertical-scroller-visibility="Hidden"
+                               touch-scroll-type="Elastic">
+                </ui:ScrollView>
+
+                <!-- Whisper partner list (hidden by default) -->
+                <ui:ScrollView name="chat-popup__partner-list" class="chat-popup__partner-list hidden"
+                               horizontal-scroller-visibility="Hidden"
+                               vertical-scroller-visibility="Hidden"
+                               touch-scroll-type="Elastic">
+                </ui:ScrollView>
+
+                <!-- Input row -->
+                <ui:VisualElement name="chat-popup__input-row" class="chat-popup__input-row">
+                    <ui:VisualElement name="chat-popup__add-hint" class="chat-popup__add-hint hidden" picking-mode="Ignore">
+                        <ui:Label name="chat-popup__add-hint-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:TextField name="chat-popup__input" class="chat-popup__input" />
+                    <ui:Button name="chat-popup__emoji-btn" class="chat-popup__icon-btn" text="&#x1F60A;" />
+                    <ui:Button name="chat-popup__send-btn" class="chat-popup__send-btn">
+                        <ui:Label name="chat-popup__send-label" class="chat-popup__send-label" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

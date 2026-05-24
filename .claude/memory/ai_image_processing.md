@@ -145,3 +145,27 @@ imp.textureCompression = UnityEditor.TextureImporterCompression.Uncompressed;
 imp.SaveAndReimport();
 "
 ```
+
+### Source image size rule
+
+Always resize the source PNG to the actual display size BEFORE importing into Unity. Do NOT import a large source (e.g. 512×512) and rely on `maxTextureSize` to shrink it at import time — this wastes texture memory and can cause visual artifacts (blurry edges, aliasing).
+
+| Display size | Source PNG size | maxTextureSize |
+|---|---|---|
+| 32×32 (UI icon) | 64×64 | 64 |
+| 48×48 (UI icon) | 64×64 | 64 |
+| 1 tile (facility) | PPU×tiles (e.g. 256×384) | match source |
+
+Use the full processing pipeline (§5) — artifact removal, tight crop, LANCZOS resize — to produce the final-size PNG. The import `maxTextureSize` should match or be close to the source dimensions, not be used as a downscaling mechanism.
+
+### USS url() path rule
+
+USS `url()` must use **relative paths** from the USS file location, not absolute `/` paths. Absolute `/` resolves relative to `Assets/`, which silently misses files under `Resources/` or other subdirectories and shows a yellow exclamation icon at runtime.
+
+```css
+/* WRONG — resolves to Assets/Art/UI/, misses Resources/ */
+background-image: url('/Art/UI/chat-icon.png');
+
+/* CORRECT — relative from Scripts/UI/Main/ to Resources/Art/UI/ */
+background-image: url("../../../Resources/Art/UI/chat-icon.png");
+```

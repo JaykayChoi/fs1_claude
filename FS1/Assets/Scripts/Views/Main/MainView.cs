@@ -11,6 +11,7 @@ using FS1.Factories;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Models.Application;
+using FS1.ViewModels.Chat;
 using FS1.ViewModels.Main;
 using FS1.Views.Main.Sections;
 using VContainer;
@@ -35,6 +36,8 @@ namespace FS1.Views.Main
         private IPortNavigationService portNavigationService;
         private ICameraFollowService cameraFollowService;
         private IReadOnlyHudThemeState themeState;
+        private ChatPopupFactory chatPopupFactory;
+        private ChatPopupViewModel chatPopupViewModel;
 
         private const string LightThemeClass = "main-hud--light";
 
@@ -46,7 +49,7 @@ namespace FS1.Views.Main
         private BottomTraySection bottomTray;
 
         [Inject]
-        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService, ICameraFollowService cameraFollowService, IReadOnlyHudThemeState themeState)
+        public void Construct(MainViewModel viewModel, PopupManager popupManager, HudManager hudManager, ProductionPopupFactory popupFactory, IGameSceneService gameScene, IInteractionState interaction, IReadOnlyFacilityEditState facilityEditState, IAssetLoader assetLoader, ICmsProvider cmsProvider, IBottomTrayService bottomTrayService, IPortNavigationService portNavigationService, ICameraFollowService cameraFollowService, IReadOnlyHudThemeState themeState, ChatPopupFactory chatPopupFactory, ChatPopupViewModel chatPopupViewModel)
         {
             this.viewModel = viewModel;
             this.popupManager = popupManager;
@@ -61,6 +64,8 @@ namespace FS1.Views.Main
             this.portNavigationService = portNavigationService;
             this.cameraFollowService = cameraFollowService;
             this.themeState = themeState;
+            this.chatPopupFactory = chatPopupFactory;
+            this.chatPopupViewModel = chatPopupViewModel;
         }
 
         private void Start()
@@ -79,7 +84,7 @@ namespace FS1.Views.Main
             hudRoot = root.Q<VisualElement>("main-hud");
 
             hudHeader = new HudHeaderSection(root, viewModel);
-            chat = new ChatSection(root, viewModel);
+            chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel);
             navButtons = new NavButtonsSection(root, viewModel, gameScene, bottomTrayService, cameraFollowService);
             bottomTray = new BottomTraySection(root, viewModel, interaction, assetLoader, storageLabel, cmsProvider, portNavigationService);
 

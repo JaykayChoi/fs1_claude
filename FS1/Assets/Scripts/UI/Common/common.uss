@@ -83,6 +83,31 @@
     --radius-l: 16px;
     --radius-xl: 24px;
     --radius-full: 9999px;
+
+    /* ── Game UI color palette (dark theme defaults) ──
+     * Shared across all UIDocuments. MainView overrides these on
+     * `.main-hud--light` for the light theme within its own UIDocument.
+     * Popups and other UIDocuments always get these dark defaults.
+     * Values match reference/claude_design/chat.html :root. */
+    --ink: #f2e8d0;                                  /* primary text */
+    --ink-dim: #a89e88;                              /* secondary text */
+    --ink-soft: #7a7160;                             /* tertiary text */
+    --gold: #f3c44a;                                 /* accent / highlight */
+    --gold-deep: rgb(196, 122, 10);                  /* bar gradient start */
+    --gold-dark: #8a5a13;                            /* dark gold accent */
+    --gold-warm: #ffb547;                            /* warm gold variant */
+    --teal: #6fbfc2;                                 /* own-sender / item color */
+    --sea-dark: #1e5f7a;                             /* dark teal */
+    --green: #7be39e;                                /* positive / leaf accent */
+    --red: #ff8277;                                  /* error / alert */
+    --pink: #ff79b0;                                 /* whisper accent */
+    --purple: #c7a0e8;                               /* rare item accent */
+    --card-bg: rgb(20, 16, 12);                      /* dark card surface */
+    --card-border: rgba(230, 200, 120, 0.32);        /* gold-tinted border */
+    --card-border-hi: rgba(255, 238, 180, 0.8);      /* bright border accent */
+    --divider: rgba(210, 190, 140, 0.18);            /* hairline divider */
+    --item-bg: rgba(18, 15, 10, 0.6);               /* inner surface / inputs */
+    --item-border: rgba(210, 190, 140, 0.35);        /* inner surface border */
 }
 
 /* Shared backdrop used by every modal popup.
@@ -113,6 +138,43 @@
  * Prefer adding/removing `.hidden` over destroying/recreating elements, both
  * for performance (UI Toolkit avoids relayouts) and to preserve internal
  * state like ScrollView offsets. See UI_TOOLKIT.md §4 "Performance". */
+/* Shared close (✕) button — circular, gold-tinted border, red on hover.
+ * 60×60 to stay legible at reference resolution. Used by TopBar, chat popup,
+ * and any future panel that needs a dismiss button. */
+.common__close-btn {
+    width: 60px;
+    height: 60px;
+    min-width: 60px;
+    min-height: 60px;
+    background-color: rgba(255, 255, 255, 0.04);
+    background-image: none;
+    border-width: 1px;
+    border-color: rgba(230, 200, 120, 0.32);
+    border-radius: 30px;
+    color: rgba(154, 142, 120, 1);
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    flex-shrink: 0;
+}
+
+/* Reset Unity's internal Button child element styling. */
+.common__close-btn > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}
+
+.common__close-btn:hover {
+    background-color: rgba(255, 130, 119, 0.1);
+    border-color: rgb(255, 130, 119);
+    color: rgb(255, 130, 119);
+}
+
 .hidden {
     display: none;
 }

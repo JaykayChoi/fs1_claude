@@ -58,6 +58,8 @@ namespace FS1.Core.DI
         [Header("Popup Prefabs")]
         [SerializeField] private ProductionPopupView productionPopupViewPrefab;
         [SerializeField] private PortPopupView portPopupViewPrefab;
+        [SerializeField] private FS1.Views.Chat.ChatPopupView chatPopupViewPrefab;
+        [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
 
         [Header("Network")]
         [SerializeField] private NetworkConfig networkConfigOverride;
@@ -174,6 +176,14 @@ namespace FS1.Core.DI
             if (tradeHudViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] TradeHudView prefab is not assigned.");
+            }
+            if (chatPopupViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] ChatPopupView prefab is not assigned.");
+            }
+            if (chatSettingsPopupViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] ChatSettingsPopupView prefab is not assigned.");
             }
         }
 
@@ -303,6 +313,20 @@ namespace FS1.Core.DI
             }
             builder.Register<PortPopupViewModelFactory>(Lifetime.Singleton);
             builder.Register<PortPopupFactory>(Lifetime.Singleton);
+
+            // Chat popup + settings popup — no ViewModelFactory needed
+            // (singleton VM, no per-open context argument).
+            builder.Register<FS1.ViewModels.Chat.ChatPopupViewModel>(Lifetime.Singleton);
+            builder.Register<ChatPopupFactory>(Lifetime.Singleton);
+            if (chatPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(chatPopupViewPrefab);
+            }
+            builder.Register<ChatSettingsPopupFactory>(Lifetime.Singleton);
+            if (chatSettingsPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(chatSettingsPopupViewPrefab);
+            }
 
             // Application State / Services — Singleton, sit between ViewModels and
             // Stores. Owns global UI-mode flags (BottomTray open, gameplay input

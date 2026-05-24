@@ -38,59 +38,15 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Chat: parchment card (bottom-left) -->
-        <ui:VisualElement name="main-hud__chat" class="main-hud__chat ui-block">
-            <!-- Collapse toggle — floats top-right over the message area so
-                 the full panel height is used for messages. -->
-            <ui:Button name="main-hud__chat-toggle" class="main-hud__chat-toggle" text="&#x25BC;" />
-            <!-- Hidden channel label kept for ChatSection.cs Q<> compatibility -->
-            <ui:Label name="main-hud__chat-channel-label" class="main-hud__chat-channel-label hidden" text="" picking-mode="Ignore" />
-            <!-- Collapsible message area — ScrollView so overflow scrolls
-                 instead of stretching the panel. touch-scroll-type per
-                 UI_TOOLKIT.md §3. -->
-            <ui:ScrollView name="main-hud__chat-msgs" class="main-hud__chat-msgs"
-                           horizontal-scroller-visibility="Hidden"
-                           vertical-scroller-visibility="Hidden"
-                           touch-scroll-type="Elastic">
-                <ui:Label class="main-hud__chat-line" text="테스트1" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트2" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트3" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트4" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트5" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트6" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트7" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트8" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트9" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트10" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트11" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트12" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트13" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트14" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트15" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트16" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트17" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트18" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트19" picking-mode="Ignore" />
-                <ui:Label class="main-hud__chat-line" text="테스트20" picking-mode="Ignore" />
-            </ui:ScrollView>
-            <!-- Divider -->
-            <ui:VisualElement class="main-hud__chat-divider" picking-mode="Ignore" />
-            <!-- Input row -->
-            <ui:VisualElement class="main-hud__chat-input-row">
-                <!-- Channel dropdown (absolute, appears above) -->
-                <ui:VisualElement name="main-hud__chat-channel-dropdown" class="main-hud__chat-channel-dropdown hidden">
-                    <ui:Button class="main-hud__chat-channel-item" text="&#x25CF; 전체" />
-                    <ui:Button class="main-hud__chat-channel-item" text="&#x25CF; 무역" />
-                    <ui:Button class="main-hud__chat-channel-item" text="&#x25CF; 동맹" />
-                    <ui:Button class="main-hud__chat-channel-item" text="&#x25CF; 근처" />
-                </ui:VisualElement>
-                <ui:Button name="main-hud__chat-channel-btn" class="main-hud__chat-channel-btn" text="#전체 &#x25BE;" />
-                <ui:VisualElement class="main-hud__chat-input-area">
-                    <ui:Label class="main-hud__chat-placeholder" text="항해 일지에 기록하시오..." picking-mode="Ignore" />
-                </ui:VisualElement>
-                <ui:Button name="main-hud__chat-send" class="main-hud__chat-send">
-                    <ui:Label class="main-hud__chat-send-icon" text="&#x27A4;" picking-mode="Ignore" />
-                </ui:Button>
+        <!-- Chat: collapsed bar (bottom-left, bare style). Clicking opens
+             the full chat popup via ChatPopupFactory. The root element
+             keeps default picking-mode to receive click events; children
+             are Ignore so clicks propagate upward. -->
+        <ui:VisualElement name="main-hud__chat-bar" class="main-hud__chat-bar">
+            <ui:VisualElement name="main-hud__chat-bar-icon" class="main-hud__chat-bar-icon" picking-mode="Ignore" />
+            <ui:VisualElement name="main-hud__chat-bar-msg" class="main-hud__chat-bar-msg" picking-mode="Ignore">
+                <ui:Label name="main-hud__chat-bar-nick" class="main-hud__chat-bar-nick" picking-mode="Ignore" />
+                <ui:Label name="main-hud__chat-bar-text" class="main-hud__chat-bar-text" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
 

@@ -1,0 +1,59 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="chat-settings-popup-view.uss" />
+
+    <!-- PopupViewBase convention: root > backdrop (ElementAt(0)) > panel (ElementAt(0)).
+         Standard centered popup — backdrop click closes. -->
+    <ui:VisualElement name="chat-settings__backdrop" class="chat-settings__backdrop popup__backdrop">
+        <ui:VisualElement name="chat-settings__panel" class="chat-settings__panel">
+
+            <!-- Heading -->
+            <ui:VisualElement class="chat-settings__heading-row">
+                <ui:VisualElement class="chat-settings__heading-bar" picking-mode="Ignore" />
+                <ui:Label name="chat-settings__heading" class="chat-settings__heading" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- Group 1: Channel display toggles -->
+            <ui:VisualElement class="chat-settings__group">
+                <ui:Label name="chat-settings__group1-label" class="chat-settings__group-label" picking-mode="Ignore" />
+                <ui:VisualElement name="chat-settings__toggle-world" class="chat-settings__row">
+                    <ui:Label name="chat-settings__toggle-world-label" class="chat-settings__row-label" picking-mode="Ignore" />
+                    <ui:VisualElement class="chat-settings__toggle chat-settings__toggle--on" />
+                </ui:VisualElement>
+                <ui:VisualElement name="chat-settings__toggle-system" class="chat-settings__row">
+                    <ui:Label name="chat-settings__toggle-system-label" class="chat-settings__row-label" picking-mode="Ignore" />
+                    <ui:VisualElement class="chat-settings__toggle chat-settings__toggle--on" />
+                </ui:VisualElement>
+                <ui:VisualElement name="chat-settings__toggle-whisper" class="chat-settings__row">
+                    <ui:Label name="chat-settings__toggle-whisper-label" class="chat-settings__row-label" picking-mode="Ignore" />
+                    <ui:VisualElement class="chat-settings__toggle chat-settings__toggle--on" />
+                </ui:VisualElement>
+                <ui:VisualElement name="chat-settings__toggle-guild" class="chat-settings__row">
+                    <ui:Label name="chat-settings__toggle-guild-label" class="chat-settings__row-label" picking-mode="Ignore" />
+                    <ui:VisualElement class="chat-settings__toggle" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Group 2: Notification / effects toggles -->
+            <ui:VisualElement class="chat-settings__group">
+                <ui:Label name="chat-settings__group2-label" class="chat-settings__group-label" picking-mode="Ignore" />
+                <ui:VisualElement name="chat-settings__toggle-sound" class="chat-settings__row">
+                    <ui:Label name="chat-settings__toggle-sound-label" class="chat-settings__row-label" picking-mode="Ignore" />
+                    <ui:VisualElement class="chat-settings__toggle chat-settings__toggle--on" />
+                </ui:VisualElement>
+                <ui:VisualElement name="chat-settings__toggle-notify" class="chat-settings__row">
+                    <ui:Label name="chat-settings__toggle-notify-label" class="chat-settings__row-label" picking-mode="Ignore" />
+                    <ui:VisualElement class="chat-settings__toggle chat-settings__toggle--on" />
+                </ui:VisualElement>
+                <ui:VisualElement name="chat-settings__toggle-filter" class="chat-settings__row">
+                    <ui:Label name="chat-settings__toggle-filter-label" class="chat-settings__row-label" picking-mode="Ignore" />
+                    <ui:VisualElement class="chat-settings__toggle chat-settings__toggle--on" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Confirm button -->
+            <ui:Button name="chat-settings__confirm-btn" class="chat-settings__confirm-btn" />
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,164 @@
+/* ══════════════════════════════════════════════════════════════════════
+ * chat-settings-popup-view.uss
+ *
+ * Styles for the chat settings popup — standard centered PopupViewBase
+ * card matching reference/claude_design/chat.html .settings-card.
+ * Opens on top of the chat popup in PopupManager's stack.
+ * ══════════════════════════════════════════════════════════════════════ */
+
+/* All colors are hardcoded from reference/claude_design/chat.html to avoid
+ * USS variable resolution issues across separate UIDocuments. */
+
+/* Backdrop — standard semi-transparent overlay that closes on click.
+ * Unlike the chat popup's backdrop, this one IS interactive (default
+ * picking-mode) so clicking outside the card dismisses settings. */
+.chat-settings__backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    align-items: center;
+    justify-content: center;
+}
+
+/* Settings card — centered panel with dark parchment background.
+ * Approximates reference HTML linear-gradient(160deg, #221e16, ...) as
+ * a flat dark warm color. */
+.chat-settings__panel {
+    width: 500px;
+    background-color: rgb(30, 26, 18);
+    border-width: 2px;
+    border-color: rgba(255, 238, 180, 0.8);
+    border-radius: 12px;
+    padding: 24px 28px 28px;
+}
+
+/* ── Heading row ──
+ * Gold bar accent + title text, matching reference .settings-card h3. */
+.chat-settings__heading-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(210, 190, 140, 0.18);
+}
+
+/* Small gold vertical bar preceding the heading text. */
+.chat-settings__heading-bar {
+    width: 4px;
+    height: 14px;
+    background-color: var(--gold);
+    border-radius: 2px;
+    margin-right: 8px;
+}
+
+.chat-settings__heading {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--gold);
+    letter-spacing: 1px;
+}
+
+/* ── Toggle group ──
+ * Container for a labeled set of toggle rows. */
+.chat-settings__group {
+    margin-bottom: 14px;
+}
+
+/* Group section label — small caps monospace header. */
+.chat-settings__group-label {
+    font-size: 20px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    color: var(--ink-dim);
+    margin-bottom: 8px;
+}
+
+/* ── Toggle row ──
+ * One setting: label on the left, toggle switch on the right. */
+.chat-settings__row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 2px;
+}
+
+.chat-settings__row-label {
+    font-size: 22px;
+    color: var(--ink);
+}
+
+/* ── Toggle switch ──
+ * Pill-shaped toggle with a sliding circle indicator. Off state is dim,
+ * on state glows gold. Uses border-radius = height/2 for perfect pill. */
+.chat-settings__toggle {
+    width: 48px;
+    height: 26px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.35);
+    border-radius: 13px;
+    justify-content: center;
+    padding-left: 2px;
+    transition: background-color 0.15s ease;
+}
+
+/* Toggle knob — circular indicator that slides left (off) / right (on).
+ * Positioned via align-self and margin rather than absolute positioning
+ * since USS absolute within a small container is unreliable. */
+.chat-settings__toggle::after {
+    /* USS does not support ::after pseudo-elements. The knob will be
+     * created as a child VisualElement in C# during setup. */
+}
+
+/* On state — gold tint with brighter border. The C# toggle handler
+ * adds/removes this class and repositions the knob child element. */
+.chat-settings__toggle--on {
+    background-color: rgba(243, 196, 74, 0.2);
+    border-color: rgba(243, 196, 74, 0.5);
+}
+
+/* Toggle knob element (created in C# as a child of .chat-settings__toggle). */
+.chat-settings__toggle-knob {
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    background-color: var(--ink-dim);
+    align-self: center;
+    transition: translate 0.18s ease, background-color 0.18s ease;
+}
+
+/* Knob position: off = left (translate 0), on = right (translate 14px).
+ * Parent padding-left:2px handles the left offset. */
+.chat-settings__toggle--on .chat-settings__toggle-knob {
+    translate: 20px 0;
+    background-color: var(--gold);
+}
+
+/* ── Confirm button ──
+ * Full-width button at the bottom of the settings card. */
+.chat-settings__confirm-btn {
+    width: 100%;
+    margin-top: 6px;
+    padding: 12px;
+    background-color: rgba(18, 15, 10, 0.6);
+    background-image: none;
+    border-width: 1px;
+    border-color: rgba(210, 190, 140, 0.35);
+    border-radius: 7px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    font-size: 22px;
+    -unity-text-align: middle-center;
+    transition: border-color 0.15s ease;
+}
+
+.chat-settings__confirm-btn:hover {
+    border-color: rgba(255, 238, 180, 0.8);
+}
+
+/* No light theme variant — settings popup always uses the dark style
+ * matching reference/claude_design/chat.html regardless of HUD theme. */
