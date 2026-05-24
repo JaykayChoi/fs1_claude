@@ -84,10 +84,10 @@
     --radius-xl: 24px;
     --radius-full: 9999px;
 
-    /* ── Game UI color palette (dark theme defaults) ──
-     * Shared across all UIDocuments. MainView overrides these on
-     * `.main-hud--light` for the light theme within its own UIDocument.
-     * Popups and other UIDocuments always get these dark defaults.
+    /* ── Game UI color palette ──
+     * Shared across all UIDocuments. MainView overrides a few tokens on
+     * `.main-hud` for its specific needs (pure white ink, brighter ink-dim).
+     * Popups and other UIDocuments always get these defaults.
      * Values match reference/claude_design/chat.html :root. */
     --ink: #f2e8d0;                                  /* primary text */
     --ink-dim: #a89e88;                              /* secondary text */
@@ -173,6 +173,29 @@
     background-color: rgba(255, 130, 119, 0.1);
     border-color: rgb(255, 130, 119);
     color: rgb(255, 130, 119);
+}
+
+/* ── StrokeFillLabel internals ─────────────────────────
+ * 8-direction stroke + fill label structure. Font styling (size, definition,
+ * letter-spacing) cascades from the parent StrokeFillLabel element.
+ * SDF outline is explicitly reset on all internal labels — the 8-direction
+ * physical offset replaces it entirely. */
+.stroke-fill-label__stroke {
+    color: var(--sfl-stroke-color, #1a0e04);
+    -unity-text-outline-width: 0;
+    text-shadow: none;
+}
+
+.stroke-fill-label__fill {
+    color: var(--sfl-fill-color, #FFFFFF);
+    -unity-text-outline-width: 0;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.stroke-fill-label__sizer {
+    color: transparent;
+    -unity-text-outline-width: 0;
+    text-shadow: none;
 }
 
 .hidden {
