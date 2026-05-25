@@ -12,9 +12,9 @@ namespace FS1.ViewModels.Port
     // ReactiveProperty fields here driven by Stores (ItemStore + a future
     // TradePriceStore) and Application Services rather than re-introducing a
     // View↔Store shortcut.
-    public sealed class TradeHudViewModel : ViewModelBase
+    public sealed class MarketHudViewModel : ViewModelBase
     {
-        public TradeHudViewModel()
+        public MarketHudViewModel()
         {
         }
     }

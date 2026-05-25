@@ -38,7 +38,7 @@ namespace FS1.Views.Port
 
         private PortHudViewModel viewModel;
         private IInnHudService innHudService;
-        private ITradeHudService tradeHudService;
+        private IMarketHudService marketHudService;
         private IPortHudService portHudService;
 
         private Label cityNameLabel;
@@ -59,12 +59,12 @@ namespace FS1.Views.Port
         public void Construct(
             PortHudViewModel viewModel,
             IInnHudService innHudService,
-            ITradeHudService tradeHudService,
+            IMarketHudService marketHudService,
             IPortHudService portHudService)
         {
             this.viewModel = viewModel;
             this.innHudService = innHudService;
-            this.tradeHudService = tradeHudService;
+            this.marketHudService = marketHudService;
             this.portHudService = portHudService;
         }
 
@@ -197,7 +197,7 @@ namespace FS1.Views.Port
         // The two stub tiles fall through ShowStubToast with their displayed
         // localized name so the toast reads correctly in the current locale.
         private void OnBuildingGovClicked()    => ShowStubToast(buildingNameGovLabel?.text);
-        private void OnBuildingTradeClicked()  => tradeHudService.Open();
+        private void OnBuildingTradeClicked()  => marketHudService.Open();
         private void OnBuildingInnClicked()    => innHudService.Open();
         private void OnBuildingHarborClicked() => ShowStubToast(buildingNameHarborLabel?.text);
 

@@ -5,28 +5,28 @@ using VContainer;
 
 namespace FS1.Models.Application
 {
-    // Single point that mutates TradeHudState AND drives HudManager navigation.
+    // Single point that mutates MarketHudState AND drives HudManager navigation.
     // Mirrors InnHudService — PortHudView's 교역소 button calls Open(), the
     // TopBar X button reaches us via IHudOverlayState.RequestCloseTop while
     // this service's entry is at the top of the stack.
-    public interface ITradeHudService
+    public interface IMarketHudService
     {
         void Open();
         void Close();
     }
 
-    public sealed class TradeHudService : ITradeHudService
+    public sealed class MarketHudService : IMarketHudService
     {
         // CommonUI table entry shown as the TopBar title while Trade is the
         // top overlay. Owned by this feature (TopBar should never know it).
         private const string TitleTable = "CommonUI";
         private const string TitleKey = "Loc_Trade_Title";
 
-        private readonly ITradeHudState state;
+        private readonly IMarketHudState state;
         private readonly IHudOverlayState overlay;
         private readonly HudManager hudManager;
 
-        // Lazy resolve TradeHudView via IObjectResolver — same reason as
+        // Lazy resolve MarketHudView via IObjectResolver — same reason as
         // InnHudService / PortHudService: breaks the apparent View↔Service
         // cycle without requiring a View→Service Bind callback. Eager
         // Container.Resolve happens in ProjectLifetimeScope.OnSceneLoaded so
@@ -39,8 +39,8 @@ namespace FS1.Models.Application
         // Open ↔ Close cycles do not leak entries.
         private IDisposable overlayScope;
 
-        public TradeHudService(
-            ITradeHudState state,
+        public MarketHudService(
+            IMarketHudState state,
             IHudOverlayState overlay,
             HudManager hudManager,
             IObjectResolver resolver)
@@ -55,7 +55,7 @@ namespace FS1.Models.Application
         {
             // Idempotency: a re-Open while already active is a no-op. When
             // dynamic state (item prices from CMS, search query) lands on
-            // TradeHudState, refresh those non-navigational fields BEFORE
+            // MarketHudState, refresh those non-navigational fields BEFORE
             // this early-return — mirror PortHudService.Open's
             // state.SetPortName placement so a second click can refresh data
             // without re-pushing onto the stack.
@@ -76,7 +76,7 @@ namespace FS1.Models.Application
             // labor/provisions are Main-HUD-only contexts.
             overlayScope = overlay.PushLocalized(TitleTable, TitleKey, Close, HudCurrencySet.GoldAndGem);
 
-            hudManager.NavigateTo(resolver.Resolve<TradeHudView>());
+            hudManager.NavigateTo(resolver.Resolve<MarketHudView>());
         }
 
         public void Close()

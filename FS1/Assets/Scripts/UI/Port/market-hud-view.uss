@@ -1,5 +1,5 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   trade-hud-view.uss
+   market-hud-view.uss
    Reproduces reference/claude_design/market.html layout/typography for the
    교역소 (Trade) full-screen HUD.
 
@@ -16,11 +16,11 @@
      - market.html's linear-gradient backgrounds → mid-tone solid colors,
        see UI_TOOLKIT.md §2 "USS vs CSS gotchas".
      - Search input is rendered but does not yet drive filtering (future
-       work — bind to a ReactiveProperty<string> on TradeHudViewModel).
+       work — bind to a ReactiveProperty<string> on MarketHudViewModel).
    ─────────────────────────────────────────────────────────────────────────── */
 
 /* Root stage — full-screen fill below the TopBar overlay. */
-.trade-hud {
+.market-hud {
     position: absolute;
     left: 0;
     right: 0;
@@ -29,10 +29,10 @@
     flex-direction: column;
     /* Was: linear-gradient(172deg,#1c1609,#130f07,#110d07). Substituted with
        mid-tone solid #14100a per UI_TOOLKIT.md §2. */
-    background-color: rgb(20, 16, 10);
+    background-color: var(--panel-bg);
 }
 
-.trade-hud__bg {
+.market-hud__bg {
     position: absolute;
     left: 0;
     right: 0;
@@ -42,7 +42,7 @@
 
 /* Two-panel split. TopBar occupies ~98px (res-row top:30 + 68px pill height);
    120px gives a snug ~36px breathing zone matching InnHud / PortHud spacing. */
-.trade-hud__body {
+.market-hud__body {
     flex-grow: 1;
     flex-direction: row;
     padding-top: 100px;
@@ -52,19 +52,19 @@
 }
 
 /* ─────────────────── Panel (BUY / SELL container) ─────────────────── */
-.trade-hud__panel {
+.market-hud__panel {
     flex-grow: 1;
     flex-direction: column;
     min-height: 0;
-    background-color: rgb(22, 17, 10);
+    background-color: var(--panel-bg);
     border-top-width: 2px;
     border-right-width: 2px;
     border-bottom-width: 2px;
     border-left-width: 2px;
-    border-top-color: rgba(230, 200, 120, 0.28);
-    border-right-color: rgba(230, 200, 120, 0.28);
-    border-bottom-color: rgba(230, 200, 120, 0.28);
-    border-left-color: rgba(230, 200, 120, 0.28);
+    border-top-color: var(--card-border);
+    border-right-color: var(--card-border);
+    border-bottom-color: var(--card-border);
+    border-left-color: var(--card-border);
     border-top-left-radius: 12px;
     border-top-right-radius: 12px;
     border-bottom-left-radius: 12px;
@@ -73,29 +73,29 @@
 }
 
 /* Right panel — left margin creates the gap between BUY and SELL columns. */
-.trade-hud__panel--sell {
+.market-hud__panel--sell {
     margin-left: 32px;
 }
 
 /* ─────────────────── Panel header (badge + title + count + search) ─────────────────── */
-.trade-hud__panel-hdr {
+.market-hud__panel-hdr {
     flex-shrink: 0;
     flex-direction: column;
     padding-top: 18px;
     padding-right: 22px;
     padding-bottom: 0;
     padding-left: 22px;
-    background-color: rgba(20, 16, 9, 0.5);
+    background-color: var(--panel-bg);
 }
 
-.trade-hud__ptitle-row {
+.market-hud__ptitle-row {
     flex-direction: row;
     align-items: center;
     margin-bottom: 12px;
 }
 
 /* BUY / SELL badge — same width to align two panel titles vertically. */
-.trade-hud__pbadge {
+.market-hud__pbadge {
     font-size: 30px;
     -unity-font-style: bold;
     letter-spacing: 3px;
@@ -114,41 +114,41 @@
     margin-right: 12px;
 }
 
-.trade-hud__pbadge--buy {
+.market-hud__pbadge--buy {
     background-color: rgba(243, 196, 74, 0.1);
-    color: rgb(243, 196, 74);
+    color: var(--gold);
     border-top-color: rgba(243, 196, 74, 0.32);
     border-right-color: rgba(243, 196, 74, 0.32);
     border-bottom-color: rgba(243, 196, 74, 0.32);
     border-left-color: rgba(243, 196, 74, 0.32);
 }
 
-.trade-hud__pbadge--sell {
+.market-hud__pbadge--sell {
     background-color: rgba(111, 191, 194, 0.1);
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     border-top-color: rgba(111, 191, 194, 0.32);
     border-right-color: rgba(111, 191, 194, 0.32);
     border-bottom-color: rgba(111, 191, 194, 0.32);
     border-left-color: rgba(111, 191, 194, 0.32);
 }
 
-.trade-hud__ptitle {
+.market-hud__ptitle {
     font-size: 32px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     letter-spacing: 1px;
     flex-grow: 1;
 }
 
-.trade-hud__pcnt {
+.market-hud__pcnt {
     font-size: 30px;
-    color: rgb(154, 142, 120);
+    color: var(--ink-muted);
 }
 
 /* Horizontal rule below the panel header. */
-.trade-hud__panel-hr {
+.market-hud__panel-hr {
     height: 1px;
-    background-color: rgba(210, 190, 140, 0.16);
+    background-color: var(--divider);
     margin-top: 14px;
     margin-right: 22px;
     margin-bottom: 8px;
@@ -157,7 +157,7 @@
 }
 
 /* ─────────────────── Item list (ScrollView) ─────────────────── */
-.trade-hud__item-list {
+.market-hud__item-list {
     flex-grow: 1;
     padding-top: 8px;
     padding-right: 14px;
@@ -165,52 +165,25 @@
     padding-left: 14px;
 }
 
-/* Thin HTML-style scrollbar — mirrors port-hud-view.uss / port-popup-view.uss
- * / production-popup-view.uss so every list-style ScrollView in the project
- * shares one look. Scoped to descendants of .trade-hud__item-list so it
- * cannot restyle ScrollViews from other features that happen to share the
- * UIDocument panel. */
-.trade-hud__item-list .unity-scroller--vertical {
-    width: 8px;
-    background-color: rgba(0, 0, 0, 0);
-}
-/* Hide the default ▲/▼ arrow buttons — they look out of place against the
- * thin parchment thumb and aren't needed because drag + wheel cover the same
- * interactions. */
-.trade-hud__item-list .unity-scroller__low-button,
-.trade-hud__item-list .unity-scroller__high-button {
-    display: none;
-}
-/* Transparent track so the scrollbar reads as a floating thumb. */
-.trade-hud__item-list .unity-base-slider__tracker {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-}
-/* Gold-tinted thumb matches the HUD's accent palette. */
-.trade-hud__item-list .unity-base-slider__dragger {
-    background-color: rgba(243, 196, 74, 0.32);
-    border-radius: 4px;
-    border-width: 0;
-    width: 6px;
-    left: 1px;
-}
+/* Scrollbar: uses shared `.scrollbar-thin.scrollbar-thin--gold` from common.uss.
+ * Class applied in market-hud-view.uxml on the item-list element. */
 
 /* ─────────────────── Item row ─────────────────── */
 /* market.html used CSS grid (44px 1fr 92px 116px 72px). UI Toolkit doesn't
    support grid; flex-direction:row with explicit widths produces the same
    visual layout. Names/cats grow to fill remaining space. */
-.trade-hud__item {
+.market-hud__item {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(16, 12, 8, 0.65);
+    background-color: var(--item-bg);
     border-top-width: 2px;
     border-right-width: 2px;
     border-bottom-width: 2px;
     border-left-width: 2px;
-    border-top-color: rgba(230, 200, 120, 0.28);
-    border-right-color: rgba(230, 200, 120, 0.28);
-    border-bottom-color: rgba(230, 200, 120, 0.28);
-    border-left-color: rgba(230, 200, 120, 0.28);
+    border-top-color: var(--card-border);
+    border-right-color: var(--card-border);
+    border-bottom-color: var(--card-border);
+    border-left-color: var(--card-border);
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
     border-bottom-left-radius: 8px;
@@ -222,23 +195,23 @@
     margin-bottom: 10px;                             /* was 6px — more breathing room between items */
 }
 
-.trade-hud__item:hover {
+.market-hud__item:hover {
     border-top-color: rgba(230, 200, 120, 0.52);
     border-right-color: rgba(230, 200, 120, 0.52);
     border-bottom-color: rgba(230, 200, 120, 0.52);
     border-left-color: rgba(230, 200, 120, 0.52);
-    background-color: rgba(22, 17, 10, 0.82);
+    background-color: var(--hover-bg);
 }
 
 /* Item icon — square placeholder hosting an emoji glyph + optional qty
    badge. Width fixed at 80px (was 44px in market.html — scaled up to
    match the 30px-min text height). */
-.trade-hud__item-ico {
+.market-hud__item-ico {
     width: 80px;
     height: 80px;
     flex-shrink: 0;
     margin-right: 14px;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--mist);
     border-top-width: 2px;
     border-right-width: 2px;
     border-bottom-width: 2px;
@@ -256,19 +229,19 @@
     position: relative;
 }
 
-.trade-hud__item-ico-glyph {
+.market-hud__item-ico-glyph {
     font-size: 40px;
 }
 
 /* Sell-side quantity badge — bottom-right corner of icon. */
-.trade-hud__qty-badge {
+.market-hud__qty-badge {
     position: absolute;
     right: -6px;
     bottom: -6px;
     font-size: 22px;
     -unity-font-style: bold;
-    color: rgb(243, 196, 74);
-    background-color: rgba(20, 15, 8, 0.92);
+    color: var(--gold);
+    background-color: var(--badge-bg-qty);
     border-top-width: 2px;
     border-right-width: 2px;
     border-bottom-width: 2px;
@@ -288,7 +261,7 @@
 }
 
 /* Main info — name + category, flex-grow to push trend/price columns right. */
-.trade-hud__item-main {
+.market-hud__item-main {
     flex-grow: 1;
     flex-shrink: 1;
     flex-direction: column;
@@ -296,20 +269,20 @@
     margin-right: 12px;
 }
 
-.trade-hud__item-name {
+.market-hud__item-name {
     font-size: 32px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     margin-bottom: 3px;
 }
 
-.trade-hud__item-cat {
+.market-hud__item-cat {
     font-size: 30px;
-    color: rgb(94, 86, 72);
+    color: var(--ink-soft);
 }
 
 /* Trend + event tag column. */
-.trade-hud__item-meta {
+.market-hud__item-meta {
     width: 170px;
     flex-shrink: 0;
     flex-direction: column;
@@ -317,19 +290,19 @@
     margin-right: 12px;
 }
 
-.trade-hud__trend {
+.market-hud__trend {
     font-size: 30px;
     -unity-font-style: bold;
     margin-bottom: 4px;
 }
 
-.trade-hud__trend--up   { color: rgb(255, 130, 119); }
-.trade-hud__trend--dn   { color: rgb(111, 191, 194); }
-.trade-hud__trend--flat { color: rgb(154, 142, 120); }
+.market-hud__trend--up   { color: var(--red); }
+.market-hud__trend--dn   { color: var(--teal); }
+.market-hud__trend--flat { color: var(--ink-muted); }
 
 /* Event tag (폭등/폭락/유행/과잉). When no event, an empty filler keeps the
    row height stable across cards. */
-.trade-hud__evt {
+.market-hud__evt {
     font-size: 30px;
     -unity-font-style: bold;
     letter-spacing: 1px;
@@ -347,40 +320,40 @@
     border-bottom-right-radius: 3px;
 }
 
-.trade-hud__evt-empty {
+.market-hud__evt-empty {
     height: 36px;
 }
 
-.trade-hud__evt--surge {
+.market-hud__evt--surge {
     background-color: rgba(255, 130, 119, 0.16);
-    color: rgb(255, 130, 119);
+    color: var(--red);
     border-top-color: rgba(255, 130, 119, 0.3);
     border-right-color: rgba(255, 130, 119, 0.3);
     border-bottom-color: rgba(255, 130, 119, 0.3);
     border-left-color: rgba(255, 130, 119, 0.3);
 }
 
-.trade-hud__evt--crash {
+.market-hud__evt--crash {
     background-color: rgba(111, 191, 194, 0.16);
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     border-top-color: rgba(111, 191, 194, 0.3);
     border-right-color: rgba(111, 191, 194, 0.3);
     border-bottom-color: rgba(111, 191, 194, 0.3);
     border-left-color: rgba(111, 191, 194, 0.3);
 }
 
-.trade-hud__evt--trend {
+.market-hud__evt--trend {
     background-color: rgba(243, 196, 74, 0.16);
-    color: rgb(243, 196, 74);
+    color: var(--gold);
     border-top-color: rgba(243, 196, 74, 0.3);
     border-right-color: rgba(243, 196, 74, 0.3);
     border-bottom-color: rgba(243, 196, 74, 0.3);
     border-left-color: rgba(243, 196, 74, 0.3);
 }
 
-.trade-hud__evt--excess {
+.market-hud__evt--excess {
     background-color: rgba(240, 160, 80, 0.16);
-    color: rgb(240, 160, 80);
+    color: var(--orange);
     border-top-color: rgba(240, 160, 80, 0.3);
     border-right-color: rgba(240, 160, 80, 0.3);
     border-bottom-color: rgba(240, 160, 80, 0.3);
@@ -389,7 +362,7 @@
 
 /* Price column — gold-coin icon + value. The icon is a solid gold square
    placeholder; the real SVG (concentric circles) is a future art swap. */
-.trade-hud__item-price {
+.market-hud__item-price {
     width: 180px;
     flex-shrink: 0;
     flex-direction: row;
@@ -398,25 +371,25 @@
     margin-right: 12px;
 }
 
-.trade-hud__gold-ico {
+.market-hud__gold-ico {
     width: 26px;
     height: 26px;
     margin-right: 8px;
-    background-color: rgb(243, 196, 74);
+    background-color: var(--gold);
     border-top-left-radius: 13px;
     border-top-right-radius: 13px;
     border-bottom-left-radius: 13px;
     border-bottom-right-radius: 13px;
 }
 
-.trade-hud__price-val {
+.market-hud__price-val {
     font-size: 32px;
     -unity-font-style: bold;
-    color: rgb(243, 196, 74);
+    color: var(--gold);
 }
 
 /* Action button (구매 / 판매). Width fixed so both BUY and SELL rows align. */
-.trade-hud__act-btn {
+.market-hud__act-btn {
     width: 140px;
     height: 64px;
     flex-shrink: 0;
@@ -433,17 +406,17 @@
     background-image: none;
 }
 
-.trade-hud__btn-buy {
+.market-hud__btn-buy {
     /* market.html gradient flattened to mid-tone (UI_TOOLKIT.md §2). */
     background-color: rgba(220, 159, 42, 0.14);
     border-top-color: rgba(243, 196, 74, 0.42);
     border-right-color: rgba(243, 196, 74, 0.42);
     border-bottom-color: rgba(243, 196, 74, 0.42);
     border-left-color: rgba(243, 196, 74, 0.42);
-    color: rgb(243, 196, 74);
+    color: var(--gold);
 }
 
-.trade-hud__btn-buy:hover {
+.market-hud__btn-buy:hover {
     background-color: rgba(220, 159, 42, 0.24);
     border-top-color: rgba(243, 196, 74, 0.72);
     border-right-color: rgba(243, 196, 74, 0.72);
@@ -451,16 +424,16 @@
     border-left-color: rgba(243, 196, 74, 0.72);
 }
 
-.trade-hud__btn-sell {
+.market-hud__btn-sell {
     background-color: rgba(111, 191, 194, 0.1);
     border-top-color: rgba(111, 191, 194, 0.35);
     border-right-color: rgba(111, 191, 194, 0.35);
     border-bottom-color: rgba(111, 191, 194, 0.35);
     border-left-color: rgba(111, 191, 194, 0.35);
-    color: rgb(111, 191, 194);
+    color: var(--teal);
 }
 
-.trade-hud__btn-sell:hover {
+.market-hud__btn-sell:hover {
     background-color: rgba(111, 191, 194, 0.22);
     border-top-color: rgba(111, 191, 194, 0.65);
     border-right-color: rgba(111, 191, 194, 0.65);

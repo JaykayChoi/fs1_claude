@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using UnityEngine.Serialization;
 using FS1.Cms;
 using FS1.Core;
 using FS1.Core.Assets;
@@ -44,7 +45,8 @@ namespace FS1.Core.DI
         [SerializeField] private HudManager hudManagerPrefab;
         [SerializeField] private PortHudView portHudViewPrefab;
         [SerializeField] private InnHudView innHudViewPrefab;
-        [SerializeField] private TradeHudView tradeHudViewPrefab;
+        [FormerlySerializedAs("tradeHudViewPrefab")]
+        [SerializeField] private MarketHudView marketHudViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [Header("Debug")]
@@ -131,7 +133,7 @@ namespace FS1.Core.DI
             // 여관 / 교역소 building tiles.
             Container.Resolve<PortHudView>();
             Container.Resolve<InnHudView>();
-            Container.Resolve<TradeHudView>();
+            Container.Resolve<MarketHudView>();
             persistentHudCreated = true;
         }
 
@@ -173,9 +175,9 @@ namespace FS1.Core.DI
             {
                 Debug.LogError("[ProjectLifetimeScope] InnHudView prefab is not assigned.");
             }
-            if (tradeHudViewPrefab == null)
+            if (marketHudViewPrefab == null)
             {
-                Debug.LogError("[ProjectLifetimeScope] TradeHudView prefab is not assigned.");
+                Debug.LogError("[ProjectLifetimeScope] MarketHudView prefab is not assigned.");
             }
             if (chatPopupViewPrefab == null)
             {
@@ -401,12 +403,12 @@ namespace FS1.Core.DI
 
             // Trade HUD — same shape as Inn (slim 1-file state, service uses
             // HudOverlayState's PushLocalized for the localized "교역소" title).
-            builder.Register<TradeHudState>(Lifetime.Singleton)
-                .As<IReadOnlyTradeHudState>()
-                .As<ITradeHudState>()
+            builder.Register<MarketHudState>(Lifetime.Singleton)
+                .As<IReadOnlyMarketHudState>()
+                .As<IMarketHudState>()
                 .AsSelf();
-            builder.Register<TradeHudService>(Lifetime.Singleton)
-                .As<ITradeHudService>()
+            builder.Register<MarketHudService>(Lifetime.Singleton)
+                .As<IMarketHudService>()
                 .AsSelf();
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into
@@ -415,7 +417,7 @@ namespace FS1.Core.DI
             builder.Register<TopBarViewModel>(Lifetime.Scoped);
             builder.Register<PortHudViewModel>(Lifetime.Scoped);
             builder.Register<InnHudViewModel>(Lifetime.Scoped);
-            builder.Register<TradeHudViewModel>(Lifetime.Scoped);
+            builder.Register<MarketHudViewModel>(Lifetime.Scoped);
 
             // Persistent UI prefabs — VContainer instantiates and keeps them alive
             // across scene transitions. Registers the MonoBehaviour itself so
@@ -455,9 +457,9 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(innHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
-            if (tradeHudViewPrefab != null)
+            if (marketHudViewPrefab != null)
             {
-                builder.RegisterComponentInNewPrefab(tradeHudViewPrefab, Lifetime.Scoped)
+                builder.RegisterComponentInNewPrefab(marketHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
 

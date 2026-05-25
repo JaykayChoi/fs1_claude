@@ -67,4 +67,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3e1b3f91cb78ed14ca59cf3e63888595, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FS1.Views.Port.TradeHudView
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Views.Port.MarketHudView
