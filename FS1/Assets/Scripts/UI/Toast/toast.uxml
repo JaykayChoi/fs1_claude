@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
     <Style src="toast.uss" />
     <ui:VisualElement name="toast__overlay" class="toast__overlay">
         <ui:VisualElement name="toast__container" class="toast__container" />

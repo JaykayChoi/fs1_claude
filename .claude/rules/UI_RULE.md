@@ -101,18 +101,21 @@ Popup prefabs are registered as **assets** on `ProjectLifetimeScope` via `Regist
 
 USS: `.popup__backdrop` MUST use `position: absolute; left/right/top/bottom: 0;`.
 
-## USS Color Tokens
+## Shared Styles (`common.uss`)
 
-Game UI color tokens (`--ink`, `--gold`, `--divider`, etc.) are defined in `UI/Common/common.uss` `:root` and cascade to **all UIDocuments** via the shared PanelSettings default stylesheet. See the "Game UI color palette" section in that file for the full list.
+`UI/Common/common.uss` is the single source of truth for design tokens and shared utility classes. Every UXML imports it, so all tokens and classes cascade to all UIDocuments.
 
-### Rules
+### Before writing new styles
 
-- **Always use `var(--token)`** in USS instead of hardcoding hex/rgba values. `common.uss` `:root` is the single source of truth.
+When creating or modifying a UI component, **always read `common.uss` first** and check for existing tokens (colors, surfaces, borders) and utility classes (scrollbar, backdrop, close button, etc.) that fit the need. Reuse what exists; only add a new token or class when nothing in `common.uss` covers the intent.
+
+### Token rules
+
+- **Always use `var(--token)`** in USS instead of hardcoding hex/rgba values.
 - **MainView overrides** some tokens on `.main-hud` (e.g. `--ink` for pure white, brighter `--ink-dim`). These overrides cascade only within the MainView UIDocument.
 - **Popups and separate UIDocuments** inherit the `common.uss` `:root` defaults automatically. Do not redeclare tokens in popup USS files.
-- **Non-modal popups** (e.g. chat popup) that always use the dark palette need no theme handling — the `:root` defaults are already dark.
-- When adding a new color, add it to `common.uss` `:root` first. Only add a per-feature USS variable if the color is truly local to one component.
-- **Every UXML must include `common.uss`** as its first `<ui:Style>`: `<ui:Style src="../Common/common.uss" />`. Without this, `var()` references to shared tokens resolve to default/black and text becomes invisible.
+- When adding a new color, add it to `common.uss` `:root` first.
+- **Every UXML must include `common.uss`** as its first `<ui:Style>`: `<ui:Style src="../Common/common.uss" />`. Without this, `var()` references resolve to default/black and text becomes invisible.
 
 ## Text Outline (Unity 6)
 
