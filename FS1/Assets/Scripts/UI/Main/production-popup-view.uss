@@ -22,9 +22,9 @@
 .production-popup__panel {
     width: 1350px;
     height: 820px;
-    background-color: rgb(26, 22, 14);              /* dark "tavern" brown */
+    background-color: var(--panel-bg);          /* dark "tavern" brown */
     border-width: 2px;
-    border-color: rgba(255, 238, 180, 0.8);         /* warm cream stroke */
+    border-color: var(--card-border-hi);             /* warm cream stroke */
     border-radius: 16px;
     flex-direction: column;
     overflow: hidden;
@@ -38,7 +38,7 @@
     align-items: center;
     padding: 18px 24px 15px 24px;                   /* slightly less bottom padding sets up the divider */
     border-bottom-width: 1px;
-    border-bottom-color: rgba(230, 210, 160, 0.45); /* hairline divider to the body */
+    border-bottom-color: var(--divider-mid);         /* hairline divider to the body */
     flex-shrink: 0;
 }
 
@@ -48,9 +48,9 @@
     width: 64px;
     height: 64px;
     flex-shrink: 0;
-    background-color: rgb(42, 34, 22);              /* slightly lighter than panel for elevation */
+    background-color: var(--card-bg-elevated);       /* slightly lighter than panel for elevation */
     border-width: 2px;
-    border-color: rgba(255, 238, 180, 0.8);
+    border-color: var(--card-border-hi);
     border-radius: 12px;
     align-items: center;
     justify-content: center;
@@ -61,7 +61,7 @@
 .production-popup__facility-icon-label {
     font-size: 34px;
     -unity-text-align: middle-center;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
 }
 
 /* Wrapper for the facility name + subtitle stack.
@@ -73,13 +73,13 @@
 
 .production-popup__title {
     font-size: 25px;
-    color: rgb(242, 232, 208);                      /* cream — primary text on dark bg */
+    color: var(--ink);                               /* cream — primary text on dark bg */
     -unity-font-style: bold;
 }
 
 .production-popup__subtitle {
     font-size: 17px;
-    color: rgb(168, 158, 136);                      /* muted cream — secondary text */
+    color: var(--ink-dim);                           /* muted cream — secondary text */
 }
 
 /* Row of action buttons on the right of the header. */
@@ -94,19 +94,19 @@
     padding: 10px 22px;
     border-radius: 10px;
     font-size: 20px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     border-width: 2px;
-    border-color: rgba(230, 210, 160, 0.45);
-    background-color: rgba(255, 255, 255, 0.04);
+    border-color: var(--divider-mid);
+    background-color: var(--mist);
     background-image: none;                         /* strip Unity Button default image */
     margin-left: 10px;                              /* gap from neighbor in the row */
 }
 
 /* Hover: brighten border + text, slightly stronger fill. */
 .production-popup__header-btn:hover {
-    border-color: rgba(255, 238, 180, 0.8);
-    color: rgb(242, 232, 208);
-    background-color: rgba(255, 255, 255, 0.08);
+    border-color: var(--card-border-hi);
+    color: var(--ink);
+    background-color: var(--mist-mid);
 }
 
 /* Close (✕) circular button — sized to match header-btn vertically while
@@ -116,19 +116,19 @@
     height: 48px;
     border-radius: 24px;                            /* circle = height/2 */
     border-width: 2px;
-    border-color: rgba(230, 210, 160, 0.45);
-    background-color: rgba(255, 255, 255, 0.04);
+    border-color: var(--divider-mid);
+    background-color: var(--mist);
     background-image: none;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     font-size: 20px;
     -unity-text-align: middle-center;
     margin-left: 10px;
 }
 
 .production-popup__close-button:hover {
-    border-color: rgba(255, 238, 180, 0.8);
-    color: rgb(242, 232, 208);
-    background-color: rgba(255, 255, 255, 0.08);
+    border-color: var(--card-border-hi);
+    color: var(--ink);
+    background-color: var(--mist-mid);
 }
 
 /* ── Body ──
@@ -149,7 +149,7 @@
     flex-shrink: 0;
     flex-direction: column;
     border-right-width: 1px;
-    border-right-color: rgba(230, 210, 160, 0.45);
+    border-right-color: var(--divider-mid);
     padding: 22px;
 }
 
@@ -157,9 +157,9 @@
  * Card showing the current item being produced + progress bar + Collect btn.
  * Darker bg than the panel sets it apart as a content tile. */
 .production-popup__prod-card {
-    background-color: rgba(18, 15, 10, 0.6);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 14px;
     padding: 18px;
     margin-bottom: 18px;                            /* gap to companion section below */
@@ -169,7 +169,7 @@
 /* Card section label (e.g. "Now Producing"). Muted cream + bold. */
 .production-popup__card-label {
     font-size: 17px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     -unity-font-style: bold;
     margin-bottom: 12px;
 }
@@ -187,9 +187,9 @@
     width: 68px;
     height: 68px;
     flex-shrink: 0;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--mist);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 12px;
     align-items: center;
     justify-content: center;
@@ -206,8 +206,8 @@
     position: absolute;
     right: 0;
     bottom: 0;
-    background-color: rgb(243, 196, 74);            /* gold accent — readable on dark icons */
-    color: rgb(138, 90, 19);                        /* deep brown text — high contrast on gold */
+    background-color: var(--gold);                   /* gold accent — readable on dark icons */
+    color: var(--gold-dark);                         /* deep brown text — high contrast on gold */
     font-size: 14px;
     -unity-font-style: bold;
     padding: 2px 6px;
@@ -222,13 +222,13 @@
 
 .production-popup__prod-name {
     font-size: 22px;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-font-style: bold;
 }
 
 .production-popup__prod-count {
     font-size: 19px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     margin-top: 2px;                                /* tiny gap to align baseline with name */
 }
 
@@ -245,7 +245,7 @@
 .production-popup__timer-bar-wrap {
     flex-grow: 1;
     height: 10px;
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--mist-mid);
     border-radius: 5px;                             /* pill = height/2 */
     overflow: hidden;
     margin-right: 12px;
@@ -254,7 +254,7 @@
 /* Bar fill — width is animated/set from C# as production progresses. */
 .production-popup__timer-bar {
     height: 10px;
-    background-color: rgb(111, 191, 194);           /* sea-teal — "in progress" connotation */
+    background-color: var(--teal);                   /* sea-teal — "in progress" connotation */
     border-radius: 5px;
     width: 0%;                                      /* starts at 0; controller animates 0→100% */
 }
@@ -262,7 +262,7 @@
 /* "12:34" remaining-time label to the right of the bar. */
 .production-popup__timer-label {
     font-size: 19px;
-    color: rgb(243, 196, 74);                       /* gold — matches the count badge */
+    color: var(--gold);                              /* gold — matches the count badge */
 }
 
 /* ── Collect button ──
@@ -271,7 +271,7 @@
 .production-popup__btn-collect {
     width: 100%;
     padding: 12px;
-    background-color: rgb(243, 196, 74);
+    background-color: var(--gold);
     color: rgb(26, 18, 0);                          /* near-black text on bright gold */
     -unity-font-style: bold;
     font-size: 20px;
@@ -297,7 +297,7 @@
 /* Generic section label inside the popup ("Assigned Companion", etc.). */
 .production-popup__section-label {
     font-size: 17px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     -unity-font-style: bold;
     margin-bottom: 12px;
 }
@@ -306,9 +306,9 @@
 .production-popup__companion-slot {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(18, 15, 10, 0.6);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 14px;
     padding: 14px 18px 14px 18px;
 }
@@ -316,7 +316,7 @@
 /* Hover: brighten the border to reinforce that the slot is clickable
  * (clicking opens the companions tab). */
 .production-popup__companion-slot:hover {
-    border-color: rgba(255, 238, 180, 0.8);
+    border-color: var(--card-border-hi);
 }
 
 /* Circular avatar. 68×68 + radius 34 = circle. overflow:hidden clips the
@@ -326,9 +326,9 @@
     height: 68px;
     flex-shrink: 0;
     border-radius: 34px;                            /* circle = height/2 */
-    background-color: rgb(42, 34, 22);
+    background-color: var(--card-bg-elevated);
     border-width: 2px;
-    border-color: rgba(230, 210, 160, 0.45);
+    border-color: var(--divider-mid);
     align-items: center;
     justify-content: center;
     margin-right: 14px;
@@ -338,15 +338,15 @@
 /* Empty-state variant of the avatar — duller bg/border to signal "no one
  * assigned yet". */
 .production-popup__companion-avatar--empty {
-    background-color: rgba(255, 255, 255, 0.04);
-    border-color: rgba(210, 190, 140, 0.35);
+    background-color: var(--mist);
+    border-color: var(--item-border);
 }
 
 /* Letter/glyph inside the avatar (used when no portrait image is set). */
 .production-popup__companion-avatar-label {
     font-size: 30px;
     -unity-text-align: middle-center;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
 }
 
 .production-popup__companion-info {
@@ -356,7 +356,7 @@
 
 .production-popup__companion-name {
     font-size: 20px;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-font-style: bold;
 }
 
@@ -364,14 +364,14 @@
  * "beneficial / supporting" semantics. */
 .production-popup__companion-buff {
     font-size: 17px;
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     margin-top: 2px;
 }
 
 /* Empty-slot hint text ("Tap to assign…"). */
 .production-popup__companion-empty-hint {
     font-size: 19px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
 }
 
 /* ── Right panel ── */
@@ -392,7 +392,7 @@
 .production-popup__tabs {
     flex-direction: row;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(230, 210, 160, 0.45);
+    border-bottom-color: var(--divider-mid);
     padding: 0 22px 0 22px;
     flex-shrink: 0;
 }
@@ -405,7 +405,7 @@
 .production-popup__tab {
     padding: 14px 24px 13px 24px;
     font-size: 20px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     border-width: 0;
     border-bottom-width: 3px;
     border-bottom-color: rgba(0, 0, 0, 0);          /* invisible until --active */
@@ -414,13 +414,13 @@
 }
 
 .production-popup__tab:hover {
-    color: rgb(242, 232, 208);                      /* brighten text to signal hover */
+    color: var(--ink);                               /* brighten text to signal hover */
 }
 
 /* Selected tab: gold text + gold underline. */
 .production-popup__tab--active {
-    color: rgb(243, 196, 74);
-    border-bottom-color: rgb(243, 196, 74);
+    color: var(--gold);
+    border-bottom-color: var(--gold);
 }
 
 /* ── Tab panels ──
@@ -439,17 +439,17 @@
 .production-popup__prod-item {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(18, 15, 10, 0.6);
+    background-color: var(--item-bg);
     border-width: 2px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 13px;
     padding: 13px;
     margin-bottom: 10px;                            /* vertical gap between rows */
 }
 
 .production-popup__prod-item:hover {
-    border-color: rgba(255, 238, 180, 0.8);
-    background-color: rgba(30, 24, 14, 0.8);
+    border-color: var(--card-border-hi);
+    background-color: var(--hover-bg);
 }
 
 /* Currently selected / actively-producing row — gold accent border + fill. */
@@ -464,9 +464,9 @@
     width: 68px;
     height: 68px;
     flex-shrink: 0;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--mist);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 12px;
     align-items: center;
     justify-content: center;
@@ -487,7 +487,7 @@
 
 .production-popup__prod-item-name {
     font-size: 20px;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-font-style: bold;
 }
 
@@ -495,7 +495,7 @@
  * domain", matching the timer bar. */
 .production-popup__prod-time {
     font-size: 17px;
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     margin-top: 6px;
 }
 
@@ -510,9 +510,9 @@
 .production-popup__ingredient {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--mist);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.2);
+    border-color: rgba(210, 190, 140, 0.2);        /* ingredient border — slightly lighter than --item-border, kept as-is per spec */
     border-radius: 7px;
     padding: 3px 10px 3px 6px;                      /* slightly tighter left so icon sits flush */
     margin-right: 8px;
@@ -521,12 +521,12 @@
 
 .production-popup__ingredient-label {
     font-size: 17px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
 }
 
 .production-popup__ingredient-qty {
     font-size: 15px;
-    color: rgb(243, 196, 74);                       /* gold — calls out the quantity */
+    color: var(--gold);                              /* gold — calls out the quantity */
     margin-left: 3px;
 }
 
@@ -534,7 +534,7 @@
  * left-panel Collect button (this is per-row, not per-popup CTA). */
 .production-popup__btn-produce {
     padding: 10px 18px;
-    background-color: rgb(243, 196, 74);
+    background-color: var(--gold);
     color: rgb(26, 18, 0);
     -unity-font-style: bold;
     font-size: 19px;
@@ -553,17 +553,17 @@
 .production-popup__companion-item {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(18, 15, 10, 0.6);
+    background-color: var(--item-bg);
     border-width: 2px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 13px;
     padding: 13px;
     margin-bottom: 10px;
 }
 
 .production-popup__companion-item:hover {
-    border-color: rgba(255, 238, 180, 0.8);
-    background-color: rgba(30, 24, 14, 0.8);
+    border-color: var(--card-border-hi);
+    background-color: var(--hover-bg);
 }
 
 /* "Assigned" state — green accent (mint) signals positive assignment.
@@ -579,9 +579,9 @@
     height: 68px;
     flex-shrink: 0;
     border-radius: 34px;                            /* circle */
-    background-color: rgb(42, 34, 22);
+    background-color: var(--card-bg-elevated);
     border-width: 2px;
-    border-color: rgba(230, 210, 160, 0.45);
+    border-color: var(--divider-mid);
     align-items: center;
     justify-content: center;
     margin-right: 14px;
@@ -600,13 +600,13 @@
 
 .production-popup__companion-item-name {
     font-size: 20px;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-font-style: bold;
 }
 
 .production-popup__companion-item-buff {
     font-size: 17px;
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     margin-top: 2px;
 }
 
@@ -631,52 +631,26 @@
 /* Rare = teal palette. */
 .production-popup__rarity--rare {
     background-color: rgba(111, 191, 194, 0.15);
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     border-color: rgba(111, 191, 194, 0.3);
 }
 
 /* Epic = purple palette. */
 .production-popup__rarity--epic {
     background-color: rgba(199, 160, 232, 0.15);
-    color: rgb(199, 160, 232);
+    color: var(--purple);
     border-color: rgba(199, 160, 232, 0.3);
 }
 
 /* Common = neutral grey palette (no accent color). */
 .production-popup__rarity--common {
-    background-color: rgba(255, 255, 255, 0.05);
-    color: rgb(168, 158, 136);
+    background-color: var(--mist);
+    color: var(--ink-dim);
     border-color: rgba(210, 190, 140, 0.2);
 }
 
-/* ── Scrollbar ──
- * Strip Unity's default chunky scrollbar to a thin parchment-themed
- * sliver. Hide the arrow buttons (low/high) since this is a touch-first UI
- * and the scrollbar is only an indicator, not a primary interaction. */
-.production-popup__tab-panel .unity-scroller--vertical {
-    width: 8px;
-    background-color: rgba(0, 0, 0, 0);
-}
-
-.production-popup__tab-panel .unity-scroller__low-button,
-.production-popup__tab-panel .unity-scroller__high-button {
-    display: none;                                  /* hide arrows */
-}
-
-.production-popup__tab-panel .unity-base-slider__tracker {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-}
-
-/* Just the thumb is visible — small cream pill. left:1px nudges it inside
- * the 8px scroller width so it doesn't kiss the edge. */
-.production-popup__tab-panel .unity-base-slider__dragger {
-    background-color: rgba(210, 190, 140, 0.3);
-    border-radius: 4px;
-    border-width: 0;
-    width: 6px;
-    left: 1px;
-}
+/* Scrollbar: uses shared `.scrollbar-thin.scrollbar-thin--cream` from common.uss.
+ * Class applied in production-popup-view.uxml on the tab-panel element. */
 
 /* ── Assign buttons ── */
 
@@ -690,7 +664,7 @@
     border-width: 1px;
     border-color: rgba(123, 227, 158, 0.4);
     background-color: rgba(123, 227, 158, 0.08);
-    color: rgb(123, 227, 158);
+    color: var(--green);
     background-image: none;
 }
 
@@ -704,5 +678,5 @@
 .production-popup__btn-assign--assigned {
     border-color: rgba(255, 130, 119, 0.4);
     background-color: rgba(255, 130, 119, 0.08);
-    color: rgb(255, 130, 119);
+    color: var(--red);
 }

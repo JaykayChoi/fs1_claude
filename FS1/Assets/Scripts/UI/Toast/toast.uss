@@ -51,7 +51,7 @@
 .toast__panel {
     min-width: 720px;
     max-width: 960px;
-    background-color: rgba(28, 32, 36, 0.78);
+    background-color: var(--panel-bg-cool);
     border-color: rgb(255, 242, 200);       /* warm cream — matches HUD trim */
     border-width: 3px;
     border-radius: 8px;
@@ -95,6 +95,6 @@
     left: 0;
     bottom: 0;
     height: 4px;                            /* thin — informative, not distracting */
-    background-color: rgb(243, 196, 74);    /* gold — matches HUD accent palette */
+    background-color: var(--gold);           /* matches HUD accent palette */
     pointer-events: none;
 }

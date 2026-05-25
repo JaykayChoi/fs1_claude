@@ -44,9 +44,9 @@
     top: 0;
     bottom: 0;
     width: 70%;
-    background-color: rgb(28, 23, 16);
+    background-color: var(--panel-bg);
     border-right-width: 1.5px;
-    border-right-color: rgba(255, 238, 180, 0.8);
+    border-right-color: var(--card-border-hi);
     flex-direction: row;
     translate: -100% 0;
     transition: translate 0.26s ease-out;
@@ -70,8 +70,8 @@
     flex-direction: column;
     padding: 18px 14px 16px;
     border-right-width: 1px;
-    border-right-color: rgba(210, 190, 140, 0.18);
-    background-color: rgba(0, 0, 0, 0.25);
+    border-right-color: var(--divider);
+    background-color: var(--panel-bg);
 }
 
 /* "CHANNELS" brand label at the top of the sidebar — small caps,
@@ -157,7 +157,7 @@
     background-color: rgba(0, 0, 0, 0);
     color: var(--ink-soft);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.18);
+    border-color: var(--divider);
 }
 
 /* Alert badge variant — red background for channels with unread messages
@@ -178,7 +178,7 @@
     margin-left: 12px;
     padding-left: 10px;
     border-left-width: 1px;
-    border-left-color: rgba(210, 190, 140, 0.18);
+    border-left-color: var(--divider);
     margin-top: 2px;
     margin-bottom: 4px;
 }
@@ -223,7 +223,7 @@
     font-size: 24px;
     background-color: rgba(255, 255, 255, 0.06);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.18);
+    border-color: var(--divider);
     flex-shrink: 0;
 }
 
@@ -261,7 +261,7 @@
  * the input-row border-top in the main column. */
 .chat-popup__sidebar-divider {
     height: 1px;
-    background-color: rgba(210, 190, 140, 0.18);
+    background-color: var(--divider);
     margin-top: auto;
     margin-bottom: 8px;
 }
@@ -273,14 +273,14 @@
     align-items: center;
     padding: 10px 14px;
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 8px;
-    background-color: rgba(18, 15, 10, 0.6);
+    background-color: var(--item-bg);
     transition: border-color 0.15s ease;
 }
 
 .chat-popup__settings-btn:hover {
-    border-color: rgba(255, 238, 180, 0.8);
+    border-color: var(--card-border-hi);
 }
 
 /* Gear icon and label vertically centered via -unity-text-align. */
@@ -315,7 +315,7 @@
     align-items: center;
     padding: 14px 18px 12px;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(210, 190, 140, 0.18);
+    border-bottom-color: var(--divider);
     flex-shrink: 0;
 }
 
@@ -363,7 +363,7 @@
     border-radius: 30px;
     background-color: rgba(42, 36, 24, 0.8);
     border-width: 2px;
-    border-color: rgba(210, 190, 140, 0.45);
+    border-color: var(--divider-mid);
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
@@ -411,7 +411,7 @@
     border-radius: 3px;
     background-color: rgba(255, 255, 255, 0.06);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.18);
+    border-color: var(--divider);
     color: var(--ink-dim);
     letter-spacing: 1px;
     margin-left: 8px;
@@ -498,9 +498,9 @@
     flex-direction: row;
     align-items: center;
     padding: 10px 12px;
-    background-color: rgba(18, 15, 10, 0.6);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 10px;
     margin-bottom: 6px;
     transition: border-color 0.14s ease, translate 0.14s ease;
@@ -521,7 +521,7 @@
     justify-content: center;
     font-size: 22px;
     border-width: 2px;
-    border-color: rgba(210, 190, 140, 0.45);
+    border-color: var(--divider-mid);
     background-color: rgba(42, 36, 24, 0.8);
     flex-shrink: 0;
 }
@@ -602,7 +602,7 @@
     align-items: center;
     padding: 12px 16px 16px;
     border-top-width: 1px;
-    border-top-color: rgba(210, 190, 140, 0.18);
+    border-top-color: var(--divider);
     background-color: rgba(0, 0, 0, 0.18);
 }
 
@@ -646,9 +646,9 @@
     flex-direction: row;
     align-items: center;
     padding: 8px 12px;
-    background-color: rgba(18, 15, 10, 0.6);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 7px;
     font-size: 24px;
     color: var(--gold);
@@ -678,7 +678,7 @@
     height: 64px;
     background-color: rgba(0, 0, 0, 0.4);
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
+    border-color: var(--item-border);
     border-radius: 7px;
     padding: 0 14px;
     font-size: 28px;
@@ -711,8 +711,8 @@
     height: 64px;
     border-radius: 32px;
     border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.35);
-    background-color: rgba(18, 15, 10, 0.6);
+    border-color: var(--item-border);
+    background-color: var(--item-bg);
     background-image: none;
     color: var(--ink-dim);
     font-size: 24px;
@@ -723,7 +723,7 @@
 }
 
 .chat-popup__icon-btn:hover {
-    border-color: rgba(255, 238, 180, 0.8);
+    border-color: var(--card-border-hi);
     color: var(--ink);
 }
 

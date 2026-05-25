@@ -33,7 +33,7 @@
     flex-direction: column;
     /* Was: radial overlays + linear-gradient(172deg,#1e1608,#100d06,#14100a).
        Substituted with mid-tone solid #14100a. */
-    background-color: rgb(20, 16, 10);
+    background-color: var(--panel-bg);
 }
 
 .inn-hud__bg {
@@ -73,15 +73,15 @@
     flex-shrink: 0;
     margin-left: 12px;
     margin-right: 12px;
-    background-color: rgb(24, 19, 12);
+    background-color: var(--panel-bg);
     border-top-width: 1px;
     border-right-width: 1px;
     border-bottom-width: 1px;
     border-left-width: 1px;
-    border-top-color: rgba(230, 200, 120, 0.32);
-    border-right-color: rgba(230, 200, 120, 0.32);
-    border-bottom-color: rgba(230, 200, 120, 0.32);
-    border-left-color: rgba(230, 200, 120, 0.32);
+    border-top-color: var(--card-border);
+    border-right-color: var(--card-border);
+    border-bottom-color: var(--card-border);
+    border-left-color: var(--card-border);
     border-top-left-radius: 14px;
     border-top-right-radius: 14px;
     border-bottom-left-radius: 14px;
@@ -145,7 +145,7 @@
 
 .inn-hud__rarity--rare {
     background-color: rgba(111, 191, 194, 0.18);
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     border-top-color: rgba(111, 191, 194, 0.35);
     border-right-color: rgba(111, 191, 194, 0.35);
     border-bottom-color: rgba(111, 191, 194, 0.35);
@@ -163,7 +163,7 @@
 
 .inn-hud__rarity--legend {
     background-color: rgba(243, 196, 74, 0.18);
-    color: rgb(243, 196, 74);
+    color: var(--gold);
     border-top-color: rgba(243, 196, 74, 0.4);
     border-right-color: rgba(243, 196, 74, 0.4);
     border-bottom-color: rgba(243, 196, 74, 0.4);
@@ -174,7 +174,7 @@
 .inn-hud__portrait {
     height: 380px;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(210, 190, 140, 0.16);
+    border-bottom-color: var(--divider);
     overflow: hidden;
     position: relative;
 }
@@ -226,15 +226,15 @@
     margin-bottom: 4px;
 }
 
-.inn-hud__cclass--teal   { color: rgb(111, 191, 194); }
-.inn-hud__cclass--purple { color: rgb(199, 160, 232); }
-.inn-hud__cclass--gold   { color: rgb(243, 196, 74); }
+.inn-hud__cclass--teal   { color: var(--teal); }
+.inn-hud__cclass--purple { color: var(--purple); }
+.inn-hud__cclass--gold   { color: var(--gold); }
 
 .inn-hud__cname {
     font-size: 50px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     margin-bottom: 10px;
 }
 
@@ -247,16 +247,16 @@
 
 .inn-hud__skill {
     font-size: 30px;
-    color: rgb(154, 142, 120);
-    background-color: rgba(255, 255, 255, 0.05);
+    color: var(--ink-muted);
+    background-color: var(--mist);
     border-top-width: 1px;
     border-right-width: 1px;
     border-bottom-width: 1px;
     border-left-width: 1px;
-    border-top-color: rgba(210, 190, 140, 0.16);
-    border-right-color: rgba(210, 190, 140, 0.16);
-    border-bottom-color: rgba(210, 190, 140, 0.16);
-    border-left-color: rgba(210, 190, 140, 0.16);
+    border-top-color: var(--divider);
+    border-right-color: var(--divider);
+    border-bottom-color: var(--divider);
+    border-left-color: var(--divider);
     border-top-left-radius: 4px;
     border-top-right-radius: 4px;
     border-bottom-left-radius: 4px;
@@ -271,7 +271,7 @@
 
 .inn-hud__divider {
     height: 1px;
-    background-color: rgba(210, 190, 140, 0.16);
+    background-color: var(--divider);
     margin-bottom: 10px;
 }
 
@@ -289,7 +289,7 @@
 
 .inn-hud__intim-lbl {
     font-size: 30px;
-    color: rgb(154, 142, 120);
+    color: var(--ink-muted);
     letter-spacing: 2px;
 }
 
@@ -298,13 +298,13 @@
     -unity-font-style: bold;
 }
 
-.inn-hud__intim-val--teal   { color: rgb(111, 191, 194); }
-.inn-hud__intim-val--orange { color: rgb(240, 160, 80); }
-.inn-hud__intim-val--red    { color: rgb(255, 130, 119); }
+.inn-hud__intim-val--teal   { color: var(--teal); }
+.inn-hud__intim-val--orange { color: var(--orange); }
+.inn-hud__intim-val--red    { color: var(--red); }
 
 .inn-hud__bar-wrap {
     height: 10px;
-    background-color: rgba(255, 255, 255, 0.07);
+    background-color: var(--mist-mid);
     border-top-left-radius: 5px;
     border-top-right-radius: 5px;
     border-bottom-left-radius: 5px;
@@ -326,7 +326,7 @@
 .inn-hud__bar--38 { width: 38%; }
 .inn-hud__bar--15 { width: 15%; }
 
-.inn-hud__bar--teal   { background-color: rgb(111, 191, 194); }
+.inn-hud__bar--teal   { background-color: var(--teal); }
 .inn-hud__bar--orange { background-color: rgb(224, 152, 56); }
 .inn-hud__bar--red    { background-color: rgb(204, 62, 44); }
 
@@ -364,7 +364,7 @@
     border-right-color: rgba(111, 191, 194, 0.38);
     border-bottom-color: rgba(111, 191, 194, 0.38);
     border-left-color: rgba(111, 191, 194, 0.38);
-    color: rgb(111, 191, 194);
+    color: var(--teal);
 }
 
 .inn-hud__btn-gift:hover {
@@ -383,7 +383,7 @@
     border-right-color: rgba(243, 196, 74, 0.44);
     border-bottom-color: rgba(243, 196, 74, 0.44);
     border-left-color: rgba(243, 196, 74, 0.44);
-    color: rgb(243, 196, 74);
+    color: var(--gold);
 }
 
 .inn-hud__btn-hire:hover {
@@ -403,7 +403,7 @@
     border-right-color: rgba(255, 130, 119, 0.35);
     border-bottom-color: rgba(255, 130, 119, 0.35);
     border-left-color: rgba(255, 130, 119, 0.35);
-    color: rgb(255, 130, 119);
+    color: var(--red);
 }
 
 .inn-hud__btn-hire--warn:hover {
@@ -432,11 +432,11 @@
 }
 
 .inn-hud__btn-gift > .inn-hud__aname,
-.inn-hud__btn-gift > .inn-hud__aprice { color: rgb(111, 191, 194); }
+.inn-hud__btn-gift > .inn-hud__aprice { color: var(--teal); }
 .inn-hud__btn-hire > .inn-hud__aname,
-.inn-hud__btn-hire > .inn-hud__aprice { color: rgb(243, 196, 74); }
+.inn-hud__btn-hire > .inn-hud__aprice { color: var(--gold); }
 .inn-hud__btn-hire--warn > .inn-hud__aname,
-.inn-hud__btn-hire--warn > .inn-hud__aprice { color: rgb(255, 130, 119); }
+.inn-hud__btn-hire--warn > .inn-hud__aprice { color: var(--red); }
 
 /* ─────────────────── Disclaimer (shared, below the card grid) ───────────────────
    Was per-card in inn.html. Moved to a single shared element below
@@ -444,7 +444,7 @@
    once across the screen instead of three times. */
 .inn-hud__disclaimer-bottom {
     font-size: 30px;
-    color: rgb(94, 86, 72);
+    color: var(--ink-soft);
     -unity-text-align: middle-center;
     white-space: normal;
     flex-shrink: 0;

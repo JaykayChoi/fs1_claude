@@ -17,16 +17,9 @@
  * Paired UXML: port-popup-view.uxml. Controller: PortPopupView.cs.
  * ============================================================================ */
 
-/* Color palette reference (translated from HTML mockup :root vars; no
- * linear-gradient is used since USS does not support it — UI_TOOLKIT.md §2).
- *   --bg: #0e1318       --ink: #f2e8d0      --ink-dim: #a89e88
- *   --gold: #f3c44a     --sea: #6fbfc2      --sea-dark: #1e5f7a
- *   --green: #7be39e    --red: #ff8277
- *   --item-bg: rgba(14,18,24,0.7)
- *   --item-border: rgba(180,210,230,0.22)
- *   --panel-border: rgba(230,210,160,0.45)
- *   --panel-border-s: rgba(255,238,180,0.8)
- */
+/* Color palette: uses shared warm tokens from common.uss (--panel-bg,
+ * --item-bg, --item-border, --divider-mid, --card-border-hi, --card-bg-elevated,
+ * --gold, --teal, --green, --red). Unified with production popup's palette. */
 
 /* ── Panel ──
  * Outer popup card. Authored small (860×530) then magnified 1.8× — see file
@@ -34,8 +27,8 @@
 .port-popup__panel {
     width: 860px;
     height: 530px;
-    background-color: rgb(13, 22, 32);              /* deep navy "sea at night" */
-    border-color: rgba(255, 238, 180, 0.8);
+    background-color: var(--panel-bg);           /* warm brown — unified with production popup */
+    border-color: var(--card-border-hi);
     border-width: 1px;
     border-radius: 12px;
     flex-direction: column;
@@ -50,7 +43,7 @@
     align-items: center;
     padding: 12px 16px 10px 16px;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(230, 210, 160, 0.45);
+    border-bottom-color: var(--divider-mid);
     flex-shrink: 0;
 }
 
@@ -59,9 +52,9 @@
     width: 42px;
     height: 42px;
     flex-shrink: 0;
-    background-color: rgb(18, 32, 52);              /* slightly lighter than panel for elevation */
+    background-color: var(--card-bg-elevated);            /* slightly lighter than panel for elevation */
     border-width: 1px;
-    border-color: rgba(255, 238, 180, 0.8);
+    border-color: var(--card-border-hi);
     border-radius: 8px;
     align-items: center;
     justify-content: center;
@@ -69,7 +62,7 @@
 
 .port-popup__facility-icon-label {
     font-size: 22px;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-text-align: middle-center;
 }
 
@@ -85,12 +78,12 @@
 .port-popup__name {
     font-size: 16px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
 }
 
 .port-popup__subtitle {
     font-size: 11px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     margin-top: 2px;
 }
 
@@ -107,9 +100,9 @@
     border-radius: 6px;
     font-size: 13px;
     border-width: 1px;
-    border-color: rgba(230, 210, 160, 0.45);
-    background-color: rgba(255, 255, 255, 0.04);
-    color: rgb(168, 158, 136);
+    border-color: var(--divider-mid);
+    background-color: var(--mist);
+    color: var(--ink-dim);
     margin-right: 6px;                              /* gap to next button (or close) */
 }
 
@@ -121,9 +114,9 @@
     border-radius: 16px;                            /* circle = height/2 */
     font-size: 13px;
     border-width: 1px;
-    border-color: rgba(230, 210, 160, 0.45);
-    background-color: rgba(255, 255, 255, 0.04);
-    color: rgb(168, 158, 136);
+    border-color: var(--divider-mid);
+    background-color: var(--mist);
+    color: var(--ink-dim);
     -unity-text-align: middle-center;
 }
 
@@ -142,7 +135,7 @@
     flex-shrink: 0;
     flex-direction: column;
     border-right-width: 1px;
-    border-right-color: rgba(230, 210, 160, 0.45);
+    border-right-color: var(--divider-mid);
     padding: 14px;
     overflow: hidden;
 }
@@ -153,9 +146,9 @@
  * symmetry — both popups use the same card scaffold even though semantics
  * differ. */
 .port-popup__prod-card {
-    background-color: rgba(14, 18, 24, 0.7);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);        /* sea-tinted hairline */
+    border-color: var(--item-border);            /* sea-tinted hairline */
     border-radius: 10px;
     padding: 12px;
     margin-bottom: 12px;
@@ -164,7 +157,7 @@
 .port-popup__prod-card-label {
     font-size: 10px;
     -unity-font-style: bold;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     margin-bottom: 8px;
 }
 
@@ -181,9 +174,9 @@
     width: 44px;
     height: 44px;
     flex-shrink: 0;
-    background-color: rgba(30, 60, 80, 0.4);
+    background-color: var(--mist);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);
+    border-color: var(--item-border);
     border-radius: 8px;
     align-items: center;
     justify-content: center;
@@ -206,12 +199,12 @@
 .port-popup__prod-name {
     font-size: 14px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
 }
 
 .port-popup__prod-count {
     font-size: 12px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     margin-top: 2px;
 }
 
@@ -225,9 +218,9 @@
 
 .port-popup__port-stat {
     flex: 1;
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: var(--mist);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.15);
+    border-color: var(--divider);
     border-radius: 7px;
     padding: 6px 8px;
     align-items: center;
@@ -244,19 +237,19 @@
 .port-popup__port-stat-val {
     font-size: 13px;
     -unity-font-style: bold;
-    color: rgb(243, 196, 74);
+    color: var(--gold);
     -unity-text-align: middle-center;
 }
 
 /* Variant: green value (e.g. "growing"). */
 .port-popup__port-stat-val--green {
-    color: rgb(123, 227, 158);
+    color: var(--green);
 }
 
 /* Caption beneath the stat value. */
 .port-popup__port-stat-lbl {
     font-size: 10px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     margin-top: 1px;
     -unity-text-align: middle-center;
 }
@@ -291,7 +284,7 @@
  * the label from wrapping when the column is narrow. */
 .port-popup__eta-value {
     font-size: 11px;
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     margin-left: 8px;
     white-space: nowrap;
 }
@@ -325,7 +318,7 @@
 .port-popup__section-label {
     font-size: 10px;
     -unity-font-style: bold;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     margin-bottom: 8px;
 }
 
@@ -334,9 +327,9 @@
 .port-popup__companion-slot {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(14, 18, 24, 0.7);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);
+    border-color: var(--item-border);
     border-radius: 10px;
     padding: 10px 12px;
 }
@@ -346,9 +339,9 @@
     height: 44px;
     flex-shrink: 0;
     border-radius: 22px;                            /* circle = height/2 */
-    background-color: rgb(18, 32, 52);
+    background-color: var(--card-bg-elevated);
     border-width: 1px;
-    border-color: rgba(230, 210, 160, 0.45);
+    border-color: var(--divider-mid);
     align-items: center;
     justify-content: center;
 }
@@ -368,12 +361,12 @@
 .port-popup__companion-name {
     font-size: 13px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
 }
 
 .port-popup__companion-buff {
     font-size: 11px;
-    color: rgb(111, 191, 194);                      /* teal — buff/benefit */
+    color: var(--teal);                              /* teal — buff/benefit */
     margin-top: 2px;
 }
 
@@ -391,7 +384,7 @@
 .port-popup__tabs {
     flex-direction: row;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(230, 210, 160, 0.45);
+    border-bottom-color: var(--divider-mid);
     padding: 0 14px;
     flex-shrink: 0;
 }
@@ -402,7 +395,7 @@
 .port-popup__tab {
     padding: 10px 14px 9px 14px;
     font-size: 13px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     border-width: 0;
     border-bottom-width: 2px;
     border-bottom-color: rgba(0, 0, 0, 0);
@@ -411,8 +404,8 @@
 }
 
 .port-popup__tab--active {
-    color: rgb(243, 196, 74);
-    border-bottom-color: rgb(243, 196, 74);
+    color: var(--gold);
+    border-bottom-color: var(--gold);
 }
 
 /* ── Tab panels ──
@@ -424,29 +417,8 @@
     flex: 1;
 }
 
-/* Thin HTML-style scrollbar — mirrors production-popup-view.uss for visual
- * consistency between the two popups. Comments there explain the rationale
- * (hide arrow buttons, thin parchment thumb). */
-.port-popup__tab-panel .unity-scroller--vertical {
-    width: 8px;
-    background-color: rgba(0, 0, 0, 0);
-}
-.port-popup__tab-panel .unity-scroller__low-button,
-.port-popup__tab-panel .unity-scroller__high-button {
-    display: none;
-}
-.port-popup__tab-panel .unity-base-slider__tracker {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-}
-/* Sea-tinted thumb (vs cream in production popup) keeps the theme. */
-.port-popup__tab-panel .unity-base-slider__dragger {
-    background-color: rgba(180, 210, 230, 0.3);
-    border-radius: 4px;
-    border-width: 0;
-    width: 6px;
-    left: 1px;
-}
+/* Scrollbar: uses shared `.scrollbar-thin.scrollbar-thin--sea` from common.uss.
+ * Class applied in port-popup-view.uxml on the tab-panel element. */
 
 /* ── Trade list ──
  * Section header row at the top of the trade panel (e.g. "BUYING |
@@ -458,7 +430,7 @@
     justify-content: space-between;
     padding: 8px 2px 4px 2px;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(180, 210, 230, 0.15);
+    border-bottom-color: var(--divider);
     margin-top: 4px;
     margin-bottom: 2px;
 }
@@ -466,13 +438,13 @@
 .port-popup__trade-section-left {
     font-size: 10px;
     -unity-font-style: bold;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
 }
 
 .port-popup__trade-section-right {
     font-size: 10px;
     -unity-font-style: bold;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
 }
 
 /* Trade row.
@@ -483,9 +455,9 @@
 .port-popup__trade-item {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(14, 18, 24, 0.7);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);
+    border-color: var(--item-border);
     border-radius: 9px;
     padding: 7px 10px 7px 7px;
     margin-bottom: 4px;
@@ -503,9 +475,9 @@
     width: 38px;
     height: 38px;
     flex-shrink: 0;
-    background-color: rgba(30, 60, 80, 0.35);
+    background-color: var(--mist);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);
+    border-color: var(--item-border);
     border-radius: 7px;
     align-items: center;
     justify-content: center;
@@ -527,11 +499,11 @@
     bottom: -5px;
     background-color: rgba(14, 18, 24, 0.95);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);
+    border-color: var(--item-border);
     border-radius: 6px;
     padding: 1px 4px;
     font-size: 9px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
 }
 
 /* Item name column — flex:1 takes the leftover horizontal space.
@@ -541,7 +513,7 @@
     flex: 1;
     font-size: 13px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -554,7 +526,7 @@
     width: 78px;
     font-size: 12px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-text-align: middle-right;
     flex-shrink: 0;
     margin-right: 8px;
@@ -581,7 +553,7 @@
 /* Profit sub-line below the price — green to signal positive profit. */
 .port-popup__item-profit {
     font-size: 10px;
-    color: rgb(123, 227, 158);
+    color: var(--green);
     -unity-text-align: middle-right;
 }
 
@@ -598,16 +570,16 @@
 
 /* Direction-tinted change variants (up=green, dn=coral, eq=grey). Each
  * one-liner since they only override color. */
-.port-popup__item-change--up { color: rgb(123, 227, 158); }
-.port-popup__item-change--dn { color: rgb(255, 130, 119); }
-.port-popup__item-change--eq { color: rgb(168, 158, 136); }
+.port-popup__item-change--up { color: var(--green); }
+.port-popup__item-change--dn { color: var(--red); }
+.port-popup__item-change--eq { color: var(--ink-dim); }
 
 /* Lock-reason message shown in place of the price columns when a row is
  * locked. Right-aligned + red to convey "blocked / restricted". */
 .port-popup__item-lock-msg {
     flex: 1;
     font-size: 11px;
-    color: rgb(255, 130, 119);
+    color: var(--red);
     -unity-text-align: middle-right;
 }
 
@@ -630,35 +602,35 @@
  * as a "stamp" rather than a hand-drawn label. */
 .port-popup__market-badge--normal {
     background-color: rgba(168, 158, 136, 0.12);
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     border-color: rgba(168, 158, 136, 0.3);
 }
 
 /* Surge = green (price spike, profitable to sell). */
 .port-popup__market-badge--surge {
     background-color: rgba(127, 227, 158, 0.15);
-    color: rgb(123, 227, 158);
+    color: var(--green);
     border-color: rgba(127, 227, 158, 0.4);
 }
 
 /* Crash = coral/red (price collapse, profitable to buy). */
 .port-popup__market-badge--crash {
     background-color: rgba(255, 130, 119, 0.15);
-    color: rgb(255, 130, 119);
+    color: var(--red);
     border-color: rgba(255, 130, 119, 0.4);
 }
 
 /* Trend = purple (a directional move, not yet extreme). */
 .port-popup__market-badge--trend {
     background-color: rgba(199, 160, 232, 0.15);
-    color: rgb(199, 160, 232);
+    color: var(--purple);
     border-color: rgba(199, 160, 232, 0.4);
 }
 
 /* Excess = gold (oversupply situation). */
 .port-popup__market-badge--excess {
     background-color: rgba(243, 196, 74, 0.12);
-    color: rgb(243, 196, 74);
+    color: var(--gold);
     border-color: rgba(243, 196, 74, 0.35);
 }
 
@@ -677,9 +649,9 @@
  * a gap between them. */
 .port-popup__info-card {
     width: 48%;
-    background-color: rgba(14, 18, 24, 0.7);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);
+    border-color: var(--item-border);
     border-radius: 9px;
     padding: 12px 14px;
     margin-right: 10px;
@@ -695,7 +667,7 @@
 .port-popup__info-card-label {
     font-size: 10px;
     -unity-font-style: bold;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     margin-bottom: 6px;
 }
 
@@ -704,7 +676,7 @@
 .port-popup__info-card-val {
     font-size: 20px;
     -unity-font-style: bold;
-    color: rgb(243, 196, 74);
+    color: var(--gold);
 }
 
 /* Small-value variant — used when the value is text (faction name) rather
@@ -716,7 +688,7 @@
 /* Sub-line under the value (e.g. "+5% this week"). */
 .port-popup__info-card-sub {
     font-size: 11px;
-    color: rgb(168, 158, 136);
+    color: var(--ink-dim);
     margin-top: 3px;
 }
 
@@ -742,21 +714,21 @@
 /* Sea = teal. */
 .port-popup__badge--sea {
     background-color: rgba(111, 191, 194, 0.15);
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     border-color: rgba(111, 191, 194, 0.3);
 }
 
 /* Gold = mustard. */
 .port-popup__badge--gold {
     background-color: rgba(243, 196, 74, 0.15);
-    color: rgb(243, 196, 74);
+    color: var(--gold);
     border-color: rgba(243, 196, 74, 0.3);
 }
 
 /* Purple = invest/luxury. */
 .port-popup__badge--purple {
     background-color: rgba(199, 160, 232, 0.15);
-    color: rgb(199, 160, 232);
+    color: var(--purple);
     border-color: rgba(199, 160, 232, 0.3);
 }
 
@@ -765,9 +737,9 @@
 .port-popup__invest-item {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(14, 18, 24, 0.7);
+    background-color: var(--item-bg);
     border-width: 1px;
-    border-color: rgba(180, 210, 230, 0.22);
+    border-color: var(--item-border);
     border-radius: 9px;
     padding: 9px 12px 9px 9px;
     margin-bottom: 6px;
@@ -778,9 +750,9 @@
     height: 44px;
     flex-shrink: 0;
     border-radius: 22px;                            /* circle = height/2 */
-    background-color: rgb(18, 32, 52);
+    background-color: var(--card-bg-elevated);
     border-width: 1px;
-    border-color: rgba(230, 210, 160, 0.45);
+    border-color: var(--divider-mid);
     align-items: center;
     justify-content: center;
     margin-right: 10px;
@@ -800,13 +772,13 @@
 .port-popup__invest-name {
     font-size: 13px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
 }
 
 /* Effect text ("+2% trade tariff revenue"). Teal = supporting/positive. */
 .port-popup__invest-effect {
     font-size: 11px;
-    color: rgb(111, 191, 194);
+    color: var(--teal);
     margin-top: 2px;
 }
 
@@ -832,5 +804,5 @@
 /* Cost line under the invest button. Gold matches stat values. */
 .port-popup__invest-cost {
     font-size: 10px;
-    color: rgb(243, 196, 74);
+    color: var(--gold);
 }

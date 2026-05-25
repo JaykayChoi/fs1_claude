@@ -71,8 +71,8 @@
                         <ui:Button name="production-popup__tab-recipes" class="production-popup__tab production-popup__tab--active" text="생산 목록" />
                         <ui:Button name="production-popup__tab-companions" class="production-popup__tab" text="동료 배치" />
                     </ui:VisualElement>
-                    <ui:ScrollView name="production-popup__panel-recipes" class="production-popup__tab-panel" touch-scroll-type="Elastic" />
-                    <ui:ScrollView name="production-popup__panel-companions" class="production-popup__tab-panel hidden" touch-scroll-type="Elastic" />
+                    <ui:ScrollView name="production-popup__panel-recipes" class="production-popup__tab-panel scrollbar-thin scrollbar-thin--cream" touch-scroll-type="Elastic" />
+                    <ui:ScrollView name="production-popup__panel-companions" class="production-popup__tab-panel scrollbar-thin scrollbar-thin--cream hidden" touch-scroll-type="Elastic" />
                 </ui:VisualElement>
 
             </ui:VisualElement>

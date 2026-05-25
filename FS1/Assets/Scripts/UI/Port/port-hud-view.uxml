@@ -58,7 +58,7 @@
                         <!-- Placeholder rows: rank/name/share are static stand-ins until a
                              real investor model is wired. Do not run these through the
                              LocalizedString pipeline — they are not user-facing copy. -->
-                        <ui:ScrollView name="port-hud__rank-list" class="port-hud__rank-list" touch-scroll-type="Elastic">
+                        <ui:ScrollView name="port-hud__rank-list" class="port-hud__rank-list scrollbar-thin scrollbar-thin--gold" touch-scroll-type="Elastic">
                             <ui:VisualElement class="port-hud__rank-item">
                                 <ui:Label class="port-hud__rank-item-num" text="1" />
                                 <ui:Label class="port-hud__rank-item-name" text="투자자 1" />

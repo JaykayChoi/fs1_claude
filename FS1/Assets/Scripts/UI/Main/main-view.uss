@@ -46,9 +46,9 @@
      * remain after card chrome removal. */
     --brass-bg: var(--gold);
     --brass-border: var(--gold-dark);
-    --scroll-bg: var(--card-bg);
+    --scroll-bg: var(--panel-bg);
     --scroll-border: var(--card-border);
-    --scroll-curl-bg: var(--card-bg);
+    --scroll-curl-bg: var(--panel-bg);
     --scroll-curl-bar: var(--divider);
 }
 
@@ -134,7 +134,7 @@
 .main-hud__xp-bar {
     width: 160px;
     height: 14px;
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: var(--bar-track-dark);
     border-radius: 4px;
     overflow: hidden;
     border-width: 1.5px;
@@ -237,7 +237,7 @@
     flex-grow: 0;
     flex-shrink: 0;
     height: 8px;                                    /* ×1.2 of 7 */
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: var(--bar-track-dark);
     border-radius: 4px;
     overflow: hidden;
     border-width: 1.5px;                            /* dark outline per reference */
@@ -551,7 +551,7 @@
     height: 260px;
     flex-direction: row;
     align-items: stretch;
-    background-color: rgba(28, 32, 36, 0.82);       /* dark slab — contrasts with parchment cards above */
+    background-color: var(--panel-bg-cool);           /* dark slab — contrasts with parchment cards above */
     border-top-width: 2px;
     border-color: rgba(255, 242, 200, 0.85);
 }
@@ -697,7 +697,7 @@
     flex-direction: row;
     align-items: center;
     gap: 14px;
-    background-color: rgba(20, 24, 28, 0.55);
+    background-color: var(--card-bg-tray);
     background-image: none;
     border-radius: 10px;
     border-width: 1px;
@@ -792,9 +792,9 @@
     width: 34px;
     height: 34px;
     border-radius: 17px;                            /* circle = height/2 */
-    background-color: rgb(243, 196, 74);
+    background-color: var(--gold);
     border-width: 1px;
-    border-color: rgb(138, 90, 19);
+    border-color: var(--gold-dark);
     align-items: center;
     justify-content: center;
 }
@@ -826,7 +826,7 @@
     align-self: stretch;
     margin-right: 10px;
     padding: 14px 20px 14px 18px;
-    background-color: rgba(20, 24, 28, 0.55);
+    background-color: var(--card-bg-tray);
     border-width: 1px;
     border-color: rgba(230, 220, 190, 0.4);
     border-radius: 10px;
@@ -898,7 +898,7 @@
     right: 0;
     top: 0;
     bottom: 0;
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: var(--bar-track-dark);
     border-radius: 10px;                            /* matches card radius so overlay clips cleanly */
     align-items: center;
     justify-content: center;

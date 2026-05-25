@@ -32,7 +32,7 @@
     flex-direction: column;
     /* Was: linear-gradient(172deg,#1e1608 0%,#100d06 50%,#14100a 100%) +
        radial overlays. Substituted with mid-tone solid #14100a. */
-    background-color: rgb(20, 16, 10);
+    background-color: var(--panel-bg);
 }
 
 .port-hud__bg {
@@ -60,15 +60,15 @@
 .port-hud__city-card {
     width: 520px;
     margin-right: 32px;
-    background-color: rgb(21, 16, 10);
+    background-color: var(--panel-bg);
     border-top-width: 1px;
     border-right-width: 1px;
     border-bottom-width: 1px;
     border-left-width: 1px;
-    border-top-color: rgba(230, 200, 120, 0.32);
-    border-right-color: rgba(230, 200, 120, 0.32);
-    border-bottom-color: rgba(230, 200, 120, 0.32);
-    border-left-color: rgba(230, 200, 120, 0.32);
+    border-top-color: var(--card-border);
+    border-right-color: var(--card-border);
+    border-bottom-color: var(--card-border);
+    border-left-color: var(--card-border);
     border-top-left-radius: 14px;
     border-top-right-radius: 14px;
     border-bottom-left-radius: 14px;
@@ -112,14 +112,14 @@
     padding-left: 28px;
     align-items: center;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(210, 190, 140, 0.16);
+    border-bottom-color: var(--divider);
 }
 
 /* Shield placeholder. Was: gradient fill + ravens/caravel SVG. */
 .port-hud__crest-shield {
     width: 140px;
     height: 158px;
-    background-color: rgb(28, 20, 8);
+    background-color: var(--card-bg-elevated);
     border-top-width: 2px;
     border-right-width: 2px;
     border-bottom-width: 2px;
@@ -140,7 +140,7 @@
 .port-hud__city-name {
     font-size: 50px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-text-align: middle-center;
 }
 
@@ -158,10 +158,10 @@
     border-right-width: 1px;
     border-bottom-width: 1px;
     border-left-width: 1px;
-    border-top-color: rgba(210, 190, 140, 0.16);
-    border-right-color: rgba(210, 190, 140, 0.16);
-    border-bottom-color: rgba(210, 190, 140, 0.16);
-    border-left-color: rgba(210, 190, 140, 0.16);
+    border-top-color: var(--divider);
+    border-right-color: var(--divider);
+    border-bottom-color: var(--divider);
+    border-left-color: var(--divider);
     border-top-left-radius: 30px;
     border-top-right-radius: 30px;
     border-bottom-left-radius: 30px;
@@ -184,7 +184,7 @@
 .port-hud__country-name {
     font-size: 30px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
 }
 
 /* Stats column. */
@@ -210,7 +210,7 @@
  * and "교역품" (also reused by the goods-head). */
 .port-hud__stat-lbl {
     font-size: 30px;
-    color: rgb(154, 142, 120);
+    color: var(--ink-muted);
     letter-spacing: 2px;
 }
 
@@ -219,15 +219,15 @@
 .port-hud__stat-val {
     font-size: 30px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
 }
 
 .port-hud__stat-val--gold {
-    color: rgb(243, 196, 74);
+    color: var(--gold);
 }
 
 .port-hud__stat-val--green {
-    color: rgb(123, 227, 158);
+    color: var(--green);
 }
 
 /* Dev bar — fill is a child element so we don't need linear-gradient.
@@ -235,7 +235,7 @@
  * row and the progress bar so the two don't visually fuse together. */
 .port-hud__dev-bar {
     height: 12px;
-    background-color: rgba(255, 255, 255, 0.07);
+    background-color: var(--mist-mid);
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
     border-bottom-left-radius: 6px;
@@ -249,7 +249,7 @@
     width: 78%;
     height: 100%;
     /* Was: linear-gradient(90deg,#c47a0a,#f3c44a). Mid-tone gold solid. */
-    background-color: rgb(196, 122, 10);
+    background-color: var(--gold-deep);
 }
 
 /* ─────────────────── RIGHT: 2x2 building grid ─────────────────── */
@@ -263,16 +263,16 @@
 .port-hud__building {
     width: 49%;
     height: 49%;
-    background-color: rgb(21, 16, 10);
+    background-color: var(--panel-bg);
     background-image: none;
     border-top-width: 1px;
     border-right-width: 1px;
     border-bottom-width: 1px;
     border-left-width: 1px;
-    border-top-color: rgba(230, 200, 120, 0.32);
-    border-right-color: rgba(230, 200, 120, 0.32);
-    border-bottom-color: rgba(230, 200, 120, 0.32);
-    border-left-color: rgba(230, 200, 120, 0.32);
+    border-top-color: var(--card-border);
+    border-right-color: var(--card-border);
+    border-bottom-color: var(--card-border);
+    border-left-color: var(--card-border);
     border-top-left-radius: 14px;
     border-top-right-radius: 14px;
     border-bottom-left-radius: 14px;
@@ -298,7 +298,7 @@
 .port-hud__building-scene {
     flex-grow: 1;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(210, 190, 140, 0.16);
+    border-bottom-color: var(--divider);
     align-items: center;
     justify-content: center;
 }
@@ -349,7 +349,7 @@
 .port-hud__building-name {
     font-size: 32px;
     -unity-font-style: bold;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-text-align: middle-left;
 }
 
@@ -369,7 +369,7 @@
     border-right-color: rgba(243, 196, 74, 0.3);
     border-bottom-color: rgba(243, 196, 74, 0.3);
     border-left-color: rgba(243, 196, 74, 0.3);
-    color: rgb(243, 196, 74);
+    color: var(--gold);
     /* Visible text: the gold "›" arrow glyph in the building-tile's circular
      * affordance on the right side of each tile header. */
     font-size: 30px;
@@ -396,34 +396,8 @@
     margin-top: 14px;
 }
 
-/* Thin HTML-style scrollbar — mirrors port-popup-view.uss / production-popup-
- * view.uss so every list-style ScrollView in the project shares one look.
- * Targets only descendants of .port-hud__rank-list so we don't restyle other
- * ScrollViews the HUD might host later. */
-.port-hud__rank-list .unity-scroller--vertical {
-    width: 8px;
-    background-color: rgba(0, 0, 0, 0);
-}
-/* Hide the default ▲/▼ arrow buttons — they look out of place against the
- * thin parchment thumb and aren't needed because drag + wheel cover the same
- * interactions. */
-.port-hud__rank-list .unity-scroller__low-button,
-.port-hud__rank-list .unity-scroller__high-button {
-    display: none;
-}
-/* Transparent track so the scrollbar reads as a floating thumb. */
-.port-hud__rank-list .unity-base-slider__tracker {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-}
-/* Gold-tinted thumb matches the HUD's accent palette. */
-.port-hud__rank-list .unity-base-slider__dragger {
-    background-color: rgba(243, 196, 74, 0.32);
-    border-radius: 4px;
-    border-width: 0;
-    width: 6px;
-    left: 1px;
-}
+/* Scrollbar: uses shared `.scrollbar-thin.scrollbar-thin--gold` from common.uss.
+ * Class applied in port-hud-view.uxml on the rank-list element. */
 
 /* One investor row inside the ScrollView. 3-column flex layout:
  *   [ rank# fixed-width | investor name flex-grow | share% fixed-width ]
@@ -437,7 +411,7 @@
     padding-right: 4px;
     padding-left: 4px;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(210, 190, 140, 0.16);
+    border-bottom-color: var(--divider);
 }
 
 /* Visible text: the rank position number (e.g. "1", "2", … "10").
@@ -447,7 +421,7 @@
     width: 56px;
     font-size: 30px;
     -unity-font-style: bold;
-    color: rgb(243, 196, 74);
+    color: var(--gold);
     -unity-text-align: middle-left;
 }
 
@@ -457,7 +431,7 @@
 .port-hud__rank-item-name {
     flex-grow: 1;
     font-size: 30px;
-    color: rgb(242, 232, 208);
+    color: var(--ink);
     -unity-text-align: middle-left;
 }
 
@@ -467,7 +441,7 @@
 .port-hud__rank-item-share {
     font-size: 30px;
     -unity-font-style: bold;
-    color: rgb(123, 227, 158);
+    color: var(--green);
     -unity-text-align: middle-right;
     letter-spacing: 1px;
 }

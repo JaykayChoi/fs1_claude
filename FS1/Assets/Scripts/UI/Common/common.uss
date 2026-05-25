@@ -85,29 +85,55 @@
     --radius-full: 9999px;
 
     /* ── Game UI color palette ──
-     * Shared across all UIDocuments. MainView overrides a few tokens on
-     * `.main-hud` for its specific needs (pure white ink, brighter ink-dim).
-     * Popups and other UIDocuments always get these defaults.
+     * Shared across all UIDocuments (every UXML imports common.uss
+     * explicitly). MainView overrides a few tokens on `.main-hud` for its
+     * specific needs (pure white ink, brighter ink-dim). Popups and other
+     * UIDocuments always get these defaults.
      * Values match reference/claude_design/chat.html :root. */
-    --ink: #f2e8d0;                                  /* primary text */
-    --ink-dim: #a89e88;                              /* secondary text */
-    --ink-soft: #7a7160;                             /* tertiary text */
+
+    /* ── Text colors ── */
+    --ink: #f2e8d0;                                  /* primary text — warm cream */
+    --ink-dim: #a89e88;                              /* secondary text — muted cream */
+    --ink-soft: #7a7160;                             /* tertiary text — darker muted */
+    --ink-muted: rgb(154, 142, 120);                 /* stat labels, counts — lighter than ink-dim */
+
+    /* ── Accent colors ── */
     --gold: #f3c44a;                                 /* accent / highlight */
     --gold-deep: rgb(196, 122, 10);                  /* bar gradient start */
     --gold-dark: #8a5a13;                            /* dark gold accent */
-    --gold-warm: #ffb547;                            /* warm gold variant */
-    --teal: #6fbfc2;                                 /* own-sender / item color */
-    --sea-dark: #1e5f7a;                             /* dark teal */
-    --green: #7be39e;                                /* positive / leaf accent */
-    --red: #ff8277;                                  /* error / alert */
+    --teal: #6fbfc2;                                 /* own-sender / item / in-progress */
+    --green: #7be39e;                                /* positive / leaf / assigned */
+    --red: #ff8277;                                  /* error / alert / coral */
     --pink: #ff79b0;                                 /* whisper accent */
-    --purple: #c7a0e8;                               /* rare item accent */
-    --card-bg: rgb(20, 16, 12);                      /* dark card surface */
-    --card-border: rgba(230, 200, 120, 0.32);        /* gold-tinted border */
-    --card-border-hi: rgba(255, 238, 180, 0.8);      /* bright border accent */
-    --divider: rgba(210, 190, 140, 0.18);            /* hairline divider */
+    --purple: #c7a0e8;                               /* rare item / epic rarity */
+    --orange: rgb(240, 160, 80);                     /* excess / warm-warning accent */
+
+    /* ── Panel backgrounds ──
+     * Full-screen or large-area fills. Each UI context has its own theme. */
+    --panel-bg: rgb(26, 22, 14);                /* warmer popup panel (production) */
+    --panel-bg-cool: rgba(28, 32, 36, 0.82);         /* bottom tray (cool translucent slate) */
+    --card-bg-tray: rgba(20, 24, 28, 0.55);          /* tray inner cards (catalog, port-list) */
+    --badge-bg-qty: rgba(20, 15, 8, 0.92);           /* qty badge on trade item icons */
+
+    /* ── Card / inner surfaces ──
+     * Layered elements inside panels — cards, rows, icon tiles. */
+    --card-bg-elevated: rgb(42, 34, 22);             /* raised surface (icon tiles, avatars) */
     --item-bg: rgba(18, 15, 10, 0.6);               /* inner surface / inputs */
+
+
+    /* ── Borders & dividers ── */
+    --card-border: rgba(230, 200, 120, 0.32);        /* gold-tinted card border */
+    --card-border-hi: rgba(255, 238, 180, 0.8);      /* bright border accent (hover, active panel) */
+    --divider: rgba(210, 190, 140, 0.18);            /* hairline divider (ornaments, stat rows, separators) */
+    --divider-mid: rgba(230, 210, 160, 0.45);        /* medium divider (header bottom borders) */
     --item-border: rgba(210, 190, 140, 0.35);        /* inner surface border */
+
+
+    /* ── Interactive states ── */
+    --mist: rgba(255, 255, 255, 0.05);               /* faintest white tint — ghost buttons, icon bg, stat tiles */
+    --mist-mid: rgba(255, 255, 255, 0.08);            /* light white tint — hover states, bar tracks */
+    --hover-bg: rgba(30, 24, 14, 0.8);              /* warm card hover surface */
+    --bar-track-dark: rgba(0, 0, 0, 0.55);           /* progress bar track — over game world (XP, quest) */
 }
 
 /* Shared backdrop used by every modal popup.
@@ -146,12 +172,12 @@
     height: 60px;
     min-width: 60px;
     min-height: 60px;
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: var(--mist);
     background-image: none;
     border-width: 1px;
-    border-color: rgba(230, 200, 120, 0.32);
+    border-color: var(--card-border);
     border-radius: 30px;
-    color: rgba(154, 142, 120, 1);
+    color: var(--ink-muted);
     font-size: 26px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -171,8 +197,8 @@
 
 .common__close-btn:hover {
     background-color: rgba(255, 130, 119, 0.1);
-    border-color: rgb(255, 130, 119);
-    color: rgb(255, 130, 119);
+    border-color: var(--red);
+    color: var(--red);
 }
 
 /* ── StrokeFillLabel internals ─────────────────────────
@@ -200,6 +226,56 @@
 
 .hidden {
     display: none;
+}
+
+/* ── Thin scrollbar utility ──────────────────────────────────────────────
+ * Strips Unity's default chunky scrollbar to a thin floating sliver.
+ * Apply `.scrollbar-thin` + a color variant (`.scrollbar-thin--gold`,
+ * `--cream`, or `--sea`) to any container hosting a ScrollView. The
+ * selectors descend into Unity's internal scroller elements.
+ *
+ * Example UXML:
+ *   <ui:VisualElement class="my-panel scrollbar-thin scrollbar-thin--gold">
+ *       <ui:ScrollView ... />
+ *   </ui:VisualElement>
+ *
+ * Hides arrow buttons (touch-first UI — scrollbar is an indicator, not a
+ * primary interaction). */
+.scrollbar-thin .unity-scroller--vertical {
+    width: 8px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.scrollbar-thin .unity-scroller__low-button,
+.scrollbar-thin .unity-scroller__high-button {
+    display: none;
+}
+
+.scrollbar-thin .unity-base-slider__tracker {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.scrollbar-thin .unity-base-slider__dragger {
+    border-radius: 4px;
+    border-width: 0;
+    width: 6px;
+    left: 1px;
+}
+
+/* Gold thumb — matches warm-palette HUDs (port, trade, production). */
+.scrollbar-thin--gold .unity-base-slider__dragger {
+    background-color: rgba(243, 196, 74, 0.32);
+}
+
+/* Cream thumb — neutral parchment tone (production recipe list). */
+.scrollbar-thin--cream .unity-base-slider__dragger {
+    background-color: rgba(210, 190, 140, 0.3);
+}
+
+/* Sea thumb — cool blue tint for ocean/port popups. */
+.scrollbar-thin--sea .unity-base-slider__dragger {
+    background-color: rgba(180, 210, 230, 0.3);
 }
 
 /* ── Screen push/pop animation classes ──
