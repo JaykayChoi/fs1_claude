@@ -49,6 +49,11 @@ namespace FS1.Network.Errors
         ChatMsgMaxLength = 26,
         ArriveTooEarly = 27,
         PathUnreachable = 28,
+        MailNotFound = 29,
+        MailAlreadyReceived = 30,
+        MailExpired = 31,
+        MailHasAttachment = 32,
+        MailNoAttachment = 33,
     }
 
     [Serializable]
@@ -107,6 +112,11 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.ChatMsgMaxLength, CodeStr = "ChatMsgMaxLength", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.ArriveTooEarly, CodeStr = "ArriveTooEarly", Handle = EErrorHandle.None },
             new ErrorInfo { Code = EErrorCode.PathUnreachable, CodeStr = "PathUnreachable", Handle = EErrorHandle.None },
+            new ErrorInfo { Code = EErrorCode.MailNotFound, CodeStr = "MailNotFound", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.MailAlreadyReceived, CodeStr = "MailAlreadyReceived", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.MailExpired, CodeStr = "MailExpired", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.MailHasAttachment, CodeStr = "MailHasAttachment", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.MailNoAttachment, CodeStr = "MailNoAttachment", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

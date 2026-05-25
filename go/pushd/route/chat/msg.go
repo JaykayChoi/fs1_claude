@@ -96,9 +96,9 @@ func handleMsg(c *gin.Context) {
 	// 결과 문자열을 그대로 BroadcastChatMsg 의 payload 로 전달 — 클라 측에서 다시 JSON 디코드.
 	msg := hub.ReplaceChatMsg(packet.Msg)
 
-	// FS1: 레거시 NewMessage 의 7번째 인자 s.ChatProfileImageNo() 제거 (cms.FChatProfileImageNo 미정의).
-	chatMsg := hub.NewMessage(
-		cms.PushdEventTypeChatMsg,
+	// FS1: 레거시 NewChatMessage 의 7번째 인자 s.ChatProfileImageNo() 제거 (cms.FChatProfileImageNo 미정의).
+	chatMsg := hub.NewChatMessage(
+		cms.ChatEventTypeChatMsg,
 		chatChan.ChatCategoryRow.ChatCategoryType,
 		packet.ChanId,
 		msg,

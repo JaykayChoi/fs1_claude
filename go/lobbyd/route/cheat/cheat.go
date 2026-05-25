@@ -43,7 +43,7 @@ func Route(secure *gin.RouterGroup) {
 	// secure.POST("/cheat/jobCompleteQuest", handleJobCompleteQuest)
 	// secure.POST("/cheat/eventStepForward", handleEventStepForward)
 	// secure.POST("/cheat/serverAge", handleServerAge)
-	// secure.POST("/cheat/mail", handleMail)
+	secure.POST("/cheat/mail", handleMail)
 	// secure.POST("/cheat/completePassQuest", handleCompletePassQuest)
 	// secure.POST("/cheat/completeQuest", handleCompleteQuest)
 	// secure.POST("/cheat/guideQuestGoTo", handleGuideQuestGoTo)

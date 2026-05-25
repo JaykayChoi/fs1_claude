@@ -58,3 +58,13 @@ errors:
     handle: none
   - name: path_unreachable
     handle: none
+  - name: mail_not_found
+    handle: toast
+  - name: mail_already_received
+    handle: toast
+  - name: mail_expired
+    handle: toast
+  - name: mail_has_attachment
+    handle: toast
+  - name: mail_no_attachment
+    handle: toast

@@ -61,8 +61,13 @@ const (
 	CodeChatMsgMaxLength        ECodeType = 26
 	CodeArriveTooEarly          ECodeType = 27
 	CodePathUnreachable         ECodeType = 28
+	CodeMailNotFound            ECodeType = 29
+	CodeMailAlreadyReceived     ECodeType = 30
+	CodeMailExpired             ECodeType = 31
+	CodeMailHasAttachment       ECodeType = 32
+	CodeMailNoAttachment        ECodeType = 33
 )
-const CodeMax ECodeType = 29
+const CodeMax ECodeType = 34
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -94,6 +99,11 @@ var gStrsCode = [...]string{
 	"ChatMsgMaxLength",
 	"ArriveTooEarly",
 	"PathUnreachable",
+	"MailNotFound",
+	"MailAlreadyReceived",
+	"MailExpired",
+	"MailHasAttachment",
+	"MailNoAttachment",
 }
 
 func (this ECodeType) String() string {
@@ -248,6 +258,31 @@ var gErrorList = []*FError{
 	{
 		CodePathUnreachable,
 		HandleNone,
+		nil,
+	},
+	{
+		CodeMailNotFound,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeMailAlreadyReceived,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeMailExpired,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeMailHasAttachment,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeMailNoAttachment,
+		HandleToast,
 		nil,
 	},
 }

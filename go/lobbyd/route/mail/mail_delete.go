@@ -1,22 +1,27 @@
 package mail
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
-
-/*
 import (
 	"fs1/cms"
+	"fs1/common/timeop"
 	"fs1/lobbyd/route/rtutil"
+	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wmail"
 	"fs1/proto/c2l"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
+// handleDelete soft-deletes one or more mails (sets state to DELETED).
+// Rejects deletion if any mail has an unreceived attachment — the user
+// must call receive first to claim rewards, then delete.
+//
+// Flow: parse -> session -> validate mailbox loaded -> validate each mail
+// (exists, not deleted, no unreceived attachment) -> DB batch update ->
+// memory update -> respond.
 func handleDelete(c *gin.Context) {
 	packet := &c2l.FMailDelete{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -24,43 +29,47 @@ func handleDelete(c *gin.Context) {
 		return
 	}
 
-	s := validateMailInProgress(c)
-	if s == nil {
+	s := session.Default(c)
+
+	mailbox := s.Store().Mailbox
+	if mailbox == nil {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
 
-	myMailbox := s.Store().Mailbox
-	mailIds := make([]cms.FMailId, 0, cms.MailboxSize)
-
-	for elem := myMailbox.Mails.Front(); elem != nil; elem = elem.Next() {
-		mail := elem.Value
-		if mail.State == cms.MailStateRewarded {
-			mailIds = append(mailIds, mail.MailId)
-		}
-	}
-
-	if len(mailIds) > 0 {
-		curTime := time.Now()
-		if _, err := wdb.DeleteMails(s.UserId(), curTime); err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeInvalidState, err)
+	// Validate all mails before making any changes (fail-fast on first error)
+	for _, mailId := range packet.MailIds {
+		mail, ok := mailbox.Mails[mailId]
+		if !ok {
+			rtutil.JsonSerr(c, serr.CodeMailNotFound)
 			return
 		}
 
-		for _, mailId := range mailIds {
-			mail, _ := myMailbox.Mails.Get(mailId)
-			mail.State = cms.MailStateDeleted
-			mail.DeletedTime = curTime
+		// Cannot delete already-deleted mails
+		if mail.State == cms.MailStateDeleted {
+			rtutil.JsonSerr(c, serr.CodeMailNotFound)
+			return
 		}
-		activeMailCnt := wmail.GetActiveMailCnt(myMailbox)
-		myMailbox.MoreMailsAvailable = activeMailCnt > cms.MailboxSize
+
+		// Reject if mail has unreceived attachment — user must receive first.
+		// Only REWARD_RECEIVED state means the attachment was already claimed.
+		if mail.State != cms.MailStateRewardReceived && wmail.HasAttachment(mail) {
+			rtutil.JsonSerr(c, serr.CodeMailHasAttachment)
+			return
+		}
 	}
 
-	out := &l2c.FMailDelete{
-		Mails:              wmail.ToProtoMails(myMailbox),
-		MoreMailsAvailable: myMailbox.MoreMailsAvailable,
+	now := timeop.UnixSecNow()
+
+	// DB: batch-delete all mails (sets state=DELETED, deleted_dt=now)
+	if err := wdb.DeleteMails(s.UserId(), packet.MailIds, now); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
 	}
 
+	// Memory: remove mails from in-memory mailbox
+	wmail.ApplyDelete(mailbox, packet.MailIds)
+
+	out := &l2c.FMailDelete{}
 	c.JSON(http.StatusOK, out)
 }
-*/

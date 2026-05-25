@@ -41,27 +41,25 @@ func handleFetch(c *gin.Context) {
 
 	// 카테고리별 잔여 라인 수 (이 응답에 추가할 수 있는 메시지 개수). 0 이하면 그 카테고리 메시지 drop.
 	// 배열 복사본을 받아 mutable 로 사용 — 호출자(handleFetch) 단위로 카운트 다운.
+	// 라인 수 제한은 chat 카테고리에만 적용 — game/control 이벤트는 항상 통과.
 	lineCnt := cms.GetAllowedLineCntPerChatCategory()
 	for _, msg := range messages {
-		// FetchTimeout / FetchCanceled 같은 sentinel 이벤트는 ChatCategory 가 0(System) 이지만
-		// hub.GetMessages 가 직접 만든 빈 FMessage 라 라인 카운트와 무관해야 한다.
-		// 따라서 그 카테고리에 대해 0 한도가 떨어진 경우만 드롭 (sentinel 은 보통 System=0 인덱스 한도 안에 들어옴).
-		if int(msg.ChatCategory) < len(lineCnt) && lineCnt[msg.ChatCategory] <= 0 {
+		isChat := msg.Category == cms.PushdCategoryChat
+		if isChat && int(msg.ChatCategory) < len(lineCnt) && lineCnt[msg.ChatCategory] <= 0 {
 			continue
 		}
 		event := co.FPushdEvent{
-			Type: msg.EventType,
-			Msg: co.FChatMsg{
+			Category: msg.Category,
+			Type:     msg.SubType,
+			Msg: co.FPushdMsg{
 				ChanId:   msg.ChanId,
 				Payload:  msg.Payload,
 				UserId:   msg.UserId,
 				UserName: msg.UserName,
-				// FS1: co.FChatMsg.ChatProfileImageNo + hub.FMessage.ChatProfileImageNo 둘 다 미정의.
-				// ChatProfileImageNo: msg.ChatProfileImageNo,
 			},
 		}
 		out.Events = append(out.Events, event)
-		if int(msg.ChatCategory) < len(lineCnt) {
+		if isChat && int(msg.ChatCategory) < len(lineCnt) {
 			lineCnt[msg.ChatCategory]--
 		}
 	}

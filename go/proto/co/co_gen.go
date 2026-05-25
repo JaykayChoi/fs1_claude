@@ -186,6 +186,27 @@ type FLocalText struct {
 	Content string
 }
 
+type FMail struct {
+	MailId                cms.FMailId
+	CmsId                 cms.FMailNo
+	State                 cms.EMailState
+	CreatedUs             int64
+	ReadUs                int64
+	ExpireUs              int64
+	SetExpiryOnAttachment bool
+	Title                 string
+	TitleFormatValue      int32
+	Body                  string
+	BodyFormatValue       int32
+	AttachedItems         []FStackDropItem
+	SenderName            string
+	SenderProfile         string
+}
+
+type FNewMailMsg struct {
+	MailCount int32
+}
+
 type FTalentAutoCfgProperty struct {
 	Preset int32
 	Use    bool
@@ -247,7 +268,7 @@ type FChatChannel struct {
 	ChanName string
 }
 
-type FChatMsg struct {
+type FPushdMsg struct {
 	ChanId   cms.FChannelId
 	UserId   cms.FUserId
 	UserName string
@@ -255,8 +276,9 @@ type FChatMsg struct {
 }
 
 type FPushdEvent struct {
-	Type cms.EPushdEventType
-	Msg  FChatMsg
+	Category cms.EPushdCategory
+	Type     int8
+	Msg      FPushdMsg
 }
 
 type FWeaponMasterySlot struct {

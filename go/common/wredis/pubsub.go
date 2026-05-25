@@ -43,6 +43,13 @@ func ChannelNotifyUser(userId int64) string {
 	return "notify:user:" + strconv.FormatInt(userId, 10)
 }
 
+// ChannelGameUser — game event channel for per-user game state notifications
+// (new mail, shop refresh, etc.). Separate from notify:user to allow different
+// pushd event type routing (GameEvent vs SystemMsg).
+func ChannelGameUser(userId int64) string {
+	return "game:user:" + strconv.FormatInt(userId, 10)
+}
+
 func ChannelChatGuild(guildId int64) string {
 	return "chat:guild:" + strconv.FormatInt(guildId, 10)
 }

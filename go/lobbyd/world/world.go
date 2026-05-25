@@ -4,6 +4,7 @@ import (
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
+	"fs1/lobbyd/world/wmail"
 )
 
 // type FKIllDelegate struct {
@@ -64,7 +65,7 @@ func Init() error {
 
 	witem.Init(NewItemApplyListener)
 	wfacility.Init()
-	// wmail.Init()
+	wmail.Init()
 	// prepareDefaultEquips()
 
 	// if int(cms.UnlockTypeMax) != len(wunlock.GUnlockTypeCheckerFnArr) {

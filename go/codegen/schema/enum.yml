@@ -53,8 +53,14 @@
   elems: [none, facility, item, goods, collection]
 - name: mail_body_format_type
   elems: [none, num, cms, string]
-- name: pushd_event_type
-  elems: [system_msg, chat_msg, fetch_canceled, fetch_timeout, refresh_channel]
+- name: pushd_category
+  elems: [chat, game, control]
+- name: chat_event_type
+  elems: [system_msg, chat_msg, refresh_channel]
+- name: game_event_type
+  elems: [new_mail]
+- name: control_event_type
+  elems: [fetch_canceled, fetch_timeout]
 - name: quest_domain
   elems: [global]
 - name: quest_state
@@ -129,3 +135,5 @@
   elems: [hero_lv, dark_lv, stage_clear, any_item, maseki_alchemy_grade, guide_quest_clear, guild_lv]
 - name: system_msg_type
   elems: [gm, item, lostBattleField, assume_guild_master]
+- name: mail_state
+  elems: [unread, read, reward_received, deleted]

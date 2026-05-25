@@ -338,6 +338,12 @@ func getSystemMsgPayload(msgType cms.ESystemMsgType, jsonStr string) string {
 	return msgType.String() + ":" + jsonStr
 }
 
+// getGameEventPayload builds a game event payload string.
+// Format mirrors getSystemMsgPayload: "<EGameEventType>:<JSON>".
+func getGameEventPayload(eventType cms.EGameEventType, jsonStr string) string {
+	return eventType.String() + ":" + jsonStr
+}
+
 // FS1: BattleField CMS 미구현으로 주석 처리
 // func SendLostBattleField(userId cms.FUserId, zoneNo cms.FBattlefieldZoneNo) error { ... }
 
@@ -366,4 +372,21 @@ func SendAssumeGuildMaster(userId, oldMasterId cms.FUserId, oldMasterName string
 	}
 	payload := getSystemMsgPayload(cms.SystemMsgTypeAssumeGuildMaster, string(jsonData))
 	return fnPublish(wredis.ChannelNotifyUser(int64(userId)), payload)
+}
+
+// SendNewMailNotification — 새 메일 도착 시 사용자에게 보내는 game event 알림.
+// 채널: `game:user:{userId}` (= `wredis.ChannelGameUser`). pushd 의 dispatcher
+// 가 register 시점에 사용자별 동적 구독 (SubscribeGameUser), unregister 때 해제.
+// 사용자가 pushd 에 등록되지 않은 상태면 메시지 drop (pub/sub buffering 없음).
+//
+// payload format: `getGameEventPayload(GameEventTypeNewMail, json)` —
+// PushdCategoryGame 으로 라우팅되어 SystemMsg 와 분리된 이벤트 경로.
+func SendNewMailNotification(userId cms.FUserId, mailCount int32) error {
+	msg := co.FNewMailMsg{MailCount: mailCount}
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	payload := getGameEventPayload(cms.GameEventTypeNewMail, string(jsonData))
+	return fnPublish(wredis.ChannelGameUser(int64(userId)), payload)
 }

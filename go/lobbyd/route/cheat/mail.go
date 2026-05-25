@@ -1,15 +1,14 @@
 package cheat
 
-/*
 import (
-	"fmt"
-	"fs1/cms"
-	"fs1/common/num"
+	"encoding/json"
+	"fs1/common/timeop"
+	"fs1/common/zapper"
 	"fs1/lobbyd/route/rtutil"
-	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wmail"
 	"fs1/proto/c2l"
+	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
@@ -18,6 +17,23 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// handleMail creates a test mail via cheat. Supports custom CMS ID, title,
+// body, attachment (JSON), and expiration behavior.
+//
+// ExpirationSec controls expiry:
+//   - -1: set_expiry_on_attachment mode (no initial expiry; starts after receive)
+//   -  0: no expiry (overrides CMS retension_sec)
+//   - >0: explicit expiry in N seconds from now
+//
+// Attachment is a JSON string of []co.FStackDropItem, e.g.:
+//
+//	[{"No":1001,"Amount":10}]
+//
+// Empty string means no attachment (CMS attachment still applies if defined).
+//
+// Flow: parse -> validate cheat -> lazy-load mailbox -> parse attachment ->
+// create mail -> adjust expiry per ExpirationSec -> DB save -> memory update
+// -> pushd notification -> respond.
 func handleMail(c *gin.Context) {
 	packet := &c2l.FCheatMail{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -25,63 +41,74 @@ func handleMail(c *gin.Context) {
 		return
 	}
 
-	s := session.Default(c)
-	if !s.IsDevAccount() {
-		rtutil.JsonSerr(c, serr.CodeCheatForbidden)
+	s := validateCheatInProgress(c)
+	if s == nil {
 		return
 	}
 
-	row, ok := cms.Mail[cms.FMailNo(packet.MailNo)]
-	if !ok {
-		err := fmt.Errorf("Non existing mail no.")
-		rtutil.JsonSerrWithError(c, serr.CodeInvalidParamIgnored, err)
+	mailbox, err := wmail.EnsureMailbox(s)
+	if err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
 
-	packet.SendCnt = num.Max(int32(0), packet.SendCnt)
-	// 혹시 모를 실수로 다량의 레코드가 디비에 들어가는 걸 막기 위해
-	// 한번의 치트키로 만들수 있는 메일은 클라이언트 메일박스의 2배로 값을 제한
-	packet.SendCnt = num.Min(packet.SendCnt, cms.MailboxSize*2)
-
-	myMailbox := s.Store().Mailbox
-
-	// no need to get empty JSON
-	if myMailbox == nil {
-		var err error
-		s.Store().Mailbox, err = wmail.LoadMailbox(s.UserId())
-		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+	// Parse attachment JSON string to []co.FStackDropItem.
+	// Empty string / invalid JSON treated as no attachment.
+	var attachment []co.FStackDropItem
+	if packet.Attachment != "" {
+		if err := json.Unmarshal([]byte(packet.Attachment), &attachment); err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
 			return
 		}
-		myMailbox = s.Store().Mailbox
 	}
 
-	curTime := time.Now()
+	// Determine set_expiry_on_attachment from ExpirationSec:
+	// -1 means deferred expiry (starts after attachment receive)
+	setExpiryOnAttach := packet.ExpirationSec == -1
 
-	toBeSentSystemMails := make([]*wdb.FMailToSave, 0)
-	for i := 0; i < int(packet.SendCnt); i++ {
-		toBeSentSystemMails = append(toBeSentSystemMails, &wdb.FMailToSave{
-			MailRow:  row,
-			MailId:   wmail.GenId(),
-			SentTime: curTime,
-		})
+	// Create mail with CMS-driven defaults where applicable
+	mail := wmail.CreateMail(
+		packet.CmsId,
+		packet.Title,
+		packet.Body,
+		0, // titleFmt — cheat mails use raw text
+		0, // bodyFmt — cheat mails use raw text
+		attachment,
+		setExpiryOnAttach,
+	)
+
+	// Override expiry based on ExpirationSec:
+	//   -1: already handled by setExpiryOnAttach (ExpireTime stays zero)
+	//    0: no expiry — clear any CMS-derived expiry
+	//   >0: explicit expiry in N seconds from now
+	now := timeop.UnixSecNow()
+	if packet.ExpirationSec == 0 {
+		mail.ExpireTime = time.Time{} // override CMS retension_sec
+	} else if packet.ExpirationSec > 0 {
+		mail.ExpireTime = now.Add(time.Duration(packet.ExpirationSec) * time.Second)
 	}
 
-	if _, err := wdb.SendSystemMails(s.UserId(), toBeSentSystemMails); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+	// DB: insert new mail row
+	if err := wdb.SaveMail(s.UserId(), mail); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
 
-	for _, dbMail := range toBeSentSystemMails {
-		wmail.ApplyToMailbox(myMailbox, dbMail)
-	}
-	myMailbox.MoreMailsAvailable = wmail.GetActiveMailCnt(myMailbox) > cms.MailboxSize
+	// Memory: add to in-memory mailbox
+	mailbox.Mails[mail.Id] = mail
 
-	out := &l2c.FMailStatus{
-		Mails:              wmail.ToProtoMails(myMailbox),
-		MoreMailsAvailable: myMailbox.MoreMailsAvailable,
+	// Pushd: best-effort notification for new mail
+	wmail.NotifyNewMail(s.UserId(), 1)
+
+	rtutil.Log(c,
+		zapper.Int("CmsId", int(packet.CmsId)),
+		zapper.String("Title", packet.Title),
+		zapper.Int("ExpirationSec", int(packet.ExpirationSec)),
+	)
+
+	out := &l2c.FCheatMail{
+		Mail: wmail.ToProtoMail(mail),
 	}
 
 	c.JSON(http.StatusOK, out)
 }
-*/

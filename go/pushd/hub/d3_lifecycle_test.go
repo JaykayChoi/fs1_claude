@@ -21,27 +21,39 @@ func withTestDispatcher(t *testing.T) *recordingSubscriber {
 	return r
 }
 
-func TestSubscribeForSession_NoGuild_SubscribesOnlyNotifyUser(t *testing.T) {
+func TestSubscribeForSession_NoGuild_SubscribesNotifyAndGameUser(t *testing.T) {
 	r := withTestDispatcher(t)
 	s := NewFPushSession(cms.FUserId(11), "alice", 1, cms.GuildIdInvalid)
-
-	subscribeForSession(s)
-
-	if len(r.subCalls) != 1 || r.subCalls[0] != "notify:user:11" {
-		t.Errorf("subCalls = %v, want [notify:user:11]", r.subCalls)
-	}
-}
-
-func TestSubscribeForSession_WithGuild_SubscribesBothChannels(t *testing.T) {
-	r := withTestDispatcher(t)
-	s := NewFPushSession(cms.FUserId(12), "bob", 2, cms.FGuildId(50))
 
 	subscribeForSession(s)
 
 	if len(r.subCalls) != 2 {
 		t.Fatalf("subCalls = %v, want 2 entries", r.subCalls)
 	}
-	wantSet := map[string]bool{"notify:user:12": false, "chat:guild:50": false}
+	wantSet := map[string]bool{"notify:user:11": false, "game:user:11": false}
+	for _, c := range r.subCalls {
+		if _, ok := wantSet[c]; !ok {
+			t.Errorf("unexpected subscribe channel %q", c)
+		}
+		wantSet[c] = true
+	}
+	for c, seen := range wantSet {
+		if !seen {
+			t.Errorf("missing subscribe for %q", c)
+		}
+	}
+}
+
+func TestSubscribeForSession_WithGuild_SubscribesAllChannels(t *testing.T) {
+	r := withTestDispatcher(t)
+	s := NewFPushSession(cms.FUserId(12), "bob", 2, cms.FGuildId(50))
+
+	subscribeForSession(s)
+
+	if len(r.subCalls) != 3 {
+		t.Fatalf("subCalls = %v, want 3 entries", r.subCalls)
+	}
+	wantSet := map[string]bool{"notify:user:12": false, "game:user:12": false, "chat:guild:50": false}
 	for _, c := range r.subCalls {
 		if _, ok := wantSet[c]; !ok {
 			t.Errorf("unexpected subscribe channel %q", c)
@@ -62,10 +74,10 @@ func TestUnsubscribeForSession_Symmetric(t *testing.T) {
 	subscribeForSession(s)
 	unsubscribeForSession(s)
 
-	if len(r.unsubCalls) != 2 {
-		t.Fatalf("unsubCalls = %v, want 2 entries", r.unsubCalls)
+	if len(r.unsubCalls) != 3 {
+		t.Fatalf("unsubCalls = %v, want 3 entries", r.unsubCalls)
 	}
-	wantSet := map[string]bool{"notify:user:13": false, "chat:guild:99": false}
+	wantSet := map[string]bool{"notify:user:13": false, "game:user:13": false, "chat:guild:99": false}
 	for _, c := range r.unsubCalls {
 		if _, ok := wantSet[c]; !ok {
 			t.Errorf("unexpected unsubscribe channel %q", c)
@@ -147,12 +159,9 @@ func TestGuildLeaveThenLogout_NoDoubleDecrement(t *testing.T) {
 	//    chat:guild:7 의 두 번째 UnsubscribeGuild 가 호출되면 안 된다.
 	unsubscribeForSession(s)
 
-	// 최종 r.unsubCalls = [chat:guild:7, notify:user:31] — chat:guild:7 가 한 번만.
-	if len(r.unsubCalls) != 2 {
-		t.Fatalf("after logout: unsubCalls = %v, want 2 entries", r.unsubCalls)
-	}
-	if r.unsubCalls[0] != "chat:guild:7" || r.unsubCalls[1] != "notify:user:31" {
-		t.Errorf("unsubCalls = %v, want [chat:guild:7, notify:user:31]", r.unsubCalls)
+	// 최종 r.unsubCalls = [chat:guild:7, notify:user:31, game:user:31] — chat:guild:7 가 한 번만.
+	if len(r.unsubCalls) != 3 {
+		t.Fatalf("after logout: unsubCalls = %v, want 3 entries", r.unsubCalls)
 	}
 	// chat:guild:7 가 정확히 한 번만 unsubscribe 됐는지 — double-decrement 검증.
 	guildUnsubCount := 0

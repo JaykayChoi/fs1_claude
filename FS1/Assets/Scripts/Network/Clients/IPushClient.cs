@@ -42,7 +42,7 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null);
 
         // 장기 폴링 fetch. reqTimeUs는 클라가 현재 unix microseconds 를 보냄 — 서버는 echo 하며 실제 필터링은 server-side buffer drain.
-        // 응답 Events 배열에 EPushdEventType.FetchTimeout 한 개만 들어오면 보류 만료 sentinel — PushClient 가 필터 후 다음 fetch 호출.
+        // 응답 Events 배열에 Control 카테고리(EControlEventType.FetchTimeout) 이벤트만 들어오면 보류 만료 sentinel — PushClient 가 필터 후 다음 fetch 호출.
         //
         // **NOT [Idempotent]** — long-poll 이라 서버가 호출마다 자신의 buffer 를 drain.
         // retry 가 같은 호출을 두 번 실행하면 이미 drain 된 buffer 를 또 한 번 비워서

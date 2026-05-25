@@ -90,73 +90,75 @@ const (
 	L2cCheckInGetOfflineAdReward     EL2cType = 66
 	L2cCheckInSpinRoulette           EL2cType = 67
 	L2cMailStatus                    EL2cType = 68
-	L2cMailReceiveAllItems           EL2cType = 69
-	L2cMailReceiveItems              EL2cType = 70
-	L2cMailDelete                    EL2cType = 71
-	L2cSocialBattlefieldGetHistory   EL2cType = 72
-	L2cSocialBattlefieldStatus       EL2cType = 73
-	L2cSocialBattlefieldZoneStatus   EL2cType = 74
-	L2cSocialBattlefieldTryPlace     EL2cType = 75
-	L2cSocialBattlefieldApplyResult  EL2cType = 76
-	L2cSocialBattlefieldWithdrawMate EL2cType = 77
-	L2cSocialRegisterRanking         EL2cType = 78
-	L2cSocialGetAdvRanking           EL2cType = 79
-	L2cSocialGetAntRanking           EL2cType = 80
-	L2cSocialGetDgMainRanking        EL2cType = 81
-	L2cSocialGetGuildRaidUserRanking EL2cType = 82
-	L2cSocialGetEventRanking         EL2cType = 83
-	L2cSocialGetFestivalRanking      EL2cType = 84
-	L2cSocialGetFestivalStageRanking EL2cType = 85
-	L2cSocialGetArenaRanking         EL2cType = 86
-	L2cSocialGuildApprove            EL2cType = 87
-	L2cSocialGuildBulkBuy            EL2cType = 88
-	L2cSocialGuildBulkGetCashback    EL2cType = 89
-	L2cSocialGuildBulkNego           EL2cType = 90
-	L2cSocialGuildChangeJoinPolicy   EL2cType = 91
-	L2cSocialGuildChangeMaster       EL2cType = 92
-	L2cSocialGuildChangeNotice       EL2cType = 93
-	L2cSocialGuildChangeVice         EL2cType = 94
-	L2cSocialGuildCreate             EL2cType = 95
-	L2cSocialGuildDisband            EL2cType = 96
-	L2cSocialGuildDonate             EL2cType = 97
-	L2cSocialGuildGetContribs        EL2cType = 98
-	L2cSocialGuildGetNotice          EL2cType = 99
-	L2cSocialGuildJoin               EL2cType = 100
-	L2cSocialGuildKick               EL2cType = 101
-	L2cSocialGuildLeave              EL2cType = 102
-	L2cSocialLookupGuild             EL2cType = 103
-	L2cSocialGuildGetRanking         EL2cType = 104
-	L2cSocialGuildGetMemberRanking   EL2cType = 105
-	L2cSocialGuildRecommend          EL2cType = 106
-	L2cSocialGuildRename             EL2cType = 107
-	L2cSocialGuildChangeEmblem       EL2cType = 108
-	L2cSocialGuildReject             EL2cType = 109
-	L2cSocialGuildSearch             EL2cType = 110
-	L2cSocialGuildStatus             EL2cType = 111
-	L2cSocialFriendAccept            EL2cType = 112
-	L2cSocialLookupPlayer            EL2cType = 113
-	L2cSocialTranslateChat           EL2cType = 114
-	L2cWeaponMasteryEnchant          EL2cType = 115
-	L2cWeaponMasteryReset            EL2cType = 116
-	L2cTrackAchievementReward        EL2cType = 117
-	L2cTrackDayMissionGetClearReward EL2cType = 118
-	L2cTrackEventGazua               EL2cType = 119
-	L2cTrackEventSelectSummonItem    EL2cType = 120
-	L2cTrackEventGetSummonAccReward  EL2cType = 121
-	L2cTrackEventPassDeposit         EL2cType = 122
-	L2cTrackFestivalReward           EL2cType = 123
-	L2cTrackGuideQuestReward         EL2cType = 124
-	L2cTrackHuntWantedQuestReward    EL2cType = 125
-	L2cTrackPassGetAccReward         EL2cType = 126
-	L2cTrackPassGetReward            EL2cType = 127
-	L2cTrackPassRewardQuest          EL2cType = 128
-	L2cTrackQuestReward              EL2cType = 129
-	L2cTrackQuestGetAccReward        EL2cType = 130
-	L2cTrackCouponRedeem             EL2cType = 131
-	L2cTrackStatus                   EL2cType = 132
+	L2cMailRead                      EL2cType = 69
+	L2cMailReceive                   EL2cType = 70
+	L2cMailReceiveAll                EL2cType = 71
+	L2cMailDelete                    EL2cType = 72
+	L2cCheatMail                     EL2cType = 73
+	L2cSocialBattlefieldGetHistory   EL2cType = 74
+	L2cSocialBattlefieldStatus       EL2cType = 75
+	L2cSocialBattlefieldZoneStatus   EL2cType = 76
+	L2cSocialBattlefieldTryPlace     EL2cType = 77
+	L2cSocialBattlefieldApplyResult  EL2cType = 78
+	L2cSocialBattlefieldWithdrawMate EL2cType = 79
+	L2cSocialRegisterRanking         EL2cType = 80
+	L2cSocialGetAdvRanking           EL2cType = 81
+	L2cSocialGetAntRanking           EL2cType = 82
+	L2cSocialGetDgMainRanking        EL2cType = 83
+	L2cSocialGetGuildRaidUserRanking EL2cType = 84
+	L2cSocialGetEventRanking         EL2cType = 85
+	L2cSocialGetFestivalRanking      EL2cType = 86
+	L2cSocialGetFestivalStageRanking EL2cType = 87
+	L2cSocialGetArenaRanking         EL2cType = 88
+	L2cSocialGuildApprove            EL2cType = 89
+	L2cSocialGuildBulkBuy            EL2cType = 90
+	L2cSocialGuildBulkGetCashback    EL2cType = 91
+	L2cSocialGuildBulkNego           EL2cType = 92
+	L2cSocialGuildChangeJoinPolicy   EL2cType = 93
+	L2cSocialGuildChangeMaster       EL2cType = 94
+	L2cSocialGuildChangeNotice       EL2cType = 95
+	L2cSocialGuildChangeVice         EL2cType = 96
+	L2cSocialGuildCreate             EL2cType = 97
+	L2cSocialGuildDisband            EL2cType = 98
+	L2cSocialGuildDonate             EL2cType = 99
+	L2cSocialGuildGetContribs        EL2cType = 100
+	L2cSocialGuildGetNotice          EL2cType = 101
+	L2cSocialGuildJoin               EL2cType = 102
+	L2cSocialGuildKick               EL2cType = 103
+	L2cSocialGuildLeave              EL2cType = 104
+	L2cSocialLookupGuild             EL2cType = 105
+	L2cSocialGuildGetRanking         EL2cType = 106
+	L2cSocialGuildGetMemberRanking   EL2cType = 107
+	L2cSocialGuildRecommend          EL2cType = 108
+	L2cSocialGuildRename             EL2cType = 109
+	L2cSocialGuildChangeEmblem       EL2cType = 110
+	L2cSocialGuildReject             EL2cType = 111
+	L2cSocialGuildSearch             EL2cType = 112
+	L2cSocialGuildStatus             EL2cType = 113
+	L2cSocialFriendAccept            EL2cType = 114
+	L2cSocialLookupPlayer            EL2cType = 115
+	L2cSocialTranslateChat           EL2cType = 116
+	L2cWeaponMasteryEnchant          EL2cType = 117
+	L2cWeaponMasteryReset            EL2cType = 118
+	L2cTrackAchievementReward        EL2cType = 119
+	L2cTrackDayMissionGetClearReward EL2cType = 120
+	L2cTrackEventGazua               EL2cType = 121
+	L2cTrackEventSelectSummonItem    EL2cType = 122
+	L2cTrackEventGetSummonAccReward  EL2cType = 123
+	L2cTrackEventPassDeposit         EL2cType = 124
+	L2cTrackFestivalReward           EL2cType = 125
+	L2cTrackGuideQuestReward         EL2cType = 126
+	L2cTrackHuntWantedQuestReward    EL2cType = 127
+	L2cTrackPassGetAccReward         EL2cType = 128
+	L2cTrackPassGetReward            EL2cType = 129
+	L2cTrackPassRewardQuest          EL2cType = 130
+	L2cTrackQuestReward              EL2cType = 131
+	L2cTrackQuestGetAccReward        EL2cType = 132
+	L2cTrackCouponRedeem             EL2cType = 133
+	L2cTrackStatus                   EL2cType = 134
 )
 
-const L2cMax EL2cType = 133
+const L2cMax EL2cType = 135
 
 var gL2cNames = [...]string{
 	"EmailLogin",
@@ -228,9 +230,11 @@ var gL2cNames = [...]string{
 	"CheckInGetOfflineAdReward",
 	"CheckInSpinRoulette",
 	"MailStatus",
-	"MailReceiveAllItems",
-	"MailReceiveItems",
+	"MailRead",
+	"MailReceive",
+	"MailReceiveAll",
 	"MailDelete",
+	"CheatMail",
 	"SocialBattlefieldGetHistory",
 	"SocialBattlefieldStatus",
 	"SocialBattlefieldZoneStatus",
@@ -911,37 +915,49 @@ func (this *FCheckInSpinRoulette) PacketType() EL2cType {
 }
 
 type FMailStatus struct {
-	MoreMailsAvailable bool
+	Mails []co.FMail
 }
 
 func (this *FMailStatus) PacketType() EL2cType {
 	return L2cMailStatus
 }
 
-type FMailReceiveAllItems struct {
-	MoreMailsAvailable bool
-	ItemStatus         []co.FItem
+type FMailRead struct {
 }
 
-func (this *FMailReceiveAllItems) PacketType() EL2cType {
-	return L2cMailReceiveAllItems
+func (this *FMailRead) PacketType() EL2cType {
+	return L2cMailRead
 }
 
-type FMailReceiveItems struct {
-	RewardedUs cms.FI64Id
+type FMailReceive struct {
 	ItemStatus []co.FItem
 }
 
-func (this *FMailReceiveItems) PacketType() EL2cType {
-	return L2cMailReceiveItems
+func (this *FMailReceive) PacketType() EL2cType {
+	return L2cMailReceive
+}
+
+type FMailReceiveAll struct {
+	ItemStatus []co.FItem
+}
+
+func (this *FMailReceiveAll) PacketType() EL2cType {
+	return L2cMailReceiveAll
 }
 
 type FMailDelete struct {
-	MoreMailsAvailable bool
 }
 
 func (this *FMailDelete) PacketType() EL2cType {
 	return L2cMailDelete
+}
+
+type FCheatMail struct {
+	Mail co.FMail
+}
+
+func (this *FCheatMail) PacketType() EL2cType {
+	return L2cCheatMail
 }
 
 type FSocialBattlefieldGetHistory struct {

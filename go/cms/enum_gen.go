@@ -1422,54 +1422,48 @@ func IsValidMailBodyFormatType(val int32) bool {
 	return val >= int32(MailBodyFormatTypeNone) && val < int32(MailBodyFormatTypeMax)
 }
 
-// EPushdEventType is enumeration
-type EPushdEventType uint8
+// EPushdCategory is enumeration
+type EPushdCategory uint8
 
 const (
-	PushdEventTypeSystemMsg      EPushdEventType = 0
-	PushdEventTypeChatMsg        EPushdEventType = 1
-	PushdEventTypeFetchCanceled  EPushdEventType = 2
-	PushdEventTypeFetchTimeout   EPushdEventType = 3
-	PushdEventTypeRefreshChannel EPushdEventType = 4
+	PushdCategoryChat    EPushdCategory = 0
+	PushdCategoryGame    EPushdCategory = 1
+	PushdCategoryControl EPushdCategory = 2
 )
-const PushdEventTypeMax EPushdEventType = 5
+const PushdCategoryMax EPushdCategory = 3
 
-var gPushdEventTypeValues = map[string]EPushdEventType{
-	"SystemMsg":      PushdEventTypeSystemMsg,
-	"ChatMsg":        PushdEventTypeChatMsg,
-	"FetchCanceled":  PushdEventTypeFetchCanceled,
-	"FetchTimeout":   PushdEventTypeFetchTimeout,
-	"RefreshChannel": PushdEventTypeRefreshChannel,
+var gPushdCategoryValues = map[string]EPushdCategory{
+	"Chat":    PushdCategoryChat,
+	"Game":    PushdCategoryGame,
+	"Control": PushdCategoryControl,
 }
 
-var gPushdEventTypeNames = map[EPushdEventType]string{
-	PushdEventTypeSystemMsg:      "SystemMsg",
-	PushdEventTypeChatMsg:        "ChatMsg",
-	PushdEventTypeFetchCanceled:  "FetchCanceled",
-	PushdEventTypeFetchTimeout:   "FetchTimeout",
-	PushdEventTypeRefreshChannel: "RefreshChannel",
+var gPushdCategoryNames = map[EPushdCategory]string{
+	PushdCategoryChat:    "Chat",
+	PushdCategoryGame:    "Game",
+	PushdCategoryControl: "Control",
 }
 
-func (this EPushdEventType) String() string {
-	if s, ok := gPushdEventTypeNames[this]; ok {
+func (this EPushdCategory) String() string {
+	if s, ok := gPushdCategoryNames[this]; ok {
 		return s
 	}
-	return "EPushdEventType(" + strconv.FormatInt(int64(this), 10) + ")"
+	return "EPushdCategory(" + strconv.FormatInt(int64(this), 10) + ")"
 }
 
-func (this *EPushdEventType) Set(name string) error {
-	if e, ok := gPushdEventTypeValues[name]; ok {
+func (this *EPushdCategory) Set(name string) error {
+	if e, ok := gPushdCategoryValues[name]; ok {
 		*this = e
 		return nil
 	}
-	return fmt.Errorf("EPushdEventType: undefined enum name")
+	return fmt.Errorf("EPushdCategory: undefined enum name")
 }
 
-func (this EPushdEventType) MarshalJSON() ([]byte, error) {
+func (this EPushdCategory) MarshalJSON() ([]byte, error) {
 	return json.Marshal(this.String())
 }
 
-func (this *EPushdEventType) UnmarshalJSON(data []byte) error {
+func (this *EPushdCategory) UnmarshalJSON(data []byte) error {
 	var name string
 	if err := json.Unmarshal(data, &name); err != nil {
 		return err
@@ -1477,8 +1471,158 @@ func (this *EPushdEventType) UnmarshalJSON(data []byte) error {
 	return this.Set(name)
 }
 
-func IsValidPushdEventType(val int32) bool {
-	return val >= int32(PushdEventTypeSystemMsg) && val < int32(PushdEventTypeMax)
+func IsValidPushdCategory(val int32) bool {
+	return val >= int32(PushdCategoryChat) && val < int32(PushdCategoryMax)
+}
+
+// EChatEventType is enumeration
+type EChatEventType uint8
+
+const (
+	ChatEventTypeSystemMsg      EChatEventType = 0
+	ChatEventTypeChatMsg        EChatEventType = 1
+	ChatEventTypeRefreshChannel EChatEventType = 2
+)
+const ChatEventTypeMax EChatEventType = 3
+
+var gChatEventTypeValues = map[string]EChatEventType{
+	"SystemMsg":      ChatEventTypeSystemMsg,
+	"ChatMsg":        ChatEventTypeChatMsg,
+	"RefreshChannel": ChatEventTypeRefreshChannel,
+}
+
+var gChatEventTypeNames = map[EChatEventType]string{
+	ChatEventTypeSystemMsg:      "SystemMsg",
+	ChatEventTypeChatMsg:        "ChatMsg",
+	ChatEventTypeRefreshChannel: "RefreshChannel",
+}
+
+func (this EChatEventType) String() string {
+	if s, ok := gChatEventTypeNames[this]; ok {
+		return s
+	}
+	return "EChatEventType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EChatEventType) Set(name string) error {
+	if e, ok := gChatEventTypeValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EChatEventType: undefined enum name")
+}
+
+func (this EChatEventType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EChatEventType) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidChatEventType(val int32) bool {
+	return val >= int32(ChatEventTypeSystemMsg) && val < int32(ChatEventTypeMax)
+}
+
+// EGameEventType is enumeration
+type EGameEventType uint8
+
+const (
+	GameEventTypeNewMail EGameEventType = 0
+)
+const GameEventTypeMax EGameEventType = 1
+
+var gGameEventTypeValues = map[string]EGameEventType{
+	"NewMail": GameEventTypeNewMail,
+}
+
+var gGameEventTypeNames = map[EGameEventType]string{
+	GameEventTypeNewMail: "NewMail",
+}
+
+func (this EGameEventType) String() string {
+	if s, ok := gGameEventTypeNames[this]; ok {
+		return s
+	}
+	return "EGameEventType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EGameEventType) Set(name string) error {
+	if e, ok := gGameEventTypeValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EGameEventType: undefined enum name")
+}
+
+func (this EGameEventType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EGameEventType) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidGameEventType(val int32) bool {
+	return val >= int32(GameEventTypeNewMail) && val < int32(GameEventTypeMax)
+}
+
+// EControlEventType is enumeration
+type EControlEventType uint8
+
+const (
+	ControlEventTypeFetchCanceled EControlEventType = 0
+	ControlEventTypeFetchTimeout  EControlEventType = 1
+)
+const ControlEventTypeMax EControlEventType = 2
+
+var gControlEventTypeValues = map[string]EControlEventType{
+	"FetchCanceled": ControlEventTypeFetchCanceled,
+	"FetchTimeout":  ControlEventTypeFetchTimeout,
+}
+
+var gControlEventTypeNames = map[EControlEventType]string{
+	ControlEventTypeFetchCanceled: "FetchCanceled",
+	ControlEventTypeFetchTimeout:  "FetchTimeout",
+}
+
+func (this EControlEventType) String() string {
+	if s, ok := gControlEventTypeNames[this]; ok {
+		return s
+	}
+	return "EControlEventType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EControlEventType) Set(name string) error {
+	if e, ok := gControlEventTypeValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EControlEventType: undefined enum name")
+}
+
+func (this EControlEventType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EControlEventType) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidControlEventType(val int32) bool {
+	return val >= int32(ControlEventTypeFetchCanceled) && val < int32(ControlEventTypeMax)
 }
 
 // EQuestDomain is enumeration
@@ -2911,4 +3055,60 @@ func (this *ESystemMsgType) UnmarshalJSON(data []byte) error {
 
 func IsValidSystemMsgType(val int32) bool {
 	return val >= int32(SystemMsgTypeGm) && val < int32(SystemMsgTypeMax)
+}
+
+// EMailState is enumeration
+type EMailState uint8
+
+const (
+	MailStateUnread         EMailState = 0
+	MailStateRead           EMailState = 1
+	MailStateRewardReceived EMailState = 2
+	MailStateDeleted        EMailState = 3
+)
+const MailStateMax EMailState = 4
+
+var gMailStateValues = map[string]EMailState{
+	"Unread":         MailStateUnread,
+	"Read":           MailStateRead,
+	"RewardReceived": MailStateRewardReceived,
+	"Deleted":        MailStateDeleted,
+}
+
+var gMailStateNames = map[EMailState]string{
+	MailStateUnread:         "Unread",
+	MailStateRead:           "Read",
+	MailStateRewardReceived: "RewardReceived",
+	MailStateDeleted:        "Deleted",
+}
+
+func (this EMailState) String() string {
+	if s, ok := gMailStateNames[this]; ok {
+		return s
+	}
+	return "EMailState(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EMailState) Set(name string) error {
+	if e, ok := gMailStateValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EMailState: undefined enum name")
+}
+
+func (this EMailState) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EMailState) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidMailState(val int32) bool {
+	return val >= int32(MailStateUnread) && val < int32(MailStateMax)
 }

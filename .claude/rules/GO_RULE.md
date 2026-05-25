@@ -123,8 +123,10 @@ Current order:
 6. nicknames
 7. **vaults**
 8. **items**
-9. **facilities**
-10. **crews**
+9. **mails**
+10. **mail_pendings**
+11. **facilities**
+12. **crews**
 
 When adding a new table: add it to the order list in this file first, then write the transaction code.
 

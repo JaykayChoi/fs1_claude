@@ -10,6 +10,7 @@ import (
 	"fs1/pushd/gconf"
 	"fs1/pushd/route/rtutil"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -352,8 +353,8 @@ func BroadcastChatMsg(m *FMessage) {
 
 // 전체 유저에 대한 단방향 특성을 가진 시스템 채널은 이 전용 함수를 통해 유저에게 메시지를 전달한다.
 func BroadcastSystemMsg(payload string) {
-	// FS1: NewMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거 (ChatProfileImageNo 메서드 미정의).
-	m := NewMessage(cms.PushdEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName())
+	// FS1: NewChatMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거 (ChatProfileImageNo 메서드 미정의).
+	m := NewChatMessage(cms.ChatEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName())
 
 	systemChannel.msgQueue.Enqueue(m)
 	gHub.sessions.each(func(s *FPushSession) {
@@ -398,6 +399,10 @@ func subscribeForSession(s *FPushSession) {
 		zapper.Warn("subscribeForSession: SubscribeUser failed",
 			"UserId", int(s.UserId()), "Error", err)
 	}
+	if err := gPubSubDispatcher.SubscribeGameUser(s.UserId()); err != nil {
+		zapper.Warn("subscribeForSession: SubscribeGameUser failed",
+			"UserId", int(s.UserId()), "Error", err)
+	}
 	if gid := s.GuildId(); gid != cms.GuildIdInvalid {
 		if err := gPubSubDispatcher.SubscribeGuild(gid); err != nil {
 			zapper.Warn("subscribeForSession: SubscribeGuild failed",
@@ -416,6 +421,10 @@ func unsubscribeForSession(s *FPushSession) {
 		zapper.Warn("unsubscribeForSession: UnsubscribeUser failed",
 			"UserId", int(s.UserId()), "Error", err)
 	}
+	if err := gPubSubDispatcher.UnsubscribeGameUser(s.UserId()); err != nil {
+		zapper.Warn("unsubscribeForSession: UnsubscribeGameUser failed",
+			"UserId", int(s.UserId()), "Error", err)
+	}
 	if gid := s.GuildId(); gid != cms.GuildIdInvalid {
 		if err := gPubSubDispatcher.UnsubscribeGuild(gid); err != nil {
 			zapper.Warn("unsubscribeForSession: UnsubscribeGuild failed",
@@ -426,16 +435,35 @@ func unsubscribeForSession(s *FPushSession) {
 
 // 특정 유저에게만 보내는 시스템 메시지
 func BroadcastPersonalSystemMsg(userId cms.FUserId, payload string) {
-	// FS1: NewMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거.
-	m := NewMessage(cms.PushdEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName())
+	// FS1: NewChatMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거.
+	m := NewChatMessage(cms.ChatEventTypeSystemMsg, cms.ChatCategoryTypeSystem, systemChannel.ChanId, payload, cms.UserIdInvalid, systemUser.UserName())
 
 	s := GetSessionByUserId(userId)
+	if s == nil {
+		return
+	}
+	s.WriteMessage(m)
+}
+
+// BroadcastPersonalGameEvent delivers a game event notification to a specific
+// user's pushd session. Parses the game event sub-type from the payload prefix
+// (format: "TypeName:json", e.g. "NewMail:{...}"). Falls back to 0 if parsing fails.
+func BroadcastPersonalGameEvent(userId cms.FUserId, payload string) {
+	var gameEventType cms.EGameEventType
+	if idx := strings.Index(payload, ":"); idx > 0 {
+		_ = gameEventType.Set(payload[:idx])
+	}
+	m := NewGameMessage(gameEventType, payload)
+	s := GetSessionByUserId(userId)
+	if s == nil {
+		return
+	}
 	s.WriteMessage(m)
 }
 
 func ReqRefreshChannel(user *FPushSession) {
-	// FS1: NewMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거.
-	m := NewMessage(cms.PushdEventTypeRefreshChannel, cms.ChatCategoryTypeSystem, systemChannel.ChanId, "", cms.UserIdInvalid, systemUser.UserName())
+	// FS1: NewChatMessage 시그니처에서 systemUser.ChatProfileImageNo() 인자 제거.
+	m := NewChatMessage(cms.ChatEventTypeRefreshChannel, cms.ChatCategoryTypeSystem, systemChannel.ChanId, "", cms.UserIdInvalid, systemUser.UserName())
 	user.WriteMessage(m)
 }
 

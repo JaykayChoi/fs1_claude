@@ -301,32 +301,40 @@ protocols:
         type: string
       - name: content
         type: string
-  # - name: mail
-  #   fields:
-  #     - name: mail_id
-  #       type: cms.mail_id
-  #     - name: header_text_no
-  #       type: cms.text_no
-  #     - name: body_text_no
-  #       type: cms.text_no
-  #     - name: header_local_texts
-  #       type: array.co.local_text
-  #     - name: body_local_texts
-  #       type: array.co.local_text
-  #     - name: state
-  #       type: enum.mail_state
-  #     - name: attached_items
-  #       type: array.co.stack_drop_item
-  #     - name: sent_us
-  #       type: cms.i64_id
-  #     - name: rewarded_us
-  #       type: cms.i64_id
-  # - name: mail_state
-  #   fields:
-  #     - name: mail_id
-  #       type: cms.mail_id
-  #     - name: state
-  #       type: enum.mail_state
+  - name: mail
+    fields:
+      - name: mail_id
+        type: cms.mail_id
+      - name: cms_id
+        type: cms.mail_no
+      - name: state
+        type: enum.mail_state
+      - name: created_us
+        type: int64
+      - name: read_us
+        type: int64
+      - name: expire_us
+        type: int64
+      - name: set_expiry_on_attachment
+        type: bool
+      - name: title
+        type: string
+      - name: title_format_value
+        type: int32
+      - name: body
+        type: string
+      - name: body_format_value
+        type: int32
+      - name: attached_items
+        type: array.co.stack_drop_item
+      - name: sender_name
+        type: string
+      - name: sender_profile
+        type: string
+  - name: new_mail_msg
+    fields:
+      - name: mail_count
+        type: int32
   - name: talent_auto_cfg_property
     fields:
       - name: preset
@@ -442,7 +450,7 @@ protocols:
         type: cms.channel_id
       - name: chan_name
         type: string
-  - name: chat_msg
+  - name: pushd_msg
     fields:
       - name: chan_id
         type: cms.channel_id
@@ -456,10 +464,12 @@ protocols:
         type: string
   - name: pushd_event
     fields:
+      - name: category
+        type: enum.pushd_category
       - name: type
-        type: enum.pushd_event_type
+        type: int8
       - name: msg
-        type: co.chat_msg
+        type: co.pushd_msg
   - name: weapon_mastery_slot
     fields:
       - name: mastery_slot

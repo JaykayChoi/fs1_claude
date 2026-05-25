@@ -28,6 +28,7 @@ var ErrDispatcherNotStarted = errors.New("FPubSubDispatcher: not started")
 //   system:server:{N}          → BroadcastSystemMsg   (boot 정적 구독)
 //   chat:global:server:{N}     → BroadcastChatMsg     (boot 정적 구독)
 //   notify:user:{U}            → BroadcastPersonalSystemMsg  (Phase 후속 — 동적)
+//   game:user:{U}              → BroadcastPersonalGameEvent (동적)
 //   chat:guild:{G}             → BroadcastChatMsg     (Phase 후속 — ref-count 동적)
 //
 // 현재 walking-skeleton 은 정적 (system + global chat) 만 구독. 동적 구독
@@ -44,8 +45,9 @@ var ErrDispatcherNotStarted = errors.New("FPubSubDispatcher: not started")
 const (
 	channelPrefixSystem    = "system:server:"
 	channelPrefixChatGlbl  = "chat:global:server:"
-	channelPrefixNotifyUsr = "notify:user:"
-	channelPrefixChatGuild = "chat:guild:"
+	channelPrefixNotifyUsr  = "notify:user:"
+	channelPrefixGameUser   = "game:user:"
+	channelPrefixChatGuild  = "chat:guild:"
 )
 
 type FPubSubDispatcher struct {
@@ -60,9 +62,10 @@ type FPubSubDispatcher struct {
 	subscribedSet map[string]int
 
 	// 라우팅 함수 (DI seam — 단위 테스트가 fake 로 swap 가능).
-	routeSystem   func(payload string)
-	routeChat     func(m *FMessage)
-	routePersonal func(userId cms.FUserId, payload string)
+	routeSystem    func(payload string)
+	routeChat      func(m *FMessage)
+	routePersonal  func(userId cms.FUserId, payload string)
+	routeGameEvent func(userId cms.FUserId, payload string)
 
 	// 실제 Redis subscribe/unsubscribe 의 DI seam — 단위 테스트가 wredis 의존
 	// 없이 ref-count 로직만 검증할 수 있게 한다. nil 이면 d.pubsub 의 실제 호출
@@ -78,9 +81,10 @@ func NewFPubSubDispatcher() *FPubSubDispatcher {
 		stop:          make(chan struct{}),
 		done:          make(chan struct{}),
 		subscribedSet: make(map[string]int),
-		routeSystem:   BroadcastSystemMsg,
-		routeChat:     BroadcastChatMsg,
-		routePersonal: BroadcastPersonalSystemMsg,
+		routeSystem:    BroadcastSystemMsg,
+		routeChat:      BroadcastChatMsg,
+		routePersonal:  BroadcastPersonalSystemMsg,
+		routeGameEvent: BroadcastPersonalGameEvent,
 	}
 }
 
@@ -187,6 +191,15 @@ func (d *FPubSubDispatcher) handleMessage(channel, payload string) {
 			return
 		}
 		d.routePersonal(cms.FUserId(userId), payload)
+	case strings.HasPrefix(channel, channelPrefixGameUser):
+		userIdStr := strings.TrimPrefix(channel, channelPrefixGameUser)
+		userId, err := strconv.Atoi(userIdStr)
+		if err != nil {
+			zapper.Warn("FPubSubDispatcher: bad game:user channel suffix",
+				"Channel", channel, "Error", err)
+			return
+		}
+		d.routeGameEvent(cms.FUserId(userId), payload)
 	default:
 		zapper.Warn("FPubSubDispatcher: unknown channel — no router", "Channel", channel)
 	}
@@ -232,6 +245,18 @@ func (d *FPubSubDispatcher) SubscribeGuild(guildId cms.FGuildId) error {
 // UnsubscribeGuild — `chat:guild:{guildId}` ref-count 감소.
 func (d *FPubSubDispatcher) UnsubscribeGuild(guildId cms.FGuildId) error {
 	return d.unsubscribeRef(wredis.ChannelChatGuild(int64(guildId)))
+}
+
+// SubscribeGameUser — `game:user:{userId}` 채널 ref-count 증가. 첫 증가 시 실제
+// Redis SUBSCRIBE.
+func (d *FPubSubDispatcher) SubscribeGameUser(userId cms.FUserId) error {
+	return d.subscribeRef(wredis.ChannelGameUser(int64(userId)))
+}
+
+// UnsubscribeGameUser — `game:user:{userId}` ref-count 감소. 0 도달 시 실제 Redis
+// UNSUBSCRIBE + map entry 제거.
+func (d *FPubSubDispatcher) UnsubscribeGameUser(userId cms.FUserId) error {
+	return d.unsubscribeRef(wredis.ChannelGameUser(int64(userId)))
 }
 
 // subscribeRef — ref-count 증가. 첫 증가일 때만 실제 Redis subscribe.

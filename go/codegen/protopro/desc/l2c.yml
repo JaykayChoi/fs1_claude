@@ -495,32 +495,24 @@ protocols:
         type: int32
   - name: mail_status
     fields:
-#      - name: mails
-#        type: array.co.mail
-      - name: more_mails_available
-        type: bool
-  - name: mail_receive_all_items
+      - name: mails
+        type: array.co.mail
+  - name: mail_read
     fields:
-#      - name: mails
-#        type: array.co.mail
-      - name: more_mails_available
-        type: bool
+  - name: mail_receive
+    fields:
       - name: item_status
         type: array.co.item
-  - name: mail_receive_items
+  - name: mail_receive_all
     fields:
-#      - name: mail_state
-#        type: co.mail_state
-      - name: rewarded_us
-        type: cms.i64_id
       - name: item_status
         type: array.co.item
   - name: mail_delete
     fields:
-#      - name: mails
-#        type: array.co.mail
-      - name: more_mails_available
-        type: bool
+  - name: cheat_mail
+    fields:
+      - name: mail
+        type: co.mail
   - name: social_battlefield_get_history
     fields:
 #      - name: histories

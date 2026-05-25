@@ -177,11 +177,11 @@ func (s *FPushSession) GetMessages(c *gin.Context) []*FMessage {
 		}
 	}
 
-	return newEmptyMessages(cms.PushdEventTypeFetchTimeout)
+	return newControlMessages(cms.ControlEventTypeFetchTimeout)
 }
 
-func newEmptyMessages(eventType cms.EPushdEventType) []*FMessage {
-	return []*FMessage{{EventType: eventType}}
+func newControlMessages(controlType cms.EControlEventType) []*FMessage {
+	return []*FMessage{NewControlMessage(controlType)}
 }
 
 // 유저가 pushd에 handleStatus 호출할 때 설정.

@@ -51,7 +51,8 @@ func TestHandleMessage_RoutesChatGlobalServerChannel(t *testing.T) {
 	d.routeChat = func(m *FMessage) { got.Store(m) }
 
 	msg := &FMessage{
-		EventType:    cms.PushdEventTypeChatMsg,
+		Category:     cms.PushdCategoryChat,
+		SubType:      int8(cms.ChatEventTypeChatMsg),
 		ChatCategory: cms.ChatCategoryTypeGlobal,
 		Payload:      "hi global",
 	}
@@ -76,7 +77,8 @@ func TestHandleMessage_RoutesChatGuildChannel(t *testing.T) {
 	d.routeChat = func(m *FMessage) { got.Store(m) }
 
 	msg := &FMessage{
-		EventType:    cms.PushdEventTypeChatMsg,
+		Category:     cms.PushdCategoryChat,
+		SubType:      int8(cms.ChatEventTypeChatMsg),
 		ChatCategory: cms.ChatCategoryTypeGuild,
 		Payload:      "guild chat",
 	}

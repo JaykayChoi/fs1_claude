@@ -37,11 +37,11 @@ func (this *FTengu) Fetch(idx int) error {
 
 		logStr := ""
 		for _, event := range retRacket.Events {
-			if event.Type == cms.PushdEventTypeFetchCanceled {
+			if event.Category == cms.PushdCategoryControl && event.Type == int8(cms.ControlEventTypeFetchCanceled) {
 				logStr += "canceled\n"
 				continue
 			}
-			if event.Type == cms.PushdEventTypeFetchTimeout {
+			if event.Category == cms.PushdCategoryControl && event.Type == int8(cms.ControlEventTypeFetchTimeout) {
 				logStr += "timeout\n"
 				continue
 			}

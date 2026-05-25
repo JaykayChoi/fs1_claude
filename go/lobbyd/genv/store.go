@@ -163,42 +163,6 @@ type FUserProfile struct {
 // 	Entries []FRankingEntry
 // }
 
-// type FMailEx struct {
-// 	co.FMail
-// 	AttachedItems    []*gconf.FItem
-// 	Origin           cms.EMailOrigin
-// 	OriginData       int
-// 	MailRow          *cms.FMailRow
-// 	ShopRow          *cms.FShopRow
-// 	RankingRewardRow *cms.FRankingRewardRow
-// 	GmMail           *FGmMail
-// 	SentTime         time.Time
-// 	RewardedTime     time.Time
-// 	DeletedTime      time.Time
-// }
-
-// type FGmMail struct {
-// 	// from gm_mails table
-// 	Id            int
-// 	HeaderTexts   []co.FLocalText
-// 	BodyTexts     []co.FLocalText
-// 	HeaderTextRow *cms.FTextRow
-// 	BodyTextRow   *cms.FTextRow
-// 	DbItems       []co.FStackDropItem
-// 	SentTime      time.Time
-
-// 	LoadErr     error          // if not nil, this mail is not loaded properly
-// 	IsBroadcast bool           // true if this mail is broadcasted to all users
-// 	ConfItems   []*gconf.FItem // converted from DbItems
-// 	UseTextNo   bool           // true if text rows should be used
-// }
-
-// type FMailbox struct {
-// 	Mails              *orderedmap.OrderedMap[cms.FMailId, *FMailEx]
-// 	SentTimes          map[cms.FMailNo]time.Time
-// 	MoreMailsAvailable bool
-// 	GmMails            []*FGmMail
-// }
 
 // type FShop struct {
 // 	Entries     []*FShopEntry
@@ -302,11 +266,11 @@ type FStore struct {
 	Facility *FFacility // loaded by facility.handleStatus; updated by write APIs
 	Crew     *FCrew     // loaded by crew.handleStatus; updated by write APIs
 	Fleet    *FFleet    // loaded by fleet.handleStatus; updated by write APIs
+	Mailbox  *FMailbox  // lazy-loaded by mail/status; updated by write APIs
 	// MateReg *FMateReg
 	// Job     *FJob
 	// JobAwak *FJobAwak
 	// Summon  *FSummon
-	// Mailbox *FMailbox
 	// Shop    *FShop
 	// Dungeon *FDungeon
 	// Track   *FTrack

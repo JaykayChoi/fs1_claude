@@ -90,86 +90,87 @@ namespace FS1.Network.C2L
         ItemCancelDpTransform = 69,
         ItemUnbox = 70,
         MailStatus = 71,
-        MailReceiveAllItems = 72,
-        MailReceiveItems = 73,
-        MailDelete = 74,
-        ShopHotDealOpen = 75,
-        ShopDominoDealOpen = 76,
-        ShopStatus = 77,
-        ShopBuy = 78,
-        CheckInStatus = 79,
-        CheckInGetDailyReward = 80,
-        CheckInGetOnlineReward = 81,
-        CheckInGetOnlineAdReward = 82,
-        CheckInGetOfflineAdReward = 83,
-        CheckInSpinRoulette = 84,
-        SocialBattlefieldGetHistory = 85,
-        SocialBattlefieldStatus = 86,
-        SocialBattlefieldZoneStatus = 87,
-        SocialBattlefieldTryPlace = 88,
-        SocialBattlefieldApplyResult = 89,
-        SocialBattlefieldWithdrawMate = 90,
-        SocialRegisterRanking = 91,
-        SocialGetAdvRanking = 92,
-        SocialGetAntRanking = 93,
-        SocialGetDgMainRanking = 94,
-        SocialGetGuildRaidUserRanking = 95,
-        SocialGetEventRanking = 96,
-        SocialGetFestivalRanking = 97,
-        SocialGetFestivalStageRanking = 98,
-        SocialGetArenaRanking = 99,
-        SocialGuildApprove = 100,
-        SocialGuildBulkBuy = 101,
-        SocialGuildBulkGetCashback = 102,
-        SocialGuildBulkNego = 103,
-        SocialGuildChangeJoinPolicy = 104,
-        SocialGuildChangeMaster = 105,
-        SocialGuildChangeNotice = 106,
-        SocialGuildChangeVice = 107,
-        SocialGuildCreate = 108,
-        SocialGuildDisband = 109,
-        SocialGuildDonate = 110,
-        SocialGuildGetContribs = 111,
-        SocialGuildGetNotice = 112,
-        SocialGuildJoin = 113,
-        SocialGuildKick = 114,
-        SocialGuildLeave = 115,
-        SocialLookupGuild = 116,
-        SocialGuildGetRanking = 117,
-        SocialGuildGetMemberRanking = 118,
-        SocialGuildRecommend = 119,
-        SocialGuildRename = 120,
-        SocialGuildChangeEmblem = 121,
-        SocialGuildReject = 122,
-        SocialGuildSearch = 123,
-        SocialGuildStatus = 124,
-        SocialFriendAccept = 125,
-        SocialLookupPlayer = 126,
-        SocialLookupPlayerByNickname = 127,
-        SocialTranslateChat = 128,
-        WeaponMasteryEnchant = 129,
-        WeaponMasteryReset = 130,
-        TrackAchievementReward = 131,
-        TrackDayMissionGetClearReward = 132,
-        TrackEventGazua = 133,
-        TrackEventSelectSummonItem = 134,
-        TrackEventGetSummonAccReward = 135,
-        TrackEventPassDeposit = 136,
-        TrackFestivalReward = 137,
-        TrackGuideQuestReward = 138,
-        TrackHuntWantedQuestReward = 139,
-        TrackPassGetAccReward = 140,
-        TrackPassGetReward = 141,
-        TrackPassRewardQuest = 142,
-        TrackQuestReward = 143,
-        TrackQuestGetAccReward = 144,
-        TrackCouponRedeem = 145,
-        TrackStatus = 146,
+        MailRead = 72,
+        MailReceive = 73,
+        MailReceiveAll = 74,
+        MailDelete = 75,
+        ShopHotDealOpen = 76,
+        ShopDominoDealOpen = 77,
+        ShopStatus = 78,
+        ShopBuy = 79,
+        CheckInStatus = 80,
+        CheckInGetDailyReward = 81,
+        CheckInGetOnlineReward = 82,
+        CheckInGetOnlineAdReward = 83,
+        CheckInGetOfflineAdReward = 84,
+        CheckInSpinRoulette = 85,
+        SocialBattlefieldGetHistory = 86,
+        SocialBattlefieldStatus = 87,
+        SocialBattlefieldZoneStatus = 88,
+        SocialBattlefieldTryPlace = 89,
+        SocialBattlefieldApplyResult = 90,
+        SocialBattlefieldWithdrawMate = 91,
+        SocialRegisterRanking = 92,
+        SocialGetAdvRanking = 93,
+        SocialGetAntRanking = 94,
+        SocialGetDgMainRanking = 95,
+        SocialGetGuildRaidUserRanking = 96,
+        SocialGetEventRanking = 97,
+        SocialGetFestivalRanking = 98,
+        SocialGetFestivalStageRanking = 99,
+        SocialGetArenaRanking = 100,
+        SocialGuildApprove = 101,
+        SocialGuildBulkBuy = 102,
+        SocialGuildBulkGetCashback = 103,
+        SocialGuildBulkNego = 104,
+        SocialGuildChangeJoinPolicy = 105,
+        SocialGuildChangeMaster = 106,
+        SocialGuildChangeNotice = 107,
+        SocialGuildChangeVice = 108,
+        SocialGuildCreate = 109,
+        SocialGuildDisband = 110,
+        SocialGuildDonate = 111,
+        SocialGuildGetContribs = 112,
+        SocialGuildGetNotice = 113,
+        SocialGuildJoin = 114,
+        SocialGuildKick = 115,
+        SocialGuildLeave = 116,
+        SocialLookupGuild = 117,
+        SocialGuildGetRanking = 118,
+        SocialGuildGetMemberRanking = 119,
+        SocialGuildRecommend = 120,
+        SocialGuildRename = 121,
+        SocialGuildChangeEmblem = 122,
+        SocialGuildReject = 123,
+        SocialGuildSearch = 124,
+        SocialGuildStatus = 125,
+        SocialFriendAccept = 126,
+        SocialLookupPlayer = 127,
+        SocialLookupPlayerByNickname = 128,
+        SocialTranslateChat = 129,
+        WeaponMasteryEnchant = 130,
+        WeaponMasteryReset = 131,
+        TrackAchievementReward = 132,
+        TrackDayMissionGetClearReward = 133,
+        TrackEventGazua = 134,
+        TrackEventSelectSummonItem = 135,
+        TrackEventGetSummonAccReward = 136,
+        TrackEventPassDeposit = 137,
+        TrackFestivalReward = 138,
+        TrackGuideQuestReward = 139,
+        TrackHuntWantedQuestReward = 140,
+        TrackPassGetAccReward = 141,
+        TrackPassGetReward = 142,
+        TrackPassRewardQuest = 143,
+        TrackQuestReward = 144,
+        TrackQuestGetAccReward = 145,
+        TrackCouponRedeem = 146,
+        TrackStatus = 147,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 147;
+        public const int Max = 148;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -574,8 +575,11 @@ namespace FS1.Network.C2L
     [Serializable]
     public class CheatMail : IC2lPacket
     {
-        public int MailNo { get; set; }
-        public int SendCnt { get; set; }
+        public MailNo CmsId { get; set; }
+        public string Title { get; set; }
+        public string Body { get; set; }
+        public string Attachment { get; set; }
+        public int ExpirationSec { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.CheatMail;
@@ -919,27 +923,38 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class MailReceiveAllItems : IC2lPacket
+    public class MailRead : IC2lPacket
     {
+        public List<MailId> MailIds { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.MailReceiveAllItems;
+            return EC2lType.MailRead;
         }
     }
 
     [Serializable]
-    public class MailReceiveItems : IC2lPacket
+    public class MailReceive : IC2lPacket
     {
         public MailId MailId { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.MailReceiveItems;
+            return EC2lType.MailReceive;
+        }
+    }
+
+    [Serializable]
+    public class MailReceiveAll : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.MailReceiveAll;
         }
     }
 
     [Serializable]
     public class MailDelete : IC2lPacket
     {
+        public List<MailId> MailIds { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.MailDelete;

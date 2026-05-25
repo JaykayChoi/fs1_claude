@@ -5,12 +5,13 @@ import (
 )
 
 type FMessage struct {
-	EventType          cms.EPushdEventType
-	ChatCategory       cms.EChatCategoryType
-	ChanId             cms.FChannelId
-	Payload            string
-	UserId             cms.FUserId
-	UserName           string
+	Category     cms.EPushdCategory
+	SubType      int8
+	ChatCategory cms.EChatCategoryType
+	ChanId       cms.FChannelId
+	Payload      string
+	UserId       cms.FUserId
+	UserName     string
 	// FS1: cms.FChatProfileImageNo 미정의. 복원 시 주석 해제.
 	// ChatProfileImageNo cms.FChatProfileImageNo
 }
@@ -100,16 +101,33 @@ func (this FChatMsgQueue) Each(cb func(*FMessage)) {
 	}
 }
 
+// NewChatMessage creates a chat-category message (system broadcasts, user chat, channel refresh).
 // FS1: chatProfileImageNo 매개변수 제거 (cms.FChatProfileImageNo 미정의). 복원 시 시그니처와 필드 할당 복원.
-func NewMessage(eventType cms.EPushdEventType, chatCategory cms.EChatCategoryType, chanId cms.FChannelId, payload string, userId cms.FUserId, userName string) *FMessage {
+func NewChatMessage(subType cms.EChatEventType, chatCategory cms.EChatCategoryType, chanId cms.FChannelId, payload string, userId cms.FUserId, userName string) *FMessage {
 	return &FMessage{
-		EventType:    eventType,
+		Category:     cms.PushdCategoryChat,
+		SubType:      int8(subType),
 		ChatCategory: chatCategory,
 		ChanId:       chanId,
 		Payload:      payload,
 		UserId:       userId,
 		UserName:     userName,
-		// FS1: ChatProfileImageNo 필드 미정의. 복원 시 주석 해제.
-		// ChatProfileImageNo: chatProfileImageNo,
+	}
+}
+
+// NewGameMessage creates a game-category message (mail notifications, shop refresh, etc.).
+func NewGameMessage(subType cms.EGameEventType, payload string) *FMessage {
+	return &FMessage{
+		Category: cms.PushdCategoryGame,
+		SubType:  int8(subType),
+		Payload:  payload,
+	}
+}
+
+// NewControlMessage creates a control-category message (fetch timeout, fetch canceled).
+func NewControlMessage(subType cms.EControlEventType) *FMessage {
+	return &FMessage{
+		Category: cms.PushdCategoryControl,
+		SubType:  int8(subType),
 	}
 }

@@ -168,6 +168,8 @@ func removeTestAccount(accountId cms.FAccountId, userId cms.FUserId) {
 	wdb.GetDbe().Modify("DELETE FROM facilities WHERE user_id = ?", userId)
 	wdb.GetDbe().Modify("DELETE FROM crews WHERE user_id = ?", userId)
 	wdb.GetDbe().Modify("DELETE FROM fleets WHERE user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM mails WHERE user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM mail_pendings WHERE user_id = ?", userId)
 
 	// wredis.Del(wredis.MakeHeroKey(userId))
 	// lastServer := server.GetLast()

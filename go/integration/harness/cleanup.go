@@ -122,6 +122,8 @@ func deleteTestRows(ctx context.Context, db *sql.DB, accountIds, userIds []any) 
 		"DELETE FROM facilities WHERE user_id IN (%s)",
 		"DELETE FROM crews WHERE user_id IN (%s)",
 		"DELETE FROM fleets WHERE user_id IN (%s)",
+		"DELETE FROM mails WHERE user_id IN (%s)",
+		"DELETE FROM mail_pendings WHERE user_id IN (%s)",
 	}
 
 	// 순서: user_id 의존 → account_id 의존 (FK chain).

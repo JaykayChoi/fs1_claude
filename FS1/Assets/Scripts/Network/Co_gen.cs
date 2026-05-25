@@ -248,6 +248,31 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class Mail
+    {
+        public MailId MailId { get; set; }
+        public MailNo CmsId { get; set; }
+        public EMailState State { get; set; }
+        public long CreatedUs { get; set; }
+        public long ReadUs { get; set; }
+        public long ExpireUs { get; set; }
+        public bool SetExpiryOnAttachment { get; set; }
+        public string Title { get; set; }
+        public int TitleFormatValue { get; set; }
+        public string Body { get; set; }
+        public int BodyFormatValue { get; set; }
+        public List<StackDropItem> AttachedItems { get; set; }
+        public string SenderName { get; set; }
+        public string SenderProfile { get; set; }
+    }
+
+    [Serializable]
+    public class NewMailMsg
+    {
+        public int MailCount { get; set; }
+    }
+
+    [Serializable]
     public class TalentAutoCfgProperty
     {
         public int Preset { get; set; }
@@ -329,7 +354,7 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class ChatMsg
+    public class PushdMsg
     {
         public ChannelId ChanId { get; set; }
         public UserId UserId { get; set; }
@@ -340,8 +365,9 @@ namespace FS1.Network
     [Serializable]
     public class PushdEvent
     {
-        public EPushdEventType Type { get; set; }
-        public ChatMsg Msg { get; set; }
+        public EPushdCategory Category { get; set; }
+        public short Type { get; set; }
+        public PushdMsg Msg { get; set; }
     }
 
     [Serializable]

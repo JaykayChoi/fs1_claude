@@ -93,84 +93,85 @@ const (
 	C2lItemCancelDpTransform         EC2lType = 69
 	C2lItemUnbox                     EC2lType = 70
 	C2lMailStatus                    EC2lType = 71
-	C2lMailReceiveAllItems           EC2lType = 72
-	C2lMailReceiveItems              EC2lType = 73
-	C2lMailDelete                    EC2lType = 74
-	C2lShopHotDealOpen               EC2lType = 75
-	C2lShopDominoDealOpen            EC2lType = 76
-	C2lShopStatus                    EC2lType = 77
-	C2lShopBuy                       EC2lType = 78
-	C2lCheckInStatus                 EC2lType = 79
-	C2lCheckInGetDailyReward         EC2lType = 80
-	C2lCheckInGetOnlineReward        EC2lType = 81
-	C2lCheckInGetOnlineAdReward      EC2lType = 82
-	C2lCheckInGetOfflineAdReward     EC2lType = 83
-	C2lCheckInSpinRoulette           EC2lType = 84
-	C2lSocialBattlefieldGetHistory   EC2lType = 85
-	C2lSocialBattlefieldStatus       EC2lType = 86
-	C2lSocialBattlefieldZoneStatus   EC2lType = 87
-	C2lSocialBattlefieldTryPlace     EC2lType = 88
-	C2lSocialBattlefieldApplyResult  EC2lType = 89
-	C2lSocialBattlefieldWithdrawMate EC2lType = 90
-	C2lSocialRegisterRanking         EC2lType = 91
-	C2lSocialGetAdvRanking           EC2lType = 92
-	C2lSocialGetAntRanking           EC2lType = 93
-	C2lSocialGetDgMainRanking        EC2lType = 94
-	C2lSocialGetGuildRaidUserRanking EC2lType = 95
-	C2lSocialGetEventRanking         EC2lType = 96
-	C2lSocialGetFestivalRanking      EC2lType = 97
-	C2lSocialGetFestivalStageRanking EC2lType = 98
-	C2lSocialGetArenaRanking         EC2lType = 99
-	C2lSocialGuildApprove            EC2lType = 100
-	C2lSocialGuildBulkBuy            EC2lType = 101
-	C2lSocialGuildBulkGetCashback    EC2lType = 102
-	C2lSocialGuildBulkNego           EC2lType = 103
-	C2lSocialGuildChangeJoinPolicy   EC2lType = 104
-	C2lSocialGuildChangeMaster       EC2lType = 105
-	C2lSocialGuildChangeNotice       EC2lType = 106
-	C2lSocialGuildChangeVice         EC2lType = 107
-	C2lSocialGuildCreate             EC2lType = 108
-	C2lSocialGuildDisband            EC2lType = 109
-	C2lSocialGuildDonate             EC2lType = 110
-	C2lSocialGuildGetContribs        EC2lType = 111
-	C2lSocialGuildGetNotice          EC2lType = 112
-	C2lSocialGuildJoin               EC2lType = 113
-	C2lSocialGuildKick               EC2lType = 114
-	C2lSocialGuildLeave              EC2lType = 115
-	C2lSocialLookupGuild             EC2lType = 116
-	C2lSocialGuildGetRanking         EC2lType = 117
-	C2lSocialGuildGetMemberRanking   EC2lType = 118
-	C2lSocialGuildRecommend          EC2lType = 119
-	C2lSocialGuildRename             EC2lType = 120
-	C2lSocialGuildChangeEmblem       EC2lType = 121
-	C2lSocialGuildReject             EC2lType = 122
-	C2lSocialGuildSearch             EC2lType = 123
-	C2lSocialGuildStatus             EC2lType = 124
-	C2lSocialFriendAccept            EC2lType = 125
-	C2lSocialLookupPlayer            EC2lType = 126
-	C2lSocialLookupPlayerByNickname  EC2lType = 127
-	C2lSocialTranslateChat           EC2lType = 128
-	C2lWeaponMasteryEnchant          EC2lType = 129
-	C2lWeaponMasteryReset            EC2lType = 130
-	C2lTrackAchievementReward        EC2lType = 131
-	C2lTrackDayMissionGetClearReward EC2lType = 132
-	C2lTrackEventGazua               EC2lType = 133
-	C2lTrackEventSelectSummonItem    EC2lType = 134
-	C2lTrackEventGetSummonAccReward  EC2lType = 135
-	C2lTrackEventPassDeposit         EC2lType = 136
-	C2lTrackFestivalReward           EC2lType = 137
-	C2lTrackGuideQuestReward         EC2lType = 138
-	C2lTrackHuntWantedQuestReward    EC2lType = 139
-	C2lTrackPassGetAccReward         EC2lType = 140
-	C2lTrackPassGetReward            EC2lType = 141
-	C2lTrackPassRewardQuest          EC2lType = 142
-	C2lTrackQuestReward              EC2lType = 143
-	C2lTrackQuestGetAccReward        EC2lType = 144
-	C2lTrackCouponRedeem             EC2lType = 145
-	C2lTrackStatus                   EC2lType = 146
+	C2lMailRead                      EC2lType = 72
+	C2lMailReceive                   EC2lType = 73
+	C2lMailReceiveAll                EC2lType = 74
+	C2lMailDelete                    EC2lType = 75
+	C2lShopHotDealOpen               EC2lType = 76
+	C2lShopDominoDealOpen            EC2lType = 77
+	C2lShopStatus                    EC2lType = 78
+	C2lShopBuy                       EC2lType = 79
+	C2lCheckInStatus                 EC2lType = 80
+	C2lCheckInGetDailyReward         EC2lType = 81
+	C2lCheckInGetOnlineReward        EC2lType = 82
+	C2lCheckInGetOnlineAdReward      EC2lType = 83
+	C2lCheckInGetOfflineAdReward     EC2lType = 84
+	C2lCheckInSpinRoulette           EC2lType = 85
+	C2lSocialBattlefieldGetHistory   EC2lType = 86
+	C2lSocialBattlefieldStatus       EC2lType = 87
+	C2lSocialBattlefieldZoneStatus   EC2lType = 88
+	C2lSocialBattlefieldTryPlace     EC2lType = 89
+	C2lSocialBattlefieldApplyResult  EC2lType = 90
+	C2lSocialBattlefieldWithdrawMate EC2lType = 91
+	C2lSocialRegisterRanking         EC2lType = 92
+	C2lSocialGetAdvRanking           EC2lType = 93
+	C2lSocialGetAntRanking           EC2lType = 94
+	C2lSocialGetDgMainRanking        EC2lType = 95
+	C2lSocialGetGuildRaidUserRanking EC2lType = 96
+	C2lSocialGetEventRanking         EC2lType = 97
+	C2lSocialGetFestivalRanking      EC2lType = 98
+	C2lSocialGetFestivalStageRanking EC2lType = 99
+	C2lSocialGetArenaRanking         EC2lType = 100
+	C2lSocialGuildApprove            EC2lType = 101
+	C2lSocialGuildBulkBuy            EC2lType = 102
+	C2lSocialGuildBulkGetCashback    EC2lType = 103
+	C2lSocialGuildBulkNego           EC2lType = 104
+	C2lSocialGuildChangeJoinPolicy   EC2lType = 105
+	C2lSocialGuildChangeMaster       EC2lType = 106
+	C2lSocialGuildChangeNotice       EC2lType = 107
+	C2lSocialGuildChangeVice         EC2lType = 108
+	C2lSocialGuildCreate             EC2lType = 109
+	C2lSocialGuildDisband            EC2lType = 110
+	C2lSocialGuildDonate             EC2lType = 111
+	C2lSocialGuildGetContribs        EC2lType = 112
+	C2lSocialGuildGetNotice          EC2lType = 113
+	C2lSocialGuildJoin               EC2lType = 114
+	C2lSocialGuildKick               EC2lType = 115
+	C2lSocialGuildLeave              EC2lType = 116
+	C2lSocialLookupGuild             EC2lType = 117
+	C2lSocialGuildGetRanking         EC2lType = 118
+	C2lSocialGuildGetMemberRanking   EC2lType = 119
+	C2lSocialGuildRecommend          EC2lType = 120
+	C2lSocialGuildRename             EC2lType = 121
+	C2lSocialGuildChangeEmblem       EC2lType = 122
+	C2lSocialGuildReject             EC2lType = 123
+	C2lSocialGuildSearch             EC2lType = 124
+	C2lSocialGuildStatus             EC2lType = 125
+	C2lSocialFriendAccept            EC2lType = 126
+	C2lSocialLookupPlayer            EC2lType = 127
+	C2lSocialLookupPlayerByNickname  EC2lType = 128
+	C2lSocialTranslateChat           EC2lType = 129
+	C2lWeaponMasteryEnchant          EC2lType = 130
+	C2lWeaponMasteryReset            EC2lType = 131
+	C2lTrackAchievementReward        EC2lType = 132
+	C2lTrackDayMissionGetClearReward EC2lType = 133
+	C2lTrackEventGazua               EC2lType = 134
+	C2lTrackEventSelectSummonItem    EC2lType = 135
+	C2lTrackEventGetSummonAccReward  EC2lType = 136
+	C2lTrackEventPassDeposit         EC2lType = 137
+	C2lTrackFestivalReward           EC2lType = 138
+	C2lTrackGuideQuestReward         EC2lType = 139
+	C2lTrackHuntWantedQuestReward    EC2lType = 140
+	C2lTrackPassGetAccReward         EC2lType = 141
+	C2lTrackPassGetReward            EC2lType = 142
+	C2lTrackPassRewardQuest          EC2lType = 143
+	C2lTrackQuestReward              EC2lType = 144
+	C2lTrackQuestGetAccReward        EC2lType = 145
+	C2lTrackCouponRedeem             EC2lType = 146
+	C2lTrackStatus                   EC2lType = 147
 )
 
-const C2lMax EC2lType = 147
+const C2lMax EC2lType = 148
 
 var gC2lNames = [...]string{
 	"EmailLoginAuto",
@@ -245,8 +246,9 @@ var gC2lNames = [...]string{
 	"ItemCancelDpTransform",
 	"ItemUnbox",
 	"MailStatus",
-	"MailReceiveAllItems",
-	"MailReceiveItems",
+	"MailRead",
+	"MailReceive",
+	"MailReceiveAll",
 	"MailDelete",
 	"ShopHotDealOpen",
 	"ShopDominoDealOpen",
@@ -643,8 +645,11 @@ func (this *FCheatFinishHunt) PacketType() EC2lType {
 }
 
 type FCheatMail struct {
-	MailNo  int32
-	SendCnt int32
+	CmsId         cms.FMailNo
+	Title         string
+	Body          string
+	Attachment    string
+	ExpirationSec int32
 }
 
 func (this *FCheatMail) PacketType() EC2lType {
@@ -921,22 +926,31 @@ func (this *FMailStatus) PacketType() EC2lType {
 	return C2lMailStatus
 }
 
-type FMailReceiveAllItems struct {
+type FMailRead struct {
+	MailIds []cms.FMailId
 }
 
-func (this *FMailReceiveAllItems) PacketType() EC2lType {
-	return C2lMailReceiveAllItems
+func (this *FMailRead) PacketType() EC2lType {
+	return C2lMailRead
 }
 
-type FMailReceiveItems struct {
+type FMailReceive struct {
 	MailId cms.FMailId
 }
 
-func (this *FMailReceiveItems) PacketType() EC2lType {
-	return C2lMailReceiveItems
+func (this *FMailReceive) PacketType() EC2lType {
+	return C2lMailReceive
+}
+
+type FMailReceiveAll struct {
+}
+
+func (this *FMailReceiveAll) PacketType() EC2lType {
+	return C2lMailReceiveAll
 }
 
 type FMailDelete struct {
+	MailIds []cms.FMailId
 }
 
 func (this *FMailDelete) PacketType() EC2lType {

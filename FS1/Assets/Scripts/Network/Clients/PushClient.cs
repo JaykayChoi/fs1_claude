@@ -164,8 +164,8 @@ namespace FS1.Network.Clients
                 {
                     foreach (var ev in resp.Data.Events)
                     {
-                        // FetchTimeout 은 서버가 long-poll 보류를 닫을 때 보내는 빈 sentinel — 의미 없는 이벤트라 Store/UI 에 흘리지 않음.
-                        if (ev.Type == EPushdEventType.FetchTimeout)
+                        // Control 카테고리 이벤트(FetchTimeout, FetchCanceled)는 long-poll 전송 제어 sentinel — Store/UI 에 흘리지 않음.
+                        if (ev.Category == EPushdCategory.Control)
                         {
                             continue;
                         }

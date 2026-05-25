@@ -9,6 +9,7 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
+	"fs1/lobbyd/world/wmail"
 
 	"github.com/gin-gonic/gin"
 )
@@ -22,7 +23,10 @@ func giveDefaults(c *gin.Context, s *session.FSession) error {
 	if err := giveDefaultFacilities(c, s); err != nil {
 		return err
 	}
-	return giveDefaultFleets(c, s)
+	if err := giveDefaultFleets(c, s); err != nil {
+		return err
+	}
+	return giveDefaultMails(c, s)
 }
 
 func giveDefaultItems(c *gin.Context, s *session.FSession) error {
@@ -152,6 +156,40 @@ func giveDefaultFleets(c *gin.Context, s *session.FSession) error {
 	}
 	for _, item := range items {
 		s.Store().Fleet.Add(item)
+	}
+
+	return nil
+}
+
+// giveDefaultMails seeds DefaultMail CMS entries as real mails for a newly
+// created account. Each CMS default_mail row is converted to a genv.FMail
+// with a sqflake ID, persisted to DB, and added to the in-memory mailbox.
+//
+// NOTE: No pushd notification here — pushd session is not registered at
+// account creation time. The client will see default mails on first
+// mail/status call after login.
+func giveDefaultMails(c *gin.Context, s *session.FSession) error {
+	_ = c
+
+	if len(cms.DefaultMailArr) == 0 {
+		return nil
+	}
+
+	for _, v := range cms.DefaultMailArr {
+		if v.MailNoRow == nil {
+			continue
+		}
+		mail := wmail.CreateMailFromCms(v.MailNoRow)
+
+		if err := wdb.SaveMail(s.UserId(), mail); err != nil {
+			return fmt.Errorf("failed to save default mail: %w", err)
+		}
+
+		// Lazy-init mailbox if this is the first mail being created
+		if s.Store().Mailbox == nil {
+			s.Store().Mailbox = &genv.FMailbox{Mails: make(map[cms.FMailId]*genv.FMail)}
+		}
+		s.Store().Mailbox.Mails[mail.Id] = mail
 	}
 
 	return nil

@@ -189,9 +189,15 @@ protocols:
     fields:
   - name: cheat_mail
     fields:
-      - name: mail_no
-        type: int32
-      - name: send_cnt
+      - name: cms_id
+        type: cms.mail_no
+      - name: title
+        type: string
+      - name: body
+        type: string
+      - name: attachment
+        type: string
+      - name: expiration_sec
         type: int32
   - name: cheat_guide_quest_go_to
     fields:
@@ -353,14 +359,20 @@ protocols:
         type: cms.item_no
   - name: mail_status
     fields:
-  - name: mail_receive_all_items
+  - name: mail_read
     fields:
-  - name: mail_receive_items
+      - name: mail_ids
+        type: array.cms.mail_id
+  - name: mail_receive
     fields:
       - name: mail_id
         type: cms.mail_id
+  - name: mail_receive_all
+    fields:
   - name: mail_delete
     fields:
+      - name: mail_ids
+        type: array.cms.mail_id
   - name: shop_hot_deal_open
     fields:
 #      - name: pack_no

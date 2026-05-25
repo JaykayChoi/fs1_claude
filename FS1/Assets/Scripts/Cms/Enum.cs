@@ -1516,41 +1516,35 @@ namespace FS1.Cms
     }
     
 
-    public enum EPushdEventType : byte
+    public enum EPushdCategory : byte
     {
-        SystemMsg = 0,
-        ChatMsg = 1,
-        FetchCanceled = 2,
-        FetchTimeout = 3,
-        RefreshChannel = 4,
-        Max = 5
+        Chat = 0,
+        Game = 1,
+        Control = 2,
+        Max = 3
     }
 
-    public static class EPushdEventTypeExtensions
+    public static class EPushdCategoryExtensions
     {
-        private static readonly Dictionary<string, EPushdEventType> nameToValue = new Dictionary<string, EPushdEventType>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EPushdCategory> nameToValue = new Dictionary<string, EPushdCategory>(StringComparer.OrdinalIgnoreCase)
         {
-            { "SystemMsg", EPushdEventType.SystemMsg },
-            { "ChatMsg", EPushdEventType.ChatMsg },
-            { "FetchCanceled", EPushdEventType.FetchCanceled },
-            { "FetchTimeout", EPushdEventType.FetchTimeout },
-            { "RefreshChannel", EPushdEventType.RefreshChannel },
+            { "Chat", EPushdCategory.Chat },
+            { "Game", EPushdCategory.Game },
+            { "Control", EPushdCategory.Control },
         };
         
-        private static readonly Dictionary<EPushdEventType, string> valueToName = new Dictionary<EPushdEventType, string>
+        private static readonly Dictionary<EPushdCategory, string> valueToName = new Dictionary<EPushdCategory, string>
         {
-            { EPushdEventType.SystemMsg, "SystemMsg" },
-            { EPushdEventType.ChatMsg, "ChatMsg" },
-            { EPushdEventType.FetchCanceled, "FetchCanceled" },
-            { EPushdEventType.FetchTimeout, "FetchTimeout" },
-            { EPushdEventType.RefreshChannel, "RefreshChannel" },
+            { EPushdCategory.Chat, "Chat" },
+            { EPushdCategory.Game, "Game" },
+            { EPushdCategory.Control, "Control" },
         };
         
-        public const int Max = 5;
+        public const int Max = 3;
         
-        public static bool IsValid(this EPushdEventType value)
+        public static bool IsValid(this EPushdCategory value)
         {
-            return value < EPushdEventType.Max;
+            return value < EPushdCategory.Max;
         }
         
         public static bool IsValid(int value)
@@ -1558,17 +1552,179 @@ namespace FS1.Cms
             return value >= 0 && value < Max;
         }
         
-        public static string ToName(this EPushdEventType value)
+        public static string ToName(this EPushdCategory value)
         {
             return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
-        public static bool TryParse(string name, out EPushdEventType value)
+        public static bool TryParse(string name, out EPushdCategory value)
         {
             return nameToValue.TryGetValue(name, out value);
         }
         
-        public static EPushdEventType Parse(string name)
+        public static EPushdCategory Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EChatEventType : byte
+    {
+        SystemMsg = 0,
+        ChatMsg = 1,
+        RefreshChannel = 2,
+        Max = 3
+    }
+
+    public static class EChatEventTypeExtensions
+    {
+        private static readonly Dictionary<string, EChatEventType> nameToValue = new Dictionary<string, EChatEventType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "SystemMsg", EChatEventType.SystemMsg },
+            { "ChatMsg", EChatEventType.ChatMsg },
+            { "RefreshChannel", EChatEventType.RefreshChannel },
+        };
+        
+        private static readonly Dictionary<EChatEventType, string> valueToName = new Dictionary<EChatEventType, string>
+        {
+            { EChatEventType.SystemMsg, "SystemMsg" },
+            { EChatEventType.ChatMsg, "ChatMsg" },
+            { EChatEventType.RefreshChannel, "RefreshChannel" },
+        };
+        
+        public const int Max = 3;
+        
+        public static bool IsValid(this EChatEventType value)
+        {
+            return value < EChatEventType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EChatEventType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EChatEventType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EChatEventType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EGameEventType : byte
+    {
+        NewMail = 0,
+        Max = 1
+    }
+
+    public static class EGameEventTypeExtensions
+    {
+        private static readonly Dictionary<string, EGameEventType> nameToValue = new Dictionary<string, EGameEventType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "NewMail", EGameEventType.NewMail },
+        };
+        
+        private static readonly Dictionary<EGameEventType, string> valueToName = new Dictionary<EGameEventType, string>
+        {
+            { EGameEventType.NewMail, "NewMail" },
+        };
+        
+        public const int Max = 1;
+        
+        public static bool IsValid(this EGameEventType value)
+        {
+            return value < EGameEventType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EGameEventType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EGameEventType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EGameEventType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EControlEventType : byte
+    {
+        FetchCanceled = 0,
+        FetchTimeout = 1,
+        Max = 2
+    }
+
+    public static class EControlEventTypeExtensions
+    {
+        private static readonly Dictionary<string, EControlEventType> nameToValue = new Dictionary<string, EControlEventType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "FetchCanceled", EControlEventType.FetchCanceled },
+            { "FetchTimeout", EControlEventType.FetchTimeout },
+        };
+        
+        private static readonly Dictionary<EControlEventType, string> valueToName = new Dictionary<EControlEventType, string>
+        {
+            { EControlEventType.FetchCanceled, "FetchCanceled" },
+            { EControlEventType.FetchTimeout, "FetchTimeout" },
+        };
+        
+        public const int Max = 2;
+        
+        public static bool IsValid(this EControlEventType value)
+        {
+            return value < EControlEventType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EControlEventType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EControlEventType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EControlEventType Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {
@@ -3057,6 +3213,66 @@ namespace FS1.Cms
         }
         
         public static ESystemMsgType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EMailState : byte
+    {
+        Unread = 0,
+        Read = 1,
+        RewardReceived = 2,
+        Deleted = 3,
+        Max = 4
+    }
+
+    public static class EMailStateExtensions
+    {
+        private static readonly Dictionary<string, EMailState> nameToValue = new Dictionary<string, EMailState>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Unread", EMailState.Unread },
+            { "Read", EMailState.Read },
+            { "RewardReceived", EMailState.RewardReceived },
+            { "Deleted", EMailState.Deleted },
+        };
+        
+        private static readonly Dictionary<EMailState, string> valueToName = new Dictionary<EMailState, string>
+        {
+            { EMailState.Unread, "Unread" },
+            { EMailState.Read, "Read" },
+            { EMailState.RewardReceived, "RewardReceived" },
+            { EMailState.Deleted, "Deleted" },
+        };
+        
+        public const int Max = 4;
+        
+        public static bool IsValid(this EMailState value)
+        {
+            return value < EMailState.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EMailState value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EMailState value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EMailState Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {
