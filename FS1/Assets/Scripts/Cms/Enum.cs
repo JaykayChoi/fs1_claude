@@ -1456,6 +1456,66 @@ namespace FS1.Cms
     }
     
 
+    public enum EMailBodyFormatType : byte
+    {
+        None = 0,
+        Num = 1,
+        Cms = 2,
+        String = 3,
+        Max = 4
+    }
+
+    public static class EMailBodyFormatTypeExtensions
+    {
+        private static readonly Dictionary<string, EMailBodyFormatType> nameToValue = new Dictionary<string, EMailBodyFormatType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "None", EMailBodyFormatType.None },
+            { "Num", EMailBodyFormatType.Num },
+            { "Cms", EMailBodyFormatType.Cms },
+            { "String", EMailBodyFormatType.String },
+        };
+        
+        private static readonly Dictionary<EMailBodyFormatType, string> valueToName = new Dictionary<EMailBodyFormatType, string>
+        {
+            { EMailBodyFormatType.None, "None" },
+            { EMailBodyFormatType.Num, "Num" },
+            { EMailBodyFormatType.Cms, "Cms" },
+            { EMailBodyFormatType.String, "String" },
+        };
+        
+        public const int Max = 4;
+        
+        public static bool IsValid(this EMailBodyFormatType value)
+        {
+            return value < EMailBodyFormatType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EMailBodyFormatType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EMailBodyFormatType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EMailBodyFormatType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
     public enum EPushdEventType : byte
     {
         SystemMsg = 0,

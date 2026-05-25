@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 12 tables
+    /// AUTO-GENERATED from schema: 14 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 12f; // 12 tables
+                float step = 1f / 14f; // 14 tables
                 
                 
                 // Import chat_category table
@@ -72,6 +72,12 @@ namespace FS1.Editor.Cms
                 // Import default_item table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_item table...", progress);
                 ImportCsvToScriptableObject<CmsDefaultItemTable, CmsDefaultItemRow>("DefaultItem", ParseDefaultItemRow);
+                progress += step;
+                
+                
+                // Import default_mail table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_mail table...", progress);
+                ImportCsvToScriptableObject<CmsDefaultMailTable, CmsDefaultMailRow>("DefaultMail", ParseDefaultMailRow);
                 progress += step;
                 
                 
@@ -105,6 +111,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import mail table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing mail table...", progress);
+                ImportCsvToScriptableObject<CmsMailTable, CmsMailRow>("Mail", ParseMailRow);
+                progress += step;
+                
+                
                 // Import port table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing port table...", progress);
                 ImportCsvToScriptableObject<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
@@ -122,7 +134,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 12));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 14));
             }
             catch (Exception ex)
             {
@@ -182,6 +194,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(defaultItemTable);
                     }
                     
+                    // Clear default_mail table
+                    var defaultMailTable = AssetDatabase.LoadAssetAtPath<CmsDefaultMailTable>(ResourcesCmsPath + "CmsDefaultMailTable.asset");
+                    if (defaultMailTable != null)
+                    {
+                        defaultMailTable.ClearRows();
+                        EditorUtility.SetDirty(defaultMailTable);
+                    }
+                    
                     // Clear enum_text table
                     var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(ResourcesCmsPath + "CmsEnumTextTable.asset");
                     if (enumTextTable != null)
@@ -222,6 +242,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(itemBoxTable);
                     }
                     
+                    // Clear mail table
+                    var mailTable = AssetDatabase.LoadAssetAtPath<CmsMailTable>(ResourcesCmsPath + "CmsMailTable.asset");
+                    if (mailTable != null)
+                    {
+                        mailTable.ClearRows();
+                        EditorUtility.SetDirty(mailTable);
+                    }
+                    
                     // Clear port table
                     var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(ResourcesCmsPath + "CmsPortTable.asset");
                     if (portTable != null)
@@ -242,7 +270,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 12));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 14));
                 }
                 catch (Exception ex)
                 {
@@ -310,6 +338,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ DefaultItem.csv found: {0}", defaultItemCsvPath));
                 }
                 
+                var defaultMailCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "DefaultMail.csv"));
+                if (!File.Exists(defaultMailCsvPath))
+                {
+                    Debug.LogError(string.Format("DefaultMail.csv not found at: {0}", defaultMailCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DefaultMail.csv found: {0}", defaultMailCsvPath));
+                }
+                
                 var enumTextCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "EnumText.csv"));
                 if (!File.Exists(enumTextCsvPath))
                 {
@@ -358,6 +396,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ ItemBox.csv found: {0}", itemBoxCsvPath));
+                }
+                
+                var mailCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Mail.csv"));
+                if (!File.Exists(mailCsvPath))
+                {
+                    Debug.LogError(string.Format("Mail.csv not found at: {0}", mailCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ Mail.csv found: {0}", mailCsvPath));
                 }
                 
                 var portCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Port.csv"));
@@ -433,6 +481,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ DefaultItemTable.asset found with {0} rows", defaultItemTable.GetAllRows().Count()));
                 }
                 
+                var defaultMailTable = AssetDatabase.LoadAssetAtPath<CmsDefaultMailTable>(ResourcesCmsPath + "CmsDefaultMailTable.asset");
+                if (defaultMailTable == null)
+                {
+                    Debug.LogError(string.Format("DefaultMailTable.asset not found at: {0}CmsDefaultMailTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DefaultMailTable.asset found with {0} rows", defaultMailTable.GetAllRows().Count()));
+                }
+                
                 var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(ResourcesCmsPath + "CmsEnumTextTable.asset");
                 if (enumTextTable == null)
                 {
@@ -481,6 +539,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ ItemBoxTable.asset found with {0} rows", itemBoxTable.GetAllRows().Count()));
+                }
+                
+                var mailTable = AssetDatabase.LoadAssetAtPath<CmsMailTable>(ResourcesCmsPath + "CmsMailTable.asset");
+                if (mailTable == null)
+                {
+                    Debug.LogError(string.Format("MailTable.asset not found at: {0}CmsMailTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ MailTable.asset found with {0} rows", mailTable.GetAllRows().Count()));
                 }
                 
                 var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(ResourcesCmsPath + "CmsPortTable.asset");
@@ -552,6 +620,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing default_item table...");
                 ImportCsvToScriptableObjectBatchMode<CmsDefaultItemTable, CmsDefaultItemRow>("DefaultItem", ParseDefaultItemRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing default_mail table...");
+                ImportCsvToScriptableObjectBatchMode<CmsDefaultMailTable, CmsDefaultMailRow>("DefaultMail", ParseDefaultMailRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing enum_text table...");
                 ImportCsvToScriptableObjectBatchMode<CmsEnumTextTable, CmsEnumTextRow>("EnumText", ParseEnumTextRow);
                 
@@ -567,6 +638,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing item_box table...");
                 ImportCsvToScriptableObjectBatchMode<CmsItemBoxTable, CmsItemBoxRow>("ItemBox", ParseItemBoxRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing mail table...");
+                ImportCsvToScriptableObjectBatchMode<CmsMailTable, CmsMailRow>("Mail", ParseMailRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing port table...");
                 ImportCsvToScriptableObjectBatchMode<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
                 
@@ -577,7 +651,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 12 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 14 tables.");
             }
             catch (Exception ex)
             {
@@ -708,6 +782,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for default_mail table
+                var defaultMailTablePath = ResourcesCmsPath + "CmsDefaultMailTable.asset";
+                var defaultMailTable = AssetDatabase.LoadAssetAtPath<CmsDefaultMailTable>(defaultMailTablePath);
+                
+                if (defaultMailTable != null)
+                {
+                    var serializedObject = new SerializedObject(defaultMailTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(defaultMailTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(defaultMailTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDefaultMailTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for enum_text table
                 var enumTextTablePath = ResourcesCmsPath + "CmsEnumTextTable.asset";
                 var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(enumTextTablePath);
@@ -813,6 +908,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for mail table
+                var mailTablePath = ResourcesCmsPath + "CmsMailTable.asset";
+                var mailTable = AssetDatabase.LoadAssetAtPath<CmsMailTable>(mailTablePath);
+                
+                if (mailTable != null)
+                {
+                    var serializedObject = new SerializedObject(mailTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(mailTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(mailTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsMailTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for port table
                 var portTablePath = ResourcesCmsPath + "CmsPortTable.asset";
                 var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(portTablePath);
@@ -859,7 +975,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 12 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 14 tables.");
             }
             catch (Exception ex)
             {
@@ -988,6 +1104,24 @@ namespace FS1.Editor.Cms
                 
                 
                 Amount = ParseInt(values[3]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsDefaultMailRow ParseDefaultMailRow(string[] values)
+        {
+            // default_mail.csv format: no,mail_no
+            var row = new CmsDefaultMailRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                MailNo = ParseInt(values[2]),
                 
                 
             };
@@ -1173,6 +1307,45 @@ namespace FS1.Editor.Cms
                 
                 ExchangeItemNo = ParseIntList(values[3]),
                 
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsMailRow ParseMailRow(string[] values)
+        {
+            // mail.csv format: no,title,body,body_format_type,body_format_cms_table,sender_name,sender_profile,attachment,retension_sec
+            var row = new CmsMailRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                TitleSource = values[2],
+                
+                
+                BodySource = values[3],
+                
+                
+                BodyFormatType = ParseEnum<EMailBodyFormatType>(values[4]),
+                
+                
+                BodyFormatCmsTable = values[5],
+                
+                
+                SenderNameSource = values[6],
+                
+                
+                SenderProfile = values[7],
+                
+                
+                Attachment = values[8],
+                
+                
+                RetensionSec = ParseInt(values[9]),
                 
                 
             };

@@ -88,6 +88,15 @@ namespace FS1.Editor.Cms
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Item.csv")),
                 gathered, rowNo => $"item_{rowNo}_broadcasting_text", "BroadcastingText");
             GatherSingleField(
+                Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Mail.csv")),
+                gathered, rowNo => $"mail_{rowNo}_title", "Title");
+            GatherSingleField(
+                Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Mail.csv")),
+                gathered, rowNo => $"mail_{rowNo}_body", "Body");
+            GatherSingleField(
+                Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Mail.csv")),
+                gathered, rowNo => $"mail_{rowNo}_sender_name", "SenderName");
+            GatherSingleField(
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Port.csv")),
                 gathered, rowNo => $"port_{rowNo}_name", "Name");
             GatherSingleField(

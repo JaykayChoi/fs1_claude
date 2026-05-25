@@ -125,6 +125,29 @@ func (this *FDefaultItemNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// default_mail
+type FDefaultMailNo int32
+
+const DefaultMailNoInvalid FDefaultMailNo = 0
+
+func (this FDefaultMailNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FDefaultMailNo) IsInvalid() bool {
+	return this == DefaultMailNoInvalid
+}
+
+func (this FDefaultMailNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FDefaultMailNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FDefaultMailNo(n)
+	return err
+}
+
 // enum_text
 type FEnumTextNo int32
 
@@ -237,6 +260,29 @@ func (this FItemBoxNo) MarshalJSON() ([]byte, error) {
 func (this *FItemBoxNo) UnmarshalJSON(data []byte) error {
 	n, err := intUnmarshalJSON(data, 32)
 	*this = FItemBoxNo(n)
+	return err
+}
+
+// mail
+type FMailNo int32
+
+const MailNoInvalid FMailNo = 0
+
+func (this FMailNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FMailNo) IsInvalid() bool {
+	return this == MailNoInvalid
+}
+
+func (this FMailNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FMailNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FMailNo(n)
 	return err
 }
 

@@ -62,6 +62,14 @@ default_item:
     - name: amount
       type: int32
 
+default_mail:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: mail_no
+      type: ref.id.mail
+
 enum_text:
   export: all
   fields:
@@ -162,6 +170,28 @@ item_box:
       type: int32
     - name: exchange_item_no
       type: ref.id.item.array
+
+mail:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: title
+      type: text
+    - name: body
+      type: text
+    - name: body_format_type
+      type: ref.enum.mail_body_format_type
+    - name: body_format_cms_table
+      type: string
+    - name: sender_name
+      type: text
+    - name: sender_profile
+      type: name
+    - name: attachment
+      type: string
+    - name: retension_sec
+      type: int32
 
 port:
   export: all

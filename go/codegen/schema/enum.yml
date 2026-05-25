@@ -51,6 +51,8 @@
   elems: [none, apple, google, one_store, galaxy_store]
 - name: inventory_category
   elems: [none, facility, item, goods, collection]
+- name: mail_body_format_type
+  elems: [none, num, cms, string]
 - name: pushd_event_type
   elems: [system_msg, chat_msg, fetch_canceled, fetch_timeout, refresh_channel]
 - name: quest_domain

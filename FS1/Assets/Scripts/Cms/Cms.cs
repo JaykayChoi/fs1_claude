@@ -132,6 +132,27 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsDefaultMailRow
+    {
+        public int No;
+        public int MailNo;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsMailRow MailNoRow;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public DefaultMailNo GetCmsType()
+        {
+            return new DefaultMailNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsEnumTextRow
     {
         public int No;
@@ -296,6 +317,36 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsMailRow
+    {
+        public int No;
+        public string TitleSource;
+        public string BodySource;
+        public EMailBodyFormatType BodyFormatType;
+        public string BodyFormatCmsTable;
+        public string SenderNameSource;
+        public string SenderProfile;
+        public string Attachment;
+        public int RetensionSec;
+        public string Title =>
+            CmsLocalization.Get("CMS", $"mail_{No}_title", TitleSource);
+        public string Body =>
+            CmsLocalization.Get("CMS", $"mail_{No}_body", BodySource);
+        public string SenderName =>
+            CmsLocalization.Get("CMS", $"mail_{No}_sender_name", SenderNameSource);
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public MailNo GetCmsType()
+        {
+            return new MailNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsPortRow
     {
         public int No;
@@ -363,6 +414,9 @@ namespace FS1.Cms
         private static CmsDefaultItemTable defaultItemTable;
         public static CmsDefaultItemTable DefaultItemTable => defaultItemTable;
         
+        private static CmsDefaultMailTable defaultMailTable;
+        public static CmsDefaultMailTable DefaultMailTable => defaultMailTable;
+        
         private static CmsEnumTextTable enumTextTable;
         public static CmsEnumTextTable EnumTextTable => enumTextTable;
         
@@ -377,6 +431,9 @@ namespace FS1.Cms
         
         private static CmsItemBoxTable itemBoxTable;
         public static CmsItemBoxTable ItemBoxTable => itemBoxTable;
+        
+        private static CmsMailTable mailTable;
+        public static CmsMailTable MailTable => mailTable;
         
         private static CmsPortTable portTable;
         public static CmsPortTable PortTable => portTable;
@@ -416,11 +473,13 @@ namespace FS1.Cms
                 async UniTask LoadDefaultFacility() { defaultFacilityTable = await LoadTableAsync<CmsDefaultFacilityTable>(loader, "CmsDefaultFacilityTable", ct); }
                 async UniTask LoadDefaultFleet() { defaultFleetTable = await LoadTableAsync<CmsDefaultFleetTable>(loader, "CmsDefaultFleetTable", ct); }
                 async UniTask LoadDefaultItem() { defaultItemTable = await LoadTableAsync<CmsDefaultItemTable>(loader, "CmsDefaultItemTable", ct); }
+                async UniTask LoadDefaultMail() { defaultMailTable = await LoadTableAsync<CmsDefaultMailTable>(loader, "CmsDefaultMailTable", ct); }
                 async UniTask LoadEnumText() { enumTextTable = await LoadTableAsync<CmsEnumTextTable>(loader, "CmsEnumTextTable", ct); }
                 async UniTask LoadFacility() { facilityTable = await LoadTableAsync<CmsFacilityTable>(loader, "CmsFacilityTable", ct); }
                 async UniTask LoadGoods() { goodsTable = await LoadTableAsync<CmsGoodsTable>(loader, "CmsGoodsTable", ct); }
                 async UniTask LoadItem() { itemTable = await LoadTableAsync<CmsItemTable>(loader, "CmsItemTable", ct); }
                 async UniTask LoadItemBox() { itemBoxTable = await LoadTableAsync<CmsItemBoxTable>(loader, "CmsItemBoxTable", ct); }
+                async UniTask LoadMail() { mailTable = await LoadTableAsync<CmsMailTable>(loader, "CmsMailTable", ct); }
                 async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
 
@@ -431,11 +490,13 @@ namespace FS1.Cms
                     LoadDefaultFacility(),
                     LoadDefaultFleet(),
                     LoadDefaultItem(),
+                    LoadDefaultMail(),
                     LoadEnumText(),
                     LoadFacility(),
                     LoadGoods(),
                     LoadItem(),
                     LoadItemBox(),
+                    LoadMail(),
                     LoadPort(),
                     LoadRegion(),
                 };
@@ -457,6 +518,9 @@ namespace FS1.Cms
                 defaultItemTable.Initialize();
                 Debug.Log($"Loaded DefaultItemTable with {defaultItemTable.GetAllRows().Count()} rows");
                 
+                defaultMailTable.Initialize();
+                Debug.Log($"Loaded DefaultMailTable with {defaultMailTable.GetAllRows().Count()} rows");
+                
                 enumTextTable.Initialize();
                 Debug.Log($"Loaded EnumTextTable with {enumTextTable.GetAllRows().Count()} rows");
                 
@@ -471,6 +535,9 @@ namespace FS1.Cms
                 
                 itemBoxTable.Initialize();
                 Debug.Log($"Loaded ItemBoxTable with {itemBoxTable.GetAllRows().Count()} rows");
+                
+                mailTable.Initialize();
+                Debug.Log($"Loaded MailTable with {mailTable.GetAllRows().Count()} rows");
                 
                 portTable.Initialize();
                 Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
@@ -563,6 +630,14 @@ namespace FS1.Cms
                 defaultItemTable.Initialize();
                 Debug.Log($"Loaded DefaultItemTable with {defaultItemTable.GetAllRows().Count()} rows");
                 
+                defaultMailTable = AssetDatabase.LoadAssetAtPath<CmsDefaultMailTable>(TablesAssetFolder + "CmsDefaultMailTable.asset");
+                if (defaultMailTable == null)
+                {
+                    throw new Exception($"Failed to load DefaultMailTable at {TablesAssetFolder}CmsDefaultMailTable.asset");
+                }
+                defaultMailTable.Initialize();
+                Debug.Log($"Loaded DefaultMailTable with {defaultMailTable.GetAllRows().Count()} rows");
+                
                 enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(TablesAssetFolder + "CmsEnumTextTable.asset");
                 if (enumTextTable == null)
                 {
@@ -602,6 +677,14 @@ namespace FS1.Cms
                 }
                 itemBoxTable.Initialize();
                 Debug.Log($"Loaded ItemBoxTable with {itemBoxTable.GetAllRows().Count()} rows");
+                
+                mailTable = AssetDatabase.LoadAssetAtPath<CmsMailTable>(TablesAssetFolder + "CmsMailTable.asset");
+                if (mailTable == null)
+                {
+                    throw new Exception($"Failed to load MailTable at {TablesAssetFolder}CmsMailTable.asset");
+                }
+                mailTable.Initialize();
+                Debug.Log($"Loaded MailTable with {mailTable.GetAllRows().Count()} rows");
                 
                 portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(TablesAssetFolder + "CmsPortTable.asset");
                 if (portTable == null)
@@ -779,6 +862,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsDefaultMailTable GetDefaultMailTable()
+        {
+            EnsureInitialized();
+            return defaultMailTable;
+        }
+
+        public static CmsDefaultMailRow GetDefaultMail(int id)
+        {
+            var table = GetDefaultMailTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsDefaultMailRow GetDefaultMail(DefaultMailNo id)
+        {
+            return GetDefaultMail(id.Value);
+        }
+
+        public static IEnumerable<CmsDefaultMailRow> GetAllDefaultMailRows()
+        {
+            var table = GetDefaultMailTable();
+            return table?.GetAllRows() ?? new List<CmsDefaultMailRow>();
+        }
+
+        public static bool ContainsDefaultMail(int id)
+        {
+            var table = GetDefaultMailTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsEnumTextTable GetEnumTextTable()
         {
             EnsureInitialized();
@@ -924,6 +1036,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsMailTable GetMailTable()
+        {
+            EnsureInitialized();
+            return mailTable;
+        }
+
+        public static CmsMailRow GetMail(int id)
+        {
+            var table = GetMailTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsMailRow GetMail(MailNo id)
+        {
+            return GetMail(id.Value);
+        }
+
+        public static IEnumerable<CmsMailRow> GetAllMailRows()
+        {
+            var table = GetMailTable();
+            return table?.GetAllRows() ?? new List<CmsMailRow>();
+        }
+
+        public static bool ContainsMail(int id)
+        {
+            var table = GetMailTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsPortTable GetPortTable()
         {
             EnsureInitialized();
@@ -1013,6 +1154,12 @@ namespace FS1.Cms
             {
                 {
                     row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                }
+            }
+            foreach (var row in defaultMailTable.GetAllRows())
+            {
+                {
+                    row.MailNoRow = mailTable.GetRow(row.MailNo);
                 }
             }
             foreach (var row in facilityTable.GetAllRows())
@@ -1119,6 +1266,8 @@ namespace FS1.Cms
             
             defaultItemTable = null;
             
+            defaultMailTable = null;
+            
             enumTextTable = null;
             
             facilityTable = null;
@@ -1128,6 +1277,8 @@ namespace FS1.Cms
             itemTable = null;
             
             itemBoxTable = null;
+            
+            mailTable = null;
             
             portTable = null;
             

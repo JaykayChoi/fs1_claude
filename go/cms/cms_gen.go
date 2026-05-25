@@ -115,6 +115,24 @@ func (this FDefaultItemTable) KeyName() string {
 
 type FDefaultItemArr []*FDefaultItemRow
 
+type FDefaultMailRow struct {
+	No        FDefaultMailNo
+	MailNo    FMailNo
+	MailNoRow *FMailRow
+}
+
+func (this *FDefaultMailRow) IsInvalid() bool {
+	return this.No == DefaultMailNoInvalid
+}
+
+type FDefaultMailTable map[FDefaultMailNo]*FDefaultMailRow
+
+func (this FDefaultMailTable) KeyName() string {
+	return "No"
+}
+
+type FDefaultMailArr []*FDefaultMailRow
+
 type FEnumTextRow struct {
 	No    FEnumTextNo
 	Enum  string
@@ -248,6 +266,30 @@ func (this FItemBoxTable) KeyName() string {
 
 type FItemBoxArr []*FItemBoxRow
 
+type FMailRow struct {
+	No                 FMailNo
+	Title              string
+	Body               string
+	BodyFormatType     EMailBodyFormatType
+	BodyFormatCmsTable string
+	SenderName         string
+	SenderProfile      string
+	Attachment         string
+	RetensionSec       int32
+}
+
+func (this *FMailRow) IsInvalid() bool {
+	return this.No == MailNoInvalid
+}
+
+type FMailTable map[FMailNo]*FMailRow
+
+func (this FMailTable) KeyName() string {
+	return "No"
+}
+
+type FMailArr []*FMailRow
+
 type FPortRow struct {
 	No          FPortNo
 	Name        string
@@ -302,6 +344,8 @@ var DefaultFleet = make(FDefaultFleetTable)
 var DefaultFleetArr = make(FDefaultFleetArr, 0)
 var DefaultItem = make(FDefaultItemTable)
 var DefaultItemArr = make(FDefaultItemArr, 0)
+var DefaultMail = make(FDefaultMailTable)
+var DefaultMailArr = make(FDefaultMailArr, 0)
 var EnumText = make(FEnumTextTable)
 var EnumTextArr = make(FEnumTextArr, 0)
 var Facility = make(FFacilityTable)
@@ -312,6 +356,8 @@ var Item = make(FItemTable)
 var ItemArr = make(FItemArr, 0)
 var ItemBox = make(FItemBoxTable)
 var ItemBoxArr = make(FItemBoxArr, 0)
+var Mail = make(FMailTable)
+var MailArr = make(FMailArr, 0)
 var Port = make(FPortTable)
 var PortArr = make(FPortArr, 0)
 var Region = make(FRegionTable)
@@ -327,11 +373,13 @@ func loadCms() error {
 		DefaultFacility,
 		DefaultFleet,
 		DefaultItem,
+		DefaultMail,
 		EnumText,
 		Facility,
 		Goods,
 		Item,
 		ItemBox,
+		Mail,
 		Port,
 		Region,
 	}
@@ -342,11 +390,13 @@ func loadCms() error {
 		&DefaultFacilityArr,
 		&DefaultFleetArr,
 		&DefaultItemArr,
+		&DefaultMailArr,
 		&EnumTextArr,
 		&FacilityArr,
 		&GoodsArr,
 		&ItemArr,
 		&ItemBoxArr,
+		&MailArr,
 		&PortArr,
 		&RegionArr,
 	}
@@ -390,6 +440,15 @@ func loadCms() error {
 				row.ItemNoRow = dst
 			} else {
 				return fmt.Errorf("DefaultItem %d has invalid ItemNo %d", row.No, row.ItemNo)
+			}
+		}
+	}
+	for _, row := range DefaultMailArr {
+		{
+			if dst, ok := Mail[row.MailNo]; ok {
+				row.MailNoRow = dst
+			} else {
+				return fmt.Errorf("DefaultMail %d has invalid MailNo %d", row.No, row.MailNo)
 			}
 		}
 	}

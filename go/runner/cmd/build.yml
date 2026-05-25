@@ -509,6 +509,7 @@ Bats:
     Cmds:
       - open unity
       - open code
+      - open code design docs
       - 로비서버 빌드
       - 로비서버 실행
   -

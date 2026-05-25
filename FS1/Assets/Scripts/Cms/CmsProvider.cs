@@ -41,6 +41,12 @@ namespace FS1.Cms
         public bool ContainsDefaultItem(DefaultItemNo id);
         public bool ContainsDefaultItem(int id);
 
+        public CmsDefaultMailRow GetDefaultMail(DefaultMailNo id);
+        public CmsDefaultMailRow GetDefaultMail(int id);
+        public IEnumerable<CmsDefaultMailRow> GetAllDefaultMailRows();
+        public bool ContainsDefaultMail(DefaultMailNo id);
+        public bool ContainsDefaultMail(int id);
+
         public CmsEnumTextRow GetEnumText(EnumTextNo id);
         public CmsEnumTextRow GetEnumText(int id);
         public IEnumerable<CmsEnumTextRow> GetAllEnumTextRows();
@@ -70,6 +76,12 @@ namespace FS1.Cms
         public IEnumerable<CmsItemBoxRow> GetAllItemBoxRows();
         public bool ContainsItemBox(ItemBoxNo id);
         public bool ContainsItemBox(int id);
+
+        public CmsMailRow GetMail(MailNo id);
+        public CmsMailRow GetMail(int id);
+        public IEnumerable<CmsMailRow> GetAllMailRows();
+        public bool ContainsMail(MailNo id);
+        public bool ContainsMail(int id);
 
         public CmsPortRow GetPort(PortNo id);
         public CmsPortRow GetPort(int id);
@@ -212,6 +224,31 @@ namespace FS1.Cms
             return CmsManager.ContainsDefaultItem(id);
         }
 
+        public CmsDefaultMailRow GetDefaultMail(DefaultMailNo id)
+        {
+            return CmsManager.GetDefaultMail(id);
+        }
+
+        public CmsDefaultMailRow GetDefaultMail(int id)
+        {
+            return CmsManager.GetDefaultMail(id);
+        }
+
+        public IEnumerable<CmsDefaultMailRow> GetAllDefaultMailRows()
+        {
+            return CmsManager.GetAllDefaultMailRows();
+        }
+
+        public bool ContainsDefaultMail(DefaultMailNo id)
+        {
+            return CmsManager.ContainsDefaultMail(id.Value);
+        }
+
+        public bool ContainsDefaultMail(int id)
+        {
+            return CmsManager.ContainsDefaultMail(id);
+        }
+
         public CmsEnumTextRow GetEnumText(EnumTextNo id)
         {
             return CmsManager.GetEnumText(id);
@@ -335,6 +372,31 @@ namespace FS1.Cms
         public bool ContainsItemBox(int id)
         {
             return CmsManager.ContainsItemBox(id);
+        }
+
+        public CmsMailRow GetMail(MailNo id)
+        {
+            return CmsManager.GetMail(id);
+        }
+
+        public CmsMailRow GetMail(int id)
+        {
+            return CmsManager.GetMail(id);
+        }
+
+        public IEnumerable<CmsMailRow> GetAllMailRows()
+        {
+            return CmsManager.GetAllMailRows();
+        }
+
+        public bool ContainsMail(MailNo id)
+        {
+            return CmsManager.ContainsMail(id.Value);
+        }
+
+        public bool ContainsMail(int id)
+        {
+            return CmsManager.ContainsMail(id);
         }
 
         public CmsPortRow GetPort(PortNo id)

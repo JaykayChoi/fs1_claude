@@ -250,6 +250,54 @@ namespace FS1.Cms
     }
     
     
+    public struct DefaultMailNo : IEquatable<DefaultMailNo>
+    {
+        public int Value { get; }
+        
+        public DefaultMailNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(DefaultMailNo id) => id.Value;
+        public static implicit operator DefaultMailNo(int value) => new DefaultMailNo(value);
+
+        public static DefaultMailNo Invalid => new DefaultMailNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(DefaultMailNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is DefaultMailNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(DefaultMailNo left, DefaultMailNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(DefaultMailNo left, DefaultMailNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct EnumTextNo : IEquatable<EnumTextNo>
     {
         public int Value { get; }
@@ -483,6 +531,54 @@ namespace FS1.Cms
         }
         
         public static bool operator !=(ItemBoxNo left, ItemBoxNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
+    public struct MailNo : IEquatable<MailNo>
+    {
+        public int Value { get; }
+        
+        public MailNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(MailNo id) => id.Value;
+        public static implicit operator MailNo(int value) => new MailNo(value);
+
+        public static MailNo Invalid => new MailNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(MailNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is MailNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(MailNo left, MailNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(MailNo left, MailNo right)
         {
             return !left.Equals(right);
         }

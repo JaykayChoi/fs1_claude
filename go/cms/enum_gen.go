@@ -1366,6 +1366,62 @@ func IsValidInventoryCategory(val int32) bool {
 	return val >= int32(InventoryCategoryNone) && val < int32(InventoryCategoryMax)
 }
 
+// EMailBodyFormatType is enumeration
+type EMailBodyFormatType uint8
+
+const (
+	MailBodyFormatTypeNone   EMailBodyFormatType = 0
+	MailBodyFormatTypeNum    EMailBodyFormatType = 1
+	MailBodyFormatTypeCms    EMailBodyFormatType = 2
+	MailBodyFormatTypeString EMailBodyFormatType = 3
+)
+const MailBodyFormatTypeMax EMailBodyFormatType = 4
+
+var gMailBodyFormatTypeValues = map[string]EMailBodyFormatType{
+	"None":   MailBodyFormatTypeNone,
+	"Num":    MailBodyFormatTypeNum,
+	"Cms":    MailBodyFormatTypeCms,
+	"String": MailBodyFormatTypeString,
+}
+
+var gMailBodyFormatTypeNames = map[EMailBodyFormatType]string{
+	MailBodyFormatTypeNone:   "None",
+	MailBodyFormatTypeNum:    "Num",
+	MailBodyFormatTypeCms:    "Cms",
+	MailBodyFormatTypeString: "String",
+}
+
+func (this EMailBodyFormatType) String() string {
+	if s, ok := gMailBodyFormatTypeNames[this]; ok {
+		return s
+	}
+	return "EMailBodyFormatType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EMailBodyFormatType) Set(name string) error {
+	if e, ok := gMailBodyFormatTypeValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EMailBodyFormatType: undefined enum name")
+}
+
+func (this EMailBodyFormatType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EMailBodyFormatType) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidMailBodyFormatType(val int32) bool {
+	return val >= int32(MailBodyFormatTypeNone) && val < int32(MailBodyFormatTypeMax)
+}
+
 // EPushdEventType is enumeration
 type EPushdEventType uint8
 

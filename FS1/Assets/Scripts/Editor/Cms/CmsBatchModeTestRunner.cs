@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 12 tables
+        /// AUTO-GENERATED from schema: 14 tables
         /// </summary>
         public static void RunTests()
         {
@@ -151,8 +151,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 7. Check EnumTextTable
-                Debug.Log("7. Checking EnumTextTable...");
+                // 7. Check DefaultMailTable
+                Debug.Log("7. Checking DefaultMailTable...");
+                var defaultMailTable = CmsManager.GetDefaultMailTable();
+                if (defaultMailTable == null)
+                {
+                    Debug.LogError("✗ DefaultMailTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var defaultMailRows = CmsManager.GetAllDefaultMailRows().ToList();
+                Debug.Log("   ✓ DefaultMailTable loaded: " + defaultMailRows.Count + " rows");
+                
+                if (defaultMailRows.Count == 0)
+                {
+                    Debug.LogError("✗ DefaultMailTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 8. Check EnumTextTable
+                Debug.Log("8. Checking EnumTextTable...");
                 var enumTextTable = CmsManager.GetEnumTextTable();
                 if (enumTextTable == null)
                 {
@@ -172,8 +193,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 8. Check FacilityTable
-                Debug.Log("8. Checking FacilityTable...");
+                // 9. Check FacilityTable
+                Debug.Log("9. Checking FacilityTable...");
                 var facilityTable = CmsManager.GetFacilityTable();
                 if (facilityTable == null)
                 {
@@ -193,8 +214,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 9. Check GoodsTable
-                Debug.Log("9. Checking GoodsTable...");
+                // 10. Check GoodsTable
+                Debug.Log("10. Checking GoodsTable...");
                 var goodsTable = CmsManager.GetGoodsTable();
                 if (goodsTable == null)
                 {
@@ -214,8 +235,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 10. Check ItemTable
-                Debug.Log("10. Checking ItemTable...");
+                // 11. Check ItemTable
+                Debug.Log("11. Checking ItemTable...");
                 var itemTable = CmsManager.GetItemTable();
                 if (itemTable == null)
                 {
@@ -235,8 +256,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 11. Check ItemBoxTable
-                Debug.Log("11. Checking ItemBoxTable...");
+                // 12. Check ItemBoxTable
+                Debug.Log("12. Checking ItemBoxTable...");
                 var itemBoxTable = CmsManager.GetItemBoxTable();
                 if (itemBoxTable == null)
                 {
@@ -256,8 +277,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 12. Check PortTable
-                Debug.Log("12. Checking PortTable...");
+                // 13. Check MailTable
+                Debug.Log("13. Checking MailTable...");
+                var mailTable = CmsManager.GetMailTable();
+                if (mailTable == null)
+                {
+                    Debug.LogError("✗ MailTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var mailRows = CmsManager.GetAllMailRows().ToList();
+                Debug.Log("   ✓ MailTable loaded: " + mailRows.Count + " rows");
+                
+                if (mailRows.Count == 0)
+                {
+                    Debug.LogError("✗ MailTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 14. Check PortTable
+                Debug.Log("14. Checking PortTable...");
                 var portTable = CmsManager.GetPortTable();
                 if (portTable == null)
                 {
@@ -277,8 +319,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 13. Check RegionTable
-                Debug.Log("13. Checking RegionTable...");
+                // 15. Check RegionTable
+                Debug.Log("15. Checking RegionTable...");
                 var regionTable = CmsManager.GetRegionTable();
                 if (regionTable == null)
                 {
@@ -299,9 +341,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("14. Checking specific items...");
+                Debug.Log("16. Checking specific items...");
                 // Check specific items
-                Debug.Log("14. Checking specific items...");
+                Debug.Log("16. Checking specific items...");
                 
                 var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
                 if (chatCategory1 == null)
@@ -416,6 +458,24 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("   ✓ DefaultItem 1 found");
+                
+                
+                var defaultMail1 = CmsManager.GetDefaultMail(1); // Using ID 1 as sample
+                if (defaultMail1 == null)
+                {
+                    Debug.LogError("✗ DefaultMail 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ DefaultMail 1 found");
                 
                 
                 var enumText1 = CmsManager.GetEnumText(1); // Using ID 1 as sample
@@ -579,6 +639,39 @@ namespace FS1.Editor.Cms
                 Debug.Log("   ✓ ItemBox 1 found");
                 
                 
+                var mail1 = CmsManager.GetMail(1); // Using ID 1 as sample
+                if (mail1 == null)
+                {
+                    Debug.LogError("✗ Mail 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Mail 1: " + mail1.Title);
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
                 var port1 = CmsManager.GetPort(1); // Using ID 1 as sample
                 if (port1 == null)
                 {
@@ -649,6 +742,9 @@ namespace FS1.Editor.Cms
                 Debug.Log("✓ DefaultItemTable rows: " + CmsManager.GetAllDefaultItemRows().Count());
                 Debug.Log("✓ DefaultItem assets loaded from: Scripts/Cms/Tables/CmsDefaultItemTable.asset");
                 
+                Debug.Log("✓ DefaultMailTable rows: " + CmsManager.GetAllDefaultMailRows().Count());
+                Debug.Log("✓ DefaultMail assets loaded from: Scripts/Cms/Tables/CmsDefaultMailTable.asset");
+                
                 Debug.Log("✓ EnumTextTable rows: " + CmsManager.GetAllEnumTextRows().Count());
                 Debug.Log("✓ EnumText assets loaded from: Scripts/Cms/Tables/CmsEnumTextTable.asset");
                 
@@ -663,6 +759,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ ItemBoxTable rows: " + CmsManager.GetAllItemBoxRows().Count());
                 Debug.Log("✓ ItemBox assets loaded from: Scripts/Cms/Tables/CmsItemBoxTable.asset");
+                
+                Debug.Log("✓ MailTable rows: " + CmsManager.GetAllMailRows().Count());
+                Debug.Log("✓ Mail assets loaded from: Scripts/Cms/Tables/CmsMailTable.asset");
                 
                 Debug.Log("✓ PortTable rows: " + CmsManager.GetAllPortRows().Count());
                 Debug.Log("✓ Port assets loaded from: Scripts/Cms/Tables/CmsPortTable.asset");
