@@ -89,3 +89,21 @@ func (this *FKaiju) onMailDelete() (l2c.IPacket, error) {
 	}
 	return packet, nil
 }
+
+// ReqCheatPendingMail inserts a pending mail (not a direct mail).
+// Resolved into a real mail on the next mail/status call.
+func (this *FKaiju) ReqCheatPendingMail(cmsId cms.FMailNo, title, body, attachment string, expirationSec int32) {
+	packet := &c2l.FCheatMail{
+		CmsId:         cmsId,
+		Title:         title,
+		Body:          body,
+		Attachment:    attachment,
+		ExpirationSec: expirationSec,
+	}
+	this.request("/secure/cheat/pendingMail", packet, this.onCheatPendingMail)
+}
+
+func (this *FKaiju) onCheatPendingMail() (l2c.IPacket, error) {
+	// Server returns empty JSON {} — no specific packet type needed.
+	return nil, nil
+}

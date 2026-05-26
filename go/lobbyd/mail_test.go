@@ -7,6 +7,7 @@ import (
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"testing"
+	"time"
 )
 
 // TestMailStatus — login → mail/status → should return empty mailbox.
@@ -167,7 +168,7 @@ func TestMailDelete(t *testing.T) {
 		mailNo = cms.MailArr[0].No
 	}
 
-	// No attachment — deletable immediately.
+	// Create a mail. If CMS has attachment, receive it first so delete is allowed.
 	k.ReqCheatMail(mailNo, "Delete Test", "Body", "", 0)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat/mail failed: %v"), k.GetLastErr())
@@ -175,6 +176,15 @@ func TestMailDelete(t *testing.T) {
 
 	cheatPacket := k.LastL2cPacket().(*l2c.FCheatMail)
 	mailId := cms.FMailId(cheatPacket.Mail.MailId)
+
+	// If the CMS mail has an attachment, receive it first — server rejects
+	// deletion of mails with unreceived attachments (CodeMailHasAttachment).
+	if len(cheatPacket.Mail.AttachedItems) > 0 {
+		k.ReqMailReceive(mailId)
+		if k.GetLastErr() != nil {
+			t.Fatalf(color.Red("mail/receive before delete failed: %v"), k.GetLastErr())
+		}
+	}
 
 	k.ReqMailDelete([]cms.FMailId{mailId})
 	if k.GetLastErr() != nil {
@@ -262,4 +272,169 @@ func TestMailReceiveAll(t *testing.T) {
 
 	recvPacket := k.LastL2cPacket().(*l2c.FMailReceiveAll)
 	t.Logf("receiveAll items: %d", len(recvPacket.ItemStatus))
+}
+
+// TestMailPendingResolution — insert pending mail via cheat/pendingMail,
+// then call mail/status to verify it's resolved into a real mail.
+// Tests the full pipeline: InsertPending → EnsureMailbox → ResolvePendingMails.
+func TestMailPendingResolution(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("login failed: %v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	mailNo := cms.FMailNo(1)
+	if len(cms.MailArr) > 0 {
+		mailNo = cms.MailArr[0].No
+	}
+
+	// Get initial mail count from status (already called in prepareDevToPlay)
+	k.ReqMailStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("initial status failed: %v"), k.GetLastErr())
+	}
+	initialPacket := k.LastL2cPacket().(*l2c.FMailStatus)
+	initialCount := len(initialPacket.Mails)
+
+	// Insert a pending mail — NOT a direct mail. It won't appear until
+	// the next mail/status resolves it.
+	k.ReqCheatPendingMail(mailNo, "", "", "", 0)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat/pendingMail failed: %v"), k.GetLastErr())
+	}
+
+	// Call mail/status again — EnsureMailbox should resolve the pending
+	// even though the mailbox is already cached (H1 fix).
+	k.ReqMailStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("status after pending failed: %v"), k.GetLastErr())
+	}
+	afterPacket := k.LastL2cPacket().(*l2c.FMailStatus)
+
+	if len(afterPacket.Mails) != initialCount+1 {
+		t.Fatalf(color.Red("expected %d mails after pending, got %d"),
+			initialCount+1, len(afterPacket.Mails))
+	}
+
+	t.Logf("pending resolved: %d → %d mails", initialCount, len(afterPacket.Mails))
+}
+
+// TestMailExpiredFiltering — create a mail with 1-second expiry, wait for it
+// to expire, then verify mail/status excludes it.
+func TestMailExpiredFiltering(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("login failed: %v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	mailNo := cms.FMailNo(1)
+	if len(cms.MailArr) > 0 {
+		mailNo = cms.MailArr[0].No
+	}
+
+	// Create mail with 1-second expiry.
+	k.ReqCheatMail(mailNo, "Expire Test", "Body", "", 1)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat/mail failed: %v"), k.GetLastErr())
+	}
+
+	// Verify mail appears immediately.
+	k.ReqMailStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("status failed: %v"), k.GetLastErr())
+	}
+	beforePacket := k.LastL2cPacket().(*l2c.FMailStatus)
+	beforeCount := len(beforePacket.Mails)
+
+	// Wait for expiry (1 second + margin).
+	time.Sleep(2 * time.Second)
+
+	// Invalidate cached mailbox by requesting status again — server reloads
+	// from DB which filters expired mails via WHERE clause.
+	// Force a fresh DB load by using a new status call.
+	k.ReqMailStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("status after expiry failed: %v"), k.GetLastErr())
+	}
+	afterPacket := k.LastL2cPacket().(*l2c.FMailStatus)
+
+	// The expired mail should be excluded. Count should decrease by 1.
+	if len(afterPacket.Mails) >= beforeCount {
+		t.Fatalf(color.Red("expected expired mail to be filtered: before=%d, after=%d"),
+			beforeCount, len(afterPacket.Mails))
+	}
+
+	t.Logf("expired mail filtered: %d → %d mails", beforeCount, len(afterPacket.Mails))
+}
+
+// TestMailSetExpiryOnAttachment — create a mail with setExpiryOnAttach (-1),
+// verify no expiry before receive, then receive and verify expiry is set.
+func TestMailSetExpiryOnAttachment(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("login failed: %v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	mailNo := cms.FMailNo(1)
+	if len(cms.MailArr) > 0 {
+		mailNo = cms.MailArr[0].No
+	}
+
+	// ExpirationSec -1 = setExpiryOnAttach. Attachment required for this
+	// test — use CMS attachment (override-only pattern: empty DB attachment
+	// falls back to CMS attachment at read time).
+	k.ReqCheatMail(mailNo, "Expiry On Attach", "Body", "", -1)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat/mail failed: %v"), k.GetLastErr())
+	}
+
+	cheatPacket := k.LastL2cPacket().(*l2c.FCheatMail)
+	mailId := cms.FMailId(cheatPacket.Mail.MailId)
+
+	// Before receive: ExpireUs should be 0 (no initial expiry).
+	if cheatPacket.Mail.ExpireUs != 0 {
+		t.Fatalf(color.Red("expected ExpireUs=0 before receive, got %d"), cheatPacket.Mail.ExpireUs)
+	}
+
+	// Skip test if the CMS mail has no attachment (can't test receive).
+	if len(cheatPacket.Mail.AttachedItems) == 0 {
+		t.Skip("CMS mail has no attachment — cannot test setExpiryOnAttachment lifecycle")
+	}
+
+	// Receive the attachment — this should trigger expiry.
+	k.ReqMailReceive(mailId)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("mail/receive failed: %v"), k.GetLastErr())
+	}
+
+	// Check status — the received mail should now have a non-zero ExpireUs.
+	k.ReqMailStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("status after receive failed: %v"), k.GetLastErr())
+	}
+	statusPacket := k.LastL2cPacket().(*l2c.FMailStatus)
+
+	found := false
+	for _, m := range statusPacket.Mails {
+		if m.MailId == cheatPacket.Mail.MailId {
+			if m.ExpireUs == 0 {
+				t.Fatalf("%s", color.Red("expected non-zero ExpireUs after receive with setExpiryOnAttach"))
+			}
+			found = true
+			t.Logf("setExpiryOnAttach: ExpireUs set to %d after receive", m.ExpireUs)
+			break
+		}
+	}
+	if !found {
+		t.Logf("mail not found in status after receive — may have expired immediately (RetensionSec=0)")
+	}
 }

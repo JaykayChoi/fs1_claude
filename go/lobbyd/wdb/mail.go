@@ -28,7 +28,7 @@ type FMailReceiveEntry struct {
 func LoadMails(userId cms.FUserId) (*genv.FMailbox, error) {
 	const query string = `
 	SELECT id, cms_id, state, created_dt, read_dt, deleted_dt, expire_dt,
-	       set_expiry_on_attachment, title, title_format_value, body, body_format_value, attachment
+	       set_expiry_on_attachment, title, body, body_format_value, attachment
 	FROM mails
 	WHERE user_id = ? AND state != ? AND (expire_dt IS NULL OR expire_dt >= NOW())
 	`
@@ -48,14 +48,14 @@ func LoadMails(userId cms.FUserId) (*genv.FMailbox, error) {
 		mail := &genv.FMail{}
 		var readDt, deletedDt, expireDt sql.NullTime
 		var setExpiryRaw int8
-		var titleFmt, bodyFmt sql.NullInt32
+		var bodyFmt sql.NullInt32
 		var title, body sql.NullString
 		var attachmentJson sql.NullString
 
 		if err := rows.Scan(
 			&mail.Id, &mail.CmsId, &mail.State, &mail.CreatedTime,
 			&readDt, &deletedDt, &expireDt,
-			&setExpiryRaw, &title, &titleFmt, &body, &bodyFmt,
+			&setExpiryRaw, &title, &body, &bodyFmt,
 			&attachmentJson,
 		); err != nil {
 			return nil, err
@@ -67,9 +67,6 @@ func LoadMails(userId cms.FUserId) (*genv.FMailbox, error) {
 		mail.SetExpiryOnAttach = setExpiryRaw != 0
 		if title.Valid {
 			mail.Title = title.String
-		}
-		if titleFmt.Valid {
-			mail.TitleFormatValue = titleFmt.Int32
 		}
 		if body.Valid {
 			mail.Body = body.String
@@ -102,7 +99,7 @@ func SaveMail(userId cms.FUserId, mail *genv.FMail) error {
 func saveMailBatch(userId cms.FUserId, mail *genv.FMail, batch dbe.IBatch) {
 	builder := dbe.NewInsUpdBuilder("mails", []string{
 		"user_id", "id", "cms_id", "state", "created_dt", "read_dt", "deleted_dt",
-		"expire_dt", "set_expiry_on_attachment", "title", "title_format_value",
+		"expire_dt", "set_expiry_on_attachment", "title",
 		"body", "body_format_value", "attachment", "updated_dt",
 	})
 
@@ -123,13 +120,21 @@ func saveMailBatch(userId cms.FUserId, mail *genv.FMail, batch dbe.IBatch) {
 		setExpiry = 1
 	}
 
-	// Nullable format values — pass nil for zero (no format override)
-	var titleFmt, bodyFmt any
-	if mail.TitleFormatValue != 0 {
-		titleFmt = mail.TitleFormatValue
-	}
+	// Nullable format value — pass nil for zero (no format override)
+	var bodyFmt any
 	if mail.BodyFormatValue != 0 {
 		bodyFmt = mail.BodyFormatValue
+	}
+
+	// Nil-coalesce title and body so CMS-only mails store NULL (not
+	// empty string ''). The override-only convention: DB fields are
+	// populated only when overriding CMS defaults; NULL means "use CMS".
+	var title, body any
+	if mail.Title != "" {
+		title = mail.Title
+	}
+	if mail.Body != "" {
+		body = mail.Body
 	}
 
 	attachmentJson := marshalAttachmentJson(mail.DbAttachment)
@@ -139,7 +144,7 @@ func saveMailBatch(userId cms.FUserId, mail *genv.FMail, batch dbe.IBatch) {
 	builder.AddValues(
 		userId, mail.Id, mail.CmsId, mail.State, mail.CreatedTime,
 		readDt, deletedDt, expireDt,
-		setExpiry, mail.Title, titleFmt, mail.Body, bodyFmt,
+		setExpiry, title, body, bodyFmt,
 		attachmentJson, curTime,
 	)
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
@@ -243,13 +248,46 @@ func DeleteMails(userId cms.FUserId, mailIds []cms.FMailId, deletedTime time.Tim
 	return batch.End()
 }
 
+// InsertPending inserts a single pending mail row. Used by cheat/pendingmail
+// and future admin/event systems. The pending will be resolved into a real
+// mail on the user's next mail/status call (EnsureMailbox → ResolvePendingMails).
+func InsertPending(userId cms.FUserId, cmsId cms.FMailNo, title, body string, bodyFmt int32, attachment []co.FStackDropItem, setExpiryOnAttach bool, expireTime time.Time) error {
+	var setExpiry int8
+	if setExpiryOnAttach {
+		setExpiry = 1
+	}
+
+	var titleVal, bodyVal any
+	if title != "" {
+		titleVal = title
+	}
+	if body != "" {
+		bodyVal = body
+	}
+
+	var bodyFmtVal any
+	if bodyFmt != 0 {
+		bodyFmtVal = bodyFmt
+	}
+
+	var expireDt any
+	if !expireTime.IsZero() {
+		expireDt = expireTime
+	}
+
+	attachmentJson := marshalAttachmentJson(attachment)
+
+	const query = `INSERT INTO mail_pendings (user_id, cms_id, expire_dt, set_expiry_on_attachment, title, body, body_format_value, attachment) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+	return gDbe.ModifySingle(query, userId, cmsId, expireDt, setExpiry, titleVal, bodyVal, bodyFmtVal, attachmentJson)
+}
+
 // LoadPendings loads all valid pending mails for a user.
 // Returns: resolved FMail slice (sqflake IDs NOT yet assigned — caller assigns),
 // pending DB IDs for invalidation.
 func LoadPendings(userId cms.FUserId) ([]*genv.FMail, []int64, error) {
 	const query string = `
 	SELECT id, cms_id, created_dt, expire_dt, set_expiry_on_attachment,
-	       title, title_format_value, body, body_format_value, attachment
+	       title, body, body_format_value, attachment
 	FROM mail_pendings
 	WHERE user_id = ? AND is_valid = 1 AND (expire_dt IS NULL OR expire_dt >= NOW())
 	`
@@ -271,13 +309,13 @@ func LoadPendings(userId cms.FUserId) ([]*genv.FMail, []int64, error) {
 		var pendingId int64
 		var expireDt sql.NullTime
 		var setExpiryRaw int8
-		var titleFmt, bodyFmt sql.NullInt32
+		var bodyFmt sql.NullInt32
 		var title, body sql.NullString
 		var attachmentJson sql.NullString
 
 		if err := rows.Scan(
 			&pendingId, &mail.CmsId, &mail.CreatedTime, &expireDt,
-			&setExpiryRaw, &title, &titleFmt, &body, &bodyFmt,
+			&setExpiryRaw, &title, &body, &bodyFmt,
 			&attachmentJson,
 		); err != nil {
 			return nil, nil, err
@@ -288,9 +326,6 @@ func LoadPendings(userId cms.FUserId) ([]*genv.FMail, []int64, error) {
 		mail.State = cms.MailStateUnread
 		if title.Valid {
 			mail.Title = title.String
-		}
-		if titleFmt.Valid {
-			mail.TitleFormatValue = titleFmt.Int32
 		}
 		if body.Valid {
 			mail.Body = body.String

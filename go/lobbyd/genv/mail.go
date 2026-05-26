@@ -18,7 +18,6 @@ type FMail struct {
 	ExpireTime        time.Time   // DB: expire_dt; zero = no expiry
 	SetExpiryOnAttach bool        // if true, expiry starts after attachment received
 	Title             string      // override CMS title
-	TitleFormatValue  int32
 	Body              string      // override CMS body
 	BodyFormatValue   int32
 	DbAttachment      []co.FStackDropItem // from DB mails.attachment JSON

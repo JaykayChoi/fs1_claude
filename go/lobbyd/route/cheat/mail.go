@@ -2,6 +2,8 @@ package cheat
 
 import (
 	"encoding/json"
+	"fmt"
+	"fs1/cms"
 	"fs1/common/timeop"
 	"fs1/common/zapper"
 	"fs1/lobbyd/route/rtutil"
@@ -46,6 +48,12 @@ func handleMail(c *gin.Context) {
 		return
 	}
 
+	if _, ok := cms.Mail[packet.CmsId]; !ok {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam,
+			fmt.Errorf("mail CmsId %d not found in CMS", packet.CmsId))
+		return
+	}
+
 	mailbox, err := wmail.EnsureMailbox(s)
 	if err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
@@ -71,7 +79,6 @@ func handleMail(c *gin.Context) {
 		packet.CmsId,
 		packet.Title,
 		packet.Body,
-		0, // titleFmt — cheat mails use raw text
 		0, // bodyFmt — cheat mails use raw text
 		attachment,
 		setExpiryOnAttach,
@@ -111,4 +118,71 @@ func handleMail(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, out)
+}
+
+// handlePendingMail inserts a mail into mail_pendings (not mails).
+// The pending is resolved into a real mail on the user's next mail/status
+// call via EnsureMailbox → ResolvePendingMails. Uses the same packet as
+// cheat/mail for consistency.
+//
+// This tests the full pending pipeline: insert pending → pushd notify →
+// client re-fetches status → server resolves pending → mail appears.
+func handlePendingMail(c *gin.Context) {
+	packet := &c2l.FCheatMail{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := validateCheatInProgress(c)
+	if s == nil {
+		return
+	}
+
+	if _, ok := cms.Mail[packet.CmsId]; !ok {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam,
+			fmt.Errorf("mail CmsId %d not found in CMS", packet.CmsId))
+		return
+	}
+
+	var attachment []co.FStackDropItem
+	if packet.Attachment != "" {
+		if err := json.Unmarshal([]byte(packet.Attachment), &attachment); err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+			return
+		}
+	}
+
+	setExpiryOnAttach := packet.ExpirationSec == -1
+
+	// Calculate expiry — same semantics as handleMail:
+	//   -1: deferred expiry (setExpiryOnAttach, no initial expire_dt)
+	//    0: no expiry (override CMS retension_sec)
+	//   >0: explicit expiry in N seconds
+	var expireTime time.Time
+	if !setExpiryOnAttach && packet.ExpirationSec > 0 {
+		expireTime = timeop.UnixSecNow().Add(time.Duration(packet.ExpirationSec) * time.Second)
+	}
+
+	if err := wdb.InsertPending(
+		s.UserId(), packet.CmsId,
+		packet.Title, packet.Body, 0,
+		attachment, setExpiryOnAttach, expireTime,
+	); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	// Pushd: notify user that a new mail is available
+	wmail.NotifyNewMail(s.UserId(), 1)
+
+	rtutil.Log(c,
+		zapper.Int("CmsId", int(packet.CmsId)),
+		zapper.String("Title", packet.Title),
+		zapper.String("Type", "pending"),
+	)
+
+	// Return empty success — the pending will appear as a real mail
+	// on the next mail/status call.
+	c.JSON(http.StatusOK, gin.H{})
 }
