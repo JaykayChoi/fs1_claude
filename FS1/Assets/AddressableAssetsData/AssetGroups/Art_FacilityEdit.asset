@@ -20,8 +20,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2ac5fd1109ea3004e9adb25328653bea
+    m_Address: Btn_EditFacilityOk_Inactive
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4125115b0044d9d48b4081422d58ee34
+    m_Address: BG_EditFacility
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6319bbf81c0e9f3438cfc0ab956ab4af
+    m_Address: Btn_EditFacilityBack_Inactive
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 90be055f458c34b4a808dd90996c46a1
     m_Address: RedIsoBox
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c1647c394e958a5439583cfe19ad930f
+    m_Address: Btn_EditFacilityKeep_Inactive
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -15,8 +15,603 @@ MonoBehaviour:
   m_GroupName: Art_Items
   m_GUID: 37e5132f010cecd499f30bc68d28553d
   m_SerializeEntries:
+  - m_GUID: 02f3504dec97e104a8ce630021ebb75f
+    m_Address: Icon_Facility_Deco_ManyTulipGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 04fc5356994b35840afad2054e5f44e9
+    m_Address: Icon_Facility_Deco_HarmoniaAxyridisTile
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 06155d04d08b17b4ba29fe2d4cf7fc47
+    m_Address: Icon_Facility_Deco_BearIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 065e0ed11d13e6e4b8956b2dc44c16c7
+    m_Address: Icon_Facility_Deco_RedRoofBoard
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 06a7a585993beef4096399c22b8bd154
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 073f78e565b330b4495513197e7716f4
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0782b218e144681439ee92407c001b4f
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0a0d8df45bf60d54cb08cb896a8aeadf
+    m_Address: Icon_Facility_Deco_SnowyAbiesholophyllaTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0ae7c4dd65809cb4888c47ed2709d059
+    m_Address: Icon_Facility_Deco_SnowyJuniperTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0b71097093c9a2445bc4b007c0e747a8
+    m_Address: Icon_Facility_Deco_BrownStakeFence3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0ba7c411dce15d84d8dc1acd6a1545f6
+    m_Address: Icon_Facility_Deco_BrownStakeFence4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c3c3c54533395440bb829d40821499f
+    m_Address: Icon_Facility_Deco_LonelyRudolphsleigh
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c486dc78e458a24792916ec3cb74785
+    m_Address: Icon_Facility_Deco_SnowyWall2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0cebf04b04d6a4041ac5b0fd1ef655b1
+    m_Address: Icon_Facility_Deco_WaterRoad10
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0db05615b06f6d14188338a04b2c72bb
+    m_Address: Icon_Facility_Deco_ColoredStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0db3cebe8be1b8c4b8b09f2f4e4dcca2
+    m_Address: Icon_Facility_Deco_AdvancedBallantinesGiftSet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0e83c9452715ad5448d035e97ac358ea
+    m_Address: Icon_Facility_Deco_SnowyWall5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0ff3fef3196b8154d83d51d95f3d1115
+    m_Address: Icon_Facility_Deco_BigPrehistoricHouse
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1030bf6f96970b44a826e486cd62519d
+    m_Address: Icon_Facility_SilkwormPen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1045498e0bafab14e99a9a3da610ef0f
+    m_Address: Icon_Facility_MetalcraftsFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 127f199af4463bb47a238a9a08955c4c
+    m_Address: Icon_Facility_Deco_CosmosGarden2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 13257ed5e754be546a7b23c47bb67225
+    m_Address: Icon_Facility_Deco_LollipopFlower
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 142c0992b26e9c840becc0b35ef363b0
+    m_Address: Icon_Facility_Deco_EchinoCactus
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 14f83173f45974f41b1030c688c5f397
+    m_Address: Icon_Facility_Deco_BallantinesGiftSet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 169e99e02466d8440944a2af6e5107aa
+    m_Address: Icon_Facility_Deco_LogFence2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 17e3e4d914fd4c640adf6f930fda9134
+    m_Address: Icon_Facility_SnackFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 198dbf7cb1531f646b7bf39003c92f1e
+    m_Address: Icon_Facility_Deco_OrchidCactus
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1a190bd3f6a60ef4ca83aa0c7868fd6a
+    m_Address: Icon_Facility_Deco_WaterRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1b4a8e162fefece479c86c0c1da42881
+    m_Address: Icon_Facility_Deco_SnowyOrnamentalWall2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1c5ebe8b2900f2f45bf39e95dbd4699a
+    m_Address: Icon_Facility_Deco_BigOldTreeColumn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1c998c358bd525242acc42635dd74440
+    m_Address: Icon_Facility_OliveTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1dcea9288acb0384fb9bdce43b027228
+    m_Address: Icon_Facility_Deco_SmallStoneRoad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2197715bd6945f849a54ed07ae81cfc2
+    m_Address: Icon_Facility_Deco_SnowManMale
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 21f3e3e466fcb9d4cb3b4f40b6ab2e89
+    m_Address: Icon_Facility_Deco_GeneralJangseung
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 223a17a8bc47c1844a524eabd620c0e9
+    m_Address: Icon_Facility_Deco_WaitAndSeePond
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2272d24e82b5b5d428ed2c61cc947155
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2304665a53ddb554984269049f9bccc6
+    m_Address: Icon_Facility_Deco_PeachTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 265ba0795cdc74944b2675dd29deda4b
+    m_Address: Icon_Facility_Deco_ChristmasTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 266902b1c0ef2b2429ff132fb976e4f6
+    m_Address: Icon_Facility_Deco_WhiteChrysanthemumGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 26840e9c92c4f1f4fb861a91a8fc31fe
+    m_Address: Icon_Facility_Deco_MountainWaterStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 278595961678bdf4da9ecb3b55f9a2d5
+    m_Address: Icon_Facility_Deco_Dandelion
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 285334e5d43de7b438923a2cf63a62ed
+    m_Address: Icon_Facility_Deco_LollipopTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 28adcf400567b2941a29cb3ea1ec47b1
+    m_Address: Icon_Facility_Deco_WhiteStoneFence5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2a5828c0030fb004fb3c426851a0b537
     m_Address: Item_Wheat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2c081331d55cc5e418d940342a849159
+    m_Address: Icon_Facility_Deco_LongMuntinStoneWall2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2c1e1a101f08fa14c91d71458e4febf8
+    m_Address: Icon_Facility_Deco_WhiteStoneFence4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d637a829998ca44ba57ac9a5a1297e0
+    m_Address: Icon_Facility_Deco_SmallPrehistoricHouse
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2dc9682a42194de4b9e9c745364098aa
+    m_Address: Icon_Facility_TinMine
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2e32060e22e1b134e85a20f722516ec4
+    m_Address: Icon_Facility_Deco_BlackDirtRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2fbac4d6e210ab14292ecf6042a50837
+    m_Address: Icon_Facility_Deco_WaterRoad14
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3252b78bcc7edb34cb4b03fa4c538d3d
+    m_Address: Icon_Facility_Deco_EasterEggGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32a671a354b25e24abc86eba0fa04d31
+    m_Address: Icon_Facility_Deco_WhiteStepFence5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 35053a1629b6b364285779a98a6bdc12
+    m_Address: Icon_Facility_Deco_LongLogFence1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 371d5bed530584d48be8e4b757a9286b
+    m_Address: Icon_Facility_Deco_WaterRoad4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 37ee26eeb3708494fa23cc8cc5db81f8
+    m_Address: Icon_Facility_ChickenPen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 39428be178062034793839d8cc163b66
+    m_Address: Icon_Facility_Deco_SnowyOrnamentalWall1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3a3582d4081a8c3419c1365c257cbc7d
+    m_Address: Icon_Facility_Deco_SnowManFamily
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3aab87aeac4e1094f964b5abb32c6e55
+    m_Address: Icon_Facility_Deco_WaterRoad13
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3c6ddf23f48e8e14e9c444256acc1ad8
+    m_Address: Icon_Facility_Deco_SteppingStoneBridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3dd42a05210a5524ea9d7ab00725c08b
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3ec8d7e5a4865c3448dc6d4972a4d6b5
+    m_Address: Icon_Facility_Deco_PansyGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 40c897f1815a888479fd02a3341db027
+    m_Address: Icon_Facility_Deco_ChrysanthemumGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4166fe488e0ca2f4eb02c6c7b8f784f4
+    m_Address: Icon_Facility_Deco_LunarNewYearBreakfastTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 420ba67bf029ccb48bb9a65b1961af9a
+    m_Address: Icon_Facility_Deco_MuntinStoneWall6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 43323057a682404468d66dbe1c063c93
+    m_Address: Icon_Facility_Deco_SnowManCrystalBall
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 43378edde73073446b4df4aaaacaae33
+    m_Address: Icon_Facility_Deco_MugwortGrass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 43bf2f2ce25568d4e847b5df626d6e49
+    m_Address: Icon_Facility_Deco_MuntinStoneWall1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 43db8f84175e9fe4ea37993e520fa96d
+    m_Address: Icon_Facility_Deco_FreshCreamSnackHouse
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 44147fedfb0a9e149866f921e26bc8ee
+    m_Address: Icon_Facility_Deco_WaterRoad6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 450b3529e06770c40a35e73bff939bf6
+    m_Address: Icon_Facility_Deco_SnowManBald
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4543b60c946daf345894070592e94632
+    m_Address: Icon_Facility_Deco_AdvancedLollipopTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 458de07cfa127c04aaae41e0a3d5f617
+    m_Address: Icon_Facility_Deco_Lilac
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 45bebd13ac7b532479875babf8ce7ff6
+    m_Address: Icon_Facility_Deco_PaulowniaTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 45fcf63370d0dcf4fbb916f2c2757493
+    m_Address: Icon_Facility_Deco_LunarNewYearGiftSet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 46217cda69905b343aecc9e64cf43180
+    m_Address: Icon_Facility_Deco_PinkCherryBlossom
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4770c080a2a55da4082d96eb4c64ea66
+    m_Address: Icon_Facility_Deco_FoxtailGrass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 484536228b0e0464e81f9370c1b31b85
+    m_Address: Icon_Facility_Deco_SnowySmallBridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4a4eee7bc08d45045bc46ae0294336db
+    m_Address: Icon_Facility_CopperMine
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4aa6eec537c5e134cb4f28d1e9fcbbbe
+    m_Address: Icon_Facility_Deco_SnowManStatue
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4e8f641e2e7fe1645b010e5db5e7927b
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4f4905f80f1eae141b6203bb7f2ed99e
+    m_Address: Icon_Facility_Deco_WhiteStoneRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 50e46d598544a9c4e80100c73953ceff
+    m_Address: Icon_Facility_Deco_BroadleavedTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5153a8707ff84d04fa97e1d05a642050
+    m_Address: Icon_Facility_Deco_LogFence1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 516c11cc70e3c5b46b0ca36a043799a2
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad11
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 52d0ee344f822d64da01656dd39ea556
+    m_Address: Icon_Facility_Deco_SmallTobiraGrass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 53b88e1ca0faf8c4fb5287a5ea36dde7
+    m_Address: Icon_Facility_Deco_PumpkinCarriageIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54a5fc56b6992664eb24d37dd66a63c9
+    m_Address: Icon_Facility_Deco_AdvancedChristmasWelcomeSign
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54a7d79f1eab16a47a59877d6503e962
+    m_Address: Icon_Facility_Deco_LunarNewYearMemorialTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 567c1a9bde2833a4abb684c97de99aae
+    m_Address: Icon_Facility_Deco_SmallReedGrass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5880f2d9e4f42a2449dbf8694c320a7d
+    m_Address: Icon_Facility_Deco_CottonCandyTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 58b242724c73af845a18b1113ef2bdd5
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad8
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5b74dd0b252956340b382776d2705551
+    m_Address: Icon_Facility_Deco_RiceCakeLargeMortar
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5f4e7cf6e2018d745b71cb7d305a210d
+    m_Address: Icon_Facility_Deco_ThickStoneRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 601e6a92f66c29748aad2b5e0a189d81
+    m_Address: Icon_Facility_Deco_SunFlowerWindmill
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 60c5655416a1a7c40bdd71a0f2ac0a38
+    m_Address: Icon_Facility_Deco_Oak
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 60f7655ece5b76e47ace5343bfa36d74
+    m_Address: Icon_Facility_Deco_WaterRoad11
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6158a6647b6ce1346a3a643bf16ce244
+    m_Address: Icon_Facility_Deco_ShipIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6225cee71c4ca3a43950e28c4d8d356a
+    m_Address: Icon_Facility_Deco_WhiteStepFence4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63aaae9dcbec6944d9810ca0fbbc6427
+    m_Address: Icon_Facility_Deco_LogRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63e867c29eec7ac4cbec095dbdc002e7
+    m_Address: Icon_Facility_CoconutTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63efa1bc0409ede4eafde0010d08c708
+    m_Address: Icon_Facility_Deco_WhiteStepFence2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 640910cc81ae5614a834174341b126f6
+    m_Address: Icon_Facility_Deco_BrownStakeFence5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 65ded1c457a6fd943ada63eafb53db02
+    m_Address: Icon_Facility_CandleFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 65f00c217c0f34e4d960cc1e4c896db4
+    m_Address: Icon_Facility_Deco_LongLogFence2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6830ccfeb5a67bd42a6abda07cb1df93
+    m_Address: Icon_Facility_Deco_WhiteStoneFence2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6b88b3de0dc3cd8428c83fad300e5f1c
+    m_Address: Icon_Facility_Deco_PatternedStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6bd87703345ed8e40b2b5eb9e3e7acf1
+    m_Address: Icon_Facility_Deco_SnowyCamellia
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6ccb491b2ccc0d5448bf532081d42356
+    m_Address: Icon_Facility_Deco_SnowySmallJuniperTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6fd3cc234adf32a4a81c0aceb8126dfc
+    m_Address: Icon_Facility_Deco_SnackStick
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 71637110d9a585444b28fe8c774b345f
+    m_Address: Icon_Facility_Deco_SmallLetterBox
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 72300d15ef4130442a2802fa3e0290a5
+    m_Address: Icon_Facility_Deco_EasterEggBasket
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 73ae639e53f6df44a93e986683247335
+    m_Address: Icon_Facility_Deco_ChristmasFirePlace
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 753f1ae14ff24bb4caf18842a85ce928
+    m_Address: Icon_Facility_Deco_WillowTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 756643e3cab3a2e4fba2f4a118aa486c
+    m_Address: Icon_Facility_Deco_GardenTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7610c31b9dad2554dad3a9c621986fb1
+    m_Address: Icon_Facility_Deco_SnowySmallStoneBridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 78ad710f89ac6d9458e3004aac61f6ba
+    m_Address: Icon_Facility_MulBerryTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 78f9ee686f0971040b62432c39ad56dd
+    m_Address: Icon_Facility_Deco_WhiteChocoTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 79f4130a67404e84ebbc30c4b37f418d
+    m_Address: Icon_Facility_Deco_MuntinStoneWall2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7a55939bb696aff4a97f561c6ce03305
+    m_Address: Icon_Facility_Deco_Bush
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7bd127db7d0e22443b21d7fbdd4f24e6
+    m_Address: Icon_Facility_Deco_Reed
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -25,8 +620,383 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7d86d4633818e3e469cbe8eded378cd6
+    m_Address: Icon_Facility_Deco_ButterflyTile
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e0135fb2f8e2934ba416967e5d0f5aa
+    m_Address: Icon_Facility_Deco_ThatchedRoofPavilion
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e7bc94f12dedde49986cd68ea45f012
+    m_Address: Icon_Facility_Deco_BigStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7f05836cec78af344b8585d4b0e598e6
+    m_Address: Icon_Facility_HivePen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7f83c423651671b469d56aa4e8baec04
+    m_Address: Icon_Facility_CacaoTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7fe9ccafd2486cf40be164a80765979a
+    m_Address: Icon_Facility_Deco_PalaceIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8019066eb092c344c9cbd9c76247570e
+    m_Address: Icon_Facility_Deco_SnowCrystalBall
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 80d3c7c72ffc6824086b7e4f4c2dcc13
+    m_Address: Icon_Facility_Deco_SpindleTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 80d7b6304d26ed74b9d593c31a1caee4
+    m_Address: Icon_Facility_Deco_PansyFlowerPot
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 81ab653d1255d094d9ba0cf9519a2739
+    m_Address: Icon_Facility_Deco_SheepIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 82356ca7864b7ea45b242021ac21940b
+    m_Address: Icon_Facility_CowPen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 83ccb58fd32da824582d4763eeca3d87
     m_Address: Item_Flour
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 860125b16aef2424ab1722eec7fd7561
+    m_Address: Icon_Facility_Deco_SmallMushroom
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 86794a57e2d7dc04a93eada3389f54bd
+    m_Address: Icon_Facility_Deco_SheepFence
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8681cdd0e4c88e54fa29d4588965278d
+    m_Address: Icon_Facility_Deco_FirstKissPlace
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89387d4e30ed9984a9af9e4a8f0d51d3
+    m_Address: Icon_Facility_Deco_ChristmasSocks
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89aebed6e7db61845912f0e1035e7595
+    m_Address: Icon_Facility_Deco_OrangeMushroom
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89cdec9abe7df454498ba286a603d5c6
+    m_Address: Icon_Facility_Deco_CandyChair
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8ca6a64a74a643947bcc11c13a569b86
+    m_Address: Icon_Facility_Deco_SkyPond
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d3acea85d28e0b4e9e6026922ae91f7
+    m_Address: Icon_Facility_Deco_AdvancedWinterCandle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8dc1cfbf1aa38bc42934ac2972a621a0
+    m_Address: Icon_Facility_Deco_CosmosGarden1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8e66fe5b964a4544a8013114014afb4c
+    m_Address: Icon_Facility_Deco_PinkChristmasTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8f25689e25807254d84d52141b688b13
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 900f522daf0e9804c81bc7c6b8fbab81
+    m_Address: Icon_Facility_Deco_WaterRoad2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9059177cae6aa534dbc019865ca3fcfe
+    m_Address: Icon_Facility_Deco_SmallIgloo
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 91111cbe0df01e941b110d4ca7e6af28
+    m_Address: Icon_Facility_Deco_ChestnutTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 92e0dfd002db90149aeb69bd030eb270
+    m_Address: Icon_Facility_Deco_WelcomeSign
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 931c5ef731ddc2f45a4edf7ca1403990
+    m_Address: Icon_Facility_TextileFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 94796b6e7d01b3341905e8b2044028a0
+    m_Address: Icon_Facility_Deco_SantaCameSocks
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 96d314cfed672bc42a7ed5d743f378cd
+    m_Address: Icon_Facility_Deco_WinterCandle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 973a173dc6504664392365ab7753db97
+    m_Address: Icon_Facility_Deco_Scarecrow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 97f680087a04f9942a251d053077d444
+    m_Address: Icon_Facility_Deco_MetasequoiaTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 998a148ac3dba5542a3ac8501c73f5d0
+    m_Address: Icon_Facility_Deco_CherryBlossomsBroadLeavedTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 99ac79678297fab4c885d923281cff0c
+    m_Address: Icon_Facility_Deco_NeolttwigiSheep
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a9791de0aef14c4aa695da3ed6973c2
+    m_Address: Icon_Facility_Deco_2015WelcomeBanner
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9ad95e60d8bd02c48b951ad1b7147b8f
+    m_Address: Icon_Facility_GlasscraftsFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e3fb5fddbd98444a9b7b744bb2679e5
+    m_Address: Icon_Facility_Deco_ChristmasMountainCabin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a06b0b3261cf8fc47ae1e26c99380a56
+    m_Address: Icon_Facility_Deco_WoodenHouse
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a0b85a28b92b2da41a6dee65edf1a752
+    m_Address: Icon_Facility_Deco_LogFence5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a12ff1a1898d18245baa675ab0352d50
+    m_Address: Icon_Facility_Deco_BrownDirtRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a1d119f758dbaa24d8735071e2f13827
+    m_Address: Icon_Facility_Deco_ShieldKite
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a207c75f6874876499620ffa66fd3721
+    m_Address: Icon_Facility_Deco_WhiteStoneFence3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a211c1086d59d1849900d1544e834fc2
+    m_Address: Icon_Facility_Deco_FirstKissSign
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a26475476bc8b674389b1074ba3c6f3a
+    m_Address: Icon_Facility_Deco_AntiqueBelfry
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a26507c289bf2b04e8b3aef3aae21590
+    m_Address: Icon_Facility_Deco_PalmTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a31646dd48e49a549b2a8c6fd2f77163
+    m_Address: Icon_Facility_Deco_BrownBroadLeavedTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a33340871e62d2e44b97c0f92b9a857c
+    m_Address: Icon_Facility_Deco_Narcissus
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a69692a092855db458543f77dbf9e46e
+    m_Address: Icon_Facility_Deco_ChocoMushroom
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a7fe49b02eb6a044fb3c3fe3cc3eb64f
+    m_Address: Icon_Facility_Deco_SnowyFlyAgaric
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a9d1a48b0ad0fa540b37bbf7d4203b4e
+    m_Address: Icon_Facility_Deco_WaterRoad15
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aaa5590ee691a79429a44ccff1ebd6a1
+    m_Address: Icon_Facility_Deco_SmallDarkStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: abe652b33a397834cb6fceff869117ad
+    m_Address: Icon_Facility_Deco_MuntinStoneWall5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ac23d2c538dcda0449ad9bb5ad34140e
+    m_Address: Icon_Facility_Deco_BrownStakeFence1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: af527530f11b7f44eb37e9c1dc3df7d6
+    m_Address: Icon_Facility_Deco_BlueRoofCottage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b01b5a1a2f6bde74a83d71859973a0d1
+    m_Address: Icon_Facility_Deco_RoundStoneRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b0ad38600830dc84ab008836ac5366ad
+    m_Address: Icon_Facility_Deco_YellowTulipGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b0ec2cc7e92bb864db031fc3bd5d7191
+    m_Address: Icon_Facility_Deco_WhiteStepFence1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b274a8735b9146144b0ab6fb79549373
+    m_Address: Icon_Facility_Deco_IceFishing
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b5131e394ad21324db072be774a53396
+    m_Address: Icon_Facility_Deco_StonePagodaFountain
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b531e5ebc7c705449b75224ebdea13a4
+    m_Address: Icon_Facility_Deco_PinkWildFlowerGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b5f62246af3bea744adacd30dcd1d95a
+    m_Address: Icon_Facility_Deco_LogFence3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b7598971c07e3b849a38221a68739237
+    m_Address: Icon_Facility_Deco_WinterMetasequoiaTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b8228a8a51e7e4b49a35f5acebc136ad
+    m_Address: Icon_Facility_Deco_SnowyWall6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b83cea5d784dcab4fbea86c7a9e2c5dc
+    m_Address: Icon_Facility_Deco_SnowManStrawHat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9839364ec10c3e4582b60013d1c6c6f
+    m_Address: Icon_Facility_Deco_RedTulipGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9a7cda5da2044c449d4519cca546541
+    m_Address: Icon_Facility_Deco_WhiteStepFence3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9d5df0c5d592e844a20e7dd9e20df7d
+    m_Address: Icon_Facility_Deco_Anemone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bb4d723b0a62fa342a9d6b92d19b3109
+    m_Address: Icon_Facility_Deco_SwanIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bb80d9c85a0cd134eac7f66cb5a2ad9b
+    m_Address: Icon_Facility_Deco_MagnoliaLiliflora
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bb937e9aa0c47e34eac57dbfed46e825
+    m_Address: Icon_Facility_Deco_SiberianHuskyIgloo
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bcd286ffc0031a8439ed3ab34c513a51
+    m_Address: Icon_Facility_Deco_YellowMushroom
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bd0e28953b4f5284e84c9d968a5e5577
+    m_Address: Icon_Facility_Deco_WaterRoad12
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bd21fa9750960a844ab54bb98eaefeb3
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad13
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bf44e748fa6ff92448db8eeb865fb5e8
+    m_Address: Icon_Facility_Deco_SnowyAdvancedRoundTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c07eb5dd83e2e364c8a6f27fee697d54
+    m_Address: Icon_Facility_Deco_WaterRoad7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c1f0dde9c67802d4dac6702afeaf1060
+    m_Address: Icon_Facility_Deco_SnowyWall4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -35,13 +1005,363 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c39efc9a888e7834081ad070208a72cf
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad10
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c4260b6f52ccca54b96ddc13d3749c48
+    m_Address: Icon_Facility_Deco_FirePlace
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c4f4933616dba674696d631c98c6fb4a
+    m_Address: Icon_Facility_Deco_LogFence4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c5cdc70129ef3e34fafbb9e951aeb494
+    m_Address: Icon_Facility_Deco_WaterRoad9
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c60b70e706446a24f885b79c8ead908f
+    m_Address: Icon_Facility_Deco_LogFence6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c71dc3f06e37ea24cba94067283c4b25
+    m_Address: Icon_Facility_Deco_ChocolateSnackHouse
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c7ca41714bd901544944722c1f9f502e
+    m_Address: Icon_Facility_Deco_ChocoBiscuitSnackHouse
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c7d7d5a7f64719d4c98fe4ea47ae0961
+    m_Address: Icon_Facility_Deco_ThickRoofBoard
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c7de6ad0f24a83d4f9f69dd5b8285802
+    m_Address: Icon_Facility_Deco_WatchNightBell
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8688052daf0da7479cd9323d072cb51
+    m_Address: Icon_Facility_Deco_BigTobiraGrass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c9c394f5549891f449a56250c8814e82
+    m_Address: Icon_Facility_Deco_YellowChrysanthemumGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ca7499119f00bdb42b0e6a241763ea24
+    m_Address: Icon_Facility_Deco_BrownStakeFence2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cb84abe3bf8d3fb4faa8cb84da987133
+    m_Address: Icon_Facility_Deco_MapleTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cb971b2d010111a45ae36c0a598c46b5
+    m_Address: Icon_Facility_Deco_ThreeWaySignPost
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ccbe448efda27a94c956accd89f4816a
+    m_Address: Icon_Facility_Deco_SnowyRoundTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ce4ff6035ed17f84d9c9e99bd0b247b7
     m_Address: Item_Gold
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cf13644979167a54daf526f5c7fae597
+    m_Address: Icon_Facility_Deco_ChristmasWelcomeSign
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cfb9c37cf29a2e449840a8a5f8dd7663
+    m_Address: Icon_Facility_Deco_TwoWaySignPost
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d24ed714b3295e2498124d0aa63845a7
+    m_Address: Icon_Facility_Deco_MuntinStoneWall4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d2cebe7d1197d2a43b1125cf32ff2cfd
+    m_Address: Icon_Facility_Deco_MarbleStoneRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d422840974eaa2845a003bdda2108522
+    m_Address: Icon_Facility_Deco_PurpleChrysanthemumGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d4c96b69545a95542958dd6357703777
+    m_Address: Icon_Facility_Deco_Sapling
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d54be6921afcee343b0e9bb1b5691c8c
+    m_Address: Icon_Facility_Deco_Dicentra
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d728f266fae4c2f44a913dfb7b1a0e99
+    m_Address: Icon_Facility_Deco_LongMuntinStoneWall1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d8dbb67be209e004e8304332107e3eeb
+    m_Address: Icon_Facility_Deco_Rudolphsleigh
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: da29879dc1030ae4ea6397af3bbd1f03
+    m_Address: Icon_Facility_Deco_WaterRoad5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dad46084101559a47ad112c57f1ec40b
+    m_Address: Icon_Facility_Deco_SmallOldTreeColumn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db491d21da11aa44c803c18f4ea03cff
+    m_Address: Icon_Facility_SheepPen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db876ced16ef8594aa4834af5ec2f765
+    m_Address: Icon_Facility_Deco_SnowyMountainCabin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dc3cf79840027dd41adca42c3c85e8b7
+    m_Address: Icon_Facility_Deco_DandelionGraden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dcb58dd76daff7f468296038fbc50a8a
+    m_Address: Icon_Facility_Deco_RedRoofCottage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dd3db056ab3993042a2223860a4ef23a
+    m_Address: Icon_Facility_Deco_AbieskoreanaTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: de9791fcd10e67849a82f755f8e63770
+    m_Address: Icon_Facility_Deco_TwoStepFountain
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dee9f244fc986e1458b9a8f8dcbf8559
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad12
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dfab5b1d29b995c4b8d87b50b58745c1
+    m_Address: Icon_Facility_DairyFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e25d14715c2738845930343781245e60
+    m_Address: Icon_Facility_Deco_2015WelcomeSign
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e27bf8452e5458645bc2eee6452782bf
+    m_Address: Icon_Facility_SmeltingFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e3d2e49a0aaf0794a9c3f221b12b1dc0
+    m_Address: Icon_Facility_Deco_SnowyWall1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e3d4a8b5b491bfc468bccf16a672de8e
+    m_Address: Icon_Facility_Deco_BigStoneRoad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e4d1bebe40eed5d46a33ead2f894b561
+    m_Address: Icon_Facility_Deco_RoundThatchedRoofPavilion
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e579f1df7dfe5db4ab2ec4ae24231a87
+    m_Address: Icon_Facility_Deco_ForsythiaKoreana
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e638b689305ea3f4fae0ae089aaa0d3f
+    m_Address: Icon_Facility_Deco_AdvancedChristmasTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e6749519f48952e4f8205d5c1fb08656
+    m_Address: Icon_Facility_Deco_NewYearBalloon
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eabe64e566d6fff4d84ab7950342260e
+    m_Address: Icon_Facility_Deco_SmallLightStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eb7865a1c4d32c14189508728b5925b4
+    m_Address: Icon_Facility_Deco_BirchTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eba489c0f5e4caa46b52047b897548f1
+    m_Address: Icon_Facility_Deco_SnowyWall3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ebbf2593c902e7d4da96c0a5ae5ff0b3
+    m_Address: Icon_Facility_Deco_BlueGlasshouse
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eceace21c9b10994d8b731a42560ebe5
+    m_Address: Icon_Facility_Deco_GingkoTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ee81a0075d6ce234ebcc06c485d47d3e
+    m_Address: Icon_Facility_Deco_WaterRoad8
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ee8a192241206034aa09ce495385237b
+    m_Address: Icon_Facility_Deco_SnowyWaterRoad9
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eeb5d3b3042cd344d84f1125ef7e8887
+    m_Address: Icon_Facility_Deco_OakBridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ef6c946221fd9e64eb40a066dc7e1bce
+    m_Address: Icon_Facility_MillingFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: efaf58f289356254e81f250eb973af73
+    m_Address: Icon_Facility_Deco_WhiteStoneFence1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f0694aa732ff3bb49880b904e18bb364
+    m_Address: Icon_Facility_Deco_MossStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f1a71d93073ede142bba693c23bdd1f0
+    m_Address: Icon_Facility_Deco_EasterEggRabbit
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f2e9c555c09592b4398b81e9d1f927e5
+    m_Address: Icon_Facility_Deco_RapeFlower
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f3fc92d7b18a6884abc8be3b48f68099
+    m_Address: Icon_Facility_Deco_Primula
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f4212add2cddd36428889afea5290f3f
+    m_Address: Icon_Facility_Deco_WalnetTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f462ef7872b108e4fb34b5ece25d5084
+    m_Address: Icon_Facility_Deco_DragonIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f5480e8766d28d14ba0bd63628d97f8a
+    m_Address: Icon_Facility_Deco_WildFlowerGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f60a361e7ad13824abf5e56eeddd6946
+    m_Address: Icon_Facility_Deco_SnowManFemale
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f6df7235282d2244f8266556fe79db1f
+    m_Address: Icon_Facility_Deco_RiceCakeSoupIronPot
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f6e31c2895faaaa4ca13a3651c696a7a
+    m_Address: Icon_Facility_Deco_BlackSheepFence
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f7521cc503df7c343bb45fb5c42d862f
+    m_Address: Icon_Facility_RenderingFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f8357d9c79b90be44b7af9bbf32d544f
+    m_Address: Icon_Facility_Deco_BlueWildFlowerGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fb9d7205e2f7b724186266bd2cfcb17d
+    m_Address: Icon_Facility_Deco_WaterRoad3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fbf310ef575066e4487555cbcaa9d4df
+    m_Address: Icon_Facility_Deco_AzaleasGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fc7866b67c05d36499dd3d601f2b0734
+    m_Address: Icon_Facility_Deco_MuntinStoneWall3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fd18113121972d248a12ccd85d6c6fe9
+    m_Address: Icon_Facility_Deco_DeathAngel
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fda5a7a5b45e75f4e9db0896d1e16704
     m_Address: Item_Bread
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ffaab13a5d06dcb4dace4c07a7217008
+    m_Address: Icon_Facility_Deco_LunarNewYearLuckySet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ffc9d02fdf0f9764281cde6529724946
+    m_Address: Icon_Facility_Deco_SunFlower
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
