@@ -13,7 +13,7 @@ log:
       - path: "/health"
         scope: "global"
         intervalCount: 1000
-      - path: "/chat/fetch"
+      - path: "/fetch"
         scope: "session"
         intervalCount: 100
 

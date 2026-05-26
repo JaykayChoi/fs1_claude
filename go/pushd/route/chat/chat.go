@@ -1,31 +1,18 @@
 package chat
 
 import (
-	"errors"
-	"fmt"
 	"fs1/pushd/hub"
+	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
-var (
-	gErrUnauthorized = errors.New("unauthorized")
-	gStartTime       time.Time
-)
-
+// RouteChat registers chat-specific endpoints under /chat/* group.
+// Auth middleware is applied at the group level.
 func RouteChat(engine *gin.Engine) {
-	gStartTime = time.Now()
-
-	// health check
-	engine.GET("/health", handleHealth)
-
-	// chat service
-	chatGroup := engine.Group("/chat", AuthRequired)
+	chatGroup := engine.Group("/chat", authRequired)
 	{
-		chatGroup.POST("/status", handleStatus)
-		chatGroup.POST("/fetch", handleFetch)
 		chatGroup.POST("/msg", handleMsg)
 		chatGroup.POST("/channels", handleChannels)
 		chatGroup.POST("/join", handleJoin)
@@ -33,16 +20,10 @@ func RouteChat(engine *gin.Engine) {
 	}
 }
 
-func handleHealth(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{
-		"UpTime":             fmt.Sprintf("%v", time.Since(gStartTime)),
-		"ConcurrentUsers":    hub.UserCnt(),
-		"ConcurrentChannels": hub.ChannelCnt(),
-		"Service Name":       "Chat",
-	})
-}
-
-func AuthRequired(c *gin.Context) {
+// authRequired validates the pushd session. Duplicated from route.AuthRequired
+// to avoid circular import (route → chat → route). Same implementation —
+// both delegate to hub.Default(c).
+func authRequired(c *gin.Context) {
 	session := hub.Default(c)
 
 	if session == nil {

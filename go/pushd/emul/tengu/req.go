@@ -13,7 +13,7 @@ import (
 func (this *FTengu) Status() {
 	packet := &c2p.FStatus{}
 
-	this.Request("/chat/status", packet, this.onStatus)
+	this.Request("/status", packet, this.onStatus)
 }
 
 func (this *FTengu) Fetch(idx int) error {
@@ -29,7 +29,7 @@ func (this *FTengu) Fetch(idx int) error {
 		}
 	}
 
-	return this.RequestThreadSafe("/chat/fetch", packet, func(body []byte) error {
+	return this.RequestThreadSafe("/fetch", packet, func(body []byte) error {
 		retRacket := &p2c.FFetch{}
 		if err := json.Unmarshal(body, retRacket); err != nil {
 			return err

@@ -1,4 +1,4 @@
-package chat
+package route
 
 import (
 	"fs1/lobbyd/route/rtutil"
@@ -12,6 +12,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// handleStatus — pushd session initialization. Marks the session as
+// connected and returns the fetch poll interval + channel list. Called
+// once after register before the client enters the fetch loop.
 func handleStatus(c *gin.Context) {
 	packet := &c2p.FStatus{}
 	if err := c.ShouldBindJSON(packet); err != nil {

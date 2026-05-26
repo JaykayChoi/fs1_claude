@@ -1,4 +1,4 @@
-package chat
+package route
 
 import (
 	"fs1/cms"
@@ -14,13 +14,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// handleFetch — 클라 long-poll fetch 핸들러.
-// hub.GetMessages 가 long-poll 대기 후 세션 버퍼를 drain → events 로 변환 → 응답.
+// handleFetch — unified long-poll endpoint for all pushd categories (chat,
+// game, control). hub.GetMessages blocks until the session buffer has events
+// or the poll interval times out.
 //
-// 카테고리별 라인 수 제한:
-//  cms.GetAllowedLineCntPerChatCategory 가 EChatCategoryType 별 LoadChatAmount 를 반환.
-//  한 응답에 카테고리당 그 수까지만 실어 보냄. 초과분은 drop (세션 buffer 가 이미 drain 됐으므로
-//  영영 손실 — 이는 의도된 동작: 채팅 과부하 시 클라 처리 비용 보호).
+// Chat-category events are subject to per-ChatCategory line limits
+// (cms.GetAllowedLineCntPerChatCategory). Game and control events always
+// pass through.
 func handleFetch(c *gin.Context) {
 	packet := &c2p.FFetch{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -32,16 +32,24 @@ func handleFetch(c *gin.Context) {
 
 	zapper.Debug("fetch recv", "ReqTime", packet.ReqTime)
 
+	zapper.Info("[DBG-MAIL-7] handleFetch: waiting for messages",
+		"UserId", int(s.UserId()), "SessionId", s.Id())
+
 	messages := s.GetMessages(c)
+
+	// Log each message category for debugging.
+	for i, msg := range messages {
+		zapper.Info("[DBG-MAIL-7] handleFetch: message received",
+			"Idx", i, "Category", msg.Category.String(),
+			"SubType", msg.SubType, "Payload", msg.Payload,
+			"UserId", int(s.UserId()))
+	}
 
 	out := &p2c.FFetch{
 		ReqTime: packet.ReqTime,
 		Events:  make([]co.FPushdEvent, 0, len(messages)),
 	}
 
-	// 카테고리별 잔여 라인 수 (이 응답에 추가할 수 있는 메시지 개수). 0 이하면 그 카테고리 메시지 drop.
-	// 배열 복사본을 받아 mutable 로 사용 — 호출자(handleFetch) 단위로 카운트 다운.
-	// 라인 수 제한은 chat 카테고리에만 적용 — game/control 이벤트는 항상 통과.
 	lineCnt := cms.GetAllowedLineCntPerChatCategory()
 	for _, msg := range messages {
 		isChat := msg.Category == cms.PushdCategoryChat

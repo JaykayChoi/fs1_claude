@@ -45,9 +45,12 @@ type FPushSession struct {
 	// guild id
 	guildId cms.FGuildId
 
-	// Message buffer
+	// Message buffer + signal channel for long-poll wakeup.
+	// notify is buffered(1) so WriteMessage never blocks; GetMessages
+	// selects on it to wake immediately when a message arrives.
 	mu     sync.Mutex
 	buffer *container.FCircularBuffer[*FMessage]
+	notify chan struct{}
 
 	// Connection status
 	open atomic.Bool
@@ -93,6 +96,7 @@ func NewFPushSession(userId cms.FUserId, userName string, id uint64, guildId cms
 		id:      id,
 		guildId: guildId,
 		buffer:  container.NewCircularBuffer[*FMessage](gMaxOutputChan),
+		notify:  make(chan struct{}, 1),
 	}
 	// Phase D5: register 즉시 활성. OnConnected 직전까지의 idle 도 카운트.
 	ret.Touch()
@@ -139,6 +143,14 @@ func (s *FPushSession) PushMessageToBuffer(msg *FMessage) {
 	s.mu.Lock()
 	s.buffer.Enqueue(msg)
 	s.mu.Unlock()
+
+	// Non-blocking signal: wake up a waiting GetMessages. If the channel
+	// already has a pending signal (nobody is waiting), this is a no-op —
+	// the next drain will pick up all accumulated messages.
+	select {
+	case s.notify <- struct{}{}:
+	default:
+	}
 }
 
 func (s *FPushSession) WriteMessage(msg *FMessage) error {
@@ -158,8 +170,10 @@ func (s *FPushSession) GetMessages(c *gin.Context) []*FMessage {
 	// Phase D5: 클라가 fetch 호출했다 = 활성. fetch loop 진입 시 갱신.
 	s.Touch()
 
-	startTime := time.Now()
-	endTime := startTime.Add(time.Duration(gconf.ChatSvcConfig.FetchIntervalInSec) * time.Second)
+	// Single timer for the entire long-poll duration. Avoids per-iteration
+	// time.After allocations (timer leak under high concurrency).
+	timer := time.NewTimer(time.Duration(gconf.ChatSvcConfig.FetchIntervalInSec) * time.Second)
+	defer timer.Stop()
 
 	for {
 		messages := s.getMessages()
@@ -167,17 +181,21 @@ func (s *FPushSession) GetMessages(c *gin.Context) []*FMessage {
 			return messages
 		}
 
-		if time.Now().After(endTime) {
-			break
-		}
-
+		// Block until one of: new message signal, client disconnect, or timeout.
+		// No polling — WriteMessage's non-blocking send to s.notify wakes us
+		// immediately when a message arrives.
 		select {
-		case <-c.Done():
-		case <-time.After(gconf.ChatSvcConfig.FetchLoopInterval):
+		case <-s.notify:
+			// Message arrived — loop back to drain buffer.
+			continue
+		case <-c.Request.Context().Done():
+			// Client disconnected mid-poll.
+			return newControlMessages(cms.ControlEventTypeFetchCanceled)
+		case <-timer.C:
+			// Long-poll interval expired with no messages.
+			return newControlMessages(cms.ControlEventTypeFetchTimeout)
 		}
 	}
-
-	return newControlMessages(cms.ControlEventTypeFetchTimeout)
 }
 
 func newControlMessages(controlType cms.EControlEventType) []*FMessage {

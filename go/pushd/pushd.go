@@ -9,7 +9,6 @@ import (
 	"fs1/pushd/gconf"
 	"fs1/pushd/hub"
 	"fs1/pushd/route"
-	"fs1/pushd/route/chat"
 	"fs1/pushd/route/noti"
 	"fs1/pushd/route/pref"
 	"os"
@@ -160,7 +159,7 @@ func initSvcs() []*websvc.FWebSvc {
 			engine.Use(hub.SessionHandler)
 		},
 		RouterCb: func(engine *gin.Engine) {
-			chat.RouteChat(engine)
+			route.RoutePushd(engine)
 		},
 	})
 
