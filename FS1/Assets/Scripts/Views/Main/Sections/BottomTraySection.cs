@@ -33,7 +33,6 @@ namespace FS1.Views.Main.Sections
             public string Name;
             public int CostAmount;
             public int Quantity;
-            // TEMP: Facility CMS의 Sprite 필드를 아이콘으로 임시 사용. 추후 전용 UI 아이콘으로 교체 예정.
             public Texture2D FacilityTexture;
             public Texture2D PriceIconTexture;
         }
@@ -125,6 +124,13 @@ namespace FS1.Views.Main.Sections
                 {
                     facilityAddresses.Add(facility.Sprite);
                 }
+
+                // Facility UI icon from the linked CMS Item.Image (e.g. "Icon_Facility_Cropland").
+                if (facility.ItemNoRow != null && !string.IsNullOrEmpty(facility.ItemNoRow.Image))
+                {
+                    itemAddresses.Add(facility.ItemNoRow.Image);
+                }
+
                 if (facility.MaterialItemNosRows != null && facility.MaterialItemNosRows.Count > 0
                     && !string.IsNullOrEmpty(facility.MaterialItemNosRows[0].Image))
                 {
@@ -595,8 +601,14 @@ namespace FS1.Views.Main.Sections
             bool hasMaterial = facility.MaterialItemNosRows != null && facility.MaterialItemNosRows.Count > 0;
             int costAmount = hasMaterial ? facility.MaterialItemAmounts[0] : 0;
 
+            // Prefer the dedicated UI icon (CMS Item.Image) over the world sprite.
             Texture2D facilityTexture = null;
-            if (!string.IsNullOrEmpty(facility.Sprite))
+            string itemIcon = facility.ItemNoRow?.Image;
+            if (!string.IsNullOrEmpty(itemIcon))
+            {
+                itemTextureCache.TryGetValue(itemIcon, out facilityTexture);
+            }
+            if (facilityTexture == null && !string.IsNullOrEmpty(facility.Sprite))
             {
                 facilityTextureCache.TryGetValue(facility.Sprite, out facilityTexture);
             }

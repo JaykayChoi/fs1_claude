@@ -786,15 +786,11 @@
     gap: 8px;
 }
 
-/* Round gold-coin badge — fixed 34×34 circle. Matches the brass disc
- * aesthetic of the medal buttons. */
+/* Price-icon badge — fixed 34×34 container. Shows the material item icon
+ * (e.g. Item_Gold) at its natural shape without clipping. */
 .bottom-tray-card__coin-badge {
     width: 34px;
     height: 34px;
-    border-radius: 17px;                            /* circle = height/2 */
-    background-color: var(--gold);
-    border-width: 1px;
-    border-color: var(--gold-dark);
     align-items: center;
     justify-content: center;
 }
