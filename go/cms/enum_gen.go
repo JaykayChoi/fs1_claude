@@ -543,9 +543,13 @@ const (
 	ConstructCategorySecondarySite EConstructCategory = 2
 	ConstructCategoryTertiarySite  EConstructCategory = 3
 	ConstructCategoryMine          EConstructCategory = 4
-	ConstructCategoryDecoration    EConstructCategory = 5
+	ConstructCategoryDecoPlant     EConstructCategory = 5
+	ConstructCategoryDecoTile      EConstructCategory = 6
+	ConstructCategoryDecoObject    EConstructCategory = 7
+	ConstructCategoryDecoBuilding  EConstructCategory = 8
+	ConstructCategoryDecoSeason    EConstructCategory = 9
 )
-const ConstructCategoryMax EConstructCategory = 6
+const ConstructCategoryMax EConstructCategory = 10
 
 var gConstructCategoryValues = map[string]EConstructCategory{
 	"None":          ConstructCategoryNone,
@@ -553,7 +557,11 @@ var gConstructCategoryValues = map[string]EConstructCategory{
 	"SecondarySite": ConstructCategorySecondarySite,
 	"TertiarySite":  ConstructCategoryTertiarySite,
 	"Mine":          ConstructCategoryMine,
-	"Decoration":    ConstructCategoryDecoration,
+	"DecoPlant":     ConstructCategoryDecoPlant,
+	"DecoTile":      ConstructCategoryDecoTile,
+	"DecoObject":    ConstructCategoryDecoObject,
+	"DecoBuilding":  ConstructCategoryDecoBuilding,
+	"DecoSeason":    ConstructCategoryDecoSeason,
 }
 
 var gConstructCategoryNames = map[EConstructCategory]string{
@@ -562,7 +570,11 @@ var gConstructCategoryNames = map[EConstructCategory]string{
 	ConstructCategorySecondarySite: "SecondarySite",
 	ConstructCategoryTertiarySite:  "TertiarySite",
 	ConstructCategoryMine:          "Mine",
-	ConstructCategoryDecoration:    "Decoration",
+	ConstructCategoryDecoPlant:     "DecoPlant",
+	ConstructCategoryDecoTile:      "DecoTile",
+	ConstructCategoryDecoObject:    "DecoObject",
+	ConstructCategoryDecoBuilding:  "DecoBuilding",
+	ConstructCategoryDecoSeason:    "DecoSeason",
 }
 
 func (this EConstructCategory) String() string {

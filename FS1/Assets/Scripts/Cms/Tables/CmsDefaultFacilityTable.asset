@@ -15,6 +15,6 @@ MonoBehaviour:
   rows:
   - No: 1
     FacilityNo: 1
-    PosX: -15
-    PosY: -10
+    PosX: 104
+    PosY: 65
     IsOwned: 0

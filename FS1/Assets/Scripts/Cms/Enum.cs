@@ -575,8 +575,12 @@ namespace FS1.Cms
         SecondarySite = 2,
         TertiarySite = 3,
         Mine = 4,
-        Decoration = 5,
-        Max = 6
+        DecoPlant = 5,
+        DecoTile = 6,
+        DecoObject = 7,
+        DecoBuilding = 8,
+        DecoSeason = 9,
+        Max = 10
     }
 
     public static class EConstructCategoryExtensions
@@ -588,7 +592,11 @@ namespace FS1.Cms
             { "SecondarySite", EConstructCategory.SecondarySite },
             { "TertiarySite", EConstructCategory.TertiarySite },
             { "Mine", EConstructCategory.Mine },
-            { "Decoration", EConstructCategory.Decoration },
+            { "DecoPlant", EConstructCategory.DecoPlant },
+            { "DecoTile", EConstructCategory.DecoTile },
+            { "DecoObject", EConstructCategory.DecoObject },
+            { "DecoBuilding", EConstructCategory.DecoBuilding },
+            { "DecoSeason", EConstructCategory.DecoSeason },
         };
         
         private static readonly Dictionary<EConstructCategory, string> valueToName = new Dictionary<EConstructCategory, string>
@@ -598,10 +606,14 @@ namespace FS1.Cms
             { EConstructCategory.SecondarySite, "SecondarySite" },
             { EConstructCategory.TertiarySite, "TertiarySite" },
             { EConstructCategory.Mine, "Mine" },
-            { EConstructCategory.Decoration, "Decoration" },
+            { EConstructCategory.DecoPlant, "DecoPlant" },
+            { EConstructCategory.DecoTile, "DecoTile" },
+            { EConstructCategory.DecoObject, "DecoObject" },
+            { EConstructCategory.DecoBuilding, "DecoBuilding" },
+            { EConstructCategory.DecoSeason, "DecoSeason" },
         };
         
-        public const int Max = 6;
+        public const int Max = 10;
         
         public static bool IsValid(this EConstructCategory value)
         {
