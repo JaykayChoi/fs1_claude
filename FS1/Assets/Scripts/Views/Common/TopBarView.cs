@@ -1,3 +1,4 @@
+using FS1.Core.Assets;
 using FS1.Core.UI;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
@@ -27,6 +28,7 @@ namespace FS1.Views.Common
         private TopBarViewModel viewModel;
         private IReadOnlyHudOverlayState overlayState;
         private IHudOverlayState overlay;
+        private IItemIconService iconService;
 
         private VisualElement topBarRoot;
         private StrokeFillLabel goldLabel;
@@ -35,6 +37,7 @@ namespace FS1.Views.Common
 
         private VisualElement portCenter;
         private VisualElement portCloseRow;
+        private VisualElement portFlag;
         private Label titleLabel;
         private Button portCloseButton;
 
@@ -56,11 +59,13 @@ namespace FS1.Views.Common
         public void Construct(
             TopBarViewModel viewModel,
             IReadOnlyHudOverlayState overlayState,
-            IHudOverlayState overlay)
+            IHudOverlayState overlay,
+            IItemIconService iconService)
         {
             this.viewModel = viewModel;
             this.overlayState = overlayState;
             this.overlay = overlay;
+            this.iconService = iconService;
         }
 
         private void Start()
@@ -75,6 +80,7 @@ namespace FS1.Views.Common
 
             portCenter = root.Q<VisualElement>("top-bar__port-center");
             portCloseRow = root.Q<VisualElement>("top-bar__port-close-row");
+            portFlag = root.Q<VisualElement>("top-bar__port-flag");
             titleLabel = root.Q<Label>("top-bar__title");
             portCloseButton = root.Q<Button>("top-bar__port-close-button");
 
@@ -89,6 +95,14 @@ namespace FS1.Views.Common
                 (HudCurrencySet.Labor, root.Q<VisualElement>("top-bar__pill--labor")),
                 (HudCurrencySet.Provisions, root.Q<VisualElement>("top-bar__pill--provisions")),
             };
+
+            // Load pill icons via Addressables instead of USS url() so all
+            // item icons flow through the shared IItemIconService cache.
+            // Addresses match CMS Item.Image values.
+            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--gold"), "Item_Gold");
+            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--diamond"), "Item_Diamond");
+            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--pop"), "Item_Pop");
+            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--bread"), "Item_Bread");
 
             viewModel.Gold.ValueChanged += OnGoldChanged;
             viewModel.GemCount.ValueChanged += OnGemChanged;
@@ -105,12 +119,14 @@ namespace FS1.Views.Common
             overlayState.IsActive.ValueChanged += OnOverlayActiveChanged;
             overlayState.CurrentTitle.ValueChanged += OnOverlayTitleChanged;
             overlayState.CurrentCurrencies.ValueChanged += OnCurrenciesChanged;
+            overlayState.ShowIcon.ValueChanged += OnShowIconChanged;
 
             // Prime in case the persistent HUD is ever rebuilt while an
             // overlay is already active.
             OnOverlayActiveChanged(overlayState.IsActive.Value);
             OnOverlayTitleChanged(overlayState.CurrentTitle.Value);
             OnCurrenciesChanged(overlayState.CurrentCurrencies.Value);
+            OnShowIconChanged(overlayState.ShowIcon.Value);
 
             if (portCloseButton != null)
             {
@@ -134,6 +150,7 @@ namespace FS1.Views.Common
                 overlayState.IsActive.ValueChanged -= OnOverlayActiveChanged;
                 overlayState.CurrentTitle.ValueChanged -= OnOverlayTitleChanged;
                 overlayState.CurrentCurrencies.ValueChanged -= OnCurrenciesChanged;
+                overlayState.ShowIcon.ValueChanged -= OnShowIconChanged;
             }
 
             if (portCloseButton != null)
@@ -174,6 +191,16 @@ namespace FS1.Views.Common
             }
         }
 
+        // Toggle the title icon (port-flag) visibility. When hidden, the
+        // title label centers alone within the port-center container.
+        private void OnShowIconChanged(bool show)
+        {
+            if (portFlag != null)
+            {
+                portFlag.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
         // Show/hide each pill according to the active overlay's declared
         // HudCurrencySet (or the state's default when the stack is empty).
         // Class-based toggling — same idiom as the port-center show/hide —
@@ -203,6 +230,34 @@ namespace FS1.Views.Common
             // the click back to that feature's Close callback (Port.Close,
             // Inn.Close, …) without TopBarView knowing the routing.
             overlay.RequestCloseTop();
+        }
+
+        /// <summary>
+        /// Fire-and-forget icon load for a TopBar pill element. Loads the
+        /// Texture2D from Addressables via <see cref="IItemIconService"/>
+        /// and applies it as the element's backgroundImage, replacing the
+        /// former USS url() static reference.
+        /// </summary>
+        private async void LoadPillIcon(VisualElement iconElement, string address)
+        {
+            if (iconElement == null || iconService == null)
+            {
+                return;
+            }
+
+            try
+            {
+                Texture2D tex = await iconService.LoadIconAsync(address);
+                if (tex != null)
+                {
+                    iconElement.style.backgroundImage = new StyleBackground(tex);
+                }
+            }
+            catch
+            {
+                // Best-effort — pill icon load failure is non-critical.
+                // The element remains empty; gameplay is unaffected.
+            }
         }
     }
 }

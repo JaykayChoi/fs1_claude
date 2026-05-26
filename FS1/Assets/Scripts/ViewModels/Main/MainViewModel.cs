@@ -18,6 +18,7 @@ namespace FS1.ViewModels.Main
         private readonly IReadOnlyBottomTrayState bottomTrayState;
         private readonly IFacilityStore facilityStore;
         private readonly IItemStore itemStore;
+        private readonly IMailHudService mailHudService;
 
         public ReactiveProperty<bool> IsMenuOpen { get; } = new ReactiveProperty<bool>(false);
         public ReactiveProperty<string> PlayerName { get; } = new ReactiveProperty<string>("Captain");
@@ -69,7 +70,8 @@ namespace FS1.ViewModels.Main
             IBottomTrayService bottomTrayService,
             IReadOnlyBottomTrayState bottomTrayState,
             IFacilityStore facilityStore,
-            IItemStore itemStore)
+            IItemStore itemStore,
+            IMailHudService mailHudService)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
@@ -77,6 +79,7 @@ namespace FS1.ViewModels.Main
             this.bottomTrayState = bottomTrayState;
             this.facilityStore = facilityStore;
             this.itemStore = itemStore;
+            this.mailHudService = mailHudService;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
         }
 
@@ -120,6 +123,7 @@ namespace FS1.ViewModels.Main
 
         public void OnMailClicked()
         {
+            mailHudService.Open();
         }
 
         public void OnInvenClicked()

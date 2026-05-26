@@ -122,6 +122,34 @@ MonoBehaviour:
     m_Localized: Investor Ranking
     m_Metadata:
       m_Items: []
+  - m_Id: 10194914227466248
+    m_Localized: Mailbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466249
+    m_Localized: Inbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466250
+    m_Localized: Receive All
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466251
+    m_Localized: Delete Read
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466252
+    m_Localized: Attachments
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466253
+    m_Localized: Claim Attachments
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466254
+    m_Localized: Expires in
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -75,27 +75,11 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* Per-resource icon textures — assigned via element ID (not class) because
- * each is unique and only ever appears once per row.
- * Paths are relative to this USS file (../../../Content/Shared/Art/Items/...). */
-#top-bar__res-ico--gold {
-    background-image: url("../../../Content/Shared/Art/Items/Item_Gold.png");
-}
-
-#top-bar__res-ico--diamond {
-    background-image: url("../../../Content/Shared/Art/Items/Item_Diamond.png");
-}
-
-#top-bar__res-ico--pop {
-    background-image: url("../../../Content/Shared/Art/Items/Item_Pop.png");
-}
-
-/* Provisions placeholder — Item_Bread.png stands in for the 4th pill until a
- * dedicated housing/provisions icon ships. Keep the selector + sprite together
- * so swapping the texture later is a one-line change. */
-#top-bar__res-ico--bread {
-    background-image: url("../../../Content/Shared/Art/Items/Item_Bread.png");
-}
+/* Per-resource icon textures — loaded at runtime via IItemIconService
+ * (Addressables) in TopBarView.Start(). The addresses match CMS Item.Image
+ * values (Item_Gold, Item_Diamond, Item_Pop, Item_Bread). USS url()
+ * references were removed so all item icons flow through the same
+ * Addressables pipeline and benefit from the shared Texture2D cache. */
 
 /* The numeric value Label.
  * - 22px bold reads cleanly at gameplay distance and is visually proportional

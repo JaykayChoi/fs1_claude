@@ -155,6 +155,34 @@ MonoBehaviour:
     m_Key: Loc_Chat_PartnerListLabel
     m_Metadata:
       m_Items: []
+  - m_Id: 10194914227466248
+    m_Key: Loc_Mail_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466249
+    m_Key: Loc_Mail_Inbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466250
+    m_Key: Loc_Mail_ReceiveAll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466251
+    m_Key: Loc_Mail_DeleteRead
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466252
+    m_Key: Loc_Mail_Attachment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466253
+    m_Key: Loc_Mail_ReceiveAttachment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10194914227466254
+    m_Key: Loc_Mail_Expiry
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
