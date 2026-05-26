@@ -245,6 +245,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2f8e35f20c4fa6144a96a35233a46166
+    m_Address: Facility_House5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 302124ba27e46f0409a9ae089a075b88
     m_Address: Facility_Deco_WhiteStoneRoad1
     m_ReadOnly: 0
@@ -467,6 +472,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5016f7fe13192a54592172ba0d45cd8e
     m_Address: Facility_Deco_LogFence5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 51b773ebaa8651a4b8dbcbbf95fae6b3
+    m_Address: Facility_House1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1020,6 +1030,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a65919652e4e5e1419876951306ea75c
+    m_Address: Facility_House4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a7666db720234b80891eea93e61d973c
     m_Address: Facility_Deco_SpindleTree
     m_ReadOnly: 0
@@ -1027,6 +1042,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a7a650bb6a716714b9666f07788dbf44
     m_Address: Facility_Deco_StonePagodaFountain_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a9d1be45abcc0314686a628d1b319032
+    m_Address: Facility_House3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1210,6 +1230,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d04e20298b11a5f45a833658b7427898
+    m_Address: Facility_House2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d0ac78433d52434595e8be8982c28019
     m_Address: Facility_Deco_SnowManStrawHat
     m_ReadOnly: 0
@@ -1372,6 +1397,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e8db4ec24453cc1499a1b03b399e4028
     m_Address: Facility_TinMine_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e974df26b937f9141a153cd5c2a7b5bc
+    m_Address: Facility_ChickenPen
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

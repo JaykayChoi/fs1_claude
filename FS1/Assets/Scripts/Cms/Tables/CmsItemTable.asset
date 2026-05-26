@@ -390,45 +390,6 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 1403
-    NameSource: "\uCEE4\uB2E4\uB780 \uCE74\uB124\uC774\uC158 \uD654\uB2E8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_BigCarnationGarden
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1404
-    NameSource: "\uCE74\uB124\uC774\uC158 \uD654\uB2E8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_CarnationGarden
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1405
-    NameSource: "\uC7A5\uBBF8 \uD654\uB2E8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_RoseGarden
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
   - No: 1406
     NameSource: "\uB208 \uC313\uC778 \uAD11\uB300\uBC84\uC12F"
     ItemType: 2
@@ -1292,7 +1253,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 1
+    MaxAmount: 100000
     Image: Icon_Facility_Deco_CottonCandyTree
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -1305,7 +1266,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 1
+    MaxAmount: 100000
     Image: Icon_Facility_Deco_MagnoliaLiliflora
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -1318,7 +1279,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 1
+    MaxAmount: 100000
     Image: Icon_Facility_Deco_BirchTree
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -1357,7 +1318,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_WalnetTree
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -1370,7 +1331,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_SnowyWaterRoad1
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -1383,7 +1344,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_SnowyWaterRoad2
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -1918,110 +1879,6 @@ MonoBehaviour:
     ItemGrade: 0
     MaxAmount: 100000
     Image: Icon_Facility_Deco_SnackStick
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1521
-    NameSource: "\uACE0\uAE09 \uAC00\uC871 \uB3D9\uC0C1"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_AdvancedFamilyStatue
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1522
-    NameSource: "\uC0AC\uB791\uC758 \uD658\uC601 \uD33B\uB9D0"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_LovelyWelcomeSign
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1523
-    NameSource: "\uC544\uCE58\uD615 \uB3CC\uB2E4\uB9AC"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_ArchStoneBridge
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1524
-    NameSource: "\uAC00\uC871 \uB3D9\uC0C1"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_FamilyStatue
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1525
-    NameSource: "\uC5B4\uB9B0\uC774 \uD658\uC601 \uD33B\uB9D0"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_ChildrenWelcomeSign
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1526
-    NameSource: "\uAC00\uC871 \uBCA4\uCE58"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_FamilyBench
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1527
-    NameSource: "\uCEE4\uD50C \uBCA4\uCE58"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_CoupleBench
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1528
-    NameSource: "\uC77C\uC790\uD615 \uB3CC\uB2E4\uB9AC"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_StraightLineStoneBridge
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -2886,32 +2743,6 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 1595
-    NameSource: "\uC0AC\uB791\uC774 \uD53C\uB294 \uC885\uD0D1"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_LovelyBelfry
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1596
-    NameSource: "\uC0AC\uB791\uC774 \uD53C\uB294 \uC9D1"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: Icon_Facility_Deco_LovelyHouse
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
   - No: 1597
     NameSource: "\uACE0\uD48D\uC2A4\uB7F0 \uC885\uD0D1"
     ItemType: 2
@@ -3684,7 +3515,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 1
+    MaxAmount: 100000
     Image: Icon_Facility_Deco_LongLogFence2
     DescriptionTextSource: 
     TooltipNameTextSource: 

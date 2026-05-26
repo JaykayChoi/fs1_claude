@@ -118,10 +118,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 
+    MaterialItemAmounts: e7010000
     Width: 3
     Height: 3
-    Sprite: ','
+    Sprite: Facility_ChickenPen
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -161,8 +161,8 @@ MonoBehaviour:
     UnlockLevel: 37
     MaterialItemNos: 01000000
     MaterialItemAmounts: 17be0000
-    Width: 0
-    Height: 0
+    Width: 3
+    Height: 3
     Sprite: Facility_HivePen
     IsPassable: 0
     IsKeepable: 1
@@ -245,8 +245,8 @@ MonoBehaviour:
     UnlockLevel: 19
     MaterialItemNos: 01000000
     MaterialItemAmounts: 84210100
-    Width: 0
-    Height: 0
+    Width: 2
+    Height: 3
     Sprite: Facility_RenderingFactory
     IsPassable: 0
     IsKeepable: 1
@@ -259,8 +259,8 @@ MonoBehaviour:
     UnlockLevel: 4
     MaterialItemNos: 01000000
     MaterialItemAmounts: 3d130100
-    Width: 0
-    Height: 0
+    Width: 3
+    Height: 3
     Sprite: Facility_TextileFactory
     IsPassable: 0
     IsKeepable: 1
@@ -273,8 +273,8 @@ MonoBehaviour:
     UnlockLevel: 27
     MaterialItemNos: 01000000
     MaterialItemAmounts: 34620000
-    Width: 0
-    Height: 0
+    Width: 2
+    Height: 3
     Sprite: Facility_DairyFactory
     IsPassable: 0
     IsKeepable: 1
@@ -287,8 +287,8 @@ MonoBehaviour:
     UnlockLevel: 37
     MaterialItemNos: 01000000
     MaterialItemAmounts: 0f400000
-    Width: 0
-    Height: 0
+    Width: 3
+    Height: 2
     Sprite: Facility_CandleFactory
     IsPassable: 0
     IsKeepable: 1
@@ -301,8 +301,8 @@ MonoBehaviour:
     UnlockLevel: 42
     MaterialItemNos: 01000000
     MaterialItemAmounts: ab0c0200
-    Width: 0
-    Height: 0
+    Width: 3
+    Height: 3
     Sprite: Facility_MetalcraftsFactory
     IsPassable: 0
     IsKeepable: 1
@@ -315,8 +315,8 @@ MonoBehaviour:
     UnlockLevel: 63
     MaterialItemNos: 01000000
     MaterialItemAmounts: fa6d0200
-    Width: 0
-    Height: 0
+    Width: 3
+    Height: 3
     Sprite: Facility_SnackFactory
     IsPassable: 0
     IsKeepable: 1
@@ -329,8 +329,8 @@ MonoBehaviour:
     UnlockLevel: 66
     MaterialItemNos: 01000000
     MaterialItemAmounts: 93780000
-    Width: 0
-    Height: 0
+    Width: 3
+    Height: 3
     Sprite: Facility_GlasscraftsFactory
     IsPassable: 0
     IsKeepable: 1
@@ -374,48 +374,6 @@ MonoBehaviour:
     Width: 2
     Height: 2
     Sprite: Facility_Deco_AdvancedLollipopTree
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 404
-    ItemNo: 1403
-    FacilityType: 5
-    ConstructCategory: 5
-    Image: 
-    UnlockLevel: 1
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: f4b00000
-    Width: 2
-    Height: 2
-    Sprite: Facility_Deco_BigCarnationGarden
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 405
-    ItemNo: 1404
-    FacilityType: 5
-    ConstructCategory: 5
-    Image: 
-    UnlockLevel: 30
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 7a580000
-    Width: 1
-    Height: 2
-    Sprite: Facility_Deco_CarnationGarden
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 406
-    ItemNo: 1405
-    FacilityType: 5
-    ConstructCategory: 5
-    Image: 
-    UnlockLevel: 30
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: f4b00000
-    Width: 2
-    Height: 2
-    Sprite: Facility_Deco_RoseGarden
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -2029,118 +1987,6 @@ MonoBehaviour:
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
-  - No: 522
-    ItemNo: 1521
-    FacilityType: 5
-    ConstructCategory: 7
-    Image: 
-    UnlockLevel: 1
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 242c0000
-    Width: 1
-    Height: 1
-    Sprite: Facility_Deco_AdvancedFamilyStatue
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 523
-    ItemNo: 1522
-    FacilityType: 5
-    ConstructCategory: 7
-    Image: 
-    UnlockLevel: 1
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 7a580000
-    Width: 2
-    Height: 1
-    Sprite: Facility_Deco_LovelyWelcomeSign
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 524
-    ItemNo: 1523
-    FacilityType: 5
-    ConstructCategory: 8
-    Image: 
-    UnlockLevel: 1
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: e8610100
-    Width: 2
-    Height: 4
-    Sprite: Facility_Deco_ArchStoneBridge
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 525
-    ItemNo: 1524
-    FacilityType: 5
-    ConstructCategory: 7
-    Image: 
-    UnlockLevel: 30
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 242c0000
-    Width: 1
-    Height: 1
-    Sprite: Facility_Deco_FamilyStatue
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 526
-    ItemNo: 1525
-    FacilityType: 5
-    ConstructCategory: 7
-    Image: 
-    UnlockLevel: 30
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 7a580000
-    Width: 1
-    Height: 2
-    Sprite: Facility_Deco_ChildrenWelcomeSign
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 527
-    ItemNo: 1526
-    FacilityType: 5
-    ConstructCategory: 7
-    Image: 
-    UnlockLevel: 30
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: f4b00000
-    Width: 2
-    Height: 2
-    Sprite: Facility_Deco_FamilyBench
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 528
-    ItemNo: 1527
-    FacilityType: 5
-    ConstructCategory: 7
-    Image: 
-    UnlockLevel: 30
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: f4b00000
-    Width: 2
-    Height: 2
-    Sprite: Facility_Deco_CoupleBench
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 529
-    ItemNo: 1528
-    FacilityType: 5
-    ConstructCategory: 8
-    Image: 
-    UnlockLevel: 30
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: e8610100
-    Width: 4
-    Height: 2
-    Sprite: Facility_Deco_StraightLineStoneBridge
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
   - No: 530
     ItemNo: 1529
     FacilityType: 5
@@ -3062,34 +2908,6 @@ MonoBehaviour:
     Width: 4
     Height: 4
     Sprite: Facility_Deco_FreshCreamSnackHouse
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 596
-    ItemNo: 1595
-    FacilityType: 5
-    ConstructCategory: 9
-    Image: 
-    UnlockLevel: 1
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: f4b00000
-    Width: 2
-    Height: 2
-    Sprite: Facility_Deco_LovelyBelfry
-    IsPassable: 0
-    IsKeepable: 1
-    IsMovable: 1
-  - No: 597
-    ItemNo: 1596
-    FacilityType: 5
-    ConstructCategory: 9
-    Image: 
-    UnlockLevel: 30
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: f4b00000
-    Width: 2
-    Height: 2
-    Sprite: Facility_Deco_LovelyHouse
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
