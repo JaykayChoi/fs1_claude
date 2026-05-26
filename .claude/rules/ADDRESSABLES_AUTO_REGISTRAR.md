@@ -38,6 +38,30 @@ If you skip the rule edit and place an asset under an unmapped folder, the postp
 
 The build-time safety net (`AddressablesAutoRegistrarBuildSync`) only sweeps folders listed in `Rules` — it cannot rescue an unmapped folder either.
 
+## Sprite Mode Enforcement
+
+Rules with `ForceSingleSprite = true` automatically set `spriteImportMode = Single` on PNG import via `OnPreprocessTexture`. This prevents individual icon PNGs from being imported as Multiple sprite sheets, which breaks `Addressables.LoadAssetAsync<Texture2D>()` resolution.
+
+Currently enforced folders:
+- `Assets/Content/Shared/Art/Items/` — individual item icons (one file = one icon)
+
+When adding a new icon folder (e.g. `Assets/Content/Shared/Art/Skills/`), set `ForceSingleSprite = true` in the rule:
+```csharp
+new RegistrationRule("Assets/Content/Shared/Art/Skills/", "Art_Skills", true, ".png"),
+```
+
+Do NOT set `ForceSingleSprite` on folders containing sprite sheets (atlas, animation frames). Those should remain Multiple.
+
+## UI Toolkit Icon Loading
+
+For CMS-based dynamic icons in UI Toolkit, always load as `Texture2D` (not `Sprite`):
+```csharp
+Texture2D tex = await assetLoader.TryLoadCachedAsync<Texture2D>(iconAddress);
+element.style.backgroundImage = new StyleBackground(tex);
+```
+
+USS `url()` is for static/fixed references only (TopBar, decorations). CMS-driven icons must use Addressables.
+
 ## Forbidden
 
 - Do not hand-edit `AssetGroups/*.asset` YAML to add entries. The postprocessor handles it.

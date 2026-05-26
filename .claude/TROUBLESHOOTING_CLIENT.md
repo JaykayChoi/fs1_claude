@@ -58,3 +58,38 @@ return \"ok\";
 ```
 
 `DevLoginForCliTest` is `#if UNITY_EDITOR` only and lives in `LoginView.cs`.
+
+---
+
+## CMS / Asset Deletion
+
+### CS2001 "Source file could not be found" after deleting a .cs file
+
+**Symptom**
+Deleting a `.cs` file (and its `.meta`) outside Unity causes a persistent `error CS2001`
+even after `AssetDatabase.Refresh()`, Bee cache deletion, and `.csproj` cleanup.
+
+**Root cause**
+Unity's AssetDatabase retains a GUID entry for the deleted file. The Bee build pipeline
+reads this internal registry (not the `.csproj`) to produce its `.rsp` compiler response
+files, so the ghost GUID keeps reappearing in `Library/Bee/artifacts/.../*.rsp` across
+refreshes and cache wipes.
+
+**Fix**
+1. Recreate a minimal placeholder at the original path (e.g. `// Placeholder for deletion`)
+2. `unity-cli editor refresh --compile` — compilation succeeds, Unity re-registers the file
+3. Delete through `AssetDatabase.DeleteAsset("Assets/...")` — this purges the GUID cleanly
+4. Confirm with `unity-cli console --type error`
+
+```bash
+# Step 2
+unity-cli editor refresh --compile --ignore-version-mismatch
+
+# Step 3
+unity-cli exec "var ok = UnityEditor.AssetDatabase.DeleteAsset(\"Assets/Scripts/Cms/CmsGoodsTable.cs\"); UnityEditor.AssetDatabase.Refresh(); return \"deleted=\" + ok;" --ignore-version-mismatch
+```
+
+**Prevention**
+Always delete `.cs` assets through Unity (Inspector, or `AssetDatabase.DeleteAsset`) rather
+than through the file system or git. This ensures the GUID is removed from the internal
+database at the same time.

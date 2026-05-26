@@ -337,7 +337,30 @@ Current pattern:
 
 ---
 
-## 12. Future Architecture Evolution
+## 12. USS Gradient Workaround
+
+USS does not support `linear-gradient()`. Use the shared runtime utility `FS1.Core.UI.UssGradient` to create gradient `Texture2D` at runtime and apply via `style.backgroundImage`.
+
+```csharp
+using FS1.Core.UI;
+
+// Create a horizontal left-to-right gradient texture (128px wide, 1px tall).
+var tex = UssGradient.CreateHorizontal(
+    new Color(r, g, b, alphaLeft),
+    new Color(r, g, b, alphaRight));
+
+// Apply to a VisualElement as background.
+myElement.style.backgroundImage = new StyleBackground(tex);
+
+// IMPORTANT: Destroy the texture in OnDestroy to avoid GPU memory leaks.
+Object.Destroy(tex);
+```
+
+- File: `Assets/Scripts/Core/UI/UssGradient.cs`
+- Width defaults to 128px (sufficient for smooth gradients)
+- Always `Destroy()` in `OnDestroy()` — runtime textures are not GC'd automatically
+
+## 13. Future Architecture Evolution
 
 - **Service Layer (`Services/`)**: `INetworkService`, broad `INavigationService`. Add when ViewModel unit tests need network mocking, when a second transport is added, or when scene/navigation logic grows beyond the narrow `IGameSceneService`.
 - **Result<T> error pattern**: add when consistent retry logic is needed across many endpoints.
