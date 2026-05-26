@@ -1,6 +1,7 @@
 ---
 paths:
   - "FS1/Assets/Scripts/Game/World/Homestead/**/*.cs"
+  - "FS1/Assets/Content/Homestead/Art/Facility/**"
 ---
 
 # Facility Anchor Convention
@@ -77,6 +78,21 @@ All cell ↔ world conversion goes through `IGridCoordinateService` (scene-scope
 | `MakeFootprintBounds(anchor, size)` | Convert (anchor, w×h) to `BoundsInt` for passability ops |
 | `WorldAabbToCandidateCellBounds(bounds)` | Sprite AABB → candidate cells (samples 4 corners — iso AABB ≠ rect cell range) |
 | `EnumerateCells(bounds)` | Iterate all cells in a `BoundsInt` |
+
+### Sprite Import Settings (.meta)
+
+Every facility sprite under `Content/Homestead/Art/Facility/` MUST use these import settings:
+
+| Setting | Value | Unity .meta key |
+|---------|-------|-----------------|
+| Sprite Mode | Single | `spriteMode: 1` |
+| Pivot | Bottom Center | `alignment: 7` |
+| Sprite Pivot | (0.5, 0) | `spritePivot: {x: 0.5, y: 0}` |
+| Pixels Per Unit | 64 | `spritePixelsToUnits: 64` |
+
+`FacilitySpawner` places `transform.position` at `grid.CellToWorld(anchor)` — the south vertex of the anchor cell. A center pivot (`alignment: 0`, Unity's default) shifts the sprite upward by half its height, causing it to straddle 4 tiles instead of anchoring at the correct cell's bottom vertex.
+
+After importing new facility sprites, verify the `.meta` file. Unity defaults to `alignment: 0` + PPU 100 — both must be overridden to match the project convention.
 
 ## Where this is enforced
 
