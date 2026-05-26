@@ -123,7 +123,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_CoconutTree
+    Image: Icon_Facility_AlmondTree
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
