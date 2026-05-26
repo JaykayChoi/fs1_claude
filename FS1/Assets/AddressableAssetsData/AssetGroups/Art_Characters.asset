@@ -15,6 +15,56 @@ MonoBehaviour:
   m_GroupName: Art_Characters
   m_GUID: c5ff80c72dc90384597c814133dbac72
   m_SerializeEntries:
+  - m_GUID: 09517e11fc1417c4a84172a61b4077d9
+    m_Address: artemisia_gentileschi
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 361c532688a728242b76735075f225e5
+    m_Address: leonardo_da_vinci
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 66bfbe6bf5a26a24ea6b49e3695e08dc
+    m_Address: woman1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 77d51eaca3ca0154b8a1f8a38173425d
+    m_Address: antonie_van_leeuwenhoek
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a6b7b305477e65040b151c39efe51428
+    m_Address: sofonisba_anguissola
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b542e2ef57b692c4fb270d9f7f1e4cee
+    m_Address: malintzin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9a17781dc82f804c95aaf01491e4d64
+    m_Address: maria_sibylla_merian
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c334a5e490993d84f804f58447465fe7
+    m_Address: ahmad_ibn_ibrahim_al_ghazi
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8b7104a0b073e043a2189d5384564da
+    m_Address: cuauhtemoc
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dafc3db930dcff64392198a7ec0d3bbd
+    m_Address: xicohtencatl
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ffa03ba9d5ce99d459b89f0666144e0b
     m_Address: SDNPCAnim_Mari
     m_ReadOnly: 0

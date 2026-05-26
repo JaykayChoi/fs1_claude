@@ -1085,6 +1085,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bf1145738bc154a4b94a574553a2f6a1
+    m_Address: Icon_Facility_AlmondTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bf44e748fa6ff92448db8eeb865fb5e8
     m_Address: Icon_Facility_Deco_SnowyAdvancedRoundTable
     m_ReadOnly: 0
