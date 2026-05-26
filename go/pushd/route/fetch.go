@@ -32,18 +32,7 @@ func handleFetch(c *gin.Context) {
 
 	zapper.Debug("fetch recv", "ReqTime", packet.ReqTime)
 
-	zapper.Info("[DBG-MAIL-7] handleFetch: waiting for messages",
-		"UserId", int(s.UserId()), "SessionId", s.Id())
-
 	messages := s.GetMessages(c)
-
-	// Log each message category for debugging.
-	for i, msg := range messages {
-		zapper.Info("[DBG-MAIL-7] handleFetch: message received",
-			"Idx", i, "Category", msg.Category.String(),
-			"SubType", msg.SubType, "Payload", msg.Payload,
-			"UserId", int(s.UserId()))
-	}
 
 	out := &p2c.FFetch{
 		ReqTime: packet.ReqTime,

@@ -329,13 +329,8 @@ func NotifyNewMail(userId cms.FUserId, mailCount int) {
 	if mailCount <= 0 {
 		return
 	}
-	zapper.Info("[DBG-MAIL-1] NotifyNewMail: publishing game event",
-		"UserId", int(userId), "MailCount", mailCount)
 	if err := notifier.SendNewMailNotification(userId, int32(mailCount)); err != nil {
-		zapper.Warn("[DBG-MAIL-1] NotifyNewMail FAILED",
-			"UserId", int(userId), "MailCount", mailCount, "Error", err)
-	} else {
-		zapper.Info("[DBG-MAIL-1] NotifyNewMail OK — published to Redis",
-			"UserId", int(userId), "MailCount", mailCount)
+		zapper.Warn("NotifyNewMail failed",
+			"UserId", userId, "MailCount", mailCount, "Error", err)
 	}
 }
