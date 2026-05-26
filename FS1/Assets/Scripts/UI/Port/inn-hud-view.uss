@@ -179,34 +179,28 @@
     position: relative;
 }
 
-/* Per-character base gradient → flat mid-tone fill (USS limitation). */
-.inn-hud__portrait--elena { background-color: rgb(11, 44, 58); }
-.inn-hud__portrait--leo   { background-color: rgb(28, 17, 54); }
-.inn-hud__portrait--isa   { background-color: rgb(44, 28, 8); }
+/* All cards share a single dark background that blends with the portrait
+   images' black edges. Per-character tints removed — uniform tone keeps
+   the randomly-assigned crew portraits visually consistent. */
+.inn-hud__portrait--elena { background-color: rgb(20, 16, 12); }
+.inn-hud__portrait--leo   { background-color: rgb(20, 16, 12); }
+.inn-hud__portrait--isa   { background-color: rgb(20, 16, 12); }
 
-/* Silhouette placeholder — inn.html drew per-character SVG figures.
-   Substituted with a centered solid block; swap to a real portrait Texture2D
-   via style.backgroundImage when art lands. */
+/* Portrait figure — crew portrait image assigned at runtime via
+   style.backgroundImage in InnHudView.AssignRandomPortraitsAsync.
+   Square (340×340) to match the 1:1 source textures without cropping.
+   scale-to-fit ensures the full portrait is visible. */
 .inn-hud__portrait-figure {
     position: absolute;
     bottom: 12px;
     left: 50%;
-    width: 240px;
-    height: 300px;
-    margin-left: -120px;
+    width: 340px;
+    height: 340px;
+    margin-left: -170px;
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-left-width: 1px;
-    border-top-color: rgba(255, 255, 255, 0.04);
-    border-right-color: rgba(255, 255, 255, 0.04);
-    border-left-color: rgba(255, 255, 255, 0.04);
+    -unity-background-scale-mode: scale-to-fit;
 }
-
-.inn-hud__portrait-figure--elena { background-color: rgba(255, 255, 255, 0.12); }
-.inn-hud__portrait-figure--leo   { background-color: rgba(255, 255, 255, 0.11); }
-.inn-hud__portrait-figure--isa   { background-color: rgba(255, 255, 255, 0.14); }
 
 /* ─────────────────── Card body ─────────────────── */
 .inn-hud__cbody {

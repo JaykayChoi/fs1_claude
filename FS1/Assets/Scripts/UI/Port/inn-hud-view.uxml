@@ -25,7 +25,7 @@
                      Substituted with a solid teal-toned block; real art is a
                      follow-up task. -->
                 <ui:VisualElement class="inn-hud__portrait inn-hud__portrait--elena" picking-mode="Ignore">
-                    <ui:VisualElement class="inn-hud__portrait-figure inn-hud__portrait-figure--elena" picking-mode="Ignore" />
+                    <ui:VisualElement name="inn-hud__portrait-figure--elena" class="inn-hud__portrait-figure" picking-mode="Ignore" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="inn-hud__cbody">
@@ -72,7 +72,7 @@
                 <ui:Label class="inn-hud__rarity inn-hud__rarity--epic" text="EPIC" />
 
                 <ui:VisualElement class="inn-hud__portrait inn-hud__portrait--leo" picking-mode="Ignore">
-                    <ui:VisualElement class="inn-hud__portrait-figure inn-hud__portrait-figure--leo" picking-mode="Ignore" />
+                    <ui:VisualElement name="inn-hud__portrait-figure--leo" class="inn-hud__portrait-figure" picking-mode="Ignore" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="inn-hud__cbody">
@@ -119,7 +119,7 @@
                 <ui:Label class="inn-hud__rarity inn-hud__rarity--legend" text="LEGENDARY" />
 
                 <ui:VisualElement class="inn-hud__portrait inn-hud__portrait--isa" picking-mode="Ignore">
-                    <ui:VisualElement class="inn-hud__portrait-figure inn-hud__portrait-figure--isa" picking-mode="Ignore" />
+                    <ui:VisualElement name="inn-hud__portrait-figure--isa" class="inn-hud__portrait-figure" picking-mode="Ignore" />
                 </ui:VisualElement>
 
                 <ui:VisualElement class="inn-hud__cbody">
