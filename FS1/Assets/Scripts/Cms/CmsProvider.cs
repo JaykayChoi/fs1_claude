@@ -59,12 +59,6 @@ namespace FS1.Cms
         public bool ContainsFacility(FacilityNo id);
         public bool ContainsFacility(int id);
 
-        public CmsGoodsRow GetGoods(GoodsNo id);
-        public CmsGoodsRow GetGoods(int id);
-        public IEnumerable<CmsGoodsRow> GetAllGoodsRows();
-        public bool ContainsGoods(GoodsNo id);
-        public bool ContainsGoods(int id);
-
         public CmsItemRow GetItem(ItemNo id);
         public CmsItemRow GetItem(int id);
         public IEnumerable<CmsItemRow> GetAllItemRows();
@@ -88,6 +82,12 @@ namespace FS1.Cms
         public IEnumerable<CmsPortRow> GetAllPortRows();
         public bool ContainsPort(PortNo id);
         public bool ContainsPort(int id);
+
+        public CmsProductionRow GetProduction(ProductionNo id);
+        public CmsProductionRow GetProduction(int id);
+        public IEnumerable<CmsProductionRow> GetAllProductionRows();
+        public bool ContainsProduction(ProductionNo id);
+        public bool ContainsProduction(int id);
 
         public CmsRegionRow GetRegion(RegionNo id);
         public CmsRegionRow GetRegion(int id);
@@ -299,31 +299,6 @@ namespace FS1.Cms
             return CmsManager.ContainsFacility(id);
         }
 
-        public CmsGoodsRow GetGoods(GoodsNo id)
-        {
-            return CmsManager.GetGoods(id);
-        }
-
-        public CmsGoodsRow GetGoods(int id)
-        {
-            return CmsManager.GetGoods(id);
-        }
-
-        public IEnumerable<CmsGoodsRow> GetAllGoodsRows()
-        {
-            return CmsManager.GetAllGoodsRows();
-        }
-
-        public bool ContainsGoods(GoodsNo id)
-        {
-            return CmsManager.ContainsGoods(id.Value);
-        }
-
-        public bool ContainsGoods(int id)
-        {
-            return CmsManager.ContainsGoods(id);
-        }
-
         public CmsItemRow GetItem(ItemNo id)
         {
             return CmsManager.GetItem(id);
@@ -422,6 +397,31 @@ namespace FS1.Cms
         public bool ContainsPort(int id)
         {
             return CmsManager.ContainsPort(id);
+        }
+
+        public CmsProductionRow GetProduction(ProductionNo id)
+        {
+            return CmsManager.GetProduction(id);
+        }
+
+        public CmsProductionRow GetProduction(int id)
+        {
+            return CmsManager.GetProduction(id);
+        }
+
+        public IEnumerable<CmsProductionRow> GetAllProductionRows()
+        {
+            return CmsManager.GetAllProductionRows();
+        }
+
+        public bool ContainsProduction(ProductionNo id)
+        {
+            return CmsManager.ContainsProduction(id.Value);
+        }
+
+        public bool ContainsProduction(int id)
+        {
+            return CmsManager.ContainsProduction(id);
         }
 
         public CmsRegionRow GetRegion(RegionNo id)

@@ -319,8 +319,6 @@ protocols:
         type: bool
       - name: title
         type: string
-      - name: title_format_value
-        type: int32
       - name: body
         type: string
       - name: body_format_value

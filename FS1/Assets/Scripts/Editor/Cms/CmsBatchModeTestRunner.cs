@@ -214,29 +214,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 10. Check GoodsTable
-                Debug.Log("10. Checking GoodsTable...");
-                var goodsTable = CmsManager.GetGoodsTable();
-                if (goodsTable == null)
-                {
-                    Debug.LogError("✗ GoodsTable is null");
-                    EditorApplication.Exit(1);
-                    return;
-                }
-                
-                var goodsRows = CmsManager.GetAllGoodsRows().ToList();
-                Debug.Log("   ✓ GoodsTable loaded: " + goodsRows.Count + " rows");
-                
-                if (goodsRows.Count == 0)
-                {
-                    Debug.LogError("✗ GoodsTable is empty - CSV parsing or serialization failed");
-                    EditorApplication.Exit(1);
-                    return;
-                }
-                
-                
-                // 11. Check ItemTable
-                Debug.Log("11. Checking ItemTable...");
+                // 10. Check ItemTable
+                Debug.Log("10. Checking ItemTable...");
                 var itemTable = CmsManager.GetItemTable();
                 if (itemTable == null)
                 {
@@ -256,8 +235,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 12. Check ItemBoxTable
-                Debug.Log("12. Checking ItemBoxTable...");
+                // 11. Check ItemBoxTable
+                Debug.Log("11. Checking ItemBoxTable...");
                 var itemBoxTable = CmsManager.GetItemBoxTable();
                 if (itemBoxTable == null)
                 {
@@ -277,8 +256,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 13. Check MailTable
-                Debug.Log("13. Checking MailTable...");
+                // 12. Check MailTable
+                Debug.Log("12. Checking MailTable...");
                 var mailTable = CmsManager.GetMailTable();
                 if (mailTable == null)
                 {
@@ -298,8 +277,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 14. Check PortTable
-                Debug.Log("14. Checking PortTable...");
+                // 13. Check PortTable
+                Debug.Log("13. Checking PortTable...");
                 var portTable = CmsManager.GetPortTable();
                 if (portTable == null)
                 {
@@ -314,6 +293,27 @@ namespace FS1.Editor.Cms
                 if (portRows.Count == 0)
                 {
                     Debug.LogError("✗ PortTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 14. Check ProductionTable
+                Debug.Log("14. Checking ProductionTable...");
+                var productionTable = CmsManager.GetProductionTable();
+                if (productionTable == null)
+                {
+                    Debug.LogError("✗ ProductionTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var productionRows = CmsManager.GetAllProductionRows().ToList();
+                Debug.Log("   ✓ ProductionTable loaded: " + productionRows.Count + " rows");
+                
+                if (productionRows.Count == 0)
+                {
+                    Debug.LogError("✗ ProductionTable is empty - CSV parsing or serialization failed");
                     EditorApplication.Exit(1);
                     return;
                 }
@@ -537,37 +537,9 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
                 Debug.Log("   ✓ Facility 1 found");
-                
-                
-                var goods1 = CmsManager.GetGoods(1); // Using ID 1 as sample
-                if (goods1 == null)
-                {
-                    Debug.LogError("✗ Goods 1 not found");
-                    EditorApplication.Exit(1);
-                    return;
-                }
-                // Try to find a name field
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                Debug.Log("   ✓ Goods 1 found");
                 
                 
                 var item1 = CmsManager.GetItem(1); // Using ID 1 as sample
@@ -585,8 +557,6 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("   ✓ Item 1: " + item1.Name);
-                
-                
                 
                 
                 
@@ -699,6 +669,34 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                var production1 = CmsManager.GetProduction(1); // Using ID 1 as sample
+                if (production1 == null)
+                {
+                    Debug.LogError("✗ Production 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Production 1 found");
+                
+                
                 var region1 = CmsManager.GetRegion(1); // Using ID 1 as sample
                 if (region1 == null)
                 {
@@ -751,9 +749,6 @@ namespace FS1.Editor.Cms
                 Debug.Log("✓ FacilityTable rows: " + CmsManager.GetAllFacilityRows().Count());
                 Debug.Log("✓ Facility assets loaded from: Scripts/Cms/Tables/CmsFacilityTable.asset");
                 
-                Debug.Log("✓ GoodsTable rows: " + CmsManager.GetAllGoodsRows().Count());
-                Debug.Log("✓ Goods assets loaded from: Scripts/Cms/Tables/CmsGoodsTable.asset");
-                
                 Debug.Log("✓ ItemTable rows: " + CmsManager.GetAllItemRows().Count());
                 Debug.Log("✓ Item assets loaded from: Scripts/Cms/Tables/CmsItemTable.asset");
                 
@@ -765,6 +760,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ PortTable rows: " + CmsManager.GetAllPortRows().Count());
                 Debug.Log("✓ Port assets loaded from: Scripts/Cms/Tables/CmsPortTable.asset");
+                
+                Debug.Log("✓ ProductionTable rows: " + CmsManager.GetAllProductionRows().Count());
+                Debug.Log("✓ Production assets loaded from: Scripts/Cms/Tables/CmsProductionTable.asset");
                 
                 Debug.Log("✓ RegionTable rows: " + CmsManager.GetAllRegionRows().Count());
                 Debug.Log("✓ Region assets loaded from: Scripts/Cms/Tables/CmsRegionTable.asset");

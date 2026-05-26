@@ -394,54 +394,6 @@ namespace FS1.Cms
     }
     
     
-    public struct GoodsNo : IEquatable<GoodsNo>
-    {
-        public int Value { get; }
-        
-        public GoodsNo(int value)
-        {
-            Value = value;
-        }
-        
-        public static implicit operator int(GoodsNo id) => id.Value;
-        public static implicit operator GoodsNo(int value) => new GoodsNo(value);
-
-        public static GoodsNo Invalid => new GoodsNo(0);
-        public bool IsValid => Value != 0;
-
-        public bool Equals(GoodsNo other)
-        {
-            return Value == other.Value;
-        }
-        
-        public override bool Equals(object obj)
-        {
-            return obj is GoodsNo other && Equals(other);
-        }
-        
-        public override int GetHashCode()
-        {
-            return Value.GetHashCode();
-        }
-        
-        public override string ToString()
-        {
-            return Value.ToString();
-        }
-        
-        public static bool operator ==(GoodsNo left, GoodsNo right)
-        {
-            return left.Equals(right);
-        }
-        
-        public static bool operator !=(GoodsNo left, GoodsNo right)
-        {
-            return !left.Equals(right);
-        }
-        
-    }
-    
-    
     public struct ItemNo : IEquatable<ItemNo>
     {
         public int Value { get; }
@@ -627,6 +579,54 @@ namespace FS1.Cms
         }
         
         public static bool operator !=(PortNo left, PortNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
+    public struct ProductionNo : IEquatable<ProductionNo>
+    {
+        public int Value { get; }
+        
+        public ProductionNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(ProductionNo id) => id.Value;
+        public static implicit operator ProductionNo(int value) => new ProductionNo(value);
+
+        public static ProductionNo Invalid => new ProductionNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(ProductionNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is ProductionNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(ProductionNo left, ProductionNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(ProductionNo left, ProductionNo right)
         {
             return !left.Equals(right);
         }

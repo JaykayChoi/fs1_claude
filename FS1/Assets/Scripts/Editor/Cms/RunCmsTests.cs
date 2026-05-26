@@ -36,8 +36,6 @@ namespace FS1.Editor.Cms
         
         TestFacilityDataAccess();
         
-        TestGoodsDataAccess();
-        
         TestItemDataAccess();
         
         TestItemBoxDataAccess();
@@ -45,6 +43,8 @@ namespace FS1.Editor.Cms
         TestMailDataAccess();
         
         TestPortDataAccess();
+        
+        TestProductionDataAccess();
         
         TestRegionDataAccess();
         
@@ -425,6 +425,8 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
                 Debug.Log("✓ GetFacility(1) 성공: ID 1");
                 
             }
@@ -441,58 +443,6 @@ namespace FS1.Editor.Cms
         catch (System.Exception e)
         {
             Debug.LogError("✗ Facility 데이터 접근 실패: " + e.Message);
-        }
-    }
-    
-    static void TestGoodsDataAccess()
-    {
-        Debug.Log("\n[테스트 15] Goods 데이터 접근");
-        
-        CmsManager.Initialize();
-        
-        try
-        {
-            var allGoodsRows = CmsManager.GetAllGoodsRows();
-            Debug.Log("✓ GetAllGoodsRows() 성공: " + allGoodsRows.Count() + " 개 항목");
-            
-            var goods = CmsManager.GetGoods(1);
-            if (goods != null)
-            {
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                
-                Debug.Log("✓ GetGoods(1) 성공: ID 1");
-                
-            }
-            else
-            {
-                Debug.Log("⚠ GetGoods(1) 반환값 null (데이터 없음)");
-            }
-            
-            var goodsTable = CmsManager.GetGoodsTable();
-            Debug.Log("✓ GetGoodsTable() 성공: " + (goodsTable != null));
-            
-            CmsManager.Clear();
-        }
-        catch (System.Exception e)
-        {
-            Debug.LogError("✗ Goods 데이터 접근 실패: " + e.Message);
         }
     }
     
@@ -517,8 +467,6 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("✓ GetItem(1) 성공: " + item.Name);
-                
-                
                 
                 
                 
@@ -713,6 +661,56 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestProductionDataAccess()
+    {
+        Debug.Log("\n[테스트 15] Production 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allProductionRows = CmsManager.GetAllProductionRows();
+            Debug.Log("✓ GetAllProductionRows() 성공: " + allProductionRows.Count() + " 개 항목");
+            
+            var production = CmsManager.GetProduction(1);
+            if (production != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetProduction(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetProduction(1) 반환값 null (데이터 없음)");
+            }
+            
+            var productionTable = CmsManager.GetProductionTable();
+            Debug.Log("✓ GetProductionTable() 성공: " + (productionTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ Production 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestRegionDataAccess()
     {
         Debug.Log("\n[테스트 15] Region 데이터 접근");
@@ -794,10 +792,6 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetFacilityTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.FacilityTable - 올바른 속성 이름");
         
-        Debug.Log("✓ CmsManager.GetAllGoodsRows() - 올바른 메서드 이름");
-        Debug.Log("✓ CmsManager.GetGoodsTable() - 올바른 메서드 이름");
-        Debug.Log("✓ CmsManager.GoodsTable - 올바른 속성 이름");
-        
         Debug.Log("✓ CmsManager.GetAllItemRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetItemTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.ItemTable - 올바른 속성 이름");
@@ -813,6 +807,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetAllPortRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetPortTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.PortTable - 올바른 속성 이름");
+        
+        Debug.Log("✓ CmsManager.GetAllProductionRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetProductionTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.ProductionTable - 올바른 속성 이름");
         
         Debug.Log("✓ CmsManager.GetAllRegionRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetRegionTable() - 올바른 메서드 이름");
@@ -837,8 +835,6 @@ namespace FS1.Editor.Cms
         
         Debug.Log("   - GetAllFacilitys() → GetAllFacilityRows()");
         
-        Debug.Log("   - GetAllGoodss() → GetAllGoodsRows()");
-        
         Debug.Log("   - GetAllItems() → GetAllItemRows()");
         
         Debug.Log("   - GetAllItemBoxs() → GetAllItemBoxRows()");
@@ -846,6 +842,8 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllMails() → GetAllMailRows()");
         
         Debug.Log("   - GetAllPorts() → GetAllPortRows()");
+        
+        Debug.Log("   - GetAllProductions() → GetAllProductionRows()");
         
         Debug.Log("   - GetAllRegions() → GetAllRegionRows()");
         

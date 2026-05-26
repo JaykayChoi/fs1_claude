@@ -174,25 +174,6 @@ namespace FS1.Editor.Cms
             Debug.Log("   Full path: " + facilityFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(facilityFullPath));
             
-            // Test GoodsTable loading
-            Debug.Log("\n1. Testing CmsGoodsTable loading...");
-            
-            // Test 1: Try loading with Resources.Load
-            Debug.Log("   Testing Resources.Load...");
-            var goodsTableResource = Resources.Load<CmsGoodsTable>("Cms/CmsGoodsTable");
-            Debug.Log("   Resources.Load result: " + (goodsTableResource == null ? "NULL" : "SUCCESS"));
-            
-            // Test 2: Try loading with AssetDatabase
-            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
-            var goodsTableAsset = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>("Assets/Scripts/Cms/Tables/CmsGoodsTable.asset");
-            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (goodsTableAsset == null ? "NULL" : "SUCCESS"));
-            
-            // Test 3: Check if file exists
-            Debug.Log("   Checking file existence...");
-            var goodsFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsGoodsTable.asset");
-            Debug.Log("   Full path: " + goodsFullPath);
-            Debug.Log("   File exists: " + System.IO.File.Exists(goodsFullPath));
-            
             // Test ItemTable loading
             Debug.Log("\n1. Testing CmsItemTable loading...");
             
@@ -268,6 +249,25 @@ namespace FS1.Editor.Cms
             var portFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsPortTable.asset");
             Debug.Log("   Full path: " + portFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(portFullPath));
+            
+            // Test ProductionTable loading
+            Debug.Log("\n1. Testing CmsProductionTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var productionTableResource = Resources.Load<CmsProductionTable>("Cms/CmsProductionTable");
+            Debug.Log("   Resources.Load result: " + (productionTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var productionTableAsset = AssetDatabase.LoadAssetAtPath<CmsProductionTable>("Assets/Scripts/Cms/Tables/CmsProductionTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (productionTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var productionFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsProductionTable.asset");
+            Debug.Log("   Full path: " + productionFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(productionFullPath));
             
             // Test RegionTable loading
             Debug.Log("\n1. Testing CmsRegionTable loading...");
@@ -405,19 +405,6 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
-            var goodsTestPaths = new[] {
-                "Cms/CmsGoodsTable",
-                "Cms/GoodsTable",
-                "CmsGoodsTable",
-                "GoodsTable"
-            };
-            
-            foreach (var path in goodsTestPaths)
-            {
-                var testResource = Resources.Load<CmsGoodsTable>(path);
-                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
-            }
-            
             var itemTestPaths = new[] {
                 "Cms/CmsItemTable",
                 "Cms/ItemTable",
@@ -467,6 +454,19 @@ namespace FS1.Editor.Cms
             foreach (var path in portTestPaths)
             {
                 var testResource = Resources.Load<CmsPortTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
+            var productionTestPaths = new[] {
+                "Cms/CmsProductionTable",
+                "Cms/ProductionTable",
+                "CmsProductionTable",
+                "ProductionTable"
+            };
+            
+            foreach (var path in productionTestPaths)
+            {
+                var testResource = Resources.Load<CmsProductionTable>(path);
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
@@ -547,7 +547,7 @@ namespace FS1.Editor.Cms
             
             
             
-            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || portTableResource != null || regionTableResource != null)
+            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || enumTextTableResource != null || facilityTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

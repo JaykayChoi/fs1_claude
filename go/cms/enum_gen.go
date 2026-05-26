@@ -542,15 +542,17 @@ const (
 	ConstructCategoryPrimarySite   EConstructCategory = 1
 	ConstructCategorySecondarySite EConstructCategory = 2
 	ConstructCategoryTertiarySite  EConstructCategory = 3
-	ConstructCategoryDecoration    EConstructCategory = 4
+	ConstructCategoryMine          EConstructCategory = 4
+	ConstructCategoryDecoration    EConstructCategory = 5
 )
-const ConstructCategoryMax EConstructCategory = 5
+const ConstructCategoryMax EConstructCategory = 6
 
 var gConstructCategoryValues = map[string]EConstructCategory{
 	"None":          ConstructCategoryNone,
 	"PrimarySite":   ConstructCategoryPrimarySite,
 	"SecondarySite": ConstructCategorySecondarySite,
 	"TertiarySite":  ConstructCategoryTertiarySite,
+	"Mine":          ConstructCategoryMine,
 	"Decoration":    ConstructCategoryDecoration,
 }
 
@@ -559,6 +561,7 @@ var gConstructCategoryNames = map[EConstructCategory]string{
 	ConstructCategoryPrimarySite:   "PrimarySite",
 	ConstructCategorySecondarySite: "SecondarySite",
 	ConstructCategoryTertiarySite:  "TertiarySite",
+	ConstructCategoryMine:          "Mine",
 	ConstructCategoryDecoration:    "Decoration",
 }
 

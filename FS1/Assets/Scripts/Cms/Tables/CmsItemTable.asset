@@ -39,6 +39,19 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
+  - No: 3
+    NameSource: "\uACBD\uD5D8\uCE58"
+    ItemType: 7
+    InventoryCategory: 0
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
   - No: 1000
     NameSource: "\uC9D11"
     ItemType: 2
@@ -52,1261 +65,3627 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 1009
+  - No: 1100
     NameSource: "\uBC2D"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Cropland
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 1010
+  - No: 1101
+    NameSource: "\uCF54\uCF54\uB11B\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_CoconutTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1102
+    NameSource: "\uCE74\uCE74\uC624\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_CacaoTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1104
+    NameSource: "\uC62C\uB9AC\uBE0C\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_OliveTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1106
+    NameSource: "\uC544\uBAAC\uB4DC\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_CoconutTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1110
+    NameSource: "\uBF55\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_MulBerryTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1111
+    NameSource: "\uB2ED \uCD95\uC0AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_ChickenPen
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1113
+    NameSource: "\uC591 \uCD95\uC0AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_SheepPen
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1114
+    NameSource: "\uC18C \uCD95\uC0AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_CowPen
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1115
+    NameSource: "\uC591\uBD09\uC7A5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_HivePen
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1116
+    NameSource: "\uB204\uC5D0 \uCD95\uC0AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_SilkwormPen
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1117
+    NameSource: "\uAD6C\uB9AC \uAD11\uC0B0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_CopperMine
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1119
+    NameSource: "\uC8FC\uC11D \uAD11\uC0B0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_TinMine
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1122
     NameSource: "\uC81C\uBD84\uC18C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_MillingFactory
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 1011
-    NameSource: "\uC81C\uBE75\uC18C"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 1012
+  - No: 1125
     NameSource: "\uC81C\uB828\uC18C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_SmeltingFactory
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 1013
-    NameSource: "\uB300\uC7A5\uAC04"
+  - No: 1126
+    NameSource: "\uC815\uC81C\uC18C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_RenderingFactory
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 1999
-    NameSource: "\uAD6C\uC0C1\uB098\uBB34"
+  - No: 1128
+    NameSource: "\uC9C1\uC870\uC18C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_TextileFactory
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2000
-    NameSource: "\uACE0\uAE09 \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+  - No: 1132
+    NameSource: "\uC720\uC81C\uD488 \uACF5\uBC29"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_DairyFactory
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2001
-    NameSource: "\uACE0\uAE09 \uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
+  - No: 1133
+    NameSource: "\uC591\uCD08 \uACF5\uBC29"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_CandleFactory
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2002
-    NameSource: "\uACE0\uAE09 \uACA8\uC6B8 \uC591\uCD08"
+  - No: 1134
+    NameSource: "\uC138\uACF5\uC18C"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_MetalcraftsFactory
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2003
+  - No: 1137
+    NameSource: "\uC81C\uACFC\uC18C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_SnackFactory
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1138
+    NameSource: "\uC720\uB9AC\uACF5\uBC29"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_GlasscraftsFactory
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1400
     NameSource: "\uC544\uB124\uBAA8\uB124"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_Anemone
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2004
-    NameSource: "\uD070 \uACE0\uBAA9\uAE30\uB465"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2005
-    NameSource: "\uD070 \uBC14\uC704"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2006
-    NameSource: "\uD070 \uB3C8\uB098\uBB34\uD480"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2007
-    NameSource: "\uD65C\uC5FD\uC218"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2008
-    NameSource: "\uAC08\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2009
-    NameSource: "\uC57C\uC0DD \uC218\uD480"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2010
-    NameSource: "\uBC9A\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2011
-    NameSource: "\uBC24\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2012
-    NameSource: "\uCD08\uCF54 \uBC84\uC12F"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2013
-    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uC591\uB9D0"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2014
-    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2015
-    NameSource: "\uAD6D\uD654 \uD654\uB2E8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2016
-    NameSource: "\uC0C9\uCC44\uC11D"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2017
-    NameSource: "\uC19C\uC0AC\uD0D5 \uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2018
-    NameSource: "\uB208 \uC313\uC778 \uC54C\uAD11\uB300\uBC84\uC12F"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2019
-    NameSource: "\uAE08\uB0AD\uD654"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2020
-    NameSource: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uD654\uB2E8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2021
-    NameSource: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uB798\uBE57"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2022
-    NameSource: "\uAE08\uD638 \uC120\uC778\uC7A5"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2023
-    NameSource: "\uAC15\uC544\uC9C0\uD480"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2024
-    NameSource: "\uC815\uC6D0\uC218"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2025
-    NameSource: "\uC740\uD589\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2026
-    NameSource: "\uC5BC\uC74C \uB09A\uC2DC"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2027
-    NameSource: "\uB77C\uC77C\uB77D"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2028
-    NameSource: "\uB9C9\uB300\uC0AC\uD0D5 \uAF43"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2029
-    NameSource: "\uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2030
-    NameSource: "\uC678\uB85C\uC6B4 \uB8E8\uB3CC\uD504 \uB208\uC370\uB9E4"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2031
-    NameSource: "\uC124\uB0A0 \uC120\uBB3C\uC138\uD2B8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2032
-    NameSource: "\uC124\uB0A0 \uBCF5\uC138\uD2B8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2033
-    NameSource: "\uC790\uBAA9\uB828"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2034
-    NameSource: "\uB2E8\uD48D\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2035
-    NameSource: "\uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2036
-    NameSource: "\uC774\uB07C\uC11D"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2037
-    NameSource: "\uC0B0\uC218\uACBD\uC11D"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2038
-    NameSource: "\uC0AC\uCCA0\uC465"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2039
-    NameSource: "\uC218\uC120\uD654"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2040
-    NameSource: "\uB110\uB6F0\uAE30\uC591"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2041
-    NameSource: "\uC2E0\uB144 \uD658\uC601 \uD48D\uC120"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2042
-    NameSource: "\uB5A1\uAC08\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2043
-    NameSource: "\uC8FC\uD669\uC0C9 \uBC84\uC12F"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2044
-    NameSource: "\uACF5\uC791 \uC120\uC778\uC7A5"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2045
-    NameSource: "\uC57C\uC790\uC218"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2046
-    NameSource: "\uD32C\uC9C0 \uD654\uBD84"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2047
-    NameSource: "\uBB34\uB2AC\uC11D"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2048
-    NameSource: "\uC624\uB3D9\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2049
-    NameSource: "\uBCF5\uC22D\uC544\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2050
-    NameSource: "\uBD84\uD64D\uBC9A\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2051
+  - No: 1401
     NameSource: "\uD551\uD06C \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_PinkChristmasTree
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2052
-    NameSource: "\uD504\uB9AC\uBBAC\uB7EC"
+  - No: 1402
+    NameSource: "\uACE0\uAE09 \uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_AdvancedLollipopTree
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2053
-    NameSource: "\uBD89\uC740\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
+  - No: 1403
+    NameSource: "\uCEE4\uB2E4\uB780 \uCE74\uB124\uC774\uC158 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_BigCarnationGarden
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2054
-    NameSource: "\uB5A1\uAD6D \uAC00\uB9C8\uC1A5"
+  - No: 1404
+    NameSource: "\uCE74\uB124\uC774\uC158 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_CarnationGarden
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2055
-    NameSource: "\uC0B0\uD0C0\uAC00 \uB2E4\uB140\uAC04 \uC591\uB9D0"
+  - No: 1405
+    NameSource: "\uC7A5\uBBF8 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_RoseGarden
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2056
-    NameSource: "\uBB18\uBAA9"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2057
-    NameSource: "\uD5C8\uC218\uC544\uBE44"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2058
-    NameSource: "\uBC29\uD328\uC5F0"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2059
-    NameSource: "\uC791\uACE0 \uC5B4\uB450\uC6B4 \uBC14\uC704"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2060
-    NameSource: "\uC791\uC740 \uC774\uAE00\uB8E8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2061
-    NameSource: "\uC791\uC740 \uC6B0\uCCB4\uD1B5"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2062
-    NameSource: "\uC791\uACE0 \uBC1D\uC740 \uBC14\uC704"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2063
-    NameSource: "\uC791\uC740 \uBC84\uC12F"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2064
-    NameSource: "\uC791\uC740 \uACE0\uBAA9\uAE30\uB465"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2065
-    NameSource: "\uC5B4\uB9B0 \uAC08\uB300"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2066
-    NameSource: "\uC791\uC740 \uB3C8\uB098\uBB34\uD480"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2067
-    NameSource: "\uC2A4\uB178\uC6B0 \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2068
-    NameSource: "\uB300\uBA38\uB9AC \uB208\uC0AC\uB78C"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2069
-    NameSource: "\uB208\uC0AC\uB78C \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2070
-    NameSource: "\uB208\uC0AC\uB78C \uAC00\uC871"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2071
-    NameSource: "\uB208\uC0AC\uB78C \uC5EC"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2072
-    NameSource: "\uB208\uC0AC\uB78C \uB0A8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2073
-    NameSource: "\uBC00\uC9DA\uBAA8\uC790 \uB208\uC0AC\uB78C"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2074
-    NameSource: "\uB208 \uC313\uC778 \uC804\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2075
-    NameSource: "\uB208 \uC313\uC778 \uACE0\uAE09 \uC6D0\uD615 \uD0C1\uC790"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2076
-    NameSource: "\uB208 \uC313\uC778 \uB3D9\uBC31\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2077
+  - No: 1406
     NameSource: "\uB208 \uC313\uC778 \uAD11\uB300\uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_SnowyFlyAgaric
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2078
-    NameSource: "\uB208 \uC313\uC778 \uD5A5\uB098\uBB34"
+  - No: 1407
+    NameSource: "\uBBFC\uB4E4\uB808 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_DandelionGraden
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2079
-    NameSource: "\uB208 \uC313\uC778 \uC6D0\uD615 \uD0C1\uC790"
+  - No: 1408
+    NameSource: "\uC218\uC120\uD654"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_Narcissus
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2080
-    NameSource: "\uB208 \uC313\uC778 \uC791\uC740 \uD5A5\uB098\uBB34"
+  - No: 1409
+    NameSource: "\uD32C\uC9C0 \uD654\uBD84"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_PansyFlowerPot
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2081
-    NameSource: "\uC0AC\uCCA0\uB098\uBB34"
+  - No: 1410
+    NameSource: "\uAC1C\uB098\uB9AC \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_ForsythiaKoreana
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2082
-    NameSource: "\uD574\uBC14\uB77C\uAE30"
+  - No: 1411
+    NameSource: "\uC720\uCC44\uAF43 \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_RapeFlower
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2083
-    NameSource: "\uD638\uB450\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2084
-    NameSource: "\uC57C\uC0DD\uD654 \uD654\uB2E8"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2085
-    NameSource: "\uBC84\uB4DC\uB098\uBB34"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2086
-    NameSource: "\uACA8\uC6B8 \uC591\uCD08"
-    ItemType: 2
-    InventoryCategory: 1
-    ItemGrade: 0
-    MaxAmount: 100000
-    Image: 
-    DescriptionTextSource: 
-    TooltipNameTextSource: 
-    TooltipDescriptionTextSource: 
-    ItemBoxNo: 0
-    Broadcasting: 0
-    BroadcastingTextSource: 
-  - No: 2087
+  - No: 1412
     NameSource: "\uACA8\uC6B8 \uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_WinterMetasequoiaTree
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2088
+  - No: 1413
+    NameSource: "\uACE0\uAE09 \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_AdvancedChristmasTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1414
+    NameSource: "\uB208 \uC313\uC778 \uC804\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyAbiesholophyllaTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1415
+    NameSource: "\uB77C\uC77C\uB77D"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Lilac
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1416
+    NameSource: "\uBCF5\uC22D\uC544\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PeachTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1417
+    NameSource: "\uBD84\uD64D\uBC9A\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PinkCherryBlossom
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1418
+    NameSource: "\uC624\uB3D9\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PaulowniaTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1419
+    NameSource: "\uD504\uB9AC\uBBAC\uB7EC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Primula
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1420
+    NameSource: "\uD574\uBC14\uB77C\uAE30"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SunFlower
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1421
+    NameSource: "\uD654\uC774\uD2B8 \uCD08\uCF54\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteChocoTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1422
+    NameSource: "\uC57C\uC0DD \uC218\uD480"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Bush
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1423
+    NameSource: "\uD070 \uB3C8\uB098\uBB34\uD480"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BigTobiraGrass
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1424
+    NameSource: "\uC791\uC740 \uB3C8\uB098\uBB34\uD480"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallTobiraGrass
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1425
+    NameSource: "\uAC15\uC544\uC9C0\uD480"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_FoxtailGrass
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1426
+    NameSource: "\uC0AC\uCCA0\uC465"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MugwortGrass
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1427
+    NameSource: "\uC5B4\uB9B0 \uAC08\uB300"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallReedGrass
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1428
+    NameSource: "\uAC08\uB300"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Reed
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1429
+    NameSource: "\uC791\uC740 \uACE0\uBAA9\uAE30\uB465"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallOldTreeColumn
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1430
+    NameSource: "\uD070 \uACE0\uBAA9\uAE30\uB465"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BigOldTreeColumn
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1431
+    NameSource: "\uAE08\uD638 \uC120\uC778\uC7A5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_EchinoCactus
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1432
+    NameSource: "\uACF5\uC791 \uC120\uC778\uC7A5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_OrchidCactus
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1433
+    NameSource: "\uB208 \uC313\uC778 \uC54C\uAD11\uB300\uBC84\uC12F"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_DeathAngel
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1434
+    NameSource: "\uAD6D\uD654 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChrysanthemumGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1435
+    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD2B8\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChristmasTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1436
+    NameSource: "\uBD84\uD64D \uC57C\uC0DD\uD654 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PinkWildFlowerGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1437
+    NameSource: "\uD478\uB978 \uC57C\uC0DD\uD654 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BlueWildFlowerGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1438
+    NameSource: "\uC791\uC740 \uBC84\uC12F"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallMushroom
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1439
+    NameSource: "\uC57C\uC0DD\uD654 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WildFlowerGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1440
+    NameSource: "\uB178\uB780\uC0C9 \uAD6D\uD654 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_YellowChrysanthemumGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1441
     NameSource: "\uB178\uB780\uC0C9 \uBC84\uC12F"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: 
+    Image: Icon_Facility_Deco_YellowMushroom
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2089
+  - No: 1442
+    NameSource: "\uC8FC\uD669\uC0C9 \uBC84\uC12F"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_OrangeMushroom
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1443
+    NameSource: "\uB208 \uC313\uC778 \uB3D9\uBC31\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyCamellia
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1444
+    NameSource: "\uBCF4\uB77C\uC0C9 \uAD6D\uD654 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PurpleChrysanthemumGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1445
     NameSource: "\uB178\uB780\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 1
-    Image: 
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_YellowTulipGarden
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
-  - No: 2090
-    NameSource: "\uAC08\uB300"
+  - No: 1446
+    NameSource: "\uCF54\uC2A4\uBAA8\uC2A4 \uD654\uB2E8 2"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_CosmosGarden2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1447
+    NameSource: "\uBD89\uC740\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_RedTulipGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1448
+    NameSource: "\uB2E4\uC0C9 \uD2A4\uB9BD \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ManyTulipGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1449
+    NameSource: "\uD558\uC580\uC0C9 \uAD6D\uD654 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteChrysanthemumGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1450
+    NameSource: "\uB208 \uC313\uC778 \uC791\uC740 \uD5A5\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowySmallJuniperTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1451
+    NameSource: "\uCD08\uCF54 \uBC84\uC12F"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChocoMushroom
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1452
+    NameSource: "\uD65C\uC5FD\uC218"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BroadleavedTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1453
+    NameSource: "\uB208 \uC313\uC778 \uD5A5\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyJuniperTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1454
+    NameSource: "\uC815\uC6D0\uC218"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_GardenTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1455
+    NameSource: "\uAD6C\uC0C1\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_AbieskoreanaTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1456
+    NameSource: "\uBC9A\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_CherryBlossomsBroadLeavedTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1457
+    NameSource: "\uCF54\uC2A4\uBAA8\uC2A4 \uD654\uB2E8 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_CosmosGarden1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1458
+    NameSource: "\uC57C\uC790\uC218"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PalmTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1459
+    NameSource: "\uBA54\uD0C0\uC138\uCF70\uC774\uC5B4 \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MetasequoiaTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1460
+    NameSource: "\uAC08\uC0C9 \uB2E8\uD48D\uD65C\uC5FD\uC218"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BrownBroadLeavedTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1461
+    NameSource: "\uB2E8\uD48D\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MapleTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1462
+    NameSource: "\uC740\uD589\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_GingkoTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1463
+    NameSource: "\uAE08\uB0AD\uD654"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Dicentra
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1464
+    NameSource: "\uB5A1\uAC08\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Oak
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1465
+    NameSource: "\uBB18\uBAA9"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Sapling
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1466
+    NameSource: "\uBBFC\uB4E4\uB808"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Dandelion
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1467
+    NameSource: "\uB9C9\uB300\uC0AC\uD0D5 \uAF43"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LollipopFlower
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1468
+    NameSource: "\uB9C9\uB300\uC0AC\uD0D5 \uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LollipopTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1469
+    NameSource: "\uBC24\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChestnutTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1470
+    NameSource: "\uBC84\uB4DC\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WillowTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1471
+    NameSource: "\uC0AC\uCCA0\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SpindleTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1472
+    NameSource: "\uC19C\uC0AC\uD0D5 \uB098\uBB34"
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 1
-    Image: 
+    Image: Icon_Facility_Deco_CottonCandyTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1473
+    NameSource: "\uC790\uBAA9\uB828"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_MagnoliaLiliflora
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1474
+    NameSource: "\uC790\uC791\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_BirchTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1475
+    NameSource: "\uCCA0\uCB49 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_AzaleasGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1476
+    NameSource: "\uD32C\uC9C0 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_PansyGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1477
+    NameSource: "\uD638\uB450\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WalnetTree
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1478
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1479
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 2"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1480
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 3"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1481
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 4"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1482
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1483
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 6"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad6
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1484
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 7"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad7
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1485
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad8
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1486
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 9"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad9
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1487
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 10"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad10
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1488
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 11"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad11
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1489
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 12"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad12
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1490
+    NameSource: "\uB208 \uC313\uC778 \uBB3C\uAE38 13"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWaterRoad13
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1491
+    NameSource: "\uB098\uBE44 \uD0C0\uC77C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ButterflyTile
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1492
+    NameSource: "\uAC08\uC0C9 \uD759\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BrownDirtRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1493
+    NameSource: "\uAC80\uC740\uC0C9 \uD759\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BlackDirtRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1494
+    NameSource: "\uD1B5\uB098\uBB34 \uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LogRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1495
+    NameSource: "\uD558\uC580\uC0C9 \uB3CC\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStoneRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1496
+    NameSource: "\uC6D0\uD615 \uB3CC\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_RoundStoneRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1497
+    NameSource: "\uBB3C\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1498
+    NameSource: "\uBB3C\uAE38 2"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1499
+    NameSource: "\uBB3C\uAE38 3"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1500
+    NameSource: "\uBB3C\uAE38 4"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1501
+    NameSource: "\uBB3C\uAE38 5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1502
+    NameSource: "\uBB3C\uAE38 6"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad6
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1503
+    NameSource: "\uBB3C\uAE38 7"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad7
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1504
+    NameSource: "\uBB3C\uAE38 8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad8
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1505
+    NameSource: "\uBB3C\uAE38 9"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad9
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1506
+    NameSource: "\uBB3C\uAE38 10"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad10
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1507
+    NameSource: "\uBB3C\uAE38 11"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad11
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1508
+    NameSource: "\uBB3C\uAE38 12"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad12
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1509
+    NameSource: "\uBB3C\uAE38 13"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad13
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1510
+    NameSource: "\uBB3C\uAE38 14"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad14
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1511
+    NameSource: "\uBB3C\uAE38 15"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaterRoad15
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1512
+    NameSource: "\uC9C4\uD55C\uC0C9 \uB3CC\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ThickStoneRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1513
+    NameSource: "\uB300\uB9AC\uC11D \uB3CC\uAE38 1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MarbleStoneRoad1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1514
+    NameSource: "\uBB34\uB2F9\uBC8C\uB808 \uD0C0\uC77C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_HarmoniaAxyridisTile
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1515
+    NameSource: "\uC791\uC740 \uBC14\uC704 \uB3CC\uAE38"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallStoneRoad
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1516
+    NameSource: "\uD070 \uBC14\uC704 \uB3CC\uAE38"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BigStoneRoad
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1517
+    NameSource: "\uC9D5\uAC80\uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SteppingStoneBridge
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1518
+    NameSource: "\uC124\uB0A0 \uC120\uBB3C\uC138\uD2B8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LunarNewYearGiftSet
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1519
+    NameSource: "\uC591 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SheepIceSculpture
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1520
+    NameSource: "\uB9C9\uB300\uACFC\uC790"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnackStick
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1521
+    NameSource: "\uACE0\uAE09 \uAC00\uC871 \uB3D9\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_AdvancedFamilyStatue
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1522
+    NameSource: "\uC0AC\uB791\uC758 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LovelyWelcomeSign
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1523
+    NameSource: "\uC544\uCE58\uD615 \uB3CC\uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ArchStoneBridge
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1524
+    NameSource: "\uAC00\uC871 \uB3D9\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_FamilyStatue
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1525
+    NameSource: "\uC5B4\uB9B0\uC774 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChildrenWelcomeSign
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1526
+    NameSource: "\uAC00\uC871 \uBCA4\uCE58"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_FamilyBench
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1527
+    NameSource: "\uCEE4\uD50C \uBCA4\uCE58"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_CoupleBench
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1528
+    NameSource: "\uC77C\uC790\uD615 \uB3CC\uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_StraightLineStoneBridge
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1529
+    NameSource: "\uACE0\uAE09 \uACA8\uC6B8 \uC591\uCD08"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_AdvancedWinterCandle
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1530
+    NameSource: "\uACE0\uAE09 \uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_AdvancedChristmasWelcomeSign
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1531
+    NameSource: "\uB208\uC0AC\uB78C \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowManCrystalBall
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1532
+    NameSource: "\uC2E0\uB144 \uD658\uC601 \uD48D\uC120"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_NewYearBalloon
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1533
+    NameSource: "\uB110\uB6F0\uAE30\uC591"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_NeolttwigiSheep
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1534
+    NameSource: "\uACE0\uAE09 \uBC1C\uB80C\uD0C0\uC778 \uC120\uBB3C\uC138\uD2B8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_AdvancedBallantinesGiftSet
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1535
+    NameSource: "\uB208 \uC313\uC778 \uACE0\uAE09 \uC6D0\uD615 \uD0C1\uC790"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyAdvancedRoundTable
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1536
+    NameSource: "\uB208\uC0AC\uB78C \uB0A8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowManMale
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1537
+    NameSource: "\uB208\uC0AC\uB78C \uC5EC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowManFemale
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1538
+    NameSource: "\uB208\uC0AC\uB78C \uAC00\uC871"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowManFamily
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1539
+    NameSource: "\uB5A1\uAD6D \uAC00\uB9C8\uC1A5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_RiceCakeSoupIronPot
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1540
+    NameSource: "\uBC30 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ShipIceSculpture
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1541
+    NameSource: "\uC0B0\uD0C0\uAC00 \uB2E4\uB140\uAC04 \uC591\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SantaCameSocks
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1542
+    NameSource: "\uC5BC\uC74C \uB09A\uC2DC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_IceFishing
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1543
+    NameSource: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uB798\uBE57"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_EasterEggRabbit
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1544
+    NameSource: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uD654\uB2E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_EasterEggGarden
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1545
+    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uBCBD\uB09C\uB85C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChristmasFirePlace
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1546
+    NameSource: "\uB208 \uC313\uC778 \uC791\uC740 \uB3CC\uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowySmallStoneBridge
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1547
+    NameSource: "\uB8E8\uB3CC\uD504 \uB208\uC370\uB9E4"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Rudolphsleigh
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1548
+    NameSource: "\uC124\uB0A0 \uCC28\uB840\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LunarNewYearMemorialTable
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1549
+    NameSource: "\uC7A5\uAD70\uD130"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_GeneralJangseung
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1550
+    NameSource: "\uD638\uBC15\uB9C8\uCC28 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PumpkinCarriageIceSculpture
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1551
+    NameSource: "\uD558\uC580 \uC591\uB5BC \uBAA9\uC7A5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SheepFence
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1552
+    NameSource: "\uAC80\uC740 \uC591\uB5BC \uBAA9\uC7A5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BlackSheepFence
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1553
+    NameSource: "\uC815\uAD00\uBC31\uB828\uC9C0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WaitAndSeePond
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1554
+    NameSource: "\uC791\uC740 \uC6B0\uCCB4\uD1B5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallLetterBox
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1555
+    NameSource: "\uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WelcomeSign
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1556
+    NameSource: "\uCCAB\uD0A4\uC2A4 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_FirstKissSign
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1557
+    NameSource: "\uD070 \uBC14\uC704"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BigStone
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1558
+    NameSource: "\uC774\uB07C\uC11D"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MossStone
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1559
+    NameSource: "\uC791\uACE0 \uC5B4\uB450\uC6B4 \uBC14\uC704"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallDarkStone
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1560
+    NameSource: "\uC791\uACE0 \uBC1D\uC740 \uBC14\uC704"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallLightStone
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1561
+    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChristmasWelcomeSign
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1562
+    NameSource: "2\uAE38 \uC774\uC815\uD45C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_TwoWaySignPost
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1563
+    NameSource: "2015\uB144 \uD658\uC601 \uD33B\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_2015WelcomeSign
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1564
+    NameSource: "2015\uB144 \uD658\uC601 \uD604\uC218\uB9C9"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_2015WelcomeBanner
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1565
+    NameSource: "\uB208 \uC313\uC778 \uC6D0\uD615 \uD0C1\uC790"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyRoundTable
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1566
+    NameSource: "3\uAE38 \uC774\uC815\uD45C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ThreeWaySignPost
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1567
+    NameSource: "\uB208\uC0AC\uB78C \uB3D9\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowManStatue
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1568
+    NameSource: "\uC0B0\uC218\uACBD\uC11D"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MountainWaterStone
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1569
+    NameSource: "\uBB34\uB2AC\uC11D"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PatternedStone
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1570
+    NameSource: "\uC0C9\uCC44\uC11D"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ColoredStone
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1571
+    NameSource: "\uC124\uB0A0 \uBCF5\uC138\uD2B8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LunarNewYearLuckySet
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1572
+    NameSource: "\uACA8\uC6B8 \uC591\uCD08"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WinterCandle
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1573
+    NameSource: "\uB300\uBA38\uB9AC \uB208\uC0AC\uB78C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowManBald
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1574
+    NameSource: "\uBC00\uC9DA\uBAA8\uC790 \uB208\uC0AC\uB78C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowManStrawHat
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1575
+    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uC591\uB9D0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChristmasSocks
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1576
+    NameSource: "\uBC29\uD328\uC5F0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ShieldKite
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1577
+    NameSource: "\uB208 \uC313\uC778 \uC791\uC740 \uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowySmallBridge
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1578
+    NameSource: "\uBD89\uC740 \uC9C0\uBD95 \uAC8C\uC2DC\uD310"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_RedRoofBoard
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1579
+    NameSource: "\uC9C4\uD55C \uB098\uBB34 \uAC8C\uC2DC\uD310"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ThickRoofBoard
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1580
+    NameSource: "\uBC1C\uB80C\uD0C0\uC778 \uC120\uBB3C\uC138\uD2B8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BallantinesGiftSet
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1581
+    NameSource: "\uD5C8\uC218\uC544\uBE44"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_Scarecrow
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1582
+    NameSource: "\uBCBD\uB09C\uB85C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_FirePlace
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1583
+    NameSource: "\uACF0 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BearIceSculpture
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1584
+    NameSource: "\uD558\uB298 \uC5F0\uBABB"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SkyPond
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1585
+    NameSource: "\uBC31\uC870 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SwanIceSculpture
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1586
+    NameSource: "\uB5A1 \uC808\uAD6C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_RiceCakeLargeMortar
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1587
+    NameSource: "\uC0AC\uD0D5 \uC758\uC790"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_CandyChair
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1588
+    NameSource: "\uC124\uB0A0 \uC544\uCE68\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LunarNewYearBreakfastTable
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1589
+    NameSource: "\uC2A4\uB178\uC6B0 \uD06C\uB9AC\uC2A4\uD0C8 \uBCFC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowCrystalBall
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1590
+    NameSource: "\uC678\uB85C\uC6B4 \uB8E8\uB3CC\uD504 \uB208\uC370\uB9E4"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LonelyRudolphsleigh
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1591
+    NameSource: "\uC6A9 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_DragonIceSculpture
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1592
+    NameSource: "\uC774\uC2A4\uD130\uC5D0\uADF8 \uBC14\uAD6C\uB2C8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_EasterEggBasket
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1593
+    NameSource: "\uCC38\uB098\uBB34 \uB2E4\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_OakBridge
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1594
+    NameSource: "\uC0DD\uD06C\uB9BC \uACFC\uC790\uC9D1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_FreshCreamSnackHouse
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1595
+    NameSource: "\uC0AC\uB791\uC774 \uD53C\uB294 \uC885\uD0D1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LovelyBelfry
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1596
+    NameSource: "\uC0AC\uB791\uC774 \uD53C\uB294 \uC9D1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LovelyHouse
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1597
+    NameSource: "\uACE0\uD48D\uC2A4\uB7F0 \uC885\uD0D1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_AntiqueBelfry
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1598
+    NameSource: "\uD574\uBC14\uB77C\uAE30 \uD48D\uCC28"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SunFlowerWindmill
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1599
+    NameSource: "\uAD81\uC804 \uC5BC\uC74C \uC870\uAC01\uC0C1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_PalaceIceSculpture
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1600
+    NameSource: "\uC2DC\uBCA0\uB9AC\uC548 \uD5C8\uC2A4\uD0A4 \uC774\uAE00\uB8E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SiberianHuskyIgloo
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1601
+    NameSource: "\uD478\uB978\uBE5B \uC720\uB9AC\uC628\uC2E4"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BlueGlasshouse
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1602
+    NameSource: "\uB808\uB4DC\uB8E8\uD504 \uCF54\uD2F0\uC9C0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_RedRoofCottage
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1603
+    NameSource: "\uBE14\uB8E8\uB8E8\uD504 \uCF54\uD2F0\uC9C0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BlueRoofCottage
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1604
+    NameSource: "\uCD08\uCF54\uB9BF \uACFC\uC790\uC9D1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChocolateSnackHouse
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1605
+    NameSource: "\uD06C\uB9AC\uC2A4\uB9C8\uC2A4 \uC0B0\uC7A5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChristmasMountainCabin
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1606
+    NameSource: "\uC6B0\uB4E0\uD558\uC6B0\uC2A4"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WoodenHouse
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1607
+    NameSource: "\uC791\uC740 \uC774\uAE00\uB8E8"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallIgloo
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1608
+    NameSource: "\uB208 \uC313\uC778 \uC0B0\uC7A5"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyMountainCabin
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1609
+    NameSource: "\uCCAB\uD0A4\uC2A4 \uC7A5\uC18C"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_FirstKissPlace
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1610
+    NameSource: "2\uB2E8 \uBD84\uC218"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_TwoStepFountain
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1611
+    NameSource: "\uB3CC\uD0D1 \uBD84\uC218"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_StonePagodaFountain
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1612
+    NameSource: "\uD070 \uC6C0\uB9C9\uC9D1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BigPrehistoricHouse
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1613
+    NameSource: "\uC791\uC740 \uC6C0\uB9C9\uC9D1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SmallPrehistoricHouse
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1614
+    NameSource: "\uB465\uADFC \uCD08\uAC00\uC9C0\uBD95 \uC815\uC790"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_RoundThatchedRoofPavilion
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1615
+    NameSource: "\uCD08\uAC00\uC9C0\uBD95 \uC815\uC790"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ThatchedRoofPavilion
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1616
+    NameSource: "\uC81C\uC57C\uC758 \uC885"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WatchNightBell
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1617
+    NameSource: "\uCD08\uCF54 \uBE44\uC2A4\uD0B7 \uACFC\uC790\uC9D1"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_ChocoBiscuitSnackHouse
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1618
+    NameSource: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWall1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1619
+    NameSource: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWall2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1620
+    NameSource: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWall3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1621
+    NameSource: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uD558)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWall4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1622
+    NameSource: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWall5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1623
+    NameSource: "\uB208 \uC313\uC778 \uB2F4\uBCBC\uB77D (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyWall6
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1624
+    NameSource: "\uB208 \uC313\uC778 \uCCA0\uC81C \uC7A5\uC2DD \uB2F4\uBCBC\uB77D(\uC55E1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyOrnamentalWall1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1625
+    NameSource: "\uB208 \uC313\uC778 \uCCA0\uC81C \uC7A5\uC2DD \uB2F4\uBCBC\uB77D(\uC55E2)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_SnowyOrnamentalWall2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1626
+    NameSource: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MuntinStoneWall1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1627
+    NameSource: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MuntinStoneWall2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1628
+    NameSource: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MuntinStoneWall3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1629
+    NameSource: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uD558)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MuntinStoneWall4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1630
+    NameSource: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MuntinStoneWall5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1631
+    NameSource: "\uCC3D\uC0B4 \uB3CC\uB2F4 (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_MuntinStoneWall6
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1632
+    NameSource: "\uAE34 \uCC3D\uC0B4 \uB3CC\uB2F4 (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LongMuntinStoneWall1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1633
+    NameSource: "\uAE34 \uCC3D\uC0B4 \uB3CC\uB2F4 (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LongMuntinStoneWall2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1634
+    NameSource: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BrownStakeFence1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1635
+    NameSource: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BrownStakeFence3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1636
+    NameSource: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uD558)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BrownStakeFence4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1637
+    NameSource: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BrownStakeFence5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1638
+    NameSource: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_BrownStakeFence2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1639
+    NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStoneFence1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1640
+    NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStoneFence3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1641
+    NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uD558)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStoneFence4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1642
+    NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStoneFence5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1643
+    NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStoneFence2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1644
+    NameSource: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStepFence1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1645
+    NameSource: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStepFence3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1646
+    NameSource: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uD558)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStepFence4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1647
+    NameSource: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStepFence5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1648
+    NameSource: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_WhiteStepFence2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1649
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LogFence1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1650
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LogFence2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1651
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC0C1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LogFence3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1652
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uD558)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LogFence4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1653
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC88C)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LogFence5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1654
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC6B0)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LogFence6
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1655
+    NameSource: "\uAE34 \uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 1)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: Icon_Facility_Deco_LongLogFence1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1656
+    NameSource: "\uAE34 \uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 2)"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LongLogFence2
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -1327,7 +3706,7 @@ MonoBehaviour:
     Broadcasting: 0
     BroadcastingTextSource: 
   - No: 3001
-    NameSource: "\uBC00\uAC00\uB8E8"
+    NameSource: "\uCF69"
     ItemType: 3
     InventoryCategory: 3
     ItemGrade: 0
@@ -1340,7 +3719,1723 @@ MonoBehaviour:
     Broadcasting: 0
     BroadcastingTextSource: 
   - No: 3002
-    NameSource: "\uBE75"
+    NameSource: "\uC625\uC218\uC218"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3003
+    NameSource: "\uD638\uBC00"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3004
+    NameSource: "\uBCF4\uB9AC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3005
+    NameSource: "\uACE0\uAD6C\uB9C8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3006
+    NameSource: "\uAC10\uC790"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3007
+    NameSource: "\uC0BC \uC904\uAE30"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3008
+    NameSource: "\uACE0\uCD94"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3009
+    NameSource: "\uD1A0\uB9C8\uD1A0"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3010
+    NameSource: "\uD53C\uB9DD"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3011
+    NameSource: "\uC544\uB9C8 \uC904\uAE30"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3012
+    NameSource: "\uC300"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3013
+    NameSource: "\uBAA9\uD654"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3014
+    NameSource: "\uC6A9\uC124\uB780"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3015
+    NameSource: "\uC0DD\uAC15"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3016
+    NameSource: "\uB2F4\uBC30\uC78E"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3017
+    NameSource: "\uC0AC\uD0D5\uC218\uC218"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3018
+    NameSource: "\uBC14\uB2D0\uB77C"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3019
+    NameSource: "\uCF54\uCF54\uB11B"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3020
+    NameSource: "\uCE74\uCE74\uC624"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3021
+    NameSource: "\uB300\uCD94\uC57C\uC790"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3022
+    NameSource: "\uC62C\uB9AC\uBE0C"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3023
+    NameSource: "\uD3EC\uB3C4"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3024
+    NameSource: "\uC544\uBAAC\uB4DC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3025
+    NameSource: "\uC624\uB80C\uC9C0"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3026
+    NameSource: "\uB808\uBAAC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3027
+    NameSource: "\uACE0\uBB34\uB098\uBB34 \uC218\uC561"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3028
+    NameSource: "\uBF55\uC78E"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3029
+    NameSource: "\uBC00\uAC00\uB8E8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3030
+    NameSource: "\uC0AC\uB8CC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3031
+    NameSource: "\uC625\uC218\uC218\uAC00\uB8E8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3032
+    NameSource: "\uC0DD\uACE0\uAE30"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3033
+    NameSource: "\uAFC0"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3034
+    NameSource: "\uB204\uC5D0"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3035
+    NameSource: "\uAD6C\uB9AC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3036
+    NameSource: "\uCCA0\uAD11\uC11D"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3037
+    NameSource: "\uC8FC\uC11D"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3038
+    NameSource: "\uC544\uC5F0"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3039
+    NameSource: "\uB0A9\uAD11\uC11D"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3040
+    NameSource: "\uD6C8\uC81C\uC721"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3041
+    NameSource: "\uAC00\uC8FD"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3042
+    NameSource: "\uB9D0\uB9B0 \uCF54\uCF54\uB11B"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3043
+    NameSource: "\uAC74\uC870 \uCE74\uCE74\uC624"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3044
+    NameSource: "\uAC74\uD3EC\uB3C4"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3045
+    NameSource: "\uB9D0\uB9B0 \uC0DD\uAC15"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3046
+    NameSource: "\uC5FC\uC7A5\uC721"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3047
+    NameSource: "\uB2F4\uBC30"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3048
+    NameSource: "\uD584"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3049
+    NameSource: "\uB9D0\uB9B0 \uBC14\uB2D0\uB77C"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3050
+    NameSource: "\uC57C\uC790\uC12C\uC720"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3051
+    NameSource: "\uC0BC \uC12C\uC720"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3052
+    NameSource: "\uC544\uB9C8 \uC12C\uC720"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3053
+    NameSource: "\uBA74\uD654"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3054
+    NameSource: "\uC0DD\uC0AC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3055
+    NameSource: "\uC57C\uC790\uC12C\uC720 \uBC27\uC904"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3056
+    NameSource: "\uC0BC\uBCA0"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3057
+    NameSource: "\uBAA8\uC9C1\uBB3C"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3058
+    NameSource: "\uC544\uB9C8\uD3EC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3059
+    NameSource: "\uBA74\uC9C1\uBB3C"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3060
+    NameSource: "\uB808\uC774\uC2A4"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3061
+    NameSource: "\uBE44\uB2E8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3062
+    NameSource: "\uBCA8\uBCB3"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3063
+    NameSource: "\uC735\uB2E8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3064
+    NameSource: "\uBCA8\uBCB3 \uC0AC\uCE58\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3065
+    NameSource: "\uCD5C\uACE0\uAE09 \uC735\uB2E8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3066
+    NameSource: "\uBCF4\uB4DC\uCE74"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3067
+    NameSource: "\uB9E5\uC8FC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3068
+    NameSource: "\uD14C\uD0AC\uB77C"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3069
+    NameSource: "\uD3EC\uB3C4\uC8FC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3070
+    NameSource: "\uB7FC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3071
+    NameSource: "\uC704\uC2A4\uD0A4"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3072
+    NameSource: "\uBE0C\uB79C\uB514"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3073
+    NameSource: "\uCCA0\uAD34"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3074
+    NameSource: "\uC8FC\uC11D \uC8FC\uAD34"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3075
+    NameSource: "\uCCAD\uB3D9"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3076
+    NameSource: "\uD669\uB3D9"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3077
+    NameSource: "\uB0A9 \uC8FC\uAD34"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3078
+    NameSource: "\uC740\uAD34"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3079
+    NameSource: "\uAE08\uAD34"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3080
+    NameSource: "\uC62C\uB9AC\uBE0C\uC720"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3081
+    NameSource: "\uC57C\uC790\uC720"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3082
+    NameSource: "\uBC00\uB78D"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3083
+    NameSource: "\uACE0\uBB34"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3084
+    NameSource: "\uC124\uD0D5"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3085
+    NameSource: "\uC54C\uCE7C\uB9AC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3086
+    NameSource: "\uAC00\uC8FD\uC81C\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3087
+    NameSource: "\uCCA0\uC81C \uB3C4\uAD6C"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3088
+    NameSource: "\uB808\uC774\uD53C\uC5B4"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3089
+    NameSource: "\uCCAD\uB3D9 \uC8FC\uBB3C\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3090
+    NameSource: "\uD0C4\uD658"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3091
+    NameSource: "\uBA38\uC2A4\uD0B7"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3092
+    NameSource: "\uCCA0\uC81C \uB300\uD3EC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3093
+    NameSource: "\uBC84\uD130"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3094
+    NameSource: "\uCE58\uC988"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3095
+    NameSource: "\uBC00\uB78D\uCD08"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3096
+    NameSource: "\uC8FC\uC11D \uC2DD\uAE30"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3097
+    NameSource: "\uD669\uB3D9 \uC138\uACF5\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3098
+    NameSource: "\uC9C4\uC8FC \uC138\uACF5\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3099
+    NameSource: "\uC740 \uC2DD\uAE30"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3100
+    NameSource: "\uC740 \uC138\uACF5\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3101
+    NameSource: "\uD638\uBC15 \uC138\uACF5\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3102
+    NameSource: "\uAE08 \uC138\uACF5\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3103
+    NameSource: "\uC720\uB9AC \uC138\uACF5\uD488"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3104
+    NameSource: "\uC870\uAC01\uC0C1"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3105
+    NameSource: "\uD68C\uD654"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3106
+    NameSource: "\uBE44\uB204"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3107
+    NameSource: "\uC624\uB80C\uC9C0 \uB9C8\uBA40\uB808\uC774\uB4DC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3108
+    NameSource: "\uB808\uBAAC \uB9C8\uBA40\uB808\uC774\uB4DC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3109
+    NameSource: "\uCD08\uCF5C\uB9BF"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3110
+    NameSource: "\uC720\uB9AC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3111
+    NameSource: "\uC720\uB9AC\uAD6C\uC2AC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3112
+    NameSource: "\uAC70\uC6B8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3113
+    NameSource: "\uB80C\uC988"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3114
+    NameSource: "\uC885\uC774"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3115
+    NameSource: "\uC22F"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3116
+    NameSource: "\uC740\uAD11\uC11D"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3117
+    NameSource: "\uAE08\uAD11\uC11D"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3118
+    NameSource: "\uD654\uC57D"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3119
+    NameSource: "\uC18C\uAE08"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3120
+    NameSource: "\uC720\uD669"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3121
+    NameSource: "\uC0C1\uC544"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3122
+    NameSource: "\uBAA9\uC7AC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3123
+    NameSource: "\uB2E4\uC774\uC544\uBAAC\uB4DC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3124
+    NameSource: "\uCD08\uC11D"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3125
+    NameSource: "\uC0B0\uD638"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3126
+    NameSource: "\uC5D0\uBA54\uB784\uB4DC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3127
+    NameSource: "\uC5FC\uC7A5 \uC0DD\uC120"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3128
+    NameSource: "\uC9C4\uC8FC"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3129
+    NameSource: "\uD638\uBC15"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3130
+    NameSource: "\uC0DD\uAC00\uC8FD"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3131
+    NameSource: "\uBC8C\uC9D1"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3132
+    NameSource: "\uC57C\uC790\uAECD\uC9C8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3133
+    NameSource: "\uC591\uBAA8"
+    ItemType: 3
+    InventoryCategory: 3
+    ItemGrade: 0
+    MaxAmount: 900000000000000000
+    Image: Item_Bread
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 3134
+    NameSource: "\uC6B0\uC720"
     ItemType: 3
     InventoryCategory: 3
     ItemGrade: 0

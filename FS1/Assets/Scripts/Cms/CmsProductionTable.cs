@@ -10,20 +10,20 @@ using UnityEngine;
 
 namespace FS1.Cms
 {
-    [CreateAssetMenu(fileName = "CmsGoodsTable", menuName = "CMS/Goods Table")]
-    public class CmsGoodsTable : ScriptableObject
+    [CreateAssetMenu(fileName = "CmsProductionTable", menuName = "CMS/Production Table")]
+    public class CmsProductionTable : ScriptableObject
     {
         [SerializeField]
-        private List<CmsGoodsRow> rows = new List<CmsGoodsRow>();
+        private List<CmsProductionRow> rows = new List<CmsProductionRow>();
         
-        private Dictionary<int, CmsGoodsRow> rowDictionary;
+        private Dictionary<int, CmsProductionRow> rowDictionary;
         
-        public string SimpleName => "GoodsTable";
-        public string AssetName => "Cms/CmsGoodsTable";
+        public string SimpleName => "ProductionTable";
+        public string AssetName => "Cms/CmsProductionTable";
         
         public void Initialize()
         {
-            rowDictionary = new Dictionary<int, CmsGoodsRow>();
+            rowDictionary = new Dictionary<int, CmsProductionRow>();
             foreach (var row in rows)
             {
                 if (row != null && !row.IsInvalid())
@@ -33,7 +33,7 @@ namespace FS1.Cms
             }
         }
         
-        public CmsGoodsRow GetRow(int id)
+        public CmsProductionRow GetRow(int id)
         {
             if (rowDictionary == null)
             {
@@ -43,7 +43,7 @@ namespace FS1.Cms
             return rowDictionary.TryGetValue(id, out var row) ? row : null;
         }
         
-        public IEnumerable<CmsGoodsRow> GetAllRows()
+        public IEnumerable<CmsProductionRow> GetAllRows()
         {
             if (rowDictionary == null)
             {
@@ -65,7 +65,7 @@ namespace FS1.Cms
         
         // Editor-only method for adding rows
         #if UNITY_EDITOR
-        public void AddRow(CmsGoodsRow row)
+        public void AddRow(CmsProductionRow row)
         {
             rows.Add(row);
             UnityEditor.EditorUtility.SetDirty(this);

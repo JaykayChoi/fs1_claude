@@ -157,6 +157,7 @@ type FFacilityRow struct {
 	FacilityType        EFacilityType
 	ConstructCategory   EConstructCategory
 	Image               string
+	UnlockLevel         int32
 	MaterialItemNos     []FItemNo
 	MaterialItemAmounts []int32
 	Width               int32
@@ -165,10 +166,10 @@ type FFacilityRow struct {
 	IsPassable          bool
 	IsKeepable          bool
 	IsMovable           bool
-	GoodsNo             []FGoodsNo
+	ProductionNo        []FProductionNo
 	ItemNoRow           *FItemRow
 	MaterialItemNosRows []*FItemRow
-	GoodsNoRows         []*FGoodsRow
+	ProductionNoRows    []*FProductionRow
 }
 
 func (this *FFacilityRow) IsInvalid() bool {
@@ -182,33 +183,6 @@ func (this FFacilityTable) KeyName() string {
 }
 
 type FFacilityArr []*FFacilityRow
-
-type FGoodsRow struct {
-	No                  FGoodsNo
-	ItemNo              FItemNo
-	FacilityNo          FFacilityNo
-	ProductItemNo       FItemNo
-	ProductAmount       int32
-	MaterialItemNos     []FItemNo
-	MaterialItemAmounts []int32
-	DurationSec         int32
-	ItemNoRow           *FItemRow
-	FacilityNoRow       *FFacilityRow
-	ProductItemNoRow    *FItemRow
-	MaterialItemNosRows []*FItemRow
-}
-
-func (this *FGoodsRow) IsInvalid() bool {
-	return this.No == GoodsNoInvalid
-}
-
-type FGoodsTable map[FGoodsNo]*FGoodsRow
-
-func (this FGoodsTable) KeyName() string {
-	return "No"
-}
-
-type FGoodsArr []*FGoodsRow
 
 type FItemRow struct {
 	No                     FItemNo
@@ -226,11 +200,9 @@ type FItemRow struct {
 	BroadcastingText       string
 	CrewNo                 []FCrewNo
 	FacilityNo             []FFacilityNo
-	GoodsNo                []FGoodsNo
 	ItemBoxNoRow           *FItemBoxRow
 	CrewNoRows             []*FCrewRow
 	FacilityNoRows         []*FFacilityRow
-	GoodsNoRows            []*FGoodsRow
 }
 
 func (this *FItemRow) IsInvalid() bool {
@@ -312,6 +284,31 @@ func (this FPortTable) KeyName() string {
 
 type FPortArr []*FPortRow
 
+type FProductionRow struct {
+	No                  FProductionNo
+	FacilityNo          FFacilityNo
+	ProductItemNos      []FItemNo
+	ProductAmounts      []int32
+	MaterialItemNos     []FItemNo
+	MaterialItemAmounts []int32
+	DurationSec         int32
+	FacilityNoRow       *FFacilityRow
+	ProductItemNosRows  []*FItemRow
+	MaterialItemNosRows []*FItemRow
+}
+
+func (this *FProductionRow) IsInvalid() bool {
+	return this.No == ProductionNoInvalid
+}
+
+type FProductionTable map[FProductionNo]*FProductionRow
+
+func (this FProductionTable) KeyName() string {
+	return "No"
+}
+
+type FProductionArr []*FProductionRow
+
 type FRegionRow struct {
 	No         FRegionNo
 	Name       string
@@ -350,8 +347,6 @@ var EnumText = make(FEnumTextTable)
 var EnumTextArr = make(FEnumTextArr, 0)
 var Facility = make(FFacilityTable)
 var FacilityArr = make(FFacilityArr, 0)
-var Goods = make(FGoodsTable)
-var GoodsArr = make(FGoodsArr, 0)
 var Item = make(FItemTable)
 var ItemArr = make(FItemArr, 0)
 var ItemBox = make(FItemBoxTable)
@@ -360,6 +355,8 @@ var Mail = make(FMailTable)
 var MailArr = make(FMailArr, 0)
 var Port = make(FPortTable)
 var PortArr = make(FPortArr, 0)
+var Production = make(FProductionTable)
+var ProductionArr = make(FProductionArr, 0)
 var Region = make(FRegionTable)
 var RegionArr = make(FRegionArr, 0)
 
@@ -376,11 +373,11 @@ func loadCms() error {
 		DefaultMail,
 		EnumText,
 		Facility,
-		Goods,
 		Item,
 		ItemBox,
 		Mail,
 		Port,
+		Production,
 		Region,
 	}
 
@@ -393,11 +390,11 @@ func loadCms() error {
 		&DefaultMailArr,
 		&EnumTextArr,
 		&FacilityArr,
-		&GoodsArr,
 		&ItemArr,
 		&ItemBoxArr,
 		&MailArr,
 		&PortArr,
+		&ProductionArr,
 		&RegionArr,
 	}
 
@@ -470,40 +467,6 @@ func loadCms() error {
 			}
 		}
 	}
-	for _, row := range GoodsArr {
-		{
-			if dst, ok := Item[row.ItemNo]; ok {
-				row.ItemNoRow = dst
-				dst.GoodsNo = append(dst.GoodsNo, row.No)
-				dst.GoodsNoRows = append(dst.GoodsNoRows, row)
-			} else {
-				return fmt.Errorf("Goods %d has invalid ItemNo %d", row.No, row.ItemNo)
-			}
-		}
-		{
-			if dst, ok := Facility[row.FacilityNo]; ok {
-				row.FacilityNoRow = dst
-				dst.GoodsNo = append(dst.GoodsNo, row.No)
-				dst.GoodsNoRows = append(dst.GoodsNoRows, row)
-			} else {
-				return fmt.Errorf("Goods %d has invalid FacilityNo %d", row.No, row.FacilityNo)
-			}
-		}
-		{
-			if dst, ok := Item[row.ProductItemNo]; ok {
-				row.ProductItemNoRow = dst
-			} else {
-				return fmt.Errorf("Goods %d has invalid ProductItemNo %d", row.No, row.ProductItemNo)
-			}
-		}
-		for _, target := range row.MaterialItemNos {
-			if dst, ok := Item[target]; ok {
-				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
-			} else {
-				return fmt.Errorf("Goods %d has invalid MaterialItemNos %d", row.No, target)
-			}
-		}
-	}
 	for _, row := range ItemArr {
 		if row.ItemBoxNo == 0 {
 			row.ItemBoxNoRow = nil
@@ -534,6 +497,33 @@ func loadCms() error {
 				dst.PortNoRows = append(dst.PortNoRows, row)
 			} else {
 				return fmt.Errorf("Port %d has invalid RegionNo %d", row.No, row.RegionNo)
+			}
+		}
+	}
+	for _, row := range ProductionArr {
+		if row.FacilityNo == 0 {
+			row.FacilityNoRow = nil
+		} else {
+			if dst, ok := Facility[row.FacilityNo]; ok {
+				row.FacilityNoRow = dst
+				dst.ProductionNo = append(dst.ProductionNo, row.No)
+				dst.ProductionNoRows = append(dst.ProductionNoRows, row)
+			} else {
+				return fmt.Errorf("Production %d has invalid FacilityNo %d", row.No, row.FacilityNo)
+			}
+		}
+		for _, target := range row.ProductItemNos {
+			if dst, ok := Item[target]; ok {
+				row.ProductItemNosRows = append(row.ProductItemNosRows, dst)
+			} else {
+				return fmt.Errorf("Production %d has invalid ProductItemNos %d", row.No, target)
+			}
+		}
+		for _, target := range row.MaterialItemNos {
+			if dst, ok := Item[target]; ok {
+				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
+			} else {
+				return fmt.Errorf("Production %d has invalid MaterialItemNos %d", row.No, target)
 			}
 		}
 	}

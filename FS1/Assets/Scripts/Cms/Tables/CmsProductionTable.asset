@@ -1,0 +1,645 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 54ea9c77e0cdbd246b285911b22d6956, type: 3}
+  m_Name: CmsProductionTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsProductionTable
+  rows:
+  - No: 1
+    FacilityNo: 101
+    ProductItemNos: b80b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 2
+    FacilityNo: 101
+    ProductItemNos: b90b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 3
+    FacilityNo: 101
+    ProductItemNos: ba0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 4
+    FacilityNo: 101
+    ProductItemNos: bb0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 5
+    FacilityNo: 101
+    ProductItemNos: bc0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 6
+    FacilityNo: 101
+    ProductItemNos: bd0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 7
+    FacilityNo: 101
+    ProductItemNos: be0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 8
+    FacilityNo: 101
+    ProductItemNos: bf0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 9
+    FacilityNo: 101
+    ProductItemNos: c00b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 10
+    FacilityNo: 101
+    ProductItemNos: c10b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 11
+    FacilityNo: 101
+    ProductItemNos: c20b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 12
+    FacilityNo: 101
+    ProductItemNos: c30b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 13
+    FacilityNo: 101
+    ProductItemNos: c40b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 14
+    FacilityNo: 101
+    ProductItemNos: c50b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 15
+    FacilityNo: 101
+    ProductItemNos: c60b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 16
+    FacilityNo: 101
+    ProductItemNos: c70b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 17
+    FacilityNo: 101
+    ProductItemNos: c80b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 18
+    FacilityNo: 101
+    ProductItemNos: c90b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 19
+    FacilityNo: 101
+    ProductItemNos: ca0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 20
+    FacilityNo: 102
+    ProductItemNos: cb0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 21
+    FacilityNo: 103
+    ProductItemNos: cc0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 23
+    FacilityNo: 105
+    ProductItemNos: ce0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 25
+    FacilityNo: 107
+    ProductItemNos: d00b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 29
+    FacilityNo: 111
+    ProductItemNos: d40b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 30
+    FacilityNo: 123
+    ProductItemNos: d50b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: b80b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 31
+    FacilityNo: 123
+    ProductItemNos: d60b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: b90b0000ba0b0000
+    MaterialItemAmounts: 0100000001000000
+    DurationSec: 60
+  - No: 32
+    FacilityNo: 123
+    ProductItemNos: d70b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: ba0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 33
+    FacilityNo: 112
+    ProductItemNos: d80b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: d60b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 35
+    FacilityNo: 114
+    ProductItemNos: d80b00003a0c00003d0c0000
+    ProductAmounts: 010000000100000001000000
+    MaterialItemNos: d60b0000
+    MaterialItemAmounts: 03000000
+    DurationSec: 60
+  - No: 36
+    FacilityNo: 115
+    ProductItemNos: d80b00003a0c00003e0c0000
+    ProductAmounts: 010000000100000001000000
+    MaterialItemNos: d60b0000
+    MaterialItemAmounts: 04000000
+    DurationSec: 60
+  - No: 37
+    FacilityNo: 116
+    ProductItemNos: d90b00003b0c0000
+    ProductAmounts: 0100000001000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 38
+    FacilityNo: 117
+    ProductItemNos: da0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: d40b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 39
+    FacilityNo: 118
+    ProductItemNos: db0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 41
+    FacilityNo: 120
+    ProductItemNos: dd0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 59
+    FacilityNo: 129
+    ProductItemNos: ef0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: ea0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 60
+    FacilityNo: 129
+    ProductItemNos: f00b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: eb0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 61
+    FacilityNo: 129
+    ProductItemNos: f10b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 3d0c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 62
+    FacilityNo: 129
+    ProductItemNos: f20b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: ec0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 63
+    FacilityNo: 129
+    ProductItemNos: f30b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: ed0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 64
+    FacilityNo: 129
+    ProductItemNos: f40b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 65
+    FacilityNo: 129
+    ProductItemNos: f50b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: ee0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 66
+    FacilityNo: 129
+    ProductItemNos: f60b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: ee0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 67
+    FacilityNo: 129
+    ProductItemNos: f70b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 3d0c0000f50b0000
+    MaterialItemAmounts: 0100000001000000
+    DurationSec: 60
+  - No: 68
+    FacilityNo: 129
+    ProductItemNos: f80b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: f60b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 69
+    FacilityNo: 129
+    ProductItemNos: f90b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: f70b0000070c0000
+    MaterialItemAmounts: 0100000001000000
+    DurationSec: 60
+  - No: 77
+    FacilityNo: 126
+    ProductItemNos: 010c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: dc0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 78
+    FacilityNo: 126
+    ProductItemNos: 020c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: dd0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 79
+    FacilityNo: 126
+    ProductItemNos: 030c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: db0b0000dd0b0000
+    MaterialItemAmounts: 0100000001000000
+    DurationSec: 60
+  - No: 80
+    FacilityNo: 126
+    ProductItemNos: 040c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: db0b0000de0b0000
+    MaterialItemAmounts: 0100000001000000
+    DurationSec: 60
+  - No: 81
+    FacilityNo: 126
+    ProductItemNos: 050c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: df0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 82
+    FacilityNo: 126
+    ProductItemNos: 060c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 2c0c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 83
+    FacilityNo: 126
+    ProductItemNos: 070c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 2d0c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 84
+    FacilityNo: 127
+    ProductItemNos: 080c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: ce0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 85
+    FacilityNo: 127
+    ProductItemNos: 090c00003c0c0000
+    ProductAmounts: 0100000001000000
+    MaterialItemNos: cb0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 86
+    FacilityNo: 127
+    ProductItemNos: 0a0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 3b0c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 87
+    FacilityNo: 127
+    ProductItemNos: 0b0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: d30b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 88
+    FacilityNo: 127
+    ProductItemNos: 0c0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: c90b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 89
+    FacilityNo: 127
+    ProductItemNos: 0d0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 97
+    FacilityNo: 133
+    ProductItemNos: 150c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 3e0c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 98
+    FacilityNo: 133
+    ProductItemNos: 160c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 3e0c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 99
+    FacilityNo: 134
+    ProductItemNos: 170c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 0a0c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 100
+    FacilityNo: 135
+    ProductItemNos: 180c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: dd0b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 101
+    FacilityNo: 135
+    ProductItemNos: 190c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 040c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 102
+    FacilityNo: 135
+    ProductItemNos: 1a0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 380c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 103
+    FacilityNo: 135
+    ProductItemNos: 1b0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 060c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 104
+    FacilityNo: 135
+    ProductItemNos: 1c0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 060c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 105
+    FacilityNo: 135
+    ProductItemNos: 1d0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 390c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 106
+    FacilityNo: 135
+    ProductItemNos: 1e0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 070c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 107
+    FacilityNo: 135
+    ProductItemNos: 1f0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 260c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 111
+    FacilityNo: 138
+    ProductItemNos: 230c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: d10b00000c0c0000
+    MaterialItemAmounts: 0100000001000000
+    DurationSec: 60
+  - No: 112
+    FacilityNo: 138
+    ProductItemNos: 240c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: d20b00000c0c0000
+    MaterialItemAmounts: 0100000001000000
+    DurationSec: 60
+  - No: 113
+    FacilityNo: 138
+    ProductItemNos: 250c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: e30b00000c0c0000ca0b0000
+    MaterialItemAmounts: 010000000100000001000000
+    DurationSec: 60
+  - No: 114
+    FacilityNo: 139
+    ProductItemNos: 260c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 0d0c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 115
+    FacilityNo: 139
+    ProductItemNos: 270c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 260c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 116
+    FacilityNo: 139
+    ProductItemNos: 280c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 260c0000320c0000
+    MaterialItemAmounts: 0100000001000000
+    DurationSec: 60
+  - No: 117
+    FacilityNo: 139
+    ProductItemNos: 290c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 260c0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 60
+  - No: 120
+    FacilityNo: 0
+    ProductItemNos: 2c0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 121
+    FacilityNo: 0
+    ProductItemNos: 2d0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 122
+    FacilityNo: 0
+    ProductItemNos: 2e0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 340c0000300c00002b0c0000
+    MaterialItemAmounts: 010000000100000001000000
+    DurationSec: 60
+  - No: 123
+    FacilityNo: 0
+    ProductItemNos: 2f0c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 124
+    FacilityNo: 0
+    ProductItemNos: 300c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 125
+    FacilityNo: 0
+    ProductItemNos: 310c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 126
+    FacilityNo: 0
+    ProductItemNos: 320c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 127
+    FacilityNo: 0
+    ProductItemNos: 330c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 128
+    FacilityNo: 0
+    ProductItemNos: 340c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 129
+    FacilityNo: 0
+    ProductItemNos: 350c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 130
+    FacilityNo: 0
+    ProductItemNos: 360c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 131
+    FacilityNo: 0
+    ProductItemNos: 370c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 132
+    FacilityNo: 0
+    ProductItemNos: 380c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60
+  - No: 133
+    FacilityNo: 0
+    ProductItemNos: 390c0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 60

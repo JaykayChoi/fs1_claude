@@ -574,8 +574,9 @@ namespace FS1.Cms
         PrimarySite = 1,
         SecondarySite = 2,
         TertiarySite = 3,
-        Decoration = 4,
-        Max = 5
+        Mine = 4,
+        Decoration = 5,
+        Max = 6
     }
 
     public static class EConstructCategoryExtensions
@@ -586,6 +587,7 @@ namespace FS1.Cms
             { "PrimarySite", EConstructCategory.PrimarySite },
             { "SecondarySite", EConstructCategory.SecondarySite },
             { "TertiarySite", EConstructCategory.TertiarySite },
+            { "Mine", EConstructCategory.Mine },
             { "Decoration", EConstructCategory.Decoration },
         };
         
@@ -595,10 +597,11 @@ namespace FS1.Cms
             { EConstructCategory.PrimarySite, "PrimarySite" },
             { EConstructCategory.SecondarySite, "SecondarySite" },
             { EConstructCategory.TertiarySite, "TertiarySite" },
+            { EConstructCategory.Mine, "Mine" },
             { EConstructCategory.Decoration, "Decoration" },
         };
         
-        public const int Max = 5;
+        public const int Max = 6;
         
         public static bool IsValid(this EConstructCategory value)
         {

@@ -183,6 +183,7 @@ namespace FS1.Cms
         public EFacilityType FacilityType;
         public EConstructCategory ConstructCategory;
         public string Image;
+        public int UnlockLevel;
         public List<int> MaterialItemNos;
         public List<int> MaterialItemAmounts;
         public int Width;
@@ -198,7 +199,7 @@ namespace FS1.Cms
         [System.NonSerialized]
         public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
         [System.NonSerialized]
-        public List<CmsGoodsRow> GoodsNoRows = new List<CmsGoodsRow>();
+        public List<CmsProductionRow> ProductionNoRows = new List<CmsProductionRow>();
 
         public bool IsInvalid()
         {
@@ -208,39 +209,6 @@ namespace FS1.Cms
         public FacilityNo GetCmsType()
         {
             return new FacilityNo(No);
-        }
-    }
-
-    [Serializable]
-    public class CmsGoodsRow
-    {
-        public int No;
-        public int ItemNo;
-        public int FacilityNo;
-        public int ProductItemNo;
-        public int ProductAmount;
-        public List<int> MaterialItemNos;
-        public List<int> MaterialItemAmounts;
-        public int DurationSec;
-        
-        // Foreign Key References
-        [System.NonSerialized]
-        public CmsItemRow ItemNoRow;
-        [System.NonSerialized]
-        public CmsFacilityRow FacilityNoRow;
-        [System.NonSerialized]
-        public CmsItemRow ProductItemNoRow;
-        [System.NonSerialized]
-        public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
-
-        public bool IsInvalid()
-        {
-            return No == 0;
-        }
-
-        public GoodsNo GetCmsType()
-        {
-            return new GoodsNo(No);
         }
     }
 
@@ -268,8 +236,6 @@ namespace FS1.Cms
         public List<CmsCrewRow> CrewNoRows = new List<CmsCrewRow>();
         [System.NonSerialized]
         public List<CmsFacilityRow> FacilityNoRows = new List<CmsFacilityRow>();
-        [System.NonSerialized]
-        public List<CmsGoodsRow> GoodsNoRows = new List<CmsGoodsRow>();
         public string Name =>
             CmsLocalization.Get("CMS", $"item_{No}_name", NameSource);
         public string DescriptionText =>
@@ -374,6 +340,36 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsProductionRow
+    {
+        public int No;
+        public int FacilityNo;
+        public List<int> ProductItemNos;
+        public List<int> ProductAmounts;
+        public List<int> MaterialItemNos;
+        public List<int> MaterialItemAmounts;
+        public int DurationSec;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsFacilityRow FacilityNoRow;
+        [System.NonSerialized]
+        public List<CmsItemRow> ProductItemNosRows = new List<CmsItemRow>();
+        [System.NonSerialized]
+        public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public ProductionNo GetCmsType()
+        {
+            return new ProductionNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsRegionRow
     {
         public int No;
@@ -423,9 +419,6 @@ namespace FS1.Cms
         private static CmsFacilityTable facilityTable;
         public static CmsFacilityTable FacilityTable => facilityTable;
         
-        private static CmsGoodsTable goodsTable;
-        public static CmsGoodsTable GoodsTable => goodsTable;
-        
         private static CmsItemTable itemTable;
         public static CmsItemTable ItemTable => itemTable;
         
@@ -437,6 +430,9 @@ namespace FS1.Cms
         
         private static CmsPortTable portTable;
         public static CmsPortTable PortTable => portTable;
+        
+        private static CmsProductionTable productionTable;
+        public static CmsProductionTable ProductionTable => productionTable;
         
         private static CmsRegionTable regionTable;
         public static CmsRegionTable RegionTable => regionTable;
@@ -476,11 +472,11 @@ namespace FS1.Cms
                 async UniTask LoadDefaultMail() { defaultMailTable = await LoadTableAsync<CmsDefaultMailTable>(loader, "CmsDefaultMailTable", ct); }
                 async UniTask LoadEnumText() { enumTextTable = await LoadTableAsync<CmsEnumTextTable>(loader, "CmsEnumTextTable", ct); }
                 async UniTask LoadFacility() { facilityTable = await LoadTableAsync<CmsFacilityTable>(loader, "CmsFacilityTable", ct); }
-                async UniTask LoadGoods() { goodsTable = await LoadTableAsync<CmsGoodsTable>(loader, "CmsGoodsTable", ct); }
                 async UniTask LoadItem() { itemTable = await LoadTableAsync<CmsItemTable>(loader, "CmsItemTable", ct); }
                 async UniTask LoadItemBox() { itemBoxTable = await LoadTableAsync<CmsItemBoxTable>(loader, "CmsItemBoxTable", ct); }
                 async UniTask LoadMail() { mailTable = await LoadTableAsync<CmsMailTable>(loader, "CmsMailTable", ct); }
                 async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
+                async UniTask LoadProduction() { productionTable = await LoadTableAsync<CmsProductionTable>(loader, "CmsProductionTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
 
                 var loadTasks = new UniTask[]
@@ -493,11 +489,11 @@ namespace FS1.Cms
                     LoadDefaultMail(),
                     LoadEnumText(),
                     LoadFacility(),
-                    LoadGoods(),
                     LoadItem(),
                     LoadItemBox(),
                     LoadMail(),
                     LoadPort(),
+                    LoadProduction(),
                     LoadRegion(),
                 };
                 await UniTask.WhenAll(loadTasks);
@@ -527,9 +523,6 @@ namespace FS1.Cms
                 facilityTable.Initialize();
                 Debug.Log($"Loaded FacilityTable with {facilityTable.GetAllRows().Count()} rows");
                 
-                goodsTable.Initialize();
-                Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
-                
                 itemTable.Initialize();
                 Debug.Log($"Loaded ItemTable with {itemTable.GetAllRows().Count()} rows");
                 
@@ -541,6 +534,9 @@ namespace FS1.Cms
                 
                 portTable.Initialize();
                 Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
+                
+                productionTable.Initialize();
+                Debug.Log($"Loaded ProductionTable with {productionTable.GetAllRows().Count()} rows");
                 
                 regionTable.Initialize();
                 Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
@@ -654,14 +650,6 @@ namespace FS1.Cms
                 facilityTable.Initialize();
                 Debug.Log($"Loaded FacilityTable with {facilityTable.GetAllRows().Count()} rows");
                 
-                goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(TablesAssetFolder + "CmsGoodsTable.asset");
-                if (goodsTable == null)
-                {
-                    throw new Exception($"Failed to load GoodsTable at {TablesAssetFolder}CmsGoodsTable.asset");
-                }
-                goodsTable.Initialize();
-                Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
-                
                 itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(TablesAssetFolder + "CmsItemTable.asset");
                 if (itemTable == null)
                 {
@@ -693,6 +681,14 @@ namespace FS1.Cms
                 }
                 portTable.Initialize();
                 Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
+                
+                productionTable = AssetDatabase.LoadAssetAtPath<CmsProductionTable>(TablesAssetFolder + "CmsProductionTable.asset");
+                if (productionTable == null)
+                {
+                    throw new Exception($"Failed to load ProductionTable at {TablesAssetFolder}CmsProductionTable.asset");
+                }
+                productionTable.Initialize();
+                Debug.Log($"Loaded ProductionTable with {productionTable.GetAllRows().Count()} rows");
                 
                 regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(TablesAssetFolder + "CmsRegionTable.asset");
                 if (regionTable == null)
@@ -949,35 +945,6 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
-        public static CmsGoodsTable GetGoodsTable()
-        {
-            EnsureInitialized();
-            return goodsTable;
-        }
-
-        public static CmsGoodsRow GetGoods(int id)
-        {
-            var table = GetGoodsTable();
-            return table?.GetRow(id);
-        }
-
-        public static CmsGoodsRow GetGoods(GoodsNo id)
-        {
-            return GetGoods(id.Value);
-        }
-
-        public static IEnumerable<CmsGoodsRow> GetAllGoodsRows()
-        {
-            var table = GetGoodsTable();
-            return table?.GetAllRows() ?? new List<CmsGoodsRow>();
-        }
-
-        public static bool ContainsGoods(int id)
-        {
-            var table = GetGoodsTable();
-            return table?.Contains(id) ?? false;
-        }
-        
         public static CmsItemTable GetItemTable()
         {
             EnsureInitialized();
@@ -1094,6 +1061,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsProductionTable GetProductionTable()
+        {
+            EnsureInitialized();
+            return productionTable;
+        }
+
+        public static CmsProductionRow GetProduction(int id)
+        {
+            var table = GetProductionTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsProductionRow GetProduction(ProductionNo id)
+        {
+            return GetProduction(id.Value);
+        }
+
+        public static IEnumerable<CmsProductionRow> GetAllProductionRows()
+        {
+            var table = GetProductionTable();
+            return table?.GetAllRows() ?? new List<CmsProductionRow>();
+        }
+
+        public static bool ContainsProduction(int id)
+        {
+            var table = GetProductionTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsRegionTable GetRegionTable()
         {
             EnsureInitialized();
@@ -1180,34 +1176,6 @@ namespace FS1.Cms
                     }
                 }
             }
-            foreach (var row in goodsTable.GetAllRows())
-            {
-                {
-                    row.ItemNoRow = itemTable.GetRow(row.ItemNo);
-                    if (row.ItemNoRow != null)
-                    {
-                        row.ItemNoRow.GoodsNoRows.Add(row);
-                    }
-                }
-                {
-                    row.FacilityNoRow = facilityTable.GetRow(row.FacilityNo);
-                    if (row.FacilityNoRow != null)
-                    {
-                        row.FacilityNoRow.GoodsNoRows.Add(row);
-                    }
-                }
-                {
-                    row.ProductItemNoRow = itemTable.GetRow(row.ProductItemNo);
-                }
-                foreach (var target in row.MaterialItemNos)
-                {
-                    var fkRow = itemTable.GetRow(target);
-                    if (fkRow != null)
-                    {
-                        row.MaterialItemNosRows.Add(fkRow);
-                    }
-                }
-            }
             foreach (var row in itemTable.GetAllRows())
             {
                 if (row.ItemBoxNo != 0)
@@ -1237,6 +1205,33 @@ namespace FS1.Cms
                     if (row.RegionNoRow != null)
                     {
                         row.RegionNoRow.PortNoRows.Add(row);
+                    }
+                }
+            }
+            foreach (var row in productionTable.GetAllRows())
+            {
+                if (row.FacilityNo != 0)
+                {
+                    row.FacilityNoRow = facilityTable.GetRow(row.FacilityNo);
+                    if (row.FacilityNoRow != null)
+                    {
+                        row.FacilityNoRow.ProductionNoRows.Add(row);
+                    }
+                }
+                foreach (var target in row.ProductItemNos)
+                {
+                    var fkRow = itemTable.GetRow(target);
+                    if (fkRow != null)
+                    {
+                        row.ProductItemNosRows.Add(fkRow);
+                    }
+                }
+                foreach (var target in row.MaterialItemNos)
+                {
+                    var fkRow = itemTable.GetRow(target);
+                    if (fkRow != null)
+                    {
+                        row.MaterialItemNosRows.Add(fkRow);
                     }
                 }
             }
@@ -1272,8 +1267,6 @@ namespace FS1.Cms
             
             facilityTable = null;
             
-            goodsTable = null;
-            
             itemTable = null;
             
             itemBoxTable = null;
@@ -1281,6 +1274,8 @@ namespace FS1.Cms
             mailTable = null;
             
             portTable = null;
+            
+            productionTable = null;
             
             regionTable = null;
             

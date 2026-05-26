@@ -30,11 +30,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 429ae4267e9f7a348a96c215cafe42fc
-    m_Address: CmsGoodsTable
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 839e556555b53fd4a820ec9fb04f5805
     m_Address: CmsDefaultMailTable
     m_ReadOnly: 0
@@ -77,6 +72,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: eed7102771cba4f47870b446e86b7578
     m_Address: CmsChatCategoryTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f6441c34aeb77124cb362d26a9ff3d4a
+    m_Address: CmsProductionTable
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -195,7 +195,6 @@ type FMail struct {
 	ExpireUs              int64
 	SetExpiryOnAttachment bool
 	Title                 string
-	TitleFormatValue      int32
 	Body                  string
 	BodyFormatValue       int32
 	AttachedItems         []FStackDropItem

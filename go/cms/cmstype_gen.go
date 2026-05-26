@@ -194,29 +194,6 @@ func (this *FFacilityNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
-// goods
-type FGoodsNo int32
-
-const GoodsNoInvalid FGoodsNo = 0
-
-func (this FGoodsNo) String() string {
-	return fmt.Sprintf("%v", int32(this))
-}
-
-func (this FGoodsNo) IsInvalid() bool {
-	return this == GoodsNoInvalid
-}
-
-func (this FGoodsNo) MarshalJSON() ([]byte, error) {
-	return intMarshalJSON(int64(this))
-}
-
-func (this *FGoodsNo) UnmarshalJSON(data []byte) error {
-	n, err := intUnmarshalJSON(data, 32)
-	*this = FGoodsNo(n)
-	return err
-}
-
 // item
 type FItemNo int32
 
@@ -306,6 +283,29 @@ func (this FPortNo) MarshalJSON() ([]byte, error) {
 func (this *FPortNo) UnmarshalJSON(data []byte) error {
 	n, err := intUnmarshalJSON(data, 32)
 	*this = FPortNo(n)
+	return err
+}
+
+// production
+type FProductionNo int32
+
+const ProductionNoInvalid FProductionNo = 0
+
+func (this FProductionNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FProductionNo) IsInvalid() bool {
+	return this == ProductionNoInvalid
+}
+
+func (this FProductionNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FProductionNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FProductionNo(n)
 	return err
 }
 
