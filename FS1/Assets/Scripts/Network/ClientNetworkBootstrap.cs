@@ -131,9 +131,13 @@ namespace FS1.Network
                 return;
             }
             // Codex Finding 1 대응: ReqRegisterChat 은 ILobbyClient 에 있음 (URL 이 lobbyd /secure/user/registerChat).
-            // onSuccess 콜백에서만 push.StartFetchLoop 호출 — register 가 실패하면 fetch 도 시작 안 함.
-            // .Forget() 으로 fire-and-forget — 응답 대기 동안 다른 로그인 flow 가 막히지 않음.
-            lobbyClient.ReqRegisterChat(onSuccess: _ => pushClient.StartFetchLoop()).Forget();
+            // onSuccess 콜백에서 pushd /status → OnConnected 후 fetch loop 시작.
+            // /status 는 pushd 세션을 open 상태로 전환(OnConnected)하므로 반드시 fetch 전에 호출해야 한다.
+            // /status 를 건너뛰면 세션이 Closed 상태로 남아 WriteMessage 가 모든 game event 를 drop.
+            lobbyClient.ReqRegisterChat(onSuccess: _ =>
+            {
+                pushClient.ReqStatus(onSuccess: _ => pushClient.StartFetchLoop());
+            }).Forget();
         }
 
         private void OnSessionExpired()

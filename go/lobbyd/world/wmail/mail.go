@@ -31,7 +31,7 @@ func GenId() cms.FMailId {
 // Generates sqflake ID, sets state UNREAD, calculates expiry from CMS retension_sec.
 // If setExpiryOnAttach is true, does NOT set initial expiry (zero ExpireTime);
 // expiry starts after attachment is received.
-func CreateMail(cmsId cms.FMailNo, title, body string, titleFmt, bodyFmt int32,
+func CreateMail(cmsId cms.FMailNo, title, body string, bodyFmt int32,
 	attachment []co.FStackDropItem, setExpiryOnAttach bool) *genv.FMail {
 
 	now := timeop.UnixSecNow()
@@ -42,7 +42,6 @@ func CreateMail(cmsId cms.FMailNo, title, body string, titleFmt, bodyFmt int32,
 		CreatedTime:       now,
 		SetExpiryOnAttach: setExpiryOnAttach,
 		Title:             title,
-		TitleFormatValue:  titleFmt,
 		Body:              body,
 		BodyFormatValue:   bodyFmt,
 		DbAttachment:      attachment,
@@ -59,22 +58,20 @@ func CreateMail(cmsId cms.FMailNo, title, body string, titleFmt, bodyFmt int32,
 	return mail
 }
 
-// CreateMailFromCms creates a mail from CMS MailRow defaults.
-// Uses MailRow.Title, Body, Attachment (parsed as JSON), RetensionSec.
+// CreateMailFromCms creates a mail with only cms_id set. Title, body,
+// attachment are left empty in the DB — the read path (ToProtoMail)
+// resolves them from CMS at display time. This follows the UWO
+// convention where DB fields are override-only: populated only when
+// a specific mail instance needs custom content (e.g. cheat, admin,
+// event reward with personalized amounts).
 func CreateMailFromCms(mailRow *cms.FMailRow) *genv.FMail {
-	var attachment []co.FStackDropItem
-	if mailRow.Attachment != "" && mailRow.Attachment != "null" && mailRow.Attachment != "[]" {
-		_ = json.Unmarshal([]byte(mailRow.Attachment), &attachment)
-	}
-
 	return CreateMail(
 		mailRow.No,
-		mailRow.Title,
-		mailRow.Body,
-		0, // titleFmt — CMS has no title format value
-		0, // bodyFmt — default mails use raw text
-		attachment,
-		false, // setExpiryOnAttach — default mails expire normally
+		"",  // title — empty, CMS fallback at read time
+		"",  // body — empty, CMS fallback at read time
+		0,   // bodyFmt
+		nil, // attachment — empty, CMS fallback at read time
+		false,
 	)
 }
 
@@ -179,19 +176,26 @@ func ResolvePendingMails(userId cms.FUserId, mailbox *genv.FMailbox) error {
 	return nil
 }
 
-// EnsureMailbox returns the session's cached mailbox, or lazy-loads it from
-// DB + resolves pendings if not yet loaded. Caller does not need to assign
-// back to Store — this function handles the caching.
+// EnsureMailbox returns the session's mailbox, lazy-loading from DB on first
+// call. On subsequent calls the cached mailbox is returned, but pending mails
+// are still resolved — external systems (GM mail, event rewards) can insert
+// into mail_pendings while the session is alive.
 func EnsureMailbox(s genv.ISession) (*genv.FMailbox, error) {
-	if s.Store().Mailbox != nil {
-		return s.Store().Mailbox, nil
+	if s.Store().Mailbox == nil {
+		mailbox, err := LoadMailbox(s.UserId())
+		if err != nil {
+			return nil, err
+		}
+		s.Store().Mailbox = mailbox
+		return mailbox, nil
 	}
-	mailbox, err := LoadMailbox(s.UserId())
-	if err != nil {
+
+	// Mailbox already cached — still check for new pending mails that may
+	// have arrived since the last call (e.g. GM grant, event reward).
+	if err := ResolvePendingMails(s.UserId(), s.Store().Mailbox); err != nil {
 		return nil, err
 	}
-	s.Store().Mailbox = mailbox
-	return mailbox, nil
+	return s.Store().Mailbox, nil
 }
 
 // LoadMailbox lazy-loads the mailbox: load mails from DB + resolve pendings.
@@ -289,7 +293,6 @@ func ToProtoMail(mail *genv.FMail) co.FMail {
 		ExpireUs:              expireUs,
 		SetExpiryOnAttachment: mail.SetExpiryOnAttach,
 		Title:                 title,
-		TitleFormatValue:      mail.TitleFormatValue,
 		Body:                  body,
 		BodyFormatValue:       mail.BodyFormatValue,
 		AttachedItems:         attachedItems,
@@ -308,6 +311,11 @@ func ToProtoMails(mailbox *genv.FMailbox) []co.FMail {
 		if mail.State == cms.MailStateDeleted {
 			continue
 		}
+		// Filter expired mails at read time — the in-memory cache may hold
+		// mails whose expire_dt has passed since they were loaded from DB.
+		if !mail.ExpireTime.IsZero() && mail.ExpireTime.Before(timeop.UnixSecNow()) {
+			continue
+		}
 		result = append(result, ToProtoMail(mail))
 	}
 
@@ -321,8 +329,13 @@ func NotifyNewMail(userId cms.FUserId, mailCount int) {
 	if mailCount <= 0 {
 		return
 	}
+	zapper.Info("[DBG-MAIL-1] NotifyNewMail: publishing game event",
+		"UserId", int(userId), "MailCount", mailCount)
 	if err := notifier.SendNewMailNotification(userId, int32(mailCount)); err != nil {
-		zapper.Warn("NotifyNewMail failed",
-			"UserId", userId, "MailCount", mailCount, "Error", err)
+		zapper.Warn("[DBG-MAIL-1] NotifyNewMail FAILED",
+			"UserId", int(userId), "MailCount", mailCount, "Error", err)
+	} else {
+		zapper.Info("[DBG-MAIL-1] NotifyNewMail OK — published to Redis",
+			"UserId", int(userId), "MailCount", mailCount)
 	}
 }

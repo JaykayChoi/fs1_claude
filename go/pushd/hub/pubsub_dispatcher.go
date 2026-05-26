@@ -199,6 +199,8 @@ func (d *FPubSubDispatcher) handleMessage(channel, payload string) {
 				"Channel", channel, "Error", err)
 			return
 		}
+		zapper.Info("[DBG-MAIL-5] dispatcher.handleMessage: game:user message arrived",
+			"Channel", channel, "UserId", userId, "Payload", payload)
 		d.routeGameEvent(cms.FUserId(userId), payload)
 	default:
 		zapper.Warn("FPubSubDispatcher: unknown channel — no router", "Channel", channel)

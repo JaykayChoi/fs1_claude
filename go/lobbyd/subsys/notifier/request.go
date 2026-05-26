@@ -388,5 +388,16 @@ func SendNewMailNotification(userId cms.FUserId, mailCount int32) error {
 		return err
 	}
 	payload := getGameEventPayload(cms.GameEventTypeNewMail, string(jsonData))
-	return fnPublish(wredis.ChannelGameUser(int64(userId)), payload)
+	channel := wredis.ChannelGameUser(int64(userId))
+	zapper.Info("[DBG-MAIL-2] SendNewMailNotification: fnPublish",
+		"Channel", channel, "Payload", payload, "UserId", int(userId))
+	err = fnPublish(channel, payload)
+	if err != nil {
+		zapper.Warn("[DBG-MAIL-2] SendNewMailNotification: fnPublish FAILED",
+			"Channel", channel, "Error", err)
+	} else {
+		zapper.Info("[DBG-MAIL-2] SendNewMailNotification: fnPublish OK",
+			"Channel", channel)
+	}
+	return err
 }

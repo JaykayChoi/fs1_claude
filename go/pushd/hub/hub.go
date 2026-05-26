@@ -228,6 +228,8 @@ func GetAllChannels() map[string]*FChatChannelEx {
 func RegisterUserIfNotExists(userId cms.FUserId, userName string, sessionId uint64, guildId cms.FGuildId) *FPushSession {
 	s := gHub.getSession(sessionId)
 	if s != nil {
+		zapper.Info("[DBG-MAIL-3] RegisterUserIfNotExists: session ALREADY exists — skip subscribe",
+			"UserId", int(userId), "SessionId", sessionId)
 		return s
 	}
 	s = NewFPushSession(userId, userName, sessionId, guildId)
@@ -235,6 +237,9 @@ func RegisterUserIfNotExists(userId cms.FUserId, userName string, sessionId uint
 
 	// D3: register 시 dispatcher 의 notify:user / chat:guild 채널 ref-count 증가.
 	// dispatcher 가 nil (테스트 / wredis 미초기화) 이면 noop.
+	zapper.Info("[DBG-MAIL-3] RegisterUserIfNotExists: NEW session — subscribing channels",
+		"UserId", int(userId), "SessionId", sessionId,
+		"DispatcherNil", gPubSubDispatcher == nil)
 	subscribeForSession(s)
 
 	return s
@@ -393,15 +398,23 @@ func OnUserLeaveGuild(guildId cms.FGuildId) {
 // 사용자가 길드 소속일 때만 subscribe.
 func subscribeForSession(s *FPushSession) {
 	if gPubSubDispatcher == nil {
+		zapper.Warn("[DBG-MAIL-4] subscribeForSession: gPubSubDispatcher is NIL — all dynamic subs skipped",
+			"UserId", int(s.UserId()))
 		return
 	}
 	if err := gPubSubDispatcher.SubscribeUser(s.UserId()); err != nil {
-		zapper.Warn("subscribeForSession: SubscribeUser failed",
+		zapper.Warn("[DBG-MAIL-4] subscribeForSession: SubscribeUser FAILED",
 			"UserId", int(s.UserId()), "Error", err)
+	} else {
+		zapper.Info("[DBG-MAIL-4] subscribeForSession: SubscribeUser OK",
+			"UserId", int(s.UserId()), "Channel", "notify:user")
 	}
 	if err := gPubSubDispatcher.SubscribeGameUser(s.UserId()); err != nil {
-		zapper.Warn("subscribeForSession: SubscribeGameUser failed",
+		zapper.Warn("[DBG-MAIL-4] subscribeForSession: SubscribeGameUser FAILED",
 			"UserId", int(s.UserId()), "Error", err)
+	} else {
+		zapper.Info("[DBG-MAIL-4] subscribeForSession: SubscribeGameUser OK",
+			"UserId", int(s.UserId()), "Channel", "game:user")
 	}
 	if gid := s.GuildId(); gid != cms.GuildIdInvalid {
 		if err := gPubSubDispatcher.SubscribeGuild(gid); err != nil {
@@ -440,6 +453,8 @@ func BroadcastPersonalSystemMsg(userId cms.FUserId, payload string) {
 
 	s := GetSessionByUserId(userId)
 	if s == nil {
+		zapper.Warn("BroadcastPersonalSystemMsg: session not found — message dropped",
+			"UserId", int(userId))
 		return
 	}
 	s.WriteMessage(m)
@@ -456,8 +471,14 @@ func BroadcastPersonalGameEvent(userId cms.FUserId, payload string) {
 	m := NewGameMessage(gameEventType, payload)
 	s := GetSessionByUserId(userId)
 	if s == nil {
+		zapper.Warn("[DBG-MAIL-6] BroadcastPersonalGameEvent: session NOT FOUND — event dropped",
+			"UserId", int(userId), "EventType", gameEventType.String(),
+			"TotalSessions", gHub.sessionLen())
 		return
 	}
+	zapper.Info("[DBG-MAIL-6] BroadcastPersonalGameEvent: session found — pushing to buffer",
+		"UserId", int(userId), "SessionId", s.Id(),
+		"EventType", gameEventType.String(), "BufferSize", s.buffer.Size())
 	s.WriteMessage(m)
 }
 
