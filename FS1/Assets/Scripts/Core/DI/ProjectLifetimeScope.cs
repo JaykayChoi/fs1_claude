@@ -23,7 +23,9 @@ using FS1.Views.Common;
 using FS1.Views.Main;
 using FS1.Views.Ocean;
 using FS1.Views.Port;
+using FS1.Views.Mail;
 using FS1.ViewModels.Port;
+using FS1.ViewModels.Mail;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using VContainer;
@@ -47,6 +49,7 @@ namespace FS1.Core.DI
         [SerializeField] private InnHudView innHudViewPrefab;
         [FormerlySerializedAs("tradeHudViewPrefab")]
         [SerializeField] private MarketHudView marketHudViewPrefab;
+        [SerializeField] private MailHudView mailHudViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [Header("Debug")]
@@ -134,6 +137,7 @@ namespace FS1.Core.DI
             Container.Resolve<PortHudView>();
             Container.Resolve<InnHudView>();
             Container.Resolve<MarketHudView>();
+            Container.Resolve<MailHudView>();
             persistentHudCreated = true;
         }
 
@@ -178,6 +182,10 @@ namespace FS1.Core.DI
             if (marketHudViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] MarketHudView prefab is not assigned.");
+            }
+            if (mailHudViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] MailHudView prefab is not assigned.");
             }
             if (chatPopupViewPrefab == null)
             {
@@ -286,6 +294,14 @@ namespace FS1.Core.DI
             // Asset loader (Addressables-backed). CMS loads via CmsManager.InitializeAsync(IAssetLoader); non-CMS new assets via direct LoadAsync.
             builder.Register<AddressablesAssetLoader>(Lifetime.Singleton).As<IAssetLoader>().AsSelf();
 
+            // Item icon loader — caches Addressables handles for Texture2D
+            // icons used by UI Toolkit Views (MailHudView, TopBarView).
+            // IDisposable releases all handles on container teardown.
+            builder.Register<ItemIconService>(Lifetime.Singleton)
+                .As<IItemIconService>()
+                .As<IDisposable>()
+                .AsSelf();
+
             // Scene navigation
             builder.Register<GameSceneService>(Lifetime.Singleton).As<IGameSceneService>().AsSelf();
 
@@ -296,6 +312,7 @@ namespace FS1.Core.DI
             builder.Register<FacilityStore>(Lifetime.Singleton).As<IFacilityStore>().AsSelf();
             builder.Register<CrewStore>(Lifetime.Singleton).As<ICrewStore>().AsSelf();
             builder.Register<FleetStore>(Lifetime.Singleton).As<IFleetStore>().AsSelf();
+            builder.Register<MailStore>(Lifetime.Singleton).As<IMailStore>().AsSelf();
 
             // CMS provider — singleton wrapper around CmsManager. Replaces
             // the per-call `new CmsProvider()` pattern.
@@ -411,6 +428,17 @@ namespace FS1.Core.DI
                 .As<IMarketHudService>()
                 .AsSelf();
 
+            // Mail HUD state + service — same shape as Inn/Market (slim
+            // 1-file state, service uses HudOverlayState's PushLocalized
+            // for the localized "메일함" title).
+            builder.Register<MailHudState>(Lifetime.Singleton)
+                .As<IReadOnlyMailHudState>()
+                .As<IMailHudState>()
+                .AsSelf();
+            builder.Register<MailHudService>(Lifetime.Singleton)
+                .As<IMailHudService>()
+                .AsSelf();
+
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
             builder.Register<MainViewModel>(Lifetime.Scoped);
@@ -418,6 +446,7 @@ namespace FS1.Core.DI
             builder.Register<PortHudViewModel>(Lifetime.Scoped);
             builder.Register<InnHudViewModel>(Lifetime.Scoped);
             builder.Register<MarketHudViewModel>(Lifetime.Scoped);
+            builder.Register<MailHudViewModel>(Lifetime.Scoped);
 
             // Persistent UI prefabs — VContainer instantiates and keeps them alive
             // across scene transitions. Registers the MonoBehaviour itself so
@@ -462,6 +491,11 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(marketHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
+            if (mailHudViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(mailHudViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
 
             // Inject into BootstrapController (found in this scene's hierarchy)
             builder.RegisterComponentInHierarchy<BootstrapController>();
@@ -484,7 +518,9 @@ namespace FS1.Core.DI
                 resolver.Resolve<FacilityStore>();
                 resolver.Resolve<CrewStore>();
                 resolver.Resolve<FleetStore>();
+                resolver.Resolve<MailStore>();
                 resolver.Resolve<ServerErrorService>();
+                resolver.Resolve<ItemIconService>();
                 // SessionRecoveryManager 는 RegisterEntryPoint 로 등록되어 있어
                 // build 직후 Initialize 가 호출되며 거기서 OnSessionExpired 를
                 // 구독한다 — 여기서 별도로 Resolve 할 필요 없음.

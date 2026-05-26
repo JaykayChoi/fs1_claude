@@ -1,0 +1,61 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="mail-hud-view.uss" />
+
+    <!-- Root: vertical stack (content row + divider + action row). -->
+    <ui:VisualElement name="mail-hud__root" class="mail-hud">
+
+        <!-- ═══ Top: two-panel content row (inbox + detail) ═══ -->
+        <ui:VisualElement class="mail-hud__content-row">
+
+            <!-- Left: Inbox -->
+            <ui:VisualElement name="mail-hud__inbox" class="mail-hud__inbox">
+                <ui:VisualElement class="mail-hud__inbox-head">
+                    <ui:Label name="mail-hud__inbox-title" class="mail-hud__inbox-title"/>
+                    <ui:Label name="mail-hud__inbox-count" class="mail-hud__inbox-count"/>
+                </ui:VisualElement>
+                <ui:ScrollView name="mail-hud__inbox-list" class="mail-hud__inbox-list scrollbar-thin scrollbar-thin--gold" touch-scroll-type="Elastic"/>
+            </ui:VisualElement>
+
+            <!-- Right: Detail -->
+            <ui:VisualElement name="mail-hud__detail" class="mail-hud__detail">
+                <ui:VisualElement class="mail-hud__detail-frame">
+                    <ui:VisualElement class="mail-hud__detail-hero">
+                        <ui:Label name="mail-hud__detail-title" class="mail-hud__detail-title"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="mail-hud__detail-meta">
+                        <ui:VisualElement class="mail-hud__detail-sender">
+                            <ui:Label name="mail-hud__detail-from" class="mail-hud__detail-from"/>
+                            <ui:Label name="mail-hud__detail-date" class="mail-hud__detail-date"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mail-hud__detail-expiry-wrap">
+                            <ui:Label name="mail-hud__detail-expiry-label" class="mail-hud__detail-expiry-label"/>
+                            <ui:Label name="mail-hud__detail-expiry" class="mail-hud__detail-expiry"/>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:ScrollView class="mail-hud__detail-body-scroll scrollbar-thin scrollbar-thin--cream" touch-scroll-type="Elastic">
+                        <ui:Label name="mail-hud__detail-body" class="mail-hud__detail-body"/>
+                    </ui:ScrollView>
+                    <ui:VisualElement name="mail-hud__detail-attach" class="mail-hud__detail-attach">
+                        <ui:Label name="mail-hud__detail-attach-label" class="mail-hud__detail-attach-label"/>
+                        <ui:VisualElement name="mail-hud__detail-attach-items" class="mail-hud__detail-attach-items"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ═══ Full-width divider ═══ -->
+        <ui:VisualElement class="mail-hud__bottom-divider"/>
+
+        <!-- ═══ Bottom: action buttons row (left inbox actions + right detail actions) ═══ -->
+        <ui:VisualElement class="mail-hud__bottom-actions">
+            <ui:VisualElement class="mail-hud__inbox-actions">
+                <ui:Button name="mail-hud__receive-all-btn" class="mail-hud__btn-pill"/>
+                <ui:Button name="mail-hud__delete-read-btn" class="mail-hud__btn-pill"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="mail-hud__detail-actions">
+                <ui:Button name="mail-hud__receive-btn" class="mail-hud__btn-pill mail-hud__btn-pill--large"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
