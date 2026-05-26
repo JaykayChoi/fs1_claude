@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Network.Core;
@@ -114,6 +115,43 @@ namespace FS1.Network.Clients
         // 가 강화될 때까지 미적용.
         UniTask<NetworkResponse<L2C.RegisterChat>> ReqRegisterChat(
             Action<L2C.RegisterChat> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // Mail — status fetch is [Idempotent] (READ-only). Read/Receive/ReceiveAll/Delete
+        // are state-mutating and NOT eligible for SendWithRetry.
+
+        [Idempotent]
+        UniTask<NetworkResponse<L2C.MailStatus>> ReqMailStatus(
+            Action<L2C.MailStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.MailRead>> ReqMailRead(
+            List<MailId> mailIds,
+            Action<L2C.MailRead> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.MailReceive>> ReqMailReceive(
+            MailId mailId,
+            Action<L2C.MailReceive> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.MailReceiveAll>> ReqMailReceiveAll(
+            Action<L2C.MailReceiveAll> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.MailDelete>> ReqMailDelete(
+            List<MailId> mailIds,
+            Action<L2C.MailDelete> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatMail(
+            MailNo cmsId, string title, string body, string attachment, int expirationSec,
+            Action<L2C.CheatMail> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatPendingMail(
+            MailNo cmsId, string title, string body, string attachment, int expirationSec,
+            Action<L2C.CheatMail> onSuccess = null,
             Action<Proto> onError = null);
     }
 }

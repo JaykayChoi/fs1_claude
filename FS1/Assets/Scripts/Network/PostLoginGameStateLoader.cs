@@ -24,6 +24,7 @@ namespace FS1.Network
             await lobby.ReqFacilityStatus();
             await lobby.ReqCrewStatus();
             await lobby.ReqFleetStatus();
+            await lobby.ReqMailStatus();
         }
     }
 }

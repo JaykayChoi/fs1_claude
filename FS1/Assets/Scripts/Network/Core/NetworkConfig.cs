@@ -105,9 +105,18 @@ namespace FS1.Network.Core
             public const string RegisterChat = "/secure/user/registerChat";
 
             // pushd 직접 라우트 (NetworkConfig.PushdAddress 와 조합). gin Group prefix 없이 그대로 사용.
-            public const string PushdStatus = "/chat/status";
-            public const string PushdFetch  = "/chat/fetch";
+            public const string PushdStatus = "/status";
+            public const string PushdFetch  = "/fetch";
             public const string PushdMsg    = "/chat/msg";
+
+            // Mail routes (lobbyd /secure/mail/*).
+            public const string MailStatus = "/secure/mail/status";
+            public const string MailRead = "/secure/mail/read";
+            public const string MailReceive = "/secure/mail/receive";
+            public const string MailReceiveAll = "/secure/mail/receiveAll";
+            public const string MailDelete = "/secure/mail/delete";
+            public const string CheatMail = "/secure/cheat/mail";
+            public const string CheatPendingMail = "/secure/cheat/pendingMail";
 
             // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).
             // /endpoint/status 가 multi-node 운영 시 클라에 동적 lobbyd / pushd URL 반환.

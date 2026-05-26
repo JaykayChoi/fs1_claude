@@ -258,7 +258,6 @@ namespace FS1.Network
         public long ExpireUs { get; set; }
         public bool SetExpiryOnAttachment { get; set; }
         public string Title { get; set; }
-        public int TitleFormatValue { get; set; }
         public string Body { get; set; }
         public int BodyFormatValue { get; set; }
         public List<StackDropItem> AttachedItems { get; set; }

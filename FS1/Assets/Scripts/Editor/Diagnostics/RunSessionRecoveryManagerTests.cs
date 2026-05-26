@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
@@ -602,6 +603,36 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<RegisterChat>> ReqRegisterChat(
                 Action<RegisterChat> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqRegisterChat should not be called");
+
+            public UniTask<NetworkResponse<MailStatus>> ReqMailStatus(
+                Action<MailStatus> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqMailStatus should not be called");
+
+            public UniTask<NetworkResponse<MailRead>> ReqMailRead(
+                List<MailId> mailIds, Action<MailRead> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqMailRead should not be called");
+
+            public UniTask<NetworkResponse<MailReceive>> ReqMailReceive(
+                MailId mailId, Action<MailReceive> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqMailReceive should not be called");
+
+            public UniTask<NetworkResponse<MailReceiveAll>> ReqMailReceiveAll(
+                Action<MailReceiveAll> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqMailReceiveAll should not be called");
+
+            public UniTask<NetworkResponse<MailDelete>> ReqMailDelete(
+                List<MailId> mailIds, Action<MailDelete> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqMailDelete should not be called");
+
+            public UniTask<NetworkResponse<CheatMail>> ReqCheatMail(
+                MailNo cmsId, string title, string body, string attachment, int expirationSec,
+                Action<CheatMail> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCheatMail should not be called");
+
+            public UniTask<NetworkResponse<CheatMail>> ReqCheatPendingMail(
+                MailNo cmsId, string title, string body, string attachment, int expirationSec,
+                Action<CheatMail> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCheatPendingMail should not be called");
         }
 
         private sealed class FakeStatusClient : IStatusClient

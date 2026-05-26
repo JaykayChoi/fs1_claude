@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using FS1.Cms;
@@ -251,6 +252,104 @@ namespace FS1.Network.Clients
             string url = config.ServerAddress + NetworkConfig.Routes.RegisterChat;
             return SendAsync<C2L.RegisterChat, L2C.RegisterChat>(
                 url, new C2L.RegisterChat(), withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        // --- Mail routes -----------------------------------------------------------
+
+        public UniTask<NetworkResponse<L2C.MailStatus>> ReqMailStatus(
+            Action<L2C.MailStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.MailStatus;
+            // [Idempotent] — READ-only snapshot of all mails.
+            return SendWithRetry<C2L.MailStatus, L2C.MailStatus>(
+                url, new C2L.MailStatus(), withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] MailStatus loaded: {data.Mails?.Count ?? 0} mails"); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.MailRead>> ReqMailRead(
+            List<MailId> mailIds,
+            Action<L2C.MailRead> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.MailRead { MailIds = mailIds };
+            string url = config.ServerAddress + NetworkConfig.Routes.MailRead;
+            return SendAsync<C2L.MailRead, L2C.MailRead>(
+                url, packet, withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.MailReceive>> ReqMailReceive(
+            MailId mailId,
+            Action<L2C.MailReceive> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.MailReceive { MailId = mailId };
+            string url = config.ServerAddress + NetworkConfig.Routes.MailReceive;
+            return SendAsync<C2L.MailReceive, L2C.MailReceive>(
+                url, packet, withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.MailReceiveAll>> ReqMailReceiveAll(
+            Action<L2C.MailReceiveAll> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.MailReceiveAll;
+            return SendAsync<C2L.MailReceiveAll, L2C.MailReceiveAll>(
+                url, new C2L.MailReceiveAll(), withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.MailDelete>> ReqMailDelete(
+            List<MailId> mailIds,
+            Action<L2C.MailDelete> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.MailDelete { MailIds = mailIds };
+            string url = config.ServerAddress + NetworkConfig.Routes.MailDelete;
+            return SendAsync<C2L.MailDelete, L2C.MailDelete>(
+                url, packet, withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatMail(
+            MailNo cmsId, string title, string body, string attachment, int expirationSec,
+            Action<L2C.CheatMail> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.CheatMail
+            {
+                CmsId = cmsId,
+                Title = title,
+                Body = body,
+                Attachment = attachment,
+                ExpirationSec = expirationSec,
+            };
+            string url = config.ServerAddress + NetworkConfig.Routes.CheatMail;
+            return SendAsync<C2L.CheatMail, L2C.CheatMail>(
+                url, packet, withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatPendingMail(
+            MailNo cmsId, string title, string body, string attachment, int expirationSec,
+            Action<L2C.CheatMail> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.CheatMail
+            {
+                CmsId = cmsId,
+                Title = title,
+                Body = body,
+                Attachment = attachment,
+                ExpirationSec = expirationSec,
+            };
+            string url = config.ServerAddress + NetworkConfig.Routes.CheatPendingMail;
+            return SendAsync<C2L.CheatMail, L2C.CheatMail>(
+                url, packet, withSessionHeaders: true,
                 onSuccess: onSuccess, onError: onError);
         }
 

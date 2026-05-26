@@ -21,11 +21,20 @@ namespace FS1.Editor.Addressables
         public readonly string FolderPrefix;
         public readonly string GroupName;
         public readonly string[] Extensions;
+        // When true, PNG textures in this folder are forced to spriteMode=Single
+        // on import. Individual icon PNGs must be Single so Addressables can
+        // resolve them as Texture2D without sub-asset ambiguity. Only set this
+        // for folders containing one-icon-per-file PNGs, NOT sprite sheets.
+        public readonly bool ForceSingleSprite;
 
         public RegistrationRule(string folderPrefix, string groupName, params string[] extensions)
+            : this(folderPrefix, groupName, false, extensions) { }
+
+        public RegistrationRule(string folderPrefix, string groupName, bool forceSingleSprite, params string[] extensions)
         {
             FolderPrefix = folderPrefix;
             GroupName = groupName;
+            ForceSingleSprite = forceSingleSprite;
             Extensions = extensions;
         }
     }
@@ -36,7 +45,7 @@ namespace FS1.Editor.Addressables
         public static readonly RegistrationRule[] Rules =
         {
             new RegistrationRule("Assets/Scripts/Cms/Tables/",                "Cms",              ".asset"),
-            new RegistrationRule("Assets/Content/Shared/Art/Items/",          "Art_Items",        ".png", ".prefab"),
+            new RegistrationRule("Assets/Content/Shared/Art/Items/",          "Art_Items",        true, ".png", ".prefab"),
             new RegistrationRule("Assets/Content/Shared/Config/",             "Config",           ".asset"),
             new RegistrationRule("Assets/Content/Homestead/Art/Facility/",    "Art_Facility",     ".png", ".controller", ".prefab"),
             new RegistrationRule("Assets/Content/Homestead/Art/FacilityEdit/","Art_FacilityEdit", ".png", ".prefab"),
@@ -86,6 +95,35 @@ namespace FS1.Editor.Addressables
     /// </summary>
     public sealed class AddressablesAutoRegistrar : AssetPostprocessor
     {
+        // Force spriteMode=Single on import for folders marked ForceSingleSprite.
+        // Runs before the texture is imported, so the correct Sprite sub-asset
+        // structure is created from the start — no reimport needed.
+        private void OnPreprocessTexture()
+        {
+            if (!assetPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                && !assetPath.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (!AddressablesAutoRegistryRules.TryMatch(assetPath, out RegistrationRule rule))
+            {
+                return;
+            }
+
+            if (!rule.ForceSingleSprite)
+            {
+                return;
+            }
+
+            TextureImporter importer = assetImporter as TextureImporter;
+            if (importer != null && importer.spriteImportMode != SpriteImportMode.Single)
+            {
+                importer.spriteImportMode = SpriteImportMode.Single;
+                Debug.Log($"[AddressablesAutoRegistrar] Forced spriteMode=Single: {assetPath}");
+            }
+        }
+
         private static void OnPostprocessAllAssets(
             string[] importedAssets,
             string[] deletedAssets,
