@@ -138,6 +138,11 @@ namespace FS1.Game.World.Homestead
         private bool longPressTriggered;
         private bool isDragging;
 
+        // True when the current press began while the bottom tray was open
+        // (construction mode). Captured at press-start so the tap/long-press
+        // decision uses the mode that was active when the gesture started.
+        private bool pressedInBuildMode;
+
         // Tracks the last grid cell position sent via FacilityDragMoved.
         // FacilityDragMoved is only raised when the cell actually changes, avoiding
         // redundant model updates while the pointer stays within the same cell.
@@ -227,22 +232,10 @@ namespace FS1.Game.World.Homestead
                 Vector2 worldPos = mainCamera.ScreenToWorldPoint(mouseScreenPos);
                 if (sr != null && sr.bounds.Contains(new Vector3(worldPos.x, worldPos.y, sr.bounds.center.z)))
                 {
-                    bool bottomTrayOpen = bottomTrayState != null && bottomTrayState.IsOpen.Value;
-                    if (bottomTrayOpen)
-                    {
-                        // Bottom tray is open: a press on a facility triggers long-press
-                        // immediately (no hold delay) to enter edit mode right away.
-                        longPressTriggered = true;
-                        FacilityLongPressed?.Invoke(facilityId);
-                        // IsEditing is now true — process drag start for this same frame
-                        // so the user can immediately drag without releasing and pressing again.
-                        HandleEditModeDrag(pressedThisFrame, releasedThisFrame, isHeld, mouseScreenPos, overUI);
-                        return;
-                    }
-
                     isPressed = true;
                     pressStartTime = Time.time;
                     longPressTriggered = false;
+                    pressedInBuildMode = bottomTrayState != null && bottomTrayState.IsOpen.Value;
 
                     // ── IsCameraMovedSincePress reset contract ───────────────────────────
                     // Reset here (press-start) and NOWHERE ELSE.
@@ -298,17 +291,17 @@ namespace FS1.Game.World.Homestead
 
             if (releasedThisFrame)
             {
-                // Fire FacilityClicked only when:
+                // Fire a facility tap action only when:
                 //   - this instance owns the press (isPressed == true)
                 //   - long-press did not already fire (would open edit mode instead)
                 //   - edit mode is not already active (edit-mode drag released)
                 //   - the camera did NOT move since the press started
-                //     (IsCameraMovedSincePress prevents popup after a drag that started
-                //      on a facility sprite)
+                //     (IsCameraMovedSincePress prevents popup/edit after a drag that
+                //      started on a facility sprite)
                 bool cameraMoved = interaction != null && interaction.IsCameraMovedSincePress.Value;
                 if (isPressed && !longPressTriggered && !isEditing && !cameraMoved)
                 {
-                    FacilityClicked?.Invoke(facilityId);
+                    HandleFacilityTap();
                 }
                 isPressed = false;
 
@@ -317,12 +310,29 @@ namespace FS1.Game.World.Homestead
             }
         }
 
+        // Shared tap handler for both construction and non-construction modes.
+        // In construction mode (pressedInBuildMode), a tap enters facility edit mode.
+        // In normal mode, a tap opens the production popup.
+        // This unification lets both modes share the same press-tracking logic in
+        // Update(), with only the tap outcome differing.
+        private void HandleFacilityTap()
+        {
+            if (pressedInBuildMode)
+            {
+                FacilityLongPressed?.Invoke(facilityId);
+            }
+            else
+            {
+                FacilityClicked?.Invoke(facilityId);
+            }
+        }
+
         private void HandleEditModeDrag(
             bool pressedThisFrame, bool releasedThisFrame, bool isHeld,
             Vector2 mouseScreenPos, bool overUI)
         {
             // Start dragging on fresh press OR when edit mode activated while button is
-            // already held (e.g. bottom tray open + immediate long-press path above).
+            // already held (e.g. long-press triggered while holding the pointer).
             // Drag area is the full edit circle, not just the sprite bounds.
             //
             // IsDragBlockedByButton is set each frame by FacilityEditCircularUI via
@@ -375,6 +385,7 @@ namespace FS1.Game.World.Homestead
             // Clean up instance state so a pooled/re-enabled instance starts fresh.
             isPressed = false;
             isDragging = false;
+            pressedInBuildMode = false;
 
             // Only clear the shared IsDraggingFacility flag when THIS instance owns the
             // active edit drag. If another facility is being dragged, leave the flag alone.
