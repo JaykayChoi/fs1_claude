@@ -321,10 +321,13 @@ namespace FS1.Cms
         public int PosX;
         public int PosY;
         public int SnapRadius;
+        public List<int> MarketItemNos;
         
         // Foreign Key References
         [System.NonSerialized]
         public CmsRegionRow RegionNoRow;
+        [System.NonSerialized]
+        public List<CmsItemRow> MarketItemNosRows = new List<CmsItemRow>();
         public string Name =>
             CmsLocalization.Get("CMS", $"port_{No}_name", NameSource);
 
@@ -1205,6 +1208,14 @@ namespace FS1.Cms
                     if (row.RegionNoRow != null)
                     {
                         row.RegionNoRow.PortNoRows.Add(row);
+                    }
+                }
+                foreach (var target in row.MarketItemNos)
+                {
+                    var fkRow = itemTable.GetRow(target);
+                    if (fkRow != null)
+                    {
+                        row.MarketItemNosRows.Add(fkRow);
                     }
                 }
             }

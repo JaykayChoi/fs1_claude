@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Base;
@@ -82,6 +83,18 @@ namespace FS1.ViewModels.Ocean
                     portHudService?.Open(Port);
                     break;
             }
+        }
+
+        // All market items for this port. Consumers iterate this list
+        // to build trade-item UI rows.
+        public List<CmsItemRow> GetMarketItems()
+        {
+            if (Port?.MarketItemNosRows == null)
+            {
+                return new List<CmsItemRow>();
+            }
+
+            return new List<CmsItemRow>(Port.MarketItemNosRows);
         }
 
         public void RefreshLocalizedName()

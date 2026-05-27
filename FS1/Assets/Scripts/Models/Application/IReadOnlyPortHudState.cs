@@ -1,3 +1,4 @@
+using FS1.Cms;
 using FS1.Core.Base;
 
 namespace FS1.Models.Application
@@ -10,5 +11,10 @@ namespace FS1.Models.Application
     {
         IReadOnlyReactiveProperty<string> PortName { get; }
         IReadOnlyReactiveProperty<bool> IsActive { get; }
+
+        // The CmsPortRow for the currently open port. Null when no port HUD
+        // is active. Used by MarketHudViewModel to read MarketItemNosRows
+        // without threading the port through every Open() call.
+        CmsPortRow CurrentPort { get; }
     }
 }

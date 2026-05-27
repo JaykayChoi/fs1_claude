@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Core.Assets;
 using FS1.Core.Popup;
 using FS1.Core.UI;
 using FS1.ViewModels.Ocean;
@@ -13,6 +17,7 @@ namespace FS1.Views.Ocean
     public sealed class PortPopupView : PopupViewBase
     {
         private PortPopupViewModelFactory vmFactory;
+        private IItemIconService iconService;
         private PortPopupViewModel viewModel;
 
         // Fires after the popup is closed (via close button, backdrop, back
@@ -33,10 +38,17 @@ namespace FS1.Views.Ocean
         private VisualElement bodyInfo;
         private VisualElement bodyInvest;
 
+        // Dynamic trade-item containers inside the trade tab ScrollView.
+        private VisualElement buyContainer;
+        private VisualElement sellContainer;
+
+        private CancellationTokenSource iconCts;
+
         [Inject]
-        public void Construct(PortPopupViewModelFactory vmFactory)
+        public void Construct(PortPopupViewModelFactory vmFactory, IItemIconService iconService)
         {
             this.vmFactory = vmFactory;
+            this.iconService = iconService;
         }
 
         public void OpenPopup(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
@@ -55,6 +67,7 @@ namespace FS1.Views.Ocean
         {
             viewModel?.RefreshLocalizedName();
             RefreshHeader();
+            PopulateTradeItems();
         }
 
         protected override void OnPopupOpened()
@@ -64,6 +77,7 @@ namespace FS1.Views.Ocean
             RefreshHeader();
             RefreshEta();
             RefreshActionButton();
+            PopulateTradeItems();
             SwitchTab("trade");
 
             // Reset scroll positions — popup is cached and reused.
@@ -74,6 +88,7 @@ namespace FS1.Views.Ocean
 
         protected override void OnPopupClosed()
         {
+            CancelIconLoading();
             RemoveHandlers();
             viewModel?.Dispose();
             viewModel = null;
@@ -93,6 +108,8 @@ namespace FS1.Views.Ocean
             bodyTrade = root.Q<VisualElement>("port-popup__body-trade");
             bodyInfo = root.Q<VisualElement>("port-popup__body-info");
             bodyInvest = root.Q<VisualElement>("port-popup__body-invest");
+            buyContainer = root.Q<VisualElement>("port-popup__buy-container");
+            sellContainer = root.Q<VisualElement>("port-popup__sell-container");
 
             ConfigureScrollView(bodyTrade);
             ConfigureScrollView(bodyInfo);
@@ -200,6 +217,123 @@ namespace FS1.Views.Ocean
                     break;
             }
         }
+
+        // ── Trade item population ──
+
+        private void PopulateTradeItems()
+        {
+            CancelIconLoading();
+
+            if (buyContainer != null)
+            {
+                buyContainer.Clear();
+            }
+            if (sellContainer != null)
+            {
+                sellContainer.Clear();
+            }
+
+            if (viewModel == null) return;
+
+            List<CmsItemRow> marketItems = viewModel.GetMarketItems();
+
+            iconCts = new CancellationTokenSource();
+            CancellationToken ct = iconCts.Token;
+
+            foreach (CmsItemRow item in marketItems)
+            {
+                VisualElement row = CreateTradeItemRow(item);
+                buyContainer?.Add(row);
+
+                if (!string.IsNullOrEmpty(item.Image))
+                {
+                    LoadTradeItemIconAsync(row, item.Image, ct).Forget();
+                }
+            }
+        }
+
+        private static VisualElement CreateTradeItemRow(CmsItemRow item)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("port-popup__trade-item");
+
+            // Icon container
+            var iconWrap = new VisualElement();
+            iconWrap.AddToClassList("port-popup__item-icon");
+
+            var iconLabel = new Label { text = "" };
+            iconLabel.AddToClassList("port-popup__item-icon-label");
+            iconWrap.Add(iconLabel);
+
+            var cntBadge = new Label { text = "—" };
+            cntBadge.AddToClassList("port-popup__cnt-badge");
+            iconWrap.Add(cntBadge);
+
+            row.Add(iconWrap);
+
+            // Item name
+            var nameLabel = new Label { text = item.Name };
+            nameLabel.AddToClassList("port-popup__item-name");
+            row.Add(nameLabel);
+
+            // Price (dummy)
+            var priceLabel = new Label { text = "—" };
+            priceLabel.AddToClassList("port-popup__item-price");
+            row.Add(priceLabel);
+
+            // Change % (dummy)
+            var changeLabel = new Label { text = "100%" };
+            changeLabel.AddToClassList("port-popup__item-change");
+            changeLabel.AddToClassList("port-popup__item-change--eq");
+            row.Add(changeLabel);
+
+            // Market badge (dummy)
+            var badge = new Label { text = "일반" };
+            badge.AddToClassList("port-popup__market-badge");
+            badge.AddToClassList("port-popup__market-badge--normal");
+            row.Add(badge);
+
+            return row;
+        }
+
+        private async UniTaskVoid LoadTradeItemIconAsync(VisualElement row, string address,
+            CancellationToken ct)
+        {
+            try
+            {
+                Texture2D tex = await iconService.LoadIconAsync(address, ct);
+                if (ct.IsCancellationRequested || tex == null) return;
+
+                // Set the icon container's background image instead of the
+                // emoji label. Hide the label so the texture is visible.
+                VisualElement iconWrap = row.Q<VisualElement>(className: "port-popup__item-icon");
+                if (iconWrap == null) return;
+
+                iconWrap.style.backgroundImage = new StyleBackground(Background.FromTexture2D(tex));
+
+                Label iconLabel = iconWrap.Q<Label>(className: "port-popup__item-icon-label");
+                if (iconLabel != null)
+                {
+                    iconLabel.style.display = DisplayStyle.None;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected on popup close.
+            }
+        }
+
+        private void CancelIconLoading()
+        {
+            if (iconCts != null)
+            {
+                iconCts.Cancel();
+                iconCts.Dispose();
+                iconCts = null;
+            }
+        }
+
+        // ── Tab / scroll helpers ──
 
         private void SwitchTab(string which)
         {

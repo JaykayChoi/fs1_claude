@@ -5,6 +5,8 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Config;
+using FS1.Core.Navigation;
+using FS1.Core.Toast;
 using FS1.Factories;
 using FS1.Game.Ocean.Rendering;
 using FS1.Models;
@@ -67,6 +69,7 @@ namespace FS1.Game.Ocean
         private IGameClock gameClock;
         private PortPopupFactory portPopupFactory;
         private IPortHudService portHudService;
+        private IGameSceneService gameScene;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
@@ -99,7 +102,8 @@ namespace FS1.Game.Ocean
             IFleetStore fleetStore, ILobbyClient lobby,
             IGameClock gameClock,
             PortPopupFactory portPopupFactory,
-            IPortHudService portHudService)
+            IPortHudService portHudService,
+            IGameSceneService gameScene)
         {
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
@@ -110,6 +114,7 @@ namespace FS1.Game.Ocean
             this.gameClock = gameClock;
             this.portPopupFactory = portPopupFactory;
             this.portHudService = portHudService;
+            this.gameScene = gameScene;
         }
 
         private async UniTaskVoid Start()
@@ -511,6 +516,23 @@ namespace FS1.Game.Ocean
                 }
             }
 
+            // Port 1 is the homestead. Enter → transition immediately;
+            // Move → sail there without showing the port popup.
+            if (port.No == 1)
+            {
+                if (mode == PortPopupButtonMode.Enter)
+                {
+                    gameScene.LoadHomestead();
+                    return;
+                }
+
+                pendingPort = port;
+                ToastMsg.Show(CmsLocalization.Get(
+                    "CommonUI", "Loc_MoveToHomestead", "본거지로 이동합니다"));
+                lobby.ReqFleetTarget(navX, navY).Forget();
+                return;
+            }
+
             // Fleet is already at the dock — skip the popup and enter the port
             // immediately. The popup's only Enter-mode payload is the 입장 button,
             // so showing it just to require one extra click is pure friction.
@@ -561,6 +583,15 @@ namespace FS1.Game.Ocean
                         lobby.ReqFleetArrive(onError: HandleArriveError).Forget();
                     }
                 }
+            }
+
+            // Arrived at port 1 (homestead) — transition to HomesteadScene
+            // after sending the arrive ACK above.
+            if (pendingPort != null && pendingPort.No == 1)
+            {
+                pendingPort = null;
+                gameScene.LoadHomestead();
+                return;
             }
 
             pendingPort = null;

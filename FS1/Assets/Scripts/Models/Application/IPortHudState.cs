@@ -1,3 +1,5 @@
+using FS1.Cms;
+
 namespace FS1.Models.Application
 {
     // Writable interface — only IPortHudService should depend on this. Keeping
@@ -7,5 +9,6 @@ namespace FS1.Models.Application
     {
         void SetPortName(string value);
         void SetActive(bool value);
+        void SetCurrentPort(CmsPortRow port);
     }
 }

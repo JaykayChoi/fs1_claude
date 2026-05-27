@@ -1,21 +1,33 @@
+using System.Collections.Generic;
+using FS1.Cms;
 using FS1.Core.Base;
+using FS1.Models.Application;
 
 namespace FS1.ViewModels.Port
 {
-    // Trade HUD is currently a static layout reproducing market.html — no
-    // dynamic data flows through the ViewModel yet. The class exists so the
-    // View can be wired through the standard View → ViewModel layering
-    // (CLIENT_RULE §3) without skipping a layer, even though the body is
-    // empty for now.
-    //
-    // When real BUY/SELL data, search, and category filtering land, add
-    // ReactiveProperty fields here driven by Stores (ItemStore + a future
-    // TradePriceStore) and Application Services rather than re-introducing a
-    // View↔Store shortcut.
+    // Trade HUD ViewModel — provides the current port's market items to the
+    // View. Reads the active port from IReadOnlyPortHudState.CurrentPort
+    // (set by PortHudService.Open before MarketHudService.Open runs).
     public sealed class MarketHudViewModel : ViewModelBase
     {
-        public MarketHudViewModel()
+        private readonly IReadOnlyPortHudState portHudState;
+
+        public MarketHudViewModel(IReadOnlyPortHudState portHudState)
         {
+            this.portHudState = portHudState;
+        }
+
+        // All market items for the current port. Returns empty when no
+        // port is active.
+        public List<CmsItemRow> GetMarketItems()
+        {
+            CmsPortRow port = portHudState.CurrentPort;
+            if (port?.MarketItemNosRows == null)
+            {
+                return new List<CmsItemRow>();
+            }
+
+            return new List<CmsItemRow>(port.MarketItemNosRows);
         }
     }
 }

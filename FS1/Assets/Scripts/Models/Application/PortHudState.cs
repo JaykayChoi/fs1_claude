@@ -1,3 +1,4 @@
+using FS1.Cms;
 using FS1.Core.Base;
 
 namespace FS1.Models.Application
@@ -9,8 +10,10 @@ namespace FS1.Models.Application
 
         public IReadOnlyReactiveProperty<string> PortName => portName;
         public IReadOnlyReactiveProperty<bool> IsActive => isActive;
+        public CmsPortRow CurrentPort { get; private set; }
 
         public void SetPortName(string value) => portName.Value = value ?? string.Empty;
         public void SetActive(bool value) => isActive.Value = value;
+        public void SetCurrentPort(CmsPortRow port) => CurrentPort = port;
     }
 }

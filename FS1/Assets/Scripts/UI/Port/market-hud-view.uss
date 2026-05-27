@@ -54,6 +54,7 @@
 /* ─────────────────── Panel (BUY / SELL container) ─────────────────── */
 .market-hud__panel {
     flex-grow: 1;
+    flex-basis: 0;
     flex-direction: column;
     min-height: 0;
     background-color: var(--panel-bg);

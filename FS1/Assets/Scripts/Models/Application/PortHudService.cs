@@ -53,6 +53,7 @@ namespace FS1.Models.Application
             // refresh the port name (the overlay's title source is PortName,
             // so updating it is enough — re-pushing would corrupt the back
             // stack so that one Close() leaves it visible).
+            state.SetCurrentPort(port);
             state.SetPortName(port.Name);
             if (state.IsActive.Value)
             {
@@ -89,6 +90,7 @@ namespace FS1.Models.Application
             // OnLeave (synchronous today, ordering preserves the invariant if
             // OnLeave ever becomes async via a fade-out).
             state.SetActive(false);
+            state.SetCurrentPort(null);
             overlayScope?.Dispose();
             overlayScope = null;
             hudManager.GoBack();

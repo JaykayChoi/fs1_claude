@@ -16,27 +16,56 @@ namespace FS1.ViewModels.Main
             public int DurationSec { get; }
             public List<(string Name, int Amount)> Materials { get; }
 
-            // public RecipeModel(CmsGoodsRow goods)
-            // {
-            //     ProductName = goods.ProductItemNoRow?.Name ?? string.Empty;
-            //     ProductAmount = goods.ProductAmount;
-            //     DurationSec = goods.DurationSec;
-            //     Materials = new List<(string, int)>();
+            /// <summary>
+            /// Builds a recipe card from a CMS Production row.
+            /// Multi-product recipes join all product names with ", ".
+            /// </summary>
+            public RecipeModel(CmsProductionRow production)
+            {
+                DurationSec = production.DurationSec;
+                Materials = new List<(string, int)>();
 
-            //     if (goods.MaterialItemNosRows == null)
-            //     {
-            //         return;
-            //     }
+                // Product name: join all product item names for multi-output recipes.
+                if (production.ProductItemNosRows != null && production.ProductItemNosRows.Count > 0)
+                {
+                    var names = new List<string>(production.ProductItemNosRows.Count);
+                    foreach (CmsItemRow item in production.ProductItemNosRows)
+                    {
+                        names.Add(item?.Name ?? string.Empty);
+                    }
+                    ProductName = string.Join(", ", names);
+                }
+                else
+                {
+                    ProductName = string.Empty;
+                }
 
-            //     int rowCount = goods.MaterialItemNosRows.Count;
-            //     int amountCount = goods.MaterialItemAmounts?.Count ?? 0;
-            //     for (int i = 0; i < rowCount; i++)
-            //     {
-            //         string name = goods.MaterialItemNosRows[i]?.Name ?? string.Empty;
-            //         int amount = i < amountCount ? goods.MaterialItemAmounts[i] : 0;
-            //         Materials.Add((name, amount));
-            //     }
-            // }
+                // Product amount: sum all output amounts.
+                int totalAmount = 0;
+                if (production.ProductAmounts != null)
+                {
+                    foreach (int amt in production.ProductAmounts)
+                    {
+                        totalAmount += amt;
+                    }
+                }
+                ProductAmount = totalAmount;
+
+                // Material inputs.
+                if (production.MaterialItemNosRows == null)
+                {
+                    return;
+                }
+
+                int rowCount = production.MaterialItemNosRows.Count;
+                int amountCount = production.MaterialItemAmounts?.Count ?? 0;
+                for (int i = 0; i < rowCount; i++)
+                {
+                    string name = production.MaterialItemNosRows[i]?.Name ?? string.Empty;
+                    int amount = i < amountCount ? production.MaterialItemAmounts[i] : 0;
+                    Materials.Add((name, amount));
+                }
+            }
         }
 
         public readonly struct CompanionStub
@@ -105,9 +134,9 @@ namespace FS1.ViewModels.Main
             CmsFacilityRow cmsRow = cms.GetFacility(serverFacility.No);
             FacilityName = cmsRow?.ItemNoRow?.Name ?? string.Empty;
             State = serverFacility.State;
-            // Recipes = cmsRow?.GoodsNoRows != null
-            //     ? cmsRow.GoodsNoRows.Select(g => new RecipeModel(g)).ToList()
-            //     : new List<RecipeModel>();
+            Recipes = cmsRow?.ProductionNoRows != null
+                ? cmsRow.ProductionNoRows.Select(p => new RecipeModel(p)).ToList()
+                : new List<RecipeModel>();
         }
 
         public override void Dispose()

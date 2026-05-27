@@ -532,29 +532,33 @@
     margin-right: 8px;
 }
 
-/* Wrapper used when price needs to stack a profit sub-line below it (e.g.
- * "1.2K  +120 profit"). Same fixed width as the bare price column so rows
- * stay aligned whether or not the profit line is present. */
+/* Wrapper for price + profit displayed side-by-side (left: price, right:
+ * profit). Uses a row layout so both values sit on the same baseline.
+ * Width accommodates both columns without pushing neighbors off the row. */
 .port-popup__item-price-wrap {
-    width: 78px;
-    flex-direction: column;
-    align-items: flex-end;
+    width: 130px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
     flex-shrink: 0;
     margin-right: 8px;
 }
 
-/* Inside the price-wrap variant, the price itself should fill the wrap's
- * width — strip the fixed width and right margin set above. */
+/* Inside the price-wrap, the price takes available space and right-aligns
+ * its text. Strip the fixed width and right margin from the standalone
+ * price rule. */
 .port-popup__item-price-wrap .port-popup__item-price {
     width: auto;
-    margin-right: 0;
+    flex: 1;
+    margin-right: 6px;
 }
 
-/* Profit sub-line below the price — green to signal positive profit. */
+/* Profit value to the right of the price — green to signal positive profit. */
 .port-popup__item-profit {
     font-size: 10px;
     color: var(--green);
     -unity-text-align: middle-right;
+    flex-shrink: 0;
 }
 
 /* Price change column ("+5%", "-2%"). 50px gives just enough room for
