@@ -3,90 +3,98 @@
     <ui:Style src="login-view.uss" />
 
     <ui:VisualElement name="login" class="login screen">
-        <!-- Background -->
+        <!-- Background: full-bleed title image + dark vignette overlay -->
         <ui:VisualElement name="login__background" class="login__background" />
-        <ui:VisualElement class="login__background-overlay" />
+        <ui:VisualElement class="login__background-vignette" />
 
-        <!-- Top Header (icons only, right-aligned) -->
-        <ui:VisualElement class="login__header">
-            <ui:VisualElement class="login__header-actions">
-                <ui:Button name="login__language-button" class="login__header-icon login__header-icon--first">
-                    <ui:VisualElement name="login__language-icon" class="login__header-icon-img" />
-                </ui:Button>
-                <ui:Button name="login__settings-button" class="login__header-icon">
-                    <ui:VisualElement name="login__settings-icon" class="login__header-icon-img" />
-                </ui:Button>
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-        <!-- Card Wrapper -->
-        <ui:VisualElement class="login__card-wrapper">
-            <!-- Central Card -->
+        <!-- Card anchor: sits at the bottom-center of the screen, holds the
+             active login content (dev form OR release buttons OR empty). -->
+        <ui:VisualElement class="login__card-anchor">
             <ui:VisualElement name="login__card" class="login__card">
-                <!-- Title -->
-                <ui:VisualElement class="login__logo-section">
-                    <ui:Label text="FS1" class="login__title" />
+
+                <!-- Dev form: dark glassmorphic panel with ID/password fields
+                     and a green-accented Sign In button. Visible when build
+                     mode is "Dev". -->
+                <ui:VisualElement name="login__dev-form" class="login__dev-form">
+                    <ui:VisualElement class="login__dev-form-tag">
+                        <ui:VisualElement class="login__dev-dot" />
+                        <ui:Label text="DEV LOGIN" class="login__dev-form-label" />
+                    </ui:VisualElement>
+                    <ui:TextField name="login__dev-id" class="login__dev-input" />
+                    <ui:TextField name="login__dev-pw" class="login__dev-input" password="true" />
+                    <ui:Button name="login__dev-submit" class="login__dev-submit">
+                        <ui:Label text="Sign in" class="login__dev-submit-text" />
+                    </ui:Button>
                 </ui:VisualElement>
 
-                <!-- Form -->
-                <ui:VisualElement class="login__form">
-                    <!-- Farmer ID -->
-                    <ui:VisualElement class="login__field">
-                        <ui:Label text="FARMER ID" class="login__field-label" />
-                        <ui:VisualElement class="login__field-input-wrapper">
-                            <ui:Label text="&#x1F464;" class="login__field-icon" />
-                            <ui:TextField name="login__account-input" class="login__field-input" />
+                <!-- Mobile buttons: Google, Apple, and Guest sign-in buttons shown
+                     when build mode is "Mobile". Non-functional placeholders.
+                     Icons loaded from Addressables by LoginView.cs. -->
+                <ui:VisualElement name="login__release-buttons" class="login__release-buttons">
+                    <ui:Button name="login__google-button" class="login__release-btn login__release-btn--google">
+                        <ui:VisualElement class="login__release-btn-content">
+                            <ui:VisualElement name="login__google-icon" class="login__release-btn-icon" />
+                            <ui:Label text="Continue with Google" class="login__release-btn-label" />
                         </ui:VisualElement>
-                    </ui:VisualElement>
-
-                    <!-- Passphrase -->
-                    <ui:VisualElement class="login__field">
-                        <ui:VisualElement class="login__field-header">
-                            <ui:Label text="PASSPHRASE" class="login__field-label" />
-                            <ui:Label name="login__forgot-link" text="Lost your key?" class="login__forgot-link" />
+                    </ui:Button>
+                    <ui:Button name="login__apple-button" class="login__release-btn login__release-btn--apple">
+                        <ui:VisualElement class="login__release-btn-content">
+                            <ui:VisualElement name="login__apple-icon" class="login__release-btn-icon" />
+                            <ui:Label text="Continue with Apple" class="login__release-btn-label" />
                         </ui:VisualElement>
-                        <ui:VisualElement class="login__field-input-wrapper">
-                            <ui:Label text="&#x1F512;" class="login__field-icon" />
-                            <ui:TextField name="login__password-input" password="true" class="login__field-input" />
+                    </ui:Button>
+                    <ui:Button name="login__guest-button" class="login__release-btn login__release-btn--guest">
+                        <ui:VisualElement class="login__release-btn-content">
+                            <ui:VisualElement name="login__guest-icon" class="login__release-btn-icon" />
+                            <ui:Label text="Continue as Guest" class="login__release-btn-label" />
                         </ui:VisualElement>
-                    </ui:VisualElement>
+                    </ui:Button>
                 </ui:VisualElement>
 
-                <!-- Error -->
+                <!-- Error message shared across all modes. -->
                 <ui:Label name="login__error-label" class="login__error" />
-
-                <!-- Login Button -->
-                <ui:Button name="login__submit-button" class="login__submit-button">
-                    <ui:Label text="LOGIN" class="login__submit-text" />
-                    <ui:Label text="&#x25B6;" class="login__submit-icon" />
-                </ui:Button>
-
-                <!-- Social Section -->
-                <ui:VisualElement class="login__social-section">
-                    <ui:VisualElement class="login__divider">
-                        <ui:VisualElement class="login__divider-line" />
-                        <ui:Label text="CONNECT WITH" class="login__divider-text" />
-                        <ui:VisualElement class="login__divider-line" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="login__social">
-                        <ui:Button name="login__google-button" class="login__social-circle" />
-                        <ui:Button name="login__apple-button" class="login__social-circle" />
-                        <ui:Button name="login__facebook-button" class="login__social-circle" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-
-                <!-- Footer Link -->
-                <ui:VisualElement class="login__signup">
-                    <ui:Label text="New to the island? " class="login__signup-text" />
-                    <ui:Label name="login__signup-link" text="Apply for a Residency" class="login__signup-link" />
-                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Footer -->
-        <ui:VisualElement class="login__footer">
-            <ui:Label text="v1.0.4" class="login__footer-version" />
-            <ui:Label text="&#x00A9; 2024 Isle Harvest Simulations" class="login__footer-copyright" />
+        <!-- Touch to Start: reusable overlay shown when auto-login is available
+             (Steam mode, or future mobile with stored credentials). The image
+             pulses with a breathing opacity animation driven by C#. Touch
+             handling will be wired separately per login method. -->
+        <ui:VisualElement name="login__touch-to-start" class="login__touch-to-start">
+            <ui:VisualElement name="login__touch-to-start-img" class="login__touch-to-start-img" />
+        </ui:VisualElement>
+
+        <!-- Loading indicator: reusable section shown during async operations
+             (login, status loading, future patch download, etc.). Hidden by
+             default; LoginView.SetLoadingIndicatorVisible() toggles display.
+             Compass rose rotates clockwise via C# in Update(). -->
+        <ui:VisualElement name="login__loading" class="login__loading">
+            <ui:VisualElement class="login__loading-frame">
+                <ui:VisualElement name="login__loading-divider" class="login__loading-divider" />
+                <ui:VisualElement name="login__loading-compass" class="login__loading-compass" />
+            </ui:VisualElement>
+            <ui:Label text="Loading..." class="login__loading-text" />
+        </ui:VisualElement>
+
+        <!-- Build switcher: bottom-left radio panel that toggles between
+             Dev / Release / Steam login methods. Always visible. -->
+        <ui:VisualElement name="login__build-switcher" class="login__build-switcher">
+            <ui:VisualElement class="login__build-switcher-title">
+                <ui:VisualElement class="login__build-dot" />
+                <ui:Label text="LOGIN METHOD" class="login__build-switcher-label" />
+            </ui:VisualElement>
+            <ui:Button name="login__build-opt-dev" class="login__build-opt login__build-opt--active">
+                <ui:VisualElement class="login__build-radio" />
+                <ui:Label text="Dev (local server)" class="login__build-label" />
+            </ui:Button>
+            <ui:Button name="login__build-opt-release" class="login__build-opt">
+                <ui:VisualElement class="login__build-radio" />
+                <ui:Label text="Mobile" class="login__build-label" />
+            </ui:Button>
+            <ui:Button name="login__build-opt-steam" class="login__build-opt">
+                <ui:VisualElement class="login__build-radio" />
+                <ui:Label text="Steam" class="login__build-label" />
+            </ui:Button>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

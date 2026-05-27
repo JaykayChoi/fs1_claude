@@ -9,9 +9,16 @@ using FS1.ViewModels.Login;
 
 namespace FS1.Views.Login
 {
+    /// <summary>
+    /// Login screen controller for the variant-build layout. Manages three
+    /// login modes (Dev / Release / Steam) via a build-switcher radio panel,
+    /// and connects the dev-form inputs to <see cref="LoginViewModel"/>.
+    /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public sealed class LoginView : MonoBehaviour
     {
+        private enum BuildMode { Dev, Release, Steam }
+
         private LoginViewModel viewModel;
         private IAssetLoader assetLoader;
 
@@ -21,38 +28,85 @@ namespace FS1.Views.Login
             this.viewModel = viewModel;
             this.assetLoader = assetLoader;
         }
+
         private VisualElement root;
 
-        private TextField accountInput;
-        private TextField passwordInput;
-        private Button submitButton;
-        private Label errorLabel;
+        // Background
         private VisualElement backgroundElement;
-        private Texture2D buttonGradientTexture;
+        private VisualElement vignetteElement;
+        private Texture2D vignetteTexture;
+
+        // Dev form
+        private VisualElement devFormElement;
+        private TextField devIdInput;
+        private TextField devPwInput;
+        private Button devSubmitButton;
+
+        // Mobile buttons
+        private VisualElement releaseButtonsElement;
+        private VisualElement googleIconElement;
+        private VisualElement appleIconElement;
+        private VisualElement guestIconElement;
+
+        // Card + Build switcher
+        private VisualElement cardElement;
+        private VisualElement buildSwitcherElement;
+        private Button buildOptDev;
+        private Button buildOptRelease;
+        private Button buildOptSteam;
+
+        // Touch to Start
+        private VisualElement touchToStartElement;
+        private VisualElement touchToStartImg;
+        private bool isTouchToStartVisible;
+        private float breathTimer;
+        private const float BreathCycleDuration = 2.0f;
+        private const float BreathMinOpacity = 0.3f;
+        private const float BreathMaxOpacity = 1.0f;
+
+        // Loading indicator
+        private VisualElement loadingElement;
+        private VisualElement loadingCompass;
+        private bool isLoadingVisible;
+        private float compassAngle;
+        private const float CompassDegreesPerSecond = 120f;
+
+        // Error
+        private Label errorLabel;
+
+        private BuildMode currentMode = BuildMode.Dev;
 
         [SerializeField]
         private Texture2D backgroundImage;
 
-        private const string BackgroundAddress = "tropical-beach-bg";
+        private const string BackgroundAddress = "title-bg";
 
         private async UniTaskVoid Start()
         {
             if (viewModel == null)
             {
-                Debug.LogError("[LoginView] LoginViewModel not injected. Ensure LoginLifetimeScope exists in LoginScene with parentReference.TypeName = \"FS1.Core.DI.ProjectLifetimeScope\".");
+                Debug.LogError(
+                    "[LoginView] LoginViewModel not injected. " +
+                    "Ensure LoginLifetimeScope exists in LoginScene with " +
+                    "parentReference.TypeName = " +
+                    "\"FS1.Core.DI.ProjectLifetimeScope\".");
                 return;
             }
+
             root = GetComponent<UIDocument>().rootVisualElement;
             QueryElements();
-            SetupButtonGradient();
             SetupPlaceholders();
             BindEvents();
+            ApplyBuildMode(BuildMode.Dev);
 
             CancellationToken ct = this.GetCancellationTokenOnDestroy();
             try
             {
                 await SetupBackgroundAsync(ct);
-                await SetupSocialIconsAsync(ct);
+                await SetupMobileButtonIconsAsync(ct);
+                await SetupLoadingImagesAsync(ct);
+                await LoadIconAsync(touchToStartImg, "touch-to-start", ct);
+                SetupVignette();
             }
             catch (OperationCanceledException)
             {
@@ -61,28 +115,63 @@ namespace FS1.Views.Login
 
         private void OnDestroy()
         {
-            UnbindEvents();
-            viewModel?.Dispose();
-            if (buttonGradientTexture != null)
+            if (devIdInput != null)
             {
-                Destroy(buttonGradientTexture);
+                UnbindEvents();
+            }
+
+            viewModel?.Dispose();
+            if (vignetteTexture != null)
+            {
+                Destroy(vignetteTexture);
             }
         }
 
         private void QueryElements()
         {
-            accountInput = root.Q<TextField>("login__account-input");
-            passwordInput = root.Q<TextField>("login__password-input");
-            submitButton = root.Q<Button>("login__submit-button");
-            errorLabel = root.Q<Label>("login__error-label");
             backgroundElement = root.Q<VisualElement>("login__background");
+            vignetteElement = root.Q<VisualElement>(className: "login__background-vignette");
+
+            devFormElement = root.Q<VisualElement>("login__dev-form");
+            devIdInput = root.Q<TextField>("login__dev-id");
+            devPwInput = root.Q<TextField>("login__dev-pw");
+            devSubmitButton = root.Q<Button>("login__dev-submit");
+
+            releaseButtonsElement = root.Q<VisualElement>("login__release-buttons");
+            googleIconElement = root.Q<VisualElement>("login__google-icon");
+            appleIconElement = root.Q<VisualElement>("login__apple-icon");
+            guestIconElement = root.Q<VisualElement>("login__guest-icon");
+
+#if UNITY_ANDROID
+            var appleButton = root.Q<Button>("login__apple-button");
+            if (appleButton != null)
+            {
+                appleButton.style.display = DisplayStyle.None;
+            }
+#endif
+
+            cardElement = root.Q<VisualElement>("login__card");
+            buildSwitcherElement = root.Q<VisualElement>("login__build-switcher");
+            buildOptDev = root.Q<Button>("login__build-opt-dev");
+            buildOptRelease = root.Q<Button>("login__build-opt-release");
+            buildOptSteam = root.Q<Button>("login__build-opt-steam");
+
+            errorLabel = root.Q<Label>("login__error-label");
+
+            touchToStartElement = root.Q<VisualElement>("login__touch-to-start");
+            touchToStartImg = root.Q<VisualElement>("login__touch-to-start-img");
+
+            loadingElement = root.Q<VisualElement>("login__loading");
+            loadingCompass = root.Q<VisualElement>("login__loading-compass");
         }
 
         private async UniTask SetupBackgroundAsync(CancellationToken ct)
         {
             if (backgroundImage == null)
             {
-                backgroundImage = await assetLoader.LoadCachedAsync<Texture2D>(BackgroundAddress, ct);
+                backgroundImage =
+                    await assetLoader.LoadCachedAsync<Texture2D>(
+                        BackgroundAddress, ct);
             }
 
             if (backgroundImage != null && backgroundElement != null)
@@ -92,80 +181,199 @@ namespace FS1.Views.Login
             }
         }
 
-        private void SetupButtonGradient()
+        private async UniTask SetupMobileButtonIconsAsync(CancellationToken ct)
         {
-            if (submitButton == null)
-            {
-                return;
-            }
-
-            int width = 256;
-            int height = 1;
-            buttonGradientTexture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            buttonGradientTexture.wrapMode = TextureWrapMode.Clamp;
-
-            var darkGold = new Color(0.463f, 0.388f, 0f);
-            var brightGold = new Color(0.992f, 0.847f, 0.157f);
-
-            var pixels = new Color[width];
-            for (int x = 0; x < width; x++)
-            {
-                float t = (float)x / (width - 1);
-                pixels[x] = Color.Lerp(darkGold, brightGold, t);
-            }
-
-            buttonGradientTexture.SetPixels(pixels);
-            buttonGradientTexture.Apply();
-
-            submitButton.style.backgroundImage =
-                new StyleBackground(buttonGradientTexture);
-            submitButton.style.backgroundColor =
-                new StyleColor(StyleKeyword.None);
+            await LoadIconAsync(googleIconElement, "google-icon", ct);
+            await LoadIconAsync(appleIconElement, "apple-icon", ct);
+            await LoadIconAsync(guestIconElement, "guest-icon", ct);
         }
 
-        private async UniTask SetupSocialIconsAsync(CancellationToken ct)
+        private async UniTask LoadIconAsync(
+            VisualElement element, string address, CancellationToken ct)
         {
-            await LoadIconAsync("login__google-button", "btn-google", ct);
-            await LoadIconAsync("login__apple-button", "btn-apple", ct);
-            await LoadIconAsync("login__facebook-button", "btn-facebook", ct);
-            await LoadIconAsync("login__language-icon", "icon-globe", ct);
-            await LoadIconAsync("login__settings-icon", "icon-settings", ct);
-        }
-
-        private async UniTask LoadIconAsync(string elementName, string address, CancellationToken ct)
-        {
-            var element = root.Q<VisualElement>(elementName);
             if (element == null)
             {
                 return;
             }
 
-            var texture = await assetLoader.LoadCachedAsync<Texture2D>(address, ct);
+            var texture =
+                await assetLoader.LoadCachedAsync<Texture2D>(address, ct);
             if (texture != null)
             {
-                element.style.backgroundImage = new StyleBackground(texture);
+                element.style.backgroundImage =
+                    new StyleBackground(texture);
             }
+        }
+
+        private async UniTask SetupLoadingImagesAsync(CancellationToken ct)
+        {
+            var divider = root.Q<VisualElement>("login__loading-divider");
+            await LoadIconAsync(divider, "loading-divider", ct);
+            await LoadIconAsync(loadingCompass, "loading-compass", ct);
+        }
+
+        private void Update()
+        {
+            if (isLoadingVisible && loadingCompass != null)
+            {
+                compassAngle += CompassDegreesPerSecond * Time.deltaTime;
+                if (compassAngle >= 360f)
+                {
+                    compassAngle -= 360f;
+                }
+
+                loadingCompass.style.rotate =
+                    new StyleRotate(new Rotate(compassAngle));
+            }
+
+            if (isTouchToStartVisible && touchToStartImg != null)
+            {
+                breathTimer += Time.deltaTime;
+                float t = (Mathf.Sin(breathTimer * Mathf.PI * 2f
+                    / BreathCycleDuration) + 1f) * 0.5f;
+                float opacity = Mathf.Lerp(
+                    BreathMinOpacity, BreathMaxOpacity, t);
+                touchToStartImg.style.opacity = opacity;
+            }
+        }
+
+        /// <summary>
+        /// Shows or hides the "Touch to Start" overlay. Reusable for any
+        /// login context where the user taps to begin (Steam auto-login,
+        /// mobile with stored credentials, etc.). Touch event handling is
+        /// wired separately per login method.
+        /// </summary>
+        public void SetTouchToStartVisible(bool visible)
+        {
+            isTouchToStartVisible = visible;
+            breathTimer = 0f;
+
+            touchToStartElement.style.display =
+                visible ? DisplayStyle.Flex : DisplayStyle.None;
+
+            if (visible)
+            {
+                touchToStartImg.style.opacity = BreathMaxOpacity;
+            }
+        }
+
+        /// <summary>
+        /// Shows or hides the loading indicator. Reusable for any async
+        /// operation in the login scene (login, status load, patch download).
+        /// When visible, the card (dev form / release buttons) and build
+        /// switcher are hidden.
+        /// </summary>
+        public void SetLoadingIndicatorVisible(bool visible)
+        {
+            isLoadingVisible = visible;
+
+            loadingElement.style.display =
+                visible ? DisplayStyle.Flex : DisplayStyle.None;
+
+            if (visible)
+            {
+                compassAngle = 0f;
+                cardElement.style.display = DisplayStyle.None;
+                buildSwitcherElement.style.display = DisplayStyle.None;
+                SetTouchToStartVisible(false);
+            }
+            else
+            {
+                cardElement.style.display = DisplayStyle.Flex;
+                buildSwitcherElement.style.display = DisplayStyle.Flex;
+                ApplyBuildMode(currentMode);
+            }
+        }
+
+        /// <summary>
+        /// Creates a vertical gradient texture darker at top and bottom edges
+        /// to approximate the reference's radial vignette overlay. USS cannot
+        /// produce radial-gradient, so this painted texture is the closest
+        /// match within UI Toolkit constraints.
+        /// </summary>
+        private void SetupVignette()
+        {
+            if (vignetteElement == null)
+            {
+                return;
+            }
+
+            int width = 1;
+            int height = 128;
+            vignetteTexture = new Texture2D(
+                width, height, TextureFormat.RGBA32, false);
+            vignetteTexture.wrapMode = TextureWrapMode.Clamp;
+
+            var pixels = new Color[height];
+            for (int y = 0; y < height; y++)
+            {
+                // 0 = bottom, 1 = top (texture coordinates)
+                float t = (float)y / (height - 1);
+
+                // Darker at top (0.45 alpha) and bottom (0.35 alpha),
+                // lightest around 38% from bottom (the reference's radial
+                // center) where the title text sits.
+                float center = 0.38f;
+                float dist = Mathf.Abs(t - center);
+                float alpha = Mathf.Lerp(0.0f, 0.50f, dist * 1.6f);
+                alpha = Mathf.Clamp01(alpha);
+
+                pixels[y] = new Color(0f, 0f, 0f, alpha);
+            }
+
+            vignetteTexture.SetPixels(pixels);
+            vignetteTexture.Apply();
+
+            vignetteElement.style.backgroundImage =
+                new StyleBackground(vignetteTexture);
+            vignetteElement.style.backgroundColor =
+                new StyleColor(StyleKeyword.None);
         }
 
         private void SetupPlaceholders()
         {
-            if (accountInput != null)
+            if (devIdInput != null)
             {
-                accountInput.textEdition.placeholder = "Enter your unique ID";
+                devIdInput.textEdition.placeholder = "id";
+                RegisterPlaceholderFocusToggle(devIdInput, "id");
             }
 
-            if (passwordInput != null)
+            if (devPwInput != null)
             {
-                passwordInput.textEdition.placeholder =
-                    "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+                devPwInput.textEdition.placeholder = "password";
+                RegisterPlaceholderFocusToggle(devPwInput, "password");
             }
+        }
+
+        /// <summary>
+        /// Hides placeholder text on focus so the caret is clearly visible,
+        /// and restores it on blur if the field is still empty.
+        /// </summary>
+        private static void RegisterPlaceholderFocusToggle(
+            TextField field, string placeholder)
+        {
+            field.RegisterCallback<FocusInEvent>(_ =>
+            {
+                field.textEdition.placeholder = "";
+            });
+            field.RegisterCallback<FocusOutEvent>(_ =>
+            {
+                if (string.IsNullOrEmpty(field.value))
+                {
+                    field.textEdition.placeholder = placeholder;
+                }
+            });
         }
 
         private void BindEvents()
         {
-            accountInput.RegisterValueChangedCallback(OnAccountChanged);
-            passwordInput.RegisterValueChangedCallback(OnPasswordChanged);
-            submitButton.clicked += OnSubmitClicked;
+            devIdInput.RegisterValueChangedCallback(OnIdChanged);
+            devPwInput.RegisterValueChangedCallback(OnPwChanged);
+            devSubmitButton.clicked += OnDevSubmitClicked;
+
+            buildOptDev.clicked += OnBuildDevClicked;
+            buildOptRelease.clicked += OnBuildReleaseClicked;
+            buildOptSteam.clicked += OnBuildSteamClicked;
 
             viewModel.IsLoading.ValueChanged += OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged += OnErrorChanged;
@@ -174,35 +382,42 @@ namespace FS1.Views.Login
 
         private void UnbindEvents()
         {
-            accountInput.UnregisterValueChangedCallback(OnAccountChanged);
-            passwordInput.UnregisterValueChangedCallback(OnPasswordChanged);
-            submitButton.clicked -= OnSubmitClicked;
+            devIdInput.UnregisterValueChangedCallback(OnIdChanged);
+            devPwInput.UnregisterValueChangedCallback(OnPwChanged);
+            devSubmitButton.clicked -= OnDevSubmitClicked;
+
+            buildOptDev.clicked -= OnBuildDevClicked;
+            buildOptRelease.clicked -= OnBuildReleaseClicked;
+            buildOptSteam.clicked -= OnBuildSteamClicked;
 
             viewModel.IsLoading.ValueChanged -= OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged -= OnErrorChanged;
             viewModel.AllStatusLoaded -= OnAllStatusLoadedHandler;
         }
 
-        private void OnAccountChanged(ChangeEvent<string> evt)
+        // ── Input handlers ──
+
+        private void OnIdChanged(ChangeEvent<string> evt)
         {
             viewModel.Account.Value = evt.newValue;
         }
 
-        private void OnPasswordChanged(ChangeEvent<string> evt)
+        private void OnPwChanged(ChangeEvent<string> evt)
         {
             viewModel.Password.Value = evt.newValue;
         }
 
-        private async void OnSubmitClicked()
+        private async void OnDevSubmitClicked()
         {
 #if UNITY_EDITOR
-            if (string.IsNullOrEmpty(accountInput.value))
+            if (string.IsNullOrEmpty(devIdInput.value))
             {
-                (string cachedAccount, string cachedPassword) = DevLoginCache.Load();
+                (string cachedAccount, string cachedPassword) =
+                    DevLoginCache.Load();
                 if (!string.IsNullOrEmpty(cachedAccount))
                 {
-                    accountInput.SetValueWithoutNotify(cachedAccount);
-                    passwordInput.SetValueWithoutNotify(cachedPassword);
+                    devIdInput.SetValueWithoutNotify(cachedAccount);
+                    devPwInput.SetValueWithoutNotify(cachedPassword);
                     viewModel.Account.Value = cachedAccount;
                     viewModel.Password.Value = cachedPassword;
                 }
@@ -210,24 +425,75 @@ namespace FS1.Views.Login
 
             if (!string.IsNullOrEmpty(viewModel.Account.Value))
             {
-                DevLoginCache.Save(viewModel.Account.Value, viewModel.Password.Value);
+                DevLoginCache.Save(
+                    viewModel.Account.Value, viewModel.Password.Value);
             }
 #endif
             await viewModel.LoginAsync();
         }
 
+        // ── Build mode switching ──
+
+        private void OnBuildDevClicked()
+        {
+            viewModel.ErrorMessage.Value = "";
+            ApplyBuildMode(BuildMode.Dev);
+        }
+
+        private void OnBuildReleaseClicked()
+        {
+            viewModel.ErrorMessage.Value = "";
+            ApplyBuildMode(BuildMode.Release);
+        }
+
+        private void OnBuildSteamClicked()
+        {
+            viewModel.ErrorMessage.Value = "";
+            ApplyBuildMode(BuildMode.Steam);
+        }
+
+        /// <summary>
+        /// Switches the visible card content and active radio indicator based
+        /// on the selected build mode.
+        /// </summary>
+        private void ApplyBuildMode(BuildMode mode)
+        {
+            currentMode = mode;
+
+            bool showDev = mode == BuildMode.Dev;
+            bool showRelease = mode == BuildMode.Release;
+            bool showTouchToStart = mode == BuildMode.Steam;
+
+            devFormElement.style.display =
+                showDev ? DisplayStyle.Flex : DisplayStyle.None;
+            releaseButtonsElement.style.display =
+                showRelease ? DisplayStyle.Flex : DisplayStyle.None;
+
+            SetTouchToStartVisible(showTouchToStart);
+
+            SetBuildOptActive(buildOptDev, mode == BuildMode.Dev);
+            SetBuildOptActive(buildOptRelease, mode == BuildMode.Release);
+            SetBuildOptActive(buildOptSteam, mode == BuildMode.Steam);
+        }
+
+        private static void SetBuildOptActive(Button opt, bool active)
+        {
+            opt.EnableInClassList("login__build-opt--active", active);
+        }
+
+        // ── ViewModel callbacks ──
+
         private void OnLoadingChanged(bool isLoading)
         {
-            submitButton.SetEnabled(!isLoading);
-            submitButton.EnableInClassList(
-                "login__submit-button--loading", isLoading);
+            devSubmitButton.SetEnabled(!isLoading);
+            devSubmitButton.EnableInClassList(
+                "login__dev-submit--loading", isLoading);
+            SetLoadingIndicatorVisible(isLoading);
         }
 
         private void OnErrorChanged(string error)
         {
             errorLabel.text = error ?? "";
-            errorLabel.EnableInClassList(
-                "hidden", string.IsNullOrEmpty(error));
         }
 
         private void OnAllStatusLoadedHandler()
@@ -238,9 +504,9 @@ namespace FS1.Views.Login
 #if UNITY_EDITOR
         public void DevLoginForCliTest(string account, string password)
         {
-            accountInput.value = account;
-            passwordInput.value = password;
-            OnSubmitClicked();
+            devIdInput.value = account;
+            devPwInput.value = password;
+            OnDevSubmitClicked();
         }
 #endif
     }

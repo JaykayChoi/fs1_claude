@@ -1,34 +1,36 @@
 /* ============================================================================
  * login-view.uss
  *
- * Login screen for FS1 / Isle Harvest. Authored at the project's reference
- * 1920×1080 resolution (PanelSettings scales the rest). Layout:
+ * Login screen — "variant-build" design. Full-bleed title art background with
+ * a bottom-anchored card area that switches between three login methods via a
+ * build-switcher radio panel in the bottom-left corner.
  *
  *   ┌─────────────────────────────────────────────────┐
- *   │ [bg image]                              [icons] │   <- header
+ *   │ [title background image — full bleed]           │
  *   │                                                 │
- *   │              ┌──────────────────────┐           │
- *   │              │ logo                 │           │   <- glass card
- *   │              │ id field             │           │      (centered)
- *   │              │ pw field + forgot    │           │
- *   │              │ [    LOGIN    ]      │           │
- *   │              │ ── or ──             │           │
- *   │              │ [G] [A] [F]          │           │   <- social
- *   │              │ Don't have? Sign up  │           │
- *   │              └──────────────────────┘           │
- *   │ v1.0                            © 2026 Studio   │   <- footer
+ *   │                                                 │
+ *   │                                                 │
+ *   │              ┌─────────────────┐                │
+ *   │              │  DEV LOGIN      │  ← dev form    │
+ *   │              │  [id       ]    │    (dark glass) │
+ *   │              │  [password ]    │                 │
+ *   │              │  [Sign in  ]    │                 │
+ *   │              └─────────────────┘                │
+ *   │                                                 │
+ *   │  ┌──────────────┐                               │
+ *   │  │ LOGIN METHOD │  ← build switcher             │
+ *   │  │ ● Dev        │    (bottom-left)              │
+ *   │  │ ○ Release    │                               │
+ *   │  │ ○ Steam      │                               │
+ *   │  └──────────────┘                               │
  *   └─────────────────────────────────────────────────┘
  *
  * Paired UXML: login-view.uxml. Controller: LoginView.cs.
+ * Reference: reference/claude_design/login.html (variant-build).
  * ============================================================================ */
 
 /* ── Unity Button defaults reset ──
- * Unity's built-in Button paints a grey background image + grey border in
- * every state. Every Button inside `.login` should be a clean transparent
- * surface so our own background/colors actually show — these four blocks
- * (default + hover + active + focus) zero those defaults out.
- * Scoped under `.login` so we don't accidentally affect other screens that
- * share this stylesheet. */
+ * Scoped under `.login` so we don't bleed into other screens. */
 .login .unity-button {
     border-width: 0;
     border-color: rgba(0, 0, 0, 0);
@@ -53,451 +55,486 @@
     background-image: none;
 }
 
-/* Root container.
- * Column layout (header / card-wrapper / footer stacked vertically), with
- * children horizontally centered. The card-wrapper absorbs leftover height
- * via flex-grow so the card sits centered between header and footer. */
+/* Root container — full viewport, column layout. */
 .login {
     flex-grow: 1;
     width: 100%;
     height: 100%;
     flex-direction: column;
     align-items: center;
+    background-color: rgb(10, 10, 10);
 }
 
 /* ── Background ──
- * Two stacked absolute layers: a full-bleed image and a soft white overlay
- * that washes it out slightly so foreground text reads cleanly without us
- * having to dim or blur the source artwork. */
+ * Two stacked absolute layers: the title art image and a semi-transparent
+ * dark vignette that improves foreground legibility. USS cannot produce
+ * radial-gradient, so the vignette is a uniform wash; the C# controller
+ * may replace it with a radial Texture2D for a closer match to the HTML
+ * reference's radial vignette. */
 .login__background {
     position: absolute;
     left: 0;
     top: 0;
     right: 0;
     bottom: 0;
-    -unity-background-scale-mode: scale-and-crop;   /* fill the screen, crop overflow */
+    -unity-background-scale-mode: scale-and-crop;
 }
 
-.login__background-overlay {
+/* Dark overlay that sits on top of the background image. The reference
+ * uses a combination of radial-gradient + linear-gradient for a filmic
+ * vignette; USS approximates this with a solid wash. The C# side applies
+ * a Texture2D with a painted vignette for better fidelity. */
+.login__background-vignette {
     position: absolute;
     left: 0;
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(255, 251, 255, 0.1);     /* 10% near-white wash */
+    background-color: rgba(0, 0, 0, 0.25);
 }
 
-/* ── Header (icons only, right-aligned) ── */
-
-/* Top strip that hosts setting/help icons.
- * fixed 80px tall, padding:0 64px sets the side gutter, flex-shrink:0 stops
- * the header from collapsing when the card-wrapper tries to grow. */
-.login__header {
-    width: 100%;
-    height: 80px;
+/* ── Card Anchor ──
+ * Positioned absolutely to fill the screen, with flex-end alignment that
+ * pushes the card to the bottom. padding-bottom: 65px ≈ the reference's
+ * 6vh at 1080p. The card itself is centered horizontally. */
+.login__card-anchor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
     flex-direction: row;
-    justify-content: flex-end;              /* icons hug the right edge */
-    align-items: center;
-    padding: 0 64px;
-    flex-shrink: 0;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 24px 0px;
 }
 
-.login__header-actions {
+/* ── Card ──
+ * Transparent container that holds the active login content (dev form,
+ * release buttons, or nothing for Steam). No background or border — the
+ * child panels provide their own chrome. Width matches the reference's
+ * `min(480px, 92vw)`. */
+.login__card {
+    width: 576px;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+/* ── Dev Form ──
+ * Dark glassmorphic panel. The reference uses backdrop-filter:blur(14px)
+ * which USS does not support; we approximate with a high-opacity solid
+ * dark background. Green (#7ee787) is the accent color throughout. */
+.login__dev-form {
+    padding: 26px;
+    background-color: rgba(10, 12, 14, 0.90);
+    border-radius: 17px;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* "DEV LOGIN" tag row — green dot + uppercase label. */
+.login__dev-form-tag {
     flex-direction: row;
     align-items: center;
+    margin-bottom: 16px;
 }
 
-/* Round icon button used in the header (settings, language, etc.).
- * 72×72 + radius 36 → perfect circle (must be height/2, not 9999px).
- * background-color is fully transparent so only the icon image shows.
- * font-size 44 + bold lets us also render text glyphs (e.g. emoji) at the
- * same visual weight as image icons. */
-.login__header-icon {
-    width: 72px;
-    height: 72px;
-    border-radius: 36px;                    /* circle = height/2 */
+/* Static green dot (the reference pulses via CSS animation; USS has no
+ * @keyframes support, so we render a solid green circle). */
+.login__dev-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 6px;
+    background-color: rgb(126, 231, 135);
+    margin-right: 11px;
+}
+
+/* "DEV LOGIN" label — uppercase, tracked, subdued white. */
+.login__dev-form-label {
+    font-size: 18px;
+    letter-spacing: 5px;
+    -unity-font-style: bold;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+/* ── Dev Input Fields ──
+ * Dark background with subtle white border. The reference uses monospace;
+ * we stay on the project default font (Noto Sans KR) for consistency. */
+.login__dev-input {
+    height: 67px;
+    margin-bottom: 7px;
+    background-color: rgba(0, 0, 0, 0.4);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    padding: 0 22px;
+    font-size: 22px;
+    color: rgb(230, 237, 243);
+}
+
+/* Inner editable element — strip Unity's default chrome so the dark
+ * background shows through cleanly. Cursor color is set explicitly
+ * because the default black caret is invisible on the dark input bg. */
+.login__dev-input .unity-text-field__input {
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     padding: 0;
-    margin-left: 24px;                      /* gap from previous icon in the row */
-    align-items: center;
-    justify-content: center;
-    color: rgb(55, 55, 55);
-    font-size: 44px;
-    -unity-font-style: bold;
+    color: rgb(230, 237, 243);
+    font-size: 22px;
+    --unity-cursor-color: rgb(230, 237, 243);
 }
 
-/* Image swatch inside the icon button — fits the 48×48 sweet spot for
- * scalable PNGs while leaving padding inside the 72px hitbox. */
-.login__header-icon-img {
-    width: 48px;
-    height: 48px;
+/* Placeholder text — dimmed so it reads as a hint, not real content. */
+.login__dev-input .unity-text-field__placeholder > .unity-text-element {
+    color: rgba(255, 255, 255, 0.32);
+    font-size: 22px;
+}
+
+/* Focus state — green border accent matching the reference's :focus. */
+.login__dev-input:focus .unity-text-field__input {
+    border-width: 0;
+}
+
+.login__dev-input:focus {
+    border-color: rgb(126, 231, 135);
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+/* ── Dev Submit Button ──
+ * Green-tinted button matching the reference's dev-submit style:
+ * border + bg from #7ee787 at low opacity, green text. */
+.login .login__dev-submit {
+    height: 67px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: rgba(126, 231, 135, 0.5);
+    background-color: rgba(126, 231, 135, 0.16);
+    margin-top: 12px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    transition: scale 0.15s;
+}
+
+.login__dev-submit:hover {
+    background-color: rgba(126, 231, 135, 0.26);
+    scale: 1.01;
+}
+
+.login__dev-submit:active {
+    scale: 0.97;
+}
+
+/* Submit button text. */
+.login__dev-submit-text {
+    font-size: 20px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: rgb(168, 240, 176);
+}
+
+/* Loading state — dimmed while authenticating. */
+.login__dev-submit--loading {
+    opacity: 0.6;
+}
+
+/* ── Release Buttons ──
+ * Three social sign-in buttons shown when build mode is "Release".
+ * Hidden by default; LoginView.cs toggles display. The reference uses
+ * chunky 64px-tall pills with drop shadows. */
+.login__release-buttons {
+    display: none;
+    flex-direction: column;
+}
+
+/* Shared base for mobile login buttons. Icon is pinned to the left via
+ * absolute positioning; text is centered across the full button width.
+ * This matches Google/Apple branding: icon left-aligned, label centered. */
+.login .login__release-btn {
+    height: 77px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    justify-content: center;
+    align-items: center;
+    transition: scale 0.15s;
+}
+
+.login__release-btn:hover {
+    scale: 1.01;
+}
+
+.login__release-btn:active {
+    scale: 0.97;
+}
+
+/* Content wrapper fills the button; positions icon absolutely on the left
+ * while letting the label center across the full width. */
+.login__release-btn-content {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+/* Provider icon — pinned to the left edge. Google guidelines specify 12px
+ * left padding (web); we use 16px at 1920×1080 reference for visual
+ * balance. The icon sits in its own lane via position:absolute so it
+ * does not shift the centered label. */
+.login__release-btn-icon {
+    position: absolute;
+    left: 16px;
+    width: 38px;
+    height: 38px;
+    flex-grow: 0;
+    flex-shrink: 0;
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* First icon in the row has no left-sibling, so kill its left margin and
- * tighten the right margin slightly (-8px) to pull the next icon closer —
- * a small visual cohesion tweak for the leading pair. */
-.login__header-icon--first {
-    margin-left: 0;
-    margin-right: -8px;
-}
-
-/* Hover state: a gentle scale + tinted bg so users see clear feedback. */
-.login__header-icon:hover {
-    scale: 1.1;
-    background-color: rgba(0, 0, 0, 0.1);
-}
-
-/* ── Card Wrapper ──
- * Absorbs all leftover vertical space between header and footer, and
- * centers the card both horizontally and vertically inside that space. */
-.login__card-wrapper {
-    flex-grow: 1;
-    width: 100%;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-}
-
-/* ── Glass Card ──
- * The semi-transparent card that holds the entire login form. Fixed 760px
- * wide; height auto-fits its content. 85% white gives a "frosted glass"
- * feel against the background image while staying legible. The hairline
- * inner border (1px @ 40% white) is barely visible but adds a subtle
- * elevation cue. */
-.login__card {
-    width: 760px;
-    padding: 48px 48px;
-    background-color: rgba(255, 251, 255, 0.85);
-    border-radius: 48px;                    /* large radius matches the soft "glass" look */
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.4);
-    align-items: center;
-}
-
-/* ── Logo Section ── */
-
-.login__logo-section {
-    align-items: center;
-    margin-bottom: 24px;                    /* gap to form below */
-}
-
-/* Big title: deep mustard for brand color, negative letter-spacing tightens
- * the glyphs so the logo reads as a single shape rather than spaced letters. */
-.login__title {
-    font-size: 128px;
-    color: rgb(91, 76, 0);                  /* brand mustard, darker than --color-primary */
+/* Button label — centered across the full button width. */
+.login__release-btn-label {
+    font-size: 24px;
     -unity-font-style: bold;
-    letter-spacing: -4px;
+    letter-spacing: 0;
     -unity-text-align: middle-center;
+    flex-grow: 0;
+    flex-shrink: 0;
 }
 
-/* ── Form ── */
-
-.login__form {
-    width: 100%;
-    margin-bottom: 8px;
+/* ── Google ── white bg, 1px #747775 border, dark text (branding spec). */
+.login .login__release-btn--google {
+    background-color: rgb(255, 255, 255);
+    border-width: 1px;
+    border-color: rgb(116, 119, 117);
 }
 
-/* One field group (label + input row). 24px bottom margin gives consistent
- * vertical rhythm between fields. */
-.login__field {
-    margin-bottom: 24px;
+.login__release-btn--google .login__release-btn-label {
+    color: rgb(31, 31, 31);
 }
 
-/* Field header row containing the label on the left and a secondary link
- * (e.g. "Forgot password?") on the right. padding:0 24px matches the
- * input wrapper's horizontal padding so the label aligns visually with
- * the input text below it. */
-.login__field-header {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-    padding: 0 24px;
-}
-
-/* Standalone field label (when not in a header row).
- * Bold + wide letter-spacing makes labels feel like Material small-caps
- * without us actually needing a caps font. margin-left:24px aligns it with
- * input contents (which sit inside `padding: 0 24px` wrappers). */
-.login__field-label {
-    font-size: 13px;
-    color: var(--color-on-surface-variant);
-    -unity-font-style: bold;
-    letter-spacing: 3px;
-    margin-bottom: 8px;
-    margin-left: 24px;
-}
-
-/* When the label IS inside a header row, the row already handles spacing,
- * so we strip the redundant margins. */
-.login__field-header .login__field-label {
-    margin-bottom: 0;
-    margin-left: 0;
-}
-
-/* Secondary action link in a field header (right side). Same weight/spacing
- * as the label but tinted with the primary color so it reads as a link. */
-.login__forgot-link {
-    font-size: 12px;
-    color: var(--color-primary);
-    -unity-font-style: bold;
-    letter-spacing: 2px;
-}
-
-/* Wrapper for an input field: rounded "tray" that holds the icon and the
- * text field. Visually replaces the input's own background.
- * - Soft surface bg + radius xl + no border = pill-shaped chip.
- * - Fixed 60px height keeps every field uniform across the form. */
-.login__field-input-wrapper {
-    flex-direction: row;
-    align-items: center;
-    background-color: var(--color-surface-container-low);
-    border-radius: var(--radius-xl);
-    border-width: 0;
-    padding: 0 24px;
-    height: 60px;
-}
-
-/* Hover state: slightly darker bg signals the field is interactable. */
-.login__field-input-wrapper:hover {
-    background-color: var(--color-surface-container);
-}
-
-/* Leading glyph icon (envelope, lock, etc.) inside an input wrapper.
- * Fixed 28px slot keeps the input text aligned regardless of which icon
- * is used. margin-right separates icon from the text caret. */
-.login__field-icon {
-    font-size: 22px;
-    color: var(--color-outline);
-    margin-right: 16px;
-    width: 28px;
-}
-
-/* The actual TextField — transparent so the wrapper's bg shows through.
- * flex-grow:1 fills the remaining horizontal space after the icon. */
-.login__field-input {
-    flex-grow: 1;
-    height: 100%;
+/* Google icon sits on a white background — no extra treatment needed. */
+.login__release-btn--google .login__release-btn-icon {
     background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    font-size: 20px;
-    color: var(--color-on-surface);
-    -unity-font-style: bold;
 }
 
-/* TextField's inner editable element — strip Unity's default chrome so it
- * inherits the transparent wrapper look. Without these overrides the field
- * paints a grey rectangle on top of our rounded wrapper. */
-.login__field-input .unity-text-field__input {
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-    padding: 0;
+/* ── Apple ── solid black bg, white text (HIG spec). */
+.login .login__release-btn--apple {
+    background-color: rgb(0, 0, 0);
+    border-width: 1px;
+    border-color: rgb(0, 0, 0);
 }
 
-/* Suppress the focus border drawn by Unity around the inner input — the
- * wrapper itself already conveys focus via the surrounding hover/active
- * states. */
-.login__field-input:focus .unity-text-field__input {
-    border-width: 0;
+.login__release-btn--apple .login__release-btn-label {
+    color: rgb(255, 255, 255);
 }
 
-/* ── Error ──
- * Validation error message shown above the submit button. min-height keeps
- * the layout from jumping when the error appears/disappears. */
+/* ── Guest ── frosted glass look. The HTML reference uses backdrop-filter:
+ * blur(12px) saturate(140%) which USS does not support. We raise the bg
+ * opacity from 0.16 to 0.24 to approximate the visual weight that blur
+ * would add behind the semi-transparent white. */
+.login .login__release-btn--guest {
+    background-color: rgba(80, 80, 80, 0.70);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.40);
+}
+
+.login__release-btn--guest .login__release-btn-label {
+    color: rgb(255, 255, 255);
+}
+
+/* ── Error Label ──
+ * Shared error message below the active login panel. */
 .login__error {
     font-size: var(--font-size-xs);
-    color: var(--color-error);
+    color: rgb(255, 100, 100);
     -unity-text-align: middle-center;
-    min-height: 20px;                       /* reserve space so layout doesn't shift */
-}
-
-/* ── Login Button — Sunlight Gradient ──
- * The actual gradient texture is applied via C# (LoginView assigns a
- * Texture2D to `style.backgroundImage`) — USS does NOT support
- * `linear-gradient()`, per UI_TOOLKIT.md §2.
- * - Full width, 72px tall + radius 36 = pill button.
- * - background-color is the fallback solid in case the texture fails to
- *   load; it should roughly match the texture's mid-tone.
- * - transition:scale lets us animate hover/press without re-layouting. */
-.login .login__submit-button {
-    width: 100%;
-    height: 72px;
-    border-radius: 36px;                    /* pill = height/2 */
-    background-color: rgb(118, 99, 0);      /* fallback when bg image unavailable */
-    -unity-background-scale-mode: stretch-to-fill;
-    -unity-background-image-tint-color: rgb(255, 255, 255);
-    border-width: 0;
-    padding: 0;
+    min-height: 24px;
     margin-top: 8px;
-    flex-direction: row;
+}
+
+/* ── Touch to Start ──
+ * Reusable overlay shown when auto-login is available (Steam, or mobile
+ * with stored credentials). The image breathes (opacity 0.3 → 1.0 → 0.3)
+ * via C# in Update(). Anchored at the bottom center, matching the
+ * reference title screen layout. Hidden by default. */
+.login__touch-to-start {
+    position: absolute;
+    bottom: 80px;
+    left: 0;
+    right: 0;
     align-items: center;
-    justify-content: center;
-    overflow: hidden;                       /* clip the gradient inside the pill */
-    transition: scale 0.15s;
+    display: none;
 }
 
-/* Hover: a tiny zoom (1.01) feels like a subtle press response without
- * being distracting. */
-.login__submit-button:hover {
-    scale: 1.01;
-    border-width: 0;
-}
-
-/* Active (mouse-down): scale down past 1.0 to give a tactile "press" feel. */
-.login__submit-button:active {
-    scale: 0.95;
-    border-width: 0;
-}
-
-.login__submit-button:focus {
-    border-width: 0;
-}
-
-/* "Loading" state — set from C# while authenticating. Dim opacity hints
- * the button is busy / non-interactable. */
-.login__submit-button--loading {
-    opacity: 0.7;
-}
-
-/* Submit button text. Wide letter-spacing visually evokes a "ceremonial"
- * stamp feel that matches the parchment aesthetic. */
-.login__submit-text {
-    font-size: 28px;
-    color: rgb(255, 255, 255);
-    -unity-font-style: bold;
-    letter-spacing: 8px;
-    margin-right: 16px;                     /* gap between text and trailing icon */
-}
-
-/* Trailing chevron/arrow icon glyph beside the submit text. */
-.login__submit-icon {
-    font-size: 32px;
-    color: rgb(255, 255, 255);
-}
-
-/* ── Social Section ── */
-
-.login__social-section {
-    width: 100%;
-    margin-top: 40px;                       /* large gap between primary form and OAuth options */
-}
-
-/* "── or ──" divider row above the social buttons. */
-.login__divider {
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 24px;
-}
-
-/* The horizontal lines on either side of the divider text. flex-grow lets
- * them stretch to fill the row dynamically. */
-.login__divider-line {
-    flex-grow: 1;
-    height: 2px;
-    background-color: rgba(189, 185, 171, 0.4);
-}
-
-/* The literal "OR" text in the middle of the divider. */
-.login__divider-text {
-    font-size: 12px;
-    color: var(--color-outline-variant);
-    -unity-font-style: bold;
-    letter-spacing: 4px;
-    margin: 0 24px;                         /* breathing room from the lines on each side */
-}
-
-/* ── Social Buttons — Horizontal Circle Icons ── */
-
-.login__social {
-    flex-direction: row;
-    justify-content: center;
-}
-
-/* Round OAuth provider button (Google, Apple, Facebook, …).
- * - 64×64 + radius 32 = circle.
- * - Transparent background lets the provider's branded icon image stand
- *   alone without a competing chip color.
- * - overflow:hidden clips the icon to the circle even if the source PNG
- *   has square alpha. */
-.login__social-circle {
-    width: 64px;
-    height: 64px;
-    border-radius: 32px;                    /* circle = height/2 */
-    border-width: 0;
-    padding: 0;
-    margin: 0 16px;                         /* equal gap on both sides for an even row */
-    background-color: rgba(0, 0, 0, 0);
+/* The "Touch to Start" image — wide banner with decorative flourishes.
+ * Source is 2170×725; displayed at a reasonable width that matches the
+ * reference title screen proportions (~500px wide at 1920×1080). */
+.login__touch-to-start-img {
+    width: 1000px;
+    height: 334px;
     -unity-background-scale-mode: scale-to-fit;
-    transition: scale 0.15s;
-    overflow: hidden;
 }
 
-/* Hover/active/focus: same zoom feedback pattern as the primary button. */
-.login__social-circle:hover {
-    scale: 1.08;
-    border-width: 0;
+/* ── Loading Indicator ──
+ * Reusable loading section anchored at the bottom center. Contains a
+ * decorative divider frame with a compass rose overlay that rotates via
+ * C# (style.rotate in Update). Hidden by default; LoginView toggles
+ * display for login, status loading, or future patch download. */
+.login__loading {
+    position: absolute;
+    bottom: 40px;
+    left: 0;
+    right: 0;
+    align-items: center;
+    display: none;
 }
 
-.login__social-circle:active {
-    scale: 0.95;
-    border-width: 0;
-}
-
-.login__social-circle:focus {
-    border-width: 0;
-}
-
-/* ── Signup Footer ──
- * The "Don't have an account? Sign up" row beneath the social buttons. */
-.login__signup {
-    flex-direction: row;
+/* Frame container: holds the divider image and compass overlay in a
+ * stacked arrangement. The divider is very wide (2172×724 source) so
+ * we constrain it to a reasonable display size. */
+.login__loading-frame {
+    width: 500px;
+    height: 167px;
+    align-items: center;
     justify-content: center;
-    margin-top: 32px;
 }
 
-.login__signup-text {
-    font-size: 14px;
-    color: var(--color-on-surface-variant);
-    -unity-font-style: bold;
-}
-
-/* "Sign up" link — tinted green for distinction from the primary mustard
- * tone (so users can tell the secondary CTA apart from the main one). */
-.login__signup-link {
-    font-size: 14px;
-    color: rgb(0, 102, 51);
-    -unity-font-style: bold;
-}
-
-/* ── Footer ──
- * Bottom strip with the version number on the left and copyright on the
- * right. flex-shrink:0 prevents it from being squeezed when the card-wrapper
- * tries to grow on shorter aspect ratios. */
-.login__footer {
+/* Decorative divider line image — fills the frame width. */
+.login__loading-divider {
+    position: absolute;
     width: 100%;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-end;
-    padding: 16px 64px;                     /* matches header's 64px side gutter */
-    flex-shrink: 0;
+    height: 100%;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
-/* Version label — bold + tracked, brand brown tone. Larger than copyright
- * because version is useful as a quick reference (bug reports, QA). */
-.login__footer-version {
-    font-size: 32px;
-    color: rgb(69, 46, 0);
+/* Compass rose — centered over the divider. C# drives rotation via
+ * style.rotate at 120°/s (3s per revolution). Size is proportional
+ * to the frame so it sits neatly in the divider's center ornament. */
+.login__loading-compass {
+    width: 100px;
+    height: 120px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* "Loading..." text below the frame. */
+.login__loading-text {
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.7);
     -unity-font-style: bold;
     letter-spacing: 3px;
+    -unity-text-align: middle-center;
+    margin-top: 8px;
 }
 
-/* Copyright line — dimmed brown, smaller; it's legal boilerplate, not info
- * users actively read. */
-.login__footer-copyright {
-    font-size: 16px;
-    color: rgba(69, 46, 0, 0.8);
+/* ── Build Switcher ──
+ * Fixed panel in the bottom-left corner. Dark glassmorphic container
+ * with radio-style options for Dev / Release / Steam. The reference uses
+ * position:absolute;left:24px;bottom:24px — we replicate with absolute
+ * positioning inside the login root. */
+.login__build-switcher {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    min-width: 336px;
+    padding: 19px 22px 22px;
+    background-color: rgba(10, 12, 14, 0.78);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.14);
+    border-radius: 17px;
+    flex-direction: column;
+}
+
+/* "LOGIN METHOD" title row — orange dot + uppercase label. */
+.login__build-switcher-title {
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+    margin-bottom: 7px;
+}
+
+/* Orange indicator dot in the switcher header. */
+.login__build-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: rgb(240, 168, 104);
+    margin-right: 11px;
+}
+
+/* "LOGIN METHOD" label. */
+.login__build-switcher-label {
+    font-size: 17px;
+    letter-spacing: 5px;
     -unity-font-style: bold;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* ── Build Option (radio-style button) ──
+ * Each option is a row: custom radio circle + text label. The active
+ * option gets a green tint via the --active modifier class. */
+.login .login__build-opt {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 11px;
+    background-color: rgba(0, 0, 0, 0);
+    transition: background-color 0.12s;
+}
+
+.login__build-opt:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Custom radio circle — 24×24 ring with 2px white border. */
+.login__build-radio {
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.4);
+    background-color: rgba(0, 0, 0, 0);
+    margin-right: 14px;
+}
+
+/* Active option: green background tint, brighter text. */
+.login__build-opt--active {
+    background-color: rgba(126, 231, 135, 0.08);
+}
+
+.login__build-opt--active:hover {
+    background-color: rgba(126, 231, 135, 0.12);
+}
+
+/* Active radio circle: green border + solid green inner fill.
+ * The inner fill is simulated by switching the background to green and
+ * adding a 4px inset border (the 2px border + transparent center makes
+ * a ring; switching to green bg + keeping the border produces a filled
+ * circle with a thin ring effect). */
+.login__build-opt--active .login__build-radio {
+    border-color: rgb(126, 231, 135);
+    background-color: rgb(126, 231, 135);
+    /* The inner dot effect: the green bg fills the circle; the border at
+     * the same color makes it look solid. A pseudo-element inset is not
+     * available in USS, so this solid-fill approach is the closest match.
+     * The reference has a white gap ring around the inner dot which we
+     * approximate by using a slightly smaller bg via border-width. */
+    border-width: 6px;
+}
+
+/* Option label text. */
+.login__build-label {
+    font-size: 22px;
+    color: rgba(230, 237, 243, 0.8);
+    -unity-font-style: normal;
+    letter-spacing: 0;
+}
+
+/* Active option label is fully bright white. */
+.login__build-opt--active .login__build-label {
+    color: rgb(255, 255, 255);
 }
