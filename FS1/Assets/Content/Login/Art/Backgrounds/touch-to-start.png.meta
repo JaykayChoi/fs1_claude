@@ -1,34 +1,49 @@
 fileFormatVersion: 2
-guid: 1ee69ccf2089a39428ecd0ecd5d77aa4
+guid: a4da2073640046a4eb5cff8bf038a916
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 3139982568885655623
-    second: icon-settings_0
+      213: -5662233715172982489
+    second: touch-to-start_0
   - first:
-      213: 7381593624064296587
-    second: icon-settings_1
+      213: 4826201226888322519
+    second: touch-to-start_1
   - first:
-      213: 4404484384830815582
-    second: icon-settings_2
+      213: -6182897512021570057
+    second: touch-to-start_2
   - first:
-      213: -2780952755681618591
-    second: icon-settings_3
+      213: -7963550467815803290
+    second: touch-to-start_3
   - first:
-      213: 7003052880506354057
-    second: icon-settings_4
+      213: 1371567754349627926
+    second: touch-to-start_4
   - first:
-      213: -965750133813219091
-    second: icon-settings_5
+      213: -8601659102318550786
+    second: touch-to-start_5
   - first:
-      213: 4191654364711271194
-    second: icon-settings_6
+      213: 824353968075356276
+    second: touch-to-start_6
   - first:
-      213: -5841485576140708043
-    second: icon-settings_7
+      213: -8195547316986274403
+    second: touch-to-start_7
   - first:
-      213: -7450093133809387891
-    second: icon-settings_8
+      213: -4910585610585123708
+    second: touch-to-start_8
+  - first:
+      213: 91137576767745925
+    second: touch-to-start_9
+  - first:
+      213: -657390025410142645
+    second: touch-to-start_10
+  - first:
+      213: 4704950120561492874
+    second: touch-to-start_11
+  - first:
+      213: -8330891021085683945
+    second: touch-to-start_12
+  - first:
+      213: -9166749204543206657
+    second: touch-to-start_13
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -137,13 +152,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: icon-settings_0
+      name: touch-to-start_0
       rect:
         serializedVersion: 2
-        x: 18
-        y: 86
-        width: 24
-        height: 24
+        x: 0
+        y: 0
+        width: 426
+        height: 725
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -152,20 +167,240 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 74819539285739b20800000000000000
-      internalID: 3139982568885655623
+      spriteID: 721cfd39f64bb61b0800000000000000
+      internalID: -5662233715172982489
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: icon-settings_1
+      name: touch-to-start_1
       rect:
         serializedVersion: 2
-        x: 25
-        y: 24
+        x: 530
+        y: 289
+        width: 83
+        height: 97
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dd9b3f027c1af240800000000000000
+      internalID: 4826201226888322519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_2
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 288
+        width: 84
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7fdce41a87fe13aa0800000000000000
+      internalID: -6182897512021570057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_3
+      rect:
+        serializedVersion: 2
+        x: 722
+        y: 288
+        width: 84
+        height: 83
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66671feca09cb7190800000000000000
+      internalID: -7963550467815803290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_4
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 288
+        width: 71
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61ac36f0b99c80310800000000000000
+      internalID: 1371567754349627926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_5
+      rect:
+        serializedVersion: 2
+        x: 907
+        y: 289
+        width: 84
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef02c47be94c0a880800000000000000
+      internalID: -8601659102318550786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_6
+      rect:
+        serializedVersion: 2
+        x: 1048
+        y: 289
+        width: 71
+        height: 83
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 478b05cf091b07b00800000000000000
+      internalID: 824353968075356276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_7
+      rect:
+        serializedVersion: 2
+        x: 1132
+        y: 288
+        width: 85
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9d90271321934e80800000000000000
+      internalID: -8195547316986274403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_8
+      rect:
+        serializedVersion: 2
+        x: 1277
+        y: 288
+        width: 60
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 484dde197681adbb0800000000000000
+      internalID: -4910585610585123708
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_9
+      rect:
+        serializedVersion: 2
+        x: 1350
+        y: 289
+        width: 72
+        height: 83
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58f6ee8a429c34100800000000000000
+      internalID: 91137576767745925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_10
+      rect:
+        serializedVersion: 2
+        x: 1421
+        y: 289
+        width: 86
+        height: 84
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4e1b80414b70e6f0800000000000000
+      internalID: -657390025410142645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: touch-to-start_11
+      rect:
+        serializedVersion: 2
+        x: 1513
+        y: 289
         width: 79
-        height: 79
+        height: 82
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -174,20 +409,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b8604aeaa40b07660800000000000000
-      internalID: 7381593624064296587
+      spriteID: a83cffde4375b4140800000000000000
+      internalID: 4704950120561492874
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: icon-settings_2
+      name: touch-to-start_12
       rect:
         serializedVersion: 2
-        x: 54
-        y: 103
-        width: 20
-        height: 18
+        x: 1593
+        y: 289
+        width: 72
+        height: 83
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -196,20 +431,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e5d7898463fdf1d30800000000000000
-      internalID: 4404484384830815582
+      spriteID: 71f42b951cab26c80800000000000000
+      internalID: -8330891021085683945
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: icon-settings_3
+      name: touch-to-start_13
       rect:
         serializedVersion: 2
-        x: 86
-        y: 86
-        width: 24
-        height: 24
+        x: 1752
+        y: 0
+        width: 418
+        height: 725
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -218,118 +453,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 165147ce3321869d0800000000000000
-      internalID: -2780952755681618591
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: icon-settings_4
-      rect:
-        serializedVersion: 2
-        x: 8
-        y: 54
-        width: 17
-        height: 19
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 9897bd5bd77df2160800000000000000
-      internalID: 7003052880506354057
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: icon-settings_5
-      rect:
-        serializedVersion: 2
-        x: 104
-        y: 54
-        width: 17
-        height: 19
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: de0f64cbe57f892f0800000000000000
-      internalID: -965750133813219091
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: icon-settings_6
-      rect:
-        serializedVersion: 2
-        x: 18
-        y: 18
-        width: 24
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: a1bb4d5bf6fbb2a30800000000000000
-      internalID: 4191654364711271194
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: icon-settings_7
-      rect:
-        serializedVersion: 2
-        x: 55
-        y: 7
-        width: 19
-        height: 17
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 537a09961dfdeeea0800000000000000
-      internalID: -5841485576140708043
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: icon-settings_8
-      rect:
-        serializedVersion: 2
-        x: 86
-        y: 18
-        width: 24
-        height: 24
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: d86f6bf54c3fb9890800000000000000
-      internalID: -7450093133809387891
+      spriteID: ffa8b1e7a2a29c080800000000000000
+      internalID: -9166749204543206657
       vertices: []
       indices: 
       edges: []
@@ -348,15 +473,20 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      icon-settings_0: 3139982568885655623
-      icon-settings_1: 7381593624064296587
-      icon-settings_2: 4404484384830815582
-      icon-settings_3: -2780952755681618591
-      icon-settings_4: 7003052880506354057
-      icon-settings_5: -965750133813219091
-      icon-settings_6: 4191654364711271194
-      icon-settings_7: -5841485576140708043
-      icon-settings_8: -7450093133809387891
+      touch-to-start_0: -5662233715172982489
+      touch-to-start_1: 4826201226888322519
+      touch-to-start_10: -657390025410142645
+      touch-to-start_11: 4704950120561492874
+      touch-to-start_12: -8330891021085683945
+      touch-to-start_13: -9166749204543206657
+      touch-to-start_2: -6182897512021570057
+      touch-to-start_3: -7963550467815803290
+      touch-to-start_4: 1371567754349627926
+      touch-to-start_5: -8601659102318550786
+      touch-to-start_6: 824353968075356276
+      touch-to-start_7: -8195547316986274403
+      touch-to-start_8: -4910585610585123708
+      touch-to-start_9: 91137576767745925
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

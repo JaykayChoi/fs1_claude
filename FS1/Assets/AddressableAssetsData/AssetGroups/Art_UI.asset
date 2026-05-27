@@ -15,33 +15,38 @@ MonoBehaviour:
   m_GroupName: Art_UI
   m_GUID: e6f6e09e020de554f8b1ab0057ad5e39
   m_SerializeEntries:
-  - m_GUID: 090971ea9a5b47a43a95c14316f794a9
-    m_Address: btn-apple
+  - m_GUID: 2c327816965480445aeccf3b281aaa44
+    m_Address: google-icon
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 1ee69ccf2089a39428ecd0ecd5d77aa4
-    m_Address: icon-settings
+  - m_GUID: 350b3fa2ff491e74cb505c3576a1e2c9
+    m_Address: apple-icon
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 40b4b5ef078cb7d46be14eccdb37678d
-    m_Address: btn-facebook
+  - m_GUID: 8bedf83304ab11545a2e03d7a0e22738
+    m_Address: loading-divider
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 41880628edd83a040882eb3152dbddbc
-    m_Address: tropical-beach-bg
+  - m_GUID: 941ae8f13214a7447af38a75ede874c3
+    m_Address: title-bg
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 53d02eec31ba18c4eb73fec1003b0542
-    m_Address: icon-globe
+  - m_GUID: a4da2073640046a4eb5cff8bf038a916
+    m_Address: touch-to-start
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 728e6c43d4eea3c419d9a657f1119434
-    m_Address: btn-google
+  - m_GUID: bdaf3dc3ee7712744a93399f2f081b9e
+    m_Address: loading-compass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fa2a016f5b8223547acac54177fc0569
+    m_Address: guest-icon
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 728e6c43d4eea3c419d9a657f1119434
+guid: 941ae8f13214a7447af38a75ede874c3
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1667092427505017442
-    second: btn-google_0
+      213: 8455122399013687948
+    second: title-bg_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: btn-google_0
+      name: title-bg_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 378
-        height: 80
+        width: 1672
+        height: 941
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2622e2deab3b22710800000000000000
-      internalID: 1667092427505017442
+      spriteID: c82d8a55601a65570800000000000000
+      internalID: 8455122399013687948
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      btn-google_0: 1667092427505017442
+      title-bg_0: 8455122399013687948
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

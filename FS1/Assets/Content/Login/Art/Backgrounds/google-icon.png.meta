@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 40b4b5ef078cb7d46be14eccdb37678d
+guid: 2c327816965480445aeccf3b281aaa44
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 2645442044646506467
-    second: btn-facebook_0
+      213: 1934367633628144196
+    second: google-icon_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: btn-facebook_0
+      name: google-icon_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 160
-        height: 160
+        width: 116
+        height: 116
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3efb901068f76b420800000000000000
-      internalID: 2645442044646506467
+      spriteID: 4422b633d1148da10800000000000000
+      internalID: 1934367633628144196
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      btn-facebook_0: 2645442044646506467
+      google-icon_0: 1934367633628144196
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
