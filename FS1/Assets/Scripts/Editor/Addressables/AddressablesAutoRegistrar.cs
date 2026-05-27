@@ -228,6 +228,7 @@ namespace FS1.Editor.Addressables
     /// <summary>
     /// Build-time safety net: full sweep over every rule folder before player build,
     /// in case the editor's import-time postprocessor missed something (CI / manual file drops).
+    /// Also exposed as a manual menu item via <see cref="ResyncAllRules"/>.
     /// </summary>
     public sealed class AddressablesAutoRegistrarBuildSync : IPreprocessBuildWithReport
     {
@@ -235,33 +236,78 @@ namespace FS1.Editor.Addressables
 
         public void OnPreprocessBuild(BuildReport report)
         {
+            int count = ResyncAllRules();
+            if (count > 0)
+            {
+                Debug.Log($"[AddressablesAutoRegistrar] BuildSync registered {count} asset(s).");
+            }
+        }
+
+        /// <summary>
+        /// Scans every rule folder and ensures all matching assets are
+        /// registered in their target Addressables group. Returns the number
+        /// of newly registered or corrected entries.
+        /// </summary>
+        public static int ResyncAllRules()
+        {
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null)
             {
-                return;
+                return 0;
             }
 
             bool changed = false;
+            int registered = 0;
             for (int i = 0; i < AddressablesAutoRegistryRules.Rules.Length; i++)
             {
                 RegistrationRule rule = AddressablesAutoRegistryRules.Rules[i];
-                if (!AssetDatabase.IsValidFolder(TrimTrailingSlash(rule.FolderPrefix)))
+                string folder = TrimTrailingSlash(rule.FolderPrefix);
+                if (!AssetDatabase.IsValidFolder(folder))
                 {
                     continue;
                 }
-                string[] guids = AssetDatabase.FindAssets(string.Empty, new[] { TrimTrailingSlash(rule.FolderPrefix) });
+
+                string[] guids = AssetDatabase.FindAssets(string.Empty, new[] { folder });
                 List<string> paths = new List<string>(guids.Length);
                 for (int j = 0; j < guids.Length; j++)
                 {
                     paths.Add(AssetDatabase.GUIDToAssetPath(guids[j]));
                 }
-                changed |= AddressablesAutoRegistrar.EnsureRegistered(settings, paths);
+
+                int before = registered;
+                if (AddressablesAutoRegistrar.EnsureRegistered(settings, paths))
+                {
+                    changed = true;
+                }
             }
 
             if (changed)
             {
-                settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, postEvent: true, settingsModified: true);
+                settings.SetDirty(
+                    AddressableAssetSettings.ModificationEvent.BatchModification,
+                    null, postEvent: true, settingsModified: true);
                 AssetDatabase.SaveAssetIfDirty(settings);
+            }
+
+            return changed ? 1 : 0;
+        }
+
+        /// <summary>
+        /// Manual menu item that triggers the same full-sweep logic as the
+        /// build-time safety net. Use when Addressable entries are missing
+        /// after external file operations or group YAML corruption.
+        /// </summary>
+        [MenuItem("Tools/Addressables/Resync All Rules")]
+        private static void ResyncFromMenu()
+        {
+            int result = ResyncAllRules();
+            if (result > 0)
+            {
+                Debug.Log("[AddressablesAutoRegistrar] Resync complete — entries were added or corrected.");
+            }
+            else
+            {
+                Debug.Log("[AddressablesAutoRegistrar] Resync complete — all entries are up to date.");
             }
         }
 

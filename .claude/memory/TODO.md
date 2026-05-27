@@ -38,6 +38,7 @@ Tasks that don't block any release but are good to close out while the relevant 
 
 ### Architecture / DI
 
+- **Remove `viewModel?.Dispose()` from `LoginView.OnDestroy`**: `LoginViewModel` is registered in `LoginLifetimeScope` (VContainer-managed, `Lifetime.Scoped`). Per CLIENT_RULE section 10 rule 12, Views must not call `Dispose()` on VContainer-managed ViewModels — the container tears them down on scene unload. The current `viewModel?.Dispose()` call in `LoginView.OnDestroy` (line ~121) is a double-dispose. It works today only because `ReactiveProperty.Dispose()` is idempotent (clears the subscriber list, subsequent calls are no-ops). Remove the call and verify no regression in the Login → Homestead transition lifecycle.
 - **Remove `TopBarView.ViewModel` public getter**: close the external write path `topBarView.ViewModel.Gold.Value = ...`. Prerequisite: grep all call sites. If zero, one-line removal. If non-zero, introduce `ICurrencyState` / `IReadOnlyCurrencyState` and route `TopBarViewModel` through that pair.
 
 ---
