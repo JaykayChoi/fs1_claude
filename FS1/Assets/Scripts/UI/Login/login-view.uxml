@@ -81,6 +81,16 @@
                  reference's variant-single2 layout. Labels are hard-coded
                  English per spec Non-Goal §50 (no LocalizedString binding). -->
             <ui:VisualElement name="login__steam-menu" class="login__steam-menu">
+                <!-- Continue: top of the stack, loads the most recently played
+                     save instantly. Default-hidden in C# (display:none) and
+                     toggled visible by LoginView.SetSteamContinueVisible(true)
+                     once LocalBackend reports at least one save row exists for
+                     the active Steam user. Same hexagonal frame as the other
+                     buttons; sub-text (e.g. "Rafael's Homestead — Day 12") is
+                     a future enhancement when LocalBackend can supply it. -->
+                <ui:Button name="login__steam-btn-continue" class="login__steam-btn">
+                    <FS1.Core.UI.StrokeFillLabel text="Continue" stroke-offset="2" class="login__steam-btn-text" />
+                </ui:Button>
                 <ui:Button name="login__steam-btn-new" class="login__steam-btn">
                     <FS1.Core.UI.StrokeFillLabel text="New Game" stroke-offset="2" class="login__steam-btn-text" />
                 </ui:Button>

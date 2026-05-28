@@ -63,6 +63,7 @@ namespace FS1.Views.Login
 
         // Steam screen
         private VisualElement steamScreenElement;
+        private Button steamBtnContinue;
         private Button steamBtnNew;
         private Button steamBtnLoad;
         private Button steamBtnSettings;
@@ -178,10 +179,21 @@ namespace FS1.Views.Login
             loadingCompass = root.Q<VisualElement>("login__loading-compass");
 
             steamScreenElement = root.Q<VisualElement>("login__steam-screen");
+            steamBtnContinue = root.Q<Button>("login__steam-btn-continue");
             steamBtnNew = root.Q<Button>("login__steam-btn-new");
             steamBtnLoad = root.Q<Button>("login__steam-btn-load");
             steamBtnSettings = root.Q<Button>("login__steam-btn-settings");
             steamBtnQuit = root.Q<Button>("login__steam-btn-quit");
+
+            // Continue starts hidden — it should only appear once LocalBackend
+            // confirms at least one save row exists for the active Steam user.
+            // SetSteamContinueVisible(true) is the toggle point. Done in C# (not
+            // USS) because the same .login__steam-btn class is shared with the
+            // always-visible buttons; a modifier class would be redundant.
+            if (steamBtnContinue != null)
+            {
+                steamBtnContinue.style.display = DisplayStyle.None;
+            }
         }
 
         private async UniTask SetupBackgroundAsync(CancellationToken ct)
@@ -274,6 +286,26 @@ namespace FS1.Views.Login
             {
                 touchToStartImg.style.opacity = BreathMaxOpacity;
             }
+        }
+
+        /// <summary>
+        /// Shows or hides the Continue button at the top of the Steam menu.
+        /// Per spec the button must only appear when the active Steam user
+        /// has at least one save row. The LocalBackend save layer is the
+        /// authoritative source; it calls this method after listing saves
+        /// for the resolved steam_id. No-op when the Steam screen is not
+        /// the active build mode — the button is inside the Steam overlay,
+        /// so its computed visibility is irrelevant outside Steam mode.
+        /// </summary>
+        public void SetSteamContinueVisible(bool visible)
+        {
+            if (steamBtnContinue == null)
+            {
+                return;
+            }
+
+            steamBtnContinue.style.display =
+                visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>
@@ -394,6 +426,7 @@ namespace FS1.Views.Login
             buildOptRelease.clicked += OnBuildReleaseClicked;
             buildOptSteam.clicked += OnBuildSteamClicked;
 
+            steamBtnContinue.clicked += OnSteamContinueClickedPlaceholder;
             steamBtnNew.clicked += OnSteamNewClickedPlaceholder;
             steamBtnLoad.clicked += OnSteamLoadClicked;
             steamBtnSettings.clicked += OnSteamSettingsClickedPlaceholder;
@@ -414,6 +447,7 @@ namespace FS1.Views.Login
             buildOptRelease.clicked -= OnBuildReleaseClicked;
             buildOptSteam.clicked -= OnBuildSteamClicked;
 
+            steamBtnContinue.clicked -= OnSteamContinueClickedPlaceholder;
             steamBtnNew.clicked -= OnSteamNewClickedPlaceholder;
             steamBtnLoad.clicked -= OnSteamLoadClicked;
             steamBtnSettings.clicked -= OnSteamSettingsClickedPlaceholder;
@@ -552,6 +586,16 @@ namespace FS1.Views.Login
 #else
             Application.Quit();
 #endif
+        }
+
+        private void OnSteamContinueClickedPlaceholder()
+        {
+            // Placeholder per spec — Continue is intended to load the save
+            // with the most recent last_played_at via LocalBackend.SaveBackend
+            // once that layer exists. The button is hidden by default and only
+            // becomes visible through SetSteamContinueVisible(true), so this
+            // handler should never fire until the LocalBackend hookup arrives.
+            Debug.Log("[LoginView] Continue button — placeholder, not implemented.");
         }
 
         private void OnSteamNewClickedPlaceholder()
