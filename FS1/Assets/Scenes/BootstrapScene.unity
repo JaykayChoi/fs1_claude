@@ -318,6 +318,7 @@ MonoBehaviour:
   portPopupViewPrefab: {fileID: 6728399075964626980, guid: ee8d28e0d605d934a8ecd56e23920e0b, type: 3}
   chatPopupViewPrefab: {fileID: 4713677161618604659, guid: d1b5c5dc48e47754cab871739f23aec6, type: 3}
   chatSettingsPopupViewPrefab: {fileID: 2377522920722566161, guid: 14ef69fcc9d832f409665d0861898a09, type: 3}
+  loadGamePopupPrefab: {fileID: 7011066977832286406, guid: 34dc0b5e355dfee49b6d07a796411197, type: 3}
   networkConfigOverride: {fileID: 0}
   gameConfig: {fileID: 11400000, guid: 70a08b43d17af944ba3a62c2f5e5d947, type: 2}
 --- !u!114 &700000004

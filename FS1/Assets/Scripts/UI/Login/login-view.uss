@@ -78,6 +78,8 @@
     right: 0;
     bottom: 0;
     -unity-background-scale-mode: scale-and-crop;
+    background-position-x: center;
+    background-position-y: center;
 }
 
 /* Dark overlay that sits on top of the background image. The reference
@@ -537,4 +539,196 @@
 /* Active option label is fully bright white. */
 .login__build-opt--active .login__build-label {
     color: rgb(255, 255, 255);
+}
+
+/* ============================================================================
+ * Steam screen — shown when build mode is "Steam".
+ *
+ * Mapped from reference/claude_design/login_steam2.html `variant-single2`.
+ * The HTML uses CSS features USS does not support:
+ *   - clip-path: polygon()     → ribbon notches and sm-btn hexagonal taper
+ *   - @keyframes               → eaShimmer / shine sweep / bg breath
+ *   - backdrop-filter: blur()  → frosted Discord pill
+ *   - linear-gradient()        → button frame + dark fill
+ *   - radial-gradient()        → vignette
+ * Every approximation below is annotated with the trade-off being made.
+ *
+ *  ┌─────────────────────────────────────────────────┐
+ *  │ [title background image — inherited]            │
+ *  │                                                 │
+ *  │            ┌──── EARLY ACCESS ────┐  ← ribbon   │
+ *  │            └──────────────────────┘             │
+ *  │                                                 │
+ *  │                  ┌──────────┐                   │
+ *  │                  │ New Game │                   │
+ *  │                  │ Load Game│  ← sm-btn menu    │
+ *  │                  │ Settings │   (bottom-center) │
+ *  │                  │ Quit     │                   │
+ *  │                  └──────────┘                   │
+ *  │                                  ┌─ Discord ─┐  │
+ *  │                                  └───────────┘  │
+ *  │                            v0.42.7 · build 21847│
+ *  └─────────────────────────────────────────────────┘
+ * ============================================================================ */
+
+/* Root steam-screen container — full-bleed absolute overlay, hidden by
+ * default. LoginView.ApplyBuildMode toggles display:flex when Steam mode is
+ * active. Sits above the background/vignette but below loading/touch-to-start
+ * (the touch-to-start overlay is now never shown by build-mode switching,
+ * but it remains in the DOM for future reuse). */
+.login__steam-screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+}
+
+/* ── EARLY ACCESS ribbon ──
+ * Pre-baked sprite (EarlyAccessRibbon.png, source 806×96, aspect 8.4:1).
+ * The notched ends and "EARLY ACCESS" label are part of the artwork; no
+ * USS text styling needed. Centered horizontally at ~38% from top to
+ * match the HTML reference layout. */
+.login__steam-ea-ribbon {
+    position: absolute;
+    left: 50%;
+    top: 38%;
+    width: 480px;
+    height: 57px;
+    translate: -240px 0px;
+    background-image: url("EarlyAccessRibbon.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* ── Vertical menu (sm-btn stack) ──
+ * Bottom-center, ~300px wide, 14px vertical gap. The HTML variant-single2
+ * places the menu at bottom-center; we replicate via absolute positioning
+ * + align-items:center on a full-width row. padding-bottom approximates
+ * `bottom: 6vh` at 1080p reference (~65px). */
+.login__steam-menu {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    width: 400px;
+    translate: -200px 0px;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Single menu button — hexagonal taper rendered by a horizontal 3-slice
+ * sprite (SteamMenuButton.png, 85×112, borders L=26 R=27 T=0 B=0). The
+ * sprite contains the left taper cap, a 32px stretch zone of dark fill +
+ * gold rim, and the right taper cap. With T=B=0, only the MIDDLE strip
+ * stretches horizontally — the L/R caps preserve their triangular taper
+ * pixel-for-pixel under uniform scaling.
+ *
+ * Source height is 2× display height (112 vs 56), so -unity-slice-scale:
+ * 0.5 brings caps down to the intended display width (~14px) and keeps
+ * scaling uniform → triangle shape exactly preserved at any button width.
+ *
+ * Hover/active feedback is via tint and scale only — a single sprite
+ * cannot recolour rim and fill independently the way HTML does, so the
+ * idle palette is preserved and hover just brightens the whole sprite. */
+.login .login__steam-btn {
+    width: 440px;
+    height: 73px;
+    margin-bottom: 8px;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("SteamMenuButton.png");
+    -unity-slice-scale: 0.65;
+    border-width: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    transition: scale 0.15s;
+}
+
+/* Hover — swap to red-fill sprite (SteamMenuButtonHover.png). High
+ * specificity selector (.login .login__steam-btn:hover) overrides the
+ * `.login .unity-button:hover { background-image: none }` reset so the
+ * sprite swap actually wins. */
+.login .login__steam-btn:hover {
+    background-image: url("SteamMenuButtonHover.png");
+    scale: 1.02;
+}
+
+.login__steam-btn:active {
+    scale: 0.98;
+}
+
+/* Button text — rendered by FS1.Core.UI.StrokeFillLabel (8-direction
+ * stroke + fill stack) instead of a single Label. The HTML reference uses
+ * 'IM Fell English SC' serif which is not available at runtime; we use
+ * the project default Noto Sans KR per LOCALIZATION.md and recover the
+ * weight via the 8-way stroke. Stroke colour / fill colour come from
+ * --sfl-stroke-color / --sfl-fill-color cascaded from this rule. */
+.login__steam-btn-text {
+    font-size: 24px;
+    -unity-font-style: bold;
+    letter-spacing: 4px;
+    -unity-text-align: middle-center;
+    --sfl-fill-color: rgb(245, 231, 200);
+    --sfl-stroke-color: rgba(0, 0, 0, 0.85);
+}
+
+/* Hover — brighter fill matches HTML #fffaf0 cream-white. */
+.login__steam-btn:hover .login__steam-btn-text {
+    --sfl-fill-color: rgb(255, 250, 240);
+}
+
+/* ── Discord pill (bottom-right) ──
+ * Position matches the HTML reference's right:32px / bottom:48px. Pill
+ * shape via border-radius:height/2 per UI_TOOLKIT.md (border-radius:9999
+ * renders as ellipse in USS). backdrop-filter:blur is unavailable, so
+ * the dark-warm bg is rendered solid at higher opacity. Icon (left) +
+ * "Discord" label (right) in a horizontal flex row, matching the HTML
+ * `display:inline-flex; gap:10px` layout. */
+.login__steam-discord {
+    position: absolute;
+    right: 32px;
+    bottom: 70px;
+    padding: 14px 25px 14px 20px;
+    background-color: rgba(20, 16, 12, 0.85);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.18);
+    /* Height = padding (14+14) + icon/label (~31) ≈ 59 → radius 29 */
+    border-radius: 29px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Official Discord brand icon (DiscordIcon.png, 128×97 source, aspect
+ * 1.32). Displayed at 31×23 to preserve aspect (1.4× of the original
+ * HTML reference, after the 70% downsize). */
+.login__steam-discord-icon {
+    width: 31px;
+    height: 23px;
+    margin-right: 14px;
+    background-image: url("DiscordIcon.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.login__steam-discord-text {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    letter-spacing: 1px;
+}
+
+/* ── Version tag (bottom-right corner) ──
+ * Sits beneath the Discord pill (right:18px / bottom:14px in the HTML).
+ * Monospaced look is dropped — Noto Sans KR is the only available font.
+ * Soft text-shadow via text-outline keeps it legible over the bg art. */
+.login__steam-version {
+    position: absolute;
+    right: 18px;
+    bottom: 14px;
+    font-size: 26px;
+    color: rgba(255, 255, 255, 0.5);
+    letter-spacing: 2px;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.6);
 }

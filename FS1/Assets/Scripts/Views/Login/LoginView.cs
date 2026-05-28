@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine.UIElements;
 using VContainer;
 using FS1.Core.Assets;
+using FS1.Factories;
 using FS1.ViewModels.Login;
 
 namespace FS1.Views.Login
@@ -21,12 +22,17 @@ namespace FS1.Views.Login
 
         private LoginViewModel viewModel;
         private IAssetLoader assetLoader;
+        private PopupFactory<LoadGamePopupView> loadGamePopupFactory;
 
         [Inject]
-        public void Construct(LoginViewModel viewModel, IAssetLoader assetLoader)
+        public void Construct(
+            LoginViewModel viewModel,
+            IAssetLoader assetLoader,
+            PopupFactory<LoadGamePopupView> loadGamePopupFactory)
         {
             this.viewModel = viewModel;
             this.assetLoader = assetLoader;
+            this.loadGamePopupFactory = loadGamePopupFactory;
         }
 
         private VisualElement root;
@@ -54,6 +60,13 @@ namespace FS1.Views.Login
         private Button buildOptDev;
         private Button buildOptRelease;
         private Button buildOptSteam;
+
+        // Steam screen
+        private VisualElement steamScreenElement;
+        private Button steamBtnNew;
+        private Button steamBtnLoad;
+        private Button steamBtnSettings;
+        private Button steamBtnQuit;
 
         // Touch to Start
         private VisualElement touchToStartElement;
@@ -163,6 +176,12 @@ namespace FS1.Views.Login
 
             loadingElement = root.Q<VisualElement>("login__loading");
             loadingCompass = root.Q<VisualElement>("login__loading-compass");
+
+            steamScreenElement = root.Q<VisualElement>("login__steam-screen");
+            steamBtnNew = root.Q<Button>("login__steam-btn-new");
+            steamBtnLoad = root.Q<Button>("login__steam-btn-load");
+            steamBtnSettings = root.Q<Button>("login__steam-btn-settings");
+            steamBtnQuit = root.Q<Button>("login__steam-btn-quit");
         }
 
         private async UniTask SetupBackgroundAsync(CancellationToken ct)
@@ -375,6 +394,11 @@ namespace FS1.Views.Login
             buildOptRelease.clicked += OnBuildReleaseClicked;
             buildOptSteam.clicked += OnBuildSteamClicked;
 
+            steamBtnNew.clicked += OnSteamNewClickedPlaceholder;
+            steamBtnLoad.clicked += OnSteamLoadClicked;
+            steamBtnSettings.clicked += OnSteamSettingsClickedPlaceholder;
+            steamBtnQuit.clicked += OnSteamQuitClicked;
+
             viewModel.IsLoading.ValueChanged += OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged += OnErrorChanged;
             viewModel.AllStatusLoaded += OnAllStatusLoadedHandler;
@@ -389,6 +413,11 @@ namespace FS1.Views.Login
             buildOptDev.clicked -= OnBuildDevClicked;
             buildOptRelease.clicked -= OnBuildReleaseClicked;
             buildOptSteam.clicked -= OnBuildSteamClicked;
+
+            steamBtnNew.clicked -= OnSteamNewClickedPlaceholder;
+            steamBtnLoad.clicked -= OnSteamLoadClicked;
+            steamBtnSettings.clicked -= OnSteamSettingsClickedPlaceholder;
+            steamBtnQuit.clicked -= OnSteamQuitClicked;
 
             viewModel.IsLoading.ValueChanged -= OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged -= OnErrorChanged;
@@ -454,7 +483,11 @@ namespace FS1.Views.Login
 
         /// <summary>
         /// Switches the visible card content and active radio indicator based
-        /// on the selected build mode.
+        /// on the selected build mode. Steam mode used to show the
+        /// touch-to-start image overlay; it now shows the login__steam-screen
+        /// overlay (EA ribbon + sm-btn menu + Discord pill + version tag).
+        /// The touch-to-start element is preserved in the DOM so future call
+        /// sites can still use SetTouchToStartVisible(true) on demand.
         /// </summary>
         private void ApplyBuildMode(BuildMode mode)
         {
@@ -462,14 +495,18 @@ namespace FS1.Views.Login
 
             bool showDev = mode == BuildMode.Dev;
             bool showRelease = mode == BuildMode.Release;
-            bool showTouchToStart = mode == BuildMode.Steam;
+            bool showSteam = mode == BuildMode.Steam;
 
             devFormElement.style.display =
                 showDev ? DisplayStyle.Flex : DisplayStyle.None;
             releaseButtonsElement.style.display =
                 showRelease ? DisplayStyle.Flex : DisplayStyle.None;
+            steamScreenElement.style.display =
+                showSteam ? DisplayStyle.Flex : DisplayStyle.None;
 
-            SetTouchToStartVisible(showTouchToStart);
+            // Steam mode no longer drives the touch-to-start overlay.
+            // The overlay remains an opt-in API for future auto-login flows.
+            SetTouchToStartVisible(false);
 
             SetBuildOptActive(buildOptDev, mode == BuildMode.Dev);
             SetBuildOptActive(buildOptRelease, mode == BuildMode.Release);
@@ -499,6 +536,35 @@ namespace FS1.Views.Login
         private void OnAllStatusLoadedHandler()
         {
             // Scene transition handled by LoginViewModel via IGameSceneService.
+        }
+
+        // ── Steam screen handlers ──
+
+        private void OnSteamLoadClicked()
+        {
+            loadGamePopupFactory.Open();
+        }
+
+        private void OnSteamQuitClicked()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        private void OnSteamNewClickedPlaceholder()
+        {
+            // Placeholder per spec — no New Game flow exists yet. Logging
+            // keeps QA aware that the click registered without side effects.
+            Debug.Log("[LoginView] New Game button — placeholder, not implemented.");
+        }
+
+        private void OnSteamSettingsClickedPlaceholder()
+        {
+            // Placeholder per spec — Settings screen does not exist yet.
+            Debug.Log("[LoginView] Settings button — placeholder, not implemented.");
         }
 
 #if UNITY_EDITOR

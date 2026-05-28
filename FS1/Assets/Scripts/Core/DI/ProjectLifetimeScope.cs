@@ -65,6 +65,7 @@ namespace FS1.Core.DI
         [SerializeField] private PortPopupView portPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatPopupView chatPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
+        [SerializeField] private FS1.Views.Login.LoadGamePopupView loadGamePopupPrefab;
 
         [Header("Network")]
         [SerializeField] private NetworkConfig networkConfigOverride;
@@ -345,6 +346,14 @@ namespace FS1.Core.DI
             if (chatSettingsPopupViewPrefab != null)
             {
                 builder.RegisterInstance(chatSettingsPopupViewPrefab);
+            }
+
+            // Load Game popup — shown from the Steam login screen. No
+            // per-open arguments, so the generic PopupFactory<TView> applies.
+            builder.Register<PopupFactory<FS1.Views.Login.LoadGamePopupView>>(Lifetime.Singleton);
+            if (loadGamePopupPrefab != null)
+            {
+                builder.RegisterInstance(loadGamePopupPrefab);
             }
 
             // Application State / Services — Singleton, sit between ViewModels and
