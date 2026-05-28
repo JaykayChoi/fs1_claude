@@ -136,6 +136,11 @@ namespace FS1.Editor.Addressables
                 return;
             }
 
+            // Collects groups touched by add/move/remove so we can persist exactly
+            // those group ScriptableObjects (and only those) below. Without this,
+            // entries live only in memory and never reach the .asset YAML on disk
+            // — the change is invisible to git and lost on editor restart.
+            HashSet<AddressableAssetGroup> touchedGroups = new HashSet<AddressableAssetGroup>();
             bool changed = false;
 
             for (int i = 0; i < deletedAssets.Length; i++)
@@ -143,10 +148,15 @@ namespace FS1.Editor.Addressables
                 if (AddressablesAutoRegistryRules.TryMatch(deletedAssets[i], out _))
                 {
                     string guid = AssetDatabase.AssetPathToGUID(deletedAssets[i]);
-                    if (!string.IsNullOrEmpty(guid) && settings.FindAssetEntry(guid) != null)
+                    if (!string.IsNullOrEmpty(guid))
                     {
-                        settings.RemoveAssetEntry(guid, postEvent: false);
-                        changed = true;
+                        AddressableAssetEntry e = settings.FindAssetEntry(guid);
+                        if (e != null)
+                        {
+                            touchedGroups.Add(e.parentGroup);
+                            settings.RemoveAssetEntry(guid, postEvent: false);
+                            changed = true;
+                        }
                     }
                 }
             }
@@ -160,25 +170,50 @@ namespace FS1.Editor.Addressables
                 if (fromMatch && !toMatch)
                 {
                     string guid = AssetDatabase.AssetPathToGUID(to);
-                    if (!string.IsNullOrEmpty(guid) && settings.FindAssetEntry(guid) != null)
+                    if (!string.IsNullOrEmpty(guid))
                     {
-                        settings.RemoveAssetEntry(guid, postEvent: false);
-                        changed = true;
+                        AddressableAssetEntry e = settings.FindAssetEntry(guid);
+                        if (e != null)
+                        {
+                            touchedGroups.Add(e.parentGroup);
+                            settings.RemoveAssetEntry(guid, postEvent: false);
+                            changed = true;
+                        }
                     }
                 }
             }
 
-            changed |= EnsureRegistered(settings, importedAssets);
-            changed |= EnsureRegistered(settings, movedAssets);
+            changed |= EnsureRegistered(settings, importedAssets, touchedGroups);
+            changed |= EnsureRegistered(settings, movedAssets, touchedGroups);
 
             if (changed)
             {
                 settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, postEvent: true, settingsModified: true);
-                AssetDatabase.SaveAssetIfDirty(settings);
+                SaveTouched(settings, touchedGroups);
             }
         }
 
-        internal static bool EnsureRegistered(AddressableAssetSettings settings, IEnumerable<string> paths)
+        // Persists only the assets we actually touched. Avoids AssetDatabase.SaveAssets()
+        // which would also flush unrelated user edits (open scenes, unsaved
+        // ScriptableObjects) — surprising side effect during a postprocessor run.
+        internal static void SaveTouched(
+            AddressableAssetSettings settings,
+            HashSet<AddressableAssetGroup> touchedGroups)
+        {
+            foreach (AddressableAssetGroup g in touchedGroups)
+            {
+                if (g != null)
+                {
+                    AssetDatabase.SaveAssetIfDirty(g);
+                }
+            }
+            AssetDatabase.SaveAssetIfDirty(settings);
+        }
+
+        internal static bool EnsureRegistered(
+            AddressableAssetSettings settings,
+            IEnumerable<string> paths,
+            HashSet<AddressableAssetGroup> touchedGroups)
         {
             if (paths == null)
             {
@@ -209,6 +244,12 @@ namespace FS1.Editor.Addressables
                 {
                     continue;
                 }
+                // Track both the source group (entry being moved out of) and the
+                // destination group, since CreateOrMoveEntry mutates both.
+                if (existing != null && existing.parentGroup != null)
+                {
+                    touchedGroups.Add(existing.parentGroup);
+                }
                 AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, group, readOnly: false, postEvent: false);
                 if (entry == null)
                 {
@@ -218,6 +259,7 @@ namespace FS1.Editor.Addressables
                 {
                     entry.SetAddress(desiredAddress, postEvent: false);
                 }
+                touchedGroups.Add(group);
                 changed = true;
             }
             return changed;
@@ -257,7 +299,7 @@ namespace FS1.Editor.Addressables
             }
 
             bool changed = false;
-            int registered = 0;
+            HashSet<AddressableAssetGroup> touchedGroups = new HashSet<AddressableAssetGroup>();
             for (int i = 0; i < AddressablesAutoRegistryRules.Rules.Length; i++)
             {
                 RegistrationRule rule = AddressablesAutoRegistryRules.Rules[i];
@@ -274,8 +316,7 @@ namespace FS1.Editor.Addressables
                     paths.Add(AssetDatabase.GUIDToAssetPath(guids[j]));
                 }
 
-                int before = registered;
-                if (AddressablesAutoRegistrar.EnsureRegistered(settings, paths))
+                if (AddressablesAutoRegistrar.EnsureRegistered(settings, paths, touchedGroups))
                 {
                     changed = true;
                 }
@@ -286,7 +327,7 @@ namespace FS1.Editor.Addressables
                 settings.SetDirty(
                     AddressableAssetSettings.ModificationEvent.BatchModification,
                     null, postEvent: true, settingsModified: true);
-                AssetDatabase.SaveAssetIfDirty(settings);
+                AddressablesAutoRegistrar.SaveTouched(settings, touchedGroups);
             }
 
             return changed ? 1 : 0;
