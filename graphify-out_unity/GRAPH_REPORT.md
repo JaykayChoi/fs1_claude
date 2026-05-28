@@ -1,12 +1,12 @@
-# Graph Report - FS1/Assets/Scripts  (2026-05-20)
+# Graph Report - .  (2026-05-28)
 
 ## Corpus Check
-- 216 files · ~117,683 words
+- 283 files · ~146,925 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3109 nodes · 4588 edges · 430 communities (91 shown, 339 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 8 edges (avg confidence: 0.8)
+- 5026 nodes · 7807 edges · 520 communities (253 shown, 267 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -141,6 +141,7 @@
 - [[_COMMUNITY_Community 128|Community 128]]
 - [[_COMMUNITY_Community 129|Community 129]]
 - [[_COMMUNITY_Community 130|Community 130]]
+- [[_COMMUNITY_Community 131|Community 131]]
 - [[_COMMUNITY_Community 132|Community 132]]
 - [[_COMMUNITY_Community 133|Community 133]]
 - [[_COMMUNITY_Community 134|Community 134]]
@@ -210,6 +211,7 @@
 - [[_COMMUNITY_Community 198|Community 198]]
 - [[_COMMUNITY_Community 199|Community 199]]
 - [[_COMMUNITY_Community 200|Community 200]]
+- [[_COMMUNITY_Community 201|Community 201]]
 - [[_COMMUNITY_Community 202|Community 202]]
 - [[_COMMUNITY_Community 203|Community 203]]
 - [[_COMMUNITY_Community 204|Community 204]]
@@ -437,404 +439,1150 @@
 - [[_COMMUNITY_Community 426|Community 426]]
 - [[_COMMUNITY_Community 427|Community 427]]
 - [[_COMMUNITY_Community 428|Community 428]]
+- [[_COMMUNITY_Community 429|Community 429]]
+- [[_COMMUNITY_Community 430|Community 430]]
+- [[_COMMUNITY_Community 431|Community 431]]
+- [[_COMMUNITY_Community 432|Community 432]]
+- [[_COMMUNITY_Community 433|Community 433]]
+- [[_COMMUNITY_Community 434|Community 434]]
+- [[_COMMUNITY_Community 435|Community 435]]
+- [[_COMMUNITY_Community 436|Community 436]]
+- [[_COMMUNITY_Community 437|Community 437]]
+- [[_COMMUNITY_Community 438|Community 438]]
+- [[_COMMUNITY_Community 439|Community 439]]
+- [[_COMMUNITY_Community 440|Community 440]]
+- [[_COMMUNITY_Community 441|Community 441]]
+- [[_COMMUNITY_Community 442|Community 442]]
+- [[_COMMUNITY_Community 443|Community 443]]
+- [[_COMMUNITY_Community 444|Community 444]]
+- [[_COMMUNITY_Community 445|Community 445]]
+- [[_COMMUNITY_Community 446|Community 446]]
+- [[_COMMUNITY_Community 447|Community 447]]
+- [[_COMMUNITY_Community 448|Community 448]]
+- [[_COMMUNITY_Community 449|Community 449]]
+- [[_COMMUNITY_Community 450|Community 450]]
+- [[_COMMUNITY_Community 451|Community 451]]
+- [[_COMMUNITY_Community 452|Community 452]]
+- [[_COMMUNITY_Community 453|Community 453]]
+- [[_COMMUNITY_Community 454|Community 454]]
+- [[_COMMUNITY_Community 455|Community 455]]
+- [[_COMMUNITY_Community 456|Community 456]]
+- [[_COMMUNITY_Community 457|Community 457]]
+- [[_COMMUNITY_Community 458|Community 458]]
+- [[_COMMUNITY_Community 459|Community 459]]
+- [[_COMMUNITY_Community 460|Community 460]]
+- [[_COMMUNITY_Community 461|Community 461]]
+- [[_COMMUNITY_Community 462|Community 462]]
+- [[_COMMUNITY_Community 463|Community 463]]
+- [[_COMMUNITY_Community 464|Community 464]]
+- [[_COMMUNITY_Community 465|Community 465]]
+- [[_COMMUNITY_Community 466|Community 466]]
+- [[_COMMUNITY_Community 467|Community 467]]
+- [[_COMMUNITY_Community 468|Community 468]]
+- [[_COMMUNITY_Community 469|Community 469]]
+- [[_COMMUNITY_Community 470|Community 470]]
+- [[_COMMUNITY_Community 471|Community 471]]
+- [[_COMMUNITY_Community 472|Community 472]]
+- [[_COMMUNITY_Community 473|Community 473]]
+- [[_COMMUNITY_Community 474|Community 474]]
+- [[_COMMUNITY_Community 475|Community 475]]
+- [[_COMMUNITY_Community 476|Community 476]]
+- [[_COMMUNITY_Community 477|Community 477]]
+- [[_COMMUNITY_Community 478|Community 478]]
+- [[_COMMUNITY_Community 479|Community 479]]
+- [[_COMMUNITY_Community 480|Community 480]]
+- [[_COMMUNITY_Community 481|Community 481]]
+- [[_COMMUNITY_Community 482|Community 482]]
+- [[_COMMUNITY_Community 483|Community 483]]
+- [[_COMMUNITY_Community 484|Community 484]]
+- [[_COMMUNITY_Community 485|Community 485]]
+- [[_COMMUNITY_Community 486|Community 486]]
+- [[_COMMUNITY_Community 487|Community 487]]
+- [[_COMMUNITY_Community 488|Community 488]]
+- [[_COMMUNITY_Community 489|Community 489]]
+- [[_COMMUNITY_Community 490|Community 490]]
+- [[_COMMUNITY_Community 491|Community 491]]
+- [[_COMMUNITY_Community 492|Community 492]]
+- [[_COMMUNITY_Community 493|Community 493]]
+- [[_COMMUNITY_Community 494|Community 494]]
+- [[_COMMUNITY_Community 495|Community 495]]
+- [[_COMMUNITY_Community 496|Community 496]]
+- [[_COMMUNITY_Community 497|Community 497]]
+- [[_COMMUNITY_Community 498|Community 498]]
+- [[_COMMUNITY_Community 499|Community 499]]
+- [[_COMMUNITY_Community 500|Community 500]]
+- [[_COMMUNITY_Community 501|Community 501]]
+- [[_COMMUNITY_Community 502|Community 502]]
+- [[_COMMUNITY_Community 503|Community 503]]
+- [[_COMMUNITY_Community 504|Community 504]]
+- [[_COMMUNITY_Community 505|Community 505]]
+- [[_COMMUNITY_Community 506|Community 506]]
+- [[_COMMUNITY_Community 507|Community 507]]
+- [[_COMMUNITY_Community 508|Community 508]]
+- [[_COMMUNITY_Community 509|Community 509]]
+- [[_COMMUNITY_Community 510|Community 510]]
+- [[_COMMUNITY_Community 511|Community 511]]
+- [[_COMMUNITY_Community 512|Community 512]]
+- [[_COMMUNITY_Community 513|Community 513]]
+- [[_COMMUNITY_Community 514|Community 514]]
+- [[_COMMUNITY_Community 515|Community 515]]
+- [[_COMMUNITY_Community 516|Community 516]]
+- [[_COMMUNITY_Community 517|Community 517]]
+- [[_COMMUNITY_Community 518|Community 518]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `IC2lPacket` - 149 edges
-2. `IL2cPacket` - 135 edges
-3. `int` - 129 edges
-4. `CmsManager` - 68 edges
-5. `Dictionary` - 58 edges
-6. `ConsoleCommand` - 53 edges
-7. `BottomTraySection` - 53 edges
-8. `OceanSceneManager` - 44 edges
-9. `float` - 41 edges
-10. `FacilityEditController` - 41 edges
+1. `EC2lType` - 150 edges
+2. `IC2lPacket` - 150 edges
+3. `EL2cType` - 137 edges
+4. `IL2cPacket` - 137 edges
+5. `CmsManager` - 78 edges
+6. `BottomTraySection` - 53 edges
+7. `OceanSceneManager` - 47 edges
+8. `ICmsProvider` - 44 edges
+9. `CmsProvider` - 44 edges
+10. `ChatPopupView` - 44 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `C2eProtocol` --references--> `int`  [EXTRACTED]
-  Network/C2E_gen.cs → Views/Main/Sections/ChatSection.cs
-- `C2lProtocol` --references--> `int`  [EXTRACTED]
-  Network/C2L_gen.cs → Views/Main/Sections/ChatSection.cs
-- `C2pfProtocol` --references--> `int`  [EXTRACTED]
-  Network/C2Pf_gen.cs → Views/Main/Sections/ChatSection.cs
-- `C2pProtocol` --references--> `int`  [EXTRACTED]
-  Network/C2P_gen.cs → Views/Main/Sections/ChatSection.cs
-- `E2cProtocol` --references--> `int`  [EXTRACTED]
-  Network/E2C_gen.cs → Views/Main/Sections/ChatSection.cs
+- `TopBarViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
+  FS1/Assets/Scripts/ViewModels/Common/TopBarViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
+- `LoginViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
+  FS1/Assets/Scripts/ViewModels/Login/LoginViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
+- `MailHudViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
+  FS1/Assets/Scripts/ViewModels/Mail/MailHudViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
+- `MainViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
+  FS1/Assets/Scripts/ViewModels/Main/MainViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
+- `ProductionPopupViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
+  FS1/Assets/Scripts/ViewModels/Main/ProductionPopupViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
 
-## Communities (430 total, 339 thin omitted)
+## Communities (520 total, 267 thin omitted)
 
 ### Community 0 - "Community 0"
-Cohesion: 0.05
-Nodes (14): CmsManager, Initialize(), CmsChatCategoryTable, CmsCrewTable, CmsDefaultFacilityTable, CmsDefaultFleetTable, CmsDefaultItemTable, CmsEnumTextTable (+6 more)
+Cohesion: 0.06
+Nodes (37): FS1.Editor.Diagnostics, RunStoreLifecycleTests, StubLobbyClient, Action, CheatItem, CheatMail, CheatNewUniqueItem, CrewStatus (+29 more)
 
 ### Community 1 - "Community 1"
 Cohesion: 0.03
-Nodes (61): AccountSummary, AssumeGuildMasterMsg, ChatChannel, ChatMsg, ClientCacheJson, CombatPreset, ComebackConfig, ComebackServer (+53 more)
+Nodes (63): AccountSummary, AssumeGuildMasterMsg, ChatChannel, ClientCacheJson, CombatPreset, ComebackConfig, ComebackServer, CpContent (+55 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.09
-Nodes (5): ConsoleCommand, FS1.Game.DebugTools, FS1.Core.Navigation, HudViewBase, UIDocument
+Cohesion: 0.06
+Nodes (26): CatalogItem, bool, BottomTrayMode, Button, CancellationToken, CancellationTokenSource, CmsFacilityRow, CmsPortRow (+18 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.05
-Nodes (17): BottomTrayState, FS1.Models.Application, IBottomTrayState, IReadOnlyBottomTrayState, BuildPlacementState, FS1.Models.Application, IBuildPlacementState, IReadOnlyBuildPlacementState (+9 more)
+Cohesion: 0.08
+Nodes (36): FS1.Network.Clients, LobbyClient, Action, CheatItem, CheatMail, CheatNewUniqueItem, CrewStatus, DefaultFleetNo (+28 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.08
-Nodes (48): AccuracyConstPve, AccuracyConstPvp, AttackAccuracyConst, AttackSpeedCoefficient, AttackSpeedDefault, AttackSpeedMax, BaseStatAccuracyRatio, BattlefieldTimeLimit (+40 more)
+Nodes (35): StubLobbyClient, Action, CheatItem, CheatMail, CheatNewUniqueItem, CrewStatus, DefaultFleetNo, FacilityBuy (+27 more)
 
 ### Community 5 - "Community 5"
-Cohesion: 0.07
-Nodes (16): BottomTrayService, FS1.Models.Application, FacilityEditService, FS1.Models.Application, FS1.Models.Application, GameplayInputBlockState, HashSet, IBottomTrayService (+8 more)
+Cohesion: 0.09
+Nodes (36): FS1.Network.Clients, ILobbyClient, Action, CheatItem, CheatMail, CheatNewUniqueItem, CrewStatus, DefaultFleetNo (+28 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.06
-Nodes (13): AutoCharacterMover, InputAction, FS1.Game.Ocean, OceanCamera, FS1.Game.Ocean, ShipController, OceanCollision, FS1.Game.Player (+5 more)
+Nodes (22): ChatSettingsPopupView, FS1.Views.Chat, bool, Button, ClickEvent, Label, Button, CancellationToken (+14 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.09
-Nodes (3): FS1.Editor.Diagnostics, RunItemStoreBusinessTests, StubLobbyClient
+Cohesion: 0.06
+Nodes (32): FleetWaypoints, bool, CmsPortRow, Fleet, FleetMovementResult, IAssetLoader, ICameraFollowService, ICmsProvider (+24 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.05
-Nodes (21): AuthChangeServer, C2lProtocol, CheatGuideQuestGoTo, CheatMail, CheckInGetOnlineAdReward, CrewStatus, EC2lTypeExtensions, EmailLink (+13 more)
+Cohesion: 0.07
+Nodes (21): ChatPopupView, FS1.Views.Chat, FocusInEvent, FocusOutEvent, bool, Button, ChatMessage, ChatPopupViewModel (+13 more)
 
 ### Community 9 - "Community 9"
-Cohesion: 0.05
-Nodes (21): CmsChatCategoryRow, CmsItemRow, CmsPortRow, CmsItemBoxRow, CmsRegionRow, FS1.Game.World.Coords, SortingLayerUtil, FakeAuthCredentialStore (+13 more)
+Cohesion: 0.06
+Nodes (22): CmsScriptableObjectImporter, FS1.Editor.Cms, CmsChatCategoryRow, CmsCrewRow, CmsDefaultFacilityRow, CmsDefaultFleetRow, CmsDefaultItemRow, CmsDefaultMailRow (+14 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.06
-Nodes (3): FS1.Editor.Diagnostics, RunStoreLifecycleTests, StubLobbyClient
+Cohesion: 0.07
+Nodes (34): FS1.Network.Clients, PushClient, ConcurrentDictionary, FS1.Network.Core, NetworkClientBase, Action, CancellationToken, CancellationTokenSource (+26 more)
 
 ### Community 11 - "Community 11"
-Cohesion: 0.10
-Nodes (3): BottomTrayMode, BottomTraySection, FS1.Views.Main.Sections
+Cohesion: 0.07
+Nodes (50): AccuracyConstPve, AccuracyConstPvp, AttackAccuracyConst, AttackSpeedCoefficient, AttackSpeedDefault, AttackSpeedMax, BaseStatAccuracyRatio, BattlefieldTimeLimit (+42 more)
 
 ### Community 12 - "Community 12"
-Cohesion: 0.05
-Nodes (20): ChangeNickname, CheatCompletePassQuest, CheatMaCompleteCreate, CheatMaEnchant, CheatMaFinishCreate, CheatRefreshContent, ConfirmServerForComeback, FacilityKeep (+12 more)
+Cohesion: 0.09
+Nodes (27): FakeLobbyClient, Action, CheatItem, CheatMail, CheatNewUniqueItem, CrewStatus, DefaultFleetNo, FacilityBuy (+19 more)
+
+### Community 13 - "Community 13"
+Cohesion: 0.07
+Nodes (25): center, ConsoleCommandGridOverlay, FacilityEditCircularUI, FacilityEditTileOverlay, FacilitySpawner, bool, EFacilityState, FacilityId (+17 more)
+
+### Community 14 - "Community 14"
+Cohesion: 0.07
+Nodes (19): BuildMode, ChangeEvent, bool, Button, CancellationToken, float, IAssetLoader, Inject (+11 more)
 
 ### Community 15 - "Community 15"
 Cohesion: 0.05
-Nodes (19): AppleRelink, AuthChangeServer, CheatMaEnchant, CheckInGetDailyReward, EL2cTypeExtensions, FleetPath, FS1.Network.L2C, ItemCancelDpTransform (+11 more)
+Nodes (34): FS1.Core.DI, HomesteadLifetimeScope, FS1.Core.DI, LoginLifetimeScope, FS1.Core.DI, OceanLifetimeScope, FS1.Core.DI, ProjectLifetimeScope (+26 more)
 
 ### Community 16 - "Community 16"
-Cohesion: 0.06
-Nodes (18): CheatDayMissionOpenAll, CheatEventStepForward, CheatJobCompleteQuest, EmailLogin, FacilityStatus, FleetArrive, FleetStatus, FleetTarget (+10 more)
+Cohesion: 0.08
+Nodes (16): CompanionStub, bool, Button, FacilityId, float, Inject, int, Label (+8 more)
 
 ### Community 17 - "Community 17"
-Cohesion: 0.07
-Nodes (8): CancellationTokenSource, FS1.Network.Clients, LobbyClient, FS1.Network.Clients, PushClient, IGameClock, IPushdConfig, NetworkClientBase
+Cohesion: 0.08
+Nodes (16): Button, IItemIconService, IMailHudService, Inject, int, Label, MailData, MailId (+8 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.10
-Nodes (5): FS1.Views.Main, ProductionPopupView, ProductionPopupViewModel, ProductionPopupViewModelFactory, ScrollView
+Cohesion: 0.05
+Nodes (21): int, C2lProtocol, CheatFinishHunt, CheatMaFinishCreate, CheatWasSetPity, CheckInGetOfflineAdReward, EC2lTypeExtensions, EmailLogin (+13 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.08
-Nodes (14): CmsCrewRow, CmsDefaultFleetRow, CmsDefaultItemRow, CmsEnumTextRow, CmsFacilityRow, CmsGoodsRow, CmsItemBoxRow, CmsRegionRow (+6 more)
+Cohesion: 0.05
+Nodes (19): EC2lType, AppleLoginAuto, AppleRelink, AuthChangeServer, CheatMaEnchant, CheatServerAge, CheckInStatus, ConfirmServerForComeback (+11 more)
+
+### Community 20 - "Community 20"
+Cohesion: 0.05
+Nodes (20): AppleLink, AuthGetUsers, CheatClearHunt, CheatJobCompleteQuest, CheatLumiSetExp, CheatMaCompleteCreate, CheatNewSeasonPass, CheatNewUniqueItem (+12 more)
 
 ### Community 21 - "Community 21"
-Cohesion: 0.08
-Nodes (14): IWorldRenderer, Material, FS1.Game.Ocean, ShipRenderer, FS1.Game.Ocean, WorldTilemapRendererDriver, OceanCamera, RawImage (+6 more)
+Cohesion: 0.07
+Nodes (21): ColliderVisualizerFeature, FS1.Game.DebugTools.Console.Features, CollisionOverlayFeature, FS1.Game.DebugTools.Console.Features, FS1.Game.DebugTools.Console.Features, PosLogFeature, Action, GameObject (+13 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.08
-Nodes (10): CameraTransparencySortSetup, FS1.Game.Camera, CmsTest, FinalIntegrationTest, SimpleAssetTest, FS1.Editor.Diagnostics, TestCmsBatchModeFinal, TestCmsManagerLoading (+2 more)
+Cohesion: 0.06
+Nodes (19): AppleLink, CheatCompleteQuest, CheatDayMissionOpenAll, CheatGuideQuestGoTo, CheatLumiSetExp, CrewStatus, FacilityKeep, FleetStatus (+11 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.12
-Nodes (5): FS1.Views.Ocean, PortPopupView, PopupViewBase, PortPopupViewModel, PortPopupViewModelFactory
+Cohesion: 0.06
+Nodes (19): int, CheatMateAcademyLv, CheckInGetDailyReward, EL2cTypeExtensions, FacilityStatus, FleetArrive, FleetPath, FS1.Network.L2C (+11 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.15
-Nodes (4): ConsoleCommandGridOverlay, FS1.Game.DebugTools, FacilityEditTileOverlay, FS1.Game.World.Homestead
+Cohesion: 0.09
+Nodes (18): ConsoleCommand, FS1.Game.DebugTools, bool, IConsoleCommandRegistry, IConsoleTickable, IEnumerable, ILobbyClient, Inject (+10 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.12
-Nodes (5): DevLoginForCliTest(), FS1.Views.Login, LoginView, LoginViewModel, TextField
+Cohesion: 0.06
+Nodes (17): EL2cType, AppleRelink, CheatMaCompleteCreate, CheatServerAge, FacilityPlace, GoogleRelink, ItemEnchantOpt, SocialBattlefieldStatus (+9 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.09
-Nodes (5): EFacilityStateExtensions, EGmMailedExtensions, EIapStoreExtensions, EToggleContentExtensions, FS1.Cms
+Cohesion: 0.11
+Nodes (19): bool, CancellationToken, CmsFacilityRow, Dictionary, FacilityId, FacilityNo, GameObject, IAssetLoader (+11 more)
 
 ### Community 27 - "Community 27"
-Cohesion: 0.13
-Nodes (8): BoundsInt, Camera, CameraZoomBoundsBinder, FS1.Game.World.Homestead, FS1.Game.World.Homestead, OwnedAreaService, IHomesteadMapConfig, IOwnedAreaService
+Cohesion: 0.09
+Nodes (18): AutoCharacterMover, bool, CancellationToken, float, IAssetLoader, IInputConfig, IList, Inject (+10 more)
 
 ### Community 28 - "Community 28"
-Cohesion: 0.13
-Nodes (7): ConsoleCommandGridOverlay, EFacilityState, FacilityEditCircularUI, FacilityEditTileOverlay, FacilitySpawner, FacilityEditController, TilemapBuilder
+Cohesion: 0.09
+Nodes (23): BottomTraySection, ChatSection, ChatPopupView, ChatPopupViewModel, HudManager, IAssetLoader, IBottomTrayService, ICameraFollowService (+15 more)
 
 ### Community 29 - "Community 29"
-Cohesion: 0.13
-Nodes (5): OceanSceneManager, PortMarkerManager, PortPopupFactory, ShaderRenderer, ShipRenderer
+Cohesion: 0.14
+Nodes (11): bus, FS1.Editor.Diagnostics, RunItemStoreBusinessTests, IReadOnlyList, Item, MenuItem, NetworkEventBus, ItemStore (+3 more)
+
+### Community 30 - "Community 30"
+Cohesion: 0.09
+Nodes (17): bool, Camera, FacilityId, float, Grid, IInteractionState, Inject, IReadOnlyBottomTrayState (+9 more)
+
+### Community 31 - "Community 31"
+Cohesion: 0.09
+Nodes (12): bool, ClickEvent, Inject, int, PopupManager, UniTask, VisualElement, FS1.Core.Popup (+4 more)
 
 ### Community 32 - "Community 32"
 Cohesion: 0.12
-Nodes (8): BuildPlacementService, FS1.Models.Application, IBuildPlacementService, IBuildPlacementState, ICmsProvider, IFacilityStore, FS1.ViewModels.Main, ProductionPopupViewModelFactory
+Nodes (16): bool, BoundsInt, IAssetLoader, IGridCoordinateService, IHomesteadMapConfig, Inject, IOwnedAreaService, List (+8 more)
 
 ### Community 33 - "Community 33"
-Cohesion: 0.13
-Nodes (7): CameraFollow, FS1.Game.Camera, ICharacterMover, AutoCharacterMover, FS1.Game.Player, Transform, Vector3
+Cohesion: 0.15
+Nodes (13): Entry, FS1.Models.Application, HudOverlayState, IHudOverlayState, IReadOnlyHudOverlayState, Action, bool, HudCurrencySet (+5 more)
 
 ### Community 34 - "Community 34"
 Cohesion: 0.14
-Nodes (4): IPopupView, FS1.Core.Popup, PopupViewBase, UniTaskCompletionSource
+Nodes (7): CmsManager, CmsChatCategoryTable, CmsDefaultFleetTable, CmsDefaultMailTable, CmsEnumTextTable, CmsItemTable, CmsPortTable
 
 ### Community 35 - "Community 35"
-Cohesion: 0.15
-Nodes (8): FS1.Network.Clients, StatusClient, ConcurrentDictionary, FS1.Network.Core, NetworkClientBase, NetworkConfig, NetworkEventBus, NetworkSession
+Cohesion: 0.16
+Nodes (13): Dictionary, float, HashSet, int, List, Vector2, WorldTilemapData, MinHeap (+5 more)
 
 ### Community 36 - "Community 36"
+Cohesion: 0.07
+Nodes (12): BottomTrayMode, CmsFacilityRow, IBottomTrayService, IFacilityStore, IItemStore, ILobbyClient, IMailHudService, IReadOnlyBottomTrayState (+4 more)
+
+### Community 37 - "Community 37"
 Cohesion: 0.11
-Nodes (3): IReadOnlyBottomTrayState, FS1.ViewModels.Main, MainViewModel
+Nodes (10): Button, IInnHudService, IMarketHudService, Inject, IPortHudService, Label, string, FS1.Views.Port (+2 more)
+
+### Community 38 - "Community 38"
+Cohesion: 0.10
+Nodes (11): Button, IBottomTrayService, ICameraFollowService, IGameSceneService, LoadSceneMode, Scene, string, StrokeFillLabel (+3 more)
 
 ### Community 39 - "Community 39"
-Cohesion: 0.13
-Nodes (8): FS1.Models.Application, IGameplayInputBlockState, CameraFollow, FS1.Game.World.Homestead, GameplayInputBinder, IInputConfig, IReadOnlyGameplayInputBlockState, PlayerController
+Cohesion: 0.23
+Nodes (8): FS1.Editor.Diagnostics, RunFleetMovementCalculatorTests, Action, Fleet, float, MenuItem, string, WorldTilemapData
 
 ### Community 40 - "Community 40"
-Cohesion: 0.14
-Nodes (10): C2pProtocol, Channels, EC2pTypeExtensions, Fetch, FS1.Network.C2P, IC2pPacket, Join, Leave (+2 more)
+Cohesion: 0.12
+Nodes (11): ICmsProvider, IGameClock, ILobbyClient, IMailHudService, IMailStore, MailData, MailId, ReactiveProperty (+3 more)
 
 ### Community 41 - "Community 41"
+Cohesion: 0.12
+Nodes (13): FS1.Views.Common, TopBarView, Button, HudCurrencySet, IHudOverlayState, IItemIconService, Inject, Label (+5 more)
+
+### Community 42 - "Community 42"
 Cohesion: 0.14
-Nodes (10): Channels, EP2cTypeExtensions, Fetch, FS1.Network.P2C, IP2cPacket, Join, Leave, Msg (+2 more)
+Nodes (14): float, GameObject, Grid, IAssetLoader, Inject, int, PassabilityManager, Sprite (+6 more)
+
+### Community 43 - "Community 43"
+Cohesion: 0.10
+Nodes (16): int, RawImage, Texture2D, Vector2, WorldTilemapData, int, RawImage, Texture2D (+8 more)
 
 ### Community 44 - "Community 44"
+Cohesion: 0.08
+Nodes (10): CameraTransparencySortSetup, FS1.Game.Camera, CmsTest, FinalIntegrationTest, SimpleAssetTest, FS1.Editor.Diagnostics, TestCmsBatchModeFinal, TestCmsManagerLoading (+2 more)
+
+### Community 45 - "Community 45"
 Cohesion: 0.11
-Nodes (8): BottomTraySection, ChatSection, HudHeaderSection, LocalizedString, FS1.Views.Main, MainView, NavButtonsSection, ProductionPopupFactory
+Nodes (13): CmsFacilityRow, ILobbyClient, IReadOnlyList, Item, ItemNo, ItemStatus, List, NetworkEventBus (+5 more)
 
 ### Community 46 - "Community 46"
-Cohesion: 0.12
-Nodes (5): EChatCategoryTypeExtensions, EClientPlatformExtensions, Dictionary, FS1.Core.Utility, PlaceholderSprites
+Cohesion: 0.19
+Nodes (6): RunSessionRecoveryManagerTests, TestFakes, ISessionRecoveryDelayPolicy, SessionRecoveryManager, UniTask, TimeSpan
 
 ### Community 47 - "Community 47"
-Cohesion: 0.13
-Nodes (5): FacilityId, FacilityClickHandler, FS1.Game.World.Homestead, IReadOnlyFacilityEditState, Vector3Int
+Cohesion: 0.11
+Nodes (13): CancellationToken, CancellationTokenSource, CmsItemRow, IItemIconService, IMarketHudService, Inject, Label, ScrollView (+5 more)
+
+### Community 48 - "Community 48"
+Cohesion: 0.14
+Nodes (13): AddressableAssetGroup, AddressableAssetSettings, AddressablesAutoRegistrar, AddressablesAutoRegistrarBuildSync, AddressablesAutoRegistryRules, FS1.Editor.Addressables, AssetPostprocessor, BuildReport (+5 more)
 
 ### Community 49 - "Community 49"
-Cohesion: 0.14
-Nodes (8): DateTimeZeroUs, FS1.Network.Core, GameClock, IGameClock, FS1.Editor.Diagnostics, OceanPathFixturesConstants, long, OceanPathFixture
+Cohesion: 0.11
+Nodes (14): BuildPlacementService, FS1.Models.Application, IBuildPlacementService, FacilityNo, ICmsProvider, IFacilityStore, IGameplayInputBlockState, IGridCoordinateService (+6 more)
 
 ### Community 50 - "Community 50"
-Cohesion: 0.15
-Nodes (6): AccountStore, ICrewStore, CrewStore, FS1.Models, FS1.Network, ServerErrorService
+Cohesion: 0.26
+Nodes (7): FS1.Editor.Diagnostics, RunOceanPathfinderTests, Action, MenuItem, string, Vector2, WorldTilemapData
 
 ### Community 51 - "Community 51"
-Cohesion: 0.15
-Nodes (6): FakeStatusClient, Func, IInitializable, IStatusClient, FS1.Network, SessionRecoveryManager
+Cohesion: 0.12
+Nodes (13): FakeAuthCredentialStore, FakeGameSceneService, FakeGatewayConfig, FakeStateLoader, FS1.Editor.Diagnostics, TaskCompletionSourceLite, bool, int (+5 more)
 
 ### Community 52 - "Community 52"
-Cohesion: 0.18
-Nodes (4): Button, MainViewSection, ChatSection, FS1.Views.Main.Sections
+Cohesion: 0.10
+Nodes (13): Fleet, FleetArrive, FleetPath, FleetStatus, FleetTarget, float, ILobbyClient, int (+5 more)
 
 ### Community 53 - "Community 53"
-Cohesion: 0.21
-Nodes (7): AddressablesAutoRegistrar, AddressablesAutoRegistrarBuildSync, AddressablesAutoRegistryRules, FS1.Editor.Addressables, AssetPostprocessor, IPreprocessBuildWithReport, RegistrationRule
+Cohesion: 0.10
+Nodes (12): ILobbyClient, List, MailDelete, MailRead, MailReceive, MailReceiveAll, MailStatus, NetworkEventBus (+4 more)
 
 ### Community 54 - "Community 54"
 Cohesion: 0.15
-Nodes (7): FS1.Core.Base, IReadOnlyReactiveProperty, ReactiveProperty, FS1.Core.Base, ViewModelBase, IDisposable, T
+Nodes (7): Button, Label, string, StrokeFillLabel, VisualElement, FS1.Views.Main.Sections, HudHeaderSection
 
 ### Community 55 - "Community 55"
-Cohesion: 0.15
-Nodes (8): FakeStateLoader, ILobbyClient, IPostLoginGameStateLoader, FS1.ViewModels.Login, LoginViewModel, FS1.Network, PostLoginGameStateLoader, SessionRecoveryManager
+Cohesion: 0.17
+Nodes (9): CmsLocalizationGather, FS1.Editor.Cms, en, Func, List, MenuItem, string, key (+1 more)
+
+### Community 56 - "Community 56"
+Cohesion: 0.17
+Nodes (3): FS1.Editor.Cms, RunCmsTests, MenuItem
 
 ### Community 57 - "Community 57"
-Cohesion: 0.15
-Nodes (7): FS1.ViewModels.Common, TopBarViewModel, IItemStore, FS1.ViewModels.Main, ProductionPopupViewModel, RecipeModel, ViewModelBase
+Cohesion: 0.12
+Nodes (12): ChatMessage, ChatPopupViewModel, FS1.ViewModels.Chat, RichSpan, WhisperPartner, ChatMessage, Dictionary, HashSet (+4 more)
+
+### Community 58 - "Community 58"
+Cohesion: 0.12
+Nodes (11): IAssetLoader, IInnHudService, Inject, Label, string, UniTaskVoid, VisualElement, HudViewBase (+3 more)
 
 ### Community 59 - "Community 59"
+Cohesion: 0.19
+Nodes (11): BoundsInt, Inject, IOwnedAreaService, TileBase, Tilemap, BakeStaticClouds(), ClearNearSea(), FillOutsideMaxBounds() (+3 more)
+
+### Community 60 - "Community 60"
 Cohesion: 0.16
-Nodes (6): FS1.Game.World.Homestead, ObjectSpawner, FS1.Game.World.Homestead, TilemapBuilder, IGridCoordinateService, PassabilityManager
+Nodes (12): EC2pType, int, C2pProtocol, Channels, EC2pTypeExtensions, Fetch, FS1.Network.C2P, IC2pPacket (+4 more)
+
+### Community 61 - "Community 61"
+Cohesion: 0.16
+Nodes (12): EP2cType, int, Channels, EP2cTypeExtensions, Fetch, FS1.Network.P2C, IP2cPacket, Join (+4 more)
 
 ### Community 62 - "Community 62"
-Cohesion: 0.15
-Nodes (8): FS1.Core.DI, ProjectLifetimeScope, GameConfig, HudManager, MainView, PopupManager, ToastMsg, TopBarView
+Cohesion: 0.12
+Nodes (11): Facility, FacilityBuy, FacilityKeep, FacilityMove, FacilityStatus, ILobbyClient, List, NetworkEventBus (+3 more)
 
 ### Community 63 - "Community 63"
-Cohesion: 0.15
-Nodes (4): Canvas, IInteractionState, FacilityEditCircularUI, FS1.Views.World
+Cohesion: 0.14
+Nodes (11): CameraFollow, FS1.Game.Camera, bool, Camera, float, IInputConfig, IInteractionState, Inject (+3 more)
+
+### Community 64 - "Community 64"
+Cohesion: 0.12
+Nodes (12): bool, IAuthCredentialStore, IGameSceneService, IGatewayConfig, ILobbyClient, IPostLoginGameStateLoader, ISessionRecoveryDelayPolicy, IStatusClient (+4 more)
 
 ### Community 65 - "Community 65"
-Cohesion: 0.23
-Nodes (5): FS1.Game.World.Homestead, PlacementInputBinder, IBuildPlacementService, IReadOnlyBuildPlacementState, Plane
+Cohesion: 0.11
+Nodes (13): IOceanConfig, Vector2, Vector2, bool, float, Vector2, FixedSpeedStrategy, FS1.Game.Ocean (+5 more)
 
 ### Community 66 - "Community 66"
-Cohesion: 0.19
-Nodes (7): C2pfProtocol, Delete, EC2pfTypeExtensions, FS1.Network.C2Pf, IC2pfPacket, Read, Write
+Cohesion: 0.12
+Nodes (10): Canvas, Action, Button, Camera, IInteractionState, Inject, Vector2, Vector3 (+2 more)
 
 ### Community 67 - "Community 67"
-Cohesion: 0.19
-Nodes (7): Delete, EPf2cTypeExtensions, FS1.Network.Pf2C, IPf2cPacket, Pf2cProtocol, Read, Write
+Cohesion: 0.11
+Nodes (16): Equals(), FS1.Cms, ChatCategoryNo, CrewNo, DefaultFacilityNo, DefaultFleetNo, DefaultItemNo, DefaultMailNo (+8 more)
 
 ### Community 68 - "Community 68"
-Cohesion: 0.15
-Nodes (7): FS1.Factories, PortPopupFactory, FS1.Factories, ProductionPopupFactory, IObjectResolver, PortPopupView, ProductionPopupView
+Cohesion: 0.18
+Nodes (9): BoundsInt, Camera, CameraFollow, float, IGridCoordinateService, Inject, IOwnedAreaService, CameraZoomBoundsBinder (+1 more)
 
 ### Community 69 - "Community 69"
-Cohesion: 0.29
-Nodes (3): CmsScriptableObjectImporterTest, CmsScriptableObjectImporterTestHelper, FS1.Editor.Cms
+Cohesion: 0.11
+Nodes (13): FS1.Network.Clients, StatusClient, FakeStatusClient, Func, MenuItem, Status, UniTaskVoid, NetworkConfig (+5 more)
 
 ### Community 70 - "Community 70"
-Cohesion: 0.21
-Nodes (3): IFleetStore, FleetStore, FS1.Models
+Cohesion: 0.14
+Nodes (8): ChatPopupViewModel, ClickEvent, int, PopupFactory, StrokeFillLabel, VisualElement, ChatSection, FS1.Views.Main.Sections
+
+### Community 71 - "Community 71"
+Cohesion: 0.11
+Nodes (15): AccountId, ClusterId, Equals(), FS1.Cms, ChannelId, FacilityId, MailId, GuildId (+7 more)
 
 ### Community 72 - "Community 72"
-Cohesion: 0.18
-Nodes (9): bool, CmsDefaultFacilityRow, CmsFacilityRow, FS1.Core.Config, GameConfig, ControlMode, FakeGatewayConfig, IGatewayConfig (+1 more)
+Cohesion: 0.16
+Nodes (13): BoundsInt, float, GameObject, HashSet, IGridCoordinateService, Inject, int, IObjectResolver (+5 more)
 
 ### Community 73 - "Community 73"
-Cohesion: 0.18
-Nodes (7): IOceanConfig, IShipSpeedStrategy, FixedSpeedStrategy, FS1.Game.Ocean, FS1.Game.Ocean, WindCurrentSystem, WindCurrentData
+Cohesion: 0.14
+Nodes (10): float, ILobbyClient, Inject, IObjectResolver, IPingConfig, IPushClient, Login, NetworkEventBus (+2 more)
 
 ### Community 74 - "Community 74"
-Cohesion: 0.21
-Nodes (5): byte, FS1.Game.Ocean, WindCurrentData, FS1.Game.Ocean, WorldTilemapData
+Cohesion: 0.19
+Nodes (8): bool, float, int, List, OceanCollision, Vector2, FS1.Game.Ocean, ShipController
+
+### Community 75 - "Community 75"
+Cohesion: 0.18
+Nodes (11): FS1.Network.Clients, IPushClient, Action, ChannelId, Fetch, Idempotent, Msg, NetworkResponse (+3 more)
 
 ### Community 76 - "Community 76"
 Cohesion: 0.18
-Nodes (4): IPingConfig, IPushClient, ClientNetworkBootstrap, FS1.Network
+Nodes (10): FS1.Game.World.Coords, GridCoordinateService, Bounds, BoundsInt, Grid, IEnumerable, Vector2Int, Vector3 (+2 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.31
-Nodes (3): FS1.Editor.Diagnostics, RunShipControllerTests, MethodInfo
+Cohesion: 0.18
+Nodes (9): FS1.Editor.Diagnostics, RunOceanPathFixtureTests, Action, List, MenuItem, OceanPathFixture, string, Vector2 (+1 more)
+
+### Community 78 - "Community 78"
+Cohesion: 0.20
+Nodes (9): Camera, Inject, IReadOnlyBuildPlacementState, Vector2, Vector3, FS1.Game.World.Homestead, PlacementInputBinder, IBuildPlacementService (+1 more)
 
 ### Community 79 - "Community 79"
-Cohesion: 0.27
-Nodes (3): FS1.Game.World.Homestead, SettlementRuleBasedTileMapBuilder, TileCatalog
+Cohesion: 0.23
+Nodes (8): AddressablesAssetLoader, FS1.Core.Assets, CancellationToken, Dictionary, IList, T, UniTask, IAssetLoader
 
 ### Community 80 - "Community 80"
-Cohesion: 0.24
-Nodes (4): FS1.Views.Common, TopBarView, Label, TopBarViewModel
+Cohesion: 0.12
+Nodes (13): AccountStore, ICrewStore, IFacilityStore, IGameSceneService, IItemStore, ILobbyClient, int, NetworkEventBus (+5 more)
+
+### Community 81 - "Community 81"
+Cohesion: 0.16
+Nodes (7): BuildPlacementState, FS1.Models.Application, IBuildPlacementState, IReadOnlyBuildPlacementState, FacilityNo, ReactiveProperty, Vector3Int
 
 ### Community 82 - "Community 82"
-Cohesion: 0.20
-Nodes (6): FS1.Network.Core, NetworkConfig, Routes, FS1.Game.World.Homestead, HomesteadCloudOverlayProfile, ScriptableObject
+Cohesion: 0.19
+Nodes (6): bool, float, ShipController, Vector2, FS1.Game.Ocean, OceanCamera
+
+### Community 83 - "Community 83"
+Cohesion: 0.14
+Nodes (5): FS1.Models.Application, IInteractionState, InteractionState, IReadOnlyInteractionState, ReactiveProperty
+
+### Community 84 - "Community 84"
+Cohesion: 0.16
+Nodes (4): UIDocument, VisualElement, FS1.Core.Navigation, HudViewBase
 
 ### Community 85 - "Community 85"
-Cohesion: 0.27
-Nodes (4): FakeGameSceneService, FS1.Editor.Diagnostics, TaskCompletionSourceLite, TaskCompletionSourceLite
+Cohesion: 0.21
+Nodes (8): FS1.Game.World.Coords, IGridCoordinateService, Bounds, BoundsInt, IEnumerable, Vector2Int, Vector3, Vector3Int
 
 ### Community 86 - "Community 86"
-Cohesion: 0.25
-Nodes (5): C2eProtocol, EC2eTypeExtensions, FS1.Network.C2E, IC2ePacket, Status
+Cohesion: 0.18
+Nodes (10): FS1.Network.Core, HttpTransport, NetworkResponse, Error, Dictionary, TReq, UniTask, JsonSerializerSettings (+2 more)
 
 ### Community 87 - "Community 87"
-Cohesion: 0.25
-Nodes (5): E2cProtocol, EE2cTypeExtensions, FS1.Network.E2C, IE2cPacket, Status
+Cohesion: 0.14
+Nodes (4): FS1.Editor.Diagnostics, RunCorePrimitiveTests, Action, MenuItem
+
+### Community 88 - "Community 88"
+Cohesion: 0.21
+Nodes (7): FS1.Editor.Diagnostics, RunShipControllerTests, Action, GameObject, MenuItem, ShipController, MethodInfo
+
+### Community 89 - "Community 89"
+Cohesion: 0.14
+Nodes (9): float, Transform, Vector2, Vector3, Vector2, AutoCharacterMover, FS1.Game.Player, FS1.Game.Player (+1 more)
+
+### Community 90 - "Community 90"
+Cohesion: 0.21
+Nodes (9): EC2pfType, int, C2pfProtocol, Delete, EC2pfTypeExtensions, FS1.Network.C2Pf, IC2pfPacket, Read (+1 more)
+
+### Community 91 - "Community 91"
+Cohesion: 0.21
+Nodes (9): EPf2cType, int, Delete, EPf2cTypeExtensions, FS1.Network.Pf2C, IPf2cPacket, Pf2cProtocol, Read (+1 more)
+
+### Community 92 - "Community 92"
+Cohesion: 0.13
+Nodes (9): CmsItemRow, CmsPortRow, ICameraFollowService, ILobbyClient, IPortHudService, List, PortPopupButtonMode, FS1.ViewModels.Ocean (+1 more)
+
+### Community 93 - "Community 93"
+Cohesion: 0.19
+Nodes (7): FacilityEditState, FS1.Models.Application, IFacilityEditState, IReadOnlyFacilityEditState, FacilityId, ReactiveProperty, Vector2
+
+### Community 94 - "Community 94"
+Cohesion: 0.15
+Nodes (9): FS1.Models.Application, IInnHudService, InnHudService, HudManager, IDisposable, IHudOverlayState, IObjectResolver, string (+1 more)
+
+### Community 95 - "Community 95"
+Cohesion: 0.19
+Nodes (9): CmsPortRow, float, GameObject, IReadOnlyList, List, OceanCamera, FS1.Game.Ocean, PortMarkerManager (+1 more)
+
+### Community 96 - "Community 96"
+Cohesion: 0.20
+Nodes (6): GameConfig, Tilemap, FS1.Game.World.Homestead, SettlementRuleBasedTileMapBuilder, TerrainKind, TileCatalog
+
+### Community 97 - "Community 97"
+Cohesion: 0.18
+Nodes (7): CmsEnumTextRow, CmsPortRow, CmsRegionRow, EnumTextNo, List, PortNo, string
+
+### Community 98 - "Community 98"
+Cohesion: 0.21
+Nodes (9): ConsoleCommandRegistry, FS1.Game.DebugTools.Console, ConsoleCommandContext, Dictionary, IConsoleCommand, IEnumerable, SceneScope, UniTask (+1 more)
+
+### Community 99 - "Community 99"
+Cohesion: 0.24
+Nodes (6): FS1.Core.Assets, IAssetLoader, CancellationToken, IList, T, UniTask
+
+### Community 100 - "Community 100"
+Cohesion: 0.15
+Nodes (9): FS1.Models.Application, IMailHudService, MailHudService, HudManager, IDisposable, IHudOverlayState, IObjectResolver, string (+1 more)
 
 ### Community 101 - "Community 101"
-Cohesion: 0.25
-Nodes (4): GameObject, FS1.Game.Ocean, PortMarkerManager, RectTransform
+Cohesion: 0.15
+Nodes (9): FS1.Models.Application, IMarketHudService, MarketHudService, HudManager, IDisposable, IHudOverlayState, IObjectResolver, string (+1 more)
+
+### Community 102 - "Community 102"
+Cohesion: 0.14
+Nodes (7): FS1.Core.Base, ViewModelBase, UniTask, FS1.ViewModels.Port, InnHudViewModel, FS1.ViewModels.Port, PortHudViewModel
 
 ### Community 103 - "Community 103"
-Cohesion: 0.22
-Nodes (6): FS1.Core.DI, HomesteadLifetimeScope, Grid, FS1.Game.World.Homestead, TileCatalogEntry, TileBase
+Cohesion: 0.21
+Nodes (7): CameraFollow, IInputConfig, Inject, IReadOnlyGameplayInputBlockState, PlayerController, FS1.Game.World.Homestead, GameplayInputBinder
 
 ### Community 104 - "Community 104"
-Cohesion: 0.31
-Nodes (4): FS1.Network.Core, HttpTransport, NetworkResponse, JsonSerializerSettings
+Cohesion: 0.20
+Nodes (8): Dictionary, int, List, string, TileBase, FS1.Game.World.Homestead, TileCatalog, TileCatalogEntry
+
+### Community 105 - "Community 105"
+Cohesion: 0.14
+Nodes (7): ILobbyClient, Login, NetworkEventBus, AccountStore, FS1.Models, FS1.Models, IAccountStore
 
 ### Community 106 - "Community 106"
+Cohesion: 0.18
+Nodes (7): CmsChatCategoryRow, CmsDefaultFleetRow, FS1.Cms, ChatCategoryNo, DefaultFleetNo, EChatCategoryType, int
+
+### Community 107 - "Community 107"
 Cohesion: 0.22
-Nodes (5): CameraFollowService, FS1.Models.Application, ICameraFollowService, FS1.ViewModels.Ocean, PortPopupViewModelFactory
+Nodes (7): AddRow(), CmsChatCategoryTable, FS1.Cms, CmsChatCategoryRow, Dictionary, IEnumerable, List
+
+### Community 108 - "Community 108"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsDefaultMailTable, FS1.Cms, CmsDefaultMailRow, Dictionary, IEnumerable, List
+
+### Community 109 - "Community 109"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsRegionTable, FS1.Cms, CmsRegionRow, Dictionary, IEnumerable, List
 
 ### Community 110 - "Community 110"
-Cohesion: 0.25
-Nodes (3): IAccountStore, AccountStore, FS1.Models
+Cohesion: 0.29
+Nodes (4): CmsScriptableObjectImporterTest, CmsScriptableObjectImporterTestHelper, FS1.Editor.Cms, MenuItem
+
+### Community 111 - "Community 111"
+Cohesion: 0.22
+Nodes (8): FS1.Game.DebugTools.Console.Commands, InfoTileCommand, ConsoleCommandContext, Grid, IReadOnlyList, UniTask, Vector3Int, OceanSceneManager
 
 ### Community 112 - "Community 112"
-Cohesion: 0.32
-Nodes (4): ErrorInfo, ErrorInfoHandler, FS1.Network.Errors, Proto
+Cohesion: 0.19
+Nodes (6): FS1.Network.Core, GameClock, IGameClock, DateTimeOffset, bool, long
 
 ### Community 113 - "Community 113"
-Cohesion: 0.32
-Nodes (3): BootstrapController, FS1.Core, IAssetLoader
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsDefaultFacilityTable, FS1.Cms, CmsDefaultFacilityRow, Dictionary, IEnumerable, List
 
 ### Community 114 - "Community 114"
-Cohesion: 0.25
-Nodes (4): FS1.Core.DI, LoginLifetimeScope, OceanLifetimeScope, LifetimeScope
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsDefaultItemTable, FS1.Cms, CmsDefaultItemRow, Dictionary, IEnumerable, List
 
 ### Community 115 - "Community 115"
-Cohesion: 0.29
-Nodes (3): HudViewBase, FS1.Core.Navigation, HudManager
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsEnumTextTable, FS1.Cms, CmsEnumTextRow, Dictionary, IEnumerable, List
 
 ### Community 116 - "Community 116"
-Cohesion: 0.25
-Nodes (3): FS1.Core.Popup, PopupManager, Stack
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsFacilityTable, FS1.Cms, CmsFacilityRow, Dictionary, IEnumerable, List
 
 ### Community 117 - "Community 117"
-Cohesion: 0.25
-Nodes (5): Action, CmsPortRow, IPointerClickHandler, FS1.Game.Ocean, PortMarkerClickHandler
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsItemBoxTable, FS1.Cms, CmsItemBoxRow, Dictionary, IEnumerable, List
 
 ### Community 118 - "Community 118"
-Cohesion: 0.25
-Nodes (4): MainViewModel, FS1.Views.Main.Sections, MainViewSection, VisualElement
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsItemTable, FS1.Cms, CmsItemRow, Dictionary, IEnumerable, List
+
+### Community 119 - "Community 119"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsPortTable, FS1.Cms, CmsPortRow, Dictionary, IEnumerable, List
 
 ### Community 120 - "Community 120"
-Cohesion: 0.29
-Nodes (3): ConsoleCommandHistory, FS1.Game.DebugTools, HistoryData
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsProductionTable, FS1.Cms, CmsProductionRow, Dictionary, IEnumerable, List
+
+### Community 121 - "Community 121"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsCrewTable, FS1.Cms, CmsCrewRow, Dictionary, IEnumerable, List
+
+### Community 122 - "Community 122"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsDefaultFleetTable, FS1.Cms, CmsDefaultFleetRow, Dictionary, IEnumerable, List
 
 ### Community 123 - "Community 123"
-Cohesion: 0.29
-Nodes (3): IGameSceneService, FS1.Core.Navigation, GameSceneService
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsMailTable, FS1.Cms, CmsMailRow, Dictionary, IEnumerable, List
+
+### Community 124 - "Community 124"
+Cohesion: 0.15
+Nodes (12): FS1.Core.Config, GameConfig, ControlMode, bool, float, int, IHomesteadMapConfig, IInputConfig (+4 more)
 
 ### Community 125 - "Community 125"
-Cohesion: 0.29
-Nodes (3): FS1.Game.World.Homestead, PassabilityManager, Tilemap
+Cohesion: 0.17
+Nodes (9): FS1.Network.Core, NetworkConfig, Routes, int, int, string, FS1.Game.World.Homestead, HomesteadCloudOverlayProfile (+1 more)
+
+### Community 126 - "Community 126"
+Cohesion: 0.20
+Nodes (7): BottomTrayService, FS1.Models.Application, BottomTrayMode, IGameplayInputBlockState, string, IBottomTrayService, IBottomTrayState
 
 ### Community 127 - "Community 127"
-Cohesion: 0.29
-Nodes (3): FS1.Network.Core, IdJsonConverter, JsonConverter
+Cohesion: 0.20
+Nodes (7): FacilityEditService, FS1.Models.Application, FacilityId, IBottomTrayService, Vector2, IFacilityEditService, IFacilityEditState
 
 ### Community 128 - "Community 128"
-Cohesion: 0.29
-Nodes (5): IReadOnlyList, FS1.Network, ItemDiffEvent, FS1.Network, ItemStatusEvent
+Cohesion: 0.17
+Nodes (9): FS1.Models.Application, PortHudService, CmsPortRow, HudManager, IDisposable, IHudOverlayState, IObjectResolver, IPortHudState (+1 more)
 
 ### Community 129 - "Community 129"
-Cohesion: 0.33
-Nodes (4): ISessionRecoveryDelayPolicy, FS1.Network, RandomSessionRecoveryDelayPolicy, SessionRecoveryOptions
+Cohesion: 0.26
+Nodes (6): ConsoleCommandGridOverlay, FS1.Game.DebugTools, Color, GameObject, Grid, Vector3Int
+
+### Community 130 - "Community 130"
+Cohesion: 0.24
+Nodes (7): BootstrapController, FS1.Core, AccountStore, IAssetLoader, Inject, UniTask, UniTaskVoid
+
+### Community 131 - "Community 131"
+Cohesion: 0.21
+Nodes (8): float, int, OceanCamera, RawImage, ShipController, Texture2D, FS1.Game.Ocean, ShipRenderer
+
+### Community 132 - "Community 132"
+Cohesion: 0.21
+Nodes (5): float, VisualElement, IEnumerator, FS1.Core.Toast, ToastMsg
+
+### Community 133 - "Community 133"
+Cohesion: 0.20
+Nodes (5): FS1.Network.Core, NetworkSession, Dictionary, float, Login
+
+### Community 134 - "Community 134"
+Cohesion: 0.23
+Nodes (6): CoastTileSetup, FS1.Editor, float, int, MenuItem, string
+
+### Community 135 - "Community 135"
+Cohesion: 0.24
+Nodes (4): FS1.Editor.Diagnostics, RunGameClockTests, Action, MenuItem
+
+### Community 136 - "Community 136"
+Cohesion: 0.18
+Nodes (7): CrewStatus, ILobbyClient, List, NetworkEventBus, ICrewStore, CrewStore, FS1.Models
+
+### Community 137 - "Community 137"
+Cohesion: 0.22
+Nodes (5): CmsDefaultFacilityRow, CmsDefaultFacilityTable, bool, CmsFacilityRow, DefaultFacilityNo
 
 ### Community 138 - "Community 138"
-Cohesion: 0.40
-Nodes (3): FS1.Game.Ocean, OceanCollision, WorldTilemapData
+Cohesion: 0.22
+Nodes (5): CmsFacilityRow, CmsFacilityTable, EConstructCategory, EFacilityType, FacilityNo
+
+### Community 139 - "Community 139"
+Cohesion: 0.24
+Nodes (5): ConsoleCommandHelpers, FS1.Game.DebugTools.Console, Grid, PlayerController, Tilemap
+
+### Community 140 - "Community 140"
+Cohesion: 0.27
+Nodes (7): EErrorCode, EErrorHandle, List, ErrorInfo, ErrorInfoHandler, FS1.Network.Errors, Proto
+
+### Community 141 - "Community 141"
+Cohesion: 0.24
+Nodes (7): Color, Dictionary, float, int, Sprite, FS1.Core.Utility, PlaceholderSprites
+
+### Community 142 - "Community 142"
+Cohesion: 0.18
+Nodes (7): FS1.Factories, PortPopupFactory, bool, CmsPortRow, IObjectResolver, PortPopupButtonMode, PortPopupView
+
+### Community 143 - "Community 143"
+Cohesion: 0.24
+Nodes (6): BottomTrayState, FS1.Models.Application, IBottomTrayState, IReadOnlyBottomTrayState, BottomTrayMode, ReactiveProperty
+
+### Community 144 - "Community 144"
+Cohesion: 0.18
+Nodes (8): IAuthCredentialStore, IGameSceneService, ILobbyClient, IPostLoginGameStateLoader, SessionRecoveryManager, UniTask, FS1.ViewModels.Login, LoginViewModel
+
+### Community 145 - "Community 145"
+Cohesion: 0.20
+Nodes (7): BoundsInt, IHomesteadMapConfig, int, Vector3Int, FS1.Game.World.Homestead, OwnedAreaService, IOwnedAreaService
+
+### Community 146 - "Community 146"
+Cohesion: 0.22
+Nodes (7): FS1.Network.Core, IdJsonConverter, Type, JsonConverter, JsonReader, JsonSerializer, JsonWriter
+
+### Community 147 - "Community 147"
+Cohesion: 0.25
+Nodes (7): EC2eType, int, C2eProtocol, EC2eTypeExtensions, FS1.Network.C2E, IC2ePacket, Status
+
+### Community 148 - "Community 148"
+Cohesion: 0.25
+Nodes (7): EE2cType, int, E2cProtocol, EE2cTypeExtensions, FS1.Network.E2C, IE2cPacket, Status
+
+### Community 149 - "Community 149"
+Cohesion: 0.29
+Nodes (5): FS1.Models.Application, GameplayInputBlockState, HashSet, ReactiveProperty, IGameplayInputBlockState
+
+### Community 150 - "Community 150"
+Cohesion: 0.27
+Nodes (4): HudViewBase, Stack, FS1.Core.Navigation, HudManager
+
+### Community 151 - "Community 151"
+Cohesion: 0.22
+Nodes (5): int, PopupViewBase, Stack, FS1.Core.Popup, PopupManager
+
+### Community 152 - "Community 152"
+Cohesion: 0.22
+Nodes (7): CmsItemRow, CmsItemBoxRow, EInventoryCategory, EItemGrade, EItemType, ItemNo, long
+
+### Community 153 - "Community 153"
+Cohesion: 0.24
+Nodes (4): CmsDefaultItemRow, CmsDefaultItemTable, CmsItemRow, DefaultItemNo
+
+### Community 154 - "Community 154"
+Cohesion: 0.24
+Nodes (4): CmsCrewRow, CmsCrewTable, CrewNo, ECrewAssignType
+
+### Community 155 - "Community 155"
+Cohesion: 0.24
+Nodes (4): CmsMailRow, CmsMailTable, EMailBodyFormatType, MailNo
+
+### Community 156 - "Community 156"
+Cohesion: 0.20
+Nodes (7): FS1.Game.DebugTools.Console, IConsoleCommandRegistry, ConsoleCommandContext, IConsoleCommand, IEnumerable, SceneScope, UniTask
+
+### Community 157 - "Community 157"
+Cohesion: 0.27
+Nodes (6): ConsoleCommandHistory, FS1.Game.DebugTools, HistoryData, int, List, string
+
+### Community 158 - "Community 158"
+Cohesion: 0.27
+Nodes (6): Fleet, FleetMovementResult, Vector2, WorldTilemapData, FleetMovementCalculator, FS1.Game.Ocean
+
+### Community 159 - "Community 159"
+Cohesion: 0.22
+Nodes (6): BoundsInt, TileBase, Tilemap, Vector3Int, FS1.Game.World.Homestead, PassabilityManager
+
+### Community 160 - "Community 160"
+Cohesion: 0.27
+Nodes (5): FS1.Network.Core, NetworkEventBus, Action, Dictionary, T
+
+### Community 161 - "Community 161"
+Cohesion: 0.20
+Nodes (7): FacilityId, ICmsProvider, IFacilityStore, IReadOnlyList, FS1.ViewModels.Main, ProductionPopupViewModel, RecipeModel
+
+### Community 162 - "Community 162"
+Cohesion: 0.20
+Nodes (7): FS1.Core.Assets, ItemIconService, CancellationToken, Dictionary, Texture2D, UniTask, IItemIconService
+
+### Community 163 - "Community 163"
+Cohesion: 0.20
+Nodes (8): CmsPortRow, ICameraFollowService, ILobbyClient, IPortHudService, PortPopupButtonMode, PortPopupViewModel, FS1.ViewModels.Ocean, PortPopupViewModelFactory
+
+### Community 164 - "Community 164"
+Cohesion: 0.33
+Nodes (6): direction, byte, Vector2, FS1.Game.Ocean, WindCurrentData, speed
+
+### Community 165 - "Community 165"
+Cohesion: 0.20
+Nodes (7): float, Label, string, Vector2, FS1.Core.UI, StrokeFillLabel, VisualElement
+
+### Community 166 - "Community 166"
+Cohesion: 0.22
+Nodes (5): FS1.Models.Application, PortHudState, CmsPortRow, ReactiveProperty, IPortHudState
+
+### Community 167 - "Community 167"
+Cohesion: 0.25
+Nodes (6): IGridCoordinateService, Inject, Tilemap, Vector3Int, FS1.Game.World.Homestead, TilemapBuilder
+
+### Community 168 - "Community 168"
+Cohesion: 0.28
+Nodes (6): Action, CmsPortRow, IPointerClickHandler, FS1.Game.Ocean, PortMarkerClickHandler, PointerEventData
+
+### Community 169 - "Community 169"
+Cohesion: 0.28
+Nodes (3): CmsItemBoxRow, CmsItemBoxTable, ItemBoxNo
+
+### Community 170 - "Community 170"
+Cohesion: 0.28
+Nodes (3): CmsProductionRow, CmsProductionTable, ProductionNo
+
+### Community 171 - "Community 171"
+Cohesion: 0.28
+Nodes (3): CmsRegionRow, CmsRegionTable, RegionNo
+
+### Community 172 - "Community 172"
+Cohesion: 0.22
+Nodes (3): CmsEx, FS1.Cms, Dictionary
+
+### Community 173 - "Community 173"
+Cohesion: 0.33
+Nodes (5): FS1.Game.DebugTools.Console.Commands, MoveCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 174 - "Community 174"
+Cohesion: 0.25
+Nodes (4): FS1.Editor.Diagnostics, RunFleetStoreTests, Action, MenuItem
 
 ### Community 175 - "Community 175"
-Cohesion: 0.60
-Nodes (4): BakeStaticClouds(), ClearNearSea(), FillOutsideMaxBounds(), FS1.Game.World.Homestead
+Cohesion: 0.25
+Nodes (4): FS1.Models.Application, IFacilityEditService, FacilityId, Vector2
+
+### Community 176 - "Community 176"
+Cohesion: 0.25
+Nodes (6): account, string, CacheData, DevLoginCache, FS1.Views.Login, password
+
+### Community 177 - "Community 177"
+Cohesion: 0.22
+Nodes (5): ConsoleSceneObserver, FS1.Game.DebugTools.Console, IConsoleSceneObserver, Scene, IInitializable
 
 ### Community 178 - "Community 178"
-Cohesion: 0.40
-Nodes (3): FS1.Models.Application, PortNavigationService, IPortNavigationService
+Cohesion: 0.32
+Nodes (5): FS1.Models.Application, IInnHudState, InnHudState, IReadOnlyInnHudState, ReactiveProperty
 
-### Community 194 - "Community 194"
+### Community 179 - "Community 179"
+Cohesion: 0.32
+Nodes (5): FS1.Models.Application, IMailHudState, IReadOnlyMailHudState, MailHudState, ReactiveProperty
+
+### Community 180 - "Community 180"
+Cohesion: 0.32
+Nodes (5): FS1.Models.Application, IMarketHudState, IReadOnlyMarketHudState, MarketHudState, ReactiveProperty
+
+### Community 181 - "Community 181"
+Cohesion: 0.36
+Nodes (5): Initialize(), CancellationToken, IAssetLoader, T, UniTask
+
+### Community 182 - "Community 182"
+Cohesion: 0.29
+Nodes (4): CmsDefaultMailRow, CmsMailRow, DefaultMailNo, IEnumerable
+
+### Community 193 - "Community 193"
+Cohesion: 0.29
+Nodes (3): CmsProvider, FS1.Cms, ItemNo
+
+### Community 196 - "Community 196"
+Cohesion: 0.25
+Nodes (6): CheatItemCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IReadOnlyList, UniTask, IConsoleCommand
+
+### Community 197 - "Community 197"
+Cohesion: 0.25
+Nodes (6): FS1.Game.DebugTools.Console.Commands, PosLogCommand, ConsoleCommandContext, IPosLogFeature, IReadOnlyList, UniTask
+
+### Community 198 - "Community 198"
+Cohesion: 0.25
+Nodes (6): CollisionCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, ICollisionOverlayFeature, IReadOnlyList, UniTask
+
+### Community 199 - "Community 199"
+Cohesion: 0.25
+Nodes (6): ColVisCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IColliderVisualizerFeature, IReadOnlyList, UniTask
+
+### Community 200 - "Community 200"
+Cohesion: 0.25
+Nodes (6): FS1.Game.DebugTools.Console.Commands, GridCommand, ConsoleCommandContext, int, IReadOnlyList, UniTask
+
+### Community 201 - "Community 201"
+Cohesion: 0.36
+Nodes (3): EShopPopupTypeExtensions, FS1.Cms, EShopPopupType
+
+### Community 202 - "Community 202"
+Cohesion: 0.25
+Nodes (5): Texture2D, Vector2, WorldTilemapData, FS1.Game.Ocean.Rendering, IWorldRenderer
+
+### Community 203 - "Community 203"
+Cohesion: 0.25
+Nodes (4): FS1.Models.Application, IPortHudState, CmsPortRow, IReadOnlyPortHudState
+
+### Community 204 - "Community 204"
+Cohesion: 0.25
+Nodes (4): CmsFacilityRow, ItemNo, FS1.Models, IItemStore
+
+### Community 205 - "Community 205"
+Cohesion: 0.29
+Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+
+### Community 206 - "Community 206"
+Cohesion: 0.25
+Nodes (4): string, IGameSceneService, FS1.Core.Navigation, GameSceneService
+
+### Community 207 - "Community 207"
+Cohesion: 0.25
+Nodes (6): FacilityId, ICmsProvider, IFacilityStore, ProductionPopupViewModel, FS1.ViewModels.Main, ProductionPopupViewModelFactory
+
+### Community 208 - "Community 208"
+Cohesion: 0.25
+Nodes (4): MainViewModel, VisualElement, FS1.Views.Main.Sections, MainViewSection
+
+### Community 209 - "Community 209"
+Cohesion: 0.29
+Nodes (3): FS1.Models.Application, IGameplayInputBlockState, IReadOnlyGameplayInputBlockState
+
+### Community 210 - "Community 210"
+Cohesion: 0.29
+Nodes (5): FS1.Core.Assets, IItemIconService, CancellationToken, Texture2D, UniTask
+
+### Community 212 - "Community 212"
+Cohesion: 0.38
+Nodes (4): IWorldRenderer, OceanCamera, FS1.Game.Ocean, WorldTilemapRendererDriver
+
+### Community 213 - "Community 213"
+Cohesion: 0.29
+Nodes (5): FS1.Network.Clients, IStatusClient, NetworkResponse, Status, UniTask
+
+### Community 214 - "Community 214"
+Cohesion: 0.43
+Nodes (3): ICmsProvider, CmsDefaultFacilityRow, DefaultFacilityNo
+
+### Community 215 - "Community 215"
+Cohesion: 0.29
+Nodes (5): CheatMailCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 216 - "Community 216"
+Cohesion: 0.29
+Nodes (5): CheatPendingMailCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 217 - "Community 217"
+Cohesion: 0.29
+Nodes (5): ColOffsetCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 218 - "Community 218"
+Cohesion: 0.29
+Nodes (5): FS1.Game.DebugTools.Console.Commands, HelpCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 219 - "Community 219"
+Cohesion: 0.29
+Nodes (5): FS1.Game.DebugTools.Console.Commands, SpeedCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 220 - "Community 220"
+Cohesion: 0.29
+Nodes (5): FS1.Game.DebugTools.Console.Commands, UnlimitZoomCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 221 - "Community 221"
+Cohesion: 0.29
+Nodes (5): FS1.Game.DebugTools.Console.Commands, UnlockMoveCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 222 - "Community 222"
+Cohesion: 0.29
+Nodes (5): CheatUItemCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 223 - "Community 223"
+Cohesion: 0.29
+Nodes (5): FS1.Game.DebugTools.Console.Commands, NoClipCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 224 - "Community 224"
+Cohesion: 0.29
+Nodes (5): FS1.Game.DebugTools.Console.Commands, RadiusCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 225 - "Community 225"
+Cohesion: 0.29
+Nodes (5): FS1.Game.DebugTools.Console.Commands, TurnColCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 226 - "Community 226"
+Cohesion: 0.43
+Nodes (3): EAccountTypeExtensions, EAccountType, int
+
+### Community 227 - "Community 227"
+Cohesion: 0.43
+Nodes (3): EChatCategoryTypeExtensions, Dictionary, EChatCategoryType
+
+### Community 228 - "Community 228"
+Cohesion: 0.29
+Nodes (5): FS1.Factories, ProductionPopupFactory, FacilityId, IObjectResolver, ProductionPopupView
+
+### Community 229 - "Community 229"
+Cohesion: 0.38
+Nodes (4): Vector2, WorldTilemapData, FS1.Game.Ocean, OceanCollision
+
+### Community 230 - "Community 230"
+Cohesion: 0.33
+Nodes (4): int, Vector2, FS1.Game.Ocean, OceanCoordConverter
+
+### Community 231 - "Community 231"
+Cohesion: 0.29
+Nodes (3): string, FS1.Network, MemoryAuthCredentialStore
+
+### Community 232 - "Community 232"
+Cohesion: 0.29
+Nodes (5): ILobbyClient, UniTask, IPostLoginGameStateLoader, FS1.Network, PostLoginGameStateLoader
+
+### Community 233 - "Community 233"
+Cohesion: 0.33
+Nodes (3): FS1.ViewModels.Common, TopBarViewModel, IItemStore
+
+### Community 234 - "Community 234"
+Cohesion: 0.29
+Nodes (5): CmsItemRow, IReadOnlyPortHudState, List, FS1.ViewModels.Port, MarketHudViewModel
+
+### Community 235 - "Community 235"
+Cohesion: 0.29
+Nodes (5): UniTask, ISessionRecoveryDelayPolicy, FS1.Network, RandomSessionRecoveryDelayPolicy, SessionRecoveryOptions
+
+### Community 236 - "Community 236"
+Cohesion: 0.33
+Nodes (5): FS1.Core.Base, IReadOnlyReactiveProperty, ReactiveProperty, T, IDisposable
+
+### Community 237 - "Community 237"
+Cohesion: 0.33
+Nodes (4): byte, int, FS1.Game.Ocean, WorldTilemapData
+
+### Community 238 - "Community 238"
+Cohesion: 0.29
+Nodes (5): float, ScrollView, ScrollAxis, FS1.Core.UI, ScrollViewDragScroll
+
+### Community 239 - "Community 239"
+Cohesion: 0.33
+Nodes (3): FS1.Models.Application, IPortHudService, CmsPortRow
+
+### Community 240 - "Community 240"
+Cohesion: 0.33
+Nodes (4): FS1.Models.Application, PortNavigationService, CmsPortRow, IPortNavigationService
+
+### Community 242 - "Community 242"
+Cohesion: 0.33
+Nodes (3): CmsLocalization, FS1.Cms, RuntimeInitializeOnLoadMethod
+
+### Community 244 - "Community 244"
+Cohesion: 0.33
+Nodes (4): FS1.Game.DebugTools.Console, IConsoleCommand, ConsoleCommandContext, UniTask
+
+### Community 245 - "Community 245"
+Cohesion: 0.40
+Nodes (3): FS1.Core, NumberFormatter, long
+
+### Community 286 - "Community 286"
+Cohesion: 0.33
+Nodes (4): FS1.Factories, PopupFactory, IObjectResolver, TView
+
+### Community 287 - "Community 287"
+Cohesion: 0.33
+Nodes (5): FS1.Editor.Diagnostics, OceanPathFixturesConstants, float, long, OceanPathFixture
+
+### Community 288 - "Community 288"
+Cohesion: 0.33
+Nodes (4): MenuItem, string, FS1.Editor, GameConfigSetup
+
+### Community 292 - "Community 292"
+Cohesion: 0.33
+Nodes (4): Vector2, WorldTilemapData, FS1.Game.Ocean, PortEtaCalculator
+
+### Community 293 - "Community 293"
+Cohesion: 0.33
+Nodes (4): Color, Texture2D, FS1.Core.UI, UssGradient
+
+### Community 294 - "Community 294"
+Cohesion: 0.40
+Nodes (3): CameraFollowService, FS1.Models.Application, ICameraFollowService
+
+### Community 295 - "Community 295"
+Cohesion: 0.40
+Nodes (3): FS1.Models.Application, IPortNavigationService, CmsPortRow
+
+### Community 297 - "Community 297"
+Cohesion: 0.40
+Nodes (3): FS1.Game.World.Coords, SortingLayerUtil, string
+
+### Community 298 - "Community 298"
+Cohesion: 0.40
+Nodes (3): FS1.Game.DebugTools.Console.Features, IColliderVisualizerFeature, Action
+
+### Community 299 - "Community 299"
+Cohesion: 0.40
+Nodes (3): FS1.Game.DebugTools.Console.Features, ICollisionOverlayFeature, Action
+
+### Community 300 - "Community 300"
+Cohesion: 0.40
+Nodes (3): FS1.Game.DebugTools.Console.Features, IPosLogFeature, Action
+
+### Community 301 - "Community 301"
+Cohesion: 0.40
+Nodes (3): Vector3Int, FS1.Game.World.Homestead, IOwnedAreaService
+
+### Community 302 - "Community 302"
+Cohesion: 0.40
+Nodes (3): MenuItem, FS1.Editor, HomesteadBakeMenu
+
+### Community 303 - "Community 303"
+Cohesion: 0.40
+Nodes (3): UniTask, FS1.Network, IPostLoginGameStateLoader
+
+### Community 304 - "Community 304"
+Cohesion: 0.40
+Nodes (3): UniTask, FS1.Network, ISessionRecoveryDelayPolicy
+
+### Community 305 - "Community 305"
+Cohesion: 0.40
+Nodes (3): int, FS1.Game.Ocean, OceanReachability
+
+### Community 314 - "Community 314"
 Cohesion: 0.50
 Nodes (3): Attribute, FS1.Network.Core, IdempotentAttribute
 
+### Community 315 - "Community 315"
+Cohesion: 0.50
+Nodes (3): IReadOnlyList, FS1.Network, ItemStatusEvent
+
+### Community 316 - "Community 316"
+Cohesion: 0.50
+Nodes (3): int, FS1.Network, SessionRecoveryOptions
+
+### Community 317 - "Community 317"
+Cohesion: 0.50
+Nodes (3): FacilityId, FacilityNo, UniTask
+
+### Community 321 - "Community 321"
+Cohesion: 0.50
+Nodes (3): IReadOnlyList, FS1.Network, ItemDiffEvent
+
 ## Knowledge Gaps
-- **354 isolated node(s):** `FS1.Cms`, `EChatCategoryType`, `ECrewAssignType`, `CmsFacilityRow`, `EFacilityType` (+349 more)
+- **1330 isolated node(s):** `FS1.Cms`, `EChatCategoryType`, `ECrewAssignType`, `CmsFacilityRow`, `CmsMailRow` (+1325 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **339 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **267 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `int` connect `Community 4` to `Community 2`, `Community 5`, `Community 6`, `Community 27`, `Community 9`, `Community 8`, `Community 11`, `Community 28`, `Community 142`, `Community 143`, `Community 144`, `Community 145`, `Community 146`, `Community 19`, `Community 147`, `Community 148`, `Community 150`, `Community 151`, `Community 149`, `Community 153`, `Community 26`, `Community 155`, `Community 152`, `Community 156`, `Community 157`, `Community 158`, `Community 154`, `Community 159`, `Community 160`, `Community 161`, `Community 162`, `Community 163`, `Community 164`, `Community 165`, `Community 166`, `Community 168`, `Community 167`, `Community 170`, `Community 171`, `Community 173`, `Community 46`, `Community 172`, `Community 169`, `Community 34`, `Community 176`, `Community 50`, `Community 35`, `Community 52`, `Community 55`, `Community 184`, `Community 37`, `Community 59`, `Community 66`, `Community 67`, `Community 70`, `Community 72`, `Community 74`, `Community 40`, `Community 15`, `Community 205`, `Community 41`, `Community 82`, `Community 85`, `Community 86`, `Community 87`, `Community 17`, `Community 29`, `Community 18`, `Community 103`, `Community 21`, `Community 111`, `Community 116`, `Community 120`, `Community 24`?**
-  _High betweenness centrality (0.428) - this node is a cross-community bridge._
-- **Why does `ILobbyClient` connect `Community 55` to `Community 2`, `Community 36`, `Community 37`, `Community 70`, `Community 7`, `Community 71`, `Community 10`, `Community 106`, `Community 76`, `Community 110`, `Community 17`, `Community 50`, `Community 51`, `Community 119`, `Community 56`, `Community 28`, `Community 29`?**
-  _High betweenness centrality (0.118) - this node is a cross-community bridge._
-- **Why does `string` connect `Community 9` to `Community 0`, `Community 2`, `Community 5`, `Community 6`, `Community 11`, `Community 19`, `Community 20`, `Community 24`, `Community 25`, `Community 29`, `Community 31`, `Community 32`, `Community 42`, `Community 45`, `Community 48`, `Community 50`, `Community 58`, `Community 61`, `Community 82`, `Community 83`, `Community 103`, `Community 111`, `Community 120`, `Community 123`?**
-  _High betweenness centrality (0.110) - this node is a cross-community bridge._
+- **Why does `LobbyClient` connect `Community 3` to `Community 10`, `Community 4`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Why does `FakeLobbyClient` connect `Community 12` to `Community 4`, `Community 69`, `Community 205`, `Community 46`, `Community 51`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+- **Why does `NetworkClientBase` connect `Community 10` to `Community 3`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **What connects `FS1.Cms`, `EChatCategoryType`, `ECrewAssignType` to the rest of the system?**
-  _354 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1330 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.052464947987336044 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05555555555555555 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.03225806451612903 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03125 - nodes in this community are weakly interconnected._
 - **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.08701298701298701 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.059907834101382486 - nodes in this community are weakly interconnected._
