@@ -79,7 +79,7 @@ namespace FS1.Views.Login
         [SerializeField]
         private Texture2D backgroundImage;
 
-        private const string BackgroundAddress = "title-bg";
+        private const string BackgroundAddress = "title-bg-7";
 
         private async UniTaskVoid Start()
         {

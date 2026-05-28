@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63d926e97e832d244a09e1caec2086aa
+    m_Address: title-bg-7
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8bedf83304ab11545a2e03d7a0e22738
     m_Address: loading-divider
     m_ReadOnly: 0
