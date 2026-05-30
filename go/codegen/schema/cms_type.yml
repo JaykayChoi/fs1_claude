@@ -112,6 +112,18 @@ facility:
     - name: is_movable
       type: bool
 
+goods:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: item_no
+      type: backref.item
+    - name: is_tradable
+      type: bool
+    - name: base_price
+      type: int32
+
 item:
   export: all
   fields:
@@ -219,3 +231,13 @@ region:
       type: id.int32
     - name: name
       type: text
+
+user_level:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: exp_to_next_level
+      type: int32
+    - name: required_total_exp
+      type: int32
