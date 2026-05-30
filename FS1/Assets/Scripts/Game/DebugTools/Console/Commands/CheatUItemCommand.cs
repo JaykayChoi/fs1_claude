@@ -5,9 +5,9 @@ using Cysharp.Threading.Tasks;
 namespace FS1.Game.DebugTools.Console.Commands
 {
     /// <summary>
-    /// Pre-refactor: this command was a disabled stub awaiting an
-    /// ILobbyClient DI wiring change. The disabled behavior is preserved
-    /// verbatim — only the dispatching surface changed.
+    /// Disabled stub: "give unique item" is not wired up. To enable, ctor-inject
+    /// `ICheatBackend` and call `CheatNewUniqueItemAsync` (see `CheatItemCommand`
+    /// for the ports-always pattern).
     /// </summary>
     public sealed class CheatUItemCommand : IConsoleCommand
     {
@@ -28,7 +28,7 @@ namespace FS1.Game.DebugTools.Console.Commands
                 ctx.Log($"Usage: {Usage}");
                 return UniTask.CompletedTask;
             }
-            ctx.Log("[uitem] disabled — ILobbyClient DI wiring required.");
+            ctx.Log("[uitem] disabled — inject ICheatBackend.CheatNewUniqueItemAsync to enable.");
             return UniTask.CompletedTask;
         }
     }

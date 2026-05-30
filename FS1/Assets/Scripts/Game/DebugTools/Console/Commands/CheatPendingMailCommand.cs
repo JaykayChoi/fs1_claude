@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
-using FS1.Network.Clients;
+using FS1.Backend;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace FS1.Game.DebugTools.Console.Commands
@@ -14,6 +14,13 @@ namespace FS1.Game.DebugTools.Console.Commands
     public sealed class CheatPendingMailCommand : IConsoleCommand
     {
         private static readonly IReadOnlyList<string> NoAliases = new string[0];
+
+        private readonly ICheatBackend cheatBackend;
+
+        public CheatPendingMailCommand(ICheatBackend cheatBackend)
+        {
+            this.cheatBackend = cheatBackend;
+        }
 
         public string Name => "pendingmail";
         public IReadOnlyList<string> Aliases => NoAliases;
@@ -29,13 +36,6 @@ namespace FS1.Game.DebugTools.Console.Commands
                 return;
             }
 
-            ILobbyClient client = ctx.LobbyClient;
-            if (client == null)
-            {
-                ctx.Log("[pendingmail] ILobbyClient not injected.");
-                return;
-            }
-
             string title = args.Length >= 3 ? args[2] : "";
             string body = args.Length >= 4 ? args[3] : "";
             string attachment = args.Length >= 5 ? args[4] : "";
@@ -45,7 +45,7 @@ namespace FS1.Game.DebugTools.Console.Commands
                 int.TryParse(args[5], out expirationSec);
             }
 
-            var resp = await client.ReqCheatPendingMail(
+            var resp = await cheatBackend.CheatPendingMailAsync(
                 new MailNo(cmsId), title, body, attachment, expirationSec);
             if (resp.IsSuccess)
             {

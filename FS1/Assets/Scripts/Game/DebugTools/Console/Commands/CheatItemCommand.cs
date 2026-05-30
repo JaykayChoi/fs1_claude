@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
-using FS1.Network.Clients;
+using FS1.Backend;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace FS1.Game.DebugTools.Console.Commands
@@ -9,6 +9,13 @@ namespace FS1.Game.DebugTools.Console.Commands
     public sealed class CheatItemCommand : IConsoleCommand
     {
         private static readonly IReadOnlyList<string> NoAliases = new string[0];
+
+        private readonly ICheatBackend cheatBackend;
+
+        public CheatItemCommand(ICheatBackend cheatBackend)
+        {
+            this.cheatBackend = cheatBackend;
+        }
 
         public string Name => "item";
         public IReadOnlyList<string> Aliases => NoAliases;
@@ -37,14 +44,7 @@ namespace FS1.Game.DebugTools.Console.Commands
                 return;
             }
 
-            ILobbyClient client = ctx.LobbyClient;
-            if (client == null)
-            {
-                ctx.Log("[item] ILobbyClient not injected.");
-                return;
-            }
-
-            var resp = await client.ReqCheatItem(new ItemNo(no), amount, lv);
+            var resp = await cheatBackend.CheatItemAsync(new ItemNo(no), amount, lv);
             if (resp.IsSuccess)
             {
                 ctx.Log($"item {no} +{amount} (lv {lv}) ok");

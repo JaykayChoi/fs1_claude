@@ -1,5 +1,4 @@
 using System;
-using FS1.Network.Clients;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace FS1.Game.DebugTools.Console
@@ -20,18 +19,15 @@ namespace FS1.Game.DebugTools.Console
     /// </remarks>
     public sealed class ConsoleCommandContext
     {
-        public ILobbyClient LobbyClient { get; }
         public Action<string> Log { get; }
         public SceneScope CurrentScope { get; }
         public IConsoleCommandRegistry Registry { get; }
 
         public ConsoleCommandContext(
-            ILobbyClient lobbyClient,
             Action<string> log,
             SceneScope currentScope,
             IConsoleCommandRegistry registry)
         {
-            LobbyClient = lobbyClient;
             Log = log;
             CurrentScope = currentScope;
             Registry = registry;

@@ -5,7 +5,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using FS1.Game.DebugTools.Console;
-using FS1.Network.Clients;
 using VContainer;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -39,7 +38,6 @@ namespace FS1.Game.DebugTools
         private ScrollView outputView;
         private TextField inputField;
 
-        private ILobbyClient lobbyClient;
         private IConsoleCommandRegistry commandRegistry;
         private IConsoleTickable[] tickables = Array.Empty<IConsoleTickable>();
 
@@ -57,11 +55,9 @@ namespace FS1.Game.DebugTools
 
         [Inject]
         public void Construct(
-            ILobbyClient lobbyClient,
             IConsoleCommandRegistry commandRegistry,
             IEnumerable<IConsoleTickable> tickables)
         {
-            this.lobbyClient = lobbyClient;
             this.commandRegistry = commandRegistry;
 
             // Snapshot to array so per-frame Tick fan-out is allocation-free.
@@ -262,7 +258,7 @@ namespace FS1.Game.DebugTools
             }
 
             var ctx = new ConsoleCommandContext(
-                lobbyClient, Log, CurrentSceneScope(), commandRegistry);
+                Log, CurrentSceneScope(), commandRegistry);
             bool handled = await commandRegistry.TryExecuteAsync(input, ctx);
             if (!handled)
             {
