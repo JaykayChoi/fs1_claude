@@ -3,21 +3,22 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using FS1.LocalBackend;
-using FS1.Network.Backends;
+using FS1.Backend.Local;
+using FS1.Backend;
 using FS1.Network.Core;
 using UnityEditor;
 using UnityEngine;
-// `LocalBackend` is both a namespace (FS1.LocalBackend) and a type
-// (FS1.LocalBackend.LocalBackend); inside this file the unqualified name binds to
+// `LocalBackend` is both a namespace (FS1.Backend.Local) and a type
+// (FS1.Backend.Local.LocalBackend); inside this file the unqualified name binds to
 // the namespace, so alias the type to use it unambiguously.
-using LocalBackendImpl = FS1.LocalBackend.LocalBackend;
+using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
+using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
     // Phase 7 Tier A — LocalSaveBackend (ISaveBackend) contract verification.
     //
-    // Subject under test: FS1.LocalBackend.LocalSaveBackend, the SQLite-backed
+    // Subject under test: FS1.Backend.Local.LocalSaveBackend, the SQLite-backed
     // save layer used by the Steam (offline) build. These tests construct a REAL
     // LocalBackend + LocalSaveBackend keyed to a dedicated TEST SteamID so they
     // never touch a real player's LocalBackend_{realId}.db, and verify the public
@@ -42,8 +43,9 @@ namespace FS1.Editor.Diagnostics
     // assembly, so row-count / cascade / seed inspection goes through our OWN
     // keyed raw SQLite.SQLiteConnection opened with the public
     // SaveKeyDerivation.DeriveKey — mirroring LocalBackend.OpenKeyedAsync. The
-    // sqlite pool locks the file, so SQLite.SQLiteAsyncConnection.ResetPool() is
-    // called before every raw open and before deleting the test DB files.
+    // sqlite pool locks the file, so LocalBackendTestSupport.DrainAndResetPoolAsync()
+    // (which quiesces the background write queue before resetting the shared static
+    // pool) is awaited before every raw open and before deleting the test DB files.
     //
     // 실행: 유니티 메뉴 "FS1/Test/Run LocalSaveBackend Tests" 또는
     //   unity-cli exec "FS1.Editor.Diagnostics.RunLocalSaveBackendTests.RunAllTests();"
@@ -77,7 +79,7 @@ namespace FS1.Editor.Diagnostics
             PlayerPrefs.DeleteKey(ResultKey);
 
             // Start clean — leave no residue from a previous interrupted run.
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             await Run("CreateNew: 성공 + non-zero OwnerId + 1 row each + active context",
                 TestCreateNewSucceeds, v => passed += v, e => failed += e);
@@ -98,7 +100,7 @@ namespace FS1.Editor.Diagnostics
                 TestSaveCapReached, v => passed += v, e => failed += e);
 
             // Leave nothing behind.
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalSaveBackend 테스트 완료: {passed} passed, {failed} failed ===";
             Debug.Log(summary);
@@ -127,11 +129,11 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestCreateNewSucceeds()
         {
             // Fresh per-test DB so row counts are unambiguous.
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
 
             NewSaveResult result = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
 
@@ -168,7 +170,7 @@ namespace FS1.Editor.Diagnostics
 
             // White-box row counts via our own keyed raw connection. Release the
             // async pool first so the file is unlocked for a second handle.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 int saveFilesCount = raw.ExecuteScalar<int>(
@@ -187,11 +189,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestListOrderedAndScoped()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
 
             // Drive the clock so each created save lands on a DISTINCT, increasing
             // last_played_at. Without this, fresh creates in the same wall-clock
@@ -248,11 +250,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestLoadSetsActiveContext()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -282,11 +284,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestDeleteActiveThrows()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -309,7 +311,7 @@ namespace FS1.Editor.Diagnostics
             }
 
             // The active save must still exist (the throw aborts before the DELETE).
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 int count = raw.ExecuteScalar<int>(
@@ -323,11 +325,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestDeleteNonActiveCascades()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
 
             // Create two saves. The SECOND becomes the active context; the FIRST
             // is therefore non-active and safe to delete.
@@ -345,7 +347,7 @@ namespace FS1.Editor.Diagnostics
             await saveBackend.DeleteSaveAsync(nonActiveId, CancellationToken.None);
 
             // The save_files row is gone AND save_state cascade-deleted with it.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 int fileCount = raw.ExecuteScalar<int>(
@@ -373,11 +375,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestSaveCapReached()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
             clock.UpdateFromServerSec(1_700_000_000L);
 
             // Create the schema first (one real CreateNew opens + keys + builds
@@ -391,7 +393,7 @@ namespace FS1.Editor.Diagnostics
             }
 
             // Release the async pool so we can open a second handle to bulk-insert.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 raw.Execute("PRAGMA foreign_keys = ON;");
@@ -438,12 +440,14 @@ namespace FS1.Editor.Diagnostics
             }
 
             // Release the raw handle before the async backend re-opens the file.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            // The prior CreateNew was awaited, but its fire-and-forget .bak refresh
+            // may still be in flight, so drain to quiescence before resetting.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
             // Use a FRESH backend so EnsureOpenAsync actually re-opens the seeded
             // file (the original instance would early-return on the cached handle).
             var backend2 = new LocalBackendImpl();
-            var saveBackend2 = new LocalSaveBackend(backend2, clock);
+            var saveBackend2 = new LocalSaveBackend(backend2, clock, new FS1.Cms.CmsProvider());
 
             NewSaveResult capped = await saveBackend2.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
             if (capped.IsSuccess)
@@ -456,7 +460,7 @@ namespace FS1.Editor.Diagnostics
             }
 
             // No 101st row was created.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 int finalCount = raw.ExecuteScalar<int>(
@@ -489,29 +493,6 @@ namespace FS1.Editor.Diagnostics
         {
             return System.IO.Path.Combine(
                 Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
-        }
-
-        // Resets the sqlite pool (so no open handle locks the files) and deletes the
-        // test DB plus its .bak and -wal/-shm sidecars, so each run starts clean and
-        // leaves nothing behind. NEVER touches a real player's DB — only the TEST id.
-        private static void CleanupTestDbFiles()
-        {
-            SQLite.SQLiteAsyncConnection.ResetPool();
-            string db = TestDbPath();
-            string[] paths =
-            {
-                db,
-                db + ".bak",
-                db + "-wal",
-                db + "-shm",
-            };
-            foreach (string p in paths)
-            {
-                if (System.IO.File.Exists(p))
-                {
-                    System.IO.File.Delete(p);
-                }
-            }
         }
     }
 }

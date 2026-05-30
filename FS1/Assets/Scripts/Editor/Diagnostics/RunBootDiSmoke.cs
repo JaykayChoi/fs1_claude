@@ -5,16 +5,17 @@ using FS1.Core.DI;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
-using FS1.Network.Backends;
+using FS1.Backend;
 using FS1.Network.Core;
 using FS1.Network.L2C;
 using UnityEditor;
 using UnityEngine;
 using VContainer;
-// `LocalBackend` is both a namespace (FS1.LocalBackend) and a type
-// (FS1.LocalBackend.LocalBackend); alias the type so the unqualified name
+// `LocalBackend` is both a namespace (FS1.Backend.Local) and a type
+// (FS1.Backend.Local.LocalBackend); alias the type so the unqualified name
 // in the resolve call is unambiguous.
-using LocalBackendImpl = FS1.LocalBackend.LocalBackend;
+using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
+using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
@@ -28,7 +29,7 @@ namespace FS1.Editor.Diagnostics
     //
     // This exercises the LOCALBACKEND-ON dev configuration only:
     //   - #elif FS1_INCLUDE_LOCALBACKEND branch of ProjectLifetimeScope is active,
-    //     so AuthBackendResolver / PostLoginLoaderResolver are the registered impls
+    //     so AuthBackendResolverForDev / PostLoginLoaderResolverForDev are the registered impls
     //     of IAuthBackend / IPostLoginGameStateLoader and dispatch by BuildMode.
     //   - The OFF (Mobile/network) configuration and the FS1_STEAM_RELEASE
     //     configuration are compile-time #if concerns in ProjectLifetimeScope; they
@@ -38,12 +39,12 @@ namespace FS1.Editor.Diagnostics
     // Coverage:
     //   1. DI resolution — every backend/loader/context/build-mode dependency
     //      resolves non-null and throws nothing.
-    //   2. AuthBackendResolver dispatch (both directions), proven side-effect-free
+    //   2. AuthBackendResolverForDev dispatch (both directions), proven side-effect-free
     //      via request-type mismatch: each concrete backend throws ArgumentException
     //      for the request type it does not handle, BEFORE any state mutation:
     //        - Steam mode → LocalAuthBackend (message contains "LocalAuthBackend").
-    //        - Dev mode   → NetworkAuthBackend (message contains "NetworkAuthBackend").
-    //   3. PostLoginLoaderResolver dispatch (Steam→Local only — the safe direction):
+    //        - Dev mode   → RemoteAuthBackend (message contains "RemoteAuthBackend").
+    //   3. PostLoginLoaderResolverForDev dispatch (Steam→Local only — the safe direction):
     //      LoadAllAsync routes to LocalPostLoginGameStateLoader, which publishes typed
     //      empty events on the container's NetworkEventBus. We subscribe to one of them
     //      (ItemStatus) and assert it fired. The Network path is deliberately NOT
@@ -116,20 +117,20 @@ namespace FS1.Editor.Diagnostics
 
             try
             {
-                // --- Assertion 2: AuthBackendResolver dispatch (both directions) ---
+                // --- Assertion 2: AuthBackendResolverForDev dispatch (both directions) ---
                 await Run(
                     "AuthResolver dispatch: Steam → LocalAuthBackend (ArgumentException)",
                     () => AssertSteamAuthRoutesToLocal(container),
                     v => passed += v, e => failed += e);
 
                 await Run(
-                    "AuthResolver dispatch: Dev → NetworkAuthBackend (ArgumentException)",
+                    "AuthResolver dispatch: Dev → RemoteAuthBackend (ArgumentException)",
                     () => AssertDevAuthRoutesToNetwork(container),
                     v => passed += v, e => failed += e);
 
-                // --- Assertion 3: PostLoginLoaderResolver dispatch (Steam → Local) ---
+                // --- Assertion 3: PostLoginLoaderResolverForDev dispatch (Steam → Local) ---
                 await Run(
-                    "PostLoginLoaderResolver dispatch: Steam → Local (publishes ItemStatus)",
+                    "PostLoginLoaderResolverForDev dispatch: Steam → Local (publishes ItemStatus)",
                     () => AssertSteamLoaderRoutesToLocal(container),
                     v => passed += v, e => failed += e);
             }
@@ -176,9 +177,9 @@ namespace FS1.Editor.Diagnostics
                 + "to reject the DevAuthRequest (so dispatch routed to the wrong backend).");
         }
 
-        // Dev mode must route AuthenticateAsync to NetworkAuthBackend. We feed it a
-        // SteamAuthRequest — the request type NetworkAuthBackend does NOT handle — so
-        // it throws ArgumentException("NetworkAuthBackend ..."). NetworkAuthBackend
+        // Dev mode must route AuthenticateAsync to RemoteAuthBackend. We feed it a
+        // SteamAuthRequest — the request type RemoteAuthBackend does NOT handle — so
+        // it throws ArgumentException("RemoteAuthBackend ..."). RemoteAuthBackend
         // .AuthenticateAsync throws SYNCHRONOUSLY (its guard runs before returning a
         // UniTask), so the throw escapes the call expression itself. Both the call and
         // the await therefore live inside the same try; never hoist the call out.
@@ -193,16 +194,16 @@ namespace FS1.Editor.Diagnostics
             }
             catch (ArgumentException e)
             {
-                if (!e.Message.Contains("NetworkAuthBackend"))
+                if (!e.Message.Contains("RemoteAuthBackend"))
                 {
                     throw new Exception(
-                        $"ArgumentException did not mention NetworkAuthBackend — message: '{e.Message}'");
+                        $"ArgumentException did not mention RemoteAuthBackend — message: '{e.Message}'");
                 }
                 return;
             }
 
             throw new Exception(
-                "Dev-mode auth dispatch did not throw — expected NetworkAuthBackend "
+                "Dev-mode auth dispatch did not throw — expected RemoteAuthBackend "
                 + "to reject the SteamAuthRequest (so dispatch routed to the wrong backend).");
         }
 

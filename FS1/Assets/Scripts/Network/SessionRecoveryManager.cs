@@ -7,6 +7,7 @@ using FS1.Network.Clients;
 using FS1.Network.Core;
 using UnityEngine;
 using VContainer.Unity;
+using FS1.Backend;
 
 namespace FS1.Network
 {

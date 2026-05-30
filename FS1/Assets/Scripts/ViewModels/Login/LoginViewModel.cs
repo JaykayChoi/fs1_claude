@@ -6,8 +6,9 @@ using FS1.Core.Navigation;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
-using FS1.Network.Backends;
+using FS1.Backend;
 using UnityEngine;
+using FS1.Backend.Dto;
 
 namespace FS1.ViewModels.Login
 {
@@ -45,13 +46,13 @@ namespace FS1.ViewModels.Login
 
         // mode is the BuildMode the caller has selected (Dev, Release, or Steam).
         // Writing it here (before the backend call) ensures IReadOnlyBuildModeState.Current
-        // is set before AuthBackendResolver and SessionRecoveryManager read it. The ct
+        // is set before AuthBackendResolverForDev and SessionRecoveryManager read it. The ct
         // parameter is threaded into AuthenticateAsync so callers can cancel mid-flight.
         // mode is the BuildMode the caller has selected (Dev, Release, or Steam).
         // For Dev/Release the account and password fields are validated first;
         // Steam mode bypasses that check because it uses SteamAuthRequest (no
         // credentials). Writing the mode before the backend call ensures
-        // IReadOnlyBuildModeState.Current is set before AuthBackendResolver and
+        // IReadOnlyBuildModeState.Current is set before AuthBackendResolverForDev and
         // SessionRecoveryManager read it.
         public async UniTask LoginAsync(BuildMode mode, CancellationToken ct = default)
         {
@@ -84,7 +85,7 @@ namespace FS1.ViewModels.Login
             ErrorMessage.Value = "";
             IsLoading.Value = true;
 
-            // Write the mode to BuildModeState so that AuthBackendResolver and
+            // Write the mode to BuildModeState so that AuthBackendResolverForDev and
             // SessionRecoveryManager.RunRecoveryAsync read the correct mode when
             // they are invoked during this login flow.
             buildModeService.Apply(mode);

@@ -1,7 +1,8 @@
 #if FS1_INCLUDE_LOCALBACKEND
-using FS1.LocalBackend;
-using FS1.Network.Backends;
+using FS1.Backend.Local;
+using FS1.Backend;
 using FS1.Views.Login;
+using FS1.Steam;
 
 namespace FS1.ViewModels.Login
 {

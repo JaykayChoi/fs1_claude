@@ -7,7 +7,7 @@ using FS1.Core.Navigation;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
-using FS1.Network.Backends;
+using FS1.Backend;
 using FS1.Network.Clients;
 using FS1.Network.Core;
 using FS1.Network.E2C;
@@ -16,6 +16,7 @@ using FS1.Network.Errors;
 using FS1.ViewModels.Login;
 using UnityEditor;
 using UnityEngine;
+using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {

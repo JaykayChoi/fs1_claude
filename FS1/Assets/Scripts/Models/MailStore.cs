@@ -5,6 +5,7 @@ using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
 using FS1.Network.L2C;
+using FS1.Backend;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ namespace FS1.Models
     {
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
+        private readonly IMailBackend mailBackend;
 
         private List<Mail> mails = new();
 
@@ -43,10 +45,11 @@ namespace FS1.Models
 
         public event Action MailsChanged;
 
-        public MailStore(NetworkEventBus eventBus, ILobbyClient lobby)
+        public MailStore(NetworkEventBus eventBus, ILobbyClient lobby, IMailBackend mailBackend)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
+            this.mailBackend = mailBackend;
 
             eventBus.Subscribe<MailStatus>(HandleMailStatus);
             eventBus.Subscribe<MailRead>(HandleMailRead);
@@ -88,7 +91,7 @@ namespace FS1.Models
         private void HandleMailRead(MailRead data)
         {
             Debug.Log("[MailStore] MailRead ACK, re-fetching status");
-            lobby.ReqMailStatus().Forget();
+            mailBackend.RefreshStatusAsync().Forget();
         }
 
         // MailReceive: server returns attached items (forwarded to ItemStore
@@ -96,21 +99,21 @@ namespace FS1.Models
         private void HandleMailReceive(MailReceive data)
         {
             Debug.Log("[MailStore] MailReceive ACK, re-fetching status");
-            lobby.ReqMailStatus().Forget();
+            mailBackend.RefreshStatusAsync().Forget();
         }
 
         // MailReceiveAll: same pattern as MailReceive.
         private void HandleMailReceiveAll(MailReceiveAll data)
         {
             Debug.Log("[MailStore] MailReceiveAll ACK, re-fetching status");
-            lobby.ReqMailStatus().Forget();
+            mailBackend.RefreshStatusAsync().Forget();
         }
 
         // MailDelete: server ACK (no payload). Re-fetch for updated list.
         private void HandleMailDelete(MailDelete data)
         {
             Debug.Log("[MailStore] MailDelete ACK, re-fetching status");
-            lobby.ReqMailStatus().Forget();
+            mailBackend.RefreshStatusAsync().Forget();
         }
 
         private void SortByCreatedDesc()
@@ -126,7 +129,7 @@ namespace FS1.Models
                 && ev.Type == (short)EGameEventType.NewMail)
             {
                 Debug.Log("[MailStore] NewMail push received, re-fetching status");
-                lobby.ReqMailStatus().Forget();
+                mailBackend.RefreshStatusAsync().Forget();
             }
         }
 

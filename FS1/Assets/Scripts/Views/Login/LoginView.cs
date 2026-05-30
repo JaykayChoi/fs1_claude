@@ -617,7 +617,7 @@ namespace FS1.Views.Login
             currentMode = mode;
 
             // Notify BuildModeState so that IReadOnlyBuildModeState.Current is
-            // kept in sync with what the switcher radio reflects. AuthBackendResolver
+            // kept in sync with what the switcher radio reflects. AuthBackendResolverForDev
             // reads this state to route AuthenticateAsync to the correct backend.
             buildModeService.Apply(mode);
 

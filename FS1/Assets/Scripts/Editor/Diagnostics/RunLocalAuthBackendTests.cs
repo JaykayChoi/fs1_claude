@@ -3,23 +3,25 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
-using FS1.LocalBackend;
-using FS1.Network.Backends;
+using FS1.Backend.Local;
+using FS1.Backend;
 using FS1.Network.Core;
 using FS1.Network.Errors;
 using FS1.Network.L2C;
 using UnityEditor;
 using UnityEngine;
-// `LocalBackend` is both a namespace (FS1.LocalBackend) and a type
-// (FS1.LocalBackend.LocalBackend); inside this file the unqualified name binds to
+// `LocalBackend` is both a namespace (FS1.Backend.Local) and a type
+// (FS1.Backend.Local.LocalBackend); inside this file the unqualified name binds to
 // the namespace, so alias the type to use it unambiguously.
-using LocalBackendImpl = FS1.LocalBackend.LocalBackend;
+using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
+using FS1.Steam;
+using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
     // Phase 7 Tier A — LocalAuthBackend (IAuthBackend) contract verification.
     //
-    // Subject under test: FS1.LocalBackend.LocalAuthBackend, the offline Steam
+    // Subject under test: FS1.Backend.Local.LocalAuthBackend, the offline Steam
     // auth backend that synthesizes a Login locally from the active save context
     // instead of contacting a lobby server. A fake ISteamIdProvider returns the
     // dedicated TEST SteamID; a real LocalBackend + LocalSaveBackend create a save
@@ -63,7 +65,7 @@ namespace FS1.Editor.Diagnostics
             // value from a previous run before this async pass writes the new one.
             PlayerPrefs.DeleteKey(ResultKey);
 
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             await Run("SteamAuth 성공: SessionId/Timeout/AccountId/Nickname 동기화",
                 TestSteamAuthSuccessFields, v => passed += v, e => failed += e);
@@ -77,7 +79,7 @@ namespace FS1.Editor.Diagnostics
             await Run("active context 없음 → IsSuccess=false (InvalidState)",
                 TestNoActiveContextFails, v => passed += v, e => failed += e);
 
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalAuthBackend 테스트 완료: {passed} passed, {failed} failed ===";
             Debug.Log(summary);
@@ -105,11 +107,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestSteamAuthSuccessFields()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
             var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
@@ -166,11 +168,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestSteamAuthPublishesLogin()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
             var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
@@ -217,11 +219,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestDevRequestThrows()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
             var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
@@ -245,11 +247,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestNoActiveContextFails()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
             var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
@@ -294,35 +296,6 @@ namespace FS1.Editor.Diagnostics
             public UniTask<ulong> GetSteamIdAsync(CancellationToken ct)
             {
                 return UniTask.FromResult(steamId);
-            }
-        }
-
-        private static string TestDbPath()
-        {
-            return System.IO.Path.Combine(
-                Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
-        }
-
-        // Resets the sqlite pool and deletes the TEST DB + its .bak / -wal / -shm
-        // sidecars so each run is isolated and leaves nothing behind. Only ever
-        // touches the TEST id's files.
-        private static void CleanupTestDbFiles()
-        {
-            SQLite.SQLiteAsyncConnection.ResetPool();
-            string db = TestDbPath();
-            string[] paths =
-            {
-                db,
-                db + ".bak",
-                db + "-wal",
-                db + "-shm",
-            };
-            foreach (string p in paths)
-            {
-                if (System.IO.File.Exists(p))
-                {
-                    System.IO.File.Delete(p);
-                }
             }
         }
     }

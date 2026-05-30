@@ -9,6 +9,7 @@ using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
+using FS1.Backend;
 using FS1.Views.World;
 using FS1.Game.DebugTools;
 using UnityEngine;
@@ -36,7 +37,7 @@ namespace FS1.Game.World.Homestead
         private TilemapBuilder tilemapBuilder;
         private PassabilityManager passability;
         private NetworkEventBus eventBus;
-        private ILobbyClient lobby;
+        private IFacilityBackend facilityBackend;
 
         private Grid grid;
         private GameObject currentFacilityGo;
@@ -60,7 +61,7 @@ namespace FS1.Game.World.Homestead
             FacilitySpawner facilitySpawner,
             TilemapBuilder tilemapBuilder,
             PassabilityManager passability,
-            NetworkEventBus eventBus, ILobbyClient lobby)
+            NetworkEventBus eventBus, IFacilityBackend facilityBackend)
         {
             this.editState = editState;
             this.editService = editService;
@@ -69,7 +70,7 @@ namespace FS1.Game.World.Homestead
             this.tilemapBuilder = tilemapBuilder;
             this.passability = passability;
             this.eventBus = eventBus;
-            this.lobby = lobby;
+            this.facilityBackend = facilityBackend;
         }
 
         private void Start()
@@ -281,7 +282,7 @@ namespace FS1.Game.World.Homestead
             }
 
             isProcessingButton = true;
-            var response = await lobby.ReqFacilityMove(editingFacilityId, currentTileX, currentTileY);
+            var response = await facilityBackend.MoveAsync(editingFacilityId, currentTileX, currentTileY);
             isProcessingButton = false;
 
             if (response.IsSuccess)
@@ -303,7 +304,7 @@ namespace FS1.Game.World.Homestead
             }
 
             isProcessingButton = true;
-            var response = await lobby.ReqFacilityKeep(editingFacilityId);
+            var response = await facilityBackend.KeepAsync(editingFacilityId);
             isProcessingButton = false;
 
             if (response.IsSuccess)

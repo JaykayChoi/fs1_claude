@@ -1,4 +1,5 @@
-using FS1.Network.Backends;
+using FS1.Backend;
+using FS1.Backend.Dto;
 
 namespace FS1.Models.Application
 {

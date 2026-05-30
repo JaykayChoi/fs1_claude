@@ -2,15 +2,16 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using FS1.LocalBackend;
-using FS1.Network.Backends;
+using FS1.Backend.Local;
+using FS1.Backend;
 using FS1.Network.Core;
 using UnityEditor;
 using UnityEngine;
-// `LocalBackend` is both a namespace (FS1.LocalBackend) and a type
-// (FS1.LocalBackend.LocalBackend); inside this file the unqualified name binds to
+// `LocalBackend` is both a namespace (FS1.Backend.Local) and a type
+// (FS1.Backend.Local.LocalBackend); inside this file the unqualified name binds to
 // the namespace, so alias the type to use it unambiguously.
-using LocalBackendImpl = FS1.LocalBackend.LocalBackend;
+using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
+using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
@@ -18,7 +19,7 @@ namespace FS1.Editor.Diagnostics
     // verification.
     //
     // Subject under test: the encrypted-at-rest guarantee of the Steam save layer
-    // (FS1.LocalBackend.LocalBackend + SaveKeyDerivation) and its rolling
+    // (FS1.Backend.Local.LocalBackend + SaveKeyDerivation) and its rolling
     // last-known-good .bak restore path. These tests open the on-disk database
     // through our OWN keyed raw SQLite.SQLiteConnection (the public
     // SaveKeyDerivation.DeriveKey gives the same 32-byte PBKDF2 key the production
@@ -70,7 +71,7 @@ namespace FS1.Editor.Diagnostics
             // value from a previous run before this async pass writes the new one.
             PlayerPrefs.DeleteKey(ResultKey);
 
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             await Run("Round-trip: keyed 재오픈으로 save COUNT==1 읽힘",
                 TestKeyedRoundTrip, v => passed += v, e => failed += e);
@@ -84,7 +85,7 @@ namespace FS1.Editor.Diagnostics
             await Run("Restore: 손상된 main DB → fresh instance 가 .bak 에서 복구 (COUNT 보존)",
                 TestRestoreFromBackup, v => passed += v, e => failed += e);
 
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== SaveEncryption 테스트 완료: {passed} passed, {failed} failed ===";
             Debug.Log(summary);
@@ -112,11 +113,11 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestKeyedRoundTrip()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -127,7 +128,7 @@ namespace FS1.Editor.Diagnostics
 
             // Release the async pool so the file is unlocked, then re-open with our
             // own keyed connection (same derived key) and read the row back.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw(SaveKeyDerivation.DeriveKey(TestSteamId)))
             {
                 int count = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM save_files");
@@ -140,17 +141,19 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestOnDiskNotPlaintext()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
 
             // Release handles so the file is fully flushed and readable as bytes.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            // Drain first: a still-running background write touching the file while we
+            // read its raw bytes is the exact native use-after-free surface.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
             byte[] header = ReadFileHeader(TestDbPath(), 16);
             if (header == null || header.Length < 16)
@@ -175,16 +178,16 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestWrongKeyThrows()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
 
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
             // A deliberately wrong 32-byte key. The keyed open itself is lazy — the
             // failure surfaces on the first page-1 read (the schema decrypt), so we
@@ -218,14 +221,14 @@ namespace FS1.Editor.Diagnostics
 
         private static async UniTask TestRestoreFromBackup()
         {
-            CleanupTestDbFiles();
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             // --- Session A: create a save. CreateNewSaveAsync refreshes the rolling
             // last-known-good .bak right after its commit, so a verified backup now
             // exists alongside the main DB.
             var backendA = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackendA = new LocalSaveBackend(backendA, clock);
+            var saveBackendA = new LocalSaveBackend(backendA, clock, new FS1.Cms.CmsProvider());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackendA.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -235,7 +238,9 @@ namespace FS1.Editor.Diagnostics
             }
 
             // Release all handles so the main file is unlocked for byte tampering.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            // Drain first: we WRITE the file's header below (CorruptFileHeader), so a
+            // background write still touching it would be the worst-case race.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
             string dbPath = TestDbPath();
             string bakPath = dbPath + ".bak";
@@ -266,7 +271,7 @@ namespace FS1.Editor.Diagnostics
             await backendB.EnsureOpenAsync(TestSteamId);
 
             // Release the backend's handle so we can raw-read the restored file.
-            SQLite.SQLiteAsyncConnection.ResetPool();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw(SaveKeyDerivation.DeriveKey(TestSteamId)))
             {
                 int count = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM save_files");
@@ -339,28 +344,6 @@ namespace FS1.Editor.Diagnostics
                 Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
         }
 
-        // Resets the sqlite pool and deletes the TEST DB + its .bak / -wal / -shm
-        // sidecars so each run is isolated and leaves nothing behind. Only ever
-        // touches the TEST id's files.
-        private static void CleanupTestDbFiles()
-        {
-            SQLite.SQLiteAsyncConnection.ResetPool();
-            string db = TestDbPath();
-            string[] paths =
-            {
-                db,
-                db + ".bak",
-                db + "-wal",
-                db + "-shm",
-            };
-            foreach (string p in paths)
-            {
-                if (System.IO.File.Exists(p))
-                {
-                    System.IO.File.Delete(p);
-                }
-            }
-        }
     }
 }
 #endif

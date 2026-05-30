@@ -5,6 +5,7 @@ using FS1.Cms;
 using FS1.Core.Base;
 using FS1.Models.Application;
 using FS1.Network.Clients;
+using FS1.Backend;
 using UnityEngine;
 
 namespace FS1.ViewModels.Ocean
@@ -13,7 +14,7 @@ namespace FS1.ViewModels.Ocean
 
     public sealed class PortPopupViewModel : IDisposable
     {
-        private readonly ILobbyClient lobby;
+        private readonly IFleetBackend fleetBackend;
         private readonly ICameraFollowService cameraFollowService;
         private readonly IPortHudService portHudService;
 
@@ -32,9 +33,9 @@ namespace FS1.ViewModels.Ocean
 
         public event Action CloseRequested;
 
-        public PortPopupViewModel(ILobbyClient lobby, ICameraFollowService cameraFollowService, IPortHudService portHudService)
+        public PortPopupViewModel(IFleetBackend fleetBackend, ICameraFollowService cameraFollowService, IPortHudService portHudService)
         {
-            this.lobby = lobby;
+            this.fleetBackend = fleetBackend;
             this.cameraFollowService = cameraFollowService;
             this.portHudService = portHudService;
         }
@@ -64,7 +65,7 @@ namespace FS1.ViewModels.Ocean
                     // (e.g. Seville's port marker sits on a land tile); the server
                     // would reject that with InvalidParam. The pre-snap happens
                     // in OceanSceneManager.HandlePortClicked.
-                    lobby.ReqFleetTarget(NavigableTargetX, NavigableTargetY).Forget();
+                    fleetBackend.TargetAsync(NavigableTargetX, NavigableTargetY).Forget();
                     // Re-focus the camera on the fleet so the user immediately
                     // sees the ship begin its journey toward the target port,
                     // matching the cur-pos nav button's behavior.

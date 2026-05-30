@@ -9,6 +9,7 @@ using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Clients;
 using FS1.Network.Core;
+using FS1.Backend;
 using MailData = FS1.Network.Mail;
 
 namespace FS1.ViewModels.Mail
@@ -25,7 +26,7 @@ namespace FS1.ViewModels.Mail
     public sealed class MailHudViewModel : ViewModelBase
     {
         private readonly IMailStore store;
-        private readonly ILobbyClient lobby;
+        private readonly IMailBackend mailBackend;
         private readonly IMailHudService mailHudService;
         private readonly ICmsProvider cms;
         private readonly IGameClock gameClock;
@@ -71,13 +72,13 @@ namespace FS1.ViewModels.Mail
 
         public MailHudViewModel(
             IMailStore store,
-            ILobbyClient lobby,
+            IMailBackend mailBackend,
             IMailHudService mailHudService,
             ICmsProvider cms,
             IGameClock gameClock)
         {
             this.store = store;
-            this.lobby = lobby;
+            this.mailBackend = mailBackend;
             this.mailHudService = mailHudService;
             this.cms = cms;
             this.gameClock = gameClock;
@@ -100,7 +101,7 @@ namespace FS1.ViewModels.Mail
             {
                 // Fire-and-forget: the store will re-fetch status on the
                 // MailRead ACK, which triggers MailsChanged → StateChanged.
-                lobby.ReqMailRead(new List<MailId> { id }).Forget();
+                mailBackend.ReadAsync(new List<MailId> { id }).Forget();
             }
 
             StateChanged?.Invoke();
@@ -117,7 +118,7 @@ namespace FS1.ViewModels.Mail
             isLoading.Value = true;
             try
             {
-                await lobby.ReqMailReceive(id);
+                await mailBackend.ReceiveAsync(id);
             }
             finally
             {
@@ -136,7 +137,7 @@ namespace FS1.ViewModels.Mail
             isLoading.Value = true;
             try
             {
-                await lobby.ReqMailReceiveAll();
+                await mailBackend.ReceiveAllAsync();
             }
             finally
             {
@@ -181,7 +182,7 @@ namespace FS1.ViewModels.Mail
             isLoading.Value = true;
             try
             {
-                await lobby.ReqMailDelete(ids);
+                await mailBackend.DeleteAsync(ids);
             }
             finally
             {

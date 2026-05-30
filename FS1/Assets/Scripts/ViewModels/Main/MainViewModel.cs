@@ -7,13 +7,14 @@ using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
+using FS1.Backend;
 
 namespace FS1.ViewModels.Main
 {
     public sealed class MainViewModel : ViewModelBase
     {
         private readonly NetworkEventBus eventBus;
-        private readonly ILobbyClient lobby;
+        private readonly IFacilityBackend facilityBackend;
         private readonly IBottomTrayService bottomTrayService;
         private readonly IReadOnlyBottomTrayState bottomTrayState;
         private readonly IFacilityStore facilityStore;
@@ -66,7 +67,7 @@ namespace FS1.ViewModels.Main
         }
 
         public MainViewModel(
-            NetworkEventBus eventBus, ILobbyClient lobby,
+            NetworkEventBus eventBus, IFacilityBackend facilityBackend,
             IBottomTrayService bottomTrayService,
             IReadOnlyBottomTrayState bottomTrayState,
             IFacilityStore facilityStore,
@@ -74,7 +75,7 @@ namespace FS1.ViewModels.Main
             IMailHudService mailHudService)
         {
             this.eventBus = eventBus;
-            this.lobby = lobby;
+            this.facilityBackend = facilityBackend;
             this.bottomTrayService = bottomTrayService;
             this.bottomTrayState = bottomTrayState;
             this.facilityStore = facilityStore;
@@ -90,7 +91,7 @@ namespace FS1.ViewModels.Main
         // returned id immediately for placement.
         public async UniTask<FacilityId?> BuyFacilityAsync(FacilityNo facilityNo)
         {
-            var response = await lobby.ReqFacilityBuy(facilityNo);
+            var response = await facilityBackend.BuyAsync(facilityNo);
             if (!response.IsSuccess || response.Data?.Facility == null)
             {
                 return null;

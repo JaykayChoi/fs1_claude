@@ -15,11 +15,14 @@ using FS1.Models.Application;
 using FS1.Game.Ocean;
 using FS1.Game.World.Homestead;
 using FS1.Network;
-using FS1.Network.Backends;
+using FS1.Backend;
+using FS1.Backend.Remote;
 using FS1.Network.Clients;
 using FS1.Network.Core;
 #if FS1_INCLUDE_LOCALBACKEND
-using FS1.LocalBackend;
+using FS1.Backend.Local;
+using FS1.Backend.Dev;
+using FS1.Steam;
 #endif
 using FS1.ViewModels.Common;
 using FS1.ViewModels.Main;
@@ -257,8 +260,8 @@ namespace FS1.Core.DI
 
             // IPostLoginGameStateLoader composition-root branch — mirrors the
             // IAuthBackend branch below. In the active #else path (no LocalBackend
-            // defines) NetworkPostLoginGameStateLoader is the sole impl, preserving
-            // existing behavior. The #elif branch introduces PostLoginLoaderResolver
+            // defines) RemotePostLoginGameStateLoader is the sole impl, preserving
+            // existing behavior. The #elif branch introduces PostLoginLoaderResolverForDev
             // for dev builds that compile both impls; the #if branch wires the
             // Steam-release-only local impl (Phase 4 vaporware, excluded until
             // FS1_STEAM_RELEASE is defined).
@@ -266,21 +269,21 @@ namespace FS1.Core.DI
             builder.Register<LocalPostLoginGameStateLoader>(Lifetime.Singleton)
                 .As<IPostLoginGameStateLoader>().AsSelf();
 #elif FS1_INCLUDE_LOCALBACKEND
-            // Dev build: both impls compiled in; PostLoginLoaderResolver dispatches by
+            // Dev build: both impls compiled in; PostLoginLoaderResolverForDev dispatches by
             // BuildMode at call time and is the SOLE IPostLoginGameStateLoader. The two
             // concrete loaders register AsSelf-ONLY so the resolver can inject them
             // directly — mirrors the IAuthBackend branch below. Previously both the
             // Network loader AND the resolver registered .As<IPostLoginGameStateLoader>(),
             // a fragile last-wins where consumers (SessionRecoveryManager / LoginViewModel)
             // would resolve whichever registered last instead of the build-mode dispatcher.
-            builder.Register<NetworkPostLoginGameStateLoader>(Lifetime.Singleton)
+            builder.Register<RemotePostLoginGameStateLoader>(Lifetime.Singleton)
                 .AsSelf();
             builder.Register<LocalPostLoginGameStateLoader>(Lifetime.Singleton).AsSelf();
-            builder.Register<PostLoginLoaderResolver>(Lifetime.Singleton)
+            builder.Register<PostLoginLoaderResolverForDev>(Lifetime.Singleton)
                 .As<IPostLoginGameStateLoader>();
 #else
             // Network/Mobile build: LocalBackend excluded; fixed to Network impl.
-            builder.Register<NetworkPostLoginGameStateLoader>(Lifetime.Singleton)
+            builder.Register<RemotePostLoginGameStateLoader>(Lifetime.Singleton)
                 .As<IPostLoginGameStateLoader>().AsSelf();
 #endif
 
@@ -516,7 +519,7 @@ namespace FS1.Core.DI
             // Registered both as itself (so LocalSaveBackend / LocalAuthBackend can inject the
             // concrete type for internal API access) and as IReadOnlyActiveSaveContext (for
             // HomesteadSceneEntryGuard and other read-only consumers — CLIENT_RULE §6).
-            builder.Register<FS1.LocalBackend.LocalBackend>(Lifetime.Singleton)
+            builder.Register<FS1.Backend.Local.LocalBackend>(Lifetime.Singleton)
                 .As<IReadOnlyActiveSaveContext>()
                 .AsSelf();
 
@@ -532,6 +535,13 @@ namespace FS1.Core.DI
             builder.Register<LocalSaveBackend>(Lifetime.Singleton)
                 .As<ISaveBackend>()
                 .AsSelf();
+
+            // Offline status-load pipeline: per-domain loaders (ILocalStatusLoader) +
+            // the Item data-access repository. LocalPostLoginGameStateLoader injects the
+            // loader collection and runs them in Order — no god-class accumulates the
+            // five domains' logic. Add a domain = add a loader (+ its repository) here.
+            builder.Register<LocalItemDatabase>(Lifetime.Singleton).As<ILocalItemDatabase>();
+            builder.Register<LocalItemBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
 
             // SteamCallbacksDriver: MonoBehaviour registered on a new GameObject so its
             // per-frame Update() pumps SteamAPI.RunCallbacks() on the main thread.
@@ -555,18 +565,31 @@ namespace FS1.Core.DI
 
             // Auth backend selection is build-gated (decided architecture):
             //   - Steam release  : fixed to LocalAuthBackend, runtime switching stripped.
-            //   - Dev build      : both backends compiled; AuthBackendResolver picks by BuildMode at login.
-            //   - Network/mobile : LocalBackend excluded; fixed to NetworkAuthBackend.
+            //   - Dev build      : both backends compiled; AuthBackendResolverForDev picks by BuildMode at login.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteAuthBackend.
             // Consumers depend only on IAuthBackend and never see this branching.
 #if FS1_STEAM_RELEASE
             builder.Register<LocalAuthBackend>(Lifetime.Singleton).As<IAuthBackend>().AsSelf();
 #elif FS1_INCLUDE_LOCALBACKEND
-            builder.Register<NetworkAuthBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<RemoteAuthBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalAuthBackend>(Lifetime.Singleton).AsSelf();
-            builder.Register<AuthBackendResolver>(Lifetime.Singleton).As<IAuthBackend>().AsSelf();
+            builder.Register<AuthBackendResolverForDev>(Lifetime.Singleton).As<IAuthBackend>().AsSelf();
 #else
-            builder.Register<NetworkAuthBackend>(Lifetime.Singleton).As<IAuthBackend>().AsSelf();
+            builder.Register<RemoteAuthBackend>(Lifetime.Singleton).As<IAuthBackend>().AsSelf();
 #endif
+
+            // Domain backend ports (ports-always): gameplay injects IXBackend, never
+            // ILobbyClient directly. Bound DIRECTLY to the Remote adapter — unlike
+            // IAuthBackend / IPostLoginGameStateLoader above, these have NO #if triad /
+            // resolver yet. So in BuildMode.Steam these mutations still route to lobbyd
+            // (and fail — no offline server — rather than dispatch to a Local impl).
+            // That is the intended intermediate state: each port gains its LocalXBackend
+            // + resolver triad as that domain goes offline (Phase 2, mirroring
+            // IAuthBackend). Until then, Steam-mode facility/mail/fleet mutations are
+            // unsupported by design.
+            builder.Register<RemoteFacilityBackend>(Lifetime.Singleton).As<IFacilityBackend>().AsSelf();
+            builder.Register<RemoteMailBackend>(Lifetime.Singleton).As<IMailBackend>().AsSelf();
+            builder.Register<RemoteFleetBackend>(Lifetime.Singleton).As<IFleetBackend>().AsSelf();
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
@@ -710,6 +733,11 @@ namespace FS1.Core.DI
                 .As<IPosLogFeature>()
                 .As<IConsoleSceneObserver>()
                 .As<IConsoleTickable>();
+
+            // Cheat backend port — the cheat console commands inject ICheatBackend
+            // (ports-always) instead of calling ILobbyClient directly. Dev-only,
+            // matching the console's #if gating.
+            builder.Register<RemoteCheatBackend>(Lifetime.Singleton).As<ICheatBackend>().AsSelf();
 
             // Auto-register every IConsoleCommand implementor in the FS1
             // assembly. Adding a stateless command later is "create one file

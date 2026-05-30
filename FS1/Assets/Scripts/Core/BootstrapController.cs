@@ -9,7 +9,7 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using VContainer;
 #if FS1_INCLUDE_LOCALBACKEND && !UNITY_ANDROID && !UNITY_IOS
-using Steamworks;
+using FS1.Steam;
 #endif
 
 namespace FS1.Core
@@ -37,10 +37,10 @@ namespace FS1.Core
             // derived from SystemInfo.deviceUniqueIdentifier, so the login flow
             // continues even when Steam is not running (Editor / CI / dev machines
             // without a Steam client installed).
-            bool steamOk = SteamAPI.Init();
+            bool steamOk = SteamRuntime.Init();
             if (!steamOk)
             {
-                Debug.LogWarning("[Bootstrap] SteamAPI.Init failed; SteamIdProvider will use mock.");
+                Debug.LogWarning("[Bootstrap] Steam init failed; SteamIdProvider will use mock.");
             }
 #endif
 

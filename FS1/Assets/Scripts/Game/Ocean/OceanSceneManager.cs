@@ -13,6 +13,7 @@ using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Clients;
+using FS1.Backend;
 using FS1.Network.Core;
 using FS1.Network.Errors;
 using FS1.ViewModels.Ocean;
@@ -63,7 +64,7 @@ namespace FS1.Game.Ocean
         private IPortNavigationService portNavigationService;
         private ICameraFollowService cameraFollowService;
         private IFleetStore fleetStore;
-        private ILobbyClient lobby;
+        private IFleetBackend fleetBackend;
         // Server-time-aligned clock; replaces direct DateTimeOffset.UtcNow
         // when comparing against server-issued _us timestamps.
         private IGameClock gameClock;
@@ -99,7 +100,7 @@ namespace FS1.Game.Ocean
         public void Construct(IAssetLoader assetLoader, ICmsProvider cmsProvider,
             IPortNavigationService portNavigationService,
             ICameraFollowService cameraFollowService,
-            IFleetStore fleetStore, ILobbyClient lobby,
+            IFleetStore fleetStore, IFleetBackend fleetBackend,
             IGameClock gameClock,
             PortPopupFactory portPopupFactory,
             IPortHudService portHudService,
@@ -110,7 +111,7 @@ namespace FS1.Game.Ocean
             this.portNavigationService = portNavigationService;
             this.cameraFollowService = cameraFollowService;
             this.fleetStore = fleetStore;
-            this.lobby = lobby;
+            this.fleetBackend = fleetBackend;
             this.gameClock = gameClock;
             this.portPopupFactory = portPopupFactory;
             this.portHudService = portHudService;
@@ -315,7 +316,7 @@ namespace FS1.Game.Ocean
                 $"[Ocean] /fleet/path fallback triggered (server↔client A* diverged): fleet={fleet.No.Value}, " +
                 $"localEta={localEtaArrivalUs}, serverEta={fleet.EtaArrivalUs.Value}, etaDiff={etaDiff}s, " +
                 $"localCount={localWaypointCount}, serverCount={serverWaypointCount}, countDiff={countDiff}");
-            lobby.ReqFleetPath(fleet.No).Forget();
+            fleetBackend.PathAsync(fleet.No).Forget();
         }
 
         // Pure divergence-detection logic, factored out of
@@ -461,7 +462,7 @@ namespace FS1.Game.Ocean
             // closes the gap removed by dropping the local TrySnapToNavigable.
             int gX = Mathf.RoundToInt(goal.x);
             int gY = Mathf.RoundToInt(goal.y);
-            lobby.ReqFleetTarget(gX, gY).Forget();
+            fleetBackend.TargetAsync(gX, gY).Forget();
         }
 
         private void HandlePortClicked(CmsPortRow port, bool fromTray)
@@ -529,7 +530,7 @@ namespace FS1.Game.Ocean
                 pendingPort = port;
                 ToastMsg.Show(CmsLocalization.Get(
                     "CommonUI", "Loc_MoveToHomestead", "본거지로 이동합니다"));
-                lobby.ReqFleetTarget(navX, navY).Forget();
+                fleetBackend.TargetAsync(navX, navY).Forget();
                 return;
             }
 
@@ -580,7 +581,7 @@ namespace FS1.Game.Ocean
                         // being silently dropped. The outer `.Forget()` keeps
                         // the UniTask itself fire-and-forget — only the
                         // server-error branch is handled.
-                        lobby.ReqFleetArrive(onError: HandleArriveError).Forget();
+                        fleetBackend.ArriveAsync(onError: HandleArriveError).Forget();
                     }
                 }
             }
@@ -624,7 +625,7 @@ namespace FS1.Game.Ocean
                         Debug.LogWarning(
                             $"[Ocean] arrive rejected (ArriveTooEarly): fleet={fleetNo.Value}, " +
                             $"attempt={arriveRejectCount}/{MaxArriveRejectAttempts}");
-                        lobby.ReqFleetPath(fleetNo).Forget();
+                        fleetBackend.PathAsync(fleetNo).Forget();
                     }
                     else
                     {
