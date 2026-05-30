@@ -175,9 +175,9 @@
     "semantic_hash": "752d6457b0f56baae76459857ffb58ad"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\DI\\ProjectLifetimeScope.cs": {
-    "mtime": 1780123463.249304,
-    "ast_hash": "a0ce41962d4db172242c98ff1d1c1cfc",
-    "semantic_hash": "a0ce41962d4db172242c98ff1d1c1cfc"
+    "mtime": 1780130294.5137813,
+    "ast_hash": "d13fa2d120f8790178eb48564fb8c416",
+    "semantic_hash": "d13fa2d120f8790178eb48564fb8c416"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Navigation\\GameSceneService.cs": {
     "mtime": 1780120372.875422,
@@ -430,9 +430,9 @@
     "semantic_hash": "dbc7dbe2157c50c0db4d761c79a9a9bf"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\ConsoleCommand.cs": {
-    "mtime": 1780120373.7119265,
-    "ast_hash": "801bb339b985ef0487b435d8d28427de",
-    "semantic_hash": "801bb339b985ef0487b435d8d28427de"
+    "mtime": 1780132577.4087763,
+    "ast_hash": "a553b9b3ccc29adb7f9a75d11b25eaa7",
+    "semantic_hash": "a553b9b3ccc29adb7f9a75d11b25eaa7"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\ConsoleCommandGridOverlay.cs": {
     "mtime": 1780120373.7309878,
@@ -445,9 +445,9 @@
     "semantic_hash": "04c4c862acf9068d8661406e2b602936"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\ConsoleCommandContext.cs": {
-    "mtime": 1780120373.6281762,
-    "ast_hash": "585338d6b261d49d81ac3a70e736138e",
-    "semantic_hash": "585338d6b261d49d81ac3a70e736138e"
+    "mtime": 1780132569.8475559,
+    "ast_hash": "72698d3797af8f62ba31c873619053f2",
+    "semantic_hash": "72698d3797af8f62ba31c873619053f2"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\ConsoleCommandHelpers.cs": {
     "mtime": 1780120373.636765,
@@ -505,9 +505,9 @@
     "semantic_hash": "7ef98936757ba96fb53b9fd006e6c3f9"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\CheatUItemCommand.cs": {
-    "mtime": 1780120373.5242484,
-    "ast_hash": "0591f887d58540df6aa8e2c325e56fa1",
-    "semantic_hash": "0591f887d58540df6aa8e2c325e56fa1"
+    "mtime": 1780132965.2237763,
+    "ast_hash": "c56ab2f296b87c797e98b3ad9d291c61",
+    "semantic_hash": "c56ab2f296b87c797e98b3ad9d291c61"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\CollisionCommand.cs": {
     "mtime": 1780120373.529959,
@@ -1420,9 +1420,9 @@
     "semantic_hash": "aab0d04e702b84f9f1502840ffa39eb2"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalItemLoadTests.cs": {
-    "mtime": 1780120373.302308,
-    "ast_hash": "f6eccbd2fe0025627fff0e6baf8fa896",
-    "semantic_hash": "f6eccbd2fe0025627fff0e6baf8fa896"
+    "mtime": 1780128559.0651827,
+    "ast_hash": "12c75c50522e61ebc105ac0923f4082e",
+    "semantic_hash": "12c75c50522e61ebc105ac0923f4082e"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalSaveBackendTests.cs": {
     "mtime": 1780120373.3166146,
@@ -1645,9 +1645,9 @@
     "semantic_hash": "a9655af7bd8fefc53cff53ff4a83d626"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalPostLoginGameStateLoader.cs": {
-    "mtime": 1780120372.316215,
-    "ast_hash": "3b1c853543b9f912e891582fcd0ff0d9",
-    "semantic_hash": "3b1c853543b9f912e891582fcd0ff0d9"
+    "mtime": 1780130273.3241968,
+    "ast_hash": "0bb3c8b899f76b93c07509c4cc4c590e",
+    "semantic_hash": "0bb3c8b899f76b93c07509c4cc4c590e"
   },
   "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalSaveBackend.cs": {
     "mtime": 1780120372.3246126,
@@ -1713,5 +1713,20 @@
     "mtime": 1780120374.8396904,
     "ast_hash": "7d8d9af725c01f2a68457eae8dfed680",
     "semantic_hash": "7d8d9af725c01f2a68457eae8dfed680"
+  },
+  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\ILocalStatusLoader.cs": {
+    "mtime": 1780127454.6660254,
+    "ast_hash": "f83b077eb490ee1e50e1eb6c22264b65",
+    "semantic_hash": "f83b077eb490ee1e50e1eb6c22264b65"
+  },
+  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalItemBackend.cs": {
+    "mtime": 1780128555.0365493,
+    "ast_hash": "2572f98a291cf9330a557b85f4b01dc8",
+    "semantic_hash": "2572f98a291cf9330a557b85f4b01dc8"
+  },
+  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalItemDatabase.cs": {
+    "mtime": 1780128549.281126,
+    "ast_hash": "41a5d7efb0a5a2b6a172b23cbd50addd",
+    "semantic_hash": "41a5d7efb0a5a2b6a172b23cbd50addd"
   }
 }
