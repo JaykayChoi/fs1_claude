@@ -1,6 +1,8 @@
 using System;
 using Cysharp.Threading.Tasks;
 using FS1.Core.Navigation;
+using FS1.Models;
+using FS1.Models.Application;
 using FS1.Network.Clients;
 using FS1.Network.Core;
 using UnityEngine;
@@ -34,6 +36,7 @@ namespace FS1.Network
         private readonly IPostLoginGameStateLoader stateLoader;
         private readonly IStatusClient statusClient;
         private readonly ISessionRecoveryDelayPolicy delayPolicy;
+        private readonly IReadOnlyBuildModeState buildModeState;
 
         // 이미 회복 중이면 추가 OnSessionExpired 이벤트는 무시 (재진입 방지).
         // 단위 테스트는 fake gameScene 의 LoadX-call 카운터로 간접 검증 — flag 자체
@@ -66,7 +69,8 @@ namespace FS1.Network
             IAuthCredentialStore credentialStore,
             IPostLoginGameStateLoader stateLoader,
             IStatusClient statusClient,
-            ISessionRecoveryDelayPolicy delayPolicy)
+            ISessionRecoveryDelayPolicy delayPolicy,
+            IReadOnlyBuildModeState buildModeState)
         {
             this.lobby = lobby;
             this.networkConfig = networkConfig;
@@ -76,6 +80,7 @@ namespace FS1.Network
             this.stateLoader = stateLoader;
             this.statusClient = statusClient;
             this.delayPolicy = delayPolicy;
+            this.buildModeState = buildModeState;
         }
 
         // VContainer entry point — RegisterEntryPoint 로 등록된 인스턴스는
@@ -120,6 +125,21 @@ namespace FS1.Network
         {
             try
             {
+                // Steam mode has no server session to recover. The LocalAuthBackend
+                // issues a synthetic local login that never expires, so
+                // OnSessionExpired cannot fire in a meaningful way; any spurious
+                // firing is a no-op here.
+                //
+                // This guard lives INSIDE the try so the finally below still runs and
+                // resets recoveryInProgress. HandleSessionExpired sets that flag true
+                // before spawning this task; an early return placed BEFORE the
+                // try/finally would leave the flag stuck true after a single spurious
+                // Steam-mode firing, permanently disabling all future recovery.
+                if (buildModeState.Current == BuildMode.Steam)
+                {
+                    return;
+                }
+
                 // 1. Gateway 호출 (옵션) — 동적 URL 갱신.
                 if (gatewayConfig.EnableGateway)
                 {

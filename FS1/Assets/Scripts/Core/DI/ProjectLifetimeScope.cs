@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 using UnityEngine.Serialization;
 using FS1.Cms;
 using FS1.Core;
@@ -14,8 +15,12 @@ using FS1.Models.Application;
 using FS1.Game.Ocean;
 using FS1.Game.World.Homestead;
 using FS1.Network;
+using FS1.Network.Backends;
 using FS1.Network.Clients;
 using FS1.Network.Core;
+#if FS1_INCLUDE_LOCALBACKEND
+using FS1.LocalBackend;
+#endif
 using FS1.ViewModels.Common;
 using FS1.ViewModels.Main;
 using FS1.ViewModels.Ocean;
@@ -65,7 +70,17 @@ namespace FS1.Core.DI
         [SerializeField] private PortPopupView portPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatPopupView chatPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
-        [SerializeField] private FS1.Views.Login.LoadGamePopupView loadGamePopupPrefab;
+        // SaveListView + ConfirmPopupView prefabs — wired by SaveListPopupFactory
+        // (dedicated factory, not generic PopupFactory<T>, because Open() needs a mode arg).
+        // Gated because SaveListView is #if FS1_INCLUDE_LOCALBACKEND; the SerializeField
+        // fields and their null-guard registrations below compile in all configurations.
+        // The confirmDeleteSavePopupPrefab field NAME is kept unchanged across the
+        // ConfirmDeleteSavePopupView → ConfirmPopupView type rename so Unity's
+        // name-keyed serialization preserves the prefab reference set in BootstrapScene.
+#if FS1_INCLUDE_LOCALBACKEND
+        [SerializeField] private FS1.Views.Login.SaveListView saveListPopupPrefab;
+        [SerializeField] private FS1.Views.Login.ConfirmPopupView confirmDeleteSavePopupPrefab;
+#endif
 
         [Header("Network")]
         [SerializeField] private NetworkConfig networkConfigOverride;
@@ -240,11 +255,34 @@ namespace FS1.Core.DI
             // 버전 의존성으로 fragile (code review MEDIUM #2 fix).
             builder.Register<StatusClient>(Lifetime.Singleton).As<IStatusClient>().AsSelf();
 
-            // IPostLoginGameStateLoader — LoginViewModel 의 manual login 과
-            // SessionRecoveryManager 의 자동 re-login 이 동일한 status fetch 단계를
-            // 거치도록 추출 (HIGH #1 회귀 방지).
-            builder.Register<PostLoginGameStateLoader>(Lifetime.Singleton)
+            // IPostLoginGameStateLoader composition-root branch — mirrors the
+            // IAuthBackend branch below. In the active #else path (no LocalBackend
+            // defines) NetworkPostLoginGameStateLoader is the sole impl, preserving
+            // existing behavior. The #elif branch introduces PostLoginLoaderResolver
+            // for dev builds that compile both impls; the #if branch wires the
+            // Steam-release-only local impl (Phase 4 vaporware, excluded until
+            // FS1_STEAM_RELEASE is defined).
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalPostLoginGameStateLoader>(Lifetime.Singleton)
                 .As<IPostLoginGameStateLoader>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            // Dev build: both impls compiled in; PostLoginLoaderResolver dispatches by
+            // BuildMode at call time and is the SOLE IPostLoginGameStateLoader. The two
+            // concrete loaders register AsSelf-ONLY so the resolver can inject them
+            // directly — mirrors the IAuthBackend branch below. Previously both the
+            // Network loader AND the resolver registered .As<IPostLoginGameStateLoader>(),
+            // a fragile last-wins where consumers (SessionRecoveryManager / LoginViewModel)
+            // would resolve whichever registered last instead of the build-mode dispatcher.
+            builder.Register<NetworkPostLoginGameStateLoader>(Lifetime.Singleton)
+                .AsSelf();
+            builder.Register<LocalPostLoginGameStateLoader>(Lifetime.Singleton).AsSelf();
+            builder.Register<PostLoginLoaderResolver>(Lifetime.Singleton)
+                .As<IPostLoginGameStateLoader>();
+#else
+            // Network/Mobile build: LocalBackend excluded; fixed to Network impl.
+            builder.Register<NetworkPostLoginGameStateLoader>(Lifetime.Singleton)
+                .As<IPostLoginGameStateLoader>().AsSelf();
+#endif
 
             // IAuthCredentialStore — 자동 re-login 용 credential 저장소.
             // Walking-skeleton: 메모리 기반 (process lifetime). production 은
@@ -348,13 +386,24 @@ namespace FS1.Core.DI
                 builder.RegisterInstance(chatSettingsPopupViewPrefab);
             }
 
-            // Load Game popup — shown from the Steam login screen. No
-            // per-open arguments, so the generic PopupFactory<TView> applies.
-            builder.Register<PopupFactory<FS1.Views.Login.LoadGamePopupView>>(Lifetime.Singleton);
-            if (loadGamePopupPrefab != null)
+            // SaveList popup — shown from the Steam login screen for both
+            // LoadGame and ManageSaves modes. Uses a dedicated SaveListPopupFactory
+            // (not generic PopupFactory<T>) because Open() requires a SaveListMode arg.
+            // Gated so Mobile builds (FS1_INCLUDE_LOCALBACKEND=OFF) skip these
+            // registrations entirely; the SaveListView type is also gated so there
+            // is no dangling type reference in Mobile builds.
+#if FS1_INCLUDE_LOCALBACKEND
+            builder.Register<FS1.ViewModels.Login.SaveListViewModelFactory>(Lifetime.Singleton);
+            builder.Register<FS1.Factories.SaveListPopupFactory>(Lifetime.Singleton);
+            if (saveListPopupPrefab != null)
             {
-                builder.RegisterInstance(loadGamePopupPrefab);
+                builder.RegisterInstance(saveListPopupPrefab);
             }
+            if (confirmDeleteSavePopupPrefab != null)
+            {
+                builder.RegisterInstance(confirmDeleteSavePopupPrefab);
+            }
+#endif
 
             // Application State / Services — Singleton, sit between ViewModels and
             // Stores. Owns global UI-mode flags (BottomTray open, gameplay input
@@ -447,6 +496,77 @@ namespace FS1.Core.DI
             builder.Register<MailHudService>(Lifetime.Singleton)
                 .As<IMailHudService>()
                 .AsSelf();
+
+            // Build mode — plain (non-reactive) Application State holding the
+            // active distribution variant (Dev / Mobile / Steam), mutated via
+            // BuildModeService. The Login screen's build switcher applies it.
+            builder.Register<BuildModeState>(Lifetime.Singleton)
+                .As<IReadOnlyBuildModeState>()
+                .As<IBuildModeState>()
+                .AsSelf();
+            builder.Register<BuildModeService>(Lifetime.Singleton)
+                .As<IBuildModeService>()
+                .AsSelf();
+
+            // LocalBackend infrastructure — SQLite connection, save CRUD, Steam ID provider,
+            // and the per-frame Steamworks callback pump. All gated so Mobile builds never
+            // see these types (FS1_INCLUDE_LOCALBACKEND is OFF on Android/iOS).
+#if FS1_INCLUDE_LOCALBACKEND
+            // LocalBackend: owns the SQLiteAsyncConnection and the active save context triple.
+            // Registered both as itself (so LocalSaveBackend / LocalAuthBackend can inject the
+            // concrete type for internal API access) and as IReadOnlyActiveSaveContext (for
+            // HomesteadSceneEntryGuard and other read-only consumers — CLIENT_RULE §6).
+            builder.Register<FS1.LocalBackend.LocalBackend>(Lifetime.Singleton)
+                .As<IReadOnlyActiveSaveContext>()
+                .AsSelf();
+
+            // SteamIdProvider: single impl with real/mock branch; resolves the Steam user ID
+            // or falls back to a SHA-256 device-ID mock when Steam is unavailable.
+            builder.Register<SteamIdProvider>(Lifetime.Singleton)
+                .As<ISteamIdProvider>()
+                .AsSelf();
+
+            // LocalSaveBackend: ISaveBackend impl backed by SQLite. Also registered AsSelf
+            // so LocalAuthBackend can inject it directly to resolve the character nickname
+            // from save_files at auth time (single-source-of-truth — no cached duplicate).
+            builder.Register<LocalSaveBackend>(Lifetime.Singleton)
+                .As<ISaveBackend>()
+                .AsSelf();
+
+            // SteamCallbacksDriver: MonoBehaviour registered on a new GameObject so its
+            // per-frame Update() pumps SteamAPI.RunCallbacks() on the main thread.
+            // DontDestroyOnLoad keeps it alive across scene transitions.
+            // Excluded from Android/iOS where Steamworks is not present.
+#if !UNITY_ANDROID && !UNITY_IOS
+            builder.RegisterComponentOnNewGameObject<SteamCallbacksDriver>(Lifetime.Singleton)
+                .DontDestroyOnLoad();
+#endif
+
+#if FS1_STEAM_RELEASE
+            // Steam release: satisfy IAuthCredentialStore ctor deps (LoginViewModel,
+            // SessionRecoveryManager) with a Null Object — the real MemoryAuthCredentialStore
+            // is #if UNITY_EDITOR || DEVELOPMENT_BUILD-gated out in release builds.
+            // EXPLICIT NULL OBJECT PATTERN — NOT a polymorphic IAuthCredentialStore instance.
+            builder.Register<NoOpAuthCredentialStore>(Lifetime.Singleton)
+                .As<IAuthCredentialStore>()
+                .AsSelf();
+#endif
+#endif
+
+            // Auth backend selection is build-gated (decided architecture):
+            //   - Steam release  : fixed to LocalAuthBackend, runtime switching stripped.
+            //   - Dev build      : both backends compiled; AuthBackendResolver picks by BuildMode at login.
+            //   - Network/mobile : LocalBackend excluded; fixed to NetworkAuthBackend.
+            // Consumers depend only on IAuthBackend and never see this branching.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalAuthBackend>(Lifetime.Singleton).As<IAuthBackend>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<NetworkAuthBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalAuthBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<AuthBackendResolver>(Lifetime.Singleton).As<IAuthBackend>().AsSelf();
+#else
+            builder.Register<NetworkAuthBackend>(Lifetime.Singleton).As<IAuthBackend>().AsSelf();
+#endif
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
@@ -542,6 +662,16 @@ namespace FS1.Core.DI
                 {
                     resolver.Resolve<ToastMsg>();
                 }
+
+                // NOTE: the LocalBackend SQLite schema is NOT eager-initialized here
+                // anymore. The DB is now ENCRYPTED with a SQLCipher key derived from
+                // the SteamID, and the SteamID is only known asynchronously at login
+                // (after this container is built). The keyed connection — and the
+                // schema with it — is therefore opened lazily by
+                // LocalBackend.EnsureOpenAsync(steamId), which the first save
+                // operation (ListSavesAsync / CreateNewSaveAsync) invokes once the
+                // user is identified. There is no boot-time SteamID to key with, so
+                // there is nothing to eager-init at container build.
             });
         }
 

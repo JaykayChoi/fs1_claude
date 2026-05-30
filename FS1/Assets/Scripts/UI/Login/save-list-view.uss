@@ -1,0 +1,367 @@
+/* ============================================================================
+ * save-list-view.uss
+ *
+ * Save List modal popup — dual-mode (LoadGame / ManageSaves).
+ * Replaces load-game-popup.uss; implements ListView virtualization instead of
+ * fixed 5-slot layout.
+ *
+ * STRUCTURE:
+ *   save-list__backdrop     — full-screen dim wash; click closes popup
+ *     save-list__panel      — centered card (1008px wide)
+ *       save-list__close-button  — top-right × button (shared common__close-btn)
+ *       save-list__header        — title row
+ *         save-list__title       — "Load Game" or "Manage Saves" (localized)
+ *       save-list__list          — ListView (virtualized, fixed-item-height=120)
+ *         [each item row produced by makeItem / bindItem in C#]
+ *           save-list__item              — row wrapper
+ *             save-list__item-thumb      — 88×88 placeholder square
+ *             save-list__item-body       — center column (name + stats)
+ *               save-list__item-name     — save/character name (bold)
+ *               save-list__item-stats    — stats row (settlement, playtime)
+ *                 save-list__item-stat   — single stat label
+ *                 save-list__item-dot    — separator dot between stats
+ *             save-list__item-meta       — right column (last-played date)
+ *               save-list__item-saved    — date label (right-aligned, dimmer)
+ *       save-list__empty-label  — shown only when Items.Count == 0
+ *       save-list__footer       — Delete + Load Selected buttons (act on selection)
+ *         save-list__footer-btn          — shared footer button base
+ *         save-list__footer-btn--danger  — Delete variant
+ *         save-list__footer-btn--primary — Load Selected variant
+ *
+ * INTERACTION: clicking a row selects it (ListView SelectionType.Single). The
+ * footer Delete/Load buttons act on the selected row and are disabled until a
+ * row is selected. There are no per-row action buttons.
+ *
+ * Design tokens (var()) come from common.uss :root; do NOT redeclare here.
+ * ============================================================================ */
+
+/* ── Reset Unity default Button styles inside the panel ──────────────────── */
+.save-list__panel .unity-button {
+    /* Remove the grey Unity border and background so our custom styles apply
+     * cleanly on every theme / skin. */
+    border-width: 0;
+    background-image: none;
+}
+
+/* ── Backdrop ── */
+.save-list__backdrop {
+    /* position: absolute; left/right/top/bottom: 0 come from .popup__backdrop
+     * in common.uss (UI_RULE.md — backdrop must use those properties). */
+    background-color: rgba(0, 0, 0, 0.75);
+    align-items: center;
+    justify-content: center;
+}
+
+/* ── Panel ── same card geometry as load-game-popup for visual consistency. */
+.save-list__panel {
+    width: 1008px;
+    /* min-height keeps the modal a consistent, substantial size even when only
+     * a few saves exist — without it the panel content-sizes down to a thin
+     * strip (one 120px row) and reads as a broken floating bar. The old
+     * fixed-5-slot popup was always tall; this restores that presence while the
+     * ListView still virtualizes when many saves are present. */
+    min-height: 620px;
+    /* max-height keeps the panel within the screen on 1080p when many saves
+     * are loaded; ListView virtualization handles overflow. */
+    max-height: 900px;
+    padding: 20px 40px 30px;
+    background-color: rgb(22, 12, 6);
+    border-width: 1px;
+    border-color: rgba(214, 168, 90, 0.55);
+    border-radius: 14px;
+    flex-direction: column;
+}
+
+/* ── Close button ── uses shared .common__close-btn from common.uss.
+ * Positioned absolutely in the panel's top-right corner (same pattern as
+ * load-game-popup). */
+.save-list__panel > .save-list__close-button {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+}
+
+/* ── Header ── */
+.save-list__header {
+    align-items: center;
+    /* 16px gap between title and list matches load-game-popup. */
+    margin-bottom: 16px;
+}
+
+.save-list__title {
+    font-size: 38px;
+    -unity-font-style: bold;
+    color: rgb(255, 245, 220);
+    letter-spacing: 1px;
+}
+
+/* ── ListView ── virtualized; must NOT be inside a ScrollView.
+ * flex-grow: 1 lets it fill the remaining panel height. The scrollbar
+ * is styled via the Unity pseudo-class selectors below. */
+.save-list__list {
+    flex-grow: 1;
+    /* Remove ListView's default background; panel bg shows through. */
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Unity 6 applies its collection-view row classes (unity-collection-view__item,
+ * unity-list-view__item, and — when selected — unity-collection-view__item--selected)
+ * DIRECTLY to the makeItem element (our .save-list__item); there is no separate
+ * row wrapper. So the gold selection highlight is matched on that same element by
+ * combining our class with Unity's --selected modifier (see the .save-list__item
+ * rules below). No neutralizer is needed: our combined-class rule has higher
+ * specificity than Unity's built-in selected background and overrides it. */
+
+/* Per UI_TOOLKIT.md §3: apply .common__scrollbar styles from common.uss
+ * for consistent scrollbar appearance across the project. */
+.save-list__list > .unity-scroll-view > .unity-scroller--vertical {
+    /* Narrower scrollbar so it doesn't crowd the action buttons. */
+    width: 10px;
+}
+
+/* ── Empty-state label ── dead-center in the panel when no saves exist.
+ * When shown (display: Flex set in C#) the ListView is hidden (also in C#), so
+ * this label is the only flex child filling the space between header and footer.
+ * flex-grow: 1 makes it absorb that space; -unity-text-align: middle-center
+ * centers the text on BOTH axes within the grown box, so "No saved games" sits
+ * at ≈ panel center rather than tucked near the top. align-self: stretch lets it
+ * span the full panel width so horizontal centering is true center. The old
+ * margin-top: 48px (which pushed it down from the top) is intentionally removed —
+ * centering now comes from flex-grow + text-align, not a fixed offset. */
+.save-list__empty-label {
+    /* Hidden by default; shown via display: Flex in C# when Items.Count == 0. */
+    display: none;
+    flex-grow: 1;
+    align-self: stretch;
+    font-size: 28px;
+    color: rgba(245, 231, 200, 0.50);
+    -unity-text-align: middle-center;
+}
+
+/* ── Item row ── each virtualized row produced by makeItem. Height must
+ * match the ListView's fixed-item-height="120" UXML attribute. */
+.save-list__item {
+    height: 120px;
+    /* Horizontal padding + border inset so rows don't touch the panel edge. */
+    padding: 12px 14px 12px 14px;
+    margin-bottom: 0;
+    background-color: rgba(0, 0, 0, 0.28);
+    border-width: 1px;
+    border-color: rgba(214, 168, 90, 0.20);
+    border-radius: 10px;
+    flex-direction: row;
+    align-items: center;
+    /* Small gap between rows without affecting fixed-item-height. */
+    margin-top: 4px;
+}
+
+.save-list__item:hover {
+    background-color: rgba(214, 168, 90, 0.10);
+    border-color: rgba(214, 168, 90, 0.50);
+}
+
+/* Selected state — Unity adds .unity-collection-view__item--selected to the
+ * SAME element as our .save-list__item (Unity 6 has no separate row wrapper), so
+ * the highlight matches both classes on one element. ListView virtualization
+ * adds/removes Unity's modifier as rows scroll and the selection changes, so the
+ * gold highlight is managed automatically — no per-row class toggling in bindItem
+ * (which would break on row recycling). Mirrors the old
+ * load-game-popup__slot--selected gold palette. The two-class + list-scope
+ * specificity beats Unity's built-in selected background. */
+.save-list__list .save-list__item.unity-collection-view__item--selected {
+    background-color: rgba(182, 120, 64, 0.22);
+    border-color: rgb(240, 200, 120);
+}
+
+.save-list__list .save-list__item.unity-collection-view__item--selected:hover {
+    background-color: rgba(182, 120, 64, 0.32);
+    border-color: rgb(240, 200, 120);
+}
+
+/* ── Thumbnail column ── 88×88 square; solid-colour placeholder since
+ * thumbnail capture pipeline is a Follow-up (plan ADR). */
+.save-list__item-thumb {
+    width: 88px;
+    height: 88px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgba(214, 168, 90, 0.30);
+    /* flex-shrink: 0 prevents the thumb from collapsing when body text overflows. */
+    flex-shrink: 0;
+    margin-right: 18px;
+    /* Default fill — replaced at runtime when a thumbnail exists. */
+    background-color: rgba(40, 25, 12, 0.70);
+    align-items: center;
+    justify-content: center;
+}
+
+/* ── Body column ── grows to fill remaining width between thumb and actions. */
+.save-list__item-body {
+    flex-grow: 1;
+    flex-direction: column;
+    /* Clip text that overflows the body width (very long save names). */
+    overflow: hidden;
+}
+
+.save-list__item-name {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 245, 220);
+    /* Clamp to single line; overflow is hidden by the parent. */
+    white-space: nowrap;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+/* Stats row: settlement name · playtime · last-played date */
+.save-list__item-stats {
+    flex-direction: row;
+    align-items: center;
+    /* Let stats wrap to a second line only when both name AND stats are long;
+     * in practice the name clamp above keeps the layout single-line. */
+    flex-wrap: nowrap;
+}
+
+/* Individual stat label — smaller and dimmer than the name. */
+.save-list__item-stat {
+    font-size: 21px;
+    color: rgba(245, 231, 200, 0.72);
+    /* white-space: nowrap so individual stats don't break mid-word. */
+    white-space: nowrap;
+    margin-right: 10px;
+}
+
+/* Dot separator between stats — 5px circle, same palette as load-game-popup. */
+.save-list__item-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    background-color: rgba(214, 168, 90, 0.45);
+    flex-shrink: 0;
+    margin-right: 10px;
+}
+
+/* ── Meta column ── right side: last-played date. Mirrors the old
+ * load-game-popup__slot-meta / __slot-saved look (right-aligned, dimmer,
+ * smaller). The per-row action buttons were removed in favour of the footer
+ * Delete / Load Selected pair that acts on the selected row. */
+.save-list__item-meta {
+    flex-direction: column;
+    /* Right-align the date against the panel edge. */
+    align-items: flex-end;
+    /* flex-shrink: 0 keeps the date from collapsing when the body text is long. */
+    flex-shrink: 0;
+    margin-left: 14px;
+}
+
+/* Last-played date label — dimmer and smaller than the name, matching the old
+ * __slot-saved. */
+.save-list__item-saved {
+    font-size: 22px;
+    color: rgba(245, 231, 200, 0.70);
+    white-space: nowrap;
+}
+
+/* ── Footer ── Delete + Load Selected buttons, right-aligned, separated from
+ * the list by a thin top border. Mirrors load-game-popup__footer. */
+.save-list__footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    /* flex-shrink: 0 so the footer keeps its height while the ListView (which
+     * has flex-grow: 1) absorbs the remaining panel space above it. */
+    flex-shrink: 0;
+    padding-top: 20px;
+    margin-top: 8px;
+    border-top-width: 1px;
+    border-top-color: rgba(214, 168, 90, 0.18);
+}
+
+/* Shared footer button base. Same geometry as load-game-popup__btn. The
+ * .save-list__panel prefix raises specificity above the .unity-button reset at
+ * the top of this file so our background/border survive. */
+.save-list__panel .save-list__footer-btn {
+    height: 72px;
+    padding: 0 33px;
+    border-width: 1px;
+    border-radius: 10px;
+    /* gap is unstable on Button (UI_TOOLKIT.md §2); space buttons via margin. */
+    margin-left: 15px;
+    -unity-font-style: bold;
+    font-size: 24px;
+    letter-spacing: 1px;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s, border-color 0.15s, scale 0.1s;
+}
+
+.save-list__footer-btn:active {
+    scale: 0.98;
+}
+
+/* :disabled — dim + desaturate so the no-selection state is visually obvious.
+ * UI Toolkit applies :disabled when SetEnabled(false), which the footer Delete /
+ * Load Selected buttons do until a row is selected. An alpha wash (opacity 0.4)
+ * over a muted neutral bg/border reads clearly as "not actionable" and also dims
+ * the label text — the desired affordance when nothing is selected. Applies to
+ * both the --danger and --primary variants via the shared base class. The
+ * .save-list__panel prefix raises specificity above the variant rules below so
+ * this muted palette wins while disabled. */
+.save-list__panel .save-list__footer-btn:disabled {
+    opacity: 0.4;
+    background-color: rgba(255, 255, 255, 0.04);
+    border-color: rgba(214, 168, 90, 0.20);
+    color: rgba(245, 231, 200, 0.55);
+}
+
+/* Suppress the hover feedback while disabled — without this, hovering a disabled
+ * button would still trigger the variant :hover brighten and contradict the
+ * dimmed look. Re-assert the disabled palette on hover for both variants. */
+.save-list__panel .save-list__footer-btn--danger:disabled:hover,
+.save-list__panel .save-list__footer-btn--primary:disabled:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+    border-color: rgba(214, 168, 90, 0.20);
+    color: rgba(245, 231, 200, 0.55);
+}
+
+/* Danger variant (Delete) — desaturated red bg, lighter red border, peach text.
+ * Same palette as load-game-popup__btn--danger and confirm-popup__btn--danger. */
+.save-list__panel .save-list__footer-btn--danger {
+    background-color: rgba(138, 44, 26, 0.25);
+    border-color: rgba(181, 74, 46, 0.5);
+    color: rgb(255, 230, 210);
+}
+
+.save-list__footer-btn--danger:hover {
+    background-color: rgba(138, 44, 26, 0.45);
+    border-color: rgb(181, 74, 46);
+    color: rgb(255, 243, 217);
+}
+
+/* Primary variant (Load Selected) — gold fill with an asymmetric border to
+ * approximate the old load-game-popup__btn--primary 3D-lifted gradient look
+ * (USS has no linear-gradient / box-shadow): lighter top edge = inset
+ * highlight, darker thicker bottom edge = drop shadow. */
+.save-list__panel .save-list__footer-btn--primary {
+    background-color: rgb(220, 170, 90);
+    border-width: 1px;
+    border-top-color: rgb(255, 232, 178);
+    border-left-color: rgb(124, 79, 26);
+    border-right-color: rgb(124, 79, 26);
+    border-bottom-width: 3px;
+    border-bottom-color: rgb(90, 58, 20);
+    color: rgb(42, 24, 8);
+}
+
+.save-list__footer-btn--primary:hover {
+    background-color: rgb(238, 188, 110);
+    border-top-color: rgb(255, 240, 200);
+    border-left-color: rgb(150, 100, 40);
+    border-right-color: rgb(150, 100, 40);
+    border-bottom-color: rgb(110, 72, 28);
+}
+
+.save-list__footer-btn--primary:active {
+    /* When pressed the 3D shadow flattens. */
+    border-bottom-width: 1px;
+    scale: 0.98;
+}

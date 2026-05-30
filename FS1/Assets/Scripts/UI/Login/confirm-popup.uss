@@ -1,0 +1,129 @@
+/* ============================================================================
+ * confirm-popup.uss
+ *
+ * Shared two-button confirmation modal (ConfirmPopupView). Title / message /
+ * button labels are supplied per-open as plain strings, so a single cached
+ * instance serves every confirm prompt. Inherits design tokens from common.uss
+ * (var(--token) references).
+ *
+ * Structure (mirrors PopupViewBase contract):
+ *   confirm-popup__backdrop   — full-screen dim wash, click = cancel
+ *     confirm-popup__panel    — centered modal card
+ *       confirm-popup__title  — heading
+ *       confirm-popup__body   — message / explanation body text
+ *       confirm-popup__footer — cancel + confirm buttons side-by-side
+ * ============================================================================ */
+
+/* ── Backdrop ── full-screen transparent wash so the underlying popup remains
+ * partially visible. Slightly lighter than the standard .popup__backdrop so
+ * the stack of two overlapping backdrops doesn't become completely opaque. */
+.confirm-popup__backdrop {
+    /* position/sizing come from .popup__backdrop in common.uss */
+    background-color: rgba(0, 0, 0, 0.65);
+    align-items: center;
+    justify-content: center;
+}
+
+/* ── Panel ── narrow modal card; narrower than SaveListView to feel modal. */
+.confirm-popup__panel {
+    width: 640px;
+    /* min-width/min-height guarantee a real modal card. Without them, if the
+     * title/body text were ever empty or very short, the panel would content-size
+     * down to a tiny strip and read as a broken floating box. 480×220 is the
+     * sensible floor; the 640px width above is the normal size. */
+    min-width: 480px;
+    min-height: 220px;
+    padding: 36px 44px 32px;
+    background-color: rgb(22, 12, 6);
+    border-width: 1px;
+    border-color: rgba(214, 168, 90, 0.55);
+    border-radius: 14px;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* Reset Unity default Button border/bg for all direct Button children */
+.confirm-popup__panel .unity-button {
+    border-width: 0;
+    background-image: none;
+}
+
+/* ── Title ── heading. Bold warm-white. */
+.confirm-popup__title {
+    /* 36px matches save-list-view title for visual hierarchy consistency */
+    font-size: 36px;
+    -unity-font-style: bold;
+    color: rgb(255, 245, 220);
+    margin-bottom: 18px;
+    white-space: normal;
+}
+
+/* ── Body ── message / explanation copy. Slightly dimmer than the heading so
+ * the title draws the eye first. */
+.confirm-popup__body {
+    font-size: 24px;
+    color: rgba(245, 231, 200, 0.80);
+    white-space: normal;
+    /* wrap within the panel width */
+    -unity-text-align: upper-left;
+    margin-bottom: 32px;
+}
+
+/* ── Footer ── two buttons anchored to the right edge. */
+.confirm-popup__footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    /* stretch to panel width so justify-content: flex-end works */
+    align-self: stretch;
+    border-top-width: 1px;
+    border-top-color: rgba(214, 168, 90, 0.18);
+    padding-top: 24px;
+}
+
+/* ── Shared button base ── */
+.confirm-popup__btn {
+    height: 68px;
+    padding: 0 30px;
+    border-width: 1px;
+    border-radius: 10px;
+    margin-left: 14px;
+    font-size: 24px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s, border-color 0.15s, scale 0.1s;
+}
+
+.confirm-popup__btn:active {
+    scale: 0.98;
+}
+
+/* ── Cancel variant ── muted neutral; low visual weight so it recedes behind
+ * the more prominent confirm button. */
+.confirm-popup__btn--cancel {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: rgba(214, 168, 90, 0.30);
+    color: rgba(245, 231, 200, 0.75);
+}
+
+.confirm-popup__btn--cancel:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(214, 168, 90, 0.55);
+    color: rgb(255, 245, 220);
+}
+
+/* ── Danger variant (confirm) ── saturated red; high visual weight so the user
+ * cannot mistake which button performs the destructive action. Mirrors the
+ * danger style used in save-list-view.uss for cross-panel consistency. */
+.confirm-popup__btn--danger {
+    background-color: rgba(138, 44, 26, 0.30);
+    border-color: rgba(181, 74, 46, 0.55);
+    color: rgb(255, 230, 210);
+}
+
+.confirm-popup__btn--danger:hover {
+    background-color: rgba(138, 44, 26, 0.55);
+    border-color: rgb(181, 74, 46);
+    color: rgb(255, 243, 217);
+}

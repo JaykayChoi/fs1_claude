@@ -5,7 +5,8 @@ using Cysharp.Threading.Tasks;
 using UnityEngine.UIElements;
 using VContainer;
 using FS1.Core.Assets;
-using FS1.Factories;
+using FS1.Models;
+using FS1.Models.Application;
 using FS1.ViewModels.Login;
 
 namespace FS1.Views.Login
@@ -15,25 +16,46 @@ namespace FS1.Views.Login
     /// login modes (Dev / Release / Steam) via a build-switcher radio panel,
     /// and connects the dev-form inputs to <see cref="LoginViewModel"/>.
     /// </summary>
+    /// <remarks>
+    /// Implemented as a C# partial class split across two files:
+    /// <list type="bullet">
+    /// <item><description><c>LoginView.cs</c> (this file) — always compiled; Dev/Release/common logic.</description></item>
+    /// <item><description><c>LoginView.Steam.cs</c> — compiled only under <c>#if FS1_INCLUDE_LOCALBACKEND</c>;
+    ///   Steam handler bodies + <see cref="Factories.SaveListPopupFactory"/> injection.</description></item>
+    /// </list>
+    /// The partial-method hooks (<c>ConstructSteamPartial</c>, <c>BindSteamHandlers</c>,
+    /// <c>UnbindSteamHandlers</c>, <c>OnSteamModeEntered</c>) erase to nothing when the
+    /// Steam partial is excluded, so the base file compiles standalone in Mobile builds.
+    /// </remarks>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class LoginView : MonoBehaviour
+    public sealed partial class LoginView : MonoBehaviour
     {
-        private enum BuildMode { Dev, Release, Steam }
-
+        // Always-present fields injected by the base Construct method.
         private LoginViewModel viewModel;
         private IAssetLoader assetLoader;
-        private PopupFactory<LoadGamePopupView> loadGamePopupFactory;
+        private IBuildModeService buildModeService;
 
         [Inject]
         public void Construct(
             LoginViewModel viewModel,
             IAssetLoader assetLoader,
-            PopupFactory<LoadGamePopupView> loadGamePopupFactory)
+            IBuildModeService buildModeService)
         {
             this.viewModel = viewModel;
             this.assetLoader = assetLoader;
-            this.loadGamePopupFactory = loadGamePopupFactory;
+            this.buildModeService = buildModeService;
+            // Invoke the Steam partial's post-construct hook so it can record
+            // its own dependencies. Erases to nothing when Steam partial is
+            // excluded (Mobile build).
+            ConstructSteamPartial();
         }
+
+        // Erasable partial-method hooks — no access modifier, void, no out params.
+        // These erase to nothing when LoginView.Steam.cs is excluded.
+        partial void ConstructSteamPartial();
+        partial void BindSteamHandlers();
+        partial void UnbindSteamHandlers();
+        partial void OnSteamModeEntered();
 
         private VisualElement root;
 
@@ -63,6 +85,7 @@ namespace FS1.Views.Login
 
         // Steam screen
         private VisualElement steamScreenElement;
+        private VisualElement steamMenuElement;
         private Button steamBtnContinue;
         private Button steamBtnNew;
         private Button steamBtnLoad;
@@ -179,6 +202,7 @@ namespace FS1.Views.Login
             loadingCompass = root.Q<VisualElement>("login__loading-compass");
 
             steamScreenElement = root.Q<VisualElement>("login__steam-screen");
+            steamMenuElement = root.Q<VisualElement>("login__steam-menu");
             steamBtnContinue = root.Q<Button>("login__steam-btn-continue");
             steamBtnNew = root.Q<Button>("login__steam-btn-new");
             steamBtnLoad = root.Q<Button>("login__steam-btn-load");
@@ -337,6 +361,68 @@ namespace FS1.Views.Login
         }
 
         /// <summary>
+        /// Shows or hides the login loading state for the Steam menu flows
+        /// (Continue / New Game / Load Selected). Hides the Steam menu button
+        /// group and the build switcher and shows the shared loading indicator
+        /// (the rotating compass + "Loading..." label) overlaying the login
+        /// content; the inverse restores the menu so the user is not stranded on
+        /// a spinner after a failure / cancel.
+        ///
+        /// Wired at click time (start of the Steam login flows) rather than only
+        /// on <c>LoginViewModel.IsLoading</c>, because the slow cold-open
+        /// (GetSteamId + ListSaves + LoadSave) runs BEFORE LoginAsync sets
+        /// IsLoading — so toggling visibility only inside LoginAsync would show
+        /// the spinner too late. On success the scene unloads, so no explicit
+        /// hide is needed; on the error / cancel / !IsSuccess / SaveLimitReached
+        /// paths the caller passes <c>false</c> to bring the menu back.
+        ///
+        /// Reuses the existing loading indicator — the user can later swap in a
+        /// dedicated Steam loading image by replacing the compass/divider assets
+        /// referenced by SetupLoadingImagesAsync.
+        /// </summary>
+        public void ShowLoginLoading(bool visible)
+        {
+            isLoadingVisible = visible;
+
+            if (loadingElement != null)
+            {
+                loadingElement.style.display =
+                    visible ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            if (visible)
+            {
+                compassAngle = 0f;
+
+                // Hide the Steam menu (Continue / New Game / Load Game / Settings
+                // / Quit) and the build switcher so the spinner is the only thing
+                // on screen during the cold-open. The steam-screen container stays
+                // visible so its background ribbon/discord chrome remains; only the
+                // interactive menu group is hidden.
+                if (steamMenuElement != null)
+                {
+                    steamMenuElement.style.display = DisplayStyle.None;
+                }
+                if (buildSwitcherElement != null)
+                {
+                    buildSwitcherElement.style.display = DisplayStyle.None;
+                }
+            }
+            else
+            {
+                // Restore the menu + switcher on failure / cancel.
+                if (steamMenuElement != null)
+                {
+                    steamMenuElement.style.display = DisplayStyle.Flex;
+                }
+                if (buildSwitcherElement != null)
+                {
+                    buildSwitcherElement.style.display = DisplayStyle.Flex;
+                }
+            }
+        }
+
+        /// <summary>
         /// Creates a vertical gradient texture darker at top and bottom edges
         /// to approximate the reference's radial vignette overlay. USS cannot
         /// produce radial-gradient, so this painted texture is the closest
@@ -426,11 +512,14 @@ namespace FS1.Views.Login
             buildOptRelease.clicked += OnBuildReleaseClicked;
             buildOptSteam.clicked += OnBuildSteamClicked;
 
-            steamBtnContinue.clicked += OnSteamContinueClickedPlaceholder;
-            steamBtnNew.clicked += OnSteamNewClickedPlaceholder;
-            steamBtnLoad.clicked += OnSteamLoadClicked;
+            // Settings and Quit are always-compiled Steam screen buttons that
+            // do not depend on LocalBackend types.
             steamBtnSettings.clicked += OnSteamSettingsClickedPlaceholder;
             steamBtnQuit.clicked += OnSteamQuitClicked;
+
+            // Steam-specific handlers (Continue, New, Load) are bound by the
+            // Steam partial. Erases to nothing in Mobile builds.
+            BindSteamHandlers();
 
             viewModel.IsLoading.ValueChanged += OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged += OnErrorChanged;
@@ -447,11 +536,11 @@ namespace FS1.Views.Login
             buildOptRelease.clicked -= OnBuildReleaseClicked;
             buildOptSteam.clicked -= OnBuildSteamClicked;
 
-            steamBtnContinue.clicked -= OnSteamContinueClickedPlaceholder;
-            steamBtnNew.clicked -= OnSteamNewClickedPlaceholder;
-            steamBtnLoad.clicked -= OnSteamLoadClicked;
             steamBtnSettings.clicked -= OnSteamSettingsClickedPlaceholder;
             steamBtnQuit.clicked -= OnSteamQuitClicked;
+
+            // Steam-specific handler unbinding lives in the Steam partial.
+            UnbindSteamHandlers();
 
             viewModel.IsLoading.ValueChanged -= OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged -= OnErrorChanged;
@@ -492,7 +581,7 @@ namespace FS1.Views.Login
                     viewModel.Account.Value, viewModel.Password.Value);
             }
 #endif
-            await viewModel.LoginAsync();
+            await viewModel.LoginAsync(BuildMode.Dev);
         }
 
         // ── Build mode switching ──
@@ -527,6 +616,11 @@ namespace FS1.Views.Login
         {
             currentMode = mode;
 
+            // Notify BuildModeState so that IReadOnlyBuildModeState.Current is
+            // kept in sync with what the switcher radio reflects. AuthBackendResolver
+            // reads this state to route AuthenticateAsync to the correct backend.
+            buildModeService.Apply(mode);
+
             bool showDev = mode == BuildMode.Dev;
             bool showRelease = mode == BuildMode.Release;
             bool showSteam = mode == BuildMode.Steam;
@@ -545,6 +639,14 @@ namespace FS1.Views.Login
             SetBuildOptActive(buildOptDev, mode == BuildMode.Dev);
             SetBuildOptActive(buildOptRelease, mode == BuildMode.Release);
             SetBuildOptActive(buildOptSteam, mode == BuildMode.Steam);
+
+            // When switching to Steam mode, trigger the Continue button
+            // visibility check (lists saves to decide whether to show it).
+            // Implemented in LoginView.Steam.cs; erases to nothing in Mobile.
+            if (showSteam)
+            {
+                OnSteamModeEntered();
+            }
         }
 
         private static void SetBuildOptActive(Button opt, bool active)
@@ -572,12 +674,7 @@ namespace FS1.Views.Login
             // Scene transition handled by LoginViewModel via IGameSceneService.
         }
 
-        // ── Steam screen handlers ──
-
-        private void OnSteamLoadClicked()
-        {
-            loadGamePopupFactory.Open();
-        }
+        // ── Steam screen handlers (always-compiled, no LocalBackend deps) ──
 
         private void OnSteamQuitClicked()
         {
@@ -588,30 +685,30 @@ namespace FS1.Views.Login
 #endif
         }
 
-        private void OnSteamContinueClickedPlaceholder()
-        {
-            // Placeholder per spec — Continue is intended to load the save
-            // with the most recent last_played_at via LocalBackend.SaveBackend
-            // once that layer exists. The button is hidden by default and only
-            // becomes visible through SetSteamContinueVisible(true), so this
-            // handler should never fire until the LocalBackend hookup arrives.
-            Debug.Log("[LoginView] Continue button — placeholder, not implemented.");
-        }
-
-        private void OnSteamNewClickedPlaceholder()
-        {
-            // Placeholder per spec — no New Game flow exists yet. Logging
-            // keeps QA aware that the click registered without side effects.
-            Debug.Log("[LoginView] New Game button — placeholder, not implemented.");
-        }
-
         private void OnSteamSettingsClickedPlaceholder()
         {
-            // Placeholder per spec — Settings screen does not exist yet.
-            Debug.Log("[LoginView] Settings button — placeholder, not implemented.");
+            // Settings screen does not exist yet. Log keeps QA aware the click
+            // registered without side effects.
+            Debug.Log("[LoginView] Settings button — not implemented yet.");
         }
 
+        // ── Test helpers ───────────────────────────────────────────────────────
+
 #if UNITY_EDITOR
+        /// <summary>
+        /// Drives the build-mode switcher without a UI click. Used by the
+        /// orchestrator via <c>unity-cli exec</c> for smoke testing.
+        /// Lives in the base file because <see cref="ApplyBuildMode"/> only
+        /// depends on always-present fields.
+        /// </summary>
+        public void ApplyBuildModeForCliTest(BuildMode mode)
+        {
+            ApplyBuildMode(mode);
+        }
+
+        /// <summary>
+        /// Drives the dev-login form without UI interaction.
+        /// </summary>
         public void DevLoginForCliTest(string account, string password)
         {
             devIdInput.value = account;

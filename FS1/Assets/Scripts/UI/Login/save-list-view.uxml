@@ -1,0 +1,52 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="save-list-view.uss" />
+
+    <!-- Backdrop is the first child of root — PopupViewBase contract.
+         Click-to-close is wired automatically by PopupViewBase.OnPopupOpened. -->
+    <ui:VisualElement name="save-list__backdrop"
+                      class="popup__backdrop save-list__backdrop">
+
+        <!-- Panel is the first child of backdrop — PopupViewBase contract.
+             StopPropagation is wired automatically by PopupViewBase. -->
+        <ui:VisualElement name="save-list__panel" class="save-list__panel">
+
+            <ui:Button name="save-list__close-button"
+                       class="common__close-btn save-list__close-button"
+                       text="&#x2715;" />
+
+            <ui:VisualElement class="save-list__header">
+                <!-- Title text set from code via LocalizedString.StringChanged -->
+                <ui:Label name="save-list__title" class="save-list__title" />
+            </ui:VisualElement>
+
+            <!-- ListView with fixed-item-height for virtualization.
+                 Per UI_TOOLKIT.md §3: ListView is itself virtualized;
+                 do NOT nest it in a ScrollView. -->
+            <ui:ListView name="save-list__list"
+                         class="save-list__list"
+                         fixed-item-height="120"
+                         selection-type="Single"
+                         show-alternating-row-backgrounds="None"
+                         show-border="false" />
+
+            <!-- Empty-state label shown when no saves exist yet -->
+            <ui:Label name="save-list__empty-label"
+                      class="save-list__empty-label" />
+
+            <!-- Footer: Delete + Load Selected act on the row selected in the
+                 ListView above. Both disabled until a row is selected (set from
+                 C#). Labels hardcoded English — matches the old LoadGamePopupView;
+                 this login screen is pre-localization. -->
+            <ui:VisualElement name="save-list__footer" class="save-list__footer">
+                <ui:Button name="save-list__delete"
+                           class="save-list__footer-btn save-list__footer-btn--danger"
+                           text="Delete" />
+                <ui:Button name="save-list__load"
+                           class="save-list__footer-btn save-list__footer-btn--primary"
+                           text="Load Selected" />
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

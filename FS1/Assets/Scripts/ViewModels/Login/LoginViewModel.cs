@@ -1,20 +1,24 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Core.Base;
 using FS1.Core.Navigation;
+using FS1.Models;
+using FS1.Models.Application;
 using FS1.Network;
-using FS1.Network.Clients;
+using FS1.Network.Backends;
 using UnityEngine;
 
 namespace FS1.ViewModels.Login
 {
     public sealed class LoginViewModel : ViewModelBase
     {
-        private readonly ILobbyClient lobby;
+        private readonly IAuthBackend authBackend;
         private readonly IGameSceneService gameScene;
         private readonly IAuthCredentialStore credentialStore;
         private readonly IPostLoginGameStateLoader stateLoader;
         private readonly SessionRecoveryManager sessionRecovery;
+        private readonly IBuildModeService buildModeService;
 
         public ReactiveProperty<string> Account { get; } = new("");
         public ReactiveProperty<string> Password { get; } = new("");
@@ -24,43 +28,66 @@ namespace FS1.ViewModels.Login
         public event Action AllStatusLoaded;
 
         public LoginViewModel(
-            ILobbyClient lobby,
+            IAuthBackend authBackend,
             IGameSceneService gameScene,
             IAuthCredentialStore credentialStore,
             IPostLoginGameStateLoader stateLoader,
-            SessionRecoveryManager sessionRecovery)
+            SessionRecoveryManager sessionRecovery,
+            IBuildModeService buildModeService)
         {
-            this.lobby = lobby;
+            this.authBackend = authBackend;
             this.gameScene = gameScene;
             this.credentialStore = credentialStore;
             this.stateLoader = stateLoader;
             this.sessionRecovery = sessionRecovery;
+            this.buildModeService = buildModeService;
         }
 
-        public async UniTask LoginAsync()
+        // mode is the BuildMode the caller has selected (Dev, Release, or Steam).
+        // Writing it here (before the backend call) ensures IReadOnlyBuildModeState.Current
+        // is set before AuthBackendResolver and SessionRecoveryManager read it. The ct
+        // parameter is threaded into AuthenticateAsync so callers can cancel mid-flight.
+        // mode is the BuildMode the caller has selected (Dev, Release, or Steam).
+        // For Dev/Release the account and password fields are validated first;
+        // Steam mode bypasses that check because it uses SteamAuthRequest (no
+        // credentials). Writing the mode before the backend call ensures
+        // IReadOnlyBuildModeState.Current is set before AuthBackendResolver and
+        // SessionRecoveryManager read it.
+        public async UniTask LoginAsync(BuildMode mode, CancellationToken ct = default)
         {
             if (IsLoading.Value)
             {
                 return;
             }
 
-            string account = Account.Value?.Trim();
-            string password = Password.Value;
-
-            if (string.IsNullOrEmpty(account))
+            // Credential validation only applies to Dev/Release modes. Steam
+            // mode authenticates through LocalAuthBackend which reads the active
+            // save context — no username/password required.
+            if (mode != BuildMode.Steam)
             {
-                ErrorMessage.Value = "Please enter your ID.";
-                return;
-            }
+                string account = Account.Value?.Trim();
+                string password = Password.Value;
 
-            if (string.IsNullOrEmpty(password))
-            {
-                ErrorMessage.Value = "Please enter your password.";
-                return;
+                if (string.IsNullOrEmpty(account))
+                {
+                    ErrorMessage.Value = "Please enter your ID.";
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(password))
+                {
+                    ErrorMessage.Value = "Please enter your password.";
+                    return;
+                }
             }
 
             ErrorMessage.Value = "";
             IsLoading.Value = true;
+
+            // Write the mode to BuildModeState so that AuthBackendResolver and
+            // SessionRecoveryManager.RunRecoveryAsync read the correct mode when
+            // they are invoked during this login flow.
+            buildModeService.Apply(mode);
 
             // SessionRecoveryManager 의 external-login 가드 — try/finally 로 wrap.
             // login 흐름 await 중 OnSessionExpired (e.g. 동시 ping 의 stale 401) 가
@@ -69,15 +96,31 @@ namespace FS1.ViewModels.Login
             sessionRecovery.BeginExternalLogin();
             try
             {
-                var result = await lobby.ReqDevLogin(account, password);
+                // Build the request based on the current mode. SteamAuthRequest
+                // carries no credentials (the active save context is set by the
+                // caller before LoginAsync is invoked). DevAuthRequest carries the
+                // account/password already validated above.
+                IAuthRequest request = mode == BuildMode.Steam
+                    ? (IAuthRequest)new SteamAuthRequest()
+                    : new DevAuthRequest(Account.Value?.Trim(), Password.Value);
+
+                var result = await authBackend.AuthenticateAsync(request, ct);
 
                 if (result.IsSuccess)
                 {
                     Debug.Log($"[LoginViewModel] Login success: {result.Data.Nickname}");
-                    // Phase I: 자동 re-login 위해 credential 보관. process lifetime
-                    // 만 유지 (MemoryAuthCredentialStore). production 에서는 secure
-                    // storage 로 교체 (SESSION_TODO).
-                    credentialStore.SaveDevCredential(account, password);
+
+                    // Persist credentials only for Dev/Release modes so
+                    // SessionRecoveryManager can auto-re-login on session expiry.
+                    // Steam mode has no session-expiry concept; skipping prevents
+                    // stale dev credentials from surviving into a Steam session.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    if (mode != BuildMode.Steam)
+                    {
+                        credentialStore.SaveDevCredential(
+                            Account.Value?.Trim(), Password.Value);
+                    }
+#endif
                     LoginSucceeded?.Invoke();
 
                     await stateLoader.LoadAllAsync();
@@ -88,8 +131,6 @@ namespace FS1.ViewModels.Login
                 }
                 else
                 {
-                    IsLoading.Value = false;
-
                     if (result.ErrorData != null)
                     {
                         ErrorMessage.Value = $"Login failed: {result.ErrorData.Info.Code}";
@@ -100,8 +141,25 @@ namespace FS1.ViewModels.Login
                     }
                 }
             }
+            catch (Exception e)
+            {
+                // AuthenticateAsync or LoadAllAsync can throw (transport failure,
+                // backend exception, cancellation). Without a catch the spinner would
+                // stay up forever — IsLoading is reset in finally below, but we also
+                // surface the failure to the user and log the full exception so the
+                // cause is diagnosable. The success path's scene transition has not
+                // run when we land here, so the user remains on the login screen.
+                Debug.LogException(e);
+                ErrorMessage.Value = "Login error. Please try again.";
+            }
             finally
             {
+                // EndExternalLogin and the IsLoading reset MUST always run, even on
+                // exception, so SessionRecoveryManager doesn't stay in a half-state
+                // and the UI never gets stuck in the loading spinner. On the success
+                // path the scene has already transitioned, making this reset a
+                // harmless no-op; on failure/exception it clears the spinner.
+                IsLoading.Value = false;
                 sessionRecovery.EndExternalLogin();
             }
         }

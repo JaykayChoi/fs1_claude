@@ -94,7 +94,6 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 | `FS1/` | Unity client |
 | `go/` | Go server and tools |
 
-
 ### AI Image Generation Rules
 - Claude does **NOT generate images directly**. When new image assets are needed (tiles, sprites, UI art, etc.), **create a prompt and request the user to generate it**.
 - Provide the exact prompt text, target resolution, and output path.

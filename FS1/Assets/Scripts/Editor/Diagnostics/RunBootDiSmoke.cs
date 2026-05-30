@@ -1,0 +1,314 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System;
+using Cysharp.Threading.Tasks;
+using FS1.Core.DI;
+using FS1.Models;
+using FS1.Models.Application;
+using FS1.Network;
+using FS1.Network.Backends;
+using FS1.Network.Core;
+using FS1.Network.L2C;
+using UnityEditor;
+using UnityEngine;
+using VContainer;
+// `LocalBackend` is both a namespace (FS1.LocalBackend) and a type
+// (FS1.LocalBackend.LocalBackend); alias the type so the unqualified name
+// in the resolve call is unambiguous.
+using LocalBackendImpl = FS1.LocalBackend.LocalBackend;
+
+namespace FS1.Editor.Diagnostics
+{
+    // Phase 7 Tier B — Boot DI smoke + resolver-dispatch verification.
+    //
+    // Unlike the Tier A runners (RunLocalAuthBackendTests etc.) which `new` every
+    // dependency in isolation, this runner validates the LIVE container assembled by
+    // ProjectLifetimeScope. The container only exists in Play Mode, so this runner is
+    // invoked while playing (from the LoginScene). It locates the persistent
+    // ProjectLifetimeScope via FindObjectOfType and reads its .Container.
+    //
+    // This exercises the LOCALBACKEND-ON dev configuration only:
+    //   - #elif FS1_INCLUDE_LOCALBACKEND branch of ProjectLifetimeScope is active,
+    //     so AuthBackendResolver / PostLoginLoaderResolver are the registered impls
+    //     of IAuthBackend / IPostLoginGameStateLoader and dispatch by BuildMode.
+    //   - The OFF (Mobile/network) configuration and the FS1_STEAM_RELEASE
+    //     configuration are compile-time #if concerns in ProjectLifetimeScope; they
+    //     register a single fixed backend with no resolver and cannot be exercised
+    //     from the same compiled build, so they are out of scope here by construction.
+    //
+    // Coverage:
+    //   1. DI resolution — every backend/loader/context/build-mode dependency
+    //      resolves non-null and throws nothing.
+    //   2. AuthBackendResolver dispatch (both directions), proven side-effect-free
+    //      via request-type mismatch: each concrete backend throws ArgumentException
+    //      for the request type it does not handle, BEFORE any state mutation:
+    //        - Steam mode → LocalAuthBackend (message contains "LocalAuthBackend").
+    //        - Dev mode   → NetworkAuthBackend (message contains "NetworkAuthBackend").
+    //   3. PostLoginLoaderResolver dispatch (Steam→Local only — the safe direction):
+    //      LoadAllAsync routes to LocalPostLoginGameStateLoader, which publishes typed
+    //      empty events on the container's NetworkEventBus. We subscribe to one of them
+    //      (ItemStatus) and assert it fired. The Network path is deliberately NOT
+    //      invoked: it would attempt an HTTP call with no server running.
+    //
+    // Results are stashed in PlayerPrefs (dismoke_passed / dismoke_failed) AND logged
+    // as "=== X passed, Y failed ===" so a follow-up exec/console poll can read them.
+    //
+    // 실행: 유니티 메뉴 "FS1/Test/Run Boot DI Smoke" 또는 (Play Mode 중)
+    //   unity-cli exec "FS1.Editor.Diagnostics.RunBootDiSmoke.RunAllTests();"
+    public static class RunBootDiSmoke
+    {
+        private const string PassedKey = "dismoke_passed";
+        private const string FailedKey = "dismoke_failed";
+
+        [MenuItem("FS1/Test/Run Boot DI Smoke")]
+        public static void RunAllTests()
+        {
+            RunAllTestsAsync().Forget();
+        }
+
+        private static async UniTaskVoid RunAllTestsAsync()
+        {
+            Debug.Log("=== Boot DI Smoke 테스트 시작 ===");
+
+            // Clear any prior result so a poll-based driver can never read a stale
+            // value from a previous run before this async pass writes the new one.
+            PlayerPrefs.DeleteKey(PassedKey);
+            PlayerPrefs.DeleteKey(FailedKey);
+            PlayerPrefs.Save();
+
+            int passed = 0;
+            int failed = 0;
+
+            // The live container only exists in Play Mode. If the scope is missing
+            // (Edit Mode, scene not yet loaded), record a failed result and return so
+            // the poll driver always reads a definite value rather than hitting an NRE.
+            ProjectLifetimeScope scope =
+                UnityEngine.Object.FindObjectOfType<ProjectLifetimeScope>();
+            if (scope == null || scope.Container == null)
+            {
+                failed++;
+                Debug.LogError(
+                    "✗ ProjectLifetimeScope not found / container null — "
+                    + "run this in Play Mode from a scene where the boot container is live.");
+                WriteResult(passed, failed);
+                return;
+            }
+
+            IObjectResolver container = scope.Container;
+
+            // --- Assertion 1: DI resolution ---
+            RunResolve<IAuthBackend>("DI: IAuthBackend resolves", container, ref passed, ref failed);
+            RunResolve<IPostLoginGameStateLoader>(
+                "DI: IPostLoginGameStateLoader resolves", container, ref passed, ref failed);
+            RunResolve<ISaveBackend>("DI: ISaveBackend resolves", container, ref passed, ref failed);
+            RunResolve<LocalBackendImpl>(
+                "DI: LocalBackend resolves", container, ref passed, ref failed);
+            RunResolve<IReadOnlyActiveSaveContext>(
+                "DI: IReadOnlyActiveSaveContext resolves", container, ref passed, ref failed);
+            RunResolve<IReadOnlyBuildModeState>(
+                "DI: IReadOnlyBuildModeState resolves", container, ref passed, ref failed);
+            RunResolve<IBuildModeService>(
+                "DI: IBuildModeService resolves", container, ref passed, ref failed);
+
+            // Capture the active BuildMode so assertions 2 & 3 can restore it — they
+            // mutate it via IBuildModeService.Apply, and the LoginScene must be left
+            // in its original mode for any subsequent flow (e.g. SMOKE-3).
+            BuildMode originalMode = ResolveBuildModeState(container).Current;
+
+            try
+            {
+                // --- Assertion 2: AuthBackendResolver dispatch (both directions) ---
+                await Run(
+                    "AuthResolver dispatch: Steam → LocalAuthBackend (ArgumentException)",
+                    () => AssertSteamAuthRoutesToLocal(container),
+                    v => passed += v, e => failed += e);
+
+                await Run(
+                    "AuthResolver dispatch: Dev → NetworkAuthBackend (ArgumentException)",
+                    () => AssertDevAuthRoutesToNetwork(container),
+                    v => passed += v, e => failed += e);
+
+                // --- Assertion 3: PostLoginLoaderResolver dispatch (Steam → Local) ---
+                await Run(
+                    "PostLoginLoaderResolver dispatch: Steam → Local (publishes ItemStatus)",
+                    () => AssertSteamLoaderRoutesToLocal(container),
+                    v => passed += v, e => failed += e);
+            }
+            finally
+            {
+                // Restore whatever the build mode was before this runner ran.
+                ResolveBuildModeService(container).Apply(originalMode);
+            }
+
+            WriteResult(passed, failed);
+        }
+
+        // --- Assertion 2 bodies ---
+
+        // Steam mode must route AuthenticateAsync to LocalAuthBackend. We feed it a
+        // DevAuthRequest — the request type LocalAuthBackend does NOT handle — so it
+        // throws ArgumentException("LocalAuthBackend ...") BEFORE any state mutation.
+        // LocalAuthBackend.AuthenticateAsync is `async` (it awaits the steam provider
+        // first), so the throw is wrapped in the returned UniTask and surfaces on
+        // await; the call itself does not throw synchronously.
+        private static async UniTask AssertSteamAuthRoutesToLocal(IObjectResolver container)
+        {
+            ResolveBuildModeService(container).Apply(BuildMode.Steam);
+            IAuthBackend auth = container.Resolve<IAuthBackend>();
+
+            try
+            {
+                // Call + await inside the same try: LocalAuthBackend surfaces the
+                // ArgumentException on await (async method).
+                await auth.AuthenticateAsync(new DevAuthRequest("x", "y"), default);
+            }
+            catch (ArgumentException e)
+            {
+                if (!e.Message.Contains("LocalAuthBackend"))
+                {
+                    throw new Exception(
+                        $"ArgumentException did not mention LocalAuthBackend — message: '{e.Message}'");
+                }
+                return;
+            }
+
+            throw new Exception(
+                "Steam-mode auth dispatch did not throw — expected LocalAuthBackend "
+                + "to reject the DevAuthRequest (so dispatch routed to the wrong backend).");
+        }
+
+        // Dev mode must route AuthenticateAsync to NetworkAuthBackend. We feed it a
+        // SteamAuthRequest — the request type NetworkAuthBackend does NOT handle — so
+        // it throws ArgumentException("NetworkAuthBackend ..."). NetworkAuthBackend
+        // .AuthenticateAsync throws SYNCHRONOUSLY (its guard runs before returning a
+        // UniTask), so the throw escapes the call expression itself. Both the call and
+        // the await therefore live inside the same try; never hoist the call out.
+        private static async UniTask AssertDevAuthRoutesToNetwork(IObjectResolver container)
+        {
+            ResolveBuildModeService(container).Apply(BuildMode.Dev);
+            IAuthBackend auth = container.Resolve<IAuthBackend>();
+
+            try
+            {
+                await auth.AuthenticateAsync(new SteamAuthRequest(), default);
+            }
+            catch (ArgumentException e)
+            {
+                if (!e.Message.Contains("NetworkAuthBackend"))
+                {
+                    throw new Exception(
+                        $"ArgumentException did not mention NetworkAuthBackend — message: '{e.Message}'");
+                }
+                return;
+            }
+
+            throw new Exception(
+                "Dev-mode auth dispatch did not throw — expected NetworkAuthBackend "
+                + "to reject the SteamAuthRequest (so dispatch routed to the wrong backend).");
+        }
+
+        // --- Assertion 3 body ---
+
+        // Steam mode must route LoadAllAsync to LocalPostLoginGameStateLoader, which
+        // publishes typed empty events (ItemStatus/FacilityStatus/...) on the
+        // container's NetworkEventBus. We subscribe to ItemStatus on the SAME bus
+        // instance the loader was constructed with (resolved from the container — a
+        // freshly `new`-ed bus would never see the publish) and assert it fires.
+        //
+        // The Network direction is intentionally not exercised here: it would issue an
+        // HTTP request with no lobby server running. Only the safe Local direction is
+        // verified.
+        //
+        // Side effect note: the empty events also reach the live, already-subscribed
+        // stores and reset them to empty. Harmless at the LoginScene (no game state
+        // exists pre-login), which is why this runner is run before login.
+        private static async UniTask AssertSteamLoaderRoutesToLocal(IObjectResolver container)
+        {
+            ResolveBuildModeService(container).Apply(BuildMode.Steam);
+
+            IPostLoginGameStateLoader loader = container.Resolve<IPostLoginGameStateLoader>();
+            NetworkEventBus bus = container.Resolve<NetworkEventBus>();
+
+            bool fired = false;
+            Action<ItemStatus> handler = _ => fired = true;
+            bus.Subscribe(handler);
+            try
+            {
+                // LoadAllAsync publishes synchronously then returns CompletedTask, so
+                // `fired` is already true by the time the await returns.
+                await loader.LoadAllAsync();
+
+                if (!fired)
+                {
+                    throw new Exception(
+                        "ItemStatus was not published — Steam-mode LoadAllAsync did not "
+                        + "route to LocalPostLoginGameStateLoader.");
+                }
+            }
+            finally
+            {
+                bus.Unsubscribe(handler);
+            }
+        }
+
+        // --- Helpers ---
+
+        // Resolve helper for assertion 1: counts a pass when the type resolves to a
+        // non-null instance without throwing, a fail otherwise.
+        private static void RunResolve<T>(
+            string name, IObjectResolver container, ref int passed, ref int failed)
+            where T : class
+        {
+            try
+            {
+                T instance = container.Resolve<T>();
+                if (instance == null)
+                {
+                    throw new Exception($"Resolve<{typeof(T).Name}> returned null");
+                }
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        private static async UniTask Run(
+            string name, Func<UniTask> body, Action<int> onPass, Action<int> onFail)
+        {
+            try
+            {
+                await body();
+                onPass(1);
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                onFail(1);
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        private static IReadOnlyBuildModeState ResolveBuildModeState(IObjectResolver container)
+        {
+            return container.Resolve<IReadOnlyBuildModeState>();
+        }
+
+        private static IBuildModeService ResolveBuildModeService(IObjectResolver container)
+        {
+            return container.Resolve<IBuildModeService>();
+        }
+
+        private static void WriteResult(int passed, int failed)
+        {
+            string summary = $"=== {passed} passed, {failed} failed ===";
+            Debug.Log(summary);
+            PlayerPrefs.SetInt(PassedKey, passed);
+            PlayerPrefs.SetInt(FailedKey, failed);
+            PlayerPrefs.Save();
+        }
+    }
+}
+#endif

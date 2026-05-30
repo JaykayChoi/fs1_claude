@@ -101,6 +101,22 @@ Popup prefabs are registered as **assets** on `ProjectLifetimeScope` via `Regist
 
 USS: `.popup__backdrop` MUST use `position: absolute; left/right/top/bottom: 0;`.
 
+### Shared confirm dialog (`ConfirmPopupView`)
+
+`ConfirmPopupView` (`Views/Login/ConfirmPopupView.cs`, UXML/USS `UI/Login/confirm-popup.{uxml,uss}`, prefab `Prefabs/UI/ConfirmDeleteSavePopupView.prefab`) is the shared two-button confirmation dialog. Reuse it for any "are you sure?" prompt rather than authoring a bespoke confirm popup.
+
+```csharp
+bool confirmed = await confirmPopup.OpenAsync(
+    "Delete Save",
+    "Delete this save? This cannot be undone.",
+    confirmText: "Delete",   // defaults to "Confirm"
+    cancelText: "Cancel");   // defaults to "Cancel"
+```
+
+- Returns `UniTask<bool>` — `true` on confirm, `false` on cancel or backdrop dismiss.
+- Title / message / button labels are passed per-open as plain strings, so a single cached instance serves every prompt (labels are not `LocalizedString`-bound — this surface is pre-localization).
+- It is a `PopupViewBase`; obtain the instance through the popup pattern (a factory instantiates it via `IObjectResolver.Instantiate`, marks it `DontDestroyOnLoad`, and hands it to the consumer). See `SaveListPopupFactory` for the reference wiring.
+
 ## Shared Styles (`common.uss`)
 
 `UI/Common/common.uss` is the single source of truth for design tokens and shared utility classes. Every UXML imports it, so all tokens and classes cascade to all UIDocuments.

@@ -43,6 +43,37 @@ namespace FS1.Core.Popup
             CmsLocalization.LocaleChanged -= OnLocaleChangedInternal;
         }
 
+        /// <summary>
+        /// Hides a freshly-instantiated popup that has not been opened yet.
+        /// A popup prefab's UXML root defaults to <c>DisplayStyle.Flex</c>, so a
+        /// popup that is instantiated (e.g. eagerly cached by a factory) but never
+        /// opened would render its empty panel on top of the screen and appear
+        /// when another popup above it closes. Call this once right after
+        /// <c>IObjectResolver.Instantiate</c> so the instance starts hidden until
+        /// its first <see cref="OpenPopup"/>.
+        /// </summary>
+        /// <remarks>
+        /// Safe to call before any <see cref="OpenPopup"/>: it locates the same
+        /// lazy <c>root</c>/<c>backdrop</c>/<c>panel</c> fields used by
+        /// <see cref="OpenPopup"/> (whose <c>if (backdrop == null)</c> guard then
+        /// no-ops on the already-located fields) but does NOT register backdrop
+        /// callbacks, touch <c>PopupManager</c>, or set <c>isOpen</c>. The caller
+        /// invokes this synchronously after <c>Instantiate</c> returns, at which
+        /// point <c>UIDocument.rootVisualElement</c> is guaranteed available
+        /// (the same point at which <see cref="OpenPopup"/> already locates it).
+        /// </remarks>
+        public void HideUntilOpened()
+        {
+            if (backdrop == null)
+            {
+                root = UIDocument.rootVisualElement;
+                backdrop = root.ElementAt(0);
+                panel = backdrop.ElementAt(0);
+            }
+
+            root.style.display = DisplayStyle.None;
+        }
+
         public void OpenPopup()
         {
             if (popupManager == null)

@@ -63,6 +63,16 @@ echo 'Debug.Log("check"); return null;' | unity-cli exec
 
 Do not use `exec` for permanent project logic — edit source files normally.
 
+### exec & Connection Quirks
+
+These apply to the `unity-cli` build used in this project:
+
+- **Pass `--ignore-version-mismatch` on every command** (`status`, `exec`, `refresh`, `console`, `reserialize`), not only `status` — the connector can report its version as `unknown` and otherwise refuse to run.
+- **Fully-qualify type names inside `exec` snippets.** The `--usings` flag is unreliable (it can fail with "namespaces cannot directly contain members"). Write `UnityEngine.Object.FindObjectOfType<FS1.Views.Login.LoginView>()`, `System.IO.Path.Combine(...)`, etc.
+- **`exec` snippet bodies are not `async`** — no top-level `await`. Fire async work with `Cysharp.Threading.Tasks.UniTaskExtensions.Forget(theTask)` and read the outcome from a follow-up `exec`/`console` call (poll the active scene name, or stash a result in `PlayerPrefs` / a static field and read it back).
+- **Resolve from a VContainer container** without usings via the extension's full form: `VContainer.IObjectResolverExtensions.Resolve<T>(scope.Container)` (`scope.Container.Resolve<T>()` won't bind without the `using`).
+- **`editor play --wait` may return "connection closed before response"** as the editor enters Play Mode (the domain reload drops the connector). This is benign — confirm the editor is playing with a follow-up `status`/`exec`.
+
 ## Reserialize Unity YAML Assets
 
 If `.prefab` / `.unity` / `.asset` / `.mat` are edited as text:
@@ -85,4 +95,5 @@ unity-cli my_custom_tool --params '{"k":"v"}' # Run with params
 
 - Always check `unity-cli status` before relying on Unity commands.
 - After code changes: refresh + console error check is mandatory before reporting completion.
+- **Exit Play Mode before editing scripts or running `editor refresh --compile`** (run `unity-cli editor stop` first). Recompiling while in Play Mode can wedge Unity's domain reload / Localization / Addressables init so it never completes (boot hangs), forcing an editor restart.
 - Unity Editor tasks (Inspector wiring, scene edits, component setup, GUID changes) are handled directly via `unity-cli` — never ask the user to do them manually.

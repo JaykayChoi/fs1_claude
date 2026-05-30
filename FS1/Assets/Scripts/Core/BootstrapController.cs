@@ -8,6 +8,9 @@ using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using VContainer;
+#if FS1_INCLUDE_LOCALBACKEND && !UNITY_ANDROID && !UNITY_IOS
+using Steamworks;
+#endif
 
 namespace FS1.Core
 {
@@ -26,6 +29,20 @@ namespace FS1.Core
         private async UniTaskVoid Start()
         {
             Debug.Log("[Bootstrap] Initializing...");
+
+#if FS1_INCLUDE_LOCALBACKEND && !UNITY_ANDROID && !UNITY_IOS
+            // Steamworks init — attempted before CMS / network so the Steam client
+            // is ready by the time LoginView calls ISteamIdProvider.GetSteamIdAsync.
+            // Init failure is non-fatal: SteamIdProvider falls back to a mock ID
+            // derived from SystemInfo.deviceUniqueIdentifier, so the login flow
+            // continues even when Steam is not running (Editor / CI / dev machines
+            // without a Steam client installed).
+            bool steamOk = SteamAPI.Init();
+            if (!steamOk)
+            {
+                Debug.LogWarning("[Bootstrap] SteamAPI.Init failed; SteamIdProvider will use mock.");
+            }
+#endif
 
             await InitializeCmsAsync();
             await InitializeNetworkAsync();

@@ -1,0 +1,330 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using FS1.LocalBackend;
+using FS1.Network.Backends;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
+using UnityEditor;
+using UnityEngine;
+// `LocalBackend` is both a namespace (FS1.LocalBackend) and a type
+// (FS1.LocalBackend.LocalBackend); inside this file the unqualified name binds to
+// the namespace, so alias the type to use it unambiguously.
+using LocalBackendImpl = FS1.LocalBackend.LocalBackend;
+
+namespace FS1.Editor.Diagnostics
+{
+    // Phase 7 Tier A — LocalAuthBackend (IAuthBackend) contract verification.
+    //
+    // Subject under test: FS1.LocalBackend.LocalAuthBackend, the offline Steam
+    // auth backend that synthesizes a Login locally from the active save context
+    // instead of contacting a lobby server. A fake ISteamIdProvider returns the
+    // dedicated TEST SteamID; a real LocalBackend + LocalSaveBackend create a save
+    // first so an active context (and a character row) exist before auth.
+    //
+    // Coverage:
+    //   - SteamAuthRequest success: IsSuccess, SessionId == "local:{activeSaveId}",
+    //     SessionTimeoutSec == int.MaxValue, AccountId/UserId derived from
+    //     ActiveOwnerId, Nickname == save's character_name or "Player".
+    //   - The synthesized Login is published on NetworkEventBus (a subscriber set
+    //     up before the call must fire with the same SessionId).
+    //   - NetworkSession is NOT made valid by Steam auth. LocalAuthBackend takes no
+    //     NetworkSession dependency at all, so there is no session for the test to
+    //     inspect; the structural guarantee (the backend never touches a session)
+    //     is what the no-server design promises (see IAuthBackend XML doc /
+    //     STEAMWORKS.md), and is asserted indirectly: the publish + return path
+    //     completes without any NetworkSession in the graph.
+    //   - DevAuthRequest → ArgumentException (wrong branch).
+    //   - Cleared active context → IsSuccess == false (EErrorCode.InvalidState).
+    //
+    // 실행: 유니티 메뉴 "FS1/Test/Run LocalAuthBackend Tests" 또는
+    //   unity-cli exec "FS1.Editor.Diagnostics.RunLocalAuthBackendTests.RunAllTests();"
+    public static class RunLocalAuthBackendTests
+    {
+        private const ulong TestSteamId = 1234567890123456UL;
+        private const string ResultKey = "FS1.Test.RunLocalAuthBackendTests.Result";
+
+        [MenuItem("FS1/Test/Run LocalAuthBackend Tests")]
+        public static void RunAllTests()
+        {
+            RunAllTestsAsync().Forget();
+        }
+
+        private static async UniTaskVoid RunAllTestsAsync()
+        {
+            Debug.Log("=== LocalAuthBackend 테스트 시작 ===");
+            int passed = 0;
+            int failed = 0;
+
+            // Clear any prior result so a poll-based driver can never read a stale
+            // value from a previous run before this async pass writes the new one.
+            PlayerPrefs.DeleteKey(ResultKey);
+
+            CleanupTestDbFiles();
+
+            await Run("SteamAuth 성공: SessionId/Timeout/AccountId/Nickname 동기화",
+                TestSteamAuthSuccessFields, v => passed += v, e => failed += e);
+
+            await Run("SteamAuth 성공: Login 이 NetworkEventBus 로 publish 됨",
+                TestSteamAuthPublishesLogin, v => passed += v, e => failed += e);
+
+            await Run("DevAuthRequest → ArgumentException",
+                TestDevRequestThrows, v => passed += v, e => failed += e);
+
+            await Run("active context 없음 → IsSuccess=false (InvalidState)",
+                TestNoActiveContextFails, v => passed += v, e => failed += e);
+
+            CleanupTestDbFiles();
+
+            string summary = $"=== LocalAuthBackend 테스트 완료: {passed} passed, {failed} failed ===";
+            Debug.Log(summary);
+            PlayerPrefs.SetString(ResultKey, $"{passed} passed, {failed} failed");
+            PlayerPrefs.Save();
+        }
+
+        private static async UniTask Run(string name, Func<UniTask> body,
+            Action<int> onPass, Action<int> onFail)
+        {
+            try
+            {
+                await body();
+                onPass(1);
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                onFail(1);
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // --- Test bodies ---
+
+        private static async UniTask TestSteamAuthSuccessFields()
+        {
+            CleanupTestDbFiles();
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(backend, clock);
+            var eventBus = new NetworkEventBus();
+            var steamProvider = new FakeSteamIdProvider(TestSteamId);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
+
+            // A save must exist so an active context (+ owner id) is set before auth.
+            clock.UpdateFromServerSec(1_700_000_000L);
+            NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!created.IsSuccess)
+            {
+                throw new Exception($"precondition create failed: {created.Error}");
+            }
+
+            uint expectedOwner = backend.ActiveOwnerId.Value;
+            SaveId expectedSaveId = backend.ActiveSaveId.Value;
+
+            NetworkResponse<Login> response =
+                await authBackend.AuthenticateAsync(new SteamAuthRequest(), CancellationToken.None);
+
+            if (!response.IsSuccess)
+            {
+                throw new Exception($"SteamAuth IsSuccess=false (ErrorData={response.ErrorData?.Info?.Code})");
+            }
+
+            Login login = response.Data;
+            if (login == null)
+            {
+                throw new Exception("SteamAuth returned null Login data");
+            }
+
+            string expectedSessionId = $"local:{expectedSaveId}";
+            if (login.SessionId != expectedSessionId)
+            {
+                throw new Exception($"SessionId='{login.SessionId}', want '{expectedSessionId}'");
+            }
+            if (login.SessionTimeoutSec != int.MaxValue)
+            {
+                throw new Exception($"SessionTimeoutSec={login.SessionTimeoutSec}, want int.MaxValue");
+            }
+            if (login.AccountId.Value != expectedOwner)
+            {
+                throw new Exception($"AccountId={login.AccountId.Value}, want {expectedOwner} (from ActiveOwnerId)");
+            }
+            if (login.UserId.Value != expectedOwner)
+            {
+                throw new Exception($"UserId={login.UserId.Value}, want {expectedOwner} (from ActiveOwnerId)");
+            }
+            // A freshly created save has character_name == NULL, so the backend
+            // falls back to "Player".
+            if (login.Nickname != "Player")
+            {
+                throw new Exception($"Nickname='{login.Nickname}', want 'Player' (null character_name fallback)");
+            }
+        }
+
+        private static async UniTask TestSteamAuthPublishesLogin()
+        {
+            CleanupTestDbFiles();
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(backend, clock);
+            var eventBus = new NetworkEventBus();
+            var steamProvider = new FakeSteamIdProvider(TestSteamId);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
+
+            clock.UpdateFromServerSec(1_700_000_000L);
+            await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            SaveId activeSaveId = backend.ActiveSaveId.Value;
+
+            // Subscribe BEFORE auth so the publish during AuthenticateAsync fires us.
+            Login published = null;
+            Action<Login> handler = login => published = login;
+            eventBus.Subscribe(handler);
+            try
+            {
+                NetworkResponse<Login> response =
+                    await authBackend.AuthenticateAsync(new SteamAuthRequest(), CancellationToken.None);
+
+                if (!response.IsSuccess)
+                {
+                    throw new Exception("auth failed; cannot verify publish");
+                }
+                if (published == null)
+                {
+                    throw new Exception("NetworkEventBus subscriber did not receive a Login (publish missing)");
+                }
+                string expectedSessionId = $"local:{activeSaveId}";
+                if (published.SessionId != expectedSessionId)
+                {
+                    throw new Exception(
+                        $"published Login.SessionId='{published.SessionId}', want '{expectedSessionId}'");
+                }
+                // Same instance the response returned — the publish carries the
+                // synthesized Login, not a copy.
+                if (!ReferenceEquals(published, response.Data))
+                {
+                    throw new Exception("published Login is not the same instance returned in the response");
+                }
+            }
+            finally
+            {
+                eventBus.Unsubscribe(handler);
+            }
+        }
+
+        private static async UniTask TestDevRequestThrows()
+        {
+            CleanupTestDbFiles();
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(backend, clock);
+            var eventBus = new NetworkEventBus();
+            var steamProvider = new FakeSteamIdProvider(TestSteamId);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
+
+            bool threw = false;
+            try
+            {
+                await authBackend.AuthenticateAsync(
+                    new DevAuthRequest("alice", "pw1234"), CancellationToken.None);
+            }
+            catch (ArgumentException)
+            {
+                threw = true;
+            }
+
+            if (!threw)
+            {
+                throw new Exception("DevAuthRequest did not throw ArgumentException on LocalAuthBackend");
+            }
+        }
+
+        private static async UniTask TestNoActiveContextFails()
+        {
+            CleanupTestDbFiles();
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(backend, clock);
+            var eventBus = new NetworkEventBus();
+            var steamProvider = new FakeSteamIdProvider(TestSteamId);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
+
+            // Create a save (sets context), then clear it so auth sees no context.
+            clock.UpdateFromServerSec(1_700_000_000L);
+            await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            backend.ClearActiveContext();
+            if (backend.HasActiveContext)
+            {
+                throw new Exception("precondition: context not cleared");
+            }
+
+            NetworkResponse<Login> response =
+                await authBackend.AuthenticateAsync(new SteamAuthRequest(), CancellationToken.None);
+
+            if (response.IsSuccess)
+            {
+                throw new Exception("SteamAuth without active context unexpectedly succeeded");
+            }
+            // The backend returns a typed InvalidState error in this path.
+            EErrorCode code = response.ErrorData?.Info?.Code ?? EErrorCode.NoError;
+            if (code != EErrorCode.InvalidState)
+            {
+                throw new Exception($"ErrorData code={code}, want InvalidState");
+            }
+        }
+
+        // --- Fakes & helpers ---
+
+        // Minimal ISteamIdProvider that returns a fixed TEST SteamID so the auth
+        // path runs with a deterministic, non-real account. Never returns 0.
+        private sealed class FakeSteamIdProvider : ISteamIdProvider
+        {
+            private readonly ulong steamId;
+
+            public FakeSteamIdProvider(ulong steamId)
+            {
+                this.steamId = steamId;
+            }
+
+            public UniTask<ulong> GetSteamIdAsync(CancellationToken ct)
+            {
+                return UniTask.FromResult(steamId);
+            }
+        }
+
+        private static string TestDbPath()
+        {
+            return System.IO.Path.Combine(
+                Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
+        }
+
+        // Resets the sqlite pool and deletes the TEST DB + its .bak / -wal / -shm
+        // sidecars so each run is isolated and leaves nothing behind. Only ever
+        // touches the TEST id's files.
+        private static void CleanupTestDbFiles()
+        {
+            SQLite.SQLiteAsyncConnection.ResetPool();
+            string db = TestDbPath();
+            string[] paths =
+            {
+                db,
+                db + ".bak",
+                db + "-wal",
+                db + "-shm",
+            };
+            foreach (string p in paths)
+            {
+                if (System.IO.File.Exists(p))
+                {
+                    System.IO.File.Delete(p);
+                }
+            }
+        }
+    }
+}
+#endif

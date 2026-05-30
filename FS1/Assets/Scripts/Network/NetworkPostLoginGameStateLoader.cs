@@ -9,11 +9,15 @@ namespace FS1.Network
     //
     // 추가 status (e.g. 향후 Skill/Quest) 가 생기면 본 클래스에 한 줄씩 추가하면
     // LoginViewModel 과 SessionRecoveryManager 둘 다 자동으로 새 fetch 를 받는다.
-    public sealed class PostLoginGameStateLoader : IPostLoginGameStateLoader
+    //
+    // Renamed from PostLoginGameStateLoader as part of the NetworkBackend retrofit
+    // (Phase 2): the "Network" prefix disambiguates it from the forthcoming
+    // LocalPostLoginGameStateLoader that serves the Steam-mode path.
+    public sealed class NetworkPostLoginGameStateLoader : IPostLoginGameStateLoader
     {
         private readonly ILobbyClient lobby;
 
-        public PostLoginGameStateLoader(ILobbyClient lobby)
+        public NetworkPostLoginGameStateLoader(ILobbyClient lobby)
         {
             this.lobby = lobby;
         }

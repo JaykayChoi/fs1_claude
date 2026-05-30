@@ -4,7 +4,10 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Navigation;
+using FS1.Models;
+using FS1.Models.Application;
 using FS1.Network;
+using FS1.Network.Backends;
 using FS1.Network.Clients;
 using FS1.Network.Core;
 using FS1.Network.E2C;
@@ -359,13 +362,21 @@ namespace FS1.Editor.Diagnostics
 
             using (var mgr = fakes.NewManager())
             {
+                // LoginViewModel no longer injects ILobbyClient directly — it uses
+                // IAuthBackend. The fake backend delegates to fakes.Lobby so that
+                // DevLoginCalls and DevLoginImpl tracking stays intact.
+                IAuthBackend fakeBackend = new FakeAuthBackend(fakes.Lobby);
+                // BuildModeService wraps a fresh BuildModeState; mode is set by
+                // LoginAsync(BuildMode.Dev) so the write path is exercised.
+                IBuildModeService fakeBuildModeService =
+                    new BuildModeService(new BuildModeState());
                 var loginVm = new LoginViewModel(
-                    fakes.Lobby, fakes.GameScene, fakes.CredentialStore,
-                    fakes.StateLoader, mgr);
+                    fakeBackend, fakes.GameScene, fakes.CredentialStore,
+                    fakes.StateLoader, mgr, fakeBuildModeService);
                 loginVm.Account.Value = "alice";
                 loginVm.Password.Value = "pw1234";
 
-                var loginTask = loginVm.LoginAsync();
+                var loginTask = loginVm.LoginAsync(BuildMode.Dev);
                 // ReqDevLogin await 까지 진행되도록 한 frame yield.
                 await UniTask.Yield();
 
@@ -501,9 +512,31 @@ namespace FS1.Editor.Diagnostics
             {
                 var policy = delayPolicy
                     ?? new RandomSessionRecoveryDelayPolicy(new SessionRecoveryOptions(0));
+                // BuildModeState defaults to BuildMode.Dev so the new Steam guard is
+                // inert and all existing recovery tests remain green.
                 return new SessionRecoveryManager(
                     Lobby, NetworkConfig, GatewayConfig, GameScene, CredentialStore,
-                    StateLoader, StatusClient, policy);
+                    StateLoader, StatusClient, policy, new BuildModeState());
+            }
+        }
+
+        // Thin IAuthBackend wrapper that delegates to FakeLobbyClient so that
+        // DevLoginCalls / DevLoginImpl tracking stays intact for the one test that
+        // creates a LoginViewModel (the external-login guard test).
+        private sealed class FakeAuthBackend : IAuthBackend
+        {
+            private readonly FakeLobbyClient lobby;
+
+            public FakeAuthBackend(FakeLobbyClient lobby)
+            {
+                this.lobby = lobby;
+            }
+
+            public UniTask<NetworkResponse<Login>> AuthenticateAsync(
+                IAuthRequest request, CancellationToken ct)
+            {
+                var dev = (DevAuthRequest)request;
+                return lobby.ReqDevLogin(dev.Account, dev.Password);
             }
         }
 

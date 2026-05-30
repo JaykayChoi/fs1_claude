@@ -1,0 +1,29 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="confirm-popup.uss" />
+
+    <!-- Backdrop is the first child of root — PopupViewBase contract.
+         Click-to-close wired automatically by PopupViewBase. -->
+    <ui:VisualElement name="confirm-popup__backdrop"
+                      class="popup__backdrop confirm-popup__backdrop">
+        <!-- Panel is the first child of backdrop — PopupViewBase contract.
+             StopPropagation wired automatically by PopupViewBase. -->
+        <ui:VisualElement name="confirm-popup__panel"
+                          class="confirm-popup__panel">
+
+            <ui:Label name="confirm-popup__title"
+                      class="confirm-popup__title" />
+
+            <ui:Label name="confirm-popup__body"
+                      class="confirm-popup__body" />
+
+            <ui:VisualElement class="confirm-popup__footer">
+                <ui:Button name="confirm-popup__cancel"
+                           class="confirm-popup__btn confirm-popup__btn--cancel" />
+                <ui:Button name="confirm-popup__confirm"
+                           class="confirm-popup__btn confirm-popup__btn--danger" />
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
