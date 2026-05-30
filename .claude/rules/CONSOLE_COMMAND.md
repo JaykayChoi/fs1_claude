@@ -19,7 +19,7 @@ FS1/Assets/Scripts/Game/DebugTools/
 └── Console/
     ├── SceneScope.cs                   # [Flags] enum
     ├── IConsoleCommand.cs              # Name, Aliases, Usage, Description, Scope, ExecuteAsync
-    ├── ConsoleCommandContext.cs        # per-execute value object (Log, LobbyClient, CurrentScope, Registry)
+    ├── ConsoleCommandContext.cs        # per-execute value object (Log, CurrentScope, Registry)
     ├── IConsoleCommandRegistry.cs      # AvailableIn / TryExecuteAsync
     ├── ConsoleCommandRegistry.cs       # dictionary index + scope-gated dispatch
     ├── IConsoleSceneObserver.cs        # OnActiveSceneChanged(from, to) - string-only payload (test-friendly)

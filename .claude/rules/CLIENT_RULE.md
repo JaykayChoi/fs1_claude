@@ -13,6 +13,7 @@ paths:
 * **DI**: VContainer (BootstrapScene + DontDestroyOnLoad pattern)
 * **UI**: UI Toolkit (UXML/USS) + UGUI (world-space only)
 * **Server**: HTTP/REST through `ILobbyClient` (DI'd, extends `NetworkClientBase`). `HttpTransport` for low-level requests (`UnityWebRequest` + Newtonsoft.Json)
+* **Backend ports (ports-always)**: gameplay talks to the server through domain `IXBackend` ports (`FS1.Backend`), bound at the composition root to thin `RemoteXBackend` adapters online or `LocalXBackend` (offline SQLite) in the Steam build — never `ILobbyClient` directly (§3; `LOCALBACKEND.md`)
 * **Async**: UniTask (`Cysharp.Threading.Tasks.UniTask`) — `Task` not used in new code
 * **Static data**: CMS pipeline (Excel → generated `FS1.Cms.*`)
 * **Reactive primitive**: in-house lightweight `ReactiveProperty<T>` (`FS1.Core.Base`). Not a real Rx. Migrate to R3 only when stream operators or composition become necessary.
@@ -36,7 +37,9 @@ Assets/Scripts/
 ├── UI/               # UXML + USS (per-feature; shared in Common/)
 ├── Game/             # Gameplay systems (World/{Homestead,Coords}, Ocean, Player, Camera, Debug)
 ├── Cms/              # Generated tables + hand-written CmsProvider/CmsEx
-├── Network/          # ILobbyClient, NetworkClientBase, HttpTransport, NetworkEventBus, protocol DTOs
+├── Network/          # Transport: ILobbyClient, NetworkClientBase, HttpTransport, NetworkEventBus, protocol DTOs
+├── Backend/          # Domain backend ports (IXBackend) + Remote*/Local* adapters, Dev resolvers, DTOs — ports-always (§3)
+├── Steam/            # Steamworks SDK glue (SteamRuntime, ISteamIdProvider, callbacks); Steam/offline build
 └── Editor/           # Editor tools, importers, Diagnostics
 ```
 
@@ -83,7 +86,7 @@ Application State → Scene Binder → Scene Object
 | Layer | Owns | Allowed | Forbidden |
 |-------|------|---------|-----------|
 | **View** (MonoBehaviour + UIDocument) | UI Toolkit elements, event bindings | Query elements, subscribe to ViewModel `ReactiveProperty`, call ViewModel methods | Business logic, `Container.Resolve`, `FindAnyObjectByType<LifetimeScope>`, direct gameplay object access |
-| **ViewModel** (pure C#) | UI presentation state | Constructor-inject Stores, read-only Application State, Application Services. Expose `ReactiveProperty<T>` for View-owned presentation state, or `IReadOnlyReactiveProperty<T>` when delegating. Call Application Services. | Holding `MonoBehaviour` references, UI Toolkit types, manipulating gameplay objects, owning global UI-mode state that affects gameplay |
+| **ViewModel** (pure C#) | UI presentation state | Constructor-inject Stores, read-only Application State, Application Services, domain backend ports (`IXBackend`). Expose `ReactiveProperty<T>` for View-owned presentation state, or `IReadOnlyReactiveProperty<T>` when delegating. Call Application Services. | Holding `MonoBehaviour` references, UI Toolkit types, manipulating gameplay objects, owning global UI-mode state that affects gameplay, calling `ILobbyClient` directly (use the domain port) |
 | **Application Service** (pure C#) | Cross-cutting workflows that mutate multiple states atomically | Compose Application State + Stores. Idempotent `Open` / `Close` / `Apply` style methods. May depend on writable Application State interfaces. | Direct UI access, scene-object access |
 | **Application State** (pure C#) | Focused app/client state for one concern | Expose `IReadOnlyReactiveProperty<T>` to readers; expose `Set*` mutation methods through writable interfaces used by Services | Public `ReactiveProperty<T>` setters, references to View/Scene |
 | **Store** (pure C#) | Server-state cache + domain operations on that cache | Subscribe to `NetworkEventBus` events, expose `IReadOnlyList<T>` slices, expose domain helpers (`HasEnoughMaterials(...)`) | `MonoBehaviour` inheritance, ReactiveProperty for non-server state, knowledge of UI |
@@ -141,11 +144,13 @@ Global input/camera/shortcut locks use `HashSet<string>` blocker keys (see `Game
 
 Lightweight implementation in `Core/Base/`. The `Value` setter only raises `ValueChanged` when the value differs. `Dispose()` clears subscribers. Always expose **`IReadOnlyReactiveProperty<T>`** when the property delegates to or is owned by another layer.
 
-### Network access
+### Network access — backend ports (ports-always)
 
-`ILobbyClient` is registered in `ProjectLifetimeScope` and must be constructor-injected into ViewModels and Application Services that need network calls. `LobbyClient` extends `NetworkClientBase` (abstract — `SendAsync`, `PublishL2CResponse`, error events).
+Gameplay code — ViewModels, Application Services, console commands — calls the server through a **domain backend port**, never `ILobbyClient` directly. Each domain has an `IXBackend` interface in `FS1.Backend` (`IAuthBackend`, `ISaveBackend`, `IPostLoginGameStateLoader`, `IFacilityBackend`, `IMailBackend`, `IFleetBackend`, dev-gated `ICheatBackend`). The composition root binds each to a thin `RemoteXBackend` adapter (`FS1.Backend.Remote`, wraps `ILobbyClient`) online, or to a `LocalXBackend` (`FS1.Backend.Local`, offline authority over the encrypted SQLite DB) in the Steam build. Which impl is bound is the only cross-mode variance — call sites are identical in Dev / Release / Steam. See `.claude/rules/LOCALBACKEND.md` (§2 namespace layout, §6 per-domain recipe) and `STEAM_BUILD_MODE.md`.
 
-Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. See `FS1/Assets/Scripts/Network/NETWORK_API_GUIDE.md`.
+`ILobbyClient` (extends `NetworkClientBase` — `SendAsync`, `PublishL2CResponse`, error events) is injected **only** by the `Remote*` adapters and transport infra (ping, session recovery, chat). Steam-mode caveat: the domain mutation ports (`IFacilityBackend` / `IMailBackend` / `IFleetBackend`) are still bound to `Remote*` until each goes offline, so those mutations are unsupported in `BuildMode.Steam` for now.
+
+Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. See `.claude/rules/NETWORK_FRAMEWORK.md`.
 
 ### CMS access
 
@@ -268,7 +273,7 @@ Network error:
 | Scene | Role |
 |-------|------|
 | Bootstrap | DI initialization, CMS load, auth check, Store eager initialization, and early persistent services such as ToastMsg. Gameplay HUD is registered here but instantiated lazily on the first gameplay scene load. |
-| Login | Authentication. `LoginLifetimeScope` registers `LoginViewModel` with `ILobbyClient` + `IGameSceneService` ctor injection. Transitions to `HomesteadScene` on `LoginSucceeded` via `IGameSceneService.LoadHomestead`. |
+| Login | Authentication. `LoginViewModel` injects `IAuthBackend` (+ `IPostLoginGameStateLoader`, `IAuthCredentialStore`, `IBuildModeService`, `SessionRecoveryManager`, `IGameSceneService`) — **not `ILobbyClient`**; the build mode selects Remote vs Local auth. Transitions to `HomesteadScene` on `LoginSucceeded` via `IGameSceneService.LoadHomestead`. |
 | Homestead | Main settlement scene (QuarterView active). Iso `Grid` (cellSize `(1, 0.5, 1)`) with `Tilemap-GroundBase`/`-GroundDetail`/`-Level1Base`/`-Level1Detail` (visual) + `Tilemap-Collider` (passability, no renderer). Scene-bound: `HomesteadLifetimeScope`, `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `ObjectSpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditCircularUI`, `ConsoleCommandGridOverlay`, `Camera-Main` (with `CameraTransparencySortSetup` + `CameraFollow`), `Mari` (with `PlayerController` + `AutoCharacterMover`). The persistent HUD is owned by `ProjectLifetimeScope`; the dev-only `ConsoleCommand` overlay is also a persistent HUD prefab under `ProjectLifetimeScope` (works in every scene including Bootstrap / Login). |
 | Ocean | World-map sea scene. Same persistent HUD; scene-only `OceanLifetimeScope` registers ocean-specific binders/spawners as needed. |
 
@@ -307,7 +312,7 @@ Current pattern:
 5. **No service locator in business code**: Stores, ViewModels, Application Services, and Application State must receive dependencies through constructors.
 6. **MonoBehaviour singletons (`static instance` guards) are forbidden** for VContainer-managed prefabs.
 7. **Async**: `UniTask` / `UniTask<T>` / `UniTaskVoid`. Unity entrypoint (`Start`, `OnEnable`) → `async UniTaskVoid` + try/catch. UI event handler delegates may use `async void`. Pass `CancellationToken` for cancellation when leaving a screen.
-8. **Network**: Constructor-inject `ILobbyClient` (and `NetworkEventBus` for Store subscriptions). `ClientNetwork` class no longer exists.
+8. **Network (ports-always)**: gameplay / ViewModels / Application Services / console inject the domain **backend port** (`IXBackend` in `FS1.Backend`) — never `ILobbyClient` directly. `ILobbyClient` is injected only by `Remote*` adapters + transport infra (ping / session / chat); Stores inject `NetworkEventBus` for L2C subscriptions (+ `ILobbyClient` only for `OnSessionExpired`). See §3 Network access. `ClientNetwork` no longer exists.
 9. **Scene navigation**: Use injected `IGameSceneService` (`LoadLogin` / `LoadHomestead` / `LoadOcean`). `SceneManager.LoadScene` direct calls only inside `BootstrapController` and `GameSceneService` itself.
 10. **Asset loading**: Use injected `IAssetLoader` (Addressables). `Resources.Load` is forbidden in runtime code (Editor/Diagnostics and `Cms.cs` codegen output excepted). USS `url(...)` static references in `Resources/Art/UI/` are the only Resources use case.
 11. **Block-scoped namespaces only**: Unity targets C# 9 — do not use `namespace X;`.
@@ -329,6 +334,8 @@ Current pattern:
 | Application State class | `{Concern}State` | `BuildCatalogState` |
 | Application Service | `{Concern}Service` + `I{Concern}Service` | `BuildCatalogService`, `IBuildCatalogService` |
 | Store | `{Domain}Store` + `I{Domain}Store` | `ItemStore`, `IItemStore` |
+| Backend port | `I{Domain}Backend` | `IFacilityBackend`, `IAuthBackend` |
+| Backend adapter | `Remote{Domain}Backend` / `Local{Domain}Backend` | `RemoteFacilityBackend`, `LocalAuthBackend` |
 | LifetimeScope | `{Scope}LifetimeScope` | `HomesteadLifetimeScope` |
 | UXML/USS file | `{feature}-view.{uxml,uss}` (kebab) | `inventory-view.uxml` |
 | UXML element name | BEM `block__element` | `inventory__item-list` |

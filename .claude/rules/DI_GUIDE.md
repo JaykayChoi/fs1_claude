@@ -21,7 +21,9 @@ BootstrapScene
         → Owns:
           - NetworkSession, NetworkEventBus, NetworkConfig
           - LobbyClient (ILobbyClient)
-          - AddressablesAssetLoader (IAssetLoader)
+          - Backend ports (ports-always; CLIENT_RULE §3): IAuthBackend / IPostLoginGameStateLoader
+            (+ *ForDev resolvers in editor/Steam) and IFacilityBackend / IMailBackend / IFleetBackend
+            → Remote* adapters; offline LocalXBackend + ISaveBackend gated by #if FS1_INCLUDE_LOCALBACKEND
           - GameSceneService (IGameSceneService)
           - Stores (AccountStore, ItemStore, FacilityStore, CrewStore — IDisposable)
           - Application State (BuildCatalogState, FacilityEditState, GameplayInputBlockState, InteractionState)

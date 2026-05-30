@@ -59,7 +59,7 @@ above are the authoritative attribution record.
 ## LocalBackend Architecture → `LOCALBACKEND.md`
 
 The build-mode model (`Dev` / `Release` / `Steam`), the backend abstraction
-(`IAuthBackend` / `ISaveBackend` / `IPostLoginGameStateLoader` with `Network*` vs
+(`IAuthBackend` / `ISaveBackend` / `IPostLoginGameStateLoader` with `Remote*` vs
 `Local*` impls + the build-gated composition-root branch), the offline
 persistence model, the offline identity (`LocalAuthBackend`), and the save-file /
 RAM cheat-defense design all live in **`LOCALBACKEND.md`**. The scripting defines
@@ -67,9 +67,11 @@ RAM cheat-defense design all live in **`LOCALBACKEND.md`**. The scripting define
 
 ## Steam Runtime (SDK)
 
-`SteamAPI.Init()` runs once at startup in `BootstrapController` (gated to desktop
-builds that include LocalBackend); failure is non-fatal. `SteamAPI.RunCallbacks()`
-is pumped every frame by `SteamCallbacksDriver` (`DontDestroyOnLoad`). The local
+`SteamRuntime.Init()` (in `FS1.Steam`, wrapping `SteamAPI.Init()`) runs once at
+startup in `BootstrapController` (gated to desktop builds that include
+LocalBackend); failure is non-fatal. `SteamAPI.RunCallbacks()` is pumped every
+frame by `SteamCallbacksDriver` (`DontDestroyOnLoad`) — both live in `FS1.Steam`,
+the only module that touches the Steamworks SDK directly. The local
 SteamID comes from `ISteamIdProvider.GetSteamIdAsync` — the real Steam id when
 available, otherwise a mock id derived from the device, so Steam login flows run
 in the editor / CI without a running Steam client.

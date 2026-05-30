@@ -58,6 +58,13 @@ Key points:
 - `SendAsync` (in `NetworkClientBase`) internally invokes `PublishL2CResponse(response.Data)` on success and `HandleError(response, onError)` on failure. Do **not** call `PublishL2CResponse` again from the Req method.
 - `HandleError` (inherited) routes by `EErrorHandle` (Toast / Close / Login) and forwards to the per-call `onError` callback.
 
+> **Ports-always**: a new `Req*` on `ILobbyClient` is surfaced to gameplay through its
+> domain backend port — add the method to `IXBackend` (`FS1.Backend`) + the
+> `RemoteXBackend` adapter (`FS1.Backend.Remote`, which wraps this `Req*`). ViewModels /
+> Services / console inject `IXBackend`, never `ILobbyClient` directly. `ILobbyClient`
+> stays the transport detail used only by the adapters + infra (and Stores, for
+> `OnSessionExpired`). See `CLIENT_RULE.md` §3.
+
 ### 2. Add route (if needed)
 
 ```csharp
