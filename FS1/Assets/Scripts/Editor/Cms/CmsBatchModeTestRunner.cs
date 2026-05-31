@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 14 tables
+        /// AUTO-GENERATED from schema: 16 tables
         /// </summary>
         public static void RunTests()
         {
@@ -214,8 +214,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 10. Check ItemTable
-                Debug.Log("10. Checking ItemTable...");
+                // 10. Check GoodsTable
+                Debug.Log("10. Checking GoodsTable...");
+                var goodsTable = CmsManager.GetGoodsTable();
+                if (goodsTable == null)
+                {
+                    Debug.LogError("✗ GoodsTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var goodsRows = CmsManager.GetAllGoodsRows().ToList();
+                Debug.Log("   ✓ GoodsTable loaded: " + goodsRows.Count + " rows");
+                
+                if (goodsRows.Count == 0)
+                {
+                    Debug.LogError("✗ GoodsTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 11. Check ItemTable
+                Debug.Log("11. Checking ItemTable...");
                 var itemTable = CmsManager.GetItemTable();
                 if (itemTable == null)
                 {
@@ -235,8 +256,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 11. Check ItemBoxTable
-                Debug.Log("11. Checking ItemBoxTable...");
+                // 12. Check ItemBoxTable
+                Debug.Log("12. Checking ItemBoxTable...");
                 var itemBoxTable = CmsManager.GetItemBoxTable();
                 if (itemBoxTable == null)
                 {
@@ -256,8 +277,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 12. Check MailTable
-                Debug.Log("12. Checking MailTable...");
+                // 13. Check MailTable
+                Debug.Log("13. Checking MailTable...");
                 var mailTable = CmsManager.GetMailTable();
                 if (mailTable == null)
                 {
@@ -277,8 +298,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 13. Check PortTable
-                Debug.Log("13. Checking PortTable...");
+                // 14. Check PortTable
+                Debug.Log("14. Checking PortTable...");
                 var portTable = CmsManager.GetPortTable();
                 if (portTable == null)
                 {
@@ -298,8 +319,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 14. Check ProductionTable
-                Debug.Log("14. Checking ProductionTable...");
+                // 15. Check ProductionTable
+                Debug.Log("15. Checking ProductionTable...");
                 var productionTable = CmsManager.GetProductionTable();
                 if (productionTable == null)
                 {
@@ -319,8 +340,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 15. Check RegionTable
-                Debug.Log("15. Checking RegionTable...");
+                // 16. Check RegionTable
+                Debug.Log("16. Checking RegionTable...");
                 var regionTable = CmsManager.GetRegionTable();
                 if (regionTable == null)
                 {
@@ -340,10 +361,31 @@ namespace FS1.Editor.Cms
                 }
                 
                 
+                // 17. Check UserLevelTable
+                Debug.Log("17. Checking UserLevelTable...");
+                var userLevelTable = CmsManager.GetUserLevelTable();
+                if (userLevelTable == null)
+                {
+                    Debug.LogError("✗ UserLevelTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var userLevelRows = CmsManager.GetAllUserLevelRows().ToList();
+                Debug.Log("   ✓ UserLevelTable loaded: " + userLevelRows.Count + " rows");
+                
+                if (userLevelRows.Count == 0)
+                {
+                    Debug.LogError("✗ UserLevelTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
                 // Check specific items
-                Debug.Log("16. Checking specific items...");
+                Debug.Log("18. Checking specific items...");
                 // Check specific items
-                Debug.Log("16. Checking specific items...");
+                Debug.Log("18. Checking specific items...");
                 
                 var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
                 if (chatCategory1 == null)
@@ -542,6 +584,28 @@ namespace FS1.Editor.Cms
                 Debug.Log("   ✓ Facility 1 found");
                 
                 
+                var goods1 = CmsManager.GetGoods(1); // Using ID 1 as sample
+                if (goods1 == null)
+                {
+                    Debug.LogError("✗ Goods 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Goods 1 found");
+                
+                
                 var item1 = CmsManager.GetItem(1); // Using ID 1 as sample
                 if (item1 == null)
                 {
@@ -557,6 +621,8 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("   ✓ Item 1: " + item1.Name);
+                
+                
                 
                 
                 
@@ -720,6 +786,26 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                var userLevel1 = CmsManager.GetUserLevel(1); // Using ID 1 as sample
+                if (userLevel1 == null)
+                {
+                    Debug.LogError("✗ UserLevel 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ UserLevel 1 found");
+                
+                
                 
                 // Test passed
                 Debug.Log("=== TEST SUMMARY ===");
@@ -751,6 +837,9 @@ namespace FS1.Editor.Cms
                 Debug.Log("✓ FacilityTable rows: " + CmsManager.GetAllFacilityRows().Count());
                 Debug.Log("✓ Facility assets loaded from: Scripts/Cms/Tables/CmsFacilityTable.asset");
                 
+                Debug.Log("✓ GoodsTable rows: " + CmsManager.GetAllGoodsRows().Count());
+                Debug.Log("✓ Goods assets loaded from: Scripts/Cms/Tables/CmsGoodsTable.asset");
+                
                 Debug.Log("✓ ItemTable rows: " + CmsManager.GetAllItemRows().Count());
                 Debug.Log("✓ Item assets loaded from: Scripts/Cms/Tables/CmsItemTable.asset");
                 
@@ -768,6 +857,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ RegionTable rows: " + CmsManager.GetAllRegionRows().Count());
                 Debug.Log("✓ Region assets loaded from: Scripts/Cms/Tables/CmsRegionTable.asset");
+                
+                Debug.Log("✓ UserLevelTable rows: " + CmsManager.GetAllUserLevelRows().Count());
+                Debug.Log("✓ UserLevel assets loaded from: Scripts/Cms/Tables/CmsUserLevelTable.asset");
                 
                 Debug.Log("✓ Batch mode workflow validated");
                 

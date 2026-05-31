@@ -184,6 +184,26 @@ func (this FFacilityTable) KeyName() string {
 
 type FFacilityArr []*FFacilityRow
 
+type FGoodsRow struct {
+	No         FGoodsNo
+	ItemNo     FItemNo
+	IsTradable bool
+	BasePrice  int32
+	ItemNoRow  *FItemRow
+}
+
+func (this *FGoodsRow) IsInvalid() bool {
+	return this.No == GoodsNoInvalid
+}
+
+type FGoodsTable map[FGoodsNo]*FGoodsRow
+
+func (this FGoodsTable) KeyName() string {
+	return "No"
+}
+
+type FGoodsArr []*FGoodsRow
+
 type FItemRow struct {
 	No                     FItemNo
 	Name                   string
@@ -200,9 +220,11 @@ type FItemRow struct {
 	BroadcastingText       string
 	CrewNo                 []FCrewNo
 	FacilityNo             []FFacilityNo
+	GoodsNo                []FGoodsNo
 	ItemBoxNoRow           *FItemBoxRow
 	CrewNoRows             []*FCrewRow
 	FacilityNoRows         []*FFacilityRow
+	GoodsNoRows            []*FGoodsRow
 }
 
 func (this *FItemRow) IsInvalid() bool {
@@ -330,6 +352,24 @@ func (this FRegionTable) KeyName() string {
 
 type FRegionArr []*FRegionRow
 
+type FUserLevelRow struct {
+	No               FUserLevelNo
+	ExpToNextLevel   int32
+	RequiredTotalExp int32
+}
+
+func (this *FUserLevelRow) IsInvalid() bool {
+	return this.No == UserLevelNoInvalid
+}
+
+type FUserLevelTable map[FUserLevelNo]*FUserLevelRow
+
+func (this FUserLevelTable) KeyName() string {
+	return "No"
+}
+
+type FUserLevelArr []*FUserLevelRow
+
 // G prefix is omitted for cms tables
 // because exporting cms tables is major objective of this package
 
@@ -349,6 +389,8 @@ var EnumText = make(FEnumTextTable)
 var EnumTextArr = make(FEnumTextArr, 0)
 var Facility = make(FFacilityTable)
 var FacilityArr = make(FFacilityArr, 0)
+var Goods = make(FGoodsTable)
+var GoodsArr = make(FGoodsArr, 0)
 var Item = make(FItemTable)
 var ItemArr = make(FItemArr, 0)
 var ItemBox = make(FItemBoxTable)
@@ -361,6 +403,8 @@ var Production = make(FProductionTable)
 var ProductionArr = make(FProductionArr, 0)
 var Region = make(FRegionTable)
 var RegionArr = make(FRegionArr, 0)
+var UserLevel = make(FUserLevelTable)
+var UserLevelArr = make(FUserLevelArr, 0)
 
 var gTables []ICmsTable
 var gArrs []interface{}
@@ -375,12 +419,14 @@ func loadCms() error {
 		DefaultMail,
 		EnumText,
 		Facility,
+		Goods,
 		Item,
 		ItemBox,
 		Mail,
 		Port,
 		Production,
 		Region,
+		UserLevel,
 	}
 
 	gArrs = []interface{}{
@@ -392,12 +438,14 @@ func loadCms() error {
 		&DefaultMailArr,
 		&EnumTextArr,
 		&FacilityArr,
+		&GoodsArr,
 		&ItemArr,
 		&ItemBoxArr,
 		&MailArr,
 		&PortArr,
 		&ProductionArr,
 		&RegionArr,
+		&UserLevelArr,
 	}
 
 	for i, t := range gTables {
@@ -466,6 +514,17 @@ func loadCms() error {
 				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
 			} else {
 				return fmt.Errorf("Facility %d has invalid MaterialItemNos %d", row.No, target)
+			}
+		}
+	}
+	for _, row := range GoodsArr {
+		{
+			if dst, ok := Item[row.ItemNo]; ok {
+				row.ItemNoRow = dst
+				dst.GoodsNo = append(dst.GoodsNo, row.No)
+				dst.GoodsNoRows = append(dst.GoodsNoRows, row)
+			} else {
+				return fmt.Errorf("Goods %d has invalid ItemNo %d", row.No, row.ItemNo)
 			}
 		}
 	}

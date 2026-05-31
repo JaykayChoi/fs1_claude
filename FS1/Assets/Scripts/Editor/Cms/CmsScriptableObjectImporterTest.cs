@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 14 tables
+    /// AUTO-GENERATED from schema: 16 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -68,6 +68,11 @@ namespace FS1.Editor.Cms
             var facilityCsvExists = File.Exists(facilityCsvPath);
             Debug.Log("Facility.csv 존재: " + facilityCsvExists + " (" + facilityCsvPath + ")");
             
+            // Goods.csv 파일 존재 확인
+            var goodsCsvPath = Path.Combine(csvDataPath, "Goods.csv");
+            var goodsCsvExists = File.Exists(goodsCsvPath);
+            Debug.Log("Goods.csv 존재: " + goodsCsvExists + " (" + goodsCsvPath + ")");
+            
             // Item.csv 파일 존재 확인
             var itemCsvPath = Path.Combine(csvDataPath, "Item.csv");
             var itemCsvExists = File.Exists(itemCsvPath);
@@ -97,6 +102,11 @@ namespace FS1.Editor.Cms
             var regionCsvPath = Path.Combine(csvDataPath, "Region.csv");
             var regionCsvExists = File.Exists(regionCsvPath);
             Debug.Log("Region.csv 존재: " + regionCsvExists + " (" + regionCsvPath + ")");
+            
+            // UserLevel.csv 파일 존재 확인
+            var userLevelCsvPath = Path.Combine(csvDataPath, "UserLevel.csv");
+            var userLevelCsvExists = File.Exists(userLevelCsvPath);
+            Debug.Log("UserLevel.csv 존재: " + userLevelCsvExists + " (" + userLevelCsvPath + ")");
             
             
             // Tables 디렉토리 확인
@@ -145,6 +155,11 @@ namespace FS1.Editor.Cms
             var facilityTableExists = File.Exists(facilityTablePath);
             Debug.Log("CmsFacilityTable.asset 존재: " + facilityTableExists + " (" + facilityTablePath + ")");
             
+            // GoodsTable.asset 파일 확인
+            var goodsTablePath = resourcesCmsPath + "CmsGoodsTable.asset";
+            var goodsTableExists = File.Exists(goodsTablePath);
+            Debug.Log("CmsGoodsTable.asset 존재: " + goodsTableExists + " (" + goodsTablePath + ")");
+            
             // ItemTable.asset 파일 확인
             var itemTablePath = resourcesCmsPath + "CmsItemTable.asset";
             var itemTableExists = File.Exists(itemTablePath);
@@ -174,6 +189,11 @@ namespace FS1.Editor.Cms
             var regionTablePath = resourcesCmsPath + "CmsRegionTable.asset";
             var regionTableExists = File.Exists(regionTablePath);
             Debug.Log("CmsRegionTable.asset 존재: " + regionTableExists + " (" + regionTablePath + ")");
+            
+            // UserLevelTable.asset 파일 확인
+            var userLevelTablePath = resourcesCmsPath + "CmsUserLevelTable.asset";
+            var userLevelTableExists = File.Exists(userLevelTablePath);
+            Debug.Log("CmsUserLevelTable.asset 존재: " + userLevelTableExists + " (" + userLevelTablePath + ")");
             
             
             Debug.Log("=== CSV 경로 검증 테스트 완료 ===");
@@ -238,7 +258,15 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && enumTextCsvExists && facilityCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && portCsvExists && productionCsvExists && regionCsvExists)
+            
+            
+            
+            
+            
+            
+            
+            
+            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && portCsvExists && productionCsvExists && regionCsvExists && userLevelCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -510,6 +538,31 @@ namespace FS1.Editor.Cms
                 }
             }
             
+            var goodsCsvPath = Path.Combine(csvDataPath, "Goods.csv");
+            
+            if (File.Exists(goodsCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(goodsCsvPath);
+                    Debug.Log("Goods.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
             var itemCsvPath = Path.Combine(csvDataPath, "Item.csv");
             
             if (File.Exists(itemCsvPath))
@@ -643,6 +696,31 @@ namespace FS1.Editor.Cms
                 {
                     var lines = File.ReadAllLines(regionCsvPath);
                     Debug.Log("Region.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
+            var userLevelCsvPath = Path.Combine(csvDataPath, "UserLevel.csv");
+            
+            if (File.Exists(userLevelCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(userLevelCsvPath);
+                    Debug.Log("UserLevel.csv 파일 읽기 성공: " + lines.Length + " 줄");
                     
                     if (lines.Length > 0)
                     {
@@ -853,6 +931,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseGoodsRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseGoodsRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseGoodsRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseGoodsRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseItemRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseItemRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -982,6 +1083,29 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.LogWarning("  ParseRegionRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
+                // ParseUserLevelRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseUserLevelRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseUserLevelRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseUserLevelRow 함수를 찾을 수 없음");
                 }
             }
             catch (System.Exception e)
@@ -1124,6 +1248,22 @@ namespace FS1.Editor.Cms
             var facilityGetAllMethod = facilityTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (facilityGetAllMethod != null));
             
+            // CmsGoodsTable 타입 확인
+            var goodsTableType = typeof(CmsGoodsTable);
+            Debug.Log("  CmsGoodsTable 타입: " + goodsTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var goodsClearMethod = goodsTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (goodsClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var goodsAddMethod = goodsTableType.GetMethod("AddRow", new[] { typeof(CmsGoodsRow) });
+            Debug.Log("  AddRow 메서드: " + (goodsAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var goodsGetAllMethod = goodsTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (goodsGetAllMethod != null));
+            
             // CmsItemTable 타입 확인
             var itemTableType = typeof(CmsItemTable);
             Debug.Log("  CmsItemTable 타입: " + itemTableType.FullName);
@@ -1219,6 +1359,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var regionGetAllMethod = regionTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (regionGetAllMethod != null));
+            
+            // CmsUserLevelTable 타입 확인
+            var userLevelTableType = typeof(CmsUserLevelTable);
+            Debug.Log("  CmsUserLevelTable 타입: " + userLevelTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var userLevelClearMethod = userLevelTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (userLevelClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var userLevelAddMethod = userLevelTableType.GetMethod("AddRow", new[] { typeof(CmsUserLevelRow) });
+            Debug.Log("  AddRow 메서드: " + (userLevelAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var userLevelGetAllMethod = userLevelTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (userLevelGetAllMethod != null));
             
         }
     }

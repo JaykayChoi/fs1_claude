@@ -194,6 +194,29 @@ func (this *FFacilityNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// goods
+type FGoodsNo int32
+
+const GoodsNoInvalid FGoodsNo = 0
+
+func (this FGoodsNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FGoodsNo) IsInvalid() bool {
+	return this == GoodsNoInvalid
+}
+
+func (this FGoodsNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FGoodsNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FGoodsNo(n)
+	return err
+}
+
 // item
 type FItemNo int32
 
@@ -329,5 +352,28 @@ func (this FRegionNo) MarshalJSON() ([]byte, error) {
 func (this *FRegionNo) UnmarshalJSON(data []byte) error {
 	n, err := intUnmarshalJSON(data, 32)
 	*this = FRegionNo(n)
+	return err
+}
+
+// user_level
+type FUserLevelNo int32
+
+const UserLevelNoInvalid FUserLevelNo = 0
+
+func (this FUserLevelNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FUserLevelNo) IsInvalid() bool {
+	return this == UserLevelNoInvalid
+}
+
+func (this FUserLevelNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FUserLevelNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FUserLevelNo(n)
 	return err
 }

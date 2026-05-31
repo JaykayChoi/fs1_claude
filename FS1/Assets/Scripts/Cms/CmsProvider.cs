@@ -59,6 +59,12 @@ namespace FS1.Cms
         public bool ContainsFacility(FacilityNo id);
         public bool ContainsFacility(int id);
 
+        public CmsGoodsRow GetGoods(GoodsNo id);
+        public CmsGoodsRow GetGoods(int id);
+        public IEnumerable<CmsGoodsRow> GetAllGoodsRows();
+        public bool ContainsGoods(GoodsNo id);
+        public bool ContainsGoods(int id);
+
         public CmsItemRow GetItem(ItemNo id);
         public CmsItemRow GetItem(int id);
         public IEnumerable<CmsItemRow> GetAllItemRows();
@@ -94,6 +100,12 @@ namespace FS1.Cms
         public IEnumerable<CmsRegionRow> GetAllRegionRows();
         public bool ContainsRegion(RegionNo id);
         public bool ContainsRegion(int id);
+
+        public CmsUserLevelRow GetUserLevel(UserLevelNo id);
+        public CmsUserLevelRow GetUserLevel(int id);
+        public IEnumerable<CmsUserLevelRow> GetAllUserLevelRows();
+        public bool ContainsUserLevel(UserLevelNo id);
+        public bool ContainsUserLevel(int id);
     }
 
     public class CmsProvider : ICmsProvider
@@ -299,6 +311,31 @@ namespace FS1.Cms
             return CmsManager.ContainsFacility(id);
         }
 
+        public CmsGoodsRow GetGoods(GoodsNo id)
+        {
+            return CmsManager.GetGoods(id);
+        }
+
+        public CmsGoodsRow GetGoods(int id)
+        {
+            return CmsManager.GetGoods(id);
+        }
+
+        public IEnumerable<CmsGoodsRow> GetAllGoodsRows()
+        {
+            return CmsManager.GetAllGoodsRows();
+        }
+
+        public bool ContainsGoods(GoodsNo id)
+        {
+            return CmsManager.ContainsGoods(id.Value);
+        }
+
+        public bool ContainsGoods(int id)
+        {
+            return CmsManager.ContainsGoods(id);
+        }
+
         public CmsItemRow GetItem(ItemNo id)
         {
             return CmsManager.GetItem(id);
@@ -447,6 +484,31 @@ namespace FS1.Cms
         public bool ContainsRegion(int id)
         {
             return CmsManager.ContainsRegion(id);
+        }
+
+        public CmsUserLevelRow GetUserLevel(UserLevelNo id)
+        {
+            return CmsManager.GetUserLevel(id);
+        }
+
+        public CmsUserLevelRow GetUserLevel(int id)
+        {
+            return CmsManager.GetUserLevel(id);
+        }
+
+        public IEnumerable<CmsUserLevelRow> GetAllUserLevelRows()
+        {
+            return CmsManager.GetAllUserLevelRows();
+        }
+
+        public bool ContainsUserLevel(UserLevelNo id)
+        {
+            return CmsManager.ContainsUserLevel(id.Value);
+        }
+
+        public bool ContainsUserLevel(int id)
+        {
+            return CmsManager.ContainsUserLevel(id);
         }
     }
 }

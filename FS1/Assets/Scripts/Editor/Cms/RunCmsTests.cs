@@ -36,6 +36,8 @@ namespace FS1.Editor.Cms
         
         TestFacilityDataAccess();
         
+        TestGoodsDataAccess();
+        
         TestItemDataAccess();
         
         TestItemBoxDataAccess();
@@ -47,6 +49,8 @@ namespace FS1.Editor.Cms
         TestProductionDataAccess();
         
         TestRegionDataAccess();
+        
+        TestUserLevelDataAccess();
         
         TestMethodNames();
         
@@ -75,7 +79,7 @@ namespace FS1.Editor.Cms
     
     static void TestChatCategoryDataAccess()
     {
-        Debug.Log("\n[테스트 15] ChatCategory 데이터 접근");
+        Debug.Log("\n[테스트 17] ChatCategory 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -124,7 +128,7 @@ namespace FS1.Editor.Cms
     
     static void TestCrewDataAccess()
     {
-        Debug.Log("\n[테스트 15] Crew 데이터 접근");
+        Debug.Log("\n[테스트 17] Crew 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -170,7 +174,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 15] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 17] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -216,7 +220,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFleetDataAccess()
     {
-        Debug.Log("\n[테스트 15] DefaultFleet 데이터 접근");
+        Debug.Log("\n[테스트 17] DefaultFleet 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -258,7 +262,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 15] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 17] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -300,7 +304,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultMailDataAccess()
     {
-        Debug.Log("\n[테스트 15] DefaultMail 데이터 접근");
+        Debug.Log("\n[테스트 17] DefaultMail 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -340,7 +344,7 @@ namespace FS1.Editor.Cms
     
     static void TestEnumTextDataAccess()
     {
-        Debug.Log("\n[테스트 15] EnumText 데이터 접근");
+        Debug.Log("\n[테스트 17] EnumText 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -382,7 +386,7 @@ namespace FS1.Editor.Cms
     
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 15] Facility 데이터 접근");
+        Debug.Log("\n[테스트 17] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -446,9 +450,53 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestGoodsDataAccess()
+    {
+        Debug.Log("\n[테스트 17] Goods 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allGoodsRows = CmsManager.GetAllGoodsRows();
+            Debug.Log("✓ GetAllGoodsRows() 성공: " + allGoodsRows.Count() + " 개 항목");
+            
+            var goods = CmsManager.GetGoods(1);
+            if (goods != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetGoods(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetGoods(1) 반환값 null (데이터 없음)");
+            }
+            
+            var goodsTable = CmsManager.GetGoodsTable();
+            Debug.Log("✓ GetGoodsTable() 성공: " + (goodsTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ Goods 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 15] Item 데이터 접근");
+        Debug.Log("\n[테스트 17] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -467,6 +515,8 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("✓ GetItem(1) 성공: " + item.Name);
+                
+                
                 
                 
                 
@@ -515,7 +565,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 15] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 17] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -559,7 +609,7 @@ namespace FS1.Editor.Cms
     
     static void TestMailDataAccess()
     {
-        Debug.Log("\n[테스트 15] Mail 데이터 접근");
+        Debug.Log("\n[테스트 17] Mail 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -614,7 +664,7 @@ namespace FS1.Editor.Cms
     
     static void TestPortDataAccess()
     {
-        Debug.Log("\n[테스트 15] Port 데이터 접근");
+        Debug.Log("\n[테스트 17] Port 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -665,7 +715,7 @@ namespace FS1.Editor.Cms
     
     static void TestProductionDataAccess()
     {
-        Debug.Log("\n[테스트 15] Production 데이터 접근");
+        Debug.Log("\n[테스트 17] Production 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -715,7 +765,7 @@ namespace FS1.Editor.Cms
     
     static void TestRegionDataAccess()
     {
-        Debug.Log("\n[테스트 15] Region 데이터 접근");
+        Debug.Log("\n[테스트 17] Region 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -756,10 +806,52 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestUserLevelDataAccess()
+    {
+        Debug.Log("\n[테스트 17] UserLevel 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allUserLevelRows = CmsManager.GetAllUserLevelRows();
+            Debug.Log("✓ GetAllUserLevelRows() 성공: " + allUserLevelRows.Count() + " 개 항목");
+            
+            var userLevel = CmsManager.GetUserLevel(1);
+            if (userLevel != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetUserLevel(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetUserLevel(1) 반환값 null (데이터 없음)");
+            }
+            
+            var userLevelTable = CmsManager.GetUserLevelTable();
+            Debug.Log("✓ GetUserLevelTable() 성공: " + (userLevelTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ UserLevel 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 16] 메서드 이름 검증");
+        Debug.Log("\n[테스트 18] 메서드 이름 검증");
         
         
         Debug.Log("✓ CmsManager.GetAllChatCategoryRows() - 올바른 메서드 이름");
@@ -794,6 +886,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetFacilityTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.FacilityTable - 올바른 속성 이름");
         
+        Debug.Log("✓ CmsManager.GetAllGoodsRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetGoodsTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GoodsTable - 올바른 속성 이름");
+        
         Debug.Log("✓ CmsManager.GetAllItemRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetItemTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.ItemTable - 올바른 속성 이름");
@@ -818,6 +914,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetRegionTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.RegionTable - 올바른 속성 이름");
         
+        Debug.Log("✓ CmsManager.GetAllUserLevelRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetUserLevelTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.UserLevelTable - 올바른 속성 이름");
+        
         
         Debug.Log("\n메서드 이름 변경 사항:");
         
@@ -837,6 +937,8 @@ namespace FS1.Editor.Cms
         
         Debug.Log("   - GetAllFacilitys() → GetAllFacilityRows()");
         
+        Debug.Log("   - GetAllGoodss() → GetAllGoodsRows()");
+        
         Debug.Log("   - GetAllItems() → GetAllItemRows()");
         
         Debug.Log("   - GetAllItemBoxs() → GetAllItemBoxRows()");
@@ -848,6 +950,8 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllProductions() → GetAllProductionRows()");
         
         Debug.Log("   - GetAllRegions() → GetAllRegionRows()");
+        
+        Debug.Log("   - GetAllUserLevels() → GetAllUserLevelRows()");
         
     }
 }

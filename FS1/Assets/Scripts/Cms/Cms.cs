@@ -213,6 +213,29 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsGoodsRow
+    {
+        public int No;
+        public int ItemNo;
+        public bool IsTradable;
+        public int BasePrice;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsItemRow ItemNoRow;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public GoodsNo GetCmsType()
+        {
+            return new GoodsNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsItemRow
     {
         public int No;
@@ -236,6 +259,8 @@ namespace FS1.Cms
         public List<CmsCrewRow> CrewNoRows = new List<CmsCrewRow>();
         [System.NonSerialized]
         public List<CmsFacilityRow> FacilityNoRows = new List<CmsFacilityRow>();
+        [System.NonSerialized]
+        public List<CmsGoodsRow> GoodsNoRows = new List<CmsGoodsRow>();
         public string Name =>
             CmsLocalization.Get("CMS", $"item_{No}_name", NameSource);
         public string DescriptionText =>
@@ -395,6 +420,24 @@ namespace FS1.Cms
         }
     }
 
+    [Serializable]
+    public class CmsUserLevelRow
+    {
+        public int No;
+        public int ExpToNextLevel;
+        public int RequiredTotalExp;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public UserLevelNo GetCmsType()
+        {
+            return new UserLevelNo(No);
+        }
+    }
+
     public static class CmsManager
     {
         
@@ -422,6 +465,9 @@ namespace FS1.Cms
         private static CmsFacilityTable facilityTable;
         public static CmsFacilityTable FacilityTable => facilityTable;
         
+        private static CmsGoodsTable goodsTable;
+        public static CmsGoodsTable GoodsTable => goodsTable;
+        
         private static CmsItemTable itemTable;
         public static CmsItemTable ItemTable => itemTable;
         
@@ -439,6 +485,9 @@ namespace FS1.Cms
         
         private static CmsRegionTable regionTable;
         public static CmsRegionTable RegionTable => regionTable;
+        
+        private static CmsUserLevelTable userLevelTable;
+        public static CmsUserLevelTable UserLevelTable => userLevelTable;
         
         
         private const string TablesAssetFolder = "Assets/Scripts/Cms/Tables/";
@@ -475,12 +524,14 @@ namespace FS1.Cms
                 async UniTask LoadDefaultMail() { defaultMailTable = await LoadTableAsync<CmsDefaultMailTable>(loader, "CmsDefaultMailTable", ct); }
                 async UniTask LoadEnumText() { enumTextTable = await LoadTableAsync<CmsEnumTextTable>(loader, "CmsEnumTextTable", ct); }
                 async UniTask LoadFacility() { facilityTable = await LoadTableAsync<CmsFacilityTable>(loader, "CmsFacilityTable", ct); }
+                async UniTask LoadGoods() { goodsTable = await LoadTableAsync<CmsGoodsTable>(loader, "CmsGoodsTable", ct); }
                 async UniTask LoadItem() { itemTable = await LoadTableAsync<CmsItemTable>(loader, "CmsItemTable", ct); }
                 async UniTask LoadItemBox() { itemBoxTable = await LoadTableAsync<CmsItemBoxTable>(loader, "CmsItemBoxTable", ct); }
                 async UniTask LoadMail() { mailTable = await LoadTableAsync<CmsMailTable>(loader, "CmsMailTable", ct); }
                 async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
                 async UniTask LoadProduction() { productionTable = await LoadTableAsync<CmsProductionTable>(loader, "CmsProductionTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
+                async UniTask LoadUserLevel() { userLevelTable = await LoadTableAsync<CmsUserLevelTable>(loader, "CmsUserLevelTable", ct); }
 
                 var loadTasks = new UniTask[]
                 {
@@ -492,12 +543,14 @@ namespace FS1.Cms
                     LoadDefaultMail(),
                     LoadEnumText(),
                     LoadFacility(),
+                    LoadGoods(),
                     LoadItem(),
                     LoadItemBox(),
                     LoadMail(),
                     LoadPort(),
                     LoadProduction(),
                     LoadRegion(),
+                    LoadUserLevel(),
                 };
                 await UniTask.WhenAll(loadTasks);
 
@@ -526,6 +579,9 @@ namespace FS1.Cms
                 facilityTable.Initialize();
                 Debug.Log($"Loaded FacilityTable with {facilityTable.GetAllRows().Count()} rows");
                 
+                goodsTable.Initialize();
+                Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
+                
                 itemTable.Initialize();
                 Debug.Log($"Loaded ItemTable with {itemTable.GetAllRows().Count()} rows");
                 
@@ -543,6 +599,9 @@ namespace FS1.Cms
                 
                 regionTable.Initialize();
                 Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
+                
+                userLevelTable.Initialize();
+                Debug.Log($"Loaded UserLevelTable with {userLevelTable.GetAllRows().Count()} rows");
                 
 
                 ResolveForeignKeys();
@@ -653,6 +712,14 @@ namespace FS1.Cms
                 facilityTable.Initialize();
                 Debug.Log($"Loaded FacilityTable with {facilityTable.GetAllRows().Count()} rows");
                 
+                goodsTable = AssetDatabase.LoadAssetAtPath<CmsGoodsTable>(TablesAssetFolder + "CmsGoodsTable.asset");
+                if (goodsTable == null)
+                {
+                    throw new Exception($"Failed to load GoodsTable at {TablesAssetFolder}CmsGoodsTable.asset");
+                }
+                goodsTable.Initialize();
+                Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
+                
                 itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(TablesAssetFolder + "CmsItemTable.asset");
                 if (itemTable == null)
                 {
@@ -700,6 +767,14 @@ namespace FS1.Cms
                 }
                 regionTable.Initialize();
                 Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
+                
+                userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(TablesAssetFolder + "CmsUserLevelTable.asset");
+                if (userLevelTable == null)
+                {
+                    throw new Exception($"Failed to load UserLevelTable at {TablesAssetFolder}CmsUserLevelTable.asset");
+                }
+                userLevelTable.Initialize();
+                Debug.Log($"Loaded UserLevelTable with {userLevelTable.GetAllRows().Count()} rows");
                 
 
                 ResolveForeignKeys();
@@ -948,6 +1023,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsGoodsTable GetGoodsTable()
+        {
+            EnsureInitialized();
+            return goodsTable;
+        }
+
+        public static CmsGoodsRow GetGoods(int id)
+        {
+            var table = GetGoodsTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsGoodsRow GetGoods(GoodsNo id)
+        {
+            return GetGoods(id.Value);
+        }
+
+        public static IEnumerable<CmsGoodsRow> GetAllGoodsRows()
+        {
+            var table = GetGoodsTable();
+            return table?.GetAllRows() ?? new List<CmsGoodsRow>();
+        }
+
+        public static bool ContainsGoods(int id)
+        {
+            var table = GetGoodsTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsItemTable GetItemTable()
         {
             EnsureInitialized();
@@ -1122,6 +1226,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsUserLevelTable GetUserLevelTable()
+        {
+            EnsureInitialized();
+            return userLevelTable;
+        }
+
+        public static CmsUserLevelRow GetUserLevel(int id)
+        {
+            var table = GetUserLevelTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsUserLevelRow GetUserLevel(UserLevelNo id)
+        {
+            return GetUserLevel(id.Value);
+        }
+
+        public static IEnumerable<CmsUserLevelRow> GetAllUserLevelRows()
+        {
+            var table = GetUserLevelTable();
+            return table?.GetAllRows() ?? new List<CmsUserLevelRow>();
+        }
+
+        public static bool ContainsUserLevel(int id)
+        {
+            var table = GetUserLevelTable();
+            return table?.Contains(id) ?? false;
+        }
+        
 
         private static void ResolveForeignKeys()
         {
@@ -1176,6 +1309,16 @@ namespace FS1.Cms
                     if (fkRow != null)
                     {
                         row.MaterialItemNosRows.Add(fkRow);
+                    }
+                }
+            }
+            foreach (var row in goodsTable.GetAllRows())
+            {
+                {
+                    row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                    if (row.ItemNoRow != null)
+                    {
+                        row.ItemNoRow.GoodsNoRows.Add(row);
                     }
                 }
             }
@@ -1278,6 +1421,8 @@ namespace FS1.Cms
             
             facilityTable = null;
             
+            goodsTable = null;
+            
             itemTable = null;
             
             itemBoxTable = null;
@@ -1289,6 +1434,8 @@ namespace FS1.Cms
             productionTable = null;
             
             regionTable = null;
+            
+            userLevelTable = null;
             
             isInitialized = false;
             Debug.Log("CMS Manager cleared.");

@@ -216,10 +216,38 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 84030000
-    Width: 3
-    Height: 3
-    Sprite: Facility_MillingFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_Mill
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 124
+    ItemNo: 1123
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 3
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_DryingYard
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 125
+    ItemNo: 1124
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 4
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_FiberWorkshop
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -230,10 +258,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 15
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 0f400000
-    Width: 3
-    Height: 2
-    Sprite: Facility_SmeltingFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_Smelter
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -244,10 +272,24 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 19
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 84210100
-    Width: 2
-    Height: 3
-    Sprite: Facility_RenderingFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_RefiningWorkshop
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 128
+    ItemNo: 1127
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 100
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_CharcoalKiln
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -258,10 +300,52 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 4
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 3d130100
-    Width: 3
-    Height: 3
-    Sprite: Facility_TextileFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_WeavingWorkshop
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 130
+    ItemNo: 1129
+    FacilityType: 4
+    ConstructCategory: 3
+    Image: 
+    UnlockLevel: 5
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_Brewery
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 131
+    ItemNo: 1130
+    FacilityType: 4
+    ConstructCategory: 3
+    Image: 
+    UnlockLevel: 16
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_LeatherWorkshop
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 132
+    ItemNo: 1131
+    FacilityType: 4
+    ConstructCategory: 3
+    Image: 
+    UnlockLevel: 18
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_Blacksmith
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -272,10 +356,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 27
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 34620000
-    Width: 2
-    Height: 3
-    Sprite: Facility_DairyFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_DairyWorkshop
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -286,10 +370,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 37
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 0f400000
-    Width: 3
-    Height: 2
-    Sprite: Facility_CandleFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_CandleWorkshop
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -300,10 +384,38 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 42
     MaterialItemNos: 01000000
-    MaterialItemAmounts: ab0c0200
-    Width: 3
-    Height: 3
-    Sprite: Facility_MetalcraftsFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_FineCraftWorkshop
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 136
+    ItemNo: 1135
+    FacilityType: 4
+    ConstructCategory: 3
+    Image: 
+    UnlockLevel: 43
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_ArtWorkshop
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 137
+    ItemNo: 1136
+    FacilityType: 4
+    ConstructCategory: 3
+    Image: 
+    UnlockLevel: 61
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_SoapWorkshop
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -314,10 +426,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 63
     MaterialItemNos: 01000000
-    MaterialItemAmounts: fa6d0200
-    Width: 3
-    Height: 3
-    Sprite: Facility_SnackFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_Bakery
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -328,10 +440,24 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 66
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 93780000
-    Width: 3
-    Height: 3
-    Sprite: Facility_GlasscraftsFactory
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_GlassWorkshop
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 140
+    ItemNo: 1139
+    FacilityType: 4
+    ConstructCategory: 3
+    Image: 
+    UnlockLevel: 68
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 0
+    Height: 0
+    Sprite: Facility_PaperMill
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -3626,7 +3752,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 649
-    ItemNo: 1648
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
@@ -3640,7 +3766,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 650
-    ItemNo: 1649
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
@@ -3654,7 +3780,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 651
-    ItemNo: 1650
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
@@ -3668,7 +3794,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 652
-    ItemNo: 1651
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
@@ -3682,7 +3808,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 653
-    ItemNo: 1652
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
@@ -3696,7 +3822,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 654
-    ItemNo: 1653
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
@@ -3710,7 +3836,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 655
-    ItemNo: 1654
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
@@ -3724,7 +3850,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 656
-    ItemNo: 1655
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
@@ -3738,7 +3864,7 @@ MonoBehaviour:
     IsKeepable: 1
     IsMovable: 1
   - No: 657
-    ItemNo: 1656
+    ItemNo: 0
     FacilityType: 5
     ConstructCategory: 6
     Image: 
