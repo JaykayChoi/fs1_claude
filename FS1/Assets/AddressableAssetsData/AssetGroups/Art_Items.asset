@@ -15,8 +15,28 @@ MonoBehaviour:
   m_GroupName: Art_Items
   m_GUID: 37e5132f010cecd499f30bc68d28553d
   m_SerializeEntries:
+  - m_GUID: 01268f9e7697bb842a903f97a241bd24
+    m_Address: Item_PearlCrafts
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 01b7486e3dd0c964283ae7ad5c5b48fc
+    m_Address: Item_Linen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 02f3504dec97e104a8ce630021ebb75f
     m_Address: Icon_Facility_Deco_ManyTulipGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 03be995435c175d4d8658591232b789f
+    m_Address: Item_Lemon
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 04e74d7c682a0af4e98a1a640bd662e4
+    m_Address: Item_Tobacco
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -40,6 +60,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 066a907a6a7fee54180966a732a4ac34
+    m_Address: Item_SaltedFish
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 06a7a585993beef4096399c22b8bd154
     m_Address: Icon_Facility_Deco_SnowyWaterRoad7
     m_ReadOnly: 0
@@ -50,8 +75,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0757c7359f2bdfb4f8ab862cfaff7074
+    m_Address: Item_FlaxFiber
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0782b218e144681439ee92407c001b4f
     m_Address: Icon_Facility_Deco_SnowyWaterRoad2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0918c11149e99ac439ca349d09525189
+    m_Address: Item_Orange
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 093d6c0a3f4a6d34384aaa107d913822
+    m_Address: Item_Musket
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 096c801ed4978f44aa2c507b11ce63d9
+    m_Address: Item_Barley
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -87,6 +132,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0c486dc78e458a24792916ec3cb74785
     m_Address: Icon_Facility_Deco_SnowyWall2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c4f9e0e8a602664d98cf9a147f5aa09
+    m_Address: Item_Rapier
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -130,8 +180,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 12bd69be7cba4664d8d1641329c63740
+    m_Address: Item_Soap
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 13257ed5e754be546a7b23c47bb67225
     m_Address: Icon_Facility_Deco_LollipopFlower
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1368a03dd80194b4fb79b79ab7b544db
+    m_Address: Item_SilverOre
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -150,6 +210,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 17689c5587bdebd48b9fbfe8d0b294d2
+    m_Address: Item_Beer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 17880b7bb16591b40a2afd751d311d8a
+    m_Address: Item_DriedGinger
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 17e3e4d914fd4c640adf6f930fda9134
     m_Address: Icon_Facility_SnackFactory
     m_ReadOnly: 0
@@ -162,6 +232,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1a190bd3f6a60ef4ca83aa0c7868fd6a
     m_Address: Icon_Facility_Deco_WaterRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1aa36cf9c17c69d42b2d9703ab2e9ea1
+    m_Address: Item_LeatherGoods
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -180,8 +255,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1cef763d243b8aa4babb4d0ffe67b33c
+    m_Address: Item_TinTableware
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1daeaf1a319b12f4f84b760c345e08c3
+    m_Address: Item_Saltpeter
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1dcea9288acb0384fb9bdce43b027228
     m_Address: Icon_Facility_Deco_SmallStoneRoad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1e68818adbb810b4395897109098b297
+    m_Address: Item_Paper
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -190,8 +280,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1f4398f26385e154cbee097699dbcd0a
+    m_Address: Item_Ham
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2197715bd6945f849a54ed07ae81cfc2
     m_Address: Icon_Facility_Deco_SnowManMale
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 21eadca1fe6426c4caa450336eb4f1e1
+    m_Address: Item_Lumber
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -270,6 +370,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2dccc44eb8cba6f408d6ab0375cc6135
+    m_Address: Item_Beeswax
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2e32060e22e1b134e85a20f722516ec4
     m_Address: Icon_Facility_Deco_BlackDirtRoad1
     m_ReadOnly: 0
@@ -280,6 +385,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 31bd32ab7900f2841ba9cfe043c9c489
+    m_Address: Item_Rubber
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3252b78bcc7edb34cb4b03fa4c538d3d
     m_Address: Icon_Facility_Deco_EasterEggGarden
     m_ReadOnly: 0
@@ -287,6 +397,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 32a671a354b25e24abc86eba0fa04d31
     m_Address: Icon_Facility_Deco_WhiteStepFence5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 33f8bb0c32a8ccc44975f269516d271a
+    m_Address: Item_Ivory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 34f67e845ed3a4a4a94fbb4b527a70fa
+    m_Address: Item_Whiskey
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -340,6 +460,21 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3fbbae28c467b1d44b9ab79db45ff8ef
+    m_Address: Item_ChiliPepper
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 403577678567a5c4e9d913ab2e42f34b
+    m_Address: Item_WoolFabric
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 40662a5db67e94c47a3fba1d70a5b9f9
+    m_Address: Item_Diamonds
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 40c897f1815a888479fd02a3341db027
     m_Address: Icon_Facility_Deco_ChrysanthemumGarden
     m_ReadOnly: 0
@@ -355,8 +490,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 42244a0fd5352c847841d595c8f572a6
+    m_Address: Item_Lens
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 427ea35069dca9b4493c0457b4217582
     m_Address: Item_Cacao
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 42c9b314d458b414cafa56bf4e0ef50d
+    m_Address: Item_SweetPotato
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -382,6 +527,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 44147fedfb0a9e149866f921e26bc8ee
     m_Address: Icon_Facility_Deco_WaterRoad6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4493079c2a1068a409853762ef58f6e0
+    m_Address: Item_LeadIngot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -430,6 +580,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 48d0983898889034ab7cc056bf0e264c
+    m_Address: Item_TobaccoLeaf
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4a130c87989492b42a8e54f2e0e88304
+    m_Address: Item_GoldCrafts
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4a4eee7bc08d45045bc46ae0294336db
     m_Address: Icon_Facility_CopperMine
     m_ReadOnly: 0
@@ -440,6 +600,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4c78000f6ca60dd4ca07ece1fb1743f0
+    m_Address: Item_GlassCrafts
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4d1c295a330bdab41a39d91b1888dd63
+    m_Address: Item_Sulfur
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4e8f641e2e7fe1645b010e5db5e7927b
     m_Address: Icon_Facility_Deco_SnowyWaterRoad6
     m_ReadOnly: 0
@@ -447,6 +617,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4f4905f80f1eae141b6203bb7f2ed99e
     m_Address: Icon_Facility_Deco_WhiteStoneRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4ffcca4d811bca744a2f8b48e416ef06
+    m_Address: Item_Bullets
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 50e193fd5672d3f45a9b123f7cc461b2
+    m_Address: Item_Agave
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -485,8 +665,33 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54fafc0de89c1024b8057677c6c6353e
+    m_Address: Item_Gunpowder
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55369705c6d83354aa06a323b4e5166c
+    m_Address: Item_IronCannon
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 557d0f1ab149f914e9df96d64642670f
+    m_Address: Item_Mirror
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55c6f1fee69d5b445b2b5ae9039b21bb
+    m_Address: Item_AnimalFeed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 567c1a9bde2833a4abb684c97de99aae
     m_Address: Icon_Facility_Deco_SmallReedGrass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 569675c9746d85c478585842c4498465
+    m_Address: Item_CoconutHusk
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -515,6 +720,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5e6c780de43f365419e166df0631dfed
+    m_Address: Item_Painting
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5ea3c22b413a5df4bb52ac53b2661600
     m_Address: Item_MulBerry
     m_ReadOnly: 0
@@ -530,8 +740,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6013b1c14d5fde44284ad5d8de994ad4
+    m_Address: Item_Grapes
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 601e6a92f66c29748aad2b5e0a189d81
     m_Address: Icon_Facility_Deco_SunFlowerWindmill
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 604e416a52cd4c0469e26bfa41d6febd
+    m_Address: Item_Wine
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -542,6 +762,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 60f7655ece5b76e47ace5343bfa36d74
     m_Address: Icon_Facility_Deco_WaterRoad11
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6103669259165c449ad389ec28684086
+    m_Address: Item_Lace
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 612aeab43cc56d84884b364b3f1f2e0e
+    m_Address: Item_SilverCrafts
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -585,8 +815,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 65e93788373bc854cbf3745485f01954
+    m_Address: Item_LemonMarmalade
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 65f00c217c0f34e4d960cc1e4c896db4
     m_Address: Icon_Facility_Deco_LongLogFence2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 66aab6f631b48cf429580d2501019d82
+    m_Address: Item_DriedVanilla
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 67774b0f0266d9e4bb54b5ddb785ff53
+    m_Address: Item_Leather
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -610,6 +855,21 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6eec95454032d304797d1530893f1312
+    m_Address: Item_RawMeat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f4aaa1b89c68b04e998b3612b922884
+    m_Address: Item_CoconutFiberRope
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f8f95fe3f7821a44aa6b0b59b0e6ef2
+    m_Address: Item_Zinc
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6fd3cc234adf32a4a81c0aceb8126dfc
     m_Address: Icon_Facility_Deco_SnackStick
     m_ReadOnly: 0
@@ -625,8 +885,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 727bbc6dd1d6ede43b255d195a2cbec8
+    m_Address: Item_Rawhide
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 73ae639e53f6df44a93e986683247335
     m_Address: Icon_Facility_Deco_ChristmasFirePlace
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 73d8c1c3a00bdcf47acce193a6a49416
+    m_Address: Item_RawCotton
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -672,6 +942,21 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7bd127db7d0e22443b21d7fbdd4f24e6
     m_Address: Icon_Facility_Deco_Reed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c6a6ceae38d456408c8b91968495cf3
+    m_Address: Item_RubberTreeSap
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c79ebd71690fe84b9643e75068506d4
+    m_Address: Item_HempFiber
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7cc352fc67029bc46be7ce2f548470b6
+    m_Address: Item_Bronze
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -735,6 +1020,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 823ff8f2c5da38a4687e99f0ad0b2a2d
+    m_Address: Item_IronOre
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 82d97cb1b2d2b234d8acd4943310bedb
     m_Address: Item_CoconutOil
     m_ReadOnly: 0
@@ -742,6 +1032,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 83ccb58fd32da824582d4763eeca3d87
     m_Address: Item_Flour
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8538ca178a6d66c48a01dd63bcf5fefe
+    m_Address: Item_Emerald
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -780,13 +1075,33 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 89b44a8ceba2a0e418ca87f8dc89f3a2
+    m_Address: Item_Rum
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 89cdec9abe7df454498ba286a603d5c6
     m_Address: Icon_Facility_Deco_CandyChair
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8aa85f90dc02ea1478c75cb38e53c25c
+    m_Address: Item_BeeswaxCandle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8abf38f6aa60742468c993c3306dfef0
+    m_Address: Item_Dates
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8ca6a64a74a643947bcc11c13a569b86
     m_Address: Icon_Facility_Deco_SkyPond
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d2e89e7c428073469a75d84203852b3
+    m_Address: Item_SaltedMeat
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -810,6 +1125,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8fcebc8196d7a8a46957eb4b3c7665a8
+    m_Address: Item_RawSilk
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 900f522daf0e9804c81bc7c6b8fbab81
     m_Address: Icon_Facility_Deco_WaterRoad2
     m_ReadOnly: 0
@@ -817,6 +1137,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9059177cae6aa534dbc019865ca3fcfe
     m_Address: Icon_Facility_Deco_SmallIgloo
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 90d9299ed630a84409abf34a1ff38c34
+    m_Address: Item_SmokedMeat
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -832,6 +1157,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 931c5ef731ddc2f45a4edf7ca1403990
     m_Address: Icon_Facility_TextileFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 93d7a6f8f624e6449ba78a478e145ea1
+    m_Address: Item_SilverTableware
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -880,6 +1210,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9c9e2972b406c2c49a496bd0f29eb1bf
+    m_Address: Item_Coral
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e069d8549bdf5f4facce81d31965025
+    m_Address: Item_BrassCrafts
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9e3fb5fddbd98444a9b7b744bb2679e5
     m_Address: Icon_Facility_Deco_ChristmasMountainCabin
     m_ReadOnly: 0
@@ -897,6 +1237,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a0b85a28b92b2da41a6dee65edf1a752
     m_Address: Icon_Facility_Deco_LogFence5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a0b91c0cc9d353f47a66e41925b9deb4
+    m_Address: Item_VelvetLuxuryGoods
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -920,6 +1265,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a233403ecd4c77842b27d435354be040
+    m_Address: Item_Honey
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a26475476bc8b674389b1074ba3c6f3a
     m_Address: Icon_Facility_Deco_AntiqueBelfry
     m_ReadOnly: 0
@@ -930,6 +1280,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a2b01dac527150f4db0e814e17c4b68a
+    m_Address: Item_GoldOre
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a30ca4357bc0b514a94e85b45d7a0d06
+    m_Address: Item_Velvet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a31646dd48e49a549b2a8c6fd2f77163
     m_Address: Icon_Facility_Deco_BrownBroadLeavedTree
     m_ReadOnly: 0
@@ -937,6 +1297,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a33340871e62d2e44b97c0f92b9a857c
     m_Address: Icon_Facility_Deco_Narcissus
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a5d44678d104c5e4e9e388eba963ef71
+    m_Address: Item_IronTools
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -980,6 +1345,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: acea557b7d4476240a99973da5c3f48c
+    m_Address: Item_HempCloth
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ad8f033b0a757b34185d893820281c41
+    m_Address: Item_Statue
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: adbfe1a7b3b9f0f41948a66a4f613f26
     m_Address: Item_Potato
     m_ReadOnly: 0
@@ -1005,6 +1380,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b1dd7246295fefb4aa7ed85327329578
+    m_Address: Item_Amber
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b1fc3d1df81583a47aaea20300507e33
+    m_Address: Item_CottonFabric
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b274a8735b9146144b0ab6fb79549373
     m_Address: Icon_Facility_Deco_IceFishing
     m_ReadOnly: 0
@@ -1025,8 +1410,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b7310f0ed5ef0f4418934ee2c3ef949b
+    m_Address: Item_AmberCrafts
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b7598971c07e3b849a38221a68739237
     m_Address: Icon_Facility_Deco_WinterMetasequoiaTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b7dc053299fdfbd44a71513dfec914f4
+    m_Address: Item_BellPepper
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1037,6 +1432,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b83cea5d784dcab4fbea86c7a9e2c5dc
     m_Address: Icon_Facility_Deco_SnowManStrawHat
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b941648fcdd388a48a0457a765ee85af
+    m_Address: Item_Alkali
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1052,6 +1452,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b9d5df0c5d592e844a20e7dd9e20df7d
     m_Address: Icon_Facility_Deco_Anemone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: baa61da12018c7e419c464bece1c64da
+    m_Address: Item_Chocolate
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1110,6 +1515,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c246f4dbd2dde244f9a0b5ef70446dda
+    m_Address: Item_FineCarpet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c30375a3780fbe84fbe1072d79b98899
+    m_Address: Item_Vodka
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c331888a98994b8438f3694c3e66d4d0
     m_Address: Item_Diamond
     m_ReadOnly: 0
@@ -1127,6 +1542,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c4f4933616dba674696d631c98c6fb4a
     m_Address: Icon_Facility_Deco_LogFence4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c57ec98ea52f61947a526f82c9018e39
+    m_Address: Item_Rye
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1165,6 +1585,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c92862c5d8dd78b4f9a1c50eba6ec749
+    m_Address: Item_BronzeCastings
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c9c394f5549891f449a56250c8814e82
     m_Address: Icon_Facility_Deco_YellowChrysanthemumGarden
     m_ReadOnly: 0
@@ -1182,6 +1607,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cb971b2d010111a45ae36c0a598c46b5
     m_Address: Icon_Facility_Deco_ThreeWaySignPost
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cbcc8ff1ddb7dc74b9ee03ef94563aeb
+    m_Address: Item_TinIngot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1210,6 +1640,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d06470c2bce4e9b4da622a44f077f8be
+    m_Address: Item_Raisins
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d0a06d0511f17644899975f247c4a3ca
+    m_Address: Item_Tequila
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d24ed714b3295e2498124d0aa63845a7
     m_Address: Icon_Facility_Deco_MuntinStoneWall4
     m_ReadOnly: 0
@@ -1217,6 +1657,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d2cebe7d1197d2a43b1125cf32ff2cfd
     m_Address: Icon_Facility_Deco_MarbleStoneRoad1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d31e6c6a9a4fb0c4d851269c2ac6418b
+    m_Address: Item_IronIngot
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1235,6 +1680,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d571390dc9c6c4f40b0cca95eeac99c8
+    m_Address: Item_Brass
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d728f266fae4c2f44a913dfb7b1a0e99
     m_Address: Icon_Facility_Deco_LongMuntinStoneWall1
     m_ReadOnly: 0
@@ -1247,6 +1697,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d8dbb67be209e004e8304332107e3eeb
     m_Address: Icon_Facility_Deco_Rudolphsleigh
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d9c08f16b33981b429c997523a8e7140
+    m_Address: Item_Charcoal
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1267,6 +1722,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: db876ced16ef8594aa4834af5ec2f765
     m_Address: Icon_Facility_Deco_SnowyMountainCabin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db8c0944eb5679e4a924097282ef4b40
+    m_Address: Item_FlaxStalk
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1310,6 +1770,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e0f946202f7f63c46ab4cfedef4af0f3
+    m_Address: Item_Ginger
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e25d14715c2738845930343781245e60
     m_Address: Icon_Facility_Deco_2015WelcomeSign
     m_ReadOnly: 0
@@ -1332,6 +1797,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e3d4a8b5b491bfc468bccf16a672de8e
     m_Address: Icon_Facility_Deco_BigStoneRoad
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e499fb950872e2948bc9b9ce340a4b0b
+    m_Address: Item_OrangeMarmalade
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1360,6 +1830,21 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e8c75c968e37df346973a324468fc7fa
+    m_Address: Item_HempStalk
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e96f570a394b23049b3df9bbeddfe4af
+    m_Address: Item_DriedCacao
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e97cc21f665497148851cbfa3d3febb0
+    m_Address: Item_Silkworm
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e9daa5e837c70d54f9211d4eeb1bb20f
     m_Address: Item_Glass
     m_ReadOnly: 0
@@ -1367,6 +1852,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: eabe64e566d6fff4d84ab7950342260e
     m_Address: Icon_Facility_Deco_SmallLightStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eb2a9ae2f0078c64bb75167ebab8333d
+    m_Address: Item_GlassBeads
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1420,8 +1910,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: efbecda5d6b65ed4d9f0624d8589539a
+    m_Address: Item_Pearl
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f0694aa732ff3bb49880b904e18bb364
     m_Address: Icon_Facility_Deco_MossStone
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f0aac5a188fa82b4b9dd23ff85b8f619
+    m_Address: Item_Brandy
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f0c1e467c2d6c1f4b9308b16ebf61db8
+    m_Address: Item_CoconutFiber
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f1a2dfef5d2ae744a84cc4025a23d6ba
+    m_Address: Item_Salt
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1442,6 +1952,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f4212add2cddd36428889afea5290f3f
     m_Address: Icon_Facility_Deco_WalnetTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f424c1bbc10d8f94eb8bb2cf3365edcf
+    m_Address: Item_LeadOre
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1502,6 +2017,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fda5a7a5b45e75f4e9db0896d1e16704
     m_Address: Item_Bread
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ff01e6dbd3fcec748859189602caaaca
+    m_Address: Item_Carpet
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
