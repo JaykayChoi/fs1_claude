@@ -1441,8 +1441,8 @@ namespace FS1.Editor.Diagnostics
 
         // Inserts one facility row via a raw keyed connection. `null` binds SQL NULL for the
         // nullable producing_start_us column; '{}' is the opt JSON blob (NOT NULL with a
-        // default, supplied explicitly); save_version is a literal 1 (NOT NULL; the load reads
-        // it but the model drops it).
+        // default, supplied explicitly). The live schema has no save_version column
+        // (Migration #2), so the INSERT omits it.
         private static void SeedFacility(
             SQLite.SQLiteConnection raw, string saveIdStr, long facilityId, int facilityNo,
             int state, int posX, int posY)
@@ -1450,10 +1450,10 @@ namespace FS1.Editor.Diagnostics
             raw.Execute(
                 "INSERT INTO facilities (save_id, facility_id, facility_no, state, pos_x, " +
                 "pos_y, producing_item_no, produced_count, producing_start_us, " +
-                "assigned_crew_no, opt, save_version) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "assigned_crew_no, opt) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 saveIdStr, facilityId, facilityNo, state, posX, posY,
-                0, 0, null, 0, "{}", 1);
+                0, 0, null, 0, "{}");
         }
 
         // Reads the raw facility row (state/pos_x/pos_y) via our own keyed connection and

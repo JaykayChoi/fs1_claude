@@ -7,7 +7,7 @@ paths:
 ## 1. The one fact that shapes everything
 
 Steam mode has **no lobbyd**, so the local backend must own **both** the reads (status
-load) **and** the writes (mutation + validation) the server used to do — **while
+load) **and** the writes (mutation + validation) lobbyd owns online — **while
 the client `Store`s and gameplay call sites stay UNCHANGED across modes**. The
 offline backend mimics the server (validate → persist → publish L2C events; the
 Store just ingests them like a server response), so the Steam build never alters
@@ -106,20 +106,14 @@ encrypted-DB read. The encrypted DB is persistence-at-rest (Layer 1); the in-mem
 
 ### Current SQLite schema
 
-Two tables exist today (per-user encrypted DB; new domain tables join these and
-key off `save_id`):
-
-- `save_files` — one row per save slot: `save_id TEXT PRIMARY KEY`, `steam_id
-  INTEGER`, `owner_id INTEGER`, `save_name`, `character_name?`, `settlement_name?`,
-  `created_at`, `last_played_at`, `playtime_seconds`, `save_version`, `save_status`
-  (`active` / `corrupted`), `thumbnail_path?`. Index `idx_save_files_steam_lastplayed
-  (steam_id, last_played_at DESC)`.
-- `save_state` — one row per save: `save_id TEXT PRIMARY KEY REFERENCES
-  save_files(save_id) ON DELETE CASCADE`, `save_version`, `save_blob BLOB`
-  (currently empty `byte[0]`), `updated_at`.
-
-New domain tables MUST key on `save_id` with `FK → save_files(save_id) ON DELETE
-CASCADE` so deleting a save cascades all its data, and carry a `save_version`.
+The full table-by-table schema (the snapshot the migration chain produces) is the
+canonical record in `SQLITE_SCHEMA.md` — do not duplicate column lists here. The
+tables are `save_files`, `save_state`, `items`, `crews`, `fleets`, `mails`,
+`facilities`, plus the `migrations` ledger. Invariants: every domain table keys on
+`save_id` with `FK → save_files(save_id) ON DELETE CASCADE` (deleting a save cascades
+all its data); schema version is per-DB — the set of applied ids in the `migrations`
+table (§7) — and domain tables carry no version column. New domain tables are added by a
+migration, never inline (`SQLITE_SCHEMA.md` § Changing the schema).
 
 ### New-save seeding
 
@@ -171,10 +165,11 @@ the thin-vs-opt-in decision, and the binding rules — lives in `STEAM_BUILD_MOD
 only).
 
 **Layer 1 — save file** Per-user **encrypted** SQLite
-(SQLCipher / `SQLite3MultipleCiphers`, PBKDF2 key from SteamID + app salt) +
-open-time integrity (`quick_check` + per-page HMAC + `save_files` sanity) + rolling
-`.bak`/restore. Casual-cheat deterrence only. Code: `LocalBackend.cs`,
-`SaveKeyDerivation.cs`. (`.bak` write-rule for new mutations: §6 step 5.)
+(SQLCipher / `SQLite3MultipleCiphers`, PBKDF2 key from SteamID + app salt) + the 3-lane
+open flow (physical integrity → migrate → schema sanity; **refuse-never-wipe**, §7) +
+rolling `.bak`/restore. Casual-cheat deterrence only. Code: `LocalBackend.cs`,
+`SaveKeyDerivation.cs`, `Backend/Local/Migrations/`. (`.bak` write-rule for new
+mutations: §6 step 5.)
 
 **The invariant that keeps it effective** (convention, not compiler-enforced): **all
 persisted gameplay state lives in the encrypted DB and is reached only through
@@ -226,16 +221,13 @@ domain (no mutation in its `LocalXBackend`) still holds its `Secure*` model for
 - **Post-login status**: in server mode `RemotePostLoginGameStateLoader.LoadAllAsync()`
   calls 5 lobbyd fetches (`ReqItemStatus` / `ReqFacilityStatus` / `ReqCrewStatus`
   / `ReqFleetStatus` / `ReqMailStatus`). In Steam mode `LocalPostLoginGameStateLoader`
-  is a **thin orchestrator**: it publishes typed-**empty** status for not-yet-built
-  domains FIRST, then runs each built domain's `ILocalStatusLoader.LoadAndPublishAsync()`
-  in Order (the real load OVERWRITES its empty, so a forgotten cleanup can't clobber).
-  Per-domain load logic lives in each `LocalXBackend`, never in the orchestrator (§6).
-  All five domains (Item/Facility/Crew/Fleet/Mail) load real data — every transitional
-  empty has been removed as its loader shipped, so the orchestrator now runs only real
-  loaders. There is **no empties fallback** anymore: a future not-yet-built domain would
+  is a **thin orchestrator**: it runs each status domain's
+  `ILocalStatusLoader.LoadAndPublishAsync()` in `Order`, publishing the resulting L2C
+  status events; per-domain load logic lives in each `LocalXBackend`, never in the
+  orchestrator (§6). The five status domains (Item/Facility/Crew/Fleet/Mail) each ship a
+  loader. There is **no typed-empty fallback** — a status domain with no loader would
   publish nothing and its Store would keep stale/zero state, so every status domain MUST
-  ship a loader (re-introduce a typed-empty pre-publish if a transitional gap is ever
-  needed).
+  ship one.
 - **Scene guard**: `HomesteadSceneEntryGuard` (placed in `HomesteadScene`,
   `#if FS1_INCLUDE_LOCALBACKEND`, registered via `RegisterComponentInHierarchy`)
   checks on `Start` — if `BuildMode.Steam && !activeSaveContext.HasActiveContext`,
@@ -252,9 +244,10 @@ The permanent pattern for porting a server domain to offline mode. For domain `X
 (the established examples: the Item/Crew/Fleet/Mail loaders and the Facility
 load+Move+Buy backend):
 
-1. **Table**: add the domain table(s) to `LocalBackend.EnsureSchemaAsync`,
-   mirroring the L2C DTO fields; key by `save_id`; FK → `save_files` CASCADE;
-   include `save_version`.
+1. **Table**: add the domain table(s) via a new migration in the `SaveMigrations`
+   registry (`Backend/Local/Migrations/`, ascending Id order) — there is no
+   `EnsureSchemaAsync`; the migration chain is the sole schema source. Mirror the L2C
+   DTO fields; key by `save_id`; FK → `save_files` CASCADE. No per-row version column.
 2. **Read** (two classes per domain — see `LocalItemBackend` + `LocalItemDatabase`):
    a DB-query class `LocalXDatabase` (+ `ILocalXDatabase` for test-mockability) owns the
    `SELECT` + row→DTO mapping (settable POCO row — sqlite-net cannot map init-only
@@ -263,8 +256,7 @@ load+Move+Buy backend):
    `Secure*` model** (§3 / §4 Layer 2), assembles the L2C status DTO from that model,
    and `Publish`es it. Register both in the composition-root
    `#if FS1_INCLUDE_LOCALBACKEND` block (`LocalXBackend` `.As<ILocalStatusLoader>()`) —
-   the orchestrator auto-runs it in `Order` — then delete that domain's transitional
-   empty in `LocalPostLoginGameStateLoader`.
+   the orchestrator auto-runs it in `Order`.
 3. **Mutation backend (if the domain has mutations)**: add `IXxxBackend` +
    `RemoteXxxBackend` (wraps `lobby.ReqXxx`) + `LocalXxxBackend`, register in the
    composition-root branch (mirror `IAuthBackend`). Gameplay injects `IXxxBackend`
@@ -315,8 +307,61 @@ load+Move+Buy backend):
    cheat-relevant numeric fields (amounts, positions, states, levels) in
    `SecureInt`/`SecureLong`/`SecureFloat` so Layer 3 validates against obfuscated RAM
    (§4 Layer 2). Plain display fields (names, text) need no wrapper. **Never on a Store.**
-7. **Migration**: bump `save_version` and handle migration when a domain table
-   schema changes.
+7. **Migration**: when a domain table schema changes, add a new `ISaveMigration` to the
+   `SaveMigrations` registry (ascending Id order) with the forward `Up` SQL — never edit a
+   shipped migration's Id or Up. The runner applies it automatically and forward-only at
+   open time; existing saves migrate in place (full workflow: `SQLITE_SCHEMA.md`
+   § Changing the schema; runtime architecture: §7 below).
+
+## 7. Schema migrations & the open-flow
+
+The `migrations` table is the **sole schema + version source** (there is no
+`EnsureSchemaAsync`). Migrations are **C#-embedded** `ISaveMigration` objects in a single
+ascending-ordered registry (`SaveMigrations.All`); the runtime applies them **forward-only
+and automatically at open**, mirroring the go server's `mig` / sql-migrate model but run
+on the player's machine, not by an operator. The step-by-step for *adding* a migration
+lives in `SQLITE_SCHEMA.md` § Changing the schema; this section is the runtime
+**architecture**.
+
+**`EnsureOpenAsync` is a 3-lane flow** that keeps "old but valid" strictly apart from
+"corrupt", so a version mismatch can never wipe a save:
+
+| Lane | Check | On failure |
+|---|---|---|
+| 1 — physical | keyed open + `VerifyPhysicalIntegrityAsync` (`quick_check` + per-page HMAC) | **REAL corruption** → restore from `.bak` → re-verify physical → if `.bak` is also unreadable, recreate fresh (**the only wipe path**) |
+| 2 — migrate | `SaveMigrationRunner` applies pending migrations in ONE transaction | **TooNew** (an applied id this client does not ship) → refuse, touch nothing. **Migration threw** → tx rolled back, restore the pre-migration `.premig`, refuse |
+| 3 — schema sanity | `VerifyCurrentSchemaSanityAsync` — current-schema invariants only (`playtime ≥ 0`, `created_at`/`last_played_at > 0`, valid `save_status`) | restore pre-migration state, refuse — **never recreate** |
+
+**Refuse, never wipe.** Recreate (the destructive last resort) is reachable from **Lane 1
+only**, and only when both the main file and its `.bak` are physically unreadable. TooNew,
+a thrown migration, and a post-migration sanity failure all **restore + refuse + preserve**
+— the file and its `.bak` are left intact. The two refuse verdicts surface as
+`LoadSaveError.SaveFromNewerVersion` / `MigrationProducedInvalidSchema` and
+`ISaveBackend.IsOpenedDbUnreadableForVersion`; `LoginView.Steam.cs` then shows a
+single-button acknowledge popup (`SaveListPopupFactory.ShowAcknowledge` → the shared
+`ConfirmPopupView`, "update / repair required") and hides Continue. A refused save reopens
+and re-migrates cleanly once a fixed client ships (the refuse is the fail-safe, not a wipe).
+
+**TooNew detection needs no version integer**: if the DB's `migrations` table holds an id
+absent from this client's embedded registry, the save was written by a newer build → refuse.
+(go/mig parity; Steam Cloud cross-version safe.)
+
+**Backups.** The rolling `.bak` is the last-known-good snapshot (refreshed after a verified
+open / committed write — §6 step 5). A migration additionally takes a **`.premig`** snapshot
+to a distinct path just before the chain runs, so a failure restores the exact
+pre-migration bytes **without clobbering** the `.bak`; `.premig` is deleted only after a
+successful migration + `.bak` refresh. Both copies reuse `BackupVerifiedAsync`'s
+`wal_checkpoint(TRUNCATE)` + sharing-violation fallback.
+
+**Destructive schema changes** (drop / rename / retype a column, change PK/FK/constraints)
+use the SQLite 12-step table rebuild; additive changes use `ALTER TABLE … ADD COLUMN` or a
+new table / index. Full procedure: `SQLITE_SCHEMA.md` § Changing the schema.
+
+**Key files**: `Backend/Local/Migrations/` — `ISaveMigration`, `SaveMigrations` (registry +
+`Validate`), `SaveMigrationSql` (naive `;` statement splitter), `SaveMigrationRunner`
+(`PlanAsync`/`ApplyAsync`, `migrations` ledger, single-tx + FK off/`finally`-on +
+`foreign_key_check` + checkpoint), and the `Migration_*` files (the chain, ascending id).
+Verified by `Editor/Diagnostics/RunSaveMigrationTests`.
 
 ## Testing
 
@@ -325,8 +370,13 @@ NUnit / Unity Test Framework — the client has no `.asmdef`), invoked via
 `unity-cli menu "FS1/Test/Run Xxx Tests"` (prefer `menu` over `exec` to fire these —
 see `UNITY_CLI.md`) and reporting
 `✓/✗` + a `=== N passed, M failed ===` summary to the console. Existing runners:
-`RunLocalSaveBackendTests`, `RunSaveEncryptionTests`, `RunLocalAuthBackendTests`,
-`RunLocalItemLoadTests`, `RunBootDiSmoke`. Mirror these for new domains. unity-cli
+`RunSaveMigrationTests` (the migration system — registry/splitter, legacy absorption,
+fresh replay, all-7-table row-content + FK-cascade preservation, `.bak` restore,
+refuse-not-wipe, TooNew, ApplyAsync rollback), `RunLocalSaveBackendTests`,
+`RunSaveEncryptionTests`, `RunLocalAuthBackendTests`,
+`RunLocalItemLoadTests` / `RunLocalCrewLoadTests` / `RunLocalFleetLoadTests` /
+`RunLocalMailLoadTests` / `RunLocalFacilityTests` (per-domain load + seed), `RunBootDiSmoke`.
+Mirror these for new domains. unity-cli
 quirks (no `--usings`, no `await` in `exec`, `ResetPool()` before file ops, etc.) →
 `UNITY_CLI.md`.
 
@@ -362,15 +412,19 @@ unity-cli connector drops on play-mode entry, so an in-play poll can read stale)
 ## 8. Key files
 
 - `Backend/Local/LocalBackend.cs` — encrypted connection, `EnsureOpenAsync` (keyed/serialized
-  open), schema, integrity, `.bak`/restore, `OpenedSteamId`, active-save context.
+  open), the 3-lane open flow (physical integrity → migrate → schema sanity; §7), `.bak` +
+  `.premig` restore, `OpenedSteamId`, active-save context, the version-refuse flags.
+- `Backend/Local/Migrations/` — `ISaveMigration`, `SaveMigrations` (registry + `Validate`),
+  `SaveMigrationSql` (splitter), `SaveMigrationRunner` (forward-only runner; `migrations`
+  ledger), and the `Migration_*` chain files (§7; `SQLITE_SCHEMA.md`).
 - `Backend/Local/SaveKeyDerivation.cs` — PBKDF2 key + app salt.
 - `Backend/Local/LocalSaveBackend.cs` — save-slot CRUD business (`ISaveBackend`); owns no SQL.
 - `Backend/Local/LocalSaveDatabase.cs` — the Save DB layer (`ILocalSaveDatabase`): all
   `save_files` / `save_state` SQL + the New-Game seed **composite transaction** that calls
   each domain's conn-taking `SeedDefaults(conn, …)`.
 - `Backend/Local/LocalAuthBackend.cs` — offline `Login` synthesis (`IAuthBackend`).
-- `Backend/Local/LocalPostLoginGameStateLoader.cs` — thin orchestrator: transitional empties
-  then each domain's `ILocalStatusLoader` in Order.
+- `Backend/Local/LocalPostLoginGameStateLoader.cs` — thin orchestrator: runs each status
+  domain's `ILocalStatusLoader` in `Order` (no typed-empty fallback).
 - `Core/Base/SecureNumeric.cs` — `SecureInt`/`SecureLong`/`SecureFloat`, the Layer-2
   RAM-obfuscation primitive (per-instance XOR key; plain zero-overhead wrapper in non-Steam builds).
 - `Backend/Local/ILocalStatusLoader.cs` / `LocalItemBackend.cs` / `LocalItemDatabase.cs` /

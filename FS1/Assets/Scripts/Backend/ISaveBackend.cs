@@ -16,6 +16,17 @@ namespace FS1.Backend
     public interface ISaveBackend
     {
         /// <summary>
+        /// True when the most-recently-opened per-user DB was judged unusable for a
+        /// VERSION reason — written by a NEWER client (Steam Cloud cross-version), or a
+        /// migration failed / produced an invalid schema — and was therefore left
+        /// untouched (refuse-and-preserve). <see cref="ListSavesAsync"/> returns an empty
+        /// list in that case (it cannot carry an error), so the UI reads this to show an
+        /// "update / repair" prompt instead of a misleading "no saves". False in every
+        /// normal case (and trivially false in non-offline builds).
+        /// </summary>
+        bool IsOpenedDbUnreadableForVersion { get; }
+
+        /// <summary>
         /// Lists all saves owned by the given Steam account.
         /// </summary>
         /// <param name="steamId">Steam identifier whose saves should be listed.</param>

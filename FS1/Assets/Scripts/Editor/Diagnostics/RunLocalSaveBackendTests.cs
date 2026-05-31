@@ -419,10 +419,11 @@ namespace FS1.Editor.Diagnostics
                 {
                     // Insert rows 2..100 (99 more → 100 total). Every seeded row must
                     // satisfy the open-time structural-sanity invariants checked by
-                    // LocalBackend.VerifyIntegrityAsync (created_at>0, last_played_at>0,
-                    // playtime_seconds>=0, save_status active, active rows
-                    // save_version==CurrentSaveVersion); otherwise the next open would
-                    // judge the DB corrupt and wipe the seed.
+                    // LocalBackend.VerifyCurrentSchemaSanityAsync (created_at>0,
+                    // last_played_at>0, playtime_seconds>=0, save_status active);
+                    // otherwise the next open would judge the DB corrupt and wipe the
+                    // seed. The live schema has no save_version column (Migration #2),
+                    // so the raw INSERTs must not name it.
                     long now = 1_700_000_000L;
                     for (int i = 2; i <= 100; i++)
                     {
@@ -430,20 +431,18 @@ namespace FS1.Editor.Diagnostics
                         raw.Execute(
                             "INSERT INTO save_files " +
                             "(save_id, steam_id, owner_id, save_name, character_name, settlement_name, " +
-                            "created_at, last_played_at, playtime_seconds, save_version, save_status, thumbnail_path) " +
-                            "VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, 0, ?, 'active', NULL)",
+                            "created_at, last_played_at, playtime_seconds, save_status, thumbnail_path) " +
+                            "VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, 0, 'active', NULL)",
                             saveId,
                             (long)TestSteamId,
                             (long)((uint)i | 1u),
                             $"Seed {i}",
                             now,
-                            now,
-                            LocalBackendImpl.CurrentSaveVersion);
+                            now);
                         raw.Execute(
-                            "INSERT INTO save_state (save_id, save_version, save_blob, updated_at) " +
-                            "VALUES (?, ?, ?, ?)",
+                            "INSERT INTO save_state (save_id, save_blob, updated_at) " +
+                            "VALUES (?, ?, ?)",
                             saveId,
-                            LocalBackendImpl.CurrentSaveVersion,
                             new byte[0],
                             now);
                     }

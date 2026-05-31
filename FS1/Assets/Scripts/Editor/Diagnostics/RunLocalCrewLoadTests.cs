@@ -150,8 +150,8 @@ namespace FS1.Editor.Diagnostics
         // extras is the point. The expected default set is computed from CMS (the same
         // crew-type-default-item mapping SeedDefaultCrews uses) so this stays correct as the
         // default data changes. The SELECT has no ORDER BY, so assert the No SET, never
-        // Crews[0].No. save_version is NOT NULL, so the raw INSERT supplies it (a literal 1;
-        // the load reads it but the model drops it, so the value is never asserted).
+        // Crews[0].No. The live schema has no save_version column (Migration #2), so the
+        // raw INSERT names only (save_id, crew_no).
         private static async UniTask TestLoadMapsToCrewStatus()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -187,11 +187,11 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO crews (save_id, crew_no, save_version) VALUES (?, ?, ?)",
-                    saveIdStr, crewNoA, 1);
+                    "INSERT INTO crews (save_id, crew_no) VALUES (?, ?)",
+                    saveIdStr, crewNoA);
                 raw.Execute(
-                    "INSERT INTO crews (save_id, crew_no, save_version) VALUES (?, ?, ?)",
-                    saveIdStr, crewNoB, 1);
+                    "INSERT INTO crews (save_id, crew_no) VALUES (?, ?)",
+                    saveIdStr, crewNoB);
             }
 
             // Run the real backend (reusing the SAME backend — ActiveSaveId survives the

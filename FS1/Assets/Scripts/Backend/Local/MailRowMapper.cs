@@ -68,9 +68,6 @@ namespace FS1.Backend.Local
 
         [Column("attachment")]
         public string Attachment { get; set; }
-
-        [Column("save_version")]
-        public int SaveVersion { get; set; }
     }
 
     // Newtonsoft target for the `attachment` JSON TEXT column — a single array element of

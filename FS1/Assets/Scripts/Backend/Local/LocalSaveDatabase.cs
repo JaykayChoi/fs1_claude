@@ -81,7 +81,6 @@ namespace FS1.Backend.Local
             SaveId saveId,
             uint ownerId,
             long now,
-            int saveVersion,
             byte[] initialBlob,
             List<CmsDefaultItemRow> defaultItemRows,
             List<CmsDefaultFacilityRow> defaultFacilityRows,
@@ -125,9 +124,6 @@ namespace FS1.Backend.Local
 
             [Column("playtime_seconds")]
             public long PlaytimeSeconds { get; set; }
-
-            [Column("save_version")]
-            public int SaveVersion { get; set; }
 
             [Column("save_status")]
             public string SaveStatus { get; set; }
@@ -187,7 +183,7 @@ namespace FS1.Backend.Local
             var rows = await backend.Db.QueryAsync<SaveFileRow>(
                 "SELECT save_id, steam_id, owner_id, save_name, character_name, " +
                 "settlement_name, created_at, last_played_at, playtime_seconds, " +
-                "save_version, save_status, thumbnail_path " +
+                "save_status, thumbnail_path " +
                 "FROM save_files WHERE steam_id = ? " +
                 "ORDER BY last_played_at DESC, created_at DESC",
                 (long)steamId);
@@ -205,7 +201,7 @@ namespace FS1.Backend.Local
             var rows = await backend.Db.QueryAsync<SaveFileRow>(
                 "SELECT save_id, steam_id, owner_id, save_name, character_name, " +
                 "settlement_name, created_at, last_played_at, playtime_seconds, " +
-                "save_version, save_status, thumbnail_path " +
+                "save_status, thumbnail_path " +
                 "FROM save_files WHERE save_id = ?",
                 saveId.ToString());
 
@@ -263,7 +259,6 @@ namespace FS1.Backend.Local
             SaveId saveId,
             uint ownerId,
             long now,
-            int saveVersion,
             byte[] initialBlob,
             List<CmsDefaultItemRow> defaultItemRows,
             List<CmsDefaultFacilityRow> defaultFacilityRows,
@@ -325,23 +320,21 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO save_files " +
                     "(save_id, steam_id, owner_id, save_name, character_name, settlement_name, " +
-                    "created_at, last_played_at, playtime_seconds, save_version, save_status, thumbnail_path) " +
-                    "VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, 0, ?, 'active', NULL)",
+                    "created_at, last_played_at, playtime_seconds, save_status, thumbnail_path) " +
+                    "VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, 0, 'active', NULL)",
                     saveIdStr,
                     (long)steamId,
                     (long)ownerId,
                     saveName,
                     now,
-                    now,
-                    saveVersion);
+                    now);
 
                 // save_state holds the binary blob; no denormalized steam_id / owner_id
                 // (JOIN save_files when those fields are needed).
                 conn.Execute(
-                    "INSERT INTO save_state (save_id, save_version, save_blob, updated_at) " +
-                    "VALUES (?, ?, ?, ?)",
+                    "INSERT INTO save_state (save_id, save_blob, updated_at) " +
+                    "VALUES (?, ?, ?)",
                     saveIdStr,
-                    saveVersion,
                     initialBlob,
                     now);
 
@@ -399,7 +392,6 @@ namespace FS1.Backend.Local
                 CreatedAtUnixSec = row.CreatedAt,
                 LastPlayedAtUnixSec = row.LastPlayedAt,
                 PlaytimeSeconds = row.PlaytimeSeconds,
-                SaveVersion = row.SaveVersion,
                 SaveStatus = row.SaveStatus,
                 ThumbnailPath = row.ThumbnailPath,
             };

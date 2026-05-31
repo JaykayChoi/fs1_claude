@@ -164,9 +164,10 @@ namespace FS1.Editor.Diagnostics
         //   - SenderName == the CMS row's SenderName (proves CMS resolution actually ran, not
         //     just "didn't throw").
         //
-        // Columns without a default (save_id, mail_id, cms_id, state, created_us, save_version)
-        // are all supplied by the raw INSERT; read_us/expire_us/set_expiry_on_attachment/
-        // body_format_value have table defaults and title/body are left out (nullable).
+        // Columns without a default (save_id, mail_id, cms_id, state, created_us) are all
+        // supplied by the raw INSERT; read_us/expire_us/set_expiry_on_attachment/
+        // body_format_value have table defaults and title/body are left out (nullable). The
+        // live schema has no save_version column (Migration #2), so the INSERT omits it.
         private static async UniTask TestLoadMapsToMailStatus()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -214,8 +215,8 @@ namespace FS1.Editor.Diagnostics
             {
                 raw.Execute(
                     "INSERT INTO mails (save_id, mail_id, cms_id, state, created_us, " +
-                    "attachment, save_version) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    saveIdStr, mailId, cmsId, state, createdUs, attachmentJson, 1);
+                    "attachment) VALUES (?, ?, ?, ?, ?, ?)",
+                    saveIdStr, mailId, cmsId, state, createdUs, attachmentJson);
             }
 
             // SECOND drain: the raw connection just closed; quiesce its native handle before
@@ -522,8 +523,8 @@ namespace FS1.Editor.Diagnostics
             {
                 raw.Execute(
                     "INSERT INTO mails (save_id, mail_id, cms_id, state, created_us, " +
-                    "attachment, save_version) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    saveIdStr, mailId, cmsId, state, createdUs, badAttachment, 1);
+                    "attachment) VALUES (?, ?, ?, ?, ?, ?)",
+                    saveIdStr, mailId, cmsId, state, createdUs, badAttachment);
             }
 
             // SECOND drain: quiesce the just-closed raw handle before the async backend re-opens

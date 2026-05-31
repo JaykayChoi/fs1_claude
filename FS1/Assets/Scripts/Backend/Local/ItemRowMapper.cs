@@ -40,9 +40,6 @@ namespace FS1.Backend.Local
 
         [Column("opt")]
         public string Opt { get; set; }
-
-        [Column("save_version")]
-        public int SaveVersion { get; set; }
     }
 
     // Converts a primitive ItemRow into either the L2C Item DTO consumed by ItemStore

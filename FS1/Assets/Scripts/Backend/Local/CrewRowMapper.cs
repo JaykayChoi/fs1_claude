@@ -21,9 +21,6 @@ namespace FS1.Backend.Local
 
         [Column("crew_no")]
         public int CrewNo { get; set; }
-
-        [Column("save_version")]
-        public int SaveVersion { get; set; }
     }
 
     // Converts a primitive CrewRow into the in-memory authoritative model entry

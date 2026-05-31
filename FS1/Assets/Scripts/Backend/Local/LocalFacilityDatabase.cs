@@ -57,7 +57,7 @@ namespace FS1.Backend.Local
         // has no conn / no SQL; on a DB error this throws and the backend's catch rejects
         // with its models untouched (model == DB).
         UniTask<long> SaveBuyAsync(
-            string saveId, int facilityNo, int saveVersion, IReadOnlyDictionary<int, long> spends);
+            string saveId, int facilityNo, IReadOnlyDictionary<int, long> spends);
 
         // The New-Game starter-facility seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultFacilities (auth/defaults.go). Conn-TAKING: it participates in the
@@ -102,7 +102,7 @@ namespace FS1.Backend.Local
             return await backend.Db.QueryAsync<FacilityRow>(
                 "SELECT save_id, facility_id, facility_no, state, pos_x, pos_y, " +
                 "producing_item_no, produced_count, producing_start_us, assigned_crew_no, " +
-                "opt, save_version FROM facilities WHERE save_id = ?",
+                "opt FROM facilities WHERE save_id = ?",
                 backend.ActiveSaveId.Value.ToString());
         }
 
@@ -132,7 +132,7 @@ namespace FS1.Backend.Local
         // inside this tx). A DB error throws out of here and the backend's catch rejects
         // InvalidState with its models still untouched (mutate-after-commit → model == DB).
         public async UniTask<long> SaveBuyAsync(
-            string saveId, int facilityNo, int saveVersion, IReadOnlyDictionary<int, long> spends)
+            string saveId, int facilityNo, IReadOnlyDictionary<int, long> spends)
         {
             long minted = 0;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -145,9 +145,9 @@ namespace FS1.Backend.Local
                     "INSERT INTO facilities " +
                     "(save_id, facility_id, facility_no, state, pos_x, pos_y, " +
                     "producing_item_no, produced_count, producing_start_us, " +
-                    "assigned_crew_no, opt, save_version) " +
-                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, NULL, 0, '{}', ?)",
-                    saveId, minted, facilityNo, (int)EFacilityState.Inventory, saveVersion);
+                    "assigned_crew_no, opt) " +
+                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, NULL, 0, '{}')",
+                    saveId, minted, facilityNo, (int)EFacilityState.Inventory);
 
                 // One DeductStack per DISTINCT material, deducting its folded total — so a
                 // duplicated item_no is spent exactly once at its summed amount. DeductStack
@@ -200,15 +200,14 @@ namespace FS1.Backend.Local
                     "INSERT INTO facilities " +
                     "(save_id, facility_id, facility_no, state, pos_x, pos_y, " +
                     "producing_item_no, produced_count, producing_start_us, " +
-                    "assigned_crew_no, opt, save_version) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, NULL, 0, '{}', ?)",
+                    "assigned_crew_no, opt) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, NULL, 0, '{}')",
                     saveId,
                     nextFacilityId++,
                     d.FacilityNo,
                     (int)EFacilityState.Placed,
                     d.PosX,
-                    d.PosY,
-                    LocalBackend.CurrentSaveVersion);
+                    d.PosY);
             }
         }
     }

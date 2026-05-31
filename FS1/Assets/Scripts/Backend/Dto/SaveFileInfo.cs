@@ -44,9 +44,6 @@ namespace FS1.Backend.Dto
         /// <summary>Total accumulated playtime for the save, in seconds.</summary>
         public long PlaytimeSeconds { get; init; }
 
-        /// <summary>Schema version the save was written with, used for migration checks.</summary>
-        public int SaveVersion { get; init; }
-
         /// <summary>Backend-defined status string for the save (e.g. active, corrupted).</summary>
         public string SaveStatus { get; init; }
 

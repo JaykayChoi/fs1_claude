@@ -157,10 +157,10 @@ namespace FS1.Editor.Diagnostics
         //
         // fleet_idx=99 is deliberately OUTSIDE the CMS default-fleet set (No=1), so the extra
         // row does not collide with the default the New Game seeds (a UNIQUE (save_id,
-        // fleet_idx) violation otherwise). save_version is NOT NULL, so the raw INSERT
-        // supplies it (a literal 1; the load reads it but the model drops it, so the value is
-        // never asserted). move_start_us is the only nullable column — passed `null` to bind
-        // SQL NULL, the exact at-rest path under test.
+        // fleet_idx) violation otherwise). The live schema has no save_version column
+        // (Migration #2), so the raw INSERT does not name it. move_start_us is the only
+        // nullable column — passed `(object)null` to bind SQL NULL (cast so the final params
+        // argument is a null element, not a null array), the exact at-rest path under test.
         private static async UniTask TestLoadMapsToFleetStatus()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -197,8 +197,8 @@ namespace FS1.Editor.Diagnostics
                 // `null` binds SQL NULL for the nullable move_start_us column.
                 raw.Execute(
                     "INSERT INTO fleets (save_id, fleet_idx, pos_x, pos_y, target_pos_x, " +
-                    "target_pos_y, move_start_us, save_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    saveIdStr, fleetIdx, posX, posY, posX, posY, null, 1);
+                    "target_pos_y, move_start_us) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    saveIdStr, fleetIdx, posX, posY, posX, posY, (object)null);
             }
 
             // Run the real backend (reusing the SAME backend — ActiveSaveId survives the

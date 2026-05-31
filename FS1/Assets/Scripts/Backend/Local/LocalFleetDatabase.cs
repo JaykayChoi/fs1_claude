@@ -55,7 +55,7 @@ namespace FS1.Backend.Local
             // model needs to publish FleetStatus.
             return await backend.Db.QueryAsync<FleetRow>(
                 "SELECT save_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
-                "move_start_us, save_version FROM fleets WHERE save_id = ?",
+                "move_start_us FROM fleets WHERE save_id = ?",
                 backend.ActiveSaveId.Value.ToString());
         }
 
@@ -81,15 +81,14 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO fleets " +
                     "(save_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
-                    "move_start_us, save_version) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, NULL, ?)",
+                    "move_start_us) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, NULL)",
                     saveId,
                     d.No,
                     d.PosX,
                     d.PosY,
                     d.PosX,
-                    d.PosY,
-                    LocalBackend.CurrentSaveVersion);
+                    d.PosY);
             }
         }
     }

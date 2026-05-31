@@ -18,7 +18,8 @@ namespace FS1.Backend.Local
     //      The open is DEFERRED to EnsureOpenAsync(steamId) because the SteamID is
     //      only known asynchronously at login (ISteamIdProvider.GetSteamIdAsync),
     //      after this object is constructed by the DI container.
-    //   2. Creates the save_files and save_state tables idempotently via EnsureSchemaAsync.
+    //   2. Runs the migration chain (SaveMigrationRunner) on open, which is the
+    //      sole source of the schema — there is no EnsureSchemaAsync.
     //   3. Exposes the active save context triple (SteamId, SaveId, OwnerId) that
     //      LocalSaveBackend sets after a successful CreateNew/Load operation and
     //      LocalAuthBackend reads before authentication.
@@ -57,11 +58,6 @@ namespace FS1.Backend.Local
     //     uint correctly as a positive integer value.
     public sealed class LocalBackend : IReadOnlyActiveSaveContext
     {
-        // ------------------------------------------------------------------ //
-        //  Schema version — bump when a migration is needed (Phase follow-up).
-        // ------------------------------------------------------------------ //
-        public const int CurrentSaveVersion = 1;
-
         // Empty blob used for new saves until real state serialization lands.
         // Stored as BLOB in save_state; loading code treats zero-length as "no
         // gameplay state yet" and applies defaults (Phase 4 follow-up).
@@ -151,6 +147,31 @@ namespace FS1.Backend.Local
         // Null whenever `db` is null.
         internal ulong? OpenedSteamId => openedSteamId;
 
+        // Per-opened-DB verdict flags. Set during EnsureOpenAsync and read by the
+        // steamId-less LoadSave / ListSaves paths immediately after; they describe the
+        // CURRENTLY-OPEN DB and are reset at the start of each non-fast-path open (the
+        // fast-path early-return deliberately keeps a prior verdict, since the same DB
+        // is still open). Both are REFUSE verdicts — the file and its .bak are intact.
+        //
+        // tooNewForOpenedDb: the DB's migration ledger has an id this client does not
+        //   ship → it was written by a NEWER client (Steam Cloud cross-version). It
+        //   opened and is physically valid, but MUST NOT be used or written.
+        // schemaInvalidForOpenedDb: a migration failed or the post-migration schema
+        //   sanity check failed; the pre-migration state was restored and the save is
+        //   preserved (never wiped). The player should update / repair.
+        private bool tooNewForOpenedDb;
+        private bool schemaInvalidForOpenedDb;
+
+        // True when the currently-open DB was written by a newer client. Read by
+        // LocalSaveBackend to surface LoadSaveError.SaveFromNewerVersion without
+        // touching the file.
+        internal bool TooNewForOpenedDb => tooNewForOpenedDb;
+
+        // True when a migration on the currently-open DB failed / produced an invalid
+        // schema and the pre-migration state was preserved. Read by LocalSaveBackend to
+        // surface LoadSaveError.MigrationProducedInvalidSchema.
+        internal bool SchemaInvalidForOpenedDb => schemaInvalidForOpenedDb;
+
         // ------------------------------------------------------------------ //
         //  Constructor — NO connection, NO async side-effects
         // ------------------------------------------------------------------ //
@@ -183,6 +204,17 @@ namespace FS1.Backend.Local
         private static string BakPathForSteam(ulong steamId)
         {
             return PathForSteam(steamId) + ".bak";
+        }
+
+        // Builds the per-user PRE-MIGRATION snapshot path
+        // (LocalBackend_{steamId}.db.premig). Distinct from the rolling .bak: it is a
+        // raw byte copy taken JUST BEFORE a migration chain runs, so a migration failure
+        // / invalid-schema verdict can restore the exact pre-migration bytes WITHOUT
+        // clobbering the last-known-good .bak (which stays at the old verified state).
+        // Deleted only after a successful migration + .bak refresh.
+        private static string PreMigPathForSteam(ulong steamId)
+        {
+            return PathForSteam(steamId) + ".premig";
         }
 
         // Idempotently opens the encrypted connection for `steamId` and ensures the
@@ -293,14 +325,16 @@ namespace FS1.Backend.Local
             {
                 await OpenKeyedAsync(steamId, dbPath, key);
 
-                // Integrity + structural sanity gate. A keyed open can SUCCEED on a
-                // file whose deeper pages are corrupt or whose rows are nonsensical;
-                // treat that exactly like an open failure so the restore path runs.
-                if (!await VerifyIntegrityAsync())
+                // LANE 1 — PHYSICAL integrity only ("are the bytes intact?"). A keyed
+                // open can SUCCEED on a file whose deeper pages are corrupt; treat that
+                // exactly like an open failure so the restore path runs. Schema-shape
+                // sanity is NOT checked here — that is Lane 3 (post-migration) and must
+                // never reach this restore/recreate (wipe) path.
+                if (!await VerifyPhysicalIntegrityAsync())
                 {
                     throw new System.InvalidOperationException(
-                        "VerifyIntegrityAsync reported the database as corrupt or " +
-                        "structurally invalid after a successful keyed open.");
+                        "VerifyPhysicalIntegrityAsync reported the database as corrupt " +
+                        "after a successful keyed open.");
                 }
             }
             catch (System.Exception e)
@@ -347,7 +381,7 @@ namespace FS1.Backend.Local
                         // fails (e.g. the disk fault hit both files) must NOT be
                         // trusted — fall through to the fresh path below.
                         await OpenKeyedAsync(steamId, dbPath, key);
-                        if (await VerifyIntegrityAsync())
+                        if (await VerifyPhysicalIntegrityAsync())
                         {
                             Debug.LogWarning(
                                 "[LocalBackend] main DB unreadable/corrupt; restored " +
@@ -397,23 +431,185 @@ namespace FS1.Backend.Local
                 }
             }
 
-            // The connection is now open AND verified (either the original main file
-            // or a restored backup). Refresh the rolling last-known-good snapshot,
-            // but ONLY when the DB actually holds at least one save row. Two reasons:
+            // Lane 1 (open + physical verify, with .bak restore / fresh recreate on
+            // genuine corruption) is now COMPLETE and its try/catch is CLOSED. Every
+            // verdict below — too-new, migration failure, schema-sanity failure — is a
+            // REFUSE-and-preserve outcome that returns early; none can reach the
+            // restore/recreate (wipe) path above. Reset the per-open verdict flags for
+            // this fresh open (the fast-path early-return above keeps a prior verdict).
+            tooNewForOpenedDb = false;
+            schemaInvalidForOpenedDb = false;
+
+            // LANE 2 — MIGRATE (forward-only). Brings an old-but-valid DB up to the
+            // current schema; refuses a newer-than-client DB; on a migration failure
+            // restores the pre-migration state and refuses. NEVER wipes.
+            SaveMigrationRunner.MigrationPlan plan = await SaveMigrationRunner.PlanAsync(db);
+            if (plan.TooNew)
+            {
+                // Written by a NEWER client (Steam Cloud cross-version). The DB opened
+                // and is physically valid, but using or writing it could corrupt data
+                // the newer client understands. Leave the file + .bak untouched; the
+                // read paths surface LoadSaveError.SaveFromNewerVersion.
+                tooNewForOpenedDb = true;
+                return;
+            }
+            if (plan.Pending.Count > 0)
+            {
+                // Snapshot the exact pre-migration bytes to a DISTINCT .premig path so a
+                // failure can restore them without clobbering the last-known-good .bak.
+                await BackupPreMigrationSnapshotAsync(steamId);
+                try
+                {
+                    await SaveMigrationRunner.ApplyAsync(db, plan.Pending);
+                }
+                catch (System.Exception migrateEx)
+                {
+                    // A migration threw (bad SQL / FK violation). RunInTransactionAsync
+                    // already rolled the chain back; restore the pre-migration snapshot
+                    // defensively and REFUSE — the save is preserved, NOT wiped.
+                    Debug.LogError(
+                        $"[LocalBackend] Migration failed for steamId {steamId} " +
+                        $"({migrateEx.GetType().Name}: {migrateEx.Message}). Restoring " +
+                        "pre-migration state and refusing — save preserved, not wiped.");
+                    await RestorePreMigrationAsync(steamId, dbPath, key);
+                    schemaInvalidForOpenedDb = true;
+                    return;
+                }
+            }
+
+            // LANE 3 — SCHEMA SANITY (post-migration, current schema). A failure means
+            // the migrated shape is wrong (e.g. a deterministic migration bug). Restore
+            // the pre-migration state and REFUSE — never recreate/wipe.
+            if (!await VerifyCurrentSchemaSanityAsync())
+            {
+                Debug.LogError(
+                    $"[LocalBackend] Post-migration schema sanity failed for steamId " +
+                    $"{steamId}. Restoring pre-migration state and refusing — save " +
+                    "preserved, not wiped.");
+                await RestorePreMigrationAsync(steamId, dbPath, key);
+                schemaInvalidForOpenedDb = true;
+                return;
+            }
+
+            // The connection is now open, verified, and migrated to the current schema.
+            // Refresh the rolling last-known-good snapshot, but ONLY when the DB holds
+            // at least one save row. Two reasons:
             //   * Empty-clobber guard: the fresh-recreate fallback path produces a
-            //     valid-but-EMPTY DB; backing that up would overwrite a still-good
-            //     .bak with an empty snapshot and destroy the very recovery copy we
-            //     just failed to use. Skipping empty DBs keeps the last good .bak.
+            //     valid-but-EMPTY DB; backing that up would overwrite a still-good .bak
+            //     with an empty snapshot and destroy the very recovery copy we just
+            //     failed to use. Skipping empty DBs keeps the last good .bak.
             //   * The first-open of a brand-new user is also empty; there is nothing
             //     worth snapshotting until CreateNewSaveAsync writes a row (and that
             //     method refreshes the .bak itself right after its commit).
-            // This open-time refresh is the path that re-snapshots a RESTORED DB
-            // (which has rows) so the next corruption has a current copy.
+            // This open-time refresh is the path that re-snapshots a RESTORED DB (which
+            // has rows) so the next corruption has a current copy.
             int rowCount = await db.ExecuteScalarAsync<int>(
                 "SELECT COUNT(*) FROM save_files;");
             if (rowCount > 0)
             {
                 await BackupVerifiedAsync(steamId);
+            }
+
+            // Migration succeeded and the post-migration .bak is current — the
+            // pre-migration snapshot is no longer needed.
+            DeletePreMigrationSnapshot(steamId);
+        }
+
+        // Snapshots the exact CURRENT (pre-migration) bytes to the .premig path so a
+        // migration failure / invalid-schema verdict can restore them WITHOUT clobbering
+        // the rolling .bak (which stays at the last verified state). Reuses
+        // BackupVerifiedAsync's sharing-violation fallback (drop pool → copy → reopen):
+        // a naive File.Copy silently fails on platforms that hold an exclusive lock
+        // while the handle is open, which would defeat the restore guarantee. A failure
+        // here is logged but non-fatal ONLY while the connection stays intact —
+        // RestorePreMigrationAsync falls back to the .bak if the .premig is missing; if
+        // the fallback left the connection closed/half-open it re-throws (mirrors
+        // BackupVerifiedAsync) so a broken connection is not mistaken for usable.
+        private async UniTask BackupPreMigrationSnapshotAsync(ulong steamId)
+        {
+            string dbPath = PathForSteam(steamId);
+            string premigPath = PreMigPathForSteam(steamId);
+
+            try
+            {
+                await db.ExecuteScalarAsync<int>("PRAGMA wal_checkpoint(TRUNCATE);");
+
+                try
+                {
+                    System.IO.File.Copy(dbPath, premigPath, overwrite: true);
+                }
+                catch (System.IO.IOException)
+                {
+                    byte[] key = await UniTask.RunOnThreadPool(() => SaveKeyDerivation.DeriveKey(steamId));
+                    SQLiteAsyncConnection.ResetPool();
+                    db = null;
+                    openedSteamId = null;
+
+                    System.IO.File.Copy(dbPath, premigPath, overwrite: true);
+
+                    await OpenKeyedAsync(steamId, dbPath, key);
+                }
+            }
+            catch (System.Exception e)
+            {
+                if (db != null && openedSteamId == steamId)
+                {
+                    Debug.LogWarning(
+                        $"[LocalBackend] Failed to create pre-migration snapshot for " +
+                        $"steamId {steamId} ({e.GetType().Name}: {e.Message}). " +
+                        "Proceeding; restore falls back to the last-known-good .bak.");
+                }
+                else
+                {
+                    Debug.LogError(
+                        $"[LocalBackend] Pre-migration snapshot for steamId {steamId} " +
+                        $"failed AND left the connection closed/half-open " +
+                        $"({e.GetType().Name}: {e.Message}). Re-throwing so the closed " +
+                        "connection is not mistaken for a usable database.");
+                    throw;
+                }
+            }
+        }
+
+        // Restores the pre-migration state after a migration failure / invalid-schema
+        // verdict: prefer the .premig snapshot (exact pre-migration bytes); fall back to
+        // the rolling .bak (older verified state) if no .premig exists; if neither
+        // exists the in-place (transaction-rolled-back) file is reopened as-is. Re-opens
+        // keyed so the connection is usable by the refusing read paths. The save is
+        // PRESERVED — this never deletes/recreates.
+        private async UniTask RestorePreMigrationAsync(ulong steamId, string dbPath, byte[] key)
+        {
+            string premigPath = PreMigPathForSteam(steamId);
+            string bakPath = BakPathForSteam(steamId);
+            string source = System.IO.File.Exists(premigPath)
+                ? premigPath
+                : (System.IO.File.Exists(bakPath) ? bakPath : null);
+
+            // Release the pooled handle so the main file is unlocked for overwrite.
+            SQLiteAsyncConnection.ResetPool();
+            db = null;
+            openedSteamId = null;
+
+            if (source != null)
+            {
+                System.IO.File.Copy(source, dbPath, overwrite: true);
+                // Stale sidecars belong to the failed-migration file; drop them so the
+                // restored file is opened standalone.
+                DeleteSidecars(dbPath);
+            }
+
+            await OpenKeyedAsync(steamId, dbPath, key);
+        }
+
+        // Deletes the pre-migration snapshot if present (called after a successful
+        // migration + .bak refresh). A leftover .premig from a killed process is
+        // harmless — the next successful open re-creates and then removes it.
+        private static void DeletePreMigrationSnapshot(ulong steamId)
+        {
+            string premigPath = PreMigPathForSteam(steamId);
+            if (System.IO.File.Exists(premigPath))
+            {
+                System.IO.File.Delete(premigPath);
             }
         }
 
@@ -466,15 +662,15 @@ namespace FS1.Backend.Local
             // IMPORTANT: do NOT rely on `PRAGMA foreign_keys = ON` for this. That
             // pragma is a pure per-connection setting and never touches the file's
             // encrypted pages, so it succeeds even on a bad key — the failure would
-            // otherwise be deferred to the first CREATE TABLE inside EnsureSchemaAsync,
-            // which (under FullMutex) was observed to wedge rather than throw cleanly.
+            // otherwise be deferred to the first migration statement, which (under
+            // FullMutex) was observed to wedge rather than throw cleanly.
             await db.ExecuteScalarAsync<int>("SELECT count(*) FROM sqlite_master;");
 
             // FK enforcement (separate concern from the key check above): makes
-            // save_state's ON DELETE CASCADE active for this connection.
+            // save_state's ON DELETE CASCADE active for this connection. The schema
+            // itself is created/upgraded solely by the migration runner in Lane 2 of
+            // EnsureOpenLockedAsync — there is no EnsureSchemaAsync any more.
             await db.ExecuteAsync("PRAGMA foreign_keys = ON;");
-
-            await EnsureSchemaAsync();
 
             openedSteamId = steamId;
         }
@@ -483,19 +679,20 @@ namespace FS1.Backend.Local
         //  Phase 8b — load-time integrity + structural sanity verification
         // ------------------------------------------------------------------ //
 
-        // Verifies, AFTER a successful keyed open and BEFORE EnsureOpenAsync
-        // returns, that the database is both physically sound (no corrupt pages)
-        // and structurally sane (its save_files rows obey our invariants). Returns
-        // true only when BOTH pass; a false result tells EnsureOpenAsync to run the
-        // restore-from-backup path. Never throws for an "unhealthy" verdict — it
-        // RETURNS false; it only lets a genuinely unexpected exception propagate.
+        // PHYSICAL integrity ONLY ("are the bytes intact?"), run by Lane 1 AFTER a
+        // successful keyed open. A FALSE result is the ONLY verdict that means genuine
+        // corruption — it is what routes EnsureOpenAsync to the .bak-restore / recreate
+        // (wipe) path. Schema-shape sanity is a SEPARATE check
+        // (VerifyCurrentSchemaSanityAsync, Lane 3) that must NEVER reach the wipe path,
+        // so it is deliberately not folded in here. Never throws for an "unhealthy"
+        // verdict — RETURNS false; only a genuinely unexpected exception propagates.
         //
         // Why this is needed on top of the key-validation read in OpenKeyedAsync:
         //   The `SELECT count(*) FROM sqlite_master` only decrypts and parses page 1
         //   (the schema page). A keyed open can therefore succeed while DEEPER data
         //   pages are corrupt (bad sector, half-synced write, deliberate tamper).
         //   The pragma below walks the actual b-tree pages to catch that.
-        private async UniTask<bool> VerifyIntegrityAsync()
+        private async UniTask<bool> VerifyPhysicalIntegrityAsync()
         {
             // --- Physical integrity probe -------------------------------------
             // SQLite3 Multiple Ciphers MAY expose `cipher_integrity_check`, which
@@ -565,33 +762,36 @@ namespace FS1.Backend.Local
                 }
             }
 
-            // --- Structural sanity check --------------------------------------
-            // Physical integrity says the BYTES are intact; this says the DATA makes
-            // sense. We only assert invariants that are real THIS session: the save
-            // blob is empty (no gameplay values yet), so there is deliberately NO
-            // "negative gold" style check — that would assert on a column that does
-            // not exist. The save_files invariants we CAN assert:
-            //   * playtime_seconds >= 0           (a clock can't run backwards)
-            //   * created_at > 0 AND last_played_at > 0  (unix timestamps are set)
-            //   * save_status IN ('active','corrupted')  (the only statuses we write)
-            //   * active rows have save_version == CurrentSaveVersion
-            // A single COUNT of rows that VIOLATE any rule is cheap and definitive:
-            // 0 violations == sane. The save_version rule is scoped to active rows so
-            // an intentionally quarantined 'corrupted' row (a future migration state)
-            // does not by itself fail the whole DB.
+            return true;
+        }
+
+        // Structural sanity of the CURRENT schema, run by Lane 3 AFTER migration. It
+        // asserts the version-INDEPENDENT save_files invariants:
+        //   * playtime_seconds >= 0                    (a clock can't run backwards)
+        //   * created_at > 0 AND last_played_at > 0    (unix timestamps are set)
+        //   * save_status IN ('active','corrupted')    (the only statuses we write)
+        // A single COUNT of violating rows is cheap and definitive: 0 == sane.
+        //
+        // A FALSE result means the post-migration shape is wrong (e.g. a deterministic
+        // migration bug) — EnsureOpenAsync RESTORES the pre-migration state and REFUSES;
+        // it does NOT recreate/wipe. (Historically this method also rejected
+        // `save_status='active' AND save_version != CurrentSaveVersion`, which conflated
+        // "old but valid" with "corrupt" and WIPED upgradable saves through the restore
+        // path. That clause is gone — version handling lives entirely in the migration
+        // runner now, and this check never feeds the wipe path.)
+        private async UniTask<bool> VerifyCurrentSchemaSanityAsync()
+        {
             int violations = await db.ExecuteScalarAsync<int>(
                 "SELECT COUNT(*) FROM save_files WHERE " +
                 "    playtime_seconds < 0 " +
                 "    OR created_at <= 0 " +
                 "    OR last_played_at <= 0 " +
-                "    OR save_status NOT IN ('active', 'corrupted') " +
-                "    OR (save_status = 'active' AND save_version != ?);",
-                CurrentSaveVersion);
+                "    OR save_status NOT IN ('active', 'corrupted');");
 
             if (violations != 0)
             {
                 Debug.LogWarning(
-                    $"[LocalBackend] structural sanity check failed: {violations} " +
+                    $"[LocalBackend] post-migration schema sanity failed: {violations} " +
                     "save_files row(s) violate an invariant.");
                 return false;
             }
@@ -693,219 +893,6 @@ namespace FS1.Backend.Local
             }
         }
 
-        // ------------------------------------------------------------------ //
-        //  Schema initialization — invoked from EnsureOpenAsync after keyed open
-        // ------------------------------------------------------------------ //
-
-        // Creates the save_files and save_state tables and the steam_id index if
-        // they don't already exist (idempotent — safe to call on every open).
-        // Each statement is a separate ExecuteAsync call because sqlite-net's
-        // ExecuteAsync runs a single SQL statement. Assumes Db is already open
-        // (EnsureOpenAsync sets `db` and forces the connection before calling this).
-        //
-        // PRAGMA foreign_keys = ON is a per-connection setting. EnsureOpenAsync
-        // already ran it once to force the keyed open; re-running it here is
-        // idempotent and keeps schema init self-contained.
-        public async UniTask EnsureSchemaAsync()
-        {
-            // save_files: one row per save slot. steam_id links the save to a
-            // Steam account; owner_id is the in-game AccountId generated at
-            // CreateNew time (uint stored as INTEGER). character_name and
-            // settlement_name are nullable and populated in-game (Phase follow-up).
-            await Db.ExecuteAsync(
-                "CREATE TABLE IF NOT EXISTS save_files (" +
-                "    save_id TEXT PRIMARY KEY," +
-                "    steam_id INTEGER NOT NULL," +
-                "    owner_id INTEGER NOT NULL," +
-                "    save_name TEXT NOT NULL," +
-                "    character_name TEXT," +
-                "    settlement_name TEXT," +
-                "    created_at INTEGER NOT NULL," +
-                "    last_played_at INTEGER NOT NULL," +
-                "    playtime_seconds INTEGER NOT NULL DEFAULT 0," +
-                "    save_version INTEGER NOT NULL," +
-                "    save_status TEXT NOT NULL DEFAULT 'active'," +
-                "    thumbnail_path TEXT" +
-                ");"
-            );
-
-            // save_state: one row per save_files row. Holds the binary save blob
-            // and its schema version. Denormalization of steam_id / owner_id is
-            // intentionally omitted — JOIN save_files when those fields are needed.
-            // save_version is kept here as the encoding key so migration logic can
-            // read it from a single-row lookup without a JOIN.
-            // ON DELETE CASCADE keeps save_state clean when save_files rows are removed.
-            await Db.ExecuteAsync(
-                "CREATE TABLE IF NOT EXISTS save_state (" +
-                "    save_id TEXT PRIMARY KEY REFERENCES save_files(save_id) ON DELETE CASCADE," +
-                "    save_version INTEGER NOT NULL," +
-                "    save_blob BLOB NOT NULL," +
-                "    updated_at INTEGER NOT NULL" +
-                ");"
-            );
-
-            // items: the offline inventory table. Folds the server's merged
-            // inventory (items + vaults) into one table keyed on the INSTANCE id
-            // (item_id), mirroring the server `items` PK (user_id, item_id) — NOT
-            // item_no, which would collapse distinct unique instances. Holds
-            // everything except facility-type and crew-type (see ItemTypeEx).
-            // amount/lv/opt mirror the L2C Item DTO; opt is a JSON string defaulting
-            // to '{}'. FK → save_files CASCADE so deleting a save drops its items.
-            await Db.ExecuteAsync(
-                "CREATE TABLE IF NOT EXISTS items (" +
-                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
-                "    item_id INTEGER NOT NULL," +
-                "    item_no INTEGER NOT NULL," +
-                "    amount INTEGER NOT NULL," +
-                "    lv INTEGER NOT NULL," +
-                "    opt TEXT NOT NULL DEFAULT '{}'," +
-                "    save_version INTEGER NOT NULL," +
-                "    PRIMARY KEY (save_id, item_id)" +
-                ");"
-            );
-
-            // Index: scope item loads to the active save_id (the load path's
-            // WHERE save_id = ? predicate).
-            await Db.ExecuteAsync(
-                "CREATE INDEX IF NOT EXISTS idx_items_save_id ON items(save_id);"
-            );
-
-            // crews: the offline crew-ownership table. The server `crews` table keys
-            // on (user_id, crew_no) — binary ownership with NO per-crew instance id,
-            // so the offline mirror uses (save_id, crew_no) as its PK. crew_no is the
-            // CMS crew identity/type (CrewNo), not an economy value, so there is no
-            // amount/quantity column — a row's mere existence means "owned". Mirrors
-            // the L2C Crew DTO (a single CrewNo). FK → save_files CASCADE so deleting
-            // a save drops its crews.
-            await Db.ExecuteAsync(
-                "CREATE TABLE IF NOT EXISTS crews (" +
-                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
-                "    crew_no INTEGER NOT NULL," +
-                "    save_version INTEGER NOT NULL," +
-                "    PRIMARY KEY (save_id, crew_no)" +
-                ");"
-            );
-
-            // Index: scope crew loads to the active save_id (the load path's
-            // WHERE save_id = ? predicate).
-            await Db.ExecuteAsync(
-                "CREATE INDEX IF NOT EXISTS idx_crews_save_id ON crews(save_id);"
-            );
-
-            // fleets: the offline fleet table. The server `fleets` table keys on
-            // (user_id, fleet_idx); the offline mirror uses (save_id, fleet_idx). The
-            // 4 position columns (pos_x/pos_y/target_pos_x/target_pos_y) are the
-            // cheat-relevant numerics the in-memory model wraps in SecureInt; fleet_idx
-            // is the fleet identity (plain). move_start_us is a timestamp (microseconds)
-            // and is NULLABLE — offline fleets are stationary at-rest snapshots, so a new
-            // save seeds it NULL (the client recomputes any motion from pos/target/
-            // move_start). FK → save_files CASCADE so deleting a save drops its fleets.
-            await Db.ExecuteAsync(
-                "CREATE TABLE IF NOT EXISTS fleets (" +
-                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
-                "    fleet_idx INTEGER NOT NULL," +
-                "    pos_x INTEGER NOT NULL DEFAULT 0," +
-                "    pos_y INTEGER NOT NULL DEFAULT 0," +
-                "    target_pos_x INTEGER NOT NULL DEFAULT 0," +
-                "    target_pos_y INTEGER NOT NULL DEFAULT 0," +
-                "    move_start_us INTEGER," +
-                "    save_version INTEGER NOT NULL," +
-                "    PRIMARY KEY (save_id, fleet_idx)" +
-                ");"
-            );
-
-            // Index: scope fleet loads to the active save_id (the load path's
-            // WHERE save_id = ? predicate).
-            await Db.ExecuteAsync(
-                "CREATE INDEX IF NOT EXISTS idx_fleets_save_id ON fleets(save_id);"
-            );
-
-            // mails: the offline mail table. The server stores a mail per (user, mail_id);
-            // the offline mirror uses (save_id, mail_id). state is the cheat-relevant
-            // numeric the in-memory model wraps in SecureInt (it gates reward claiming) and
-            // attachment amounts (inside the attachment JSON) are wrapped in SecureLong;
-            // mail_id / cms_id are identity (plain) and created_us / read_us / expire_us are
-            // plain microsecond timestamps. attachment is a JSON TEXT array of item rewards
-            // ([{No, Amount}, ...]) the model parses with Newtonsoft; title / body / attachment
-            // are NULLABLE (a mail can carry none). SenderName / SenderProfile are NOT stored
-            // — they are resolved from CMS (cms.GetMail) at DTO-build time. FK → save_files
-            // CASCADE so deleting a save drops its mails.
-            await Db.ExecuteAsync(
-                "CREATE TABLE IF NOT EXISTS mails (" +
-                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
-                "    mail_id INTEGER NOT NULL," +
-                "    cms_id INTEGER NOT NULL," +
-                "    state INTEGER NOT NULL," +
-                "    created_us INTEGER NOT NULL," +
-                "    read_us INTEGER NOT NULL DEFAULT 0," +
-                "    expire_us INTEGER NOT NULL DEFAULT 0," +
-                "    set_expiry_on_attachment INTEGER NOT NULL DEFAULT 0," +
-                "    title TEXT," +
-                "    body TEXT," +
-                "    body_format_value INTEGER NOT NULL DEFAULT 0," +
-                "    attachment TEXT," +
-                "    save_version INTEGER NOT NULL," +
-                "    PRIMARY KEY (save_id, mail_id)" +
-                ");"
-            );
-
-            // Index: scope mail loads to the active save_id (the load path's
-            // WHERE save_id = ? predicate).
-            await Db.ExecuteAsync(
-                "CREATE INDEX IF NOT EXISTS idx_mails_save_id ON mails(save_id);"
-            );
-
-            // facilities: the offline facility table. The server `facilities` table keys
-            // on (user_id, facility_id); the offline mirror uses (save_id, facility_id).
-            // The cheat-relevant numerics the in-memory model wraps in SecureInt are
-            // state / pos_x / pos_y / produced_count (a facility's placement, production
-            // state, and produced amount are exactly what a RAM scanner targets);
-            // facility_id is the facility instance identity (plain long), facility_no is
-            // the CMS facility type, producing_item_no is the item being produced,
-            // assigned_crew_no is the assigned crew, all plain. producing_start_us is a
-            // microsecond timestamp and is NULLABLE — a facility that is not producing has
-            // no recorded start. opt is a JSON TEXT options blob the server carries (the
-            // Facility DTO has no Opt field, so the model holds it for persistence
-            // faithfulness but ToStatusDtos never emits it). No state filter on load —
-            // Inventory-state facilities must load so a later placement Move finds them in
-            // the model cache. FK → save_files CASCADE so deleting a save drops its
-            // facilities.
-            await Db.ExecuteAsync(
-                "CREATE TABLE IF NOT EXISTS facilities (" +
-                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
-                "    facility_id INTEGER NOT NULL," +
-                "    facility_no INTEGER NOT NULL," +
-                "    state INTEGER NOT NULL," +
-                "    pos_x INTEGER NOT NULL DEFAULT 0," +
-                "    pos_y INTEGER NOT NULL DEFAULT 0," +
-                "    producing_item_no INTEGER NOT NULL DEFAULT 0," +
-                "    produced_count INTEGER NOT NULL DEFAULT 0," +
-                "    producing_start_us INTEGER," +
-                "    assigned_crew_no INTEGER NOT NULL DEFAULT 0," +
-                "    opt TEXT NOT NULL DEFAULT '{}'," +
-                "    save_version INTEGER NOT NULL," +
-                "    PRIMARY KEY (save_id, facility_id)" +
-                ");"
-            );
-
-            // Index: scope facility loads to the active save_id (the load path's
-            // WHERE save_id = ? predicate).
-            await Db.ExecuteAsync(
-                "CREATE INDEX IF NOT EXISTS idx_facilities_save_id ON facilities(save_id);"
-            );
-
-            // Index: list / sort saves for a given Steam user ordered by most-recently
-            // played. Used by LocalSaveBackend.ListSavesAsync and the Continue button
-            // logic (selects saves[0] after ordering by last_played_at DESC).
-            await Db.ExecuteAsync(
-                "CREATE INDEX IF NOT EXISTS idx_save_files_steam_lastplayed" +
-                "    ON save_files(steam_id, last_played_at DESC);"
-            );
-
-            // Enable foreign key enforcement for this connection. SQLite disables
-            // FK checks by default; this makes save_state's ON DELETE CASCADE active.
-            await Db.ExecuteAsync("PRAGMA foreign_keys = ON;");
-        }
 
         // ------------------------------------------------------------------ //
         //  Active context mutators (called by LocalSaveBackend — Phase 4)

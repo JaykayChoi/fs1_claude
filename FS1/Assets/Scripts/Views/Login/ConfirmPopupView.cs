@@ -52,6 +52,12 @@ namespace FS1.Views.Login
         private string pendingConfirmText = "Confirm";
         private string pendingCancelText = "Cancel";
 
+        // When true, OnPopupOpened hides the cancel button so the dialog is a
+        // single-button acknowledge (a notice the player can only dismiss — no choice
+        // to make). Reset to false by the two-button OpenAsync so a later confirm
+        // re-open restores both buttons.
+        private bool pendingAcknowledgeOnly;
+
         // ── Public API ─────────────────────────────────────────────────────────
 
         /// <summary>
@@ -79,10 +85,29 @@ namespace FS1.Views.Login
             pendingCancelText = string.IsNullOrEmpty(cancelText)
                 ? "Cancel"
                 : cancelText;
+            pendingAcknowledgeOnly = false;
 
             // OpenPopupAsync shows the popup and returns the result task that
             // resolves via SetResult(true) on confirm / SetResult(false) on
             // cancel or backdrop dismiss (handled by PopupViewBase).
+            return OpenPopupAsync();
+        }
+
+        /// <summary>
+        /// Opens the dialog as a single-button acknowledge (the cancel button is
+        /// hidden) and returns a task that resolves when the user dismisses it. Used
+        /// for notices the player can only acknowledge — e.g. a save refused because
+        /// it was written by a newer client or a migration could not complete. The
+        /// result bool is meaningless here (no choice) and is ignored by callers.
+        /// </summary>
+        public UniTask<bool> OpenAcknowledgeAsync(
+            string title, string message, string buttonText = "OK")
+        {
+            pendingTitle = title ?? string.Empty;
+            pendingMessage = message ?? string.Empty;
+            pendingConfirmText = string.IsNullOrEmpty(buttonText) ? "OK" : buttonText;
+            pendingCancelText = string.Empty;
+            pendingAcknowledgeOnly = true;
             return OpenPopupAsync();
         }
 
@@ -111,6 +136,11 @@ namespace FS1.Views.Login
             bodyLabel.text = pendingMessage;
             confirmButton.text = pendingConfirmText;
             cancelButton.text = pendingCancelText;
+
+            // Single-button acknowledge mode hides the cancel button entirely so the
+            // notice presents one dismiss action; the two-button OpenAsync restores it.
+            cancelButton.style.display =
+                pendingAcknowledgeOnly ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         // ── Button handlers ────────────────────────────────────────────────────

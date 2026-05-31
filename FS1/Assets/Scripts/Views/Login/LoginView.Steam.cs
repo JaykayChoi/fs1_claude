@@ -113,6 +113,18 @@ namespace FS1.Views.Login
             {
                 ulong steamId = await steamIdProvider.GetSteamIdAsync(ct);
                 var saves = await saveBackend.ListSavesAsync(steamId, ct);
+
+                // The DB may have been refused for a version reason (newer-client save,
+                // or a migration that failed and was rolled back + preserved). The engine
+                // left the file untouched; surface a notice and hide Continue so the user
+                // is not stuck on a save this build can't open.
+                if (saveBackend.IsOpenedDbUnreadableForVersion)
+                {
+                    SetSteamContinueVisible(false);
+                    await ShowVersionUnreadablePopupAsync(null);
+                    return;
+                }
+
                 SetSteamContinueVisible(saves.Count > 0);
             }
             catch (OperationCanceledException) { }
@@ -157,6 +169,10 @@ namespace FS1.Views.Login
                         Debug.LogWarning(
                             $"[LoginView] LoadSaveAsync failed: {loadResult.Error}");
                         ShowLoginLoading(false);
+                        if (IsVersionUnreadable(loadResult.Error))
+                        {
+                            await ShowVersionUnreadablePopupAsync(loadResult.Error);
+                        }
                         return;
                     }
                     // On success the scene unloads, so no explicit hide is needed.
@@ -201,6 +217,10 @@ namespace FS1.Views.Login
                     Debug.LogWarning(
                         $"[LoginView] Continue: LoadSaveAsync failed: {loadResult.Error}");
                     ShowLoginLoading(false);
+                    if (IsVersionUnreadable(loadResult.Error))
+                    {
+                        await ShowVersionUnreadablePopupAsync(loadResult.Error);
+                    }
                     return;
                 }
 
@@ -269,6 +289,48 @@ namespace FS1.Views.Login
                 Debug.LogException(e);
                 ShowLoginLoading(false);
             }
+        }
+
+        // ── Version-refusal notice ─────────────────────────────────────────────
+
+        // True for the version-refusal errors the engine returns when it leaves the
+        // per-user DB untouched: a save written by a NEWER client, or a migration that
+        // failed / produced an invalid schema and was rolled back + preserved.
+        private static bool IsVersionUnreadable(LoadSaveError? error)
+        {
+            return error == LoadSaveError.SaveFromNewerVersion
+                || error == LoadSaveError.MigrationProducedInvalidSchema;
+        }
+
+        // Shows a single-button acknowledge popup when the save DB cannot be used for a
+        // version reason. The engine has already refused safely and left the file +
+        // .bak untouched; this only informs the player to update/repair. Reuses the
+        // shared ConfirmPopupView via SaveListPopupFactory (per UI_RULE.md — no bespoke
+        // popup). A null error (the ListSaves path, which cannot carry a specific code)
+        // uses a generic message covering both refusal causes without over-claiming.
+        private UniTask ShowVersionUnreadablePopupAsync(LoadSaveError? error)
+        {
+            string title;
+            string message;
+            if (error == LoadSaveError.MigrationProducedInvalidSchema)
+            {
+                title = "Save Needs Repair";
+                message =
+                    "This save could not be upgraded. Please update the game to the latest version.";
+            }
+            else if (error == LoadSaveError.SaveFromNewerVersion)
+            {
+                title = "Update Required";
+                message =
+                    "This save was made by a newer version of the game. Please update.";
+            }
+            else
+            {
+                title = "Update Required";
+                message =
+                    "This save can't be opened by this version of the game. Please update.";
+            }
+            return saveListPopupFactory.ShowAcknowledge(title, message);
         }
 
         // ── CLI test helpers ───────────────────────────────────────────────────

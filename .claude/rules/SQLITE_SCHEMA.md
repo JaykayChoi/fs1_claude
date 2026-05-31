@@ -5,12 +5,14 @@ paths:
 
 # SQLite Schema (Offline / Steam LocalBackend)
 
-> This file represents the final schema produced by `LocalBackend.EnsureSchemaAsync`
-> (`FS1/Assets/Scripts/Backend/Local/LocalBackend.cs`). It is the per-user **encrypted**
+> This file represents the final schema produced by replaying the embedded migration
+> chain (`FS1/Assets/Scripts/Backend/Local/Migrations/`). It is the per-user **encrypted**
 > SQLite DB (`Application.persistentDataPath/LocalBackend_{steamId}.db`, SQLite3 Multiple
-> Ciphers) that backs the offline Steam build. Update this file whenever a `CREATE TABLE` /
-> `CREATE INDEX` in `EnsureSchemaAsync` changes. See `LOCALBACKEND.md` for the persistence
-> model, in-memory `Secure*` authority, and the per-domain load/mutation pattern.
+> Ciphers) that backs the offline Steam build. The migration chain is the sole schema
+> source — there is no `EnsureSchemaAsync`. Update this file whenever a migration adds,
+> drops, or changes a `CREATE TABLE` / `CREATE INDEX`. See `LOCALBACKEND.md` for the
+> persistence model, in-memory `Secure*` authority, and the per-domain load/mutation
+> pattern, and the `## migrations` section below for the tracking table.
 
 ## Conventions
 
@@ -18,7 +20,10 @@ paths:
   their own file.
 - **`save_id` is the partition key.** Every domain table keys on `save_id` with
   `FK → save_files(save_id) ON DELETE CASCADE`, so deleting a save row cascades all of its
-  data. Each domain table also carries a `save_version` for per-row migration.
+  data.
+- **Schema versioning is per-DB, not per row.** The applied-migration ids in the
+  `migrations` table are the single version source (see `## migrations`); domain tables
+  carry no version column.
 - **Timestamps**: `created_at` / `last_played_at` / `updated_at` are unix seconds (INTEGER);
   `*_us` columns are unix **microseconds** (INTEGER).
 - **Instance ids** (`item_id`, `mail_id`, `facility_id`) are minted `SELECT MAX(id)+1` per
@@ -43,7 +48,6 @@ CREATE TABLE IF NOT EXISTS save_files (
     created_at INTEGER NOT NULL,
     last_played_at INTEGER NOT NULL,
     playtime_seconds INTEGER NOT NULL DEFAULT 0,
-    save_version INTEGER NOT NULL,
     save_status TEXT NOT NULL DEFAULT 'active',
     thumbnail_path TEXT
 );
@@ -55,15 +59,12 @@ CREATE INDEX IF NOT EXISTS idx_save_files_steam_lastplayed
 
 ## save_state
 
-One row per `save_files` row. Holds the binary save blob and its encoding version.
-`save_version` is duplicated here as the encoding key so migration logic reads it from a
-single-row lookup without a JOIN. (`save_blob` is currently an empty `byte[0]` — domain
-state lives in the per-domain tables below, not in this blob.)
+One row per `save_files` row. Holds the binary save blob. (`save_blob` is currently an
+empty `byte[0]` — domain state lives in the per-domain tables below, not in this blob.)
 
 ```sql
 CREATE TABLE IF NOT EXISTS save_state (
     save_id TEXT PRIMARY KEY REFERENCES save_files(save_id) ON DELETE CASCADE,
-    save_version INTEGER NOT NULL,
     save_blob BLOB NOT NULL,
     updated_at INTEGER NOT NULL
 );
@@ -85,7 +86,6 @@ CREATE TABLE IF NOT EXISTS items (
     amount INTEGER NOT NULL,
     lv INTEGER NOT NULL,
     opt TEXT NOT NULL DEFAULT '{}',
-    save_version INTEGER NOT NULL,
     PRIMARY KEY (save_id, item_id)
 );
 
@@ -103,7 +103,6 @@ a row's mere existence means "owned".
 CREATE TABLE IF NOT EXISTS crews (
     save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE,
     crew_no INTEGER NOT NULL,
-    save_version INTEGER NOT NULL,
     PRIMARY KEY (save_id, crew_no)
 );
 
@@ -128,7 +127,6 @@ CREATE TABLE IF NOT EXISTS fleets (
     target_pos_x INTEGER NOT NULL DEFAULT 0,
     target_pos_y INTEGER NOT NULL DEFAULT 0,
     move_start_us INTEGER,
-    save_version INTEGER NOT NULL,
     PRIMARY KEY (save_id, fleet_idx)
 );
 
@@ -160,7 +158,6 @@ CREATE TABLE IF NOT EXISTS mails (
     body TEXT,
     body_format_value INTEGER NOT NULL DEFAULT 0,
     attachment TEXT,
-    save_version INTEGER NOT NULL,
     PRIMARY KEY (save_id, mail_id)
 );
 
@@ -192,9 +189,71 @@ CREATE TABLE IF NOT EXISTS facilities (
     producing_start_us INTEGER,
     assigned_crew_no INTEGER NOT NULL DEFAULT 0,
     opt TEXT NOT NULL DEFAULT '{}',
-    save_version INTEGER NOT NULL,
     PRIMARY KEY (save_id, facility_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_facilities_save_id ON facilities(save_id);
 ```
+
+## migrations
+
+The schema-version tracking table — the single source of truth for which migrations have
+been applied to this DB. It is the version source (no table carries a per-row version
+column). It is the only table bootstrapped unconditionally (`SaveMigrationRunner` creates it with `IF NOT EXISTS` before
+reading applied ids); every other table is created by a migration in the chain. `id` is the
+timestamp-prefixed migration id (sorts chronologically by ordinal compare); `applied_at` is
+unix seconds. The runner refuses to open a DB whose `migrations` table contains an id not
+known to this client (a save from a newer game version), and applies, in ascending id order,
+every embedded migration whose id is absent.
+
+```sql
+CREATE TABLE IF NOT EXISTS migrations (
+    id TEXT PRIMARY KEY,
+    applied_at INTEGER NOT NULL
+);
+```
+
+## Changing the schema (migration workflow)
+
+The migration chain is the ONLY way to change this schema — there is no
+`EnsureSchemaAsync`. At open, `SaveMigrationRunner` applies, **forward-only and in
+ascending id order**, every embedded migration whose id is not yet in the DB's
+`migrations` table; existing player saves migrate in place and are **never wiped** for a
+version reason (the open-flow lanes + refuse-not-wipe guarantee live in `LOCALBACKEND.md`
+§7). To change the schema:
+
+1. **Add a migration file** `Backend/Local/Migrations/Migration_NNNN_<name>.cs`
+   implementing `ISaveMigration`:
+   - `Id` — a new `"YYYYMMDDhhmmss-<name>"` id, unique and strictly greater than every
+     existing id.
+   - `Up` — the forward SQL (may hold several `;`-separated statements; the runner splits
+     and runs them one at a time).
+   - `Down` — the reverse SQL, **DEV/TEST only** (the forward-only runtime never runs it).
+2. **Register it** in `SaveMigrations.All` (`SaveMigrations.cs`) in ascending id order.
+   The static `Validate` fails fast on a duplicate / out-of-order / empty id.
+3. **Write the `Up`:**
+   - *Additive* — new table, new index, or `ALTER TABLE … ADD COLUMN … NOT NULL DEFAULT …`
+     (ensure the default is a valid game value, or add a backfill statement).
+   - *Destructive* — drop / rename / retype a column, or change PK/FK/constraints — needs
+     the SQLite **12-step rebuild**: `CREATE TABLE {t}_new (…new shape, **same FK + ON
+     DELETE CASCADE**…)` → `INSERT INTO {t}_new (explicit cols) SELECT explicit cols FROM
+     {t}` (never `SELECT *`; column order must line up) → `DROP TABLE {t}` → `ALTER TABLE
+     {t}_new RENAME TO {t}` → recreate that table's indexes. FK enforcement is OFF during
+     the chain (the runner toggles it and runs `foreign_key_check` before commit), so the
+     rebuild is safe.
+   - Constraint: no `;` inside a string literal or trigger body — the splitter is a naive
+     `;` splitter (a statement-aware splitter is a follow-up if a trigger is ever needed).
+4. **NEVER edit a shipped migration's `Id` or `Up`.** That diverges already-migrated
+   players from fresh installs with no way to detect it — add a NEW migration instead.
+   (Pre-release, before any build with the migration has shipped, editing it in place is
+   acceptable; once shipped it is immutable.)
+5. **Apply the C# ripple** when a column changes: update the domain's RowMapper POCO and
+   its `LocalXDatabase` SELECT / INSERT / `SeedDefaults` column lists (and any DTO field).
+   A missed site fails at compile or at test runtime; grep the changed column's name
+   across `FS1/Assets/` as the completeness gate.
+6. **Update this file** to the new final schema — it is a fresh snapshot, not a log.
+7. **Test**: `unity-cli menu "FS1/Test/Run SaveMigration Tests"` (migration safety —
+   legacy absorption, refuse-not-wipe, FK cascade, row-content preservation, …) and the
+   affected domain runner (e.g. `Run LocalItemLoad Tests`); both must report `0 failed`.
+   For a destructive migration add a golden-fixture row-content assertion to
+   `RunSaveMigrationTests`.

@@ -169,6 +169,246 @@ MonoBehaviour:
     ItemNo: 3038
     IsTradable: 1
     BasePrice: 151
+  - No: 40
+    ItemNo: 3039
+    IsTradable: 1
+    BasePrice: 154
+  - No: 41
+    ItemNo: 3040
+    IsTradable: 1
+    BasePrice: 353
+  - No: 42
+    ItemNo: 3041
+    IsTradable: 1
+    BasePrice: 141
+  - No: 43
+    ItemNo: 3042
+    IsTradable: 1
+    BasePrice: 131
+  - No: 44
+    ItemNo: 3043
+    IsTradable: 1
+    BasePrice: 378
+  - No: 45
+    ItemNo: 3044
+    IsTradable: 1
+    BasePrice: 173
+  - No: 46
+    ItemNo: 3045
+    IsTradable: 1
+    BasePrice: 1864
+  - No: 47
+    ItemNo: 3046
+    IsTradable: 1
+    BasePrice: 433
+  - No: 48
+    ItemNo: 3047
+    IsTradable: 1
+    BasePrice: 524
+  - No: 49
+    ItemNo: 3048
+    IsTradable: 1
+    BasePrice: 708
+  - No: 50
+    ItemNo: 3049
+    IsTradable: 1
+    BasePrice: 3988
+  - No: 51
+    ItemNo: 3050
+    IsTradable: 1
+    BasePrice: 60
+  - No: 52
+    ItemNo: 3051
+    IsTradable: 0
+    BasePrice: 140
+  - No: 53
+    ItemNo: 3052
+    IsTradable: 0
+    BasePrice: 141
+  - No: 54
+    ItemNo: 3053
+    IsTradable: 1
+    BasePrice: 155
+  - No: 55
+    ItemNo: 3054
+    IsTradable: 1
+    BasePrice: 6890
+  - No: 56
+    ItemNo: 3055
+    IsTradable: 1
+    BasePrice: 150
+  - No: 57
+    ItemNo: 3056
+    IsTradable: 1
+    BasePrice: 508
+  - No: 58
+    ItemNo: 3057
+    IsTradable: 1
+    BasePrice: 512
+  - No: 59
+    ItemNo: 3058
+    IsTradable: 1
+    BasePrice: 736
+  - No: 60
+    ItemNo: 3059
+    IsTradable: 1
+    BasePrice: 930
+  - No: 61
+    ItemNo: 3060
+    IsTradable: 1
+    BasePrice: 7225
+  - No: 62
+    ItemNo: 3061
+    IsTradable: 1
+    BasePrice: 14453
+  - No: 63
+    ItemNo: 3062
+    IsTradable: 1
+    BasePrice: 9413
+  - No: 64
+    ItemNo: 3063
+    IsTradable: 1
+    BasePrice: 17148
+  - No: 65
+    ItemNo: 3064
+    IsTradable: 1
+    BasePrice: 15938
+  - No: 66
+    ItemNo: 3065
+    IsTradable: 1
+    BasePrice: 34507
+  - No: 67
+    ItemNo: 3066
+    IsTradable: 1
+    BasePrice: 237
+  - No: 68
+    ItemNo: 3067
+    IsTradable: 1
+    BasePrice: 238
+  - No: 69
+    ItemNo: 3068
+    IsTradable: 1
+    BasePrice: 465
+  - No: 70
+    ItemNo: 3069
+    IsTradable: 1
+    BasePrice: 560
+  - No: 71
+    ItemNo: 3070
+    IsTradable: 1
+    BasePrice: 537
+  - No: 72
+    ItemNo: 3071
+    IsTradable: 1
+    BasePrice: 888
+  - No: 73
+    ItemNo: 3072
+    IsTradable: 1
+    BasePrice: 4043
+  - No: 74
+    ItemNo: 3073
+    IsTradable: 1
+    BasePrice: 749
+  - No: 75
+    ItemNo: 3074
+    IsTradable: 1
+    BasePrice: 949
+  - No: 76
+    ItemNo: 3075
+    IsTradable: 1
+    BasePrice: 996
+  - No: 77
+    ItemNo: 3076
+    IsTradable: 1
+    BasePrice: 1028
+  - No: 78
+    ItemNo: 3077
+    IsTradable: 1
+    BasePrice: 927
+  - No: 79
+    ItemNo: 3078
+    IsTradable: 1
+    BasePrice: 6913
+  - No: 80
+    ItemNo: 3079
+    IsTradable: 1
+    BasePrice: 13125
+  - No: 81
+    ItemNo: 3080
+    IsTradable: 1
+    BasePrice: 478
+  - No: 82
+    ItemNo: 3081
+    IsTradable: 1
+    BasePrice: 572
+  - No: 83
+    ItemNo: 3082
+    IsTradable: 1
+    BasePrice: 975
+  - No: 84
+    ItemNo: 3083
+    IsTradable: 1
+    BasePrice: 687
+  - No: 85
+    ItemNo: 3084
+    IsTradable: 1
+    BasePrice: 935
+  - No: 86
+    ItemNo: 3085
+    IsTradable: 1
+    BasePrice: 510
+  - No: 87
+    ItemNo: 3086
+    IsTradable: 1
+    BasePrice: 1527
+  - No: 88
+    ItemNo: 3087
+    IsTradable: 1
+    BasePrice: 2021
+  - No: 89
+    ItemNo: 3088
+    IsTradable: 1
+    BasePrice: 4034
+  - No: 90
+    ItemNo: 3089
+    IsTradable: 1
+    BasePrice: 1745
+  - No: 91
+    ItemNo: 3090
+    IsTradable: 1
+    BasePrice: 2917
+  - No: 92
+    ItemNo: 3091
+    IsTradable: 1
+    BasePrice: 7521
+  - No: 93
+    ItemNo: 3092
+    IsTradable: 1
+    BasePrice: 6852
+  - No: 94
+    ItemNo: 3093
+    IsTradable: 1
+    BasePrice: 265
+  - No: 95
+    ItemNo: 3094
+    IsTradable: 1
+    BasePrice: 447
+  - No: 96
+    ItemNo: 3095
+    IsTradable: 1
+    BasePrice: 1194
+  - No: 97
+    ItemNo: 3096
+    IsTradable: 1
+    BasePrice: 1715
+  - No: 98
+    ItemNo: 3097
+    IsTradable: 1
+    BasePrice: 7393
+  - No: 99
+    ItemNo: 3098
+    IsTradable: 1
+    BasePrice: 20840
   - No: 100
     ItemNo: 3099
     IsTradable: 1

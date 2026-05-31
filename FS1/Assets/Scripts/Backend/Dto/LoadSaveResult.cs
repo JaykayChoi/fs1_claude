@@ -16,6 +16,21 @@ namespace FS1.Backend.Dto
 
         /// <summary>The underlying SQLite store reported an error.</summary>
         SqliteError,
+
+        /// <summary>
+        /// The save's DB was written by a NEWER client version (its migration ledger
+        /// contains a migration id this build does not ship). The file is left
+        /// untouched — the player must update the game. (Steam Cloud cross-version.)
+        /// </summary>
+        SaveFromNewerVersion,
+
+        /// <summary>
+        /// A migration ran but the resulting schema failed the post-migration sanity
+        /// check, or the migration itself threw. The pre-migration state is preserved
+        /// (never wiped); the player should update/repair. This is the refuse-not-wipe
+        /// fail-safe for a deterministic migration bug.
+        /// </summary>
+        MigrationProducedInvalidSchema,
     }
 
     /// <summary>

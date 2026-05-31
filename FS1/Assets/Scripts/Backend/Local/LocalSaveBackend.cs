@@ -99,6 +99,10 @@ namespace FS1.Backend.Local
         // --------------------------------------------------------------------------
 
         /// <inheritdoc/>
+        public bool IsOpenedDbUnreadableForVersion =>
+            backend.TooNewForOpenedDb || backend.SchemaInvalidForOpenedDb;
+
+        /// <inheritdoc/>
         public async UniTask<IReadOnlyList<SaveFileInfo>> ListSavesAsync(ulong steamId, CancellationToken ct)
         {
             // Opens (and keys) the per-user encrypted DB and ensures the schema.
@@ -106,6 +110,15 @@ namespace FS1.Backend.Local
             // runs the schema itself, so a separate schema-only call would touch backend.Db
             // before it is open (the getter would throw).
             await backend.EnsureOpenAsync(steamId);
+
+            // If the open judged the DB unusable for a version reason (newer-client or a
+            // failed migration), do NOT surface its rows — return empty and let the UI
+            // read IsOpenedDbUnreadableForVersion to prompt update/repair. The file and
+            // its .bak were left untouched by the refuse path.
+            if (backend.TooNewForOpenedDb || backend.SchemaInvalidForOpenedDb)
+            {
+                return Array.Empty<SaveFileInfo>();
+            }
 
             // The query (+ ORDER BY + per-steamId scoping + row→DTO projection) lives in the
             // DB half; the backend just forwards.
@@ -167,7 +180,6 @@ namespace FS1.Backend.Local
                 saveId,
                 ownerId,
                 now,
-                LocalBackend.CurrentSaveVersion,
                 LocalBackend.InitialSaveBlob,
                 defaultItemRows,
                 defaultFacilityRows,
@@ -203,17 +215,32 @@ namespace FS1.Backend.Local
             // silently operating on no connection.
             await EnsureActiveOpenAsync();
 
+            // After the (re-)open, the per-user DB may have been judged unusable for a
+            // version reason and left untouched (refuse-and-preserve). Surface that
+            // BEFORE any row read so the UI prompts update/repair instead of loading.
+            if (backend.TooNewForOpenedDb)
+            {
+                return new LoadSaveResult
+                {
+                    IsSuccess = false,
+                    Error = LoadSaveError.SaveFromNewerVersion,
+                };
+            }
+            if (backend.SchemaInvalidForOpenedDb)
+            {
+                return new LoadSaveResult
+                {
+                    IsSuccess = false,
+                    Error = LoadSaveError.MigrationProducedInvalidSchema,
+                };
+            }
+
             // Look up the save_files row (projected to the public SaveFileInfo by the DB half).
             SaveFileInfo fileInfo = await saveDb.GetSaveAsync(saveId);
 
             if (fileInfo == null)
             {
                 return new LoadSaveResult { IsSuccess = false, Error = LoadSaveError.NotFound };
-            }
-
-            if (fileInfo.SaveVersion != LocalBackend.CurrentSaveVersion)
-            {
-                return new LoadSaveResult { IsSuccess = false, Error = LoadSaveError.VersionMismatch };
             }
 
             if (fileInfo.SaveStatus == "corrupted")

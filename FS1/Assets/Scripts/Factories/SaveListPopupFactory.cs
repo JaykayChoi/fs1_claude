@@ -118,6 +118,20 @@ namespace FS1.Factories
             }
         }
 
+        /// <summary>
+        /// Shows a single-button acknowledge dialog (reusing the shared
+        /// <see cref="ConfirmPopupView"/>) for a notice the player can only dismiss —
+        /// e.g. a save refused because it was written by a newer client, or a migration
+        /// that could not complete and was rolled back. Awaits until dismissed. Reuses
+        /// the same cached confirm instance the delete flow uses (per UI_RULE.md — do
+        /// not author a bespoke popup).
+        /// </summary>
+        public async UniTask ShowAcknowledge(string title, string message)
+        {
+            EnsureInstances();
+            await cachedConfirmDelete.OpenAcknowledgeAsync(title, message);
+        }
+
         // ── Private helpers ────────────────────────────────────────────────────
 
         private void EnsureInstances()

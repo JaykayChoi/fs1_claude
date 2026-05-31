@@ -78,7 +78,7 @@ namespace FS1.Backend.Local
             }
 
             return await backend.Db.QueryAsync<ItemRow>(
-                "SELECT save_id, item_id, item_no, amount, lv, opt, save_version " +
+                "SELECT save_id, item_id, item_no, amount, lv, opt " +
                 "FROM items WHERE save_id = ?",
                 backend.ActiveSaveId.Value.ToString());
         }
@@ -163,14 +163,13 @@ namespace FS1.Backend.Local
                     {
                         conn.Execute(
                             "INSERT INTO items " +
-                            "(save_id, item_id, item_no, amount, lv, opt, save_version) " +
-                            "VALUES (?, ?, ?, ?, ?, '{}', ?)",
+                            "(save_id, item_id, item_no, amount, lv, opt) " +
+                            "VALUES (?, ?, ?, ?, ?, '{}')",
                             saveId,
                             nextItemId++,
                             d.ItemNo,
                             1L,
-                            0,
-                            LocalBackend.CurrentSaveVersion);
+                            0);
                     }
                 }
                 else
@@ -190,14 +189,13 @@ namespace FS1.Backend.Local
             {
                 conn.Execute(
                     "INSERT INTO items " +
-                    "(save_id, item_id, item_no, amount, lv, opt, save_version) " +
-                    "VALUES (?, ?, ?, ?, ?, '{}', ?)",
+                    "(save_id, item_id, item_no, amount, lv, opt) " +
+                    "VALUES (?, ?, ?, ?, ?, '{}')",
                     saveId,
                     kv.Value.ItemId,
                     kv.Key,
                     kv.Value.Amount,
-                    0,
-                    LocalBackend.CurrentSaveVersion);
+                    0);
             }
 
             // Observability: make the data-untested unique branch visible rather than silent

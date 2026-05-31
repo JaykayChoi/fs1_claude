@@ -69,9 +69,6 @@ namespace FS1.Backend.Local
         // Facility DTO has no Opt field); the model carries it for persistence faithfulness.
         [Column("opt")]
         public string Opt { get; set; }
-
-        [Column("save_version")]
-        public int SaveVersion { get; set; }
     }
 
     // Converts a primitive FacilityRow into the in-memory authoritative model entry

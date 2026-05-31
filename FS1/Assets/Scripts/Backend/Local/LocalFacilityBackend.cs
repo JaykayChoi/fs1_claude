@@ -259,7 +259,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     mintedFacilityId = await db.SaveBuyAsync(
-                        saveId, facilityNoValue, LocalBackend.CurrentSaveVersion, needByNo);
+                        saveId, facilityNoValue, needByNo);
                 }
                 catch
                 {

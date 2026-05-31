@@ -59,8 +59,8 @@ namespace FS1.Backend.Local
             // which returns the whole mailbox).
             return await backend.Db.QueryAsync<MailRow>(
                 "SELECT save_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
-                "set_expiry_on_attachment, title, body, body_format_value, attachment, " +
-                "save_version FROM mails WHERE save_id = ?",
+                "set_expiry_on_attachment, title, body, body_format_value, attachment " +
+                "FROM mails WHERE save_id = ?",
                 backend.ActiveSaveId.Value.ToString());
         }
 
@@ -116,15 +116,13 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO mails " +
                     "(save_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
-                    "set_expiry_on_attachment, title, body, body_format_value, attachment, " +
-                    "save_version) " +
-                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, NULL, NULL, 0, ?, ?)",
+                    "set_expiry_on_attachment, title, body, body_format_value, attachment) " +
+                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, NULL, NULL, 0, ?)",
                     saveId,
                     nextMailId++,
                     d.MailNoRow.No,
                     (int)EMailState.Unread,
-                    attachmentJson,
-                    LocalBackend.CurrentSaveVersion);
+                    attachmentJson);
             }
         }
 

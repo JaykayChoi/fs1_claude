@@ -3523,6 +3523,123 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
+  - No: 1648
+    NameSource: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_WhiteStepFence2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1649
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 1)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LogFence1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1650
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 2)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LogFence2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1651
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC0C1)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LogFence3
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1652
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uD558)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LogFence4
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1653
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC88C)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LogFence5
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1654
+    NameSource: "\uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC6B0)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LogFence6
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1655
+    NameSource: "\uAE34 \uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 1)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LongLogFence1
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1656
+    NameSource: "\uAE34 \uD1B5\uB098\uBB34 \uC6B8\uD0C0\uB9AC (\uC55E 2)"
+    ItemType: 0
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: Icon_Facility_Deco_LongLogFence2
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
   - No: 3000
     NameSource: "\uBC00"
     ItemType: 3

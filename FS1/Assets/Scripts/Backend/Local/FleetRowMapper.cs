@@ -46,9 +46,6 @@ namespace FS1.Backend.Local
         // null through and ToStatusDtos emits 0 for it.
         [Column("move_start_us")]
         public long? MoveStartUs { get; set; }
-
-        [Column("save_version")]
-        public int SaveVersion { get; set; }
     }
 
     // Converts a primitive FleetRow into the in-memory authoritative model entry
