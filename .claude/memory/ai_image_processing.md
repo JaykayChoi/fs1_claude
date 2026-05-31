@@ -189,6 +189,47 @@ Always resize the source PNG to the actual display size BEFORE importing into Un
 
 Use the full processing pipeline (§5) — artifact removal, tight crop, LANCZOS resize — to produce the final-size PNG. The import `maxTextureSize` should match or be close to the source dimensions, not be used as a downscaling mechanism.
 
+## 8. Goods Icon Processing
+
+**Script:** `tools/python/process_goods_icons.py`
+
+CMS `Item.csv`에서 `ItemType=Goods`인 항목 중 `FS1/Assets/Content/Shared/Art/Items/`에 PNG가 없는 것들을 `reference/ai_img/icon/new/`에서 찾아 처리하는 전용 스크립트.
+
+### 처리 파이프라인
+
+1. `Item.csv` 파싱 → `ItemType=Goods` + `Image` 필드가 있는 행 필터
+2. `FS1/Assets/Content/Shared/Art/Items/{Image}.png` 존재 여부 확인 → 없는 것만 대상
+3. `reference/ai_img/icon/new/{Image}.png` 에서 소스 로드 (1254×1254 RGBA, 투명 배경)
+4. **Tight crop** — alpha > 10 픽셀의 bounding box로 잘라냄
+5. **Padding 추가** — `Item_Bread.png` 기준 (100×100에서 content 97×97 → 양쪽 ~1.5%)
+   - `canvas = ceil(longer_side / 0.97)`
+   - content를 canvas 중앙에 배치 → 짧은 쪽은 자동으로 더 많은 패딩
+6. **100×100으로 리사이즈** — LANCZOS (메타파일이 아닌 실제 PNG 크기)
+7. 목적지에 저장 (기존 파일 덮어쓰기 없음)
+
+### 패딩 규칙 (비율이 1:1이 아닌 경우)
+
+- 긴 쪽: `canvas / longer_side ≈ 1/0.97` → 약 1.5% per side
+- 짧은 쪽: canvas 크기가 긴 쪽 기준으로 정해지므로 자동으로 패딩이 더 커짐
+- 결과물은 항상 정사각형 → 100×100 리사이즈
+
+### 실행
+
+```bash
+python tools/python/process_goods_icons.py
+```
+
+출력 예시:
+```
+Found 104 missing Goods item icons
+  [OK]             Item_Rye.png  (865x1204 -> 100x100)
+  [OK]             Item_Barley.png  (1042x1131 -> 100x100)
+  ...
+Done. processed=104  skipped=0  not_found=0
+```
+
+새 Goods 아이템이 추가될 때마다 재실행하면 됨 — 이미 있는 파일은 스킵.
+
 ### USS url() path rule
 
 USS `url()` must use **relative paths** from the USS file location, not absolute `/` paths. Absolute `/` resolves relative to `Assets/`, which silently misses files under `Resources/` or other subdirectories and shows a yellow exclamation icon at runtime.
