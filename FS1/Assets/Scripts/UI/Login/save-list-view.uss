@@ -55,15 +55,16 @@
 /* ── Panel ── same card geometry as load-game-popup for visual consistency. */
 .save-list__panel {
     width: 1008px;
-    /* min-height keeps the modal a consistent, substantial size even when only
-     * a few saves exist — without it the panel content-sizes down to a thin
-     * strip (one 120px row) and reads as a broken floating bar. The old
-     * fixed-5-slot popup was always tall; this restores that presence while the
-     * ListView still virtualizes when many saves are present. */
-    min-height: 620px;
-    /* max-height keeps the panel within the screen on 1080p when many saves
-     * are loaded; ListView virtualization handles overflow. */
-    max-height: 900px;
+    /* Fixed height (not a min/max range): the panel must stay the SAME size
+     * regardless of how many saves exist. A min-height/max-height pair let the
+     * panel content-size between 620px and 900px, so the modal visibly grew as
+     * save slots were added (3 saves ≈ 620px → 6+ saves ≈ 900px). Pinning a
+     * single height removes that growth; the .save-list__list ListView below has
+     * flex-grow: 1 and its own built-in ScrollView, so it occupies the constant
+     * remaining region and scrolls when saves overflow. 760px is the chosen
+     * balance — substantial presence without large empty space at 1-2 saves —
+     * and fits comfortably within the 1080px reference height. */
+    height: 760px;
     padding: 20px 40px 30px;
     background-color: rgb(22, 12, 6);
     border-width: 1px;
@@ -112,12 +113,11 @@
  * rules below). No neutralizer is needed: our combined-class rule has higher
  * specificity than Unity's built-in selected background and overrides it. */
 
-/* Per UI_TOOLKIT.md §3: apply .common__scrollbar styles from common.uss
- * for consistent scrollbar appearance across the project. */
-.save-list__list > .unity-scroll-view > .unity-scroller--vertical {
-    /* Narrower scrollbar so it doesn't crowd the action buttons. */
-    width: 10px;
-}
+/* Scrollbar appearance is supplied by the shared `.scrollbar-thin` +
+ * `.scrollbar-thin--gold` utility classes (common.uss), applied on the ListView
+ * element in save-list-view.uxml. That utility sets the scroller width, hides the
+ * arrow buttons, and draws the thin gold dragger — so no per-popup scroller rule
+ * is needed here. Mouse drag-to-scroll is wired in SaveListView.SetupListView. */
 
 /* ── Empty-state label ── dead-center in the panel when no saves exist.
  * When shown (display: Flex set in C#) the ListView is hidden (also in C#), so

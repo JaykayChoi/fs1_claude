@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Core.Popup;
+using FS1.Core.UI;
 using FS1.Backend;
 using FS1.ViewModels.Login;
 using UnityEngine;
@@ -281,6 +282,21 @@ namespace FS1.Views.Login
             // the selection is cleared (e.g. ClearSelection / Rebuild) which we
             // treat as "no selection".
             listView.selectionChanged += OnListSelectionChanged;
+
+            // Mouse drag-to-scroll (UI_TOOLKIT.md §3). A ListView's internal
+            // ScrollView only handles wheel / scrollbar / touch by default — on
+            // desktop (Steam) the player cannot click the list and drag to scroll.
+            // The shared helper adds that legacy ScrollRect behaviour: it ignores
+            // touch (native elastic stays), only kicks in past an 8px threshold so
+            // a click still selects the row, and StopPropagation while dragging
+            // keeps the drag from closing the popup backdrop. The ListView builds
+            // its ScrollView in its constructor, so Q finds it once the element
+            // exists. Vertical axis — the save list only scrolls vertically.
+            ScrollView scrollView = listView.Q<ScrollView>();
+            if (scrollView != null)
+            {
+                ScrollViewDragScroll.Enable(scrollView, ScrollAxis.Vertical);
+            }
         }
 
         /// <summary>
