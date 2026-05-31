@@ -100,6 +100,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0f67477d87bfce049b68f919caeed40e
+    m_Address: Facility_Bakery
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 105fa5665e961504fb90917855366ba8
+    m_Address: Facility_CandleWorkshop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 10de6a3a5206907498577a69fc8631d6
     m_Address: Facility_Deco_SnowyWaterRoad11
     m_ReadOnly: 0
@@ -175,6 +185,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1fe6c8a258e80d741912e7ef11f951f7
+    m_Address: Facility_GlassWorkshop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 20a81f7de0c92254a9e9109c57ae93ab
     m_Address: Facility_Deco_SnowyWaterRoad9
     m_ReadOnly: 0
@@ -222,6 +237,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2bb0662685ab4c45a545769bfa11a939
     m_Address: Facility_Deco_CottonCandyTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2c0ce3b963340e04c9763b133dd9be9e
+    m_Address: Facility_PaperMill
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2c13a9ada852f064e843e5bdecdaa63f
+    m_Address: Facility_RefiningWorkshop
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -465,6 +490,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4fd0cfb730064424fa450d43a68fe691
+    m_Address: Facility_LeatherWorkshop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5012b3c6b9f72074b81bccbf13712f4e
     m_Address: Facility_Deco_ChristmasFirePlace_1
     m_ReadOnly: 0
@@ -482,6 +512,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 51baab014e874735bc9903678494bb56
     m_Address: Facility_Deco_RedTulipGarden
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 51c27f001dd1ab84b9de0765797fde63
+    m_Address: Facility_FiberWorkshop
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -585,6 +620,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 63ed32a0acf1bdb4a9f74761c121989b
+    m_Address: Facility_Brewery
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 64179e0951554c2284e75b8f5c1121e5
     m_Address: Facility_Deco_BrownBroadLeavedTree
     m_ReadOnly: 0
@@ -680,6 +720,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 757c72a8cfaa7cf4da6d56381f315efb
+    m_Address: Facility_Blacksmith
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7681c125f7a3925499dae88ce8362048
+    m_Address: Facility_ArtWorkshop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 77d614929c7d411a9b0d0c6afaa384a2
     m_Address: Facility_Deco_PalmTree
     m_ReadOnly: 0
@@ -702,6 +752,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7b8968bdd4b769f43adb0fcd05daebc0
     m_Address: Facility_Deco_Rudolphsleigh_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7c9666ee862057d45aaf8941c0d17b51
+    m_Address: Facility_DairyWorkshop
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -785,6 +840,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8b4e7836886b5914592bbee1b5af945e
+    m_Address: Facility_DryingYard
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8c135e56938df964480d79736af8e5fa
     m_Address: Facility_CopperMine_2
     m_ReadOnly: 0
@@ -817,6 +877,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8e22981ae922e9545811304b22bedb0a
     m_Address: Facility_Deco_DragonIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8e4eb7f9402ef134cbf07abe1e55a8c9
+    m_Address: Facility_Smelter
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1040,6 +1105,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a7690133627310547b587a95f4458fa8
+    m_Address: Facility_SoapWorkshop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a7a650bb6a716714b9666f07788dbf44
     m_Address: Facility_Deco_StonePagodaFountain_3
     m_ReadOnly: 0
@@ -1095,6 +1165,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b4320020eccc778469b525a3d798e9a9
+    m_Address: Facility_CharcoalKiln
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b5c2deec75791f740b0a01277d356bbd
     m_Address: Facility_Deco_BigPrehistoricHouse
     m_ReadOnly: 0
@@ -1127,6 +1202,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b937bf31f9794dbbaaac42d613561fbf
     m_Address: Facility_Deco_EchinoCactus
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9aabe25d0d3b86469b77c4eafb15dd2
+    m_Address: Facility_Mill
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1242,6 +1322,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d0fc9fc943724bde91df33596280bc09
     m_Address: Facility_Deco_Reed_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d208dd14e55fd884b9280a1d586d007b
+    m_Address: Facility_FineCraftWorkshop
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1512,6 +1597,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fd6b6da98f9b485b8027a1d1e91e1cd9
     m_Address: Facility_Deco_SmallMushroom
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: feb7a83c566d685418e7fbe6da003071
+    m_Address: Facility_WeavingWorkshop
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

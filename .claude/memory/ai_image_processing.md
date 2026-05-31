@@ -230,6 +230,75 @@ Done. processed=104  skipped=0  not_found=0
 
 새 Goods 아이템이 추가될 때마다 재실행하면 됨 — 이미 있는 파일은 스킵.
 
+## 9. Facility Icon Processing
+
+**Script:** `tools/python/process_facility_icons.py`
+
+`reference/ai_img/facility/new/`의 PNG를 처리해 `FS1/Assets/Content/Homestead/Art/Facility/`에 임포트하는 전용 스크립트. 기존 파일이 있으면 덮어씀.
+
+### 처리 파이프라인
+
+1. `reference/ai_img/facility/new/` 전체 PNG 로드 (1254×1254 RGBA, 투명 배경)
+2. **Tight crop** — alpha > 10 픽셀의 bounding box로 잘라냄
+3. **좌우 채움 + 바닥 붙임** — content를 192px 폭으로 스케일, 하단 기준 배치
+   - `scale = 192 / content_width`
+   - 캔버스 192×192, 위쪽에만 투명 패딩
+   - 조건: content_height × scale ≤ 192 (모든 파일 가능)
+4. **192×192으로 리사이즈** — LANCZOS (실제 PNG 크기)
+5. 목적지에 저장 (기존 파일 삭제 후 덮어쓰기)
+
+### 레이아웃 규칙
+
+- `left=0`, `right=0`, `bottom=0` — 좌우·바닥에 공백 없음
+- `top` — 이미지 비율에 따라 자동 결정 (Bakery 2px ~ CharcoalKiln 46px)
+- content가 width보다 height가 더 큰 경우 불가능 → 해당 이미지는 스크립트가 ValueError 발생
+
+### 실행
+
+```bash
+python tools/python/process_facility_icons.py
+```
+
+새 시설 이미지가 `reference/ai_img/facility/new/`에 추가될 때마다 재실행.
+
+### Unity .meta 설정 (필수)
+
+새로 임포트한 시설 스프라이트는 Unity가 기본값(Center pivot, PPU=100)으로 meta를 생성함. 반드시 아래 설정으로 수정해야 함 (`FACILITY_ANCHOR.md` 규칙):
+
+| 설정 | 값 |
+|------|-----|
+| Sprite Mode | Single (`spriteMode: 1`) |
+| Pivot | Bottom Center (`alignment: 7`) |
+| Sprite Pivot | (0.5, 0) |
+| Pixels Per Unit | 64 |
+
+**unity-cli로 일괄 수정:**
+
+```bash
+unity-cli exec --ignore-version-mismatch "
+var names = new string[]{ \"Facility_A\", \"Facility_B\" }; // 대상 파일명
+var sb = new System.Text.StringBuilder();
+foreach (var name in names) {
+    var path = \"Assets/Content/Homestead/Art/Facility/\" + name + \".png\";
+    var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(path);
+    if (imp == null) { sb.AppendLine(\"NOT FOUND: \" + path); continue; }
+    imp.textureType = UnityEditor.TextureImporterType.Sprite;
+    imp.spriteImportMode = UnityEditor.SpriteImportMode.Single;
+    imp.spritePixelsPerUnit = 64;
+    var s = new UnityEditor.TextureImporterSettings();
+    imp.ReadTextureSettings(s);
+    s.spriteAlignment = 7;
+    s.spritePivot = new UnityEngine.Vector2(0.5f, 0f);
+    imp.SetTextureSettings(s);
+    imp.SaveAndReimport();
+    sb.AppendLine(\"OK: \" + name);
+}
+return sb.ToString();
+"
+```
+
+meta 설정 누락 시: pivot이 Center로 적용되어 건물이 타일 위에 잘못 배치됨 (피봇 문제).
+
 ### USS url() path rule
 
 USS `url()` must use **relative paths** from the USS file location, not absolute `/` paths. Absolute `/` resolves relative to `Assets/`, which silently misses files under `Resources/` or other subdirectories and shows a yellow exclamation icon at runtime.
