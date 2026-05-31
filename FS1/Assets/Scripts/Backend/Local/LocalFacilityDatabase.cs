@@ -1,0 +1,216 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using SQLite;
+
+namespace FS1.Backend.Local
+{
+    // DB-query + DB-write layer for the offline `facilities` table (the "DB" half of the
+    // domain's two-class split; LocalFacilityBackend is the API/business half). The ONLY
+    // place that knows the facilities SQL + row shape (FacilityRow / FacilityRowMapper) AND
+    // the place that OWNS the facility-mutation transactions: the backend owns no tx / no
+    // conn / no SQL. The backend validates against its in-memory Secure* model, then calls
+    // the methods here to persist — exactly as the go server's handlers validate against
+    // `genv` and call the `wdb` save functions.
+    //
+    // This layer is go-faithful: each method mirrors a real cross-table `wdb` save PRIMITIVE.
+    // SaveBuyAsync mirrors go's `wdb.SaveFacilityBuy`, which itself writes facilities + items
+    // in one batch — wdb routinely composes multiple tables inside a single atomic primitive
+    // (e.g. `saveInventoryBatch` fans one item diff across vaults/items/facilities/crews). The
+    // split that mirrors go is: the handler/backend validates against its in-memory model and
+    // composes the request; the wdb/DB layer owns the atomic persist primitive. (The one place
+    // offline diverges from go's layering is the NEW-GAME seed composer — see
+    // LocalSaveDatabase — not these facility-mutation primitives.)
+    //
+    // The interface lets the domain's business logic be tested against a fake database
+    // (no SQLite) — sidestepping the shared static async-pool crash hazard in tests
+    // (LOCALBACKEND.md Testing). The concrete impl is SQLite over the shared
+    // LocalBackend connection; storage is always SQLite offline, so the interface is
+    // for test-mockability, not runtime swapping. Mirrors ILocalFleetDatabase for the
+    // raw-row load — LocalFacilityModel owns the DTO assembly (Facility never needs a
+    // direct DTO query the way Item does) — plus the two mutation methods.
+    public interface ILocalFacilityDatabase
+    {
+        // The active save's raw facility rows (no wrapper conversion, no state filter).
+        // Empty list when no active save. This is the load entry point for the in-memory
+        // authoritative model (LocalFacilityModel.LoadFrom): the model needs the plain row
+        // values to wrap state/positions/produced-count in Secure* and build the L2C
+        // Facility DTOs itself.
+        UniTask<List<FacilityRow>> GetActiveSaveFacilityRowsAsync();
+
+        // Persists a committed Move in ONE tx: UPDATE the facility's state + position. The
+        // backend validates against its Secure* model first and passes plain values (state
+        // is already the enum's int). Owns its own RunInTransactionAsync — the backend has
+        // no conn / no SQL; on a DB error this throws and the backend's catch rejects with
+        // its model untouched (model == DB).
+        UniTask MoveFacilityAsync(string saveId, long facilityId, int state, int posX, int posY);
+
+        // The go `SaveFacilityBuy` mirror — facility insert + inventory deduction in ONE tx
+        // (atomic). Mints the new facility_id = MAX(facility_id)+1 for the save, INSERTs the
+        // new facilities row (State=Inventory at pos (0,0), no production/crew, opt '{}'),
+        // and deducts each DISTINCT material stack by its folded total via the items DB
+        // (itemDb.DeductStack on the SAME conn — the deliberate DB→DB edge that keeps the
+        // items SQL in the items DB while still being inside the facility-buy tx). `spends`
+        // is the already-folded per-item_no totals (one DeductStack per distinct material).
+        // Returns the minted facility_id. Owns its own RunInTransactionAsync — the backend
+        // has no conn / no SQL; on a DB error this throws and the backend's catch rejects
+        // with its models untouched (model == DB).
+        UniTask<long> SaveBuyAsync(
+            string saveId, int facilityNo, int saveVersion, IReadOnlyDictionary<int, long> spends);
+
+        // The New-Game starter-facility seed primitive, mirroring the OUTCOME of lobbyd
+        // giveDefaultFacilities (auth/defaults.go). Conn-TAKING: it participates in the
+        // CALLER-owned New-Game transaction (LocalSaveDatabase's composite) and NEVER opens
+        // its own tx, so the facilities INSERTs commit atomically with the save row and every
+        // other domain's seed. Synchronous conn.* only. The minted facility_id (MAX+1 per
+        // save) is SQL, so it lives here. Only IsOwned default-facility rows are seeded
+        // (the server's `if !df.IsOwned { continue }`).
+        void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFacilityRow> rows);
+    }
+
+    public sealed class LocalFacilityDatabase : ILocalFacilityDatabase
+    {
+        private readonly LocalBackend backend;
+
+        // The items DB, injected so SaveBuyAsync can deduct facility-buy materials inside the
+        // facility tx while the items SQL stays in the items DB (the deliberate DB→DB edge).
+        // Resolved by VContainer (both DBs are registered in ProjectLifetimeScope). DeductStack
+        // is the only method called here, and only from inside SaveBuyAsync's tx (so it shares
+        // this tx's conn).
+        private readonly ILocalItemDatabase itemDb;
+
+        public LocalFacilityDatabase(LocalBackend backend, ILocalItemDatabase itemDb)
+        {
+            this.backend = backend;
+            this.itemDb = itemDb;
+        }
+
+        public async UniTask<List<FacilityRow>> GetActiveSaveFacilityRowsAsync()
+        {
+            if (!backend.ActiveSaveId.HasValue)
+            {
+                return new List<FacilityRow>();
+            }
+
+            // No state filter — load EVERY facility row for the active save, including
+            // Inventory-state facilities. A placement Move (Phase 3b) transitions an
+            // Inventory facility to Placed, so it must be cache-resident before its first
+            // Move; filtering by state here would hide it from the model. Every column is
+            // listed so the POCO is fully populated (a dropped column would silently read
+            // its default).
+            return await backend.Db.QueryAsync<FacilityRow>(
+                "SELECT save_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                "producing_item_no, produced_count, producing_start_us, assigned_crew_no, " +
+                "opt, save_version FROM facilities WHERE save_id = ?",
+                backend.ActiveSaveId.Value.ToString());
+        }
+
+        // Move persist (the go `wdb` save-facility mirror). Mirrors LocalSaveBackend:
+        // RunInTransactionAsync takes a SYNCHRONOUS Action<SQLiteConnection> (plain values
+        // only — state is the enum's int, positions plain). The SQL bind order is
+        // state, pos_x, pos_y, save_id, facility_id (NOT the method-parameter order). A DB
+        // error throws out of here and the backend's catch rejects InvalidState with its
+        // model still untouched (the mutate-after-commit rule keeps model == DB).
+        public async UniTask MoveFacilityAsync(
+            string saveId, long facilityId, int state, int posX, int posY)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+                conn.Execute(
+                    "UPDATE facilities SET state = ?, pos_x = ?, pos_y = ? " +
+                    "WHERE save_id = ? AND facility_id = ?",
+                    state, posX, posY, saveId, facilityId));
+        }
+
+        // Buy persist — the go `SaveFacilityBuy` mirror: the facility INSERT and EVERY item
+        // deduction run in ONE tx (atomic), so a buy can never charge materials without
+        // persisting the facility (or vice versa). RunInTransactionAsync takes a SYNCHRONOUS
+        // Action<SQLiteConnection> (plain values only); the minted facility_id is captured in
+        // a closure var (the LocalSaveBackend minter pattern — offline mints MAX(id)+1 per
+        // save, NOT a server snowflake). Each distinct material is deducted exactly once at
+        // its folded total via itemDb.DeductStack on this SAME conn (so the items UPDATE is
+        // inside this tx). A DB error throws out of here and the backend's catch rejects
+        // InvalidState with its models still untouched (mutate-after-commit → model == DB).
+        public async UniTask<long> SaveBuyAsync(
+            string saveId, int facilityNo, int saveVersion, IReadOnlyDictionary<int, long> spends)
+        {
+            long minted = 0;
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                minted = conn.ExecuteScalar<long>(
+                    "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE save_id = ?",
+                    saveId);
+
+                conn.Execute(
+                    "INSERT INTO facilities " +
+                    "(save_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                    "producing_item_no, produced_count, producing_start_us, " +
+                    "assigned_crew_no, opt, save_version) " +
+                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, NULL, 0, '{}', ?)",
+                    saveId, minted, facilityNo, (int)EFacilityState.Inventory, saveVersion);
+
+                // One DeductStack per DISTINCT material, deducting its folded total — so a
+                // duplicated item_no is spent exactly once at its summed amount. DeductStack
+                // runs the items UPDATE on THIS conn (the DB→DB edge), so it is inside this tx.
+                foreach (KeyValuePair<int, long> kv in spends)
+                {
+                    itemDb.DeductStack(conn, saveId, kv.Key, kv.Value);
+                }
+            });
+            return minted;
+        }
+
+        // Seeds the New-Game starter facilities into the facilities table inside the CALLER's
+        // RunInTransactionAsync lambda (LocalSaveDatabase's New-Game composite), so it uses
+        // only synchronous conn.* calls and never opens its own tx — the whole starter state
+        // commits atomically.
+        //
+        // Only IsOwned default-facility rows are seeded (the server's `if !df.IsOwned
+        // { continue }`). For the current CMS data every DefaultFacility row is IsOwned=0, so
+        // this inserts nothing today; the loop is written so a future IsOwned=1 row is seeded
+        // automatically without a code change.
+        //
+        // Column mapping (mirrors genv.FFacilityItem in defaults.go):
+        //   - facility_id: a minted sequential instance id (MAX+1 per save, like the items
+        //     minter). The DB row needs a unique instance id per save (PK is (save_id,
+        //     facility_id)); the server mints one via wfacility.GenId(), offline a
+        //     deterministic per-save counter suffices under the casual-cheat model.
+        //   - facility_no: row.FacilityNo — the CMS facility TYPE (NOT row.No, the
+        //     default-row identity). Matches the server's `No: df.FacilityNo`.
+        //   - state: Placed (the server's cms.FacilityStatePlaced).
+        //   - pos_x/pos_y: the CMS default position.
+        //   - producing_item_no / produced_count / assigned_crew_no: 0 (a freshly granted
+        //     facility produces nothing and has no crew); producing_start_us: NULL (not
+        //     producing); opt: '{}' (the server's `Opt: "{}"`).
+        public void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFacilityRow> rows)
+        {
+            long nextFacilityId = conn.ExecuteScalar<long>(
+                "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE save_id = ?",
+                saveId);
+
+            foreach (CmsDefaultFacilityRow d in rows)
+            {
+                if (!d.IsOwned)
+                {
+                    // The server skips non-owned default facilities (defaults.go:82-84).
+                    continue;
+                }
+
+                conn.Execute(
+                    "INSERT INTO facilities " +
+                    "(save_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                    "producing_item_no, produced_count, producing_start_us, " +
+                    "assigned_crew_no, opt, save_version) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, NULL, 0, '{}', ?)",
+                    saveId,
+                    nextFacilityId++,
+                    d.FacilityNo,
+                    (int)EFacilityState.Placed,
+                    d.PosX,
+                    d.PosY,
+                    LocalBackend.CurrentSaveVersion);
+            }
+        }
+    }
+}
+#endif

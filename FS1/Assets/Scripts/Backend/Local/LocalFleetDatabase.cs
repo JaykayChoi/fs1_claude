@@ -1,0 +1,97 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using SQLite;
+
+namespace FS1.Backend.Local
+{
+    // DB-query layer for the offline `fleets` table (the "DB queries" half of the
+    // domain's two-class split; LocalFleetBackend is the API/business half). The ONLY
+    // place that knows the fleets SQL + row shape (FleetRow / FleetRowMapper).
+    //
+    // The interface lets the domain's business logic be tested against a fake database
+    // (no SQLite) — sidestepping the shared static async-pool crash hazard in tests
+    // (LOCALBACKEND.md Testing). The concrete impl is SQLite over the shared
+    // LocalBackend connection; storage is always SQLite offline, so the interface is
+    // for test-mockability, not runtime swapping. Mirrors ILocalCrewDatabase, with ONLY
+    // the raw-row query — LocalFleetModel owns the DTO assembly (Fleet never needs a
+    // direct DTO query the way Item does).
+    public interface ILocalFleetDatabase
+    {
+        // The active save's raw fleet rows (no wrapper conversion). Empty list when no
+        // active save. This is the load entry point for the in-memory authoritative
+        // model (LocalFleetModel.LoadFrom): the model needs the plain row values to build
+        // the L2C Fleet DTOs itself.
+        UniTask<List<FleetRow>> GetActiveSaveFleetRowsAsync();
+
+        // The New-Game starter-fleet seed primitive, mirroring the OUTCOME of lobbyd
+        // giveDefaultFleets (auth/defaults.go). Conn-TAKING: it participates in the
+        // CALLER-owned New-Game transaction (LocalSaveDatabase's composite) and NEVER opens
+        // its own tx, so the fleets INSERTs commit atomically with the save row and every
+        // other domain's seed. Synchronous conn.* only. fleet_idx is a natural key (row.No),
+        // so there is no minted-id SQL here.
+        void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFleetRow> rows);
+    }
+
+    public sealed class LocalFleetDatabase : ILocalFleetDatabase
+    {
+        private readonly LocalBackend backend;
+
+        public LocalFleetDatabase(LocalBackend backend)
+        {
+            this.backend = backend;
+        }
+
+        public async UniTask<List<FleetRow>> GetActiveSaveFleetRowsAsync()
+        {
+            if (!backend.ActiveSaveId.HasValue)
+            {
+                return new List<FleetRow>();
+            }
+
+            // No state filter (an offline fleet is a stationary snapshot with no state
+            // column) — load every fleet row for the active save, exactly the rows the
+            // model needs to publish FleetStatus.
+            return await backend.Db.QueryAsync<FleetRow>(
+                "SELECT save_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
+                "move_start_us, save_version FROM fleets WHERE save_id = ?",
+                backend.ActiveSaveId.Value.ToString());
+        }
+
+        // Seeds the New-Game starter fleets into the fleets table inside the CALLER's
+        // RunInTransactionAsync lambda (LocalSaveDatabase's New-Game composite), so it uses
+        // only synchronous conn.* calls and never opens its own tx — the whole starter state
+        // commits atomically.
+        //
+        // Column mapping (mirrors genv.FFleetItem in defaults.go):
+        //   - fleet_idx: row.No (the server's `Idx: df.No`). This IS the fleet identity, so
+        //     it is NOT minted — it comes straight from the default row.
+        //   - pos_x/pos_y AND target_pos_x/target_pos_y: BOTH the CMS default position — a
+        //     new fleet starts at rest (pos == target), matching the server.
+        //   - move_start_us: NULL. The server stamps `now` because its column is NOT NULL,
+        //     but the offline column IS nullable and offline fleets are stationary at-rest
+        //     snapshots (the client recomputes any motion from pos/target/move_start), so
+        //     seeding NULL is the deliberate offline divergence the load already expects
+        //     (FleetRow.MoveStartUs -> `?? 0L`).
+        public void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFleetRow> rows)
+        {
+            foreach (CmsDefaultFleetRow d in rows)
+            {
+                conn.Execute(
+                    "INSERT INTO fleets " +
+                    "(save_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
+                    "move_start_us, save_version) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, NULL, ?)",
+                    saveId,
+                    d.No,
+                    d.PosX,
+                    d.PosY,
+                    d.PosX,
+                    d.PosY,
+                    LocalBackend.CurrentSaveVersion);
+            }
+        }
+    }
+}
+#endif

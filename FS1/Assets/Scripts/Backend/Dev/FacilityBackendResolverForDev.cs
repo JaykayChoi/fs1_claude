@@ -1,0 +1,84 @@
+// FacilityBackendResolverForDev is the DEV-build runtime dispatcher: it reads BuildMode at
+// call time and delegates each IFacilityBackend call to the matching backend. It only exists
+// in builds where LocalFacilityBackend is also compiled in (FS1_INCLUDE_LOCALBACKEND). Steam
+// release registers a single fixed IFacilityBackend (LocalFacilityBackend) directly in
+// ProjectLifetimeScope and never uses this resolver; network/mobile builds register
+// RemoteFacilityBackend directly.
+#if FS1_INCLUDE_LOCALBACKEND
+using System;
+using Cysharp.Threading.Tasks;
+using FS1.Backend.Local;
+using FS1.Backend.Remote;
+using FS1.Cms;
+using FS1.Models;
+using FS1.Models.Application;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
+
+namespace FS1.Backend.Dev
+{
+    /// <summary>
+    /// IFacilityBackend implementation that selects the correct backend based on the active
+    /// <see cref="BuildMode"/>, mirroring <see cref="AuthBackendResolverForDev"/>. Registered
+    /// as <see cref="IFacilityBackend"/> so callers are decoupled from the concrete backend.
+    /// </summary>
+    /// <remarks>
+    /// <list type="bullet">
+    /// <item><description>
+    /// <see cref="BuildMode.Dev"/> and <see cref="BuildMode.Release"/>: delegates to
+    /// <see cref="RemoteFacilityBackend"/> (server-backed, wraps ILobbyClient).
+    /// </description></item>
+    /// <item><description>
+    /// <see cref="BuildMode.Steam"/>: delegates to <see cref="LocalFacilityBackend"/> (the
+    /// offline authority — validates against its in-memory Secure* model, persists, publishes).
+    /// </description></item>
+    /// </list>
+    /// The injected <see cref="LocalFacilityBackend"/> is the SAME single instance registered
+    /// as the ILocalStatusLoader, so the model the loader populated is the model Move validates.
+    /// </remarks>
+    public sealed class FacilityBackendResolverForDev : IFacilityBackend
+    {
+        private readonly IReadOnlyBuildModeState buildMode;
+        private readonly RemoteFacilityBackend remote;
+        private readonly LocalFacilityBackend local;
+
+        public FacilityBackendResolverForDev(
+            IReadOnlyBuildModeState buildMode,
+            RemoteFacilityBackend remote,
+            LocalFacilityBackend local)
+        {
+            this.buildMode = buildMode;
+            this.remote = remote;
+            this.local = local;
+        }
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityKeep>> KeepAsync(
+            FacilityId facilityId,
+            Action<FacilityKeep> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.KeepAsync(facilityId, onSuccess, onError)
+                : remote.KeepAsync(facilityId, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityMove>> MoveAsync(
+            FacilityId facilityId, int posX, int posY,
+            Action<FacilityMove> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.MoveAsync(facilityId, posX, posY, onSuccess, onError)
+                : remote.MoveAsync(facilityId, posX, posY, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityBuy>> BuyAsync(
+            FacilityNo facilityNo,
+            Action<FacilityBuy> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.BuyAsync(facilityNo, onSuccess, onError)
+                : remote.BuyAsync(facilityNo, onSuccess, onError);
+    }
+}
+#endif

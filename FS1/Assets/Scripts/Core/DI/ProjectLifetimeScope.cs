@@ -537,11 +537,41 @@ namespace FS1.Core.DI
                 .AsSelf();
 
             // Offline status-load pipeline: per-domain loaders (ILocalStatusLoader) +
-            // the Item data-access repository. LocalPostLoginGameStateLoader injects the
+            // their data-access databases. LocalPostLoginGameStateLoader injects the
             // loader collection and runs them in Order — no god-class accumulates the
-            // five domains' logic. Add a domain = add a loader (+ its repository) here.
+            // five domains' logic. Add a domain = add a loader (+ its database) here.
+            // LocalItemModel is a SHARED singleton (not `new`d inside LocalItemBackend): the
+            // Item loader populates it AND LocalFacilityBackend.Buy validates/spends materials
+            // against THIS same instance (the cross-domain spend — items have no IItemBackend,
+            // so item-quantity changes live inside the Facility/Mail mutation backends). One
+            // instance is the cheat-defense invariant — Buy must spend the very amounts the
+            // loader filled, never a second copy. It has no dependencies (a plain Secure*
+            // model), so AsSelf with no interface is sufficient.
+            builder.Register<LocalItemModel>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalItemDatabase>(Lifetime.Singleton).As<ILocalItemDatabase>();
             builder.Register<LocalItemBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            builder.Register<LocalCrewDatabase>(Lifetime.Singleton).As<ILocalCrewDatabase>();
+            builder.Register<LocalCrewBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            builder.Register<LocalFleetDatabase>(Lifetime.Singleton).As<ILocalFleetDatabase>();
+            builder.Register<LocalFleetBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            builder.Register<LocalMailDatabase>(Lifetime.Singleton).As<ILocalMailDatabase>();
+            builder.Register<LocalMailBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            builder.Register<LocalFacilityDatabase>(Lifetime.Singleton).As<ILocalFacilityDatabase>();
+
+            // LocalSaveDatabase: the Save domain's DB half — owns all save SQL + the New-Game
+            // seed COMPOSITE transaction. It injects the 5 domain DBs above so its composite can
+            // run each one's conn-taking SeedDefaults primitive on a single shared tx conn
+            // (the whole New-Game starter state commits atomically). Registered after the 5
+            // domain DBs and before LocalSaveBackend (which injects ILocalSaveDatabase).
+            builder.Register<LocalSaveDatabase>(Lifetime.Singleton)
+                .As<ILocalSaveDatabase>()
+                .AsSelf();
+            // NOTE: LocalFacilityBackend is NOT registered here in the loader block. It is
+            // also the IFacilityBackend mutation authority (Move validates the in-memory
+            // model the loader populates), so it MUST be a SINGLE shared instance serving
+            // both roles. Its sole registration lives in the IFacilityBackend triad below
+            // (As<ILocalStatusLoader>().AsSelf()) — two registrations would create two
+            // instances and Move would validate a model the loader never filled.
 
             // SteamCallbacksDriver: MonoBehaviour registered on a new GameObject so its
             // per-frame Update() pumps SteamAPI.RunCallbacks() on the main thread.
@@ -579,15 +609,36 @@ namespace FS1.Core.DI
 #endif
 
             // Domain backend ports (ports-always): gameplay injects IXBackend, never
-            // ILobbyClient directly. Bound DIRECTLY to the Remote adapter — unlike
-            // IAuthBackend / IPostLoginGameStateLoader above, these have NO #if triad /
-            // resolver yet. So in BuildMode.Steam these mutations still route to lobbyd
-            // (and fail — no offline server — rather than dispatch to a Local impl).
-            // That is the intended intermediate state: each port gains its LocalXBackend
-            // + resolver triad as that domain goes offline (Phase 2, mirroring
-            // IAuthBackend). Until then, Steam-mode facility/mail/fleet mutations are
-            // unsupported by design.
+            // ILobbyClient directly. Mail/Fleet are bound DIRECTLY to the Remote adapter —
+            // they have NO #if triad / resolver yet, so in BuildMode.Steam those mutations
+            // still route to lobbyd (and fail — no offline server). Each gains its
+            // LocalXBackend + resolver triad as that domain goes offline.
+            //
+            // IFacilityBackend is the FIRST mutation port to go offline (build-gated like
+            // IAuthBackend above):
+            //   - Steam release  : fixed to LocalFacilityBackend (it is BOTH the
+            //                       ILocalStatusLoader and the IFacilityBackend — one
+            //                       instance, two roles).
+            //   - Dev build      : Remote + Local both compiled; FacilityBackendResolverForDev
+            //                       dispatches by BuildMode at call time. LocalFacilityBackend
+            //                       is registered As<ILocalStatusLoader>().AsSelf() ONCE here
+            //                       (NOT in the loader block above) so the SAME single instance
+            //                       is the loader AND is injected into the resolver as the
+            //                       mutation authority — Move validates the model the loader
+            //                       populated.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteFacilityBackend.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalFacilityBackend>(Lifetime.Singleton)
+                .As<IFacilityBackend>().As<ILocalStatusLoader>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteFacilityBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalFacilityBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
+            builder.Register<FacilityBackendResolverForDev>(Lifetime.Singleton)
+                .As<IFacilityBackend>().AsSelf();
+#else
             builder.Register<RemoteFacilityBackend>(Lifetime.Singleton).As<IFacilityBackend>().AsSelf();
+#endif
             builder.Register<RemoteMailBackend>(Lifetime.Singleton).As<IMailBackend>().AsSelf();
             builder.Register<RemoteFleetBackend>(Lifetime.Singleton).As<IFleetBackend>().AsSelf();
 

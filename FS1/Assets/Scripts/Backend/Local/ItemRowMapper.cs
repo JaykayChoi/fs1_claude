@@ -1,5 +1,6 @@
 #if FS1_INCLUDE_LOCALBACKEND
 using FS1.Cms;
+using FS1.Core.Base;
 using FS1.Network;
 using SQLite;
 
@@ -15,7 +16,12 @@ namespace FS1.Backend.Local
     // item_id is `long` here: SQLite stores INTEGER as signed 64-bit and sqlite-net
     // binds/reads ulong as long, so the ItemId(ulong) bit pattern round-trips
     // through long. The MAX(item_id)+1 minter keeps ids small/positive in practice.
-    internal sealed class ItemRow
+    // public (not internal) because it crosses public boundaries: ILocalItemDatabase
+    // .GetActiveSaveItemRowsAsync returns List<ItemRow> and LocalItemModel.LoadFrom takes
+    // IEnumerable<ItemRow>, so the row must be at least as accessible as those members.
+    // (Contrast SaveFileRow/SaveStateRow, which are private NESTED rows that never leave
+    // their backing class.) Still a plain settable POCO — sqlite-net maps onto it.
+    public sealed class ItemRow
     {
         [Column("save_id")]
         public string SaveId { get; set; }
@@ -39,7 +45,9 @@ namespace FS1.Backend.Local
         public int SaveVersion { get; set; }
     }
 
-    // Converts a primitive ItemRow into the L2C Item DTO consumed by ItemStore.
+    // Converts a primitive ItemRow into either the L2C Item DTO consumed by ItemStore
+    // (Map, all fields plain) or the in-memory authoritative model entry (MapToModel,
+    // amount wrapped in SecureLong).
     internal static class ItemRowMapper
     {
         // Restores the wrapper-struct fields from primitives. item_id round-trips
@@ -53,6 +61,27 @@ namespace FS1.Backend.Local
                 Id = (ItemId)(ulong)row.ItemId,
                 No = (ItemNo)row.ItemNo,
                 Amount = (I64Id)row.Amount,
+                Lv = row.Lv,
+                Opt = row.Opt,
+            };
+        }
+
+        // Restores a row into the in-memory authoritative model entry (LocalItemModel).
+        // The ONLY difference from Map is the AMOUNT: the model holds it obfuscated, so the
+        // plain row.Amount is cast IN through (SecureLong) — this is what guarantees the
+        // model's Secure* field is never left `default` (default(SecureLong) deobfuscates to
+        // a plaintext 0). Id/No/Lv/Opt stay plain in the model (not cheat-relevant), so they
+        // carry over as the primitive row values without the wrapper conversions Map applies.
+        // internal (vs Map's public): ItemModelEntry is an internal model-only type, so the
+        // factory that produces it stays internal to keep accessibility consistent. Only the
+        // same-assembly LocalItemModel.LoadFrom calls it.
+        internal static ItemModelEntry MapToModel(ItemRow row)
+        {
+            return new ItemModelEntry
+            {
+                Id = row.ItemId,
+                No = row.ItemNo,
+                Amount = (SecureLong)row.Amount,
                 Lv = row.Lv,
                 Opt = row.Opt,
             };

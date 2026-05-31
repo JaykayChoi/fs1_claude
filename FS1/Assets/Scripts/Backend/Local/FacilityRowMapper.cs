@@ -1,0 +1,117 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using FS1.Core.Base;
+using SQLite;
+
+namespace FS1.Backend.Local
+{
+    // sqlite-net maps query results onto a plain class with a parameterless ctor
+    // and settable properties. The L2C Facility DTO uses wrapper structs
+    // (FacilityId/FacilityNo/ItemNo/I64Id/CrewNo) and a byte-backed enum
+    // (EFacilityState) that sqlite-net cannot map directly (no parameterless mapping
+    // for readonly structs), so this POCO uses primitive columns only and
+    // FacilityModelEntry/the model convert to the wrappers. Same approach as ItemRow /
+    // CrewRow / FleetRow / MailRow.
+    //
+    // facility_id is `long` here: SQLite stores INTEGER as signed 64-bit and sqlite-net
+    // binds/reads ulong as long, so the FacilityId(ulong) bit pattern round-trips through
+    // long (same signedness handling as ItemRow's item_id).
+    //
+    // producing_start_us is `long?` (nullable): it is a microsecond production-start
+    // timestamp, and a facility that is not producing carries SQL NULL for it. sqlite-net
+    // maps a nullable INTEGER column onto a `long?` field, so NULL round-trips as null
+    // rather than collapsing to 0 (same approach as FleetRow.MoveStartUs).
+    //
+    // opt is the server's JSON options blob. The Facility DTO has NO Opt field, so it is
+    // never emitted to the client — but the model carries it (and this row exposes it) for
+    // persistence faithfulness, so a future mutation (Phase 3b) round-trips it unchanged.
+    //
+    // public (not internal) because it crosses public boundaries:
+    // ILocalFacilityDatabase.GetActiveSaveFacilityRowsAsync returns List<FacilityRow> and
+    // LocalFacilityModel.LoadFrom takes IEnumerable<FacilityRow>, so the row must be at
+    // least as accessible as those members (same reason ItemRow / CrewRow / FleetRow /
+    // MailRow are public). Still a plain settable POCO — sqlite-net maps onto it.
+    public sealed class FacilityRow
+    {
+        [Column("save_id")]
+        public string SaveId { get; set; }
+
+        [Column("facility_id")]
+        public long FacilityId { get; set; }
+
+        [Column("facility_no")]
+        public int FacilityNo { get; set; }
+
+        [Column("state")]
+        public int State { get; set; }
+
+        [Column("pos_x")]
+        public int PosX { get; set; }
+
+        [Column("pos_y")]
+        public int PosY { get; set; }
+
+        [Column("producing_item_no")]
+        public int ProducingItemNo { get; set; }
+
+        [Column("produced_count")]
+        public int ProducedCount { get; set; }
+
+        // Nullable: sqlite-net maps a nullable INTEGER column to long?. NULL means the
+        // facility has no recorded production-start (it is not producing); the model
+        // carries the null through and ToStatusDtos emits 0 for it.
+        [Column("producing_start_us")]
+        public long? ProducingStartUs { get; set; }
+
+        [Column("assigned_crew_no")]
+        public int AssignedCrewNo { get; set; }
+
+        // The server's JSON options blob. DB-only — never emitted to the client (the
+        // Facility DTO has no Opt field); the model carries it for persistence faithfulness.
+        [Column("opt")]
+        public string Opt { get; set; }
+
+        [Column("save_version")]
+        public int SaveVersion { get; set; }
+    }
+
+    // Converts a primitive FacilityRow into the in-memory authoritative model entry
+    // (LocalFacilityModel). Like the Item / Fleet mappers, the cheat-relevant numerics are
+    // wrapped: state, pos_x, pos_y, and produced_count are a RAM scanner's target (a
+    // facility's placement, production state, and produced amount), so each is cast IN
+    // through (SecureInt) — which also guarantees those Secure* fields are never left
+    // `default` (default(SecureInt) deobfuscates to a plaintext 0). facility_id /
+    // facility_no / producing_item_no / assigned_crew_no are identity/type values,
+    // producing_start_us is a timestamp, and opt is a JSON blob, so all of those carry
+    // over PLAIN.
+    //
+    // There is no public Map(FacilityRow) -> Facility DTO form (the Item mapper has one
+    // only because LocalItemDatabase exposes a DTO-form query): the facility DTO is built
+    // inline in LocalFacilityModel.ToStatusDtos and ILocalFacilityDatabase exposes raw
+    // rows only, so a separate Map would be dead code.
+    internal static class FacilityRowMapper
+    {
+        // Restores a row into the in-memory authoritative model entry
+        // (LocalFacilityModel). state / pos_x / pos_y / produced_count are cast IN through
+        // (SecureInt); facility_id / facility_no / producing_item_no / producing_start_us /
+        // assigned_crew_no / opt stay plain. Only the same-assembly
+        // LocalFacilityModel.LoadFrom calls it, so it stays internal (FacilityModelEntry is
+        // an internal model-only type).
+        internal static FacilityModelEntry MapToModel(FacilityRow row)
+        {
+            return new FacilityModelEntry
+            {
+                FacilityId = row.FacilityId,
+                FacilityNo = row.FacilityNo,
+                State = (SecureInt)row.State,
+                PosX = (SecureInt)row.PosX,
+                PosY = (SecureInt)row.PosY,
+                ProducingItemNo = row.ProducingItemNo,
+                ProducedCount = (SecureInt)row.ProducedCount,
+                ProducingStartUs = row.ProducingStartUs,
+                AssignedCrewNo = row.AssignedCrewNo,
+                Opt = row.Opt,
+            };
+        }
+    }
+}
+#endif

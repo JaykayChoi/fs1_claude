@@ -1,0 +1,507 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FS1.Backend;
+using FS1.Cms;
+using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
+
+namespace FS1.Backend.Local
+{
+    // Facility domain offline backend (the "API/business" half of the domain's two-class
+    // split: LocalFacilityDatabase = DB queries, this = API processing). This class is the
+    // offline authority for the Facility domain (LOCALBACKEND.md §4 Layer 3 / the go server's
+    // facility.go): it implements BOTH
+    //   - ILocalStatusLoader (the LOAD half: assemble the L2C FacilityStatus from the
+    //     database and publish it) with Order => 1 (the Facility slot, matching
+    //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Crew 2 -> Fleet 3 ->
+    //     Mail 4 order), and
+    //   - IFacilityBackend (the MUTATION half: Move is implemented as a faithful mirror of
+    //     go's handleMove; Keep/Buy are out-of-scope typed-failure stubs this milestone).
+    //
+    // SINGLE shared instance (the cheat-defense load-bearing invariant): the loader role
+    // populates the in-memory Secure* model, and the mutation role validates against THAT
+    // same model — so both roles MUST run on one object. The DI registration enforces this
+    // (one Lifetime.Singleton registered As<ILocalStatusLoader>().AsSelf(), injected into
+    // FacilityBackendResolverForDev as the concrete LocalFacilityBackend). Two instances
+    // would let Move validate a model the loader never filled → every Move rejects
+    // InvalidState (stale-model guard) even right after a successful load.
+    //
+    // Mirrors LocalFleetBackend for the load, plus the Move/Buy authority:
+    //   - the ctor takes LocalBackend so the load stamps backend.ActiveSaveId into the
+    //     model (the Move/Buy freshness guard reads LoadedForSaveId). This is pure business:
+    //     the persistence tx is OWNED BY THE DB LAYER (ILocalFacilityDatabase) — the backend
+    //     has NO conn / no RunInTransactionAsync / no inline SQL. This split is go-faithful:
+    //     go's facility handler validates against `genv` and composes the request, then calls
+    //     the atomic `wdb.Save*` persist primitive (e.g. SaveFacilityBuy, itself a cross-table
+    //     facilities+items write) — backend == handler, DB layer == wdb primitive. It
+    //     still uses backend.ActiveSaveId (saveId + freshness) and backend.OpenedSteamId /
+    //     BackupVerifiedAsync (the operation-level .bak refresh stays here — only the TX
+    //     moved down); those are internal + same-assembly, accessible here;
+    //   - ICmsProvider is injected for the IsMovable gate on a Placed reposition;
+    //   - the model is exposed (internal Model) so the load and Move both reach the one
+    //     model on this single instance.
+    public sealed class LocalFacilityBackend : IFacilityBackend, ILocalStatusLoader
+    {
+        private readonly LocalBackend backend;
+        private readonly ILocalFacilityDatabase db;
+        private readonly NetworkEventBus eventBus;
+        private readonly ICmsProvider cms;
+
+        // The SHARED in-memory items model (DI singleton — the SAME instance LocalItemBackend
+        // loads). Buy is a cross-domain mutation: it spends material STACK items, and items
+        // have no IItemBackend, so the MODEL spend happens here (STEAM_BUILD_MODE.md —
+        // item-quantity changes live inside the Facility/Mail mutation backends). Buy validates
+        // material sufficiency against this Secure* model (the cheat-defense check, never the
+        // display-cache ItemStore) and, after the DB buy tx commits, deducts the materials from
+        // this model here (SpendStack). The matching items-TABLE deduction happens INSIDE that
+        // tx, in LocalFacilityDatabase.SaveBuyAsync (via the items DB) — model and DB stay in
+        // lockstep (the DB deducts during commit, the model deducts right after).
+        private readonly LocalItemModel itemModel;
+
+        // The in-memory authoritative facility model (the genv mirror; LOCALBACKEND.md §3/§4).
+        // Owned and `new`d here, NOT DI-registered: it is per-save state private to this
+        // backend, and the backend is the only thing that loads/reads it. It has no
+        // dependencies, so a plain field initializer suffices. (Facility wraps state /
+        // pos_x / pos_y / produced_count in SecureInt — the cheat-relevant numerics — and
+        // stamps the loaded save id for 3b's Move freshness guard.)
+        private readonly LocalFacilityModel model = new LocalFacilityModel();
+
+        // Serializes the WHOLE of Move + Buy (validate -> tx -> mutate -> publish) on this
+        // instance. Both mutations validate against the in-memory models BEFORE their first
+        // await (the tx) and mutate AFTER commit, so without this lock two overlapping calls
+        // (e.g. a rapid double-click while the first is awaiting its tx) would BOTH validate
+        // pre-spend and BOTH commit — overspending materials, driving an item amount negative,
+        // or buying two facilities past the cap. Online the go server serializes every request
+        // per session (one genv, one goroutine at a time); offline there is no server to
+        // serialize, so this lock plays that role. ONE lock shared by Move + Buy because they
+        // share the same facility + items models — a Buy spend and a Move must not interleave
+        // either. The lock is held across the tx await and the post-commit mutate+publish, so a
+        // second caller blocks until the first has fully published its result.
+        private readonly System.Threading.SemaphoreSlim mutationLock =
+            new System.Threading.SemaphoreSlim(1, 1);
+
+        public LocalFacilityBackend(
+            LocalBackend backend, ILocalFacilityDatabase db, NetworkEventBus eventBus,
+            ICmsProvider cms, LocalItemModel itemModel)
+        {
+            this.backend = backend;
+            this.db = db;
+            this.eventBus = eventBus;
+            this.cms = cms;
+            this.itemModel = itemModel;
+        }
+
+        public int Order => 1;
+
+        // The single in-memory model, shared by the load (populates it) and Move (mutates
+        // it after its tx commits) on this same backend instance. Exposed internal for the
+        // editor test runner to drive the load/mutate sequence through the public surface.
+        internal LocalFacilityModel Model => model;
+
+        public async UniTask LoadAndPublishAsync()
+        {
+            // Load the raw rows into the authoritative model (clear-then-replace), stamping
+            // the active save id for 3b's freshness guard, then publish the PLAIN L2C status
+            // the model emits. LoadAndPublishAsync only runs with an active save context
+            // (the post-login orchestrator runs after a save is loaded), so
+            // GetValueOrDefault() yields the real active save id. A new save loads whatever
+            // facilities were seeded (or none), so Facilities is simply that list. The
+            // published FacilityStatus is identical to a server response, so FacilityStore is
+            // unchanged across modes.
+            List<FacilityRow> rows = await db.GetActiveSaveFacilityRowsAsync();
+            model.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
+
+            var status = new FacilityStatus
+            {
+                Facilities = model.ToStatusDtos(),
+            };
+            eventBus.Publish<FacilityStatus>(status);
+        }
+
+        // Out of scope this milestone — typed failure, no lobbyd route, no throw. A Steam
+        // caller that hits Keep gets a clean InvalidState reject (the same path a failed
+        // server validation would take) instead of a crash; it lands offline in a later
+        // milestone.
+        public UniTask<NetworkResponse<FacilityKeep>> KeepAsync(
+            FacilityId facilityId,
+            Action<FacilityKeep> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            return UniTask.FromResult(new NetworkResponse<FacilityKeep>
+            {
+                IsSuccess = false,
+                ErrorData = new Error { Info = new Proto { Code = EErrorCode.InvalidState } },
+            });
+        }
+
+        // The offline Facility-Buy authority — a faithful mirror of go's facility.go handleBuy.
+        // Buy is the milestone's only cross-domain mutation: it spends material STACK items
+        // (from the SHARED items model) AND inserts a new facility, in ONE atomic tx, then
+        // publishes the L2C FacilityBuy. Like Move, ALL read/validate/decide runs BEFORE the
+        // first await, against the in-memory Secure* MODELS (never the Stores, never a
+        // per-request DB read); the DB tx is the first await; the model mutations +
+        // BackupVerified + Publish run AFTER the tx commits, on the main thread (UniTask
+        // resumes on the captured SyncContext — the established Move/LocalItemBackend pattern).
+        // On a tx throw both models are still untouched (we mutate only after commit), so the
+        // reject leaves model==DB consistent.
+        //
+        // Reject codes mirror go: no-CMS-row -> InvalidParam (buy.go:36); per-type cap
+        // exceeded -> ItemLimitExceeded (buy.go:42, go's serr.CodeItemLimitExceeded);
+        // insufficient material -> InsufficientItem (buy.go:54, go's serr.CodeInsufficientItem);
+        // stale/never-loaded model -> InvalidState (the offline freshness guard, no go analogue
+        // — go's genv is always the live session). A tx throw -> InvalidState (go uses
+        // CodeGeneral there, but the offline failure is a local DB error and InvalidState is
+        // the established offline tx-throw reject — see Move).
+        public async UniTask<NetworkResponse<FacilityBuy>> BuyAsync(
+            FacilityNo facilityNo,
+            Action<FacilityBuy> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            // Serialize the whole mutation on this instance (see mutationLock): hold the lock
+            // across validate -> tx -> mutate -> publish so a concurrent Buy/Move can't validate
+            // pre-spend against the same models while this call is mid-flight. Every return path
+            // below stays inside the try so the finally always releases.
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard (LOCALBACKEND.md G1): the facility model must have been
+                // loaded for the CURRENTLY active save (go has no analogue — its genv is always
+                // live — but offline a singleton can outlive a save switch). The items model is
+                // load-only and carries no stamp, but it is loaded in the same post-login pass
+                // and shares the active-save lifecycle, so the facility stamp gates both. null =
+                // never loaded; a mismatch = a stale model loaded for a different save.
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectBuy(EErrorCode.InvalidState, onError);
+                }
+
+                // The active save id (the freshness guard just confirmed it is non-null) — the
+                // backend still owns saveId + freshness; only the tx moved to the DB layer. It
+                // is threaded into the DB persist call (step 5).
+                string saveId = backend.ActiveSaveId.Value.ToString();
+
+                int facilityNoValue = (int)facilityNo;
+
+                // (2) CMS row exists — go buy.go:34-38 (`facilityRow, ok := cms.Facility[...]; if
+                // !ok` -> InvalidParam). A facility_no absent from CMS cannot be bought.
+                CmsFacilityRow row = cms.GetFacility(facilityNo);
+                if (row == null)
+                {
+                    return RejectBuy(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) Per-type cap — go buy.go:40-44 (`cms.CanIncItemAmount(currentCount, 1,
+                // GetItemMaxAmount(facilityRow.ItemNoRow))`). The cap is the facility's
+                // ASSOCIATED ITEM's MaxAmount (how many of this facility you may own), 0 =
+                // unlimited (go's GetItemMaxAmount returns 0 for unlimited). A null ItemNoRow is
+                // treated as unlimited, faithful to go feeding a nil row to GetItemMaxAmount
+                // (which yields 0).
+                int currentCount = model.CountByFacilityNo(facilityNoValue);
+                long max = row.ItemNoRow != null ? row.ItemNoRow.MaxAmount : 0L;
+                if (max > 0 && currentCount + 1 > max)
+                {
+                    return RejectBuy(EErrorCode.ItemLimitExceeded, onError);
+                }
+
+                // (4) Material sufficiency — go buy.go:46-58. For each material, the required
+                // amount is MaterialItemAmounts[i] when present, else 1 (go's `amount := 1; if i
+                // < len(MaterialItemAmounts) { amount = ... }` — MaterialItemAmounts CAN be
+                // shorter than MaterialItemNos; e.g. facility No=1 has mats=[1], amts=[]). FOLD
+                // the per-index requirements into needByNo (sum req per DISTINCT item_no) BEFORE
+                // validating: if a facility ever lists the same item_no twice, validating each
+                // index independently against the unspent stock would let every per-index
+                // HasStack pass while the CUMULATIVE spend goes negative. go guards this by
+                // validating the FOLDED diff (ValidateDiff on the accumulated per-no total);
+                // folding here makes validate, persist, and the post-commit diff all consume the
+                // SAME per-no total, so they can never disagree. Materials are stack items, so
+                // HasStack checks the Secure* amount in the shared items model (the cheat-defense
+                // check; a missing entry fails HasStack -> InsufficientItem). A facility with no
+                // materials (MaterialItemNos empty/null) yields an empty dict and is free.
+                List<int> materialNos = row.MaterialItemNos;
+                List<int> materialAmounts = row.MaterialItemAmounts;
+                int materialCount = materialNos != null ? materialNos.Count : 0;
+
+                var needByNo = new Dictionary<int, long>();
+                for (int i = 0; i < materialCount; i++)
+                {
+                    int matNo = materialNos[i];
+                    long req = (materialAmounts != null && i < materialAmounts.Count)
+                        ? materialAmounts[i]
+                        : 1L;
+                    needByNo.TryGetValue(matNo, out long running);
+                    needByNo[matNo] = running + req;
+                }
+
+                // Validate ONCE per distinct material against its folded total, so a duplicated
+                // item_no is checked against the full cumulative requirement (not each half).
+                foreach (KeyValuePair<int, long> need in needByNo)
+                {
+                    if (!itemModel.HasStack(need.Key, need.Value))
+                    {
+                        return RejectBuy(EErrorCode.InsufficientItem, onError);
+                    }
+                }
+
+                // (5) Persist (the FIRST await) — delegate to the DB layer, which owns the tx
+                // and composes the facility insert + every material deduction into ONE atomic
+                // unit (the go SaveFacilityBuy mirror; SQL/atomicity live in
+                // LocalFacilityDatabase.SaveBuyAsync now). needByNo is the FOLDED per-distinct-
+                // item_no totals, so the DB deducts each material exactly once at its summed
+                // amount — matching the single HasStack check above and the single SpendStack
+                // below. The DB mints + returns the new facility_id. On any DB throw, reject
+                // InvalidState — both models are still untouched (they mutate only after the
+                // await returns = after commit), so model == DB holds.
+                long mintedFacilityId;
+                try
+                {
+                    mintedFacilityId = await db.SaveBuyAsync(
+                        saveId, facilityNoValue, LocalBackend.CurrentSaveVersion, needByNo);
+                }
+                catch
+                {
+                    return RejectBuy(EErrorCode.InvalidState, onError);
+                }
+
+                // (6) After commit (main thread via the resumed SyncContext): mutate BOTH models,
+                // refresh the write-driven backup ONCE for the whole tx (LOCALBACKEND.md §6 step
+                // 5 — one call covers the facility row AND the items rows), then publish BOTH
+                // events that the online bridge (NetworkClientBase.DispatchResponseEffects)
+                // produces from a server FacilityBuy response:
+                //
+                //   (a) FacilityBuy   → FacilityStore.HandleFacilityBuy upserts the new facility.
+                //   (b) ItemDiffEvent → ItemStore.HandleItemDiff applies the material deductions.
+                //
+                // Without (b), offline Buy updates FacilityStore but not ItemStore — the inventory
+                // display stays stale (Gold shows the pre-spend balance) because ItemStore does
+                // NOT subscribe to FacilityBuy (it only handles
+                // ItemStatus/ItemDiffEvent/ItemStatusEvent). The online bridge extracts the
+                // packet's ItemDiff property and publishes an ItemDiffEvent(itemDiff), which
+                // ItemStore.HandleItemDiff applies as a DELTA (existing.Amount + d.Amount, matched
+                // by Id) — so the ItemDiff MUST be negative:
+                //   { Id = the spent row's item_id, No = item_no, Amount = -spentAmount, Lv, Opt }
+                // Id is the stable ItemStore cache key (HandleItemDiff FindIndex by Id), Lv/Opt
+                // are the post-deduction row state (HandleItemDiff overwrites them
+                // unconditionally). SpendStack returns the affected entry so we have Id/Lv/Opt
+                // without a second lookup. FacilityBuy.ItemDiff carries the SAME negative-delta
+                // list so the packet is shape-identical to the server response (the server's
+                // witem.DiffToProtoDiffWithoutState also carries negative amounts for consumed
+                // stacks). ONE diff entry per distinct material (the folded total), matching the
+                // single items-TABLE deduction per material the DB buy tx already applied
+                // (LocalFacilityDatabase.SaveBuyAsync).
+                FacilityModelEntry newEntry = model.AddBought(mintedFacilityId, facilityNoValue);
+
+                var itemDiff = new List<Item>(needByNo.Count);
+                foreach (KeyValuePair<int, long> need in needByNo)
+                {
+                    // SpendStack deducts the folded total and returns the affected entry. Build
+                    // the NEGATIVE-delta DTO from the entry's identity fields (Id/No/Lv/Opt) and
+                    // the negated total: -need.Value is the spend delta ItemStore.HandleItemDiff
+                    // will accumulate onto the matching cache entry (existing.Amount + d.Amount =
+                    // balance).
+                    ItemModelEntry spent = itemModel.SpendStack(need.Key, need.Value);
+                    if (spent != null)
+                    {
+                        itemDiff.Add(new Item
+                        {
+                            Id = (ItemId)(ulong)spent.Id,
+                            No = (ItemNo)spent.No,
+                            Amount = (I64Id)(-need.Value),
+                            Lv = spent.Lv,
+                            Opt = spent.Opt,
+                        });
+                    }
+                }
+
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility facilityDto = model.ToDto(newEntry);
+                var buy = new FacilityBuy
+                {
+                    Facility = facilityDto,
+                    ItemDiff = itemDiff,
+                };
+                // (a) FacilityStore ingests the new facility (HandleFacilityBuy, upsert by Id).
+                eventBus.Publish<FacilityBuy>(buy);
+                // (b) ItemStore applies the material deductions (HandleItemDiff, delta by Id).
+                // Mirrors the online NetworkClientBase.DispatchResponseEffects path exactly —
+                // same ItemDiffEvent, same negative-delta semantics, same Store handler.
+                if (itemDiff.Count > 0)
+                {
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+                onSuccess?.Invoke(buy);
+
+                return new NetworkResponse<FacilityBuy> { IsSuccess = true, Data = buy };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // The offline Facility-Move authority — a faithful mirror of go's facility.go
+        // handleMove (lines ~126-177). All read/validate/decide runs BEFORE the first
+        // await, against the in-memory Secure* model (NEVER the Store, NEVER a per-request
+        // DB read); the DB tx is the first await; the model mutation + BackupVerified +
+        // Publish run AFTER the tx commits, on the main thread (UniTask resumes the
+        // continuation on the captured SyncContext — the established LocalItemBackend
+        // pattern; no explicit SwitchToMainThread). On a tx throw the model is still
+        // untouched (we mutate only after commit), so the reject leaves model==DB
+        // consistent.
+        //
+        // Reject codes mirror go: not-found -> InvalidParam (facility.go:143); every other
+        // failure (no active/stale model, bad state, no-CMS-row / not-movable) ->
+        // InvalidState (facility.go:137,161,169). go conflates "no CMS row" and
+        // "not movable" into one InvalidState via `!ok || !cmsRow.IsMovable`
+        // (facility.go:159-162); this does the same with `row == null || !row.IsMovable`.
+        public async UniTask<NetworkResponse<FacilityMove>> MoveAsync(
+            FacilityId facilityId, int posX, int posY,
+            Action<FacilityMove> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            // Serialize the whole mutation on this instance (see mutationLock): hold the lock
+            // across validate -> tx -> mutate -> publish so a concurrent Move/Buy can't validate
+            // against the same models while this call is mid-flight. Every return path below
+            // stays inside the try so the finally always releases.
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard (LOCALBACKEND.md G1): the in-memory model must have been
+                // loaded for the CURRENTLY active save. null = never loaded; a mismatch = a
+                // stale model loaded for a different save. Either way reject InvalidState
+                // (go has no analogue — go's genv is always the live session — but offline a
+                // singleton can outlive a save switch, so this is the offline-specific guard).
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return Reject(EErrorCode.InvalidState, onError);
+                }
+
+                // (2) Exists — go facility.go:141-145 (`item, ok := ...; if !ok` -> InvalidParam).
+                if (!model.TryGetEntry((ulong)facilityId, out FacilityModelEntry entry))
+                {
+                    return Reject(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) State gate — go's switch default (facility.go:168-170): only Inventory or
+                // Placed may Move; anything else -> InvalidState.
+                var state = (EFacilityState)(int)entry.State;
+                if (state != EFacilityState.Inventory && state != EFacilityState.Placed)
+                {
+                    return Reject(EErrorCode.InvalidState, onError);
+                }
+
+                // (4) Decide the new state + run the Placed-only branches (go facility.go:147-171).
+                EFacilityState newState;
+                if (state == EFacilityState.Placed)
+                {
+                    // No-op short-circuit, Placed ONLY (go facility.go:155-158): same coords ->
+                    // return the CURRENT facility, NO DB write (nothing changed). (An Inventory
+                    // facility at the same coords still transitions below — MN2.) Online, go
+                    // returns the L2C FacilityMove and the client publishes it from the response,
+                    // so publish it offline too — it is idempotent
+                    // (FacilityStore.HandleFacilityMove upserts by Id, so re-publishing the
+                    // unchanged facility is a no-op for the Store) and keeps the published-event
+                    // surface identical to online. Skipping the publish here was the only Move
+                    // success path that diverged from online.
+                    if ((int)entry.PosX == posX && (int)entry.PosY == posY)
+                    {
+                        Facility currentDto = model.ToDto(entry);
+                        var noopMove = new FacilityMove { Facility = currentDto };
+                        eventBus.Publish<FacilityMove>(noopMove);
+                        onSuccess?.Invoke(noopMove);
+                        return new NetworkResponse<FacilityMove> { IsSuccess = true, Data = noopMove };
+                    }
+
+                    // IsMovable gate on a real reposition (go facility.go:159-163). A facility_no
+                    // absent from CMS yields a null row, which (like go's `!ok`) rejects
+                    // InvalidState — same branch as IsMovable==false.
+                    CmsFacilityRow row = cms.GetFacility((FacilityNo)entry.FacilityNo);
+                    if (row == null || !row.IsMovable)
+                    {
+                        return Reject(EErrorCode.InvalidState, onError);
+                    }
+
+                    newState = EFacilityState.Placed;
+                }
+                else
+                {
+                    // Inventory -> placement (go facility.go:148-153): transition to Placed.
+                    newState = EFacilityState.Placed;
+                }
+
+                // (5) Persist (the FIRST await) — delegate to the DB layer, which owns the tx
+                // and the UPDATE SQL (SQL/atomicity live in LocalFacilityDatabase.MoveFacilityAsync
+                // now). Plain values only (state is the enum's int, positions plain). The active
+                // save id is non-null here (the freshness guard at step 1 confirmed it). On any
+                // DB throw, reject InvalidState — the model is still untouched (mutation happens
+                // only after the await returns = after commit), so model == DB holds.
+                try
+                {
+                    await db.MoveFacilityAsync(
+                        backend.ActiveSaveId.Value.ToString(), entry.FacilityId,
+                        (int)newState, posX, posY);
+                }
+                catch
+                {
+                    return Reject(EErrorCode.InvalidState, onError);
+                }
+
+                // (6) After commit (main thread via the resumed SyncContext): mutate the model,
+                // refresh the write-driven backup (once per committed tx — LOCALBACKEND.md §6
+                // step 5), build the PLAIN DTO, publish the L2C FacilityMove so FacilityStore
+                // ingests it exactly like a server response, then fire onSuccess. Explicit
+                // <FacilityMove> on Publish avoids the T=object boxing path (the <Login>
+                // pattern in LocalAuthBackend).
+                model.ApplyMove(entry, newState, posX, posY);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility dto = model.ToDto(entry);
+                var move = new FacilityMove { Facility = dto };
+                eventBus.Publish<FacilityMove>(move);
+                onSuccess?.Invoke(move);
+
+                return new NetworkResponse<FacilityMove> { IsSuccess = true, Data = move };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // Builds a typed Move failure: a Proto carrying the reject code, fires the per-call
+        // onError (the same callback contract the server path uses), and returns a failed
+        // NetworkResponse whose ErrorData.Info is that Proto (the LocalAuthBackend failure
+        // shape). One Proto instance is shared between the callback and the response so a
+        // caller inspecting either sees the same code.
+        private static NetworkResponse<FacilityMove> Reject(EErrorCode code, Action<Proto> onError)
+        {
+            var proto = new Proto { Code = code };
+            onError?.Invoke(proto);
+            return new NetworkResponse<FacilityMove>
+            {
+                IsSuccess = false,
+                ErrorData = new Error { Info = proto },
+            };
+        }
+
+        // The FacilityBuy-typed parallel of Reject (NetworkResponse is generic on the L2C
+        // payload, so Buy needs its own). Same contract: one shared Proto carries the reject
+        // code to both the onError callback and the response's ErrorData.Info, so a caller
+        // inspecting either sees the same code.
+        private static NetworkResponse<FacilityBuy> RejectBuy(EErrorCode code, Action<Proto> onError)
+        {
+            var proto = new Proto { Code = code };
+            onError?.Invoke(proto);
+            return new NetworkResponse<FacilityBuy>
+            {
+                IsSuccess = false,
+                ErrorData = new Error { Info = proto },
+            };
+        }
+    }
+}
+#endif

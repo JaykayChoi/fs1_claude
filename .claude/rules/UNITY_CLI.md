@@ -63,6 +63,30 @@ echo 'Debug.Log("check"); return null;' | unity-cli exec
 
 Do not use `exec` for permanent project logic — edit source files normally.
 
+### Firing `[MenuItem]` diagnostic runners (`FS1/Test/*`)
+
+The FS1 offline-backend test runners are `[MenuItem("FS1/Test/...")]` methods (e.g.
+`Run LocalFacility Tests`, `Run LocalItemLoad Tests`, `Run Boot DI Smoke`), not NUnit
+`[Test]`s, so `unity-cli test` does not run them. Fire them with `menu`, which executes
+the item directly and compiles nothing:
+
+```bash
+unity-cli console --clear --ignore-version-mismatch
+unity-cli menu "FS1/Test/Run LocalFacility Tests" --ignore-version-mismatch
+```
+
+Prefer `menu` over `exec` here: `exec` compiles the snippet with csc on every call, which
+can stall the connector; `menu` has no compile step. The runners are async
+(`UniTaskVoid ... .Forget()`), so the call returns immediately — read the outcome from the
+console after the run: each logs `=== ... N passed, M failed ===`, and most also stash it in
+PlayerPrefs (e.g. `RunBootDiSmoke` writes `dismoke_passed`/`dismoke_failed`,
+`RunLocalFacilityTests` writes the string key `FS1.Test.RunLocalFacilityTests.Result`). Poll
+`unity-cli console --type log,error` for that summary line rather than blocking on one call.
+
+`Run Boot DI Smoke` needs the live container, so enter Play mode first
+(`unity-cli editor play --wait`), wait until `status` shows `playing`, then fire it via
+`menu` and `editor stop` when done.
+
 ### exec & Connection Quirks
 
 These apply to the `unity-cli` build used in this project:

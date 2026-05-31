@@ -1,11 +1,13 @@
 #if FS1_INCLUDE_LOCALBACKEND
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Core.DI;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
 using FS1.Backend;
+using FS1.Backend.Local;
 using FS1.Network.Core;
 using FS1.Network.L2C;
 using UnityEditor;
@@ -109,6 +111,22 @@ namespace FS1.Editor.Diagnostics
                 "DI: IReadOnlyBuildModeState resolves", container, ref passed, ref failed);
             RunResolve<IBuildModeService>(
                 "DI: IBuildModeService resolves", container, ref passed, ref failed);
+            // IFacilityBackend now resolves through the triad (FacilityBackendResolverForDev
+            // in this dev build) — proves the Phase 3b registration replaced the bare
+            // RemoteFacilityBackend binding without breaking the graph.
+            RunResolve<IFacilityBackend>(
+                "DI: IFacilityBackend resolves (FacilityBackendResolverForDev)",
+                container, ref passed, ref failed);
+
+            // --- Assertion 1b: single LocalFacilityBackend instance (loader == mutation
+            // authority). The Phase 3b registration registers ONE Lifetime.Singleton
+            // As<ILocalStatusLoader>().AsSelf(), then injects that AsSelf concrete into the
+            // resolver. So the LocalFacilityBackend resolved directly (.AsSelf()) MUST be the
+            // very same object that appears in the IEnumerable<ILocalStatusLoader> the
+            // post-login orchestrator runs. Two registrations would yield two instances here
+            // (and Move would validate a model the loader never filled), so reference-equality
+            // is the guard. ---
+            RunSingleFacilityInstance(container, ref passed, ref failed);
 
             // Capture the active BuildMode so assertions 2 & 3 can restore it — they
             // mutate it via IBuildModeService.Apply, and the LoginScene must be left
@@ -266,6 +284,60 @@ namespace FS1.Editor.Diagnostics
                 {
                     throw new Exception($"Resolve<{typeof(T).Name}> returned null");
                 }
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // Proves LocalFacilityBackend is a SINGLE shared instance serving BOTH roles: the
+        // ILocalStatusLoader (which populates the in-memory Secure* model) and the
+        // resolver-injected IFacilityBackend mutation authority (which validates Move against
+        // that same model). Resolves the AsSelf concrete and the loader collection and asserts
+        // the concrete is reference-present among the loaders. If the loader had a SECOND
+        // registration, VContainer would hand back a different instance and this fails.
+        private static void RunSingleFacilityInstance(
+            IObjectResolver container, ref int passed, ref int failed)
+        {
+            const string name =
+                "DI: single LocalFacilityBackend (loader instance == AsSelf mutation authority)";
+            try
+            {
+                var asSelf = container.Resolve<LocalFacilityBackend>();
+                if (asSelf == null)
+                {
+                    throw new Exception("Resolve<LocalFacilityBackend>() returned null");
+                }
+
+                IEnumerable<ILocalStatusLoader> loaders =
+                    container.Resolve<IEnumerable<ILocalStatusLoader>>();
+                if (loaders == null)
+                {
+                    throw new Exception("Resolve<IEnumerable<ILocalStatusLoader>>() returned null");
+                }
+
+                bool found = false;
+                foreach (ILocalStatusLoader loader in loaders)
+                {
+                    if (ReferenceEquals(loader, asSelf))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    throw new Exception(
+                        "the AsSelf LocalFacilityBackend is NOT the same instance as the "
+                        + "registered ILocalStatusLoader — two instances exist (Move would "
+                        + "validate a model the loader never populated)");
+                }
+
                 passed++;
                 Debug.Log("✓ " + name);
             }

@@ -117,7 +117,7 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
 
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -145,7 +145,7 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
 
             clock.UpdateFromServerSec(1_700_000_000L);
             await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -182,7 +182,7 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider());
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
 
             clock.UpdateFromServerSec(1_700_000_000L);
             await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -228,7 +228,7 @@ namespace FS1.Editor.Diagnostics
             // exists alongside the main DB.
             var backendA = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackendA = new LocalSaveBackend(backendA, clock, new FS1.Cms.CmsProvider());
+            var saveBackendA = new LocalSaveBackend(backendA, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backendA));
 
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackendA.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -342,6 +342,22 @@ namespace FS1.Editor.Diagnostics
         {
             return System.IO.Path.Combine(
                 Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
+        }
+
+
+        // Constructs a real LocalSaveDatabase (the Save domain's DB half) over the test
+        // LocalBackend, wired with the 5 domain DBs its New-Game seed composite needs — the
+        // same nested graph VContainer builds in production. Routed through one helper so the
+        // nested construction is not copy-pasted at every LocalSaveBackend test site.
+        private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
+        {
+            return new LocalSaveDatabase(
+                backend,
+                new LocalItemDatabase(backend),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFleetDatabase(backend),
+                new LocalMailDatabase(backend),
+                new LocalCrewDatabase(backend));
         }
 
     }

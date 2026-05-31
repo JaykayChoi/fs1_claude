@@ -108,7 +108,7 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider());
+            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider(), NewSaveDb(backend));
 
             NewSaveResult result = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
             if (!result.IsSuccess)
@@ -168,7 +168,7 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider());
+            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider(), NewSaveDb(backend));
 
             NewSaveResult result = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
             if (!result.IsSuccess)
@@ -278,7 +278,7 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider());
+            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider(), NewSaveDb(backend));
 
             NewSaveResult result = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
             if (!result.IsSuccess)
@@ -316,7 +316,11 @@ namespace FS1.Editor.Diagnostics
                 // Item load now lives in LocalItemStatusLoader (DTO assembly + publish)
                 // over ItemRepository (the items SQL); the orchestrator just runs the
                 // per-domain loaders. Exercise that item pipeline directly here.
-                var loader = new LocalItemBackend(eventBus, new LocalItemDatabase(backend));
+                // The model is now an injected dependency (a shared singleton in DI so
+                // LocalFacilityBackend.Buy can spend against it); this standalone loader test
+                // passes a fresh LocalItemModel — it only exercises the load, not the spend.
+                var loader = new LocalItemBackend(
+                    eventBus, new LocalItemDatabase(backend), new LocalItemModel());
                 await loader.LoadAndPublishAsync();
             }
             finally
@@ -388,6 +392,22 @@ namespace FS1.Editor.Diagnostics
             return System.IO.Path.Combine(
                 Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
         }
+
+        // Constructs a real LocalSaveDatabase (the Save domain's DB half) over the test
+        // LocalBackend, wired with the 5 domain DBs its New-Game seed composite needs — the
+        // same nested graph VContainer builds in production. Routed through one helper so the
+        // nested construction is not copy-pasted at every LocalSaveBackend test site.
+        private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
+        {
+            return new LocalSaveDatabase(
+                backend,
+                new LocalItemDatabase(backend),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFleetDatabase(backend),
+                new LocalMailDatabase(backend),
+                new LocalCrewDatabase(backend));
+        }
+
     }
 }
 #endif

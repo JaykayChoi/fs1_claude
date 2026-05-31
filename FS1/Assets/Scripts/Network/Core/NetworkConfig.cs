@@ -76,6 +76,9 @@ namespace FS1.Network.Core
 
         public static class Routes
         {
+            // 오프라인(LocalBackend) 상태: 아래 변이/cheat 라우트 중 오프라인 미구현인 것에 "오프라인 미구현" 주석 표시.
+            // 주석 없는 오프라인 대상 — item/facility/crew/fleet/mail status 로드 + facility move/buy — 는 완료.
+            // 로그인은 LocalAuthBackend로 합성 대체, chat(registerChat)/pushd/gateway 라우트는 오프라인 제외.
             public const string LoginDev = "/login/dev";
             public const string LoginGuest = "/login/guest";
             public const string LoginApple = "/login/apple";
@@ -88,15 +91,18 @@ namespace FS1.Network.Core
 
             public const string ItemStatus = "/secure/item/status";
             public const string FacilityStatus = "/secure/facility/status";
+            // 오프라인 미구현 — IFacilityBackend.KeepAsync는 typed-failure 스텁.
             public const string FacilityKeep = "/secure/facility/keep";
             public const string FacilityMove = "/secure/facility/move";
             public const string FacilityBuy = "/secure/facility/buy";
             public const string CrewStatus = "/secure/crew/status";
             public const string FleetStatus = "/secure/fleet/status";
+            // 오프라인 미구현 — IFleetBackend는 Remote 전용(상태 로드만 오프라인, 이동 변이 미포팅).
             public const string FleetTarget = "/secure/fleet/target";
             public const string FleetPath = "/secure/fleet/path";
             public const string FleetArrive = "/secure/fleet/arrive";
 
+            // 오프라인 미구현 — dev 전용 ICheatBackend 미포팅(LocalCheatBackend 없음).
             public const string CheatItem = "/secure/cheat/item";
             public const string CheatNewUniqueItem = "/secure/cheat/newUniqueItem";
             public const string CheatDelUniqueItem = "/secure/cheat/delUniqueItem";
@@ -111,10 +117,12 @@ namespace FS1.Network.Core
 
             // Mail routes (lobbyd /secure/mail/*).
             public const string MailStatus = "/secure/mail/status";
+            // 오프라인 미구현 — IMailBackend는 Remote 전용(상태 로드만 오프라인). Read/Receive/ReceiveAll/Delete 미포팅.
             public const string MailRead = "/secure/mail/read";
             public const string MailReceive = "/secure/mail/receive";
             public const string MailReceiveAll = "/secure/mail/receiveAll";
             public const string MailDelete = "/secure/mail/delete";
+            // 오프라인 미구현 — dev 전용 ICheatBackend(mail) 미포팅.
             public const string CheatMail = "/secure/cheat/mail";
             public const string CheatPendingMail = "/secure/cheat/pendingMail";
 

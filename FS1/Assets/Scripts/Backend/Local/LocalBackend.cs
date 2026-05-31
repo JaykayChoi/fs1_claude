@@ -770,6 +770,130 @@ namespace FS1.Backend.Local
                 "CREATE INDEX IF NOT EXISTS idx_items_save_id ON items(save_id);"
             );
 
+            // crews: the offline crew-ownership table. The server `crews` table keys
+            // on (user_id, crew_no) — binary ownership with NO per-crew instance id,
+            // so the offline mirror uses (save_id, crew_no) as its PK. crew_no is the
+            // CMS crew identity/type (CrewNo), not an economy value, so there is no
+            // amount/quantity column — a row's mere existence means "owned". Mirrors
+            // the L2C Crew DTO (a single CrewNo). FK → save_files CASCADE so deleting
+            // a save drops its crews.
+            await Db.ExecuteAsync(
+                "CREATE TABLE IF NOT EXISTS crews (" +
+                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
+                "    crew_no INTEGER NOT NULL," +
+                "    save_version INTEGER NOT NULL," +
+                "    PRIMARY KEY (save_id, crew_no)" +
+                ");"
+            );
+
+            // Index: scope crew loads to the active save_id (the load path's
+            // WHERE save_id = ? predicate).
+            await Db.ExecuteAsync(
+                "CREATE INDEX IF NOT EXISTS idx_crews_save_id ON crews(save_id);"
+            );
+
+            // fleets: the offline fleet table. The server `fleets` table keys on
+            // (user_id, fleet_idx); the offline mirror uses (save_id, fleet_idx). The
+            // 4 position columns (pos_x/pos_y/target_pos_x/target_pos_y) are the
+            // cheat-relevant numerics the in-memory model wraps in SecureInt; fleet_idx
+            // is the fleet identity (plain). move_start_us is a timestamp (microseconds)
+            // and is NULLABLE — offline fleets are stationary at-rest snapshots, so a new
+            // save seeds it NULL (the client recomputes any motion from pos/target/
+            // move_start). FK → save_files CASCADE so deleting a save drops its fleets.
+            await Db.ExecuteAsync(
+                "CREATE TABLE IF NOT EXISTS fleets (" +
+                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
+                "    fleet_idx INTEGER NOT NULL," +
+                "    pos_x INTEGER NOT NULL DEFAULT 0," +
+                "    pos_y INTEGER NOT NULL DEFAULT 0," +
+                "    target_pos_x INTEGER NOT NULL DEFAULT 0," +
+                "    target_pos_y INTEGER NOT NULL DEFAULT 0," +
+                "    move_start_us INTEGER," +
+                "    save_version INTEGER NOT NULL," +
+                "    PRIMARY KEY (save_id, fleet_idx)" +
+                ");"
+            );
+
+            // Index: scope fleet loads to the active save_id (the load path's
+            // WHERE save_id = ? predicate).
+            await Db.ExecuteAsync(
+                "CREATE INDEX IF NOT EXISTS idx_fleets_save_id ON fleets(save_id);"
+            );
+
+            // mails: the offline mail table. The server stores a mail per (user, mail_id);
+            // the offline mirror uses (save_id, mail_id). state is the cheat-relevant
+            // numeric the in-memory model wraps in SecureInt (it gates reward claiming) and
+            // attachment amounts (inside the attachment JSON) are wrapped in SecureLong;
+            // mail_id / cms_id are identity (plain) and created_us / read_us / expire_us are
+            // plain microsecond timestamps. attachment is a JSON TEXT array of item rewards
+            // ([{No, Amount}, ...]) the model parses with Newtonsoft; title / body / attachment
+            // are NULLABLE (a mail can carry none). SenderName / SenderProfile are NOT stored
+            // — they are resolved from CMS (cms.GetMail) at DTO-build time. FK → save_files
+            // CASCADE so deleting a save drops its mails.
+            await Db.ExecuteAsync(
+                "CREATE TABLE IF NOT EXISTS mails (" +
+                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
+                "    mail_id INTEGER NOT NULL," +
+                "    cms_id INTEGER NOT NULL," +
+                "    state INTEGER NOT NULL," +
+                "    created_us INTEGER NOT NULL," +
+                "    read_us INTEGER NOT NULL DEFAULT 0," +
+                "    expire_us INTEGER NOT NULL DEFAULT 0," +
+                "    set_expiry_on_attachment INTEGER NOT NULL DEFAULT 0," +
+                "    title TEXT," +
+                "    body TEXT," +
+                "    body_format_value INTEGER NOT NULL DEFAULT 0," +
+                "    attachment TEXT," +
+                "    save_version INTEGER NOT NULL," +
+                "    PRIMARY KEY (save_id, mail_id)" +
+                ");"
+            );
+
+            // Index: scope mail loads to the active save_id (the load path's
+            // WHERE save_id = ? predicate).
+            await Db.ExecuteAsync(
+                "CREATE INDEX IF NOT EXISTS idx_mails_save_id ON mails(save_id);"
+            );
+
+            // facilities: the offline facility table. The server `facilities` table keys
+            // on (user_id, facility_id); the offline mirror uses (save_id, facility_id).
+            // The cheat-relevant numerics the in-memory model wraps in SecureInt are
+            // state / pos_x / pos_y / produced_count (a facility's placement, production
+            // state, and produced amount are exactly what a RAM scanner targets);
+            // facility_id is the facility instance identity (plain long), facility_no is
+            // the CMS facility type, producing_item_no is the item being produced,
+            // assigned_crew_no is the assigned crew, all plain. producing_start_us is a
+            // microsecond timestamp and is NULLABLE — a facility that is not producing has
+            // no recorded start. opt is a JSON TEXT options blob the server carries (the
+            // Facility DTO has no Opt field, so the model holds it for persistence
+            // faithfulness but ToStatusDtos never emits it). No state filter on load —
+            // Inventory-state facilities must load so a later placement Move finds them in
+            // the model cache. FK → save_files CASCADE so deleting a save drops its
+            // facilities.
+            await Db.ExecuteAsync(
+                "CREATE TABLE IF NOT EXISTS facilities (" +
+                "    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE," +
+                "    facility_id INTEGER NOT NULL," +
+                "    facility_no INTEGER NOT NULL," +
+                "    state INTEGER NOT NULL," +
+                "    pos_x INTEGER NOT NULL DEFAULT 0," +
+                "    pos_y INTEGER NOT NULL DEFAULT 0," +
+                "    producing_item_no INTEGER NOT NULL DEFAULT 0," +
+                "    produced_count INTEGER NOT NULL DEFAULT 0," +
+                "    producing_start_us INTEGER," +
+                "    assigned_crew_no INTEGER NOT NULL DEFAULT 0," +
+                "    opt TEXT NOT NULL DEFAULT '{}'," +
+                "    save_version INTEGER NOT NULL," +
+                "    PRIMARY KEY (save_id, facility_id)" +
+                ");"
+            );
+
+            // Index: scope facility loads to the active save_id (the load path's
+            // WHERE save_id = ? predicate).
+            await Db.ExecuteAsync(
+                "CREATE INDEX IF NOT EXISTS idx_facilities_save_id ON facilities(save_id);"
+            );
+
             // Index: list / sort saves for a given Steam user ordered by most-recently
             // played. Used by LocalSaveBackend.ListSavesAsync and the Continue button
             // logic (selects saves[0] after ordering by last_played_at DESC).

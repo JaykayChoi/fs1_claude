@@ -22,22 +22,40 @@ namespace FS1.Backend.Local
         private readonly NetworkEventBus eventBus;
         private readonly ILocalItemDatabase db;
 
-        public LocalItemBackend(NetworkEventBus eventBus, ILocalItemDatabase db)
+        // The in-memory authoritative items model (the genv mirror; LOCALBACKEND.md §3/§4).
+        // INJECTED (not `new`d) and DI-registered as a Lifetime.Singleton, because it is now
+        // SHARED: LocalFacilityBackend.Buy validates/spends materials against this SAME
+        // instance (the cross-domain spend — items have no IItemBackend, so item-quantity
+        // changes happen inside the Facility/Mail mutation backends; STEAM_BUILD_MODE.md).
+        // This backend still owns the load (LoadFrom on it), and the model stays per-user
+        // (the Singleton lives for the session); a save switch reloads it via LoadFrom's
+        // clear-then-replace. One shared instance is the cheat-defense invariant — Facility.Buy
+        // must spend the very amounts this loader populated, never a second copy.
+        private readonly LocalItemModel model;
+
+        public LocalItemBackend(NetworkEventBus eventBus, ILocalItemDatabase db, LocalItemModel model)
         {
             this.eventBus = eventBus;
             this.db = db;
+            this.model = model;
         }
 
         public int Order => 0;
 
         public async UniTask LoadAndPublishAsync()
         {
+            // Load the raw rows into the authoritative model (clear-then-replace, amount
+            // wrapped in SecureLong), then publish the PLAIN L2C status the model emits.
             // DpTransformedItems is always a non-null empty list — the server
             // dp_transformed_items table is unused offline, and ItemStore.HandleItemStatus
-            // guards null on both lists. Items come from the database.
+            // guards null on both lists. The published ItemStatus is identical to a server
+            // response (no Secure*), so ItemStore is unchanged across modes.
+            List<ItemRow> rows = await db.GetActiveSaveItemRowsAsync();
+            model.LoadFrom(rows);
+
             var status = new ItemStatus
             {
-                Items = await db.GetActiveSaveItemsAsync(),
+                Items = model.ToStatusDtos(),
                 DpTransformedItems = new List<ItemNo>(),
             };
             eventBus.Publish<ItemStatus>(status);
