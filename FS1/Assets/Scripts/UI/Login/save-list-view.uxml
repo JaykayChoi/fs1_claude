@@ -23,18 +23,14 @@
             <!-- ListView with fixed-item-height for virtualization.
                  Per UI_TOOLKIT.md §3: ListView is itself virtualized;
                  do NOT nest it in a ScrollView. -->
-            <!-- The scrollbar-thin and scrollbar-thin gold-variant classes
-                 (common.uss) restyle the ListView's internal ScrollView. Without
-                 them it renders Unity's default chunky scrollbar with arrow
-                 buttons (web style). The shared utility descends into Unity's
-                 vertical scroller and dragger to draw a thin floating gold sliver
-                 matching every other scrollable surface, and hides the arrow
-                 buttons. Mouse drag to scroll is enabled separately in
-                 SaveListView.SetupListView (UI_TOOLKIT.md section 3).
-                 NOTE: never write a double hyphen inside this comment — it is
-                 illegal in XML comments and breaks UXML parsing (empty tree). -->
+            <!-- No visible scrollbar (design request): the vertical scroller is
+                 hidden in SaveListView.SetupListView via
+                 verticalScrollerVisibility = Hidden. The list still scrolls by
+                 mouse wheel and by click and drag (ScrollViewDragScroll, wired in
+                 the same method). Avoid writing a double hyphen inside this
+                 comment; it is illegal in XML comments and breaks UXML parsing. -->
             <ui:ListView name="save-list__list"
-                         class="save-list__list scrollbar-thin scrollbar-thin--gold"
+                         class="save-list__list"
                          fixed-item-height="120"
                          selection-type="Single"
                          show-alternating-row-backgrounds="None"

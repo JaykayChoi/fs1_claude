@@ -85,8 +85,10 @@
 /* ── Header ── */
 .save-list__header {
     align-items: center;
-    /* 16px gap between title and list matches load-game-popup. */
-    margin-bottom: 16px;
+    /* Gap between the title row and the first save slot. Kept generous (28px)
+     * so the "Load Game" title and the absolutely-positioned close (×) button do
+     * not crowd the top of the first list row. */
+    margin-bottom: 40px;
 }
 
 .save-list__title {
@@ -113,11 +115,12 @@
  * rules below). No neutralizer is needed: our combined-class rule has higher
  * specificity than Unity's built-in selected background and overrides it. */
 
-/* Scrollbar appearance is supplied by the shared `.scrollbar-thin` +
- * `.scrollbar-thin--gold` utility classes (common.uss), applied on the ListView
- * element in save-list-view.uxml. That utility sets the scroller width, hides the
- * arrow buttons, and draws the thin gold dragger — so no per-popup scroller rule
- * is needed here. Mouse drag-to-scroll is wired in SaveListView.SetupListView. */
+/* The vertical scrollbar is intentionally NOT shown (design request). It is
+ * removed in SaveListView.SetupListView via verticalScrollerVisibility = Hidden,
+ * not via USS — the ScrollView's Auto mode writes the scroller's display inline
+ * on overflow and would override a USS display:none. The list stays scrollable
+ * via mouse wheel and click-drag (ScrollViewDragScroll). No per-popup scroller
+ * style rule is needed. */
 
 /* ── Empty-state label ── dead-center in the panel when no saves exist.
  * When shown (display: Flex set in C#) the ListView is hidden (also in C#), so

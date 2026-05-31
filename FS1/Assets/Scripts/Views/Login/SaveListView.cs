@@ -295,6 +295,16 @@ namespace FS1.Views.Login
             ScrollView scrollView = listView.Q<ScrollView>();
             if (scrollView != null)
             {
+                // No visible scrollbar (design request). ScrollerVisibility.Hidden
+                // is the correct way to remove the bar while keeping the content
+                // scrollable. Do NOT hide the scroller via USS display:none: the
+                // ScrollView's default Auto mode writes the scroller's display
+                // inline whenever content overflows, which would override a USS
+                // rule exactly when the bar would otherwise appear.
+                scrollView.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+
+                // With no scrollbar, drag is a primary scroll input (alongside the
+                // mouse wheel), so keep it wired. See UI_TOOLKIT.md §3.
                 ScrollViewDragScroll.Enable(scrollView, ScrollAxis.Vertical);
             }
         }
