@@ -3568,7 +3568,7 @@ MonoBehaviour:
     InventoryCategory: 3
     ItemGrade: 0
     MaxAmount: 900000000000000000
-    Image: Item_rye
+    Image: Item_Rye
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -5128,7 +5128,7 @@ MonoBehaviour:
     InventoryCategory: 3
     ItemGrade: 0
     MaxAmount: 900000000000000000
-    Image: Item_Diamond
+    Image: Item_Diamonds
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
