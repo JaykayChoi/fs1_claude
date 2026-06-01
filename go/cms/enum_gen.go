@@ -474,10 +474,11 @@ const (
 	FacilityTypeManufactory EFacilityType = 4
 	FacilityTypeDecoration  EFacilityType = 5
 	FacilityTypeHouse       EFacilityType = 6
-	FacilityTypeShip        EFacilityType = 7
-	FacilityTypeMarketplace EFacilityType = 8
+	FacilityTypeDock        EFacilityType = 7
+	FacilityTypeShip        EFacilityType = 8
+	FacilityTypeMarketplace EFacilityType = 9
 )
-const FacilityTypeMax EFacilityType = 9
+const FacilityTypeMax EFacilityType = 10
 
 var gFacilityTypeValues = map[string]EFacilityType{
 	"Cropland":    FacilityTypeCropland,
@@ -487,6 +488,7 @@ var gFacilityTypeValues = map[string]EFacilityType{
 	"Manufactory": FacilityTypeManufactory,
 	"Decoration":  FacilityTypeDecoration,
 	"House":       FacilityTypeHouse,
+	"Dock":        FacilityTypeDock,
 	"Ship":        FacilityTypeShip,
 	"Marketplace": FacilityTypeMarketplace,
 }
@@ -499,6 +501,7 @@ var gFacilityTypeNames = map[EFacilityType]string{
 	FacilityTypeManufactory: "Manufactory",
 	FacilityTypeDecoration:  "Decoration",
 	FacilityTypeHouse:       "House",
+	FacilityTypeDock:        "Dock",
 	FacilityTypeShip:        "Ship",
 	FacilityTypeMarketplace: "Marketplace",
 }

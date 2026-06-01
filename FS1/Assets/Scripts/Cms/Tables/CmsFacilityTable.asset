@@ -27,6 +27,34 @@ MonoBehaviour:
     IsPassable: 0
     IsKeepable: 0
     IsMovable: 1
+  - No: 10
+    ItemNo: 1009
+    FacilityType: 7
+    ConstructCategory: 0
+    Image: 
+    UnlockLevel: 0
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 6
+    Height: 6
+    Sprite: Facility_Dock
+    IsPassable: 1
+    IsKeepable: 0
+    IsMovable: 0
+  - No: 20
+    ItemNo: 1019
+    FacilityType: 8
+    ConstructCategory: 0
+    Image: 
+    UnlockLevel: 0
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 
+    Width: 6
+    Height: 6
+    Sprite: Facility_Ship
+    IsPassable: 0
+    IsKeepable: 0
+    IsMovable: 0
   - No: 101
     ItemNo: 1100
     FacilityType: 4

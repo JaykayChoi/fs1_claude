@@ -502,9 +502,10 @@ namespace FS1.Cms
         Manufactory = 4,
         Decoration = 5,
         House = 6,
-        Ship = 7,
-        Marketplace = 8,
-        Max = 9
+        Dock = 7,
+        Ship = 8,
+        Marketplace = 9,
+        Max = 10
     }
 
     public static class EFacilityTypeExtensions
@@ -518,6 +519,7 @@ namespace FS1.Cms
             { "Manufactory", EFacilityType.Manufactory },
             { "Decoration", EFacilityType.Decoration },
             { "House", EFacilityType.House },
+            { "Dock", EFacilityType.Dock },
             { "Ship", EFacilityType.Ship },
             { "Marketplace", EFacilityType.Marketplace },
         };
@@ -531,11 +533,12 @@ namespace FS1.Cms
             { EFacilityType.Manufactory, "Manufactory" },
             { EFacilityType.Decoration, "Decoration" },
             { EFacilityType.House, "House" },
+            { EFacilityType.Dock, "Dock" },
             { EFacilityType.Ship, "Ship" },
             { EFacilityType.Marketplace, "Marketplace" },
         };
         
-        public const int Max = 9;
+        public const int Max = 10;
         
         public static bool IsValid(this EFacilityType value)
         {

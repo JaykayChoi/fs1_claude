@@ -232,11 +232,15 @@ Done. processed=104  skipped=0  not_found=0
 
 ## 9. Facility Icon Processing
 
-**Script:** `tools/python/process_facility_icons.py`
+> **Note:** The scripts below are reference tools for specific facility categories — not mandatory for all imports. Choose the appropriate script based on the facility's tile size and type.
 
-`reference/ai_img/facility/new/`의 PNG를 처리해 `FS1/Assets/Content/Homestead/Art/Facility/`에 임포트하는 전용 스크립트. 기존 파일이 있으면 덮어씀.
+### 9a. Tertiary Site Production Facilities (3×3 tiles, 192×192)
 
-### 처리 파이프라인
+**Script:** `tools/python/process_tertiary_site_facility_icons.py`
+
+생산 시설물(Bakery, Brewery, Blacksmith 등 3×3 타일 시설)을 위한 전용 스크립트. `reference/ai_img/facility/new/`의 PNG를 처리해 `FS1/Assets/Content/Homestead/Art/Facility/`에 임포트. 기존 파일이 있으면 덮어씀.
+
+**처리 파이프라인**
 
 1. `reference/ai_img/facility/new/` 전체 PNG 로드 (1254×1254 RGBA, 투명 배경)
 2. **Tight crop** — alpha > 10 픽셀의 bounding box로 잘라냄
@@ -247,19 +251,17 @@ Done. processed=104  skipped=0  not_found=0
 4. **192×192으로 리사이즈** — LANCZOS (실제 PNG 크기)
 5. 목적지에 저장 (기존 파일 삭제 후 덮어쓰기)
 
-### 레이아웃 규칙
+**레이아웃 규칙**
 
 - `left=0`, `right=0`, `bottom=0` — 좌우·바닥에 공백 없음
 - `top` — 이미지 비율에 따라 자동 결정 (Bakery 2px ~ CharcoalKiln 46px)
 - content가 width보다 height가 더 큰 경우 불가능 → 해당 이미지는 스크립트가 ValueError 발생
 
-### 실행
-
 ```bash
-python tools/python/process_facility_icons.py
+python tools/python/process_tertiary_site_facility_icons.py
 ```
 
-새 시설 이미지가 `reference/ai_img/facility/new/`에 추가될 때마다 재실행.
+새 3×3 생산 시설 이미지가 추가될 때마다 재실행.
 
 ### Unity .meta 설정 (필수)
 

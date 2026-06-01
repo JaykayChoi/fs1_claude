@@ -15,7 +15,7 @@
 - name: facility_state
   elems: [inventory, placed, building, producing]
 - name: facility_type
-  elems: [cropland, tree, barn, mine, manufactory, decoration, house, ship, marketplace]
+  elems: [cropland, tree, barn, mine, manufactory, decoration, house, dock, ship, marketplace]
 - name: construct_category
   elems: [None, primary_site, secondary_site, tertiary_site, mine, deco_plant, deco_tile, deco_object, deco_building, deco_season]
 - name: guild_join_policy

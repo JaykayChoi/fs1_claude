@@ -860,6 +860,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8ced820e4c059b24c99ea5c80cce677d
+    m_Address: Facility_Dock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8d3ae5ae2bf8f71488becbbaf9e9efbc
     m_Address: Facility_Deco_SnowyWaterRoad8
     m_ReadOnly: 0
@@ -1372,6 +1377,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d860a22a5d858a745b4be4f21235674f
     m_Address: Facility_Deco_WaterRoad6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d98862d6644a46e4482f81187a93e03c
+    m_Address: Facility_Ship
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
