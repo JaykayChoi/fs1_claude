@@ -320,7 +320,7 @@ namespace FS1.Editor.Diagnostics
                 // LocalFacilityBackend.Buy can spend against it); this standalone loader test
                 // passes a fresh LocalItemModel — it only exercises the load, not the spend.
                 var loader = new LocalItemBackend(
-                    eventBus, new LocalItemDatabase(backend), new LocalItemModel());
+                    backend, eventBus, new LocalItemDatabase(backend), new LocalItemModel());
                 await loader.LoadAndPublishAsync();
             }
             finally
@@ -404,7 +404,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalCrewDatabase(backend));
         }
 

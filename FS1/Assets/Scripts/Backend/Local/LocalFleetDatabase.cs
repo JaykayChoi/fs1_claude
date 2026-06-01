@@ -32,6 +32,19 @@ namespace FS1.Backend.Local
         // other domain's seed. Synchronous conn.* only. fleet_idx is a natural key (row.No),
         // so there is no minted-id SQL here.
         void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFleetRow> rows);
+
+        // Persists a fleet retarget (the offline mirror of go wdb.SetFleetTarget): UPDATE
+        // pos = the new leg's server-derived start, target = the clicked goal, and
+        // move_start = now. tx-owning (mirrors MoveFacilityAsync).
+        UniTask SetFleetTargetAsync(
+            string saveId, int fleetIdx,
+            int posX, int posY, int targetX, int targetY, long moveStartSec);
+
+        // Persists a fleet arrival (the offline mirror of go wdb.SetFleetArrive): UPDATE
+        // pos = target (the arrival tile, or self-repair snap), and move_start = now.
+        // tx-owning.
+        UniTask SetFleetArriveAsync(
+            string saveId, int fleetIdx, int posX, int posY, long moveStartSec);
     }
 
     public sealed class LocalFleetDatabase : ILocalFleetDatabase
@@ -90,6 +103,49 @@ namespace FS1.Backend.Local
                     d.PosX,
                     d.PosY);
             }
+        }
+
+        // Persists a fleet retarget inside a DB-owned transaction (mirrors
+        // MoveFacilityAsync's tx-owning UPDATE shape, and go wdb.SetFleetTarget's column
+        // set). Writes pos = the new leg's server-derived start, target = the clicked goal,
+        // and move_start.
+        //
+        // UNIT MISNOMER (deliberate): the column is named `move_start_us` but offline stores
+        // Unix SECONDS, not microseconds — the offline fleet path is seconds end-to-end
+        // (FleetMovementCalculator subtracts move_start from nowUnixSec to get elapsed
+        // seconds; LocalFleetModel passes the stored value straight through). So
+        // moveStartSec is written verbatim with NO *1e6 scaling. (The MySQL server uses a
+        // DATETIME move_start_dt and converts to Unix seconds on the wire; the offline
+        // column name kept the `_us` suffix from the SQLite schema's timestamp convention,
+        // but the offline contract is seconds.)
+        public async UniTask SetFleetTargetAsync(
+            string saveId, int fleetIdx,
+            int posX, int posY, int targetX, int targetY, long moveStartSec)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                conn.Execute(
+                    "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
+                    "target_pos_y = ?, move_start_us = ? WHERE save_id = ? AND fleet_idx = ?",
+                    posX, posY, targetX, targetY, moveStartSec, saveId, fleetIdx);
+            });
+        }
+
+        // Persists a fleet arrival inside a DB-owned transaction (mirrors go
+        // wdb.SetFleetArrive — pos AND target both set to the arrival tile so the row stays
+        // a stationary at-rest snapshot, never silently re-launching the fleet at the next
+        // session boundary). move_start = now (Unix SECONDS — see SetFleetTargetAsync's unit
+        // note; NO *1e6 scaling).
+        public async UniTask SetFleetArriveAsync(
+            string saveId, int fleetIdx, int posX, int posY, long moveStartSec)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                conn.Execute(
+                    "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
+                    "target_pos_y = ?, move_start_us = ? WHERE save_id = ? AND fleet_idx = ?",
+                    posX, posY, posX, posY, moveStartSec, saveId, fleetIdx);
+            });
         }
     }
 }

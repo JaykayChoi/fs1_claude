@@ -8,6 +8,7 @@ using FS1.Core.Config;
 using FS1.Core.Navigation;
 using FS1.Core.Toast;
 using FS1.Factories;
+using FS1.Core.Ocean;
 using FS1.Game.Ocean.Rendering;
 using FS1.Models;
 using FS1.Models.Application;
@@ -42,7 +43,7 @@ namespace FS1.Game.Ocean
         private ShipRenderer shipRenderer;
 
         private const string GameConfigAddress = "GameConfig";
-        private const string WorldTilemapAddress = "worldTilemap";
+        // WorldTilemapAddress removed — the tilemap is now loaded by IWorldTilemapProvider.
         private const string WindsCurrentAddress = "windsCurrent";
         private const string WorldTilesetAddress = "worldTileset";
         private const string WorldShipsAddress = "worldShips";
@@ -71,6 +72,10 @@ namespace FS1.Game.Ocean
         private PortPopupFactory portPopupFactory;
         private IPortHudService portHudService;
         private IGameSceneService gameScene;
+        // Shared singleton that lazily loads, cleans (MarkInlandWaterAsLand),
+        // and caches the WorldTilemapData so both OceanSceneManager and
+        // LocalFleetBackend (Phase 2) share a single tilemap instance.
+        private IWorldTilemapProvider tilemapProvider;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
@@ -104,7 +109,8 @@ namespace FS1.Game.Ocean
             IGameClock gameClock,
             PortPopupFactory portPopupFactory,
             IPortHudService portHudService,
-            IGameSceneService gameScene)
+            IGameSceneService gameScene,
+            IWorldTilemapProvider tilemapProvider)
         {
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
@@ -116,6 +122,7 @@ namespace FS1.Game.Ocean
             this.portPopupFactory = portPopupFactory;
             this.portHudService = portHudService;
             this.gameScene = gameScene;
+            this.tilemapProvider = tilemapProvider;
         }
 
         private async UniTaskVoid Start()
@@ -123,19 +130,22 @@ namespace FS1.Game.Ocean
             CancellationToken ct = this.GetCancellationTokenOnDestroy();
             try
             {
-                var (cfg, tilemapAsset, windsAsset, tileset, shipSprite) =
+                // Load the tilemap via the shared provider (handles Addressables load,
+                // MarkInlandWaterAsLand cleaning, caching, and concurrent-first-load
+                // serialization). The other assets are loaded in parallel alongside it.
+                var (cfg, loadedTilemap, windsAsset, tileset, shipSprite) =
                     await UniTask.WhenAll(
                         assetLoader.LoadCachedAsync<GameConfig>(GameConfigAddress, ct),
-                        assetLoader.LoadCachedAsync<TextAsset>(WorldTilemapAddress, ct),
+                        tilemapProvider.GetAsync(),
                         assetLoader.LoadCachedAsync<TextAsset>(WindsCurrentAddress, ct),
                         assetLoader.LoadCachedAsync<Texture2D>(WorldTilesetAddress, ct),
                         assetLoader.LoadCachedAsync<Texture2D>(WorldShipsAddress, ct));
 
                 config = cfg ?? throw new InvalidOperationException(
                     "[OceanSceneManager] GameConfig not found at Addressables address 'GameConfig'.");
-                if (tilemapAsset == null)
+                if (loadedTilemap == null)
                 {
-                    throw new InvalidOperationException("worldTilemap not found at Addressables address 'worldTilemap'.");
+                    throw new InvalidOperationException("IWorldTilemapProvider returned null WorldTilemapData.");
                 }
                 if (windsAsset == null)
                 {
@@ -156,10 +166,10 @@ namespace FS1.Game.Ocean
                     Debug.LogWarning("[OceanSceneManager] CmsPortTable returned 0 rows. Port markers will be empty.");
                 }
 
-                // Fill inland water (disconnected from the ocean) with land bytes so
-                // unreachable lakes render as land and A* never picks them as targets.
-                byte[] cleanedBytes = OceanReachability.MarkInlandWaterAsLand(tilemapAsset.bytes);
-                tilemapData = new WorldTilemapData(cleanedBytes);
+                // The provider has already run MarkInlandWaterAsLand internally, producing
+                // a cleaned WorldTilemapData byte-identical to the previous local clean.
+                // OceanCollision is built here from the cleaned data (scene responsibility).
+                tilemapData = loadedTilemap;
                 collision = new OceanCollision(tilemapData);
 
                 // ShipController and OceanCamera need to be wired before the

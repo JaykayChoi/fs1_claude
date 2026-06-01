@@ -1,5 +1,6 @@
 #if FS1_INCLUDE_LOCALBACKEND
 using System.Collections.Generic;
+using FS1.Backend.Dto;
 using FS1.Cms;
 using FS1.Core.Base;
 using FS1.Network;
@@ -19,7 +20,7 @@ namespace FS1.Backend.Local
     //   - Each attachment AMOUNT is SecureLong: the item-reward quantities a mail grants
     //     (the same role item AMOUNT plays in LocalItemModel).
     //   - MailId / CmsId are PLAIN: identity (the mail's id and its CMS mail-no), not economy.
-    //   - CreatedUs / ReadUs / ExpireUs are PLAIN long: microsecond timestamps, not values a
+    //   - CreatedUs / ReadUs / ExpireUs are PLAIN long: unix-seconds timestamps, not values a
     //     casual cheat targets (and the Mail DTO declares them plain `long`, unlike
     //     Facility/Fleet's I64Id *Us — so they pass straight through with no wrapper hop).
     //   - Title / Body / BodyFormatValue / SetExpiryOnAttachment are PLAIN display data.
@@ -34,9 +35,19 @@ namespace FS1.Backend.Local
     // (Read/Receive/Delete) drops in identically and validates against the same protected state.
     public sealed class LocalMailModel
     {
-        // The authoritative mail entries. Mutated only through LoadFrom (full replace),
-        // so callers never see a partially-rebuilt list.
+        // The authoritative mail entries. Mutated only through LoadFrom (full replace) and
+        // the Mark* mutation helpers, so callers never see a partially-rebuilt list.
         private readonly List<MailModelEntry> entries = new List<MailModelEntry>();
+
+        // The save id the model was last loaded for — the offline freshness stamp the Mail
+        // mutations gate on (mirrors LocalFacilityModel.LoadedForSaveId). null until the
+        // first LoadFrom; a mismatch against backend.ActiveSaveId means the singleton model
+        // is stale for a different save and every mutation must reject InvalidState (go has
+        // no analogue — its genv is always the live session — but offline a DI singleton can
+        // outlive a save switch). SaveId? (the same Guid-backed type as backend.ActiveSaveId;
+        // SaveId's == lifts cleanly to nullable operands) so "never loaded" is distinct from
+        // "loaded for the empty-Guid save".
+        public SaveId? LoadedForSaveId { get; private set; }
 
         // Replaces the model with the active save's rows — CLEAR-THEN-LOAD, never append,
         // so a reload (e.g. switching saves) cannot leave stale entries behind (full
@@ -52,6 +63,85 @@ namespace FS1.Backend.Local
             {
                 entries.Add(MailRowMapper.MapToModel(row));
             }
+        }
+
+        // Overload that ALSO stamps the loaded save id (the freshness guard's source). The
+        // load-only path (LocalMailBackend.LoadAndPublishAsync) calls this so the Mail
+        // mutations can later assert the model was loaded for the active save. The stamp is
+        // separate from LoadFrom(rows) so the existing load-test seam (which calls
+        // LoadFrom(rows) directly) is unaffected.
+        public void LoadFrom(IEnumerable<MailRow> rows, SaveId loadedForSaveId)
+        {
+            LoadFrom(rows);
+            LoadedForSaveId = loadedForSaveId;
+        }
+
+        // Finds the mail entry by its instance id (mail_id). Returns true + the entry when
+        // present (the offline mirror of `mail, ok := mailbox.Mails[id]`); false when absent
+        // so a caller rejects MailNotFound without a NullReferenceException. The mutations
+        // resolve the entry against THIS in-memory model, never the display-cache MailStore.
+        internal bool TryGetEntry(long mailId, out MailModelEntry entry)
+        {
+            foreach (MailModelEntry e in entries)
+            {
+                if (e.MailId == mailId)
+                {
+                    entry = e;
+                    return true;
+                }
+            }
+            entry = null;
+            return false;
+        }
+
+        // Flips an Unread mail to Read and stamps read_us — the post-commit half of ReadAsync
+        // (mutate-after-commit). State is re-wrapped through (SecureInt) so the Secure* field
+        // is never left `default`. The caller has already filtered to eligible Unread mails
+        // (idempotent skip of already-Read), so this is a pure apply with no re-check.
+        internal void MarkRead(MailModelEntry entry, long readUs)
+        {
+            entry.State = (SecureInt)(int)EMailState.Read;
+            entry.ReadUs = readUs;
+        }
+
+        // Flips a receivable mail to RewardReceived and (optionally) stamps a computed expiry
+        // — the post-commit half of ReceiveAsync/ReceiveAllAsync. expireUs == 0 leaves the
+        // existing ExpireUs untouched is NOT done here: the offline path computes the expiry
+        // up front and passes it through; 0 means "no set_expiry_on_attachment expiry", so it
+        // is written verbatim (matching the row write). State re-wrapped through (SecureInt).
+        internal void MarkRewardReceived(MailModelEntry entry, long expireUs)
+        {
+            entry.State = (SecureInt)(int)EMailState.RewardReceived;
+            entry.ExpireUs = expireUs;
+        }
+
+        // Flips a mail to Deleted — the post-commit half of DeleteAsync. The offline soft
+        // delete keeps the row (state=Deleted) exactly as the server does (it does not drop
+        // the row), so the load still returns it and the client filters Deleted out of the
+        // displayed mailbox. State re-wrapped through (SecureInt).
+        internal void MarkDeleted(MailModelEntry entry)
+        {
+            entry.State = (SecureInt)(int)EMailState.Deleted;
+        }
+
+        // Enumerates the mails eligible for receiveAll: Unread or Read AND carrying at least
+        // one attachment (a RewardReceived/Deleted mail, or an attachment-less mail, is not
+        // eligible). Mirrors go handleReceiveAll's filter (state Unread|Read + HasAttachment;
+        // the expiry skip is applied by the caller, which knows `now`). Returns a snapshot
+        // list so the caller can iterate while the mutation mutates the same entries.
+        internal List<MailModelEntry> EnumerateReceivable()
+        {
+            var result = new List<MailModelEntry>();
+            foreach (MailModelEntry e in entries)
+            {
+                var state = (EMailState)(int)e.State;
+                bool claimable = state == EMailState.Unread || state == EMailState.Read;
+                if (claimable && e.Attachments.Count > 0)
+                {
+                    result.Add(e);
+                }
+            }
+            return result;
         }
 
         // Builds the PLAIN L2C MailStatus mail list from the model for publishing. Takes the
@@ -142,7 +232,7 @@ namespace FS1.Backend.Local
     // it; it is not part of the public model surface.
     //
     // State is SecureInt (gates reward claiming); MailId/CmsId are plain identity; the three
-    // *_us fields are plain long timestamps; Title/Body/BodyFormatValue/SetExpiryOnAttachment
+    // *_us fields are plain long unix-seconds timestamps; Title/Body/BodyFormatValue/SetExpiryOnAttachment
     // are plain display data; Attachments holds per-item entries whose Amount is SecureLong.
     internal sealed class MailModelEntry
     {

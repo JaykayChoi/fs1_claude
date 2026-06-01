@@ -18,7 +18,7 @@ namespace FS1.Backend.Local
     // binds/reads ulong as long, so the MailId(ulong) bit pattern round-trips through
     // long (same signedness handling as ItemRow's item_id).
     //
-    // created_us / read_us / expire_us are PLAIN long microsecond timestamps (NOT I64Id
+    // created_us / read_us / expire_us are PLAIN long unix-seconds timestamps (NOT I64Id
     // like Facility/Fleet *Us columns) — the Mail DTO declares them as plain `long`, so
     // they copy straight through with no wrapper cast.
     //
@@ -131,11 +131,13 @@ namespace FS1.Backend.Local
                         });
                     }
                 }
-                catch
+                catch (JsonException)
                 {
                     // Isolate a malformed attachment column: this mail loads with empty
                     // attachments instead of aborting the entire mail load. (A partial parse
                     // can leave some entries already added, so reset to empty for consistency.)
+                    // Narrowed to JsonException (the only thing the parse can throw) to match
+                    // LocalMailDatabase.BuildAttachmentJson and stop swallowing unrelated bugs.
                     Debug.LogWarning(
                         $"[MailRowMapper] bad attachment JSON for mail {row.MailId}, dropping attachments");
                     attachments = new List<MailAttachmentEntry>();

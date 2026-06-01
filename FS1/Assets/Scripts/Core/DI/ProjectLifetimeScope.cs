@@ -5,6 +5,7 @@ using UnityEngine.Serialization;
 using FS1.Cms;
 using FS1.Core;
 using FS1.Core.Assets;
+using FS1.Core.Ocean;
 using FS1.Core.Config;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
@@ -336,6 +337,13 @@ namespace FS1.Core.DI
             // Asset loader (Addressables-backed). CMS loads via CmsManager.InitializeAsync(IAssetLoader); non-CMS new assets via direct LoadAsync.
             builder.Register<AddressablesAssetLoader>(Lifetime.Singleton).As<IAssetLoader>().AsSelf();
 
+            // Shared tilemap provider — un-gated so both the Ocean scene (rendering +
+            // pathfinding) and the offline Fleet backend (Phase 2, FS1_INCLUDE_LOCALBACKEND)
+            // share one lazily-loaded, MarkInlandWaterAsLand-cleaned WorldTilemapData
+            // singleton. Registered outside #if FS1_INCLUDE_LOCALBACKEND intentionally:
+            // the Ocean scene needs it in ALL builds (Dev / Mobile / Steam).
+            builder.Register<WorldTilemapProvider>(Lifetime.Singleton).As<IWorldTilemapProvider>();
+
             // Item icon loader — caches Addressables handles for Texture2D
             // icons used by UI Toolkit Views (MailHudView, TopBarView).
             // IDisposable releases all handles on container teardown.
@@ -553,9 +561,22 @@ namespace FS1.Core.DI
             builder.Register<LocalCrewDatabase>(Lifetime.Singleton).As<ILocalCrewDatabase>();
             builder.Register<LocalCrewBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
             builder.Register<LocalFleetDatabase>(Lifetime.Singleton).As<ILocalFleetDatabase>();
-            builder.Register<LocalFleetBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            // NOTE: LocalFleetBackend is NOT registered here in the loader block. Like
+            // LocalFacilityBackend, it is ALSO the IFleetBackend mutation authority
+            // (Target/Arrive validate the in-memory model the loader populates), so it MUST
+            // be a SINGLE shared instance serving both roles. Its sole registration lives in
+            // the IFleetBackend triad below (As<ILocalStatusLoader>().AsSelf()) — two
+            // registrations would create two instances and the mutations would validate a
+            // model the loader never filled (every mutation spuriously rejects InvalidState).
             builder.Register<LocalMailDatabase>(Lifetime.Singleton).As<ILocalMailDatabase>();
-            builder.Register<LocalMailBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            // NOTE: LocalMailBackend is NOT registered here in the loader block. Like
+            // LocalFacilityBackend / LocalFleetBackend, it is ALSO the IMailBackend mutation
+            // authority (Read/Receive/ReceiveAll/Delete validate the in-memory model the
+            // loader populates), so it MUST be a SINGLE shared instance serving both roles.
+            // Its sole registration lives in the IMailBackend triad below
+            // (As<ILocalStatusLoader>().AsSelf()) — two registrations would create two
+            // instances and the mutations would validate a model the loader never filled
+            // (every mutation spuriously rejects InvalidState).
             builder.Register<LocalFacilityDatabase>(Lifetime.Singleton).As<ILocalFacilityDatabase>();
 
             // LocalSaveDatabase: the Save domain's DB half — owns all save SQL + the New-Game
@@ -639,8 +660,56 @@ namespace FS1.Core.DI
 #else
             builder.Register<RemoteFacilityBackend>(Lifetime.Singleton).As<IFacilityBackend>().AsSelf();
 #endif
+            // IMailBackend is the THIRD mutation port to go offline (build-gated like
+            // IFacilityBackend / IFleetBackend):
+            //   - Steam release  : fixed to LocalMailBackend (it is BOTH the
+            //                       ILocalStatusLoader and the IMailBackend — one instance,
+            //                       two roles).
+            //   - Dev build      : Remote + Local both compiled; MailBackendResolverForDev
+            //                       dispatches by BuildMode at call time. LocalMailBackend is
+            //                       registered As<ILocalStatusLoader>().AsSelf() ONCE here (NOT
+            //                       in the loader block above) so the SAME single instance is
+            //                       the loader AND is injected into the resolver as the mutation
+            //                       authority — Receive validates the model the loader populated.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteMailBackend.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalMailBackend>(Lifetime.Singleton)
+                .As<IMailBackend>().As<ILocalStatusLoader>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteMailBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalMailBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
+            builder.Register<MailBackendResolverForDev>(Lifetime.Singleton)
+                .As<IMailBackend>().AsSelf();
+#else
             builder.Register<RemoteMailBackend>(Lifetime.Singleton).As<IMailBackend>().AsSelf();
+#endif
+
+            // IFleetBackend is the SECOND mutation port to go offline (build-gated like
+            // IFacilityBackend above):
+            //   - Steam release  : fixed to LocalFleetBackend (it is BOTH the
+            //                       ILocalStatusLoader and the IFleetBackend — one instance,
+            //                       two roles).
+            //   - Dev build      : Remote + Local both compiled; FleetBackendResolverForDev
+            //                       dispatches by BuildMode at call time. LocalFleetBackend
+            //                       is registered As<ILocalStatusLoader>().AsSelf() ONCE here
+            //                       (NOT in the loader block above) so the SAME single
+            //                       instance is the loader AND is injected into the resolver
+            //                       as the mutation authority — Target validates the model the
+            //                       loader populated.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteFleetBackend.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalFleetBackend>(Lifetime.Singleton)
+                .As<IFleetBackend>().As<ILocalStatusLoader>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteFleetBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalFleetBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
+            builder.Register<FleetBackendResolverForDev>(Lifetime.Singleton)
+                .As<IFleetBackend>().AsSelf();
+#else
             builder.Register<RemoteFleetBackend>(Lifetime.Singleton).As<IFleetBackend>().AsSelf();
+#endif
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
@@ -787,8 +856,26 @@ namespace FS1.Core.DI
 
             // Cheat backend port — the cheat console commands inject ICheatBackend
             // (ports-always) instead of calling ILobbyClient directly. Dev-only,
-            // matching the console's #if gating.
+            // matching the console's #if gating (this whole method is
+            // #if UNITY_EDITOR || DEVELOPMENT_BUILD).
+            //
+            // In a LocalBackend dev build the cheat port goes offline as a build-gated triad,
+            // exactly like IFacilityBackend / IMailBackend / IFleetBackend: Remote + Local both
+            // compiled, CheatBackendResolverForDev dispatches by BuildMode at call time (Local in
+            // BuildMode.Steam, else Remote). LocalCheatBackend is NOT a status loader (cheats have
+            // no login-time load), so it is registered AsSelf only — it reuses the SHARED
+            // LocalItemModel + the SINGLE LocalMailBackend (the mail loader/mutation authority) to
+            // land the cheated state in the very models the rest of the offline backend validates
+            // against. Without FS1_INCLUDE_LOCALBACKEND (mobile dev/DEVELOPMENT_BUILD) the port is
+            // fixed to the Remote adapter, the pre-existing behavior.
+#if FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteCheatBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalCheatBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<FS1.Backend.Dev.CheatBackendResolverForDev>(Lifetime.Singleton)
+                .As<ICheatBackend>().AsSelf();
+#else
             builder.Register<RemoteCheatBackend>(Lifetime.Singleton).As<ICheatBackend>().AsSelf();
+#endif
 
             // Auto-register every IConsoleCommand implementor in the FS1
             // assembly. Adding a stateless command later is "create one file

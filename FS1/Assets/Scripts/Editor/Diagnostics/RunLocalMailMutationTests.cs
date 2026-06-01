@@ -1,0 +1,757 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using FS1.Backend.Dto;
+using FS1.Backend.Local;
+using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
+using UnityEditor;
+using UnityEngine;
+// `LocalBackend` is both a namespace (FS1.Backend.Local) and a type
+// (FS1.Backend.Local.LocalBackend); inside this file the unqualified name binds to
+// the namespace, so alias the type to use it unambiguously.
+using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
+
+namespace FS1.Editor.Diagnostics
+{
+    // Mail offline MUTATION tests — verifies the Read / Receive / ReceiveAll / Delete
+    // authority added in Phase 3 (the offline mirrors of go route/mail/handleRead /
+    // handleReceive / handleReceiveAll / handleDelete). Mirrors RunLocalMailLoadTests for the
+    // harness (a REAL LocalBackend keyed to a DEDICATED test SteamID, raw-seed via OpenRaw,
+    // the drain ordering), plus the two things only the mutation path needs: driving the real
+    // LocalMailBackend through its public IMailBackend surface and asserting BOTH
+    //   - MailStore-side state via the republished MailStatus (the backend re-loads + publishes
+    //     after each mutation, the exact online re-fetch flow), and
+    //   - ItemStore-side state via the published ItemStatusEvent (the GOTCHA bridge: the offline
+    //     receive grants items and must publish ItemStatusEvent itself for ItemStore to update;
+    //     this runner subscribes the event directly — the same payload ItemStore.HandleItem
+    //     StatusEvent upserts — so it proves ItemStore would update with NO Store code change).
+    //
+    // Subject under test: LocalMailBackend (+ LocalMailDatabase write methods + the shared
+    // LocalItemModel/LocalItemDatabase grant). The single LocalMailBackend instance is BOTH the
+    // loader and the mutation authority, so each test loads first (LoadAndPublishAsync) then
+    // mutates and asserts against the same in-memory model.
+    //
+    // CMS init is REQUIRED: receive resolves the granted item's type (stack vs unique) from the
+    // CMS item row, and the attachment item_no must be a REAL CMS item. RunAllTests calls
+    // CmsManager.Initialize() up front and picks a real stack item_no for the seeded attachment.
+    //
+    // 실행: 유니티 메뉴 "FS1/Test/Run LocalMailMutation Tests".
+    public static class RunLocalMailMutationTests
+    {
+        // Distinct from every other runner's TestSteamId so the runners never share a DB file.
+        private const ulong TestSteamId = 5678901234567890UL;
+        private const string ResultKey = "FS1.Test.RunLocalMailMutationTests.Result";
+
+        // A real, stack-type CMS item_no used for seeded attachments (resolved in RunAllTests).
+        private static int stackItemNo;
+
+        // A real CMS mail-no for the seeded mails' cms_id (sender resolution succeeds).
+        private static int cmsMailNo;
+
+        [MenuItem("FS1/Test/Run LocalMailMutation Tests")]
+        public static void RunAllTests()
+        {
+            RunAllTestsAsync().Forget();
+        }
+
+        private static async UniTaskVoid RunAllTestsAsync()
+        {
+            Debug.Log("=== LocalMailMutation 테스트 시작 ===");
+            int passed = 0;
+            int failed = 0;
+
+            CmsManager.Initialize();
+
+            // Resolve a real stack item_no (non-unique, belongs in the items table) for the
+            // seeded attachment so the grant routes through the stack-merge path and the
+            // ItemStatusEvent assertion uses a real type.
+            stackItemNo = ResolveStackItemNo();
+            if (stackItemNo == 0)
+            {
+                Debug.LogError("✗ no stack-type CMS item available — cannot run mutation tests");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+
+            List<CmsMailRow> mailRows = CmsManager.GetAllMailRows().ToList();
+            if (mailRows.Count == 0)
+            {
+                Debug.LogError("✗ CMS has no mail rows — cannot seed mails for mutation tests");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+            cmsMailNo = mailRows[0].No;
+
+            PlayerPrefs.DeleteKey(ResultKey);
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            await Run("Read: Unread→Read 플립 + 이미 Read 는 멱등 스킵",
+                TestReadFlipsAndIdempotent, v => passed += v, e => failed += e);
+
+            await Run("Receive: 아이템 지급 + RewardReceived + ItemStatusEvent 발행",
+                TestReceiveGrantsAndPublishes, v => passed += v, e => failed += e);
+
+            await Run("Receive reject: 이미 수령(RewardReceived) → MailAlreadyReceived",
+                TestReceiveAlreadyReceivedRejects, v => passed += v, e => failed += e);
+
+            await Run("Receive reject: 만료 메일 → MailExpired",
+                TestReceiveExpiredRejects, v => passed += v, e => failed += e);
+
+            await Run("Receive reject: 첨부 없음 → MailNoAttachment",
+                TestReceiveNoAttachmentRejects, v => passed += v, e => failed += e);
+
+            await Run("Receive reject: 보상이 보유 상한 초과 → ItemLimitExceeded(미지급)",
+                TestReceiveOverCapRejects, v => passed += v, e => failed += e);
+
+            await Run("ReceiveAll: 여러 메일 한 트랜잭션 수령 + 통합 ItemStatusEvent",
+                TestReceiveAllMulti, v => passed += v, e => failed += e);
+
+            await Run("ReceiveAll: 수령 가능 메일 없음 → 빈 성공",
+                TestReceiveAllEmpty, v => passed += v, e => failed += e);
+
+            await Run("Delete reject: 미수령+첨부 메일 → MailHasAttachment",
+                TestDeleteUnreceivedWithAttachmentRejects, v => passed += v, e => failed += e);
+
+            await Run("Delete: 첨부 없는 메일 삭제 성공(state=Deleted)",
+                TestDeleteReceivableSucceeds, v => passed += v, e => failed += e);
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            string summary = $"=== LocalMailMutation 테스트 완료: {passed} passed, {failed} failed ===";
+            Debug.Log(summary);
+            PlayerPrefs.SetString(ResultKey, $"{passed} passed, {failed} failed");
+            PlayerPrefs.Save();
+        }
+
+        private static async UniTask Run(string name, Func<UniTask> body,
+            Action<int> onPass, Action<int> onFail)
+        {
+            try
+            {
+                await body();
+                onPass(1);
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                onFail(1);
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // --- Test bodies ---
+
+        // Read flips an Unread mail to Read; a second Read on the now-Read mail is an
+        // idempotent no-op (still success, state stays Read). Asserts via the republished
+        // MailStatus (the backend re-loads after the ACK).
+        private static async UniTask TestReadFlipsAndIdempotent()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            const long mailId = 100;
+            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(stackItemNo, 3));
+
+            await DrainAndReload(backend, bus, mail);
+
+            // First read: flip Unread -> Read.
+            MailStatus afterRead = await CaptureStatus(bus, mail, () =>
+                mail.ReadAsync(new List<MailId> { (MailId)(ulong)mailId }));
+            Mail m = afterRead.Mails.First(x => (ulong)x.MailId == (ulong)mailId);
+            if (m.State != EMailState.Read)
+            {
+                throw new Exception($"after Read, state={m.State}, want Read");
+            }
+
+            // Second read on the already-Read mail: idempotent success, still Read.
+            NetworkResponse<MailRead> second =
+                await mail.ReadAsync(new List<MailId> { (MailId)(ulong)mailId });
+            if (!second.IsSuccess)
+            {
+                throw new Exception("idempotent second Read should succeed");
+            }
+            MailStatus refreshed = await CaptureStatus(bus, mail, () => mail.RefreshStatusAsync());
+            Mail m2 = refreshed.Mails.First(x => (ulong)x.MailId == (ulong)mailId);
+            if (m2.State != EMailState.Read)
+            {
+                throw new Exception($"after idempotent Read, state={m2.State}, want Read");
+            }
+        }
+
+        // Receive grants the attachment into the items model/table, flips the mail to
+        // RewardReceived, and publishes an ItemStatusEvent carrying the granted post-state.
+        private static async UniTask TestReceiveGrantsAndPublishes()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            const long mailId = 101;
+            const long grantAmount = 7;
+            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(stackItemNo, grantAmount));
+
+            await DrainAndReload(backend, bus, mail);
+
+            // Capture the items pre-state for the granted item_no (the seed may already include
+            // it — the grant must ADD to it, the stack-merge).
+            long before = await ItemAmountFromDb(backend, saveId, stackItemNo);
+
+            ItemStatusEvent capturedItemEvent = null;
+            Action<ItemStatusEvent> itemHandler = e => capturedItemEvent = e;
+            bus.Subscribe(itemHandler);
+            MailStatus afterReceive;
+            try
+            {
+                afterReceive = await CaptureStatus(bus, mail, () =>
+                    mail.ReceiveAsync((MailId)(ulong)mailId));
+            }
+            finally
+            {
+                bus.Unsubscribe(itemHandler);
+            }
+
+            // Mail flipped to RewardReceived.
+            Mail m = afterReceive.Mails.First(x => (ulong)x.MailId == (ulong)mailId);
+            if (m.State != EMailState.RewardReceived)
+            {
+                throw new Exception($"after Receive, state={m.State}, want RewardReceived");
+            }
+
+            // ItemStatusEvent fired carrying the granted item's post-state (proves ItemStore
+            // would update — the same payload ItemStore.HandleItemStatusEvent upserts).
+            if (capturedItemEvent == null)
+            {
+                throw new Exception("Receive did not publish an ItemStatusEvent (the offline bridge)");
+            }
+            Item granted = capturedItemEvent.Items.FirstOrDefault(i => (int)i.No == stackItemNo);
+            if (granted == null)
+            {
+                throw new Exception(
+                    $"ItemStatusEvent has no entry for granted item_no {stackItemNo}");
+            }
+            // Post-state amount = whatever the row held before + the granted amount. We do not
+            // know `before` exactly via the event alone, so assert the granted post-state amount
+            // is at least the grant (a fresh row) — and exactly before+grant when before is known.
+            if ((long)granted.Amount < grantAmount)
+            {
+                throw new Exception(
+                    $"granted post-state amount={(long)granted.Amount}, want >= {grantAmount}");
+            }
+
+            // The items table reflects the grant: re-query via a fresh item load.
+            long after = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            if (after != before + grantAmount)
+            {
+                throw new Exception(
+                    $"items table amount={after}, want before({before})+grant({grantAmount})={before + grantAmount}");
+            }
+        }
+
+        // Receiving an already-RewardReceived mail rejects MailAlreadyReceived.
+        private static async UniTask TestReceiveAlreadyReceivedRejects()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            const long mailId = 102;
+            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.RewardReceived, 0,
+                Attachment(stackItemNo, 2));
+
+            await DrainAndReload(backend, bus, mail);
+
+            EErrorCode? code = null;
+            NetworkResponse<MailReceive> res = await mail.ReceiveAsync(
+                (MailId)(ulong)mailId, null, p => code = p.Code);
+            AssertReject(res.IsSuccess, code, EErrorCode.MailAlreadyReceived);
+        }
+
+        // Receiving an expired mail (non-zero expire_us in the past) rejects MailExpired.
+        private static async UniTask TestReceiveExpiredRejects()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            const long mailId = 103;
+            // expire_us = 1 (one second after epoch) — guaranteed in the past.
+            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 1,
+                Attachment(stackItemNo, 2));
+
+            await DrainAndReload(backend, bus, mail);
+
+            EErrorCode? code = null;
+            NetworkResponse<MailReceive> res = await mail.ReceiveAsync(
+                (MailId)(ulong)mailId, null, p => code = p.Code);
+            AssertReject(res.IsSuccess, code, EErrorCode.MailExpired);
+        }
+
+        // Receiving a mail with no attachment rejects MailNoAttachment.
+        private static async UniTask TestReceiveNoAttachmentRejects()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            const long mailId = 104;
+            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0, null);
+
+            await DrainAndReload(backend, bus, mail);
+
+            EErrorCode? code = null;
+            NetworkResponse<MailReceive> res = await mail.ReceiveAsync(
+                (MailId)(ulong)mailId, null, p => code = p.Code);
+            AssertReject(res.IsSuccess, code, EErrorCode.MailNoAttachment);
+        }
+
+        // Receiving a mail whose reward would breach the item's CMS MaxAmount rejects
+        // ItemLimitExceeded and grants NOTHING (the offline mirror of go's pre-tx
+        // witem.ValidateDiff -> OverflowItems -> CodeItemLimitExceeded). The cap branch fires
+        // when owned > max (go cms.CanIncItemAmount), so this seeds the items row ABOVE the cap
+        // (max+1) for a finite-capped stack item, then receives a mail granting more of it: the
+        // backend must reject before any persist, leaving the items row unchanged at max+1.
+        private static async UniTask TestReceiveOverCapRejects()
+        {
+            // A stack item with a finite, non-huge MaxAmount so seeding max+1 is feasible.
+            (int cappedNo, long max) = ResolveCappedStackItem();
+            if (cappedNo == 0)
+            {
+                throw new Exception("no finite-capped stack CMS item available for the cap test");
+            }
+
+            // Create the save, seed the items row ABOVE the cap (max+1) BEFORE the items model
+            // loads, then build the backend graph so the items model reflects the over-cap row
+            // (owned > max triggers the go CanIncItemAmount reject regardless of the grant size).
+            // The seed-before-load order is why this test builds its own graph instead of using
+            // NewBackendWithSave (which loads the items model immediately at creation).
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSeededItem(cappedNo, max + 1);
+
+            const long mailId = 1107;
+            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(cappedNo, 1));
+
+            await DrainAndReload(backend, bus, mail);
+
+            long before = await ItemAmountFromDb(backend, saveId, cappedNo);
+
+            EErrorCode? code = null;
+            NetworkResponse<MailReceive> res = await mail.ReceiveAsync(
+                (MailId)(ulong)mailId, null, p => code = p.Code);
+            AssertReject(res.IsSuccess, code, EErrorCode.ItemLimitExceeded);
+
+            // Nothing granted: the items row is unchanged (reject is pre-tx, like go).
+            long after = await ItemAmountFromDb(backend, saveId, cappedNo);
+            if (after != before)
+            {
+                throw new Exception(
+                    $"after over-cap reject, items amount={after}, want unchanged {before}");
+            }
+
+            // The mail must NOT have flipped to RewardReceived (reject before any state change).
+            MailStatus status = await CaptureStatus(bus, mail, () => mail.RefreshStatusAsync());
+            Mail m = status.Mails.First(x => (ulong)x.MailId == (ulong)mailId);
+            if (m.State == EMailState.RewardReceived)
+            {
+                throw new Exception("over-cap reject must NOT flip the mail to RewardReceived");
+            }
+        }
+
+        // ReceiveAll claims every eligible mail in one tx and publishes a single combined
+        // ItemStatusEvent; both mails end RewardReceived. The New-Game save seeds default
+        // mails (Unread, with attachments), so this first DRAINS the defaults with one
+        // receive-all, then seeds the two test mails and asserts the SECOND receive-all grants
+        // exactly amtA+amtB (the default grants are excluded by measuring `before` after the
+        // drain).
+        private static async UniTask TestReceiveAllMulti()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            // Drain the default-seeded mails first so they don't perturb the delta assertion.
+            await DrainAndReload(backend, bus, mail);
+            await mail.ReceiveAllAsync();
+
+            const long mailA = 105;
+            const long mailB = 106;
+            const long amtA = 4;
+            const long amtB = 6;
+            await SeedMail(saveId, mailA, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(stackItemNo, amtA));
+            await SeedMail(saveId, mailB, cmsMailNo, (int)EMailState.Read, 0,
+                Attachment(stackItemNo, amtB));
+
+            // Reload so the model sees the two newly raw-seeded mails.
+            await DrainAndReload(backend, bus, mail);
+
+            long before = await ItemAmountFromDb(backend, saveId, stackItemNo);
+
+            ItemStatusEvent capturedItemEvent = null;
+            Action<ItemStatusEvent> itemHandler = e => capturedItemEvent = e;
+            bus.Subscribe(itemHandler);
+            MailStatus after;
+            try
+            {
+                after = await CaptureStatus(bus, mail, () => mail.ReceiveAllAsync());
+            }
+            finally
+            {
+                bus.Unsubscribe(itemHandler);
+            }
+
+            Mail a = after.Mails.First(x => (ulong)x.MailId == (ulong)mailA);
+            Mail b = after.Mails.First(x => (ulong)x.MailId == (ulong)mailB);
+            if (a.State != EMailState.RewardReceived || b.State != EMailState.RewardReceived)
+            {
+                throw new Exception(
+                    $"after ReceiveAll, states A={a.State} B={b.State}, want both RewardReceived");
+            }
+
+            if (capturedItemEvent == null)
+            {
+                throw new Exception("ReceiveAll did not publish an ItemStatusEvent");
+            }
+
+            // The combined grant added amtA+amtB to the one stack row (defaults already drained).
+            long afterAmt = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            if (afterAmt != before + amtA + amtB)
+            {
+                throw new Exception(
+                    $"items table amount={afterAmt}, want before({before})+{amtA}+{amtB}={before + amtA + amtB}");
+            }
+        }
+
+        // ReceiveAll with nothing eligible returns empty success: a MailReceiveAll ACK with
+        // empty ItemStatus, no throw. The New-Game save seeds default eligible mails, so this
+        // first DRAINS them with one receive-all, then asserts a SECOND receive-all (now
+        // nothing eligible) carries an empty ItemStatus.
+        private static async UniTask TestReceiveAllEmpty()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            await DrainAndReload(backend, bus, mail);
+            // Drain any default-seeded eligible mails.
+            await mail.ReceiveAllAsync();
+
+            // Now nothing is eligible: the second receive-all must be an empty success.
+            NetworkResponse<MailReceiveAll> res = await mail.ReceiveAllAsync();
+            if (!res.IsSuccess)
+            {
+                throw new Exception("empty-eligible ReceiveAll should succeed");
+            }
+            if (res.Data == null || res.Data.ItemStatus == null || res.Data.ItemStatus.Count != 0)
+            {
+                throw new Exception("empty-eligible ReceiveAll should carry an empty ItemStatus");
+            }
+        }
+
+        // Deleting an unreceived (Unread) mail that still carries an attachment rejects
+        // MailHasAttachment (the user must receive first).
+        private static async UniTask TestDeleteUnreceivedWithAttachmentRejects()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            const long mailId = 108;
+            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(stackItemNo, 2));
+
+            await DrainAndReload(backend, bus, mail);
+
+            EErrorCode? code = null;
+            NetworkResponse<MailDelete> res = await mail.DeleteAsync(
+                new List<MailId> { (MailId)(ulong)mailId }, null, p => code = p.Code);
+            AssertReject(res.IsSuccess, code, EErrorCode.MailHasAttachment);
+        }
+
+        // Deleting a mail with no attachment succeeds and the mail ends Deleted.
+        private static async UniTask TestDeleteReceivableSucceeds()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+                await NewBackendWithSave();
+
+            const long mailId = 109;
+            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Read, 0, null);
+
+            await DrainAndReload(backend, bus, mail);
+
+            MailStatus after = await CaptureStatus(bus, mail, () =>
+                mail.DeleteAsync(new List<MailId> { (MailId)(ulong)mailId }));
+            Mail m = after.Mails.First(x => (ulong)x.MailId == (ulong)mailId);
+            if (m.State != EMailState.Deleted)
+            {
+                throw new Exception($"after Delete, state={m.State}, want Deleted");
+            }
+        }
+
+        // --- Harness helpers ---
+
+        // Creates a fresh real LocalBackend with a New-Game save (active context set), plus a
+        // real LocalMailBackend over the shared LocalItemModel + LocalItemDatabase. Returns the
+        // pieces every test drives.
+        private static async UniTask<(LocalBackendImpl, NetworkEventBus, LocalMailBackend, string)>
+            NewBackendWithSave()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider(), NewSaveDb(backend));
+
+            NewSaveResult result = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!result.IsSuccess)
+            {
+                throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
+            }
+            string saveId = result.SaveId.Value.ToString();
+
+            var bus = new NetworkEventBus();
+            var itemModel = new LocalItemModel();
+            var itemDb = new LocalItemDatabase(backend);
+            // The same LocalItemModel must be loaded so the grant ApplyGrant has the live items
+            // model; load it from the just-seeded save.
+            List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
+            itemModel.LoadFrom(itemRows);
+
+            var mail = new LocalMailBackend(
+                backend, bus, new LocalMailDatabase(backend, itemDb),
+                new CmsProvider(), itemModel, itemDb);
+            return (backend, bus, mail, saveId);
+        }
+
+        // Like NewBackendWithSave, but raw-seeds the items table to `amount` for `itemNo` AFTER
+        // the New-Game save commits but BEFORE the shared items model loads — so the loaded
+        // items model reflects the seeded amount (the cap test needs owned > max in the model
+        // the backend validates against). Returns the same pieces every test drives.
+        private static async UniTask<(LocalBackendImpl, NetworkEventBus, LocalMailBackend, string)>
+            NewBackendWithSeededItem(int itemNo, long amount)
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider(), NewSaveDb(backend));
+
+            NewSaveResult result = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!result.IsSuccess)
+            {
+                throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
+            }
+            string saveId = result.SaveId.Value.ToString();
+
+            // Seed the over-cap row BEFORE the items model loads.
+            await SeedItemAmount(saveId, itemNo, amount);
+
+            var bus = new NetworkEventBus();
+            var itemModel = new LocalItemModel();
+            var itemDb = new LocalItemDatabase(backend);
+            List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
+            itemModel.LoadFrom(itemRows);
+
+            var mail = new LocalMailBackend(
+                backend, bus, new LocalMailDatabase(backend, itemDb),
+                new CmsProvider(), itemModel, itemDb);
+            return (backend, bus, mail, saveId);
+        }
+
+        // Drains the async pool (the New-Game writes + raw seed are fire-and-forget on the
+        // shared pool — a bare reset mid-write crashes the editor) then runs the backend's
+        // initial load so the in-memory model is populated for the mutation.
+        private static async UniTask DrainAndReload(
+            LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            await mail.LoadAndPublishAsync();
+        }
+
+        // Subscribes a one-shot MailStatus handler, runs the mutation, and returns the
+        // republished MailStatus (the backend re-loads + publishes after each mutation, the
+        // online re-fetch flow). The mutation's own publish of the ACK does not carry the
+        // status — the backend re-publishes MailStatus via the load, captured here.
+        // Runs a mutation, then captures the post-mutation MailStatus by calling the backend's
+        // RefreshStatusAsync — the EXACT online flow (the mutation publishes its ACK, MailStore
+        // re-fetches via RefreshStatusAsync). The mutation publishes only the ACK + (for
+        // receive) the ItemStatusEvent, never a MailStatus; the trailing RefreshStatusAsync is
+        // what republishes the authoritative mail snapshot, captured here.
+        private static async UniTask<MailStatus> CaptureStatus<T>(
+            NetworkEventBus bus, LocalMailBackend mail, Func<UniTask<NetworkResponse<T>>> mutation)
+        {
+            await mutation();
+
+            MailStatus captured = null;
+            Action<MailStatus> handler = s => captured = s;
+            bus.Subscribe(handler);
+            try
+            {
+                await mail.RefreshStatusAsync();
+            }
+            finally
+            {
+                bus.Unsubscribe(handler);
+            }
+
+            if (captured == null)
+            {
+                throw new Exception("RefreshStatusAsync published no MailStatus");
+            }
+            return captured;
+        }
+
+        // Reads a stack item's current amount directly from the items table (raw keyed
+        // connection), so the grant assertion checks the persisted post-state.
+        private static async UniTask<long> ItemAmountFromDb(
+            LocalBackendImpl backend, string saveId, int itemNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            long amount = 0;
+            using (var raw = OpenRaw())
+            {
+                List<long> amounts = raw.QueryScalars<long>(
+                    "SELECT amount FROM items WHERE save_id = ? AND item_no = ?", saveId, itemNo);
+                foreach (long a in amounts)
+                {
+                    amount += a;
+                }
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return amount;
+        }
+
+        // Asserts a typed reject: IsSuccess must be false and the captured error code must match.
+        private static void AssertReject(bool isSuccess, EErrorCode? code, EErrorCode want)
+        {
+            if (isSuccess)
+            {
+                throw new Exception($"expected reject {want}, but call succeeded");
+            }
+            if (code != want)
+            {
+                throw new Exception($"reject code={code}, want {want}");
+            }
+        }
+
+        // Resolves a real stack-type (non-unique, belongs-in-items) CMS item_no for seeded
+        // attachments. Returns 0 when none is available.
+        private static int ResolveStackItemNo()
+        {
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid())
+                {
+                    continue;
+                }
+                if (ItemTypeEx.BelongsInItemsTable(ir.ItemType) && !ItemTypeEx.IsUniqueType(ir.ItemType))
+                {
+                    return ir.No;
+                }
+            }
+            return 0;
+        }
+
+        // Resolves a stack-type CMS item with a FINITE, modest MaxAmount (0 < max < 1e9) so the
+        // cap test can seed `max+1` without an absurd row. Returns (item_no, max), or (0, 0) when
+        // none exists. Excludes unique types (they don't fold into a single amount row) and the
+        // uncapped huge-MaxAmount currencies (Gold etc., MaxAmount ~9e17 in the CMS table).
+        private static (int, long) ResolveCappedStackItem()
+        {
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid())
+                {
+                    continue;
+                }
+                if (!ItemTypeEx.BelongsInItemsTable(ir.ItemType) || ItemTypeEx.IsUniqueType(ir.ItemType))
+                {
+                    continue;
+                }
+                if (ir.MaxAmount > 0 && ir.MaxAmount < 1_000_000_000L)
+                {
+                    return (ir.No, ir.MaxAmount);
+                }
+            }
+            return (0, 0);
+        }
+
+        // Raw-seeds the items table so the given item_no holds exactly `amount` in ONE row:
+        // deletes any existing rows for that item_no (preserving the one-row-per-stack invariant)
+        // then inserts a single row. White-box helper for the cap test (DrainAndResetPoolAsync
+        // before/after, the editor-crash guard).
+        private static async UniTask SeedItemAmount(string saveId, int itemNo, long amount)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                raw.Execute(
+                    "DELETE FROM items WHERE save_id = ? AND item_no = ?", saveId, itemNo);
+                // item_id must be unique per (save_id, item_id); use a high id unlikely to
+                // collide with the minted defaults (MAX(id)+1 minting starts low).
+                raw.Execute(
+                    "INSERT INTO items (save_id, item_id, item_no, amount, lv, opt) " +
+                    "VALUES (?, ?, ?, ?, 0, '{}')",
+                    saveId, 900000L, itemNo, amount);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+        }
+
+        // Builds an attachment JSON array string for one item reward, or null for no attachment.
+        private static string Attachment(int itemNo, long amount)
+        {
+            return $"[{{\"No\":{itemNo},\"Amount\":{amount}}}]";
+        }
+
+        // Raw-seeds one mail row (DrainAndResetPoolAsync before/after, the editor-crash guard).
+        private static async UniTask SeedMail(
+            string saveId, long mailId, int cmsId, int state, long expireUs, string attachment)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                raw.Execute(
+                    "INSERT INTO mails (save_id, mail_id, cms_id, state, created_us, expire_us, " +
+                    "attachment) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    saveId, mailId, cmsId, state, 1700000000L, expireUs, attachment);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+        }
+
+        // Opens our OWN keyed raw connection to the test DB (white-box seeding/inspection).
+        private static SQLite.SQLiteConnection OpenRaw()
+        {
+            byte[] key = SaveKeyDerivation.DeriveKey(TestSteamId);
+            var connString = new SQLite.SQLiteConnectionString(
+                TestDbPath(),
+                SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,
+                storeDateTimeAsTicks: false,
+                key: key);
+            return new SQLite.SQLiteConnection(connString);
+        }
+
+        private static string TestDbPath()
+        {
+            return System.IO.Path.Combine(
+                Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
+        }
+
+        // Constructs a real LocalSaveDatabase over the test LocalBackend (the same nested graph
+        // VContainer builds in production), routed through one helper.
+        private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
+        {
+            return new LocalSaveDatabase(
+                backend,
+                new LocalItemDatabase(backend),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFleetDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalCrewDatabase(backend));
+        }
+    }
+}
+#endif

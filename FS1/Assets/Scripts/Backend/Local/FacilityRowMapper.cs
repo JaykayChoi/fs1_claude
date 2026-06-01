@@ -16,8 +16,9 @@ namespace FS1.Backend.Local
     // binds/reads ulong as long, so the FacilityId(ulong) bit pattern round-trips through
     // long (same signedness handling as ItemRow's item_id).
     //
-    // producing_start_us is `long?` (nullable): it is a microsecond production-start
-    // timestamp, and a facility that is not producing carries SQL NULL for it. sqlite-net
+    // producing_start_us is `long?` (nullable): it is a unix-seconds production-start
+    // timestamp (matching go's facility.go ProducingStartTime.Unix()), and a facility that
+    // is not producing carries SQL NULL for it. sqlite-net
     // maps a nullable INTEGER column onto a `long?` field, so NULL round-trips as null
     // rather than collapsing to 0 (same approach as FleetRow.MoveStartUs).
     //

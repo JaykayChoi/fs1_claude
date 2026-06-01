@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace FS1.Game.Ocean
+namespace FS1.Core.Ocean
 {
     /// <summary>
     /// A* pathfinder on the 2160x1080 ocean grid with X-axis wrap-around. Uses

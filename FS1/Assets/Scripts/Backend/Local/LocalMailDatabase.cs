@@ -35,15 +35,85 @@ namespace FS1.Backend.Local
         // mail_id (MAX+1 per save) is SQL, so it lives here. A malformed CMS attachment string
         // is isolated by a try/catch so it can never abort the whole New-Game tx.
         void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultMailRow> rows);
+
+        // Persists a batch of Unread->Read flips in ONE tx (the offline mirror of go
+        // wdb.UpdateMailsRead): for each mail_id, UPDATE state=Read + read_us=now. The backend
+        // has already filtered to eligible Unread mails (idempotent skip of already-Read), so
+        // this is a pure write. Empty list is a no-op (still opens/commits an empty tx for
+        // call symmetry; the backend skips the call when there is nothing to flip). tx-owning.
+        UniTask SetMailsReadAsync(string saveId, IReadOnlyList<long> mailIds, long readUs);
+
+        // Persists a single mail receive in ONE atomic tx (the offline mirror of go
+        // wdb.ReceiveMailItems): UPDATE the mail's state=RewardReceived (+ expire_us when the
+        // set_expiry_on_attachment expiry was computed) AND grant the attachment rewards into
+        // the items rows in the SAME tx (via itemDb.GrantAttachments on this conn — the
+        // deliberate DB->DB edge that keeps the items SQL in the items DB while still being
+        // inside the mail tx). Returns the granted items' POST-STATE so the backend can mirror
+        // it into the in-memory item model and publish the ItemStatusEvent. `grants` is the
+        // per-item_no folded reward totals. tx-owning.
+        UniTask<List<ItemRow>> SetMailReceivedAsync(
+            string saveId, long mailId, long expireUs,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+
+        // Persists a batch receiveAll in ONE atomic tx (the offline mirror of go
+        // wdb.ReceiveAllMailItems): for each entry UPDATE state=RewardReceived (+ per-mail
+        // expire_us), AND grant the COMBINED attachment rewards (one folded grants dict across
+        // all eligible mails) into the items rows in the SAME tx. Returns the granted items'
+        // POST-STATE for the single ItemStatusEvent. tx-owning.
+        UniTask<List<ItemRow>> SetMailsReceivedAllAsync(
+            string saveId, IReadOnlyList<MailReceiveEntry> entries,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+
+        // Persists a batch of soft-deletes in ONE tx (the offline mirror of go wdb.DeleteMails):
+        // for each mail_id, UPDATE state=Deleted. The backend has validated each mail
+        // (exists, not already deleted, no unreceived attachment) first. tx-owning.
+        UniTask SetMailsDeletedAsync(string saveId, IReadOnlyList<long> mailIds);
+
+        // Inserts a single cheat mail as a REAL Unread row (the offline mirror of go cheat/mail
+        // handleMail + cheat/pendingMail handlePendingMail — both materialize a real mail row
+        // offline). Mints a sequential mail_id (MAX+1 per save), normalizes the cheat-supplied
+        // attachment JSON through the same AttachmentJson shape the load reads (so the reward is
+        // MATERIALIZED into the row — the offline load has no CMS-attachment fallback, so a null
+        // here would surface a silently-empty reward), and stores the computed expiry +
+        // set_expiry_on_attachment flag. Returns the inserted row so the backend can build the
+        // CheatMail ACK and prove the attachment is non-empty. tx-owning.
+        UniTask<MailRow> InsertCheatMailAsync(
+            string saveId, int cmsId, string title, string body, string attachment,
+            bool setExpiryOnAttachment, long expireUs);
+    }
+
+    // One mail's receive parameters for the batch receiveAll persist (mail_id + its computed
+    // set_expiry_on_attachment expiry; 0 when the mail has no such expiry). Mirrors go's
+    // wdb.FMailReceiveEntry. A plain settable struct passed between the backend and the DB
+    // layer — not persisted directly.
+    public readonly struct MailReceiveEntry
+    {
+        public long MailId { get; }
+
+        public long ExpireUs { get; }
+
+        public MailReceiveEntry(long mailId, long expireUs)
+        {
+            MailId = mailId;
+            ExpireUs = expireUs;
+        }
     }
 
     public sealed class LocalMailDatabase : ILocalMailDatabase
     {
         private readonly LocalBackend backend;
 
-        public LocalMailDatabase(LocalBackend backend)
+        // The items DB, injected so the receive tx can grant attachment rewards inside the
+        // mail tx while the items SQL stays in the items DB (the deliberate DB->DB edge,
+        // mirroring LocalFacilityDatabase's itemDb for Buy). GrantAttachments is the only
+        // method called here, and only from inside SetMailReceivedAsync /
+        // SetMailsReceivedAllAsync's tx (so it shares that tx's conn).
+        private readonly ILocalItemDatabase itemDb;
+
+        public LocalMailDatabase(LocalBackend backend, ILocalItemDatabase itemDb)
         {
             this.backend = backend;
+            this.itemDb = itemDb;
         }
 
         public async UniTask<List<MailRow>> GetActiveSaveMailRowsAsync()
@@ -124,6 +194,143 @@ namespace FS1.Backend.Local
                     (int)EMailState.Unread,
                     attachmentJson);
             }
+        }
+
+        // Persists a batch of Unread->Read flips inside a DB-owned tx (mirrors go
+        // wdb.UpdateMailsRead). One UPDATE per mail_id (state=Read, read_us=now); the WHERE
+        // also guards state=Unread so a concurrent flip can't double-apply, matching the
+        // backend's eligible-Unread filter. A DB error throws and the backend's catch rejects
+        // (model untouched, mutate-after-commit).
+        public async UniTask SetMailsReadAsync(
+            string saveId, IReadOnlyList<long> mailIds, long readUs)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                foreach (long mailId in mailIds)
+                {
+                    conn.Execute(
+                        "UPDATE mails SET state = ?, read_us = ? " +
+                        "WHERE save_id = ? AND mail_id = ? AND state = ?",
+                        (int)EMailState.Read, readUs, saveId, mailId, (int)EMailState.Unread);
+                }
+            });
+        }
+
+        // Persists a single mail receive in ONE atomic tx (mirrors go wdb.ReceiveMailItems):
+        // grant the attachment rewards into the items rows (itemDb.GrantAttachments on THIS
+        // conn — the DB->DB edge, so the grant is inside this tx), then flip the mail to
+        // RewardReceived (+ expire_us when computed). Returns the granted items' post-state
+        // (captured in a closure var, the LocalFacilityDatabase.SaveBuyAsync pattern). The
+        // grant runs BEFORE the mail flip so the lock order is items -> mails (GO_RULE.md).
+        public async UniTask<List<ItemRow>> SetMailReceivedAsync(
+            string saveId, long mailId, long expireUs,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+        {
+            List<ItemRow> granted = null;
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                granted = itemDb.GrantAttachments(conn, saveId, grants, cms);
+                conn.Execute(
+                    "UPDATE mails SET state = ?, expire_us = ? " +
+                    "WHERE save_id = ? AND mail_id = ?",
+                    (int)EMailState.RewardReceived, expireUs, saveId, mailId);
+            });
+            return granted;
+        }
+
+        // Persists a batch receiveAll in ONE atomic tx (mirrors go wdb.ReceiveAllMailItems):
+        // grant the COMBINED rewards once (one folded grants dict), then flip every eligible
+        // mail to RewardReceived (+ its per-mail expire_us). items -> mails lock order. Returns
+        // the combined granted post-state for the single ItemStatusEvent.
+        public async UniTask<List<ItemRow>> SetMailsReceivedAllAsync(
+            string saveId, IReadOnlyList<MailReceiveEntry> entries,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+        {
+            List<ItemRow> granted = null;
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                granted = itemDb.GrantAttachments(conn, saveId, grants, cms);
+                foreach (MailReceiveEntry e in entries)
+                {
+                    conn.Execute(
+                        "UPDATE mails SET state = ?, expire_us = ? " +
+                        "WHERE save_id = ? AND mail_id = ?",
+                        (int)EMailState.RewardReceived, e.ExpireUs, saveId, e.MailId);
+                }
+            });
+            return granted;
+        }
+
+        // Persists a batch of soft-deletes inside a DB-owned tx (mirrors go wdb.DeleteMails):
+        // one UPDATE per mail_id setting state=Deleted (the row is kept — the offline soft
+        // delete, exactly like the server). The backend has validated each mail first.
+        public async UniTask SetMailsDeletedAsync(string saveId, IReadOnlyList<long> mailIds)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                foreach (long mailId in mailIds)
+                {
+                    conn.Execute(
+                        "UPDATE mails SET state = ? WHERE save_id = ? AND mail_id = ?",
+                        (int)EMailState.Deleted, saveId, mailId);
+                }
+            });
+        }
+
+        // Inserts a single cheat mail as a real Unread row in this DB's OWN tx (mirrors go
+        // cheat/mail + cheat/pendingMail, both materialized offline). Mints mail_id = MAX+1,
+        // normalizes the cheat attachment JSON through BuildAttachmentJson (so the reward is
+        // materialized into the attachment column — the offline load has no CMS fallback), stamps
+        // created_us = now, and stores the computed expiry + flag. Returns the inserted MailRow
+        // (post-state) so the backend builds the CheatMail ACK and proves a non-empty attachment.
+        public async UniTask<MailRow> InsertCheatMailAsync(
+            string saveId, int cmsId, string title, string body, string attachment,
+            bool setExpiryOnAttachment, long expireUs)
+        {
+            // created_us: unix seconds now (the mails *_us unit — matches go's
+            // timeop.UnixSecNow()). Computed here so the row and the returned post-state agree.
+            long createdUs = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            // Materialize the attachment: normalize the cheat-supplied JSON through the same
+            // AttachmentJson shape the load reads, so the row stores numeric [{No,Amount}] and
+            // the offline load surfaces a non-empty reward (or SQL NULL when there is none).
+            string attachmentJson = BuildAttachmentJson(attachment);
+
+            // title / body: store the cheat value only when non-empty; otherwise NULL so the load
+            // falls back to the CMS template (LocalMailModel.ResolveTitle/ResolveBody).
+            string titleCol = string.IsNullOrEmpty(title) ? null : title;
+            string bodyCol = string.IsNullOrEmpty(body) ? null : body;
+            int setExpiryFlag = setExpiryOnAttachment ? 1 : 0;
+
+            long mailId = 0;
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                mailId = conn.ExecuteScalar<long>(
+                    "SELECT IFNULL(MAX(mail_id), 0) + 1 FROM mails WHERE save_id = ?", saveId);
+                conn.Execute(
+                    "INSERT INTO mails " +
+                    "(save_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
+                    "set_expiry_on_attachment, title, body, body_format_value, attachment) " +
+                    "VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0, ?)",
+                    saveId, mailId, cmsId, (int)EMailState.Unread, createdUs, expireUs,
+                    setExpiryFlag, titleCol, bodyCol, attachmentJson);
+            });
+
+            return new MailRow
+            {
+                SaveId = saveId,
+                MailId = mailId,
+                CmsId = cmsId,
+                State = (int)EMailState.Unread,
+                CreatedUs = createdUs,
+                ReadUs = 0,
+                ExpireUs = expireUs,
+                SetExpiryOnAttachment = setExpiryFlag,
+                Title = titleCol,
+                Body = bodyCol,
+                BodyFormatValue = 0,
+                Attachment = attachmentJson,
+            };
         }
 
         // Re-serializes a CMS mail attachment string into the canonical AttachmentJson array

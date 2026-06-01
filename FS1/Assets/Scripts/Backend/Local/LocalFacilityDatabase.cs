@@ -46,6 +46,14 @@ namespace FS1.Backend.Local
         // its model untouched (model == DB).
         UniTask MoveFacilityAsync(string saveId, long facilityId, int state, int posX, int posY);
 
+        // Persists a committed Keep in ONE tx: UPDATE the facility back into the Inventory
+        // — set state, zero pos_x/pos_y, assigned_crew_no, producing_item_no (the inverse of
+        // a placement; the go handleKeep mirror). The backend validates against its Secure*
+        // model first and passes the plain Inventory state int. Owns its own
+        // RunInTransactionAsync — the backend has no conn / no SQL; on a DB error this throws
+        // and the backend's catch rejects with its model untouched (model == DB).
+        UniTask KeepFacilityAsync(string saveId, long facilityId, int state);
+
         // The go `SaveFacilityBuy` mirror — facility insert + inventory deduction in ONE tx
         // (atomic). Mints the new facility_id = MAX(facility_id)+1 for the save, INSERTs the
         // new facilities row (State=Inventory at pos (0,0), no production/crew, opt '{}'),
@@ -120,6 +128,25 @@ namespace FS1.Backend.Local
                     "UPDATE facilities SET state = ?, pos_x = ?, pos_y = ? " +
                     "WHERE save_id = ? AND facility_id = ?",
                     state, posX, posY, saveId, facilityId));
+        }
+
+        // Keep persist (the go `wdb` save-facility mirror, inverse of Move). Mirrors
+        // MoveFacilityAsync: RunInTransactionAsync takes a SYNCHRONOUS Action<SQLiteConnection>
+        // (plain values only — state is the Inventory enum's int). The Keep pulls a Placed
+        // facility back into the Inventory, so it zeroes the placement (pos_x/pos_y), the
+        // assigned crew (assigned_crew_no), and the producing item (producing_item_no) in the
+        // same UPDATE. produced_count is NOT touched (a Keep is gated on produced_count==0, so
+        // it is already 0). The SQL bind order is state, save_id, facility_id. A DB error
+        // throws out of here and the backend's catch rejects InvalidState with its model still
+        // untouched (the mutate-after-commit rule keeps model == DB).
+        public async UniTask KeepFacilityAsync(string saveId, long facilityId, int state)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+                conn.Execute(
+                    "UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, " +
+                    "assigned_crew_no = 0, producing_item_no = 0 " +
+                    "WHERE save_id = ? AND facility_id = ?",
+                    state, saveId, facilityId));
         }
 
         // Buy persist — the go `SaveFacilityBuy` mirror: the facility INSERT and EVERY item

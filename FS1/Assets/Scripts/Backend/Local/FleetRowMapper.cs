@@ -53,19 +53,24 @@ namespace FS1.Backend.Local
     // the 4 positions (pos_x/pos_y/target_pos_x/target_pos_y) are a RAM scanner's target
     // (a fleet's map coordinates), so each is cast IN through (SecureInt) — which also
     // guarantees the Secure* fields are never left `default` (default(SecureInt)
-    // deobfuscates to a plaintext 0). fleet_idx is the fleet identity (not an economy
-    // value) and move_start_us is a timestamp, so both carry over PLAIN.
+    // deobfuscates to a plaintext 0). move_start_us is wrapped in SecureLong (the
+    // anti-cheat-relevant move-start the full-parity offline Arrive gates on), preserving
+    // NULL for at-rest fleets. fleet_idx is the fleet identity (not an economy value), so
+    // it carries over PLAIN.
     //
     // There is no public Map(FleetRow) -> Fleet DTO form (the Item mapper has one only
     // because LocalItemDatabase exposes a DTO-form query): the fleet DTO is built inline
-    // in LocalFleetModel.ToStatusDtos and ILocalFleetDatabase exposes raw rows only, so a
-    // separate Map would be dead code.
+    // in LocalFleetModel.ToDto/ToStatusDtos and ILocalFleetDatabase exposes raw rows only,
+    // so a separate Map would be dead code.
     internal static class FleetRowMapper
     {
         // Restores a row into the in-memory authoritative model entry (LocalFleetModel).
-        // Only the 4 positions are obfuscated (cast IN through (SecureInt)); fleet_idx and
-        // move_start_us stay plain. Only the same-assembly LocalFleetModel.LoadFrom calls
-        // it, so it stays internal (FleetModelEntry is an internal model-only type).
+        // The 4 positions are obfuscated (cast IN through (SecureInt)); move_start_us is
+        // wrapped in SecureLong only when non-NULL (a NULL row value stays a null
+        // SecureLong? — never `(SecureLong)default`, which would deobfuscate to plaintext 0
+        // and falsely read as a real move-start). fleet_idx stays plain. Only the
+        // same-assembly LocalFleetModel.LoadFrom calls it, so it stays internal
+        // (FleetModelEntry is an internal model-only type).
         internal static FleetModelEntry MapToModel(FleetRow row)
         {
             return new FleetModelEntry
@@ -75,7 +80,9 @@ namespace FS1.Backend.Local
                 PosY = (SecureInt)row.PosY,
                 TargetPosX = (SecureInt)row.TargetPosX,
                 TargetPosY = (SecureInt)row.TargetPosY,
-                MoveStartUs = row.MoveStartUs,
+                MoveStartUs = row.MoveStartUs.HasValue
+                    ? (SecureLong)row.MoveStartUs.Value
+                    : (SecureLong?)null,
             };
         }
     }

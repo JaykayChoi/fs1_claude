@@ -20,7 +20,7 @@ namespace FS1.Backend.Local
     //     AMOUNT plays in LocalItemModel and the 4 positions play in LocalFleetModel).
     //   - FacilityId / FacilityNo / ProducingItemNo / AssignedCrewNo are PLAIN: identity,
     //     CMS type, the produced item-no, and the assigned crew-no — not economy values.
-    //   - ProducingStartUs is PLAIN (and nullable): a microsecond timestamp, not a value a
+    //   - ProducingStartUs is PLAIN (and nullable): a unix-seconds timestamp, not a value a
     //     casual cheat targets, and NULL is meaningful (not producing).
     //   - Opt is PLAIN string: the server's JSON options blob, DB-only display/persistence
     //     data (the Facility DTO has no Opt field, so it is never emitted to the client).
@@ -155,6 +155,27 @@ namespace FS1.Backend.Local
             entry.State = (SecureInt)(int)newState;
             entry.PosX = (SecureInt)posX;
             entry.PosY = (SecureInt)posY;
+        }
+
+        // Applies a committed Keep to the in-memory authoritative model — called ONLY
+        // after the DB tx commits (the mutate-after-commit rule: a tx throw leaves the
+        // model untouched, so a reject keeps model==DB consistent). The inverse of a
+        // placement: a Placed facility is pulled back into the Inventory, so it loses its
+        // map placement (pos 0,0), its assigned crew, and its producing item. Mirrors go's
+        // handleKeep (state→Inventory, pos=0, assigned_crew_no=0, producing_item_no=0).
+        // State / PosX are re-wrapped through their (SecureInt) cast so no Secure* field is
+        // ever left `default` (default(SecureInt) deobfuscates to a plaintext 0 a scanner
+        // could lock onto); ProducingItemNo / AssignedCrewNo are plain identity ints.
+        // ProducedCount is NOT touched — a kept facility's produced amount is unaffected
+        // (go's handleKeep only zeroes placement/crew/producing, and a Keep is gated on
+        // ProducedCount==0 anyway, so it is already 0).
+        internal void ApplyKeep(FacilityModelEntry entry)
+        {
+            entry.State = (SecureInt)(int)EFacilityState.Inventory;
+            entry.PosX = (SecureInt)0;
+            entry.PosY = (SecureInt)0;
+            entry.AssignedCrewNo = 0;
+            entry.ProducingItemNo = 0;
         }
 
         // Appends a freshly bought facility to the authoritative model — called ONLY after

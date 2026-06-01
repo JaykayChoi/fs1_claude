@@ -1,3 +1,5 @@
+using FS1.Core.Ocean;
+
 namespace FS1.Game.Ocean
 {
     /// <summary>

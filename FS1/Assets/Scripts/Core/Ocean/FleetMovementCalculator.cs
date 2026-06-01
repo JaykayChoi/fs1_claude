@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using FS1.Network;
 using UnityEngine;
 
-namespace FS1.Game.Ocean
+namespace FS1.Core.Ocean
 {
     /// <summary>
     /// Result of evaluating a fleet's current ocean position at a given time.

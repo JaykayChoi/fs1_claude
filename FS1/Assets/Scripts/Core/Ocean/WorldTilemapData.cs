@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace FS1.Game.Ocean
+namespace FS1.Core.Ocean
 {
     public sealed class WorldTilemapData
     {

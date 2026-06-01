@@ -754,7 +754,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalCrewDatabase(backend));
             return new LocalSaveBackend(backend, new GameClock(), new CmsProvider(), saveDb);
         }

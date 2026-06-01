@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace FS1.Game.Ocean
+namespace FS1.Core.Ocean
 {
     /// <summary>
     /// Pre-processes the raw tilemap so any water cell not part of the single

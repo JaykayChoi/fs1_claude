@@ -29,13 +29,14 @@ paths:
 ```
 Assets/Scripts/
 ├── Core/             # ViewModelBase, ReactiveProperty, DI scopes, HudManager, PopupManager, ToastMsg, IAssetLoader, IGameSceneService
+│   ├── Ocean/        # FS1.Core.Ocean — pure deterministic ocean math (OceanPathfinder, FleetMovementCalculator, WorldTilemapData, OceanReachability, OceanCoordConverter, OceanConstants, IWorldTilemapProvider); shared by the Ocean scene and the offline Fleet backend
 │   BootstrapController.cs
 ├── Models/           # Stores (AccountStore, FacilityStore, ItemStore, CrewStore) + Application/ (state + services)
 ├── ViewModels/       # Per-feature ViewModels (pure C#) + ViewModelFactories
 ├── Views/            # View controllers (MonoBehaviour + UIDocument)
 ├── Factories/        # Popup / view factories invoked by other Views
 ├── UI/               # UXML + USS (per-feature; shared in Common/)
-├── Game/             # Gameplay systems (World/{Homestead,Coords}, Ocean, Player, Camera, Debug)
+├── Game/             # Gameplay systems (World/{Homestead,Coords}, Ocean scene/render, Player, Camera, Debug) — Game/Ocean keeps scene/render (OceanSceneManager, ShipController, renderers, camera, PortMarker*, WindCurrent*); pure ocean math lives in Core/Ocean
 ├── Cms/              # Generated tables + hand-written CmsProvider/CmsEx
 ├── Network/          # Transport: ILobbyClient, NetworkClientBase, HttpTransport, NetworkEventBus, protocol DTOs
 ├── Backend/          # Domain backend ports (IXBackend) + Remote*/Local* adapters, Dev resolvers, DTOs — ports-always (§3)
@@ -148,7 +149,7 @@ Lightweight implementation in `Core/Base/`. The `Value` setter only raises `Valu
 
 Gameplay code — ViewModels, Application Services, console commands — calls the server through a **domain backend port**, never `ILobbyClient` directly. Each domain has an `IXBackend` interface in `FS1.Backend` (`IAuthBackend`, `ISaveBackend`, `IPostLoginGameStateLoader`, `IFacilityBackend`, `IMailBackend`, `IFleetBackend`, dev-gated `ICheatBackend`). The composition root binds each to a thin `RemoteXBackend` adapter (`FS1.Backend.Remote`, wraps `ILobbyClient`) online, or to a `LocalXBackend` (`FS1.Backend.Local`, offline authority over the encrypted SQLite DB) in the Steam build. Which impl is bound is the only cross-mode variance — call sites are identical in Dev / Release / Steam. See `.claude/rules/LOCALBACKEND.md` (§2 namespace layout, §6 per-domain recipe) and `STEAM_BUILD_MODE.md`.
 
-`ILobbyClient` (extends `NetworkClientBase` — `SendAsync`, `PublishL2CResponse`, error events) is injected **only** by the `Remote*` adapters and transport infra (ping, session recovery, chat). Steam-mode caveat: the domain mutation ports (`IFacilityBackend` / `IMailBackend` / `IFleetBackend`) are still bound to `Remote*` until each goes offline, so those mutations are unsupported in `BuildMode.Steam` for now.
+`ILobbyClient` (extends `NetworkClientBase` — `SendAsync`, `PublishL2CResponse`, error events) is injected **only** by the `Remote*` adapters and transport infra (ping, session recovery, chat). The domain mutation ports (`IFacilityBackend` / `IMailBackend` / `IFleetBackend`, plus the dev-only `ICheatBackend`) each ship a `Local*` impl + resolver triad, so their mutations work in `BuildMode.Steam` offline (Facility Move/Buy/Keep, Fleet target/path/arrive, Mail read/receive/receiveAll/delete, dev Cheat). The only mutation with no offline impl is `cheat/delUniqueItem` (not part of `ICheatBackend`).
 
 Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. See `.claude/rules/NETWORK_FRAMEWORK.md`.
 
@@ -160,14 +161,14 @@ Inject `ICmsProvider` (registered as singleton) — never `new CmsProvider()` an
 
 ### Reference Implementation Cheat Sheet
 
-When you need to build a new system, model it on these proven patterns from `Game/Ocean/` and `Game/Player/`:
+When you need to build a new system, model it on these proven patterns from `Game/Ocean/`, `Core/Ocean/`, and `Game/Player/`:
 
 | Need | Pattern | Reference |
 |---|---|---|
 | Scene entry point + all wiring | `[DefaultExecutionOrder(-100)]` + composition-root MonoBehaviour that `await`s assets, builds the pure-C# graph, then `Init()`s MonoBehaviours and subscribes events; symmetric teardown in `OnDestroy` | `OceanSceneManager.cs` |
 | MonoBehaviour DI without VContainer | `public void Init(deps)` + null guards in `Update()` | `ShipController.cs` |
-| Pure deterministic algorithm | `public static class` with static reusable buffers (no per-call allocation) | `OceanPathfinder.cs` |
-| Stateful helper, no MonoBehaviour lifecycle | `sealed class` + ctor injection | `OceanCollision.cs` |
+| Pure deterministic algorithm | `public static class` with static reusable buffers (no per-call allocation) | `Core/Ocean/OceanPathfinder.cs` |
+| Stateful helper, no MonoBehaviour lifecycle | `sealed class` + ctor injection | `Game/Ocean/OceanCollision.cs` |
 | Boot-time selectable behavior | Interface + `sealed` impls + composition-root branch | `IShipSpeedStrategy.cs` |
 | Leaf gameplay actor | `[SerializeField]` + `GetComponent`; expose only what callers need (e.g. one `bool`) | `PlayerController.cs` |
 | Use part of a fat ScriptableObject | Narrow `IXxxConfig` interface exposing only the fields one subsystem needs | `IOceanConfig.cs` |

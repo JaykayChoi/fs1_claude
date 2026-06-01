@@ -1,5 +1,6 @@
 #if FS1_INCLUDE_LOCALBACKEND
 using System.Collections.Generic;
+using FS1.Backend.Dto;
 using FS1.Cms;
 using FS1.Core.Base;
 using FS1.Network;
@@ -31,6 +32,15 @@ namespace FS1.Backend.Local
         // callers never see a partially-rebuilt list.
         private readonly List<ItemModelEntry> entries = new List<ItemModelEntry>();
 
+        // The save id the model was last loaded for — the offline freshness stamp the
+        // cross-domain item mutators gate on (mirrors LocalFacilityModel / LocalFleetModel /
+        // LocalMailModel.LoadedForSaveId). null until the first stamped load; a mismatch
+        // against backend.ActiveSaveId means this shared singleton model is stale for a
+        // different save (a save switch before the Item loader re-populated it), so a mutation
+        // that validates against it must reject InvalidState. SaveId? so "never loaded" is
+        // distinct from "loaded for the empty-Guid save", and SaveId's == lifts to nullable.
+        internal SaveId? LoadedForSaveId { get; private set; }
+
         // Replaces the model with the active save's rows — CLEAR-THEN-LOAD, never append,
         // so a reload (e.g. switching saves) cannot leave stale entries behind (G1: full
         // replace is the only freshness guarantee). Every entry is built via
@@ -44,6 +54,18 @@ namespace FS1.Backend.Local
             {
                 entries.Add(ItemRowMapper.MapToModel(row));
             }
+        }
+
+        // Overload that ALSO stamps the loaded save id (the freshness guard's source). The
+        // login load path (LocalItemBackend.LoadAndPublishAsync) calls this so a cross-domain
+        // item mutation (the Cheat backend, Facility.Buy, Mail.Receive) can later assert this
+        // shared model was loaded for the active save. Separate from LoadFrom(rows) so the
+        // existing load-test seam (which calls LoadFrom(rows) directly) is unaffected. Mirrors
+        // LocalMailModel.LoadFrom(rows, saveId).
+        public void LoadFrom(IEnumerable<ItemRow> rows, SaveId loadedForSaveId)
+        {
+            LoadFrom(rows);
+            LoadedForSaveId = loadedForSaveId;
         }
 
         // Builds the PLAIN L2C ItemStatus item list from the model for publishing. Delegates
@@ -82,6 +104,28 @@ namespace FS1.Backend.Local
             return false;
         }
 
+        // Reports the total amount currently owned for the given item_no — the offline mirror
+        // of go finalizeItemActionInc's `totalOwned` (item.go:658-667). The cross-domain GRANT
+        // cap check (Mail.Receive / ReceiveAll validate against THIS model the way go validates
+        // against its genv `Inven.MapByItemNo` — never the display-cache ItemStore). For a stack
+        // item there is one folded row per item_no, so this returns that row's amount; for a
+        // unique item there is one amount-1 row per instance, so summing yields the instance
+        // count (go's `GetAmount()` over the item group). Returns 0 when nothing is owned. The
+        // (long) cast is the single implicit deobfuscation hop on each Secure* amount, so the
+        // sum runs on the plaintext value a scanner cannot locate in RAM.
+        internal long OwnedAmount(int itemNo)
+        {
+            long total = 0;
+            foreach (ItemModelEntry entry in entries)
+            {
+                if (entry.No == itemNo)
+                {
+                    total += (long)entry.Amount;
+                }
+            }
+            return total;
+        }
+
         // Deducts `amount` from the stack item with the given item_no — the post-commit half
         // of a cross-domain spend (Facility.Buy mutates this model AFTER its tx commits, the
         // mutate-after-commit rule). Assumes HasStack already validated sufficiency for this
@@ -105,6 +149,46 @@ namespace FS1.Backend.Local
                 }
             }
             return null;
+        }
+
+        // Applies a granted item row to the model — the post-commit half of a cross-domain
+        // GRANT (Mail.Receive grants attachment rewards AFTER its tx commits, the
+        // mutate-after-commit rule). The DB layer (LocalItemDatabase.GrantAttachments) is the
+        // id authority: it mints/merges the items rows inside the receive tx and returns each
+        // affected row's POST-STATE (item_id, item_no, amount, lv, opt). This method mirrors
+        // that exact post-state into the in-memory model so model == DB, then returns the
+        // entry so the caller can build the post-state Item DTO for the ItemStatusEvent.
+        //
+        // Upsert by item_id (the DB's stable instance key): a stack merge re-uses the existing
+        // row's item_id (so this finds + overwrites the amount); a brand-new stack row or a
+        // unique row carries a freshly-minted item_id (so this inserts). The amount is
+        // re-wrapped through (SecureLong) so the Secure* field is never left `default`. Using
+        // the DB-returned post-state (not a model-side recompute) guarantees the model and the
+        // items table can never disagree on the granted amount or the minted id.
+        internal ItemModelEntry ApplyGrant(long itemId, int itemNo, long amount, int lv, string opt)
+        {
+            foreach (ItemModelEntry existing in entries)
+            {
+                if (existing.Id == itemId)
+                {
+                    existing.No = itemNo;
+                    existing.Amount = (SecureLong)amount;
+                    existing.Lv = lv;
+                    existing.Opt = opt;
+                    return existing;
+                }
+            }
+
+            var entry = new ItemModelEntry
+            {
+                Id = itemId,
+                No = itemNo,
+                Amount = (SecureLong)amount,
+                Lv = lv,
+                Opt = opt,
+            };
+            entries.Add(entry);
+            return entry;
         }
 
         // Builds the PLAIN L2C Item DTO for ONE entry — the single Secure*->plain unwrap used by

@@ -1,3 +1,4 @@
+using FS1.Core.Ocean;
 using UnityEngine;
 
 namespace FS1.Game.Ocean

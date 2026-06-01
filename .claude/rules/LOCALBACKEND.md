@@ -50,11 +50,19 @@ Current backends:
 - Domain mutation ports (ports-always — gameplay/console never call `ILobbyClient`
   directly): `IFacilityBackend` / `IMailBackend` / `IFleetBackend` (+ dev-gated
   `ICheatBackend`). Signatures mirror `ILobbyClient` (carry `NetworkResponse` / `Proto`),
-  so the ports are call-site-compatible, not yet transport-neutral. **`IFacilityBackend`
-  is offline** — `LocalFacilityBackend` (Move + Buy) + `FacilityBackendResolverForDev`,
-  a build-gated triad like `IAuthBackend`. `IMailBackend` / `IFleetBackend` are still
-  bound directly to `Remote*`; each gains its `Local*` + resolver triad as it goes
-  offline (so `BuildMode.Steam` Mail/Fleet mutations are unsupported until then).
+  so the ports are call-site-compatible, not yet transport-neutral. Each is a build-gated
+  triad like `IAuthBackend` (`Remote*` / `Local*` / `*BackendResolverForDev`):
+  - `IFacilityBackend` → `RemoteFacilityBackend` / `LocalFacilityBackend` (load + Move +
+    Buy + Keep) + `FacilityBackendResolverForDev`
+  - `IFleetBackend` → `RemoteFleetBackend` / `LocalFleetBackend` (load + `fleet/target` /
+    `fleet/path` / `fleet/arrive`, reusing the client's own `OceanPathfinder`) +
+    `FleetBackendResolverForDev`
+  - `IMailBackend` → `RemoteMailBackend` / `LocalMailBackend` (load + `mail/read` /
+    `mail/receive` / `mail/receiveAll` / `mail/delete`) + `MailBackendResolverForDev`
+  - `ICheatBackend` (dev-only, `#if FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR ||
+    DEVELOPMENT_BUILD)`) → `RemoteCheatBackend` / `LocalCheatBackend` (CheatItem,
+    CheatNewUniqueItem, CheatMail, CheatPendingMail) + `CheatBackendResolverForDev`.
+    `cheat/delUniqueItem` is not in the interface, so it has no offline impl.
 
 **Runtime mode state**: the active mode is an Application State — `BuildMode`
 exposed via `IReadOnlyBuildModeState` / `IBuildModeState` + `IBuildModeService`
@@ -171,6 +179,13 @@ rolling `.bak`/restore. Casual-cheat deterrence only. Code: `LocalBackend.cs`,
 `SaveKeyDerivation.cs`, `Backend/Local/Migrations/`. (`.bak` write-rule for new
 mutations: §6 step 5.)
 
+**Offline expiry time = wall-clock, by design.** Offline Mail (and the dev Cheat) stamp
+expiry timestamps from **wall-clock** (`DateTimeOffset.UtcNow.ToUnixTimeSeconds()`), NOT the
+server-aligned `IGameClock` — there is no server time offline, so wall-clock is the only
+source. A system-clock rollback defeating mail expiry is an accepted casual-cheat hole
+within the documented ceiling, not a defect. (Fleet uses `IGameClock` for server-aligned
+fleet MOTION — a different concern from expiry.)
+
 **The invariant that keeps it effective** (convention, not compiler-enforced): **all
 persisted gameplay state lives in the encrypted DB and is reached only through
 `LocalBackend`'s keyed/verified connection.** Voided by: state persisted outside the
@@ -241,13 +256,19 @@ domain (no mutation in its `LocalXBackend`) still holds its `Secure*` model for
 ## 6. Recipe — adding a new offline domain (reference)
 
 The permanent pattern for porting a server domain to offline mode. For domain `X`
-(the established examples: the Item/Crew/Fleet/Mail loaders and the Facility
-load+Move+Buy backend):
+(the established examples: the Item/Crew load-only loaders, the Facility
+load+Move+Buy+Keep backend, the Fleet load+target/path/arrive backend, the Mail
+load+read/receive/receiveAll/delete backend, and the dev-only Cheat backend):
 
 1. **Table**: add the domain table(s) via a new migration in the `SaveMigrations`
    registry (`Backend/Local/Migrations/`, ascending Id order) — there is no
    `EnsureSchemaAsync`; the migration chain is the sole schema source. Mirror the L2C
    DTO fields; key by `save_id`; FK → `save_files` CASCADE. No per-row version column.
+   **Every `*_us` timestamp column/field (and proto `_us` field) is UNIX SECONDS, never
+   microseconds — `_us` = `u`(unix) + `s`(seconds), matching the go server (`Time.Unix()` /
+   `timeop.UnixSecNow()`) and the proto "unix epoch seconds". When stamping or reading an
+   offline `_us` column, write/read the seconds value verbatim — NEVER multiply or divide by
+   1e6.** (`SQLITE_SCHEMA.md` § Conventions states the same for the shipped columns.)
 2. **Read** (two classes per domain — see `LocalItemBackend` + `LocalItemDatabase`):
    a DB-query class `LocalXDatabase` (+ `ILocalXDatabase` for test-mockability) owns the
    `SELECT` + row→DTO mapping (settable POCO row — sqlite-net cannot map init-only
@@ -279,13 +300,14 @@ load+Move+Buy backend):
    the tx commits (so a tx throw leaves model == DB); the continuation resumes on the
    main thread via the captured SyncContext (the established `LocalItemBackend` pattern —
    no explicit `SwitchToMainThread`).
-   - **Cross-domain item changes** (e.g. `Facility.Buy` spends materials; `Mail.Receive`
-     would grant rewards): there is **no `IItemBackend`** — items are mutated through the
-     **shared `Secure*` items model** (`LocalItemModel`, a DI singleton the Item loader
-     fills and every mutation backend injects; it is NOT `new`d privately). Validate
-     sufficiency against it, then deduct/grant in the model + the `items` rows **in the
-     same transaction** as the domain's own rows. Item amounts stack-merge by `item_no`;
-     unique items are one row each (`ItemTypeEx.IsUniqueType`).
+   - **Cross-domain item changes** (`Facility.Buy` spends materials; `Mail.Receive` /
+     `Mail.ReceiveAll` grant attachment items; the Cheat backend grants items): there is
+     **no `IItemBackend`** — items are mutated through the **shared `Secure*` items model**
+     (`LocalItemModel`, a DI singleton the Item loader fills and every mutation backend
+     injects; it is NOT `new`d privately). Validate sufficiency against it, then
+     deduct/grant in the model + the `items` rows **in the same transaction** as the
+     domain's own rows. Item amounts stack-merge by `item_no`; unique items are one row
+     each (`ItemTypeEx.IsUniqueType`).
    - **GOTCHA — drive `ItemStore` yourself.** Online, `ItemStore` is updated by
      `NetworkClientBase.DispatchResponseEffects`, which reflectively reads the L2C
      response's `ItemDiff` property → publishes `ItemDiffEvent` (a **delta**, applied
@@ -297,7 +319,9 @@ load+Move+Buy backend):
      itself** (build `ItemDiff` as negative-amount **deltas** carrying each affected
      row's `Id`). `FacilityStore`/`MailStore` subscribe to their own L2C event directly,
      so only the item side needs this manual bridge. (`Facility.Buy` does exactly this:
-     publishes `FacilityBuy` for `FacilityStore` + `ItemDiffEvent` for `ItemStore`.)
+     publishes `FacilityBuy` for `FacilityStore` + `ItemDiffEvent` for `ItemStore`;
+     `Mail.Receive`/`ReceiveAll` and the Cheat item grants publish `ItemStatusEvent` for
+     the granted items alongside their own domain event.)
 5. **Refresh the backup after the commit**: call `backend.BackupVerifiedAsync(steamId)`
    right after the transaction commits (as `LocalSaveBackend` does). Encryption +
    integrity are automatic, but the `.bak` is **write-driven** — **once per
@@ -432,8 +456,32 @@ unity-cli connector drops on play-mode entry, so an in-play poll can read stale)
   queries) → `LocalXModel` (in-memory `Secure*` authoritative model) → `LocalXBackend`
   (API/business; load + any mutation). `LocalItemModel` is the **shared** cross-domain items model.
 - `Backend/Local/LocalFacilityBackend.cs` + `Backend/Dev/FacilityBackendResolverForDev.cs` —
-  the first offline mutation domain (load + Move + Buy); the single instance is both the
-  loader and the `IFacilityBackend` authority.
+  offline Facility (load + Move + Buy + Keep); the single instance is both the loader and
+  the `IFacilityBackend` authority. `Keep` validates `State == Placed`, `ProducedCount == 0`,
+  CMS `IsKeepable`, then sets state → Inventory and zeroes pos/crew/producing
+  (`LocalFacilityDatabase.KeepFacilityAsync`).
+- `Backend/Local/LocalFleetBackend.cs` + `Backend/Dev/FleetBackendResolverForDev.cs` —
+  offline Fleet (load + `fleet/target` / `fleet/path` / `fleet/arrive`); the single
+  instance is both the loader and the `IFleetBackend` authority. Reuses the client's own
+  `OceanPathfinder` (`FS1.Core.Ocean`) for offline pathfinding — no server-style
+  pathfinder — and injects `IWorldTilemapProvider` for the tilemap. `move_start_us` is a
+  `SecureLong` in `LocalFleetModel`.
+- `Backend/Local/LocalMailBackend.cs` + `Backend/Dev/MailBackendResolverForDev.cs` —
+  offline Mail (load + `mail/read` / `mail/receive` / `mail/receiveAll` / `mail/delete`);
+  the single instance is both the loader and the `IMailBackend` authority. `receive` /
+  `receiveAll` grant attachment items via the shared `LocalItemModel` in the same tx and
+  publish `ItemStatusEvent` (§6 bridge).
+- `Backend/Local/LocalCheatBackend.cs` + `Backend/Dev/CheatBackendResolverForDev.cs` —
+  dev-only (`#if FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR || DEVELOPMENT_BUILD)`) offline
+  `ICheatBackend` (CheatItem, CheatNewUniqueItem, CheatMail, CheatPendingMail). Item
+  grants publish `ItemStatusEvent`; cheat mail surfaces via the Mail loader's
+  `LoadAndPublishAsync()`.
+- `Core/Ocean/` (`FS1.Core.Ocean`) — the pure deterministic ocean math shared by the
+  Ocean scene and the offline Fleet backend: `OceanPathfinder`, `FleetMovementCalculator`,
+  `WorldTilemapData`, `OceanReachability`, `OceanCoordConverter`, `OceanConstants`
+  (`OceanFleetSpeed = 5f`), plus `IWorldTilemapProvider` / `WorldTilemapProvider` (un-gated
+  DI singleton that lazily loads `worldTilemap` bytes via `IAssetLoader`, runs
+  `OceanReachability.MarkInlandWaterAsLand`, and caches). See `OCEAN_SYSTEM.md`.
 - `Backend/` — backend ports + DTOs (`Backend/Dto/`); `Backend/Remote/` server
   adapters; `Backend/Dev/` the dev-only `*ForDev` resolvers.
 - `Models/Application/` — `BuildModeState` / `IBuildModeService`, `IReadOnlyActiveSaveContext`.

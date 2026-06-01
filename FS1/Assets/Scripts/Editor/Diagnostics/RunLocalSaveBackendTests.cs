@@ -510,7 +510,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 new ThrowingCrewDatabase());
             var saveBackend = new LocalSaveBackend(
                 backend, clock, new FS1.Cms.CmsProvider(), saveDb);
@@ -628,7 +628,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalCrewDatabase(backend));
         }
 

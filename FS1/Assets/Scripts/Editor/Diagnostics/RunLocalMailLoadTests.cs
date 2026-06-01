@@ -204,7 +204,7 @@ namespace FS1.Editor.Diagnostics
             const int state = 2; // EMailState.RewardReceived
             const int attachmentNo = 101;
             const long attachmentAmount = 5;
-            const long createdUs = 1700000000000000L;
+            const long createdUs = 1700000000L; // unix seconds (the *_us column unit)
             string attachmentJson = "[{\"No\":101,\"Amount\":5}]";
 
             // Raw-seed the mail row. DrainAndResetPoolAsync() FIRST: the just-completed
@@ -233,7 +233,9 @@ namespace FS1.Editor.Diagnostics
             try
             {
                 var mailBackend = new LocalMailBackend(
-                    eventBus, new LocalMailDatabase(backend), new CmsProvider());
+                    backend, eventBus,
+                    new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
+                    new CmsProvider(), new LocalItemModel(), new LocalItemDatabase(backend));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -421,7 +423,9 @@ namespace FS1.Editor.Diagnostics
             try
             {
                 var mailBackend = new LocalMailBackend(
-                    eventBus, new LocalMailDatabase(backend), new CmsProvider());
+                    backend, eventBus,
+                    new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
+                    new CmsProvider(), new LocalItemModel(), new LocalItemDatabase(backend));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -511,7 +515,7 @@ namespace FS1.Editor.Diagnostics
 
             const long mailId = 43;
             const int state = 0; // EMailState.Unread
-            const long createdUs = 1700000000000000L;
+            const long createdUs = 1700000000L; // unix seconds (the *_us column unit)
             // Malformed (non-empty invalid) JSON: JsonConvert.DeserializeObject throws on this,
             // which the MapToModel try/catch must isolate (empty attachments, no abort).
             const string badAttachment = "{not valid json";
@@ -541,7 +545,9 @@ namespace FS1.Editor.Diagnostics
             try
             {
                 var mailBackend = new LocalMailBackend(
-                    eventBus, new LocalMailDatabase(backend), new CmsProvider());
+                    backend, eventBus,
+                    new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
+                    new CmsProvider(), new LocalItemModel(), new LocalItemDatabase(backend));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -674,7 +680,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalCrewDatabase(backend));
         }
 

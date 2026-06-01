@@ -20,7 +20,11 @@ namespace FS1.Models
         // speed the server will assert in its response. Once a real fleet
         // row populates the cache, ApplyFleetMovement reads (float)fleet.Speed
         // and overrides this default via ShipController.SetSpeed.
-        public const float OceanFleetSpeedDefault = 5f;
+        //
+        // The canonical value lives in FS1.Core.Ocean.OceanConstants so the
+        // Core/Backend layers can reach it without depending on FS1.Models.
+        // This field re-exports it for source-compatibility with existing callers.
+        public const float OceanFleetSpeedDefault = FS1.Core.Ocean.OceanConstants.OceanFleetSpeed;
 
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;

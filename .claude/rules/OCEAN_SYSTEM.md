@@ -1,11 +1,16 @@
 ---
 paths:
   - "FS1/Assets/Scripts/Game/Ocean/**/*.cs"
+  - "FS1/Assets/Scripts/Core/Ocean/**/*.cs"
 ---
 
-# Ocean System (FS1/Assets/Scripts/Game/Ocean/)
+# Ocean System
 
 World map naval scene, originally ported from `reference/github_uncharted-waters-2`. Grid-based top-down view with a screen-space per-pixel tile shader, click-to-navigate pathfinding, zoom-scaling port markers, and port-entry arrival events.
+
+The system spans two folders:
+- **`Core/Ocean/` (`FS1.Core.Ocean`)** — the pure deterministic ocean math: `OceanPathfinder`, `FleetMovementCalculator`, `WorldTilemapData`, `OceanReachability`, `OceanCoordConverter`, `OceanConstants`, plus the shared `IWorldTilemapProvider` / `WorldTilemapProvider`. No scene or render dependency — this subset is reused by the offline Fleet backend (`LocalFleetBackend`, `LOCALBACKEND.md`) for server-free pathfinding.
+- **`Game/Ocean/` (`FS1.Game.Ocean`)** — the scene/render layer: `OceanSceneManager`, `ShipController`, `ShipRenderer`, the renderers, `OceanCamera`, `OceanCollision`, `PortMarker*`, `WindCurrent*`, etc.
 
 ## Grid & Byte Semantics
 
@@ -17,12 +22,13 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 
 ## Data Loading Pipeline (`OceanSceneManager.LoadAndInit`)
 
-1. Async-load raw tilemap bytes + wind/current bytes + tileset + ship sprite
-2. `OceanReachability.MarkInlandWaterAsLand(bytes)` — single-tile sea connectivity flood fill (4-direction, X-axis wrap-aware). Water cells outside the single largest connected ocean component become land, removing inland lakes/ponds the ship can never sail to. One-time ~300 ms at scene load.
-3. `new WorldTilemapData(cleanedBytes)`
-4. `OceanCollision(tilemap)` for ship physics
-5. `cmsProvider.GetAllPortRows()` — snapshot the CMS port table into a `List<CmsPortRow>`; empty result logs a warning
-6. Ship, camera, renderer, port markers wired; `portMarkerManager.PortClicked` + `shipController.PathCompleted` subscriptions registered; `SeedFleet` then drives the first `ApplyFleetMovement` to position the ship from the FleetStore snapshot
+The tilemap load + cleaning is owned by `IWorldTilemapProvider` (`FS1.Core.Ocean`, an un-gated DI singleton), so the same cleaned `WorldTilemapData` is shared by the Ocean scene and the offline Fleet backend. `OceanSceneManager` injects the provider and `await GetAsync()` rather than loading or cleaning the tilemap itself.
+
+1. Async-load wind/current bytes + tileset + ship sprite (scene-only assets)
+2. `await worldTilemapProvider.GetAsync()` — the provider lazily loads the raw `worldTilemap` bytes via `IAssetLoader`, runs `OceanReachability.MarkInlandWaterAsLand` (single-tile sea connectivity flood fill, 4-direction, X-axis wrap-aware — water cells outside the single largest connected ocean component become land, removing inland lakes/ponds the ship can never sail to; one-time ~300 ms), builds the cleaned `WorldTilemapData`, and caches it. Subsequent callers (including `LocalFleetBackend`) get the cached instance.
+3. `new OceanCollision(tilemapData)` for ship physics (still built by `OceanSceneManager`)
+4. `cmsProvider.GetAllPortRows()` — snapshot the CMS port table into a `List<CmsPortRow>`; empty result logs a warning
+5. Ship, camera, renderer, port markers wired; `portMarkerManager.PortClicked` + `shipController.PathCompleted` subscriptions registered; `SeedFleet` then drives the first `ApplyFleetMovement` to position the ship from the FleetStore snapshot
 
 ## Rendering (`ShaderRenderer` + `Shaders/OceanTilemap.shader`)
 
@@ -56,7 +62,7 @@ World map naval scene, originally ported from `reference/github_uncharted-waters
 - `PathCompleted` event — fires **exactly once** when the final waypoint is consumed. Backed by a private `hadWaypoints` flag. `SetPath(null or empty)` resets the flag without firing (cancellation, not completion).
 - `ShipRenderer`: single top-down `worldShips.png` (128×128), rotated by `-VisualHeadingDeg` (Unity Z is CCW), with subtle sine-wave bob
 
-## Pathfinding (`OceanPathfinder`)
+## Pathfinding (`OceanPathfinder`, `FS1.Core.Ocean`)
 
 - `FindPath(start, goal, tilemap, maxExpansions = 200000, snapRadius = 20)`
 - A* with a binary min-heap, Euclidean heuristic, lenient corner-cut for diagonals (reject only when both adjacent cardinal neighbours are land — sea ≥ one side allows the diagonal cleanly for a 1-tile ship)
@@ -132,9 +138,9 @@ Default `snapRadius = 20` works for every port in the current table because `Oce
 
 ## Asset Paths
 
-OceanSceneManager loads runtime data via `IAssetLoader` (Addressables group `OceanMap`); short alias = filename without extension.
+Ocean runtime data loads via `IAssetLoader` (Addressables group `OceanMap`); short alias = filename without extension. The `worldTilemap` bytes are loaded by `WorldTilemapProvider` (`FS1.Core.Ocean`); the rest are loaded by `OceanSceneManager`.
 
-- `Content/Ocean/Data/worldTilemap.bytes` (addr `worldTilemap`) — raw 2160×1080 tile bytes
+- `Content/Ocean/Data/worldTilemap.bytes` (addr `worldTilemap`) — raw 2160×1080 tile bytes (loaded + cleaned by `WorldTilemapProvider`)
 - `Content/Ocean/Data/windsCurrent.bytes` (addr `windsCurrent`) — wind/current field (consumed by `WindCurrentSystem` when `config.OceanSpeedMode == WindCurrent`)
 - `Content/Ocean/Art/worldTileset.png` (addr `worldTileset`) — 2-column tileset (ocean + land); supports optional TOD rows
 - `Content/Ocean/Art/worldShips.png` (addr `worldShips`) — 128×128 single top-down ship sprite, bow up

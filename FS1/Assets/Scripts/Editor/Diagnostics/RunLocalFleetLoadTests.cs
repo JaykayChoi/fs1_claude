@@ -6,6 +6,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Local;
+using FS1.Core.Ocean;
 using FS1.Network;
 using FS1.Backend;
 using FS1.Network.Core;
@@ -209,7 +210,12 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
-                var fleetBackend = new LocalFleetBackend(eventBus, new LocalFleetDatabase(backend));
+                // The load path never resolves the tilemap (it only maps rows -> FleetStatus),
+                // but LocalFleetBackend's ctor now requires the provider + clock for its
+                // mutation role; pass test fakes so construction compiles and the load runs.
+                var fleetBackend = new LocalFleetBackend(
+                    backend, new LocalFleetDatabase(backend), eventBus,
+                    FleetTestTilemapSupport.AllOceanProvider(), new GameClock());
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -363,7 +369,9 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
-                var fleetBackend = new LocalFleetBackend(eventBus, new LocalFleetDatabase(backend));
+                var fleetBackend = new LocalFleetBackend(
+                    backend, new LocalFleetDatabase(backend), eventBus,
+                    FleetTestTilemapSupport.AllOceanProvider(), new GameClock());
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -456,7 +464,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalCrewDatabase(backend));
         }
 

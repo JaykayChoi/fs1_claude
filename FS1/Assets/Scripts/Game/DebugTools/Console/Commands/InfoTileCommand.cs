@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using FS1.Cms;
+using FS1.Core.Ocean;
 using FS1.Game.Ocean;
 using FS1.Game.Player;
 using FS1.Game.World;

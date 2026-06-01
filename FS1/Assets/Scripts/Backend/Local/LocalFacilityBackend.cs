@@ -122,20 +122,109 @@ namespace FS1.Backend.Local
             eventBus.Publish<FacilityStatus>(status);
         }
 
-        // Out of scope this milestone — typed failure, no lobbyd route, no throw. A Steam
-        // caller that hits Keep gets a clean InvalidState reject (the same path a failed
-        // server validation would take) instead of a crash; it lands offline in a later
-        // milestone.
-        public UniTask<NetworkResponse<FacilityKeep>> KeepAsync(
+        // The offline Facility-Keep authority — a faithful mirror of go's facility.go
+        // handleKeep (the inverse of Move/placement: pull a Placed facility back into the
+        // Inventory). Like Move, ALL read/validate/decide runs BEFORE the first await,
+        // against the in-memory Secure* model (NEVER the Store, NEVER a per-request DB read);
+        // the DB tx is the first await; the model mutation + BackupVerified + Publish run
+        // AFTER the tx commits, on the main thread (UniTask resumes the continuation on the
+        // captured SyncContext — the established Move/LocalItemBackend pattern). On a tx throw
+        // the model is still untouched (we mutate only after commit), so the reject leaves
+        // model==DB consistent.
+        //
+        // Reject codes mirror go: not-found -> InvalidParam (go conflates the missing-facility
+        // case to InvalidParam, as handleMove does); bad-state (not Placed, or already
+        // produced, or the CMS row says not-keepable) -> InvalidState; stale/never-loaded
+        // model -> InvalidState (the offline freshness guard, no go analogue — go's genv is
+        // always the live session); a tx throw -> InvalidState (the established offline
+        // tx-throw reject — see Move). go gates Keep on State==Placed && ProducedCount==0 &&
+        // cmsRow.IsKeepable; a facility_no absent from CMS yields a null row, which (like go's
+        // `!ok`) rejects InvalidState — same branch as IsKeepable==false.
+        public async UniTask<NetworkResponse<FacilityKeep>> KeepAsync(
             FacilityId facilityId,
             Action<FacilityKeep> onSuccess = null,
             Action<Proto> onError = null)
         {
-            return UniTask.FromResult(new NetworkResponse<FacilityKeep>
+            // Serialize the whole mutation on this instance (see mutationLock): hold the lock
+            // across validate -> tx -> mutate -> publish so a concurrent Move/Buy/Keep can't
+            // validate against the same model while this call is mid-flight. Every return path
+            // below stays inside the try so the finally always releases.
+            await mutationLock.WaitAsync();
+            try
             {
-                IsSuccess = false,
-                ErrorData = new Error { Info = new Proto { Code = EErrorCode.InvalidState } },
-            });
+                // (1) Freshness guard (LOCALBACKEND.md G1): the in-memory model must have been
+                // loaded for the CURRENTLY active save. null = never loaded; a mismatch = a
+                // stale model loaded for a different save. Either way reject InvalidState.
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectKeep(EErrorCode.InvalidState, onError);
+                }
+
+                // (2) Exists — not-found rejects InvalidParam (mirror handleMove's not-found).
+                if (!model.TryGetEntry((ulong)facilityId, out FacilityModelEntry entry))
+                {
+                    return RejectKeep(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) State gate — go handleKeep keeps ONLY a Placed facility; anything else
+                // (Inventory, Producing, …) -> InvalidState.
+                var state = (EFacilityState)(int)entry.State;
+                if (state != EFacilityState.Placed)
+                {
+                    return RejectKeep(EErrorCode.InvalidState, onError);
+                }
+
+                // (4) Produced-count gate — go handleKeep rejects keeping a facility that still
+                // holds produced output (ProducedCount != 0) -> InvalidState. The player must
+                // collect the production first.
+                if ((int)entry.ProducedCount != 0)
+                {
+                    return RejectKeep(EErrorCode.InvalidState, onError);
+                }
+
+                // (5) Keepable gate — go handleKeep requires cmsRow.IsKeepable. A facility_no
+                // absent from CMS yields a null row, which (like go's `!ok`) rejects
+                // InvalidState — same branch as IsKeepable==false.
+                CmsFacilityRow row = cms.GetFacility((FacilityNo)entry.FacilityNo);
+                if (row == null || !row.IsKeepable)
+                {
+                    return RejectKeep(EErrorCode.InvalidState, onError);
+                }
+
+                // (6) Persist (the FIRST await) — delegate to the DB layer, which owns the tx
+                // and the UPDATE SQL. The new state is Inventory (plain enum int). On any DB
+                // throw, reject InvalidState — the model is still untouched (mutation happens
+                // only after the await returns = after commit), so model == DB holds.
+                try
+                {
+                    await db.KeepFacilityAsync(
+                        backend.ActiveSaveId.Value.ToString(), entry.FacilityId,
+                        (int)EFacilityState.Inventory);
+                }
+                catch
+                {
+                    return RejectKeep(EErrorCode.InvalidState, onError);
+                }
+
+                // (7) After commit (main thread via the resumed SyncContext): mutate the model,
+                // refresh the write-driven backup (once per committed tx — LOCALBACKEND.md §6
+                // step 5), build the PLAIN DTO, publish the L2C FacilityKeep so FacilityStore
+                // ingests it exactly like a server response, then fire onSuccess. Explicit
+                // <FacilityKeep> on Publish avoids the T=object boxing path.
+                model.ApplyKeep(entry);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility dto = model.ToDto(entry);
+                var keep = new FacilityKeep { Facility = dto };
+                eventBus.Publish<FacilityKeep>(keep);
+                onSuccess?.Invoke(keep);
+
+                return new NetworkResponse<FacilityKeep> { IsSuccess = true, Data = keep };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
         }
 
         // The offline Facility-Buy authority — a faithful mirror of go's facility.go handleBuy.
@@ -497,6 +586,21 @@ namespace FS1.Backend.Local
             var proto = new Proto { Code = code };
             onError?.Invoke(proto);
             return new NetworkResponse<FacilityBuy>
+            {
+                IsSuccess = false,
+                ErrorData = new Error { Info = proto },
+            };
+        }
+
+        // The FacilityKeep-typed parallel of Reject (NetworkResponse is generic on the L2C
+        // payload, so Keep needs its own). Same contract: one shared Proto carries the reject
+        // code to both the onError callback and the response's ErrorData.Info, so a caller
+        // inspecting either sees the same code.
+        private static NetworkResponse<FacilityKeep> RejectKeep(EErrorCode code, Action<Proto> onError)
+        {
+            var proto = new Proto { Code = code };
+            onError?.Invoke(proto);
+            return new NetworkResponse<FacilityKeep>
             {
                 IsSuccess = false,
                 ErrorData = new Error { Info = proto },

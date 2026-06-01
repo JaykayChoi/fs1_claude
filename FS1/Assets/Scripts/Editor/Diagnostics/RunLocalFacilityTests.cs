@@ -181,6 +181,21 @@ namespace FS1.Editor.Diagnostics
             await Run("Buy 멀티자재: CMS 에 2자재 이상 시설 존재 시 모두 차감 검증(없으면 스킵)",
                 TestBuyMultiMaterialOrSkip, v => passed += v, e => failed += e);
 
+            await Run("Keep: Placed/생산0/Keepable 시설 → 성공 + 이벤트(State=Inventory,0,0) + DB(crew/producing 0)",
+                TestKeepSuccess, v => passed += v, e => failed += e);
+
+            await Run("Keep reject: Placed 아님(Inventory) → !IsSuccess, InvalidState, DB 불변",
+                TestKeepRejectNotPlaced, v => passed += v, e => failed += e);
+
+            await Run("Keep reject: ProducedCount>0 → !IsSuccess, InvalidState, DB 불변",
+                TestKeepRejectHasProduced, v => passed += v, e => failed += e);
+
+            await Run("Keep reject: 보관불가(IsKeepable/CMS無) → !IsSuccess, InvalidState, DB 불변",
+                TestKeepRejectNotKeepable, v => passed += v, e => failed += e);
+
+            await Run("Keep reject: 없는 facility → !IsSuccess, InvalidParam",
+                TestKeepRejectNotFound, v => passed += v, e => failed += e);
+
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalFacility 테스트 완료: {passed} passed, {failed} failed ===";
@@ -1390,7 +1405,7 @@ namespace FS1.Editor.Diagnostics
             var itemModel = new LocalItemModel();
             var loaderBus = new NetworkEventBus();
             var itemBackend = new LocalItemBackend(
-                loaderBus, new LocalItemDatabase(backend), itemModel);
+                backend, loaderBus, new LocalItemDatabase(backend), itemModel);
             await itemBackend.LoadAndPublishAsync();
             return itemModel;
         }
@@ -1662,6 +1677,333 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
         }
 
+        // --- Keep test bodies (Phase 4, the go facility.go handleKeep mirror) ---
+
+        // Keep success: find a CMS facility No that is IsKeepable (data-driven — no hard-coded
+        // No), seed it Placed WITH crew/producing set (proving Keep zeroes them) and
+        // produced_count=0 (the gate requires it), load the model, subscribe to FacilityKeep,
+        // KeepAsync(id). Asserts: IsSuccess, the event fired with State=Inventory at (0,0) and
+        // crew/producing zeroed, AND the raw DB row updated (state=Inventory, pos 0/0,
+        // assigned_crew_no=0, producing_item_no=0). The inverse of TestMovePlacement.
+        private static async UniTask TestKeepSuccess()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+
+            int keepableNo = FindKeepableFacilityNo();
+            if (keepableNo == 0)
+            {
+                Debug.Log(
+                    "[RunLocalFacilityTests] no IsKeepable facility in CMS — Keep success branch " +
+                    "not data-reachable");
+                return;
+            }
+
+            const long facilityId = 501L;
+            // Seed Placed at (5,6) WITH a crew + producing item set so the Keep is proven to
+            // zero them; produced_count=0 so the produced-count gate passes.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, saveIdStr, facilityId, keepableNo, state: 1,
+                    posX: 5, posY: 6, producedCount: 0, assignedCrewNo: 7, producingItemNo: 9);
+            }
+
+            var eventBus = new NetworkEventBus();
+            LocalFacilityBackend facilityBackend = NewFacilityBackend(backend, eventBus);
+            await facilityBackend.LoadAndPublishAsync();
+
+            FacilityKeep published = null;
+            Action<FacilityKeep> handler = k => published = k;
+            eventBus.Subscribe(handler);
+            NetworkResponse<FacilityKeep> resp;
+            try
+            {
+                resp = await facilityBackend.KeepAsync((FacilityId)(ulong)facilityId);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(handler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"Keep IsSuccess=false (want true), Code={CodeOfKeep(resp)}");
+            }
+            if (published == null || published.Facility == null)
+            {
+                throw new Exception("FacilityKeep event not published");
+            }
+            // State→Inventory(0), pos zeroed.
+            AssertFacility(published.Facility, expectState: 0, expectPosX: 0, expectPosY: 0, "event");
+            if ((int)published.Facility.AssignedCrewNo != 0)
+            {
+                throw new Exception(
+                    $"Keep event AssignedCrewNo={(int)published.Facility.AssignedCrewNo}, want 0");
+            }
+            if ((int)published.Facility.ProducingItemNo != 0)
+            {
+                throw new Exception(
+                    $"Keep event ProducingItemNo={(int)published.Facility.ProducingItemNo}, want 0");
+            }
+
+            // Raw DB: state=Inventory, pos 0/0, crew/producing zeroed. Drain first — Keep ran a
+            // tx write AND awaited BackupVerifiedAsync (heavier pool activity).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                List<FacilityKeepRow> rows = raw.Query<FacilityKeepRow>(
+                    "SELECT state, pos_x, pos_y, assigned_crew_no, producing_item_no " +
+                    "FROM facilities WHERE save_id = ? AND facility_id = ?",
+                    saveIdStr, facilityId);
+                if (rows.Count != 1)
+                {
+                    throw new Exception($"kept facility row count={rows.Count}, want 1");
+                }
+                FacilityKeepRow r = rows[0];
+                if (r.State != (int)EFacilityState.Inventory)
+                {
+                    throw new Exception(
+                        $"kept facility state={r.State}, want Inventory " +
+                        $"({(int)EFacilityState.Inventory})");
+                }
+                if (r.PosX != 0 || r.PosY != 0)
+                {
+                    throw new Exception($"kept facility pos=({r.PosX},{r.PosY}), want (0,0)");
+                }
+                if (r.AssignedCrewNo != 0)
+                {
+                    throw new Exception(
+                        $"kept facility assigned_crew_no={r.AssignedCrewNo}, want 0");
+                }
+                if (r.ProducingItemNo != 0)
+                {
+                    throw new Exception(
+                        $"kept facility producing_item_no={r.ProducingItemNo}, want 0");
+                }
+            }
+        }
+
+        // Keep reject (not Placed): seed an Inventory facility (state=0) with a keepable No,
+        // load, KeepAsync(id). The state gate (only Placed may Keep) rejects InvalidState; the
+        // DB row stays Inventory (no write).
+        private static async UniTask TestKeepRejectNotPlaced()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+
+            int keepableNo = FindKeepableFacilityNo();
+            if (keepableNo == 0)
+            {
+                Debug.Log(
+                    "[RunLocalFacilityTests] no IsKeepable facility in CMS — not-Placed Keep not " +
+                    "reachable");
+                return;
+            }
+
+            const long facilityId = 502L;
+            (_, LocalFacilityBackend facilityBackend) =
+                await SeedAndLoad(backend, saveIdStr, facilityId, keepableNo,
+                    state: 0, posX: 0, posY: 0);
+
+            NetworkResponse<FacilityKeep> resp =
+                await facilityBackend.KeepAsync((FacilityId)(ulong)facilityId);
+
+            if (resp.IsSuccess)
+            {
+                throw new Exception("Keep IsSuccess=true for a non-Placed facility (want false)");
+            }
+            EErrorCode code = CodeOfKeep(resp);
+            if (code != EErrorCode.InvalidState)
+            {
+                throw new Exception($"not-Placed Keep Code={code}, want InvalidState");
+            }
+            // The reject must NOT have written: still Inventory at its seeded coords.
+            AssertRawFacility(saveIdStr, facilityId, expectState: 0, expectPosX: 0, expectPosY: 0);
+        }
+
+        // Keep reject (ProducedCount>0): seed a Placed, keepable facility WITH produced_count>0,
+        // load, KeepAsync(id). The produced-count gate rejects InvalidState (collect first); the
+        // DB row stays Placed (no write).
+        private static async UniTask TestKeepRejectHasProduced()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+
+            int keepableNo = FindKeepableFacilityNo();
+            if (keepableNo == 0)
+            {
+                Debug.Log(
+                    "[RunLocalFacilityTests] no IsKeepable facility in CMS — produced>0 Keep not " +
+                    "reachable");
+                return;
+            }
+
+            const long facilityId = 503L;
+            const int seedPosX = 3;
+            const int seedPosY = 4;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, saveIdStr, facilityId, keepableNo, state: 1,
+                    posX: seedPosX, posY: seedPosY, producedCount: 5,
+                    assignedCrewNo: 0, producingItemNo: 0);
+            }
+
+            var eventBus = new NetworkEventBus();
+            LocalFacilityBackend facilityBackend = NewFacilityBackend(backend, eventBus);
+            await facilityBackend.LoadAndPublishAsync();
+
+            NetworkResponse<FacilityKeep> resp =
+                await facilityBackend.KeepAsync((FacilityId)(ulong)facilityId);
+
+            if (resp.IsSuccess)
+            {
+                throw new Exception("Keep IsSuccess=true with ProducedCount>0 (want false)");
+            }
+            EErrorCode code = CodeOfKeep(resp);
+            if (code != EErrorCode.InvalidState)
+            {
+                throw new Exception($"produced>0 Keep Code={code}, want InvalidState");
+            }
+            // The reject must NOT have written: still Placed at its seeded coords.
+            AssertRawFacility(saveIdStr, facilityId, expectState: 1,
+                expectPosX: seedPosX, expectPosY: seedPosY);
+        }
+
+        // Keep reject (not keepable): seed a Placed facility whose No is ABSENT from CMS (the
+        // same NoAbsentFromCms the Move not-movable case uses), load, KeepAsync(id).
+        // cms.GetFacility returns null -> InvalidState (same branch as IsKeepable=false). The DB
+        // row stays Placed (no write). (CMS data has no IsKeepable=0 facility to seed directly,
+        // so the CMS-absent No exercises the same `row == null || !row.IsKeepable` branch — the
+        // same technique the Move not-movable case uses for the all-IsMovable=1 data.)
+        private static async UniTask TestKeepRejectNotKeepable()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+
+            const long facilityId = 504L;
+            const int seedPosX = 2;
+            const int seedPosY = 2;
+            (_, LocalFacilityBackend facilityBackend) =
+                await SeedAndLoad(backend, saveIdStr, facilityId, NoAbsentFromCms,
+                    state: 1, posX: seedPosX, posY: seedPosY);
+
+            NetworkResponse<FacilityKeep> resp =
+                await facilityBackend.KeepAsync((FacilityId)(ulong)facilityId);
+
+            if (resp.IsSuccess)
+            {
+                throw new Exception("Keep IsSuccess=true for a not-keepable facility (want false)");
+            }
+            EErrorCode code = CodeOfKeep(resp);
+            if (code != EErrorCode.InvalidState)
+            {
+                throw new Exception($"not-keepable Keep Code={code}, want InvalidState");
+            }
+            // The reject must NOT have written: the DB row stays at its seeded coords/state.
+            AssertRawFacility(saveIdStr, facilityId, expectState: 1,
+                expectPosX: seedPosX, expectPosY: seedPosY);
+        }
+
+        // Keep reject (not-found): load an (otherwise valid) model, then KeepAsync(99999) for a
+        // facility id absent from the model. Asserts !IsSuccess and InvalidParam (mirror Move's
+        // not-found).
+        private static async UniTask TestKeepRejectNotFound()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+
+            // Seed one unrelated facility so the model is non-empty and loaded-for-this-save;
+            // the Keep targets a DIFFERENT, absent id.
+            (_, LocalFacilityBackend facilityBackend) =
+                await SeedAndLoad(backend, saveIdStr, 505L, MovableNo,
+                    state: 1, posX: 1, posY: 1);
+
+            NetworkResponse<FacilityKeep> resp =
+                await facilityBackend.KeepAsync((FacilityId)(ulong)99999L);
+
+            if (resp.IsSuccess)
+            {
+                throw new Exception("Keep IsSuccess=true for a non-existent facility (want false)");
+            }
+            EErrorCode code = CodeOfKeep(resp);
+            if (code != EErrorCode.InvalidParam)
+            {
+                throw new Exception($"not-found Keep Code={code}, want InvalidParam");
+            }
+        }
+
+        // --- Keep helpers ---
+
+        // Scans live CMS for the first facility No whose CMS row is IsKeepable, so the Keep
+        // success / state / produced gates can be exercised against real data (not a hard-coded
+        // No). Returns 0 when no keepable facility exists (the Keep success/state/produced cases
+        // then skip with a note — the not-keepable + not-found cases do not need a keepable No).
+        private static int FindKeepableFacilityNo()
+        {
+            foreach (CmsFacilityRow facRow in CmsManager.GetAllFacilityRows())
+            {
+                if (facRow.IsKeepable)
+                {
+                    return facRow.No;
+                }
+            }
+            return 0;
+        }
+
+        // Raw-seeds a facility row with explicit produced_count / assigned_crew_no /
+        // producing_item_no — the Keep tests need to control these (Keep is gated on
+        // produced_count==0 and proves it zeroes crew/producing). The plain SeedFacility leaves
+        // all three 0, so this is the richer variant for the Keep cases. `null` binds SQL NULL
+        // for producing_start_us; '{}' is the opt JSON blob.
+        private static void SeedFacilityFull(
+            SQLite.SQLiteConnection raw, string saveIdStr, long facilityId, int facilityNo,
+            int state, int posX, int posY, int producedCount, int assignedCrewNo,
+            int producingItemNo)
+        {
+            raw.Execute(
+                "INSERT INTO facilities (save_id, facility_id, facility_no, state, pos_x, " +
+                "pos_y, producing_item_no, produced_count, producing_start_us, " +
+                "assigned_crew_no, opt) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                saveIdStr, facilityId, facilityNo, state, posX, posY,
+                producingItemNo, producedCount, null, assignedCrewNo, "{}");
+        }
+
+        // The reject code carried by a failed Keep response (ErrorData.Info.Code). Mirrors
+        // CodeOf / CodeOfBuy for the FacilityKeep payload; returns NoError when the response has
+        // no ErrorData/Info so an assertion fails clearly rather than NREs.
+        private static EErrorCode CodeOfKeep(NetworkResponse<FacilityKeep> resp)
+        {
+            if (resp.ErrorData == null || resp.ErrorData.Info == null)
+            {
+                return EErrorCode.NoError;
+            }
+            return resp.ErrorData.Info.Code;
+        }
+
+        // Row POCO for the Keep raw row read — the Keep success assertion also reads
+        // assigned_crew_no / producing_item_no (it zeroes them), so it needs a wider shape than
+        // FacilitySeedRow. sqlite-net maps the columns onto these settable properties.
+        private sealed class FacilityKeepRow
+        {
+            [SQLite.Column("state")]
+            public int State { get; set; }
+
+            [SQLite.Column("pos_x")]
+            public int PosX { get; set; }
+
+            [SQLite.Column("pos_y")]
+            public int PosY { get; set; }
+
+            [SQLite.Column("assigned_crew_no")]
+            public int AssignedCrewNo { get; set; }
+
+            [SQLite.Column("producing_item_no")]
+            public int ProducingItemNo { get; set; }
+        }
+
         // Constructs a real LocalSaveDatabase (the Save domain's DB half) over the test
         // LocalBackend, wired with the 5 domain DBs its New-Game seed composite needs — the
         // same nested graph VContainer builds in production. Routed through one helper so the
@@ -1673,7 +2015,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 new LocalCrewDatabase(backend));
         }
 

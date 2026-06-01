@@ -24,8 +24,11 @@ paths:
 - **Schema versioning is per-DB, not per row.** The applied-migration ids in the
   `migrations` table are the single version source (see `## migrations`); domain tables
   carry no version column.
-- **Timestamps**: `created_at` / `last_played_at` / `updated_at` are unix seconds (INTEGER);
-  `*_us` columns are unix **microseconds** (INTEGER).
+- **Timestamps**: `created_at` / `last_played_at` / `updated_at` and all `*_us` columns
+  (`mails.created_us` / `read_us` / `expire_us`, `facilities.producing_start_us`,
+  `fleets.move_start_us`) are unix **seconds** (INTEGER). The `_us` suffix is the wire
+  convention (`u` = unix), matching the go server (which stamps `Time.Unix()` /
+  `timeop.UnixSecNow()`) and the proto `_us` fields ("unix epoch seconds").
 - **Instance ids** (`item_id`, `mail_id`, `facility_id`) are minted `SELECT MAX(id)+1` per
   save (no server snowflake — deterministic single-player). `crew_no` / `fleet_idx` are
   natural CMS keys.
@@ -114,7 +117,7 @@ CREATE INDEX IF NOT EXISTS idx_crews_save_id ON crews(save_id);
 Offline fleet table, mirror of the server `(user_id, fleet_idx)` keyed on `(save_id,
 fleet_idx)`. The 4 position columns (`pos_x` / `pos_y` / `target_pos_x` / `target_pos_y`)
 are the cheat-relevant numerics the in-memory model wraps in `SecureInt`; `fleet_idx` is the
-plain fleet identity. `move_start_us` is a microsecond timestamp and is NULLABLE — offline
+plain fleet identity. `move_start_us` is a unix-seconds timestamp and is NULLABLE — offline
 fleets are stationary at-rest snapshots (the client recomputes motion from
 pos/target/move_start), so a new save seeds it NULL.
 
@@ -139,7 +142,7 @@ Offline mail table, mirror of the server mail-per-`(user, mail_id)` keyed on `(s
 mail_id)`. `state` is the cheat-relevant numeric the in-memory model wraps in `SecureInt`
 (it gates reward claiming); attachment amounts inside the JSON are wrapped in `SecureLong`.
 `mail_id` / `cms_id` are plain identity; `created_us` / `read_us` / `expire_us` are plain
-microsecond timestamps. `attachment` is a JSON TEXT array of item rewards
+unix-seconds timestamps. `attachment` is a JSON TEXT array of item rewards
 (`[{No, Amount}, ...]`). `title` / `body` / `attachment` are NULLABLE (a mail may carry
 none). `SenderName` / `SenderProfile` are NOT stored — they are resolved from CMS
 (`cms.GetMail`) at DTO-build time.
@@ -171,7 +174,7 @@ facility_id)`. The cheat-relevant numerics the in-memory model wraps in `SecureI
 `state` / `pos_x` / `pos_y` / `produced_count` (placement, production state, produced
 amount). `facility_id` is the plain instance identity, `facility_no` the CMS facility type,
 `producing_item_no` the item being produced, `assigned_crew_no` the assigned crew — all
-plain. `producing_start_us` is a microsecond timestamp and is NULLABLE (a non-producing
+plain. `producing_start_us` is a unix-seconds timestamp and is NULLABLE (a non-producing
 facility has no recorded start). `opt` is a JSON options blob held for persistence
 faithfulness (the Facility DTO has no Opt field, so `ToStatusDtos` never emits it).
 Inventory-state facilities also load (so a later placement Move finds them in the cache).

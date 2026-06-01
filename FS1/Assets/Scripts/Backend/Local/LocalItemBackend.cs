@@ -19,6 +19,7 @@ namespace FS1.Backend.Local
     // status-loader class.
     public sealed class LocalItemBackend : ILocalStatusLoader
     {
+        private readonly LocalBackend backend;
         private readonly NetworkEventBus eventBus;
         private readonly ILocalItemDatabase db;
 
@@ -33,8 +34,10 @@ namespace FS1.Backend.Local
         // must spend the very amounts this loader populated, never a second copy.
         private readonly LocalItemModel model;
 
-        public LocalItemBackend(NetworkEventBus eventBus, ILocalItemDatabase db, LocalItemModel model)
+        public LocalItemBackend(
+            LocalBackend backend, NetworkEventBus eventBus, ILocalItemDatabase db, LocalItemModel model)
         {
+            this.backend = backend;
             this.eventBus = eventBus;
             this.db = db;
             this.model = model;
@@ -51,7 +54,11 @@ namespace FS1.Backend.Local
             // guards null on both lists. The published ItemStatus is identical to a server
             // response (no Secure*), so ItemStore is unchanged across modes.
             List<ItemRow> rows = await db.GetActiveSaveItemRowsAsync();
-            model.LoadFrom(rows);
+            // Stamp the active save id so a cross-domain item mutation (the Cheat backend's
+            // freshness guard, Facility.Buy, Mail.Receive) can assert the shared items model
+            // was loaded for the active save. LoadAndPublishAsync only runs with an active
+            // save context, so GetValueOrDefault() yields the real id (mirrors the Mail loader).
+            model.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
 
             var status = new ItemStatus
             {

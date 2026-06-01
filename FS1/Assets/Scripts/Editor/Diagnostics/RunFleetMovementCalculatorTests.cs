@@ -1,5 +1,6 @@
 using System;
 using FS1.Cms;
+using FS1.Core.Ocean;
 using FS1.Game.Ocean;
 using FS1.Network;
 using UnityEditor;

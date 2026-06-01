@@ -41,6 +41,27 @@ namespace FS1.Backend.Local
         // materials without persisting the facility, or vice versa).
         void DeductStack(SQLiteConnection conn, string saveId, int itemNo, long amount);
 
+        // The cross-domain item-GRANT primitive: add the given attachment rewards to a save's
+        // items rows inside the CALLER's tx, and return each affected row's POST-STATE so the
+        // caller can mirror it into the in-memory model + publish an ItemStatusEvent. This is
+        // the receive-side counterpart of DeductStack (used by LocalMailDatabase's receive tx,
+        // which owns `conn`); it does NOT open its own tx, so it MUST be called inside an
+        // existing RunInTransactionAsync (so the mail-state flip + every item grant commit
+        // atomically). Routing mirrors the New-Game seed + the go server's IncItemGroupToDiff:
+        //   - stack (non-unique) item_no: stack-MERGE — UPDATE the existing row's amount when
+        //     one exists, else INSERT a new row (minted item_id, lv 0, opt '{}'). ONE row per
+        //     stack item_no (the items-table invariant), so the post-state is one entry per no.
+        //   - unique item_no (ItemTypeEx.IsUniqueType): one row per unit — INSERT `amount`
+        //     rows, each a freshly-minted item_id, amount 1, lv 0, opt '{}' (the server's
+        //     unique-opt machinery is intentionally not ported). The post-state is `amount`
+        //     separate entries.
+        // `grants` is the per-item_no requested totals (already folded across all attachments
+        // being granted in this call). cms classifies each item_no's EItemType. A nonexistent
+        // CMS item_no is skipped (no row to type — same as the seed's null-row skip).
+        List<ItemRow> GrantAttachments(
+            SQLiteConnection conn, string saveId,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+
         // The New-Game starter-item seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultItems (auth/defaults.go) WITHOUT porting the FItemDiff/IItemAction
         // machinery (outcome-only; seed input is trusted CMS data, no cheat surface). It is
@@ -52,6 +73,22 @@ namespace FS1.Backend.Local
         // lives here. Routing (ItemTypeEx): skip facility-type and crew-type (their own
         // domains); everything else — including vault-type Money/Exp (e.g. Gold) — is seeded.
         void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultItemRow> rows);
+
+        // TX-owning grant of folded item rewards (the cheat/newUniqueItem create path). Wraps
+        // GrantAttachments in its OWN RunInTransactionAsync so the cheat backend — which owns no
+        // conn — can grant items without threading a caller tx (unlike the mail-receive grant,
+        // which must share the mail tx). Returns each affected row's POST-STATE. tx-owning.
+        UniTask<List<ItemRow>> GrantItemsAsync(
+            string saveId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+
+        // TX-owning grant (amount > 0) or consume (amount < 0) of a SINGLE stack item row (the
+        // cheat/item path), returning the row's POST-STATE so the caller mirrors it into the
+        // shared items model + publishes an ItemStatusEvent. Grant routes through the stack-merge
+        // primitive (GrantAttachments); consume deducts via DeductStack and re-reads the row. The
+        // caller has validated sufficiency for the consume case. A nonexistent CMS item_no yields
+        // a null post-state (no row). tx-owning.
+        UniTask<ItemRow> CheatStackAsync(
+            string saveId, int itemNo, long amount, ICmsProvider cms);
     }
 
     public sealed class LocalItemDatabase : ILocalItemDatabase
@@ -103,6 +140,167 @@ namespace FS1.Backend.Local
             conn.Execute(
                 "UPDATE items SET amount = amount - ? WHERE save_id = ? AND item_no = ?",
                 amount, saveId, itemNo);
+        }
+
+        // Grants attachment rewards into the items rows inside the CALLER's tx (the receive tx
+        // owned by LocalMailDatabase), returning each affected row's post-state. Synchronous
+        // conn.* only (never await inside a RunInTransactionAsync lambda). See the interface
+        // doc for the stack-merge / unique-row routing. The minted item_id continues the
+        // per-save MAX(item_id)+1 sequence (the same minter the seed/buy use), advanced once
+        // per inserted row so unique grants get distinct ids.
+        public List<ItemRow> GrantAttachments(
+            SQLiteConnection conn, string saveId,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+        {
+            var result = new List<ItemRow>();
+            if (grants.Count == 0)
+            {
+                return result;
+            }
+
+            long nextItemId = conn.ExecuteScalar<long>(
+                "SELECT IFNULL(MAX(item_id), 0) + 1 FROM items WHERE save_id = ?", saveId);
+
+            foreach (KeyValuePair<int, long> g in grants)
+            {
+                int itemNo = g.Key;
+                long amount = g.Value;
+                if (amount <= 0)
+                {
+                    continue;
+                }
+
+                CmsItemRow ir = cms.GetItem(itemNo);
+                if (ir == null)
+                {
+                    // No CMS row to classify — skip (mirrors the seed's null-row skip). A
+                    // reward referencing an unknown item_no grants nothing rather than
+                    // inserting an untyped row.
+                    continue;
+                }
+
+                if (ItemTypeEx.IsUniqueType(ir.ItemType))
+                {
+                    // Unique: one row per unit, each its own item_id (amount 1).
+                    for (long i = 0; i < amount; i++)
+                    {
+                        long mintedId = nextItemId++;
+                        conn.Execute(
+                            "INSERT INTO items (save_id, item_id, item_no, amount, lv, opt) " +
+                            "VALUES (?, ?, ?, ?, ?, '{}')",
+                            saveId, mintedId, itemNo, 1L, 0);
+                        result.Add(new ItemRow
+                        {
+                            SaveId = saveId,
+                            ItemId = mintedId,
+                            ItemNo = itemNo,
+                            Amount = 1L,
+                            Lv = 0,
+                            Opt = "{}",
+                        });
+                    }
+                    continue;
+                }
+
+                // Stack: merge into the existing row when present, else insert a new one. ONE
+                // row per stack item_no, so the lookup hits at most a single row.
+                List<ItemRow> existing = conn.Query<ItemRow>(
+                    "SELECT save_id, item_id, item_no, amount, lv, opt " +
+                    "FROM items WHERE save_id = ? AND item_no = ?",
+                    saveId, itemNo);
+
+                if (existing.Count > 0)
+                {
+                    ItemRow row = existing[0];
+                    long newAmount = row.Amount + amount;
+                    conn.Execute(
+                        "UPDATE items SET amount = ? WHERE save_id = ? AND item_id = ?",
+                        newAmount, saveId, row.ItemId);
+                    result.Add(new ItemRow
+                    {
+                        SaveId = saveId,
+                        ItemId = row.ItemId,
+                        ItemNo = itemNo,
+                        Amount = newAmount,
+                        Lv = row.Lv,
+                        Opt = row.Opt,
+                    });
+                }
+                else
+                {
+                    long mintedId = nextItemId++;
+                    conn.Execute(
+                        "INSERT INTO items (save_id, item_id, item_no, amount, lv, opt) " +
+                        "VALUES (?, ?, ?, ?, ?, '{}')",
+                        saveId, mintedId, itemNo, amount, 0);
+                    result.Add(new ItemRow
+                    {
+                        SaveId = saveId,
+                        ItemId = mintedId,
+                        ItemNo = itemNo,
+                        Amount = amount,
+                        Lv = 0,
+                        Opt = "{}",
+                    });
+                }
+            }
+
+            return result;
+        }
+
+        // Grants folded item rewards in this DB's OWN tx (the cheat/newUniqueItem create path),
+        // returning each affected row's post-state. Reuses GrantAttachments (the shared grant
+        // routing: stack-merge vs unique-one-row-each) inside a RunInTransactionAsync so the
+        // cheat backend needs no conn. The post-state is captured in a closure var (the
+        // LocalMailDatabase.SetMailReceivedAsync pattern).
+        public async UniTask<List<ItemRow>> GrantItemsAsync(
+            string saveId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+        {
+            List<ItemRow> granted = null;
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                granted = GrantAttachments(conn, saveId, grants, cms);
+            });
+            return granted;
+        }
+
+        // Grants (amount > 0) or consumes (amount < 0) a single stack item row in this DB's OWN
+        // tx (the cheat/item path), returning the row's post-state. Grant reuses GrantAttachments
+        // (one-entry grants dict → stack-merge, post-state returned directly). Consume deducts via
+        // DeductStack then re-reads the row to compute the post-state. The caller has validated
+        // sufficiency for consume, and that itemNo is a real, stackable CMS item, so this is a
+        // pure apply. amount == 0 never reaches here (the backend rejects InvalidParam earlier).
+        public async UniTask<ItemRow> CheatStackAsync(
+            string saveId, int itemNo, long amount, ICmsProvider cms)
+        {
+            ItemRow post = null;
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                if (amount > 0)
+                {
+                    // Grant: stack-merge via the shared primitive (one entry → one post-state row).
+                    var grants = new Dictionary<int, long> { { itemNo, amount } };
+                    List<ItemRow> rows = GrantAttachments(conn, saveId, grants, cms);
+                    if (rows.Count > 0)
+                    {
+                        post = rows[0];
+                    }
+                }
+                else
+                {
+                    // Consume: deduct the negative magnitude, then re-read the single stack row.
+                    DeductStack(conn, saveId, itemNo, -amount);
+                    List<ItemRow> rows = conn.Query<ItemRow>(
+                        "SELECT save_id, item_id, item_no, amount, lv, opt " +
+                        "FROM items WHERE save_id = ? AND item_no = ?",
+                        saveId, itemNo);
+                    if (rows.Count > 0)
+                    {
+                        post = rows[0];
+                    }
+                }
+            });
+            return post;
         }
 
         // Seeds the New-Game starter inventory into the items table inside the CALLER's

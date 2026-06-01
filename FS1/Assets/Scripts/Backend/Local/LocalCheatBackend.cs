@@ -1,0 +1,491 @@
+#if FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR || DEVELOPMENT_BUILD)
+using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FS1.Backend;
+using FS1.Cms;
+using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
+
+namespace FS1.Backend.Local
+{
+    // Cheat domain offline backend — the dev-only ICheatBackend authority for the Steam /
+    // LocalBackend build (the offline mirror of go route/cheat/cheat.go + mail.go). Gated
+    // FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR || DEVELOPMENT_BUILD): the LocalBackend
+    // intersection with ICheatBackend's own (UNITY_EDITOR || DEVELOPMENT_BUILD) gate, so no
+    // cheat code ships in FS1_STEAM_RELEASE.
+    //
+    // Unlike the Facility/Mail/Fleet backends this is NOT a status loader — cheats have no
+    // login-time load; they only mutate. It is therefore registered AsSelf as the offline
+    // ICheatBackend (mirroring how RemoteCheatBackend is bound in RegisterDebugConsole), and
+    // it does NOT own its own in-memory models: it reuses the SHARED LocalItemModel (filled
+    // by the Item loader) for item grants/consumes and drives the SINGLE LocalMailBackend (the
+    // mail loader + mutation authority) to surface a cheated mail. Both are DI singletons, so
+    // the cheated state lands in the very models the rest of the offline backend validates
+    // against — no second copy.
+    //
+    // Item bridge (the GOTCHA, LOCALBACKEND.md §6): cheat/item and cheat/newUniqueItem return
+    // an ItemStatus POST-STATE snapshot, so this publishes an ItemStatusEvent (upsert by id) —
+    // NOT an ItemDiffEvent (delta is reserved for spends like Facility.Buy). The online
+    // NetworkClientBase.DispatchResponseEffects bridge does not run offline, so this backend
+    // must publish the matching item event itself for ItemStore to update.
+    //
+    // Mail surfacing (Critic #8): MailStore does NOT subscribe to CheatMail, so after inserting
+    // a cheat mail row this calls the mail loader's LoadAndPublishAsync(), which republishes the
+    // MailStatus the unchanged MailStore already ingests. There is no fake pushd/CheatMail event.
+    // The inserted row persists, so the mail survives a reload.
+    public sealed class LocalCheatBackend : ICheatBackend
+    {
+        private readonly LocalBackend backend;
+        private readonly NetworkEventBus eventBus;
+        private readonly ICmsProvider cms;
+
+        // The SHARED in-memory items model (DI singleton — the SAME instance LocalItemBackend
+        // loads and the Facility/Mail backends mutate). cheat/item and cheat/newUniqueItem
+        // grant/consume against THIS model after their DB tx commits, mirroring the items-TABLE
+        // change, so model and DB stay in lockstep.
+        private readonly LocalItemModel itemModel;
+
+        // The items DB layer — the cheat grant/consume tx is owned here (the backend itself owns
+        // no SQL / no conn).
+        private readonly ILocalItemDatabase itemDb;
+
+        // The mail DB layer — the cheat-mail insert tx is owned here.
+        private readonly ILocalMailDatabase mailDb;
+
+        // The SINGLE LocalMailBackend (loader + mutation authority). cheat/mail and
+        // cheat/pendingMail insert a row via mailDb, then call mailBackend.LoadAndPublishAsync()
+        // to re-read the mails table, rebuild its in-memory model, and republish MailStatus so
+        // MailStore surfaces the cheated mail through its unchanged subscription. Injecting the
+        // concrete (not IMailBackend) is correct: LoadAndPublishAsync is the ILocalStatusLoader
+        // load half, and the resolver-injected mutation IMailBackend is the same instance.
+        private readonly LocalMailBackend mailBackend;
+
+        // Serializes the WHOLE of every cheat mutation (validate -> tx -> mutate -> publish) on
+        // this instance — mirrors LocalFacilityBackend/LocalMailBackend.mutationLock. The item
+        // cheats share the items model with the Facility/Mail backends, but those each hold
+        // their OWN lock, so this lock guards only cheat-vs-cheat overlap (a rapid double cheat).
+        // It is held across the tx await and the post-commit mutate+publish.
+        private readonly System.Threading.SemaphoreSlim mutationLock =
+            new System.Threading.SemaphoreSlim(1, 1);
+
+        public LocalCheatBackend(
+            LocalBackend backend, NetworkEventBus eventBus, ICmsProvider cms,
+            LocalItemModel itemModel, ILocalItemDatabase itemDb, ILocalMailDatabase mailDb,
+            LocalMailBackend mailBackend)
+        {
+            this.backend = backend;
+            this.eventBus = eventBus;
+            this.cms = cms;
+            this.itemModel = itemModel;
+            this.itemDb = itemDb;
+            this.mailDb = mailDb;
+            this.mailBackend = mailBackend;
+        }
+
+        // CheatItemAsync — the offline mirror of go cheat.go handleItem + makeStackItemDiff:
+        // grant (amount > 0) or consume (amount < 0) a STACKABLE item. Validation mirrors go:
+        //   - amount == 0 -> InvalidParam ("amount is 0");
+        //   - item_no absent from CMS -> ItemNotFound;
+        //   - unique-type item -> InvalidParamIgnored ("not stackable");
+        //   - consume more than owned -> InsufficientItem.
+        // On success the DB grants/consumes the one stack row in a tx and returns its post-state;
+        // the model is mirrored, the backup refreshed, and BOTH the CheatItem ACK and an
+        // ItemStatusEvent (the offline bridge) are published. `lv` mirrors the go packet but the
+        // offline stack grant carries no per-row lv distinction (stack items fold by item_no),
+        // so it is accepted for signature parity and not persisted beyond the row's lv.
+        public async UniTask<NetworkResponse<CheatItem>> CheatItemAsync(
+            ItemNo no, long amount, int lv = 0,
+            Action<CheatItem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                if (!IsContextFresh())
+                {
+                    return RejectItem(EErrorCode.InvalidState, onError);
+                }
+
+                // amount == 0 -> InvalidParam (go makeStackItemDiff's first guard).
+                if (amount == 0)
+                {
+                    return RejectItem(EErrorCode.InvalidParam, onError);
+                }
+
+                int itemNo = (int)no;
+                CmsItemRow ir = cms.GetItem(itemNo);
+                if (ir == null || ir.IsInvalid())
+                {
+                    return RejectItem(EErrorCode.ItemNotFound, onError);
+                }
+                // Unique items are not stackable — go rejects InvalidParamIgnored. cheat/item is
+                // the stack path; unique grants go through CheatNewUniqueItemAsync.
+                if (ItemTypeEx.IsUniqueType(ir.ItemType))
+                {
+                    return RejectItem(EErrorCode.InvalidParamIgnored, onError);
+                }
+
+                string saveId = backend.ActiveSaveId.Value.ToString();
+
+                // Consume guard: validate sufficiency against the in-memory Secure* model (never
+                // the display-cache ItemStore), mirroring go ig.CanDecAmount -> InsufficientItem.
+                if (amount < 0 && !itemModel.HasStack(itemNo, -amount))
+                {
+                    return RejectItem(EErrorCode.InsufficientItem, onError);
+                }
+
+                // Persist (the first await): grant/consume the one stack row in a DB tx and read
+                // back its post-state.
+                ItemRow post;
+                try
+                {
+                    post = await mailDbCheatStack(saveId, itemNo, amount);
+                }
+                catch
+                {
+                    return RejectItem(EErrorCode.InvalidState, onError);
+                }
+
+                // After commit: mirror the post-state into the shared items model (upsert by id),
+                // refresh the write-driven backup, then publish the CheatItem ACK + the
+                // ItemStatusEvent (the offline ItemStore bridge).
+                var itemStatus = new List<Item>(1);
+                if (post != null)
+                {
+                    ItemModelEntry entry = itemModel.ApplyGrant(
+                        post.ItemId, post.ItemNo, post.Amount, post.Lv, post.Opt);
+                    itemStatus.Add(itemModel.ToDto(entry));
+                }
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var ack = new CheatItem { ItemStatus = itemStatus };
+                if (itemStatus.Count > 0)
+                {
+                    eventBus.Publish(new ItemStatusEvent(itemStatus));
+                }
+                onSuccess?.Invoke(ack);
+                return new NetworkResponse<CheatItem> { IsSuccess = true, Data = ack };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // CheatNewUniqueItemAsync — the offline mirror of go cheat.go handleNewUniqueItem:
+        // create ONE unique item instance. Validation mirrors go:
+        //   - item_no absent from CMS -> ItemNotFound;
+        //   - not a unique-type item -> InvalidParamIgnored ("not unique item").
+        // (go additionally gates IsSimpleUniqueItemOpt, but that classifier is not ported to the
+        // client CMS — the offline build creates a simple unique instance for any unique-type
+        // item, the casual-cheat scope.) On success the DB inserts one unique row (amount 1, its
+        // own minted item_id) and returns its post-state; the model is mirrored and BOTH the
+        // CheatNewUniqueItem ACK and an ItemStatusEvent are published.
+        public async UniTask<NetworkResponse<CheatNewUniqueItem>> CheatNewUniqueItemAsync(
+            ItemNo no,
+            Action<CheatNewUniqueItem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                if (!IsContextFresh())
+                {
+                    return RejectNewUnique(EErrorCode.InvalidState, onError);
+                }
+
+                int itemNo = (int)no;
+                CmsItemRow ir = cms.GetItem(itemNo);
+                if (ir == null || ir.IsInvalid())
+                {
+                    return RejectNewUnique(EErrorCode.ItemNotFound, onError);
+                }
+                if (!ItemTypeEx.IsUniqueType(ir.ItemType))
+                {
+                    return RejectNewUnique(EErrorCode.InvalidParamIgnored, onError);
+                }
+
+                string saveId = backend.ActiveSaveId.Value.ToString();
+
+                // Persist (the first await): one unique-grant of amount 1 routes through the
+                // items DB's unique branch (one row, freshly-minted item_id). The grant dict
+                // carries the single unique item_no with amount 1.
+                List<ItemRow> granted;
+                try
+                {
+                    granted = await GrantOneAsync(saveId, itemNo, 1);
+                }
+                catch
+                {
+                    return RejectNewUnique(EErrorCode.InvalidState, onError);
+                }
+
+                // After commit: mirror each granted unique row into the model, refresh the
+                // backup, publish the ACK + ItemStatusEvent.
+                var itemStatus = new List<Item>(granted != null ? granted.Count : 0);
+                if (granted != null)
+                {
+                    foreach (ItemRow row in granted)
+                    {
+                        ItemModelEntry entry = itemModel.ApplyGrant(
+                            row.ItemId, row.ItemNo, row.Amount, row.Lv, row.Opt);
+                        itemStatus.Add(itemModel.ToDto(entry));
+                    }
+                }
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var ack = new CheatNewUniqueItem { ItemStatus = itemStatus };
+                if (itemStatus.Count > 0)
+                {
+                    eventBus.Publish(new ItemStatusEvent(itemStatus));
+                }
+                onSuccess?.Invoke(ack);
+                return new NetworkResponse<CheatNewUniqueItem> { IsSuccess = true, Data = ack };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // CheatMailAsync — the offline mirror of go cheat/mail handleMail: insert a REAL mail row
+        // (state Unread) into the mails table with the cheat's title/body/attachment + the
+        // ExpirationSec expiry rule, then surface it to MailStore via the mail loader's
+        // LoadAndPublishAsync() (republishes MailStatus — MailStore does not subscribe to
+        // CheatMail). Validation mirrors go: cms_id absent from CMS -> InvalidParam. The inserted
+        // attachment is MATERIALIZED into the row (the offline mail load has no CMS-attachment
+        // fallback), so the reward is non-empty after reload.
+        public UniTask<NetworkResponse<CheatMail>> CheatMailAsync(
+            MailNo cmsId, string title, string body, string attachment, int expirationSec,
+            Action<CheatMail> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            return InsertCheatMailAsync(cmsId, title, body, attachment, expirationSec,
+                onSuccess, onError);
+        }
+
+        // CheatPendingMailAsync — the offline mirror of go cheat/pendingMail handlePendingMail.
+        // Online a pending row lands in mail_pendings and resolves into a real mail on the next
+        // status load. Offline there is no separate pending pipeline AND no CMS-attachment
+        // fallback on load, so the offline-faithful behavior (and the only way to guarantee the
+        // reward is NON-EMPTY after the player next loads) is to MATERIALIZE the pending as a
+        // real mail row at insert time, exactly like cheat/mail does (mirroring the New-Game seed
+        // path that also materializes the CMS attachment into the row). The "resolves on the next
+        // load" contract is then satisfied by the same LoadAndPublishAsync() republish, and the
+        // reward survives reload because it is a persisted row — never a silently-empty pending.
+        public UniTask<NetworkResponse<CheatMail>> CheatPendingMailAsync(
+            MailNo cmsId, string title, string body, string attachment, int expirationSec,
+            Action<CheatMail> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            return InsertCheatMailAsync(cmsId, title, body, attachment, expirationSec,
+                onSuccess, onError);
+        }
+
+        // Shared insert+surface path for cheat/mail and cheat/pendingMail (both materialize a
+        // real mail row offline — see CheatPendingMailAsync). Validates the cms_id against CMS,
+        // computes the expiry per the ExpirationSec rule, inserts the row in a tx, refreshes the
+        // backup, then republishes MailStatus via the mail loader so MailStore surfaces it.
+        private async UniTask<NetworkResponse<CheatMail>> InsertCheatMailAsync(
+            MailNo cmsId, string title, string body, string attachment, int expirationSec,
+            Action<CheatMail> onSuccess, Action<Proto> onError)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                if (!IsContextFresh())
+                {
+                    return RejectMail(EErrorCode.InvalidState, onError);
+                }
+
+                // cms_id must exist in CMS (go: "mail CmsId %d not found in CMS").
+                if (cms.GetMail((int)cmsId) == null)
+                {
+                    return RejectMail(EErrorCode.InvalidParam, onError);
+                }
+
+                string saveId = backend.ActiveSaveId.Value.ToString();
+
+                // ExpirationSec expiry rule (go handleMail):
+                //   -1 -> set_expiry_on_attachment mode (no initial expiry; expire_us = 0,
+                //         set_expiry_on_attachment = 1; the expiry starts when the reward is
+                //         received, handled by the offline ReceiveAsync's ComputeExpiry);
+                //    0 -> no expiry (expire_us = 0, set_expiry_on_attachment = 0);
+                //   >0 -> explicit expiry now + N seconds (the *_us columns store unix seconds).
+                bool setExpiryOnAttachment = expirationSec == -1;
+                long expireUs = 0;
+                if (expirationSec > 0)
+                {
+                    expireUs = NowSec() + expirationSec;
+                }
+
+                // Persist (the first await): insert the materialized mail row and read it back as
+                // the inserted MailRow (for the CheatMail ACK + a non-empty attachment proof).
+                MailRow inserted;
+                try
+                {
+                    inserted = await mailDb.InsertCheatMailAsync(
+                        saveId, (int)cmsId, title, body, attachment,
+                        setExpiryOnAttachment, expireUs);
+                }
+                catch
+                {
+                    return RejectMail(EErrorCode.InvalidState, onError);
+                }
+
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                // Surface to MailStore: re-run the mail loader so it re-reads the mails table,
+                // rebuilds its in-memory model, and republishes MailStatus (the unchanged
+                // MailStore subscription ingests it). Do NOT fabricate a CheatMail/pushd event.
+                await mailBackend.LoadAndPublishAsync();
+
+                var ack = new CheatMail { Mail = BuildMailDto(inserted) };
+                onSuccess?.Invoke(ack);
+                return new NetworkResponse<CheatMail> { IsSuccess = true, Data = ack };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // Grants/consumes the single stack row and returns its post-state. amount > 0 grants
+        // (stack-merge via the items DB's grant primitive); amount < 0 consumes (DeductStack)
+        // and re-reads the row. The caller has validated sufficiency for the consume case.
+        // Named with the mailDb prefix would be wrong — this is the ITEM stack tx; it lives here
+        // so the cheat backend owns no SQL while the items SQL stays in the items DB.
+        private UniTask<ItemRow> mailDbCheatStack(string saveId, int itemNo, long amount)
+        {
+            return itemDb.CheatStackAsync(saveId, itemNo, amount, cms);
+        }
+
+        // Grants one item_no of `amount` (unique branch yields `amount` rows; here always the
+        // single unique grant). Routes through the items DB's GrantAttachments tx primitive via a
+        // one-entry grants dict, returning every affected row's post-state.
+        private UniTask<List<ItemRow>> GrantOneAsync(string saveId, int itemNo, long amount)
+        {
+            var grants = new Dictionary<int, long> { { itemNo, amount } };
+            return itemDb.GrantItemsAsync(saveId, grants, cms);
+        }
+
+        // Builds the PLAIN L2C Mail DTO for the just-inserted cheat mail row, resolving sender /
+        // title / body fallback from CMS exactly as LocalMailModel.ToStatusDtos does (the CheatMail
+        // ACK must match what a server response carries). A null/empty attachment column yields an
+        // empty AttachedItems list.
+        private Mail BuildMailDto(MailRow row)
+        {
+            CmsMailRow cmsRow = cms.GetMail(row.CmsId);
+
+            var attached = new List<StackDropItem>();
+            if (!string.IsNullOrEmpty(row.Attachment))
+            {
+                List<AttachmentJson> parsed = null;
+                try
+                {
+                    parsed = Newtonsoft.Json.JsonConvert
+                        .DeserializeObject<List<AttachmentJson>>(row.Attachment);
+                }
+                catch
+                {
+                    parsed = null;
+                }
+                if (parsed != null)
+                {
+                    foreach (AttachmentJson a in parsed)
+                    {
+                        attached.Add(new StackDropItem
+                        {
+                            No = (ItemNo)a.No,
+                            Amount = (I64Id)a.Amount,
+                        });
+                    }
+                }
+            }
+
+            return new Mail
+            {
+                MailId = (MailId)(ulong)row.MailId,
+                CmsId = (MailNo)row.CmsId,
+                State = (EMailState)row.State,
+                CreatedUs = row.CreatedUs,
+                ReadUs = row.ReadUs,
+                ExpireUs = row.ExpireUs,
+                SetExpiryOnAttachment = row.SetExpiryOnAttachment != 0,
+                Title = !string.IsNullOrEmpty(row.Title) ? row.Title : (cmsRow?.Title ?? string.Empty),
+                Body = !string.IsNullOrEmpty(row.Body) ? row.Body : (cmsRow?.Body ?? string.Empty),
+                BodyFormatValue = row.BodyFormatValue,
+                AttachedItems = attached,
+                SenderName = cmsRow?.SenderName ?? string.Empty,
+                SenderProfile = cmsRow?.SenderProfile ?? string.Empty,
+            };
+        }
+
+        // Context-fresh guard: cheats require an active save (the encrypted DB open + a loaded
+        // save). null = no active save → InvalidState (go's validateCheatInProgress +
+        // ValidateStoreComplete equivalent: no offline session to cheat against).
+        //
+        // The shared LocalItemModel must ALSO be loaded for the active save: the item cheats
+        // (CheatItem / CheatNewUniqueItem) validate sufficiency and apply grants against that
+        // model, but it is a DI singleton that can outlive a save switch — if a cheat fires
+        // after the active save changed but BEFORE the Item loader re-populated the model, the
+        // model still holds the PREVIOUS save's items, so a cheat would validate / mutate the
+        // wrong save's inventory. Gate on the items model's freshness stamp (mirrors how
+        // Facility.Buy / Mail.Receive gate on their own model's stamp) so that window rejects
+        // InvalidState instead. (The mail cheats re-run the mail loader themselves, so the mail
+        // model needs no stamp here.)
+        private bool IsContextFresh()
+        {
+            return backend.ActiveSaveId.HasValue && backend.OpenedSteamId.HasValue
+                && itemModel.LoadedForSaveId == backend.ActiveSaveId;
+        }
+
+        // The current time in unix SECONDS — the unit the mails *_us columns use (matching go's
+        // timeop.UnixSecNow()). Mirrors LocalMailBackend.NowSec.
+        private static long NowSec()
+        {
+            return DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        }
+
+        // Typed reject helpers — one per L2C payload (NetworkResponse is generic on the payload).
+        // Each shares one Proto between the onError callback and ErrorData.Info (the
+        // LocalFacilityBackend/LocalMailBackend.Reject shape).
+        private static NetworkResponse<CheatItem> RejectItem(EErrorCode code, Action<Proto> onError)
+        {
+            var proto = new Proto { Code = code };
+            onError?.Invoke(proto);
+            return new NetworkResponse<CheatItem>
+            {
+                IsSuccess = false,
+                ErrorData = new Error { Info = proto },
+            };
+        }
+
+        private static NetworkResponse<CheatNewUniqueItem> RejectNewUnique(
+            EErrorCode code, Action<Proto> onError)
+        {
+            var proto = new Proto { Code = code };
+            onError?.Invoke(proto);
+            return new NetworkResponse<CheatNewUniqueItem>
+            {
+                IsSuccess = false,
+                ErrorData = new Error { Info = proto },
+            };
+        }
+
+        private static NetworkResponse<CheatMail> RejectMail(EErrorCode code, Action<Proto> onError)
+        {
+            var proto = new Proto { Code = code };
+            onError?.Invoke(proto);
+            return new NetworkResponse<CheatMail>
+            {
+                IsSuccess = false,
+                ErrorData = new Error { Info = proto },
+            };
+        }
+    }
+}
+#endif
