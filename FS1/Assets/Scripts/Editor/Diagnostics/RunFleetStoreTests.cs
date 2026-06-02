@@ -6,7 +6,7 @@ namespace FS1.Editor.Diagnostics
 {
     // Permanent contract guard for FleetStore constants. The Ocean
     // server-authority pipeline pins client + server fleet speed to
-    // genv.OceanFleetSpeed (= 5.0). FleetStore.OceanFleetSpeedDefault
+    // genv.OceanFleetSpeed (= 1.0). FleetStore.OceanFleetSpeedDefault
     // is the corresponding client-side initial value passed to
     // ShipController.Init before the first server FleetStatus arrives;
     // a drift between client default and server const would make the
@@ -23,8 +23,8 @@ namespace FS1.Editor.Diagnostics
             int passed = 0;
             int failed = 0;
 
-            Run("OceanFleetSpeedDefault matches server OceanFleetSpeed (5.0)",
-                TestOceanFleetSpeedDefaultIsFive, ref passed, ref failed);
+            Run("OceanFleetSpeedDefault matches server OceanFleetSpeed (1.0)",
+                TestOceanFleetSpeedDefaultIsOne, ref passed, ref failed);
             Run("FirstFleetIdx contract (= 1)",
                 TestFirstFleetIdxIsOne, ref passed, ref failed);
 
@@ -46,12 +46,12 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        private static void TestOceanFleetSpeedDefaultIsFive()
+        private static void TestOceanFleetSpeedDefaultIsOne()
         {
-            if (!Mathf.Approximately(FleetStore.OceanFleetSpeedDefault, 5f))
+            if (!Mathf.Approximately(FleetStore.OceanFleetSpeedDefault, 1f))
             {
                 throw new System.InvalidOperationException(
-                    $"expected 5f, got {FleetStore.OceanFleetSpeedDefault}");
+                    $"expected 1f, got {FleetStore.OceanFleetSpeedDefault}");
             }
         }
 
