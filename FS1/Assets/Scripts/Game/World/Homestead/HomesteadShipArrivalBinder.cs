@@ -21,15 +21,20 @@ namespace FS1.Game.World.Homestead
     /// state; resuming mid-approach snaps to the wall-clock-correct position.
     ///
     /// Per frame it maps (primary fleet state, now) to one of:
-    ///   - fleet at Port 1 (home)                         -> docked (static ship shown)
-    ///   - fleet targeting != Port 1, or now &lt; T-N        -> dock empty (ship at sea)
-    ///   - fleet targeting Port 1, T-N &lt;= now &lt; T          -> approach animation
-    ///   - now &gt;= T                                       -> docked
-    /// where Port 1 is the homestead settlement (정착지) on the Ocean map, and T is the
-    /// arrival time. T is resolved EVENT-DRIVEN (on FleetTargetUpdated / on init) and
-    /// memoized per leg — never recomputed per frame — so Update stays cheap (no A*).
-    /// Online T = fleet.EtaArrivalUs; offline (EtaArrivalUs==0) it is computed once from
-    /// MoveStartUs + path length via the shared ocean math (needs the tilemap, async).
+    ///   - fleet parked at Port 1 (home)                  -> docked (static ship shown)
+    ///   - fleet parked away / pure transit               -> dock empty (ship at sea)
+    ///   - moving toward Port 1, T-N &lt;= now &lt; T+H        -> arrival: slide-in + settle hold
+    ///   - moving, just left Port 1 (origin near home, target away)
+    ///                                                     -> departure: hold + slide-out
+    ///   - after the window end (T+H arrival / D+H+N departure) -> docked / empty
+    /// where Port 1 is the homestead settlement (정착지) on the Ocean map, T is the arrival
+    /// time, D is the departure leg start (MoveStartUs), N = ShipArrivalSeconds (slide window),
+    /// and H = ShipDockHoldSeconds (the symmetric settle hold bridging the moving↔static swap).
+    /// Arrival T is resolved EVENT-DRIVEN (on FleetTargetUpdated / on init) and memoized per
+    /// leg — never recomputed per frame — so Update stays cheap (no A*). Online T =
+    /// fleet.EtaArrivalUs; offline (EtaArrivalUs==0) it is computed once from MoveStartUs +
+    /// path length via the shared ocean math (needs the tilemap, async). Departure needs no T
+    /// (no ETA/tilemap) — it is driven directly off MoveStartUs.
     ///
     /// Visual-only: it reads FleetStore + clock + config and writes the dock ship; it
     /// never mutates fleet state and never calls ArriveAsync (the fleet system owns
@@ -63,6 +68,7 @@ namespace FS1.Game.World.Homestead
         private SpriteRenderer dockRenderer;
         private Vector3 startWorldPos;
         private Vector3 destWorldPos;
+        private Vector3 exitWorldPos;
         private bool positionsReady;
         private bool subscribed;
         private bool suspendedForDev;
@@ -150,17 +156,36 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            // Moving: animate only when bound for home AND T is resolved; otherwise the ship
-            // is at sea (heading elsewhere, or T not yet resolved offline) -> dock empty.
-            if (!NearHome(fleet.TargetPosX, fleet.TargetPosY) || !hasArrival)
+            // Moving. Three sub-cases:
+            //   1. Heading home AND T resolved -> arrival slide-in + settle hold.
+            //   2. Just departed home (leg origin near the dock, target away) -> departure
+            //      hold + slide-out. fleet.PosX/PosY is the LEG ORIGIN (the server sends
+            //      leg-start since commit 8c6cf27), so NearHome(Pos) stays true for the whole
+            //      outbound leg. The explicit !headingHome guard routes the heading-home-but-
+            //      T-not-yet-resolved offline window to SetEmpty below, not to a spurious slide.
+            //   3. Otherwise (pure transit, both ends away) -> dock empty.
+            bool headingHome = NearHome(fleet.TargetPosX, fleet.TargetPosY);
+            if (headingHome && hasArrival)
             {
-                animator.SetEmpty(dockRenderer);
+                animator.TickArrival(
+                    dockRenderer, startWorldPos, destWorldPos,
+                    clock.GetUnixSecondsPrecise(), arrivalUnixSec,
+                    config.ShipArrivalSeconds, config.ShipDockHoldSeconds);
                 return;
             }
-
-            animator.Tick(
-                dockRenderer, startWorldPos, destWorldPos,
-                clock.GetUnixSecondsPrecise(), arrivalUnixSec, config.ShipArrivalSeconds);
+            if (!headingHome && NearHome(fleet.PosX, fleet.PosY))
+            {
+                // Departure is keyed purely on MoveStartUs (leg start, Unix sec) — no ETA or
+                // tilemap needed. A stale row with MoveStartUs==0 makes the window [0, hold)
+                // decades past, so TickDeparture returns Empty at once — visually identical to
+                // transit, harmless.
+                animator.TickDeparture(
+                    dockRenderer, destWorldPos, exitWorldPos,
+                    clock.GetUnixSecondsPrecise(), fleet.MoveStartUs.Value,
+                    config.ShipArrivalSeconds, config.ShipDockHoldSeconds);
+                return;
+            }
+            animator.SetEmpty(dockRenderer);
         }
 
         private void OnDestroy()
@@ -281,6 +306,16 @@ namespace FS1.Game.World.Homestead
                 destCell.x + ShipApproachAnimator.StartCellOffsetX, destCell.y, destCell.z);
             startWorldPos = grid.CellToWorld(startCell);
             startWorldPos.z = destWorldPos.z;
+            // Departure exit = the OPPOSITE side of the dock along the same grid row:
+            // −StartCellOffsetX along +cellX. Arrival comes IN from +offset, departure slides
+            // OUT to −offset, so the ship flows through the dock in one direction. Same z-pin
+            // as the arrival start — grid.CellToWorld of an offset cell returns a grid-derived
+            // world-z, not the facility's transform-z, so without this pin the departing ship
+            // would render off the dock's z-plane (sort/occlusion break vs. the arrival ship).
+            Vector3Int exitCell = new Vector3Int(
+                destCell.x - ShipApproachAnimator.StartCellOffsetX, destCell.y, destCell.z);
+            exitWorldPos = grid.CellToWorld(exitCell);
+            exitWorldPos.z = destWorldPos.z;
             positionsReady = true;
             return true;
         }

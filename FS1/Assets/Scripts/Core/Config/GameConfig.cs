@@ -111,15 +111,23 @@ namespace FS1.Core.Config
         [FormerlySerializedAs("HomesteadGrassSandBandWidth")]
         [SerializeField] private int homesteadGrassSandBandWidth = 1;
 
-        // ── Homestead ship arrival ──────────────────────────────────────────
-        // Duration of the dock approach cinematic: the moving ship is shown for
-        // this many seconds before the fleet's arrival time, sliding from the
-        // off-screen start cell to the dock. Default 20s matches the shipani-20
-        // test speed over the fixed +60-tile approach.
+        // ── Homestead ship arrival / departure ──────────────────────────────
+        // Duration of the dock slide cinematic: the moving ship is shown for this many
+        // seconds while sliding between the off-screen start cell and the dock. Default 20s
+        // matches the shipani-20 test speed over the fixed +60-tile lane. Reused for the
+        // departure slide-out (the symmetric counterpart of the approach).
         [Header("Homestead Ship Arrival")]
-        [Tooltip("입항 연출 길이(초). 함대 도착 시각 N초 전부터 부두로 다가오는 연출 재생. 기본 20.")]
+        [Tooltip("입항 연출 길이(초). 함대 도착 시각 N초 전부터 부두로 다가오는 연출 재생. 기본 20. 출항 연출(부두에서 빠져나가는 슬라이드) 길이로도 재사용.")]
         [Range(1f, 120f)]
         [SerializeField] private float homesteadShipArrivalSeconds = 20f;
+
+        // Dock settle-hold, applied symmetrically to both transitions: arrival holds the
+        // moving ship at the dock for this long before swapping to the static docked sprite;
+        // departure holds the static dock for this long before sliding out. Bridges the
+        // moving↔static sprite swap so it is not an abrupt pop. Default 1s.
+        [Tooltip("부두 정박 연출의 정지(hold) 시간(초). 입항·출항 양쪽에서 이동 스프라이트↔정적 스프라이트 교체를 부드럽게 잇는다. 기본 1.")]
+        [Range(0f, 10f)]
+        [SerializeField] private float homesteadShipDockHoldSeconds = 1f;
 
         // ── Ocean ───────────────────────────────────────────────────────────
         [Header("Ocean Settings")]
@@ -215,6 +223,7 @@ namespace FS1.Core.Config
 
         // IHomesteadShipArrivalConfig
         float IHomesteadShipArrivalConfig.ShipArrivalSeconds => homesteadShipArrivalSeconds;
+        float IHomesteadShipArrivalConfig.ShipDockHoldSeconds => homesteadShipDockHoldSeconds;
 
         // IOceanConfig
         OceanSpeedMode IOceanConfig.OceanSpeedMode => oceanSpeedMode;

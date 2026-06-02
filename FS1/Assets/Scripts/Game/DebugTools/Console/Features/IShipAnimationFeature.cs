@@ -27,6 +27,15 @@ namespace FS1.Game.DebugTools.Console.Features
         /// running or if required scene objects are missing.
         /// </summary>
         UniTask PlayAsync(float durationSeconds, Action<string> log);
+
+        /// <summary>
+        /// Departure counterpart of <see cref="PlayAsync"/>: briefly hold the docked ship,
+        /// then slide a temporary <c>Facility_Ship_2</c> sprite OUT of the dock to a fixed
+        /// number of tiles along −cellX (the opposite side from the approach) over
+        /// <paramref name="durationSeconds"/> seconds, then leave the dock empty. No-op (logs)
+        /// if already running or if required scene objects are missing.
+        /// </summary>
+        UniTask PlayDepartureAsync(float durationSeconds, Action<string> log);
     }
 }
 #endif

@@ -21,6 +21,7 @@ MonoBehaviour:
   homesteadSandBandWidth: 1
   homesteadGrassSandBandWidth: 1
   homesteadShipArrivalSeconds: 20
+  homesteadShipDockHoldSeconds: 1
   oceanSpeedMode: 0
   oceanFixedSpeed: 5
   oceanOnlyCanMoveToPort: 1
