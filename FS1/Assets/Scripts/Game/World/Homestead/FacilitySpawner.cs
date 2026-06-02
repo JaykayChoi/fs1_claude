@@ -46,6 +46,12 @@ namespace FS1.Game.World.Homestead
         private readonly Dictionary<int, GameObject> defaultFacilityObjects =
             new Dictionary<int, GameObject>();
 
+        // CMS DefaultFacility "No"s that must spawn with their SpriteRenderer disabled. A
+        // consumer (e.g. HomesteadShipArrivalBinder) registers its facility here BEFORE
+        // SpawnAll, so a binder-owned visual is created hidden and never flashes visible on
+        // scene load before the binder decides whether to show it.
+        private readonly HashSet<int> initiallyHiddenDefaultNos = new HashSet<int>();
+
         private readonly Dictionary<string, RuntimeAnimatorController> controllerCache =
             new Dictionary<string, RuntimeAnimatorController>();
         private readonly Dictionary<string, Sprite> spriteCache =
@@ -81,6 +87,17 @@ namespace FS1.Game.World.Homestead
         public bool TryGetDefaultFacilityObject(int no, out GameObject go)
         {
             return defaultFacilityObjects.TryGetValue(no, out go);
+        }
+
+        /// <summary>
+        /// Mark a CMS DefaultFacility "No" to spawn with its SpriteRenderer disabled. MUST be
+        /// called BEFORE SpawnAll runs (e.g. from a scene binder's Construct, which the
+        /// container invokes before the post-build SpawnAll). Lets a binder own a facility's
+        /// visibility from the first frame with no startup flash.
+        /// </summary>
+        public void SetDefaultFacilityInitiallyHidden(int no)
+        {
+            initiallyHiddenDefaultNos.Add(no);
         }
 
         public GameObject SpawnInventoryFacility(FacilityId facilityId, FacilityNo facilityNo, int tileX, int tileY)
@@ -214,6 +231,23 @@ namespace FS1.Game.World.Homestead
                 if (cmsInstance != null)
                 {
                     defaultFacilityObjects[row.No] = cmsInstance;
+
+                    // A binder registered this No to start hidden (e.g. the dock ship the
+                    // HomesteadShipArrivalBinder owns). Disable its SpriteRenderer at the
+                    // spawn instant — synchronously, before this frame renders — so it never
+                    // shows a single visible frame before the binder decides whether to
+                    // reveal it (fixes the "ship flashes then vanishes" flicker on scene
+                    // load when the fleet is away). Disable the RENDERER, not the GameObject:
+                    // the binder resolves the dock via GetComponentInChildren<SpriteRenderer>,
+                    // which returns null on an inactive GameObject and would break resolution.
+                    if (initiallyHiddenDefaultNos.Contains(row.No))
+                    {
+                        SpriteRenderer sr = cmsInstance.GetComponentInChildren<SpriteRenderer>();
+                        if (sr != null)
+                        {
+                            sr.enabled = false;
+                        }
+                    }
                 }
                 cmsCount++;
             }

@@ -41,13 +41,24 @@ namespace FS1.Game.World.Homestead
 
         private const string MovingShipName = "ShipApproachMovingShip";
 
-        private readonly Sprite movingSprite;
+        private Sprite movingSprite;
 
         private GameObject movingShip;
 
-        public ShipApproachAnimator(Sprite movingSprite)
+        public ShipApproachAnimator()
         {
-            this.movingSprite = movingSprite;
+        }
+
+        /// <summary>
+        /// The sprite for the temporary moving ship. May be assigned AFTER construction —
+        /// the binder creates the animator immediately (so the static docked/empty dock
+        /// states work from the first frame, without waiting on an async sprite load) and
+        /// sets this once <c>Facility_Ship_2</c> finishes loading. The approach animation
+        /// no-ops until it is set.
+        /// </summary>
+        public void SetMovingSprite(Sprite sprite)
+        {
+            movingSprite = sprite;
         }
 
         /// <summary>
@@ -83,10 +94,14 @@ namespace FS1.Game.World.Homestead
             // Approaching: dock hidden, moving ship at the eased lerp position.
             SetDockVisible(dockRenderer, false);
             EnsureMovingShip();
-            // Ease-out (decelerate) for a natural docking arrival.
-            float tf = (float)t;
-            float eased = 1f - (1f - tf) * (1f - tf);
-            movingShip.transform.position = Vector3.LerpUnclamped(startWorldPos, destWorldPos, eased);
+            if (movingShip != null)
+            {
+                // Ease-out (decelerate) for a natural docking arrival.
+                float tf = (float)t;
+                float eased = 1f - (1f - tf) * (1f - tf);
+                movingShip.transform.position =
+                    Vector3.LerpUnclamped(startWorldPos, destWorldPos, eased);
+            }
             return Phase.Approaching;
         }
 
@@ -111,7 +126,10 @@ namespace FS1.Game.World.Homestead
 
         private void EnsureMovingShip()
         {
-            if (movingShip != null)
+            // No-op until the sprite is assigned (the binder loads it async). Until then
+            // the approach simply shows no moving ship — the dock stays hidden — for the
+            // brief load window.
+            if (movingShip != null || movingSprite == null)
             {
                 return;
             }

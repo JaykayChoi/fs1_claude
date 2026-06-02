@@ -93,6 +93,17 @@ namespace FS1.Game.World.Homestead
             this.grid = grid;
             this.assetLoader = assetLoader;
             this.facilitySpawner = facilitySpawner;
+
+            // Create the animator now (plain object; the moving-ship sprite is loaded async
+            // and assigned in InitAsync) so the static docked/empty dock states work from the
+            // first Update without waiting on the Facility_Ship_2 load.
+            animator = new ShipApproachAnimator();
+
+            // Register the dock ship (no3) to spawn HIDDEN. Construct runs during the
+            // container build, BEFORE the post-build FacilitySpawner.SpawnAll, so the
+            // facility is created already-hidden — zero visible frames before the fleet is
+            // confirmed home (otherwise it flashes visible on scene load when away).
+            facilitySpawner.SetDefaultFacilityInitiallyHidden(ShipDefaultFacilityNo);
         }
 
         private void Start()
@@ -102,22 +113,25 @@ namespace FS1.Game.World.Homestead
 
         private void Update()
         {
-            if (suspendedForDev || animator == null)
+            if (suspendedForDev)
             {
                 return;
             }
             if (!EnsureDockResolved())
             {
-                // Dock not spawned yet (FacilitySpawner.SpawnAll is async). Leave whatever
-                // the spawner set (the static docked ship) — avoids a startup flicker.
+                // Dock not spawned yet (FacilitySpawner.SpawnAll is async). It is registered
+                // to spawn hidden, so nothing shows while we wait.
                 return;
             }
 
             Fleet fleet = GetPrimaryFleet();
             if (fleet == null || !portKnown)
             {
-                // No fleet data yet / port unknown — safe default: docked.
-                animator.SetDocked(dockRenderer);
+                // No fleet data yet / port unknown — keep the dock ship HIDDEN until the
+                // fleet is confirmed home. Defaulting to docked here flashed the ship
+                // visible during scene-load and then vanished it once an away fleet
+                // loaded (the fleet snapshot often arrives after the dock has spawned).
+                animator.SetEmpty(dockRenderer);
                 return;
             }
 
@@ -195,22 +209,15 @@ namespace FS1.Game.World.Homestead
                         $"[HomesteadShipArrivalBinder] CMS Port no {HomesteadPortNo} not found.");
                 }
 
-                Sprite movingSprite =
-                    await assetLoader.TryLoadCachedAsync<Sprite>(MovingShipSpriteAddress, ct);
-                if (movingSprite == null)
-                {
-                    Debug.LogError(
-                        $"[HomesteadShipArrivalBinder] sprite '{MovingShipSpriteAddress}' failed to load.");
-                    return;
-                }
-                animator = new ShipApproachAnimator(movingSprite);
-
-                // Recompute T whenever fleet data changes — via BOTH FleetTargetUpdated
-                // (FleetTarget/FleetArrive replies) AND Loaded (FleetStatus). The
-                // session-recovery / resume path re-pushes status on the Loaded channel ONLY
-                // (FleetStore.HandleFleetStatus), so subscribing FleetTargetUpdated alone
-                // would miss a fleet that is mid-homeward-leg on resume and never play the
-                // approach. Both routes funnel into the same idempotent recompute.
+                // Subscribe + resolve T BEFORE loading the sprite. The docked/empty dock
+                // states need only the fleet data (not the moving-ship sprite), so wiring
+                // them up first means a slow or failed sprite load can neither delay nor
+                // break them — only the approach animation waits on the sprite.
+                //
+                // Recompute T on BOTH FleetTargetUpdated (FleetTarget/FleetArrive replies)
+                // AND Loaded (FleetStatus): the session-recovery/resume path re-pushes status
+                // on the Loaded channel only, so FleetTargetUpdated alone would miss a fleet
+                // mid-homeward-leg on resume. Both funnel into the same idempotent recompute.
                 fleetStore.FleetTargetUpdated += OnFleetDataChanged;
                 fleetStore.Loaded += OnFleetDataChanged;
                 subscribed = true;
@@ -219,6 +226,18 @@ namespace FS1.Game.World.Homestead
                 // Pre-warm the ocean tilemap so the first offline arrival doesn't pay the
                 // one-time ~300ms BFS inside the approach window.
                 tilemapProvider.GetAsync().Forget();
+
+                // Load the moving-ship sprite and hand it to the already-created animator.
+                // Only the approach animation uses it; docked/empty already work above.
+                Sprite movingSprite =
+                    await assetLoader.TryLoadCachedAsync<Sprite>(MovingShipSpriteAddress, ct);
+                if (movingSprite == null)
+                {
+                    Debug.LogError(
+                        $"[HomesteadShipArrivalBinder] sprite '{MovingShipSpriteAddress}' failed to load.");
+                    return;
+                }
+                animator.SetMovingSprite(movingSprite);
             }
             catch (OperationCanceledException)
             {
@@ -246,6 +265,13 @@ namespace FS1.Game.World.Homestead
                 return false;
             }
             dockRenderer = sr;
+            // Redundant safety net. FacilitySpawner already spawns this facility hidden —
+            // Construct registered it via SetDefaultFacilityInitiallyHidden, so its renderer
+            // is disabled at the spawn instant and never flashes visible. Re-assert hidden
+            // here in case the dock is ever resolved through a path that did not honor that
+            // registration. The per-frame fleet evaluation reveals it only when the fleet is
+            // confirmed home, so there is no "visible then vanish" flash for an away fleet.
+            dockRenderer.enabled = false;
             destWorldPos = dockGo.transform.position;
             // Start = same grid row (cellY fixed), +StartCellOffsetX along +cellX, mapped
             // to world via the scene grid service (the binder is scene-scoped, so it can

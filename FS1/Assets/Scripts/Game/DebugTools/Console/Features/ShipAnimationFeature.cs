@@ -132,7 +132,12 @@ namespace FS1.Game.DebugTools.Console.Features
                 // server-aligned sub-second clock.
                 double arrival = clock.GetUnixSecondsPrecise() + window;
 
-                animator = new ShipApproachAnimator(movingSprite);
+                // ShipApproachAnimator takes the moving sprite via SetMovingSprite,
+                // mirroring the live binder which creates the animator before its async
+                // sprite load. EnsureMovingShip no-ops until the sprite is set, so the
+                // approach is driven only after this assignment.
+                animator = new ShipApproachAnimator();
+                animator.SetMovingSprite(movingSprite);
                 log?.Invoke($"shipani: sailing in over {window:0.#}s...");
 
                 ShipApproachAnimator.Phase phase = ShipApproachAnimator.Phase.Approaching;
