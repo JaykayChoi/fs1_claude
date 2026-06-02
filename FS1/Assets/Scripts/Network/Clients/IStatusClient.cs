@@ -5,11 +5,12 @@ using FS1.Network.E2C;
 namespace FS1.Network.Clients
 {
     // gatewayd 의 /endpoint/status 를 호출해 동적 lobbyd / pushd URL 을 받는
-    // 클라이언트. multi-node 운영에서 부팅 / 재로그인 시점에 가장 먼저 호출되는
-    // 엔트리.
+    // 클라이언트. multi-node 운영에서 부팅(최초 로그인) / 재로그인 시점에 가장
+    // 먼저 호출되는 엔트리.
     //
-    // GameConfig.EnableGateway 가 true 일 때만 ProjectLifetimeScope 에 등록된다.
-    // false 면 NetworkConfig 의 hardcoded ServerAddress / PushdAddress 만 사용.
+    // ProjectLifetimeScope 에 항상 등록된다. GameConfig.EnableGateway 가 false 면
+    // SessionRecoveryManager 가 호출 자체를 skip 하므로 NetworkConfig 의 hardcoded
+    // ServerAddress / PushdAddress 만 사용된다.
     //
     // 인증 토큰 미사용 — gatewayd 는 pre-login 엔드포인트라 X-Secret-Session
     // 헤더 없이 호출. 그래서 NetworkClientBase 의 인프라를 상속하지 않고

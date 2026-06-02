@@ -360,37 +360,11 @@ namespace FS1.Network.Clients
                 C2LVersion = config.C2LProtocolVersion,
                 L2CVersion = config.L2CProtocolVersion,
                 DeviceId = GetDeviceUuid(),
-                Platform = ResolvePlatform(),
+                Platform = ClientPlatform.Resolve(),
                 AppVersion = Application.version,
                 Lang = EClientLanguage.En,
                 Region = ""
             };
-        }
-
-        // 서버 EClientPlatform enum 문자열 표기와 정확히 일치해야 함 (go/codegen/schema/enum.yml).
-        // 서버가 packet.Platform 을 EClientPlatform.Set 으로 파싱해 accounts.created_platform /
-        // last_login_platform 으로 저장 — 미일치 시 login 실패.
-        // Editor 분기는 Application.isEditor 가 우선 — 에디터에서 Standalone target 으로 빌드 설정해도
-        // 실제 실행은 Editor 이므로 Editor 로 보고.
-        private static string ResolvePlatform()
-        {
-            if (Application.isEditor)
-            {
-                return "Editor";
-            }
-            switch (Application.platform)
-            {
-                case RuntimePlatform.Android:
-                    return "AOS";
-                case RuntimePlatform.IPhonePlayer:
-                    return "IOS";
-                case RuntimePlatform.WindowsPlayer:
-                    return "Win";
-                case RuntimePlatform.OSXPlayer:
-                    return "Mac";
-                default:
-                    return "NA";
-            }
         }
 
         private static string GetDeviceUuid()

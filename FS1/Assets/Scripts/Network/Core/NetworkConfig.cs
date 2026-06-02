@@ -16,10 +16,12 @@ namespace FS1.Network.Core
         [SerializeField]
         private string pushdAddress = "http://127.0.0.1:9022";
 
-        // gatewayd 의 /endpoint/status base URL. IStatusClient 가 부팅 시
-        // 호출해서 lobbyd / pushd 의 동적 URL 을 받는다. GameConfig.EnableGateway
-        // 가 false 면 IStatusClient 자체가 DI 에 등록되지 않으므로 이 필드는
-        // 미사용. 기본값 :9000 — go/gatewayd/config/default.yml user.bindAddr 와 일치.
+        // gatewayd 의 /endpoint/status base URL. IStatusClient 가 부팅(최초 로그인)
+        // 과 세션 복구 시 호출해서 lobbyd / pushd 의 동적 URL 을 받는다. IStatusClient
+        // 는 항상 DI 에 등록되며(ProjectLifetimeScope), GameConfig.EnableGateway 가
+        // false 면 SessionRecoveryManager 가 호출 자체를 skip 하므로 이 필드는 미사용
+        // — NetworkConfig 의 hardcoded ServerAddress / PushdAddress 만 쓴다.
+        // 기본값 :9000 — go/gatewayd/config/default.yml user.bindAddr 와 일치.
         [SerializeField]
         private string gatewayAddress = "http://127.0.0.1:9000";
 

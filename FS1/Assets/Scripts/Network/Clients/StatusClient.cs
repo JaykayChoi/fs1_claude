@@ -30,6 +30,16 @@ namespace FS1.Network.Clients
     // gatewayd outage 가 silently 묻히지 않도록 (이전 Debug.LogWarning 만 했던 회귀).
     public sealed class StatusClient : IStatusClient
     {
+        // gatewayd /endpoint/status 는 부팅(최초 로그인)의 *동기* 경로에서도 호출되므로
+        // (LoginViewModel → SessionRecoveryManager.ResolveGatewayUrlsIfEnabledAsync),
+        // 응답 없는 gatewayd(black-hole: TCP 는 수락하고 HTTP 응답을 안 주는 경우 —
+        // 먹통 프로세스 / 방화벽 DROP / stale LB)가 로그인 스피너를 무한정 막지 못하도록
+        // 타임아웃을 둔다. 초과 시 IsSuccess=false → caller 가 hardcoded URL 로 fallback.
+        // pushd long-poll(무제한 hold-open) 과 달리 이건 짧게 끝나야 하는 pre-login 요청
+        // 이므로 HttpTransport 의 opt-in timeoutSec 를 사용한다. 정상 gatewayd 는 즉시
+        // 응답하므로 10초는 느린 네트워크에서도 false-abort 없이 넉넉한 여유.
+        private const int StatusTimeoutSec = 10;
+
         private readonly NetworkConfig config;
         private readonly NetworkEventBus eventBus;
 
@@ -50,7 +60,9 @@ namespace FS1.Network.Clients
 
             // HttpTransport 직접 호출 — withSessionHeaders 개념 자체가 없음.
             // headers=null 이면 default Content-Type / User-Agent 만 적용.
-            var response = await HttpTransport.PostAsync<C2E.Status, E2C.Status>(url, packet, headers: null);
+            // timeoutSec: 부팅 동기 경로 hang 방지 (위 StatusTimeoutSec 주석 참고).
+            var response = await HttpTransport.PostAsync<C2E.Status, E2C.Status>(
+                url, packet, headers: null, timeoutSec: StatusTimeoutSec);
 
             if (response.IsSuccess)
             {

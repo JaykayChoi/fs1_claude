@@ -78,6 +78,15 @@ namespace FS1.Editor.Diagnostics
             await Run("branch: EnableGateway=true + status 성공 → SetRuntime* 적용",
                 TestGatewayEnabledAppliesUrls, v => passed += v, e => failed += e);
 
+            await Run("boot: ResolveGatewayUrlsIfEnabledAsync EnableGateway=true → SetRuntime* 적용",
+                TestBootGatewayEnabledAppliesUrls, v => passed += v, e => failed += e);
+
+            await Run("boot: ResolveGatewayUrlsIfEnabledAsync EnableGateway=false → ReqStatus 미호출",
+                TestBootGatewayDisabledSkipsStatus, v => passed += v, e => failed += e);
+
+            await Run("boot: ResolveGatewayUrlsIfEnabledAsync Steam → ReqStatus 미호출",
+                TestBootSteamSkipsStatus, v => passed += v, e => failed += e);
+
             await Run("branch: HasDevCredential=false → LoadLogin",
                 TestNoCredentialGoesToLogin, v => passed += v, e => failed += e);
 
@@ -98,6 +107,9 @@ namespace FS1.Editor.Diagnostics
 
             await Run("LoginViewModel.LoginAsync: BeginExternalLogin/EndExternalLogin 로 wrap",
                 TestLoginViewModelWrapsWithBeginEnd, v => passed += v, e => failed += e);
+
+            await Run("LoginViewModel.LoginAsync: AuthenticateAsync 전에 gateway 해석(status→devlogin 순서)",
+                TestLoginViewModelResolvesGatewayBeforeAuth, v => passed += v, e => failed += e);
 
             Debug.Log($"=== SessionRecoveryManager 테스트 완료: {passed} passed, {failed} failed ===");
         }
@@ -283,6 +295,84 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        private static async UniTask TestBootGatewayEnabledAppliesUrls()
+        {
+            // 부팅(최초 로그인) 경로 fix 의 핵심 검증 — LoginViewModel 이 호출하는
+            // ResolveGatewayUrlsIfEnabledAsync 가 EnableGateway=true 일 때 ReqStatus
+            // 응답의 동적 URL 을 NetworkConfig 에 적용한다. RunRecoveryAsync(세션 복구)
+            // 를 거치지 않고 boot 메서드를 직접 호출 — 이게 동작해야 첫 접속이
+            // gatewayd 가 준 URL 로 붙는다 (회귀 시 이 테스트가 실패).
+            var fakes = new TestFakes
+            {
+                GatewayConfig = new FakeGatewayConfig { EnableGatewayValue = true },
+            };
+            fakes.StatusClient.ReqStatusImpl = () => UniTask.FromResult(
+                new NetworkResponse<Status>
+                {
+                    IsSuccess = true,
+                    StatusCode = 200,
+                    Data = new Status { ServerUrl = "http://gw-server:9001", ChatUrl = "http://gw-chat:9022" },
+                });
+
+            using (var mgr = fakes.NewManager())
+            {
+                await mgr.ResolveGatewayUrlsIfEnabledAsync();
+            }
+            if (fakes.NetworkConfig.ServerAddress != "http://gw-server:9001")
+            {
+                throw new Exception($"ServerAddress={fakes.NetworkConfig.ServerAddress}, expected http://gw-server:9001 (boot 경로에서 gatewayd URL 미적용)");
+            }
+            if (fakes.NetworkConfig.PushdAddress != "http://gw-chat:9022")
+            {
+                throw new Exception($"PushdAddress={fakes.NetworkConfig.PushdAddress}, expected http://gw-chat:9022");
+            }
+        }
+
+        private static async UniTask TestBootGatewayDisabledSkipsStatus()
+        {
+            // EnableGateway=false → boot 경로에서도 ReqStatus 미호출. 호출되면 throw.
+            var fakes = new TestFakes
+            {
+                GatewayConfig = new FakeGatewayConfig { EnableGatewayValue = false },
+            };
+            fakes.StatusClient.ReqStatusImpl = () =>
+                throw new Exception("ReqStatus must not be called when EnableGateway=false (boot path)");
+
+            using (var mgr = fakes.NewManager())
+            {
+                await mgr.ResolveGatewayUrlsIfEnabledAsync();
+            }
+            // URL override 미적용 → NetworkConfig SerializeField 기본값 유지.
+            if (fakes.NetworkConfig.ServerAddress != "http://127.0.0.1:9001")
+            {
+                throw new Exception($"ServerAddress={fakes.NetworkConfig.ServerAddress}, expected default http://127.0.0.1:9001 (EnableGateway=false 는 hardcoded URL 유지)");
+            }
+        }
+
+        private static async UniTask TestBootSteamSkipsStatus()
+        {
+            // Steam 모드는 gatewayd 제외 기능 — EnableGateway=true 여도 boot 메서드가
+            // buildModeState.Current==Steam 가드로 ReqStatus 를 호출하지 않아야 한다.
+            var steamState = new BuildModeState();
+            steamState.SetCurrent(BuildMode.Steam);
+            var fakes = new TestFakes
+            {
+                GatewayConfig = new FakeGatewayConfig { EnableGatewayValue = true },
+                BuildModeState = steamState,
+            };
+            fakes.StatusClient.ReqStatusImpl = () =>
+                throw new Exception("ReqStatus must not be called in Steam mode (gatewayd excluded)");
+
+            using (var mgr = fakes.NewManager())
+            {
+                await mgr.ResolveGatewayUrlsIfEnabledAsync();
+            }
+            if (fakes.NetworkConfig.ServerAddress != "http://127.0.0.1:9001")
+            {
+                throw new Exception($"ServerAddress={fakes.NetworkConfig.ServerAddress}, expected default (Steam 은 gatewayd skip)");
+            }
+        }
+
         private static async UniTask TestNoCredentialGoesToLogin()
         {
             var fakes = new TestFakes();
@@ -412,6 +502,57 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        private static async UniTask TestLoginViewModelResolvesGatewayBeforeAuth()
+        {
+            // 회귀 가드 (boot fix 의 실제 한 줄): LoginViewModel.LoginAsync 가
+            // AuthenticateAsync *이전에* ResolveGatewayUrlsIfEnabledAsync 를 호출해야
+            // gatewayd 가 준 URL 로 첫 로그인이 붙는다. 그 한 줄이 삭제되거나 순서가
+            // 뒤바뀌면(또는 status 가 아예 호출되지 않으면) 이 테스트가 실패한다.
+            // 다른 boot 테스트들은 메서드를 직접 호출하므로 이 wiring 회귀는 못 잡는다.
+            var order = new List<string>();
+            var fakes = new TestFakes
+            {
+                GatewayConfig = new FakeGatewayConfig { EnableGatewayValue = true },
+            };
+            fakes.StatusClient.ReqStatusImpl = () =>
+            {
+                order.Add("status");
+                return UniTask.FromResult(new NetworkResponse<Status>
+                {
+                    IsSuccess = true,
+                    StatusCode = 200,
+                    Data = new Status { ServerUrl = "http://gw-server:9001" },
+                });
+            };
+            fakes.Lobby.DevLoginImpl = () =>
+            {
+                order.Add("devlogin");
+                // 실패(500)로 두어 LoadHomestead/scene 전이 없이 흐름만 검증.
+                return UniTask.FromResult(new NetworkResponse<Login> { IsSuccess = false, StatusCode = 500 });
+            };
+
+            using (var mgr = fakes.NewManager())
+            {
+                IAuthBackend fakeBackend = new FakeAuthBackend(fakes.Lobby);
+                IBuildModeService fakeBuildModeService =
+                    new BuildModeService(new BuildModeState());
+                var loginVm = new LoginViewModel(
+                    fakeBackend, fakes.GameScene, fakes.CredentialStore,
+                    fakes.StateLoader, mgr, fakeBuildModeService);
+                loginVm.Account.Value = "alice";
+                loginVm.Password.Value = "pw1234";
+
+                await loginVm.LoginAsync(BuildMode.Dev);
+            }
+
+            if (order.Count < 2 || order[0] != "status" || order[1] != "devlogin")
+            {
+                throw new Exception(
+                    $"call order = [{string.Join(", ", order)}], expected [status, devlogin] " +
+                    "(LoginViewModel 이 AuthenticateAsync 전에 ResolveGatewayUrlsIfEnabledAsync 를 호출해야 함)");
+            }
+        }
+
         private static async UniTask TestBeginExternalLoginBlocksHandleSessionExpired()
         {
             // External-login window 동안 HandleSessionExpired 가 RunRecoveryAsync 를
@@ -496,6 +637,9 @@ namespace FS1.Editor.Diagnostics
             public FakeGatewayConfig GatewayConfig { get; set; } = new FakeGatewayConfig { EnableGatewayValue = false };
             public NetworkConfig NetworkConfig { get; } = ScriptableObject.CreateInstance<NetworkConfig>();
 
+            // 기본 Dev — boot 경로의 Steam 가드를 검증하는 테스트만 Steam 으로 교체.
+            public BuildModeState BuildModeState { get; set; } = new BuildModeState();
+
             // delayPolicy 기본값은 SessionRecoveryOptions(0) 의 random 정책 — 즉
             // Random.Range(0, 1) == 0 으로 단축되어 delay 가 실제로 발생하지 않는다.
             // 따라서 ms 단위 timing 의존성 없이 동기적으로 흐른다. Initialize() 도
@@ -513,11 +657,12 @@ namespace FS1.Editor.Diagnostics
             {
                 var policy = delayPolicy
                     ?? new RandomSessionRecoveryDelayPolicy(new SessionRecoveryOptions(0));
-                // BuildModeState defaults to BuildMode.Dev so the new Steam guard is
-                // inert and all existing recovery tests remain green.
+                // BuildModeState defaults to BuildMode.Dev so the Steam guard is
+                // inert and all existing recovery tests remain green; the boot-path
+                // Steam test overrides it to BuildMode.Steam via fakes.BuildModeState.
                 return new SessionRecoveryManager(
                     Lobby, NetworkConfig, GatewayConfig, GameScene, CredentialStore,
-                    StateLoader, StatusClient, policy, new BuildModeState());
+                    StateLoader, StatusClient, policy, BuildModeState);
             }
         }
 

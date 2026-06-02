@@ -12,6 +12,9 @@ using FS1.Backend;
 namespace FS1.Network
 {
     // Phase I — ILobbyClient.OnSessionExpired 발생 시 회복 흐름의 orchestrator.
+    // 더불어 gateway URL 해석(ResolveGatewayUrlsIfEnabledAsync)의 단일 소유자로,
+    // 부팅(최초 로그인) 시 LoginViewModel 이, 세션 만료 시 본 manager 가 같은
+    // 게이트를 거쳐 호출한다 — 즉 gatewayd 사용 여부 판단이 한 곳에 모인다.
     //
     // 흐름:
     //   1. (옵션) IStatusClient.ReqStatus 호출 — gatewayd 의 동적 URL 갱신
@@ -141,11 +144,11 @@ namespace FS1.Network
                     return;
                 }
 
-                // 1. Gateway 호출 (옵션) — 동적 URL 갱신.
-                if (gatewayConfig.EnableGateway)
-                {
-                    await CallStatusAndApplyUrls();
-                }
+                // 1. Gateway 호출 (옵션) — 동적 URL 갱신. 부팅(최초 로그인) 경로인
+                //    LoginViewModel.LoginAsync 와 동일한 게이트를 공유한다. 위 Steam
+                //    early-return 으로 여기 도달 시엔 이미 non-Steam 이므로 메서드 내부
+                //    Steam 체크는 no-op.
+                await ResolveGatewayUrlsIfEnabledAsync();
 
                 // 2. Delay policy — thundering-herd 방지. 운영은 random jitter,
                 //    테스트는 SessionRecoveryOptions(JitterMaxMs=0) 로 사실상 no-op.
@@ -195,9 +198,43 @@ namespace FS1.Network
             }
         }
 
+        // 부팅(최초 로그인) 시 gateway URL 해석 — LoginViewModel.LoginAsync 가
+        // AuthenticateAsync 직전에 호출한다. EnableGateway=true 면 ReqStatus 로 동적
+        // lobbyd / pushd URL 을 먼저 받아 NetworkConfig 에 적용하므로, 첫 접속부터
+        // hardcoded ServerAddress 가 아닌 gatewayd 가 준 URL 로 붙는다. 이 메서드가
+        // 없던 시절엔 EnableGateway 가 오직 RunRecoveryAsync(세션 만료 복구) 에서만
+        // 소비돼, true 로 설정해도 최초 접속은 늘 hardcoded URL 로 lobbyd 에 직접
+        // 붙는 버그가 있었다.
+        //
+        // 세션 복구 흐름(RunRecoveryAsync 의 1단계)과 동일한 게이트를 공유한다:
+        //   - Steam 모드는 서버 세션 자체가 없고 gatewayd 가 제외 기능이므로 skip
+        //     (STEAM_BUILD_MODE.md). 호출부(LoginViewModel)가 buildModeService.Apply
+        //     직후 호출하므로 buildModeState.Current 가 이미 정확하다.
+        //   - EnableGateway=false 면 NetworkConfig 의 hardcoded URL 만 사용.
+        //
+        // gatewayd 장애에서도 로그인을 무한정 막지 않는다 (graceful degradation):
+        // 에러/거부/연결거부는 CallStatusAndApplyUrls 가 실패 응답·예외를 삼키고
+        // hardcoded URL 로 fallback 하고, 응답 없는 hang(black-hole)은 StatusClient
+        // 의 타임아웃(StatusTimeoutSec)이 끊어 동일하게 fallback 시킨다.
+        public async UniTask ResolveGatewayUrlsIfEnabledAsync()
+        {
+            if (buildModeState.Current == BuildMode.Steam)
+            {
+                return;
+            }
+            if (gatewayConfig.EnableGateway)
+            {
+                await CallStatusAndApplyUrls();
+            }
+        }
+
         private async UniTask CallStatusAndApplyUrls()
         {
-            string platform = Application.platform.ToString();
+            // ClientPlatform.Resolve() — 로그인과 동일한 EClientPlatform 매핑.
+            // Application.platform.ToString()("WindowsEditor" 등)을 그대로 보내면
+            // 서버가 EClientPlatform 으로 못 파싱해 400 "undefined enum name" 으로
+            // 거절한다 (gatewayd /endpoint/status handleStatus 의 platform.Set).
+            string platform = ClientPlatform.Resolve();
             string version = Application.version;
             try
             {

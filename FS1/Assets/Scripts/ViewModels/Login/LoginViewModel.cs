@@ -97,6 +97,16 @@ namespace FS1.ViewModels.Login
             sessionRecovery.BeginExternalLogin();
             try
             {
+                // 부팅(최초 로그인) 시 gateway URL 해석 — EnableGateway=true 면 ReqStatus
+                // 로 동적 lobbyd / pushd URL 을 먼저 받아 NetworkConfig 에 적용한 뒤 로그인
+                // 한다. 이게 없으면 gatewayd 는 세션 만료(recovery) 시에만 호출돼, 첫
+                // 접속은 EnableGateway 설정과 무관하게 늘 hardcoded ServerAddress 로
+                // lobbyd 에 직접 붙었다. buildModeService.Apply(mode) 직후라 Steam 모드는
+                // 메서드 내부에서 skip 된다. gatewayd 장애 시엔 hardcoded URL 로
+                // fallback 하므로(에러/거부는 즉시, 무응답 hang 은 StatusClient 의
+                // 타임아웃이 끊어서) 이 호출이 로그인을 무한정 막지 않는다.
+                await sessionRecovery.ResolveGatewayUrlsIfEnabledAsync();
+
                 // Build the request based on the current mode. SteamAuthRequest
                 // carries no credentials (the active save context is set by the
                 // caller before LoginAsync is invoked). DevAuthRequest carries the

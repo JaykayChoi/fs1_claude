@@ -44,7 +44,8 @@ namespace FS1.Network.Core
         public static async UniTask<NetworkResponse<TResp>> PostAsync<TReq, TResp>(
             string url,
             TReq request,
-            Dictionary<string, string> headers = null)
+            Dictionary<string, string> headers = null,
+            int timeoutSec = 0)
         {
             string requestBody = JsonConvert.SerializeObject(request, SerializerSettings);
             byte[] bodyBytes = Encoding.UTF8.GetBytes(requestBody);
@@ -61,6 +62,17 @@ namespace FS1.Network.Core
             webRequest.uploadHandler = new UploadHandlerRaw(bodyBytes);
             webRequest.downloadHandler = new DownloadHandlerBuffer();
             webRequest.SetRequestHeader("Content-Type", "application/json");
+
+            // timeoutSec > 0 이면 UnityWebRequest 자체 타임아웃(초)을 건다. 기본 0 =
+            // 무제한 — 기존 모든 caller, 특히 pushd long-poll fetch(서버가 이벤트까지
+            // 커넥션을 hold-open 하는 설계)의 동작을 그대로 보존한다. opt-in 한 호출
+            // (gatewayd /endpoint/status 같은 짧은 pre-login 요청) 만 bound 를 갖는다.
+            // 초과 시 UnityWebRequest 는 ConnectionError + responseCode 0 으로 끝나
+            // 아래 분기에서 IsSuccess=false 가 되므로 caller 가 정상 fallback 한다.
+            if (timeoutSec > 0)
+            {
+                webRequest.timeout = timeoutSec;
+            }
 
             if (headers != null)
             {
