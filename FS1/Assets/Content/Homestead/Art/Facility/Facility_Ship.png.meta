@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: d98862d6644a46e4482f81187a93e03c
+guid: ec1c6d7157cc6054da10eb850759e0ed
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -116,9 +116,9 @@ TextureImporter:
       name: Facility_Ship_0
       rect:
         serializedVersion: 2
-        x: 13
+        x: 27
         y: 0
-        width: 357
+        width: 329
         height: 384
       alignment: 0
       pivot: {x: 0, y: 0}

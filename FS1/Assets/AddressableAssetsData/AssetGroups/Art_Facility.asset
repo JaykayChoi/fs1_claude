@@ -1381,7 +1381,7 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d98862d6644a46e4482f81187a93e03c
-    m_Address: Facility_Ship
+    m_Address: Facility_Ship_2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1507,6 +1507,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ec0f4a8e93604227a30e48809dc53d99
     m_Address: Facility_Deco_LunarNewYearGiftSet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ec1c6d7157cc6054da10eb850759e0ed
+    m_Address: Facility_Ship
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
