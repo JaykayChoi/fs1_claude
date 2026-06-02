@@ -452,10 +452,39 @@ func toProtoFleets(fleet *genv.FFleet) []co.FFleet {
 
 // toProtoFleet serializes one fleet item for the wire. Stationary fleets
 // short-circuit before any A* call (login-burst CPU spike defense per
-// AC #17); moving fleets compute ExpectedPosition + EtaArrivalUnix +
-// WaypointCount and round float coordinates via math.Round (AC #5.5).
-// toProtoFleet is READ-ONLY — it never writes to the DB or mutates the
-// in-memory item.
+// AC #17); moving fleets emit the leg-start position plus EtaArrivalUnix +
+// WaypointCount. toProtoFleet is READ-ONLY — it never writes to the DB or
+// mutates the in-memory item.
+//
+// PosX/PosY carry the LEG-START (the stored item.PosX/PosY), NOT the
+// elapsed-interpolated "current" position. This is deliberate and is the
+// contract the client's FleetMovementCalculator depends on: the client
+// reconstructs the live position itself as
+//   currentPos = legStart + (now - MoveStartUs) * speed   (walked along A*)
+// so it MUST receive the leg-start paired with the leg-start MoveStartUs.
+// Sending the interpolated current position while still sending the
+// leg-start MoveStartUs is internally inconsistent — the client would apply
+// the elapsed offset a second time and double-count the distance (the ship
+// renders far ahead of its true position on any status snapshot consumed
+// after a relogin / scene re-entry), and its A* from the current position
+// yields a shorter waypoint list than this leg-origin WaypointCount, so the
+// divergence check (ShouldFallback) false-fires every time. Emitting the
+// leg-start keeps PosX, MoveStartUs and EtaArrivalUs all anchored to the
+// same instant; the client (and the offline LocalFleetBackend, which
+// already emits the leg-start) then derive an identical current position.
+// EtaArrivalUnix and WaypointCount are themselves leg-origin quantities, so
+// this also makes the whole wire snapshot self-consistent.
+//
+// The leg-start itself is seeded by handleTarget, which sets item.PosX/Y =
+// round(ExpectedPosition(priorLeg)) — the PRIOR leg's interpolated current
+// position becomes the NEW leg's fixed origin (committed to DB). So "emit the
+// leg-start, never an interpolated value" is a property of this READ path;
+// deriving a leg-start from interpolation at retarget time is correct and
+// separate. The emitted item.PosX/Y is on-sea at every call site: handleStatus
+// runs MaybeRepairStuckPosition before serializing, and the target/arrive
+// paths set it to an already-snapped ExpectedPosition / arrival tile. Even a
+// raw pre-snap value would be harmless — client and server both snap
+// deterministically (TrySnapToNavigable, radius 20) before pathing.
 //
 // WaypointCount carries len(path) from the server's A* full leg result.
 // Clients compare it against their local A* len(path) as a corridor-
@@ -485,22 +514,24 @@ func toProtoFleet(f *genv.FFleetItem) co.FFleet {
 	now := nowFn()
 	speed := f.Speed()
 
-	expectedX, expectedY, _ := genv.ExpectedPosition(f, now, speed, tilemap)
 	etaUs := genv.EtaArrivalUnix(f, now, speed, tilemap)
 
 	// Waypoint count for the cross-validation discrimination signal.
-	// GetOrComputePath returns the same A* result that ExpectedPosition
-	// and EtaArrivalUnix just consumed — no extra A* on this read path.
-	// A nil path (unreachable goal) yields waypointCount=0, which is the
-	// same value the stationary short-circuit emits; the client treats
-	// 0 as "no count to compare against" so the eta-only check applies.
+	// GetOrComputePath returns the same A* result EtaArrivalUnix just
+	// consumed — no extra A* on this read path. A nil path (unreachable
+	// goal) yields waypointCount=0, which is the same value the stationary
+	// short-circuit emits; the client treats 0 as "no count to compare
+	// against" so the eta-only check applies.
 	_, _, path := f.GetOrComputePath(tilemap)
 	waypointCount := int32(len(path))
 
 	return co.FFleet{
-		No:            f.Idx,
-		PosX:          int32(math.Round(expectedX)),
-		PosY:          int32(math.Round(expectedY)),
+		No: f.Idx,
+		// Leg-start, NOT the interpolated current position — see the
+		// function doc. The client derives the live position from this +
+		// MoveStartUs + elapsed.
+		PosX:          f.PosX,
+		PosY:          f.PosY,
 		TargetPosX:    f.TargetPosX,
 		TargetPosY:    f.TargetPosY,
 		MoveStartUs:   cms.FI64Id(f.MoveStartTime.Unix()),

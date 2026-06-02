@@ -283,45 +283,56 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Validates the divergence-detection fallback decision via the
-        // extracted ShouldFallback pure function. Five cases:
-        //   (1) eta matches + count matches → no fallback (baseline at leg-start).
+        // extracted ShouldFallback pure function. localEta is anchored to
+        // MoveStartUs (NOT a `now` clock): localEta = MoveStartUs +
+        // ceil(PathLength/speed), the SAME formula and inputs the server uses
+        // for EtaArrivalUnix. r.PathLength is the FULL leg length (see
+        // TestPathLengthFieldComputedOverFullPath), so etaDiff is a pure
+        // comparison of the two A* full-path lengths — independent of how long
+        // the leg has been in flight or whether the client clock is aligned.
+        // Six cases:
+        //   (1) eta matches → no fallback.
         //   (2) eta drift > 5s → fallback (true A* corridor divergence).
         //   (3) eta matches but count differs → NO fallback. The count
-        //       comparison was previously a signal but compares
-        //       server-frozen-leg-origin count vs client-current-pos count,
-        //       which is inherently asymmetric mid-leg; eta diff alone is
-        //       the authoritative signal.
+        //       comparison is asymmetric (server frozen at leg origin vs
+        //       client at current pos) so it is reported via the out-param
+        //       for diagnostics but not used in the decision.
         //   (4) stationary (EtaArrivalUs == 0) → no fallback regardless of
         //       any other field (the server's eta math collapses to 0).
-        //   (5) mid-leg with deterministic A* agreement → no fallback. The
-        //       previous formula `moveStartUs + remaining/speed` produced
-        //       etaDiff ≈ -elapsedSec; the corrected `nowUs +
-        //       remaining/speed` cancels with serverEta = MoveStart +
-        //       fullLeg/speed when both sides see the same path.
+        //   (5) leg long in flight → no fallback. Regression guard for the
+        //       reported bug: a /fleet/target snapshot re-seeded on Ocean
+        //       re-entry many seconds later. Because localEta anchors to
+        //       MoveStartUs, etaDiff stays 0 regardless of elapsed time. The
+        //       previous `nowUnixSec + PathLength/speed` formula yielded
+        //       etaDiff = elapsedSec here (≈57s in the field repro), false-
+        //       firing /fleet/path on every mid-voyage Ocean re-entry.
+        //   (6) non-integer fullLeg/speed → ceil rounding regression guard.
         private static void TestEtaDiffFallbackCountSignal(WorldTilemapData tilemap)
         {
             _ = tilemap; // pure logic test — tilemap parameter kept for signature parity
 
             // Hand-built fleet snapshots. EtaArrivalUs and WaypointCount are
             // the server-reported values; PathLength and FullPathWaypointCount
-            // are the client-computed result. Speed is fixed at 5 tiles/s.
+            // are the client-computed result over the FULL leg. Speed is fixed
+            // at 5 tiles/s.
             const float speed = 5f;
             const long moveStartUs = 1000;
-            // Choose PathLength such that at leg-start (nowUs == moveStartUs)
-            // localEta = nowUs + ceil(PathLength/speed) = 1100 (PathLength = 500 tiles).
-            const float pathLength = 500f;
-            const long matchingEtaArrivalUs = 1100; // matches local at leg-start
-            const int waypointCount = 354;          // matches local
-            const long nowAtLegStart = moveStartUs; // elapsed = 0
+            // FULL-leg PathLength — the quantity FleetMovementCalculator
+            // actually produces (path from the frozen leg-start to the goal).
+            // localEta = MoveStartUs + ceil(500/5) = 1000 + 100 = 1100, which
+            // mirrors the server's EtaArrivalUnix for the same leg.
+            const float fullLegPathLength = 500f;
+            const long matchingEtaArrivalUs = moveStartUs + 100; // = 1100
+            const int waypointCount = 354;
 
             FleetMovementResult result = new FleetMovementResult(
                 currentPos: new Vector2(0, 0),
                 remainingWaypoints: Array.Empty<Vector2>(),
                 isMoving: true, isArrived: false,
-                pathLength: pathLength,
+                pathLength: fullLegPathLength,
                 fullPathWaypointCount: waypointCount);
 
-            // (1) Baseline at leg-start: both signals agree → no fallback.
+            // (1) eta matches → no fallback.
             Fleet baseline = new Fleet
             {
                 No = new DefaultFleetNo(1),
@@ -333,9 +344,9 @@ namespace FS1.Editor.Diagnostics
                 WaypointCount = waypointCount,
             };
             AssertTrue(
-                !OceanSceneManager.ShouldFallback(baseline, result, speed, nowAtLegStart,
+                !OceanSceneManager.ShouldFallback(baseline, result, speed,
                     out _, out _, out _, out _, out _),
-                "baseline (eta matches at leg-start) must NOT trigger fallback");
+                "baseline (eta matches) must NOT trigger fallback");
 
             // (2) eta drift > 5s → fallback. Server eta 6s earlier.
             Fleet etaDrift = new Fleet
@@ -349,7 +360,7 @@ namespace FS1.Editor.Diagnostics
                 WaypointCount = waypointCount,
             };
             AssertTrue(
-                OceanSceneManager.ShouldFallback(etaDrift, result, speed, nowAtLegStart,
+                OceanSceneManager.ShouldFallback(etaDrift, result, speed,
                     out _, out _, out _, out _, out _),
                 "eta drift > 5s must trigger fallback");
 
@@ -368,7 +379,7 @@ namespace FS1.Editor.Diagnostics
                 WaypointCount = waypointCount + 10,
             };
             AssertTrue(
-                !OceanSceneManager.ShouldFallback(countDriftFleet, result, speed, nowAtLegStart,
+                !OceanSceneManager.ShouldFallback(countDriftFleet, result, speed,
                     out _, out _, out _, out _, out int countDiffOut),
                 "count mismatch with matching eta must NOT trigger fallback (count is asymmetric)");
             AssertTrue(countDiffOut != 0,
@@ -387,63 +398,62 @@ namespace FS1.Editor.Diagnostics
                 WaypointCount = 0,
             };
             AssertTrue(
-                !OceanSceneManager.ShouldFallback(stationary, result, speed, nowAtLegStart,
+                !OceanSceneManager.ShouldFallback(stationary, result, speed,
                     out _, out _, out _, out _, out _),
                 "stationary (EtaArrivalUs==0) must NOT trigger fallback regardless of PathLength/Count");
 
-            // (5) Mid-leg with deterministic A* agreement → no fallback.
-            // 15 seconds elapsed (now = 1015). Client recomputes path from
-            // current expected_pos → PathLength shrinks to 425 (= 500 − 75
-            // tiles already traversed). FullPathWaypointCount drops too.
-            // Server's frozen EtaArrivalUs = 1100 is unchanged. localEta =
-            // 1015 + ceil(425/5) = 1015 + 85 = 1100 → etaDiff = 0.
-            const long nowMidLeg = moveStartUs + 15;
-            const float midLegRemainingPath = 425f;
-            const int midLegRemainingWaypoints = waypointCount - 75;
-            FleetMovementResult midLegResult = new FleetMovementResult(
-                currentPos: new Vector2(0, 0),
-                remainingWaypoints: Array.Empty<Vector2>(),
-                isMoving: true, isArrived: false,
-                pathLength: midLegRemainingPath,
-                fullPathWaypointCount: midLegRemainingWaypoints);
-            Fleet midLeg = new Fleet
+            // (5) Leg long in flight → no fallback. This is the reported-bug
+            // regression guard. The snapshot is a /fleet/target reply re-seeded
+            // on Ocean re-entry long after the leg began: the calculator paths
+            // from the frozen leg-start, so r.PathLength is the FULL leg (500)
+            // and the client recomputes the same WaypointCount the server
+            // froze. Because localEta = MoveStartUs + ceil(fullLeg/speed) has
+            // no `now` term, etaDiff is 0 no matter how many seconds elapsed.
+            // The old `nowUnixSec + PathLength/speed` formula produced
+            // etaDiff = elapsedSec here and false-fired the fallback.
+            //
+            // This case validates the DECISION FORMULA (the MoveStart anchor),
+            // reusing the full-leg `result` above — ShouldFallback reads only
+            // MoveStartUs/EtaArrivalUs/WaypointCount/Speed/PathLength, not
+            // fleet.PosX/Y, so longInFlight's distinct coordinates are cosmetic
+            // (a realistic mid-voyage snapshot). That r.PathLength is the FULL
+            // leg (not the remaining tail) is the separate invariant guarded by
+            // TestPathLengthFieldComputedOverFullPath above.
+            Fleet longInFlight = new Fleet
             {
                 No = new DefaultFleetNo(1),
-                PosX = 175, PosY = 175,
-                TargetPosX = 500, TargetPosY = 500,
+                PosX = 415, PosY = 416,
+                TargetPosX = 839, TargetPosY = 358,
                 MoveStartUs = new I64Id(moveStartUs),
                 EtaArrivalUs = new I64Id(matchingEtaArrivalUs),
                 Speed = speed,
-                WaypointCount = waypointCount, // server frozen at leg-origin count
+                WaypointCount = waypointCount,
             };
             AssertTrue(
-                !OceanSceneManager.ShouldFallback(midLeg, midLegResult, speed, nowMidLeg,
-                    out long midLegLocalEta, out long midLegEtaDiff, out _, out _, out _),
-                $"mid-leg with deterministic A* must NOT trigger fallback (localEta={midLegLocalEta}, etaDiff={midLegEtaDiff})");
-            AssertTrue(midLegEtaDiff == 0,
-                $"mid-leg etaDiff with deterministic A* must be 0, got {midLegEtaDiff}");
+                !OceanSceneManager.ShouldFallback(longInFlight, result, speed,
+                    out long longLocalEta, out long longEtaDiff, out _, out _, out _),
+                $"a leg long in flight must NOT trigger fallback (localEta={longLocalEta}, etaDiff={longEtaDiff})");
+            AssertTrue(longEtaDiff == 0,
+                $"etaDiff must be 0 for a deterministic full-leg match regardless of elapsed, got {longEtaDiff}");
 
-            // (6) Mid-leg with non-integer remaining/speed → ceil rounding
-            // must apply consistently on both sides. Choose remaining=423
-            // tiles with speed=5: ceil(423/5)=85. Server's fullLeg=498 with
-            // ceil(498/5)=100 yields EtaArrivalUs=1100 — same value as case
-            // (5). If Math.Ceiling were replaced by truncation (cast to
-            // long), localEta would land at 1099 and etaDiff=-1, catching
-            // the rounding-direction regression even though the 5s
-            // tolerance would still absorb the actual fallback decision.
-            const float midLegRemainingPathNonInt = 423f;
-            FleetMovementResult midLegResultNonInt = new FleetMovementResult(
+            // (6) Non-integer fullLeg/speed → ceil rounding must apply. Choose
+            // fullLeg=498, speed=5: ceil(498/5)=ceil(99.6)=100 → localEta=1000
+            // +100=1100=EtaArrivalUs → etaDiff=0. Truncation (cast to long)
+            // would give 99 → localEta=1099, etaDiff=-1, catching a
+            // rounding-direction regression.
+            const float fullLegNonInt = 498f;
+            FleetMovementResult nonIntResult = new FleetMovementResult(
                 currentPos: new Vector2(0, 0),
                 remainingWaypoints: Array.Empty<Vector2>(),
                 isMoving: true, isArrived: false,
-                pathLength: midLegRemainingPathNonInt,
-                fullPathWaypointCount: midLegRemainingWaypoints);
+                pathLength: fullLegNonInt,
+                fullPathWaypointCount: waypointCount);
             AssertTrue(
-                !OceanSceneManager.ShouldFallback(midLeg, midLegResultNonInt, speed, nowMidLeg,
+                !OceanSceneManager.ShouldFallback(baseline, nonIntResult, speed,
                     out long nonIntLocalEta, out long nonIntEtaDiff, out _, out _, out _),
-                $"non-integer remaining/speed must NOT trigger fallback (localEta={nonIntLocalEta}, etaDiff={nonIntEtaDiff})");
+                $"non-integer fullLeg/speed must NOT trigger fallback (localEta={nonIntLocalEta}, etaDiff={nonIntEtaDiff})");
             AssertTrue(nonIntEtaDiff == 0,
-                $"non-integer remaining/speed must round to etaDiff=0 via Math.Ceiling, got {nonIntEtaDiff} (regression: ceil→truncate would yield -1)");
+                $"non-integer fullLeg/speed must round to etaDiff=0 via Math.Ceiling, got {nonIntEtaDiff} (regression: ceil→truncate would yield -1)");
         }
 
         private static Fleet MakeFleet(

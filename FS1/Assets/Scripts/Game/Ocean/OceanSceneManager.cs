@@ -250,30 +250,34 @@ namespace FS1.Game.Ocean
         {
             // Server-authority + elapsed-aware position sync.
             //
-            // fleet.PosX/Y is the expected_pos the server computed at the
-            // moment the response was BUILT — not the position "now". Any time
-            // gap between response build and this method running makes it
-            // stale:
+            // fleet.PosX/Y is the LEG-START — the fixed origin of the current
+            // movement leg. The server emits the stored leg-start, NOT an
+            // interpolated "current" position (see go fleet.go toProtoFleet),
+            // paired with MoveStartUs (the leg's start time). So the live
+            // position is the leg-start advanced by the elapsed time since
+            // MoveStartUs, and that holds no matter how late the snapshot is
+            // consumed:
             //   - Editor focus loss / pause-resume cycles (`OnApplicationFocus`
             //     / `OnApplicationPause`) reuse the cached snapshot many seconds
             //     after it was received.
-            //   - Game-quit → re-launch loads a fleet/status response whose
-            //     wire PosX/Y was server-computed before the client's local
-            //     clock and ShipController had a chance to advance.
+            //   - Game-quit → re-launch loads a fleet/status response, and a
+            //     mid-voyage scene re-entry seeds a snapshot whose leg began
+            //     long ago.
             //   - Even fresh /fleet/target responses can lag by sub-second
             //     network latency.
             //
-            // Using fleet.PosX/Y to SetPosition() in those situations teleports
-            // the ship backwards to a stale point, then SetPath() restarts the
-            // walk from the genuinely-current calculator output — the visible
-            // "ship snaps back to a previous position and re-walks" bug.
+            // Calling SetPosition(fleet.PosX/Y) directly would pin the ship at
+            // the leg origin (behind its true position), then SetPath() would
+            // re-walk the whole leg — the visible "ship snaps back to a
+            // previous position and re-walks" bug.
             //
             // Fix: drive both SetPosition and SetPath from the same
-            // FleetMovementResult, whose CurrentPos is fleet.PosX/Y + elapsed
-            // since MoveStartUs (computed against gameClock, which is server-
-            // aligned). That value matches the server-side ExpectedPosition
-            // math, so /fleet/target sync still produces sub-pixel corrections,
-            // while resume / cold-boot no longer rubber-band.
+            // FleetMovementResult, whose CurrentPos is the leg-start advanced
+            // by (gameClock.now − MoveStartUs) × speed along the A* path
+            // (gameClock is server-aligned). That mirrors the server-side
+            // ExpectedPosition math exactly, so a fresh /fleet/target sync
+            // still produces sub-pixel corrections while resume / cold-boot /
+            // mid-voyage re-entry no longer rubber-band or double-count.
             float speed = (float)fleet.Speed;
             shipController.SetSpeed(speed);
 
@@ -309,8 +313,7 @@ namespace FS1.Game.Ocean
         // eta arithmetic collapses to 0 and there's no divergence to detect.
         private void CheckEtaDiffAndMaybeFallback(Fleet fleet, FleetMovementResult r, float speed)
         {
-            long nowUs = gameClock.GetUnixSec();
-            if (!ShouldFallback(fleet, r, speed, nowUs, out long localEtaArrivalUs,
+            if (!ShouldFallback(fleet, r, speed, out long localEtaArrivalUs,
                 out long etaDiff, out int localWaypointCount,
                 out int serverWaypointCount, out int countDiff))
             {
@@ -335,22 +338,32 @@ namespace FS1.Game.Ocean
         // disagrees with the server view by more than 5 seconds of
         // predicted absolute arrival time.
         //
-        // localEta uses `nowUnixSec + remainingPath/speed` — the absolute
-        // arrival time predicted from the CURRENT moment. The earlier
-        // formula `moveStartUs + r.PathLength/speed` mixed a leg-start
-        // baseline with a remaining-distance pathLength, producing a
-        // systematic etaDiff ≈ -elapsedSec mid-leg that false-fired the
-        // fallback on every /fleet/status during an in-progress leg.
-        // Server's frozen EtaArrivalUs (= MoveStart + fullLeg/speed) is
-        // algebraically equal to nowUs + remaining/speed when client and
-        // server agree on the path, so etaDiff cleanly reflects A* drift.
+        // localEta uses `MoveStartUs + ceil(PathLength/speed)` — the SAME
+        // inputs the server uses for EtaArrivalUnix(item) = MoveStart +
+        // ceil(fullLeg/speed). r.PathLength is the FULL leg length (leg
+        // origin → goal), NOT the remaining tail — see
+        // FleetMovementResult.PathLength's contract and the
+        // TestPathLengthFieldComputedOverFullPath regression guard. Anchoring
+        // localEta to MoveStartUs therefore makes etaDiff a PURE comparison of
+        // the two A* full-path lengths: it is 0 whenever client and server
+        // agree on the corridor, regardless of how long the leg has been in
+        // flight or whether the client clock is aligned with the server.
         //
-        // Waypoint-count comparison was removed. Server's WaypointCount is
-        // frozen at len(path) for `leg-origin → goal`, while the client's
-        // FullPathWaypointCount is len(path) for `current expected_pos →
-        // goal`. Those quantities are inherently different mid-leg, so the
-        // comparison generated false positives proportional to elapsed
-        // time. Count out-params are still computed for diagnostic logging.
+        // Do NOT anchor this to a `now` timestamp. A `now + PathLength/speed`
+        // formula only equals the server's eta when PathLength is the
+        // REMAINING distance (now + remaining == MoveStart + full). With the
+        // full-leg PathLength the calculator actually produces, that formula
+        // yields etaDiff = now − MoveStart = seconds-elapsed-since-leg-start,
+        // which exceeds the 5s tolerance for any in-flight leg and false-fires
+        // /fleet/path on every Ocean re-entry mid-voyage.
+        //
+        // Waypoint-count comparison is not part of the decision. Server's
+        // WaypointCount is frozen at len(path) for `leg-origin → goal`, while
+        // the client's FullPathWaypointCount is len(path) for
+        // `current expected_pos → goal`. Those quantities are inherently
+        // different mid-leg, so the comparison generated false positives
+        // proportional to elapsed time. Count out-params are still computed
+        // for diagnostic logging.
         //
         // Out parameters echo intermediate values so callers can include
         // them in diagnostic logs without recomputing. Stationary fleets
@@ -363,7 +376,7 @@ namespace FS1.Game.Ocean
         // Not part of the runtime contract — do not consume from gameplay
         // code; CheckEtaDiffAndMaybeFallback is the only intended caller.
         public static bool ShouldFallback(
-            Fleet fleet, FleetMovementResult r, float speed, long nowUnixSec,
+            Fleet fleet, FleetMovementResult r, float speed,
             out long localEtaArrivalUs, out long etaDiff,
             out int localWaypointCount, out int serverWaypointCount, out int countDiff)
         {
@@ -381,7 +394,13 @@ namespace FS1.Game.Ocean
 
             if (speed <= 0f || r.PathLength <= 0f) return false;
 
-            localEtaArrivalUs = nowUnixSec + (long)Math.Ceiling(r.PathLength / speed);
+            // Mirror the server's EtaArrivalUnix exactly: MoveStart +
+            // ceil(fullLeg/speed). Both sides anchor to the same server-issued
+            // MoveStartUs and the same full-leg PathLength, so etaDiff is a
+            // pure A* path-length comparison — independent of elapsed time and
+            // client/server clock alignment.
+            long moveStartUs = fleet.MoveStartUs.Value;
+            localEtaArrivalUs = moveStartUs + (long)Math.Ceiling(r.PathLength / speed);
             etaDiff = localEtaArrivalUs - etaArrivalUs;
 
             return Math.Abs(etaDiff) > 5L;

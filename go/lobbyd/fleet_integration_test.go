@@ -145,12 +145,19 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 		t.Fatalf(color.Red("fleet/target failed: %v"), k.GetLastErr())
 	}
 
-	// Advance the server clock by 5s so ExpectedPosition sees ~25 tiles
-	// of progress (5s * 5 tiles/s). SetNowFn is the canonical pattern
-	// for time-pinning across this suite — the +1h skip-elapsed arrive
-	// tests use it to fast-forward past the anti-hack pathLen check;
-	// here we apply it to read forward into the live leg.
-	t1 := time.Now().Add(5 * time.Second)
+	// The leg-start the server recorded for this new leg (the prior leg's
+	// expected position at target time). With the leg-start wire contract
+	// this is exactly what /fleet/status must keep reporting — unchanged —
+	// for the whole life of the leg; the live position is derived client-
+	// side from (leg-start, MoveStart, now).
+	legStartX, legStartY := item.PosX, item.PosY
+
+	// Advance the server clock so the leg accrues elapsed time. The wire
+	// PosX/PosY must NOT move (still leg-start); only the client-derived
+	// position advances. Assertions below are speed-relative
+	// (genv.OceanFleetSpeed) so they stay valid if the speed const changes.
+	const elapsedSec = 5
+	t1 := time.Now().Add(elapsedSec * time.Second)
 	fleet.SetNowFn(func() time.Time { return t1 })
 	defer fleet.RestoreNowFn()
 
@@ -222,23 +229,32 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 			found.WaypointCount)
 	}
 
-	// Position progress: the kaiju mirror of `item` (before ReqFleetTarget)
-	// gave us the pre-leg start. After ReqFleetTarget the server-derived
-	// start is the leg origin. At +5s elapsed the expected position is
-	// approximately leg_origin + 25 tiles along the path. We check the
-	// X-axis displacement because the target is east-of-start. Tolerance
-	// ±3 tiles covers (a) the pathfinder snapping the goal onto an
-	// adjacent reachable sea cell (b) wrap-aware leg geometry (c) the
-	// server rounding via math.Round at the wire boundary.
-	//
-	// Critical assertion: position must NOT remain at the original start
-	// — that would mean the server is reporting the stale start row
-	// rather than the elapsed-time-derived position, which is exactly
-	// the regression this whole AC line is guarding against.
-	dxFromStart := math.Abs(float64(found.PosX - startX))
-	if dxFromStart < 22 || dxFromStart > 28 {
-		t.Fatalf(color.Red("expected ~25 tiles of X progress (±3) after 5s at speed 5; got dx=%v (start=%d, now=%d, target=%d)"),
-			dxFromStart, startX, found.PosX, targetX)
+	// (1) The wire must echo the FIXED leg-start, NOT an elapsed-advanced
+	// position. Regression guard for the double-count bug: emitting the
+	// interpolated current position here (while still sending the leg-start
+	// MoveStartUs) made the client re-apply the elapsed offset and render
+	// the ship far ahead, and made its remaining-path A* disagree with this
+	// leg-origin WaypointCount — false-firing the /fleet/path divergence
+	// fallback on every mid-voyage status snapshot.
+	if found.PosX != legStartX || found.PosY != legStartY {
+		t.Fatalf(color.Red("wire PosX/PosY must carry the unchanged leg-start (%d,%d) after %ds elapsed; got (%d,%d)"),
+			legStartX, legStartY, elapsedSec, found.PosX, found.PosY)
+	}
+
+	// (2) The live position the CLIENT derives — the same ExpectedPosition
+	// arithmetic the Unity FleetMovementCalculator runs — must advance east
+	// by ~elapsed*speed tiles. We run it on the kaiju's wire mirror (a
+	// genv.FFleetItem rebuilt from this very response), so this faithfully
+	// reproduces what the client will display. The X displacement is checked
+	// because the target is east-of-start; ±3 covers goal-snap / path
+	// geometry.
+	mirror := k.GetFleet().MapByIdx[fleetIdx]
+	ex, _, _ := genv.ExpectedPosition(mirror, t1, mirror.Speed(), genv.GOceanTilemap)
+	wantDx := elapsedSec * genv.OceanFleetSpeed
+	gotDx := math.Abs(ex - float64(legStartX))
+	if math.Abs(gotDx-wantDx) > 3 {
+		t.Fatalf(color.Red("client-derived position must advance ~%.0f tiles (±3) after %ds at speed %.1f; got dx=%.1f (legStart=%d, derived=%.1f, target=%d)"),
+			wantDx, elapsedSec, genv.OceanFleetSpeed, gotDx, legStartX, ex, targetX)
 	}
 
 	// Target must echo back unchanged — handleStatus is read-only.
@@ -290,6 +306,11 @@ func TestFleetReloginMovementPersistence(t *testing.T) {
 		t.Fatalf(color.Red("fleet/target failed: %v"), k.GetLastErr())
 	}
 
+	// The leg-start recorded for this leg. It must survive logout →
+	// cache-evict → relogin unchanged (persisted to the DB row) and be
+	// echoed verbatim by the post-relogin /fleet/status.
+	legStartX, legStartY := item.PosX, item.PosY
+
 	// Simulate logout — onLogout flushes the in-memory FFleet snapshot
 	// back to the DB (via wdb.Logout); subsequent RemoveCache evicts the
 	// FStore so the relogin path hydrates from a fresh DB read. Without
@@ -301,12 +322,13 @@ func TestFleetReloginMovementPersistence(t *testing.T) {
 	}
 	session.RemoveCache(k.AccountId())
 
-	// Advance the server clock by 5s BEFORE relogin so the relogin's
-	// fleet/status read sees the post-elapsed expected position. The
-	// invariant: server position is recoverable from (start, target,
-	// move_start) — even on a brand-new session against a freshly-
-	// hydrated cache, the position math matches.
-	t1 := time.Now().Add(5 * time.Second)
+	// Advance the server clock BEFORE relogin so the relogin's fleet/status
+	// read sees the post-elapsed expected position. The invariant: server
+	// position is recoverable from (start, target, move_start) — even on a
+	// brand-new session against a freshly-hydrated cache, the position math
+	// matches.
+	const elapsedSec = 5
+	t1 := time.Now().Add(elapsedSec * time.Second)
 	fleet.SetNowFn(func() time.Time { return t1 })
 	defer fleet.RestoreNowFn()
 
@@ -346,26 +368,32 @@ func TestFleetReloginMovementPersistence(t *testing.T) {
 		t.Fatalf(color.Red("fleet idx %d not in response"), fleetIdx)
 	}
 
-	// The defining anti-hack invariant: the position derived on the
-	// fresh session must equal what the original session would have
-	// produced — both reading the same DB row through the same
-	// ExpectedPosition arithmetic. A naive client that hoped relogin
-	// would "reset" the elapsed timer should observe NO benefit.
-	//
-	// Concretely: after 5s of elapsed time the X-axis displacement
-	// must be ~25 tiles forward of the start — same as
-	// TestFleetLoginMovementProgress — even though we crossed a
-	// logout+cache-evict+relogin boundary. Tolerance ±3 matches B.1.
-	dxFromStart := math.Abs(float64(found.PosX - startX))
-	if dxFromStart < 22 || dxFromStart > 28 {
-		t.Fatalf(color.Red("post-relogin expected ~25 tiles of X progress (±3); got dx=%v (start=%d, now=%d). Server may be reporting the cached or pre-elapsed position rather than recomputing from DB triple."),
-			dxFromStart, startX, found.PosX)
+	// (1) After logout → cache-evict → relogin, the wire must still report
+	// the SAME persisted leg-start (recovered from the DB row), unchanged by
+	// the elapsed time. The leg origin is immutable for the leg's life.
+	if found.PosX != legStartX || found.PosY != legStartY {
+		t.Fatalf(color.Red("post-relogin wire must carry the persisted leg-start (%d,%d); got (%d,%d). Server may be advancing/re-deriving the wire position instead of emitting the DB leg-start."),
+			legStartX, legStartY, found.PosX, found.PosY)
+	}
+
+	// (2) The position the CLIENT derives — the same ExpectedPosition
+	// arithmetic the Unity client runs, here on the fresh session's wire
+	// mirror — must advance ~elapsed*speed. A naive relogin that "reset" the
+	// elapsed timer would show ~0 advance. Proves (leg-start, move_start)
+	// survived the relogin via the DB triple. Speed-relative so it holds
+	// regardless of the genv.OceanFleetSpeed constant.
+	mirror := k2.GetFleet().MapByIdx[fleetIdx]
+	ex, _, _ := genv.ExpectedPosition(mirror, t1, mirror.Speed(), genv.GOceanTilemap)
+	wantDx := elapsedSec * genv.OceanFleetSpeed
+	gotDx := math.Abs(ex - float64(legStartX))
+	if math.Abs(gotDx-wantDx) > 3 {
+		t.Fatalf(color.Red("post-relogin client-derived position must advance ~%.0f tiles (±3); got dx=%.1f (legStart=%d, derived=%.1f). Position math must survive relogin via the (start,target,move_start) triple."),
+			wantDx, gotDx, legStartX, ex)
 	}
 
 	// EtaArrivalUs must still be in the future. If a malicious relogin
-	// reset MoveStartTime to "now" the eta would jump forward by 5s;
-	// instead it must remain anchored to the original move_start_dt and
-	// thus be unchanged within fresh-clock noise.
+	// reset MoveStartTime to "now" the eta would jump forward; instead it
+	// must remain anchored to the original move_start_dt.
 	if found.EtaArrivalUs <= t1.Unix() {
 		t.Fatalf(color.Red("EtaArrivalUs must remain > t1: got %d, t1=%d"),
 			found.EtaArrivalUs, t1.Unix())
