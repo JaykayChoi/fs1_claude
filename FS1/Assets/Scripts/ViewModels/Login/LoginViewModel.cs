@@ -136,9 +136,21 @@ namespace FS1.ViewModels.Login
 
                     await stateLoader.LoadAllAsync();
 
-                    IsLoading.Value = false;
+                    // IsLoading is intentionally NOT set false here. The spinner must stay
+                    // up through the gated transition (AC2) — clearing it before the await
+                    // was the Steam login-UI flicker root cause and is wrong for Dev too.
+                    // On success LoadHomesteadAsync unloads LoginScene, so IsLoading is moot;
+                    // on timeout/throw the catch+finally below resets it, swapping the
+                    // spinner for the error/retry surface (AC6).
                     AllStatusLoaded?.Invoke();
-                    gameScene.LoadHomestead();
+
+                    // Gated login→Homestead transition: keeps LoginScene visible (spinner up)
+                    // until every async homestead visual is loaded and placed, then reveals
+                    // pop-in-free. No ct — the coordinator owns its own per-attempt token
+                    // (CLIENT_RULE §3: the ViewModel does not mutate gameplay state; the
+                    // coordinator owns the "SceneLoading" blocker). A timeout/load-throw
+                    // propagates to the catch below.
+                    await gameScene.LoadHomesteadAsync();
                 }
                 else
                 {

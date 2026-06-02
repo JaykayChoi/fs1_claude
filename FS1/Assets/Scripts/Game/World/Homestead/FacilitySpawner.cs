@@ -7,6 +7,7 @@ using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Utility;
 using FS1.Models;
+using FS1.Models.Application;
 using VContainer;
 using VContainer.Unity;
 
@@ -33,7 +34,13 @@ namespace FS1.Game.World.Homestead
         private PassabilityManager passability;
         private IObjectResolver resolver;
         private IAssetLoader assetLoader;
+        private ISceneReadinessGate readinessGate;
         private bool spawned;
+
+        // Pending token held from SpawnAll() (synchronous registration window) until the
+        // true completion point at the end of SpawnAllOnce(). Null when no gate attempt
+        // is in flight (e.g. a re-entrant SpawnAll after spawned == true).
+        private object readinessToken;
 
         private readonly Dictionary<FacilityId, GameObject> facilityObjects =
             new Dictionary<FacilityId, GameObject>();
@@ -64,7 +71,8 @@ namespace FS1.Game.World.Homestead
             IGridCoordinateService grid,
             PassabilityManager passability,
             IObjectResolver resolver,
-            IAssetLoader assetLoader)
+            IAssetLoader assetLoader,
+            ISceneReadinessGate readinessGate)
         {
             this.cms = cms;
             this.facilityStore = facilityStore;
@@ -72,6 +80,7 @@ namespace FS1.Game.World.Homestead
             this.passability = passability;
             this.resolver = resolver;
             this.assetLoader = assetLoader;
+            this.readinessGate = readinessGate;
         }
 
         public bool TryGetFacilityObject(FacilityId id, out GameObject go)
@@ -138,6 +147,18 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
+            // Register the readiness token SYNCHRONOUSLY here — in the scene
+            // build-callback window, before any await or deferral — so the gate counts
+            // this loader as pending before the login coordinator begins awaiting. A
+            // slow FacilityStore (the deferral branch below) must keep the gate pending,
+            // which is why registration precedes that branch. Guarded by the spawned
+            // early-return above and the null check so a re-entrant SpawnAll does not
+            // double-register.
+            if (readinessGate != null && readinessToken == null)
+            {
+                readinessToken = readinessGate.RegisterPending("FacilitySpawner");
+            }
+
             if (facilityStore != null && !facilityStore.IsLoaded)
             {
                 facilityStore.Loaded -= OnFacilityStoreLoaded;
@@ -184,6 +205,22 @@ namespace FS1.Game.World.Homestead
             }
             catch (OperationCanceledException)
             {
+                // Silent teardown/retry path — NOT a failure. The gate token is left
+                // pending; on a retry a fresh scene re-registers and resolves it.
+                return;
+            }
+            catch (Exception ex)
+            {
+                // Catalog-level throw (a whole-batch Addressables failure, not a
+                // per-asset miss). Without this the gate would hang to the full timeout
+                // instead of fast-failing the login transition (AC6). Per-asset misses
+                // go through TryLoadCachedAsync (returns null → PlaceholderSprites) and
+                // never reach here, so AC7's single-missing-asset case is unaffected.
+                if (readinessGate != null && readinessToken != null)
+                {
+                    readinessGate.MarkFailed(readinessToken, ex);
+                    readinessToken = null;
+                }
                 return;
             }
 
@@ -284,6 +321,15 @@ namespace FS1.Game.World.Homestead
 
             spawned = true;
             Debug.Log($"[FacilitySpawner] Spawned CMS:{cmsCount} + Owned:{ownedCount} facilities.");
+
+            // True completion point. The token-null guard means a re-entrant SpawnAllOnce
+            // (or a path where the token was already consumed by MarkFailed) does not
+            // double-MarkReady — and the gate's MarkReady is itself idempotent.
+            if (readinessGate != null && readinessToken != null)
+            {
+                readinessGate.MarkReady(readinessToken);
+                readinessToken = null;
+            }
         }
 
         private GameObject SpawnFacility(

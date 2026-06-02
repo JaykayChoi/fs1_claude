@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 using VContainer;
 using FS1.Core.Assets;
 using FS1.Core.Config;
+using FS1.Models.Application;
 
 namespace FS1.Game.Player
 {
@@ -58,12 +59,41 @@ namespace FS1.Game.Player
         private const string SheetAddress = "SDNPCAnim_Mari";
 
         private IAssetLoader assetLoader;
+        private ISceneReadinessGate readinessGate;
+
+        // Guards against the sprite load being kicked twice — once from BeginLoad (the
+        // gated login path) and once from Start (any non-Homestead usage). Whichever
+        // runs first wins; the other is a no-op.
+        private bool loadStarted;
 
         [Inject]
-        public void Construct(IAssetLoader assetLoader, IInputConfig inputConfig)
+        public void Construct(
+            IAssetLoader assetLoader, IInputConfig inputConfig, ISceneReadinessGate readinessGate)
         {
             this.assetLoader = assetLoader;
             this.inputConfig = inputConfig;
+            this.readinessGate = readinessGate;
+        }
+
+        /// <summary>
+        /// Kicks the character sprite-sheet load and registers a readiness token so the
+        /// login→Homestead transition waits for Mari before reveal. Called synchronously
+        /// from HomesteadLifetimeScope's build callback (the registration window) so the
+        /// token is pending before the coordinator awaits the gate. The token is reported
+        /// ready on completion, failed on a non-cancel throw, and left silent on cancel.
+        /// </summary>
+        public void BeginLoad()
+        {
+            if (loadStarted)
+            {
+                return;
+            }
+            loadStarted = true;
+
+            object token = readinessGate != null
+                ? readinessGate.RegisterPending("PlayerController")
+                : null;
+            LoadSpritesGatedAsync(token, this.GetCancellationTokenOnDestroy()).Forget();
         }
 
         private void Awake()
@@ -100,21 +130,46 @@ namespace FS1.Game.Player
             spriteRenderer.spriteSortPoint = SpriteSortPoint.Pivot;
         }
 
-        // Reads the editor-sliced SpriteSheet so the asset's per-frame pivot
-        // (set in the Sprite Editor) actually reaches the runtime sprite. The
-        // earlier runtime Sprite.Create slicing hard-coded pivot to (0.5, 0.5)
-        // and silently overrode the .meta pivot, breaking foot-anchored Y-sort.
-        private async UniTask LoadSpritesAsync(CancellationToken ct)
+        // Wraps the sprite load with gate reporting. OperationCanceledException is the
+        // silent teardown/retry path (the token is left pending; a retry re-registers on a
+        // fresh scene). Any other exception is a hard failure → MarkFailed so the login
+        // transition fast-fails (AC6) rather than hanging to the gate timeout. Normal
+        // completion — including an empty/missing sheet, which is not a hang — reports
+        // MarkReady so the gate is never starved.
+        private async UniTaskVoid LoadSpritesGatedAsync(object token, CancellationToken ct)
         {
-            IList<Sprite> all;
             try
             {
-                all = await assetLoader.LoadAllAsync<Sprite>(SheetAddress, ct);
+                await LoadSpritesAsync(ct);
             }
             catch (OperationCanceledException)
             {
                 return;
             }
+            catch (Exception ex)
+            {
+                if (readinessGate != null && token != null)
+                {
+                    readinessGate.MarkFailed(token, ex);
+                }
+                return;
+            }
+
+            if (readinessGate != null && token != null)
+            {
+                readinessGate.MarkReady(token);
+            }
+        }
+
+        // Reads the editor-sliced SpriteSheet so the asset's per-frame pivot
+        // (set in the Sprite Editor) actually reaches the runtime sprite. The
+        // earlier runtime Sprite.Create slicing hard-coded pivot to (0.5, 0.5)
+        // and silently overrode the .meta pivot, breaking foot-anchored Y-sort.
+        // OperationCanceledException is intentionally NOT caught here — it propagates
+        // to LoadSpritesGatedAsync so a cancel stays the silent path (no MarkReady).
+        private async UniTask LoadSpritesAsync(CancellationToken ct)
+        {
+            IList<Sprite> all = await assetLoader.LoadAllAsync<Sprite>(SheetAddress, ct);
             if (all == null || all.Count == 0)
             {
                 return;
@@ -150,7 +205,11 @@ namespace FS1.Game.Player
             {
                 moveAction = playerInput.actions["Move"];
             }
-            LoadSpritesAsync(this.GetCancellationTokenOnDestroy()).Forget();
+            // Fallback kickoff for any non-Homestead usage where no build callback drives
+            // BeginLoad. In HomesteadScene the build callback already called BeginLoad in
+            // the registration window, so loadStarted is set and this is a no-op (the
+            // gate token is not double-registered).
+            BeginLoad();
         }
 
         private void OnEnable()

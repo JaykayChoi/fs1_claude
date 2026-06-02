@@ -97,6 +97,12 @@ namespace FS1.Core.DI
 
         private bool persistentHudCreated;
 
+        // Subscribed-once guard for GameSceneService.HomesteadRevealed. The deferred-HUD
+        // branch in OnSceneLoaded subscribes the reveal handler; a failed login that
+        // retries re-enters that branch with persistentHudCreated still false, so without
+        // this guard the handler would subscribe multiple times → duplicate HUD resolve.
+        private bool subscribedToReveal;
+
         // ProjectLifetimeScope lives in BootstrapScene but owns stores
         // (AccountStore, ItemStore, FacilityStore) that must survive scene
         // transitions. Without DontDestroyOnLoad, the scope is destroyed when
@@ -113,6 +119,22 @@ namespace FS1.Core.DI
         protected override void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            // Defensive: GameSceneService is a sibling singleton with the same lifetime,
+            // but unsubscribe the reveal handler so the subscription never dangles if
+            // teardown ordering ever changes. Resolve-in-try mirrors the project's
+            // version-compatible pattern (ClientNetworkBootstrap) — the container may be
+            // mid-teardown here.
+            if (subscribedToReveal && Container != null)
+            {
+                try
+                {
+                    Container.Resolve<GameSceneService>().HomesteadRevealed -= OnHomesteadRevealed;
+                }
+                catch (VContainerException)
+                {
+                }
+                subscribedToReveal = false;
+            }
             base.OnDestroy();
         }
 
@@ -129,6 +151,51 @@ namespace FS1.Core.DI
             }
             if (scene.name != "OceanScene"
                 && scene.name != "HomesteadScene")
+            {
+                return;
+            }
+
+            // Discriminate the gated login→Homestead additive transition from the sync /
+            // Ocean entries. The login coordinator (GameSceneService.LoadHomesteadAsync)
+            // additively loads HomesteadScene BEFORE reveal, so OnSceneLoaded fires while
+            // LoginScene is still the visible cover — creating the HUD here would flash it
+            // over the spinner. GameSceneService sets DeferHudToReveal true before that
+            // additive load; when set, defer HUD creation to the coordinator's
+            // HomesteadRevealed signal (raised after the LoginScene unload). The
+            // sync/Ocean entries (SessionRecovery / Ocean→Homestead / HUD nav) have no
+            // coordinator transition in flight (flag false) and must create the HUD inline
+            // exactly as before, or those entries would never get a HUD.
+            GameSceneService coordinator = Container.Resolve<GameSceneService>();
+            if (coordinator.DeferHudToReveal)
+            {
+                // Subscribe the reveal handler exactly once. A failed-login retry re-enters
+                // this branch with persistentHudCreated still false; the guard prevents a
+                // duplicate subscription (which would double-resolve the HUD on success).
+                if (!subscribedToReveal)
+                {
+                    coordinator.HomesteadRevealed += OnHomesteadRevealed;
+                    subscribedToReveal = true;
+                }
+                return;
+            }
+
+            CreatePersistentHud();
+        }
+
+        // Runs the once-only persistent-HUD resolve sequence at reveal — invoked by
+        // GameSceneService.HomesteadRevealed AFTER the LoginScene unload, so the HUD
+        // appears with the revealed HomesteadScene rather than over the LoginScene spinner.
+        private void OnHomesteadRevealed()
+        {
+            CreatePersistentHud();
+        }
+
+        // The single persistent-HUD resolve site, honoring the persistentHudCreated
+        // once-guard. Called from OnSceneLoaded (sync / Ocean path) and from
+        // OnHomesteadRevealed (deferred login path).
+        private void CreatePersistentHud()
+        {
+            if (persistentHudCreated)
             {
                 return;
             }
@@ -428,6 +495,19 @@ namespace FS1.Core.DI
                 .As<IReadOnlyGameplayInputBlockState>()
                 .As<IGameplayInputBlockState>()
                 .AsSelf();
+
+            // Scene-readiness gate — aggregate, self-registering ready-signal spanning
+            // the LoginScene→HomesteadScene boundary, so it lives on the persistent root
+            // (DontDestroyOnLoad). The async homestead visual loaders register pending
+            // tokens; GameSceneService.LoadHomesteadAsync awaits the gate before reveal.
+            // Timeout supplied via options (DI_GUIDE Rule 1 — no primitive ctor param);
+            // 15000 ms is a QA-tunable hang-detection budget.
+            builder.Register<SceneReadinessGate>(Lifetime.Singleton)
+                .As<IReadOnlySceneReadinessGate>()
+                .As<ISceneReadinessGate>()
+                .AsSelf();
+            builder.RegisterInstance(new SceneReadinessGateOptions(15000));
+
             builder.Register<ServerErrorService>(Lifetime.Singleton);
 
             builder.Register<BottomTrayService>(Lifetime.Singleton)

@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using VContainer;
 using FS1.Core.Assets;
+using FS1.Models.Application;
 
 using FS1.Game.World.Coords;
 
@@ -25,6 +26,7 @@ namespace FS1.Game.World.Homestead
         private IGridCoordinateService grid;
         private PassabilityManager passability;
         private IAssetLoader assetLoader;
+        private ISceneReadinessGate readinessGate;
 
         private Sprite sideSprite;
         private Sprite topSprite;
@@ -32,37 +34,94 @@ namespace FS1.Game.World.Homestead
         private Sprite cornerRightSprite;
         private bool subscribedToBounds;
 
+        // Guards against the fence load being kicked twice — once from BeginLoad (the
+        // gated login path) and once from Start (any non-Homestead usage). Whichever
+        // runs first wins; the other is a no-op.
+        private bool loadStarted;
+
         private readonly List<GameObject> fenceObjects = new List<GameObject>();
         private readonly List<BoundsInt> blockedBounds = new List<BoundsInt>();
 
         [Inject]
-        public void Construct(IOwnedAreaService ownedArea, IGridCoordinateService grid, PassabilityManager passability, IAssetLoader assetLoader, IHomesteadMapConfig mapConfig)
+        public void Construct(IOwnedAreaService ownedArea, IGridCoordinateService grid, PassabilityManager passability, IAssetLoader assetLoader, IHomesteadMapConfig mapConfig, ISceneReadinessGate readinessGate)
         {
             this.ownedArea = ownedArea;
             this.grid = grid;
             this.passability = passability;
             this.assetLoader = assetLoader;
             this.mapConfig = mapConfig;
+            this.readinessGate = readinessGate;
         }
 
-        private async UniTaskVoid Start()
+        /// <summary>
+        /// Kicks the owned-area fence-sprite load and registers a readiness token so the
+        /// login→Homestead transition waits for the fence before reveal. Called
+        /// synchronously from HomesteadLifetimeScope's build callback (the registration
+        /// window) so the token is pending before the coordinator awaits the gate.
+        /// </summary>
+        public void BeginLoad()
         {
-            CancellationToken ct = this.GetCancellationTokenOnDestroy();
+            if (loadStarted)
+            {
+                return;
+            }
+            loadStarted = true;
+
+            object token = readinessGate != null
+                ? readinessGate.RegisterPending("HomesteadFenceBinder")
+                : null;
+            LoadFenceGatedAsync(token, this.GetCancellationTokenOnDestroy()).Forget();
+        }
+
+        private void Start()
+        {
+            // Fallback kickoff for any non-Homestead usage where no build callback drives
+            // BeginLoad. In HomesteadScene the build callback already called BeginLoad in
+            // the registration window, so loadStarted is set and this is a no-op.
+            BeginLoad();
+        }
+
+        // Wraps the fence load with gate reporting. OperationCanceledException is the
+        // silent teardown/retry path; any other exception is a hard failure → MarkFailed
+        // so the login transition fast-fails (AC6); normal completion (after ApplyAll
+        // places the fences) reports MarkReady.
+        private async UniTaskVoid LoadFenceGatedAsync(object token, CancellationToken ct)
+        {
             try
             {
-                sideSprite = await assetLoader.LoadCachedAsync<Sprite>(sideFenceSpriteName, ct);
-                topSprite = await assetLoader.LoadCachedAsync<Sprite>(topFenceSpriteName, ct);
-                cornerLeftSprite = await assetLoader.LoadCachedAsync<Sprite>(cornerLeftSpriteName, ct);
-                cornerRightSprite = await assetLoader.LoadCachedAsync<Sprite>(cornerRightSpriteName, ct);
+                await LoadFenceSpritesAsync(ct);
+
+                ownedArea.BoundsChanged += OnBoundsChanged;
+                subscribedToBounds = true;
+                ApplyAll(ownedArea.CurrentBounds);
             }
             catch (OperationCanceledException)
             {
                 return;
             }
+            catch (Exception ex)
+            {
+                if (readinessGate != null && token != null)
+                {
+                    readinessGate.MarkFailed(token, ex);
+                }
+                return;
+            }
 
-            ownedArea.BoundsChanged += OnBoundsChanged;
-            subscribedToBounds = true;
-            ApplyAll(ownedArea.CurrentBounds);
+            if (readinessGate != null && token != null)
+            {
+                readinessGate.MarkReady(token);
+            }
+        }
+
+        // OperationCanceledException is intentionally NOT caught here — it propagates to
+        // LoadFenceGatedAsync so a cancel stays the silent path (no MarkReady).
+        private async UniTask LoadFenceSpritesAsync(CancellationToken ct)
+        {
+            sideSprite = await assetLoader.LoadCachedAsync<Sprite>(sideFenceSpriteName, ct);
+            topSprite = await assetLoader.LoadCachedAsync<Sprite>(topFenceSpriteName, ct);
+            cornerLeftSprite = await assetLoader.LoadCachedAsync<Sprite>(cornerLeftSpriteName, ct);
+            cornerRightSprite = await assetLoader.LoadCachedAsync<Sprite>(cornerRightSpriteName, ct);
         }
 
         private void OnDestroy()

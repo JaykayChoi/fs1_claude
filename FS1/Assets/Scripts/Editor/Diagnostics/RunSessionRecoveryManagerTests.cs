@@ -851,6 +851,16 @@ namespace FS1.Editor.Diagnostics
                 firstLoadSignal.TrySet();
             }
 
+            public UniTask LoadHomesteadAsync()
+            {
+                // SessionRecovery uses the sync LoadHomestead; this gated overload is
+                // only the login path. Behave equivalently for interface satisfaction so
+                // the fake stays a faithful counter.
+                LoadHomesteadCalls++;
+                firstLoadSignal.TrySet();
+                return UniTask.CompletedTask;
+            }
+
             public void LoadOcean()
             {
                 LoadOceanCalls++;

@@ -80,8 +80,19 @@ namespace FS1.Core.DI
 
             builder.RegisterBuildCallback(resolver =>
             {
+                // All three gated visual loaders register their pending readiness tokens
+                // SYNCHRONOUSLY here, in the build-callback window — before the login
+                // coordinator (GameSceneService.LoadHomesteadAsync) begins awaiting the
+                // gate. This closes the registration-window race: if the gate started on
+                // "any token pending" it could complete early (only FacilitySpawner
+                // registered) and reveal before Mari/fence loaded → pop-in. PlayerController
+                // and HomesteadFenceBinder are RegisterComponentInHierarchy above, so they
+                // resolve here; their BeginLoad both registers the token and kicks the load
+                // (relocated out of Start so registration is synchronous, not a frame later).
                 resolver.Resolve<FacilitySpawner>().SpawnAll();
                 resolver.Resolve<ObjectSpawner>().SpawnAll();
+                resolver.Resolve<PlayerController>().BeginLoad();
+                resolver.Resolve<HomesteadFenceBinder>().BeginLoad();
             });
         }
     }
