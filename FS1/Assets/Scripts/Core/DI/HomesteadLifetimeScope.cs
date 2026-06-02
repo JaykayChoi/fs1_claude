@@ -59,6 +59,7 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<GameplayInputBinder>();
             builder.RegisterComponentInHierarchy<HomesteadFenceBinder>();
             builder.RegisterComponentInHierarchy<HomesteadCloudOverlayController>();
+            builder.RegisterComponentInHierarchy<HomesteadShipArrivalBinder>();
             builder.RegisterComponentInHierarchy<PlayerController>();
 #if FS1_INCLUDE_LOCALBACKEND
             builder.RegisterComponentInHierarchy<FS1.Game.HomesteadSceneEntryGuard>();

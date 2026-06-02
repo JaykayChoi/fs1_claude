@@ -243,6 +243,7 @@ namespace FS1.Core.DI
             builder.RegisterInstance(effectiveGameConfig)
                 .As<IInputConfig>()
                 .As<IHomesteadMapConfig>()
+                .As<IHomesteadShipArrivalConfig>()
                 .As<IOceanConfig>()
                 .As<IPingConfig>()
                 .As<IPushdConfig>()
@@ -853,6 +854,12 @@ namespace FS1.Core.DI
                 .As<IPosLogFeature>()
                 .As<IConsoleSceneObserver>()
                 .As<IConsoleTickable>();
+            // shipani ship-arrival cinematic. UniTask-driven (no per-frame
+            // tick), so IConsoleSceneObserver-only — it cancels any in-flight
+            // animation and drops scene-bound refs on scene change.
+            builder.Register<ShipAnimationFeature>(Lifetime.Singleton)
+                .As<IShipAnimationFeature>()
+                .As<IConsoleSceneObserver>();
 
             // Cheat backend port — the cheat console commands inject ICheatBackend
             // (ports-always) instead of calling ILobbyClient directly. Dev-only,

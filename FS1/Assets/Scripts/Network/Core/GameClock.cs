@@ -54,6 +54,23 @@ namespace FS1.Network.Core
         DateTimeOffset GetDateTimeOffset();
 
         /// <summary>
+        /// Server-aligned Unix time as a <b>sub-second</b> double
+        /// (<c>UtcNow_ms/1000 + diffSec</c>). Use this — not <see cref="GetUnixSec"/>'s
+        /// whole-second value — to drive smooth time-based animation against a
+        /// server-issued arrival timestamp: <c>UtcNow</c> is the OS wall clock, so it
+        /// survives app background/suspend and reflects real elapsed time on resume.
+        /// </summary>
+        /// <remarks>
+        /// Deliberate tradeoff — server-alignment over local smoothness. <c>diffSec</c>
+        /// is whole-second and <b>non-monotonic</b> (overwritten on every Pong, see the
+        /// type remarks), so a Pong arriving mid-animation can step the returned value by
+        /// up to ±1s — a bounded position "pop" callers must clamp. Do NOT "fix" this by
+        /// reverting to a frame-accumulated local timer: that reintroduces the
+        /// background/pause incorrectness this method exists to avoid.
+        /// </remarks>
+        double GetUnixSecondsPrecise();
+
+        /// <summary>
         /// Recompute the diff from a fresh server timestamp. Called by
         /// <c>LobbyClient</c> on Login response and on every Pong.
         /// </summary>
@@ -77,6 +94,14 @@ namespace FS1.Network.Core
         public DateTimeOffset GetDateTimeOffset()
         {
             return DateTimeOffset.FromUnixTimeSeconds(GetUnixSec());
+        }
+
+        public double GetUnixSecondsPrecise()
+        {
+            // Millisecond-resolution wall clock + whole-second server diff. UtcNow
+            // is the OS clock, so backgrounding/suspend advances it by real elapsed
+            // time; diffSec keeps it aligned with server-issued timestamps.
+            return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 + diffSec;
         }
 
         public void UpdateFromServerSec(long serverSec)

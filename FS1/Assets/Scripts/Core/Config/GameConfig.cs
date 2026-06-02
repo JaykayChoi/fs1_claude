@@ -67,6 +67,7 @@ namespace FS1.Core.Config
     public sealed class GameConfig : ScriptableObject,
         IInputConfig,
         IHomesteadMapConfig,
+        IHomesteadShipArrivalConfig,
         IPingConfig,
         IPushdConfig,
         IGatewayConfig,
@@ -109,6 +110,16 @@ namespace FS1.Core.Config
         [SerializeField] private int homesteadSandBandWidth = 1;
         [FormerlySerializedAs("HomesteadGrassSandBandWidth")]
         [SerializeField] private int homesteadGrassSandBandWidth = 1;
+
+        // ── Homestead ship arrival ──────────────────────────────────────────
+        // Duration of the dock approach cinematic: the moving ship is shown for
+        // this many seconds before the fleet's arrival time, sliding from the
+        // off-screen start cell to the dock. Default 20s matches the shipani-20
+        // test speed over the fixed +60-tile approach.
+        [Header("Homestead Ship Arrival")]
+        [Tooltip("입항 연출 길이(초). 함대 도착 시각 N초 전부터 부두로 다가오는 연출 재생. 기본 20.")]
+        [Range(1f, 120f)]
+        [SerializeField] private float homesteadShipArrivalSeconds = 20f;
 
         // ── Ocean ───────────────────────────────────────────────────────────
         [Header("Ocean Settings")]
@@ -201,6 +212,9 @@ namespace FS1.Core.Config
         int IHomesteadMapConfig.SandBandWidth => homesteadSandBandWidth;
         int IHomesteadMapConfig.GrassSandBandWidth => homesteadGrassSandBandWidth;
         int IHomesteadMapConfig.ExpansionCount => expansionCount;
+
+        // IHomesteadShipArrivalConfig
+        float IHomesteadShipArrivalConfig.ShipArrivalSeconds => homesteadShipArrivalSeconds;
 
         // IOceanConfig
         OceanSpeedMode IOceanConfig.OceanSpeedMode => oceanSpeedMode;

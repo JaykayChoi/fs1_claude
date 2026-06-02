@@ -38,6 +38,14 @@ namespace FS1.Game.World.Homestead
         private readonly Dictionary<FacilityId, GameObject> facilityObjects =
             new Dictionary<FacilityId, GameObject>();
 
+        // CMS DefaultFacility objects keyed by their row "No". CMS-placed
+        // facilities are spawned with facilityId: default and are not user-owned,
+        // so they never enter facilityObjects (which is keyed by FacilityId). This
+        // parallel map lets dev tooling (e.g. the shipani console command) fetch a
+        // specific default facility by its No without a name search.
+        private readonly Dictionary<int, GameObject> defaultFacilityObjects =
+            new Dictionary<int, GameObject>();
+
         private readonly Dictionary<string, RuntimeAnimatorController> controllerCache =
             new Dictionary<string, RuntimeAnimatorController>();
         private readonly Dictionary<string, Sprite> spriteCache =
@@ -63,6 +71,16 @@ namespace FS1.Game.World.Homestead
         public bool TryGetFacilityObject(FacilityId id, out GameObject go)
         {
             return facilityObjects.TryGetValue(id, out go);
+        }
+
+        /// <summary>
+        /// Look up a spawned CMS DefaultFacility GameObject by its DefaultFacility
+        /// row "No". Returns false when that No was not spawned (it is IsOwned, its
+        /// FacilityNo was missing, or SpawnAll has not run yet). Dev/debug use.
+        /// </summary>
+        public bool TryGetDefaultFacilityObject(int no, out GameObject go)
+        {
+            return defaultFacilityObjects.TryGetValue(no, out go);
         }
 
         public GameObject SpawnInventoryFacility(FacilityId facilityId, FacilityNo facilityNo, int tileX, int tileY)
@@ -191,7 +209,12 @@ namespace FS1.Game.World.Homestead
                     continue;
                 }
 
-                SpawnFacility(row.PosX, row.PosY, $"cms_{row.No}", facility, facilityId: default);
+                GameObject cmsInstance =
+                    SpawnFacility(row.PosX, row.PosY, $"cms_{row.No}", facility, facilityId: default);
+                if (cmsInstance != null)
+                {
+                    defaultFacilityObjects[row.No] = cmsInstance;
+                }
                 cmsCount++;
             }
 

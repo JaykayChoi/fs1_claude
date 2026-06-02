@@ -153,6 +153,8 @@ namespace FS1.Editor.Diagnostics
 
         public DateTimeOffset GetDateTimeOffset() => DateTimeOffset.FromUnixTimeSeconds(NowSec);
 
+        public double GetUnixSecondsPrecise() => NowSec;
+
         public void UpdateFromServerSec(long serverSec) => NowSec = serverSec;
     }
 }
