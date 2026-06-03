@@ -308,6 +308,17 @@ namespace FS1.Core.Navigation
                 // complete once every real loader also marks ready — no premature drain.
                 gate.MarkReady(readinessSentinel);
 
+                // The source scene and the just-loaded destination now coexist under the cover.
+                // LoginScene and HomesteadScene each ship a camera AudioListener (OceanScene ships
+                // none), so the login→Homestead additive overlap has TWO active and Unity logs
+                // "There are 2 audio listeners in the scene" every frame for the whole readiness
+                // wait. Unlike the (removed, inert) EventSystem juggle, this overlap is REAL.
+                // Disable every AudioListener outside the destination so exactly the destination's
+                // stays active for the wait and after reveal — the source's unloads with its
+                // scene. Done HERE (same frame as the load, before the wait yields) so the two-
+                // listener state never spans an audio update, so the warning never fires.
+                DisableAudioListenersOutsideScene(targetScene);
+
                 // Block until every async destination visual reports ready. Throws
                 // TimeoutException on a hang or the captured load exception on a hard
                 // failure; OperationCanceledException propagates if the coordinator cancels.
@@ -383,6 +394,25 @@ namespace FS1.Core.Navigation
         {
             return FS1.Cms.CmsLocalization.Get(
                 "CommonUI", "Loc_SceneLoadFailed", "장면을 불러오지 못했습니다. 다시 시도해 주세요.");
+        }
+
+        // Disables every AudioListener that is NOT in the given scene, so the additive transition
+        // overlap (source + destination both loaded under the cover) never has two active — Unity
+        // warns "There are 2 audio listeners in the scene" every frame otherwise. The kept one is
+        // the destination's, which survives the reveal; the disabled source listener unloads with
+        // its scene. Re-disabling an already-disabled listener (FindObjectsInactive.Include) is a
+        // no-op, so this is safe to call every transition.
+        private static void DisableAudioListenersOutsideScene(string keepSceneName)
+        {
+            foreach (UnityEngine.AudioListener listener in
+                UnityEngine.Object.FindObjectsByType<UnityEngine.AudioListener>(
+                    UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None))
+            {
+                if (listener.gameObject.scene.name != keepSceneName)
+                {
+                    listener.enabled = false;
+                }
+            }
         }
     }
 }
