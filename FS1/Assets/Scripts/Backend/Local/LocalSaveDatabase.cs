@@ -63,6 +63,14 @@ namespace FS1.Backend.Local
         // on save_files in one tx. The backend supplies the already-computed `now` and blob.
         UniTask AutoSaveAsync(SaveId saveId, byte[] blob, long now);
 
+        // The playtime accumulation UPDATE — adds deltaSeconds onto save_files.playtime_seconds
+        // and advances last_played_at, in a single lightweight statement. The increment is done
+        // IN SQL (playtime_seconds = playtime_seconds + ?), so it is an atomic read-modify-write
+        // that is race-free on the shared connection and crash-safe: each flush adds only the
+        // active seconds since the previous flush. The backend supplies the already-computed
+        // `now`. NO blob write and NO .bak refresh (playtime is decoupled from the backup).
+        UniTask UpdatePlaytimeAsync(SaveId saveId, long deltaSeconds, long now);
+
         // The New-Game COMPOSITE — the single RunInTransactionAsync that makes the ENTIRE
         // starter state atomic: count-check (count >= maxSaves → SaveLimitReached) + slot-name
         // COUNT/gen + INSERT save_files + INSERT save_state + the 5 domain SeedDefaults(conn, ...)
@@ -252,6 +260,24 @@ namespace FS1.Backend.Local
                     now,
                     saveIdStr);
             });
+        }
+
+        public async UniTask UpdatePlaytimeAsync(SaveId saveId, long deltaSeconds, long now)
+        {
+            // Single-statement increment: the read-modify-write happens INSIDE SQLite
+            // (playtime_seconds = playtime_seconds + ?), so it is atomic on the shared
+            // connection — no read-then-write race — and crash-safe (a crash loses at most the
+            // unflushed tail, never double-counts). last_played_at is advanced too so the Load
+            // popup's most-recently-played ordering reflects real play. A single statement needs
+            // no explicit transaction; deltaSeconds is always positive (the backend guards
+            // <= 0), so playtime_seconds stays >= 0 — the Lane-3 schema-sanity invariant holds.
+            // Deliberately NO .bak refresh here (playtime is decoupled from the rolling backup).
+            await backend.Db.ExecuteAsync(
+                "UPDATE save_files SET playtime_seconds = playtime_seconds + ?, " +
+                "last_played_at = ? WHERE save_id = ?",
+                deltaSeconds,
+                now,
+                saveId.ToString());
         }
 
         public async UniTask<NewSaveResult> CreateNewSaveAsync(

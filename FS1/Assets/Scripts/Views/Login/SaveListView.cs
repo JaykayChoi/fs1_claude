@@ -5,6 +5,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Core.Popup;
 using FS1.Core.UI;
+using FS1.Core.Utility;
 using FS1.Backend;
 using FS1.ViewModels.Login;
 using UnityEngine;
@@ -404,18 +405,11 @@ namespace FS1.Views.Login
                 AddDot(container);
             }
 
-            // Playtime formatted as "Xh Ym". Values >= 100h show "99+h" to
-            // prevent label overflow on very old saves. The last-played date was
-            // moved to the right meta column (set in BindItemTemplate), so the
-            // center stats row ends at playtime with no trailing separator dot.
-            long hours = info.PlaytimeSeconds / 3600;
-            long minutes = (info.PlaytimeSeconds % 3600) / 60;
-            string playtime = hours >= 100
-                ? "99+h"
-                : hours > 0
-                    ? $"{hours}h {minutes:00}m"
-                    : $"{minutes}m";
-            AddStat(container, playtime);
+            // Playtime as a compact day/hour/minute duration via the shared formatter. The
+            // last-played date sits in the right meta column (BindItemTemplate), so this center
+            // stats row ends at playtime with no trailing separator dot. Compact preset renders
+            // "45m" / "3h 05m" / "3d 18h" / "50d 00h"; pass a PlaytimeFormatOptions for variants.
+            AddStat(container, PlaytimeFormat.Format(info.PlaytimeSeconds));
         }
 
         private static void AddStat(VisualElement row, string text)

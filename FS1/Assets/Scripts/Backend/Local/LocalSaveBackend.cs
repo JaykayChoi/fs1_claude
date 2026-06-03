@@ -340,6 +340,42 @@ namespace FS1.Backend.Local
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
             }
         }
+
+        /// <inheritdoc/>
+        public async UniTask UpdatePlaytimeAsync(long deltaSeconds, CancellationToken ct)
+        {
+            // Nothing to add — skip the open + UPDATE for a zero/negative delta. The
+            // PlaytimeTracker only flushes whole positive seconds, but guard defensively so a
+            // stray caller can never decrement playtime or stamp last_played_at for free.
+            if (deltaSeconds <= 0)
+            {
+                return;
+            }
+
+            // See LoadSaveAsync: steamId-less, always follows a List/Create that opened the
+            // keyed connection; defensively re-ensure, else the helper throws.
+            await EnsureActiveOpenAsync();
+
+            // Active context is required: playtime always targets the currently loaded save. A
+            // missing context means no save is loaded — a caller bug (the PlaytimeTracker only
+            // flushes while HasActiveContext is true).
+            if (!backend.HasActiveContext)
+            {
+                Debug.LogError("[LocalSaveBackend] UpdatePlaytimeAsync called without an active save context.");
+                return;
+            }
+
+            SaveId saveId = backend.ActiveSaveId.Value;
+            long now = clock.GetUnixSec();
+
+            // The lightweight increment UPDATE lives in the DB half. Deliberately NO
+            // BackupVerifiedAsync here: playtime persistence is decoupled from the rolling .bak
+            // (a checkpoint+copy on every ~60s tick would be wasteful, and the existing AutoSave
+            // comment already flags per-write backups as worth debouncing). The .bak stays
+            // write-driven by the heavier mutations (CreateNew / Delete); a between-session crash
+            // loses at most the unflushed playtime tail — acceptable for a display-only stat.
+            await saveDb.UpdatePlaytimeAsync(saveId, deltaSeconds, now);
+        }
     }
 }
 #endif

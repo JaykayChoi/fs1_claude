@@ -688,6 +688,22 @@ namespace FS1.Core.DI
                 .DontDestroyOnLoad();
 #endif
 
+            // PlaytimeTracker: persistent MonoBehaviour that accumulates ACTIVE gameplay time
+            // for the loaded offline save and periodically persists it to
+            // save_files.playtime_seconds, so the Steam Load/Save popup shows real playtime
+            // instead of always 0m. A new GameObject + DontDestroyOnLoad so its Update /
+            // OnApplication* hooks run across scene transitions. Deps arrive via its
+            // [Inject] Construct method. It self-gates on BuildMode.Steam, so the always-on
+            // instance is inert (no DB touches) in Dev/Release.
+            builder.RegisterComponentOnNewGameObject<FS1.Backend.Local.PlaytimeTracker>(Lifetime.Singleton)
+                .DontDestroyOnLoad();
+            // Eagerly instantiate it at container build (the ToastMsg pattern): a plain
+            // RegisterComponentOnNewGameObject singleton is created LAZILY on first resolve,
+            // and nothing injects PlaytimeTracker, so without this it would never be created
+            // and never tick. The build callback forces creation + [Inject] at boot.
+            builder.RegisterBuildCallback(resolver =>
+                resolver.Resolve<FS1.Backend.Local.PlaytimeTracker>());
+
 #if FS1_STEAM_RELEASE
             // Steam release: satisfy IAuthCredentialStore ctor deps (LoginViewModel,
             // SessionRecoveryManager) with a Null Object — the real MemoryAuthCredentialStore

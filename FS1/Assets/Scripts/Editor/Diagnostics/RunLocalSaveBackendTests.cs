@@ -116,6 +116,9 @@ namespace FS1.Editor.Diagnostics
             await Run("Atomicity: 마지막 seed(crew) throw 시 composite 전체 롤백 → save_files 0 rows",
                 TestSeedFailureRollsBackWholeComposite, v => passed += v, e => failed += e);
 
+            await Run("Playtime: UpdatePlaytime 누적 + last_played_at 갱신 + <=0 no-op + 재오픈 영속",
+                TestUpdatePlaytimeAccumulatesAndPersists, v => passed += v, e => failed += e);
+
             // Leave nothing behind.
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(AtomicityTestSteamId);
@@ -562,7 +565,82 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        private static async UniTask TestUpdatePlaytimeAccumulatesAndPersists()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
+
+            clock.UpdateFromServerSec(1_700_000_000L);
+            NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            SaveId saveId = created.SaveId.Value;
+
+            // A fresh save seeds playtime_seconds = 0 (the bug this feature fixes: it stayed 0).
+            SaveFileInfo afterCreate = await FindSave(saveBackend, saveId);
+            if (afterCreate.PlaytimeSeconds != 0)
+            {
+                throw new Exception($"fresh save playtime={afterCreate.PlaytimeSeconds}, want 0");
+            }
+
+            // Two flushes accumulate: 120 + 60 = 180.
+            await saveBackend.UpdatePlaytimeAsync(120, CancellationToken.None);
+            await saveBackend.UpdatePlaytimeAsync(60, CancellationToken.None);
+
+            // A later flush also advances last_played_at to the clock 'now' (the UPDATE stamps it).
+            clock.UpdateFromServerSec(1_700_009_999L);
+            await saveBackend.UpdatePlaytimeAsync(1, CancellationToken.None); // 181 total
+
+            SaveFileInfo afterUpdates = await FindSave(saveBackend, saveId);
+            if (afterUpdates.PlaytimeSeconds != 181)
+            {
+                throw new Exception($"playtime after 120+60+1={afterUpdates.PlaytimeSeconds}, want 181");
+            }
+            if (afterUpdates.LastPlayedAtUnixSec != 1_700_009_999L)
+            {
+                throw new Exception(
+                    $"last_played_at={afterUpdates.LastPlayedAtUnixSec}, want 1700009999 (UPDATE must stamp it)");
+            }
+
+            // A <= 0 delta is a no-op (no decrement, no spurious last_played_at bump).
+            await saveBackend.UpdatePlaytimeAsync(0, CancellationToken.None);
+            await saveBackend.UpdatePlaytimeAsync(-5, CancellationToken.None);
+            SaveFileInfo afterNoop = await FindSave(saveBackend, saveId);
+            if (afterNoop.PlaytimeSeconds != 181)
+            {
+                throw new Exception($"playtime after <=0 deltas={afterNoop.PlaytimeSeconds}, want 181 (no-op)");
+            }
+
+            // Persists across a fresh backend re-open (encrypted DB round-trip).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var backend2 = new LocalBackendImpl();
+            var saveBackend2 = new LocalSaveBackend(backend2, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend2));
+            SaveFileInfo persisted = await FindSave(saveBackend2, saveId);
+            if (persisted.PlaytimeSeconds != 181)
+            {
+                throw new Exception($"playtime after reopen={persisted.PlaytimeSeconds}, want 181 (must persist)");
+            }
+        }
+
         // --- Helpers ---
+
+        // Lists the TEST steamId's saves and returns the one with the given id. Used by the
+        // playtime test to read playtime_seconds / last_played_at without side effects
+        // (ListSaves does not touch the active context that UpdatePlaytime requires).
+        private static async UniTask<SaveFileInfo> FindSave(LocalSaveBackend saveBackend, SaveId saveId)
+        {
+            IReadOnlyList<SaveFileInfo> all =
+                await saveBackend.ListSavesAsync(TestSteamId, CancellationToken.None);
+            foreach (SaveFileInfo info in all)
+            {
+                if (info.SaveId == saveId)
+                {
+                    return info;
+                }
+            }
+            throw new Exception($"save {saveId} not found in ListSaves");
+        }
 
         // A fake ILocalCrewDatabase whose conn-taking SeedDefaults THROWS, used by the
         // atomicity-guard test to force a mid-composite failure on the LAST seed. The read

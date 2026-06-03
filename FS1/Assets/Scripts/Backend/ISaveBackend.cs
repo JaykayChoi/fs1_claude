@@ -62,5 +62,21 @@ namespace FS1.Backend
         /// </summary>
         /// <param name="ct">Token used to cancel the operation.</param>
         UniTask AutoSaveAsync(CancellationToken ct);
+
+        /// <summary>
+        /// Accumulates active-gameplay playtime onto the currently active save.
+        /// </summary>
+        /// <remarks>
+        /// Offline (Steam) only — there is no Remote counterpart. The implementation does a
+        /// single lightweight <c>save_files</c> UPDATE
+        /// (<c>playtime_seconds += deltaSeconds</c>, <c>last_played_at = now</c>) with NO
+        /// save-blob write and NO rolling-backup (<c>.bak</c>) refresh: playtime persistence
+        /// is deliberately decoupled from the encrypted backup so the periodic (~60s) tick
+        /// stays cheap. <paramref name="deltaSeconds"/> is the active seconds elapsed since
+        /// the previous flush; a value &lt;= 0 is a no-op.
+        /// </remarks>
+        /// <param name="deltaSeconds">Active gameplay seconds to add (&gt;= 0).</param>
+        /// <param name="ct">Token used to cancel the operation.</param>
+        UniTask UpdatePlaytimeAsync(long deltaSeconds, CancellationToken ct);
     }
 }
