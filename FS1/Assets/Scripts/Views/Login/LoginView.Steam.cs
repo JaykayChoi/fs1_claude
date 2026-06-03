@@ -7,6 +7,7 @@ using FS1.Backend.Local;
 using FS1.Models;
 using FS1.Backend;
 using UnityEngine;
+using UnityEngine.UIElements;
 using VContainer;
 using FS1.Backend.Dto;
 using FS1.Steam;
@@ -91,13 +92,26 @@ namespace FS1.Views.Login
             }
         }
 
-        // Called from ApplyBuildMode when Steam mode is selected. Schedules
-        // the Continue button visibility refresh asynchronously so the UI
-        // switch completes before any I/O runs.
+        // Called from ApplyBuildMode when Steam mode is selected. Hides the
+        // entire Steam menu container first so all five buttons appear together
+        // once the save-list check completes, instead of the other four buttons
+        // showing immediately while Continue pops in later.
+        //
+        // The hide MUST live here, not in the base ApplyBuildMode, because
+        // OnSteamModeEntered is an erasable partial: in builds without
+        // FS1_INCLUDE_LOCALBACKEND it erases to nothing, and a hide in the
+        // base would leave the menu permanently hidden in those builds.
         partial void OnSteamModeEntered()
         {
+            // Hide the container before the async check so the menu is
+            // invisible for the brief I/O window. revealMenuWhenDone: true
+            // tells the check to reveal it on every non-cancel exit path.
+            if (steamMenuElement != null)
+            {
+                steamMenuElement.style.display = DisplayStyle.None;
+            }
             UpdateContinueButtonVisibilityAsync(
-                this.GetCancellationTokenOnDestroy()).Forget();
+                this.GetCancellationTokenOnDestroy(), revealMenuWhenDone: true).Forget();
         }
 
         // ── Continue button visibility ─────────────────────────────────────────
@@ -105,9 +119,15 @@ namespace FS1.Views.Login
         /// <summary>
         /// Lists saves for the current Steam user and shows or hides the
         /// Continue button depending on whether at least one save exists.
+        /// When <paramref name="revealMenuWhenDone"/> is true (mode-entry
+        /// path only), also reveals the Steam menu container after setting
+        /// Continue visibility so all buttons appear in a single reveal.
+        /// The popup-close refresh paths pass false and update Continue in
+        /// place without hiding or re-showing the container (which would
+        /// flicker the menu after the popup closes).
         /// </summary>
         private async UniTaskVoid UpdateContinueButtonVisibilityAsync(
-            CancellationToken ct)
+            CancellationToken ct, bool revealMenuWhenDone = false)
         {
             try
             {
@@ -121,17 +141,56 @@ namespace FS1.Views.Login
                 if (saveBackend.IsOpenedDbUnreadableForVersion)
                 {
                     SetSteamContinueVisible(false);
+                    // Reveal the menu BEFORE the popup so the button stack is visible
+                    // behind the version-unreadable notice. Using finally here would
+                    // instead reveal the menu only after the user dismisses the popup,
+                    // which defeats the purpose of a single-frame container reveal.
+                    RevealSteamMenuIfRequested(revealMenuWhenDone);
                     await ShowVersionUnreadablePopupAsync(null);
                     return;
                 }
 
                 SetSteamContinueVisible(saves.Count > 0);
+                RevealSteamMenuIfRequested(revealMenuWhenDone);
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException)
+            {
+                // Token cancels only on MonoBehaviour destroy. Touching the element
+                // at that point would access a tearing-down UI tree, so skip the reveal.
+            }
             catch (Exception e)
             {
                 Debug.LogException(e);
                 SetSteamContinueVisible(false);
+                // Always reveal on error so the menu is never left permanently hidden.
+                RevealSteamMenuIfRequested(revealMenuWhenDone);
+            }
+        }
+
+        // Reveals the Steam menu container when the mode-entry gating path requests it.
+        // Null-guard matches the existing element-access style in this file.
+        private void RevealSteamMenuIfRequested(bool revealMenuWhenDone)
+        {
+            if (!revealMenuWhenDone)
+            {
+                return;
+            }
+
+            // Never reveal over an active loading spinner. Real UI input cannot
+            // race this (the menu is hidden while the check runs, so no menu
+            // button can start a loading flow), but the editor CLI test helpers
+            // call ApplyBuildMode + a menu flow back-to-back, and the restore
+            // paths already bring the menu back: ShowLoginLoading(false) sets it
+            // Flex, and SetLoadingIndicatorVisible(false) re-applies the build
+            // mode which re-gates and re-checks.
+            if (isLoadingVisible)
+            {
+                return;
+            }
+
+            if (steamMenuElement != null)
+            {
+                steamMenuElement.style.display = DisplayStyle.Flex;
             }
         }
 

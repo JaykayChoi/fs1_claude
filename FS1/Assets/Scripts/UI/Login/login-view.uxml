@@ -77,9 +77,13 @@
                  the vertical middle of the screen. -->
             <ui:VisualElement name="login__steam-ea-ribbon" class="login__steam-ea-ribbon" />
 
-            <!-- Vertical menu, bottom-center. 4 buttons matching the HTML
-                 reference's variant-single2 layout. Labels are hard-coded
-                 English per spec Non-Goal §50 (no LocalizedString binding). -->
+            <!-- Vertical menu, bottom-center. 5 buttons (Continue, New Game,
+                 Load Game, Settings, Quit). Container is hidden on Steam mode
+                 entry by LoginView.Steam.cs and revealed all at once after the
+                 save-list check completes, so Continue appears together with
+                 the other buttons rather than popping in later. Labels are
+                 hard-coded English per spec Non-Goal §50 (no LocalizedString
+                 binding). -->
             <ui:VisualElement name="login__steam-menu" class="login__steam-menu">
                 <!-- Continue: top of the stack, loads the most recently played
                      save instantly. Default-hidden in C# (display:none) and
