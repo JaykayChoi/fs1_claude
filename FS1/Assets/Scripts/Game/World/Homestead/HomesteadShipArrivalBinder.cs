@@ -8,6 +8,7 @@ using FS1.Core.Assets;
 using FS1.Core.Ocean;
 using FS1.Game.World.Coords;
 using FS1.Models;
+using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Core;
 
@@ -62,6 +63,7 @@ namespace FS1.Game.World.Homestead
         private IHomesteadShipArrivalConfig config;
         private IGridCoordinateService grid;
         private IAssetLoader assetLoader;
+        private ISceneReadinessGate gate;
 
         private FacilitySpawner facilitySpawner;
         private ShipApproachAnimator animator;
@@ -72,6 +74,16 @@ namespace FS1.Game.World.Homestead
         private bool positionsReady;
         private bool subscribed;
         private bool suspendedForDev;
+
+        // SceneReadinessGate token for the dock-ship state. Registered in BeginReadiness (the
+        // build-callback window) and released ONCE the dock is resolved and its situation-correct
+        // at-rest state (docked / empty / online-arrival) has been applied — so a gated transition
+        // keeps the cover up until the ship is in its correct visible state (no docked-ship pop-in
+        // after reveal). The offline-arrival ETA (~300ms BFS) and the moving-ship sprite are NOT
+        // gated: they drive the transient slide-in animation, not the at-rest state, so blocking
+        // reveal on them would slow every entry for no visible benefit.
+        private object shipToken;
+        private bool readinessMarked;
 
         // Homestead port (정착지) ocean-map coordinates, cached from CMS.
         private int homesteadPortX;
@@ -90,6 +102,7 @@ namespace FS1.Game.World.Homestead
             IHomesteadShipArrivalConfig config,
             IGridCoordinateService grid,
             IAssetLoader assetLoader,
+            ISceneReadinessGate gate,
             FacilitySpawner facilitySpawner)
         {
             this.fleetStore = fleetStore;
@@ -98,6 +111,7 @@ namespace FS1.Game.World.Homestead
             this.config = config;
             this.grid = grid;
             this.assetLoader = assetLoader;
+            this.gate = gate;
             this.facilitySpawner = facilitySpawner;
 
             // Create the animator now (plain object; the moving-ship sprite is loaded async
@@ -110,6 +124,17 @@ namespace FS1.Game.World.Homestead
             // facility is created already-hidden — zero visible frames before the fleet is
             // confirmed home (otherwise it flashes visible on scene load when away).
             facilitySpawner.SetDefaultFacilityInitiallyHidden(ShipDefaultFacilityNo);
+        }
+
+        // Registers the dock-ship readiness token in the gate's synchronous build-callback window
+        // (called from HomesteadLifetimeScope.RegisterBuildCallback, after injection so `gate` is
+        // non-null), alongside FacilitySpawner / PlayerController / HomesteadFenceBinder. The token
+        // is released later in Update — once the dock is resolved and its at-rest state is applied
+        // (MarkReadyOnce). Registering here, not in Start, keeps it inside the same synchronous
+        // window as the other loaders so the gate cannot complete before the ship is accounted for.
+        public void BeginReadiness()
+        {
+            shipToken = gate.RegisterPending("HomesteadShip");
         }
 
         private void Start()
@@ -125,11 +150,26 @@ namespace FS1.Game.World.Homestead
             }
             if (!EnsureDockResolved())
             {
-                // Dock not spawned yet (FacilitySpawner.SpawnAll is async). It is registered
-                // to spawn hidden, so nothing shows while we wait.
+                // Dock not spawned yet (FacilitySpawner.SpawnAll is async). It is registered to
+                // spawn hidden, so nothing shows while we wait — and the readiness token stays
+                // pending, so a gated transition keeps the cover up until the dock and its
+                // correct at-rest state are ready.
                 return;
             }
 
+            ApplyShipState();
+
+            // The dock is resolved and its situation-correct at-rest state was applied THIS frame
+            // (above) — release the readiness token now, AFTER the state and before the MarkReady
+            // that may synchronously drive the gated reveal, so the reveal shows the ship already
+            // in its correct docked / empty state (no pop-in).
+            MarkReadyOnce();
+        }
+
+        // Maps (primary fleet state, now) to the dock-ship visual for the current frame. See the
+        // class summary for the full state table.
+        private void ApplyShipState()
+        {
             Fleet fleet = GetPrimaryFleet();
             if (fleet == null || !portKnown)
             {
@@ -186,6 +226,19 @@ namespace FS1.Game.World.Homestead
                 return;
             }
             animator.SetEmpty(dockRenderer);
+        }
+
+        // Releases the readiness token exactly once, after the first frame the dock is resolved
+        // and ApplyShipState has run — see the shipToken field for why the offline arrival ETA
+        // and the moving-ship sprite are deliberately not waited on.
+        private void MarkReadyOnce()
+        {
+            if (readinessMarked)
+            {
+                return;
+            }
+            readinessMarked = true;
+            gate?.MarkReady(shipToken);
         }
 
         private void OnDestroy()

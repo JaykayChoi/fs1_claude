@@ -50,6 +50,10 @@ namespace FS1.Core.DI
     {
         [Header("Persistent UI Prefabs")]
         [SerializeField] private ToastMsg toastMsgPrefab;
+        // Persistent loading overlay for gated in-game scene transitions (Home↔Ocean).
+        // Same ownership pattern as ToastMsg: RegisterComponentInNewPrefab + DontDestroyOnLoad
+        // + eager resolve at boot so it exists (hidden) before the first transition.
+        [SerializeField] private FS1.Core.UI.LoadingOverlay loadingOverlayPrefab;
         [SerializeField] private TopBarView topBarViewPrefab;
         [SerializeField] private MainView mainViewPrefab;
         [SerializeField] private PopupManager popupManagerPrefab;
@@ -809,6 +813,18 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(toastMsgPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
+            // Loading overlay — ToastMsg pattern. Scoped + DontDestroyOnLoad so the one
+            // instance survives every scene transition; As<ILoadingOverlay> so the
+            // coordinator (GameSceneService) injects the interface, AsSelf for eager
+            // resolve below. Eagerly instantiated (hidden) in RegisterBuildCallback so it
+            // exists before the first in-game transition.
+            if (loadingOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(loadingOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .As<FS1.Core.UI.ILoadingOverlay>()
+                    .AsSelf();
+            }
             if (topBarViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(topBarViewPrefab, Lifetime.Scoped)
@@ -885,6 +901,14 @@ namespace FS1.Core.DI
                 if (toastMsgPrefab != null)
                 {
                     resolver.Resolve<ToastMsg>();
+                }
+
+                // Loading overlay — eager + hidden like ToastMsg (no CMS dependency), so it
+                // is alive in every scene and exists before the first in-game transition.
+                // It stays hidden (LoadingOverlay starts display:none) until Show().
+                if (loadingOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Core.UI.LoadingOverlay>();
                 }
 
                 // NOTE: the LocalBackend SQLite schema is NOT eager-initialized here

@@ -80,19 +80,26 @@ namespace FS1.Core.DI
 
             builder.RegisterBuildCallback(resolver =>
             {
-                // All three gated visual loaders register their pending readiness tokens
-                // SYNCHRONOUSLY here, in the build-callback window — before the login
-                // coordinator (GameSceneService.LoadHomesteadAsync) begins awaiting the
-                // gate. This closes the registration-window race: if the gate started on
-                // "any token pending" it could complete early (only FacilitySpawner
-                // registered) and reveal before Mari/fence loaded → pop-in. PlayerController
-                // and HomesteadFenceBinder are RegisterComponentInHierarchy above, so they
-                // resolve here; their BeginLoad both registers the token and kicks the load
-                // (relocated out of Start so registration is synchronous, not a frame later).
+                // The gated visual loaders register their pending readiness tokens SYNCHRONOUSLY
+                // here, in the build-callback window — before the coordinator
+                // (GameSceneService.LoadHomesteadAsync / the in-game transition) begins awaiting
+                // the gate. This closes the registration-window race: if the gate started on "any
+                // token pending" it could complete early (only FacilitySpawner registered) and
+                // reveal before Mari / fence / dock-ship were ready → pop-in. PlayerController and
+                // HomesteadFenceBinder are RegisterComponentInHierarchy above, so they resolve
+                // here; their BeginLoad both registers the token and kicks the load (relocated out
+                // of Start so registration is synchronous, not a frame later).
+                // HomesteadShipArrivalBinder.BeginReadiness only registers the token — it is
+                // released later, in the binder's Update, once the dock (spawned by
+                // FacilitySpawner) is resolved and its docked/empty state is applied, so the dock
+                // ship reveals in its situation-correct state. ObjectSpawner.SpawnAll is NOT gated
+                // (decorative trees/rocks — a late pop-in is visually harmless), so it registers
+                // no token.
                 resolver.Resolve<FacilitySpawner>().SpawnAll();
                 resolver.Resolve<ObjectSpawner>().SpawnAll();
                 resolver.Resolve<PlayerController>().BeginLoad();
                 resolver.Resolve<HomesteadFenceBinder>().BeginLoad();
+                resolver.Resolve<HomesteadShipArrivalBinder>().BeginReadiness();
             });
         }
     }

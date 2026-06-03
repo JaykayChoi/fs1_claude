@@ -76,6 +76,20 @@ namespace FS1.Game.Ocean
         // and caches the WorldTilemapData so both OceanSceneManager and
         // LocalFleetBackend (Phase 2) share a single tilemap instance.
         private IWorldTilemapProvider tilemapProvider;
+
+        // Scene-readiness gate (ProjectLifetimeScope singleton, spans the transition
+        // boundary). The pending token is registered SYNCHRONOUSLY in
+        // OceanLifetimeScope's build callback (BeginReadiness) so it exists before the
+        // coordinator awaits the gate; MarkReady fires once after the local-ready point.
+        private ISceneReadinessGate gate;
+        private object oceanToken;
+
+        // Idempotence guard so MarkReady fires EXACTLY once even though the seed-decision
+        // has two branches (fleet present vs zero-fleet). Decoupled from any fleet
+        // existing — "ready" means "the scene is visually built and the seed decision is
+        // made", NOT "a fleet exists" (the zero-fleet trap: pinning MarkReady inside
+        // SeedFleet would hang the gate 15s on every fleet-less Ocean entry).
+        private bool readinessMarked;
         private IOceanConfig config;
         private WorldTilemapData tilemapData;
         private OceanCollision collision;
@@ -110,7 +124,8 @@ namespace FS1.Game.Ocean
             PortPopupFactory portPopupFactory,
             IPortHudService portHudService,
             IGameSceneService gameScene,
-            IWorldTilemapProvider tilemapProvider)
+            IWorldTilemapProvider tilemapProvider,
+            ISceneReadinessGate gate)
         {
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
@@ -123,6 +138,35 @@ namespace FS1.Game.Ocean
             this.portHudService = portHudService;
             this.gameScene = gameScene;
             this.tilemapProvider = tilemapProvider;
+            this.gate = gate;
+        }
+
+        // Registers the Ocean readiness pending token. Called SYNCHRONOUSLY from
+        // OceanLifetimeScope's build callback (after VContainer injection, so `gate` is
+        // non-null) and BEFORE the coordinator awaits the gate. NOT called from Awake —
+        // this manager is [DefaultExecutionOrder(-100)] so Awake runs before injection
+        // (gate null → silent no-op gating → pop-in). See OceanLifetimeScope.
+        public void BeginReadiness()
+        {
+            if (gate != null)
+            {
+                oceanToken = gate.RegisterPending("Ocean");
+            }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            else
+            {
+                // Fail LOUD in dev builds. A null gate here means injection ordering regressed —
+                // BeginReadiness MUST run from OceanLifetimeScope's build callback (after VContainer
+                // injection), NOT from Awake (this manager is [DefaultExecutionOrder(-100)], so Awake
+                // runs before injection → null gate). With no token registered the gate has zero
+                // Ocean pending, so the coordinator's WaitUntilReadyAsync completes immediately on an
+                // empty gate → silent world/ship pop-in. Surface it instead of degrading silently.
+                Debug.LogError(
+                    "[OceanSceneManager] BeginReadiness: gate is null — Ocean readiness token NOT "
+                    + "registered. Injection order regressed; reveal will not wait for Ocean (pop-in). "
+                    + "BeginReadiness must be called from OceanLifetimeScope.RegisterBuildCallback.");
+            }
+#endif
         }
 
         private async UniTaskVoid Start()
@@ -210,9 +254,52 @@ namespace FS1.Game.Ocean
                 {
                     fleetStore.Loaded += HandleFleetStoreLoaded;
                 }
+
+                // LOCAL-ready point reached: renderer/landmask built (shaderRenderer.Init),
+                // port markers placed (portMarkerManager.Init), and the seed DECISION made
+                // (both branches above). Mark the gate ready ONCE here — DECOUPLED from a
+                // fleet existing, so the zero-fleet `else` branch ALSO marks ready and the
+                // gate never hangs 15s on a fleet-less Ocean entry. NOT placed inside
+                // SeedFleet (which runs only when Fleets.Count > 0). The deferred
+                // HandleFleetStoreLoaded → SeedFleet path is a late-fleet POSITION update,
+                // not the readiness trigger. Reveal does NOT wait on /fleet/path (AC6) —
+                // CheckEtaDiffAndMaybeFallback runs post-reveal, unchanged.
+                MarkReadyOnce();
             }
             catch (OperationCanceledException)
             {
+                // Scene destroyed mid-load — silent, NO MarkReady (the transition was
+                // cancelled; the gate is Reset() by the coordinator anyway).
+                return;
+            }
+            catch (System.Exception ex)
+            {
+                // Hard asset/catalog throw (the InvalidOperationExceptions above) used to
+                // fault this UniTaskVoid unobserved. Route it through the gate instead so
+                // the coordinator's pre-reveal catch fires (manual → toast+retry; automatic
+                // → proceed-after-timeout) rather than the load silently hanging until the
+                // 15s timeout.
+                if (gate != null && oceanToken != null)
+                {
+                    gate.MarkFailed(oceanToken, ex);
+                }
+                return;
+            }
+        }
+
+        // Fires gate.MarkReady exactly once for the Ocean pending token. Idempotent via
+        // readinessMarked AND the gate's own double-MarkReady guard, so calling it from
+        // either seed-decision branch (or twice) is safe.
+        private void MarkReadyOnce()
+        {
+            if (readinessMarked)
+            {
+                return;
+            }
+            readinessMarked = true;
+            if (gate != null && oceanToken != null)
+            {
+                gate.MarkReady(oceanToken);
             }
         }
 
@@ -552,7 +639,11 @@ namespace FS1.Game.Ocean
             {
                 if (mode == PortPopupButtonMode.Enter)
                 {
-                    gameScene.LoadHomestead();
+                    // AUTOMATIC port-entry trigger — gated Ocean→Home with overlay cover.
+                    // ProceedAfterTimeout: this fires once with no UI to re-tap, so on a
+                    // gate timeout/throw the destination is revealed anyway (AC8).
+                    gameScene.LoadHomesteadFromGameAsync(
+                        TransitionFailureMode.ProceedAfterTimeout).Forget();
                     return;
                 }
 
@@ -616,11 +707,14 @@ namespace FS1.Game.Ocean
             }
 
             // Arrived at port 1 (homestead) — transition to HomesteadScene
-            // after sending the arrive ACK above.
+            // after sending the arrive ACK above. AUTOMATIC fleet-arrival trigger:
+            // gated Ocean→Home with overlay cover, ProceedAfterTimeout so a gate
+            // timeout/throw still reveals Homestead rather than stranding the player.
             if (pendingPort != null && pendingPort.No == 1)
             {
                 pendingPort = null;
-                gameScene.LoadHomestead();
+                gameScene.LoadHomesteadFromGameAsync(
+                    TransitionFailureMode.ProceedAfterTimeout).Forget();
                 return;
             }
 

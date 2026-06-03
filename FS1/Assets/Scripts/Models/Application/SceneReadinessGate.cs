@@ -26,9 +26,9 @@ namespace FS1.Models.Application
 
     /// <summary>
     /// Writable face used by the self-registering async visual loaders
-    /// (FacilitySpawner, PlayerController, HomesteadFenceBinder). Each registers a
-    /// pending token synchronously in the scene build-callback window, then reports
-    /// ready/failed at its true completion point.
+    /// (FacilitySpawner, PlayerController, HomesteadFenceBinder, HomesteadShipArrivalBinder,
+    /// and OceanSceneManager). Each registers a pending token synchronously in the scene
+    /// build-callback window, then reports ready/failed at its true completion point.
     /// </summary>
     public interface ISceneReadinessGate : IReadOnlySceneReadinessGate
     {
@@ -53,11 +53,12 @@ namespace FS1.Models.Application
         // reaches VContainer (DI_GUIDE Rule 1 — a raw int would fatal Awake).
         private readonly SceneReadinessGateOptions options;
 
-        // Pending tokens tracked by identity in a HashSet so MarkReady/MarkFailed are
-        // idempotent: a double-MarkReady (FacilitySpawner can re-enter) or a mark on an
-        // already-removed token is a no-op. A raw int counter could go negative and
-        // either hang forever or complete early — the set makes both impossible.
-        private readonly HashSet<object> pending = new HashSet<object>();
+        // Pending tokens keyed by identity, valued by debug name. MarkReady/MarkFailed stay
+        // idempotent (Dictionary.Remove on an absent key is a no-op — a double-MarkReady, which
+        // FacilitySpawner can trigger, or a mark on an already-removed token does nothing), and a
+        // timeout can name exactly which loaders never reported. A raw int counter could go
+        // negative and either hang forever or complete early; the keyed set makes both impossible.
+        private readonly Dictionary<object, string> pending = new Dictionary<object, string>();
 
         // The single awaitable the coordinator consumes. Recreated by Reset() so each
         // transition attempt gets a fresh, un-completed source.
@@ -74,12 +75,10 @@ namespace FS1.Models.Application
 
         public object RegisterPending(string debugName)
         {
-            // Identity token — the loader holds it and passes it back on completion.
-            // debugName is for gate logging only; the token is what tracks pending state.
+            // Identity token — the loader holds it and passes it back on completion. debugName
+            // is retained only to name the loader in a timeout diagnostic (no per-success log).
             var token = new object();
-            pending.Add(token);
-            LogDev(
-                $"[SceneReadinessGate] RegisterPending '{debugName}' (pending: {pending.Count}).");
+            pending[token] = debugName;
             return token;
         }
 
@@ -91,8 +90,6 @@ namespace FS1.Models.Application
             {
                 return;
             }
-            LogDev(
-                $"[SceneReadinessGate] MarkReady (remaining: {pending.Count}).");
             TryComplete();
         }
 
@@ -144,8 +141,9 @@ namespace FS1.Models.Application
             {
                 // The delay won — the loaders did not all report in time. A hang.
                 throw new TimeoutException(
-                    $"[SceneReadinessGate] Timed out after {options.TimeoutMs} ms "
-                    + $"with {pending.Count} loader(s) still pending.");
+                    $"[SceneReadinessGate] Timed out after {options.TimeoutMs} ms with "
+                    + $"{pending.Count} loader(s) still pending: "
+                    + $"{string.Join(", ", pending.Values)}.");
             }
 
             // The completion branch won (TrySetResult — by TryComplete on full drain, or by
@@ -175,18 +173,6 @@ namespace FS1.Models.Application
             {
                 completionSource.TrySetResult();
             }
-        }
-
-        // Diagnostic logging gated to dev builds: RegisterPending + one MarkReady per loader
-        // fire on every login, so they must not spam Release/Steam player logs. Stacked
-        // Conditional attributes compile the call in when UNITY_EDITOR OR DEVELOPMENT_BUILD is
-        // defined and elide it (call + argument evaluation removed) otherwise. MarkFailed stays
-        // an unconditional Debug.LogWarning — a real failure is worth logging in any build.
-        [System.Diagnostics.Conditional("UNITY_EDITOR")]
-        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
-        private static void LogDev(string message)
-        {
-            UnityEngine.Debug.Log(message);
         }
     }
 

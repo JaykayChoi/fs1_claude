@@ -867,6 +867,24 @@ namespace FS1.Editor.Diagnostics
                 firstLoadSignal.TrySet();
             }
 
+            public UniTask LoadOceanAsync()
+            {
+                // SessionRecovery never enters Ocean; this gated in-game overload exists
+                // only for interface satisfaction. Counts as an Ocean load for the fake.
+                LoadOceanCalls++;
+                firstLoadSignal.TrySet();
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask LoadHomesteadFromGameAsync(TransitionFailureMode failureMode)
+            {
+                // SessionRecovery uses the sync LoadHomestead; this gated in-game overload
+                // is only the Ocean→Home path. Behave equivalently for the fake counter.
+                LoadHomesteadCalls++;
+                firstLoadSignal.TrySet();
+                return UniTask.CompletedTask;
+            }
+
             public UniTask WaitForAnyLoadAsync(TimeSpan timeout)
             {
                 return firstLoadSignal.WaitAsync(timeout);

@@ -129,8 +129,15 @@ namespace FS1.Game.World.Homestead
         private SpriteRenderer sr;
         private Grid grid;
 
-        // Cached once in Awake. Camera.main does a FindObjectsOfType scan internally;
-        // calling it every frame (N instances × 60fps) would be expensive.
+        // The world camera, resolved lazily through the MainCamera property — NOT cached in
+        // Awake. Camera.main does an internal scan, so the resolved value is cached, but it is
+        // re-acquired whenever the reference is null, INCLUDING Unity's "fake null" for a
+        // DESTROYED camera. Required because the in-game Home↔Ocean transition loads
+        // HomesteadScene ADDITIVELY: a facility's Awake() can run while OceanScene (and its
+        // MainCamera-tagged camera) is still loaded, so a Camera.main captured in Awake may point
+        // at the Ocean camera — destroyed at reveal — leaving a dangling reference that throws
+        // MissingReferenceException on ScreenToWorldPoint. (FacilityEditCircularUI resolves its
+        // camera lazily for this exact reason.)
         private UnityEngine.Camera mainCamera;
 
         private bool isPressed;
@@ -148,6 +155,21 @@ namespace FS1.Game.World.Homestead
         // redundant model updates while the pointer stays within the same cell.
         private Vector3Int lastDragCell;
 
+        // Lazily resolves the world camera and re-acquires it when the cached reference is null
+        // (including a destroyed camera's fake-null — see the mainCamera field). Returns null
+        // only when no MainCamera-tagged camera exists; callers guard against that.
+        private UnityEngine.Camera MainCamera
+        {
+            get
+            {
+                if (mainCamera == null)
+                {
+                    mainCamera = UnityEngine.Camera.main;
+                }
+                return mainCamera;
+            }
+        }
+
         [Inject]
         public void Construct(
             IInteractionState interaction,
@@ -164,7 +186,6 @@ namespace FS1.Game.World.Homestead
         private void Awake()
         {
             sr = GetComponentInChildren<SpriteRenderer>();
-            mainCamera = UnityEngine.Camera.main;
         }
 
         public void Setup(FacilityId id)
@@ -229,7 +250,12 @@ namespace FS1.Game.World.Homestead
 
             if (pressedThisFrame)
             {
-                Vector2 worldPos = mainCamera.ScreenToWorldPoint(mouseScreenPos);
+                UnityEngine.Camera cam = MainCamera;
+                if (cam == null)
+                {
+                    return;
+                }
+                Vector2 worldPos = cam.ScreenToWorldPoint(mouseScreenPos);
                 if (sr != null && sr.bounds.Contains(new Vector3(worldPos.x, worldPos.y, sr.bounds.center.z)))
                 {
                     isPressed = true;
@@ -347,12 +373,16 @@ namespace FS1.Game.World.Homestead
 
             if ((pressedThisFrame || (!isDragging && isHeld)) && !dragBlocked)
             {
-                Vector2 worldPos2D = mainCamera.ScreenToWorldPoint(mouseScreenPos);
-                float distSq = (worldPos2D - editCircleCenter).sqrMagnitude;
-                if (distSq <= editCircleRadius * editCircleRadius)
+                UnityEngine.Camera cam = MainCamera;
+                if (cam != null)
                 {
-                    isDragging = true;
-                    interaction?.SetDraggingFacility(true);
+                    Vector2 worldPos2D = cam.ScreenToWorldPoint(mouseScreenPos);
+                    float distSq = (worldPos2D - editCircleCenter).sqrMagnitude;
+                    if (distSq <= editCircleRadius * editCircleRadius)
+                    {
+                        isDragging = true;
+                        interaction?.SetDraggingFacility(true);
+                    }
                 }
             }
 
@@ -361,15 +391,19 @@ namespace FS1.Game.World.Homestead
             // WorldToCell would snap the facility to the click position immediately.
             if (isDragging && isHeld && !pressedThisFrame)
             {
-                Vector2 worldPos2D = mainCamera.ScreenToWorldPoint(mouseScreenPos);
-                Vector3Int cellPos = grid.WorldToCell(new Vector3(worldPos2D.x, worldPos2D.y, 0f));
-
-                // Only raise the event when the cell actually changes — avoids redundant
-                // model updates (and their downstream repaint cost) every frame.
-                if (cellPos != lastDragCell)
+                UnityEngine.Camera cam = MainCamera;
+                if (cam != null)
                 {
-                    lastDragCell = cellPos;
-                    FacilityDragMoved?.Invoke(cellPos);
+                    Vector2 worldPos2D = cam.ScreenToWorldPoint(mouseScreenPos);
+                    Vector3Int cellPos = grid.WorldToCell(new Vector3(worldPos2D.x, worldPos2D.y, 0f));
+
+                    // Only raise the event when the cell actually changes — avoids redundant
+                    // model updates (and their downstream repaint cost) every frame.
+                    if (cellPos != lastDragCell)
+                    {
+                        lastDragCell = cellPos;
+                        FacilityDragMoved?.Invoke(cellPos);
+                    }
                 }
             }
 

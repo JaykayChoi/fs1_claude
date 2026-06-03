@@ -1,0 +1,35 @@
+/* Loading overlay — the opaque full-screen cover shown during gated in-game
+ * scene transitions (Home↔Ocean). Imported by loading-overlay.uxml AFTER
+ * common.uss so the var() tokens below resolve. Visibility is toggled in C#
+ * (LoadingOverlay.Show/Hide via style.display); these rules only define the
+ * static appearance. */
+
+/* The cover element. position:absolute + all-zero insets stretches it
+ * edge-to-edge over whatever scene is rendering beneath, regardless of the
+ * UIDocument's own layout. --panel-bg is the only FULLY OPAQUE palette token
+ * (rgb, no alpha) — required so the two-scene/two-camera overlap during the
+ * additive load is completely occluded (no bleed-through of the half-built
+ * destination, AC4). align/justify center the lone spinner child. */
+.loading-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--panel-bg);
+    align-items: center;
+    justify-content: center;
+}
+
+/* The rotating spinner. Fixed 96px square sized so it reads at the 1920x1080
+ * reference resolution and scales with the shared PanelSettings match-mode.
+ * The compass Texture2D is assigned at runtime (LoadingOverlay.Start); the
+ * element is rotated each frame about its center while the cover is visible.
+ * transform-origin centers the rotation pivot so the compass spins in place
+ * rather than orbiting a corner. */
+.loading-overlay__compass {
+    width: 96px;
+    height: 96px;
+    transform-origin: center;
+    -unity-background-scale-mode: scale-to-fit;
+}

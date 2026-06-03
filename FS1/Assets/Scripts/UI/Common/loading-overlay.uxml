@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="common.uss" />
+    <ui:Style src="loading-overlay.uss" />
+
+    <!-- Full-screen opaque cover. picking-mode default (Position) so it also
+         swallows clicks while a transition is in flight — the "SceneLoading"
+         input block suppresses gameplay, and the opaque cover blocks UI taps
+         underneath, together preventing interaction with the half-built scene. -->
+    <ui:VisualElement name="loading-overlay" class="loading-overlay">
+        <!-- Centered spinner. The compass texture is assigned at runtime by
+             LoadingOverlay (reusing the login `loading-compass` Addressables
+             alias) and rotated each frame while the cover is visible. -->
+        <ui:VisualElement name="loading-overlay__compass" class="loading-overlay__compass" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

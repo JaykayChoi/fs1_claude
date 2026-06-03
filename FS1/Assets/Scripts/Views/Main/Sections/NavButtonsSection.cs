@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using UnityEngine.Localization.Settings;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -46,7 +47,17 @@ namespace FS1.Views.Main.Sections
         {
             QueryElements();
             BindEvents();
+            // Refresh on BOTH signals. The legacy synchronous LoadScene path made the
+            // loaded scene active the instant sceneLoaded fired, so sceneLoaded alone kept
+            // visibility correct. The in-game Home↔Ocean transitions now load ADDITIVELY and
+            // defer SceneManager.SetActiveScene to the reveal tail — so sceneLoaded fires
+            // while the OLD scene is still active (visibility computed for the wrong scene),
+            // and the later active-scene swap raises activeSceneChanged, NOT sceneLoaded.
+            // Subscribing to activeSceneChanged is what re-runs the refresh after the active
+            // scene actually flips; sceneLoaded is kept so any remaining synchronous loads
+            // (e.g. SessionRecovery's sync LoadHomestead) still refresh.
             SceneManager.sceneLoaded += OnSceneLoaded;
+            SceneManager.activeSceneChanged += OnActiveSceneChanged;
             RefreshLabels();
             RefreshNavigationButtonVisibility();
         }
@@ -54,6 +65,7 @@ namespace FS1.Views.Main.Sections
         public override void Teardown()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.activeSceneChanged -= OnActiveSceneChanged;
             UnbindEvents();
         }
 
@@ -103,9 +115,15 @@ namespace FS1.Views.Main.Sections
             viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
         }
 
-        private void OnOceanButtonClicked() => gameScene.LoadOcean();
+        // Manual Home→Ocean nav. Fire-and-forget the gated async transition (overlay
+        // cover + Ocean-ready gate); StayAndToast on failure so a re-tap retries. The
+        // click handler stays sync per the UniTask convention.
+        private void OnOceanButtonClicked() => gameScene.LoadOceanAsync().Forget();
 
-        private void OnHomesteadButtonClicked() => gameScene.LoadHomestead();
+        // Manual Ocean→Home nav. StayAndToast — a failure keeps the player on OceanScene
+        // with an error toast and a clean re-tap.
+        private void OnHomesteadButtonClicked() =>
+            gameScene.LoadHomesteadFromGameAsync(TransitionFailureMode.StayAndToast).Forget();
 
         private void OnPortListButtonClicked()
         {
@@ -123,6 +141,16 @@ namespace FS1.Views.Main.Sections
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            RefreshNavigationButtonVisibility();
+        }
+
+        // Raised by SceneManager.SetActiveScene in the gated transition's reveal tail — the
+        // moment the destination scene actually becomes active. This is the signal that
+        // makes RefreshNavigationButtonVisibility see the correct active scene after an
+        // additive Home↔Ocean swap (sceneLoaded fired too early, while the old scene was
+        // still active). previous/next are unused: the refresh re-reads GetActiveScene.
+        private void OnActiveSceneChanged(Scene previous, Scene next)
         {
             RefreshNavigationButtonVisibility();
         }
