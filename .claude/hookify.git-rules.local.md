@@ -1,15 +1,17 @@
 ---
-name: block-non-master-branch
+name: block-dangerous-git-ops
 enabled: true
 event: bash
 conditions:
   - field: command
     operator: regex_match
-    pattern: git checkout -b\s|git switch -c\s|git branch\s+(?!-)[^\s]|git checkout\s+(?!master(\s|$))(?!\.)(?!--)([a-zA-Z])|git push\s.*--force|git push\s.*--force-with-lease|git push\s+-f(\s|$)|git push\s+(-\S+\s+)*(?!-)\S+\s+(?!master(\s|$))\S+|gh pr create
+    pattern: git checkout -b\s|git switch -c\s|git branch\s+(?!-)[^\s]|git checkout\s+(?!master(\s|$))(?!\.)(?!--)([a-zA-Z])|git push\s.*--force|git push\s.*--force-with-lease|git push\s+-f(\s|$)|git push\s+(-\S+\s+)*(?!-)\S+\s+(?!master(\s|$))\S+|gh pr create|git add\s+-f(\s|$)|git add\s.*\s-f(\s|$)|git add\s.*--force
 action: block
 ---
 
-BLOCKED: This project works on master branch only.
+BLOCKED: This project's git guardrails.
+
+== Branch / push protection (master-only) ==
 
 Allowed:
   git checkout master
@@ -28,4 +30,12 @@ Blocked:
   git push --force-with-lease      -> force push
   gh pr create                     -> PR creation
 
-Only proceed if user explicitly requests it.
+== .gitignore protection ==
+
+Blocked:
+  git add -f / --force             -> force-staging a .gitignore'd path
+
+Never override .gitignore with -f. If a file is ignored but genuinely must
+be tracked, fix .gitignore or ask the user first -- do not force-add.
+
+Only proceed if the user explicitly requests it.
