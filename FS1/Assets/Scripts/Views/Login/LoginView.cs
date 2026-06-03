@@ -134,7 +134,7 @@ namespace FS1.Views.Login
             QueryElements();
             SetupPlaceholders();
             BindEvents();
-            ApplyBuildMode(BuildMode.Dev);
+            ApplyBuildMode(ResolveInitialBuildMode());
 
             CancellationToken ct = this.GetCancellationTokenOnDestroy();
             try
@@ -652,6 +652,25 @@ namespace FS1.Views.Login
         private static void SetBuildOptActive(Button opt, bool active)
         {
             opt.EnableInClassList("login__build-opt--active", active);
+        }
+
+        /// <summary>
+        /// Resolves which build mode to pre-select when the login scene opens:
+        /// the one the user last successfully logged in with, persisted by
+        /// <see cref="LoginViewModel"/> under
+        /// <see cref="LoginViewModel.LastLoginModeKey"/>. Falls back to
+        /// <see cref="BuildMode.Dev"/> when no value is stored (fresh install)
+        /// or the stored string cannot be parsed. All three switcher options are
+        /// always present (none are runtime-gated), so any successfully parsed
+        /// mode is always selectable — no availability check is needed.
+        /// </summary>
+        private static BuildMode ResolveInitialBuildMode()
+        {
+            string saved =
+                PlayerPrefs.GetString(LoginViewModel.LastLoginModeKey, "");
+            return Enum.TryParse(saved, out BuildMode mode)
+                ? mode
+                : BuildMode.Dev;
         }
 
         // ── ViewModel callbacks ──

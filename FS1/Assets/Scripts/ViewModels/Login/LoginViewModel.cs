@@ -14,6 +14,12 @@ namespace FS1.ViewModels.Login
 {
     public sealed class LoginViewModel : ViewModelBase
     {
+        // PlayerPrefs key for the build mode the user last successfully logged in
+        // with. LoginView.Start reads this back to pre-select the switcher, so the
+        // key is owned here as the single source of truth for both the write site
+        // (this ViewModel) and the read site (the View) to prevent drift.
+        public const string LastLoginModeKey = "LastLoginMode";
+
         private readonly IAuthBackend authBackend;
         private readonly IGameSceneService gameScene;
         private readonly IAuthCredentialStore credentialStore;
@@ -120,6 +126,16 @@ namespace FS1.ViewModels.Login
                 if (result.IsSuccess)
                 {
                     Debug.Log($"[LoginViewModel] Login success: {result.Data.Nickname}");
+
+                    // Remember the method that just succeeded so the next launch
+                    // defaults the build switcher to it (LoginView.Start reads it
+                    // back). Stored as the enum name, not the UI label, so it round
+                    // trips through Enum.TryParse. Persisted in every build — kept
+                    // OUTSIDE the dev-only #if below so Release/Steam logins are
+                    // remembered too. Save() mirrors the DeviceUuid precedent in
+                    // LobbyClient.
+                    PlayerPrefs.SetString(LastLoginModeKey, mode.ToString());
+                    PlayerPrefs.Save();
 
                     // Persist credentials only for Dev/Release modes so
                     // SessionRecoveryManager can auto-re-login on session expiry.
