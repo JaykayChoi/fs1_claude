@@ -3,18 +3,17 @@ Re-tone the Homestead water to a flat reference-game sea color, keeping iso geom
 Companion to process_coast_grass_tiles.py / process_coast_sand_tiles.py.
 
 Scope: full sea tiles (15-18) and the WATER half of the SandSea blend tiles (11-14).
-The foam (white shoreline band) is intentionally DROPPED for now (filled with sea
-blue) per the current decision -- it can be re-added later as a separate pass.
 
-Mask = the top-face region (rhombus + top-row overhang) that is NOT tan sand. That
-captures the blue water AND the white foam (both non-tan) and excludes the sand half
-of a blend tile (tan, already solid-filled by the sand pass) and the soil sidewall
-(below/outside the rhombus). The masked area is solid-filled with one flat sea tone,
-so every water tile is uniform -> no grid, exactly like the grass/sand passes.
+Mask = the BLUE water (b > r) of the top face. Only the blue is flattened to one tone,
+so the white FOAM (b <= r) and the tan sand are KEPT. Flattening the water removes the
+per-tile gradient that gridded; foam/sand are sparse/separate so they don't grid.
+Then add_waves() draws sparse white wave-cap dashes (iso-diagonal) on the flat water.
 
 Run:  python tools/python/process_coast_sea_tiles.py   (run AFTER the sand pass)
 """
 import warnings; warnings.filterwarnings('ignore')
+import math
+import random
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
@@ -27,6 +26,40 @@ SANDSEA = ['tile_11.png', 'tile_12.png', 'tile_13.png', 'tile_14.png']  # water 
 TARGET = (155, 188, 196)            # ORIGINAL sea water MEDIAN (dominant tone, not dull mean)
 CANVAS_W, CANVAS_H = 512, 333
 DIAMOND = [(256, 0), (512, 128), (256, 256), (0, 128)]
+WAVES_PER_TILE = 6                  # sparse white wave-cap dashes per water tile
+
+
+def add_waves(img: Image.Image, seed: int) -> Image.Image:
+    """Sparse white wave-cap dashes on the flat water. Oriented along the iso 2:1
+    diagonal (slope -0.5) so they read as lying ON the tilted water plane, not
+    screen-horizontal (which would look wrong in quarter-view). Drawn on a transparent
+    overlay and alpha-composited so the water stays fully opaque. Positions are
+    deterministic per tile (seed) and scattered, so the 4 variants do not form a
+    repeating grid (sparse marks don't grid). Placed only on flat sea water (so on a
+    SandSea tile they land only in the water half, never on sand/foam)."""
+    a = np.array(img)
+    al = a[:, :, 3]
+    diff = np.abs(a[:, :, :3].astype(int) - np.array(TARGET)).sum(2)
+    water = (al > 200) & (diff < 28)                 # the flat sea-water region
+    overlay = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+    rng = random.Random(seed)
+    placed = tries = 0
+    while placed < WAVES_PER_TILE and tries < 300:
+        tries += 1
+        x = rng.randint(40, 455)
+        y = rng.randint(14, 242)
+        L = rng.randint(20, 30)
+        x2, y2 = x + L, int(y - 0.5 * L)             # iso slope end point
+        if not (0 <= y2 < CANVAS_H and x2 < CANVAS_W):
+            continue
+        if not (water[y, x] and water[y2, x2]):      # both ends on water -> stays clear of edges/foam
+            continue
+        pts = [(x + i, y - 0.5 * i + 2 * math.sin(i * 0.4)) for i in range(0, L, 2)]
+        for w, alpha in [(3, 80), (2, 140), (1, 220)]:   # soft layered white
+            od.line(pts, fill=(255, 255, 255, alpha), width=w, joint='curve')
+        placed += 1
+    return Image.alpha_composite(img, overlay)
 
 
 def water_mask(shell: Image.Image) -> np.ndarray:
@@ -43,7 +76,7 @@ def water_mask(shell: Image.Image) -> np.ndarray:
     return (al > 120) & region & (b > r)                 # blue water -> flatten; foam/sand kept
 
 
-def process(shell_path: Path) -> Image.Image:
+def process(shell_path: Path, seed: int) -> Image.Image:
     shell = Image.open(shell_path).convert('RGBA')
     a = np.array(shell)
     m = water_mask(shell)
@@ -61,7 +94,7 @@ def process(shell_path: Path) -> Image.Image:
     for ch in range(3):
         out[:, :, ch] = np.where(fill, TARGET[ch], out[:, :, ch])
     out[:, :, 3] = np.where(fill, 255, out[:, :, 3])
-    return Image.fromarray(out, 'RGBA')
+    return add_waves(Image.fromarray(out, 'RGBA'), seed)
 
 
 def main() -> None:
@@ -75,9 +108,10 @@ def main() -> None:
         if not bak.exists():
             Image.open(tile_path).save(bak)
         src = bak if name in SEA else tile_path
-        process(src).save(tile_path, format='PNG')
+        seed = int(name.split('_')[1].split('.')[0])     # tile number -> deterministic scatter
+        process(src, seed).save(tile_path, format='PNG')
         print(f'  [OK] {name}')
-    print(f'Done. Re-toned {len(SEA) + len(SANDSEA)} water tiles (foam dropped).')
+    print(f'Done. Re-toned {len(SEA) + len(SANDSEA)} water tiles (flat + iso wave dashes; foam kept).')
 
 
 if __name__ == '__main__':
