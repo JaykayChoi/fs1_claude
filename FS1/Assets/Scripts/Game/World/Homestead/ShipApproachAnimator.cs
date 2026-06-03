@@ -22,10 +22,14 @@ namespace FS1.Game.World.Homestead
     /// brief dock hold that bridges the moving↔static sprite swap: arrival holds the MOVING
     /// ship at the dock after sliding in, departure holds the STATIC dock before sliding out.
     ///
-    /// Occlusion: the moving ship renders on the <see cref="SortingLayerUtil.GameplayYSort"/>
-    /// layer, BELOW the CloudOverlay layer the cloud tilemap uses, so clouds draw over it
-    /// automatically (it "emerges from the clouds" as it nears the cleared dock) — no
-    /// mask or shader required.
+    /// Occlusion: the cloud tilemap renders on the <c>CloudOverlay</c> layer which now sits
+    /// BELOW <see cref="SortingLayerUtil.GameplayYSort"/> (a documented Y-sort exception, so
+    /// facilities always draw above the cloud). The moving ship's sorting is keyed on the cloud
+    /// overlap of its sprite with any cloud cell (see <see cref="MovingShipOverlapsCloud"/>): while
+    /// any part overlaps cloud it sits on <c>CloudOverlay</c> below the cloud so it stays hidden
+    /// ("emerges from the clouds"); once fully clear (incl. the dock pocket) it moves to
+    /// <c>GameplayYSort</c> above the dock/pier.
+    /// The static docked ship is a normal GameplayYSort facility.
     /// </summary>
     public sealed class ShipApproachAnimator : IDisposable
     {
@@ -49,9 +53,27 @@ namespace FS1.Game.World.Homestead
 
         private const string MovingShipName = "ShipApproachMovingShip";
 
+        // Position-dependent occlusion for the moving ship (see class doc). The cloud renders on
+        // CloudOverlay BELOW GameplayYSort; clouded sea and the cleared dock pocket are spatially
+        // disjoint, so the ship's layer is keyed on whether its SPRITE overlaps any cloud cell:
+        //   - While any part overlaps cloud: CloudOverlay, order below the cloud tilemap's (0) →
+        //     the cloud occludes the ship ("emerges from the clouds"). Stays below until the whole
+        //     hull (incl. the overhanging stern) clears the cloud — a single-cell test would pop
+        //     the stern above the cloud at the edge.
+        //   - Once fully over cleared cells (incl. the dock pocket): GameplayYSort, order above the
+        //     dock/pier facilities (0) → the ship sits on top of the dock.
+        private const int MovingShipSeaSortingOrder = -10;
+        private const int MovingShipDockSortingOrder = 1;
+
         private Sprite movingSprite;
 
         private GameObject movingShip;
+
+        // Optional injected "is this world position clouded?" predicate (for unit tests). When
+        // null, the animator lazily finds + caches the scene's HomesteadCloudOverlayController.
+        private Func<Vector3, bool> cloudQuery;
+        private HomesteadCloudOverlayController cloudOverlay;
+        private bool cloudOverlayResolved;
 
         public ShipApproachAnimator()
         {
@@ -67,6 +89,13 @@ namespace FS1.Game.World.Homestead
         public void SetMovingSprite(Sprite sprite)
         {
             movingSprite = sprite;
+        }
+
+        /// <summary>Optional test hook: overrides the cloud lookup with a predicate. When null the
+        /// animator lazily finds the scene <see cref="HomesteadCloudOverlayController"/>.</summary>
+        public void SetCloudQuery(Func<Vector3, bool> isCloudedAt)
+        {
+            cloudQuery = isCloudedAt;
         }
 
         /// <summary>
@@ -114,6 +143,7 @@ namespace FS1.Game.World.Homestead
                 if (movingShip != null)
                 {
                     movingShip.transform.position = dockWorldPos;
+                    SetMovingShipSorting(atDock: !MovingShipOverlapsCloud());
                 }
                 return Phase.Holding;
             }
@@ -203,7 +233,11 @@ namespace FS1.Game.World.Homestead
                 return;
             }
             float t = (float)((nowUnixSeconds - slideStartUnixSeconds) / slideSeconds);
-            movingShip.transform.position = Vector3.LerpUnclamped(from, to, ease(t));
+            Vector3 pos = Vector3.LerpUnclamped(from, to, ease(t));
+            movingShip.transform.position = pos;
+            // Below the cloud while any part of the hull still overlaps clouded sea (hidden,
+            // "emerges"); above the dock once the whole sprite is over cleared cells.
+            SetMovingShipSorting(atDock: !MovingShipOverlapsCloud());
         }
 
         // Ease-out (decelerate into the dock) for a natural docking arrival.
@@ -232,8 +266,76 @@ namespace FS1.Game.World.Homestead
             movingShip = new GameObject(MovingShipName);
             SpriteRenderer sr = movingShip.AddComponent<SpriteRenderer>();
             sr.sprite = movingSprite;
-            sr.sortingLayerName = SortingLayerUtil.GameplayYSort;
             sr.spriteSortPoint = SpriteSortPoint.Pivot;
+            // Default to the at-sea (below-cloud) layer; SlidePhase/Holding override per-frame
+            // via SetMovingShipSorting based on proximity to the dock.
+            SetMovingShipSorting(atDock: false);
+        }
+
+        // Sets the moving ship's layer/order by whether it is at the dock (cleared pocket) or at
+        // sea. See the class-doc "Occlusion" note and the MovingShip*SortingOrder constants.
+        private void SetMovingShipSorting(bool atDock)
+        {
+            if (movingShip == null)
+            {
+                return;
+            }
+            SpriteRenderer sr = movingShip.GetComponent<SpriteRenderer>();
+            if (sr == null)
+            {
+                return;
+            }
+            if (atDock)
+            {
+                sr.sortingLayerName = SortingLayerUtil.GameplayYSort;
+                sr.sortingOrder = MovingShipDockSortingOrder;
+            }
+            else
+            {
+                sr.sortingLayerName = SortingLayerUtil.CloudOverlay;
+                sr.sortingOrder = MovingShipSeaSortingOrder;
+            }
+        }
+
+        // Whether the moving ship's sprite currently overlaps a cloud tile. Samples the sprite
+        // bounds (center + 4 AABB corners) so the ship stays below the cloud while ANY part still
+        // overhangs clouded sea — a single anchor-cell test would pop the overhanging stern above
+        // the cloud at the edge. Must be called after the ship's transform.position is set.
+        private bool MovingShipOverlapsCloud()
+        {
+            if (movingShip == null)
+            {
+                return false;
+            }
+            SpriteRenderer sr = movingShip.GetComponent<SpriteRenderer>();
+            if (sr == null)
+            {
+                return false;
+            }
+            Bounds b = sr.bounds;
+            float z = b.center.z;
+            return IsCloudedAt(b.center)
+                || IsCloudedAt(new Vector3(b.min.x, b.min.y, z))
+                || IsCloudedAt(new Vector3(b.min.x, b.max.y, z))
+                || IsCloudedAt(new Vector3(b.max.x, b.min.y, z))
+                || IsCloudedAt(new Vector3(b.max.x, b.max.y, z));
+        }
+
+        // Whether a single world point is over a cloud tile. Uses the injected query if set, else a
+        // lazily-cached scene HomesteadCloudOverlayController. Degrades to "not clouded" if neither
+        // is available — never throws.
+        private bool IsCloudedAt(Vector3 worldPos)
+        {
+            if (cloudQuery != null)
+            {
+                return cloudQuery(worldPos);
+            }
+            if (!cloudOverlayResolved)
+            {
+                cloudOverlay = UnityObject.FindAnyObjectByType<HomesteadCloudOverlayController>();
+                cloudOverlayResolved = true;
+            }
+            return cloudOverlay != null && cloudOverlay.IsWorldPositionClouded(worldPos);
         }
 
         private void DestroyMovingShip()

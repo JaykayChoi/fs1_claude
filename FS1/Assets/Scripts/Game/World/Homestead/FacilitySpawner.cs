@@ -332,6 +332,14 @@ namespace FS1.Game.World.Homestead
             }
         }
 
+        // The Dock facility is a walkable floor platform; it renders BELOW gameplay objects so
+        // ships/characters draw on top of it. Placed on the CloudOverlay layer (which sits between
+        // Ground and GameplayYSort) at an order below the arrival ship's CloudOverlay order
+        // (ShipApproachAnimator.MovingShipSeaSortingOrder = -10) so the moving ship is never
+        // occluded by the dock. The dock sits in the cleared near-sea pocket, so the cloud never
+        // covers it.
+        private const int DockSortingOrder = -20;
+
         private GameObject SpawnFacility(
             int posX, int posY, string idSuffix, CmsFacilityRow facility, FacilityId facilityId,
             bool blockPassability = true, int direction = 0)
@@ -353,7 +361,18 @@ namespace FS1.Game.World.Homestead
             {
                 sr = instance.AddComponent<SpriteRenderer>();
             }
-            sr.sortingLayerName = SortingLayerUtil.GameplayYSort;
+            if (facility.FacilityType == EFacilityType.Dock)
+            {
+                // Dock = walkable floor platform: render below GameplayYSort (on CloudOverlay,
+                // between Ground and GameplayYSort) at an order below the moving ship (-10), so
+                // ships/characters always draw on top of it. See DockSortingOrder.
+                sr.sortingLayerName = SortingLayerUtil.CloudOverlay;
+                sr.sortingOrder = DockSortingOrder;
+            }
+            else
+            {
+                sr.sortingLayerName = SortingLayerUtil.GameplayYSort;
+            }
             sr.spriteSortPoint = SpriteSortPoint.Pivot;
 
             // Animator first (e.g. Facility_Deco_AdvancedChristmasTree.controller),

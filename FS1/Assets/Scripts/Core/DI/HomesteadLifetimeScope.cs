@@ -50,7 +50,6 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<CameraFollow>();
             builder.RegisterComponentInHierarchy<CameraZoomBoundsBinder>();
             builder.RegisterComponentInHierarchy<FacilitySpawner>();
-            builder.RegisterComponentInHierarchy<ObjectSpawner>();
             builder.RegisterComponentInHierarchy<PlacementInputBinder>();
             builder.RegisterComponentInHierarchy<TilemapRendererValidator>();
             builder.RegisterComponentInHierarchy<FacilityEditController>();
@@ -92,11 +91,8 @@ namespace FS1.Core.DI
                 // HomesteadShipArrivalBinder.BeginReadiness only registers the token — it is
                 // released later, in the binder's Update, once the dock (spawned by
                 // FacilitySpawner) is resolved and its docked/empty state is applied, so the dock
-                // ship reveals in its situation-correct state. ObjectSpawner.SpawnAll is NOT gated
-                // (decorative trees/rocks — a late pop-in is visually harmless), so it registers
-                // no token.
+                // ship reveals in its situation-correct state.
                 resolver.Resolve<FacilitySpawner>().SpawnAll();
-                resolver.Resolve<ObjectSpawner>().SpawnAll();
                 resolver.Resolve<PlayerController>().BeginLoad();
                 resolver.Resolve<HomesteadFenceBinder>().BeginLoad();
                 resolver.Resolve<HomesteadShipArrivalBinder>().BeginReadiness();

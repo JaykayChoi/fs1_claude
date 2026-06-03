@@ -44,14 +44,14 @@ TagManager:
   - name: Ground
     uniqueID: 100
     locked: 0
+  - name: CloudOverlay
+    uniqueID: 150
+    locked: 0
   - name: GameplayYSort
     uniqueID: 101
     locked: 0
   - name: Foreground
     uniqueID: 102
-    locked: 0
-  - name: CloudOverlay
-    uniqueID: 150
     locked: 0
   - name: UI
     uniqueID: 103

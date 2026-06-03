@@ -694241,61 +694241,6 @@ RectTransform:
   m_AnchoredPosition: {x: -91.3, y: -29.67}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &1463391812
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1463391814}
-  - component: {fileID: 1463391813}
-  m_Layer: 0
-  m_Name: ObjectSpawner
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1463391813
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1463391812}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4682b211f81cce641807fdefdcea4933, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.ObjectSpawner
-  objectRoot: {fileID: 1784498145}
-  treePrefab: {fileID: 8558945706797903258, guid: bc4d52716c8905545a0ede7b62a3865e, type: 3}
-  rockPrefab: {fileID: 4947870001479631840, guid: 68d96a49eedb17944b79d20f097ed2ee, type: 3}
-  grassPrefab: {fileID: 1967765290685256554, guid: 6eb069b0019946546b233df47aa4ae7f, type: 3}
-  playableArea:
-    m_Position: {x: -20, y: -20, z: 0}
-    m_Size: {x: 40, y: 40, z: 1}
-  treeDensity: 0.06
-  rockDensity: 0.03
-  grassDensity: 0.1
-  randomSeed: 0
---- !u!4 &1463391814
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1463391812}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1640210762
 GameObject:
   m_ObjectHideFlags: 0
@@ -694422,37 +694367,6 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1708558199}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1784498144
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1784498145}
-  m_Layer: 0
-  m_Name: ObjectRoot
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1784498145
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1784498144}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -697033,10 +696947,8 @@ SceneRoots:
   - {fileID: 713698403}
   - {fileID: 1276915964}
   - {fileID: 467424397}
-  - {fileID: 1784498145}
   - {fileID: 329576530}
   - {fileID: 1651127234}
-  - {fileID: 1463391814}
   - {fileID: 1991327611}
   - {fileID: 25036863}
   - {fileID: 637478151}

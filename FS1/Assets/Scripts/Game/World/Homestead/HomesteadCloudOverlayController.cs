@@ -11,7 +11,9 @@ using FS1.Game.World.Coords;
 namespace FS1.Game.World.Homestead
 {
     /// <summary>
-    /// Scene Binder — manages cloud tiles on the dedicated CloudOverlay Tilemap.
+    /// Scene Binder — manages cloud tiles on the CloudOverlay Tilemap. The CloudOverlay sorting
+    /// layer sits BELOW GameplayYSort (a documented Y-sort exception), so the opaque cloud renders
+    /// behind facilities/player while still covering unexplored ground.
     ///
     /// Static zones (outside MaxBounds + sea beyond near-sea reveal) are pre-baked
     /// into the scene via FS1/Bake All and never touched at runtime.
@@ -73,6 +75,21 @@ namespace FS1.Game.World.Homestead
         {
             this.ownedAreaService = ownedAreaService;
             ownedAreaService.BoundsChanged += OnBoundsChanged;
+        }
+
+        /// <summary>
+        /// True if a cloud tile currently covers the cell containing <paramref name="worldPos"/>.
+        /// The ship-arrival animator uses this to keep the moving ship below the cloud (hidden)
+        /// over clouded sea and above the dock over cleared water. Null-safe: a missing cloud
+        /// tilemap returns false (treated as cleared → ship draws above the dock).
+        /// </summary>
+        public bool IsWorldPositionClouded(Vector3 worldPos)
+        {
+            if (cloudTilemap == null)
+            {
+                return false;
+            }
+            return cloudTilemap.HasTile(cloudTilemap.WorldToCell(worldPos));
         }
 
 #if UNITY_EDITOR

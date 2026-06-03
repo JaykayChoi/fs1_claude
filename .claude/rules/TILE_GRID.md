@@ -37,10 +37,11 @@ Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instanc
 ## Y-sort Rules
 
 - Camera: `transparencySortMode = CustomAxis`, axis `(0, 1, 0)`. Authoritative source is the URP 2D Renderer Data asset (`m_TransparencySortMode = 3`, axis `(0,1,0)`); `CameraTransparencySortSetup` is a runtime safety net.
-- Sorting Layers (top-to-bottom draw order): `Ground` < `GameplayYSort` < `Foreground` < `UI`. (`Objects` 레이어도 TagManager에 존재하나 현재 미사용.)
+- Sorting Layers (draw order, back→front): `Ground` < `CloudOverlay` < `GameplayYSort` < `Foreground` < `UI`. (`Objects` 레이어도 TagManager에 존재하나 현재 미사용.)
 - Per-Tilemap settings: visual ground layers may use `TilemapRenderer.Mode = Chunk`; any Y-sorted tilemap MUST use `Mode = Individual`. `TilemapRendererValidator` warns at scene load if violated.
 - Per-SpriteRenderer settings: `sortingLayerName = SortingLayerUtil.GameplayYSort`, `spriteSortPoint = SpriteSortPoint.Pivot`. Mari sprite pivot is set to foot-center via the Sprite Editor; the runtime loads sliced sub-sprites via `IAssetLoader.LoadAllAsync<Sprite>` so the editor pivot reaches runtime.
 - **PlayerController exception**: Mari uses an additional manual `sortingOrder` override every frame — `sortingOrder = -(Mathf.RoundToInt(footY * 100))` where `footY = transform.position.y - 0.08f` (sprite pivot is 16px above bottom at PPU=200, so visual feet are 0.08 world units below transform.position). Facilities and objects rely solely on the CustomAxis transparency sort; the player uses this explicit integer sort on top of it.
+- **CloudOverlay exception**: the homestead fog/cloud tilemap renders on the `CloudOverlay` sorting layer, which sits BELOW `GameplayYSort` (a flat Chunk overlay, NOT per-tile Y-sorted), so facilities/player/objects always draw above the cloud while it still covers unexplored ground. Invariant: **nothing on `GameplayYSort` may sit on a clouded cell** (it would draw over the cloud). The deliberate exception is the ship-arrival moving ship (`ShipApproachAnimator`), rendered on `CloudOverlay` below the cloud's `sortingOrder` so it stays hidden over clouded sea and emerges at the cleared dock.
 
 ## Character
 
@@ -151,7 +152,6 @@ Conditions: `HomesteadMapSideLengthInTiles=200`, `InitialOwnedAreaSideLength=20`
 - `PassabilityManager.Block(BoundsInt)` writes a blocker `Tile` (`Assets/Content/Homestead/Art/Tiles/Plains/Isometric/Colliders/ColliderTiles/cube08-a.asset`, wired via `HomesteadLifetimeScope.blockerTile`) into the bounds. `Unblock(BoundsInt)` clears them. Both raise `BlockChanged`.
 - `IsPassable(Vector3Int)` simply tests `!colliderTilemap.HasTile(cell)`.
 - `FacilitySpawner` calls `Block` for `!IsPassable` facilities; `BuildPlacementService.TryConfirm` calls `Block` after a placement is confirmed; `FacilityEditController` calls `Unblock` on entering edit mode and `Block` on exit.
-- `ObjectSpawner` (trees/rocks/grass) does NOT block — these are visual decoration only to avoid invisible blockers under user-walkable cells.
 - The map perimeter is painted with the same blocker tile in `Tilemap-Collider` to bound Mari to the play area. (에디터에서 수동으로 직접 칠한 것 — 런타임 코드로 강제되지 않음.)
 
 ### Blocking Tile Spec

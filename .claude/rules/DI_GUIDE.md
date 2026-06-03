@@ -58,7 +58,6 @@ HomesteadScene
      │                              <CameraFollow>()
      │                              <CameraZoomBoundsBinder>()
      │                              <FacilitySpawner>()
-     │                              <ObjectSpawner>()
      │                              <PlacementInputBinder>()
      │                              <TilemapRendererValidator>()
      │                              <FacilityEditController>()
@@ -67,7 +66,7 @@ HomesteadScene
      │                              <GameplayInputBinder>()
      │                              <HomesteadFenceBinder>()
      │                              <HomesteadCloudOverlayController>()
-     └─ RegisterBuildCallback: FacilitySpawner.SpawnAll() + ObjectSpawner.SpawnAll()
+     └─ RegisterBuildCallback: FacilitySpawner.SpawnAll()
 ```
 
 The root container lives in `BootstrapScene` and persists via `DontDestroyOnLoad`. Child scopes find `ProjectLifetimeScope` at runtime by **type name**.
@@ -106,10 +105,10 @@ Examples (Homestead):
 - Scene-only coordinate service (`IGridCoordinateService`) — register as `Lifetime.Scoped` and inject the in-scene `Grid` via `WithParameter`. Prevents singleton-lifetime classes from caching a per-scene instance.
 - Scene-only domain services (`PassabilityManager`, `BuildPlacementService`, `OwnedAreaService`)
 - Scene-only State (`BuildPlacementState`)
-- Scene Binder MonoBehaviours (`TilemapBuilder`, `FacilitySpawner`, `ObjectSpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditCircularUI`, `GameplayInputBinder`, `HomesteadFenceBinder`, `CameraFollow`, `CameraZoomBoundsBinder`)
+- Scene Binder MonoBehaviours (`TilemapBuilder`, `FacilitySpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditCircularUI`, `GameplayInputBinder`, `HomesteadFenceBinder`, `CameraFollow`, `CameraZoomBoundsBinder`)
 - Scene-only Views / Presenters / Controllers
 - Scene-only ViewModels
-- Initialization that must run right after scene load via `RegisterBuildCallback` (e.g. `FacilitySpawner.SpawnAll`, `ObjectSpawner.SpawnAll`)
+- Initialization that must run right after scene load via `RegisterBuildCallback` (e.g. `FacilitySpawner.SpawnAll`)
 
 ---
 
