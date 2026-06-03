@@ -1,0 +1,206 @@
+{
+  "Facility_Brewery": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Brewery.png"
+  },
+  "Facility_ArtWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_ArtWorkshop.png"
+  },
+  "Facility_Bakery": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Bakery.png"
+  },
+  "Facility_Blacksmith": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Blacksmith.png"
+  },
+  "Facility_CandleWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_CandleWorkshop.png"
+  },
+  "Facility_CharcoalKiln": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_CharcoalKiln.png"
+  },
+  "Facility_DairyWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_DairyWorkshop.png"
+  },
+  "Facility_DryingYard": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_DryingYard.png"
+  },
+  "Facility_FiberWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_FiberWorkshop.png"
+  },
+  "Facility_FineCraftWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_FineCraftWorkshop.png"
+  },
+  "Facility_GlassWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_GlassWorkshop.png"
+  },
+  "Facility_LeatherWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_LeatherWorkshop.png"
+  },
+  "Facility_PaperMill": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_PaperMill.png"
+  },
+  "Facility_RefiningWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_RefiningWorkshop.png"
+  },
+  "Facility_Smelter": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Smelter.png"
+  },
+  "Facility_SoapWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_SoapWorkshop.png"
+  },
+  "Facility_WeavingWorkshop": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_WeavingWorkshop.png"
+  }
+}

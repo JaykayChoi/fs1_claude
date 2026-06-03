@@ -88,11 +88,19 @@ Every facility sprite under `Content/Homestead/Art/Facility/` MUST use these imp
 | Sprite Mode | Single | `spriteMode: 1` |
 | Pivot | Bottom Center | `alignment: 7` |
 | Sprite Pivot | (0.5, 0) | `spritePivot: {x: 0.5, y: 0}` |
-| Pixels Per Unit | 64 | `spritePixelsToUnits: 64` |
+| Pixels Per Unit | pixels-per-tile | `spritePixelsToUnits: 64` (1×) or `128` (2×) |
+
+**PPU = the sprite's pixels-per-tile, NOT a fixed 64.** The world footprint must stay `Width × Height` tiles, so `texturePixels / PPU = footprintTiles` on each axis. A W×D facility uses a `(W·PPU)×(D·PPU)` canvas:
+- **1× resolution** → PPU **64** (3×3 → 192×192, 3×4 → 192×256).
+- **2× resolution** (for detailed art that looks muddy at 1×) → PPU **128** (3×3 → 384×384). `Facility_Brewery` uses this.
+
+If you double the canvas without doubling PPU, the building renders 2× oversized in-world. Verify with `LoadAssetAtPath<Sprite>(path).bounds.size` — it must equal `(Width, Height)` world units.
 
 `FacilitySpawner` places `transform.position` at `grid.CellToWorld(anchor)` — the south vertex of the anchor cell. A center pivot (`alignment: 0`, Unity's default) shifts the sprite upward by half its height, causing it to straddle 4 tiles instead of anchoring at the correct cell's bottom vertex.
 
-After importing new facility sprites, verify the `.meta` file. Unity defaults to `alignment: 0` + PPU 100 — both must be overridden to match the project convention.
+After importing new facility sprites, verify the `.meta` file. Unity defaults to `alignment: 0` + PPU 100 — both must be overridden to match the project convention (alignment 7, pivot (0.5,0), PPU = pixels-per-tile).
+
+To prepare floorless-cottage facility art (crop + grass-yard inset + correct canvas/PPU) and apply these import settings in one verified step, use the post-processing pipeline: `tools/python/facility_postprocessing_v2.py` (workflow in `tools/python/FACILITY_POSTPROCESSING_V2.md`).
 
 ## Where this is enforced
 
