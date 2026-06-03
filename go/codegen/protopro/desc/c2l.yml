@@ -299,6 +299,8 @@ protocols:
         type: int32
       - name: pos_y
         type: int32
+      - name: direction
+        type: int32 # facility orientation sent on move: 0 = default, 1 = flipped
   - name: facility_buy
     fields:
       - name: facility_no

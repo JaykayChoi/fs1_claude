@@ -409,7 +409,7 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FacilityKeep>> ReqFacilityKeep(FacilityId id, Action<FacilityKeep> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
 
-            public UniTask<NetworkResponse<FacilityMove>> ReqFacilityMove(FacilityId id, int x, int y, Action<FacilityMove> s = null, Action<Proto> e = null)
+            public UniTask<NetworkResponse<FacilityMove>> ReqFacilityMove(FacilityId id, int x, int y, int dir, Action<FacilityMove> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
 
             public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(FacilityNo no, Action<FacilityBuy> s = null, Action<Proto> e = null)

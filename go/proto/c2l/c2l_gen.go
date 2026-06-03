@@ -813,6 +813,7 @@ type FFacilityMove struct {
 	FacilityId cms.FFacilityId
 	PosX       int32
 	PosY       int32
+	Direction  int32
 }
 
 func (this *FFacilityMove) PacketType() EC2lType {

@@ -80,6 +80,8 @@ namespace FS1.Backend.Local
         //   - PosX / PosY / ProducedCount: SecureInt -> plain int (the DTO fields are plain
         //     int), the single implicit deobfuscation hop, written explicit to match the
         //     wrapper-cast style of the other models.
+        //   - Direction: plain int -> plain int, emitted verbatim (it is a cosmetic 0/1
+        //     flipX flag, never Secure*-wrapped, so there is no deobfuscation hop).
         //   - ProducingItemNo: plain int -> ItemNo wrapper, one cast.
         //   - ProducingStartUs: null coalesces to 0L (a not-producing facility emits 0),
         //     then one (I64Id) cast (the DTO field is I64Id, like Fleet's MoveStartUs).
@@ -113,6 +115,9 @@ namespace FS1.Backend.Local
                 State = (EFacilityState)(int)entry.State,
                 PosX = (int)entry.PosX,
                 PosY = (int)entry.PosY,
+                // Direction is already a plain int (no Secure* unwrap needed) — emit it
+                // verbatim so the DTO carries the orientation (the client reads it for flipX).
+                Direction = entry.Direction,
                 ProducingItemNo = (ItemNo)entry.ProducingItemNo,
                 ProducedCount = (int)entry.ProducedCount,
                 ProducingStartUs = (I64Id)(entry.ProducingStartUs ?? 0L),
@@ -145,16 +150,19 @@ namespace FS1.Backend.Local
 
         // Applies a committed Move to the in-memory authoritative model — called ONLY
         // after the DB tx commits (the mutate-after-commit rule: a tx throw leaves the
-        // model untouched, so a reject keeps model==DB consistent). Re-wraps every
-        // mutated field through its (SecureInt) cast so no Secure* field is ever left
-        // `default` (default(SecureInt) deobfuscates to a plaintext 0 a scanner could lock
-        // onto). state/pos_x/pos_y are the only fields a Move changes; identity/type/opt
-        // are unchanged.
-        internal void ApplyMove(FacilityModelEntry entry, EFacilityState newState, int posX, int posY)
+        // model untouched, so a reject keeps model==DB consistent). Re-wraps the Secure*
+        // fields through their (SecureInt) cast so no Secure* field is ever left `default`
+        // (default(SecureInt) deobfuscates to a plaintext 0 a scanner could lock onto).
+        // state/pos_x/pos_y AND direction are the fields a Move changes; identity/type/opt
+        // are unchanged. Direction is assigned plain (no cast — it is not Secure*); it is
+        // the orientation the player chose for this Move (a pure rotation moves only it).
+        internal void ApplyMove(
+            FacilityModelEntry entry, EFacilityState newState, int posX, int posY, int direction)
         {
             entry.State = (SecureInt)(int)newState;
             entry.PosX = (SecureInt)posX;
             entry.PosY = (SecureInt)posY;
+            entry.Direction = direction;
         }
 
         // Applies a committed Keep to the in-memory authoritative model — called ONLY
@@ -199,6 +207,9 @@ namespace FS1.Backend.Local
                 State = (SecureInt)(int)EFacilityState.Inventory,
                 PosX = (SecureInt)0,
                 PosY = (SecureInt)0,
+                // A freshly bought facility lands at the default orientation (0 = un-flipped),
+                // matching the DB INSERT's explicit direction 0. Plain int (not Secure*).
+                Direction = 0,
                 ProducingItemNo = 0,
                 ProducedCount = (SecureInt)0,
                 ProducingStartUs = null,
@@ -235,7 +246,8 @@ namespace FS1.Backend.Local
     //
     // State / PosX / PosY / ProducedCount are Secure*-wrapped — the production state, map
     // placement, and produced amount a RAM scanner targets. FacilityId / FacilityNo /
-    // ProducingItemNo / AssignedCrewNo are plain identity/type ints; ProducingStartUs is a
+    // ProducingItemNo / AssignedCrewNo are plain identity/type ints; Direction is a plain
+    // 0/1 cosmetic flipX flag (not cheat-relevant, so not Secure*); ProducingStartUs is a
     // plain nullable long timestamp (NULL = not producing); Opt is a plain JSON string
     // (DB-only, never emitted).
     internal sealed class FacilityModelEntry
@@ -249,6 +261,13 @@ namespace FS1.Backend.Local
         public SecureInt PosX { get; set; }
 
         public SecureInt PosY { get; set; }
+
+        // PLAIN int (NOT SecureInt) — direction is a 0/1 cosmetic orientation flag the
+        // client renders as sprite flipX. Unlike PosX/PosY (a facility's map placement, a
+        // RAM-scanner target), it is NOT cheat-relevant economic state: it is not an
+        // amount/level/resource, just a display orientation, so wrapping it in SecureInt
+        // would buy no cheat defense. Held plain to match the row/DTO plain int.
+        public int Direction { get; set; }
 
         public int ProducingItemNo { get; set; }
 

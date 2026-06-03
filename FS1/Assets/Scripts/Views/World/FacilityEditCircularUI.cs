@@ -29,11 +29,23 @@ namespace FS1.Views.World
         [SerializeField]
         private Button keepButton;
 
+        [SerializeField]
+        private Button rotationButton;
+
+        [SerializeField]
+        private Button sellButton;
+
         public Action OnOkClicked;
         public Action OnKeepClicked;
         public Action OnBackClicked;
+        public Action OnRotationClicked;
 
         private Canvas canvas;
+
+        // Keep is disabled (greyed via the Button's ColorTint transition) for facilities
+        // whose CMS row has IsKeepable=false; the pointer handler below also skips invoking
+        // OnKeepClicked while disabled. Set per edit-entry by FacilityEditController.
+        private bool keepInteractable = true;
 
         private void Awake()
         {
@@ -71,9 +83,14 @@ namespace FS1.Views.World
                 ? canvas.worldCamera
                 : null;
 
+            // sellButton is an always-disabled placeholder (wired later). It is included
+            // here so hovering/tapping it blocks the facility drag like a real button,
+            // even though it triggers no action below.
             bool overButton = IsOverButton(backButton, screenPos, cam)
                            || IsOverButton(okButton, screenPos, cam)
-                           || IsOverButton(keepButton, screenPos, cam);
+                           || IsOverButton(keepButton, screenPos, cam)
+                           || IsOverButton(rotationButton, screenPos, cam)
+                           || IsOverButton(sellButton, screenPos, cam);
 
             interaction?.SetDragBlockedByButton(overButton);
 
@@ -88,7 +105,14 @@ namespace FS1.Views.World
                 }
                 else if (IsOverButton(keepButton, screenPos, cam))
                 {
-                    OnKeepClicked?.Invoke();
+                    if (keepInteractable)
+                    {
+                        OnKeepClicked?.Invoke();
+                    }
+                }
+                else if (IsOverButton(rotationButton, screenPos, cam))
+                {
+                    OnRotationClicked?.Invoke();
                 }
                 else if (IsOverButton(backButton, screenPos, cam))
                 {
@@ -105,6 +129,18 @@ namespace FS1.Views.World
             }
             return RectTransformUtility.RectangleContainsScreenPoint(
                 (RectTransform)button.transform, screenPos, cam);
+        }
+
+        // Enable/disable the Keep button for the currently-edited facility. Disabled =
+        // greyed by the Button's ColorTint (interactable=false) AND ignored by the pointer
+        // handler. Called by FacilityEditController on edit entry from CMS IsKeepable.
+        public void SetKeepInteractable(bool value)
+        {
+            keepInteractable = value;
+            if (keepButton != null)
+            {
+                keepButton.interactable = value;
+            }
         }
 
         public void Show(Vector3 worldPosition, float worldRadius, int sortingOrder)
@@ -139,6 +175,7 @@ namespace FS1.Views.World
             OnOkClicked = null;
             OnKeepClicked = null;
             OnBackClicked = null;
+            OnRotationClicked = null;
         }
     }
 }

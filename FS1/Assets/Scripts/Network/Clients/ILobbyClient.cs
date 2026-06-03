@@ -61,7 +61,7 @@ namespace FS1.Network.Clients
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<L2C.FacilityMove>> ReqFacilityMove(
-            FacilityId facilityId, int posX, int posY,
+            FacilityId facilityId, int posX, int posY, int direction,
             Action<L2C.FacilityMove> onSuccess = null,
             Action<Proto> onError = null);
 

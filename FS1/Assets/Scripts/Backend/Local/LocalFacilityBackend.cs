@@ -442,13 +442,22 @@ namespace FS1.Backend.Local
         // untouched (we mutate only after commit), so the reject leaves model==DB
         // consistent.
         //
-        // Reject codes mirror go: not-found -> InvalidParam (facility.go:143); every other
-        // failure (no active/stale model, bad state, no-CMS-row / not-movable) ->
+        // Reject codes mirror go: not-found -> InvalidParam (facility.go:143); a bad direction
+        // (not 0/1) -> InvalidParam (the go server's direction column is a 0/1 TINYINT); every
+        // other failure (no active/stale model, bad state, no-CMS-row / not-movable) ->
         // InvalidState (facility.go:137,161,169). go conflates "no CMS row" and
         // "not movable" into one InvalidState via `!ok || !cmsRow.IsMovable`
         // (facility.go:159-162); this does the same with `row == null || !row.IsMovable`.
+        //
+        // direction is a 0/1 cosmetic orientation flag (the client renders it as sprite flipX).
+        // It is threaded through to the model + the DB UPDATE and carried on the published
+        // FacilityMove DTO so FacilityStore (which subscribes to FacilityMove directly) sees it
+        // — no ItemDiff bridge is needed for Move. A PURE ROTATION (same tile, new direction)
+        // still persists: the no-op short-circuit at step 4 compares direction too, so it only
+        // fires when pos AND direction are unchanged (go-faithful — go persists when pos OR
+        // direction changed).
         public async UniTask<NetworkResponse<FacilityMove>> MoveAsync(
-            FacilityId facilityId, int posX, int posY,
+            FacilityId facilityId, int posX, int posY, int direction,
             Action<FacilityMove> onSuccess = null,
             Action<Proto> onError = null)
         {
@@ -475,6 +484,17 @@ namespace FS1.Backend.Local
                     return Reject(EErrorCode.InvalidParam, onError);
                 }
 
+                // (2b) Direction is a 0/1 cosmetic flipX flag — reject any other value as
+                // InvalidParam (mirror the go server, whose direction column is a TINYINT
+                // 0/1). Placed BEFORE the no-op short-circuit so an out-of-range direction
+                // can never sneak through a same-coords return; before persist so a bad value
+                // never reaches the DB. Same reject code/shape the go server uses for a bad
+                // request param (InvalidParam, like the not-found case above).
+                if (direction != 0 && direction != 1)
+                {
+                    return Reject(EErrorCode.InvalidParam, onError);
+                }
+
                 // (3) State gate — go's switch default (facility.go:168-170): only Inventory or
                 // Placed may Move; anything else -> InvalidState.
                 var state = (EFacilityState)(int)entry.State;
@@ -496,7 +516,16 @@ namespace FS1.Backend.Local
                     // unchanged facility is a no-op for the Store) and keeps the published-event
                     // surface identical to online. Skipping the publish here was the only Move
                     // success path that diverged from online.
-                    if ((int)entry.PosX == posX && (int)entry.PosY == posY)
+                    //
+                    // The guard ALSO compares direction: a PURE ROTATION (same tile, new
+                    // direction) DID change state and MUST persist, so it must NOT short-circuit
+                    // here — otherwise the new orientation would be returned/published but never
+                    // written to the DB, and a reload would lose it. This mirrors the go server,
+                    // which now treats a Move as a no-op only when pos AND direction are
+                    // unchanged (it persists when pos OR direction changed). entry.Direction is a
+                    // plain int, so it compares directly (no Secure* unwrap).
+                    if ((int)entry.PosX == posX && (int)entry.PosY == posY &&
+                        entry.Direction == direction)
                     {
                         Facility currentDto = model.ToDto(entry);
                         var noopMove = new FacilityMove { Facility = currentDto };
@@ -524,15 +553,16 @@ namespace FS1.Backend.Local
 
                 // (5) Persist (the FIRST await) — delegate to the DB layer, which owns the tx
                 // and the UPDATE SQL (SQL/atomicity live in LocalFacilityDatabase.MoveFacilityAsync
-                // now). Plain values only (state is the enum's int, positions plain). The active
-                // save id is non-null here (the freshness guard at step 1 confirmed it). On any
-                // DB throw, reject InvalidState — the model is still untouched (mutation happens
-                // only after the await returns = after commit), so model == DB holds.
+                // now). Plain values only (state is the enum's int, positions plain, direction the
+                // validated 0/1 flag). The active save id is non-null here (the freshness guard at
+                // step 1 confirmed it). On any DB throw, reject InvalidState — the model is still
+                // untouched (mutation happens only after the await returns = after commit), so
+                // model == DB holds.
                 try
                 {
                     await db.MoveFacilityAsync(
                         backend.ActiveSaveId.Value.ToString(), entry.FacilityId,
-                        (int)newState, posX, posY);
+                        (int)newState, posX, posY, direction);
                 }
                 catch
                 {
@@ -545,7 +575,7 @@ namespace FS1.Backend.Local
                 // ingests it exactly like a server response, then fire onSuccess. Explicit
                 // <FacilityMove> on Publish avoids the T=object boxing path (the <Login>
                 // pattern in LocalAuthBackend).
-                model.ApplyMove(entry, newState, posX, posY);
+                model.ApplyMove(entry, newState, posX, posY, direction);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 Facility dto = model.ToDto(entry);

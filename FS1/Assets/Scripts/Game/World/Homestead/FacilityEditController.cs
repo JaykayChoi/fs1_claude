@@ -49,6 +49,8 @@ namespace FS1.Game.World.Homestead
         private int originalTileX;
         private int originalTileY;
         private EFacilityState originalState;
+        private int currentDirection;
+        private int originalDirection;
         private bool dragOffsetInitialized;
         private Vector3Int dragCellOffset;
         private bool isProcessingButton;
@@ -83,6 +85,7 @@ namespace FS1.Game.World.Homestead
                 circularUI.OnBackClicked = HandleBackClicked;
                 circularUI.OnOkClicked = () => _ = HandleOkClickedAsync();
                 circularUI.OnKeepClicked = () => _ = HandleKeepClickedAsync();
+                circularUI.OnRotationClicked = HandleRotationClicked;
             }
         }
 
@@ -145,6 +148,8 @@ namespace FS1.Game.World.Homestead
 
             editingFacilityId = facilityId;
             originalState = facility.State;
+            currentDirection = facility.Direction;
+            originalDirection = facility.Direction;
             currentWidth = cmsRow.Width;
             currentHeight = cmsRow.Height;
 
@@ -183,6 +188,11 @@ namespace FS1.Game.World.Homestead
             var facilityRenderer = currentFacilityGo.GetComponent<SpriteRenderer>();
             int facilitySortingOrder = facilityRenderer != null ? facilityRenderer.sortingOrder : 0;
 
+            // Reflect the facility's stored orientation on entry. For a placed facility
+            // the spawner already applied flipX, but re-applying here keeps inventory
+            // placements (always direction 0) and edit state consistent.
+            ApplyDirectionFlip(currentFacilityGo, currentDirection);
+
             dragOffsetInitialized = false;
 
             SetFacilityAlpha(currentFacilityGo, 0.8f);
@@ -202,6 +212,8 @@ namespace FS1.Game.World.Homestead
             if (circularUI != null)
             {
                 circularUI.Show(center, radius, facilitySortingOrder + 1);
+                // Grey out / disable Keep for facilities that cannot be stored.
+                circularUI.SetKeepInteractable(cmsRow.IsKeepable);
             }
         }
 
@@ -263,9 +275,10 @@ namespace FS1.Game.World.Homestead
             }
 
             bool positionChanged = currentTileX != originalTileX || currentTileY != originalTileY;
+            bool directionChanged = currentDirection != originalDirection;
             bool stateChanged = originalState == EFacilityState.Inventory;
 
-            if (!positionChanged && !stateChanged)
+            if (!positionChanged && !directionChanged && !stateChanged)
             {
                 editService.Exit();
                 return;
@@ -282,7 +295,8 @@ namespace FS1.Game.World.Homestead
             }
 
             isProcessingButton = true;
-            var response = await facilityBackend.MoveAsync(editingFacilityId, currentTileX, currentTileY);
+            var response = await facilityBackend.MoveAsync(
+                editingFacilityId, currentTileX, currentTileY, currentDirection);
             isProcessingButton = false;
 
             if (response.IsSuccess)
@@ -320,10 +334,27 @@ namespace FS1.Game.World.Homestead
             }
         }
 
+        private void HandleRotationClicked()
+        {
+            if (isProcessingButton)
+            {
+                return;
+            }
+
+            // direction is a 0/1 orientation toggle. Flip locally for instant visual
+            // feedback; it is persisted on OK via facility/move (carried as the new
+            // direction field) and reverted on Back. A pure rotation with no move still
+            // persists because HandleOkClickedAsync counts directionChanged as a change.
+            currentDirection = currentDirection == 0 ? 1 : 0;
+            ApplyDirectionFlip(currentFacilityGo, currentDirection);
+        }
+
         private void RevertVisualToOriginal()
         {
             currentTileX = originalTileX;
             currentTileY = originalTileY;
+            currentDirection = originalDirection;
+            ApplyDirectionFlip(currentFacilityGo, currentDirection);
             if (currentFacilityGo != null && grid != null)
             {
                 currentFacilityGo.transform.position = grid.CellToWorld(
@@ -464,6 +495,24 @@ namespace FS1.Game.World.Homestead
                 var c = sr.color;
                 c.a = alpha;
                 sr.color = c;
+            }
+        }
+
+        // Maps the 0/1 orientation flag to the facility sprite's horizontal flip.
+        // direction 0 = default (no flip), 1 = flipped (flipX). The sprite pivot is
+        // bottom-center (0.5, 0), so flipX mirrors around the foot anchor's x and
+        // leaves the footprint position unchanged.
+        private static void ApplyDirectionFlip(GameObject facilityGo, int direction)
+        {
+            if (facilityGo == null)
+            {
+                return;
+            }
+
+            var sr = facilityGo.GetComponent<SpriteRenderer>();
+            if (sr != null)
+            {
+                sr.flipX = direction == 1;
             }
         }
 

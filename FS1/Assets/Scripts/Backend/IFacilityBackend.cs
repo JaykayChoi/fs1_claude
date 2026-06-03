@@ -21,7 +21,7 @@ namespace FS1.Backend
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<FacilityMove>> MoveAsync(
-            FacilityId facilityId, int posX, int posY,
+            FacilityId facilityId, int posX, int posY, int direction,
             Action<FacilityMove> onSuccess = null,
             Action<Proto> onError = null);
 

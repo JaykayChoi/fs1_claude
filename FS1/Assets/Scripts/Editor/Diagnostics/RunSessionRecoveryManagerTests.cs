@@ -738,7 +738,7 @@ namespace FS1.Editor.Diagnostics
                 throw new NotImplementedException("ReqFacilityKeep should not be called");
 
             public UniTask<NetworkResponse<FacilityMove>> ReqFacilityMove(
-                FacilityId facilityId, int posX, int posY,
+                FacilityId facilityId, int posX, int posY, int direction,
                 Action<FacilityMove> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFacilityMove should not be called");
 

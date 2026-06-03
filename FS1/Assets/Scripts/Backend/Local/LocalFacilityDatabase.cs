@@ -39,12 +39,13 @@ namespace FS1.Backend.Local
         // Facility DTOs itself.
         UniTask<List<FacilityRow>> GetActiveSaveFacilityRowsAsync();
 
-        // Persists a committed Move in ONE tx: UPDATE the facility's state + position. The
-        // backend validates against its Secure* model first and passes plain values (state
-        // is already the enum's int). Owns its own RunInTransactionAsync — the backend has
-        // no conn / no SQL; on a DB error this throws and the backend's catch rejects with
-        // its model untouched (model == DB).
-        UniTask MoveFacilityAsync(string saveId, long facilityId, int state, int posX, int posY);
+        // Persists a committed Move in ONE tx: UPDATE the facility's state + position +
+        // direction. The backend validates against its Secure* model first and passes plain
+        // values (state is already the enum's int; direction is the validated 0/1 flag). Owns
+        // its own RunInTransactionAsync — the backend has no conn / no SQL; on a DB error this
+        // throws and the backend's catch rejects with its model untouched (model == DB).
+        UniTask MoveFacilityAsync(
+            string saveId, long facilityId, int state, int posX, int posY, int direction);
 
         // Persists a committed Keep in ONE tx: UPDATE the facility back into the Inventory
         // — set state, zero pos_x/pos_y, assigned_crew_no, producing_item_no (the inverse of
@@ -108,7 +109,7 @@ namespace FS1.Backend.Local
             // listed so the POCO is fully populated (a dropped column would silently read
             // its default).
             return await backend.Db.QueryAsync<FacilityRow>(
-                "SELECT save_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                "SELECT save_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                 "producing_item_no, produced_count, producing_start_us, assigned_crew_no, " +
                 "opt FROM facilities WHERE save_id = ?",
                 backend.ActiveSaveId.Value.ToString());
@@ -116,18 +117,21 @@ namespace FS1.Backend.Local
 
         // Move persist (the go `wdb` save-facility mirror). Mirrors LocalSaveBackend:
         // RunInTransactionAsync takes a SYNCHRONOUS Action<SQLiteConnection> (plain values
-        // only — state is the enum's int, positions plain). The SQL bind order is
-        // state, pos_x, pos_y, save_id, facility_id (NOT the method-parameter order). A DB
-        // error throws out of here and the backend's catch rejects InvalidState with its
-        // model still untouched (the mutate-after-commit rule keeps model == DB).
+        // only — state is the enum's int, positions plain, direction the validated 0/1 flag).
+        // The SQL bind order is state, pos_x, pos_y, direction, save_id, facility_id (NOT the
+        // method-parameter order). direction is persisted on EVERY Move (including a pure
+        // rotation that changed only direction — the backend's guard lets such a Move reach
+        // here precisely so the new orientation lands in the DB). A DB error throws out of
+        // here and the backend's catch rejects InvalidState with its model still untouched
+        // (the mutate-after-commit rule keeps model == DB).
         public async UniTask MoveFacilityAsync(
-            string saveId, long facilityId, int state, int posX, int posY)
+            string saveId, long facilityId, int state, int posX, int posY, int direction)
         {
             await backend.Db.RunInTransactionAsync(conn =>
                 conn.Execute(
-                    "UPDATE facilities SET state = ?, pos_x = ?, pos_y = ? " +
+                    "UPDATE facilities SET state = ?, pos_x = ?, pos_y = ?, direction = ? " +
                     "WHERE save_id = ? AND facility_id = ?",
-                    state, posX, posY, saveId, facilityId));
+                    state, posX, posY, direction, saveId, facilityId));
         }
 
         // Keep persist (the go `wdb` save-facility mirror, inverse of Move). Mirrors
@@ -168,12 +172,15 @@ namespace FS1.Backend.Local
                     "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE save_id = ?",
                     saveId);
 
+                // direction = 0 (the default orientation) is written explicitly to match the
+                // column-list style of this INSERT — a bought facility lands un-flipped, and
+                // is oriented later via Move.
                 conn.Execute(
                     "INSERT INTO facilities " +
-                    "(save_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                    "(save_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                     "producing_item_no, produced_count, producing_start_us, " +
                     "assigned_crew_no, opt) " +
-                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, NULL, 0, '{}')",
+                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, NULL, 0, '{}')",
                     saveId, minted, facilityNo, (int)EFacilityState.Inventory);
 
                 // One DeductStack per DISTINCT material, deducting its folded total — so a
@@ -206,6 +213,8 @@ namespace FS1.Backend.Local
         //     default-row identity). Matches the server's `No: df.FacilityNo`.
         //   - state: Placed (the server's cms.FacilityStatePlaced).
         //   - pos_x/pos_y: the CMS default position.
+        //   - direction: 0 (the default un-flipped orientation; the server's defaults have
+        //     no direction, so a seeded facility starts un-oriented).
         //   - producing_item_no / produced_count / assigned_crew_no: 0 (a freshly granted
         //     facility produces nothing and has no crew); producing_start_us: NULL (not
         //     producing); opt: '{}' (the server's `Opt: "{}"`).
@@ -223,12 +232,15 @@ namespace FS1.Backend.Local
                     continue;
                 }
 
+                // direction = 0 (the default un-flipped orientation) is written explicitly
+                // to match this INSERT's column-list style; the server's defaults carry no
+                // direction.
                 conn.Execute(
                     "INSERT INTO facilities " +
-                    "(save_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                    "(save_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                     "producing_item_no, produced_count, producing_start_us, " +
                     "assigned_crew_no, opt) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, NULL, 0, '{}')",
+                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, 0, '{}')",
                     saveId,
                     nextFacilityId++,
                     d.FacilityNo,

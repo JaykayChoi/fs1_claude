@@ -22,6 +22,7 @@ namespace FS1.Backend.Local
         {
             new Migration_0001_InitialSchema(),
             new Migration_0002_RemoveSaveVersion(),
+            new Migration_0003_AddFacilityDirection(),
         };
 
         static SaveMigrations()

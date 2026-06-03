@@ -108,6 +108,8 @@ protocols:
         type: int32
       - name: pos_y
         type: int32
+      - name: direction
+        type: int32 # facility orientation: 0 = default, 1 = flipped (sprite flipX)
       - name: producing_item_no
         type: cms.item_no
       - name: produced_count

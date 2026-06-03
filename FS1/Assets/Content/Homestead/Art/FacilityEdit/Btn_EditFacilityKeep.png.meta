@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 6319bbf81c0e9f3438cfc0ab956ab4af
+guid: c1647c394e958a5439583cfe19ad930f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -488419391840747325
-    second: Btn_EditFacilityBack_Inactive_0
+      213: 1039463814915535654
+    second: Btn_EditFacilityKeep_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,7 +113,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Btn_EditFacilityBack_Inactive_0
+      name: Btn_EditFacilityKeep_0
       rect:
         serializedVersion: 2
         x: 0
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3c08bef9629c839f0800000000000000
-      internalID: -488419391840747325
+      spriteID: 623b9e415daec6e00800000000000000
+      internalID: 1039463814915535654
       vertices: []
       indices: 
       edges: []
@@ -148,7 +148,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Btn_EditFacilityBack_Inactive_0: -488419391840747325
+      Btn_EditFacilityKeep_0: 1039463814915535654
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

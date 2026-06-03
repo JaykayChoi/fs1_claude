@@ -15,13 +15,23 @@ MonoBehaviour:
   m_GroupName: Art_FacilityEdit
   m_GUID: 8d930b25eb21f674885f6defede40cdf
   m_SerializeEntries:
+  - m_GUID: 089578be98b740fba067db3d46752348
+    m_Address: Btn_EditFacilityKeep_Inactive
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 19c81a7bfa1345b4faff2792b2fa0216
     m_Address: GreenIsoBox
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1ebb52a7c2d548f191756f6ec368739e
+    m_Address: Btn_EditFacilityRotation
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2ac5fd1109ea3004e9adb25328653bea
-    m_Address: Btn_EditFacilityOk_Inactive
+    m_Address: Btn_EditFacilityOk
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -31,7 +41,7 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6319bbf81c0e9f3438cfc0ab956ab4af
-    m_Address: Btn_EditFacilityBack_Inactive
+    m_Address: Btn_EditFacilityBack
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -40,8 +50,18 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: adb4d648f9274780ba7fd2374907fa0c
+    m_Address: Btn_EditFacilitySell_Inactive
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: af8a54bc30834af8b7d88ac50ddb0679
+    m_Address: Btn_EditFacilitySell
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c1647c394e958a5439583cfe19ad930f
-    m_Address: Btn_EditFacilityKeep_Inactive
+    m_Address: Btn_EditFacilityKeep
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

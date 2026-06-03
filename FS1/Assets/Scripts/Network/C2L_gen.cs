@@ -783,6 +783,7 @@ namespace FS1.Network.C2L
         public FacilityId FacilityId { get; set; }
         public int PosX { get; set; }
         public int PosY { get; set; }
+        public int Direction { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.FacilityMove;

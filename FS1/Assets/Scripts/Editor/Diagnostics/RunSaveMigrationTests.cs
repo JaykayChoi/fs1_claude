@@ -223,8 +223,10 @@ namespace FS1.Editor.Diagnostics
             await OpenViaBackendAsync(); // no fixture → fresh DB, chain replays
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            // Both migrations recorded.
-            AssertEqual(2, RawScalarInt("SELECT COUNT(*) FROM migrations;"), "ledger has 2 migrations");
+            // All registered migrations recorded (derived from the registry so adding a
+            // migration does not require touching this count again).
+            AssertEqual(SaveMigrations.All.Count, RawScalarInt("SELECT COUNT(*) FROM migrations;"),
+                "ledger has all registered migrations");
             AssertEqual(1, RawScalarInt("SELECT COUNT(*) FROM migrations WHERE id = ?;", InitialSchemaId),
                 "#1 recorded");
             AssertEqual(1, RawScalarInt("SELECT COUNT(*) FROM migrations WHERE id = ?;", RemoveSaveVersionId),
@@ -341,8 +343,8 @@ namespace FS1.Editor.Diagnostics
             await OpenAndListAsync(); // second open: pending empty, must NOT re-apply
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            AssertEqual(2, RawScalarInt("SELECT COUNT(*) FROM migrations;"),
-                "ledger still exactly 2 ids after re-open (no duplicate apply)");
+            AssertEqual(SaveMigrations.All.Count, RawScalarInt("SELECT COUNT(*) FROM migrations;"),
+                "ledger still has exactly the registered ids after re-open (no duplicate apply)");
             AssertEqual(1, RawScalarInt("SELECT COUNT(*) FROM save_files;"), "data stable across re-open");
             AssertEqual(ProbeItemAmount, RawScalarInt("SELECT amount FROM items WHERE item_no = ?;", ProbeItemNo),
                 "items content stable across re-open");
@@ -362,10 +364,11 @@ namespace FS1.Editor.Diagnostics
             AssertEqual(1, RawScalarInt("SELECT save_version FROM items LIMIT 1;"), "fixture still v1 (has save_version)");
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
-            await OpenAndListAsync(); // should apply ONLY #2
+            await OpenAndListAsync(); // applies the remaining migrations (#2 onward)
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            AssertEqual(2, RawScalarInt("SELECT COUNT(*) FROM migrations;"), "#2 now recorded");
+            AssertEqual(SaveMigrations.All.Count, RawScalarInt("SELECT COUNT(*) FROM migrations;"),
+                "remaining migrations now recorded");
             AssertThrows("items.save_version dropped by the resumed #2",
                 () => RawScalarInt("SELECT save_version FROM items LIMIT 1;"));
             AssertAllProbeRowsPreserved();

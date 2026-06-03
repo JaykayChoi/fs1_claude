@@ -119,6 +119,7 @@ func facilityFromProto(src co.FFacility) *genv.FFacilityItem {
 		AssignedCrewNo:  src.AssignedCrewNo,
 		PosX:            src.PosX,
 		PosY:            src.PosY,
+		Direction:       src.Direction,
 		Opt:             "{}",
 	}
 	if src.ProducingStartUs != 0 {
@@ -131,6 +132,7 @@ func applyFacilityProto(dst *genv.FFacilityItem, src co.FFacility) {
 	dst.State = src.State
 	dst.PosX = src.PosX
 	dst.PosY = src.PosY
+	dst.Direction = src.Direction
 	dst.ProducingItemNo = src.ProducingItemNo
 	dst.AssignedCrewNo = src.AssignedCrewNo
 }

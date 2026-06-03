@@ -64,12 +64,12 @@ namespace FS1.Backend.Dev
 
         /// <inheritdoc/>
         public UniTask<NetworkResponse<FacilityMove>> MoveAsync(
-            FacilityId facilityId, int posX, int posY,
+            FacilityId facilityId, int posX, int posY, int direction,
             Action<FacilityMove> onSuccess = null,
             Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
-                ? local.MoveAsync(facilityId, posX, posY, onSuccess, onError)
-                : remote.MoveAsync(facilityId, posX, posY, onSuccess, onError);
+                ? local.MoveAsync(facilityId, posX, posY, direction, onSuccess, onError)
+                : remote.MoveAsync(facilityId, posX, posY, direction, onSuccess, onError);
 
         /// <inheritdoc/>
         public UniTask<NetworkResponse<FacilityBuy>> BuyAsync(

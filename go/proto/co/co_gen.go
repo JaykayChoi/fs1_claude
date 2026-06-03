@@ -70,6 +70,7 @@ type FFacility struct {
 	State            cms.EFacilityState
 	PosX             int32
 	PosY             int32
+	Direction        int32
 	ProducingItemNo  cms.FItemNo
 	ProducedCount    int32
 	ProducingStartUs cms.FI64Id

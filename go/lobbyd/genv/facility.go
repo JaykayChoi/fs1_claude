@@ -17,6 +17,7 @@ type FFacilityItem struct {
 	AssignedCrewNo     cms.FCrewNo
 	PosX               int32
 	PosY               int32
+	Direction          int32 // facility orientation: 0 = default, 1 = flipped (client sprite flipX)
 	Opt                string
 }
 

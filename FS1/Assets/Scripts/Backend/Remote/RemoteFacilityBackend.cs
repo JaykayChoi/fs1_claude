@@ -29,10 +29,10 @@ namespace FS1.Backend.Remote
             => lobby.ReqFacilityKeep(facilityId, onSuccess, onError);
 
         public UniTask<NetworkResponse<FacilityMove>> MoveAsync(
-            FacilityId facilityId, int posX, int posY,
+            FacilityId facilityId, int posX, int posY, int direction,
             Action<FacilityMove> onSuccess = null,
             Action<Proto> onError = null)
-            => lobby.ReqFacilityMove(facilityId, posX, posY, onSuccess, onError);
+            => lobby.ReqFacilityMove(facilityId, posX, posY, direction, onSuccess, onError);
 
         public UniTask<NetworkResponse<FacilityBuy>> BuyAsync(
             FacilityNo facilityNo,

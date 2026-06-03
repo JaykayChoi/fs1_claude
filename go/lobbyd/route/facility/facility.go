@@ -65,6 +65,7 @@ func toProtoFacility(f *genv.FFacilityItem) co.FFacility {
 		State:            f.State,
 		PosX:             f.PosX,
 		PosY:             f.PosY,
+		Direction:        f.Direction,
 		ProducingItemNo:  f.ProducingItemNo,
 		ProducedCount:    f.ProducedCount,
 		ProducingStartUs: producingStartUs,
@@ -130,6 +131,14 @@ func handleMove(c *gin.Context) {
 		return
 	}
 
+	// direction is a 0/1 orientation flag (client renders it as sprite flipX).
+	// Reject anything else so a tampered packet cannot store garbage in the
+	// `direction` column.
+	if packet.Direction != 0 && packet.Direction != 1 {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
 	s := session.Default(c)
 
 	facility := s.Store().Facility
@@ -146,13 +155,16 @@ func handleMove(c *gin.Context) {
 
 	switch item.State {
 	case cms.FacilityStateInventory:
-		if err := wdb.PlaceFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY); err != nil {
+		if err := wdb.PlaceFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY, packet.Direction); err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 			return
 		}
 		item.State = cms.FacilityStatePlaced
 	case cms.FacilityStatePlaced:
-		if item.PosX == packet.PosX && item.PosY == packet.PosY {
+		// Persist only when position OR orientation actually changed. A pure
+		// rotation (same tile, new direction) must still fall through to the
+		// DB write below.
+		if item.PosX == packet.PosX && item.PosY == packet.PosY && item.Direction == packet.Direction {
 			c.JSON(http.StatusOK, &l2c.FFacilityMove{Facility: toProtoFacility(item)})
 			return
 		}
@@ -161,7 +173,7 @@ func handleMove(c *gin.Context) {
 			rtutil.JsonSerr(c, serr.CodeInvalidState)
 			return
 		}
-		if err := wdb.MoveFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY); err != nil {
+		if err := wdb.MoveFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY, packet.Direction); err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 			return
 		}
@@ -172,6 +184,7 @@ func handleMove(c *gin.Context) {
 
 	item.PosX = packet.PosX
 	item.PosY = packet.PosY
+	item.Direction = packet.Direction
 
 	c.JSON(http.StatusOK, &l2c.FFacilityMove{Facility: toProtoFacility(item)})
 }

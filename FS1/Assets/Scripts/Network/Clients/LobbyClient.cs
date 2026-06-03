@@ -128,13 +128,13 @@ namespace FS1.Network.Clients
         }
 
         public UniTask<NetworkResponse<L2C.FacilityMove>> ReqFacilityMove(
-            FacilityId facilityId, int posX, int posY,
+            FacilityId facilityId, int posX, int posY, int direction,
             Action<L2C.FacilityMove> onSuccess = null,
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.FacilityMove;
             return SendAsync<C2L.FacilityMove, L2C.FacilityMove>(
-                url, new C2L.FacilityMove { FacilityId = facilityId, PosX = posX, PosY = posY },
+                url, new C2L.FacilityMove { FacilityId = facilityId, PosX = posX, PosY = posY, Direction = direction },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 

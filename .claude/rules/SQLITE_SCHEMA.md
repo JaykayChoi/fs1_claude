@@ -174,10 +174,15 @@ facility_id)`. The cheat-relevant numerics the in-memory model wraps in `SecureI
 `state` / `pos_x` / `pos_y` / `produced_count` (placement, production state, produced
 amount). `facility_id` is the plain instance identity, `facility_no` the CMS facility type,
 `producing_item_no` the item being produced, `assigned_crew_no` the assigned crew — all
-plain. `producing_start_us` is a unix-seconds timestamp and is NULLABLE (a non-producing
-facility has no recorded start). `opt` is a JSON options blob held for persistence
-faithfulness (the Facility DTO has no Opt field, so `ToStatusDtos` never emits it).
-Inventory-state facilities also load (so a later placement Move finds them in the cache).
+plain. `direction` is a 0/1 cosmetic orientation flag (the client renders it as sprite
+flipX) — held as a PLAIN int on the in-memory model (NOT `SecureInt`): it is not
+cheat-relevant economic state (not an amount/level/resource), just a display orientation. A
+Move persists it (including a pure rotation that changed only `direction`), and a value
+outside {0,1} is rejected (`InvalidParam`). `producing_start_us` is a unix-seconds timestamp
+and is NULLABLE (a non-producing facility has no recorded start). `opt` is a JSON options
+blob held for persistence faithfulness (the Facility DTO has no Opt field, so `ToStatusDtos`
+never emits it). Inventory-state facilities also load (so a later placement Move finds them
+in the cache).
 
 ```sql
 CREATE TABLE IF NOT EXISTS facilities (
@@ -187,6 +192,7 @@ CREATE TABLE IF NOT EXISTS facilities (
     state INTEGER NOT NULL,
     pos_x INTEGER NOT NULL DEFAULT 0,
     pos_y INTEGER NOT NULL DEFAULT 0,
+    direction INTEGER NOT NULL DEFAULT 0,
     producing_item_no INTEGER NOT NULL DEFAULT 0,
     produced_count INTEGER NOT NULL DEFAULT 0,
     producing_start_us INTEGER,

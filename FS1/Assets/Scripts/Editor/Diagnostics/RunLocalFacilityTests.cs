@@ -60,6 +60,14 @@ namespace FS1.Editor.Diagnostics
     // does NOT filter by state (an Inventory facility must be cache-resident before its first
     // placement Move).
     //
+    // direction coverage: direction is a 0/1 cosmetic flipX flag (PLAIN int on the model, not
+    // SecureInt — it is not cheat-relevant). Three dedicated cases exercise it:
+    // TestMoveDirectionPersistsAndReloads (Move dir=1 → event/DB carry it → fresh reload
+    // round-trips it, and the seeded default is 0), TestMovePureRotationPersists (same-tile
+    // dir 0→1 MUST persist — the no-op guard compares direction so a pure rotation is NOT
+    // short-circuited), and TestMoveRejectBadDirection (out-of-range direction → InvalidParam,
+    // DB unchanged).
+    //
     // Connection ordering (mirrors the fleet runner): any test that does a raw WRITE/READ
     // around an async backend call MUST DrainAndResetPoolAsync() before OpenRaw() (a bare
     // reset mid-write crashes the editor). Move does a tx write AND awaits BackupVerifiedAsync
@@ -162,6 +170,15 @@ namespace FS1.Editor.Diagnostics
 
             await Run("Move reject: 로드 전(모델 미로드) → !IsSuccess, InvalidState, no crash",
                 TestMoveBeforeLoad, v => passed += v, e => failed += e);
+
+            await Run("Move dir=1: 시드 기본 0 → 이동(dir=1) → 이벤트/DB dir=1 + 재로드 라운드트립 dir=1",
+                TestMoveDirectionPersistsAndReloads, v => passed += v, e => failed += e);
+
+            await Run("Move 순수회전: 동일좌표 dir 0→1 → 영속(no-op 아님) + 이벤트/DB dir=1",
+                TestMovePureRotationPersists, v => passed += v, e => failed += e);
+
+            await Run("Move reject: 잘못된 direction(2) → !IsSuccess, InvalidParam, DB 불변",
+                TestMoveRejectBadDirection, v => passed += v, e => failed += e);
 
             await Run("Buy: 자재 충분 → 성공 + facilities 행(Inventory) + Gold 차감 + FacilityBuy(ItemDiff)",
                 TestBuySuccess, v => passed += v, e => failed += e);
@@ -492,7 +509,7 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<FacilityMove> resp;
             try
             {
-                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 7, 8);
+                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 7, 8, 0);
             }
             finally
             {
@@ -529,7 +546,7 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<FacilityMove> resp;
             try
             {
-                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 3, 4);
+                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 3, 4, 0);
             }
             finally
             {
@@ -564,7 +581,7 @@ namespace FS1.Editor.Diagnostics
                     state: 1, posX: 1, posY: 1);
 
             NetworkResponse<FacilityMove> resp =
-                await facilityBackend.MoveAsync((FacilityId)(ulong)99999L, 1, 1);
+                await facilityBackend.MoveAsync((FacilityId)(ulong)99999L, 1, 1, 0);
 
             if (resp.IsSuccess)
             {
@@ -595,7 +612,7 @@ namespace FS1.Editor.Diagnostics
                     state: 1, posX: seedPosX, posY: seedPosY);
 
             NetworkResponse<FacilityMove> resp =
-                await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 9, 9);
+                await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 9, 9, 0);
 
             if (resp.IsSuccess)
             {
@@ -634,7 +651,11 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<FacilityMove> resp;
             try
             {
-                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 2, 2);
+                // direction: 0 matches the seeded row's default, so this stays a TRUE no-op
+                // (same pos AND same direction) — the short-circuit fires, no DB write. (A
+                // direction change at the same tile would instead persist — that is the
+                // separate pure-rotation case, TestMovePureRotationPersists.)
+                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 2, 2, 0);
             }
             finally
             {
@@ -687,7 +708,7 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
-                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 0, 0);
+                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 0, 0, 0);
             }
             finally
             {
@@ -729,7 +750,7 @@ namespace FS1.Editor.Diagnostics
             LocalFacilityBackend facilityBackend = NewFacilityBackend(backend, eventBus);
 
             NetworkResponse<FacilityMove> resp =
-                await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 1, 1);
+                await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 1, 1, 0);
 
             if (resp.IsSuccess)
             {
@@ -740,6 +761,184 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"Move-before-load Code={code}, want InvalidState");
             }
+        }
+
+        // Move with direction=1: seed an Inventory facility at (0,0) (direction defaults to 0
+        // on seed), load, MoveAsync(id, 7, 8, 1). Asserts the published FacilityMove DTO and
+        // the raw DB row both carry direction=1 (the orientation threaded model→DB→event), AND
+        // a fresh reload of the model round-trips direction=1 (proving the column persisted and
+        // the SecureInt-free plain field survives the load). Also confirms the seeded default
+        // was 0 (read before the Move).
+        private static async UniTask TestMoveDirectionPersistsAndReloads()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+
+            const long facilityId = 208L;
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                    state: 0, posX: 0, posY: 0);
+
+            // The seeded default direction must be 0 (SeedFacility writes no direction, so the
+            // column DEFAULT 0 applies) — assert it before the Move so the round-trip proves a
+            // real 0→1 transition.
+            int seededDirection = await ReadRawDirection(saveIdStr, facilityId);
+            if (seededDirection != 0)
+            {
+                throw new Exception($"seeded direction={seededDirection}, want 0 (column default)");
+            }
+
+            FacilityMove published = null;
+            Action<FacilityMove> handler = m => published = m;
+            eventBus.Subscribe(handler);
+            NetworkResponse<FacilityMove> resp;
+            try
+            {
+                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 7, 8, 1);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(handler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"Move IsSuccess=false (want true), Code={CodeOf(resp)}");
+            }
+            if (published == null || published.Facility == null)
+            {
+                throw new Exception("FacilityMove event not published");
+            }
+            // The published DTO carries the new orientation (FacilityStore reads it for flipX).
+            if (published.Facility.Direction != 1)
+            {
+                throw new Exception(
+                    $"FacilityMove event Direction={published.Facility.Direction}, want 1");
+            }
+            // The raw DB row was updated with direction=1 (the Move's UPDATE persisted it).
+            int rawDirection = await ReadRawDirection(saveIdStr, facilityId);
+            if (rawDirection != 1)
+            {
+                throw new Exception($"raw DB direction={rawDirection}, want 1 (Move must persist it)");
+            }
+
+            // Reload round-trip: a FRESH backend + model loads the persisted row and must report
+            // direction=1 — proving the column survives the load and the plain int is lossless.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var reloadBus = new NetworkEventBus();
+            FacilityStatus reloaded = null;
+            Action<FacilityStatus> reloadHandler = s => reloaded = s;
+            reloadBus.Subscribe(reloadHandler);
+            try
+            {
+                LocalFacilityBackend reloadBackend = NewFacilityBackend(backend, reloadBus);
+                await reloadBackend.LoadAndPublishAsync();
+            }
+            finally
+            {
+                reloadBus.Unsubscribe(reloadHandler);
+            }
+            if (reloaded == null || reloaded.Facilities == null)
+            {
+                throw new Exception("reload did not publish a FacilityStatus");
+            }
+            Facility reloadedFacility = FindById(reloaded, facilityId);
+            if (reloadedFacility.Direction != 1)
+            {
+                throw new Exception(
+                    $"reloaded Facility.Direction={reloadedFacility.Direction}, want 1 " +
+                    "(direction must round-trip through the DB column)");
+            }
+        }
+
+        // Pure rotation (the riskiest guard): seed a Placed facility with the movable no at
+        // (2,2) direction 0, load, MoveAsync(id, 2, 2, 1) — SAME tile, NEW direction. The no-op
+        // short-circuit must NOT fire (it compares direction too), so the Move PERSISTS: the
+        // event carries direction=1 AND the raw DB row is updated to direction=1 (pos unchanged
+        // at 2,2). This is the direct test of the pure-rotation-persists guard — without it the
+        // rotation would be returned/published but never written, and a reload would lose it.
+        private static async UniTask TestMovePureRotationPersists()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+
+            const long facilityId = 209L;
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                    state: 1, posX: 2, posY: 2);
+
+            FacilityMove published = null;
+            Action<FacilityMove> handler = m => published = m;
+            eventBus.Subscribe(handler);
+            NetworkResponse<FacilityMove> resp;
+            try
+            {
+                // Same coords (2,2), direction 0→1: a PURE ROTATION. Must persist, not no-op.
+                resp = await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 2, 2, 1);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(handler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"pure-rotation Move IsSuccess=false (want true), Code={CodeOf(resp)}");
+            }
+            if (published == null || published.Facility == null)
+            {
+                throw new Exception("pure-rotation Move did not publish a FacilityMove");
+            }
+            // Same tile, new direction — pos unchanged, Direction=1.
+            AssertFacility(published.Facility, expectState: 1, expectPosX: 2, expectPosY: 2, "event");
+            if (published.Facility.Direction != 1)
+            {
+                throw new Exception(
+                    $"pure-rotation event Direction={published.Facility.Direction}, want 1");
+            }
+            // The DB MUST have been written despite the unchanged pos (the rotation persists).
+            int rawDirection = await ReadRawDirection(saveIdStr, facilityId);
+            if (rawDirection != 1)
+            {
+                throw new Exception(
+                    $"pure-rotation raw DB direction={rawDirection}, want 1 " +
+                    "(a same-tile direction change MUST persist, not short-circuit as a no-op)");
+            }
+            AssertRawFacility(saveIdStr, facilityId, expectState: 1, expectPosX: 2, expectPosY: 2);
+        }
+
+        // Move reject (bad direction): seed an Inventory facility, load, MoveAsync(id, 1, 1, 2)
+        // with an out-of-range direction (only 0/1 are valid). Asserts !IsSuccess + InvalidParam
+        // (the go server's direction is a 0/1 TINYINT), and that NOTHING was written (the row
+        // stays at its seeded pos/state — the reject precedes the persist).
+        private static async UniTask TestMoveRejectBadDirection()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+
+            const long facilityId = 210L;
+            const int seedPosX = 5;
+            const int seedPosY = 5;
+            (_, LocalFacilityBackend facilityBackend) =
+                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                    state: 0, posX: seedPosX, posY: seedPosY);
+
+            NetworkResponse<FacilityMove> resp =
+                await facilityBackend.MoveAsync((FacilityId)(ulong)facilityId, 1, 1, 2);
+
+            if (resp.IsSuccess)
+            {
+                throw new Exception("Move IsSuccess=true for an out-of-range direction (want false)");
+            }
+            EErrorCode code = CodeOf(resp);
+            if (code != EErrorCode.InvalidParam)
+            {
+                throw new Exception($"bad-direction Move Code={code}, want InvalidParam");
+            }
+            // The reject must NOT have written: the row stays Inventory at its seeded coords.
+            AssertRawFacility(saveIdStr, facilityId, expectState: 0,
+                expectPosX: seedPosX, expectPosY: seedPosY);
         }
 
         // --- Buy test bodies ---
@@ -1501,6 +1700,23 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // Reads the raw `direction` column for one facility via our own keyed connection.
+        // DrainAndResetPoolAsync FIRST — a preceding Move ran a tx write AND awaited
+        // BackupVerifiedAsync on the shared async pool, and a bare OpenRaw mid-write crashes the
+        // editor. Returns the value so the direction tests can assert it without threading a
+        // direction param through the shared AssertRawFacility (which has 7+ callers — keeping
+        // the direction check local to the new tests keeps the diff minimal).
+        private static async UniTask<int> ReadRawDirection(string saveIdStr, long facilityId)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                return raw.ExecuteScalar<int>(
+                    "SELECT direction FROM facilities WHERE save_id = ? AND facility_id = ?",
+                    saveIdStr, facilityId);
+            }
+        }
+
         // Asserts a published/returned Facility DTO's State/PosX/PosY. `where` tags the
         // failure (event vs no-op data) so a mismatch is unambiguous.
         private static void AssertFacility(
@@ -1621,7 +1837,7 @@ namespace FS1.Editor.Diagnostics
                 FacilityId id, Action<FacilityKeep> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FacilityMove>> ReqFacilityMove(
-                FacilityId id, int x, int y,
+                FacilityId id, int x, int y, int dir,
                 Action<FacilityMove> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(

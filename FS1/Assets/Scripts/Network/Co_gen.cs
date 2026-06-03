@@ -91,6 +91,7 @@ namespace FS1.Network
         public EFacilityState State { get; set; }
         public int PosX { get; set; }
         public int PosY { get; set; }
+        public int Direction { get; set; }
         public ItemNo ProducingItemNo { get; set; }
         public int ProducedCount { get; set; }
         public I64Id ProducingStartUs { get; set; }

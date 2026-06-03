@@ -306,7 +306,7 @@ namespace FS1.Game.World.Homestead
                         continue;
                     }
 
-                    GameObject go = SpawnFacility(f.PosX, f.PosY, $"user_{f.Id}", facility, f.Id);
+                    GameObject go = SpawnFacility(f.PosX, f.PosY, $"user_{f.Id}", facility, f.Id, direction: f.Direction);
                     if (go != null)
                     {
                         facilityObjects[f.Id] = go;
@@ -334,7 +334,7 @@ namespace FS1.Game.World.Homestead
 
         private GameObject SpawnFacility(
             int posX, int posY, string idSuffix, CmsFacilityRow facility, FacilityId facilityId,
-            bool blockPassability = true)
+            bool blockPassability = true, int direction = 0)
         {
             GameObject instance;
             if (facilityPrefab != null && resolver != null)
@@ -377,6 +377,12 @@ namespace FS1.Game.World.Homestead
             {
                 sr.sprite = PlaceholderSprites.For(facility.Sprite);
             }
+
+            // direction 0 = default, 1 = flipped. The sprite pivot is bottom-center
+            // (0.5, 0), so flipX mirrors around the foot anchor's x and leaves the
+            // footprint position unchanged. Animator-driven facilities flip too — flipX
+            // is on the SpriteRenderer the Animator drives.
+            sr.flipX = direction == 1;
 
             Vector3Int anchor = new Vector3Int(posX, posY, 0);
             // Iso anchor convention: footprint's south corner sits at the anchor
