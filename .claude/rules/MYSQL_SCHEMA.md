@@ -166,6 +166,7 @@ CREATE TABLE `facilities` (
     `assigned_crew_no` INT NOT NULL DEFAULT '0',
     `pos_x` INT NOT NULL DEFAULT '0',
     `pos_y` INT NOT NULL DEFAULT '0',
+    `direction` TINYINT NOT NULL DEFAULT (0),
 	`opt` JSON NOT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
@@ -222,7 +223,7 @@ CREATE TABLE `mails` (
   `attachment` JSON NULL DEFAULT NULL,
   `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
   PRIMARY KEY (`user_id`, `id`),
-  INDEX `idx_mails_user_id_state_expireTimeUtc` (`user_id`, `state`, `expire_dt`)
+  INDEX `idx_mails_user_id_state_expire_dt` (`user_id`, `state`, `expire_dt`)
 );
 ```
 
