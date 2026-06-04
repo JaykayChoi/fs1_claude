@@ -1,0 +1,170 @@
+# Facility Chimney Smoke Animation
+
+Always-on smoke idle animation at the chimney of every facility whose CMS
+`ConstructCategory` is `SecondarySite` or `TertiarySite` (18 facilities, all
+3×3, sprites 384×384 @ PPU 128). This guide is self-contained — a fresh
+session can maintain or extend the feature from this file alone.
+
+## Architecture
+
+```
+FacilityChimneyConfig.asset (18 anchors, world units)   Facility_Smoke.prefab
+            │                                            (SR + Animator + FacilitySmoke)
+            ▼                                                       │
+FacilitySpawner.SpawnFacility ── category+config gate ──► instantiate as child "Smoke"
+            │                                                       │
+            ├── adds SortingGroup (root, GameplayYSort, order 0)    │
+            └── FacilitySmoke.Initialize(offset, scale, direction)──┘
+                                                                    │
+FacilityEditController ── SetFacilityAlpha (dim 0.8/1.0) ───────────┤
+                       └─ ApplyDirectionFlip (mirror X) ────────────┘
+```
+
+- Smoke = a child GameObject (prefab instance, named `"Smoke"`) with its own
+  `SpriteRenderer` (white, order 1) + `Animator` looping a 4-frame sprite-swap
+  clip + `FacilitySmoke` component.
+- The clip binds only `m_Sprite` — never color/position — so edit-mode alpha
+  writes and the Animator never fight.
+- All animation assets are **generated** by an editor menu, never hand-written
+  YAML.
+
+## Files
+
+| File | Role |
+|------|------|
+| `FS1/Assets/Scripts/Game/World/Homestead/FacilityChimneyConfig.cs` | SO: `spriteKey → Vector2 offset` + global `smokeScale`; `TryGetOffset` lookup; editor-only `EditorSetEntries` |
+| `FS1/Assets/Scripts/Game/World/Homestead/FacilitySmoke.cs` | Child component: sign-aware `ApplyDirection(direction)` mirror, `SetAlpha` for edit-mode dim |
+| `FS1/Assets/Scripts/Game/World/Homestead/FacilitySpawner.cs` | `LoadSmokeAssetsAsync` (inside the pre-spawn `UniTask.WhenAll` window), `AttachSmokeIfNeeded` (gates, warn-once, SortingGroup), initially-hidden path also deactivates smoke |
+| `FS1/Assets/Scripts/Game/World/Homestead/FacilityEditController.cs` | `SetFacilityAlpha` dims the smoke child too (via `GetComponentInChildren<FacilitySmoke>`); `ApplyDirectionFlip` re-anchors it |
+| `FS1/Assets/Scripts/Editor/Menus/FacilityChimneySmokeAssetBuilder.cs` | **The generator** — `FS1 > Build Chimney Smoke Assets` menu; holds the authoritative `ChimneyAnchors` table |
+| `FS1/Assets/Scripts/Editor/Menus/SmokeQaMenu.cs` | `FS1/Test/Smoke QA *` play-mode QA drivers |
+| `FS1/Assets/Scripts/Game/DebugTools/Console/Commands/SmokeQaCommand.cs` | `smokeqa [x] [y]` dev console command (spawn grid + flip variants + occlusion pair) |
+| `FS1/Assets/Scripts/Core/Config/GameConfig.cs` | `facilitySmokeFrameRate` (private SerializeField, Inspector-tunable) |
+
+Generated assets (under `FS1/Assets/Content/Homestead/Art/Facility/`):
+`Anim_Facility_Steam_1..4.png` (frames, Single sprite / pivot bottom-center /
+PPU 64), `Facility_SmokeClip.anim`, `Facility_SmokeAnimator.controller`,
+`Facility_Smoke.prefab`; plus
+`FS1/Assets/Content/Shared/Config/FacilityChimneyConfig.asset`.
+Steam frame source art:
+`reference/nami/art_from_unity/Facility/anim/Facility_Producing/sprite/Anim_Facility_Steam/`.
+
+## The one rebuild command
+
+**`FS1 > Build Chimney Smoke Assets`** (editor menu, also works via
+`unity-cli menu "FS1/Build Chimney Smoke Assets" --ignore-version-mismatch`).
+Idempotent; regenerates clip + controller + prefab + config asset and runs the
+full Addressables resync. Run it after ANY of: frame-rate change, anchor table
+edit, steam frame replacement, prefab tweak in the builder.
+
+## Changing animation speed
+
+`GameConfig.asset` Inspector → **Homestead Facility Smoke → Facility Smoke
+Frame Rate** (frames/sec; 4 = one puff cycle per second; lower = slower).
+The value is baked into `Facility_SmokeClip.anim` at build time — re-run
+`FS1 > Build Chimney Smoke Assets` to apply. The builder reads the private
+field via `SerializedObject` (GameConfig editor-tooling convention); fallback
+4 if the asset/field is missing.
+
+## Chimney anchors (offsets)
+
+Authoritative table: `ChimneyAnchors` array in
+`FacilityChimneySmokeAssetBuilder.cs`. Units are WORLD units relative to the
+facility root pivot (bottom-center / footprint south vertex), measured on the
+UN-FLIPPED art. The generated `FacilityChimneyConfig.asset` mirrors this table.
+
+Pixel → offset formula (all 18 sprites are 384×384 @ PPU 128):
+
+```
+offsetX = (px - 192) / 128       # px from left edge of the sprite
+offsetY = (384 - py) / 128       # py from TOP edge of the sprite
+```
+
+Measuring procedure (when art changes or a facility is added):
+1. Render the sprite with a coordinate grid, e.g. PIL: composite the PNG onto
+   white, draw lines every 32 px with labels, upscale 2× nearest.
+2. Visually pick the CENTER of the chimney's dark mouth opening → `(px, py)`.
+3. Convert with the formula, add/update the `ChimneyAnchors` entry.
+4. Re-run the build menu.
+5. Verify without play mode: composite a steam frame (scaled ×2 — steam is
+   PPU 64, facility art PPU 128) bottom-anchored at `(px, py)` onto the
+   facility sprite and eyeball it.
+
+Sign matters: `Facility_CharcoalKiln` has a negative X (chimney left of
+center). `FacilitySmoke.ApplyDirection` negates the stored X for direction 1 —
+never pre-mirror values in the table, and never use `Mathf.Abs` in mirror code.
+
+## Adding a facility
+
+When CMS gains a new `SecondarySite`/`TertiarySite` row, the runtime gate
+(category enum check in `AttachSmokeIfNeeded`) picks it up automatically, but
+without a `ChimneyAnchors` entry it spawns smokeless and logs
+`[FacilitySpawner] No FacilityChimneyConfig entry for '<Sprite>'` once per
+key. Fix = measure + add the entry + rebuild (procedure above). The anchor
+table must cover every Secondary/Tertiary `CmsFacilityRow.Sprite`.
+
+## Rendering / sorting model
+
+- Facility root gets a `SortingGroup` (GameplayYSort, order 0) **only when
+  smoke is attached** — other facilities keep the bare-renderer path.
+- The group Y-sorts against the world by the root position (identical to the
+  previous `SpriteSortPoint.Pivot` behavior); inside the group, smoke
+  (order 1) draws above the facility sprite (order 0), while a facility to the
+  SOUTH still occludes both — verified: a southern building's roof covers the
+  northern building's smoke base and the puff emerges above the roofline.
+- Smoke prefab SR is white `(1,1,1,1)` on purpose: the facility prefab root SR
+  carries a blue-grey tint `(0.85,0.85,0.95)` that must not bleed onto smoke,
+  and `SetFacilityAlpha` mutates only the alpha channel.
+- `Animator.cullingMode = CullCompletely` (set in the builder): offscreen
+  smoke pays zero per-frame Animator cost; a looping puff resuming mid-phase
+  is imperceptible.
+
+## Edit-mode behavior
+
+- Smoke is never hidden during an edit session — it dims with the building
+  (alpha 0.8 enter / 1.0 exit) through the existing `SetFacilityAlpha` funnel
+  call sites in `EnterEditMode`/`ExitEditMode`. Every exit path (OK-success,
+  Back, Keep) flows through `ExitEditMode`, so there is no restore-leak class.
+- The rotation button visibly moves the dimmed smoke live
+  (`ApplyDirectionFlip` → `FacilitySmoke.ApplyDirection`).
+
+## QA tooling
+
+Play-mode driving uses precompiled `[MenuItem]`s fired with `unity-cli menu`
+(**`unity-cli exec` stalls this project's connector — do not use it for
+play-mode steps**):
+
+| Menu (`FS1/Test/...`) | Does |
+|---|---|
+| `Smoke QA Dev Login` | `LoginView.DevLoginForCliTest("testdev","testpw")` — needs lobbyd on :9001 (`cd go/lobbyd && go run .` — no `-config` flag) |
+| `Smoke QA Spawn` | Spawns all 18 in a grid at (90,52) via `SpawnInventoryFacility` (no backend/store), every 3rd flipped, + N-S occlusion pair (Weaving north / Mill south) |
+| `Smoke QA Spawn Verify Set` | 3 hand-picked singles + occlusion pair on free owned-area cells |
+| `Smoke QA Lock Camera *` | Disables CameraFollow, pins camera — makes 1920×1080 screenshots map world→pixel deterministically: `px/unit = 1080 / (2 × orthoSize)`, in-game ortho is 6 |
+| `Smoke QA Report` | One console line per smoke: parent, local offset, world pos, SortingGroup presence, alpha, parent flipX |
+| `Smoke QA Edit Enter/Rotate/Back/OK` | Drives the real edit flow (service Enter + reflection on the controller's private handlers) for dim/mirror/restore assertions |
+
+Console command equivalent: `smokeqa [x] [y]` (backtick console, dev builds).
+Spawned QA objects are visual-only fakes (ids 990000+); scene reload clears
+them. Edit-mode QA needs a store-backed facility (the `testdev` dev account
+has placed ones).
+
+## Gotchas
+
+- **Never `refresh --compile` while the editor is in play mode** — check
+  `unity-cli status` says `ready` first. Compiling mid-play wedges the session
+  (frozen frame + per-frame NRE storm).
+- Addressables addresses are filename stems and the
+  `AddressablesAssetLoader` cache is keyed by ADDRESS ONLY — assets of
+  different types must never share a stem (hence `Facility_SmokeAnimator`
+  controller vs `Facility_Smoke` prefab).
+- Clouded (unowned) cells hide GameplayYSort facilities completely — QA spawns
+  must land on unclouded (owned-area) cells.
+- Steam PNGs imported as Single / bottom-center pivot / PPU 64; if Unity
+  re-imports them as Multiple (its auto-detect), patch the `.meta`
+  (`spriteMode: 1`, `alignment: 7`, `spritePivot: {x: 0.5, y: 0}`,
+  `spritePixelsToUnits: 64`) and refresh — `unity-cli exec` TextureImporter
+  scripting is unreliable here.
+- A smoke-bearing facility registered via
+  `SetDefaultFacilityInitiallyHidden` would hide its smoke at spawn but the
+  binder reveal only re-enables the root SR — smoke reveal would need its own
+  handling (today only the chimney-less dock ship uses that path).

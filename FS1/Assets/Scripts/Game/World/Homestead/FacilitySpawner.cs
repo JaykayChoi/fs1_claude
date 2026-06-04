@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Rendering;
 using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Utility;
@@ -63,6 +64,19 @@ namespace FS1.Game.World.Homestead
             new Dictionary<string, RuntimeAnimatorController>();
         private readonly Dictionary<string, Sprite> spriteCache =
             new Dictionary<string, Sprite>();
+
+        // Chimney smoke (SecondarySite/TertiarySite facilities): per-facility anchor
+        // config + the shared smoke prefab, both loaded in the same pre-spawn await
+        // window as the facility art so SpawnAllOnce never races them. Null when the
+        // assets are missing — facilities then spawn without smoke.
+        private const string ChimneyConfigAddress = "FacilityChimneyConfig";
+        private const string SmokePrefabAddress = "Facility_Smoke";
+        private FacilityChimneyConfig chimneyConfig;
+        private GameObject smokePrefab;
+
+        // Sprite keys already warned about a missing chimney-config entry — one
+        // warning per key per scene, not one per spawned instance.
+        private readonly HashSet<string> warnedMissingChimneyKeys = new HashSet<string>();
 
         [Inject]
         public void Construct(
@@ -199,6 +213,9 @@ namespace FS1.Game.World.Homestead
             {
                 loadTasks.Add(LoadFacilityArtAsync(addr, ct));
             }
+            // Chimney smoke assets ride the same WhenAll window — awaited (not
+            // fire-and-forget) so the first SpawnAllOnce facility already has them.
+            loadTasks.Add(LoadSmokeAssetsAsync(ct));
             try
             {
                 await UniTask.WhenAll(loadTasks);
@@ -225,6 +242,15 @@ namespace FS1.Game.World.Homestead
             }
 
             SpawnAllOnce();
+        }
+
+        private async UniTask LoadSmokeAssetsAsync(CancellationToken ct)
+        {
+            chimneyConfig = await assetLoader.TryLoadCachedAsync<FacilityChimneyConfig>(
+                ChimneyConfigAddress, ct);
+            smokePrefab = await assetLoader.TryLoadCachedAsync<GameObject>(SmokePrefabAddress, ct);
+            // Either may be null (asset missing/unregistered): AttachSmokeIfNeeded
+            // then degrades to no-smoke spawns with a per-key warning.
         }
 
         private async UniTask LoadFacilityArtAsync(string address, CancellationToken ct)
@@ -283,6 +309,16 @@ namespace FS1.Game.World.Homestead
                         if (sr != null)
                         {
                             sr.enabled = false;
+                        }
+                        // Defensive: disabling the root renderer does not touch a smoke
+                        // child's own renderer. Today only the dock ship registers here
+                        // (no chimney), but a hidden facility must never leak visible
+                        // smoke. Binder-owned reveals re-enable only the root SR — a
+                        // smoke-bearing facility would need its own reveal handling.
+                        FacilitySmoke smoke = cmsInstance.GetComponentInChildren<FacilitySmoke>();
+                        if (smoke != null)
+                        {
+                            smoke.gameObject.SetActive(false);
                         }
                     }
                 }
@@ -403,6 +439,8 @@ namespace FS1.Game.World.Homestead
             // is on the SpriteRenderer the Animator drives.
             sr.flipX = direction == 1;
 
+            AttachSmokeIfNeeded(instance, facility, direction);
+
             Vector3Int anchor = new Vector3Int(posX, posY, 0);
             // Iso anchor convention: footprint's south corner sits at the anchor
             // cell's world position (= grid.CellToWorld), regardless of footprint
@@ -418,6 +456,65 @@ namespace FS1.Game.World.Homestead
             }
 
             return instance;
+        }
+
+        /// <summary>
+        /// Attaches the always-on chimney smoke child to SecondarySite/TertiarySite
+        /// facilities. The smoke is a separate prefab instance (own SpriteRenderer +
+        /// Animator looping the 4 steam frames) anchored at the per-facility offset
+        /// from FacilityChimneyConfig; X mirrors when direction == 1 because the
+        /// root's flipX does not move child transforms.
+        ///
+        /// Sorting: the smoke must draw above its own facility's roof, but a facility
+        /// to the SOUTH must still occlude both. Plain Y-sort would hide the smoke
+        /// behind its own roof (the smoke transform sits higher in world Y), and a
+        /// bare sortingOrder bump would wrongly draw it over southern neighbors —
+        /// so the facility root gets a SortingGroup (same layer, order 0): the group
+        /// Y-sorts against the world by the root position (identical to the previous
+        /// pivot sort point) while the smoke's order 1 wins only inside the group.
+        /// Added only to smoke-bearing facilities — all others keep the bare-renderer
+        /// path untouched.
+        /// </summary>
+        private void AttachSmokeIfNeeded(GameObject instance, CmsFacilityRow facility, int direction)
+        {
+            if (facility.ConstructCategory != EConstructCategory.SecondarySite
+                && facility.ConstructCategory != EConstructCategory.TertiarySite)
+            {
+                return;
+            }
+            if (chimneyConfig == null || smokePrefab == null)
+            {
+                return;
+            }
+            if (!chimneyConfig.TryGetOffset(facility.Sprite, out Vector2 offset))
+            {
+                // A chimney-category facility with no authored anchor: spawn without
+                // smoke, but never silently — warn once per sprite key so a newly
+                // added facility surfaces in the console instead of just looking off.
+                if (warnedMissingChimneyKeys.Add(facility.Sprite))
+                {
+                    Debug.LogWarning(
+                        $"[FacilitySpawner] No FacilityChimneyConfig entry for '{facility.Sprite}' " +
+                        $"(ConstructCategory {facility.ConstructCategory}) — spawning without smoke.");
+                }
+                return;
+            }
+
+            GameObject smoke = UnityEngine.Object.Instantiate(smokePrefab, instance.transform);
+            smoke.name = "Smoke";
+            FacilitySmoke facilitySmoke = smoke.GetComponent<FacilitySmoke>();
+            if (facilitySmoke == null)
+            {
+                facilitySmoke = smoke.AddComponent<FacilitySmoke>();
+            }
+            facilitySmoke.Initialize(offset, chimneyConfig.SmokeScale, direction);
+
+            if (instance.GetComponent<SortingGroup>() == null)
+            {
+                SortingGroup group = instance.AddComponent<SortingGroup>();
+                group.sortingLayerName = SortingLayerUtil.GameplayYSort;
+                group.sortingOrder = 0;
+            }
         }
 
         private void AttachFacilityClickHandler(

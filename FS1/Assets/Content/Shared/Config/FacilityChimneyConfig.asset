@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89ac6e9b0e15b594fa9a460833ca4918, type: 3}
+  m_Name: FacilityChimneyConfig
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Game.World.Homestead.FacilityChimneyConfig
+  entries:
+  - SpriteKey: Facility_Mill
+    Offset: {x: 0.391, y: 2.391}
+  - SpriteKey: Facility_DryingYard
+    Offset: {x: 0.375, y: 2.195}
+  - SpriteKey: Facility_FiberWorkshop
+    Offset: {x: 0.352, y: 2.102}
+  - SpriteKey: Facility_Smelter
+    Offset: {x: 0.406, y: 2.414}
+  - SpriteKey: Facility_RefiningWorkshop
+    Offset: {x: 0.609, y: 2.156}
+  - SpriteKey: Facility_CharcoalKiln
+    Offset: {x: -0.156, y: 2.328}
+  - SpriteKey: Facility_WeavingWorkshop
+    Offset: {x: 0.328, y: 2.313}
+  - SpriteKey: Facility_Brewery
+    Offset: {x: 0.219, y: 2.258}
+  - SpriteKey: Facility_LeatherWorkshop
+    Offset: {x: 0.477, y: 2.547}
+  - SpriteKey: Facility_Blacksmith
+    Offset: {x: 0.438, y: 2.313}
+  - SpriteKey: Facility_DairyWorkshop
+    Offset: {x: 0.43, y: 2.344}
+  - SpriteKey: Facility_CandleWorkshop
+    Offset: {x: 0.492, y: 2.328}
+  - SpriteKey: Facility_FineCraftWorkshop
+    Offset: {x: 0.375, y: 2.438}
+  - SpriteKey: Facility_ArtWorkshop
+    Offset: {x: 0.563, y: 2.281}
+  - SpriteKey: Facility_SoapWorkshop
+    Offset: {x: 0.398, y: 2.063}
+  - SpriteKey: Facility_Bakery
+    Offset: {x: 0.656, y: 2.047}
+  - SpriteKey: Facility_GlassWorkshop
+    Offset: {x: 0.492, y: 2.266}
+  - SpriteKey: Facility_PaperMill
+    Offset: {x: 0.5, y: 2.453}
+  smokeScale: 1

@@ -129,6 +129,22 @@ namespace FS1.Core.Config
         [Range(0f, 10f)]
         [SerializeField] private float homesteadShipDockHoldSeconds = 1f;
 
+        // ── Homestead facility chimney smoke ────────────────────────────────
+        // Frame rate of the 4-frame chimney smoke loop (frames/sec); 4 = one
+        // puff cycle per second. Consumed by EDITOR tooling only — the
+        // FS1 > Build Chimney Smoke Assets menu bakes it into
+        // Facility_SmokeClip.anim, so changing this value does nothing until
+        // that menu is re-run. No runtime interface on purpose: runtime code
+        // never reads it (the Animator plays whatever the baked clip says),
+        // and the builder reads the private field via SerializedObject per
+        // the editor-tooling exception documented above.
+        [Header("Homestead Facility Smoke")]
+        [Tooltip(
+            "굴뚝 연기 4프레임 루프의 재생 속도(프레임/초). 4 = 1초에 한 사이클(낮출수록 느려짐).\n" +
+            "변경 후 FS1 > Build Chimney Smoke Assets 메뉴를 다시 실행해야 .anim에 반영됩니다.")]
+        [Range(1f, 12f)]
+        [SerializeField] private float facilitySmokeFrameRate = 4f;
+
         // ── Ocean ───────────────────────────────────────────────────────────
         [Header("Ocean Settings")]
         [SerializeField] private OceanSpeedMode oceanSpeedMode = OceanSpeedMode.Fixed;

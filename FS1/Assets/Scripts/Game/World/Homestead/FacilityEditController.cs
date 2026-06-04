@@ -496,6 +496,17 @@ namespace FS1.Game.World.Homestead
                 c.a = alpha;
                 sr.color = c;
             }
+
+            // The chimney smoke child has its own SpriteRenderer that must dim with
+            // the building (it stays visible — not hidden — so the in-edit rotation
+            // mirror remains observable). Resolved by component type, NOT by switching
+            // the root lookup above to GetComponentInChildren: that is self-inclusive
+            // and would keep returning the root SR while silently skipping the child.
+            var smoke = facilityGo.GetComponentInChildren<FacilitySmoke>();
+            if (smoke != null)
+            {
+                smoke.SetAlpha(alpha);
+            }
         }
 
         // Maps the 0/1 orientation flag to the facility sprite's horizontal flip.
@@ -513,6 +524,16 @@ namespace FS1.Game.World.Homestead
             if (sr != null)
             {
                 sr.flipX = direction == 1;
+            }
+
+            // flipX mirrors only the root's own sprite — the chimney smoke child's
+            // transform does not move with it. Re-anchor the smoke from its stored
+            // base offset (sign-aware: some chimneys sit left of center) so the
+            // rotation toggle visibly moves the dimmed smoke during the session.
+            var smoke = facilityGo.GetComponentInChildren<FacilitySmoke>();
+            if (smoke != null)
+            {
+                smoke.ApplyDirection(direction);
             }
         }
 

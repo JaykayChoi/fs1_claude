@@ -95,6 +95,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c8da32a9aa9df34c8b1938f2d73b646
+    m_Address: Facility_SmokeAnimator
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0cd481b71cb54aadb35f7cbcec9c12ad
     m_Address: Facility_Deco_Scarecrow
     m_ReadOnly: 0
@@ -465,6 +470,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 473f9fbf597913e4f904cfbe06252432
+    m_Address: Anim_Facility_Steam_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 484e23e38c8c57d42b4964c7144c7a9b
     m_Address: Facility_Deco_PalaceIceSculpture
     m_ReadOnly: 0
@@ -632,6 +642,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 62d79d6a9f43df6429f7561115d105d0
     m_Address: Facility_Deco_BearIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 62f179c070f0d054194a5ad0982d06d7
+    m_Address: Anim_Facility_Steam_3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -832,6 +847,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 84f88bc33fefa1f46adfefc79c1fbef6
     m_Address: Facility_Deco_BallantinesGiftSet
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 85434b24ad0d262499a0f0a117bd19f9
+    m_Address: Anim_Facility_Steam_4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1042,6 +1062,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9b63085822dab8c48afe6e5941758039
     m_Address: Anim_Facility_Ship2_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9cd4b593ed5550f46a6baadd86254407
+    m_Address: Anim_Facility_Steam_1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1347,6 +1372,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cce482b8870dd734fa44c8038703318d
     m_Address: Facility_Deco_SnowyWall2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cdae340042bed3a418ca1692f1d36b13
+    m_Address: Facility_Smoke
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
