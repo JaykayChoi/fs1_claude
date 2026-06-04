@@ -180,6 +180,87 @@ numbers from the CMS export.)
 
 ---
 
+## Prologue cutscene (+ SQLite users alignment)
+
+Intro story cutscene (3 black title cards + 5 fullscreen AI-image cuts with subtitles, ~18.85s,
+auto-play, no skip/input) shown once per user between login and Homestead, gated by a
+`users.is_prologue_seen` flag that works **identically in server mode and Steam offline mode**.
+Bundled with a prerequisite offline-schema refactor that gives SQLite a `users` table mirroring the
+go server.
+
+- **Status:** consensus plan approved (Architect + Critic, plus an owner-approved adversarial
+  round), **pending execution approval**. Ready to implement in a fresh session.
+- **Plan (authoritative, read first):** `.omc/plans/prologue-cutscene-plan.md` — phases, file:line
+  anchors, pre-mortems, test plan, ADR, all review-added gates.
+- **Spec (requirements + interview decisions):** `.omc/specs/deep-interview-prologue-cutscene.md`.
+- **PRD (authoritative for sequence/timing/styling values — do not re-derive):**
+  `reference/ai_img/prologue/prd.md`. Images: `reference/ai_img/prologue/{1..5}.png`
+  (measured 1608×978 / 1672×941, NOT 1920×1080 — display via scale-to-fill crop, assets as-is).
+
+### Execution is staged — do NOT interleave
+
+**Stage A (standalone; land + verify fully green first): SQLite `users` refactor.**
+Replace `save_files` with a `users` table (server columns ∪ local slot columns; `server_flag` /
+`ban_status` / `last_lobbyd_id` / `last_pushd_id` and the `UNIQUE(account_id, server_id)` index
+deliberately omitted); rekey ALL domain tables `save_id TEXT` → `user_id INTEGER` (FK → users,
+CASCADE; `save_state` is single-PK); collapse the three-migration chain (`0001`/`0002`/`0003`) into
+one rewritten `Migration_0001` (pre-release; `Validate` allows a single-entry chain). Load-bearing
+gotchas (full detail in plan §0):
+
+- `LocalBackend.cs:506-507` count guard and `:782-789` `VerifyCurrentSchemaSanityAsync` predicate
+  are hardcoded to `save_files` — semantic repoint to `users` or every offline open bricks.
+- Mint-timing inversion: `LocalSaveBackend.CreateNewSaveAsync:139` mints the id before the
+  composite tx; AUTOINCREMENT requires `INSERT users → last_insert_rowid() → seed domains`.
+- `SaveId` keeps its name but retypes Guid→long (`user_id`); checked `long→uint` narrowing for
+  `UserId`; `RunLocalAuthBackendTests.cs:155,159` assert `AccountId == UserId == ActiveOwnerId`
+  and MUST be rewritten (the split breaks them by design).
+- Stale dev DBs (`LocalBackend_*.db`) are **refused (TooNew), not wiped** — blocks even New Game;
+  operator deletes the file; an old-schema-refuse test case is required.
+- HARD completion gate: `rg "save_files|save_id" FS1/Assets/Scripts/ --glob '*.cs'
+  --glob '!**/graphify-out/**'` ⇒ 0 production hits.
+- Update `.claude/rules/SQLITE_SCHEMA.md` (fresh snapshot; port the 12-step-rebuild + additive
+  exemplar commentary from the deleted migrations).
+
+**Stage B (after Stage A is green): the prologue feature.**
+
+- **Server:** MySQL migration `users.is_prologue_seen TINYINT NOT NULL DEFAULT '0'` (+
+  `/db-schema-update`); `wdb.FUser` + `GetUser` + `UpdateUserIsPrologueSeen`; two-struct hop —
+  `genv` field, `session.go:522` copy, session accessor; `newLoginPacket` (`auth.go:304-336`);
+  protocol via `l2c.yml`/`c2l.yml` + codegen (never hand-edit `*_gen.*`); idempotent
+  `POST /secure/user/prologueCompleted` (handler updates `s.Store().User`).
+- **Client presentation — persistent overlay, NOT a scene:** `PrologueOverlay` following the
+  `LoadingOverlay` precedent (`ProjectLifetimeScope.cs:56,837-843`; DontDestroyOnLoad UIDocument,
+  root-scope DI — no scene asset, no Build Settings, no child LifetimeScope). `GameSceneService`
+  is untouched. Single branch at `LoginViewModel.LoginAsync` (`:153-169`, after `LoadAllAsync`):
+  flag 0 ⇒ `await prologueOverlay.PlayAsync()` over the still-loaded LoginScene, then BOTH branches
+  call the existing `LoadHomesteadAsync()` (overlay's final black frame covers the load, fades out
+  after reveal). Completion fires fire-and-forget via an `IPrologueBackend` port (Remote → API;
+  Local → `users` UPDATE, same idempotent logic). Failure ⇒ teardown + same `LoadHomesteadAsync`
+  exit; flag stays 0 ⇒ replays next login.
+  Two overlay-specific gates: PanelSettings `sortingOrder` above the persistent HUD (HUD is created
+  beneath the overlay before it fades out), and explicit teardown (release 5 textures, hide root).
+  Offline read side: `LocalAuthBackend.AuthenticateAsync` (`:64-146`) synthesizes the Login packet —
+  set its `IsPrologueSeen` from the local `users` row; `AccountStore` exposes the flag to the
+  gating branch in both modes.
+- **Config:** `PrologueConfig` SO mirroring the GameConfig pattern (narrow `IPrologueConfig`,
+  Addressables, VContainer) — every PRD §5/§7 timing/size/address lives there, nothing hardcoded.
+- **Localization:** new `Prologue` **StringTable** (CommonUI pattern — NOT CMS, no user data work);
+  8 keys, ko exactly per PRD §4, en translated during implementation.
+- **Assets:** copy the 5 PNGs to `Assets/Content/Prologue/Art/`, Addressables `prologue-1..5`.
+
+### Prerequisites before implementation
+
+**User:** none. (Optional, any time: regenerate the 5 images at 1920×1080 for zero-crop display —
+current images work as-is via cover-crop.)
+
+**Claude (during implementation):** everything above; verification per plan §Verification — go
+build/vet/test, codegen zero-diff baseline then regen, unity-cli compile + SaveMigration + all
+RunLocal* runners 0 failed, e2e: offline New Game → overlay plays → Homestead with functional HUD →
+Continue skips; mid-quit replays. After each stage lands, refresh the knowledge graphs
+(`/graphify-update 둘다` — Stage A reshapes Backend/Local, Stage B touches both client and server).
+
+---
+
 ## Related deferred / open items (not features — pointers)
 
 - **Distributed-session architecture review** — kick / pushd per-user / ownership design is

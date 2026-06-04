@@ -67,6 +67,9 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 <!-- User customizations -->
 ## FS1 Project Rules
 
+### Working Style
+- When two requested goals conflict and cannot both be achieved, pick the better one and proceed — but always report the dropped alternative separately so the user can review and choose later. Never silently drop a requested goal.
+
 ### Memory & Rules Policy
 - Domain-specific rules live under `.claude/rules/` and auto-attach by `paths:` frontmatter — no need to load manually
 - `.claude/memory/` holds reference docs that don't fit paths-based attach (game_concept, art, ai_image_processing, TODO, QA). Read only when relevant
