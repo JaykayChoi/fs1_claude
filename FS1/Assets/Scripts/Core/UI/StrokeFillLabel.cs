@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace FS1.Core.UI
 {
     /// <summary>
-    /// Label with 8-direction stroke outline + fill on top. Replicates
+    /// Label with 8-direction stroke outline (8방향) + fill on top. Replicates
     /// CSS <c>-webkit-text-stroke</c> + <c>paint-order: stroke fill</c>
     /// which Unity UI Toolkit does not support natively.
     ///
