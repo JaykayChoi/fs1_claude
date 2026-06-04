@@ -256,7 +256,16 @@ namespace FS1.Game.World.Homestead
                     return;
                 }
                 Vector2 worldPos = cam.ScreenToWorldPoint(mouseScreenPos);
-                if (sr != null && sr.bounds.Contains(new Vector3(worldPos.x, worldPos.y, sr.bounds.center.z)))
+
+                // Two-phase hit test. bounds.Contains is the cheap AABB broad-phase;
+                // SpriteHitTest.Contains is the precise alpha-outline narrow-phase that
+                // rejects clicks on transparent corners of the bounding box. Ordering
+                // matters: the bounds check must come FIRST as a short-circuit so the
+                // narrow-phase (and its one-time per-sprite shape build) only runs when
+                // the point is already inside the box.
+                if (sr != null
+                    && sr.bounds.Contains(new Vector3(worldPos.x, worldPos.y, sr.bounds.center.z))
+                    && SpriteHitTest.Contains(sr, worldPos))
                 {
                     isPressed = true;
                     pressStartTime = Time.time;
@@ -432,6 +441,59 @@ namespace FS1.Game.World.Homestead
                 interaction?.SetDraggingFacility(false);
             }
         }
+
+#if UNITY_EDITOR
+        // Designer aid: draws the actual clickable region (the alpha-outline the
+        // press hit test judges against) in the Scene view while this facility is
+        // selected during Play mode, so the click area can be verified visually.
+        // Editor-only — the entire method is compiled out of player builds.
+        private void OnDrawGizmosSelected()
+        {
+            // Gizmos can run outside Play mode, before Awake caches `sr`, so
+            // re-fetch defensively. Draw nothing (never throw) when there is no
+            // renderer, no sprite, or no physics-shape outline.
+            SpriteRenderer renderer = sr != null ? sr : GetComponentInChildren<SpriteRenderer>();
+            if (renderer == null || renderer.sprite == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Vector2[]> paths = SpriteHitTest.GetShapePaths(renderer.sprite);
+            if (paths.Count == 0)
+            {
+                return;
+            }
+
+            Gizmos.color = Color.green;
+            for (int p = 0; p < paths.Count; p++)
+            {
+                // Paths from the cache are guaranteed to have >= 3 vertices —
+                // degenerate paths are filtered at build time in SpriteHitTest,
+                // so the drawn outline always equals what the hit test judges.
+                Vector2[] path = paths[p];
+                int count = path.Length;
+
+                // Map each local outline point to world space through the SAME
+                // transform the hit test inverts through (renderer.transform, which
+                // may be a child of this GameObject) and apply the SAME flipX
+                // mirroring (negate local x before transform when flipX). This
+                // guarantees the drawn loop equals the judged region exactly.
+                for (int i = 0; i < count; i++)
+                {
+                    Vector2 a = path[i];
+                    Vector2 b = path[(i + 1) % count];
+                    if (renderer.flipX)
+                    {
+                        a.x = -a.x;
+                        b.x = -b.x;
+                    }
+                    Vector3 worldA = renderer.transform.TransformPoint(a);
+                    Vector3 worldB = renderer.transform.TransformPoint(b);
+                    Gizmos.DrawLine(worldA, worldB);
+                }
+            }
+        }
+#endif
     }
 }
 #pragma warning restore 618
