@@ -15,31 +15,26 @@ import (
 	"fs1/lobbyd/gconf"
 )
 
-// TestC2_StaleAckTargetMatch — C2 시나리오.
+// TestC2_StaleAckTargetMatch — C2 시나리오 (ack-on-no-session, UWO 정렬).
 //
 // 검증 invariant:
-//   - lobbyd-1 (nodeId=1) 가 봇 로그인 받음 → `users.last_lobbyd_id=1`
-//   - lobbyd-1 을 KillNow 후 **같은 nodeId=1 로 새 lobbyd-1 재시작** — wredis
-//     에는 새 entry, 새 kick subscriber goroutine
-//   - 같은 account 가 lobbyd-2 로 로그인 시도 → `KickPrevLobbydAndWait` 가
-//     `FKickReq{TargetNode:1, Nonce}` publish
-//   - 새 lobbyd-1 의 kick subscriber 가 메시지 받음 → `TargetNode==SqflakeNodeId`
-//     매치 통과. 그러나 `fnIsOnline(accountId)==false` (재시작 후 session 없음)
-//     라 **silent return** (`kick_subscriber.go:226-229` 의 "ack 보낼 의무 없음").
-//     log emit 없음. positive signal (`"Kick: processed"` stderr) 도 안 찍힘 —
-//     본 시나리오에서는 정상 동작이 곧 "ack 부재 → KickPrevLobbydAndWait timeout".
-//   - lobbyd-2 가 timeout 후 ownership claim 진행 → 봇 login 정상 완료
-//   - `users.last_lobbyd_id` 가 nodeId=2 로 migrate (본 시나리오의 positive 검증)
+//   - lobbyd-1 (nodeId=1) 가 봇 로그인 받음 → users.last_lobbyd_id=1
+//   - lobbyd-1 을 KillNow 후 **같은 nodeId=1 로 새 lobbyd-1 재시작** — wredis 에 새
+//     entry, 자기 채널 lobbyd:kick:1 재구독, 그러나 session 은 없음
+//   - 같은 account 가 lobbyd-2 로 로그인 → KickPrevLobbydAndWait 가 prev=1 채널로
+//     publish. 재시작 lobbyd-1 (같은 nodeId, 채널 재구독) 만 그 메시지를 받음
+//     (point-to-point). fnIsOnline(accountId)==false (재시작 후 session 없음) 라
+//     **즉시 ack("clear")** 를 요청자(lobbyd-2)에게 회신 — UWO userManager.ts:152 의
+//     offline 즉시 ack 와 동일.
+//   - 따라서 lobbyd-2 의 로그인은 kick 3s timeout 을 타지 않고 빠르게 완료된다
+//     (이전 설계는 silent return → ~3s timeout 이었음).
+//   - users.last_lobbyd_id 가 nodeId=2 로 migrate
 //
-// **stale-ack 가드 의의**: 만약 receiver-guard (`TargetNode != self && !=0 → skip`)
-// 가 없으면, 같은 nodeId 의 다른 lobbyd (e.g. 운영 환경에서 동일 nodeId 가 잘못
-// 두 process 에 부여된 경우) 가 stale ack 를 발행할 위험. 본 시나리오는 그
-// 가드가 같은 nodeId 재시작 흐름에서 정상 동작함을 확인.
-//
-// 본 시나리오는 `// FS1-G1:` 마커가 가드하는 invariant — kick subscriber 가
-// **자기 자신이 target 인 메시지만 처리** 하는 receiver-guard 의 통합 검증.
-// lobbyd 재시작 + 같은 nodeId 재사용은 운영에서 자주 발생 (deploy rolling
-// restart).
+// 본 테스트는 "재시작 노드가 즉시 ack → 발신자 로그인이 timeout 없이 빠름" 을
+// botB 로그인 wall-clock 으로 검증한다 (kick wait 만이 두 경로의 ~3s 차이를 만들고,
+// 나머지 로그인 비용은 동일). handleKickReq 의 ack-on-no-session 자체는 단위 테스트
+// (kick_subscriber_test.go: TestHandleKickReq_NoSession_AcksClearWithoutKickout) 가
+// 직접 검증한다. 같은 nodeId 재시작 + 채널 재구독은 운영에서 자주 발생 (rolling restart).
 func TestC2_StaleAckTargetMatch(t *testing.T) {
 	h := harness.New(t)
 	defer h.Teardown()
@@ -109,7 +104,7 @@ func TestC2_StaleAckTargetMatch(t *testing.T) {
 	// 부족 (자식 spawn 의 ms-level 타이밍과 겹침).
 	time.Sleep(3 * time.Second)
 	portARestart := harness.NextPort()
-	lobbydARestarted := h.Spawn("lobbyd-1-restarted", bins.Lobbyd,
+	h.Spawn("lobbyd-1-restarted", bins.Lobbyd,
 		[]string{
 			fmt.Sprintf("LD_USER_BINDADDR=:%d", portARestart),
 			fmt.Sprintf("LD_SQFLAKE_NODEID=%d", nodeIdA), // 같은 nodeId
@@ -119,21 +114,23 @@ func TestC2_StaleAckTargetMatch(t *testing.T) {
 	)
 	t.Logf("lobbyd-1 restarted with same nodeId=%d on new port :%d", nodeIdA, portARestart)
 
-	// --- 3. 같은 account 로 lobbyd-2 에 로그인. dup-kick 흐름 발생.
-	// 새 lobbyd-1 의 kick subscriber 가 TargetNode=1 메시지 받아 처리 (자기
-	// 자신이 target). 봇 session 은 없으므로 no-op, ack 만 회신 또는 자체 미존재
-	// 로 처리. lobbyd-2 가 결국 ownership claim → 로그인 정상 응답. ---
+	// --- 3. 같은 account 로 lobbyd-2 에 로그인. dup-kick 흐름 발생. 재시작 lobbyd-1
+	// 의 kick subscriber 가 prev=1 메시지 받아 처리 (자기가 target). 봇 session 은
+	// 없으므로 즉시 ack("clear") 회신 → lobbyd-2 가 timeout 없이 ownership claim. ---
 	botB := kaiju.New(&kaiju.FConfig{
 		BaseUrl:    fmt.Sprintf("http://127.0.0.1:%d", portB),
 		HttpClient: httpClient,
 	})
+	loginStart := time.Now()
 	botB.DevLogin(account, password)
+	loginDur := time.Since(loginStart)
 	if err := botB.GetLastErr(); err != nil {
 		t.Fatalf("Bot-B devLogin (lobbyd-2): %v", err)
 	}
 	if botB.IsAccountCreated() {
 		t.Fatalf("Bot-B should NOT create a new account — same credentials")
 	}
+	t.Logf("Bot-B login took %v (ack-on-no-session: should be well under the 3s kick timeout)", loginDur)
 
 	assertEventually(t, 5*time.Second, "ownership migrates to lobbyd-2", func() error {
 		got := queryLastLobbydId(t, account)
@@ -148,11 +145,16 @@ func TestC2_StaleAckTargetMatch(t *testing.T) {
 		t.Fatalf("Bot-B VerifySession failed: %v", err)
 	}
 
-	// 본 시나리오에서는 lobbyd-1-restarted 가 session 미보유라 silent return
-	// path (handleKickMessage:226-229) — "Kick: processed" log emit 안 됨.
-	// ownership migrate 자체가 positive 검증. lobbyd-1-restarted 가 receiver-
-	// guard (TargetNode==SqflakeNodeId) 통과를 추가로 검증하려면 별도 로그
-	// instrumentation 필요 — 현 contract 에선 silent path 그대로 두는 게 의도.
-	_ = lobbydARestarted
-	t.Logf("C2 stale-ack target-match: lobbyd-1 restarted same nodeId, KickPrevLobbydAndWait timeout (session 없는 노드는 silent return), ownership migrated to lobbyd-2")
+	// ack-on-no-session 검증 (핵심): 재시작 노드가 세션 없음에도 즉시 ack 했으므로
+	// lobbyd-2 의 로그인은 kick 3s timeout 을 타지 않는다. 이전 설계(silent return)
+	// 였다면 KickPrevLobbydAndWait 가 full 3s 를 소모해 botB 로그인이 ~3s+ 걸렸을 것.
+	// kick wait 외 로그인 비용은 양 경로 동일하므로 2.5s 임계가 두 경로를 깨끗이 가른다
+	// (실측 fast-path ~0.13s vs timeout-path ~3s+ — CI 부하 대비 여유).
+	if loginDur > 2500*time.Millisecond {
+		t.Fatalf("Bot-B login took %v — ack-on-no-session 이면 빠른 로그인이어야 함; "+
+			">2.5s 는 kick 3s timeout 이 떴다(재시작 노드가 ack 안 함)는 신호", loginDur)
+	}
+
+	t.Logf("C2 ack-on-no-session: restarted same-nodeId lobbyd-1 had no session → acked clear immediately "+
+		"(login %v, no 3s timeout); ownership migrated to lobbyd-2", loginDur)
 }

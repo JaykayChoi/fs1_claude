@@ -15,9 +15,7 @@ func TestChannelNameBuilders(t *testing.T) {
 	cases := []struct {
 		got, want string
 	}{
-		{ChannelLobbydKick, "lobbyd:kick"},
-		{ChannelKickConfirmed(42), "kick:confirmed:42"},
-		{ChannelNotifyUser(1234), "notify:user:1234"},
+		{ChannelLobbydKickNode(7), "lobbyd:kick:7"},
 		{ChannelChatGuild(99), "chat:guild:99"},
 		{ChannelChatGlobalServer(7), "chat:global:server:7"},
 		{ChannelSystem(7), "system:server:7"},

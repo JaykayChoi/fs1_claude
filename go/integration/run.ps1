@@ -16,7 +16,9 @@
 param(
     [string]$Run = "",
     [switch]$V,
-    [int]$TimeoutSec = 300
+    # 전체 스위트(-Run 미지정)의 누적 실행시간이 늘어 -test.timeout 기본을 900s 로
+    # 둔다. 이건 안전망 데드라인일 뿐이며 개별 -Run 실행에는 영향 없음.
+    [int]$TimeoutSec = 900
 )
 
 $ErrorActionPreference = "Stop"

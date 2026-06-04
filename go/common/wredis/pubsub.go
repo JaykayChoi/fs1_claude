@@ -18,11 +18,14 @@ var SubscribeConfirmationTimeout = 1 * time.Second
 // Phase A-full walking-skeleton — Pub/Sub helpers + channel naming.
 //
 // 적용 시나리오:
-//   1. lobbyd 가 cross-node dup-login 감지 시 ChannelLobbydKick 으로 publish →
-//      대상 lobbyd 가 subscribe + Kickout + ChannelKickConfirmed 으로 ack.
-//   2. pushd 가 사용자 별 메시지를 ChannelNotifyUser(userId) 로 전달.
-//   3. 길드 chat 은 ChannelChatGuild(guildId), 글로벌 chat 은 ChannelChatGlobalServer.
-//   4. 시스템 broadcast 는 ChannelSystem(serverId).
+//   1. lobbyd 가 cross-node dup-login 감지 시 대상 노드의 ChannelLobbydKickNode
+//      로 req publish → 그 lobbyd 가 자기 채널을 subscribe + Kickout 후 요청자
+//      노드의 ChannelLobbydKickNode 로 ack publish (req/ack 는 payload type 으로 구분).
+//   2. 길드 chat 은 ChannelChatGuild(guildId), 글로벌 chat 은 ChannelChatGlobalServer.
+//   3. 시스템 broadcast 는 ChannelSystem(serverId).
+//
+// per-user push (개인 메시지 / 게임 이벤트) 는 펍섭이 아니라 owning pushd 로 직접
+// RPC 한다 (japchae 방식) — 채널 키에 userId 를 넣지 않는다. GO_RULE.md 참고.
 //
 // 가벼운 wrapper 만 제공 — caller 가 JSON marshal/unmarshal 및 retry 정책을 결정.
 //
@@ -31,23 +34,12 @@ var SubscribeConfirmationTimeout = 1 * time.Second
 
 // Channel name builders — magic string 일관성 유지를 위해 helper 로 노출.
 // 형식: "<scope>:<key>:<id>" — Redis 모니터링 시 패턴 매칭이 쉽도록.
-const (
-	ChannelLobbydKick = "lobbyd:kick"
-)
-
-func ChannelKickConfirmed(accountId int64) string {
-	return "kick:confirmed:" + strconv.FormatInt(accountId, 10)
-}
-
-func ChannelNotifyUser(userId int64) string {
-	return "notify:user:" + strconv.FormatInt(userId, 10)
-}
-
-// ChannelGameUser — game event channel for per-user game state notifications
-// (new mail, shop refresh, etc.). Separate from notify:user to allow different
-// pushd event type routing (GameEvent vs SystemMsg).
-func ChannelGameUser(userId int64) string {
-	return "game:user:" + strconv.FormatInt(userId, 10)
+// ChannelLobbydKickNode — per-node dup-login kick channel. 각 lobbyd 는 자기 노드
+// 채널만 subscribe 하고, kick 요청은 TARGET 노드의 채널로 publish 한다. 따라서 그
+// 대상 노드만 메시지를 받는다 (broadcast 아님, point-to-point). 죽은 대상은 구독자
+// 0 명 — publisher 가 PublishCount 로 감지해 ack 대기 없이 즉시 단락한다.
+func ChannelLobbydKickNode(nodeId int) string {
+	return "lobbyd:kick:" + strconv.Itoa(nodeId)
 }
 
 func ChannelChatGuild(guildId int64) string {

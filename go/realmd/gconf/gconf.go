@@ -2,8 +2,8 @@
 //
 // 운영자가 yml 로 조정 가능한 항목:
 //   - wredis (서비스 registry 연결)
-//   - wdb (cleanup 대상 users 테이블 액세스)
-//   - cleanup (idle 점검 주기, 한 cycle 안에서 처리할 timeout 등)
+//   - wdb (users 테이블 액세스)
+//   - schedule (server-list provider 갱신 주기)
 //   - admin (운영 HTTP 엔드포인트)
 package gconf
 
@@ -46,16 +46,10 @@ var SqflakeNodeId int
 // Admin HTTP 서비스.
 var AdminSvcConfig FSvcConfig
 
-// Cleanup loop.
-//
-// IdleEntryTimeoutSec — registry 에서 사라진 (= TTL 만료된) nodeId 라 판정하는
-// 기준이라기보다, "한 cycle 에서 처리할 idle 대상 판정 시각 — `Now-Timeout` 보다
-// 오래된 last_lobbyd_id/last_pushd_id" 의미. wredis.IsLive 가 이미 freshness 필터
-// 하고 있어서 default 는 wredis.RegistryTTL 동급 (30s) 보다 약간 큰 60s.
-//
-// CleanupPeriodSec — RunCleanupLoop 의 ticker. default 30s — TTL 보다 빠르게
-// 돌아야 새로 evict 된 노드를 빠르게 정리.
-var CleanupPeriodSec int
+// ScheduleServerListRefreshSec — scheduler 의 server-list provider 가 wdb.GetServers
+// 캐시를 갱신하는 주기. servers 테이블은 서버 오픈/마이그레이션 때만 바뀌므로 길게
+// 잡아도 됨. 0 또는 누락 시 코드 default (300).
+var ScheduleServerListRefreshSec int
 
 // FSvcConfig — pushd/lobbyd 의 동일 구조를 가벼운 copy. 별도 common 으로
 // 추출 가능하지만 walking-skeleton 에서는 중복 감수.
@@ -129,17 +123,17 @@ func InitAfterApp() error {
 	AdminSvcConfig.MaxHeaderBytes = config.GetInt("admin.maxHeaderKb") << 10
 	AdminSvcConfig.PreAcceptQueue = config.GetInt("admin.preAcceptQueue")
 
-	// Cleanup loop period. default 30s.
-	CleanupPeriodSec = config.GetInt("cleanup.periodSec")
-	if CleanupPeriodSec == 0 {
-		CleanupPeriodSec = 30
+	// Scheduler server-list refresh period. default 300s.
+	ScheduleServerListRefreshSec = config.GetInt("schedule.serverListRefreshSec")
+	if ScheduleServerListRefreshSec == 0 {
+		ScheduleServerListRefreshSec = 300
 	}
 
 	zapper.Info("realmd config loaded",
 		"WdbDataSource", WdbConfig.DataSource,
 		"WredisAddr", WredisConfig.Addr,
 		"AdminBindAddr", AdminSvcConfig.BindAddr,
-		"CleanupPeriodSec", CleanupPeriodSec,
+		"ScheduleServerListRefreshSec", ScheduleServerListRefreshSec,
 		"SqflakeNodeId", SqflakeNodeId)
 
 	return nil

@@ -3,7 +3,6 @@ package session
 import (
 	"bytes"
 	"fmt"
-	"io"
 	"fs1/cms"
 	"fs1/common/cache"
 	"fs1/common/random"
@@ -17,6 +16,7 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/proto/co"
 	"fs1/serr"
+	"io"
 	"net/http"
 	"runtime"
 	"strconv"
@@ -75,8 +75,14 @@ type fManEntry struct {
 }
 
 type FManager struct {
-	mutex               sync.RWMutex
-	sessions            map[uint64]*fManEntry
+	mutex    sync.RWMutex
+	sessions map[uint64]*fManEntry
+	// accounts — accountId 키. 단일-세션 불변식("account 당 동시 ≤1 온라인 세션") 하에
+	// 옳다: prepareAdd 가 account 당 2세션을 (이 프로세스 안에서) 거부하고, 로그인이
+	// account 레벨 핀 last_login_server_id 로만 들어가 활성 (account, server) 행이
+	// 유일하기 때문. 서버 전환(changeServer, dormant)을 켤 때의 cross-server 세션 처리
+	// 주의점(소유권이 행 단위라 다른 서버의 세션을 자동으로 못 끊음)은
+	// kick_subscriber.go 의 pendingKicks 주석 참조.
 	accounts            map[cms.FAccountId]*fManEntry
 	users               map[cms.FUserId]*fManEntry
 	nextSeq             atomic.Uint64

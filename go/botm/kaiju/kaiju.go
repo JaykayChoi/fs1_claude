@@ -87,6 +87,11 @@ type FKaiju struct {
 	pushdUrl    string
 	pushdUrlSet bool
 
+	// lastPushdEvents — 가장 최근 ReqFetchPushd 가 pushd chat 서비스의 /fetch
+	// long-poll 로 수신한 push 이벤트(채팅 / 게임이벤트 / 컨트롤). 통합 테스트가
+	// pushd per-user RPC 전달을 봇 수신 측에서 검증할 때 사용.
+	lastPushdEvents []co.FPushdEvent
+
 	// account
 	loginClient       co.FLoginClient
 	devAccount        string

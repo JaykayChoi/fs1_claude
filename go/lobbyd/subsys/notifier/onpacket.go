@@ -16,7 +16,7 @@ func onRegisterUser(body []byte) error {
 		return err
 	}
 
-	zapper.Debug("RegisterUser success", int(packet.UserId),
+	zapper.Debug("RegisterUser success", "UserId", int(packet.UserId),
 		"SessionId", fmt.Sprintf("%d", packet.SessionId))
 
 	return nil

@@ -1,9 +1,9 @@
 // realmd binary — Phase H walking-skeleton.
 //
 // 역할:
-//   1. lobbyd/pushd 노드 evict 시 stale ownership (users.last_lobbyd_id /
-//      last_pushd_id) 일괄 정리 — cleanup.go 로직 + 주기 daemon.
-//   2. 운영 admin HTTP — /healthz, /admin/allKick (stub).
+//  1. 스케줄 프레임워크 (server-list provider + cron scheduler) — 미래 PerServer /
+//     PerCluster 잡(시세 등)의 인프라. 현재 등록된 잡은 없음.
+//  2. 운영 admin HTTP — /healthz, /admin/allKick (stub).
 //
 // 비포함 (launch-prep):
 //   - Sentinel HA
@@ -22,6 +22,7 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/realmd/gconf"
 	"fs1/realmd/route/admin"
+	"fs1/realmd/schedule"
 	"os"
 	"runtime/pprof"
 	"time"
@@ -29,20 +30,19 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Phase H boot wiring 의 stop signal — Shutdown 에서 close + 종료 대기.
-// gCleanupDone 는 cleanup goroutine 이 진입할 때 close 되지 않고 goroutine 함수
-// 가 종료할 때 close. cleanupAfterServe 가 이걸 await 하여 in-flight cycle 이
-// wredis.Close / wdb.Cleanup 와 race 하지 않도록 보장.
+// Boot wiring. The schedule framework (server-list provider + cron scheduler) is
+// the infra for future PerServer/PerCluster jobs (trade price, investment, …).
+// gScheduler.Stop() (called in cleanupAfterServe) drains in-flight jobs AND joins
+// the provider's refresh goroutine before wredis.Close / wdb.Cleanup.
 var (
-	gCleanupStop chan struct{}
-	gCleanupDone chan struct{}
+	gScheduler          *schedule.FScheduler
+	gServerListProvider *schedule.FServerListProvider
 )
 
-// gCleanupShutdownTimeout — cleanup goroutine 의 in-flight cycle 이 hang 했을 때
-// shutdown 이 무한 대기하지 않도록 가드. wdb 함수가 ctx 미지원이라 per-cycle
-// cancel 불가 — bounded await 로 차선책. timeout 초과 시 (DB 락 / 네트워크 stall
-// 등) 강제 진행하고 in-flight cycle 은 자체 종료까지 대기.
-const gCleanupShutdownTimeout = 5 * time.Second
+// gSchedulerShutdownTimeout — scheduler 의 in-flight job 이 hang 했을 때 shutdown 이
+// 무한 대기하지 않도록 bound. timeout 초과 시 강제 진행하고 in-flight job 은 자체
+// 종료까지 대기. (현재 등록된 job 은 없음 — 미래 PerServer job 대비 generic guard.)
+const gSchedulerShutdownTimeout = 5 * time.Second
 
 func main() {
 	gconf.InitBeforeApp()
@@ -84,55 +84,20 @@ func main() {
 		zapper.Fatal("wredis.Init failed", "Error", err)
 	}
 
-	// Cleanup daemon. 실 wdb/wredis 함수에 binding.
-	deps := &FCleanerDeps{
-		DistinctLastLobbydIds: wdb.GetDistinctNonZeroLastLobbydIds,
-		DistinctLastPushdIds:  wdb.GetDistinctNonZeroLastPushdIds,
-		// IsLive 3-tuple fail-safe (plan iter 4.1): cleanup 에서 Redis 장애로
-		// ok=false 면 alive=true 취급 — Redis 일시 장애로 멀쩡한 노드의
-		// ownership 을 wipe 하는 catastrophic 회귀 회피. ok=true 일 때만
-		// alive=false 를 신뢰해 evict.
-		IsLobbydLive: func(id int) bool {
-			alive, _, ok := wredis.IsLive(wredis.ServiceTypeLobbyd, id)
-			return alive || !ok
-		},
-		// IsPushdLive — pushd 가 같은 process 에서 "pushd" (chat) + "pushd-notify"
-		// 두 service type 으로 register. half-dead (한쪽만 alive) 시 evict 하지
-		// 않도록 OR 의미: 양쪽 중 하나라도 alive 면 live 취급. 양쪽 다 dead 면 evict.
-		// fail-safe (`alive || !ok`) 는 각각 적용 — Redis 장애 시 보수적으로 live.
-		IsPushdLive: func(id int) bool {
-			chatAlive, _, chatOk := wredis.IsLive(wredis.ServiceTypePushd, id)
-			notifyAlive, _, notifyOk := wredis.IsLive(wredis.ServiceTypePushdNotify, id)
-			return chatAlive || !chatOk || notifyAlive || !notifyOk
-		},
-		ClearLobbydForNode: wdb.ClearLastLobbydIdForNode,
-		ClearPushdForNode:  wdb.ClearLastPushdIdForNode,
+	// Schedule framework boot. server-list provider 는 future PerServer/PerCluster
+	// fan-out job (trade price, investment, …) 의 server 목록 소스. scheduler 는 그
+	// 위에서 cron job 을 돌린다. 현재 등록된 job 은 없음 — 인프라만 준비한다
+	// (job 추가는 gScheduler.RegisterGlobal / RegisterPerServer).
+	gServerListProvider = schedule.NewServerListProvider(
+		wdb.GetServers,
+		time.Duration(gconf.ScheduleServerListRefreshSec)*time.Second,
+	)
+	if err := gServerListProvider.Start(); err != nil {
+		zapper.Fatal("server list provider start failed", "Error", err)
+		return
 	}
-	gCleanupStop = make(chan struct{})
-	gCleanupDone = make(chan struct{})
-	go func() {
-		defer close(gCleanupDone)
-		RunCleanupLoop(
-			deps,
-			time.Duration(gconf.CleanupPeriodSec)*time.Second,
-			gCleanupStop,
-			func(r FCleanupResult) {
-				if r.LobbydEvicted+r.PushdEvicted > 0 || len(r.Errors) > 0 {
-					zapper.Info("realmd cleanup cycle",
-						"LobbydCandidates", r.LobbydCandidates,
-						"LobbydEvicted", r.LobbydEvicted,
-						"LobbydRowsCleared", r.LobbydRowsCleared,
-						"PushdCandidates", r.PushdCandidates,
-						"PushdEvicted", r.PushdEvicted,
-						"PushdRowsCleared", r.PushdRowsCleared,
-						"ErrorCount", len(r.Errors))
-				}
-				for _, err := range r.Errors {
-					zapper.Warn("realmd cleanup error", "Error", err)
-				}
-			},
-		)
-	}()
+	gScheduler = schedule.New(gServerListProvider)
+	gScheduler.Start()
 
 	serve()
 
@@ -176,28 +141,23 @@ func serve() {
 
 // cleanupAfterServe — process 종료 시퀀스.
 //
-// 핵심 순서 (HIGH shutdown race fix):
-//   1. cleanup goroutine 에 stop 신호 + bounded await (in-flight cycle 종료까지)
-//   2. wredis.Close (gClient=nil — IsLive 가 false 반환 시작)
-//   3. wdb.Cleanup (sql.DB close)
+// 순서:
+//  1. gScheduler.Stop() 을 bounded await (in-flight job drain + provider refresh
+//     goroutine join 까지)
+//  2. wredis.Close
+//  3. wdb.Cleanup
 //
-// (1) 의 await 가 핵심: 이거 없이 wredis.Close 가 먼저 돌면 in-flight cycle 의
-// IsLive 가 false 받아서 live 노드도 dead 판정 → ClearLastXxxForNode 가 우리
-// 노드의 ownership 을 wipe → 다른 lobbyd 의 사용자들이 ownership 잃음 (silent
-// multi-user corruption).
-//
-// gCleanupShutdownTimeout 으로 bounded — wdb 함수가 ctx 미지원이라 cycle hang
-// 시 영구 대기 위험. 초과 시 warning 후 강제 진행 (남은 in-flight 는 process
-// exit 으로 정리).
+// gScheduler.Stop() 을 wredis/wdb close 보다 *먼저* await 하는 이유: 스케줄 job 이
+// wredis/wdb 를 쓰는데 close 가 먼저 돌면 in-flight job 이 끊긴 자원으로 오동작할 수
+// 있다. 현재 등록된 job 은 없지만 이 종료 순서 invariant 는 유지한다. Stop() 은
+// 비차단 ctx 를 반환하고 gSchedulerShutdownTimeout 으로 bound — hang 시 강제 진행.
 func cleanupAfterServe() {
-	if gCleanupStop != nil {
-		close(gCleanupStop)
-		gCleanupStop = nil
+	if gScheduler != nil {
 		select {
-		case <-gCleanupDone:
-		case <-time.After(gCleanupShutdownTimeout):
-			zapper.Warn("cleanup goroutine 종료 timeout — 강제 shutdown 진행",
-				"Timeout", gCleanupShutdownTimeout)
+		case <-gScheduler.Stop().Done():
+		case <-time.After(gSchedulerShutdownTimeout):
+			zapper.Warn("scheduler 종료 timeout — 강제 shutdown 진행",
+				"Timeout", gSchedulerShutdownTimeout)
 		}
 	}
 	_ = wredis.Close()

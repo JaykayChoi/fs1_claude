@@ -47,11 +47,12 @@ func GetUserLoginState(accountId cms.FAccountId, serverId cms.FServerId) (
 // race 를 돌려 정확히 1 winner 가 나오는지 검증해야 함 (SESSION_TODO).
 //
 // returns:
-//   won = true  → 1 row updated. 이 호출자가 claim 획득. expectedPrev != newNodeId
-//                 일 때만 dup-kick 필요 여부 판단.
-//   won = false → 0 row updated. 동시에 다른 호출자가 last_lobbyd_id 변경.
-//                 caller 는 GetUserLoginState 로 prev 재조회 후 retry.
-//   err != nil  → SQL 오류. caller 가 retry/abort 결정.
+//
+//	won = true  → 1 row updated. 이 호출자가 claim 획득. expectedPrev != newNodeId
+//	              일 때만 dup-kick 필요 여부 판단.
+//	won = false → 0 row updated. 동시에 다른 호출자가 last_lobbyd_id 변경.
+//	              caller 는 GetUserLoginState 로 prev 재조회 후 retry.
+//	err != nil  → SQL 오류. caller 가 retry/abort 결정.
 func CompareAndSwapUserLastLobbydId(
 	accountId cms.FAccountId, serverId cms.FServerId,
 	expectedPrev int, newNodeId int,
@@ -175,90 +176,18 @@ func GetUserLastPushdId(accountId cms.FAccountId, serverId cms.FServerId) (int, 
 	return nodeId, nil
 }
 
-// ClearLastLobbydIdForNode — realmd 의 stale entry cleanup.
-// nodeId 가 evict 되면 그 노드를 가리키던 모든 user 의 last_lobbyd_id 를 0 으로.
-//
-// 안전성: WHERE last_lobbyd_id = ? predicate 가 이미 0 인 row 를 매치 안 함 →
-// 동시에 다른 노드 (다른 nodeId) 가 로그인한 user 의 행은 건드리지 않음.
-// realmd 가 N번 노드 evict 신호 받았는데 그 사이 다른 노드가 user 를
-// 클레임했다면 CAS-friendly idempotent 동작.
-//
-// returns rowsAffected — 운영 모니터링용 (몇 명이 evict 의 영향 받았는지).
-func ClearLastLobbydIdForNode(nodeId int) (int64, error) {
-	if nodeId == 0 {
-		// 의도 보호: 0 → 0 update 가 전체 row 를 휩쓸어 갈 위험은 없지만 (WHERE = 0
-		// AND set = 0 은 no-op), 호출 자체가 잘못된 의미. 명시적 reject.
-		return 0, errors.New("ClearLastLobbydIdForNode: nodeId 0 not allowed")
-	}
+// GetUserLastPushdIdByUserId — userId 키 변형. per-user push (notify/game) 는
+// userId 만 갖고 있어 (accountId, serverId) 대신 user_id (PK) 로 owning pushd 조회.
+// 0 = 등록된 pushd 없음 (offline). 행 없으면 sql.ErrNoRows.
+func GetUserLastPushdIdByUserId(userId cms.FUserId) (int, error) {
 	const query string = `
-	UPDATE users
-	SET last_lobbyd_id = 0, updated_dt = CURRENT_TIMESTAMP()
-	WHERE last_lobbyd_id = ?
-	`
-	return gDbe.Modify(query, nodeId)
-}
-
-// ClearLastPushdIdForNode — realmd 의 pushd evict cleanup. ClearLastLobbydIdForNode 의 mirror.
-func ClearLastPushdIdForNode(nodeId int) (int64, error) {
-	if nodeId == 0 {
-		return 0, errors.New("ClearLastPushdIdForNode: nodeId 0 not allowed")
-	}
-	const query string = `
-	UPDATE users
-	SET last_pushd_id = 0, updated_dt = CURRENT_TIMESTAMP()
-	WHERE last_pushd_id = ?
-	`
-	return gDbe.Modify(query, nodeId)
-}
-
-// GetDistinctNonZeroLastLobbydIds 가 users 테이블 안의 distinct last_lobbyd_id
-// (0 제외) 를 반환. realmd 의 health-check 가 사용:
-//   1. 이 함수로 "DB 에 살아있는 ownership" 가진 nodeId 들 수집
-//   2. 각 nodeId 가 wredis registry 에 fresh entry 인지 검사
-//   3. 등록 안 된 nodeId 면 ClearLastLobbydIdForNode 로 일괄 정리
-//
-// idx_users_last_lobbyd_id 가 있어 DISTINCT 도 효율적 (loose index scan 등).
-func GetDistinctNonZeroLastLobbydIds() ([]int, error) {
-	const query string = `
-	SELECT DISTINCT last_lobbyd_id
+	SELECT last_pushd_id
 	FROM users
-	WHERE last_lobbyd_id != 0
+	WHERE user_id = ?
 	`
-	rows, err := gDbe.Query(query)
-	if err != nil {
-		return nil, err
+	var nodeId int
+	if err := gDbe.QueryRow(query, userId).Scan(&nodeId); err != nil {
+		return 0, err
 	}
-	defer rows.Close()
-	out := []int{}
-	for rows.Next() {
-		var id int
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
-}
-
-// GetDistinctNonZeroLastPushdIds — GetDistinctNonZeroLastLobbydIds 의 pushd mirror.
-func GetDistinctNonZeroLastPushdIds() ([]int, error) {
-	const query string = `
-	SELECT DISTINCT last_pushd_id
-	FROM users
-	WHERE last_pushd_id != 0
-	`
-	rows, err := gDbe.Query(query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []int{}
-	for rows.Next() {
-		var id int
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
+	return nodeId, nil
 }
