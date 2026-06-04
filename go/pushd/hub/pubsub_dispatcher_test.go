@@ -29,7 +29,6 @@ func newTestDispatcher() *FPubSubDispatcher {
 	// noop 으로 swap — 테스트가 다시 override 할 base.
 	d.routeSystem = func(payload string) {}
 	d.routeChat = func(m *FMessage) {}
-	d.routePersonal = func(userId cms.FUserId, payload string) {}
 	return d
 }
 
@@ -90,37 +89,6 @@ func TestHandleMessage_RoutesChatGuildChannel(t *testing.T) {
 	}
 }
 
-func TestHandleMessage_RoutesNotifyUserChannel_ParsesUserId(t *testing.T) {
-	var gotUserId cms.FUserId
-	var gotPayload string
-	d := newTestDispatcher()
-	d.routePersonal = func(userId cms.FUserId, payload string) {
-		gotUserId = userId
-		gotPayload = payload
-	}
-
-	d.handleMessage("notify:user:777", "private msg")
-
-	if gotUserId != cms.FUserId(777) {
-		t.Errorf("routePersonal userId = %d, want 777", gotUserId)
-	}
-	if gotPayload != "private msg" {
-		t.Errorf("routePersonal payload = %q, want %q", gotPayload, "private msg")
-	}
-}
-
-func TestHandleMessage_NotifyUser_BadSuffix_NoCall(t *testing.T) {
-	var called bool
-	d := newTestDispatcher()
-	d.routePersonal = func(userId cms.FUserId, payload string) { called = true }
-
-	// "notify:user:abc" — suffix 가 숫자 아님. dispatcher 는 warn 후 skip.
-	d.handleMessage("notify:user:abc", "x")
-	if called {
-		t.Error("routePersonal called for non-numeric userId suffix")
-	}
-}
-
 func TestHandleMessage_ChatPayload_InvalidJson_NoCall(t *testing.T) {
 	var called bool
 	d := newTestDispatcher()
@@ -137,7 +105,6 @@ func TestHandleMessage_UnknownChannelPrefix_NoCall(t *testing.T) {
 	d := newTestDispatcher()
 	d.routeSystem = func(string) { anyCall.Store(true) }
 	d.routeChat = func(*FMessage) { anyCall.Store(true) }
-	d.routePersonal = func(cms.FUserId, string) { anyCall.Store(true) }
 
 	d.handleMessage("unknown:prefix:1", "payload")
 	if anyCall.Load() {
@@ -216,74 +183,74 @@ func newDispatcherWithRecorder() (*FPubSubDispatcher, *recordingSubscriber) {
 	return d, r
 }
 
-func TestSubscribeUser_FirstCallTriggersRedisSubscribe(t *testing.T) {
+func TestSubscribeRef_FirstCallTriggersRedisSubscribe(t *testing.T) {
 	d, r := newDispatcherWithRecorder()
-	if err := d.SubscribeUser(cms.FUserId(42)); err != nil {
+	if err := d.SubscribeGuild(cms.FGuildId(42)); err != nil {
 		t.Fatalf("SubscribeUser: %v", err)
 	}
-	if len(r.subCalls) != 1 || r.subCalls[0] != "notify:user:42" {
+	if len(r.subCalls) != 1 || r.subCalls[0] != "chat:guild:42" {
 		t.Errorf("doSubscribe calls = %v, want [notify:user:42]", r.subCalls)
 	}
-	if d.subscribedSet["notify:user:42"] != 1 {
-		t.Errorf("refcount = %d, want 1", d.subscribedSet["notify:user:42"])
+	if d.subscribedSet["chat:guild:42"] != 1 {
+		t.Errorf("refcount = %d, want 1", d.subscribedSet["chat:guild:42"])
 	}
 }
 
-func TestSubscribeUser_DuplicateOnlyBumpsRefcount(t *testing.T) {
+func TestSubscribeRef_DuplicateOnlyBumpsRefcount(t *testing.T) {
 	d, r := newDispatcherWithRecorder()
-	if err := d.SubscribeUser(cms.FUserId(42)); err != nil {
+	if err := d.SubscribeGuild(cms.FGuildId(42)); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SubscribeUser(cms.FUserId(42)); err != nil {
+	if err := d.SubscribeGuild(cms.FGuildId(42)); err != nil {
 		t.Fatal(err)
 	}
 	if len(r.subCalls) != 1 {
 		t.Errorf("doSubscribe calls = %d, want 1 (dup must not re-subscribe)", len(r.subCalls))
 	}
-	if d.subscribedSet["notify:user:42"] != 2 {
-		t.Errorf("refcount = %d, want 2", d.subscribedSet["notify:user:42"])
+	if d.subscribedSet["chat:guild:42"] != 2 {
+		t.Errorf("refcount = %d, want 2", d.subscribedSet["chat:guild:42"])
 	}
 }
 
-func TestUnsubscribeUser_LastReleaseTriggersRedisUnsubscribe(t *testing.T) {
+func TestUnsubscribeRef_LastReleaseTriggersRedisUnsubscribe(t *testing.T) {
 	d, r := newDispatcherWithRecorder()
-	_ = d.SubscribeUser(cms.FUserId(42))
-	if err := d.UnsubscribeUser(cms.FUserId(42)); err != nil {
+	_ = d.SubscribeGuild(cms.FGuildId(42))
+	if err := d.UnsubscribeGuild(cms.FGuildId(42)); err != nil {
 		t.Fatalf("UnsubscribeUser: %v", err)
 	}
-	if len(r.unsubCalls) != 1 || r.unsubCalls[0] != "notify:user:42" {
+	if len(r.unsubCalls) != 1 || r.unsubCalls[0] != "chat:guild:42" {
 		t.Errorf("doUnsubscribe calls = %v, want [notify:user:42]", r.unsubCalls)
 	}
-	if _, ok := d.subscribedSet["notify:user:42"]; ok {
+	if _, ok := d.subscribedSet["chat:guild:42"]; ok {
 		t.Error("subscribedSet entry should be deleted on last release")
 	}
 }
 
-func TestUnsubscribeUser_NonLastReleaseSkipsRedisUnsubscribe(t *testing.T) {
+func TestUnsubscribeRef_NonLastReleaseSkipsRedisUnsubscribe(t *testing.T) {
 	d, r := newDispatcherWithRecorder()
-	_ = d.SubscribeUser(cms.FUserId(42))
-	_ = d.SubscribeUser(cms.FUserId(42)) // ref=2
-	if err := d.UnsubscribeUser(cms.FUserId(42)); err != nil {
+	_ = d.SubscribeGuild(cms.FGuildId(42))
+	_ = d.SubscribeGuild(cms.FGuildId(42)) // ref=2
+	if err := d.UnsubscribeGuild(cms.FGuildId(42)); err != nil {
 		t.Fatal(err)
 	}
 	if len(r.unsubCalls) != 0 {
 		t.Errorf("doUnsubscribe calls = %v, want []", r.unsubCalls)
 	}
-	if d.subscribedSet["notify:user:42"] != 1 {
-		t.Errorf("refcount = %d, want 1 (still held)", d.subscribedSet["notify:user:42"])
+	if d.subscribedSet["chat:guild:42"] != 1 {
+		t.Errorf("refcount = %d, want 1 (still held)", d.subscribedSet["chat:guild:42"])
 	}
 }
 
-func TestUnsubscribeUser_UnknownChannelIsNoOp(t *testing.T) {
+func TestUnsubscribeRef_UnknownChannelIsNoOp(t *testing.T) {
 	d, r := newDispatcherWithRecorder()
 	// SubscribeUser 안 했음 — 그래도 panic 안 나고 ref-count negative 도 안 됨.
-	if err := d.UnsubscribeUser(cms.FUserId(99)); err != nil {
+	if err := d.UnsubscribeGuild(cms.FGuildId(99)); err != nil {
 		t.Errorf("UnsubscribeUser on unknown channel: %v", err)
 	}
 	if len(r.unsubCalls) != 0 {
 		t.Errorf("doUnsubscribe should not be called for unknown channel, got %v", r.unsubCalls)
 	}
-	if cnt, ok := d.subscribedSet["notify:user:99"]; ok {
+	if cnt, ok := d.subscribedSet["chat:guild:99"]; ok {
 		t.Errorf("subscribedSet must not contain entry, got cnt=%d", cnt)
 	}
 }
@@ -305,29 +272,29 @@ func TestSubscribeGuild_AndUnsubscribeGuild_FollowSameRefcountSemantics(t *testi
 	}
 }
 
-func TestSubscribeUser_DoSubscribeError_DoesNotIncrementRefcount(t *testing.T) {
+func TestSubscribeRef_DoSubscribeError_DoesNotIncrementRefcount(t *testing.T) {
 	d, r := newDispatcherWithRecorder()
 	r.subErr = errors.New("redis offline")
-	err := d.SubscribeUser(cms.FUserId(42))
+	err := d.SubscribeGuild(cms.FGuildId(42))
 	if err == nil || err.Error() != "redis offline" {
 		t.Errorf("err = %v, want 'redis offline'", err)
 	}
-	if cnt, ok := d.subscribedSet["notify:user:42"]; ok {
+	if cnt, ok := d.subscribedSet["chat:guild:42"]; ok {
 		t.Errorf("refcount must not be set on subscribe failure, got %d", cnt)
 	}
 }
 
-func TestUnsubscribeUser_DoUnsubscribeError_LeavesRefcountIntact(t *testing.T) {
+func TestUnsubscribeRef_DoUnsubscribeError_LeavesRefcountIntact(t *testing.T) {
 	d, r := newDispatcherWithRecorder()
-	_ = d.SubscribeUser(cms.FUserId(42)) // ref=1
+	_ = d.SubscribeGuild(cms.FGuildId(42)) // ref=1
 	r.unsubErr = errors.New("redis offline")
-	err := d.UnsubscribeUser(cms.FUserId(42))
+	err := d.UnsubscribeGuild(cms.FGuildId(42))
 	if err == nil {
 		t.Fatal("expected unsubscribe error, got nil")
 	}
 	// 실패 — ref-count 가 1 인 상태 유지 (delete 안 함). retry 가능해야 함.
-	if d.subscribedSet["notify:user:42"] != 1 {
-		t.Errorf("refcount = %d, want 1 (untouched on failure)", d.subscribedSet["notify:user:42"])
+	if d.subscribedSet["chat:guild:42"] != 1 {
+		t.Errorf("refcount = %d, want 1 (untouched on failure)", d.subscribedSet["chat:guild:42"])
 	}
 }
 
@@ -335,13 +302,13 @@ func TestSubscribeAPI_WithoutSeam_AndWithoutStart_ReturnsErrDispatcherNotStarted
 	// fnDoSubscribe 가 nil 이고 d.pubsub 도 nil — Start 전 호출. 운영 경로의
 	// 안전망 검증.
 	d := NewFPubSubDispatcher()
-	if err := d.SubscribeUser(cms.FUserId(1)); !errors.Is(err, ErrDispatcherNotStarted) {
+	if err := d.SubscribeGuild(cms.FGuildId(1)); !errors.Is(err, ErrDispatcherNotStarted) {
 		t.Errorf("err = %v, want ErrDispatcherNotStarted", err)
 	}
 	// 동일하게 unsubscribe path: 미구독 → no-op 이라 not-started 가 노출 안 됨.
 	// 따라서 한 번 강제 ref 추가 후 unsubscribe 시도.
-	d.subscribedSet["notify:user:1"] = 1
-	if err := d.UnsubscribeUser(cms.FUserId(1)); !errors.Is(err, ErrDispatcherNotStarted) {
+	d.subscribedSet["chat:guild:1"] = 1
+	if err := d.UnsubscribeGuild(cms.FGuildId(1)); !errors.Is(err, ErrDispatcherNotStarted) {
 		t.Errorf("err = %v, want ErrDispatcherNotStarted", err)
 	}
 }
@@ -379,7 +346,7 @@ func TestStop_RaceWithActiveSubscribe(t *testing.T) {
 	// goroutine A: subscribeRef 진입 → mu 보유 + doSubscribe 가 stall.
 	subDone := make(chan error, 1)
 	go func() {
-		subDone <- d.SubscribeUser(cms.FUserId(1))
+		subDone <- d.SubscribeGuild(cms.FGuildId(1))
 	}()
 
 	// A 가 stall 위치 도달 보장.
@@ -427,14 +394,14 @@ func TestRefcount_ConcurrentSubscribeUnsubscribe_NoLostUpdates(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for range opsPerG {
-				_ = d.SubscribeUser(cms.FUserId(1))
-				_ = d.UnsubscribeUser(cms.FUserId(1))
+				_ = d.SubscribeGuild(cms.FGuildId(1))
+				_ = d.UnsubscribeGuild(cms.FGuildId(1))
 			}
 		}()
 	}
 	wg.Wait()
 	// 모든 sub/unsub 가 짝지어졌으므로 entry 없거나 0.
-	if cnt, ok := d.subscribedSet["notify:user:1"]; ok && cnt != 0 {
+	if cnt, ok := d.subscribedSet["chat:guild:1"]; ok && cnt != 0 {
 		t.Errorf("final refcount = %d (key still present), want 0 / absent — race in ref-count", cnt)
 	}
 }

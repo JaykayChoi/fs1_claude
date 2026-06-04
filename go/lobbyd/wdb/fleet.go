@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-
 // LoadFleet reads every fleet row owned by the user from DB and builds a
 // populated *genv.FFleet collection. sql.ErrNoRows returns an empty
 // collection (not nil).

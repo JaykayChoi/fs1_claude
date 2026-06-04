@@ -269,12 +269,12 @@ func TestIsLive_CorruptedEntry_OkFalse(t *testing.T) {
 // parseNodeInfo unit test — register-bypass, key/value malformed cases.
 func TestParseNodeInfo(t *testing.T) {
 	cases := []struct {
-		name      string
+		name        string
 		serviceType string
-		key       string
-		m         map[string]string
-		wantErr   bool
-		wantNode  int
+		key         string
+		m           map[string]string
+		wantErr     bool
+		wantNode    int
 	}{
 		{
 			name:        "valid",

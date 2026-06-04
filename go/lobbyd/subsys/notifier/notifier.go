@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"fs1/lobbyd/gconf"
+	"io"
 	"net/http"
 )
 

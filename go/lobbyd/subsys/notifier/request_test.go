@@ -13,6 +13,7 @@ import (
 	"fs1/cms"
 	"fs1/common/wredis"
 	"fs1/proto/co"
+	"fs1/proto/l2p"
 )
 
 func TestMain(m *testing.M) {
@@ -553,42 +554,114 @@ func TestSendItemBroadcasting_PropagatesPublishError(t *testing.T) {
 	}
 }
 
-func TestSendAssumeGuildMaster_PublishesToNotifyUserChannel(t *testing.T) {
-	// D3 land 후 SendAssumeGuildMaster 가 RPC → Publish 전환됐는지 검증.
-	// 채널 = `notify:user:{userId}` — pushd 의 routePersonal (BroadcastPersonalSystemMsg)
-	// 가 받아서 해당 userId session 으로 fanout.
+// swapUserLastPushdIdByUserId — fnGetUserLastPushdIdByUserId seam swap (per-user
+// RPC 의 owning-pushd 조회).
+func swapUserLastPushdIdByUserId(t *testing.T, fn func(cms.FUserId) (int, error)) {
+	t.Helper()
+	orig := fnGetUserLastPushdIdByUserId
+	fnGetUserLastPushdIdByUserId = fn
+	t.Cleanup(func() { fnGetUserLastPushdIdByUserId = orig })
+}
+
+func TestSendAssumeGuildMaster_RpcsToOwningPushdPersonalMsg(t *testing.T) {
+	// japchae 방식: per-user push 는 펍섭이 아니라 owning pushd 로 /personalMsg RPC.
+	const targetUserId cms.FUserId = 555
+	swapUserLastPushdIdByUserId(t, func(userId cms.FUserId) (int, error) {
+		if userId != targetUserId {
+			t.Errorf("GetUserLastPushdIdByUserId(%d), want %d", userId, targetUserId)
+		}
+		return testPushdNodeId, nil
+	})
 	swapWdbWredis(t,
-		nil,
+		func(svc string, nodeId int) (wredis.FNodeInfo, bool, error) {
+			if svc != wredis.ServiceTypePushdNotify || nodeId != testPushdNodeId {
+				t.Errorf("GetNodeInfo(%q,%d), want (%s,%d)", svc, nodeId,
+					wredis.ServiceTypePushdNotify, testPushdNodeId)
+			}
+			return wredis.FNodeInfo{NodeId: nodeId, Addr: "10.0.1.5:9021"}, true, nil
+		},
 		func(svc string) ([]wredis.FNodeInfo, error) {
-			t.Errorf("ListLive must not be called after Publish transition (svc=%s)", svc)
+			t.Errorf("ListLive must not be called — per-user RPC routes by last_pushd_id (svc=%s)", svc)
 			return nil, nil
 		},
 		nil, nil,
 	)
-	cap := swapPublish(t, nil)
+	cap := swapRequest(t, nil)
 
-	const targetUserId cms.FUserId = 555
 	if err := SendAssumeGuildMaster(targetUserId, cms.FUserId(100), "OldMaster"); err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
-	if cap.calls != 1 || cap.channel != "notify:user:555" {
-		t.Errorf("fnPublish call = (calls=%d, channel=%q), want (1, notify:user:555)",
-			cap.calls, cap.channel)
+	if cap.addr != "10.0.1.5:9021" || cap.path != "/personalMsg" {
+		t.Errorf("RPC = (addr=%q, path=%q), want (10.0.1.5:9021, /personalMsg)", cap.addr, cap.path)
 	}
-	// payload prefix 검증 — pushd 의 onSystemMsg 와 동일 형식.
+	pkt, ok := cap.packet.(l2p.FPersonalMsg)
+	if !ok {
+		t.Fatalf("packet type = %T, want l2p.FPersonalMsg", cap.packet)
+	}
+	if pkt.UserId != targetUserId {
+		t.Errorf("packet UserId = %d, want %d", pkt.UserId, targetUserId)
+	}
 	prefix := cms.SystemMsgTypeAssumeGuildMaster.String() + ":"
-	if !strings.HasPrefix(cap.payload, prefix) {
-		t.Errorf("payload = %q, want prefix %q", cap.payload, prefix)
+	if !strings.HasPrefix(pkt.Msg, prefix) {
+		t.Errorf("packet Msg = %q, want prefix %q", pkt.Msg, prefix)
 	}
 }
 
-func TestSendAssumeGuildMaster_PropagatesPublishError(t *testing.T) {
-	sentinel := errors.New("redis offline")
-	swapPublish(t, sentinel)
+func TestSendAssumeGuildMaster_OfflineUser_DropsBestEffort(t *testing.T) {
+	// 등록된 pushd 없음 (pushdNodeId==0) → drop + nil. RPC 안 보냄.
+	swapUserLastPushdIdByUserId(t, func(cms.FUserId) (int, error) { return 0, nil })
+	orig := request
+	request = func(addr, path string, packet any, h func([]byte) error) error {
+		t.Errorf("request must not be called for offline user (addr=%s path=%s)", addr, path)
+		return nil
+	}
+	t.Cleanup(func() { request = orig })
 
-	err := SendAssumeGuildMaster(cms.FUserId(1), cms.FUserId(2), "x")
-	if !errors.Is(err, sentinel) {
-		t.Errorf("err = %v, want sentinel %v", err, sentinel)
+	if err := SendAssumeGuildMaster(cms.FUserId(1), cms.FUserId(2), "x"); err != nil {
+		t.Errorf("offline user should be best-effort nil, got %v", err)
+	}
+}
+
+func TestSendAssumeGuildMaster_RpcError_BestEffortNil(t *testing.T) {
+	// RPC 실패도 best-effort → nil (caller 가 retry 결정 안 함).
+	swapUserLastPushdIdByUserId(t, func(cms.FUserId) (int, error) { return testPushdNodeId, nil })
+	swapWdbWredis(t,
+		func(string, int) (wredis.FNodeInfo, bool, error) {
+			return wredis.FNodeInfo{NodeId: testPushdNodeId, Addr: "x:1"}, true, nil
+		}, nil, nil, nil)
+	swapRequest(t, errors.New("pushd down"))
+
+	if err := SendAssumeGuildMaster(cms.FUserId(1), cms.FUserId(2), "x"); err != nil {
+		t.Errorf("RPC error should be swallowed (best-effort nil), got %v", err)
+	}
+}
+
+func TestSendNewMailNotification_RpcsToOwningPushdGameEvent(t *testing.T) {
+	// 새 메일 알림은 owning pushd 의 /gameEvent 로 RPC (game 이벤트 경로).
+	const targetUserId cms.FUserId = 777
+	swapUserLastPushdIdByUserId(t, func(cms.FUserId) (int, error) { return testPushdNodeId, nil })
+	swapWdbWredis(t,
+		func(string, int) (wredis.FNodeInfo, bool, error) {
+			return wredis.FNodeInfo{NodeId: testPushdNodeId, Addr: "10.0.1.5:9021"}, true, nil
+		}, nil, nil, nil)
+	cap := swapRequest(t, nil)
+
+	if err := SendNewMailNotification(targetUserId, 3); err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if cap.path != "/gameEvent" {
+		t.Errorf("RPC path = %q, want /gameEvent", cap.path)
+	}
+	pkt, ok := cap.packet.(l2p.FPersonalMsg)
+	if !ok {
+		t.Fatalf("packet type = %T, want l2p.FPersonalMsg", cap.packet)
+	}
+	if pkt.UserId != targetUserId {
+		t.Errorf("packet UserId = %d, want %d", pkt.UserId, targetUserId)
+	}
+	prefix := cms.GameEventTypeNewMail.String() + ":"
+	if !strings.HasPrefix(pkt.Msg, prefix) {
+		t.Errorf("packet Msg = %q, want prefix %q", pkt.Msg, prefix)
 	}
 }
 

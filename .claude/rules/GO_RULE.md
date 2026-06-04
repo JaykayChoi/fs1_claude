@@ -227,6 +227,32 @@ for _, row := range cms.EnumTextArr {
 
 ---
 
+## Pub/Sub Channel Key Convention — node-id keys only
+
+Redis pub/sub channel keys MUST contain only **node ids** (lobbyd/pushd node id), never
+`user_id` or `account_id`. Per-user / per-account routing happens via an **in-memory map**
+inside the owning node, not via a per-entity channel (which would force O(users) subscriptions
+and constant subscribe/unsubscribe churn). Node-id keys keep subscriptions O(nodes); the node
+holds an in-memory `userId→session` (or `accountId→waiter`) map and routes the payload itself.
+
+The two sanctioned patterns:
+
+- **Dup-login kick (lobbyd↔lobbyd)** — UWO style. Per-node channel `lobbyd:kick:{nodeId}`; each
+  node subscribes only its own channel; payload carries `accountId` + a `type` (req/ack); an
+  in-memory `pendingKicks` map (`accountId→ack-waiter`) routes the ack. No `kick:confirmed:{accountId}`
+  channel, no nonce. See `go/lobbyd/session/kick_subscriber.go`.
+- **pushd per-user notify / game events** — japchae style (`reference/old_japchae/go/pushd`).
+  NO per-user pub/sub at all. lobbyd RPCs the **owning pushd** (resolved via the user's
+  `last_pushd_id` → `notifier.resolvePushdAddrByNodeId`) at its HTTP endpoint (e.g.
+  `/personalMsg`); the pushd delivers via its in-memory `getSessionByUserId` map. Do NOT use
+  `notify:user:{userId}` / `game:user:{userId}` pub/sub channels.
+
+**Chat / broadcast channels are a different category** — `chat:guild:{guildId}`,
+`chat:global:server:{serverId}`, `system:server:{serverId}` are audience-scoped (multi-recipient,
+not a single user), so they do NOT follow the per-user rule and may remain entity-keyed.
+
+---
+
 # Adapted Folder Structure
 
 5 folders that have been adapted for the FS1 project.

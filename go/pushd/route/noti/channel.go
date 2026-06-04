@@ -71,3 +71,18 @@ func handlePersonalMsg(c *gin.Context) {
 
 	hub.BroadcastPersonalSystemMsg(packet.UserId, packet.Msg)
 }
+
+// handleGameEvent — 개인 게임 이벤트(새 메일 등) RPC. FPersonalMsg 포맷 재사용
+// ({UserId, Msg}); SystemMsg 와 분리된 game 이벤트 경로로 전달.
+func handleGameEvent(c *gin.Context) {
+	packet := &l2p.FPersonalMsg{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	out := &p2l.FPersonalMsg{}
+	c.JSON(http.StatusOK, out)
+
+	hub.BroadcastPersonalGameEvent(packet.UserId, packet.Msg)
+}

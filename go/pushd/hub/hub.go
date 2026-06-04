@@ -389,19 +389,12 @@ func OnUserLeaveGuild(guildId cms.FGuildId) {
 	}
 }
 
-// subscribeForSession — register 후 호출. notify:user 는 항상, chat:guild 는
-// 사용자가 길드 소속일 때만 subscribe.
+// subscribeForSession — register 후 호출. chat:guild 는 사용자가 길드 소속일
+// 때만 subscribe. per-user push (notify/game) 는 펍섭 구독이 아니라 lobbyd 가
+// owning pushd 로 직접 RPC 하므로 (japchae 방식) 여기서 구독하지 않는다.
 func subscribeForSession(s *FPushSession) {
 	if gPubSubDispatcher == nil {
 		return
-	}
-	if err := gPubSubDispatcher.SubscribeUser(s.UserId()); err != nil {
-		zapper.Warn("subscribeForSession: SubscribeUser failed",
-			"UserId", int(s.UserId()), "Error", err)
-	}
-	if err := gPubSubDispatcher.SubscribeGameUser(s.UserId()); err != nil {
-		zapper.Warn("subscribeForSession: SubscribeGameUser failed",
-			"UserId", int(s.UserId()), "Error", err)
 	}
 	if gid := s.GuildId(); gid != cms.GuildIdInvalid {
 		if err := gPubSubDispatcher.SubscribeGuild(gid); err != nil {
@@ -412,18 +405,10 @@ func subscribeForSession(s *FPushSession) {
 }
 
 // unsubscribeForSession — unregister 직전 호출. session.guildId 가 0/invalid 면
-// chat:guild 는 skip.
+// chat:guild 는 skip. per-user push 는 펍섭 구독을 안 하므로 해제할 것도 없다.
 func unsubscribeForSession(s *FPushSession) {
 	if gPubSubDispatcher == nil {
 		return
-	}
-	if err := gPubSubDispatcher.UnsubscribeUser(s.UserId()); err != nil {
-		zapper.Warn("unsubscribeForSession: UnsubscribeUser failed",
-			"UserId", int(s.UserId()), "Error", err)
-	}
-	if err := gPubSubDispatcher.UnsubscribeGameUser(s.UserId()); err != nil {
-		zapper.Warn("unsubscribeForSession: UnsubscribeGameUser failed",
-			"UserId", int(s.UserId()), "Error", err)
 	}
 	if gid := s.GuildId(); gid != cms.GuildIdInvalid {
 		if err := gPubSubDispatcher.UnsubscribeGuild(gid); err != nil {

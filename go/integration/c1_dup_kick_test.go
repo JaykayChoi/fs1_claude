@@ -21,17 +21,19 @@ import (
 //   - 같은 계정으로 두 lobbyd 에 (deviceId 가 다른) 봇이 순차 로그인 시:
 //     1. 첫 번째 봇 (lobbyd-1) login 성공
 //     2. 두 번째 봇 (lobbyd-2) login 시 dup-login 검출 → `KickPrevLobbydAndWait`
-//        가 `ChannelKickRequest(accountId)` Pub/Sub 발행
-//     3. lobbyd-1 의 kick subscriber 가 메시지 수신 → 해당 session invalidate +
-//        `ChannelKickConfirmed` ack
-//     4. lobbyd-2 가 ack 받고 login 응답 (Bot-B 활성화)
+//        가 prev lobbyd 의 per-node 채널 `lobbyd:kick:{prevNodeId}` 로 req 발행
+//     3. lobbyd-1 의 kick subscriber(자기 `lobbyd:kick:{nodeId}` 만 구독)가 req
+//        수신 → 해당 session invalidate → 요청자 채널 `lobbyd:kick:{fromNode}` 로
+//        ack 발행
+//     4. lobbyd-2 가 in-memory pendingKicks(accountId→waiter) 로 ack 라우팅 후
+//        login 응답 (Bot-B 활성화)
 //     5. Bot-A 의 다음 인증 request (`/secure/verify`) 는 401 (session expired)
 //   - MySQL `users.last_lobbyd_id` 가 second lobbyd 의 SqflakeNodeId 로 CAS
 //     update — single ownership invariant
 //
-// 본 시나리오는 walking-skeleton 의 핵심 분산 정확성 (cross-node session
-// ownership) 의 가장 높은 risk 경로. 단위 테스트가 nonce + ack cross-talk
-// 까지 검증하지만 실 Pub/Sub 라운드트립은 본 통합 테스트가 첫 가드.
+// 본 시나리오는 분산 정확성 (cross-node session ownership) 의 가장 높은 risk 경로.
+// 단위 테스트가 in-memory ack 라우팅까지 검증하지만 실 Pub/Sub 라운드트립은 본
+// 통합 테스트가 첫 가드.
 //
 // gatewayd 는 본 시나리오에서도 제외 — Bot 들은 lobbyd URL 을 직접 알고 접속.
 // 운영 흐름에서는 gatewayd /endpoint/status 가 P2C 로 lobbyd 선택하지만 본
@@ -49,8 +51,9 @@ func TestC1_CrossLobbydDupLoginKick(t *testing.T) {
 		15*time.Second,
 	)
 
-	// 2 lobbyd. nodeId 다름 → kick Pub/Sub 채널 (`kick:{accountId}`) 가 같아도
-	// publisher 와 subscriber 가 자기 자신 vs 상대 nodeId 구분 가능.
+	// 2 lobbyd. 각 노드는 자기 per-node 킥 채널 `lobbyd:kick:{nodeId}` 만 구독 —
+	// dup-login 시 요청자는 상대 노드 채널로 req 를, 상대는 요청자 채널로 ack 를
+	// 보낸다 (채널 키엔 node-id 만, account_id 는 payload + in-memory map 으로 라우팅).
 	const (
 		nodeIdA = 1
 		nodeIdB = 2

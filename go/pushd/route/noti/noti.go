@@ -27,6 +27,7 @@ func RouteNoti(engine *gin.Engine) {
 	engine.POST("/deleteChannel", handleDeleteChannel)
 	engine.POST("/systemMsg", handleSystemMsg)
 	engine.POST("/personalMsg", handlePersonalMsg)
+	engine.POST("/gameEvent", handleGameEvent)
 	engine.POST("/changeProfile", handleChangeProfile)
 }
 

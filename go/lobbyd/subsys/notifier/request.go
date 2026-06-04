@@ -28,8 +28,8 @@ import (
 
 // Walking-skeleton 에러 — caller 가 의미를 분기할 수 있도록 sentinel 로 노출.
 var (
-	ErrPushdUnavailable  = errors.New("notifier: pushd unavailable (not in registry)")
-	ErrNoPushdAvailable  = errors.New("notifier: no live pushd in registry")
+	ErrPushdUnavailable = errors.New("notifier: pushd unavailable (not in registry)")
+	ErrNoPushdAvailable = errors.New("notifier: no live pushd in registry")
 )
 
 // 테스트 seam — wdb/wredis 호출을 package var 로 추출.
@@ -38,10 +38,11 @@ var (
 	fnGetNodeInfo                 = wredis.GetNodeInfo
 	fnListLive                    = wredis.ListLive
 	fnGetUserLastPushdId          = wdb.GetUserLastPushdId
+	fnGetUserLastPushdIdByUserId  = wdb.GetUserLastPushdIdByUserId
 	fnClearUserLastPushdIdIfOwner = wdb.ClearUserLastPushdIdIfOwner
-	// Phase D2-D6: notifier broadcast 가 RPC pickFirstLivePushd → Pub/Sub 전환.
-	// 단위 테스트가 (channel, payload) 캡처 가능하도록 seam 추출.
-	fnPublish                     = wredis.Publish
+	// fnPublish — broadcast (system:server / chat:global:server) 전용. per-user
+	// push (notify/game) 는 펍섭이 아니라 owning pushd 로 직접 RPC (sendToUserPushd).
+	fnPublish = wredis.Publish
 )
 
 // resolvePushdAddrByNodeId 가 nodeId → notify addr 조회. lobbyd→pushd 내부 RPC
@@ -315,6 +316,7 @@ func SendItemBroadcasting(userName string, itemNo cms.FItemNo, itemAmount int,
 // 시점에 g2l.FSystemGmMsg packet 정의로 확정. 전환 옵션:
 //   - per-server: SendItemBroadcasting 처럼 serverId 받아 `system:server:{N}`.
 //   - all-servers: 새 `system:all` 채널 도입 후 모든 pushd 가 정적 구독.
+//
 // 결정 전까지 RPC 경로 유지 (multi-pushd 환경에서 첫 노드만 도달하는 한계 있음 —
 // pickFirstLivePushd 의 Warn 가드가 운영자에게 알림).
 // FS1: gm_handler.go 복원 시 채널 전략 결정 + Publish 전환.
@@ -347,20 +349,47 @@ func getGameEventPayload(eventType cms.EGameEventType, jsonStr string) string {
 // FS1: BattleField CMS 미구현으로 주석 처리
 // func SendLostBattleField(userId cms.FUserId, zoneNo cms.FBattlefieldZoneNo) error { ... }
 
+// sendToUserPushd — per-user push (개인 시스템 메시지 / 게임 이벤트) 를 그 유저가
+// 접속한 pushd 로 직접 RPC. japchae 방식: 펍섭 채널 키에 userId 를 넣지 않고,
+// owning pushd (user_id → last_pushd_id) 로 RPC 하면 pushd 가 in-memory
+// userId→session 맵으로 전달한다 (per-user 펍섭 구독 O(유저) 회피).
+//
+// best-effort: 유저가 등록된 pushd 가 없거나(offline) addr/RPC 실패 시 메시지 drop
+// + return nil (offline 유저용 buffering 없음 — 기존 펍섭 경로와 동일 의미). caller
+// 가 retry 정책 결정할 필요 없음.
+func sendToUserPushd(userId cms.FUserId, path, payload string) error {
+	pushdNodeId, err := fnGetUserLastPushdIdByUserId(userId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil // user row 없음 — offline 과 동등.
+		}
+		zapper.Warn("sendToUserPushd: GetUserLastPushdIdByUserId failed (best-effort skip)",
+			"UserId", int(userId), "Path", path, "Error", err)
+		return nil
+	}
+	if pushdNodeId == 0 {
+		return nil // 등록된 pushd 없음 (offline) — drop.
+	}
+	addr, ok := resolvePushdAddrByNodeId(pushdNodeId)
+	if !ok {
+		// pushd dead — realmd cleanup 이 last_pushd_id 정리. 메시지 drop.
+		zapper.Warn("sendToUserPushd: pushd addr unresolved (offline/dead, drop)",
+			"UserId", int(userId), "PushdNodeId", pushdNodeId, "Path", path)
+		return nil
+	}
+	packet := l2p.FPersonalMsg{UserId: userId, Msg: payload}
+	if err := request(addr, path, packet, onPersonalMsg); err != nil {
+		zapper.Warn("sendToUserPushd: RPC failed (best-effort)",
+			"UserId", int(userId), "PushdNodeId", pushdNodeId, "Path", path, "Error", err)
+		return nil
+	}
+	return nil
+}
+
 // SendAssumeGuildMaster — 길드 마스터 위임 시 신규 마스터에게 보내는 개인 시스템
-// 메시지. Caller (`route/social/guild_status.go`) 는 현재 dormant (/* */) 라 호출
-// 경로는 닫혀있지만, D3 (notify:user 동적 구독) 가 land 했으므로 함수 자체는
-// Publish 경로로 정렬한다 — caller restore 시 추가 작업 불필요.
-//
-// 채널: `notify:user:{userId}` (= `wredis.ChannelNotifyUser`). pushd 의 dispatcher
-// 가 register 시점에 사용자별 동적 구독 (D3 SubscribeUser), unregister 때 해제.
-// 메시지 도달은 사용자가 해당 pushd 에 등록돼 있을 때만 보장 — 비등록 상태면
-// 메시지 drop (pub/sub buffering 없음). 이는 RPC 경로와 동일한 의미 (oldMaster
-// 가 로그아웃 상태면 메시지 사라짐).
-//
-// payload format: `getSystemMsgPayload(SystemMsgTypeAssumeGuildMaster, json)` —
-// 기존 RPC FPersonalMsg.Msg field 형식 그대로. pushd 의 BroadcastPersonalSystemMsg
-// (= routePersonal) 가 동일 string 해석.
+// 메시지. 그 유저가 접속한 pushd 로 `/personalMsg` RPC (sendToUserPushd) → pushd 의
+// BroadcastPersonalSystemMsg 로 전달. caller (`route/social/guild_status.go`) 는
+// 현재 dormant (/* */).
 func SendAssumeGuildMaster(userId, oldMasterId cms.FUserId, oldMasterName string) error {
 	msgAssume := co.FAssumeGuildMasterMsg{
 		OldMasterId:   oldMasterId,
@@ -371,16 +400,12 @@ func SendAssumeGuildMaster(userId, oldMasterId cms.FUserId, oldMasterName string
 		return err
 	}
 	payload := getSystemMsgPayload(cms.SystemMsgTypeAssumeGuildMaster, string(jsonData))
-	return fnPublish(wredis.ChannelNotifyUser(int64(userId)), payload)
+	return sendToUserPushd(userId, "/personalMsg", payload)
 }
 
-// SendNewMailNotification — 새 메일 도착 시 사용자에게 보내는 game event 알림.
-// 채널: `game:user:{userId}` (= `wredis.ChannelGameUser`). pushd 의 dispatcher
-// 가 register 시점에 사용자별 동적 구독 (SubscribeGameUser), unregister 때 해제.
-// 사용자가 pushd 에 등록되지 않은 상태면 메시지 drop (pub/sub buffering 없음).
-//
-// payload format: `getGameEventPayload(GameEventTypeNewMail, json)` —
-// PushdCategoryGame 으로 라우팅되어 SystemMsg 와 분리된 이벤트 경로.
+// SendNewMailNotification — 새 메일 도착 시 사용자에게 보내는 game event 알림. 그
+// 유저가 접속한 pushd 로 `/gameEvent` RPC (sendToUserPushd) → pushd 의
+// BroadcastPersonalGameEvent (SystemMsg 와 분리된 game 이벤트 경로) 로 전달.
 func SendNewMailNotification(userId cms.FUserId, mailCount int32) error {
 	msg := co.FNewMailMsg{MailCount: mailCount}
 	jsonData, err := json.Marshal(msg)
@@ -388,5 +413,5 @@ func SendNewMailNotification(userId cms.FUserId, mailCount int32) error {
 		return err
 	}
 	payload := getGameEventPayload(cms.GameEventTypeNewMail, string(jsonData))
-	return fnPublish(wredis.ChannelGameUser(int64(userId)), payload)
+	return sendToUserPushd(userId, "/gameEvent", payload)
 }
