@@ -39,6 +39,11 @@ namespace FS1.Game.DebugTools.Console.Features
         // auto-registered into the Art_Facility group; loaded via IAssetLoader.
         private const string MovingShipSpriteAddress = "Facility_Ship_2";
 
+        // Pennant-wave Animator controller for the moving ship (same asset the live
+        // binder uses). Distinct address — IAssetLoader's cache is keyed by address
+        // alone, so a same-address controller would collide with the sprite load.
+        private const string MovingShipControllerAddress = "Facility_Ship_2_Pennant";
+
         // Settle hold (seconds) for the departure cheat — exercises the real pre-exit hold.
         // Arrival passes 0 instead, so it still docks exactly at the window end (original
         // shipani timing); the asymmetry is intentional, not a bug.
@@ -165,6 +170,16 @@ namespace FS1.Game.DebugTools.Console.Features
                 // No-arg ctor + SetMovingSprite mirrors the live binder (the animator is
                 // created before the async sprite load; EnsureMovingShip no-ops until set).
                 animator = new ShipApproachAnimator();
+                // Pennant-wave controller (optional, mirrors the live binder): set BEFORE
+                // the sprite so the moving ship is created with its Animator already known.
+                // Missing controller -> static (non-waving) ship, never an error.
+                RuntimeAnimatorController movingController =
+                    await assetLoader.TryLoadCachedAsync<RuntimeAnimatorController>(
+                        MovingShipControllerAddress, ct);
+                if (movingController != null)
+                {
+                    animator.SetMovingController(movingController);
+                }
                 animator.SetMovingSprite(movingSprite);
 
                 if (depart)

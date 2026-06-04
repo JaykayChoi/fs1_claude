@@ -48,6 +48,10 @@ namespace FS1.Game.World.Homestead
         // CMS Port "No" of the homestead settlement (정착지) on the Ocean map.
         private const int HomesteadPortNo = 1;
         private const string MovingShipSpriteAddress = "Facility_Ship_2";
+        // Pennant-wave Animator controller for the moving ship. Deliberately NOT named
+        // "Facility_Ship_2": IAssetLoader's cached-handle table is keyed by address alone,
+        // so a same-address controller would collide with the sprite load above.
+        private const string MovingShipControllerAddress = "Facility_Ship_2_Pennant";
 
         // The fleet rests at / targets a navigable DOCK TILE a couple cells off the port
         // marker (Ocean FindPortDockTile), not Port 1's exact coords — e.g. (415,417) for
@@ -314,6 +318,18 @@ namespace FS1.Game.World.Homestead
                     Debug.LogError(
                         $"[HomesteadShipArrivalBinder] sprite '{MovingShipSpriteAddress}' failed to load.");
                     return;
+                }
+                // Pennant-wave controller (optional). Set BEFORE the sprite: the animator
+                // only creates the moving ship once the sprite is non-null, so ordering
+                // this first means EnsureMovingShip always sees the controller — no
+                // mid-slide late attach in the common path. A missing controller
+                // degrades to a static (non-waving) moving ship, never an error.
+                RuntimeAnimatorController movingController =
+                    await assetLoader.TryLoadCachedAsync<RuntimeAnimatorController>(
+                        MovingShipControllerAddress, ct);
+                if (movingController != null)
+                {
+                    animator.SetMovingController(movingController);
                 }
                 animator.SetMovingSprite(movingSprite);
             }

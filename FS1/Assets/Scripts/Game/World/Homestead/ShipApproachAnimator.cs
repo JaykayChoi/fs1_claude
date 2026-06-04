@@ -67,6 +67,9 @@ namespace FS1.Game.World.Homestead
 
         private Sprite movingSprite;
 
+        // Optional pennant-wave controller for the moving ship (see SetMovingController).
+        private RuntimeAnimatorController movingController;
+
         private GameObject movingShip;
 
         // Optional injected "is this world position clouded?" predicate (for unit tests). When
@@ -89,6 +92,22 @@ namespace FS1.Game.World.Homestead
         public void SetMovingSprite(Sprite sprite)
         {
             movingSprite = sprite;
+        }
+
+        /// <summary>
+        /// Optional pennant-wave Animator controller for the temporary moving ship.
+        /// Like <see cref="SetMovingSprite"/> it may be assigned AFTER construction
+        /// (the binder loads it async). The looping clip swaps full-canvas frames with
+        /// the same size/pivot/PPU as the static sprite, so the slide/sorting logic
+        /// (single SpriteRenderer) is untouched. A missing controller simply means a
+        /// static (non-waving) moving ship — never an error.
+        /// </summary>
+        public void SetMovingController(RuntimeAnimatorController controller)
+        {
+            movingController = controller;
+            // The moving ship may already exist (the controller load can finish
+            // mid-slide), so attach now as well as at creation time.
+            AttachMovingAnimatorIfReady();
         }
 
         /// <summary>Optional test hook: overrides the cloud lookup with a predicate. When null the
@@ -270,6 +289,25 @@ namespace FS1.Game.World.Homestead
             // Default to the at-sea (below-cloud) layer; SlidePhase/Holding override per-frame
             // via SetMovingShipSorting based on proximity to the dock.
             SetMovingShipSorting(atDock: false);
+            AttachMovingAnimatorIfReady();
+        }
+
+        // Adds the pennant Animator to the moving ship once BOTH the GameObject and the
+        // controller exist. Idempotent — reachable from EnsureMovingShip (GO created after
+        // the controller loaded) and from SetMovingController (controller load finished
+        // after the GO was created mid-slide); whichever happens last does the attach.
+        private void AttachMovingAnimatorIfReady()
+        {
+            if (movingShip == null || movingController == null)
+            {
+                return;
+            }
+            Animator animator = movingShip.GetComponent<Animator>();
+            if (animator == null)
+            {
+                animator = movingShip.AddComponent<Animator>();
+            }
+            animator.runtimeAnimatorController = movingController;
         }
 
         // Sets the moving ship's layer/order by whether it is at the dock (cleared pocket) or at

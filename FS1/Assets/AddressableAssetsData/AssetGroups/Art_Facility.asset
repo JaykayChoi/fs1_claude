@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 026b1209eaefac846aed2a8e02e0f4d8
+    m_Address: Anim_Facility_Ship2_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0372b1c5e96846749b9a148a037ae666
     m_Address: Facility_Deco_MuntinStoneWall2
     m_ReadOnly: 0
@@ -167,6 +172,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1a89db9ef7210b64983746314329c9c9
     m_Address: Facility_Deco_LogFence3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1cbab1b7fe2a9364aa540a82c4825a3e
+    m_Address: Anim_Facility_Ship_1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -490,6 +500,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4f80c13451c6351468eadb479ac8caa9
+    m_Address: Facility_Ship_2_Pennant
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4fd0cfb730064424fa450d43a68fe691
     m_Address: Facility_LeatherWorkshop
     m_ReadOnly: 0
@@ -542,6 +557,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5478868735604c447b418f06f11e1e77
     m_Address: Facility_SnackFactory
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 559f869df3b46d84fae3394df8ff26ce
+    m_Address: Anim_Facility_Ship2_1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -980,6 +1000,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 971143635f9d4d047a29e069c3ba3b32
+    m_Address: Anim_Facility_Ship_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 977129fb7b37df642a0186814745f2a9
     m_Address: Facility_Deco_SmallPrehistoricHouse
     m_ReadOnly: 0
@@ -1012,6 +1037,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9b24675964854791bf8a91068c132eeb
     m_Address: Facility_Deco_SnowySmallJuniperTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9b63085822dab8c48afe6e5941758039
+    m_Address: Anim_Facility_Ship2_3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1225,6 +1255,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bcf90e267a226404d8dd6ac79d54d281
+    m_Address: Anim_Facility_Ship_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bd55c2ab9c1ea554abf75068b36a8ca1
     m_Address: Facility_Deco_ThatchedRoofPavilion
     m_ReadOnly: 0
@@ -1262,6 +1297,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c193228f2cbf4a08937f22eab61a2218
     m_Address: Facility_Deco_Dicentra
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c2355b85d4d8a93478d5aba5d3dd7efb
+    m_Address: Anim_Facility_Ship_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c28a86020e57c9143adc874a62d6d85f
+    m_Address: Anim_Facility_Ship2_4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1587,6 +1632,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f684250ac1cf2ba42a8882c499379749
     m_Address: Facility_Deco_WaterRoad10
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f919c879e667e0b4baab5516c82848cf
+    m_Address: Facility_Ship
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
