@@ -145,6 +145,23 @@ namespace FS1.Core.Config
         [Range(1f, 12f)]
         [SerializeField] private float facilitySmokeFrameRate = 4f;
 
+        // ── Homestead sea-wave tiles ────────────────────────────────────────
+        // Frame rate of the Homestead sea-wave AnimatedTiles (frames/sec). Read
+        // by the sea wave tile builder at bake time and written into each
+        // AnimatedTile's m_MinSpeed/m_MaxSpeed. Consumed by EDITOR tooling only —
+        // the FS1 > Homestead Sea Wave Tiles... menu bakes it into the
+        // tile_{11..18}.asset AnimatedTiles, so changing this value does nothing
+        // until that menu is re-run. No runtime interface on purpose: runtime
+        // code never reads it (the Tilemap plays whatever the baked tile speed
+        // says), and the builder reads the private field via SerializedObject per
+        // the editor-tooling exception documented above.
+        [Header("Homestead Sea Wave")]
+        [Tooltip(
+            "Homestead 바다 물결 AnimatedTile 의 재생 속도(프레임/초). 4 = 1초에 한 사이클(낮출수록 느려짐).\n" +
+            "변경 후 FS1 > Homestead Sea Wave Tiles... 메뉴를 다시 실행해야 .asset 타일에 반영됩니다.")]
+        [Range(1f, 12f)]
+        [SerializeField] private float homesteadSeaWaveFrameRate = 4f;
+
         // ── Ocean ───────────────────────────────────────────────────────────
         [Header("Ocean Settings")]
         [SerializeField] private OceanSpeedMode oceanSpeedMode = OceanSpeedMode.Fixed;

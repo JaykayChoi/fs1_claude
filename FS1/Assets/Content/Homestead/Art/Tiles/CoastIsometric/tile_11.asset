@@ -9,28 +9,21 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
+  m_Script: {fileID: 11500000, guid: 13b75c95f34a00d4e8c04f76b73312e6, type: 3}
   m_Name: tile_11
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: e6213cb24134c124eabca00874da5faa, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Transform:
-    e00: 1
-    e01: 0
-    e02: 0
-    e03: 0
-    e10: 0
-    e11: 1
-    e12: 0
-    e13: 0
-    e20: 0
-    e21: 0
-    e22: 1
-    e23: 0
-    e30: 0
-    e31: 0
-    e32: 0
-    e33: 1
-  m_InstancedGameObject: {fileID: 0}
-  m_Flags: 1
-  m_ColliderType: 0
+  m_EditorClassIdentifier: Unity.2D.Tilemap.Extras::UnityEngine.Tilemaps.AnimatedTile
+  m_AnimatedSprites:
+  - {fileID: 21300000, guid: 13faf10dfeafc854cb3c59484114d065, type: 3}
+  - {fileID: 21300000, guid: a181dd590ffd5cb43bb9f7b5c2b9b7b3, type: 3}
+  - {fileID: 21300000, guid: 019dc15bc32d0d3479465d824a3f0cbb, type: 3}
+  - {fileID: 21300000, guid: 463a704a71052634499eae69db1dd698, type: 3}
+  - {fileID: 21300000, guid: fc9be3a8833d5e2489646d74214cde42, type: 3}
+  - {fileID: 21300000, guid: 104df1119f0935645bf522143c9c6c4b, type: 3}
+  - {fileID: 21300000, guid: 272c808a23ac30346a2fe186e2e7f696, type: 3}
+  - {fileID: 21300000, guid: 0669ac87696b97f4cb43d128e88fcc52, type: 3}
+  m_MinSpeed: 4
+  m_MaxSpeed: 4
+  m_AnimationStartTime: 0
+  m_AnimationStartFrame: 0
+  m_TileColliderType: 0
+  m_TileAnimationFlags: 0
