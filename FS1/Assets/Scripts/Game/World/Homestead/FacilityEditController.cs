@@ -317,6 +317,17 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
+            // An Inventory-state facility (just bought from the tray, or taken out of
+            // storage for placement) is ALREADY in the server-side inventory — buy
+            // stores it as FacilityStateInventory, and the server keep endpoint rejects
+            // any non-Placed facility with CodeInvalidState. Sending keep here would
+            // always fail, so treat Keep as a local cancel identical to the X button.
+            if (originalState == EFacilityState.Inventory)
+            {
+                HandleBackClicked();
+                return;
+            }
+
             isProcessingButton = true;
             var response = await facilityBackend.KeepAsync(editingFacilityId);
             isProcessingButton = false;
