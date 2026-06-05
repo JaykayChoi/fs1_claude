@@ -109,22 +109,35 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <!-- Discord pill, bottom-right. Icon + "Discord" text. The
-                 icon (DiscordIcon.png) replaces the inline SVG from the
-                 HTML reference and is set as a background-image on the
-                 icon element. -->
-            <ui:VisualElement name="login__steam-discord" class="login__steam-discord">
-                <ui:VisualElement class="login__steam-discord-icon" />
-                <ui:Label text="Discord" class="login__steam-discord-text" />
-            </ui:VisualElement>
-
-            <!-- Version tag, bottom-right corner below the Discord pill.
-                 Static text per spec; replace with build-time substitution
-                 if a version source becomes available later. -->
-            <ui:Label name="login__steam-version"
-                      text="v0.42.7 · build 21847"
-                      class="login__steam-version" />
         </ui:VisualElement>
+
+        <!-- Bottom-right version cluster (version tag + Discord pill). These
+             live at the login root, NOT inside login__steam-screen, because
+             they are mode-independent: the version tag shows in every build
+             mode and the Discord pill shows in Release/Steam. They are placed
+             as the last siblings after login__steam-screen so the full-screen
+             Steam overlay never draws on top of and occludes them. LoginView
+             toggles their visibility/content per BuildMode in ApplyBuildMode:
+             Dev shows the version tag with a localized "Dev Day N" string and
+             hides Discord; Release/Steam show the placeholder version string
+             and the Discord pill. -->
+
+        <!-- Discord pill, bottom-right. Icon + "Discord" text. The
+             icon (DiscordIcon.png) replaces the inline SVG from the
+             HTML reference and is set as a background-image on the
+             icon element. Hidden in Dev mode. -->
+        <ui:VisualElement name="login__steam-discord" class="login__steam-discord">
+            <ui:VisualElement class="login__steam-discord-icon" />
+            <ui:Label text="Discord" class="login__steam-discord-text" />
+        </ui:VisualElement>
+
+        <!-- Version tag, bottom-right corner below the Discord pill. In
+             Release/Steam it shows the placeholder build string (replace with
+             build-time substitution when a version source exists); in Dev it
+             shows the localized Loc_Dev_Days string set by LoginView. -->
+        <ui:Label name="login__steam-version"
+                  text="v0.42.7 · build 21847"
+                  class="login__steam-version" />
 
         <!-- Loading indicator: reusable section shown during async operations
              (login, status loading, future patch download, etc.). Hidden by

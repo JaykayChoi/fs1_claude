@@ -679,6 +679,10 @@
 }
 
 /* ── Discord pill (bottom-right) ──
+ * Owned by the login root (not login__steam-screen): visible in Release/Steam,
+ * hidden in Dev — LoginView.ApplyBuildMode toggles display. position:absolute
+ * anchors it to the full-screen root corner, so relocating it out of the Steam
+ * overlay keeps the same bottom-right placement.
  * Position matches the HTML reference's right:32px / bottom:48px. Pill
  * shape via border-radius:height/2 per UI_TOOLKIT.md (border-radius:9999
  * renders as ellipse in USS). backdrop-filter:blur is unavailable, so
@@ -719,6 +723,10 @@
 }
 
 /* ── Version tag (bottom-right corner) ──
+ * Owned by the login root (not login__steam-screen): visible in every build
+ * mode — placeholder build string in Release/Steam, localized "Dev Day N" in
+ * Dev (set by LoginView.ApplyBuildMode). position:absolute anchors it to the
+ * full-screen root corner, so it stays bottom-right after the move.
  * Sits beneath the Discord pill (right:18px / bottom:14px in the HTML).
  * Monospaced look is dropped — Noto Sans KR is the only available font.
  * Soft text-shadow via text-outline keeps it legible over the bg art. */

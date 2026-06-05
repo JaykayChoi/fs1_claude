@@ -150,6 +150,12 @@ MonoBehaviour:
     m_Localized: Expires in
     m_Metadata:
       m_Items: []
+  - m_Id: 14485785130422272
+    m_Localized: 'Dev Day {0}
+
+      Since Mar 29, 2026'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

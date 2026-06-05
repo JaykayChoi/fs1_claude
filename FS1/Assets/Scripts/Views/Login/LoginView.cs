@@ -3,6 +3,7 @@ using System.Threading;
 using UnityEngine;
 using Cysharp.Threading.Tasks;
 using UnityEngine.UIElements;
+using UnityEngine.Localization.Settings;
 using VContainer;
 using FS1.Core.Assets;
 using FS1.Models;
@@ -92,6 +93,11 @@ namespace FS1.Views.Login
         private Button steamBtnSettings;
         private Button steamBtnQuit;
 
+        // Bottom-right version cluster (login root, not the Steam overlay).
+        // versionLabel shows in every mode; discordPill only in Release/Steam.
+        private Label versionLabel;
+        private VisualElement discordPill;
+
         // Touch to Start
         private VisualElement touchToStartElement;
         private VisualElement touchToStartImg;
@@ -117,6 +123,21 @@ namespace FS1.Views.Login
         private Texture2D backgroundImage;
 
         private const string BackgroundAddress = "title-bg-7";
+
+        // Placeholder build version shown in Release/Steam. No real version
+        // source exists yet (see UXML comment); kept here so ApplyBuildMode can
+        // restore it after Dev mode overwrites the label with the dev-day text.
+        private const string PlaceholderVersionText = "v0.42.7 · build 21847";
+
+        // Localization table + key for the Dev-mode version label. The entry is
+        // "Dev Day {0}\n\nSince Mar 29, 2026"; {0} is the inclusive day count
+        // since DevDayBaseline.
+        private const string CommonUiTable = "CommonUI";
+        private const string DevDaysKey = "Loc_Dev_Days";
+
+        // Day 1 of development. The Dev-mode label counts inclusively from here
+        // (baseline date = Day 1), so the argument is (today - baseline) + 1.
+        private static readonly DateTime DevDayBaseline = new DateTime(2026, 3, 29);
 
         private async UniTaskVoid Start()
         {
@@ -208,6 +229,11 @@ namespace FS1.Views.Login
             steamBtnLoad = root.Q<Button>("login__steam-btn-load");
             steamBtnSettings = root.Q<Button>("login__steam-btn-settings");
             steamBtnQuit = root.Q<Button>("login__steam-btn-quit");
+
+            // Version cluster lives at the login root now (moved out of
+            // login__steam-screen) so it is queryable in every build mode.
+            versionLabel = root.Q<Label>("login__steam-version");
+            discordPill = root.Q<VisualElement>("login__steam-discord");
 
             // Continue starts hidden — it should only appear once LocalBackend
             // confirms at least one save row exists for the active Steam user.
@@ -632,6 +658,14 @@ namespace FS1.Views.Login
             steamScreenElement.style.display =
                 showSteam ? DisplayStyle.Flex : DisplayStyle.None;
 
+            // Bottom-right version cluster (lives at the login root, not the
+            // Steam overlay). Dev shows the localized "Dev Day N" text and hides
+            // the Discord pill; Release and Steam are identical — placeholder
+            // build string + visible Discord pill. The dev-day string is
+            // recomputed here from local time each time Dev mode is applied (no
+            // midnight rollover refresh needed for the login scene).
+            ApplyVersionCluster(showDev);
+
             // Steam mode no longer drives the touch-to-start overlay.
             // The overlay remains an opt-in API for future auto-login flows.
             SetTouchToStartVisible(false);
@@ -647,6 +681,35 @@ namespace FS1.Views.Login
             {
                 OnSteamModeEntered();
             }
+        }
+
+        /// <summary>
+        /// Applies the bottom-right version cluster for the active build mode.
+        /// In Dev, the version label shows the localized "Dev Day N" string
+        /// (CommonUI/Loc_Dev_Days with the inclusive day count) and the Discord
+        /// pill is hidden. In Release/Steam (<paramref name="showDev"/> false),
+        /// the label shows the placeholder build string and the pill is shown.
+        /// </summary>
+        private void ApplyVersionCluster(bool showDev)
+        {
+            if (showDev)
+            {
+                // Inclusive count: baseline date is Day 1, so add 1.
+                int devDay = (DateTime.Now.Date - DevDayBaseline).Days + 1;
+                // Pass the day count via the IList<object> arguments overload so
+                // it binds to the Smart-format {0} argument, not the Locale param
+                // of the (table, entry, Locale, ...) overload.
+                versionLabel.text = LocalizationSettings.StringDatabase
+                    .GetLocalizedString(
+                        CommonUiTable, DevDaysKey, new object[] { devDay });
+            }
+            else
+            {
+                versionLabel.text = PlaceholderVersionText;
+            }
+
+            discordPill.style.display =
+                showDev ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         private static void SetBuildOptActive(Button opt, bool active)
