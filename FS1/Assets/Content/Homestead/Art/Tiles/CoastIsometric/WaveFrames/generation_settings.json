@@ -1,0 +1,11 @@
+{
+  "frames": 16,
+  "foamAmp": 60.0,
+  "undulation": true,
+  "fade": true,
+  "foam": true,
+  "shimmer": true,
+  "undulationAmp": 2.0,
+  "fadeAmp": 0.6,
+  "shimmerAmp": 5.0
+}

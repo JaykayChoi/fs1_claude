@@ -58,7 +58,10 @@ namespace FS1.Editor
 
         private const int FirstTileId = 11;
         private const int LastTileId = 18;
-        private const int FramesPerTile = 8;
+        // Defaults for the window controls; the build pass itself detects the
+        // actual frame count from the PNGs on disk (DetectFramesPerTile).
+        private const int DefaultFramesPerTile = 8;
+        private const float DefaultFoamAmp = 6f;
         private const float SpritePixelsPerUnit = 512f;
         // Custom pivot fraction mirrors the source CoastIsometric tile metas
         // (spritePivot y = 154/666 ~= 0.2312): the iso ground contact point of
@@ -71,11 +74,15 @@ namespace FS1.Editor
         private const string PrefFade = "FS1.SeaWave.Fade";
         private const string PrefFoam = "FS1.SeaWave.Foam";
         private const string PrefShimmer = "FS1.SeaWave.Shimmer";
+        private const string PrefFrames = "FS1.SeaWave.Frames";
+        private const string PrefFoamAmp = "FS1.SeaWave.FoamAmp";
 
         private bool undulation = true;
         private bool fade = true;
         private bool foam = true;
         private bool shimmer = true;
+        private int framesPerTile = DefaultFramesPerTile;
+        private float foamAmp = DefaultFoamAmp;
 
         [MenuItem("FS1/Homestead Sea Wave Tiles...")]
         public static void Open()
@@ -86,12 +93,56 @@ namespace FS1.Editor
             window.Show();
         }
 
+        // Mirrors generation_settings.json written by the python generator —
+        // the authoritative record of what is actually baked on disk.
+        [System.Serializable]
+        private sealed class GenerationSettings
+        {
+            public int frames;
+            public float foamAmp;
+            public bool undulation;
+            public bool fade;
+            public bool foam;
+            public bool shimmer;
+        }
+
         private void OnEnable()
         {
             undulation = EditorPrefs.GetBool(PrefUndulation, true);
             fade = EditorPrefs.GetBool(PrefFade, true);
             foam = EditorPrefs.GetBool(PrefFoam, true);
             shimmer = EditorPrefs.GetBool(PrefShimmer, true);
+            framesPerTile = EditorPrefs.GetInt(PrefFrames, DefaultFramesPerTile);
+            foamAmp = EditorPrefs.GetFloat(PrefFoamAmp, DefaultFoamAmp);
+
+            // Prefer the generator's own record of the last run over editor
+            // prefs: the generator may have been run from the CLI, in which
+            // case the prefs are stale and would silently revert the baked
+            // look on the next Generate & Build.
+            string settingsPath = ProjectRelativeToAbsolute(
+                $"{FrameFolder}/generation_settings.json");
+            if (File.Exists(settingsPath))
+            {
+                try
+                {
+                    var baked = JsonUtility.FromJson<GenerationSettings>(
+                        File.ReadAllText(settingsPath));
+                    if (baked != null && baked.frames > 0)
+                    {
+                        undulation = baked.undulation;
+                        fade = baked.fade;
+                        foam = baked.foam;
+                        shimmer = baked.shimmer;
+                        framesPerTile = baked.frames;
+                        foamAmp = baked.foamAmp;
+                    }
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning(
+                        $"[SeaWave] Could not read {settingsPath}: {ex.Message}");
+                }
+            }
         }
 
         private void OnGUI()
@@ -104,14 +155,31 @@ namespace FS1.Editor
             EditorGUI.BeginChangeCheck();
             undulation = EditorGUILayout.ToggleLeft("Squiggle undulation", undulation);
             fade = EditorGUILayout.ToggleLeft("Squiggle fade", fade);
-            foam = EditorGUILayout.ToggleLeft("Foam push/pull", foam);
+            foam = EditorGUILayout.ToggleLeft("Foam wash over sand", foam);
             shimmer = EditorGUILayout.ToggleLeft("Water shimmer", shimmer);
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Wave Shape", EditorStyles.boldLabel);
+            // Larger run-ups need more frames to stay smooth: per-frame jump
+            // ~= amplitude / frames. Rough guide: 6px->8f, 14px->12f, 30px->16f.
+            foamAmp = EditorGUILayout.Slider(
+                new GUIContent("Foam run-up (px)",
+                    "How far the foam band washes over the sand (art px). "
+                    + "Raise Frames together to keep big run-ups smooth."),
+                foamAmp, 0f, 60f);
+            framesPerTile = EditorGUILayout.IntSlider(
+                new GUIContent("Frames",
+                    "Animation frames per tile. Cycle length = frames / "
+                    + "GameConfig frame rate."),
+                framesPerTile, 4, 24);
             if (EditorGUI.EndChangeCheck())
             {
                 EditorPrefs.SetBool(PrefUndulation, undulation);
                 EditorPrefs.SetBool(PrefFade, fade);
                 EditorPrefs.SetBool(PrefFoam, foam);
                 EditorPrefs.SetBool(PrefShimmer, shimmer);
+                EditorPrefs.SetInt(PrefFrames, framesPerTile);
+                EditorPrefs.SetFloat(PrefFoamAmp, foamAmp);
             }
 
             EditorGUILayout.Space();
@@ -159,7 +227,7 @@ namespace FS1.Editor
                 return;
             }
 
-            if (!VerifyFramesExist())
+            if (!VerifyFramesExist(framesPerTile))
             {
                 return;
             }
@@ -179,6 +247,10 @@ namespace FS1.Editor
 
             var argsBuilder = new StringBuilder();
             argsBuilder.Append('"').Append(scriptRelative).Append('"');
+            // InvariantCulture: a comma decimal separator would split the arg.
+            argsBuilder.Append(" --frames ").Append(framesPerTile);
+            argsBuilder.Append(" --foam-amp ").Append(
+                foamAmp.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
             if (!undulation)
             {
                 argsBuilder.Append(" --no-undulation");
@@ -257,12 +329,12 @@ namespace FS1.Editor
             return true;
         }
 
-        private static bool VerifyFramesExist()
+        private static bool VerifyFramesExist(int framesPerTile)
         {
             var missing = new List<string>();
             for (int id = FirstTileId; id <= LastTileId; id++)
             {
-                for (int frame = 0; frame < FramesPerTile; frame++)
+                for (int frame = 0; frame < framesPerTile; frame++)
                 {
                     string path = $"{FrameFolder}/tile_{id}_wave_{frame}.png";
                     string absolute = ProjectRelativeToAbsolute(path);
@@ -275,7 +347,7 @@ namespace FS1.Editor
 
             if (missing.Count > 0)
             {
-                int expected = FramesPerTile * (LastTileId - FirstTileId + 1);
+                int expected = framesPerTile * (LastTileId - FirstTileId + 1);
                 Debug.LogError(
                     $"[SeaWave] Generator did not produce all {expected} expected " +
                     $"PNGs — {missing.Count} missing, aborting build. First missing: " +
@@ -285,12 +357,64 @@ namespace FS1.Editor
             return true;
         }
 
+        /// <summary>
+        /// Detects the frame count from the PNGs on disk (the generator may have
+        /// been run with any --frames value). All 8 tiles must agree — a mixed
+        /// count would break the synchronized clock (tiles would drift apart),
+        /// so any mismatch returns -1 and the build must abort.
+        /// </summary>
+        private static int DetectFramesPerTile()
+        {
+            int detected = -1;
+            for (int id = FirstTileId; id <= LastTileId; id++)
+            {
+                int count = 0;
+                while (File.Exists(ProjectRelativeToAbsolute(
+                           $"{FrameFolder}/tile_{id}_wave_{count}.png")))
+                {
+                    count++;
+                }
+                if (count == 0)
+                {
+                    Debug.LogError(
+                        $"[SeaWave] No frames found for tile_{id} under " +
+                        $"{FrameFolder} — run the generator first.");
+                    return -1;
+                }
+                if (detected < 0)
+                {
+                    detected = count;
+                }
+                else if (count != detected)
+                {
+                    Debug.LogError(
+                        $"[SeaWave] Frame count mismatch: tile_{FirstTileId} has " +
+                        $"{detected} frames but tile_{id} has {count}. Mixed counts " +
+                        "would desynchronize the shared clock — re-run the generator.");
+                    return -1;
+                }
+            }
+            return detected;
+        }
+
         private static string RunBuild(bool promptSaveScene)
         {
+            int framesPerTile = DetectFramesPerTile();
+            if (framesPerTile < 0)
+            {
+                const string aborted =
+                    "[SeaWave] Build ABORTED — frame detection failed (see errors).";
+                Debug.LogError(aborted);
+                return aborted;
+            }
+
             float frameRate = ResolveFrameRate();
             var report = new StringBuilder();
             report.AppendLine("[SeaWave] Build summary:");
             report.AppendLine($"  Frame rate baked: {frameRate} fps");
+            report.AppendLine(
+                $"  Frames per tile: {framesPerTile} (cycle " +
+                $"{framesPerTile / frameRate:0.##} s)");
 
             // STEP 1 — importer enforcement. StartAssetEditing batches the
             // reimports; they actually flush at StopAssetEditing. This MUST be a
@@ -303,7 +427,7 @@ namespace FS1.Editor
             {
                 for (int id = FirstTileId; id <= LastTileId; id++)
                 {
-                    for (int frame = 0; frame < FramesPerTile; frame++)
+                    for (int frame = 0; frame < framesPerTile; frame++)
                     {
                         string path = $"{FrameFolder}/tile_{id}_wave_{frame}.png";
                         if (EnforceFrameImporter(path))
@@ -327,7 +451,7 @@ namespace FS1.Editor
             bool allOk = true;
             for (int id = FirstTileId; id <= LastTileId; id++)
             {
-                string result = BuildAnimatedTile(id, frameRate, ref allOk);
+                string result = BuildAnimatedTile(id, framesPerTile, frameRate, ref allOk);
                 report.AppendLine($"  tile_{id}: {result}");
             }
 
@@ -451,12 +575,13 @@ namespace FS1.Editor
         /// destroying the existing asset GUID. Returns a per-tile result string;
         /// sets allOk to false on any GUID-preservation failure.
         /// </summary>
-        private static string BuildAnimatedTile(int id, float frameRate, ref bool allOk)
+        private static string BuildAnimatedTile(
+            int id, int framesPerTile, float frameRate, ref bool allOk)
         {
             string assetPath = $"{TileFolder}/tile_{id}.asset";
 
-            var sprites = new Sprite[FramesPerTile];
-            for (int frame = 0; frame < FramesPerTile; frame++)
+            var sprites = new Sprite[framesPerTile];
+            for (int frame = 0; frame < framesPerTile; frame++)
             {
                 string framePath = $"{FrameFolder}/tile_{id}_wave_{frame}.png";
                 sprites[frame] = AssetDatabase.LoadAssetAtPath<Sprite>(framePath);
