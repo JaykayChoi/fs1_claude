@@ -52,6 +52,9 @@ namespace FS1.Editor.Addressables
             new RegistrationRule("Assets/Content/Homestead/Art/Characters/",  "Art_Characters",   ".png", ".prefab", ".controller"),
             new RegistrationRule("Assets/Content/Homestead/Art/BoundaryFence/","Art_Fences",      ".png", ".prefab"),
             new RegistrationRule("Assets/Content/Login/Art/",                 "Art_UI",           ".png", ".jpg", ".prefab", ".uxml"),
+            // Prologue cutscene fullscreen art (prologue-1..5). NOT ForceSingleSprite —
+            // these load as Texture2D backgrounds (no Sprite sub-asset needed).
+            new RegistrationRule("Assets/Content/Prologue/Art/",              "Art_UI",           ".png"),
             new RegistrationRule("Assets/Content/Ocean/",                     "OceanMap",         ".png", ".bytes", ".prefab", ".asset"),
         };
 

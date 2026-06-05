@@ -14,7 +14,7 @@ using VContainer;
 namespace FS1.Backend.Local
 {
     // Persistent DontDestroyOnLoad driver that accumulates ACTIVE gameplay time for the
-    // loaded offline save and periodically persists it to save_files.playtime_seconds, so the
+    // loaded offline save and periodically persists it to users.playtime_seconds, so the
     // Steam Load/Save popup shows real playtime instead of always 0m.
     //
     // "Active" = BuildMode.Steam AND a save is loaded (HasActiveContext) AND the app has focus
@@ -25,7 +25,7 @@ namespace FS1.Backend.Local
     // Persistence cadence: a flush every FlushIntervalSeconds of accumulated ACTIVE time
     // (crash-resilient — worst-case loss < the interval) PLUS a flush on every session-end
     // signal (focus loss / pause / leaving a gameplay scene / app quit). A flush is one
-    // lightweight save_files UPDATE via ISaveBackend.UpdatePlaytimeAsync — no save blob, no
+    // lightweight users UPDATE via ISaveBackend.UpdatePlaytimeAsync — no save blob, no
     // .bak refresh.
     //
     // Registration (mirrors SteamCallbacksDriver): RegisterComponentOnNewGameObject +

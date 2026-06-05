@@ -127,6 +127,8 @@ protocols:
     fields:
 #      - name: chat_profile_image_no
 #        type: cms.chat_profile_image_no
+  - name: prologue_completed
+    fields:
   - name: get_servers_for_comeback
     fields:
   - name: confirm_server_for_comeback

@@ -79,6 +79,9 @@ namespace FS1.Editor.Diagnostics
             await Run("active context 없음 → IsSuccess=false (InvalidState)",
                 TestNoActiveContextFails, v => passed += v, e => failed += e);
 
+            await Run("IsPrologueSeen: 신규 save=false → 완료 기록 후 재인증=true",
+                TestPrologueSeenSynthesis, v => passed += v, e => failed += e);
+
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalAuthBackend 테스트 완료: {passed} passed, {failed} failed ===";
@@ -111,12 +114,13 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
+            var saveDb = NewSaveDb(backend);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
 
-            // A save must exist so an active context (+ owner id) is set before auth.
+            // A save must exist so an active context (+ account id) is set before auth.
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
             if (!created.IsSuccess)
@@ -150,19 +154,40 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"SessionTimeoutSec={login.SessionTimeoutSec}, want int.MaxValue");
             }
+            // AccountId and UserId derive from TWO DISTINCT values since the users refactor
+            // (server parity): AccountId from users.account_id (ActiveOwnerId, the random
+            // mint) and UserId from users.user_id (ActiveSaveId, the AUTOINCREMENT row id).
             if (login.AccountId.Value != expectedOwner)
             {
-                throw new Exception($"AccountId={login.AccountId.Value}, want {expectedOwner} (from ActiveOwnerId)");
+                throw new Exception($"AccountId={login.AccountId.Value}, want {expectedOwner} (from ActiveOwnerId / users.account_id)");
             }
-            if (login.UserId.Value != expectedOwner)
+            if (login.UserId.Value != (uint)expectedSaveId.Value)
             {
-                throw new Exception($"UserId={login.UserId.Value}, want {expectedOwner} (from ActiveOwnerId)");
+                throw new Exception($"UserId={login.UserId.Value}, want {expectedSaveId.Value} (from ActiveSaveId / users.user_id)");
             }
             // A freshly created save has character_name == NULL, so the backend
             // falls back to "Player".
             if (login.Nickname != "Player")
             {
                 throw new Exception($"Nickname='{login.Nickname}', want 'Player' (null character_name fallback)");
+            }
+
+            // The auth path stamps users.last_login_dt (the offline mirror of the server
+            // recording a login). The fresh row seeds it 0 (column DEFAULT), so any value
+            // >= the driven clock base proves the UPDATE landed. (Exact equality is not
+            // asserted — GameClock advances with real elapsed time past the driven base.)
+            // NOTE: the stamp is independent of the synthesized Login's fields (ServerUs
+            // reads the clock directly) — this asserts the DB write only.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                long lastLogin = raw.ExecuteScalar<long>(
+                    "SELECT last_login_dt FROM users WHERE user_id = ?", expectedSaveId.Value);
+                if (lastLogin < 1_700_000_000L)
+                {
+                    throw new Exception(
+                        $"users.last_login_dt={lastLogin}, want >= 1700000000 (auth must stamp it)");
+                }
             }
         }
 
@@ -172,10 +197,11 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
+            var saveDb = NewSaveDb(backend);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
 
             clock.UpdateFromServerSec(1_700_000_000L);
             await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -223,10 +249,11 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
+            var saveDb = NewSaveDb(backend);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
 
             bool threw = false;
             try
@@ -251,10 +278,11 @@ namespace FS1.Editor.Diagnostics
 
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
-            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
+            var saveDb = NewSaveDb(backend);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
 
             // Create a save (sets context), then clear it so auth sees no context.
             clock.UpdateFromServerSec(1_700_000_000L);
@@ -280,6 +308,66 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        private static async UniTask TestPrologueSeenSynthesis()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveDb = NewSaveDb(backend);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
+            var eventBus = new NetworkEventBus();
+            var steamProvider = new FakeSteamIdProvider(TestSteamId);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
+
+            clock.UpdateFromServerSec(1_700_000_000L);
+            NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!created.IsSuccess)
+            {
+                throw new Exception($"precondition create failed: {created.Error}");
+            }
+
+            // Fresh save: users.is_prologue_seen seeds 0 (column DEFAULT) — the
+            // synthesized Login must carry false so the prologue plays.
+            NetworkResponse<Login> first =
+                await authBackend.AuthenticateAsync(new SteamAuthRequest(), CancellationToken.None);
+            if (!first.IsSuccess)
+            {
+                throw new Exception("first auth failed");
+            }
+            if (first.Data.IsPrologueSeen)
+            {
+                throw new Exception("fresh save synthesized IsPrologueSeen=true, want false");
+            }
+
+            // Record completion (the LocalPrologueBackend write path) and re-auth —
+            // the flag must round-trip into the next synthesized Login (= the next
+            // login skips the prologue).
+            var prologueBackend = new LocalPrologueBackend(backend, saveDb);
+            NetworkResponse<PrologueCompleted> done = await prologueBackend.CompleteAsync();
+            if (!done.IsSuccess)
+            {
+                throw new Exception("LocalPrologueBackend.CompleteAsync failed");
+            }
+            // Idempotent second call must also be OK (the replayed-ACK contract).
+            NetworkResponse<PrologueCompleted> again = await prologueBackend.CompleteAsync();
+            if (!again.IsSuccess)
+            {
+                throw new Exception("idempotent second CompleteAsync failed");
+            }
+
+            NetworkResponse<Login> second =
+                await authBackend.AuthenticateAsync(new SteamAuthRequest(), CancellationToken.None);
+            if (!second.IsSuccess)
+            {
+                throw new Exception("second auth failed");
+            }
+            if (!second.Data.IsPrologueSeen)
+            {
+                throw new Exception("completed save synthesized IsPrologueSeen=false, want true");
+            }
+        }
+
         // --- Fakes & helpers ---
 
         // Minimal ISteamIdProvider that returns a fixed TEST SteamID so the auth
@@ -297,6 +385,22 @@ namespace FS1.Editor.Diagnostics
             {
                 return UniTask.FromResult(steamId);
             }
+        }
+
+        // Opens our OWN keyed raw (synchronous) connection to the test DB, mirroring
+        // LocalBackend.OpenKeyedAsync (same flags + PBKDF2 key). Used only for the
+        // last_login_dt white-box assertion; the caller must drain/reset the async pool
+        // first so the file is unlocked for a second handle.
+        private static SQLite.SQLiteConnection OpenRaw()
+        {
+            byte[] key = SaveKeyDerivation.DeriveKey(TestSteamId);
+            var connString = new SQLite.SQLiteConnectionString(
+                System.IO.Path.Combine(
+                    Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db"),
+                SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,
+                storeDateTimeAsTicks: false,
+                key: key);
+            return new SQLite.SQLiteConnection(connString);
         }
 
         // Constructs a real LocalSaveDatabase (the Save domain's DB half) over the test

@@ -110,6 +110,10 @@ namespace FS1.Network.Core
             // pushd 등록 (lobbyd 측 라우트). 클라가 로그인 직후 1회 호출 → lobbyd가 notifier.RegisterUser RPC로 pushd에 세션 등록.
             public const string RegisterChat = "/secure/user/registerChat";
 
+            // Prologue cutscene watched ACK — idempotent on the server, fired
+            // fire-and-forget at the cutscene's end (lobbyd /secure/user/*).
+            public const string PrologueCompleted = "/secure/user/prologueCompleted";
+
             // pushd 직접 라우트 (NetworkConfig.PushdAddress 와 조합). gin Group prefix 없이 그대로 사용.
             public const string PushdStatus = "/status";
             public const string PushdFetch  = "/fetch";

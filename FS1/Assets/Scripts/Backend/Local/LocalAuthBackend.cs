@@ -19,7 +19,7 @@ namespace FS1.Backend.Local
     // Responsibilities:
     //   1. Verifies that the calling handler (Continue / New Game / Load Game)
     //      has set an active save context on LocalBackend before LoginAsync fires.
-    //   2. Resolves the player nickname from save_files.character_name via
+    //   2. Resolves the player nickname from users.character_name via
     //      LocalSaveBackend.LoadSaveAsync — no cached duplicate on LocalBackend
     //      (single-source-of-truth, see plan ADR).
     //   3. Synthesizes a Login object with locally-minted fields.
@@ -42,22 +42,28 @@ namespace FS1.Backend.Local
         private readonly NetworkEventBus eventBus;
 
         // LocalSaveBackend is injected so the nickname is resolved by querying the
-        // authoritative save_files.character_name column at auth time (no cached
+        // authoritative users.character_name column at auth time (no cached
         // duplicate on LocalBackend).
         private readonly LocalSaveBackend saveBackend;
+
+        // The save DB layer, injected to stamp users.last_login_dt at auth time (the
+        // offline mirror of the server recording a login on the users row).
+        private readonly ILocalSaveDatabase saveDb;
 
         public LocalAuthBackend(
             LocalBackend backend,
             ISteamIdProvider steamProvider,
             GameClock clock,
             NetworkEventBus eventBus,
-            LocalSaveBackend saveBackend)
+            LocalSaveBackend saveBackend,
+            ILocalSaveDatabase saveDb)
         {
             this.backend = backend;
             this.steamProvider = steamProvider;
             this.clock = clock;
             this.eventBus = eventBus;
             this.saveBackend = saveBackend;
+            this.saveDb = saveDb;
         }
 
         /// <inheritdoc/>
@@ -96,10 +102,35 @@ namespace FS1.Backend.Local
             }
 
             // Resolve the player nickname from the authoritative SQLite row.
-            // LoadSaveAsync queries save_files.character_name; no cached duplicate.
+            // LoadSaveAsync queries users.character_name; no cached duplicate.
             var loadResult = await saveBackend.LoadSaveAsync(backend.ActiveSaveId.Value, ct);
             string characterName = loadResult.IsSuccess ? loadResult.File?.CharacterName : null;
             string nickname = string.IsNullOrEmpty(characterName) ? "Player" : characterName;
+
+            // Stamp users.last_login_dt (unix seconds) — the offline mirror of the server
+            // recording the login on the users row.
+            await saveDb.UpdateLastLoginAsync(backend.ActiveSaveId.Value, clock.GetUnixSec());
+
+            // Read the prologue-watched flag from the users row so the synthesized Login
+            // gates the prologue exactly like the server's login packet does (a fresh
+            // save seeds 0 → prologue plays; LocalPrologueBackend sets 1 on completion).
+            bool isPrologueSeen =
+                await saveDb.GetIsPrologueSeenAsync(backend.ActiveSaveId.Value);
+
+            // AccountId and UserId now derive from TWO DISTINCT values (server parity):
+            // AccountId from users.account_id (the locally-minted random id, ActiveOwnerId)
+            // and UserId from users.user_id (the AUTOINCREMENT row id, ActiveSaveId). The
+            // UserId(uint) ctor needs a uint while user_id is a long — narrow with an explicit
+            // range guard (never a bare cast) so an out-of-range id fails loudly instead of
+            // silently wrapping. AUTOINCREMENT ids count up from 1, so this cannot fire in
+            // practice (uint.MaxValue rows per DB); the guard documents the contract.
+            long userIdValue = backend.ActiveSaveId.Value.Value;
+            if (userIdValue <= 0 || userIdValue > uint.MaxValue)
+            {
+                throw new InvalidOperationException(
+                    $"[LocalAuthBackend] users.user_id {userIdValue} is outside the " +
+                    "UserId(uint) range — cannot synthesize a Login for this save.");
+            }
 
             // Synthesize the Login object. Field names verified against
             // FS1/Assets/Scripts/Network/L2C_gen.cs:207-236.
@@ -107,9 +138,10 @@ namespace FS1.Backend.Local
             // FS1/Assets/Scripts/Cms/Id.cs:16, 63, 345.
             var login = new Login
             {
+                // Int-based since the SaveId Guid→long retype (renders the user_id digits).
                 SessionId = $"local:{backend.ActiveSaveId.Value}",
                 AccountId = new AccountId(backend.ActiveOwnerId.Value),
-                UserId = new UserId(backend.ActiveOwnerId.Value),
+                UserId = new UserId((uint)userIdValue),
                 Nickname = nickname,
                 // Steam mode has no session expiry concept.
                 SessionTimeoutSec = int.MaxValue,
@@ -128,6 +160,7 @@ namespace FS1.Backend.Local
                 AccountCreatedUs = new I64Id(0),
                 NicknameChangeCount = 0,
                 HomesteadExpansionCount = 0,
+                IsPrologueSeen = isPrologueSeen,
                 InvitorUserId = new UserId(0),
                 Cached = false,
                 TimeZoneUtcOffsetInSec = 0,

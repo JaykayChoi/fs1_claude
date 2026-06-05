@@ -128,7 +128,7 @@ namespace FS1.Backend.Local
                     return RejectItem(EErrorCode.InvalidParamIgnored, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
 
                 // Consume guard: validate sufficiency against the in-memory Secure* model (never
                 // the display-cache ItemStore), mirroring go ig.CanDecAmount -> InsufficientItem.
@@ -142,7 +142,7 @@ namespace FS1.Backend.Local
                 ItemRow post;
                 try
                 {
-                    post = await mailDbCheatStack(saveId, itemNo, amount);
+                    post = await mailDbCheatStack(userId, itemNo, amount);
                 }
                 catch
                 {
@@ -208,7 +208,7 @@ namespace FS1.Backend.Local
                     return RejectNewUnique(EErrorCode.InvalidParamIgnored, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
 
                 // Persist (the first await): one unique-grant of amount 1 routes through the
                 // items DB's unique branch (one row, freshly-minted item_id). The grant dict
@@ -216,7 +216,7 @@ namespace FS1.Backend.Local
                 List<ItemRow> granted;
                 try
                 {
-                    granted = await GrantOneAsync(saveId, itemNo, 1);
+                    granted = await GrantOneAsync(userId, itemNo, 1);
                 }
                 catch
                 {
@@ -307,7 +307,7 @@ namespace FS1.Backend.Local
                     return RejectMail(EErrorCode.InvalidParam, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
 
                 // ExpirationSec expiry rule (go handleMail):
                 //   -1 -> set_expiry_on_attachment mode (no initial expiry; expire_us = 0,
@@ -328,7 +328,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     inserted = await mailDb.InsertCheatMailAsync(
-                        saveId, (int)cmsId, title, body, attachment,
+                        userId, (int)cmsId, title, body, attachment,
                         setExpiryOnAttachment, expireUs);
                 }
                 catch
@@ -358,18 +358,18 @@ namespace FS1.Backend.Local
         // and re-reads the row. The caller has validated sufficiency for the consume case.
         // Named with the mailDb prefix would be wrong — this is the ITEM stack tx; it lives here
         // so the cheat backend owns no SQL while the items SQL stays in the items DB.
-        private UniTask<ItemRow> mailDbCheatStack(string saveId, int itemNo, long amount)
+        private UniTask<ItemRow> mailDbCheatStack(long userId, int itemNo, long amount)
         {
-            return itemDb.CheatStackAsync(saveId, itemNo, amount, cms);
+            return itemDb.CheatStackAsync(userId, itemNo, amount, cms);
         }
 
         // Grants one item_no of `amount` (unique branch yields `amount` rows; here always the
         // single unique grant). Routes through the items DB's GrantAttachments tx primitive via a
         // one-entry grants dict, returning every affected row's post-state.
-        private UniTask<List<ItemRow>> GrantOneAsync(string saveId, int itemNo, long amount)
+        private UniTask<List<ItemRow>> GrantOneAsync(long userId, int itemNo, long amount)
         {
             var grants = new Dictionary<int, long> { { itemNo, amount } };
-            return itemDb.GrantItemsAsync(saveId, grants, cms);
+            return itemDb.GrantItemsAsync(userId, grants, cms);
         }
 
         // Builds the PLAIN L2C Mail DTO for the just-inserted cheat mail row, resolving sender /

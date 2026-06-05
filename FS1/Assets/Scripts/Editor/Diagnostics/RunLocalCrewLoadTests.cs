@@ -151,7 +151,7 @@ namespace FS1.Editor.Diagnostics
         // crew-type-default-item mapping SeedDefaultCrews uses) so this stays correct as the
         // default data changes. The SELECT has no ORDER BY, so assert the No SET, never
         // Crews[0].No. The live schema has no save_version column (Migration #2), so the
-        // raw INSERT names only (save_id, crew_no).
+        // raw INSERT names only (user_id, crew_no).
         private static async UniTask TestLoadMapsToCrewStatus()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -166,7 +166,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
             // CreateNew sets the active context, so the backend's load will SELECT this save.
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // The crews the New Game already seeded (crew-type default items -> crews),
             // computed from CMS exactly as SeedDefaultCrews does — these load alongside the
@@ -187,11 +187,11 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO crews (save_id, crew_no) VALUES (?, ?)",
-                    saveIdStr, crewNoA);
+                    "INSERT INTO crews (user_id, crew_no) VALUES (?, ?)",
+                    userId, crewNoA);
                 raw.Execute(
-                    "INSERT INTO crews (save_id, crew_no) VALUES (?, ?)",
-                    saveIdStr, crewNoB);
+                    "INSERT INTO crews (user_id, crew_no) VALUES (?, ?)",
+                    userId, crewNoB);
             }
 
             // Run the real backend (reusing the SAME backend — ActiveSaveId survives the
@@ -280,7 +280,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // (a) Assert the crews table holds exactly the expected crew_no set. Drain first:
             // CreateNew ran fire-and-forget writes on the shared async pool.
@@ -289,7 +289,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 List<CrewNoRow> rows = raw.Query<CrewNoRow>(
-                    "SELECT crew_no FROM crews WHERE save_id = ?", saveIdStr);
+                    "SELECT crew_no FROM crews WHERE user_id = ?", userId);
                 foreach (CrewNoRow r in rows)
                 {
                     seededNos.Add(r.CrewNo);

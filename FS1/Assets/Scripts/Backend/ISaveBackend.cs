@@ -68,7 +68,7 @@ namespace FS1.Backend
         /// </summary>
         /// <remarks>
         /// Offline (Steam) only — there is no Remote counterpart. The implementation does a
-        /// single lightweight <c>save_files</c> UPDATE
+        /// single lightweight <c>users</c> UPDATE
         /// (<c>playtime_seconds += deltaSeconds</c>, <c>last_played_at = now</c>) with NO
         /// save-blob write and NO rolling-backup (<c>.bak</c>) refresh: playtime persistence
         /// is deliberately decoupled from the encrypted backup so the periodic (~60s) tick

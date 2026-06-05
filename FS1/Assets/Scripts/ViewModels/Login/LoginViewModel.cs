@@ -27,6 +27,13 @@ namespace FS1.ViewModels.Login
         private readonly SessionRecoveryManager sessionRecovery;
         private readonly IBuildModeService buildModeService;
 
+        // Prologue gating (the single branch point in the login flow): the login
+        // packet flag decides whether the cutscene overlay plays before Homestead;
+        // the backend port records completion (fire-and-forget, idempotent).
+        private readonly IAccountStore accountStore;
+        private readonly FS1.Core.UI.IPrologueOverlay prologueOverlay;
+        private readonly IPrologueBackend prologueBackend;
+
         public ReactiveProperty<string> Account { get; } = new("");
         public ReactiveProperty<string> Password { get; } = new("");
         public ReactiveProperty<bool> IsLoading { get; } = new(false);
@@ -40,7 +47,10 @@ namespace FS1.ViewModels.Login
             IAuthCredentialStore credentialStore,
             IPostLoginGameStateLoader stateLoader,
             SessionRecoveryManager sessionRecovery,
-            IBuildModeService buildModeService)
+            IBuildModeService buildModeService,
+            IAccountStore accountStore,
+            FS1.Core.UI.IPrologueOverlay prologueOverlay,
+            IPrologueBackend prologueBackend)
         {
             this.authBackend = authBackend;
             this.gameScene = gameScene;
@@ -48,6 +58,9 @@ namespace FS1.ViewModels.Login
             this.stateLoader = stateLoader;
             this.sessionRecovery = sessionRecovery;
             this.buildModeService = buildModeService;
+            this.accountStore = accountStore;
+            this.prologueOverlay = prologueOverlay;
+            this.prologueBackend = prologueBackend;
         }
 
         // mode is the BuildMode the caller has selected (Dev, Release, or Steam).
@@ -90,6 +103,13 @@ namespace FS1.ViewModels.Login
 
             ErrorMessage.Value = "";
             IsLoading.Value = true;
+
+            // True from prologue-playback success until its post-reveal fade-out is
+            // dispatched. Hoisted to method scope so the OUTER catch can tear the
+            // overlay down if LoadHomesteadAsync throws AFTER the prologue played —
+            // otherwise its retained full-screen black frame (sortingOrder above the
+            // login UI) would trap the user behind an invisible error screen.
+            bool prologuePlayed = false;
 
             // Write the mode to BuildModeState so that AuthBackendResolverForDev and
             // SessionRecoveryManager.RunRecoveryAsync read the correct mode when
@@ -160,6 +180,38 @@ namespace FS1.ViewModels.Login
                     // spinner for the error/retry surface (AC6).
                     AllStatusLoaded?.Invoke();
 
+                    // ── Prologue gating — the SINGLE branch point (identical in
+                    // server and Steam offline modes; the flag arrives in the Login
+                    // packet either way). Flag 0 ⇒ the overlay plays the full
+                    // cutscene over the still-loaded LoginScene and returns with its
+                    // final black frame retained; BOTH branches then run the same
+                    // unmodified LoadHomesteadAsync below (the black frame doubles
+                    // as an extra cover over the load). Failure containment: any
+                    // prologue exception is logged + the overlay torn down, and the
+                    // flow falls through to the same Homestead load — a broken
+                    // cutscene must never block game entry (the flag stays 0, so it
+                    // replays next login).
+                    if (!accountStore.IsPrologueSeen)
+                    {
+                        try
+                        {
+                            Debug.Log("[LoginViewModel] prologue not seen — playing cutscene");
+                            await prologueOverlay.PlayAsync(ct);
+                            prologuePlayed = true;
+
+                            // Completion is FIRE-AND-FORGET (idempotent on the
+                            // server / local impl): never block or await before the
+                            // scene load; a lost call just replays the prologue next
+                            // login — designed at-least-once behavior, not a bug.
+                            CompletePrologueAsync().Forget();
+                        }
+                        catch (Exception prologueEx)
+                        {
+                            Debug.LogException(prologueEx);
+                            prologueOverlay.HideImmediate();
+                        }
+                    }
+
                     // Gated login→Homestead transition: keeps LoginScene visible (spinner up)
                     // until every async homestead visual is loaded and placed, then reveals
                     // pop-in-free. No ct — the coordinator owns its own per-attempt token
@@ -167,6 +219,18 @@ namespace FS1.ViewModels.Login
                     // coordinator owns the "SceneLoading" blocker). A timeout/load-throw
                     // propagates to the catch below.
                     await gameScene.LoadHomesteadAsync();
+
+                    // The reveal is complete (HUD already created beneath the overlay's
+                    // retained black frame) — fade the cover out and tear it down.
+                    // Fire-and-forget: the fade is cosmetic and must not extend the
+                    // login flow's failure surface.
+                    if (prologuePlayed)
+                    {
+                        prologueOverlay.FadeOutAndHideAsync().Forget();
+                        // The fade-out path owns teardown from here; the catch below
+                        // must not double-teardown a successfully handed-off overlay.
+                        prologuePlayed = false;
+                    }
                 }
                 else
                 {
@@ -190,6 +254,15 @@ namespace FS1.ViewModels.Login
                 // run when we land here, so the user remains on the login screen.
                 Debug.LogException(e);
                 ErrorMessage.Value = "Login error. Please try again.";
+
+                // Stuck-overlay containment (review fix): if the prologue played but
+                // LoadHomesteadAsync threw before the post-reveal fade-out dispatched,
+                // the overlay still holds its full-screen black frame ABOVE the login
+                // error UI — tear it down so the user can see and retry.
+                if (prologuePlayed)
+                {
+                    prologueOverlay.HideImmediate();
+                }
             }
             finally
             {
@@ -200,6 +273,33 @@ namespace FS1.ViewModels.Login
                 // harmless no-op; on failure/exception it clears the spinner.
                 IsLoading.Value = false;
                 sessionRecovery.EndExternalLogin();
+            }
+        }
+
+        // Fire-and-forget prologue completion: log-warn on every failure path (the
+        // overlay already played; a lost/failed call only means a replay next login,
+        // which is the designed behavior — never surface it as a login error).
+        private async UniTaskVoid CompletePrologueAsync()
+        {
+            try
+            {
+                var result = await prologueBackend.CompleteAsync();
+                if (!result.IsSuccess)
+                {
+                    Debug.LogWarning(
+                        "[LoginViewModel] prologueCompleted rejected " +
+                        $"(code={result.ErrorData?.Info?.Code}) — prologue will replay next login.");
+                }
+                else
+                {
+                    Debug.Log("[LoginViewModel] prologue completion recorded");
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning(
+                    $"[LoginViewModel] prologueCompleted failed ({e.Message}) — " +
+                    "prologue will replay next login.");
             }
         }
 

@@ -150,10 +150,10 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestCheatItemGrant()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
-                LocalItemModel itemModel, string saveId) = await NewBackendWithSave();
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
 
             const long grant = 25;
-            long beforeDb = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            long beforeDb = await ItemAmountFromDb(backend, userId, stackItemNo);
             long beforeModel = ModelAmount(itemModel, stackItemNo);
 
             ItemStatusEvent captured = null;
@@ -183,7 +183,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"ItemStatusEvent has no entry for item_no {stackItemNo}");
             }
 
-            long afterDb = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            long afterDb = await ItemAmountFromDb(backend, userId, stackItemNo);
             if (afterDb != beforeDb + grant)
             {
                 throw new Exception(
@@ -208,14 +208,14 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestCheatItemConsume()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
-                LocalItemModel itemModel, string saveId) = await NewBackendWithSave();
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
 
             // Seed stock via a grant so the consume has something to spend.
             const long grant = 30;
             const long consume = 12;
             await cheat.CheatItemAsync(new ItemNo(stackItemNo), grant);
 
-            long beforeDb = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            long beforeDb = await ItemAmountFromDb(backend, userId, stackItemNo);
             long beforeModel = ModelAmount(itemModel, stackItemNo);
 
             NetworkResponse<CheatItem> res = await cheat.CheatItemAsync(new ItemNo(stackItemNo), -consume);
@@ -224,7 +224,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("cheat item consume should succeed");
             }
 
-            long afterDb = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            long afterDb = await ItemAmountFromDb(backend, userId, stackItemNo);
             if (afterDb != beforeDb - consume)
             {
                 throw new Exception(
@@ -242,7 +242,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestCheatItemZeroRejects()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
-                LocalItemModel itemModel, string saveId) = await NewBackendWithSave();
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
 
             EErrorCode? code = null;
             NetworkResponse<CheatItem> res = await cheat.CheatItemAsync(
@@ -261,7 +261,7 @@ namespace FS1.Editor.Diagnostics
             }
 
             (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
-                LocalItemModel itemModel, string saveId) = await NewBackendWithSave();
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
 
             EErrorCode? code = null;
             NetworkResponse<CheatItem> res = await cheat.CheatItemAsync(
@@ -280,9 +280,9 @@ namespace FS1.Editor.Diagnostics
             }
 
             (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
-                LocalItemModel itemModel, string saveId) = await NewBackendWithSave();
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
 
-            int beforeRows = await ItemRowCountFromDb(backend, saveId, uniqueItemNo);
+            int beforeRows = await ItemRowCountFromDb(backend, userId, uniqueItemNo);
 
             ItemStatusEvent captured = null;
             Action<ItemStatusEvent> handler = e => captured = e;
@@ -306,7 +306,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("newUniqueItem did not publish a non-empty ItemStatusEvent");
             }
 
-            int afterRows = await ItemRowCountFromDb(backend, saveId, uniqueItemNo);
+            int afterRows = await ItemRowCountFromDb(backend, userId, uniqueItemNo);
             if (afterRows != beforeRows + 1)
             {
                 throw new Exception(
@@ -320,7 +320,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestCheatMailSurfacesAndPersists()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
-                LocalItemModel itemModel, string saveId, LocalMailBackend mail) =
+                LocalItemModel itemModel, long userId, LocalMailBackend mail) =
                 await NewBackendWithSaveAndMail();
 
             const long grantAmount = 9;
@@ -367,7 +367,7 @@ namespace FS1.Editor.Diagnostics
             // FRESH RELOAD: a brand-new backend instance over the SAME save re-reads the row, so
             // the mail (and its materialized attachment) survives persistence — not just a live
             // in-memory artifact.
-            MailStatus reloaded = await LoadFreshMailStatus(saveId);
+            MailStatus reloaded = await LoadFreshMailStatus(userId);
             Mail afterReload = reloaded.Mails.FirstOrDefault(x => (long)(ulong)x.MailId == mailId);
             if (afterReload == null)
             {
@@ -392,7 +392,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestCheatPendingMailResolvesNonEmpty()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
-                LocalItemModel itemModel, string saveId, LocalMailBackend mail) =
+                LocalItemModel itemModel, long userId, LocalMailBackend mail) =
                 await NewBackendWithSaveAndMail();
 
             const long grantAmount = 4;
@@ -407,7 +407,7 @@ namespace FS1.Editor.Diagnostics
             long mailId = (long)(ulong)res.Data.Mail.MailId;
 
             // "Resolves on next load": a fresh backend re-reads the materialized row.
-            MailStatus reloaded = await LoadFreshMailStatus(saveId);
+            MailStatus reloaded = await LoadFreshMailStatus(userId);
             Mail afterReload = reloaded.Mails.FirstOrDefault(x => (long)(ulong)x.MailId == mailId);
             if (afterReload == null)
             {
@@ -433,19 +433,19 @@ namespace FS1.Editor.Diagnostics
         // LocalItemModel loaded from the seeded save, and a LocalCheatBackend + LocalMailBackend
         // over that model. Returns the pieces the item-cheat tests drive.
         private static async UniTask<(LocalBackendImpl, NetworkEventBus, LocalCheatBackend,
-            LocalItemModel, string)> NewBackendWithSave()
+            LocalItemModel, long)> NewBackendWithSave()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
-                LocalItemModel itemModel, string saveId, LocalMailBackend _) =
+                LocalItemModel itemModel, long userId, LocalMailBackend _) =
                 await NewBackendWithSaveAndMail();
-            return (backend, bus, cheat, itemModel, saveId);
+            return (backend, bus, cheat, itemModel, userId);
         }
 
         // Full graph: real LocalBackend + New-Game save + shared LocalItemModel (loaded) + the
         // single LocalMailBackend (loaded) + the LocalCheatBackend wired to both. The mail backend
         // is the SAME instance the cheat backend drives to surface mail (LoadAndPublishAsync).
         private static async UniTask<(LocalBackendImpl, NetworkEventBus, LocalCheatBackend,
-            LocalItemModel, string, LocalMailBackend)> NewBackendWithSaveAndMail()
+            LocalItemModel, long, LocalMailBackend)> NewBackendWithSaveAndMail()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -458,7 +458,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveId = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
@@ -481,14 +481,14 @@ namespace FS1.Editor.Diagnostics
             await mail.LoadAndPublishAsync();
 
             var cheat = new LocalCheatBackend(backend, bus, cms, itemModel, itemDb, mailDb, mail);
-            return (backend, bus, cheat, itemModel, saveId, mail);
+            return (backend, bus, cheat, itemModel, userId, mail);
         }
 
         // Opens a BRAND-NEW backend over the same on-disk save and runs the mail loader, so the
         // returned MailStatus reflects ONLY the persisted rows (proves a cheat mail survives a
         // reload, not just a live in-memory artifact). Drains the pool first so the prior
         // backend's writes have settled before the fresh keyed open.
-        private static async UniTask<MailStatus> LoadFreshMailStatus(string saveId)
+        private static async UniTask<MailStatus> LoadFreshMailStatus(long userId)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
@@ -502,7 +502,7 @@ namespace FS1.Editor.Diagnostics
             // test SteamID, then load the save by id (which sets the active context for the load).
             await saveBackend.ListSavesAsync(TestSteamId, CancellationToken.None);
             LoadSaveResult loaded = await saveBackend.LoadSaveAsync(
-                new SaveId(new Guid(saveId)), CancellationToken.None);
+                new SaveId(userId), CancellationToken.None);
             if (!loaded.IsSuccess)
             {
                 throw new Exception($"reload LoadSave IsSuccess=false, Error={loaded.Error}");
@@ -537,14 +537,14 @@ namespace FS1.Editor.Diagnostics
         // Reads a stack item's current amount directly from the items table (raw keyed
         // connection), so the cheat assertion checks the persisted post-state.
         private static async UniTask<long> ItemAmountFromDb(
-            LocalBackendImpl backend, string saveId, int itemNo)
+            LocalBackendImpl backend, long userId, int itemNo)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             long amount = 0;
             using (var raw = OpenRaw())
             {
                 List<long> amounts = raw.QueryScalars<long>(
-                    "SELECT amount FROM items WHERE save_id = ? AND item_no = ?", saveId, itemNo);
+                    "SELECT amount FROM items WHERE user_id = ? AND item_no = ?", userId, itemNo);
                 foreach (long a in amounts)
                 {
                     amount += a;
@@ -557,14 +557,14 @@ namespace FS1.Editor.Diagnostics
         // Counts the items rows for an item_no (unique items are one row each — the
         // newUniqueItem assertion).
         private static async UniTask<int> ItemRowCountFromDb(
-            LocalBackendImpl backend, string saveId, int itemNo)
+            LocalBackendImpl backend, long userId, int itemNo)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             int count;
             using (var raw = OpenRaw())
             {
                 count = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM items WHERE save_id = ? AND item_no = ?", saveId, itemNo);
+                    "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_no = ?", userId, itemNo);
             }
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             return count;

@@ -286,7 +286,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             const long placedId = 101L;
             const int placedNo = 11;
@@ -303,8 +303,8 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
-                SeedFacility(raw, saveIdStr, placedId, placedNo, placedState, placedPosX, placedPosY);
-                SeedFacility(raw, saveIdStr, inventoryId, inventoryNo, inventoryState,
+                SeedFacility(raw, userId, placedId, placedNo, placedState, placedPosX, placedPosY);
+                SeedFacility(raw, userId, inventoryId, inventoryNo, inventoryState,
                     inventoryPosX, inventoryPosY);
             }
 
@@ -402,7 +402,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // (a) Raw-assert the seeded facility rows match the expected IsOwned set. Drain
             // first (CreateNew's fire-and-forget writes must quiesce).
@@ -410,7 +410,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int seededCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM facilities WHERE save_id = ?", saveIdStr);
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ?", userId);
                 if (seededCount != expectedByNo.Count)
                 {
                     throw new Exception(
@@ -422,8 +422,8 @@ namespace FS1.Editor.Diagnostics
                 {
                     List<FacilitySeedRow> rows = raw.Query<FacilitySeedRow>(
                         "SELECT state, pos_x, pos_y FROM facilities " +
-                        "WHERE save_id = ? AND facility_no = ?",
-                        saveIdStr, kv.Key);
+                        "WHERE user_id = ? AND facility_no = ?",
+                        userId, kv.Key);
                     if (rows.Count != 1)
                     {
                         throw new Exception(
@@ -496,11 +496,11 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMovePlacement()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 201L;
             (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                await SeedAndLoad(backend, userId, facilityId, MovableNo,
                     state: 0, posX: 0, posY: 0);
 
             FacilityMove published = null;
@@ -525,7 +525,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("FacilityMove event not published");
             }
             AssertFacility(published.Facility, expectState: 1, expectPosX: 7, expectPosY: 8, "event");
-            AssertRawFacility(saveIdStr, facilityId, expectState: 1, expectPosX: 7, expectPosY: 8);
+            AssertRawFacility(userId, facilityId, expectState: 1, expectPosX: 7, expectPosY: 8);
         }
 
         // Move reposition: seed a Placed facility (state=1) with the movable no at (1,1); load;
@@ -533,11 +533,11 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMoveReposition()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 202L;
             (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                await SeedAndLoad(backend, userId, facilityId, MovableNo,
                     state: 1, posX: 1, posY: 1);
 
             FacilityMove published = null;
@@ -562,7 +562,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("FacilityMove event not published");
             }
             AssertFacility(published.Facility, expectState: 1, expectPosX: 3, expectPosY: 4, "event");
-            AssertRawFacility(saveIdStr, facilityId, expectState: 1, expectPosX: 3, expectPosY: 4);
+            AssertRawFacility(userId, facilityId, expectState: 1, expectPosX: 3, expectPosY: 4);
         }
 
         // Reject not-found: load an (otherwise valid) model, then MoveAsync(99999, 1, 1) for a
@@ -571,13 +571,13 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMoveRejectNotFound()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             // Seed one unrelated facility so the model is non-empty and loaded-for-this-save;
             // the Move targets a DIFFERENT, absent id. (eventBus discarded — this case asserts
             // only the rejected response, not a published event.)
             (_, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, 203L, MovableNo,
+                await SeedAndLoad(backend, userId, 203L, MovableNo,
                     state: 1, posX: 1, posY: 1);
 
             NetworkResponse<FacilityMove> resp =
@@ -601,14 +601,14 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMoveRejectNotMovable()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 204L;
             const int seedPosX = 2;
             const int seedPosY = 2;
             // (eventBus discarded — this case asserts only the reject + the unchanged DB row.)
             (_, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, NoAbsentFromCms,
+                await SeedAndLoad(backend, userId, facilityId, NoAbsentFromCms,
                     state: 1, posX: seedPosX, posY: seedPosY);
 
             NetworkResponse<FacilityMove> resp =
@@ -624,7 +624,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"not-movable Code={code}, want InvalidState");
             }
             // The reject must NOT have written: the DB row stays at its seeded coords/state.
-            AssertRawFacility(saveIdStr, facilityId, expectState: 1,
+            AssertRawFacility(userId, facilityId, expectState: 1,
                 expectPosX: seedPosX, expectPosY: seedPosY);
         }
 
@@ -638,11 +638,11 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMoveNoOpPlacedSameCoords()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 205L;
             (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                await SeedAndLoad(backend, userId, facilityId, MovableNo,
                     state: 1, posX: 2, posY: 2);
 
             FacilityMove published = null;
@@ -686,7 +686,7 @@ namespace FS1.Editor.Diagnostics
             }
             AssertFacility(resp.Data.Facility, expectState: 1, expectPosX: 2, expectPosY: 2, "no-op data");
             // DB unchanged (the no-op skips the write — only the publish happens).
-            AssertRawFacility(saveIdStr, facilityId, expectState: 1, expectPosX: 2, expectPosY: 2);
+            AssertRawFacility(userId, facilityId, expectState: 1, expectPosX: 2, expectPosY: 2);
         }
 
         // Inventory same-coords still transitions: seed Inventory (state=0) at (0,0), load,
@@ -695,11 +695,11 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMoveInventorySameCoordsTransitions()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 206L;
             (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                await SeedAndLoad(backend, userId, facilityId, MovableNo,
                     state: 0, posX: 0, posY: 0);
 
             NetworkResponse<FacilityMove> resp;
@@ -726,7 +726,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("Inventory transition did not publish a FacilityMove");
             }
             AssertFacility(published.Facility, expectState: 1, expectPosX: 0, expectPosY: 0, "event");
-            AssertRawFacility(saveIdStr, facilityId, expectState: 1, expectPosX: 0, expectPosY: 0);
+            AssertRawFacility(userId, facilityId, expectState: 1, expectPosX: 0, expectPosY: 0);
         }
 
         // Move-before-load: a fresh LocalFacilityBackend whose model was NEVER loaded
@@ -736,13 +736,13 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMoveBeforeLoad()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 207L;
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
-                SeedFacility(raw, saveIdStr, facilityId, MovableNo, state: 1, posX: 1, posY: 1);
+                SeedFacility(raw, userId, facilityId, MovableNo, state: 1, posX: 1, posY: 1);
             }
 
             // Fresh backend — NO LoadAndPublishAsync, so model.LoadedForSaveId stays null.
@@ -772,17 +772,17 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMoveDirectionPersistsAndReloads()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 208L;
             (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                await SeedAndLoad(backend, userId, facilityId, MovableNo,
                     state: 0, posX: 0, posY: 0);
 
             // The seeded default direction must be 0 (SeedFacility writes no direction, so the
             // column DEFAULT 0 applies) — assert it before the Move so the round-trip proves a
             // real 0→1 transition.
-            int seededDirection = await ReadRawDirection(saveIdStr, facilityId);
+            int seededDirection = await ReadRawDirection(userId, facilityId);
             if (seededDirection != 0)
             {
                 throw new Exception($"seeded direction={seededDirection}, want 0 (column default)");
@@ -816,7 +816,7 @@ namespace FS1.Editor.Diagnostics
                     $"FacilityMove event Direction={published.Facility.Direction}, want 1");
             }
             // The raw DB row was updated with direction=1 (the Move's UPDATE persisted it).
-            int rawDirection = await ReadRawDirection(saveIdStr, facilityId);
+            int rawDirection = await ReadRawDirection(userId, facilityId);
             if (rawDirection != 1)
             {
                 throw new Exception($"raw DB direction={rawDirection}, want 1 (Move must persist it)");
@@ -860,11 +860,11 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMovePureRotationPersists()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 209L;
             (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                await SeedAndLoad(backend, userId, facilityId, MovableNo,
                     state: 1, posX: 2, posY: 2);
 
             FacilityMove published = null;
@@ -898,14 +898,14 @@ namespace FS1.Editor.Diagnostics
                     $"pure-rotation event Direction={published.Facility.Direction}, want 1");
             }
             // The DB MUST have been written despite the unchanged pos (the rotation persists).
-            int rawDirection = await ReadRawDirection(saveIdStr, facilityId);
+            int rawDirection = await ReadRawDirection(userId, facilityId);
             if (rawDirection != 1)
             {
                 throw new Exception(
                     $"pure-rotation raw DB direction={rawDirection}, want 1 " +
                     "(a same-tile direction change MUST persist, not short-circuit as a no-op)");
             }
-            AssertRawFacility(saveIdStr, facilityId, expectState: 1, expectPosX: 2, expectPosY: 2);
+            AssertRawFacility(userId, facilityId, expectState: 1, expectPosX: 2, expectPosY: 2);
         }
 
         // Move reject (bad direction): seed an Inventory facility, load, MoveAsync(id, 1, 1, 2)
@@ -915,13 +915,13 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestMoveRejectBadDirection()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 210L;
             const int seedPosX = 5;
             const int seedPosY = 5;
             (_, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, MovableNo,
+                await SeedAndLoad(backend, userId, facilityId, MovableNo,
                     state: 0, posX: seedPosX, posY: seedPosY);
 
             NetworkResponse<FacilityMove> resp =
@@ -937,7 +937,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"bad-direction Move Code={code}, want InvalidParam");
             }
             // The reject must NOT have written: the row stays Inventory at its seeded coords.
-            AssertRawFacility(saveIdStr, facilityId, expectState: 0,
+            AssertRawFacility(userId, facilityId, expectState: 0,
                 expectPosX: seedPosX, expectPosY: seedPosY);
         }
 
@@ -958,13 +958,13 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestBuySuccess()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long goldBefore = 5000L;
             long goldAfter = goldBefore - BuyableGoldCost; // 4900
 
             (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
-                await SeedGoldAndLoadModels(backend, saveIdStr, goldBefore);
+                await SeedGoldAndLoadModels(backend, userId, goldBefore);
 
             // Subscribe to both events before BuyAsync. FacilityBuy carries the new facility;
             // ItemDiffEvent carries the material DELTA (negative amount) that ItemStore ingests.
@@ -1119,8 +1119,8 @@ namespace FS1.Editor.Diagnostics
             {
                 List<FacilitySeedRow> rows = raw.Query<FacilitySeedRow>(
                     "SELECT state, pos_x, pos_y FROM facilities " +
-                    "WHERE save_id = ? AND facility_no = ?",
-                    saveIdStr, BuyableNo);
+                    "WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
                 if (rows.Count != 1)
                 {
                     throw new Exception(
@@ -1134,8 +1134,8 @@ namespace FS1.Editor.Diagnostics
                 }
 
                 long rawGold = raw.ExecuteScalar<long>(
-                    "SELECT amount FROM items WHERE save_id = ? AND item_no = ?",
-                    saveIdStr, GoldItemNo);
+                    "SELECT amount FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, GoldItemNo);
                 if (rawGold != goldAfter)
                 {
                     throw new Exception(
@@ -1151,7 +1151,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestBuyRejectCmsMissing()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             // After New Game the facilities table is empty (the single DefaultFacility is
             // IsOwned=0), so this load gives an empty-but-stamped model — enough to clear the
@@ -1181,12 +1181,12 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestBuyRejectInsufficient()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long goldBelowCost = 10L; // < BuyableGoldCost (100)
 
             (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
-                await SeedGoldAndLoadModels(backend, saveIdStr, goldBelowCost);
+                await SeedGoldAndLoadModels(backend, userId, goldBelowCost);
 
             bool eventFired = false;
             Action<FacilityBuy> handler = b => eventFired = true;
@@ -1220,8 +1220,8 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int facCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM facilities WHERE save_id = ? AND facility_no = ?",
-                    saveIdStr, BuyableNo);
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
                 if (facCount != 0)
                 {
                     throw new Exception(
@@ -1229,8 +1229,8 @@ namespace FS1.Editor.Diagnostics
                         $"(count={facCount}, want 0)");
                 }
                 long rawGold = raw.ExecuteScalar<long>(
-                    "SELECT amount FROM items WHERE save_id = ? AND item_no = ?",
-                    saveIdStr, GoldItemNo);
+                    "SELECT amount FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, GoldItemNo);
                 if (rawGold != goldBelowCost)
                 {
                     throw new Exception(
@@ -1247,7 +1247,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestBuyRejectCapExceeded()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long plentyGold = 100000L;
             const long preOwnedFacilityId = 301L;
@@ -1256,8 +1256,8 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
-                SeedFacility(raw, saveIdStr, preOwnedFacilityId, CapNo, state: 1, posX: 3, posY: 3);
-                SetItemAmount(raw, saveIdStr, GoldItemNo, plentyGold);
+                SeedFacility(raw, userId, preOwnedFacilityId, CapNo, state: 1, posX: 3, posY: 3);
+                SetItemAmount(raw, userId, GoldItemNo, plentyGold);
             }
 
             LocalItemModel itemModel = await LoadItemModel(backend);
@@ -1283,8 +1283,8 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int capCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM facilities WHERE save_id = ? AND facility_no = ?",
-                    saveIdStr, CapNo);
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, CapNo);
                 if (capCount != 1)
                 {
                     throw new Exception(
@@ -1316,7 +1316,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestBuyRejectCapExceededDataDriven()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             // Scan live CMS for the SMALLEST finite-cap facility whose materials are all
             // seedable into the items table (so the only possible reject is the cap, and the
@@ -1379,10 +1379,10 @@ namespace FS1.Editor.Diagnostics
             {
                 for (long i = 0; i < capMaxAmount; i++)
                 {
-                    SeedFacility(raw, saveIdStr, seedIdBase + i, capFacilityNo,
+                    SeedFacility(raw, userId, seedIdBase + i, capFacilityNo,
                         state: 1, posX: 3, posY: 3);
                 }
-                SetItemAmount(raw, saveIdStr, GoldItemNo, plentyGold);
+                SetItemAmount(raw, userId, GoldItemNo, plentyGold);
             }
 
             // Count the chosen-no rows BEFORE the Buy (= capMaxAmount) so we can assert the
@@ -1392,8 +1392,8 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 countBefore = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM facilities WHERE save_id = ? AND facility_no = ?",
-                    saveIdStr, capFacilityNo);
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, capFacilityNo);
             }
             if (countBefore != (int)capMaxAmount)
             {
@@ -1429,8 +1429,8 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int countAfter = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM facilities WHERE save_id = ? AND facility_no = ?",
-                    saveIdStr, capFacilityNo);
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, capFacilityNo);
                 if (countAfter != countBefore)
                 {
                     throw new Exception(
@@ -1526,10 +1526,10 @@ namespace FS1.Editor.Diagnostics
             return true;
         }
 
-        // Creates a fresh keyed save and returns the backend + the active save id string.
+        // Creates a fresh keyed save and returns the backend + the active user_id.
         // CreateNew sets the active context, so a subsequent LoadAndPublishAsync / MoveAsync
         // on this backend operates on THIS save.
-        private static async UniTask<(LocalBackendImpl, string)> NewSaveAsync()
+        private static async UniTask<(LocalBackendImpl, long)> NewSaveAsync()
         {
             var backend = new LocalBackendImpl();
             var clock = new GameClock();
@@ -1539,7 +1539,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            return (backend, result.SaveId.Value.ToString());
+            return (backend, result.SaveId.Value.Value);
         }
 
         // Raw-seeds ONE facility row, then runs the real backend's LoadAndPublishAsync so the
@@ -1552,13 +1552,13 @@ namespace FS1.Editor.Diagnostics
         // (async methods cannot take `out` parameters, so the bus + backend are returned as
         // a tuple.)
         private static async UniTask<(NetworkEventBus, LocalFacilityBackend)> SeedAndLoad(
-            LocalBackendImpl backend, string saveIdStr, long facilityId, int facilityNo,
+            LocalBackendImpl backend, long userId, long facilityId, int facilityNo,
             int state, int posX, int posY)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
-                SeedFacility(raw, saveIdStr, facilityId, facilityNo, state, posX, posY);
+                SeedFacility(raw, userId, facilityId, facilityNo, state, posX, posY);
             }
 
             var eventBus = new NetworkEventBus();
@@ -1577,12 +1577,12 @@ namespace FS1.Editor.Diagnostics
         // on). Returns the SAME LocalItemModel via the backend so the cross-domain spend hits
         // the populated model, exactly as the DI singleton does in production.
         private static async UniTask<(NetworkEventBus, LocalFacilityBackend)> SeedGoldAndLoadModels(
-            LocalBackendImpl backend, string saveIdStr, long goldAmount)
+            LocalBackendImpl backend, long userId, long goldAmount)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
-                SetItemAmount(raw, saveIdStr, GoldItemNo, goldAmount);
+                SetItemAmount(raw, userId, GoldItemNo, goldAmount);
             }
 
             LocalItemModel itemModel = await LoadItemModel(backend);
@@ -1614,11 +1614,11 @@ namespace FS1.Editor.Diagnostics
         // row — keeping the items table at one row per item_no (the model's by-item_no identity
         // and Buy's `WHERE item_no=?` UPDATE both assume one row per stack no).
         private static void SetItemAmount(
-            SQLite.SQLiteConnection raw, string saveIdStr, int itemNo, long amount)
+            SQLite.SQLiteConnection raw, long userId, int itemNo, long amount)
         {
             int updated = raw.Execute(
-                "UPDATE items SET amount = ? WHERE save_id = ? AND item_no = ?",
-                amount, saveIdStr, itemNo);
+                "UPDATE items SET amount = ? WHERE user_id = ? AND item_no = ?",
+                amount, userId, itemNo);
             if (updated != 1)
             {
                 throw new Exception(
@@ -1658,15 +1658,15 @@ namespace FS1.Editor.Diagnostics
         // default, supplied explicitly). The live schema has no save_version column
         // (Migration #2), so the INSERT omits it.
         private static void SeedFacility(
-            SQLite.SQLiteConnection raw, string saveIdStr, long facilityId, int facilityNo,
+            SQLite.SQLiteConnection raw, long userId, long facilityId, int facilityNo,
             int state, int posX, int posY)
         {
             raw.Execute(
-                "INSERT INTO facilities (save_id, facility_id, facility_no, state, pos_x, " +
+                "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
                 "pos_y, producing_item_no, produced_count, producing_start_us, " +
                 "assigned_crew_no, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                saveIdStr, facilityId, facilityNo, state, posX, posY,
+                userId, facilityId, facilityNo, state, posX, posY,
                 0, 0, null, 0, "{}");
         }
 
@@ -1675,7 +1675,7 @@ namespace FS1.Editor.Diagnostics
         // ran a tx write AND awaited BackupVerifiedAsync on the shared async pool, and a bare
         // OpenRaw mid-write crashes the editor.
         private static void AssertRawFacility(
-            string saveIdStr, long facilityId, int expectState, int expectPosX, int expectPosY)
+            long userId, long facilityId, int expectState, int expectPosX, int expectPosY)
         {
             int state;
             int posX;
@@ -1683,14 +1683,14 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 state = raw.ExecuteScalar<int>(
-                    "SELECT state FROM facilities WHERE save_id = ? AND facility_id = ?",
-                    saveIdStr, facilityId);
+                    "SELECT state FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
                 posX = raw.ExecuteScalar<int>(
-                    "SELECT pos_x FROM facilities WHERE save_id = ? AND facility_id = ?",
-                    saveIdStr, facilityId);
+                    "SELECT pos_x FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
                 posY = raw.ExecuteScalar<int>(
-                    "SELECT pos_y FROM facilities WHERE save_id = ? AND facility_id = ?",
-                    saveIdStr, facilityId);
+                    "SELECT pos_y FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
             }
             if (state != expectState || posX != expectPosX || posY != expectPosY)
             {
@@ -1706,14 +1706,14 @@ namespace FS1.Editor.Diagnostics
         // editor. Returns the value so the direction tests can assert it without threading a
         // direction param through the shared AssertRawFacility (which has 7+ callers — keeping
         // the direction check local to the new tests keeps the diff minimal).
-        private static async UniTask<int> ReadRawDirection(string saveIdStr, long facilityId)
+        private static async UniTask<int> ReadRawDirection(long userId, long facilityId)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 return raw.ExecuteScalar<int>(
-                    "SELECT direction FROM facilities WHERE save_id = ? AND facility_id = ?",
-                    saveIdStr, facilityId);
+                    "SELECT direction FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
             }
         }
 
@@ -1891,6 +1891,9 @@ namespace FS1.Editor.Diagnostics
                 MailNo cmsId, string title, string body, string attachment,
                 int expirationSec, Action<CheatMail> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<PrologueCompleted>> ReqPrologueCompleted(
+                Action<PrologueCompleted> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
         }
 
         // --- Keep test bodies (Phase 4, the go facility.go handleKeep mirror) ---
@@ -1904,7 +1907,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestKeepSuccess()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             int keepableNo = FindKeepableFacilityNo();
             if (keepableNo == 0)
@@ -1921,7 +1924,7 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
-                SeedFacilityFull(raw, saveIdStr, facilityId, keepableNo, state: 1,
+                SeedFacilityFull(raw, userId, facilityId, keepableNo, state: 1,
                     posX: 5, posY: 6, producedCount: 0, assignedCrewNo: 7, producingItemNo: 9);
             }
 
@@ -1970,8 +1973,8 @@ namespace FS1.Editor.Diagnostics
             {
                 List<FacilityKeepRow> rows = raw.Query<FacilityKeepRow>(
                     "SELECT state, pos_x, pos_y, assigned_crew_no, producing_item_no " +
-                    "FROM facilities WHERE save_id = ? AND facility_id = ?",
-                    saveIdStr, facilityId);
+                    "FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
                 if (rows.Count != 1)
                 {
                     throw new Exception($"kept facility row count={rows.Count}, want 1");
@@ -2006,7 +2009,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestKeepRejectNotPlaced()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             int keepableNo = FindKeepableFacilityNo();
             if (keepableNo == 0)
@@ -2019,7 +2022,7 @@ namespace FS1.Editor.Diagnostics
 
             const long facilityId = 502L;
             (_, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, keepableNo,
+                await SeedAndLoad(backend, userId, facilityId, keepableNo,
                     state: 0, posX: 0, posY: 0);
 
             NetworkResponse<FacilityKeep> resp =
@@ -2035,7 +2038,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"not-Placed Keep Code={code}, want InvalidState");
             }
             // The reject must NOT have written: still Inventory at its seeded coords.
-            AssertRawFacility(saveIdStr, facilityId, expectState: 0, expectPosX: 0, expectPosY: 0);
+            AssertRawFacility(userId, facilityId, expectState: 0, expectPosX: 0, expectPosY: 0);
         }
 
         // Keep reject (ProducedCount>0): seed a Placed, keepable facility WITH produced_count>0,
@@ -2044,7 +2047,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestKeepRejectHasProduced()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             int keepableNo = FindKeepableFacilityNo();
             if (keepableNo == 0)
@@ -2061,7 +2064,7 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
-                SeedFacilityFull(raw, saveIdStr, facilityId, keepableNo, state: 1,
+                SeedFacilityFull(raw, userId, facilityId, keepableNo, state: 1,
                     posX: seedPosX, posY: seedPosY, producedCount: 5,
                     assignedCrewNo: 0, producingItemNo: 0);
             }
@@ -2083,7 +2086,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"produced>0 Keep Code={code}, want InvalidState");
             }
             // The reject must NOT have written: still Placed at its seeded coords.
-            AssertRawFacility(saveIdStr, facilityId, expectState: 1,
+            AssertRawFacility(userId, facilityId, expectState: 1,
                 expectPosX: seedPosX, expectPosY: seedPosY);
         }
 
@@ -2096,13 +2099,13 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestKeepRejectNotKeepable()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long facilityId = 504L;
             const int seedPosX = 2;
             const int seedPosY = 2;
             (_, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, facilityId, NoAbsentFromCms,
+                await SeedAndLoad(backend, userId, facilityId, NoAbsentFromCms,
                     state: 1, posX: seedPosX, posY: seedPosY);
 
             NetworkResponse<FacilityKeep> resp =
@@ -2118,7 +2121,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"not-keepable Keep Code={code}, want InvalidState");
             }
             // The reject must NOT have written: the DB row stays at its seeded coords/state.
-            AssertRawFacility(saveIdStr, facilityId, expectState: 1,
+            AssertRawFacility(userId, facilityId, expectState: 1,
                 expectPosX: seedPosX, expectPosY: seedPosY);
         }
 
@@ -2128,12 +2131,12 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask TestKeepRejectNotFound()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
-            (LocalBackendImpl backend, string saveIdStr) = await NewSaveAsync();
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             // Seed one unrelated facility so the model is non-empty and loaded-for-this-save;
             // the Keep targets a DIFFERENT, absent id.
             (_, LocalFacilityBackend facilityBackend) =
-                await SeedAndLoad(backend, saveIdStr, 505L, MovableNo,
+                await SeedAndLoad(backend, userId, 505L, MovableNo,
                     state: 1, posX: 1, posY: 1);
 
             NetworkResponse<FacilityKeep> resp =
@@ -2174,16 +2177,16 @@ namespace FS1.Editor.Diagnostics
         // all three 0, so this is the richer variant for the Keep cases. `null` binds SQL NULL
         // for producing_start_us; '{}' is the opt JSON blob.
         private static void SeedFacilityFull(
-            SQLite.SQLiteConnection raw, string saveIdStr, long facilityId, int facilityNo,
+            SQLite.SQLiteConnection raw, long userId, long facilityId, int facilityNo,
             int state, int posX, int posY, int producedCount, int assignedCrewNo,
             int producingItemNo)
         {
             raw.Execute(
-                "INSERT INTO facilities (save_id, facility_id, facility_no, state, pos_x, " +
+                "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
                 "pos_y, producing_item_no, produced_count, producing_start_us, " +
                 "assigned_crew_no, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                saveIdStr, facilityId, facilityNo, state, posX, posY,
+                userId, facilityId, facilityNo, state, posX, posY,
                 producingItemNo, producedCount, null, assignedCrewNo, "{}");
         }
 

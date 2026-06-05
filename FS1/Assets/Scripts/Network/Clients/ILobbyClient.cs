@@ -144,6 +144,10 @@ namespace FS1.Network.Clients
             Action<L2C.MailDelete> onSuccess = null,
             Action<Proto> onError = null);
 
+        UniTask<NetworkResponse<L2C.PrologueCompleted>> ReqPrologueCompleted(
+            Action<L2C.PrologueCompleted> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatMail(
             MailNo cmsId, string title, string body, string attachment, int expirationSec,
             Action<L2C.CheatMail> onSuccess = null,

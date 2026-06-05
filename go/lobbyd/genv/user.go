@@ -111,6 +111,12 @@ type FUser struct {
 
 	HomesteadExpansionCount int
 
+	// True once the user has watched the prologue cutscene. Mirrored from
+	// wdb.FUser at login (session.onLogin) and flipped in-memory by the
+	// /user/prologueCompleted handler right after its DB UPDATE commits, so the
+	// handler's idempotent short-circuit reads the value it writes.
+	IsPrologueSeen bool
+
 	RegServer co.FRegServer
 	// LvRow           *cms.FHeroLvRow
 	// Pvp             *FPvp

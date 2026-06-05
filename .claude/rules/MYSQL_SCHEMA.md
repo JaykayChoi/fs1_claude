@@ -50,6 +50,7 @@ CREATE TABLE `users` (
 	`server_flag` TINYINT NOT NULL DEFAULT '0',
 	`ban_status` INT NOT NULL DEFAULT '0',
 	`homestead_expansion_count` INT NOT NULL DEFAULT '0',
+	`is_prologue_seen` TINYINT NOT NULL DEFAULT '0',
 	`last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	`last_logout_dt` DATETIME NULL DEFAULT NULL,
 	`last_lobbyd_id` INT NOT NULL DEFAULT '0',

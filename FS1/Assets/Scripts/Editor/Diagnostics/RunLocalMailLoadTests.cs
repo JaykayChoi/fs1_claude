@@ -164,7 +164,7 @@ namespace FS1.Editor.Diagnostics
         //   - SenderName == the CMS row's SenderName (proves CMS resolution actually ran, not
         //     just "didn't throw").
         //
-        // Columns without a default (save_id, mail_id, cms_id, state, created_us) are all
+        // Columns without a default (user_id, mail_id, cms_id, state, created_us) are all
         // supplied by the raw INSERT; read_us/expire_us/set_expiry_on_attachment/
         // body_format_value have table defaults and title/body are left out (nullable). The
         // live schema has no save_version column (Migration #2), so the INSERT omits it.
@@ -197,7 +197,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
             // CreateNew sets the active context, so the backend's load will SELECT this save.
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // The mail we seed and then expect back in the published MailStatus.
             const long mailId = 42;
@@ -214,9 +214,9 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO mails (save_id, mail_id, cms_id, state, created_us, " +
+                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_us, " +
                     "attachment) VALUES (?, ?, ?, ?, ?, ?)",
-                    saveIdStr, mailId, cmsId, state, createdUs, attachmentJson);
+                    userId, mailId, cmsId, state, createdUs, attachmentJson);
             }
 
             // SECOND drain: the raw connection just closed; quiesce its native handle before
@@ -364,7 +364,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // (a) Raw-assert the seeded mail rows: one per expected cms_id, state=Unread, and a
             // non-null attachment column iff the CMS mail carries attachment items. Drain first.
@@ -372,7 +372,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int seededCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM mails WHERE save_id = ?", saveIdStr);
+                    "SELECT COUNT(*) FROM mails WHERE user_id = ?", userId);
                 if (seededCount != expectedAttachmentsByCmsId.Count)
                 {
                     throw new Exception(
@@ -383,8 +383,8 @@ namespace FS1.Editor.Diagnostics
                 foreach (KeyValuePair<int, List<AttachmentJson>> kv in expectedAttachmentsByCmsId)
                 {
                     List<MailSeedRow> rows = raw.Query<MailSeedRow>(
-                        "SELECT state, attachment FROM mails WHERE save_id = ? AND cms_id = ?",
-                        saveIdStr, kv.Key);
+                        "SELECT state, attachment FROM mails WHERE user_id = ? AND cms_id = ?",
+                        userId, kv.Key);
                     if (rows.Count != 1)
                     {
                         throw new Exception($"cms_id {kv.Key}: mail row count={rows.Count}, want 1");
@@ -511,7 +511,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             const long mailId = 43;
             const int state = 0; // EMailState.Unread
@@ -526,9 +526,9 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO mails (save_id, mail_id, cms_id, state, created_us, " +
+                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_us, " +
                     "attachment) VALUES (?, ?, ?, ?, ?, ?)",
-                    saveIdStr, mailId, cmsId, state, createdUs, badAttachment);
+                    userId, mailId, cmsId, state, createdUs, badAttachment);
             }
 
             // SECOND drain: quiesce the just-closed raw handle before the async backend re-opens

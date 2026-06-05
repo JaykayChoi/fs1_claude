@@ -18,33 +18,64 @@ paths:
 
 - **One DB per Steam user.** The encryption key is derived per-SteamID, so each user gets
   their own file.
-- **`save_id` is the partition key.** Every domain table keys on `save_id` with
-  `FK → save_files(save_id) ON DELETE CASCADE`, so deleting a save row cascades all of its
+- **`user_id` is the partition key.** A save slot IS a local user (the two concepts
+  coincide offline). Every domain table keys on `user_id` with
+  `FK → users(user_id) ON DELETE CASCADE`, so deleting a users row cascades all of its
   data.
+- **`user_id` is DB-assigned.** `users.user_id` is `INTEGER PRIMARY KEY AUTOINCREMENT`;
+  it exists only after the users INSERT (`last_insert_rowid()` inside the New-Game
+  composite tx) and is never minted client-side.
+- **The C# `SaveId` struct backs `users.user_id`** (a `long`). The type keeps its
+  historical name to bound churn in `ISaveBackend` / save-list UI /
+  `LocalBackend.ActiveSaveId`; a SaveId→UserId rename pass is a possible follow-up.
+  `LocalBackend.ActiveOwnerId` likewise keeps its name but carries `users.account_id`.
 - **Schema versioning is per-DB, not per row.** The applied-migration ids in the
   `migrations` table are the single version source (see `## migrations`); domain tables
   carry no version column.
-- **Timestamps**: `created_at` / `last_played_at` / `updated_at` and all `*_us` columns
-  (`mails.created_us` / `read_us` / `expire_us`, `facilities.producing_start_us`,
-  `fleets.move_start_us`) are unix **seconds** (INTEGER). The `_us` suffix is the wire
-  convention (`u` = unix), matching the go server (which stamps `Time.Unix()` /
-  `timeop.UnixSecNow()`) and the proto `_us` fields ("unix epoch seconds").
+- **Timestamps**: `created_at` / `last_played_at` / `updated_at` / `last_login_dt` /
+  `last_logout_dt` and all `*_us` columns (`mails.created_us` / `read_us` / `expire_us`,
+  `facilities.producing_start_us`, `fleets.move_start_us`) are unix **seconds** (INTEGER).
+  The `_us` suffix is the wire convention (`u` = unix), matching the go server (which
+  stamps `Time.Unix()` / `timeop.UnixSecNow()`) and the proto `_us` fields ("unix epoch
+  seconds"). The `_dt` columns mirror the go server's DATETIME columns — SQLite has no
+  DATETIME, so they store unix seconds.
 - **Instance ids** (`item_id`, `mail_id`, `facility_id`) are minted `SELECT MAX(id)+1` per
-  save (no server snowflake — deterministic single-player). `crew_no` / `fleet_idx` are
+  user (no server snowflake — deterministic single-player). `crew_no` / `fleet_idx` are
   natural CMS keys.
 - **`PRAGMA foreign_keys = ON`** is set per connection so the CASCADEs are enforced.
 
-## save_files
+## users
 
-One row per save slot. `steam_id` links the save to a Steam account; `owner_id` is the
-in-game AccountId minted at CreateNew time. `character_name` / `settlement_name` are
-populated in-game and nullable. `save_status` is `active` or `corrupted`.
+One row per save slot AND per offline user. Replaces the legacy save-files table with a
+structural mirror of the go server's `users` table plus the local slot metadata —
+**"server columns ∪ local slot columns"** (qualified parity, not absolute):
+
+- **Server-parity columns**: `user_id` (AUTOINCREMENT), `account_id` (a locally-minted
+  random non-zero uint — there is no accounts table offline), `server_id` (fixed `1`
+  offline), `homestead_expansion_count`, `is_prologue_seen`, `last_login_dt` (stamped by
+  `LocalAuthBackend` at auth), `last_logout_dt`.
+- **Deliberately OMITTED server columns** (server-infra semantics, meaningless offline;
+  an additive migration adds them later if ever needed): `server_flag`, `ban_status`,
+  `last_lobbyd_id`, `last_pushd_id`.
+- **Deliberately OMITTED index**: the server's `UNIQUE(account_id, server_id)`. Offline
+  `account_id` is randomly minted with `server_id` fixed at 1, so the unique constraint
+  would turn a random collision into a New-Game INSERT failure with zero offline benefit
+  (nothing queries by that pair offline).
+- **Local-only slot columns** (the save-slot metadata): `steam_id`, `save_name`,
+  `character_name` / `settlement_name` (nullable, populated in-game), `created_at`,
+  `last_played_at`, `playtime_seconds`, `save_status` (`active` or `corrupted`),
+  `thumbnail_path`.
 
 ```sql
-CREATE TABLE IF NOT EXISTS save_files (
-    save_id TEXT PRIMARY KEY,
+CREATE TABLE users (
+    user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    homestead_expansion_count INTEGER NOT NULL DEFAULT 0,
+    is_prologue_seen INTEGER NOT NULL DEFAULT 0,
+    last_login_dt INTEGER NOT NULL DEFAULT 0,
+    last_logout_dt INTEGER,
     steam_id INTEGER NOT NULL,
-    owner_id INTEGER NOT NULL,
     save_name TEXT NOT NULL,
     character_name TEXT,
     settlement_name TEXT,
@@ -56,18 +87,19 @@ CREATE TABLE IF NOT EXISTS save_files (
 );
 
 -- List / sort a user's saves by most-recently played (Continue button picks saves[0]).
-CREATE INDEX IF NOT EXISTS idx_save_files_steam_lastplayed
-    ON save_files(steam_id, last_played_at DESC);
+CREATE INDEX idx_users_steam_lastplayed
+    ON users(steam_id, last_played_at DESC);
 ```
 
 ## save_state
 
-One row per `save_files` row. Holds the binary save blob. (`save_blob` is currently an
-empty `byte[0]` — domain state lives in the per-domain tables below, not in this blob.)
+Exactly one row per users row (single-column PK — do not add a second key column). Holds
+the binary save blob. (`save_blob` is currently an empty `byte[0]` — domain state lives
+in the per-domain tables below, not in this blob.)
 
 ```sql
-CREATE TABLE IF NOT EXISTS save_state (
-    save_id TEXT PRIMARY KEY REFERENCES save_files(save_id) ON DELETE CASCADE,
+CREATE TABLE save_state (
+    user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
     save_blob BLOB NOT NULL,
     updated_at INTEGER NOT NULL
 );
@@ -82,74 +114,73 @@ except facility-type and crew-type items (those route elsewhere via `ItemTypeEx`
 a JSON string. Stack-merge by `item_no` for stackable types; unique items are one row each.
 
 ```sql
-CREATE TABLE IF NOT EXISTS items (
-    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE,
+CREATE TABLE items (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     item_id INTEGER NOT NULL,
     item_no INTEGER NOT NULL,
     amount INTEGER NOT NULL,
     lv INTEGER NOT NULL,
     opt TEXT NOT NULL DEFAULT '{}',
-    PRIMARY KEY (save_id, item_id)
+    PRIMARY KEY (user_id, item_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_items_save_id ON items(save_id);
+CREATE INDEX idx_items_user_id ON items(user_id);
 ```
 
 ## crews
 
 Offline crew ownership. The server `crews` table keys on `(user_id, crew_no)` — binary
-ownership with no per-crew instance id — so the offline mirror uses `(save_id, crew_no)`.
+ownership with no per-crew instance id — so the offline mirror does the same.
 `crew_no` is the CMS crew identity/type, not an economy value, so there is no amount column:
 a row's mere existence means "owned".
 
 ```sql
-CREATE TABLE IF NOT EXISTS crews (
-    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE,
+CREATE TABLE crews (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     crew_no INTEGER NOT NULL,
-    PRIMARY KEY (save_id, crew_no)
+    PRIMARY KEY (user_id, crew_no)
 );
 
-CREATE INDEX IF NOT EXISTS idx_crews_save_id ON crews(save_id);
+CREATE INDEX idx_crews_user_id ON crews(user_id);
 ```
 
 ## fleets
 
-Offline fleet table, mirror of the server `(user_id, fleet_idx)` keyed on `(save_id,
-fleet_idx)`. The 4 position columns (`pos_x` / `pos_y` / `target_pos_x` / `target_pos_y`)
-are the cheat-relevant numerics the in-memory model wraps in `SecureInt`; `fleet_idx` is the
-plain fleet identity. `move_start_us` is a unix-seconds timestamp and is NULLABLE — offline
-fleets are stationary at-rest snapshots (the client recomputes motion from
-pos/target/move_start), so a new save seeds it NULL.
+Offline fleet table, mirror of the server `(user_id, fleet_idx)` key. The 4 position
+columns (`pos_x` / `pos_y` / `target_pos_x` / `target_pos_y`) are the cheat-relevant
+numerics the in-memory model wraps in `SecureInt`; `fleet_idx` is the plain fleet identity.
+`move_start_us` is a unix-seconds timestamp and is NULLABLE — offline fleets are stationary
+at-rest snapshots (the client recomputes motion from pos/target/move_start), so a new save
+seeds it NULL.
 
 ```sql
-CREATE TABLE IF NOT EXISTS fleets (
-    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE,
+CREATE TABLE fleets (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     fleet_idx INTEGER NOT NULL,
     pos_x INTEGER NOT NULL DEFAULT 0,
     pos_y INTEGER NOT NULL DEFAULT 0,
     target_pos_x INTEGER NOT NULL DEFAULT 0,
     target_pos_y INTEGER NOT NULL DEFAULT 0,
     move_start_us INTEGER,
-    PRIMARY KEY (save_id, fleet_idx)
+    PRIMARY KEY (user_id, fleet_idx)
 );
 
-CREATE INDEX IF NOT EXISTS idx_fleets_save_id ON fleets(save_id);
+CREATE INDEX idx_fleets_user_id ON fleets(user_id);
 ```
 
 ## mails
 
-Offline mail table, mirror of the server mail-per-`(user, mail_id)` keyed on `(save_id,
-mail_id)`. `state` is the cheat-relevant numeric the in-memory model wraps in `SecureInt`
-(it gates reward claiming); attachment amounts inside the JSON are wrapped in `SecureLong`.
-`mail_id` / `cms_id` are plain identity; `created_us` / `read_us` / `expire_us` are plain
-unix-seconds timestamps. `attachment` is a JSON TEXT array of item rewards
-(`[{No, Amount}, ...]`). `title` / `body` / `attachment` are NULLABLE (a mail may carry
-none). `SenderName` / `SenderProfile` are NOT stored — they are resolved from CMS
-(`cms.GetMail`) at DTO-build time.
+Offline mail table, mirror of the server mail-per-`(user, mail_id)` key. `state` is the
+cheat-relevant numeric the in-memory model wraps in `SecureInt` (it gates reward claiming);
+attachment amounts inside the JSON are wrapped in `SecureLong`. `mail_id` / `cms_id` are
+plain identity; `created_us` / `read_us` / `expire_us` are plain unix-seconds timestamps.
+`attachment` is a JSON TEXT array of item rewards (`[{No, Amount}, ...]`). `title` / `body`
+/ `attachment` are NULLABLE (a mail may carry none). `SenderName` / `SenderProfile` are NOT
+stored — they are resolved from CMS (`cms.GetMail`) at DTO-build time.
 
 ```sql
-CREATE TABLE IF NOT EXISTS mails (
-    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE,
+CREATE TABLE mails (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     mail_id INTEGER NOT NULL,
     cms_id INTEGER NOT NULL,
     state INTEGER NOT NULL,
@@ -161,32 +192,32 @@ CREATE TABLE IF NOT EXISTS mails (
     body TEXT,
     body_format_value INTEGER NOT NULL DEFAULT 0,
     attachment TEXT,
-    PRIMARY KEY (save_id, mail_id)
+    PRIMARY KEY (user_id, mail_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_mails_save_id ON mails(save_id);
+CREATE INDEX idx_mails_user_id ON mails(user_id);
 ```
 
 ## facilities
 
-Offline facility table, mirror of the server `(user_id, facility_id)` keyed on `(save_id,
-facility_id)`. The cheat-relevant numerics the in-memory model wraps in `SecureInt` are
-`state` / `pos_x` / `pos_y` / `produced_count` (placement, production state, produced
-amount). `facility_id` is the plain instance identity, `facility_no` the CMS facility type,
-`producing_item_no` the item being produced, `assigned_crew_no` the assigned crew — all
-plain. `direction` is a 0/1 cosmetic orientation flag (the client renders it as sprite
-flipX) — held as a PLAIN int on the in-memory model (NOT `SecureInt`): it is not
-cheat-relevant economic state (not an amount/level/resource), just a display orientation. A
-Move persists it (including a pure rotation that changed only `direction`), and a value
-outside {0,1} is rejected (`InvalidParam`). `producing_start_us` is a unix-seconds timestamp
-and is NULLABLE (a non-producing facility has no recorded start). `opt` is a JSON options
-blob held for persistence faithfulness (the Facility DTO has no Opt field, so `ToStatusDtos`
-never emits it). Inventory-state facilities also load (so a later placement Move finds them
-in the cache).
+Offline facility table, mirror of the server `(user_id, facility_id)` key. The
+cheat-relevant numerics the in-memory model wraps in `SecureInt` are `state` / `pos_x` /
+`pos_y` / `produced_count` (placement, production state, produced amount). `facility_id`
+is the plain instance identity, `facility_no` the CMS facility type, `producing_item_no`
+the item being produced, `assigned_crew_no` the assigned crew — all plain. `direction` is
+a 0/1 cosmetic orientation flag (the client renders it as sprite flipX) — held as a PLAIN
+int on the in-memory model (NOT `SecureInt`): it is not cheat-relevant economic state
+(not an amount/level/resource), just a display orientation. A Move persists it (including
+a pure rotation that changed only `direction`), and a value outside {0,1} is rejected
+(`InvalidParam`). `producing_start_us` is a unix-seconds timestamp and is NULLABLE (a
+non-producing facility has no recorded start). `opt` is a JSON options blob held for
+persistence faithfulness (the Facility DTO has no Opt field, so `ToStatusDtos` never emits
+it). Inventory-state facilities also load (so a later placement Move finds them in the
+cache).
 
 ```sql
-CREATE TABLE IF NOT EXISTS facilities (
-    save_id TEXT NOT NULL REFERENCES save_files(save_id) ON DELETE CASCADE,
+CREATE TABLE facilities (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     facility_id INTEGER NOT NULL,
     facility_no INTEGER NOT NULL,
     state INTEGER NOT NULL,
@@ -198,22 +229,23 @@ CREATE TABLE IF NOT EXISTS facilities (
     producing_start_us INTEGER,
     assigned_crew_no INTEGER NOT NULL DEFAULT 0,
     opt TEXT NOT NULL DEFAULT '{}',
-    PRIMARY KEY (save_id, facility_id)
+    PRIMARY KEY (user_id, facility_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_facilities_save_id ON facilities(save_id);
+CREATE INDEX idx_facilities_user_id ON facilities(user_id);
 ```
 
 ## migrations
 
 The schema-version tracking table — the single source of truth for which migrations have
 been applied to this DB. It is the version source (no table carries a per-row version
-column). It is the only table bootstrapped unconditionally (`SaveMigrationRunner` creates it with `IF NOT EXISTS` before
-reading applied ids); every other table is created by a migration in the chain. `id` is the
-timestamp-prefixed migration id (sorts chronologically by ordinal compare); `applied_at` is
-unix seconds. The runner refuses to open a DB whose `migrations` table contains an id not
-known to this client (a save from a newer game version), and applies, in ascending id order,
-every embedded migration whose id is absent.
+column). It is the only table bootstrapped unconditionally (`SaveMigrationRunner` creates
+it with `IF NOT EXISTS` before reading applied ids); every other table is created by a
+migration in the chain. `id` is the timestamp-prefixed migration id (sorts chronologically
+by ordinal compare); `applied_at` is unix seconds. The runner refuses to open a DB whose
+`migrations` table contains an id not known to this client (a save from a newer game
+version — OR a pre-rewrite dev DB carrying the old chain's ids; see below), and applies,
+in ascending id order, every embedded migration whose id is absent.
 
 ```sql
 CREATE TABLE IF NOT EXISTS migrations (
@@ -221,6 +253,14 @@ CREATE TABLE IF NOT EXISTS migrations (
     applied_at INTEGER NOT NULL
 );
 ```
+
+The chain is currently a **single entry** (`Migration_0001_InitialSchema`,
+`20260605120000-initial_schema`) — the pre-release users refactor collapsed the original
+chain into one rewritten baseline. A dev DB created before that rewrite records the old
+ids in its ledger; those are unknown to this registry, so the open **refuses it as TooNew
+(preserve, never wipe)** — even New Game is blocked until the operator deletes the stale
+`LocalBackend_*.db` under `Application.persistentDataPath`. That refuse popup is the
+expected one-time remedy on dev machines, not a bug.
 
 ## Changing the schema (migration workflow)
 
@@ -239,17 +279,36 @@ version reason (the open-flow lanes + refuse-not-wipe guarantee live in `LOCALBA
      and runs them one at a time).
    - `Down` — the reverse SQL, **DEV/TEST only** (the forward-only runtime never runs it).
 2. **Register it** in `SaveMigrations.All` (`SaveMigrations.cs`) in ascending id order.
-   The static `Validate` fails fast on a duplicate / out-of-order / empty id.
+   The static `Validate` fails fast on a duplicate / out-of-order / empty id (a
+   single-entry chain is legal).
 3. **Write the `Up`:**
    - *Additive* — new table, new index, or `ALTER TABLE … ADD COLUMN … NOT NULL DEFAULT …`
-     (ensure the default is a valid game value, or add a backfill statement).
+     (ensure the default is a valid game value, or add a backfill statement). Worked
+     exemplar — the retired facilities-direction migration was exactly this shape:
+     ```sql
+     ALTER TABLE facilities ADD COLUMN direction INTEGER NOT NULL DEFAULT 0;
+     ```
+     One statement, no rebuild, no backfill: existing rows take the DEFAULT, which must be
+     a valid game value (0 = the un-flipped orientation a facility effectively had before
+     the column existed). Its `Down` was a single `DROP COLUMN` (this sqlite-net build
+     supports it).
    - *Destructive* — drop / rename / retype a column, or change PK/FK/constraints — needs
-     the SQLite **12-step rebuild**: `CREATE TABLE {t}_new (…new shape, **same FK + ON
-     DELETE CASCADE**…)` → `INSERT INTO {t}_new (explicit cols) SELECT explicit cols FROM
-     {t}` (never `SELECT *`; column order must line up) → `DROP TABLE {t}` → `ALTER TABLE
-     {t}_new RENAME TO {t}` → recreate that table's indexes. FK enforcement is OFF during
-     the chain (the runner toggles it and runs `foreign_key_check` before commit), so the
-     rebuild is safe.
+     the SQLite **12-step rebuild**, per affected table:
+     ```sql
+     CREATE TABLE {t}_new ( ...the new shape, SAME FK + ON DELETE CASCADE... );
+     INSERT INTO {t}_new (explicit cols) SELECT explicit cols FROM {t};
+     DROP TABLE {t};
+     ALTER TABLE {t}_new RENAME TO {t};
+     CREATE INDEX ... ;  -- recreate that table's indexes
+     ```
+     Worked-exemplar rules (from the retired save_version-drop migration, which rebuilt
+     all 7 tables this way): each `{t}_new` CREATE is the current schema's CREATE with
+     ONLY the changed column edited — every other DEFAULT / NOT NULL / PRIMARY KEY /
+     REFERENCES … ON DELETE CASCADE preserved verbatim; the `INSERT…SELECT` uses an
+     IDENTICAL explicit column list on both sides (never `SELECT *`) so a column can
+     never land in the wrong slot. FK enforcement is OFF during the chain (the runner
+     toggles it and runs `foreign_key_check` before commit), so the DROP/RENAME dance
+     does not trip the FK references between tables.
    - Constraint: no `;` inside a string literal or trigger body — the splitter is a naive
      `;` splitter (a statement-aware splitter is a follow-up if a trigger is ever needed).
 4. **NEVER edit a shipped migration's `Id` or `Up`.** That diverges already-migrated
@@ -262,7 +321,7 @@ version reason (the open-flow lanes + refuse-not-wipe guarantee live in `LOCALBA
    across `FS1/Assets/` as the completeness gate.
 6. **Update this file** to the new final schema — it is a fresh snapshot, not a log.
 7. **Test**: `unity-cli menu "FS1/Test/Run SaveMigration Tests"` (migration safety —
-   legacy absorption, refuse-not-wipe, FK cascade, row-content preservation, …) and the
+   fresh replay, refuse-not-wipe, old-schema TooNew refuse, FK cascade, …) and the
    affected domain runner (e.g. `Run LocalItemLoad Tests`); both must report `0 failed`.
    For a destructive migration add a golden-fixture row-content assertion to
    `RunSaveMigrationTests`.

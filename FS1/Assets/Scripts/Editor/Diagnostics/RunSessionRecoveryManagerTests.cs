@@ -463,7 +463,10 @@ namespace FS1.Editor.Diagnostics
                     new BuildModeService(new BuildModeState());
                 var loginVm = new LoginViewModel(
                     fakeBackend, fakes.GameScene, fakes.CredentialStore,
-                    fakes.StateLoader, mgr, fakeBuildModeService);
+                    fakes.StateLoader, mgr, fakeBuildModeService,
+                    // Prologue deps — never reached on these failure-path flows
+                    // (the gating branch only runs on login success).
+                    new FakeAccountStore(), new FakePrologueOverlay(), new FakePrologueBackend());
                 loginVm.Account.Value = "alice";
                 loginVm.Password.Value = "pw1234";
 
@@ -538,7 +541,10 @@ namespace FS1.Editor.Diagnostics
                     new BuildModeService(new BuildModeState());
                 var loginVm = new LoginViewModel(
                     fakeBackend, fakes.GameScene, fakes.CredentialStore,
-                    fakes.StateLoader, mgr, fakeBuildModeService);
+                    fakes.StateLoader, mgr, fakeBuildModeService,
+                    // Prologue deps — never reached on these failure-path flows
+                    // (the gating branch only runs on login success).
+                    new FakeAccountStore(), new FakePrologueOverlay(), new FakePrologueBackend());
                 loginVm.Account.Value = "alice";
                 loginVm.Password.Value = "pw1234";
 
@@ -812,6 +818,41 @@ namespace FS1.Editor.Diagnostics
                 MailNo cmsId, string title, string body, string attachment, int expirationSec,
                 Action<CheatMail> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqCheatPendingMail should not be called");
+
+            public UniTask<NetworkResponse<PrologueCompleted>> ReqPrologueCompleted(
+                Action<PrologueCompleted> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqPrologueCompleted should not be called");
+        }
+
+        // ── Prologue fakes for the LoginViewModel ctor (never exercised here —
+        // the gating branch only runs on login SUCCESS, and these tests drive
+        // failure paths). Throwing impls keep that assumption loud.
+        private sealed class FakeAccountStore : FS1.Models.IAccountStore
+        {
+            public FS1.Network.L2C.Login LoginData => null;
+            public bool IsLoggedIn => false;
+            public FS1.Cms.AccountId AccountId => default;
+            public FS1.Cms.UserId UserId => default;
+            public string Nickname => "";
+            public int HomesteadExpansionCount => 0;
+            public bool IsPrologueSeen => true;
+            public void ClearLoginData() { }
+        }
+
+        private sealed class FakePrologueOverlay : FS1.Core.UI.IPrologueOverlay
+        {
+            public UniTask PlayAsync(System.Threading.CancellationToken ct) =>
+                throw new NotImplementedException("PlayAsync should not be called");
+            public UniTask FadeOutAndHideAsync() =>
+                throw new NotImplementedException("FadeOutAndHideAsync should not be called");
+            public void HideImmediate() { }
+        }
+
+        private sealed class FakePrologueBackend : FS1.Backend.IPrologueBackend
+        {
+            public UniTask<NetworkResponse<PrologueCompleted>> CompleteAsync(
+                Action<PrologueCompleted> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("CompleteAsync should not be called");
         }
 
         private sealed class FakeStatusClient : IStatusClient

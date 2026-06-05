@@ -25,7 +25,7 @@ namespace FS1.Editor.Diagnostics
     // ISaveBackend surface end-to-end against the encrypted on-disk database.
     //
     // Coverage:
-    //   - CreateNew: IsSuccess, non-zero uint OwnerId, exactly one save_files +
+    //   - CreateNew: IsSuccess, non-zero uint OwnerId, exactly one users +
     //     one save_state row, and the active context triple is set.
     //   - List: per-steamId scoping + ORDER BY last_played_at DESC (the clock is
     //     driven so each create lands on a distinct, increasing timestamp; same-
@@ -33,13 +33,13 @@ namespace FS1.Editor.Diagnostics
     //   - Load: LoadSaveAsync validates and sets the active context to the loaded
     //     save id.
     //   - Delete: deleting the ACTIVE save throws; deleting a non-active save
-    //     removes both the save_files row and (via ON DELETE CASCADE) its
+    //     removes both the users row and (via ON DELETE CASCADE) its
     //     save_state row.
     //   - Save-cap: with 100 saves seeded for the TEST SteamID, CreateNewSaveAsync
     //     returns NewSaveError.SaveLimitReached and does NOT create a 101st row.
     //   - Atomicity guard: a New-Game create whose LAST seed (crew) throws mid-tx rolls
-    //     back the WHOLE composite — the save_files INSERT (which runs first) and every
-    //     earlier real domain seed are all undone, so save_files gains 0 rows. This locks
+    //     back the WHOLE composite — the users INSERT (which runs first) and every
+    //     earlier real domain seed are all undone, so users gains 0 rows. This locks
     //     the otherwise convention-only "every SeedDefaults runs on the caller's conn and
     //     opens no tx of its own" invariant, exercised with a throwing fake crew DB and a
     //     DEDICATED SteamID (so its rolled-back partial state can never bleed into the
@@ -113,7 +113,7 @@ namespace FS1.Editor.Diagnostics
             await Run("Save-cap: 100개 seed 후 CreateNew → SaveLimitReached, 101번째 row 없음",
                 TestSaveCapReached, v => passed += v, e => failed += e);
 
-            await Run("Atomicity: 마지막 seed(crew) throw 시 composite 전체 롤백 → save_files 0 rows",
+            await Run("Atomicity: 마지막 seed(crew) throw 시 composite 전체 롤백 → users 0 rows",
                 TestSeedFailureRollsBackWholeComposite, v => passed += v, e => failed += e);
 
             await Run("Playtime: UpdatePlaytime 누적 + last_played_at 갱신 + <=0 no-op + 재오픈 영속",
@@ -195,11 +195,11 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int saveFilesCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE steam_id = ?", (long)TestSteamId);
+                    "SELECT COUNT(*) FROM users WHERE steam_id = ?", (long)TestSteamId);
                 int saveStateCount = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM save_state");
                 if (saveFilesCount != 1)
                 {
-                    throw new Exception($"save_files count={saveFilesCount}, want 1");
+                    throw new Exception($"users count={saveFilesCount}, want 1");
                 }
                 if (saveStateCount != 1)
                 {
@@ -336,7 +336,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int count = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE save_id = ?", activeId.ToString());
+                    "SELECT COUNT(*) FROM users WHERE user_id = ?", activeId.Value);
                 if (count != 1)
                 {
                     throw new Exception($"active save row count={count} after blocked delete, want 1 (must be preserved)");
@@ -367,17 +367,17 @@ namespace FS1.Editor.Diagnostics
 
             await saveBackend.DeleteSaveAsync(nonActiveId, CancellationToken.None);
 
-            // The save_files row is gone AND save_state cascade-deleted with it.
+            // The users row is gone AND save_state cascade-deleted with it.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 int fileCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE save_id = ?", nonActiveId.ToString());
+                    "SELECT COUNT(*) FROM users WHERE user_id = ?", nonActiveId.Value);
                 int stateCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_state WHERE save_id = ?", nonActiveId.ToString());
+                    "SELECT COUNT(*) FROM save_state WHERE user_id = ?", nonActiveId.Value);
                 if (fileCount != 0)
                 {
-                    throw new Exception($"save_files row not removed: count={fileCount}");
+                    throw new Exception($"users row not removed: count={fileCount}");
                 }
                 if (stateCount != 0)
                 {
@@ -386,7 +386,7 @@ namespace FS1.Editor.Diagnostics
 
                 // The still-active second save must be untouched.
                 int secondCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE save_id = ?", second.SaveId.Value.ToString());
+                    "SELECT COUNT(*) FROM users WHERE user_id = ?", second.SaveId.Value.Value);
                 if (secondCount != 1)
                 {
                     throw new Exception($"second (active) save was affected: count={secondCount}, want 1");
@@ -425,34 +425,34 @@ namespace FS1.Editor.Diagnostics
                     // LocalBackend.VerifyCurrentSchemaSanityAsync (created_at>0,
                     // last_played_at>0, playtime_seconds>=0, save_status active);
                     // otherwise the next open would judge the DB corrupt and wipe the
-                    // seed. The live schema has no save_version column (Migration #2),
-                    // so the raw INSERTs must not name it.
+                    // seed. user_id is AUTOINCREMENT — it is NOT named in the INSERT;
+                    // the save_state row reads it back via last_insert_rowid() on this
+                    // same raw connection.
                     long now = 1_700_000_000L;
                     for (int i = 2; i <= 100; i++)
                     {
-                        string saveId = Guid.NewGuid().ToString();
                         raw.Execute(
-                            "INSERT INTO save_files " +
-                            "(save_id, steam_id, owner_id, save_name, character_name, settlement_name, " +
+                            "INSERT INTO users " +
+                            "(account_id, steam_id, save_name, character_name, settlement_name, " +
                             "created_at, last_played_at, playtime_seconds, save_status, thumbnail_path) " +
-                            "VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, 0, 'active', NULL)",
-                            saveId,
-                            (long)TestSteamId,
+                            "VALUES (?, ?, ?, NULL, NULL, ?, ?, 0, 'active', NULL)",
                             (long)((uint)i | 1u),
+                            (long)TestSteamId,
                             $"Seed {i}",
                             now,
                             now);
+                        long userId = raw.ExecuteScalar<long>("SELECT last_insert_rowid();");
                         raw.Execute(
-                            "INSERT INTO save_state (save_id, save_blob, updated_at) " +
+                            "INSERT INTO save_state (user_id, save_blob, updated_at) " +
                             "VALUES (?, ?, ?)",
-                            saveId,
+                            userId,
                             new byte[0],
                             now);
                     }
                 });
 
                 int seeded = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE steam_id = ?", (long)TestSteamId);
+                    "SELECT COUNT(*) FROM users WHERE steam_id = ?", (long)TestSteamId);
                 if (seeded != 100)
                 {
                     throw new Exception($"seed produced {seeded} rows, want 100");
@@ -484,7 +484,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int finalCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE steam_id = ?", (long)TestSteamId);
+                    "SELECT COUNT(*) FROM users WHERE steam_id = ?", (long)TestSteamId);
                 if (finalCount != 100)
                 {
                     throw new Exception($"row count after capped create={finalCount}, want 100 (no 101st row)");
@@ -504,7 +504,7 @@ namespace FS1.Editor.Diagnostics
 
             // Build the composite with the REAL item/facility/fleet/mail DBs but a THROWING
             // fake crew DB. Crew is the LAST seed in LocalSaveDatabase's order (items →
-            // facilities → fleets → mails → crews), so by the time it throws the save_files +
+            // facilities → fleets → mails → crews), so by the time it throws the users +
             // save_state inserts AND every earlier real domain seed have already run on the
             // tx's conn — proving the throw rolls back the FULL composite, not a no-op. The
             // ILocalXDatabase interfaces exist precisely so this fake can be substituted.
@@ -547,19 +547,19 @@ namespace FS1.Editor.Diagnostics
             }
 
             // The atomicity guarantee: because the crew seed threw INSIDE the one tx, the whole
-            // composite rolled back — the save_files INSERT (which runs before the crew seed)
-            // and every earlier domain seed are all undone. So NOT ONE save_files row exists for
+            // composite rolled back — the users INSERT (which runs before the crew seed)
+            // and every earlier domain seed are all undone. So NOT ONE users row exists for
             // this SteamID. (EnsureOpenAsync already created the DB file + schema before the tx,
             // so the table exists and is queryable; it is simply empty.)
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw(AtomicityTestSteamId))
             {
                 int saveFilesCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE steam_id = ?", (long)AtomicityTestSteamId);
+                    "SELECT COUNT(*) FROM users WHERE steam_id = ?", (long)AtomicityTestSteamId);
                 if (saveFilesCount != 0)
                 {
                     throw new Exception(
-                        $"save_files count={saveFilesCount} after a failed mid-seed create, want 0 " +
+                        $"users count={saveFilesCount} after a failed mid-seed create, want 0 " +
                         "(the composite must have rolled back entirely)");
                 }
             }
@@ -654,7 +654,7 @@ namespace FS1.Editor.Diagnostics
             }
 
             public void SeedDefaults(
-                SQLite.SQLiteConnection conn, string saveId, List<FS1.Cms.CmsDefaultItemRow> itemRows)
+                SQLite.SQLiteConnection conn, long userId, List<FS1.Cms.CmsDefaultItemRow> itemRows)
             {
                 throw new Exception(
                     "ThrowingCrewDatabase.SeedDefaults: intentional mid-composite failure " +

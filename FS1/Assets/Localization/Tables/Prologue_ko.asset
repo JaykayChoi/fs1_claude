@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: Prologue_ko
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: ko
+  m_SharedData: {fileID: 11400000, guid: c42a73c8e8dd6e6479b81698c97ac9ab, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 2268975104
+    m_Localized: "1690\uB144, \uC2E0\uB300\uB959"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2398998528
+    m_Localized: "\uC804\uC5FC\uBCD1\uC774 \uBC88\uC9C4 \uAC15\uAC00 \uB9C8\uC744"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192833
+    m_Localized: "\uB188\uB4E4\uC774 \uC0AC\uB78C\uB4E4\uAE4C\uC9C0 \uAC00\uB450\uACE0
+      \uBD88\uC744 \uC9C0\uB974\uACE0 \uC788\uC5B4! \uBE68\uB9AC \uB3C4\uB9DD\uCCD0\uC57C
+      \uD574!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192834
+    m_Localized: "\uC820\uC7A5, \uC5B4\uB514\uB85C \uAC00\uC57C \uB418\uC9C0?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192835
+    m_Localized: "\uC800\uAE30 \uCE74\uC57C \uC544\uC800\uC528\uC57C! \uC800\uCABD\uC73C\uB85C
+      \uAC00\uC790!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192836
+    m_Localized: "\uC11C\uB458\uB7EC! \uC800 \uBC30\uB97C \uD0C0!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192837
+    m_Localized: "\uC5EC\uAE30\uC11C \uC7A0\uAE50 \uC26C\uC5B4\uAC00\uC790."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159474949935104
+    m_Localized: "\uC804\uC5FC\uBCD1 \uD655\uC0B0\uC744 \uB9C9\uAE30 \uC704\uD55C
+      \uBD09\uC1C4\uC640 \uC18C\uAC01\uC774 \uC2DC\uC791\uB410\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159485066596352
+    m_Localized: "\uC784\uC2DC \uCE58\uB8CC\uC18C"
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

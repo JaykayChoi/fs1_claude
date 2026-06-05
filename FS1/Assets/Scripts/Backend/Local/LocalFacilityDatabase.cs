@@ -45,7 +45,7 @@ namespace FS1.Backend.Local
         // its own RunInTransactionAsync — the backend has no conn / no SQL; on a DB error this
         // throws and the backend's catch rejects with its model untouched (model == DB).
         UniTask MoveFacilityAsync(
-            string saveId, long facilityId, int state, int posX, int posY, int direction);
+            long userId, long facilityId, int state, int posX, int posY, int direction);
 
         // Persists a committed Keep in ONE tx: UPDATE the facility back into the Inventory
         // — set state, zero pos_x/pos_y, assigned_crew_no, producing_item_no (the inverse of
@@ -53,7 +53,7 @@ namespace FS1.Backend.Local
         // model first and passes the plain Inventory state int. Owns its own
         // RunInTransactionAsync — the backend has no conn / no SQL; on a DB error this throws
         // and the backend's catch rejects with its model untouched (model == DB).
-        UniTask KeepFacilityAsync(string saveId, long facilityId, int state);
+        UniTask KeepFacilityAsync(long userId, long facilityId, int state);
 
         // The go `SaveFacilityBuy` mirror — facility insert + inventory deduction in ONE tx
         // (atomic). Mints the new facility_id = MAX(facility_id)+1 for the save, INSERTs the
@@ -66,7 +66,7 @@ namespace FS1.Backend.Local
         // has no conn / no SQL; on a DB error this throws and the backend's catch rejects
         // with its models untouched (model == DB).
         UniTask<long> SaveBuyAsync(
-            string saveId, int facilityNo, IReadOnlyDictionary<int, long> spends);
+            long userId, int facilityNo, IReadOnlyDictionary<int, long> spends);
 
         // The New-Game starter-facility seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultFacilities (auth/defaults.go). Conn-TAKING: it participates in the
@@ -75,7 +75,7 @@ namespace FS1.Backend.Local
         // other domain's seed. Synchronous conn.* only. The minted facility_id (MAX+1 per
         // save) is SQL, so it lives here. Only IsOwned default-facility rows are seeded
         // (the server's `if !df.IsOwned { continue }`).
-        void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFacilityRow> rows);
+        void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFacilityRow> rows);
     }
 
     public sealed class LocalFacilityDatabase : ILocalFacilityDatabase
@@ -109,29 +109,29 @@ namespace FS1.Backend.Local
             // listed so the POCO is fully populated (a dropped column would silently read
             // its default).
             return await backend.Db.QueryAsync<FacilityRow>(
-                "SELECT save_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
+                "SELECT user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                 "producing_item_no, produced_count, producing_start_us, assigned_crew_no, " +
-                "opt FROM facilities WHERE save_id = ?",
-                backend.ActiveSaveId.Value.ToString());
+                "opt FROM facilities WHERE user_id = ?",
+                backend.ActiveSaveId.Value.Value);
         }
 
         // Move persist (the go `wdb` save-facility mirror). Mirrors LocalSaveBackend:
         // RunInTransactionAsync takes a SYNCHRONOUS Action<SQLiteConnection> (plain values
         // only — state is the enum's int, positions plain, direction the validated 0/1 flag).
-        // The SQL bind order is state, pos_x, pos_y, direction, save_id, facility_id (NOT the
+        // The SQL bind order is state, pos_x, pos_y, direction, user_id, facility_id (NOT the
         // method-parameter order). direction is persisted on EVERY Move (including a pure
         // rotation that changed only direction — the backend's guard lets such a Move reach
         // here precisely so the new orientation lands in the DB). A DB error throws out of
         // here and the backend's catch rejects InvalidState with its model still untouched
         // (the mutate-after-commit rule keeps model == DB).
         public async UniTask MoveFacilityAsync(
-            string saveId, long facilityId, int state, int posX, int posY, int direction)
+            long userId, long facilityId, int state, int posX, int posY, int direction)
         {
             await backend.Db.RunInTransactionAsync(conn =>
                 conn.Execute(
                     "UPDATE facilities SET state = ?, pos_x = ?, pos_y = ?, direction = ? " +
-                    "WHERE save_id = ? AND facility_id = ?",
-                    state, posX, posY, direction, saveId, facilityId));
+                    "WHERE user_id = ? AND facility_id = ?",
+                    state, posX, posY, direction, userId, facilityId));
         }
 
         // Keep persist (the go `wdb` save-facility mirror, inverse of Move). Mirrors
@@ -140,17 +140,17 @@ namespace FS1.Backend.Local
         // facility back into the Inventory, so it zeroes the placement (pos_x/pos_y), the
         // assigned crew (assigned_crew_no), and the producing item (producing_item_no) in the
         // same UPDATE. produced_count is NOT touched (a Keep is gated on produced_count==0, so
-        // it is already 0). The SQL bind order is state, save_id, facility_id. A DB error
+        // it is already 0). The SQL bind order is state, user_id, facility_id. A DB error
         // throws out of here and the backend's catch rejects InvalidState with its model still
         // untouched (the mutate-after-commit rule keeps model == DB).
-        public async UniTask KeepFacilityAsync(string saveId, long facilityId, int state)
+        public async UniTask KeepFacilityAsync(long userId, long facilityId, int state)
         {
             await backend.Db.RunInTransactionAsync(conn =>
                 conn.Execute(
                     "UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, " +
                     "assigned_crew_no = 0, producing_item_no = 0 " +
-                    "WHERE save_id = ? AND facility_id = ?",
-                    state, saveId, facilityId));
+                    "WHERE user_id = ? AND facility_id = ?",
+                    state, userId, facilityId));
         }
 
         // Buy persist — the go `SaveFacilityBuy` mirror: the facility INSERT and EVERY item
@@ -163,32 +163,32 @@ namespace FS1.Backend.Local
         // inside this tx). A DB error throws out of here and the backend's catch rejects
         // InvalidState with its models still untouched (mutate-after-commit → model == DB).
         public async UniTask<long> SaveBuyAsync(
-            string saveId, int facilityNo, IReadOnlyDictionary<int, long> spends)
+            long userId, int facilityNo, IReadOnlyDictionary<int, long> spends)
         {
             long minted = 0;
             await backend.Db.RunInTransactionAsync(conn =>
             {
                 minted = conn.ExecuteScalar<long>(
-                    "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE save_id = ?",
-                    saveId);
+                    "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE user_id = ?",
+                    userId);
 
                 // direction = 0 (the default orientation) is written explicitly to match the
                 // column-list style of this INSERT — a bought facility lands un-flipped, and
                 // is oriented later via Move.
                 conn.Execute(
                     "INSERT INTO facilities " +
-                    "(save_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
+                    "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                     "producing_item_no, produced_count, producing_start_us, " +
                     "assigned_crew_no, opt) " +
                     "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, NULL, 0, '{}')",
-                    saveId, minted, facilityNo, (int)EFacilityState.Inventory);
+                    userId, minted, facilityNo, (int)EFacilityState.Inventory);
 
                 // One DeductStack per DISTINCT material, deducting its folded total — so a
                 // duplicated item_no is spent exactly once at its summed amount. DeductStack
                 // runs the items UPDATE on THIS conn (the DB→DB edge), so it is inside this tx.
                 foreach (KeyValuePair<int, long> kv in spends)
                 {
-                    itemDb.DeductStack(conn, saveId, kv.Key, kv.Value);
+                    itemDb.DeductStack(conn, userId, kv.Key, kv.Value);
                 }
             });
             return minted;
@@ -206,7 +206,7 @@ namespace FS1.Backend.Local
         //
         // Column mapping (mirrors genv.FFacilityItem in defaults.go):
         //   - facility_id: a minted sequential instance id (MAX+1 per save, like the items
-        //     minter). The DB row needs a unique instance id per save (PK is (save_id,
+        //     minter). The DB row needs a unique instance id per save (PK is (user_id,
         //     facility_id)); the server mints one via wfacility.GenId(), offline a
         //     deterministic per-save counter suffices under the casual-cheat model.
         //   - facility_no: row.FacilityNo — the CMS facility TYPE (NOT row.No, the
@@ -218,11 +218,11 @@ namespace FS1.Backend.Local
         //   - producing_item_no / produced_count / assigned_crew_no: 0 (a freshly granted
         //     facility produces nothing and has no crew); producing_start_us: NULL (not
         //     producing); opt: '{}' (the server's `Opt: "{}"`).
-        public void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFacilityRow> rows)
+        public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFacilityRow> rows)
         {
             long nextFacilityId = conn.ExecuteScalar<long>(
-                "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE save_id = ?",
-                saveId);
+                "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE user_id = ?",
+                userId);
 
             foreach (CmsDefaultFacilityRow d in rows)
             {
@@ -237,11 +237,11 @@ namespace FS1.Backend.Local
                 // direction.
                 conn.Execute(
                     "INSERT INTO facilities " +
-                    "(save_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
+                    "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                     "producing_item_no, produced_count, producing_start_us, " +
                     "assigned_crew_no, opt) " +
                     "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, 0, '{}')",
-                    saveId,
+                    userId,
                     nextFacilityId++,
                     d.FacilityNo,
                     (int)EFacilityState.Placed,

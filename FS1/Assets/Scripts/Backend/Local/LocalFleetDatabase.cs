@@ -31,20 +31,20 @@ namespace FS1.Backend.Local
         // its own tx, so the fleets INSERTs commit atomically with the save row and every
         // other domain's seed. Synchronous conn.* only. fleet_idx is a natural key (row.No),
         // so there is no minted-id SQL here.
-        void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFleetRow> rows);
+        void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFleetRow> rows);
 
         // Persists a fleet retarget (the offline mirror of go wdb.SetFleetTarget): UPDATE
         // pos = the new leg's server-derived start, target = the clicked goal, and
         // move_start = now. tx-owning (mirrors MoveFacilityAsync).
         UniTask SetFleetTargetAsync(
-            string saveId, int fleetIdx,
+            long userId, int fleetIdx,
             int posX, int posY, int targetX, int targetY, long moveStartSec);
 
         // Persists a fleet arrival (the offline mirror of go wdb.SetFleetArrive): UPDATE
         // pos = target (the arrival tile, or self-repair snap), and move_start = now.
         // tx-owning.
         UniTask SetFleetArriveAsync(
-            string saveId, int fleetIdx, int posX, int posY, long moveStartSec);
+            long userId, int fleetIdx, int posX, int posY, long moveStartSec);
     }
 
     public sealed class LocalFleetDatabase : ILocalFleetDatabase
@@ -67,9 +67,9 @@ namespace FS1.Backend.Local
             // column) — load every fleet row for the active save, exactly the rows the
             // model needs to publish FleetStatus.
             return await backend.Db.QueryAsync<FleetRow>(
-                "SELECT save_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
-                "move_start_us FROM fleets WHERE save_id = ?",
-                backend.ActiveSaveId.Value.ToString());
+                "SELECT user_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
+                "move_start_us FROM fleets WHERE user_id = ?",
+                backend.ActiveSaveId.Value.Value);
         }
 
         // Seeds the New-Game starter fleets into the fleets table inside the CALLER's
@@ -87,16 +87,16 @@ namespace FS1.Backend.Local
         //     snapshots (the client recomputes any motion from pos/target/move_start), so
         //     seeding NULL is the deliberate offline divergence the load already expects
         //     (FleetRow.MoveStartUs -> `?? 0L`).
-        public void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultFleetRow> rows)
+        public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFleetRow> rows)
         {
             foreach (CmsDefaultFleetRow d in rows)
             {
                 conn.Execute(
                     "INSERT INTO fleets " +
-                    "(save_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
+                    "(user_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
                     "move_start_us) " +
                     "VALUES (?, ?, ?, ?, ?, ?, NULL)",
-                    saveId,
+                    userId,
                     d.No,
                     d.PosX,
                     d.PosY,
@@ -119,15 +119,15 @@ namespace FS1.Backend.Local
         // column name kept the `_us` suffix from the SQLite schema's timestamp convention,
         // but the offline contract is seconds.)
         public async UniTask SetFleetTargetAsync(
-            string saveId, int fleetIdx,
+            long userId, int fleetIdx,
             int posX, int posY, int targetX, int targetY, long moveStartSec)
         {
             await backend.Db.RunInTransactionAsync(conn =>
             {
                 conn.Execute(
                     "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
-                    "target_pos_y = ?, move_start_us = ? WHERE save_id = ? AND fleet_idx = ?",
-                    posX, posY, targetX, targetY, moveStartSec, saveId, fleetIdx);
+                    "target_pos_y = ?, move_start_us = ? WHERE user_id = ? AND fleet_idx = ?",
+                    posX, posY, targetX, targetY, moveStartSec, userId, fleetIdx);
             });
         }
 
@@ -137,14 +137,14 @@ namespace FS1.Backend.Local
         // session boundary). move_start = now (Unix SECONDS — see SetFleetTargetAsync's unit
         // note; NO *1e6 scaling).
         public async UniTask SetFleetArriveAsync(
-            string saveId, int fleetIdx, int posX, int posY, long moveStartSec)
+            long userId, int fleetIdx, int posX, int posY, long moveStartSec)
         {
             await backend.Db.RunInTransactionAsync(conn =>
             {
                 conn.Execute(
                     "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
-                    "target_pos_y = ?, move_start_us = ? WHERE save_id = ? AND fleet_idx = ?",
-                    posX, posY, posX, posY, moveStartSec, saveId, fleetIdx);
+                    "target_pos_y = ?, move_start_us = ? WHERE user_id = ? AND fleet_idx = ?",
+                    posX, posY, posX, posY, moveStartSec, userId, fleetIdx);
             });
         }
     }

@@ -40,6 +40,7 @@ func (this *FKaiju) onLogin() (l2c.IPacket, error) {
 		Name:                    packet.Nickname,
 		NameChangeCount:         int(packet.NicknameChangeCount),
 		HomesteadExpansionCount: int(packet.HomesteadExpansionCount),
+		IsPrologueSeen:          packet.IsPrologueSeen,
 	}
 
 	this.cfgSessionTimeout = time.Duration(packet.SessionTimeoutSec) * time.Second

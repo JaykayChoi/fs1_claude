@@ -33,8 +33,8 @@ namespace FS1.Backend.Local
     // public). Still a plain settable POCO — sqlite-net maps onto it.
     public sealed class MailRow
     {
-        [Column("save_id")]
-        public string SaveId { get; set; }
+        [Column("user_id")]
+        public long UserId { get; set; }
 
         [Column("mail_id")]
         public long MailId { get; set; }

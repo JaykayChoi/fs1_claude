@@ -35,7 +35,7 @@ namespace FS1.Backend.Local
         // opens its own tx, so the crews INSERTs commit atomically with the items the
         // companion item seed wrote and every other domain's seed. Synchronous conn.* only.
         // crew_no is a natural key, so there is no minted-id SQL here.
-        void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultItemRow> itemRows);
+        void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultItemRow> itemRows);
     }
 
     public sealed class LocalCrewDatabase : ILocalCrewDatabase
@@ -57,8 +57,8 @@ namespace FS1.Backend.Local
             // No state filter (Crew has no state) — load every crew row for the active
             // save, exactly the rows the model needs to publish CrewStatus.
             return await backend.Db.QueryAsync<CrewRow>(
-                "SELECT save_id, crew_no FROM crews WHERE save_id = ?",
-                backend.ActiveSaveId.Value.ToString());
+                "SELECT user_id, crew_no FROM crews WHERE user_id = ?",
+                backend.ActiveSaveId.Value.Value);
         }
 
         // Seeds the New-Game starter crews into the crews table inside the CALLER's
@@ -77,10 +77,10 @@ namespace FS1.Backend.Local
         // Mapping: for each crew-type default item, the crew_no is the CMS crew that
         // references the item — the client mirror of the server's row.CrewNo[0] is
         // CmsItemRow.CrewNoRows[0].No (ResolveForeignKeys wires CrewNoRows; Cms.cs:1134).
-        // Inserted as (save_id, crew_no); the crews PK is (save_id, crew_no),
+        // Inserted as (user_id, crew_no); the crews PK is (user_id, crew_no),
         // and the L2C Crew DTO carries that crew_no. A crew-type item with no CrewNo mapping
         // is warned + skipped, mirroring the server (crew.go:61-65).
-        public void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultItemRow> itemRows)
+        public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultItemRow> itemRows)
         {
             foreach (CmsDefaultItemRow d in itemRows)
             {
@@ -107,13 +107,13 @@ namespace FS1.Backend.Local
                 // The server uses row.CrewNo[0]; the client mirror is CrewNoRows[0].No.
                 int crewNo = ir.CrewNoRows[0].No;
 
-                // crews PK is (save_id, crew_no). A default set never grants the same crew
+                // crews PK is (user_id, crew_no). A default set never grants the same crew
                 // twice, but guard with OR IGNORE so a duplicated default row cannot abort the
                 // New-Game tx (mirrors the server's ON DUPLICATE KEY no-op).
                 conn.Execute(
-                    "INSERT OR IGNORE INTO crews (save_id, crew_no) " +
+                    "INSERT OR IGNORE INTO crews (user_id, crew_no) " +
                     "VALUES (?, ?)",
-                    saveId,
+                    userId,
                     crewNo);
             }
         }

@@ -38,7 +38,7 @@ namespace FS1.Backend.Local
     //     go's facility handler validates against `genv` and composes the request, then calls
     //     the atomic `wdb.Save*` persist primitive (e.g. SaveFacilityBuy, itself a cross-table
     //     facilities+items write) — backend == handler, DB layer == wdb primitive. It
-    //     still uses backend.ActiveSaveId (saveId + freshness) and backend.OpenedSteamId /
+    //     still uses backend.ActiveSaveId (userId + freshness) and backend.OpenedSteamId /
     //     BackupVerifiedAsync (the operation-level .bak refresh stays here — only the TX
     //     moved down); those are internal + same-assembly, accessible here;
     //   - ICmsProvider is injected for the IsMovable gate on a Placed reposition;
@@ -198,7 +198,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     await db.KeepFacilityAsync(
-                        backend.ActiveSaveId.Value.ToString(), entry.FacilityId,
+                        backend.ActiveSaveId.Value.Value, entry.FacilityId,
                         (int)EFacilityState.Inventory);
                 }
                 catch
@@ -269,9 +269,9 @@ namespace FS1.Backend.Local
                 }
 
                 // The active save id (the freshness guard just confirmed it is non-null) — the
-                // backend still owns saveId + freshness; only the tx moved to the DB layer. It
+                // backend still owns userId + freshness; only the tx moved to the DB layer. It
                 // is threaded into the DB persist call (step 5).
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
 
                 int facilityNoValue = (int)facilityNo;
 
@@ -348,7 +348,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     mintedFacilityId = await db.SaveBuyAsync(
-                        saveId, facilityNoValue, needByNo);
+                        userId, facilityNoValue, needByNo);
                 }
                 catch
                 {
@@ -561,7 +561,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     await db.MoveFacilityAsync(
-                        backend.ActiveSaveId.Value.ToString(), entry.FacilityId,
+                        backend.ActiveSaveId.Value.Value, entry.FacilityId,
                         (int)newState, posX, posY, direction);
                 }
                 catch

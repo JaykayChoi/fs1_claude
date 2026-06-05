@@ -188,8 +188,15 @@ auto-play, no skip/input) shown once per user between login and Homestead, gated
 Bundled with a prerequisite offline-schema refactor that gives SQLite a `users` table mirroring the
 go server.
 
-- **Status:** consensus plan approved (Architect + Critic, plus an owner-approved adversarial
-  round), **pending execution approval**. Ready to implement in a fresh session.
+- **Status:** **Stage A AND Stage B are implemented and verified green.** Stage A: grep
+  gate 0 hits, compile clean, all runners 0 failed, reviewer-approved. Stage B: go
+  build/vet + in-process `TestPrologueCompleted` pass, codegen idempotent, Unity compile
+  clean, affected runners + Boot DI Smoke 0 failed, offline e2e pass (prologue plays on
+  flag 0, mid-quit replays, completion persists `is_prologue_seen=1`, Continue skips,
+  HUD functional, overlay teardown clean). Remaining: human visual spot-check of the
+  cutscene (title cards / subtitle styling), and `reference/ai_img/prologue/4.png` is
+  byte-identical to `2.png` — cut 4 shows cut 2's art until the user regenerates it
+  (drop a new `prologue-4.png` into `FS1/Assets/Content/Prologue/Art/`).
 - **Plan (authoritative, read first):** `.omc/plans/prologue-cutscene-plan.md` — phases, file:line
   anchors, pre-mortems, test plan, ADR, all review-added gates.
 - **Spec (requirements + interview decisions):** `.omc/specs/deep-interview-prologue-cutscene.md`.
@@ -199,27 +206,13 @@ go server.
 
 ### Execution is staged — do NOT interleave
 
-**Stage A (standalone; land + verify fully green first): SQLite `users` refactor.**
-Replace `save_files` with a `users` table (server columns ∪ local slot columns; `server_flag` /
-`ban_status` / `last_lobbyd_id` / `last_pushd_id` and the `UNIQUE(account_id, server_id)` index
-deliberately omitted); rekey ALL domain tables `save_id TEXT` → `user_id INTEGER` (FK → users,
-CASCADE; `save_state` is single-PK); collapse the three-migration chain (`0001`/`0002`/`0003`) into
-one rewritten `Migration_0001` (pre-release; `Validate` allows a single-entry chain). Load-bearing
-gotchas (full detail in plan §0):
-
-- `LocalBackend.cs:506-507` count guard and `:782-789` `VerifyCurrentSchemaSanityAsync` predicate
-  are hardcoded to `save_files` — semantic repoint to `users` or every offline open bricks.
-- Mint-timing inversion: `LocalSaveBackend.CreateNewSaveAsync:139` mints the id before the
-  composite tx; AUTOINCREMENT requires `INSERT users → last_insert_rowid() → seed domains`.
-- `SaveId` keeps its name but retypes Guid→long (`user_id`); checked `long→uint` narrowing for
-  `UserId`; `RunLocalAuthBackendTests.cs:155,159` assert `AccountId == UserId == ActiveOwnerId`
-  and MUST be rewritten (the split breaks them by design).
-- Stale dev DBs (`LocalBackend_*.db`) are **refused (TooNew), not wiped** — blocks even New Game;
-  operator deletes the file; an old-schema-refuse test case is required.
-- HARD completion gate: `rg "save_files|save_id" FS1/Assets/Scripts/ --glob '*.cs'
-  --glob '!**/graphify-out/**'` ⇒ 0 production hits.
-- Update `.claude/rules/SQLITE_SCHEMA.md` (fresh snapshot; port the 12-step-rebuild + additive
-  exemplar commentary from the deleted migrations).
+**Stage A — DONE (SQLite `users` refactor).** The offline DB now has a `users` table
+(server columns ∪ local slot columns; four server-infra columns and the
+`UNIQUE(account_id, server_id)` index deliberately omitted), all domain tables keyed
+`user_id INTEGER` (FK → users CASCADE), a single-entry migration chain, and a long-backed
+`SaveId`. Current schema: `.claude/rules/SQLITE_SCHEMA.md`. Operator note: any pre-rewrite
+`LocalBackend_*.db` under `Application.persistentDataPath` is refused as TooNew (expected,
+not a bug) — delete the file once per dev machine.
 
 **Stage B (after Stage A is green): the prologue feature.**
 
@@ -256,8 +249,7 @@ current images work as-is via cover-crop.)
 **Claude (during implementation):** everything above; verification per plan §Verification — go
 build/vet/test, codegen zero-diff baseline then regen, unity-cli compile + SaveMigration + all
 RunLocal* runners 0 failed, e2e: offline New Game → overlay plays → Homestead with functional HUD →
-Continue skips; mid-quit replays. After each stage lands, refresh the knowledge graphs
-(`/graphify-update 둘다` — Stage A reshapes Backend/Local, Stage B touches both client and server).
+Continue skips; mid-quit replays.
 
 ---
 

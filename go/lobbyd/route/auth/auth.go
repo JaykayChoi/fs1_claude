@@ -153,13 +153,14 @@ func compareHashAndPassword(hashedPassword, password string) error {
 // 최소화한다.
 //
 // 반환되는 prevNodeId:
-//   0           — 이전 소유자 없음 (최초 로그인 또는 이전이 graceful logout 으로 0 reset)
-//   == myNodeId — 같은 lobbyd 의 동일 노드 재진입 (동일 process 내 dup 은 session
-//                  단의 Kickout 이 이미 처리)
-//   != myNodeId — cross-lobbyd dup-login. Phase A-full 이 Pub/Sub 채널
-//                  (lobbyd:kick) 으로 prev 노드에 retire 요청 → ack 대기. walking-
-//                  skeleton 에서는 caller 가 log 만 남기고 prev 의 세션 idle
-//                  만료 (~3분) 에 의존.
+//
+//	0           — 이전 소유자 없음 (최초 로그인 또는 이전이 graceful logout 으로 0 reset)
+//	== myNodeId — 같은 lobbyd 의 동일 노드 재진입 (동일 process 내 dup 은 session
+//	               단의 Kickout 이 이미 처리)
+//	!= myNodeId — cross-lobbyd dup-login. Phase A-full 이 Pub/Sub 채널
+//	               (lobbyd:kick) 으로 prev 노드에 retire 요청 → ack 대기. walking-
+//	               skeleton 에서는 caller 가 log 만 남기고 prev 의 세션 idle
+//	               만료 (~3분) 에 의존.
 func claimUserLobbydOwnership(
 	accountId cms.FAccountId, serverId cms.FServerId, myNodeId int,
 ) (int, error) {
@@ -305,19 +306,20 @@ func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.
 	cvar := gconf.Var()
 
 	return &l2c.FLogin{
-		SessionId:              s.Id(),
-		AccountId:              s.AccountId(),
-		UserId:                 s.UserId(),
-		AppleId:                s.Account().AppleId,
-		GoogleId:               s.Account().GoogleId,
-		Email:                  s.Account().Email,
-		AccessToken:            accessToken,
-		Created:                created,
-		Nickname:               s.Nickname(),
-		NicknameChangeCount:         int32(s.NicknameChangeCount()),
-		HomesteadExpansionCount:     int32(s.HomesteadExpansionCount()),
+		SessionId:               s.Id(),
+		AccountId:               s.AccountId(),
+		UserId:                  s.UserId(),
+		AppleId:                 s.Account().AppleId,
+		GoogleId:                s.Account().GoogleId,
+		Email:                   s.Account().Email,
+		AccessToken:             accessToken,
+		Created:                 created,
+		Nickname:                s.Nickname(),
+		NicknameChangeCount:     int32(s.NicknameChangeCount()),
+		HomesteadExpansionCount: int32(s.HomesteadExpansionCount()),
+		IsPrologueSeen:          s.IsPrologueSeen(),
 		// ChatProfileImageNo: s.ChatProfileImageNo(), // FS1: cms.FChatProfileImageNo 미생성
-		AccountCreatedUs:       cms.FI64Id(s.AccountCreatedTime().Unix()),
+		AccountCreatedUs: cms.FI64Id(s.AccountCreatedTime().Unix()),
 		// Server-now snapshot for client GameClock to seed its server-time
 		// diff at login. Refreshed on every Pong response. Unit: Unix seconds
 		// (matches the FS1 _us = unix seconds convention).

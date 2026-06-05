@@ -17,7 +17,7 @@ namespace FS1.Backend.Local
     // New-Game seed composite live in LocalSaveDatabase (the "DB" half). This class does the
     // pure business that surrounds those DB calls:
     //   - opens (and keys) the per-user encrypted DB via LocalBackend before any DB call,
-    //   - mints the save_id + owner_id (pure Guid ops),
+    //   - mints the account_id (a pure Guid op; the save's user_id is DB-assigned),
     //   - gathers the CMS default-row lists (clock + CMS lookup),
     //   - sets the active-save context after a successful create/load,
     //   - refreshes the rolling .bak after a write commits,
@@ -132,12 +132,15 @@ namespace FS1.Backend.Local
             // See ListSavesAsync for why this is the open point.
             await backend.EnsureOpenAsync(steamId);
 
-            // Mint a fresh save id and a random non-zero uint owner_id. OR-mask with 1u ensures
-            // the result is never 0 (the Invalid sentinel used in AccountId). Both are pure
-            // Guid ops (non-SQL business), so they live in the backend and are passed to the DB
-            // composite as inputs.
-            var saveId = new SaveId(Guid.NewGuid());
-            uint ownerId = (uint)(BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(), 0) | 1u);
+            // Mint a random non-zero uint account_id (users.account_id — the in-game AccountId;
+            // the old owner_id). OR-mask with 1u ensures the result is never 0 (the Invalid
+            // sentinel used in AccountId). A pure Guid op (non-SQL business), so it lives in the
+            // backend and is passed to the DB composite as an input.
+            //
+            // The save's id itself (users.user_id) is NOT minted here any more — it is assigned
+            // by SQLite AUTOINCREMENT inside the DB composite's users INSERT and returned in
+            // NewSaveResult.SaveId (mint-timing inversion; see ILocalSaveDatabase doc).
+            uint accountId = (uint)(BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(), 0) | 1u);
 
             long now = clock.GetUnixSec();
 
@@ -173,12 +176,11 @@ namespace FS1.Backend.Local
                     "starter seeds (no default items/facilities/fleets/mails/crews inserted).");
             }
 
-            // The DB half owns the single transaction that makes save_files + save_state +
+            // The DB half owns the single transaction that makes users + save_state +
             // all 5 domain seeds atomic (count-check / slot-name / inserts / SeedDefaults).
             NewSaveResult txResult = await saveDb.CreateNewSaveAsync(
                 steamId,
-                saveId,
-                ownerId,
+                accountId,
                 now,
                 LocalBackend.InitialSaveBlob,
                 defaultItemRows,
@@ -190,7 +192,7 @@ namespace FS1.Backend.Local
             if (txResult.IsSuccess)
             {
                 // SetActiveContext after the transaction commits. 3-arg signature (no
-                // character_name — LocalAuthBackend resolves it from save_files at auth time to
+                // character_name — LocalAuthBackend resolves it from users at auth time to
                 // avoid cached duplicates).
                 backend.SetActiveContext(steamId, txResult.SaveId.Value, txResult.OwnerId.Value);
 
@@ -235,7 +237,7 @@ namespace FS1.Backend.Local
                 };
             }
 
-            // Look up the save_files row (projected to the public SaveFileInfo by the DB half).
+            // Look up the users row (projected to the public SaveFileInfo by the DB half).
             SaveFileInfo fileInfo = await saveDb.GetSaveAsync(saveId);
 
             if (fileInfo == null)

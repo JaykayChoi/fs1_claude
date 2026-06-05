@@ -23,8 +23,8 @@ namespace FS1.Backend.Local
     // plain settable POCO — sqlite-net maps onto it.
     public sealed class FleetRow
     {
-        [Column("save_id")]
-        public string SaveId { get; set; }
+        [Column("user_id")]
+        public long UserId { get; set; }
 
         [Column("fleet_idx")]
         public int FleetIdx { get; set; }

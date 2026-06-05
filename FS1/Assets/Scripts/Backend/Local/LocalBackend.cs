@@ -50,11 +50,11 @@ namespace FS1.Backend.Local
     //     loudly if accessed before then so a mis-ordered caller fails fast rather
     //     than silently operating on an unopened (or wrong-user) database.
     //   - SaveContext_CharacterName is intentionally absent: caching it here would
-    //     duplicate save_files.character_name and violate single-source-of-truth.
-    //     LocalAuthBackend resolves the nickname by querying save_files via
+    //     duplicate users.character_name and violate single-source-of-truth.
+    //     LocalAuthBackend resolves the nickname by querying users via
     //     LocalSaveBackend.LoadSaveAsync at auth time (Phase 4).
-    //   - owner_id is stored as uint to match AccountId(uint) / UserId(uint) ctors
-    //     in Cms/Id.cs:16,59. SQLite stores it as INTEGER; sqlite-net round-trips
+    //   - account_id is stored as uint to match the AccountId(uint) ctor in
+    //     Cms/Id.cs:16. SQLite stores it as INTEGER; sqlite-net round-trips
     //     uint correctly as a positive integer value.
     public sealed class LocalBackend : IReadOnlyActiveSaveContext
     {
@@ -71,12 +71,13 @@ namespace FS1.Backend.Local
         // selected (Continue / New Game / Load Game flow in LoginView).
         public ulong? ActiveSteamId { get; private set; }
 
-        // Save file GUID identifying the active row in save_files / save_state;
-        // null before a save is selected.
+        // users.user_id identifying the active row in users / save_state;
+        // null before a save is selected. (SaveId backs user_id — see SaveId doc.)
         public SaveId? ActiveSaveId { get; private set; }
 
-        // In-game account owner ID (uint matches AccountId(uint) ctor); null
-        // before a save is selected.
+        // In-game account ID — users.account_id (uint matches AccountId(uint)
+        // ctor); null before a save is selected. The historical OwnerId name is
+        // kept to bound churn (it predates the users-table refactor).
         public uint? ActiveOwnerId { get; private set; }
 
         // True when all three context values are non-null — the precondition
@@ -504,7 +505,7 @@ namespace FS1.Backend.Local
             // This open-time refresh is the path that re-snapshots a RESTORED DB (which
             // has rows) so the next corruption has a current copy.
             int rowCount = await db.ExecuteScalarAsync<int>(
-                "SELECT COUNT(*) FROM save_files;");
+                "SELECT COUNT(*) FROM users;");
             if (rowCount > 0)
             {
                 await BackupVerifiedAsync(steamId);
@@ -766,7 +767,7 @@ namespace FS1.Backend.Local
         }
 
         // Structural sanity of the CURRENT schema, run by Lane 3 AFTER migration. It
-        // asserts the version-INDEPENDENT save_files invariants:
+        // asserts the version-INDEPENDENT users-table invariants:
         //   * playtime_seconds >= 0                    (a clock can't run backwards)
         //   * created_at > 0 AND last_played_at > 0    (unix timestamps are set)
         //   * save_status IN ('active','corrupted')    (the only statuses we write)
@@ -782,7 +783,7 @@ namespace FS1.Backend.Local
         private async UniTask<bool> VerifyCurrentSchemaSanityAsync()
         {
             int violations = await db.ExecuteScalarAsync<int>(
-                "SELECT COUNT(*) FROM save_files WHERE " +
+                "SELECT COUNT(*) FROM users WHERE " +
                 "    playtime_seconds < 0 " +
                 "    OR created_at <= 0 " +
                 "    OR last_played_at <= 0 " +
@@ -792,7 +793,7 @@ namespace FS1.Backend.Local
             {
                 Debug.LogWarning(
                     $"[LocalBackend] post-migration schema sanity failed: {violations} " +
-                    "save_files row(s) violate an invariant.");
+                    "users row(s) violate an invariant.");
                 return false;
             }
 
@@ -901,7 +902,7 @@ namespace FS1.Backend.Local
         // Sets the active save context triple. Called by LocalSaveBackend after a
         // successful CreateNewSaveAsync or LoadSaveAsync to establish the context
         // that LocalAuthBackend reads. No character_name parameter — the nickname
-        // is resolved from save_files at auth time to avoid duplicate caching.
+        // is resolved from users at auth time to avoid duplicate caching.
         public void SetActiveContext(ulong steamId, SaveId saveId, uint ownerId)
         {
             ActiveSteamId = steamId;

@@ -315,6 +315,16 @@ namespace FS1.Network.Clients
                 onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.PrologueCompleted>> ReqPrologueCompleted(
+            Action<L2C.PrologueCompleted> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.PrologueCompleted;
+            return SendAsync<C2L.PrologueCompleted, L2C.PrologueCompleted>(
+                url, new C2L.PrologueCompleted(), withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatMail(
             MailNo cmsId, string title, string body, string attachment, int expirationSec,
             Action<L2C.CheatMail> onSuccess = null,

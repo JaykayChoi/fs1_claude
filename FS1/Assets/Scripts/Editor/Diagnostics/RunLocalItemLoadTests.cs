@@ -175,7 +175,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // Expected per-item_no shape, computed from CMS filtered by ItemTypeEx:
             //   stack item_no  → ONE row, amount = sum of default Amounts for that no.
@@ -211,8 +211,8 @@ namespace FS1.Editor.Diagnostics
                 // Vault inclusion: at least one row for a vault item_no must exist.
                 int vaultNo = seedable.First(d => ItemTypeEx.IsVaultType(d.ItemNoRow.ItemType)).ItemNo;
                 int vaultRows = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM items WHERE save_id = ? AND item_no = ?",
-                    saveIdStr, vaultNo);
+                    "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, vaultNo);
                 if (vaultRows == 0)
                 {
                     throw new Exception(
@@ -224,16 +224,16 @@ namespace FS1.Editor.Diagnostics
                 foreach (KeyValuePair<int, long> kv in expectedStackAmountByNo)
                 {
                     int rowCount = raw.ExecuteScalar<int>(
-                        "SELECT COUNT(*) FROM items WHERE save_id = ? AND item_no = ?",
-                        saveIdStr, kv.Key);
+                        "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_no = ?",
+                        userId, kv.Key);
                     if (rowCount != 1)
                     {
                         throw new Exception(
                             $"stack item_no {kv.Key}: row count={rowCount}, want 1 (one folded row)");
                     }
                     long amount = raw.ExecuteScalar<long>(
-                        "SELECT amount FROM items WHERE save_id = ? AND item_no = ?",
-                        saveIdStr, kv.Key);
+                        "SELECT amount FROM items WHERE user_id = ? AND item_no = ?",
+                        userId, kv.Key);
                     if (amount != kv.Value)
                     {
                         throw new Exception(
@@ -245,8 +245,8 @@ namespace FS1.Editor.Diagnostics
                 foreach (KeyValuePair<int, long> kv in expectedUniqueCountByNo)
                 {
                     int rowCount = raw.ExecuteScalar<int>(
-                        "SELECT COUNT(*) FROM items WHERE save_id = ? AND item_no = ?",
-                        saveIdStr, kv.Key);
+                        "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_no = ?",
+                        userId, kv.Key);
                     if (rowCount != kv.Value)
                     {
                         throw new Exception(
@@ -256,9 +256,9 @@ namespace FS1.Editor.Diagnostics
 
                 // item_id uniqueness within the save (PK invariant sanity check).
                 int total = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM items WHERE save_id = ?", saveIdStr);
+                    "SELECT COUNT(*) FROM items WHERE user_id = ?", userId);
                 int distinctIds = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(DISTINCT item_id) FROM items WHERE save_id = ?", saveIdStr);
+                    "SELECT COUNT(DISTINCT item_id) FROM items WHERE user_id = ?", userId);
                 if (total != distinctIds)
                 {
                     throw new Exception(

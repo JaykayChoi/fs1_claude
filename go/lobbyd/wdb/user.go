@@ -16,6 +16,10 @@ type FUser struct {
 	RegServer               co.FRegServer
 	LogoutTime              time.Time
 	HomesteadExpansionCount int
+	// True once the user has watched the prologue cutscene (users.is_prologue_seen,
+	// TINYINT 0/1). New rows rely on the column DEFAULT '0' (CreateUser does not name
+	// it), so a fresh user always sees the prologue.
+	IsPrologueSeen bool
 	// UserGuild           co.FUserGuild
 	// LastBroadcastMailId int
 }
@@ -65,20 +69,23 @@ type FUser struct {
 func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
 	// FS1: DB에 없는 컬럼 제외 (guild_id, guild_donation_count, guild_donation_reset_counter, last_broadcast_mail_id)
 	const query string = `
-	SELECT user_id, server_flag, last_logout_dt, homestead_expansion_count
+	SELECT user_id, server_flag, last_logout_dt, homestead_expansion_count, is_prologue_seen
 	FROM users
 	WHERE account_id = ? AND server_id = ?
 	`
 
 	res := &FUser{}
 	var logoutTime sql.NullTime
+	// TINYINT 0/1 → int8 raw scan → bool (the wdb/mail.go set_expiry_on_attachment pattern).
+	var prologueSeenRaw int8
 
 	err := gDbe.QueryRow(query, accountId, serverId).Scan(&res.Id, &res.RegServer.ServerFlag,
-		&logoutTime, &res.HomesteadExpansionCount,
+		&logoutTime, &res.HomesteadExpansionCount, &prologueSeenRaw,
 	)
 	if err != nil {
 		return nil, err
 	}
+	res.IsPrologueSeen = prologueSeenRaw != 0
 
 	if logoutTime.Valid {
 		res.LogoutTime = logoutTime.Time
@@ -298,6 +305,22 @@ func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
 
 // 	return res, nil
 // }
+
+// UpdateUserIsPrologueSeen persists the prologue-watched flag (users.is_prologue_seen,
+// TINYINT 0/1). Called by the idempotent /user/prologueCompleted handler; the handler
+// updates the in-memory store itself after this commits (API flow step 5).
+func UpdateUserIsPrologueSeen(userId cms.FUserId, seen bool) error {
+	const query string = `
+	UPDATE users SET is_prologue_seen = ?, updated_dt = CURRENT_TIMESTAMP()
+	WHERE user_id = ?
+	`
+
+	var seenRaw int8
+	if seen {
+		seenRaw = 1
+	}
+	return gDbe.ModifySingle(query, seenRaw, userId)
+}
 
 func CreateUser(accountId cms.FAccountId, serverId cms.FServerId) error {
 	const query string = `

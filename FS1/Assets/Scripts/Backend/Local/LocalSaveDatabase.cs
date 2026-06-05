@@ -8,13 +8,13 @@ using FS1.Backend.Dto;
 
 namespace FS1.Backend.Local
 {
-    // DB-query + DB-write layer for the offline save slots (`save_files` + `save_state`) —
+    // DB-query + DB-write layer for the offline save slots (`users` + `save_state`) —
     // the "DB" half of the Save domain's two-class split; LocalSaveBackend is the
-    // API/business half. The ONLY place that knows the save SQL + row shape (SaveFileRow /
+    // API/business half. The ONLY place that knows the users SQL + row shape (UserRow /
     // SaveStateRow are private POCOs here) AND the place that OWNS the New-Game seed COMPOSITE
-    // transaction. LocalSaveBackend does the pure business (open the keyed DB, mint ids,
-    // gather CMS rows, set active context, refresh the backup) and calls the methods here to
-    // read/write; the backend owns no tx / no conn / no SQL.
+    // transaction. LocalSaveBackend does the pure business (open the keyed DB, mint the
+    // account_id, gather CMS rows, set active context, refresh the backup) and calls the
+    // methods here to read/write; the backend owns no tx / no conn / no SQL.
     //
     // Composer placement — a DELIBERATE offline divergence from go (NOT "the go wdb style"):
     // go composes the new-game seed in the ROUTE/business layer — `route/auth/defaults.go`'s
@@ -36,7 +36,7 @@ namespace FS1.Backend.Local
     // Row POCO note: sqlite-net maps query results to plain classes with a parameterless
     // ctor. SaveFileInfo is an init-only record and SaveId is a readonly struct with no
     // parameterless ctor — neither can be mapped directly by sqlite-net. The private
-    // SaveFileRow POCO is used for QueryAsync<T> and projected to SaveFileInfo here (ProjectRow),
+    // UserRow POCO is used for QueryAsync<T> and projected to SaveFileInfo here (ProjectRow),
     // so the backend never sees a row POCO — it works only with the public SaveFileInfo.
     public interface ILocalSaveDatabase
     {
@@ -45,8 +45,8 @@ namespace FS1.Backend.Local
         // SaveFileInfo records (the private row POCO never leaks past this layer).
         UniTask<List<SaveFileInfo>> ListSavesAsync(ulong steamId);
 
-        // Looks up one save slot by id. Returns null when the row does not exist; otherwise
-        // the public SaveFileInfo. The backend does the version / corrupted / active-context
+        // Looks up one save slot (users row) by id. Returns null when the row does not exist;
+        // otherwise the public SaveFileInfo. The backend does the corrupted / active-context
         // decisions off the returned record.
         UniTask<SaveFileInfo> GetSaveAsync(SaveId saveId);
 
@@ -55,15 +55,15 @@ namespace FS1.Backend.Local
         // returned verbatim (including a null column, which the load surfaces unchanged).
         UniTask<byte[]> GetSaveBlobAsync(SaveId saveId);
 
-        // Deletes a save_files row (save_state cascades via the schema FK). The backend's
-        // can't-delete-the-active-save guard runs before this is called.
+        // Deletes a users row (save_state + every domain table cascade via the schema FKs).
+        // The backend's can't-delete-the-active-save guard runs before this is called.
         UniTask DeleteSaveAsync(SaveId saveId);
 
         // The autosave UPDATE — writes the blob + updated_at on save_state and last_played_at
-        // on save_files in one tx. The backend supplies the already-computed `now` and blob.
+        // on users in one tx. The backend supplies the already-computed `now` and blob.
         UniTask AutoSaveAsync(SaveId saveId, byte[] blob, long now);
 
-        // The playtime accumulation UPDATE — adds deltaSeconds onto save_files.playtime_seconds
+        // The playtime accumulation UPDATE — adds deltaSeconds onto users.playtime_seconds
         // and advances last_played_at, in a single lightweight statement. The increment is done
         // IN SQL (playtime_seconds = playtime_seconds + ?), so it is an atomic read-modify-write
         // that is race-free on the shared connection and crash-safe: each flush adds only the
@@ -71,23 +71,43 @@ namespace FS1.Backend.Local
         // `now`. NO blob write and NO .bak refresh (playtime is decoupled from the backup).
         UniTask UpdatePlaytimeAsync(SaveId saveId, long deltaSeconds, long now);
 
+        // Stamps users.last_login_dt (unix SECONDS) for the row — the offline mirror of the
+        // server recording a login on the users row. Called by LocalAuthBackend at auth time.
+        // A single UPDATE needs no explicit transaction.
+        UniTask UpdateLastLoginAsync(SaveId saveId, long now);
+
+        // Reads users.is_prologue_seen (0/1 INTEGER → bool) for the row. Consumed by
+        // LocalAuthBackend (synthesized Login flag) and LocalPrologueBackend (the
+        // idempotent already-seen short-circuit, mirroring the server handler).
+        UniTask<bool> GetIsPrologueSeenAsync(SaveId saveId);
+
+        // Sets users.is_prologue_seen = 1 for the row — the offline mirror of the server's
+        // UpdateUserIsPrologueSeen. A single UPDATE needs no explicit transaction; the
+        // caller (LocalPrologueBackend) refreshes the write-driven .bak after this commits.
+        UniTask SetPrologueSeenAsync(SaveId saveId);
+
         // The New-Game COMPOSITE — the single RunInTransactionAsync that makes the ENTIRE
         // starter state atomic: count-check (count >= maxSaves → SaveLimitReached) + slot-name
-        // COUNT/gen + INSERT save_files + INSERT save_state + the 5 domain SeedDefaults(conn, ...)
-        // calls, all on ONE conn so save_files + save_state + items + facilities + fleets + mails
-        // + crews commit as one unit. The count-check and slot-name COUNT stay INSIDE the tx so
-        // two concurrent creates can't both pass (TOCTOU). All inputs are pure-computed by the
-        // backend (saveId, ownerId, now, version, blob, and the CMS default row lists) — the
-        // backend owns no SQL, this owns no business logic. `maxSaves` is the per-account
-        // save-slot cap POLICY VALUE, owned and supplied by the backend
-        // (LocalSaveBackend.MaxSavesPerAccount): this layer owns only the count MECHANISM, not
-        // the number. Returns the existing NewSaveResult shape (success+SaveId+OwnerId, or
-        // SaveLimitReached). The 5 domain DBs are injected so their conn-taking SeedDefaults
-        // primitives run on THIS tx's conn.
+        // COUNT/gen + INSERT users + last_insert_rowid() + INSERT save_state + the 5 domain
+        // SeedDefaults(conn, ...) calls, all on ONE conn so users + save_state + items +
+        // facilities + fleets + mails + crews commit as one unit. The count-check and slot-name
+        // COUNT stay INSIDE the tx so two concurrent creates can't both pass (TOCTOU).
+        //
+        // MINT-TIMING INVERSION (vs the legacy save-files shape): the save's id (`user_id`) is
+        // assigned by SQLite AUTOINCREMENT at the users INSERT — it does NOT exist before this
+        // tx, so the caller cannot pass it in. The composite INSERTs the users row, reads
+        // last_insert_rowid() on THIS tx's conn (per-connection, so it is race-free), seeds
+        // every domain table with that id, and RETURNS it in NewSaveResult.SaveId.
+        //
+        // `accountId` is the backend-minted random non-zero in-game account id (stored in
+        // users.account_id — the old owner_id). `maxSaves` is the per-account save-slot cap
+        // POLICY VALUE, owned and supplied by the backend (LocalSaveBackend.MaxSavesPerAccount):
+        // this layer owns only the count MECHANISM, not the number. Returns the existing
+        // NewSaveResult shape (success+SaveId+OwnerId, or SaveLimitReached). The 5 domain DBs
+        // are injected so their conn-taking SeedDefaults primitives run on THIS tx's conn.
         UniTask<NewSaveResult> CreateNewSaveAsync(
             ulong steamId,
-            SaveId saveId,
-            uint ownerId,
+            uint accountId,
             long now,
             byte[] initialBlob,
             List<CmsDefaultItemRow> defaultItemRows,
@@ -101,19 +121,19 @@ namespace FS1.Backend.Local
     {
         // --------------------------------------------------------------------------
         //  Private row POCOs — sqlite-net maps column names to public properties.
-        //  Column names match the save_files / save_state schema created by LocalBackend.
+        //  Column names match the users / save_state schema created by the migration chain.
         //  Private to this class: the backend works only with the public SaveFileInfo.
         // --------------------------------------------------------------------------
-        private sealed class SaveFileRow
+        private sealed class UserRow
         {
-            [Column("save_id")]
-            public string SaveId { get; set; }
+            [Column("user_id")]
+            public long UserId { get; set; }
+
+            [Column("account_id")]
+            public long AccountId { get; set; }
 
             [Column("steam_id")]
             public long SteamId { get; set; }
-
-            [Column("owner_id")]
-            public long OwnerId { get; set; }
 
             [Column("save_name")]
             public string SaveName { get; set; }
@@ -188,16 +208,16 @@ namespace FS1.Backend.Local
             // then by creation date for saves with identical timestamps. Cast steamId to long
             // for sqlite-net binding (SQLite stores it as INTEGER; sqlite-net binds ulong as
             // long internally).
-            var rows = await backend.Db.QueryAsync<SaveFileRow>(
-                "SELECT save_id, steam_id, owner_id, save_name, character_name, " +
+            var rows = await backend.Db.QueryAsync<UserRow>(
+                "SELECT user_id, account_id, steam_id, save_name, character_name, " +
                 "settlement_name, created_at, last_played_at, playtime_seconds, " +
                 "save_status, thumbnail_path " +
-                "FROM save_files WHERE steam_id = ? " +
+                "FROM users WHERE steam_id = ? " +
                 "ORDER BY last_played_at DESC, created_at DESC",
                 (long)steamId);
 
             var result = new List<SaveFileInfo>(rows.Count);
-            foreach (SaveFileRow row in rows)
+            foreach (UserRow row in rows)
             {
                 result.Add(ProjectRow(row));
             }
@@ -206,12 +226,12 @@ namespace FS1.Backend.Local
 
         public async UniTask<SaveFileInfo> GetSaveAsync(SaveId saveId)
         {
-            var rows = await backend.Db.QueryAsync<SaveFileRow>(
-                "SELECT save_id, steam_id, owner_id, save_name, character_name, " +
+            var rows = await backend.Db.QueryAsync<UserRow>(
+                "SELECT user_id, account_id, steam_id, save_name, character_name, " +
                 "settlement_name, created_at, last_played_at, playtime_seconds, " +
                 "save_status, thumbnail_path " +
-                "FROM save_files WHERE save_id = ?",
-                saveId.ToString());
+                "FROM users WHERE user_id = ?",
+                saveId.Value);
 
             if (rows.Count == 0)
             {
@@ -224,8 +244,8 @@ namespace FS1.Backend.Local
         public async UniTask<byte[]> GetSaveBlobAsync(SaveId saveId)
         {
             var blobRows = await backend.Db.QueryAsync<SaveStateRow>(
-                "SELECT save_blob FROM save_state WHERE save_id = ?",
-                saveId.ToString());
+                "SELECT save_blob FROM save_state WHERE user_id = ?",
+                saveId.Value);
 
             // Fallback to InitialSaveBlob ONLY when the row is missing (byte-identical to the
             // original inline load): when the row exists, return its column verbatim — a null
@@ -235,30 +255,30 @@ namespace FS1.Backend.Local
 
         public async UniTask DeleteSaveAsync(SaveId saveId)
         {
-            // ON DELETE CASCADE in the schema propagates to save_state.
+            // ON DELETE CASCADE in the schema propagates to save_state and every domain table.
             await backend.Db.ExecuteAsync(
-                "DELETE FROM save_files WHERE save_id = ?",
-                saveId.ToString());
+                "DELETE FROM users WHERE user_id = ?",
+                saveId.Value);
         }
 
         public async UniTask AutoSaveAsync(SaveId saveId, byte[] blob, long now)
         {
-            string saveIdStr = saveId.ToString();
+            long userId = saveId.Value;
 
             // Updated_at and last_played_at are written on both tables to keep denormalized
             // timestamps current. One tx so the two UPDATEs commit together.
             await backend.Db.RunInTransactionAsync(conn =>
             {
                 conn.Execute(
-                    "UPDATE save_state SET save_blob = ?, updated_at = ? WHERE save_id = ?",
+                    "UPDATE save_state SET save_blob = ?, updated_at = ? WHERE user_id = ?",
                     blob,
                     now,
-                    saveIdStr);
+                    userId);
 
                 conn.Execute(
-                    "UPDATE save_files SET last_played_at = ? WHERE save_id = ?",
+                    "UPDATE users SET last_played_at = ? WHERE user_id = ?",
                     now,
-                    saveIdStr);
+                    userId);
             });
         }
 
@@ -273,17 +293,45 @@ namespace FS1.Backend.Local
             // <= 0), so playtime_seconds stays >= 0 — the Lane-3 schema-sanity invariant holds.
             // Deliberately NO .bak refresh here (playtime is decoupled from the rolling backup).
             await backend.Db.ExecuteAsync(
-                "UPDATE save_files SET playtime_seconds = playtime_seconds + ?, " +
-                "last_played_at = ? WHERE save_id = ?",
+                "UPDATE users SET playtime_seconds = playtime_seconds + ?, " +
+                "last_played_at = ? WHERE user_id = ?",
                 deltaSeconds,
                 now,
-                saveId.ToString());
+                saveId.Value);
+        }
+
+        public async UniTask UpdateLastLoginAsync(SaveId saveId, long now)
+        {
+            // Single-statement stamp (unix seconds); see the interface doc.
+            await backend.Db.ExecuteAsync(
+                "UPDATE users SET last_login_dt = ? WHERE user_id = ?",
+                now,
+                saveId.Value);
+        }
+
+        public async UniTask<bool> GetIsPrologueSeenAsync(SaveId saveId)
+        {
+            // 0/1 INTEGER column; a missing row reads as 0 (ExecuteScalar default) — the
+            // callers always pass an existing active save id, so that case never decides
+            // anything real.
+            int seen = await backend.Db.ExecuteScalarAsync<int>(
+                "SELECT is_prologue_seen FROM users WHERE user_id = ?",
+                saveId.Value);
+            return seen != 0;
+        }
+
+        public async UniTask SetPrologueSeenAsync(SaveId saveId)
+        {
+            // Single-statement flag set (see the interface doc; idempotent by nature —
+            // setting 1 twice is harmless, the backend short-circuits anyway).
+            await backend.Db.ExecuteAsync(
+                "UPDATE users SET is_prologue_seen = 1 WHERE user_id = ?",
+                saveId.Value);
         }
 
         public async UniTask<NewSaveResult> CreateNewSaveAsync(
             ulong steamId,
-            SaveId saveId,
-            uint ownerId,
+            uint accountId,
             long now,
             byte[] initialBlob,
             List<CmsDefaultItemRow> defaultItemRows,
@@ -292,19 +340,17 @@ namespace FS1.Backend.Local
             List<CmsDefaultMailRow> defaultMailRows,
             int maxSaves)
         {
-            string saveIdStr = saveId.ToString();
-
             // Capture the result from inside the synchronous transaction lambda.
             NewSaveResult txResult = null;
 
             // All DB work is inside a single transaction so count-check and insert are atomic:
             // prevents a TOCTOU race when two concurrent calls both pass the count check
-            // (SMOKE-4 pre-mortem #1). The ENTIRE New-Game starter state (save_files +
-            // save_state + items + facilities + fleets + mails + crews) commits in this ONE
-            // transaction — that is why every SeedDefaults takes `conn` (caller-owned) and
-            // never opens its own tx. Synchronous conn.* ONLY inside the Action lambda (never
-            // await): RunInTransactionAsync takes a synchronous Action<SQLiteConnection> (the
-            // only transaction API in com.gilzoide.sqlite-net).
+            // (SMOKE-4 pre-mortem #1). The ENTIRE New-Game starter state (users + save_state +
+            // items + facilities + fleets + mails + crews) commits in this ONE transaction —
+            // that is why every SeedDefaults takes `conn` (caller-owned) and never opens its own
+            // tx. Synchronous conn.* ONLY inside the Action lambda (never await):
+            // RunInTransactionAsync takes a synchronous Action<SQLiteConnection> (the only
+            // transaction API in com.gilzoide.sqlite-net).
             //
             // Placement note (see the class doc): siting this cross-domain composite in the DB
             // layer is a deliberate offline divergence from go — go composes the new-game seed in
@@ -318,7 +364,7 @@ namespace FS1.Backend.Local
                 // concurrent creates can't both pass it. `maxSaves` is the backend-owned policy
                 // value (LocalSaveBackend.MaxSavesPerAccount); this layer owns only the count.
                 int count = conn.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE steam_id = ?",
+                    "SELECT COUNT(*) FROM users WHERE steam_id = ?",
                     (long)steamId);
 
                 if (count >= maxSaves)
@@ -333,34 +379,42 @@ namespace FS1.Backend.Local
 
                 // Generate a human-readable slot name. Count existing "New Settlement%" names
                 // to pick the next sequential suffix. This in-tx COUNT is only a DEFENSIVE
-                // cosmetic-duplicate guard — saves are keyed by save_id, so two slots sharing the
+                // cosmetic-duplicate guard — saves are keyed by user_id, so two slots sharing the
                 // same display name is harmless (never a correctness bug). Keeping it in-tx merely
                 // makes the suffix deterministic under concurrent creates; the save-limit count
                 // above is the only check whose in-tx-ness is correctness-critical.
                 int existingCount = conn.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM save_files WHERE steam_id = ? AND save_name LIKE 'New Settlement%'",
+                    "SELECT COUNT(*) FROM users WHERE steam_id = ? AND save_name LIKE 'New Settlement%'",
                     (long)steamId);
                 int nextNum = existingCount + 1;
                 string saveName = nextNum == 1 ? "New Settlement" : $"New Settlement {nextNum}";
 
+                // MINT-TIMING INVERSION: user_id is assigned by AUTOINCREMENT at THIS insert —
+                // it cannot be minted by the caller. server_id / homestead_expansion_count /
+                // is_prologue_seen / last_login_dt take their column DEFAULTs (1 / 0 / 0 / 0);
+                // last_logout_dt stays NULL.
                 conn.Execute(
-                    "INSERT INTO save_files " +
-                    "(save_id, steam_id, owner_id, save_name, character_name, settlement_name, " +
+                    "INSERT INTO users " +
+                    "(account_id, steam_id, save_name, character_name, settlement_name, " +
                     "created_at, last_played_at, playtime_seconds, save_status, thumbnail_path) " +
-                    "VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, 0, 'active', NULL)",
-                    saveIdStr,
+                    "VALUES (?, ?, ?, NULL, NULL, ?, ?, 0, 'active', NULL)",
+                    (long)accountId,
                     (long)steamId,
-                    (long)ownerId,
                     saveName,
                     now,
                     now);
 
-                // save_state holds the binary blob; no denormalized steam_id / owner_id
-                // (JOIN save_files when those fields are needed).
+                // last_insert_rowid() is PER-CONNECTION and we are on this tx's conn, so this
+                // reads exactly the user_id the INSERT above assigned — race-free even if
+                // another connection inserted concurrently (we hold the only handle anyway).
+                long userId = conn.ExecuteScalar<long>("SELECT last_insert_rowid();");
+
+                // save_state holds the binary blob; no denormalized steam_id / account_id
+                // (JOIN users when those fields are needed).
                 conn.Execute(
-                    "INSERT INTO save_state (save_id, save_blob, updated_at) " +
+                    "INSERT INTO save_state (user_id, save_blob, updated_at) " +
                     "VALUES (?, ?, ?)",
-                    saveIdStr,
+                    userId,
                     initialBlob,
                     now);
 
@@ -372,17 +426,17 @@ namespace FS1.Backend.Local
                 // crews (wdb/item.go + wdb/crew.go), so the item seed skips crew-type and the
                 // crew seed picks them up. Seed order matches the original inline sequence
                 // (items, facilities, fleets, mails, crews).
-                itemDb.SeedDefaults(conn, saveIdStr, defaultItemRows);
-                facilityDb.SeedDefaults(conn, saveIdStr, defaultFacilityRows);
-                fleetDb.SeedDefaults(conn, saveIdStr, defaultFleetRows);
-                mailDb.SeedDefaults(conn, saveIdStr, defaultMailRows);
-                crewDb.SeedDefaults(conn, saveIdStr, defaultItemRows);
+                itemDb.SeedDefaults(conn, userId, defaultItemRows);
+                facilityDb.SeedDefaults(conn, userId, defaultFacilityRows);
+                fleetDb.SeedDefaults(conn, userId, defaultFleetRows);
+                mailDb.SeedDefaults(conn, userId, defaultMailRows);
+                crewDb.SeedDefaults(conn, userId, defaultItemRows);
 
                 txResult = new NewSaveResult
                 {
                     IsSuccess = true,
-                    SaveId = saveId,
-                    OwnerId = ownerId,
+                    SaveId = new SaveId(userId),
+                    OwnerId = accountId,
                 };
             });
 
@@ -401,17 +455,18 @@ namespace FS1.Backend.Local
         }
 
         // Projects a DB row POCO to the public SaveFileInfo record.
-        private static SaveFileInfo ProjectRow(SaveFileRow row)
+        private static SaveFileInfo ProjectRow(UserRow row)
         {
             return new SaveFileInfo
             {
-                SaveId = SaveId.FromString(row.SaveId),
+                SaveId = new SaveId(row.UserId),
                 // SteamId is stored as SQLite INTEGER (signed long); reinterpret as ulong.
                 // sqlite-net binds ulong as long so the bit pattern is preserved; the cast
                 // restores the original unsigned value.
                 SteamId = (ulong)(long)row.SteamId,
-                // owner_id stored as long in SQLite (INTEGER); cast to uint.
-                OwnerId = (uint)(long)row.OwnerId,
+                // account_id stored as long in SQLite (INTEGER); cast to uint. (SaveFileInfo
+                // keeps the historical OwnerId property name; it carries users.account_id.)
+                OwnerId = (uint)(long)row.AccountId,
                 SaveName = row.SaveName,
                 CharacterName = row.CharacterName,
                 SettlementName = row.SettlementName,

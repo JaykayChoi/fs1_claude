@@ -49,7 +49,21 @@ namespace FS1.Core.Assets
 
             var handle = Addressables.LoadAssetAsync<T>(address);
             cachedHandles[address] = handle;
-            await handle.ToUniTask(cancellationToken: ct);
+            try
+            {
+                await handle.ToUniTask(cancellationToken: ct);
+            }
+            catch (OperationCanceledException)
+            {
+                // Same cleanup as LoadAsync/TryLoadCachedAsync: a cancelled load
+                // must not leave an untracked live handle in the cache — the
+                // caller never learned the address loaded, so it would never
+                // call ReleaseCached for it (e.g. the prologue skip button
+                // cancelling mid-preload).
+                Addressables.Release(handle);
+                cachedHandles.Remove(address);
+                throw;
+            }
             return handle.Result;
         }
 

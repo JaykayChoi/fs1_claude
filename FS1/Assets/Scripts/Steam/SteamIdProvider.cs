@@ -19,7 +19,7 @@ namespace FS1.Steam
     //   Used in the Unity Editor without a running Steam client, on CI, and on
     //   developer machines where Steam is not installed. The mock ID is deterministic
     //   per device, which means saves created in Editor mode persist across sessions
-    //   (same mock ID → same save_files rows).
+    //   (same mock ID → same users rows).
     //
     // Throws SteamUnavailableException only if the mock path also cannot produce a
     // non-zero value (extremely unlikely — deviceUniqueIdentifier is "00000..." only

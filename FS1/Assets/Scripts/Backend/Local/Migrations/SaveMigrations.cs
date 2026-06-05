@@ -18,11 +18,12 @@ namespace FS1.Backend.Local
         // Append new migrations here, in ascending Id order. NEVER edit a shipped
         // migration's Id or Up (it would diverge already-migrated players from fresh
         // ones with no way to detect it) — add a new one instead.
+        // Single-entry chain: the pre-release rewrite collapsed the original three
+        // migrations into the rewritten 0001 (see its file comment). Validate allows a
+        // single-entry chain (it only enforces non-empty/unique/ascending ids).
         public static readonly IReadOnlyList<ISaveMigration> All = new ISaveMigration[]
         {
             new Migration_0001_InitialSchema(),
-            new Migration_0002_RemoveSaveVersion(),
-            new Migration_0003_AddFacilityDirection(),
         };
 
         static SaveMigrations()

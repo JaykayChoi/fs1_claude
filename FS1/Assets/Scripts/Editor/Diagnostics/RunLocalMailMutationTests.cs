@@ -155,11 +155,11 @@ namespace FS1.Editor.Diagnostics
         // MailStatus (the backend re-loads after the ACK).
         private static async UniTask TestReadFlipsAndIdempotent()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             const long mailId = 100;
-            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
                 Attachment(stackItemNo, 3));
 
             await DrainAndReload(backend, bus, mail);
@@ -192,19 +192,19 @@ namespace FS1.Editor.Diagnostics
         // RewardReceived, and publishes an ItemStatusEvent carrying the granted post-state.
         private static async UniTask TestReceiveGrantsAndPublishes()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             const long mailId = 101;
             const long grantAmount = 7;
-            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
                 Attachment(stackItemNo, grantAmount));
 
             await DrainAndReload(backend, bus, mail);
 
             // Capture the items pre-state for the granted item_no (the seed may already include
             // it — the grant must ADD to it, the stack-merge).
-            long before = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            long before = await ItemAmountFromDb(backend, userId, stackItemNo);
 
             ItemStatusEvent capturedItemEvent = null;
             Action<ItemStatusEvent> itemHandler = e => capturedItemEvent = e;
@@ -249,7 +249,7 @@ namespace FS1.Editor.Diagnostics
             }
 
             // The items table reflects the grant: re-query via a fresh item load.
-            long after = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            long after = await ItemAmountFromDb(backend, userId, stackItemNo);
             if (after != before + grantAmount)
             {
                 throw new Exception(
@@ -260,11 +260,11 @@ namespace FS1.Editor.Diagnostics
         // Receiving an already-RewardReceived mail rejects MailAlreadyReceived.
         private static async UniTask TestReceiveAlreadyReceivedRejects()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             const long mailId = 102;
-            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.RewardReceived, 0,
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.RewardReceived, 0,
                 Attachment(stackItemNo, 2));
 
             await DrainAndReload(backend, bus, mail);
@@ -278,12 +278,12 @@ namespace FS1.Editor.Diagnostics
         // Receiving an expired mail (non-zero expire_us in the past) rejects MailExpired.
         private static async UniTask TestReceiveExpiredRejects()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             const long mailId = 103;
             // expire_us = 1 (one second after epoch) — guaranteed in the past.
-            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 1,
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 1,
                 Attachment(stackItemNo, 2));
 
             await DrainAndReload(backend, bus, mail);
@@ -297,11 +297,11 @@ namespace FS1.Editor.Diagnostics
         // Receiving a mail with no attachment rejects MailNoAttachment.
         private static async UniTask TestReceiveNoAttachmentRejects()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             const long mailId = 104;
-            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0, null);
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 0, null);
 
             await DrainAndReload(backend, bus, mail);
 
@@ -331,16 +331,16 @@ namespace FS1.Editor.Diagnostics
             // (owned > max triggers the go CanIncItemAmount reject regardless of the grant size).
             // The seed-before-load order is why this test builds its own graph instead of using
             // NewBackendWithSave (which loads the items model immediately at creation).
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSeededItem(cappedNo, max + 1);
 
             const long mailId = 1107;
-            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
                 Attachment(cappedNo, 1));
 
             await DrainAndReload(backend, bus, mail);
 
-            long before = await ItemAmountFromDb(backend, saveId, cappedNo);
+            long before = await ItemAmountFromDb(backend, userId, cappedNo);
 
             EErrorCode? code = null;
             NetworkResponse<MailReceive> res = await mail.ReceiveAsync(
@@ -348,7 +348,7 @@ namespace FS1.Editor.Diagnostics
             AssertReject(res.IsSuccess, code, EErrorCode.ItemLimitExceeded);
 
             // Nothing granted: the items row is unchanged (reject is pre-tx, like go).
-            long after = await ItemAmountFromDb(backend, saveId, cappedNo);
+            long after = await ItemAmountFromDb(backend, userId, cappedNo);
             if (after != before)
             {
                 throw new Exception(
@@ -372,7 +372,7 @@ namespace FS1.Editor.Diagnostics
         // drain).
         private static async UniTask TestReceiveAllMulti()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             // Drain the default-seeded mails first so they don't perturb the delta assertion.
@@ -383,15 +383,15 @@ namespace FS1.Editor.Diagnostics
             const long mailB = 106;
             const long amtA = 4;
             const long amtB = 6;
-            await SeedMail(saveId, mailA, cmsMailNo, (int)EMailState.Unread, 0,
+            await SeedMail(userId, mailA, cmsMailNo, (int)EMailState.Unread, 0,
                 Attachment(stackItemNo, amtA));
-            await SeedMail(saveId, mailB, cmsMailNo, (int)EMailState.Read, 0,
+            await SeedMail(userId, mailB, cmsMailNo, (int)EMailState.Read, 0,
                 Attachment(stackItemNo, amtB));
 
             // Reload so the model sees the two newly raw-seeded mails.
             await DrainAndReload(backend, bus, mail);
 
-            long before = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            long before = await ItemAmountFromDb(backend, userId, stackItemNo);
 
             ItemStatusEvent capturedItemEvent = null;
             Action<ItemStatusEvent> itemHandler = e => capturedItemEvent = e;
@@ -420,7 +420,7 @@ namespace FS1.Editor.Diagnostics
             }
 
             // The combined grant added amtA+amtB to the one stack row (defaults already drained).
-            long afterAmt = await ItemAmountFromDb(backend, saveId, stackItemNo);
+            long afterAmt = await ItemAmountFromDb(backend, userId, stackItemNo);
             if (afterAmt != before + amtA + amtB)
             {
                 throw new Exception(
@@ -434,7 +434,7 @@ namespace FS1.Editor.Diagnostics
         // nothing eligible) carries an empty ItemStatus.
         private static async UniTask TestReceiveAllEmpty()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             await DrainAndReload(backend, bus, mail);
@@ -457,11 +457,11 @@ namespace FS1.Editor.Diagnostics
         // MailHasAttachment (the user must receive first).
         private static async UniTask TestDeleteUnreceivedWithAttachmentRejects()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             const long mailId = 108;
-            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
                 Attachment(stackItemNo, 2));
 
             await DrainAndReload(backend, bus, mail);
@@ -475,11 +475,11 @@ namespace FS1.Editor.Diagnostics
         // Deleting a mail with no attachment succeeds and the mail ends Deleted.
         private static async UniTask TestDeleteReceivableSucceeds()
         {
-            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, string saveId) =
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             const long mailId = 109;
-            await SeedMail(saveId, mailId, cmsMailNo, (int)EMailState.Read, 0, null);
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Read, 0, null);
 
             await DrainAndReload(backend, bus, mail);
 
@@ -497,7 +497,7 @@ namespace FS1.Editor.Diagnostics
         // Creates a fresh real LocalBackend with a New-Game save (active context set), plus a
         // real LocalMailBackend over the shared LocalItemModel + LocalItemDatabase. Returns the
         // pieces every test drives.
-        private static async UniTask<(LocalBackendImpl, NetworkEventBus, LocalMailBackend, string)>
+        private static async UniTask<(LocalBackendImpl, NetworkEventBus, LocalMailBackend, long)>
             NewBackendWithSave()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -511,7 +511,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveId = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             var bus = new NetworkEventBus();
             var itemModel = new LocalItemModel();
@@ -524,14 +524,14 @@ namespace FS1.Editor.Diagnostics
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
                 new CmsProvider(), itemModel, itemDb);
-            return (backend, bus, mail, saveId);
+            return (backend, bus, mail, userId);
         }
 
         // Like NewBackendWithSave, but raw-seeds the items table to `amount` for `itemNo` AFTER
         // the New-Game save commits but BEFORE the shared items model loads — so the loaded
         // items model reflects the seeded amount (the cap test needs owned > max in the model
         // the backend validates against). Returns the same pieces every test drives.
-        private static async UniTask<(LocalBackendImpl, NetworkEventBus, LocalMailBackend, string)>
+        private static async UniTask<(LocalBackendImpl, NetworkEventBus, LocalMailBackend, long)>
             NewBackendWithSeededItem(int itemNo, long amount)
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -545,10 +545,10 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveId = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // Seed the over-cap row BEFORE the items model loads.
-            await SeedItemAmount(saveId, itemNo, amount);
+            await SeedItemAmount(userId, itemNo, amount);
 
             var bus = new NetworkEventBus();
             var itemModel = new LocalItemModel();
@@ -559,7 +559,7 @@ namespace FS1.Editor.Diagnostics
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
                 new CmsProvider(), itemModel, itemDb);
-            return (backend, bus, mail, saveId);
+            return (backend, bus, mail, userId);
         }
 
         // Drains the async pool (the New-Game writes + raw seed are fire-and-forget on the
@@ -608,14 +608,14 @@ namespace FS1.Editor.Diagnostics
         // Reads a stack item's current amount directly from the items table (raw keyed
         // connection), so the grant assertion checks the persisted post-state.
         private static async UniTask<long> ItemAmountFromDb(
-            LocalBackendImpl backend, string saveId, int itemNo)
+            LocalBackendImpl backend, long userId, int itemNo)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             long amount = 0;
             using (var raw = OpenRaw())
             {
                 List<long> amounts = raw.QueryScalars<long>(
-                    "SELECT amount FROM items WHERE save_id = ? AND item_no = ?", saveId, itemNo);
+                    "SELECT amount FROM items WHERE user_id = ? AND item_no = ?", userId, itemNo);
                 foreach (long a in amounts)
                 {
                     amount += a;
@@ -684,19 +684,19 @@ namespace FS1.Editor.Diagnostics
         // deletes any existing rows for that item_no (preserving the one-row-per-stack invariant)
         // then inserts a single row. White-box helper for the cap test (DrainAndResetPoolAsync
         // before/after, the editor-crash guard).
-        private static async UniTask SeedItemAmount(string saveId, int itemNo, long amount)
+        private static async UniTask SeedItemAmount(long userId, int itemNo, long amount)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "DELETE FROM items WHERE save_id = ? AND item_no = ?", saveId, itemNo);
-                // item_id must be unique per (save_id, item_id); use a high id unlikely to
+                    "DELETE FROM items WHERE user_id = ? AND item_no = ?", userId, itemNo);
+                // item_id must be unique per (user_id, item_id); use a high id unlikely to
                 // collide with the minted defaults (MAX(id)+1 minting starts low).
                 raw.Execute(
-                    "INSERT INTO items (save_id, item_id, item_no, amount, lv, opt) " +
+                    "INSERT INTO items (user_id, item_id, item_no, amount, lv, opt) " +
                     "VALUES (?, ?, ?, ?, 0, '{}')",
-                    saveId, 900000L, itemNo, amount);
+                    userId, 900000L, itemNo, amount);
             }
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
         }
@@ -709,15 +709,15 @@ namespace FS1.Editor.Diagnostics
 
         // Raw-seeds one mail row (DrainAndResetPoolAsync before/after, the editor-crash guard).
         private static async UniTask SeedMail(
-            string saveId, long mailId, int cmsId, int state, long expireUs, string attachment)
+            long userId, long mailId, int cmsId, int state, long expireUs, string attachment)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO mails (save_id, mail_id, cms_id, state, created_us, expire_us, " +
+                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_us, expire_us, " +
                     "attachment) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    saveId, mailId, cmsId, state, 1700000000L, expireUs, attachment);
+                    userId, mailId, cmsId, state, 1700000000L, expireUs, attachment);
             }
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
         }

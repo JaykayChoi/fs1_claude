@@ -138,7 +138,7 @@ namespace FS1.Backend.Local
                     return RejectTarget(EErrorCode.InvalidState, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
 
                 // (2) Resolve the SINGLE active fleet. The IFleetBackend.TargetAsync contract
                 // carries no fleet id (single active fleet offline), so target the first
@@ -191,7 +191,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     await db.SetFleetTargetAsync(
-                        saveId, entry.FleetIdx,
+                        userId, entry.FleetIdx,
                         startX, startY, targetPosX, targetPosY, nowSec);
                 }
                 catch
@@ -335,7 +335,7 @@ namespace FS1.Backend.Local
                     return RejectArrive(EErrorCode.InvalidState, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
 
                 // (2) The single active fleet (no id in the contract).
                 if (!model.TryGetFirstEntry(out FleetModelEntry entry))
@@ -388,7 +388,7 @@ namespace FS1.Backend.Local
                     int snapX = Mathf.RoundToInt(snapped.x);
                     int snapY = Mathf.RoundToInt(snapped.y);
                     return await CommitArriveAsync(
-                        saveId, entry, snapX, snapY, nowSec, onSuccess, onError);
+                        userId, entry, snapX, snapY, nowSec, onSuccess, onError);
                 }
 
                 // (4) Anti-hack too-early gate (go handleArrive): the distance the fleet
@@ -411,7 +411,7 @@ namespace FS1.Backend.Local
 
                 // (5) Arrive at the target (go handleArrive's normal branch: pos = target).
                 return await CommitArriveAsync(
-                    saveId, entry, targetX, targetY, nowSec, onSuccess, onError);
+                    userId, entry, targetX, targetY, nowSec, onSuccess, onError);
             }
             finally
             {
@@ -425,13 +425,13 @@ namespace FS1.Backend.Local
         // tx throw reject InvalidState (model still untouched). Called with the mutationLock
         // already held.
         private async UniTask<NetworkResponse<FleetArrive>> CommitArriveAsync(
-            string saveId, FleetModelEntry entry,
+            long userId, FleetModelEntry entry,
             int arriveX, int arriveY, long nowSec,
             Action<FleetArrive> onSuccess, Action<Proto> onError)
         {
             try
             {
-                await db.SetFleetArriveAsync(saveId, entry.FleetIdx, arriveX, arriveY, nowSec);
+                await db.SetFleetArriveAsync(userId, entry.FleetIdx, arriveX, arriveY, nowSec);
             }
             catch
             {

@@ -183,6 +183,10 @@ MonoBehaviour:
     m_Key: Loc_Mail_Expiry
     m_Metadata:
       m_Items: []
+  - m_Id: 14485785130422272
+    m_Key: Loc_Dev_Days
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

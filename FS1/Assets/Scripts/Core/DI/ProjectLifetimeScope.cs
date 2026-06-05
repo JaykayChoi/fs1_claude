@@ -54,6 +54,11 @@ namespace FS1.Core.DI
         // Same ownership pattern as ToastMsg: RegisterComponentInNewPrefab + DontDestroyOnLoad
         // + eager resolve at boot so it exists (hidden) before the first transition.
         [SerializeField] private FS1.Core.UI.LoadingOverlay loadingOverlayPrefab;
+        // Persistent prologue cutscene overlay (PrologueOverlay — the LoadingOverlay
+        // ownership pattern). Eager-resolved hidden at boot; played once per user at
+        // the post-login seam (LoginViewModel). Its UIDocument sortingOrder (160)
+        // sits above the persistent HUD and LoadingOverlay (150), below ToastMsg (200).
+        [SerializeField] private FS1.Views.Prologue.PrologueOverlay prologueOverlayPrefab;
         [SerializeField] private TopBarView topBarViewPrefab;
         [SerializeField] private MainView mainViewPrefab;
         [SerializeField] private PopupManager popupManagerPrefab;
@@ -98,6 +103,12 @@ namespace FS1.Core.DI
         // (RegisterInstance(gameConfig)로 컨테이너 노출하면 PushClient는 ctor로 받음.)
         [Header("Config")]
         [SerializeField] private GameConfig gameConfig;
+
+        // PrologueConfig — every PRD timing/size/address of the prologue cutscene.
+        // Same convention as GameConfig: exposed to runtime only as IPrologueConfig;
+        // the serialized defaults ARE the PRD values, so the CreateInstance fallback
+        // below still plays the authored sequence if this slot is unwired.
+        [SerializeField] private PrologueConfig prologueConfig;
 
         private bool persistentHudCreated;
 
@@ -286,6 +297,14 @@ namespace FS1.Core.DI
             {
                 Debug.LogError("[ProjectLifetimeScope] ChatSettingsPopupView prefab is not assigned.");
             }
+            // LoginViewModel has a HARD ctor dependency on IPrologueOverlay, but the
+            // registration below is null-guarded — an unwired slot would otherwise
+            // surface only as a VContainerException at LoginScene load (review fix:
+            // conditional registration vs hard ctor dependency must fail loudly here).
+            if (prologueOverlayPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] PrologueOverlay prefab is not assigned.");
+            }
         }
 
         protected override void Configure(IContainerBuilder builder)
@@ -320,6 +339,15 @@ namespace FS1.Core.DI
                 .As<IPushdConfig>()
                 .As<IGatewayConfig>()
                 .AsSelf();
+
+            // PrologueConfig — the prologue cutscene's PRD values, exposed only as
+            // IPrologueConfig (the GameConfig convention). The CreateInstance fallback
+            // carries the PRD defaults, so an unwired slot still plays correctly.
+            PrologueConfig effectivePrologueConfig = prologueConfig != null
+                ? prologueConfig
+                : ScriptableObject.CreateInstance<PrologueConfig>();
+            builder.RegisterInstance(effectivePrologueConfig)
+                .As<IPrologueConfig>();
 
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
@@ -624,7 +652,7 @@ namespace FS1.Core.DI
 
             // LocalSaveBackend: ISaveBackend impl backed by SQLite. Also registered AsSelf
             // so LocalAuthBackend can inject it directly to resolve the character nickname
-            // from save_files at auth time (single-source-of-truth — no cached duplicate).
+            // from users at auth time (single-source-of-truth — no cached duplicate).
             builder.Register<LocalSaveBackend>(Lifetime.Singleton)
                 .As<ISaveBackend>()
                 .AsSelf();
@@ -690,7 +718,7 @@ namespace FS1.Core.DI
 
             // PlaytimeTracker: persistent MonoBehaviour that accumulates ACTIVE gameplay time
             // for the loaded offline save and periodically persists it to
-            // save_files.playtime_seconds, so the Steam Load/Save popup shows real playtime
+            // users.playtime_seconds, so the Steam Load/Save popup shows real playtime
             // instead of always 0m. A new GameObject + DontDestroyOnLoad so its Update /
             // OnApplication* hooks run across scene transitions. Deps arrive via its
             // [Inject] Construct method. It self-gates on BuildMode.Steam, so the always-on
@@ -812,6 +840,27 @@ namespace FS1.Core.DI
             builder.Register<RemoteFleetBackend>(Lifetime.Singleton).As<IFleetBackend>().AsSelf();
 #endif
 
+            // IPrologueBackend — the prologue-cutscene completion port (build-gated triad
+            // like the ports above, but it is NOT a status loader and holds no in-memory
+            // model: the flag is a one-way users-row boolean read at auth time, so the
+            // Local impl registers AsSelf only — no As<ILocalStatusLoader>()).
+            //   - Steam release  : fixed to LocalPrologueBackend (offline users-row UPDATE,
+            //                       same idempotent logic as the server handler).
+            //   - Dev build      : Remote + Local both compiled; PrologueBackendResolverForDev
+            //                       dispatches by BuildMode at call time.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemotePrologueBackend.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalPrologueBackend>(Lifetime.Singleton)
+                .As<IPrologueBackend>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemotePrologueBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalPrologueBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<PrologueBackendResolverForDev>(Lifetime.Singleton)
+                .As<IPrologueBackend>().AsSelf();
+#else
+            builder.Register<RemotePrologueBackend>(Lifetime.Singleton).As<IPrologueBackend>().AsSelf();
+#endif
+
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
             builder.Register<MainViewModel>(Lifetime.Scoped);
@@ -839,6 +888,16 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(loadingOverlayPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad()
                     .As<FS1.Core.UI.ILoadingOverlay>()
+                    .AsSelf();
+            }
+            // Prologue overlay — same ownership pattern as LoadingOverlay. Scoped +
+            // DontDestroyOnLoad; As<IPrologueOverlay> for the LoginViewModel gating
+            // branch, AsSelf for the eager hidden instantiation below.
+            if (prologueOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(prologueOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .As<FS1.Core.UI.IPrologueOverlay>()
                     .AsSelf();
             }
             if (topBarViewPrefab != null)
@@ -925,6 +984,14 @@ namespace FS1.Core.DI
                 if (loadingOverlayPrefab != null)
                 {
                     resolver.Resolve<FS1.Core.UI.LoadingOverlay>();
+                }
+
+                // Prologue overlay — eager + hidden like LoadingOverlay (no CMS
+                // dependency), so it exists before the first post-login gating branch
+                // can call PlayAsync. It stays hidden (display:none) until then.
+                if (prologueOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Views.Prologue.PrologueOverlay>();
                 }
 
                 // NOTE: the LocalBackend SQLite schema is NOT eager-initialized here

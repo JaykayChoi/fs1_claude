@@ -34,14 +34,14 @@ namespace FS1.Backend.Local
         // the save row and every other domain's seed. Synchronous conn.* only. The minted
         // mail_id (MAX+1 per save) is SQL, so it lives here. A malformed CMS attachment string
         // is isolated by a try/catch so it can never abort the whole New-Game tx.
-        void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultMailRow> rows);
+        void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultMailRow> rows);
 
         // Persists a batch of Unread->Read flips in ONE tx (the offline mirror of go
         // wdb.UpdateMailsRead): for each mail_id, UPDATE state=Read + read_us=now. The backend
         // has already filtered to eligible Unread mails (idempotent skip of already-Read), so
         // this is a pure write. Empty list is a no-op (still opens/commits an empty tx for
         // call symmetry; the backend skips the call when there is nothing to flip). tx-owning.
-        UniTask SetMailsReadAsync(string saveId, IReadOnlyList<long> mailIds, long readUs);
+        UniTask SetMailsReadAsync(long userId, IReadOnlyList<long> mailIds, long readUs);
 
         // Persists a single mail receive in ONE atomic tx (the offline mirror of go
         // wdb.ReceiveMailItems): UPDATE the mail's state=RewardReceived (+ expire_us when the
@@ -52,7 +52,7 @@ namespace FS1.Backend.Local
         // it into the in-memory item model and publish the ItemStatusEvent. `grants` is the
         // per-item_no folded reward totals. tx-owning.
         UniTask<List<ItemRow>> SetMailReceivedAsync(
-            string saveId, long mailId, long expireUs,
+            long userId, long mailId, long expireUs,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
 
         // Persists a batch receiveAll in ONE atomic tx (the offline mirror of go
@@ -61,13 +61,13 @@ namespace FS1.Backend.Local
         // all eligible mails) into the items rows in the SAME tx. Returns the granted items'
         // POST-STATE for the single ItemStatusEvent. tx-owning.
         UniTask<List<ItemRow>> SetMailsReceivedAllAsync(
-            string saveId, IReadOnlyList<MailReceiveEntry> entries,
+            long userId, IReadOnlyList<MailReceiveEntry> entries,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
 
         // Persists a batch of soft-deletes in ONE tx (the offline mirror of go wdb.DeleteMails):
         // for each mail_id, UPDATE state=Deleted. The backend has validated each mail
         // (exists, not already deleted, no unreceived attachment) first. tx-owning.
-        UniTask SetMailsDeletedAsync(string saveId, IReadOnlyList<long> mailIds);
+        UniTask SetMailsDeletedAsync(long userId, IReadOnlyList<long> mailIds);
 
         // Inserts a single cheat mail as a REAL Unread row (the offline mirror of go cheat/mail
         // handleMail + cheat/pendingMail handlePendingMail — both materialize a real mail row
@@ -78,7 +78,7 @@ namespace FS1.Backend.Local
         // set_expiry_on_attachment flag. Returns the inserted row so the backend can build the
         // CheatMail ACK and prove the attachment is non-empty. tx-owning.
         UniTask<MailRow> InsertCheatMailAsync(
-            string saveId, int cmsId, string title, string body, string attachment,
+            long userId, int cmsId, string title, string body, string attachment,
             bool setExpiryOnAttachment, long expireUs);
     }
 
@@ -128,10 +128,10 @@ namespace FS1.Backend.Local
             // full MailStatus (the client decides what to show; the load mirrors the server,
             // which returns the whole mailbox).
             return await backend.Db.QueryAsync<MailRow>(
-                "SELECT save_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
+                "SELECT user_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
                 "set_expiry_on_attachment, title, body, body_format_value, attachment " +
-                "FROM mails WHERE save_id = ?",
-                backend.ActiveSaveId.Value.ToString());
+                "FROM mails WHERE user_id = ?",
+                backend.ActiveSaveId.Value.Value);
         }
 
         // Seeds the New-Game starter mails into the mails table inside the CALLER's
@@ -142,7 +142,7 @@ namespace FS1.Backend.Local
         // Column mapping (mirrors genv.FMail built by CreateMailFromCms):
         //   - mail_id: a minted sequential instance id (MAX+1 per save, like the items /
         //     facilities minters). The server uses a sqflake id; offline a deterministic
-        //     per-save counter suffices (PK is (save_id, mail_id)).
+        //     per-save counter suffices (PK is (user_id, mail_id)).
         //   - cms_id: row.MailNo — the CMS mail TYPE (the server's mailRow.No). NOT row.No
         //     (the default-row identity).
         //   - state: Unread (the server's cms.MailStateUnread).
@@ -161,10 +161,10 @@ namespace FS1.Backend.Local
         //     row column only), so the attachment MUST be materialized into the row now or
         //     offline mail would show no rewards. A CMS row with no attachment (or one that
         //     parses to empty) stores NULL.
-        public void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultMailRow> rows)
+        public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultMailRow> rows)
         {
             long nextMailId = conn.ExecuteScalar<long>(
-                "SELECT IFNULL(MAX(mail_id), 0) + 1 FROM mails WHERE save_id = ?", saveId);
+                "SELECT IFNULL(MAX(mail_id), 0) + 1 FROM mails WHERE user_id = ?", userId);
 
             foreach (CmsDefaultMailRow d in rows)
             {
@@ -185,10 +185,10 @@ namespace FS1.Backend.Local
 
                 conn.Execute(
                     "INSERT INTO mails " +
-                    "(save_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
+                    "(user_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
                     "set_expiry_on_attachment, title, body, body_format_value, attachment) " +
                     "VALUES (?, ?, ?, ?, 0, 0, 0, 0, NULL, NULL, 0, ?)",
-                    saveId,
+                    userId,
                     nextMailId++,
                     d.MailNoRow.No,
                     (int)EMailState.Unread,
@@ -202,7 +202,7 @@ namespace FS1.Backend.Local
         // backend's eligible-Unread filter. A DB error throws and the backend's catch rejects
         // (model untouched, mutate-after-commit).
         public async UniTask SetMailsReadAsync(
-            string saveId, IReadOnlyList<long> mailIds, long readUs)
+            long userId, IReadOnlyList<long> mailIds, long readUs)
         {
             await backend.Db.RunInTransactionAsync(conn =>
             {
@@ -210,8 +210,8 @@ namespace FS1.Backend.Local
                 {
                     conn.Execute(
                         "UPDATE mails SET state = ?, read_us = ? " +
-                        "WHERE save_id = ? AND mail_id = ? AND state = ?",
-                        (int)EMailState.Read, readUs, saveId, mailId, (int)EMailState.Unread);
+                        "WHERE user_id = ? AND mail_id = ? AND state = ?",
+                        (int)EMailState.Read, readUs, userId, mailId, (int)EMailState.Unread);
                 }
             });
         }
@@ -223,17 +223,17 @@ namespace FS1.Backend.Local
         // (captured in a closure var, the LocalFacilityDatabase.SaveBuyAsync pattern). The
         // grant runs BEFORE the mail flip so the lock order is items -> mails (GO_RULE.md).
         public async UniTask<List<ItemRow>> SetMailReceivedAsync(
-            string saveId, long mailId, long expireUs,
+            long userId, long mailId, long expireUs,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
             {
-                granted = itemDb.GrantAttachments(conn, saveId, grants, cms);
+                granted = itemDb.GrantAttachments(conn, userId, grants, cms);
                 conn.Execute(
                     "UPDATE mails SET state = ?, expire_us = ? " +
-                    "WHERE save_id = ? AND mail_id = ?",
-                    (int)EMailState.RewardReceived, expireUs, saveId, mailId);
+                    "WHERE user_id = ? AND mail_id = ?",
+                    (int)EMailState.RewardReceived, expireUs, userId, mailId);
             });
             return granted;
         }
@@ -243,19 +243,19 @@ namespace FS1.Backend.Local
         // mail to RewardReceived (+ its per-mail expire_us). items -> mails lock order. Returns
         // the combined granted post-state for the single ItemStatusEvent.
         public async UniTask<List<ItemRow>> SetMailsReceivedAllAsync(
-            string saveId, IReadOnlyList<MailReceiveEntry> entries,
+            long userId, IReadOnlyList<MailReceiveEntry> entries,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
             {
-                granted = itemDb.GrantAttachments(conn, saveId, grants, cms);
+                granted = itemDb.GrantAttachments(conn, userId, grants, cms);
                 foreach (MailReceiveEntry e in entries)
                 {
                     conn.Execute(
                         "UPDATE mails SET state = ?, expire_us = ? " +
-                        "WHERE save_id = ? AND mail_id = ?",
-                        (int)EMailState.RewardReceived, e.ExpireUs, saveId, e.MailId);
+                        "WHERE user_id = ? AND mail_id = ?",
+                        (int)EMailState.RewardReceived, e.ExpireUs, userId, e.MailId);
                 }
             });
             return granted;
@@ -264,15 +264,15 @@ namespace FS1.Backend.Local
         // Persists a batch of soft-deletes inside a DB-owned tx (mirrors go wdb.DeleteMails):
         // one UPDATE per mail_id setting state=Deleted (the row is kept — the offline soft
         // delete, exactly like the server). The backend has validated each mail first.
-        public async UniTask SetMailsDeletedAsync(string saveId, IReadOnlyList<long> mailIds)
+        public async UniTask SetMailsDeletedAsync(long userId, IReadOnlyList<long> mailIds)
         {
             await backend.Db.RunInTransactionAsync(conn =>
             {
                 foreach (long mailId in mailIds)
                 {
                     conn.Execute(
-                        "UPDATE mails SET state = ? WHERE save_id = ? AND mail_id = ?",
-                        (int)EMailState.Deleted, saveId, mailId);
+                        "UPDATE mails SET state = ? WHERE user_id = ? AND mail_id = ?",
+                        (int)EMailState.Deleted, userId, mailId);
                 }
             });
         }
@@ -284,7 +284,7 @@ namespace FS1.Backend.Local
         // created_us = now, and stores the computed expiry + flag. Returns the inserted MailRow
         // (post-state) so the backend builds the CheatMail ACK and proves a non-empty attachment.
         public async UniTask<MailRow> InsertCheatMailAsync(
-            string saveId, int cmsId, string title, string body, string attachment,
+            long userId, int cmsId, string title, string body, string attachment,
             bool setExpiryOnAttachment, long expireUs)
         {
             // created_us: unix seconds now (the mails *_us unit — matches go's
@@ -306,19 +306,19 @@ namespace FS1.Backend.Local
             await backend.Db.RunInTransactionAsync(conn =>
             {
                 mailId = conn.ExecuteScalar<long>(
-                    "SELECT IFNULL(MAX(mail_id), 0) + 1 FROM mails WHERE save_id = ?", saveId);
+                    "SELECT IFNULL(MAX(mail_id), 0) + 1 FROM mails WHERE user_id = ?", userId);
                 conn.Execute(
                     "INSERT INTO mails " +
-                    "(save_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
+                    "(user_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
                     "set_expiry_on_attachment, title, body, body_format_value, attachment) " +
                     "VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0, ?)",
-                    saveId, mailId, cmsId, (int)EMailState.Unread, createdUs, expireUs,
+                    userId, mailId, cmsId, (int)EMailState.Unread, createdUs, expireUs,
                     setExpiryFlag, titleCol, bodyCol, attachmentJson);
             });
 
             return new MailRow
             {
-                SaveId = saveId,
+                UserId = userId,
                 MailId = mailId,
                 CmsId = cmsId,
                 State = (int)EMailState.Unread,

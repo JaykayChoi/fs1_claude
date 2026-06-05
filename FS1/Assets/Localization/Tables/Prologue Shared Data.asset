@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Prologue Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: Prologue
+  m_TableCollectionNameGuidString: c42a73c8e8dd6e6479b81698c97ac9ab
+  m_Entries:
+  - m_Id: 2268975104
+    m_Key: prologue_title_001
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2398998528
+    m_Key: prologue_title_002
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192833
+    m_Key: prologue_dialogue_001
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192834
+    m_Key: prologue_dialogue_002
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192835
+    m_Key: prologue_dialogue_003
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192836
+    m_Key: prologue_dialogue_004
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2403192837
+    m_Key: prologue_dialogue_005
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159474949935104
+    m_Key: prologue_title_003
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159485066596352
+    m_Key: prologue_title_004
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 7662101877003386959
+  references:
+    version: 2
+    RefIds:
+    - rid: 7662101877003386959
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1780591942535

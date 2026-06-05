@@ -63,6 +63,13 @@ Current backends:
     DEVELOPMENT_BUILD)`) → `RemoteCheatBackend` / `LocalCheatBackend` (CheatItem,
     CheatNewUniqueItem, CheatMail, CheatPendingMail) + `CheatBackendResolverForDev`.
     `cheat/delUniqueItem` is not in the interface, so it has no offline impl.
+  - `IPrologueBackend` → `RemotePrologueBackend` / `LocalPrologueBackend` (the
+    prologue-cutscene completion ACK — idempotent `users.is_prologue_seen` write,
+    same logic as the server `/user/prologueCompleted` handler) +
+    `PrologueBackendResolverForDev`. NOT a status loader and holds no in-memory
+    `Secure*` model: the flag is a one-way users-row boolean read at auth time
+    (LocalAuthBackend synthesizes `Login.IsPrologueSeen` from it), not
+    cheat-relevant economic state.
 
 **Runtime mode state**: the active mode is an Application State — `BuildMode`
 exposed via `IReadOnlyBuildModeState` / `IBuildModeState` + `IBuildModeService`
@@ -116,10 +123,12 @@ encrypted-DB read. The encrypted DB is persistence-at-rest (Layer 1); the in-mem
 
 The full table-by-table schema (the snapshot the migration chain produces) is the
 canonical record in `SQLITE_SCHEMA.md` — do not duplicate column lists here. The
-tables are `save_files`, `save_state`, `items`, `crews`, `fleets`, `mails`,
+tables are `users`, `save_state`, `items`, `crews`, `fleets`, `mails`,
 `facilities`, plus the `migrations` ledger. Invariants: every domain table keys on
-`save_id` with `FK → save_files(save_id) ON DELETE CASCADE` (deleting a save cascades
-all its data); schema version is per-DB — the set of applied ids in the `migrations`
+`user_id` with `FK → users(user_id) ON DELETE CASCADE` (deleting a save cascades
+all its data); `users.user_id` is AUTOINCREMENT (DB-assigned at INSERT, never minted
+client-side — the C# `SaveId` struct wraps it as a `long`, name kept for churn-bounding);
+schema version is per-DB — the set of applied ids in the `migrations`
 table (§7) — and domain tables carry no version column. New domain tables are added by a
 migration, never inline (`SQLITE_SCHEMA.md` § Changing the schema).
 
@@ -127,10 +136,11 @@ migration, never inline (`SQLITE_SCHEMA.md` § Changing the schema).
 
 New-save seeding is the Save domain's cross-domain **composite transaction**:
 `LocalSaveDatabase.CreateNewSaveAsync` owns the single transaction and, after the
-`save_files` / `save_state` inserts, calls each domain's conn-taking
-`LocalXDatabase.SeedDefaults(conn, …)` primitive on that SAME connection, so the whole
-starter state commits atomically (the go `wdb` composer pattern). `LocalSaveBackend` stays
-pure business (mint ids, gather CMS rows) and owns no SQL. The seeds mirror lobbyd's
+`users` INSERT (+ `last_insert_rowid()` to read the AUTOINCREMENT `user_id`) and the
+`save_state` insert, calls each domain's conn-taking
+`LocalXDatabase.SeedDefaults(conn, userId, …)` primitive on that SAME connection, so the
+whole starter state commits atomically (the go `wdb` composer pattern). `LocalSaveBackend`
+stays pure business (mint the `account_id`, gather CMS rows) and owns no SQL. The seeds mirror lobbyd's
 `giveDefaults`: default **items**
 (stack-merged / unique / vault per `ItemTypeEx`), **facilities** (the `IsOwned`
 defaults, `State = Placed`), **fleets** (all default fleets, at-rest: `pos == target`,
@@ -227,9 +237,11 @@ domain (no mutation in its `LocalXBackend`) still holds its `Secure*` model for
 ## 5. Offline identity, status & scene/session behavior
 
 - **Login**: Steam mode has no server account. `LocalAuthBackend` synthesizes the
-  `Login` locally — `AccountId`/`UserId` from a per-save locally-minted `OwnerId`,
+  `Login` locally — `AccountId` from `users.account_id` (locally-minted random id) and
+  `UserId` from `users.user_id` (the AUTOINCREMENT row id, checked long→uint narrowing)
+  — two DISTINCT values, mirroring the server; it also stamps `users.last_login_dt`.
   `Nickname` from the save's character name (fallback `"Player"`), `SessionId =
-  "local:{saveId}"`, `SessionTimeoutSec = int.MaxValue`. It does **not** populate
+  "local:{userId}"`, `SessionTimeoutSec = int.MaxValue`. It does **not** populate
   `NetworkSession` (so `NetworkSession.IsValid` stays false — any future
   session-required check must guard on `BuildMode.Steam`). It publishes the `Login`
   on `NetworkEventBus` so `AccountStore` etc. populate exactly as on the Dev path.
@@ -263,7 +275,7 @@ load+read/receive/receiveAll/delete backend, and the dev-only Cheat backend):
 1. **Table**: add the domain table(s) via a new migration in the `SaveMigrations`
    registry (`Backend/Local/Migrations/`, ascending Id order) — there is no
    `EnsureSchemaAsync`; the migration chain is the sole schema source. Mirror the L2C
-   DTO fields; key by `save_id`; FK → `save_files` CASCADE. No per-row version column.
+   DTO fields; key by `user_id`; FK → `users` CASCADE. No per-row version column.
    **Every `*_us` timestamp column/field (and proto `_us` field) is UNIX SECONDS, never
    microseconds — `_us` = `u`(unix) + `s`(seconds), matching the go server (`Time.Unix()` /
    `timeop.UnixSecNow()`) and the proto "unix epoch seconds". When stamping or reading an
@@ -444,8 +456,8 @@ unity-cli connector drops on play-mode entry, so an in-play poll can read stale)
 - `Backend/Local/SaveKeyDerivation.cs` — PBKDF2 key + app salt.
 - `Backend/Local/LocalSaveBackend.cs` — save-slot CRUD business (`ISaveBackend`); owns no SQL.
 - `Backend/Local/LocalSaveDatabase.cs` — the Save DB layer (`ILocalSaveDatabase`): all
-  `save_files` / `save_state` SQL + the New-Game seed **composite transaction** that calls
-  each domain's conn-taking `SeedDefaults(conn, …)`.
+  `users` / `save_state` SQL + the New-Game seed **composite transaction** that calls
+  each domain's conn-taking `SeedDefaults(conn, userId, …)`.
 - `Backend/Local/LocalAuthBackend.cs` — offline `Login` synthesis (`IAuthBackend`).
 - `Backend/Local/LocalPostLoginGameStateLoader.cs` — thin orchestrator: runs each status
   domain's `ILocalStatusLoader` in `Order` (no typed-empty fallback).

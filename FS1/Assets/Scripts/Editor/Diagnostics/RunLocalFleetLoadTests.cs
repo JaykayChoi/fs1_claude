@@ -157,7 +157,7 @@ namespace FS1.Editor.Diagnostics
         // (default-seeded fleets + 1).
         //
         // fleet_idx=99 is deliberately OUTSIDE the CMS default-fleet set (No=1), so the extra
-        // row does not collide with the default the New Game seeds (a UNIQUE (save_id,
+        // row does not collide with the default the New Game seeds (a UNIQUE (user_id,
         // fleet_idx) violation otherwise). The live schema has no save_version column
         // (Migration #2), so the raw INSERT does not name it. move_start_us is the only
         // nullable column — passed `(object)null` to bind SQL NULL (cast so the final params
@@ -176,7 +176,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
             // CreateNew sets the active context, so the backend's load will SELECT this save.
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // How many fleets the New Game already seeded (from CMS) — the load returns these
             // PLUS the extra one below.
@@ -197,9 +197,9 @@ namespace FS1.Editor.Diagnostics
                 // pos == target and move_start_us = NULL → a stationary at-rest fleet.
                 // `null` binds SQL NULL for the nullable move_start_us column.
                 raw.Execute(
-                    "INSERT INTO fleets (save_id, fleet_idx, pos_x, pos_y, target_pos_x, " +
+                    "INSERT INTO fleets (user_id, fleet_idx, pos_x, pos_y, target_pos_x, " +
                     "target_pos_y, move_start_us) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    saveIdStr, fleetIdx, posX, posY, posX, posY, (object)null);
+                    userId, fleetIdx, posX, posY, posX, posY, (object)null);
             }
 
             // Run the real backend (reusing the SAME backend — ActiveSaveId survives the
@@ -317,7 +317,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // (a) Raw-assert each expected fleet row: pos == target == CMS pos, move_start_us
             // NULL. Drain first (CreateNew's fire-and-forget writes must quiesce).
@@ -325,7 +325,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 int seededCount = raw.ExecuteScalar<int>(
-                    "SELECT COUNT(*) FROM fleets WHERE save_id = ?", saveIdStr);
+                    "SELECT COUNT(*) FROM fleets WHERE user_id = ?", userId);
                 if (seededCount != expected.Count)
                 {
                     throw new Exception(
@@ -336,8 +336,8 @@ namespace FS1.Editor.Diagnostics
                 {
                     List<FleetSeedRow> rows = raw.Query<FleetSeedRow>(
                         "SELECT pos_x, pos_y, target_pos_x, target_pos_y, move_start_us " +
-                        "FROM fleets WHERE save_id = ? AND fleet_idx = ?",
-                        saveIdStr, kv.Key);
+                        "FROM fleets WHERE user_id = ? AND fleet_idx = ?",
+                        userId, kv.Key);
                     if (rows.Count != 1)
                     {
                         throw new Exception(

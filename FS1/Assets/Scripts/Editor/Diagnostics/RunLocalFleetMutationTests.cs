@@ -342,7 +342,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
-            string saveIdStr = result.SaveId.Value.ToString();
+            long userId = result.SaveId.Value.Value;
 
             // Stage: pos = an ocean tile just outside the big land block, target = the deep
             // land center (unreachable by FindPath's radius-20 goal snap), move_start = 0.
@@ -351,10 +351,10 @@ namespace FS1.Editor.Diagnostics
             {
                 raw.Execute(
                     "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
-                    "target_pos_y = ?, move_start_us = 0 WHERE save_id = ? AND fleet_idx = ?",
+                    "target_pos_y = ?, move_start_us = 0 WHERE user_id = ? AND fleet_idx = ?",
                     FleetTestTilemapSupport.SelfRepairPosX, FleetTestTilemapSupport.SelfRepairPosY,
                     FleetTestTilemapSupport.DeepLandX, FleetTestTilemapSupport.DeepLandY,
-                    saveIdStr, defaultFleetIdx);
+                    userId, defaultFleetIdx);
             }
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
@@ -454,14 +454,14 @@ namespace FS1.Editor.Diagnostics
         // POCO). Drains first so the file is unlocked.
         private static async UniTask<FleetSeedRow> ReadFleetRowAsync(LocalBackendImpl backend)
         {
-            string saveIdStr = backend.ActiveSaveId.Value.ToString();
+            long userId = backend.ActiveSaveId.Value.Value;
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 List<FleetSeedRow> rows = raw.Query<FleetSeedRow>(
                     "SELECT pos_x, pos_y, target_pos_x, target_pos_y, move_start_us " +
-                    "FROM fleets WHERE save_id = ? AND fleet_idx = ?",
-                    saveIdStr, defaultFleetIdx);
+                    "FROM fleets WHERE user_id = ? AND fleet_idx = ?",
+                    userId, defaultFleetIdx);
                 if (rows.Count != 1)
                 {
                     throw new Exception($"fleet row read-back count={rows.Count}, want 1");

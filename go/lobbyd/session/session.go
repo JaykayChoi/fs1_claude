@@ -354,6 +354,12 @@ func (this *FSession) HomesteadExpansionCount() int {
 	return this.store.User.HomesteadExpansionCount
 }
 
+// IsPrologueSeen reads the prologue-watched flag from the genv store (populated by
+// onLogin's wdb→store copy and updated in-memory by /user/prologueCompleted).
+func (this *FSession) IsPrologueSeen() bool {
+	return this.store.User.IsPrologueSeen
+}
+
 func (this *FSession) SafeNickname() string {
 	if this.store == nil || this.store.User == nil {
 		return ""
@@ -520,6 +526,7 @@ func (this *FSession) onLogin() error {
 		}
 	}
 	this.store.User.HomesteadExpansionCount = this.user.HomesteadExpansionCount
+	this.store.User.IsPrologueSeen = this.user.IsPrologueSeen
 
 	this.loginTime = timeop.UnixSecNow()
 	this.updateComebackOnLogin()

@@ -32,14 +32,14 @@ namespace FS1.Backend.Local
         UniTask<List<ItemRow>> GetActiveSaveItemRowsAsync();
 
         // The cross-domain item-write primitive: deduct `amount` from a stack item's row
-        // (item_no) for `saveId`. This is the ONLY conn-taking method on the items DB — it
+        // (item_no) for `userId`. This is the ONLY conn-taking method on the items DB — it
         // lets another domain's write tx (LocalFacilityDatabase.SaveBuyAsync, which spends
         // facility-buy materials) deduct items while the items SQL stays here, in the items
         // DB. It does NOT open its own tx: the CALLER owns `conn`, so this MUST be called
         // inside an existing RunInTransactionAsync (so the facility insert + every item
         // deduction commit atomically as one unit — a partial spend would let a buy charge
         // materials without persisting the facility, or vice versa).
-        void DeductStack(SQLiteConnection conn, string saveId, int itemNo, long amount);
+        void DeductStack(SQLiteConnection conn, long userId, int itemNo, long amount);
 
         // The cross-domain item-GRANT primitive: add the given attachment rewards to a save's
         // items rows inside the CALLER's tx, and return each affected row's POST-STATE so the
@@ -59,7 +59,7 @@ namespace FS1.Backend.Local
         // being granted in this call). cms classifies each item_no's EItemType. A nonexistent
         // CMS item_no is skipped (no row to type — same as the seed's null-row skip).
         List<ItemRow> GrantAttachments(
-            SQLiteConnection conn, string saveId,
+            SQLiteConnection conn, long userId,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
 
         // The New-Game starter-item seed primitive, mirroring the OUTCOME of lobbyd
@@ -67,19 +67,19 @@ namespace FS1.Backend.Local
         // machinery (outcome-only; seed input is trusted CMS data, no cheat surface). It is
         // a conn-TAKING write that participates in a CALLER-owned transaction (the
         // LocalSaveDatabase New-Game composite) and NEVER opens its own tx — so the items
-        // INSERTs commit atomically with the save_files/save_state INSERTs and every other
+        // INSERTs commit atomically with the users/save_state INSERTs and every other
         // domain's seed. Synchronous conn.* only (never await inside the caller's
         // RunInTransactionAsync lambda). The minted item_id (MAX+1 per save) is SQL, so it
         // lives here. Routing (ItemTypeEx): skip facility-type and crew-type (their own
         // domains); everything else — including vault-type Money/Exp (e.g. Gold) — is seeded.
-        void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultItemRow> rows);
+        void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultItemRow> rows);
 
         // TX-owning grant of folded item rewards (the cheat/newUniqueItem create path). Wraps
         // GrantAttachments in its OWN RunInTransactionAsync so the cheat backend — which owns no
         // conn — can grant items without threading a caller tx (unlike the mail-receive grant,
         // which must share the mail tx). Returns each affected row's POST-STATE. tx-owning.
         UniTask<List<ItemRow>> GrantItemsAsync(
-            string saveId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+            long userId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
 
         // TX-owning grant (amount > 0) or consume (amount < 0) of a SINGLE stack item row (the
         // cheat/item path), returning the row's POST-STATE so the caller mirrors it into the
@@ -88,7 +88,7 @@ namespace FS1.Backend.Local
         // caller has validated sufficiency for the consume case. A nonexistent CMS item_no yields
         // a null post-state (no row). tx-owning.
         UniTask<ItemRow> CheatStackAsync(
-            string saveId, int itemNo, long amount, ICmsProvider cms);
+            long userId, int itemNo, long amount, ICmsProvider cms);
     }
 
     public sealed class LocalItemDatabase : ILocalItemDatabase
@@ -115,9 +115,9 @@ namespace FS1.Backend.Local
             }
 
             return await backend.Db.QueryAsync<ItemRow>(
-                "SELECT save_id, item_id, item_no, amount, lv, opt " +
-                "FROM items WHERE save_id = ?",
-                backend.ActiveSaveId.Value.ToString());
+                "SELECT user_id, item_id, item_no, amount, lv, opt " +
+                "FROM items WHERE user_id = ?",
+                backend.ActiveSaveId.Value.Value);
         }
 
         // Deducts `amount` from the stack item's row in the SAME tx the caller already owns.
@@ -135,11 +135,11 @@ namespace FS1.Backend.Local
         // validate-vs-deduct diverge (over-deduction + model/DB mismatch) — deduct by the specific
         // item_id then (mirroring SpendStack's entry identity), or guard that a material item_no
         // resolves to exactly one row.
-        public void DeductStack(SQLiteConnection conn, string saveId, int itemNo, long amount)
+        public void DeductStack(SQLiteConnection conn, long userId, int itemNo, long amount)
         {
             conn.Execute(
-                "UPDATE items SET amount = amount - ? WHERE save_id = ? AND item_no = ?",
-                amount, saveId, itemNo);
+                "UPDATE items SET amount = amount - ? WHERE user_id = ? AND item_no = ?",
+                amount, userId, itemNo);
         }
 
         // Grants attachment rewards into the items rows inside the CALLER's tx (the receive tx
@@ -149,7 +149,7 @@ namespace FS1.Backend.Local
         // per-save MAX(item_id)+1 sequence (the same minter the seed/buy use), advanced once
         // per inserted row so unique grants get distinct ids.
         public List<ItemRow> GrantAttachments(
-            SQLiteConnection conn, string saveId,
+            SQLiteConnection conn, long userId,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
         {
             var result = new List<ItemRow>();
@@ -159,7 +159,7 @@ namespace FS1.Backend.Local
             }
 
             long nextItemId = conn.ExecuteScalar<long>(
-                "SELECT IFNULL(MAX(item_id), 0) + 1 FROM items WHERE save_id = ?", saveId);
+                "SELECT IFNULL(MAX(item_id), 0) + 1 FROM items WHERE user_id = ?", userId);
 
             foreach (KeyValuePair<int, long> g in grants)
             {
@@ -186,12 +186,12 @@ namespace FS1.Backend.Local
                     {
                         long mintedId = nextItemId++;
                         conn.Execute(
-                            "INSERT INTO items (save_id, item_id, item_no, amount, lv, opt) " +
+                            "INSERT INTO items (user_id, item_id, item_no, amount, lv, opt) " +
                             "VALUES (?, ?, ?, ?, ?, '{}')",
-                            saveId, mintedId, itemNo, 1L, 0);
+                            userId, mintedId, itemNo, 1L, 0);
                         result.Add(new ItemRow
                         {
-                            SaveId = saveId,
+                            UserId = userId,
                             ItemId = mintedId,
                             ItemNo = itemNo,
                             Amount = 1L,
@@ -205,20 +205,20 @@ namespace FS1.Backend.Local
                 // Stack: merge into the existing row when present, else insert a new one. ONE
                 // row per stack item_no, so the lookup hits at most a single row.
                 List<ItemRow> existing = conn.Query<ItemRow>(
-                    "SELECT save_id, item_id, item_no, amount, lv, opt " +
-                    "FROM items WHERE save_id = ? AND item_no = ?",
-                    saveId, itemNo);
+                    "SELECT user_id, item_id, item_no, amount, lv, opt " +
+                    "FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, itemNo);
 
                 if (existing.Count > 0)
                 {
                     ItemRow row = existing[0];
                     long newAmount = row.Amount + amount;
                     conn.Execute(
-                        "UPDATE items SET amount = ? WHERE save_id = ? AND item_id = ?",
-                        newAmount, saveId, row.ItemId);
+                        "UPDATE items SET amount = ? WHERE user_id = ? AND item_id = ?",
+                        newAmount, userId, row.ItemId);
                     result.Add(new ItemRow
                     {
-                        SaveId = saveId,
+                        UserId = userId,
                         ItemId = row.ItemId,
                         ItemNo = itemNo,
                         Amount = newAmount,
@@ -230,12 +230,12 @@ namespace FS1.Backend.Local
                 {
                     long mintedId = nextItemId++;
                     conn.Execute(
-                        "INSERT INTO items (save_id, item_id, item_no, amount, lv, opt) " +
+                        "INSERT INTO items (user_id, item_id, item_no, amount, lv, opt) " +
                         "VALUES (?, ?, ?, ?, ?, '{}')",
-                        saveId, mintedId, itemNo, amount, 0);
+                        userId, mintedId, itemNo, amount, 0);
                     result.Add(new ItemRow
                     {
-                        SaveId = saveId,
+                        UserId = userId,
                         ItemId = mintedId,
                         ItemNo = itemNo,
                         Amount = amount,
@@ -254,12 +254,12 @@ namespace FS1.Backend.Local
         // cheat backend needs no conn. The post-state is captured in a closure var (the
         // LocalMailDatabase.SetMailReceivedAsync pattern).
         public async UniTask<List<ItemRow>> GrantItemsAsync(
-            string saveId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+            long userId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
             {
-                granted = GrantAttachments(conn, saveId, grants, cms);
+                granted = GrantAttachments(conn, userId, grants, cms);
             });
             return granted;
         }
@@ -271,7 +271,7 @@ namespace FS1.Backend.Local
         // sufficiency for consume, and that itemNo is a real, stackable CMS item, so this is a
         // pure apply. amount == 0 never reaches here (the backend rejects InvalidParam earlier).
         public async UniTask<ItemRow> CheatStackAsync(
-            string saveId, int itemNo, long amount, ICmsProvider cms)
+            long userId, int itemNo, long amount, ICmsProvider cms)
         {
             ItemRow post = null;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -280,7 +280,7 @@ namespace FS1.Backend.Local
                 {
                     // Grant: stack-merge via the shared primitive (one entry → one post-state row).
                     var grants = new Dictionary<int, long> { { itemNo, amount } };
-                    List<ItemRow> rows = GrantAttachments(conn, saveId, grants, cms);
+                    List<ItemRow> rows = GrantAttachments(conn, userId, grants, cms);
                     if (rows.Count > 0)
                     {
                         post = rows[0];
@@ -289,11 +289,11 @@ namespace FS1.Backend.Local
                 else
                 {
                     // Consume: deduct the negative magnitude, then re-read the single stack row.
-                    DeductStack(conn, saveId, itemNo, -amount);
+                    DeductStack(conn, userId, itemNo, -amount);
                     List<ItemRow> rows = conn.Query<ItemRow>(
-                        "SELECT save_id, item_id, item_no, amount, lv, opt " +
-                        "FROM items WHERE save_id = ? AND item_no = ?",
-                        saveId, itemNo);
+                        "SELECT user_id, item_id, item_no, amount, lv, opt " +
+                        "FROM items WHERE user_id = ? AND item_no = ?",
+                        userId, itemNo);
                     if (rows.Count > 0)
                     {
                         post = rows[0];
@@ -316,14 +316,14 @@ namespace FS1.Backend.Local
         //     (the server's unique-opt machinery is intentionally not ported).
         //
         // item_id minter (Option A): next id = MAX(item_id)+1 for this save (1 for a fresh
-        // save), incremented per inserted row. Unique per save (PK is (save_id, item_id));
+        // save), incremented per inserted row. Unique per save (PK is (user_id, item_id));
         // deterministic for a fixed default set; id reuse after a future deletion is
         // acceptable under the casual-cheat single-player model and does not arise at New
         // Game (no deletions).
-        public void SeedDefaults(SQLiteConnection conn, string saveId, List<CmsDefaultItemRow> rows)
+        public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultItemRow> rows)
         {
             long nextItemId = conn.ExecuteScalar<long>(
-                "SELECT IFNULL(MAX(item_id), 0) + 1 FROM items WHERE save_id = ?", saveId);
+                "SELECT IFNULL(MAX(item_id), 0) + 1 FROM items WHERE user_id = ?", userId);
 
             // Stack items accumulate by item_no into a single row (id, summed amount).
             var stackByNo = new Dictionary<int, (long ItemId, long Amount)>();
@@ -361,9 +361,9 @@ namespace FS1.Backend.Local
                     {
                         conn.Execute(
                             "INSERT INTO items " +
-                            "(save_id, item_id, item_no, amount, lv, opt) " +
+                            "(user_id, item_id, item_no, amount, lv, opt) " +
                             "VALUES (?, ?, ?, ?, ?, '{}')",
-                            saveId,
+                            userId,
                             nextItemId++,
                             d.ItemNo,
                             1L,
@@ -387,9 +387,9 @@ namespace FS1.Backend.Local
             {
                 conn.Execute(
                     "INSERT INTO items " +
-                    "(save_id, item_id, item_no, amount, lv, opt) " +
+                    "(user_id, item_id, item_no, amount, lv, opt) " +
                     "VALUES (?, ?, ?, ?, ?, '{}')",
-                    saveId,
+                    userId,
                     kv.Value.ItemId,
                     kv.Key,
                     kv.Value.Amount,

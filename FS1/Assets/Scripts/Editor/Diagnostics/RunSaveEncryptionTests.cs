@@ -27,7 +27,7 @@ namespace FS1.Editor.Diagnostics
     //
     // Coverage:
     //   - Round-trip: EnsureOpenAsync + CreateNew, ResetPool, re-open a raw keyed
-    //     connection and read COUNT(*) FROM save_files == 1.
+    //     connection and read COUNT(*) FROM users == 1.
     //   - On-disk non-plaintext: the first 16 bytes of the .db are NOT the SQLite
     //     "SQLite format 3\0" magic header (the page is encrypted).
     //   - Wrong key: opening a raw connection with a deliberately wrong 32-byte key
@@ -131,7 +131,7 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw(SaveKeyDerivation.DeriveKey(TestSteamId)))
             {
-                int count = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM save_files");
+                int count = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM users");
                 if (count != 1)
                 {
                     throw new Exception($"keyed re-open COUNT={count}, want 1");
@@ -274,7 +274,7 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw(SaveKeyDerivation.DeriveKey(TestSteamId)))
             {
-                int count = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM save_files");
+                int count = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM users");
                 if (count != 1)
                 {
                     throw new Exception(

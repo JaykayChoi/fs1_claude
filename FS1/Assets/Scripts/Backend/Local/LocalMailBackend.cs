@@ -150,7 +150,7 @@ namespace FS1.Backend.Local
                     return RejectRead(EErrorCode.InvalidState, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
 
                 // Collect the eligible Unread mail ids (validate against the in-memory model,
                 // never MailStore). A missing mail or a non-Unread mail is silently skipped
@@ -177,7 +177,7 @@ namespace FS1.Backend.Local
                 {
                     try
                     {
-                        await db.SetMailsReadAsync(saveId, eligible, readUs);
+                        await db.SetMailsReadAsync(userId, eligible, readUs);
                     }
                     catch
                     {
@@ -226,7 +226,7 @@ namespace FS1.Backend.Local
                     return RejectReceive(EErrorCode.InvalidState, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
                 long key = (long)(ulong)mailId;
                 long nowSec = NowSec();
 
@@ -277,7 +277,7 @@ namespace FS1.Backend.Local
                 List<ItemRow> granted;
                 try
                 {
-                    granted = await db.SetMailReceivedAsync(saveId, key, expireUs, grants, cms);
+                    granted = await db.SetMailReceivedAsync(userId, key, expireUs, grants, cms);
                 }
                 catch
                 {
@@ -324,7 +324,7 @@ namespace FS1.Backend.Local
                     return RejectReceiveAll(EErrorCode.InvalidState, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
                 long nowSec = NowSec();
 
                 // Collect eligible mails (model.EnumerateReceivable already filters Unread|Read
@@ -379,7 +379,7 @@ namespace FS1.Backend.Local
                 List<ItemRow> granted;
                 try
                 {
-                    granted = await db.SetMailsReceivedAllAsync(saveId, entries, grants, cms);
+                    granted = await db.SetMailsReceivedAllAsync(userId, entries, grants, cms);
                 }
                 catch
                 {
@@ -430,7 +430,7 @@ namespace FS1.Backend.Local
                     return RejectDelete(EErrorCode.InvalidState, onError);
                 }
 
-                string saveId = backend.ActiveSaveId.Value.ToString();
+                long userId = backend.ActiveSaveId.Value.Value;
 
                 // Validate ALL before mutating (go's fail-fast loop), collecting the ids.
                 var toDelete = new List<long>();
@@ -462,7 +462,7 @@ namespace FS1.Backend.Local
                 {
                     try
                     {
-                        await db.SetMailsDeletedAsync(saveId, toDelete);
+                        await db.SetMailsDeletedAsync(userId, toDelete);
                     }
                     catch
                     {

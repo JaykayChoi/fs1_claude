@@ -1,0 +1,34 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="prologue-overlay.uss" />
+
+    <!-- Full-screen opaque black root. picking-mode default (Position) so it
+         swallows every click/tap while the cutscene plays, and the opaque cover
+         blocks UI underneath. All CHILDREN are PickingMode.Ignore EXCEPT the
+         skip button — the one sanctioned input during playback. -->
+    <ui:VisualElement name="prologue-overlay" class="prologue-overlay">
+        <!-- Two stacked fullscreen image layers (A under B) so cut 4→5 can
+             CROSSFADE: the next image fades in on the other layer over the
+             current one. Hard cuts just swap the visible layer instantly.
+             Textures are assigned at runtime from IPrologueConfig addresses. -->
+        <ui:VisualElement name="prologue-overlay__image-a" class="prologue-overlay__image" picking-mode="Ignore" />
+        <ui:VisualElement name="prologue-overlay__image-b" class="prologue-overlay__image" picking-mode="Ignore" />
+
+        <!-- Title card text: 48px white fill / black stroke. Anchored to the
+             SAME bottom-center reference point as the subtitle (owner decision:
+             all prologue text shares one position; left/top + sizes set from
+             IPrologueConfig at runtime). -->
+        <FS1.Core.UI.StrokeFillLabel name="prologue-overlay__title" class="prologue-overlay__title" picking-mode="Ignore" />
+
+        <!-- Dialogue subtitle (PRD §6): bottom center under the 1920×1080 panel
+             reference; 46px, 3px stroke (all set from IPrologueConfig at
+             runtime — left/top come from SubtitleReferenceX/Y). -->
+        <FS1.Core.UI.StrokeFillLabel name="prologue-overlay__subtitle" class="prologue-overlay__subtitle" picking-mode="Ignore" />
+
+        <!-- Skip button (top-right): fast-forwards the whole prologue to its
+             end state. The only interactive child (picking-mode Position by
+             default). Art + size are assigned from C# (prologue-skip via
+             Addressables); hidden outside playback. -->
+        <ui:Button name="prologue-overlay__skip" class="prologue-overlay__skip" />
+    </ui:VisualElement>
+</ui:UXML>
