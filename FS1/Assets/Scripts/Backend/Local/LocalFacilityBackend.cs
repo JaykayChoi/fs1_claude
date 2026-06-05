@@ -591,50 +591,24 @@ namespace FS1.Backend.Local
             }
         }
 
-        // Builds a typed Move failure: a Proto carrying the reject code, fires the per-call
-        // onError (the same callback contract the server path uses), and returns a failed
-        // NetworkResponse whose ErrorData.Info is that Proto (the LocalAuthBackend failure
-        // shape). One Proto instance is shared between the callback and the response so a
-        // caller inspecting either sees the same code.
-        private static NetworkResponse<FacilityMove> Reject(EErrorCode code, Action<Proto> onError)
+        // Typed reject helpers — thin wrappers over the shared LocalReject.Create
+        // (NetworkResponse is generic on the L2C payload, so each verb keeps a typed
+        // alias). LocalReject resolves the code's Handle and publishes the Proto on the
+        // bus so ServerErrorService toasts it, exactly as the online HandleError path
+        // would — see LocalReject for the offline Handle policy.
+        private NetworkResponse<FacilityMove> Reject(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<FacilityMove>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<FacilityMove>(eventBus, code, onError);
         }
 
-        // The FacilityBuy-typed parallel of Reject (NetworkResponse is generic on the L2C
-        // payload, so Buy needs its own). Same contract: one shared Proto carries the reject
-        // code to both the onError callback and the response's ErrorData.Info, so a caller
-        // inspecting either sees the same code.
-        private static NetworkResponse<FacilityBuy> RejectBuy(EErrorCode code, Action<Proto> onError)
+        private NetworkResponse<FacilityBuy> RejectBuy(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<FacilityBuy>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<FacilityBuy>(eventBus, code, onError);
         }
 
-        // The FacilityKeep-typed parallel of Reject (NetworkResponse is generic on the L2C
-        // payload, so Keep needs its own). Same contract: one shared Proto carries the reject
-        // code to both the onError callback and the response's ErrorData.Info, so a caller
-        // inspecting either sees the same code.
-        private static NetworkResponse<FacilityKeep> RejectKeep(EErrorCode code, Action<Proto> onError)
+        private NetworkResponse<FacilityKeep> RejectKeep(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<FacilityKeep>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<FacilityKeep>(eventBus, code, onError);
         }
     }
 }

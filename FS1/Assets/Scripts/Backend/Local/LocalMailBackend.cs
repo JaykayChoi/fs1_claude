@@ -620,52 +620,29 @@ namespace FS1.Backend.Local
             return MailboxSizeCap;
         }
 
-        // Typed reject helpers — one per L2C payload (NetworkResponse is generic on the
-        // payload). Each shares one Proto between the onError callback and ErrorData.Info so a
-        // caller inspecting either sees the same code (the LocalFacilityBackend.Reject shape).
-        private static NetworkResponse<MailRead> RejectRead(EErrorCode code, Action<Proto> onError)
+        // Typed reject helpers — thin wrappers over the shared LocalReject.Create, one per
+        // L2C payload (NetworkResponse is generic on the payload). LocalReject resolves the
+        // code's Handle and publishes the Proto on the bus so ServerErrorService toasts it,
+        // matching the online HandleError path (offline Handle policy: see LocalReject).
+        private NetworkResponse<MailRead> RejectRead(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<MailRead>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<MailRead>(eventBus, code, onError);
         }
 
-        private static NetworkResponse<MailReceive> RejectReceive(EErrorCode code, Action<Proto> onError)
+        private NetworkResponse<MailReceive> RejectReceive(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<MailReceive>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<MailReceive>(eventBus, code, onError);
         }
 
-        private static NetworkResponse<MailReceiveAll> RejectReceiveAll(
+        private NetworkResponse<MailReceiveAll> RejectReceiveAll(
             EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<MailReceiveAll>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<MailReceiveAll>(eventBus, code, onError);
         }
 
-        private static NetworkResponse<MailDelete> RejectDelete(EErrorCode code, Action<Proto> onError)
+        private NetworkResponse<MailDelete> RejectDelete(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<MailDelete>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<MailDelete>(eventBus, code, onError);
         }
     }
 }

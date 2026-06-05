@@ -343,7 +343,7 @@ namespace FS1.Editor.Diagnostics
             // Record completion (the LocalPrologueBackend write path) and re-auth —
             // the flag must round-trip into the next synthesized Login (= the next
             // login skips the prologue).
-            var prologueBackend = new LocalPrologueBackend(backend, saveDb);
+            var prologueBackend = new LocalPrologueBackend(backend, saveDb, eventBus);
             NetworkResponse<PrologueCompleted> done = await prologueBackend.CompleteAsync();
             if (!done.IsSuccess)
             {

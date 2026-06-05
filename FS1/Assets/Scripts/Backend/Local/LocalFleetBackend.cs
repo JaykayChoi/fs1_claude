@@ -449,43 +449,25 @@ namespace FS1.Backend.Local
             return new NetworkResponse<FleetArrive> { IsSuccess = true, Data = arrive };
         }
 
-        // Typed Target failure: a Proto carrying the reject code, fires the per-call onError
-        // (the same callback contract the server path uses), and returns a failed
-        // NetworkResponse whose ErrorData.Info is that Proto. One Proto instance is shared
-        // between the callback and the response so a caller inspecting either sees the same
-        // code (the LocalFacilityBackend Reject shape). NetworkResponse is generic on the
-        // L2C payload, so each of Target/Path/Arrive needs its own typed helper.
-        private static NetworkResponse<FleetTarget> RejectTarget(EErrorCode code, Action<Proto> onError)
+        // Typed reject helpers — thin wrappers over the shared LocalReject.Create, one per
+        // L2C payload (NetworkResponse is generic on the payload). LocalReject resolves the
+        // code's Handle and publishes the Proto on the bus so ServerErrorService toasts it,
+        // matching the online HandleError path. The Fleet-specific None-mapped codes
+        // (ArriveTooEarly / PathUnreachable) publish nothing — their callers handle them
+        // contextually via onError, same as online (offline Handle policy: see LocalReject).
+        private NetworkResponse<FleetTarget> RejectTarget(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<FleetTarget>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<FleetTarget>(eventBus, code, onError);
         }
 
-        private static NetworkResponse<FleetPath> RejectPath(EErrorCode code, Action<Proto> onError)
+        private NetworkResponse<FleetPath> RejectPath(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<FleetPath>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<FleetPath>(eventBus, code, onError);
         }
 
-        private static NetworkResponse<FleetArrive> RejectArrive(EErrorCode code, Action<Proto> onError)
+        private NetworkResponse<FleetArrive> RejectArrive(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<FleetArrive>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<FleetArrive>(eventBus, code, onError);
         }
     }
 }

@@ -41,11 +41,18 @@ namespace FS1.Network
             this.crewStore = crewStore;
             this.gameScene = gameScene;
             lobby.OnServerError += HandleServerError;
+
+            // Offline bridge: Local*Backend rejects never pass through NetworkClientBase
+            // (no HTTP), so LocalReject publishes the failure Proto on the bus instead.
+            // Online never publishes Proto on the bus (HandleError raises OnServerError
+            // directly), so the two sources can never double-fire for one error.
+            eventBus.Subscribe<Proto>(HandleServerError);
         }
 
         public void Dispose()
         {
             lobby.OnServerError -= HandleServerError;
+            eventBus.Unsubscribe<Proto>(HandleServerError);
         }
 
         private void HandleServerError(Proto error)

@@ -450,41 +450,24 @@ namespace FS1.Backend.Local
             return DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         }
 
-        // Typed reject helpers — one per L2C payload (NetworkResponse is generic on the payload).
-        // Each shares one Proto between the onError callback and ErrorData.Info (the
-        // LocalFacilityBackend/LocalMailBackend.Reject shape).
-        private static NetworkResponse<CheatItem> RejectItem(EErrorCode code, Action<Proto> onError)
+        // Typed reject helpers — thin wrappers over the shared LocalReject.Create, one per
+        // L2C payload (NetworkResponse is generic on the payload). LocalReject resolves the
+        // code's Handle and publishes the Proto on the bus so ServerErrorService toasts it,
+        // matching the online HandleError path (offline Handle policy: see LocalReject).
+        private NetworkResponse<CheatItem> RejectItem(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<CheatItem>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<CheatItem>(eventBus, code, onError);
         }
 
-        private static NetworkResponse<CheatNewUniqueItem> RejectNewUnique(
+        private NetworkResponse<CheatNewUniqueItem> RejectNewUnique(
             EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<CheatNewUniqueItem>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<CheatNewUniqueItem>(eventBus, code, onError);
         }
 
-        private static NetworkResponse<CheatMail> RejectMail(EErrorCode code, Action<Proto> onError)
+        private NetworkResponse<CheatMail> RejectMail(EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<CheatMail>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<CheatMail>(eventBus, code, onError);
         }
     }
 }

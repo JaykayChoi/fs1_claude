@@ -26,10 +26,16 @@ namespace FS1.Backend.Local
         // the established two-class split).
         private readonly ILocalSaveDatabase saveDb;
 
-        public LocalPrologueBackend(LocalBackend backend, ILocalSaveDatabase saveDb)
+        // Only for LocalReject's failure publish (this backend publishes no L2C event of
+        // its own — the prologue flag surfaces through the next Login synthesis).
+        private readonly NetworkEventBus eventBus;
+
+        public LocalPrologueBackend(
+            LocalBackend backend, ILocalSaveDatabase saveDb, NetworkEventBus eventBus)
         {
             this.backend = backend;
             this.saveDb = saveDb;
+            this.eventBus = eventBus;
         }
 
         // The offline prologueCompleted authority — same flow as the server handler:
@@ -80,18 +86,13 @@ namespace FS1.Backend.Local
             return new NetworkResponse<PrologueCompleted> { IsSuccess = true, Data = ack };
         }
 
-        // Typed failure: one shared Proto between the onError callback and
-        // ErrorData.Info (the established Local*Backend Reject shape).
-        private static NetworkResponse<PrologueCompleted> Reject(
+        // Typed reject helper — thin wrapper over the shared LocalReject.Create, which
+        // resolves the code's Handle and publishes the Proto on the bus so
+        // ServerErrorService toasts it (offline Handle policy: see LocalReject).
+        private NetworkResponse<PrologueCompleted> Reject(
             EErrorCode code, Action<Proto> onError)
         {
-            var proto = new Proto { Code = code };
-            onError?.Invoke(proto);
-            return new NetworkResponse<PrologueCompleted>
-            {
-                IsSuccess = false,
-                ErrorData = new Error { Info = proto },
-            };
+            return LocalReject.Create<PrologueCompleted>(eventBus, code, onError);
         }
     }
 }

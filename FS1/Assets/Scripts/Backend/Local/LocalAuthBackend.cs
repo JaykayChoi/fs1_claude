@@ -86,6 +86,12 @@ namespace FS1.Backend.Local
             // New Game / Load Game) BEFORE LoginAsync is invoked. If it is missing,
             // return a typed error so LoginViewModel's result.ErrorData path works
             // without adding a new codegen enum entry this session.
+            //
+            // DELIBERATE LocalReject bypass: this Proto is built raw (no bus publish)
+            // because the error fires on the LOGIN screen, where LoginViewModel owns
+            // the error surface via result.ErrorData — the global ServerErrorService
+            // toast is an in-game surface and would be a duplicate/contextless popup
+            // here. Do NOT "fix" this by routing through LocalReject.Create.
             // Shape verified: NetworkResponse<T>.ErrorData : Error (HttpTransport.cs:23),
             //   Error.Info : Proto (Co_gen.cs:20), Proto.Code : EErrorCode (Error_gen.cs:62),
             //   EErrorCode.InvalidState = 13 (Error_gen.cs:36).
