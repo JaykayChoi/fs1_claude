@@ -91,7 +91,8 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6974241076404226
-    m_Localized: Low intimacy may cause hire failure. No resources are spent on a failed hire.
+    m_Localized: Low intimacy may cause hire failure. No resources are spent on a
+      failed hire.
     m_Metadata:
       m_Items: []
   - m_Id: 6974241076404227
@@ -151,7 +152,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 14485785130422272
-    m_Localized: 'Dev Day {0}
+    m_Localized: 'Development Day {0}
 
       Since Mar 29, 2026'
     m_Metadata:
