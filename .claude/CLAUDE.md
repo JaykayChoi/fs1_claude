@@ -69,6 +69,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 ### Working Style
 - When two requested goals conflict and cannot both be achieved, pick the better one and proceed — but always report the dropped alternative separately so the user can review and choose later. Never silently drop a requested goal.
+- **Subagent deliverables must be written to a file, not returned as the final message.** Subagent final messages are intermittently lost in transit (only a short closing line arrives, and the content is unrecoverable afterward). For any subagent whose report matters (explore findings, reviews), instruct it to Write the full deliverable to a file (e.g. under `.omc/state/`) and read that file back; treat the chat reply as a status line only.
 
 ### Memory & Rules Policy
 - Domain-specific rules live under `.claude/rules/` and auto-attach by `paths:` frontmatter — no need to load manually

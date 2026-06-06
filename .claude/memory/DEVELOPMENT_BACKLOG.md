@@ -6,6 +6,145 @@ trigger conditions — "before live launch", "before implementing X" — see `TO
 
 ---
 
+## Track / MainQuest (japchae track port — server slice + client TrackStore + Steam offline)
+
+Port the japchae track-system skeleton into fs1 and implement **MainQuest** (fs1's version of
+japchae's guide quest) as a complete server vertical slice — `/track/status`, GetItem progress
+accumulation, play-track pre-accumulation (`UsePlayTrack`), `/track/mainquest/reward` — plus a
+client **TrackStore** fed by `ReqTrackStatus` in the post-login chain, and Steam-offline parity
+(status load + accumulation). fs1 uses a single `TrackingType` enum (no japchae `QuestType`
+mapping layer).
+
+- **Status:** consensus plan complete and review-approved (Architect REVISE → 11 items applied;
+  Critic APPROVED → 4 notes applied; 13/13 citation spot-checks verified). Ready for
+  implementation. Execution itself was NOT started.
+- **Plan (primary implementation doc):** `.omc/plans/track-mainquest-impl.md` — phases A–H with
+  file:line targets, RALPLAN-DR options, risks, verification gates, ADR. **Read this first; it is
+  the execution source of truth.**
+- **Spec (requirements + decision evidence):** `.omc/specs/deep-interview-track-mainquest.md` —
+  user-locked decisions R1–R10, tracking-type semantics, acceptance criteria (11), japchae↔fs1
+  reference maps, test plan rationale.
+- **Review records:** `.omc/state/architect-review-track-mainquest.md`,
+  `.omc/state/critic-review-track-mainquest.md`.
+- **Reference source:** `reference/old_japchae/go` — `lobbyd/route/track/` (status.go,
+  guide_quest_reward.go, track.go), `lobbyd/world/wtrack/` (track.go, guide_quest.go,
+  play_track.go), `lobbyd/wdb/track.go`, `lobbyd/genv/track.go`, `cms/support_track.go`,
+  `lobbyd/route/cheat/cheat.go:742-782` (guideQuestGoTo). fs1 has the same structure block-commented
+  file-for-file, already module-renamed (`fs1/`, `Hero`→`User`) — restore fs1's comments, consult
+  japchae for behavior.
+- **Scope (this slice):** server = full MainQuest feature (status + accumulation + play tracks +
+  reward + cheat goto + kaiju); client = TrackStore + `ReqTrackStatus` only (NO reward call, NO
+  quest UI, dialogue columns unused); Steam = SQLite tables + `LocalTrackBackend` status load +
+  offline accumulation (NO offline reward). Untouched japchae subsystems (festival/pass/event/
+  day-mission/hunt/achievement/coupon/quest-group) stay commented as-is.
+
+### Working-tree state a fresh session MUST know
+
+The CMS prerequisites are **already done and sitting UNCOMMITTED in the working tree** (user-made,
+verified compiling — do not redo, do not revert):
+
+- `go/codegen/schema/cms_type.yml` — `use_play_track: bool` added to `main_quest`
+- `go/cms/data/MainQuest.csv` + `FS1/Assets/Editor/CmsRawData/MainQuest.csv` — `UsePlayTrack`
+  column (both rows `0`)
+- `go/cms/cms_gen.go` / `FS1/Assets/Scripts/Cms/Cms.cs` — `FMainQuestRow.UsePlayTrack`
+- `go/cms/enum_gen.go` / `FS1/Assets/Scripts/Cms/Enum.cs` — `TrackingTypeGetItem = 2` (Max=3);
+  also carries a pre-existing `EFacilityState` cleanup (Building/Producing removed — zero
+  references, safe, was a lagging enum.yml regen)
+- Plus codegen side-outputs (`CmsMainQuestTable.asset`, `Editor/Cms/*`)
+
+So: CMS/enum codegen is DONE; only **proto + error codegen** remain (plan phase A). Relevant
+packages build clean (`go build ./lobbyd/... ./cms/... ./proto/c2l/... ./proto/l2c/... ./proto/co/...
+./botm/kaiju/... ./serr/...`); pre-existing breakage in `botm/ps`, `botm/bot`, `proto/botm2v`,
+`proto/botv2m` is unrelated legacy ("Needs cleanup" folders) — ignore it.
+
+### Locked decisions (R1–R10 — do NOT re-litigate; evidence in the spec)
+
+| # | Decision |
+|---|---|
+| R1 | Missing `main_quests` row on `track/status` → **japchae lazy**: memory defaults to quest 1, NO insert on status; first DB write is the progress/reward upsert |
+| R2 | `play_tracks` persists via **deferred flush** online (dirty flag → session periodic/logout flush); **same-tx** offline |
+| R3 | GetItem hook sites = **mail receive/receiveAll + cheat item + facility buy**; `default~` grants excluded; standing rule goes into GO_RULE.md (every future acquisition path must hook). **Audited at HEAD: this set is COMPLETE for active code** — `item/opt.go` and `user/comeback.go` are fully `/* */`-commented (comeback grants rebate diamonds → future hook site when restored; likewise shop/checkin/port-trade/facility-collect when they land) |
+| R4 | Track-not-loaded → **restore `PendingTrackDiffs`**, fixing japchae's arg-order bug (resolver passes `Cond1` into `addCnt`; correct order: `(s, p.TrackingType, p.Added, p.Cond1, p.Cond2, diff)`) |
+| R5/R6 | **Steam included**: status load + accumulation; offline reward deferred |
+| R7 | CMS prerequisites already in working tree (above) |
+| R8 | Unused japchae subsystem comment blocks **stay as-is** |
+| R9 | Test plan 1–8 + restore `cheat_guide_quest_go_to` as `cheat_main_quest_go_to` (enables reward integration test — current CSV has no completable quest: row 1 Production=TODO, row 2 HasItem) |
+| R10 | CMS rows appended after full completion → resume at **next sequential** quest (japchae's jump-to-last is a quirk; do not copy) |
+
+### Tracking-type semantics (core logic)
+
+| Type | Kind | Progress source | Reward validation |
+|---|---|---|---|
+| Production=0 | current-state | TODO (count source undesigned) | always incomplete + `// TODO` |
+| HasItem=1 | current-state | live inventory of `ConditionValue1` | `inv >= QuestCount` at reward time |
+| GetItem=2 | accumulating | hook on acquisition; `ConditionValue1`=ItemNo exact match | `count >= QuestCount` |
+
+Accumulation: (1) current-quest count when `GetItem && !UsePlayTrack && !Rewarded && cond match`,
+cap `QuestCount`; (2) play_tracks for the **static CMS-derived key set** — ALL MainQuest rows with
+`UsePlayTrack && accumulating`, future quests included (pre-accumulation is the point); key format
+`"type:cond1:cond2"`. A `UsePlayTrack` quest reads progress from play_tracks, not its own count.
+Production/HasItem are fs1-original — japchae's enum starts at GetItem; only the GetItem path is a
+true port.
+
+### Must-not-miss gotchas (found in consensus review — each silently breaks if skipped)
+
+1. **`GWdbUpdatePlayTrack` declaration is ALREADY LIVE** at `go/lobbyd/genv/genv.go:56` — do NOT
+   redeclare when restoring `genv/track.go` (duplicate declaration = compile error). Uncomment the
+   assignment at `go/lobbyd/world/world.go:62`.
+2. **`wtrack.Init()` restore**: uncomment `go/lobbyd/lobbyd.go:22` (import) + `:176` (call). Missed
+   → play-track key set never builds → ALL play-track accumulation silently no-ops.
+3. **Facility-buy GetItem keys on the backing item**: `facilityRow.ItemNoRow.No` (used at
+   `route/facility/buy.go:41`), NOT `FacilityNo` — online D4 and offline G4 both.
+4. **Proto IDs are positional** (template `struct_gen_go.tmpl:41` assigns by YAML list index).
+   Shipped client has `C2L TrackStatus=148`, `TrackGuideQuestReward=140`, `CheatGuideQuestGoTo=40`,
+   `C2lMax=149`. Rename entries **in place** (`track_guide_quest_reward`→`track_main_quest_reward`,
+   `cheat_guide_quest_go_to`→`cheat_main_quest_go_to`); never insert/reorder. Verify IDs unchanged
+   after codegen (Go + C#). Error codes in `error.yml` are positional too — append at END (max=33).
+5. **MainQuestArr ordering invariant**: `MainQuestArr[0]`-defaults and the R10 `No+1` advance assume
+   consecutive ascending Nos from 1 — port japchae's test (`cms/cms_test.go:1748-1755`) and guard
+   `cms.MainQuest[No+1] != nil` in `RefreshMainQuest`.
+6. **Cheat stub adapt**: fs1 `route/cheat/cheat.go:72-90` has the GetItem hook commented in place,
+   but it references `genv.NewTrackDiff(s, cms.QuestDomainGlobal)` (fs1 signature is no-arg) and a
+   `TrackingTypeSpendItem` branch (type doesn't exist) — adapt, don't paste verbatim.
+7. Client `L2C.TrackStatus` + `C2L TrackStatus=148` already exist in generated client code
+   (`Network/C2L_gen.cs:169`, `L2C_gen.cs:1639`) — after l2c.yml gains `main_quest`, regen updates
+   them; no manual edits to `*_gen.cs`.
+
+### Key fs1 anchors (verified file:line)
+
+- `genv/store.go:261` (`PendingTrackDiffs`) + `:276` (`Track`) commented; `NewStore()` init `:418`
+- `route/session.go:54` — `// track.Route(secure)`; `session/session.go:715` — `flushDirtyStore`
+  body commented (manager periodic loop `:938` + logout `:608` already call it)
+- Status handler symbols all LIVE: `gconf.ResetCycleHour` (gconf.go:215), `timeop.TimeAtHour`
+  (timeop.go:39), `server.GetAge` (social/server/server.go:305), `User.RegServer` (genv/user.go:120)
+- Client patterns: `Models/FleetStore.cs` (store), `Network/Clients/ILobbyClient.cs` +
+  `LobbyClient.cs` (`[Idempotent]` + `SendWithRetry`), `NetworkConfig.Routes`,
+  `Backend/Remote/RemotePostLoginGameStateLoader.cs:31` (add track after mail),
+  `ProjectLifetimeScope.cs` register ~:460 / eager resolve ~:958
+- Steam recipe: `.claude/rules/LOCALBACKEND.md` §6; `LocalItemModel` shared-singleton anchor
+  `ProjectLifetimeScope.cs:671`; new SQLite migration appends after `Migration_0001` (chain is a
+  single rewritten baseline); update `SQLITE_SCHEMA.md`
+- Tests: kaiju `prepareDevToPlay`/`removeKaijuFromDb` + FS1-CLEANUP markers
+  (`go/lobbyd/wdb_test.go::removeTestAccount`, `go/integration/harness/cleanup.go` — separate
+  module, not covered by root `go build ./...`); client Editor runners pattern
+  `Editor/Diagnostics/RunItemStoreBusinessTests.cs`, offline `RunLocalItemLoadTests` +
+  `LocalBackendTestSupport` drain helpers (run one at a time, `RunBootDiSmoke` last in play mode)
+
+### Prerequisites before implementation
+
+**User:** none — all CMS data work is already in the working tree (see above).
+
+**Claude (all during implementation, per plan phases A–H):** proto descriptors
+(`co.main_quest` type, `l2c.track_status` `main_quest` field, in-place renames) + `error.yml`
+append (`quest_incomplete`, `already_rewarded`) + proto codegen; GO_RULE.md updates (locking order
+`13. main_quests`, `14. play_tracks` BEFORE writing tx code, + the R3 GetItem-hook standing rule);
+server restoration B–E; client F; Steam G; tests/docs H. Definition of done = the spec's 11
+acceptance criteria + the plan's Verification Steps (build gate, ID diff, `go test`, unity-cli
+compile, Editor runners all `0 failed`). Post-landing: Fix GO_FRAMEWORK.md's stale L5/L6 note
+(route importing `social/server` is established convention).
+
+---
+
 ## Auction (player-to-player marketplace)
 
 Fixed-price player marketplace. "Auction" is the symbolic name only — there is no bidding. Ported
@@ -177,79 +316,6 @@ numbers from the CMS export.)
 - **Hardest parts** (budget time here): the time-walk bias math (exact integer truncation), Lua→Go
   atomicity, and the fan-out axis decision.
 - **Client display** (Unity price UI) is a separate FS1 task, out of scope for this server port.
-
----
-
-## Prologue cutscene (+ SQLite users alignment)
-
-Intro story cutscene (3 black title cards + 5 fullscreen AI-image cuts with subtitles, ~18.85s,
-auto-play, no skip/input) shown once per user between login and Homestead, gated by a
-`users.is_prologue_seen` flag that works **identically in server mode and Steam offline mode**.
-Bundled with a prerequisite offline-schema refactor that gives SQLite a `users` table mirroring the
-go server.
-
-- **Status:** **Stage A AND Stage B are implemented and verified green.** Stage A: grep
-  gate 0 hits, compile clean, all runners 0 failed, reviewer-approved. Stage B: go
-  build/vet + in-process `TestPrologueCompleted` pass, codegen idempotent, Unity compile
-  clean, affected runners + Boot DI Smoke 0 failed, offline e2e pass (prologue plays on
-  flag 0, mid-quit replays, completion persists `is_prologue_seen=1`, Continue skips,
-  HUD functional, overlay teardown clean). Remaining: human visual spot-check of the
-  cutscene (title cards / subtitle styling), and `reference/ai_img/prologue/4.png` is
-  byte-identical to `2.png` — cut 4 shows cut 2's art until the user regenerates it
-  (drop a new `prologue-4.png` into `FS1/Assets/Content/Prologue/Art/`).
-- **Plan (authoritative, read first):** `.omc/plans/prologue-cutscene-plan.md` — phases, file:line
-  anchors, pre-mortems, test plan, ADR, all review-added gates.
-- **Spec (requirements + interview decisions):** `.omc/specs/deep-interview-prologue-cutscene.md`.
-- **PRD (authoritative for sequence/timing/styling values — do not re-derive):**
-  `reference/ai_img/prologue/prd.md`. Images: `reference/ai_img/prologue/{1..5}.png`
-  (measured 1608×978 / 1672×941, NOT 1920×1080 — display via scale-to-fill crop, assets as-is).
-
-### Execution is staged — do NOT interleave
-
-**Stage A — DONE (SQLite `users` refactor).** The offline DB now has a `users` table
-(server columns ∪ local slot columns; four server-infra columns and the
-`UNIQUE(account_id, server_id)` index deliberately omitted), all domain tables keyed
-`user_id INTEGER` (FK → users CASCADE), a single-entry migration chain, and a long-backed
-`SaveId`. Current schema: `.claude/rules/SQLITE_SCHEMA.md`. Operator note: any pre-rewrite
-`LocalBackend_*.db` under `Application.persistentDataPath` is refused as TooNew (expected,
-not a bug) — delete the file once per dev machine.
-
-**Stage B (after Stage A is green): the prologue feature.**
-
-- **Server:** MySQL migration `users.is_prologue_seen TINYINT NOT NULL DEFAULT '0'` (+
-  `/db-schema-update`); `wdb.FUser` + `GetUser` + `UpdateUserIsPrologueSeen`; two-struct hop —
-  `genv` field, `session.go:522` copy, session accessor; `newLoginPacket` (`auth.go:304-336`);
-  protocol via `l2c.yml`/`c2l.yml` + codegen (never hand-edit `*_gen.*`); idempotent
-  `POST /secure/user/prologueCompleted` (handler updates `s.Store().User`).
-- **Client presentation — persistent overlay, NOT a scene:** `PrologueOverlay` following the
-  `LoadingOverlay` precedent (`ProjectLifetimeScope.cs:56,837-843`; DontDestroyOnLoad UIDocument,
-  root-scope DI — no scene asset, no Build Settings, no child LifetimeScope). `GameSceneService`
-  is untouched. Single branch at `LoginViewModel.LoginAsync` (`:153-169`, after `LoadAllAsync`):
-  flag 0 ⇒ `await prologueOverlay.PlayAsync()` over the still-loaded LoginScene, then BOTH branches
-  call the existing `LoadHomesteadAsync()` (overlay's final black frame covers the load, fades out
-  after reveal). Completion fires fire-and-forget via an `IPrologueBackend` port (Remote → API;
-  Local → `users` UPDATE, same idempotent logic). Failure ⇒ teardown + same `LoadHomesteadAsync`
-  exit; flag stays 0 ⇒ replays next login.
-  Two overlay-specific gates: PanelSettings `sortingOrder` above the persistent HUD (HUD is created
-  beneath the overlay before it fades out), and explicit teardown (release 5 textures, hide root).
-  Offline read side: `LocalAuthBackend.AuthenticateAsync` (`:64-146`) synthesizes the Login packet —
-  set its `IsPrologueSeen` from the local `users` row; `AccountStore` exposes the flag to the
-  gating branch in both modes.
-- **Config:** `PrologueConfig` SO mirroring the GameConfig pattern (narrow `IPrologueConfig`,
-  Addressables, VContainer) — every PRD §5/§7 timing/size/address lives there, nothing hardcoded.
-- **Localization:** new `Prologue` **StringTable** (CommonUI pattern — NOT CMS, no user data work);
-  8 keys, ko exactly per PRD §4, en translated during implementation.
-- **Assets:** copy the 5 PNGs to `Assets/Content/Prologue/Art/`, Addressables `prologue-1..5`.
-
-### Prerequisites before implementation
-
-**User:** none. (Optional, any time: regenerate the 5 images at 1920×1080 for zero-crop display —
-current images work as-is via cover-crop.)
-
-**Claude (during implementation):** everything above; verification per plan §Verification — go
-build/vet/test, codegen zero-diff baseline then regen, unity-cli compile + SaveMigration + all
-RunLocal* runners 0 failed, e2e: offline New Game → overlay plays → Homestead with functional HUD →
-Continue skips; mid-quit replays.
 
 ---
 
