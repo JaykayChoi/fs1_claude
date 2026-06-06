@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 16 tables
+        /// AUTO-GENERATED from schema: 18 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
@@ -136,6 +136,25 @@ namespace FS1.Editor.Cms
             Debug.Log("   Full path: " + defaultMailFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(defaultMailFullPath));
             
+            // Test DialogueTable loading
+            Debug.Log("\n1. Testing CmsDialogueTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var dialogueTableResource = Resources.Load<CmsDialogueTable>("Cms/CmsDialogueTable");
+            Debug.Log("   Resources.Load result: " + (dialogueTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var dialogueTableAsset = AssetDatabase.LoadAssetAtPath<CmsDialogueTable>("Assets/Scripts/Cms/Tables/CmsDialogueTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (dialogueTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var dialogueFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsDialogueTable.asset");
+            Debug.Log("   Full path: " + dialogueFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(dialogueFullPath));
+            
             // Test EnumTextTable loading
             Debug.Log("\n1. Testing CmsEnumTextTable loading...");
             
@@ -249,6 +268,25 @@ namespace FS1.Editor.Cms
             var mailFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsMailTable.asset");
             Debug.Log("   Full path: " + mailFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(mailFullPath));
+            
+            // Test MainQuestTable loading
+            Debug.Log("\n1. Testing CmsMainQuestTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var mainQuestTableResource = Resources.Load<CmsMainQuestTable>("Cms/CmsMainQuestTable");
+            Debug.Log("   Resources.Load result: " + (mainQuestTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var mainQuestTableAsset = AssetDatabase.LoadAssetAtPath<CmsMainQuestTable>("Assets/Scripts/Cms/Tables/CmsMainQuestTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (mainQuestTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var mainQuestFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsMainQuestTable.asset");
+            Debug.Log("   Full path: " + mainQuestFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(mainQuestFullPath));
             
             // Test PortTable loading
             Debug.Log("\n1. Testing CmsPortTable loading...");
@@ -417,6 +455,19 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
+            var dialogueTestPaths = new[] {
+                "Cms/CmsDialogueTable",
+                "Cms/DialogueTable",
+                "CmsDialogueTable",
+                "DialogueTable"
+            };
+            
+            foreach (var path in dialogueTestPaths)
+            {
+                var testResource = Resources.Load<CmsDialogueTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var enumTextTestPaths = new[] {
                 "Cms/CmsEnumTextTable",
                 "Cms/EnumTextTable",
@@ -492,6 +543,19 @@ namespace FS1.Editor.Cms
             foreach (var path in mailTestPaths)
             {
                 var testResource = Resources.Load<CmsMailTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
+            var mainQuestTestPaths = new[] {
+                "Cms/CmsMainQuestTable",
+                "Cms/MainQuestTable",
+                "CmsMainQuestTable",
+                "MainQuestTable"
+            };
+            
+            foreach (var path in mainQuestTestPaths)
+            {
+                var testResource = Resources.Load<CmsMainQuestTable>(path);
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
@@ -619,7 +683,15 @@ namespace FS1.Editor.Cms
             
             
             
-            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null || userLevelTableResource != null)
+            
+            
+            
+            
+            
+            
+            
+            
+            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null || userLevelTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

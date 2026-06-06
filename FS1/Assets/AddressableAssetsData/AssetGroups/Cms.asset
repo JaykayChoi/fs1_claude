@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Cms
   m_GUID: cf78edd021d612048b56048fa31103df
   m_SerializeEntries:
+  - m_GUID: 0064ea4cfb2286e4285a71ea041997f3
+    m_Address: CmsDialogueTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0485f7080ee0ab9469162c5324126dce
     m_Address: CmsDefaultItemTable
     m_ReadOnly: 0
@@ -87,6 +92,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f6441c34aeb77124cb362d26a9ff3d4a
     m_Address: CmsProductionTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fd0658354f2e65147a87b1ad3f647b4c
+    m_Address: CmsMainQuestTable
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

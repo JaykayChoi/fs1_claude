@@ -73,6 +73,9 @@ namespace FS1.Editor.Cms
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "ChatCategory.csv")),
                 gathered, rowNo => $"chat_category_{rowNo}_name", "Name");
             GatherSingleField(
+                Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Dialogue.csv")),
+                gathered, rowNo => $"dialogue_{rowNo}_content", "Content");
+            GatherSingleField(
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Item.csv")),
                 gathered, rowNo => $"item_{rowNo}_name", "Name");
             GatherSingleField(
@@ -96,6 +99,9 @@ namespace FS1.Editor.Cms
             GatherSingleField(
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Mail.csv")),
                 gathered, rowNo => $"mail_{rowNo}_sender_name", "SenderName");
+            GatherSingleField(
+                Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "MainQuest.csv")),
+                gathered, rowNo => $"main_quest_{rowNo}_desc", "Desc");
             GatherSingleField(
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Port.csv")),
                 gathered, rowNo => $"port_{rowNo}_name", "Name");

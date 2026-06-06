@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 16 tables
+    /// AUTO-GENERATED from schema: 18 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 16f; // 16 tables
+                float step = 1f / 18f; // 18 tables
                 
                 
                 // Import chat_category table
@@ -78,6 +78,12 @@ namespace FS1.Editor.Cms
                 // Import default_mail table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_mail table...", progress);
                 ImportCsvToScriptableObject<CmsDefaultMailTable, CmsDefaultMailRow>("DefaultMail", ParseDefaultMailRow);
+                progress += step;
+                
+                
+                // Import dialogue table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing dialogue table...", progress);
+                ImportCsvToScriptableObject<CmsDialogueTable, CmsDialogueRow>("Dialogue", ParseDialogueRow);
                 progress += step;
                 
                 
@@ -117,6 +123,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import main_quest table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing main_quest table...", progress);
+                ImportCsvToScriptableObject<CmsMainQuestTable, CmsMainQuestRow>("MainQuest", ParseMainQuestRow);
+                progress += step;
+                
+                
                 // Import port table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing port table...", progress);
                 ImportCsvToScriptableObject<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
@@ -146,7 +158,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 16));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 18));
             }
             catch (Exception ex)
             {
@@ -214,6 +226,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(defaultMailTable);
                     }
                     
+                    // Clear dialogue table
+                    var dialogueTable = AssetDatabase.LoadAssetAtPath<CmsDialogueTable>(ResourcesCmsPath + "CmsDialogueTable.asset");
+                    if (dialogueTable != null)
+                    {
+                        dialogueTable.ClearRows();
+                        EditorUtility.SetDirty(dialogueTable);
+                    }
+                    
                     // Clear enum_text table
                     var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(ResourcesCmsPath + "CmsEnumTextTable.asset");
                     if (enumTextTable != null)
@@ -262,6 +282,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(mailTable);
                     }
                     
+                    // Clear main_quest table
+                    var mainQuestTable = AssetDatabase.LoadAssetAtPath<CmsMainQuestTable>(ResourcesCmsPath + "CmsMainQuestTable.asset");
+                    if (mainQuestTable != null)
+                    {
+                        mainQuestTable.ClearRows();
+                        EditorUtility.SetDirty(mainQuestTable);
+                    }
+                    
                     // Clear port table
                     var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(ResourcesCmsPath + "CmsPortTable.asset");
                     if (portTable != null)
@@ -298,7 +326,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 16));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 18));
                 }
                 catch (Exception ex)
                 {
@@ -376,6 +404,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ DefaultMail.csv found: {0}", defaultMailCsvPath));
                 }
                 
+                var dialogueCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Dialogue.csv"));
+                if (!File.Exists(dialogueCsvPath))
+                {
+                    Debug.LogError(string.Format("Dialogue.csv not found at: {0}", dialogueCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ Dialogue.csv found: {0}", dialogueCsvPath));
+                }
+                
                 var enumTextCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "EnumText.csv"));
                 if (!File.Exists(enumTextCsvPath))
                 {
@@ -434,6 +472,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ Mail.csv found: {0}", mailCsvPath));
+                }
+                
+                var mainQuestCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "MainQuest.csv"));
+                if (!File.Exists(mainQuestCsvPath))
+                {
+                    Debug.LogError(string.Format("MainQuest.csv not found at: {0}", mainQuestCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ MainQuest.csv found: {0}", mainQuestCsvPath));
                 }
                 
                 var portCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Port.csv"));
@@ -539,6 +587,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ DefaultMailTable.asset found with {0} rows", defaultMailTable.GetAllRows().Count()));
                 }
                 
+                var dialogueTable = AssetDatabase.LoadAssetAtPath<CmsDialogueTable>(ResourcesCmsPath + "CmsDialogueTable.asset");
+                if (dialogueTable == null)
+                {
+                    Debug.LogError(string.Format("DialogueTable.asset not found at: {0}CmsDialogueTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DialogueTable.asset found with {0} rows", dialogueTable.GetAllRows().Count()));
+                }
+                
                 var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(ResourcesCmsPath + "CmsEnumTextTable.asset");
                 if (enumTextTable == null)
                 {
@@ -597,6 +655,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ MailTable.asset found with {0} rows", mailTable.GetAllRows().Count()));
+                }
+                
+                var mainQuestTable = AssetDatabase.LoadAssetAtPath<CmsMainQuestTable>(ResourcesCmsPath + "CmsMainQuestTable.asset");
+                if (mainQuestTable == null)
+                {
+                    Debug.LogError(string.Format("MainQuestTable.asset not found at: {0}CmsMainQuestTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ MainQuestTable.asset found with {0} rows", mainQuestTable.GetAllRows().Count()));
                 }
                 
                 var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(ResourcesCmsPath + "CmsPortTable.asset");
@@ -691,6 +759,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing default_mail table...");
                 ImportCsvToScriptableObjectBatchMode<CmsDefaultMailTable, CmsDefaultMailRow>("DefaultMail", ParseDefaultMailRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing dialogue table...");
+                ImportCsvToScriptableObjectBatchMode<CmsDialogueTable, CmsDialogueRow>("Dialogue", ParseDialogueRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing enum_text table...");
                 ImportCsvToScriptableObjectBatchMode<CmsEnumTextTable, CmsEnumTextRow>("EnumText", ParseEnumTextRow);
                 
@@ -709,6 +780,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing mail table...");
                 ImportCsvToScriptableObjectBatchMode<CmsMailTable, CmsMailRow>("Mail", ParseMailRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing main_quest table...");
+                ImportCsvToScriptableObjectBatchMode<CmsMainQuestTable, CmsMainQuestRow>("MainQuest", ParseMainQuestRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing port table...");
                 ImportCsvToScriptableObjectBatchMode<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
                 
@@ -725,7 +799,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 16 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 18 tables.");
             }
             catch (Exception ex)
             {
@@ -877,6 +951,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for dialogue table
+                var dialogueTablePath = ResourcesCmsPath + "CmsDialogueTable.asset";
+                var dialogueTable = AssetDatabase.LoadAssetAtPath<CmsDialogueTable>(dialogueTablePath);
+                
+                if (dialogueTable != null)
+                {
+                    var serializedObject = new SerializedObject(dialogueTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(dialogueTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(dialogueTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDialogueTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for enum_text table
                 var enumTextTablePath = ResourcesCmsPath + "CmsEnumTextTable.asset";
                 var enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(enumTextTablePath);
@@ -1003,6 +1098,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for main_quest table
+                var mainQuestTablePath = ResourcesCmsPath + "CmsMainQuestTable.asset";
+                var mainQuestTable = AssetDatabase.LoadAssetAtPath<CmsMainQuestTable>(mainQuestTablePath);
+                
+                if (mainQuestTable != null)
+                {
+                    var serializedObject = new SerializedObject(mainQuestTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(mainQuestTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(mainQuestTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsMainQuestTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for port table
                 var portTablePath = ResourcesCmsPath + "CmsPortTable.asset";
                 var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(portTablePath);
@@ -1091,7 +1207,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 16 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 18 tables.");
             }
             catch (Exception ex)
             {
@@ -1238,6 +1354,33 @@ namespace FS1.Editor.Cms
                 
                 
                 MailNo = ParseInt(values[2]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsDialogueRow ParseDialogueRow(string[] values)
+        {
+            // dialogue.csv format: no,left_crew_no,right_crew_no,is_speaker_left,content
+            var row = new CmsDialogueRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                LeftCrewNo = ParseInt(values[2]),
+                
+                
+                RightCrewNo = ParseInt(values[3]),
+                
+                
+                IsSpeakerLeft = ParseBool(values[4]),
+                
+                
+                ContentSource = values[5],
                 
                 
             };
@@ -1453,6 +1596,48 @@ namespace FS1.Editor.Cms
                 
                 
                 RetensionSec = ParseInt(values[9]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsMainQuestRow ParseMainQuestRow(string[] values)
+        {
+            // main_quest.csv format: no,desc,tracking_type,condition_value_1,condition_value_2,quest_count,prev_start_dialogue_no,prev_end_dialogue_no,reward_item_nos,reward_item_amounts
+            var row = new CmsMainQuestRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                DescSource = values[2],
+                
+                
+                TrackingType = ParseEnum<ETrackingType>(values[3]),
+                
+                
+                ConditionValue1 = ParseInt(values[4]),
+                
+                
+                ConditionValue2 = ParseInt(values[5]),
+                
+                
+                QuestCount = ParseInt(values[6]),
+                
+                
+                PrevStartDialogueNo = ParseInt(values[7]),
+                
+                
+                PrevEndDialogueNo = ParseInt(values[8]),
+                
+                
+                RewardItemNos = ParseIntList(values[9]),
+                
+                
+                RewardItemAmounts = ParseIntList(values[10]),
                 
                 
             };

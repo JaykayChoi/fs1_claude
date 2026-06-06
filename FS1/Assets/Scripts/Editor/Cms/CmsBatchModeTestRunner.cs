@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 16 tables
+        /// AUTO-GENERATED from schema: 18 tables
         /// </summary>
         public static void RunTests()
         {
@@ -172,8 +172,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 8. Check EnumTextTable
-                Debug.Log("8. Checking EnumTextTable...");
+                // 8. Check DialogueTable
+                Debug.Log("8. Checking DialogueTable...");
+                var dialogueTable = CmsManager.GetDialogueTable();
+                if (dialogueTable == null)
+                {
+                    Debug.LogError("✗ DialogueTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var dialogueRows = CmsManager.GetAllDialogueRows().ToList();
+                Debug.Log("   ✓ DialogueTable loaded: " + dialogueRows.Count + " rows");
+                
+                if (dialogueRows.Count == 0)
+                {
+                    Debug.LogError("✗ DialogueTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 9. Check EnumTextTable
+                Debug.Log("9. Checking EnumTextTable...");
                 var enumTextTable = CmsManager.GetEnumTextTable();
                 if (enumTextTable == null)
                 {
@@ -193,8 +214,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 9. Check FacilityTable
-                Debug.Log("9. Checking FacilityTable...");
+                // 10. Check FacilityTable
+                Debug.Log("10. Checking FacilityTable...");
                 var facilityTable = CmsManager.GetFacilityTable();
                 if (facilityTable == null)
                 {
@@ -214,8 +235,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 10. Check GoodsTable
-                Debug.Log("10. Checking GoodsTable...");
+                // 11. Check GoodsTable
+                Debug.Log("11. Checking GoodsTable...");
                 var goodsTable = CmsManager.GetGoodsTable();
                 if (goodsTable == null)
                 {
@@ -235,8 +256,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 11. Check ItemTable
-                Debug.Log("11. Checking ItemTable...");
+                // 12. Check ItemTable
+                Debug.Log("12. Checking ItemTable...");
                 var itemTable = CmsManager.GetItemTable();
                 if (itemTable == null)
                 {
@@ -256,8 +277,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 12. Check ItemBoxTable
-                Debug.Log("12. Checking ItemBoxTable...");
+                // 13. Check ItemBoxTable
+                Debug.Log("13. Checking ItemBoxTable...");
                 var itemBoxTable = CmsManager.GetItemBoxTable();
                 if (itemBoxTable == null)
                 {
@@ -277,8 +298,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 13. Check MailTable
-                Debug.Log("13. Checking MailTable...");
+                // 14. Check MailTable
+                Debug.Log("14. Checking MailTable...");
                 var mailTable = CmsManager.GetMailTable();
                 if (mailTable == null)
                 {
@@ -298,8 +319,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 14. Check PortTable
-                Debug.Log("14. Checking PortTable...");
+                // 15. Check MainQuestTable
+                Debug.Log("15. Checking MainQuestTable...");
+                var mainQuestTable = CmsManager.GetMainQuestTable();
+                if (mainQuestTable == null)
+                {
+                    Debug.LogError("✗ MainQuestTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var mainQuestRows = CmsManager.GetAllMainQuestRows().ToList();
+                Debug.Log("   ✓ MainQuestTable loaded: " + mainQuestRows.Count + " rows");
+                
+                if (mainQuestRows.Count == 0)
+                {
+                    Debug.LogError("✗ MainQuestTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 16. Check PortTable
+                Debug.Log("16. Checking PortTable...");
                 var portTable = CmsManager.GetPortTable();
                 if (portTable == null)
                 {
@@ -319,8 +361,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 15. Check ProductionTable
-                Debug.Log("15. Checking ProductionTable...");
+                // 17. Check ProductionTable
+                Debug.Log("17. Checking ProductionTable...");
                 var productionTable = CmsManager.GetProductionTable();
                 if (productionTable == null)
                 {
@@ -340,8 +382,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 16. Check RegionTable
-                Debug.Log("16. Checking RegionTable...");
+                // 18. Check RegionTable
+                Debug.Log("18. Checking RegionTable...");
                 var regionTable = CmsManager.GetRegionTable();
                 if (regionTable == null)
                 {
@@ -361,8 +403,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 17. Check UserLevelTable
-                Debug.Log("17. Checking UserLevelTable...");
+                // 19. Check UserLevelTable
+                Debug.Log("19. Checking UserLevelTable...");
                 var userLevelTable = CmsManager.GetUserLevelTable();
                 if (userLevelTable == null)
                 {
@@ -383,9 +425,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("18. Checking specific items...");
+                Debug.Log("20. Checking specific items...");
                 // Check specific items
-                Debug.Log("18. Checking specific items...");
+                Debug.Log("20. Checking specific items...");
                 
                 var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
                 if (chatCategory1 == null)
@@ -518,6 +560,30 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("   ✓ DefaultMail 1 found");
+                
+                
+                var dialogue1 = CmsManager.GetDialogue(1); // Using ID 1 as sample
+                if (dialogue1 == null)
+                {
+                    Debug.LogError("✗ Dialogue 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Dialogue 1 found");
                 
                 
                 var enumText1 = CmsManager.GetEnumText(1); // Using ID 1 as sample
@@ -708,6 +774,40 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                var mainQuest1 = CmsManager.GetMainQuest(1); // Using ID 1 as sample
+                if (mainQuest1 == null)
+                {
+                    Debug.LogError("✗ MainQuest 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ MainQuest 1 found");
+                
+                
                 var port1 = CmsManager.GetPort(1); // Using ID 1 as sample
                 if (port1 == null)
                 {
@@ -831,6 +931,9 @@ namespace FS1.Editor.Cms
                 Debug.Log("✓ DefaultMailTable rows: " + CmsManager.GetAllDefaultMailRows().Count());
                 Debug.Log("✓ DefaultMail assets loaded from: Scripts/Cms/Tables/CmsDefaultMailTable.asset");
                 
+                Debug.Log("✓ DialogueTable rows: " + CmsManager.GetAllDialogueRows().Count());
+                Debug.Log("✓ Dialogue assets loaded from: Scripts/Cms/Tables/CmsDialogueTable.asset");
+                
                 Debug.Log("✓ EnumTextTable rows: " + CmsManager.GetAllEnumTextRows().Count());
                 Debug.Log("✓ EnumText assets loaded from: Scripts/Cms/Tables/CmsEnumTextTable.asset");
                 
@@ -848,6 +951,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ MailTable rows: " + CmsManager.GetAllMailRows().Count());
                 Debug.Log("✓ Mail assets loaded from: Scripts/Cms/Tables/CmsMailTable.asset");
+                
+                Debug.Log("✓ MainQuestTable rows: " + CmsManager.GetAllMainQuestRows().Count());
+                Debug.Log("✓ MainQuest assets loaded from: Scripts/Cms/Tables/CmsMainQuestTable.asset");
                 
                 Debug.Log("✓ PortTable rows: " + CmsManager.GetAllPortRows().Count());
                 Debug.Log("✓ Port assets loaded from: Scripts/Cms/Tables/CmsPortTable.asset");

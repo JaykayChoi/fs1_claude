@@ -32,6 +32,8 @@ namespace FS1.Editor.Cms
         
         TestDefaultMailDataAccess();
         
+        TestDialogueDataAccess();
+        
         TestEnumTextDataAccess();
         
         TestFacilityDataAccess();
@@ -43,6 +45,8 @@ namespace FS1.Editor.Cms
         TestItemBoxDataAccess();
         
         TestMailDataAccess();
+        
+        TestMainQuestDataAccess();
         
         TestPortDataAccess();
         
@@ -79,7 +83,7 @@ namespace FS1.Editor.Cms
     
     static void TestChatCategoryDataAccess()
     {
-        Debug.Log("\n[테스트 17] ChatCategory 데이터 접근");
+        Debug.Log("\n[테스트 19] ChatCategory 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -128,7 +132,7 @@ namespace FS1.Editor.Cms
     
     static void TestCrewDataAccess()
     {
-        Debug.Log("\n[테스트 17] Crew 데이터 접근");
+        Debug.Log("\n[테스트 19] Crew 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -174,7 +178,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 17] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 19] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -220,7 +224,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFleetDataAccess()
     {
-        Debug.Log("\n[테스트 17] DefaultFleet 데이터 접근");
+        Debug.Log("\n[테스트 19] DefaultFleet 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -262,7 +266,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 17] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 19] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -304,7 +308,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultMailDataAccess()
     {
-        Debug.Log("\n[테스트 17] DefaultMail 데이터 접근");
+        Debug.Log("\n[테스트 19] DefaultMail 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -342,9 +346,55 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestDialogueDataAccess()
+    {
+        Debug.Log("\n[테스트 19] Dialogue 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allDialogueRows = CmsManager.GetAllDialogueRows();
+            Debug.Log("✓ GetAllDialogueRows() 성공: " + allDialogueRows.Count() + " 개 항목");
+            
+            var dialogue = CmsManager.GetDialogue(1);
+            if (dialogue != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetDialogue(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetDialogue(1) 반환값 null (데이터 없음)");
+            }
+            
+            var dialogueTable = CmsManager.GetDialogueTable();
+            Debug.Log("✓ GetDialogueTable() 성공: " + (dialogueTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ Dialogue 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestEnumTextDataAccess()
     {
-        Debug.Log("\n[테스트 17] EnumText 데이터 접근");
+        Debug.Log("\n[테스트 19] EnumText 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -386,7 +436,7 @@ namespace FS1.Editor.Cms
     
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 17] Facility 데이터 접근");
+        Debug.Log("\n[테스트 19] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -452,7 +502,7 @@ namespace FS1.Editor.Cms
     
     static void TestGoodsDataAccess()
     {
-        Debug.Log("\n[테스트 17] Goods 데이터 접근");
+        Debug.Log("\n[테스트 19] Goods 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -496,7 +546,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 17] Item 데이터 접근");
+        Debug.Log("\n[테스트 19] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -565,7 +615,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 17] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 19] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -609,7 +659,7 @@ namespace FS1.Editor.Cms
     
     static void TestMailDataAccess()
     {
-        Debug.Log("\n[테스트 17] Mail 데이터 접근");
+        Debug.Log("\n[테스트 19] Mail 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -662,9 +712,65 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestMainQuestDataAccess()
+    {
+        Debug.Log("\n[테스트 19] MainQuest 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allMainQuestRows = CmsManager.GetAllMainQuestRows();
+            Debug.Log("✓ GetAllMainQuestRows() 성공: " + allMainQuestRows.Count() + " 개 항목");
+            
+            var mainQuest = CmsManager.GetMainQuest(1);
+            if (mainQuest != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetMainQuest(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetMainQuest(1) 반환값 null (데이터 없음)");
+            }
+            
+            var mainQuestTable = CmsManager.GetMainQuestTable();
+            Debug.Log("✓ GetMainQuestTable() 성공: " + (mainQuestTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ MainQuest 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestPortDataAccess()
     {
-        Debug.Log("\n[테스트 17] Port 데이터 접근");
+        Debug.Log("\n[테스트 19] Port 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -715,7 +821,7 @@ namespace FS1.Editor.Cms
     
     static void TestProductionDataAccess()
     {
-        Debug.Log("\n[테스트 17] Production 데이터 접근");
+        Debug.Log("\n[테스트 19] Production 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -765,7 +871,7 @@ namespace FS1.Editor.Cms
     
     static void TestRegionDataAccess()
     {
-        Debug.Log("\n[테스트 17] Region 데이터 접근");
+        Debug.Log("\n[테스트 19] Region 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -808,7 +914,7 @@ namespace FS1.Editor.Cms
     
     static void TestUserLevelDataAccess()
     {
-        Debug.Log("\n[테스트 17] UserLevel 데이터 접근");
+        Debug.Log("\n[테스트 19] UserLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -851,7 +957,7 @@ namespace FS1.Editor.Cms
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 18] 메서드 이름 검증");
+        Debug.Log("\n[테스트 20] 메서드 이름 검증");
         
         
         Debug.Log("✓ CmsManager.GetAllChatCategoryRows() - 올바른 메서드 이름");
@@ -878,6 +984,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetDefaultMailTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.DefaultMailTable - 올바른 속성 이름");
         
+        Debug.Log("✓ CmsManager.GetAllDialogueRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetDialogueTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.DialogueTable - 올바른 속성 이름");
+        
         Debug.Log("✓ CmsManager.GetAllEnumTextRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetEnumTextTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.EnumTextTable - 올바른 속성 이름");
@@ -901,6 +1011,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetAllMailRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetMailTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.MailTable - 올바른 속성 이름");
+        
+        Debug.Log("✓ CmsManager.GetAllMainQuestRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetMainQuestTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.MainQuestTable - 올바른 속성 이름");
         
         Debug.Log("✓ CmsManager.GetAllPortRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetPortTable() - 올바른 메서드 이름");
@@ -933,6 +1047,8 @@ namespace FS1.Editor.Cms
         
         Debug.Log("   - GetAllDefaultMails() → GetAllDefaultMailRows()");
         
+        Debug.Log("   - GetAllDialogues() → GetAllDialogueRows()");
+        
         Debug.Log("   - GetAllEnumTexts() → GetAllEnumTextRows()");
         
         Debug.Log("   - GetAllFacilitys() → GetAllFacilityRows()");
@@ -944,6 +1060,8 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllItemBoxs() → GetAllItemBoxRows()");
         
         Debug.Log("   - GetAllMails() → GetAllMailRows()");
+        
+        Debug.Log("   - GetAllMainQuests() → GetAllMainQuestRows()");
         
         Debug.Log("   - GetAllPorts() → GetAllPortRows()");
         
