@@ -65,21 +65,6 @@
   elems: [global]
 - name: quest_state
   elems: [in_progress, complete, rewarded]
-- name: quest_type
-  elems: [hero_lv, dark_lv, create_talent, kill_area_boss, complete_quest_pack,
-    open_all_ja, acc_enchant_ja, 
-    summon_weapon, summon_armor, summon_skill, spend_item, 
-    kill_mon_variation_pack_no, kill_mon_variation_pack_no_adv, kill_mon_variation_pack_no_hunt,
-    kill_mon_grade, kill_mon_grade_adv, kill_mon_grade_hunt,
-    kill_mon_type, kill_mon_type_adv, kill_mon_type_hunt,
-    stage_clear, enchant_equip_weapon, enchant_equip_armor, enchant_skill,
-    dg_main_clear, select_job, confirm_talent_grade, dg_ant_training, dg_ant_camping, dg_ant_clear, 
-    stat_gacha_lv, stat_gacha_attr_grade, equip_skill_grade, get_time_reward, combat_power,
-    mate_learn_skill, mate_enchant_skill, mate_equip_skill, weapon_mastery_step, skill_auto,
-    stance_change, dg_event_clear, talent_auto_grade, mate_skill_auto, hero_move, 
-    hunt_enter, hunt_complete, mate_placement, spend_cash, get_item, spend_cash_like, 
-    guild_raid_kill, guild_donate, guild_bulk_nego, guild_join, invite_friend, invited_friend_lv,
-    mate_stage_clear, arena_enter]
 - name: ranking_category_skin_type
   elems: [normal, event]
 - name: ranking_type
@@ -114,23 +99,7 @@
     lumi, quest, guild, guild_join, arena, battlefield, roulette_diamond, inventory, roulette_maneki,
     collection, summon_global, summon_result_relic, membership, invite_friend]
 - name: tracking_type
-  elems: [get_item, hero_lv, dark_lv, create_talent, kill_area_boss, complete_quest_pack,
-    open_all_ja, acc_enchant_ja, 
-    summon_weapon, summon_armor, summon_skill, spend_item, 
-    kill_mon_variation_pack_no, kill_mon_variation_pack_no_adv, kill_mon_variation_pack_no_hunt,
-    kill_mon_grade, kill_mon_grade_adv, kill_mon_grade_hunt,
-    kill_mon_type, kill_mon_type_adv, kill_mon_type_hunt, 
-    stage_clear, enchant_equip_weapon, enchant_equip_armor, enchant_skill, dg_main_clear,
-    select_job, confirm_talent_grade, dg_ant_training, dg_ant_camping, dg_ant_clear, 
-    stat_gacha_lv, stat_gacha_attr_grade, equip_skill_grade, get_time_reward, combat_power, 
-    mate_learn_skill, mate_enchant_skill, mate_equip_skill, weapon_mastery_step,
-    spend_item_lumi, spend_item_dg_training, 
-    spend_item_weapon_mastery_magic, spend_item_weapon_mastery_physical, skill_auto,
-    stance_change, dg_event_clear, talent_auto_grade, mate_skill_auto, hero_move,
-    hunt_enter, hunt_complete, mate_placement, spend_cash, spend_cash_like, 
-    guild_raid_kill, guild_donate, guild_bulk_nego, guild_join, 
-    summon_relic, mate_stage_clear, shop_buy, invite_friend, invited_friend_lv,
-    summon_weapon_lv, summon_armor_lv, summon_skill_lv, summon_relic_lv, arena_enter]
+  elems: [production, has_item]
 - name: unlock_type
   elems: [hero_lv, dark_lv, stage_clear, any_item, maseki_alchemy_grade, guide_quest_clear, guild_lv]
 - name: system_msg_type

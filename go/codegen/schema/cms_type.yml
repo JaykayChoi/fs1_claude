@@ -70,6 +70,20 @@ default_mail:
     - name: mail_no
       type: ref.id.mail
 
+dialogue:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: left_crew_no
+      type: ref.id.crew
+    - name: right_crew_no
+      type: ref.id.crew
+    - name: is_speaker_left
+      type: bool
+    - name: content
+      type: text
+
 enum_text:
   export: all
   fields:
@@ -186,6 +200,30 @@ mail:
       type: string
     - name: retension_sec
       type: int32
+
+main_quest:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: desc
+      type: text
+    - name: tracking_type
+      type: ref.enum.tracking_type
+    - name: condition_value_1
+      type: int32
+    - name: condition_value_2
+      type: int32
+    - name: quest_count
+      type: int32
+    - name: prev_start_dialogue_no
+      type: ref.id.dialogue
+    - name: prev_end_dialogue_no
+      type: ref.id.dialogue
+    - name: reward_item_nos
+      type: ref.id.item.array
+    - name: reward_item_amounts
+      type: int32.array
 
 port:
   export: all

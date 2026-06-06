@@ -133,6 +133,28 @@ func (this FDefaultMailTable) KeyName() string {
 
 type FDefaultMailArr []*FDefaultMailRow
 
+type FDialogueRow struct {
+	No             FDialogueNo
+	LeftCrewNo     FCrewNo
+	RightCrewNo    FCrewNo
+	IsSpeakerLeft  bool
+	Content        string
+	LeftCrewNoRow  *FCrewRow
+	RightCrewNoRow *FCrewRow
+}
+
+func (this *FDialogueRow) IsInvalid() bool {
+	return this.No == DialogueNoInvalid
+}
+
+type FDialogueTable map[FDialogueNo]*FDialogueRow
+
+func (this FDialogueTable) KeyName() string {
+	return "No"
+}
+
+type FDialogueArr []*FDialogueRow
+
 type FEnumTextRow struct {
 	No    FEnumTextNo
 	Enum  string
@@ -284,6 +306,34 @@ func (this FMailTable) KeyName() string {
 
 type FMailArr []*FMailRow
 
+type FMainQuestRow struct {
+	No                     FMainQuestNo
+	Desc                   string
+	TrackingType           ETrackingType
+	ConditionValue1        int32
+	ConditionValue2        int32
+	QuestCount             int32
+	PrevStartDialogueNo    FDialogueNo
+	PrevEndDialogueNo      FDialogueNo
+	RewardItemNos          []FItemNo
+	RewardItemAmounts      []int32
+	PrevStartDialogueNoRow *FDialogueRow
+	PrevEndDialogueNoRow   *FDialogueRow
+	RewardItemNosRows      []*FItemRow
+}
+
+func (this *FMainQuestRow) IsInvalid() bool {
+	return this.No == MainQuestNoInvalid
+}
+
+type FMainQuestTable map[FMainQuestNo]*FMainQuestRow
+
+func (this FMainQuestTable) KeyName() string {
+	return "No"
+}
+
+type FMainQuestArr []*FMainQuestRow
+
 type FPortRow struct {
 	No                FPortNo
 	Name              string
@@ -385,6 +435,8 @@ var DefaultItem = make(FDefaultItemTable)
 var DefaultItemArr = make(FDefaultItemArr, 0)
 var DefaultMail = make(FDefaultMailTable)
 var DefaultMailArr = make(FDefaultMailArr, 0)
+var Dialogue = make(FDialogueTable)
+var DialogueArr = make(FDialogueArr, 0)
 var EnumText = make(FEnumTextTable)
 var EnumTextArr = make(FEnumTextArr, 0)
 var Facility = make(FFacilityTable)
@@ -397,6 +449,8 @@ var ItemBox = make(FItemBoxTable)
 var ItemBoxArr = make(FItemBoxArr, 0)
 var Mail = make(FMailTable)
 var MailArr = make(FMailArr, 0)
+var MainQuest = make(FMainQuestTable)
+var MainQuestArr = make(FMainQuestArr, 0)
 var Port = make(FPortTable)
 var PortArr = make(FPortArr, 0)
 var Production = make(FProductionTable)
@@ -417,12 +471,14 @@ func loadCms() error {
 		DefaultFleet,
 		DefaultItem,
 		DefaultMail,
+		Dialogue,
 		EnumText,
 		Facility,
 		Goods,
 		Item,
 		ItemBox,
 		Mail,
+		MainQuest,
 		Port,
 		Production,
 		Region,
@@ -436,12 +492,14 @@ func loadCms() error {
 		&DefaultFleetArr,
 		&DefaultItemArr,
 		&DefaultMailArr,
+		&DialogueArr,
 		&EnumTextArr,
 		&FacilityArr,
 		&GoodsArr,
 		&ItemArr,
 		&ItemBoxArr,
 		&MailArr,
+		&MainQuestArr,
 		&PortArr,
 		&ProductionArr,
 		&RegionArr,
@@ -499,6 +557,22 @@ func loadCms() error {
 			}
 		}
 	}
+	for _, row := range DialogueArr {
+		{
+			if dst, ok := Crew[row.LeftCrewNo]; ok {
+				row.LeftCrewNoRow = dst
+			} else {
+				return fmt.Errorf("Dialogue %d has invalid LeftCrewNo %d", row.No, row.LeftCrewNo)
+			}
+		}
+		{
+			if dst, ok := Crew[row.RightCrewNo]; ok {
+				row.RightCrewNoRow = dst
+			} else {
+				return fmt.Errorf("Dialogue %d has invalid RightCrewNo %d", row.No, row.RightCrewNo)
+			}
+		}
+	}
 	for _, row := range FacilityArr {
 		{
 			if dst, ok := Item[row.ItemNo]; ok {
@@ -547,6 +621,29 @@ func loadCms() error {
 				row.ExchangeItemNoRows = append(row.ExchangeItemNoRows, dst)
 			} else {
 				return fmt.Errorf("ItemBox %d has invalid ExchangeItemNo %d", row.No, target)
+			}
+		}
+	}
+	for _, row := range MainQuestArr {
+		{
+			if dst, ok := Dialogue[row.PrevStartDialogueNo]; ok {
+				row.PrevStartDialogueNoRow = dst
+			} else {
+				return fmt.Errorf("MainQuest %d has invalid PrevStartDialogueNo %d", row.No, row.PrevStartDialogueNo)
+			}
+		}
+		{
+			if dst, ok := Dialogue[row.PrevEndDialogueNo]; ok {
+				row.PrevEndDialogueNoRow = dst
+			} else {
+				return fmt.Errorf("MainQuest %d has invalid PrevEndDialogueNo %d", row.No, row.PrevEndDialogueNo)
+			}
+		}
+		for _, target := range row.RewardItemNos {
+			if dst, ok := Item[target]; ok {
+				row.RewardItemNosRows = append(row.RewardItemNosRows, dst)
+			} else {
+				return fmt.Errorf("MainQuest %d has invalid RewardItemNos %d", row.No, target)
 			}
 		}
 	}

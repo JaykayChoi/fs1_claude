@@ -148,6 +148,29 @@ func (this *FDefaultMailNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// dialogue
+type FDialogueNo int32
+
+const DialogueNoInvalid FDialogueNo = 0
+
+func (this FDialogueNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FDialogueNo) IsInvalid() bool {
+	return this == DialogueNoInvalid
+}
+
+func (this FDialogueNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FDialogueNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FDialogueNo(n)
+	return err
+}
+
 // enum_text
 type FEnumTextNo int32
 
@@ -283,6 +306,29 @@ func (this FMailNo) MarshalJSON() ([]byte, error) {
 func (this *FMailNo) UnmarshalJSON(data []byte) error {
 	n, err := intUnmarshalJSON(data, 32)
 	*this = FMailNo(n)
+	return err
+}
+
+// main_quest
+type FMainQuestNo int32
+
+const MainQuestNoInvalid FMainQuestNo = 0
+
+func (this FMainQuestNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FMainQuestNo) IsInvalid() bool {
+	return this == MainQuestNoInvalid
+}
+
+func (this FMainQuestNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FMainQuestNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FMainQuestNo(n)
 	return err
 }
 
