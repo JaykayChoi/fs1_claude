@@ -23,7 +23,7 @@ import (
 	// "fs1/lobbyd/route/checkin"
 	// "fs1/lobbyd/route/shop"
 	// "fs1/lobbyd/route/social"
-	// "fs1/lobbyd/route/track"
+	"fs1/lobbyd/route/track"
 	"fs1/lobbyd/session"
 
 	"github.com/gin-gonic/gin"
@@ -51,7 +51,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		// social.SecureRoute(secure)
 		// shop.Route(secure)
 		// checkin.Route(secure)
-		// track.Route(secure)
+		track.Route(secure)
 
 		if gconf.CheatEnabled {
 			cheat.Route(secure)

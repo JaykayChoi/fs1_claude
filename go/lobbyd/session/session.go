@@ -713,11 +713,10 @@ func (this *FSession) scheduleExpire() {
 }
 
 func (this *FSession) flushDirtyStore() {
-	// FS1: FStore.Track 필드 제거됨 (CMS 타입 미생성)
-	// if this.store == nil || this.store.Track == nil {
-	// 	return
-	// }
-	// this.store.Track.FlushDirty(this.UserId())
+	if this.store == nil || this.store.Track == nil {
+		return
+	}
+	this.store.Track.FlushDirty(this.UserId())
 }
 
 func (this *FManager) countCcu() int {

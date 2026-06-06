@@ -6,9 +6,11 @@ import (
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
+	"fs1/common/zapper"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
+	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
 	"fs1/proto/l2c"
 	"fs1/serr"
@@ -112,6 +114,13 @@ func handleReceive(c *gin.Context) {
 	// Memory: update inventory and mail state to match DB
 	witem.ApplyToInventory(s, itemDiff)
 	wmail.ApplyReceive(mailbox, packet.MailId, expireTime)
+
+	// GetItem 적립 훅 (GO_RULE.md standing rule) — 첨부로 지급된 각 아이템.
+	// 본 tx 는 이미 커밋됨 — 훅 실패는 로그만 남기고 응답은 성공시킨다
+	if err := wtrack.AccumulateGetItems(s, attachedItems); err != nil {
+		zapper.Error("Failed to accumulate get-item track on mail receive",
+			"Error", err.Error(), "UserId", s.NumUserId())
+	}
 
 	out := &l2c.FMailReceive{
 		ItemStatus: witem.DiffToProtoStatus(s, itemDiff, s.Store().Inven),

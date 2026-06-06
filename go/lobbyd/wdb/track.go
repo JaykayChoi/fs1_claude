@@ -1,6 +1,173 @@
 package wdb
 
-// FS1: 이전 프로젝트 코드. CMS/Proto 타입 미구현으로 전체 주석 처리. 차후 복원 예정.
+// FS1: japchae track.go 의 main quest(=japchae guide quest) + play track 영속화 부분만 복원.
+// 나머지 서브시스템은 파일 하단 /* */ 블록에 미복원 상태로 유지.
+
+import (
+	"encoding/json"
+	"fs1/cms"
+	"fs1/common/dbe"
+	"fs1/lobbyd/genv"
+)
+
+func SaveTrackDiff(userId cms.FUserId, trackDiff *genv.FTrackDiff) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	saveTrackDiffBatch(userId, trackDiff, batch)
+
+	return batch.EndSilently()
+}
+
+// FS1: SaveItemTrackDiff (아이템+track 단일 tx) 는 호출처(shop/quest/pass/guild 보상)가
+// 전부 미복원이라 함께 미복원 — 복원 시 주석 해제 (locking order: items 8 < main_quests 13).
+// func SaveItemTrackDiff(userId cms.FUserId, itemDiff *genv.FItemDiff,
+// 	trackDiff *genv.FTrackDiff) error {
+//
+// 	batch, err := gDbe.NewBatch()
+// 	if err != nil {
+// 		return err
+// 	}
+//
+// 	saveInventoryBatch(userId, itemDiff, batch)
+// 	saveTrackDiffBatch(userId, trackDiff, batch)
+//
+// 	return batch.End()
+// }
+
+func GetPlayTracks(userId cms.FUserId, myTrack *genv.FTrack) error {
+	const query string = `
+	SELECT data
+	FROM play_tracks
+	WHERE user_id = ?
+	`
+
+	rows, err := gDbe.Query(query, userId)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var dj string
+		err := rows.Scan(&dj)
+		if err != nil {
+			return err
+		}
+
+		if err := json.Unmarshal([]byte(dj), &myTrack.PlayTracks); err != nil {
+			return err
+		}
+	}
+
+	return rows.Err()
+}
+
+func UpdatePlayTracks(userId cms.FUserId, playTracks map[string]int32) error {
+	if len(playTracks) == 0 {
+		return nil
+	}
+
+	const query = `
+	INSERT INTO play_tracks (user_id, data)
+	VALUES (?, ?)
+	ON DUPLICATE KEY UPDATE
+		data = VALUES(data),
+		updated_dt = CURRENT_TIMESTAMP()
+	`
+
+	dj, err := json.Marshal(playTracks)
+	if err != nil {
+		return err
+	}
+
+	_, err = gDbe.Modify(query, userId, string(dj))
+	return err
+}
+
+func GetMainQuest(userId cms.FUserId, myTrack *genv.FTrack) error {
+	const query string = `
+	SELECT main_quest_no, count, rewarded FROM main_quests WHERE user_id = ?
+	`
+	rows, err := gDbe.Query(query, userId)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	// 행이 없으면 MainQuest.Row 는 nil 로 남는다 — lazy: status 는 INSERT 하지 않고
+	// 메모리 기본값(quest 1)으로 시작하며, 첫 진행/보상 upsert 가 최초 DB 기록이 된다
+	for rows.Next() {
+		var n, c int
+		var r bool
+		err := rows.Scan(&n, &c, &r)
+		if err != nil {
+			return err
+		}
+
+		myTrack.MainQuest.Row = cms.MainQuest[cms.FMainQuestNo(n)]
+		myTrack.MainQuest.Count = c
+		myTrack.MainQuest.Rewarded = r
+	}
+
+	return rows.Err()
+}
+
+func SaveMainQuestReward(userId cms.FUserId, itemDiff *genv.FItemDiff,
+	mainQuestNo cms.FMainQuestNo, count int, rewarded bool) error {
+
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	// locking order: items(8) < main_quests(13)
+	if itemDiff != nil {
+		saveInventoryBatch(userId, itemDiff, batch)
+	}
+
+	iRewarded := 0
+	if rewarded {
+		iRewarded = 1
+	}
+	saveMainQuestBatch(userId, mainQuestNo, count, iRewarded, batch)
+
+	return batch.End()
+}
+
+func saveTrackDiffBatch(
+	userId cms.FUserId, trackDiff *genv.FTrackDiff, batch dbe.IBatch) {
+
+	if trackDiff == nil {
+		return
+	}
+
+	if trackDiff.MainQuest != nil && trackDiff.MainQuest.Row != nil {
+		// 진행도 저장은 보상 전에만 발생하므로 rewarded 는 항상 0 —
+		// rewarded=1 은 SaveMainQuestReward(보상 경로)만 기록한다 (japchae 동일)
+		saveMainQuestBatch(userId, trackDiff.MainQuest.Row.No, trackDiff.MainQuest.Count, 0, batch)
+	}
+
+	// PlayTrack 은 지연 저장(FlushDirty)을 하기 때문에 여기서 저장하지 않는다
+}
+
+func saveMainQuestBatch(userId cms.FUserId, mainQuestNo cms.FMainQuestNo, count int,
+	rewarded int, batch dbe.IBatch) {
+
+	const query = `
+	INSERT INTO main_quests (user_id, main_quest_no, count, rewarded)
+	VALUES (?, ?, ?, ?)
+	ON DUPLICATE KEY UPDATE
+		main_quest_no = ?, count = ?, rewarded = ?, updated_dt = CURRENT_TIMESTAMP()
+	`
+
+	batch.ModifyN(1, query, userId, mainQuestNo, count, rewarded, mainQuestNo, count, rewarded)
+}
+
+// FS1: 이하 미복원 japchae 코드 (summon event/festival/pass/quest/day mission/hunt/achievement/coupon).
+// 복원 시 reference/old_japchae/go/lobbyd/wdb/track.go 참조.
 
 /*
 import (
@@ -132,31 +299,6 @@ func InsertPass(userId cms.FUserId, myPass *genv.FPass) error {
 
 	return gDbe.ModifySingle(query, userId, myPass.Row.No,
 		string(rgj), string(arj), string(qj), myPass.Accum.QuestUpdatedTime)
-}
-
-func SaveTrackDiff(userId cms.FUserId, trackDiff *genv.FTrackDiff) error {
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
-
-	saveTrackDiffBatch(userId, trackDiff, batch)
-
-	return batch.EndSilently()
-}
-
-func SaveItemTrackDiff(userId cms.FUserId, itemDiff *genv.FItemDiff,
-	trackDiff *genv.FTrackDiff) error {
-
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
-
-	saveInventoryBatch(userId, itemDiff, batch)
-	saveTrackDiffBatch(userId, trackDiff, batch)
-
-	return batch.End()
 }
 
 func SavePassGetReward(userId cms.FUserId, itemDiff *genv.FItemDiff,
@@ -490,82 +632,6 @@ func SaveQuestGetAccReward(userId cms.FUserId, itemDiff *genv.FItemDiff,
 	return batch.End()
 }
 
-func GetPlayTracks(userId cms.FUserId, myTrack *genv.FTrack) error {
-	const query string = `
-	SELECT data
-	FROM play_tracks
-	WHERE user_id = ?
-	`
-
-	rows, err := gDbe.Query(query, userId)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var dj string
-		err := rows.Scan(&dj)
-		if err != nil {
-			return err
-		}
-
-		if err := json.Unmarshal([]byte(dj), &myTrack.PlayTracks); err != nil {
-			return err
-		}
-	}
-
-	return rows.Err()
-}
-
-func UpdatePlayTracks(userId cms.FUserId, playTracks map[string]int32) error {
-	if len(playTracks) == 0 {
-		return nil
-	}
-
-	const query = `
-	INSERT INTO play_tracks (user_id, data)
-	VALUES (?, ?)
-	ON DUPLICATE KEY UPDATE
-		data = VALUES(data),
-		updated_dt = CURRENT_TIMESTAMP()
-	`
-
-	dj, err := json.Marshal(playTracks)
-	if err != nil {
-		return err
-	}
-
-	_, err = gDbe.Modify(query, userId, string(dj))
-	return err
-}
-
-func GetGuideQuest(userId cms.FUserId, myTrack *genv.FTrack) error {
-	const query string = `
-	SELECT no, count, rewarded FROM guide_quests WHERE user_id = ?
-	`
-	rows, err := gDbe.Query(query, userId)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var n, c int
-		var r bool
-		err := rows.Scan(&n, &c, &r)
-		if err != nil {
-			return err
-		}
-
-		myTrack.GuideQuest.Row = cms.GuideQuest[cms.FGuideQuestNo(n)]
-		myTrack.GuideQuest.Count = c
-		myTrack.GuideQuest.Rewarded = r
-	}
-
-	return nil
-}
-
 func GetDayMissions(userId cms.FUserId, myTrack *genv.FTrack) error {
 	const query string = `
 	SELECT pack_no, day, day_added_dt, clear_rewarded, created_dt FROM day_missions WHERE user_id = ?
@@ -603,27 +669,6 @@ func GetDayMissions(userId cms.FUserId, myTrack *genv.FTrack) error {
 	}
 
 	return rows.Err()
-}
-
-func SaveGuideQuestReward(userId cms.FUserId, itemDiff *genv.FItemDiff,
-	guideQuestNo cms.FGuideQuestNo, count int, rewarded bool) error {
-
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
-
-	if itemDiff != nil {
-		saveInventoryBatch(userId, itemDiff, batch)
-	}
-
-	iRewarded := 0
-	if rewarded {
-		iRewarded = 1
-	}
-	saveGuideQuestBatch(userId, guideQuestNo, count, iRewarded, batch)
-
-	return batch.End()
 }
 
 func DeleteQuest(userId cms.FUserId, questPackNo cms.FQuestPackNo) error {
@@ -935,28 +980,6 @@ func DeleteFestival(userId cms.FUserId, scheduleNo cms.FFestivalScheduleNo) erro
 	return gDbe.ModifySingle(query, userId, scheduleNo)
 }
 
-func saveTrackDiffBatch(
-	userId cms.FUserId, trackDiff *genv.FTrackDiff, batch dbe.IBatch) {
-
-	if trackDiff == nil {
-		return
-	}
-
-	saveQuestBatch(userId, trackDiff.JobQuest, batch)
-
-	saveFestivalBatch(userId, trackDiff.Festival, batch)
-
-	savePassDiffBatch(userId, trackDiff.Pass, batch)
-
-	saveQuestGroupDiffBatch(userId, trackDiff.QuestGroup, batch)
-
-	if trackDiff.GuideQuest != nil && trackDiff.GuideQuest.Row != nil {
-		saveGuideQuestBatch(userId, trackDiff.GuideQuest.Row.No, trackDiff.GuideQuest.Count, 0, batch)
-	}
-
-	// PlayTrack, HuntWantedQuest, Achievement 는 지연 저장을 하기 때문에 여기서 저장하지 않는다
-}
-
 func saveFestivalBatch(
 	userId cms.FUserId, festivalDiff *genv.FFestivalDiff, batch dbe.IBatch) {
 
@@ -1162,19 +1185,6 @@ func updateQuestAccRewardBatch(userId cms.FUserId, questPackNo cms.FQuestPackNo,
 	}
 
 	batch.ModifySingle(query, string(arj), userId, questPackNo)
-}
-
-func saveGuideQuestBatch(userId cms.FUserId, guideQuestNo cms.FGuideQuestNo, count int,
-	rewarded int, batch dbe.IBatch) {
-
-	const query = `
-	INSERT INTO guide_quests (user_id, no, count, rewarded)
-	VALUES (?, ?, ?, ?)
-	ON DUPLICATE KEY UPDATE
-		no = ?, count = ?, rewarded = ?, updated_dt = CURRENT_TIMESTAMP()
-	`
-
-	batch.ModifyN(1, query, userId, guideQuestNo, count, rewarded, guideQuestNo, count, rewarded)
 }
 
 func updateDayMissionClearReward(userId cms.FUserId, packNo cms.FDayMissionPackNo,

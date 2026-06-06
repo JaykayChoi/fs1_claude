@@ -532,14 +532,14 @@ protocols:
   #       type: bool
   #     - name: created_us
   #       type: cms.i64_id
-  # - name: guide_quest
-  #   fields:
-  #     - name: "no"
-  #       type: cms.guide_quest_no
-  #     - name: count
-  #       type: int32
-  #     - name: rewarded
-  #       type: bool
+  - name: main_quest
+    fields:
+      - name: "no"
+        type: cms.main_quest_no
+      - name: count
+        type: int32
+      - name: rewarded
+        type: bool
   # - name: achv_quest
   #   fields:
   #     - name: "no"

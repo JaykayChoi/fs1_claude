@@ -6,9 +6,11 @@ import (
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
+	"fs1/common/zapper"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
+	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
@@ -89,12 +91,15 @@ func handleReceiveAll(c *gin.Context) {
 	}
 
 	// Resolve all attachments and build combined item diff
+	// (allItems: GetItem 적립 훅에 메일 전체의 지급 아이템을 전달하기 위해 수집)
 	itemDiff := genv.NewItemDiff()
+	allItems := make([]*genv.FItem, 0)
 	for _, e := range eligible {
 		attachedItems := wmail.ResolveAttachment(e.mail)
 		for _, item := range attachedItems {
 			witem.IncItemGroupToDiff(s, item, itemDiff)
 		}
+		allItems = append(allItems, attachedItems...)
 	}
 
 	// Validate combined diff (overflow, capacity checks)
@@ -123,6 +128,13 @@ func handleReceiveAll(c *gin.Context) {
 	witem.ApplyToInventory(s, itemDiff)
 	for _, e := range eligible {
 		wmail.ApplyReceive(mailbox, e.mail.Id, e.expireTime)
+	}
+
+	// GetItem 적립 훅 (GO_RULE.md standing rule) — 수령한 모든 메일의 지급 아이템.
+	// 본 tx 는 이미 커밋됨 — 훅 실패는 로그만 남기고 응답은 성공시킨다
+	if err := wtrack.AccumulateGetItems(s, allItems); err != nil {
+		zapper.Error("Failed to accumulate get-item track on mail receive all",
+			"Error", err.Error(), "UserId", s.NumUserId())
 	}
 
 	out := &l2c.FMailReceiveAll{

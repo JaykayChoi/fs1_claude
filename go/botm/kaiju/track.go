@@ -1,0 +1,102 @@
+package kaiju
+
+import (
+	"encoding/json"
+
+	"fs1/cms"
+	"fs1/lobbyd/genv"
+	"fs1/proto/c2l"
+	"fs1/proto/co"
+	"fs1/proto/l2c"
+)
+
+// track handlers — walking-skeleton 의 PostLoginGameStateLoader.cs 와 1:1.
+// mail.go / facility.go 패턴 동일. 봇 스토어는 genv.FTrack 을 그대로 미러링한다.
+// NOTE: onpacket.go 의 주석 블록에 전체 서브시스템 버전 onTrackStatus/fromProto* 가
+// 남아 있다 — 그쪽을 복원할 때는 이 트리밍 버전과 중복을 정리할 것.
+
+func (this *FKaiju) ReqTrackStatus() {
+	this.request("/secure/track/status", &c2l.FTrackStatus{}, this.onTrackStatus)
+}
+
+func (this *FKaiju) onTrackStatus() (l2c.IPacket, error) {
+	packet := &l2c.FTrackStatus{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	if this.store.Track == nil {
+		this.store.Track = genv.NewTrack()
+	}
+
+	// clear old data — status 응답은 전체 스냅샷
+	this.store.Track.PlayTracks = make(map[string]int32)
+
+	fromProtoPlayTracks(packet.PlayTracks, this.store.Track)
+	fromProtoMainQuest(packet.MainQuest, this.store.Track)
+
+	return packet, nil
+}
+
+func (this *FKaiju) ReqCheatMainQuestGoTo(mainQuestNo cms.FMainQuestNo) {
+	packet := &c2l.FCheatMainQuestGoTo{
+		MainQuestNo: mainQuestNo,
+	}
+	this.request("/secure/cheat/mainQuestGoTo", packet, this.onCheatMainQuestGoTo)
+}
+
+func (this *FKaiju) onCheatMainQuestGoTo() (l2c.IPacket, error) {
+	packet := &l2c.FCheatMainQuestGoTo{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// 서버 cheat 핸들러의 메모리 갱신과 동일하게 미러링 (rewarded=false 점프)
+	if this.store.Track != nil {
+		this.store.Track.MainQuest.Row = cms.MainQuest[packet.NewMainQuestNo]
+		this.store.Track.MainQuest.Count = 0
+		this.store.Track.MainQuest.Rewarded = false
+	}
+
+	return packet, nil
+}
+
+func (this *FKaiju) ReqTrackMainQuestReward() {
+	this.request("/secure/track/mainquest/reward", &c2l.FTrackMainQuestReward{},
+		this.onTrackMainQuestReward)
+}
+
+func (this *FKaiju) onTrackMainQuestReward() (l2c.IPacket, error) {
+	packet := &l2c.FTrackMainQuestReward{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// 서버 RewardMainQuest 메모리 갱신 미러: rewarded=true 는 마지막 퀘스트(머무름),
+	// false 는 다음 퀘스트로 진행
+	if this.store.Track != nil {
+		if packet.Rewarded {
+			this.store.Track.MainQuest.Rewarded = true
+		} else {
+			this.store.Track.MainQuest.Row = cms.MainQuest[packet.NewMainQuestNo]
+			this.store.Track.MainQuest.Count = 0
+		}
+	}
+
+	// 보상 아이템은 응답의 ItemDiff 로 전달되지만 봇 인벤토리 반영은 다음
+	// item/status 호출로 갱신한다 (테스트는 상태 재조회로 검증)
+
+	return packet, nil
+}
+
+func fromProtoPlayTracks(src []co.FPlayTrack, myTrack *genv.FTrack) {
+	for i := range src {
+		myTrack.PlayTracks[src[i].Key] = src[i].Value
+	}
+}
+
+func fromProtoMainQuest(src co.FMainQuest, myTrack *genv.FTrack) {
+	myTrack.MainQuest.Row = cms.MainQuest[src.No]
+	myTrack.MainQuest.Count = int(src.Count)
+	myTrack.MainQuest.Rewarded = src.Rewarded
+}

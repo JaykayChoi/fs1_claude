@@ -2,6 +2,7 @@ package world
 
 import (
 	"fs1/lobbyd/genv"
+	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
@@ -59,7 +60,8 @@ func Init() error {
 	genv.GResetCounter = ResetCounter
 	genv.GServerResetCounter = ServerResetCounter
 	// genv.GConsumeAd = ConsumeAd
-	// genv.GWdbUpdatePlayTrack = wdb.UpdatePlayTracks
+	// genv(L1) 는 wdb(L2) 를 import 할 수 없어 함수 변수로 주입 — FTrack.FlushDirty 가 사용
+	genv.GWdbUpdatePlayTrack = wdb.UpdatePlayTracks
 	// genv.GWdbUpdateHuntWantedQuest = wdb.UpdateHuntWantedQuest
 	// genv.GWdbUpdateAchievement = wdb.UpdateAchievement
 

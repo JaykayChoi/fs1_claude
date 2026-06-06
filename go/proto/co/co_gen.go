@@ -293,6 +293,12 @@ type FPlayTrack struct {
 	Value int32
 }
 
+type FMainQuest struct {
+	No       cms.FMainQuestNo
+	Count    int32
+	Rewarded bool
+}
+
 type FTrackDiff struct {
 }
 

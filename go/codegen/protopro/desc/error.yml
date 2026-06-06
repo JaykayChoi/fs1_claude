@@ -68,3 +68,7 @@ errors:
     handle: toast
   - name: mail_no_attachment
     handle: toast
+  - name: quest_incomplete
+    handle: toast
+  - name: already_rewarded
+    handle: toast

@@ -61,7 +61,7 @@ const (
 	C2lCheatCompleteQuest            EC2lType = 37
 	C2lCheatFinishHunt               EC2lType = 38
 	C2lCheatMail                     EC2lType = 39
-	C2lCheatGuideQuestGoTo           EC2lType = 40
+	C2lCheatMainQuestGoTo            EC2lType = 40
 	C2lCheatDayMissionOpenAll        EC2lType = 41
 	C2lCheatServerAge                EC2lType = 42
 	C2lCheatSetBoolVar               EC2lType = 43
@@ -161,7 +161,7 @@ const (
 	C2lTrackEventGetSummonAccReward  EC2lType = 137
 	C2lTrackEventPassDeposit         EC2lType = 138
 	C2lTrackFestivalReward           EC2lType = 139
-	C2lTrackGuideQuestReward         EC2lType = 140
+	C2lTrackMainQuestReward          EC2lType = 140
 	C2lTrackHuntWantedQuestReward    EC2lType = 141
 	C2lTrackPassGetAccReward         EC2lType = 142
 	C2lTrackPassGetReward            EC2lType = 143
@@ -215,7 +215,7 @@ var gC2lNames = [...]string{
 	"CheatCompleteQuest",
 	"CheatFinishHunt",
 	"CheatMail",
-	"CheatGuideQuestGoTo",
+	"CheatMainQuestGoTo",
 	"CheatDayMissionOpenAll",
 	"CheatServerAge",
 	"CheatSetBoolVar",
@@ -315,7 +315,7 @@ var gC2lNames = [...]string{
 	"TrackEventGetSummonAccReward",
 	"TrackEventPassDeposit",
 	"TrackFestivalReward",
-	"TrackGuideQuestReward",
+	"TrackMainQuestReward",
 	"TrackHuntWantedQuestReward",
 	"TrackPassGetAccReward",
 	"TrackPassGetReward",
@@ -665,11 +665,12 @@ func (this *FCheatMail) PacketType() EC2lType {
 	return C2lCheatMail
 }
 
-type FCheatGuideQuestGoTo struct {
+type FCheatMainQuestGoTo struct {
+	MainQuestNo cms.FMainQuestNo
 }
 
-func (this *FCheatGuideQuestGoTo) PacketType() EC2lType {
-	return C2lCheatGuideQuestGoTo
+func (this *FCheatMainQuestGoTo) PacketType() EC2lType {
+	return C2lCheatMainQuestGoTo
 }
 
 type FCheatDayMissionOpenAll struct {
@@ -1462,11 +1463,11 @@ func (this *FTrackFestivalReward) PacketType() EC2lType {
 	return C2lTrackFestivalReward
 }
 
-type FTrackGuideQuestReward struct {
+type FTrackMainQuestReward struct {
 }
 
-func (this *FTrackGuideQuestReward) PacketType() EC2lType {
-	return C2lTrackGuideQuestReward
+func (this *FTrackMainQuestReward) PacketType() EC2lType {
+	return C2lTrackMainQuestReward
 }
 
 type FTrackHuntWantedQuestReward struct {

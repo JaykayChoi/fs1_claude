@@ -201,10 +201,10 @@ protocols:
         type: string
       - name: expiration_sec
         type: int32
-  - name: cheat_guide_quest_go_to
+  - name: cheat_main_quest_go_to
     fields:
-#      - name: quest_no
-#        type: cms.guide_quest_no
+      - name: main_quest_no
+        type: cms.main_quest_no
   - name: cheat_day_mission_open_all
     fields:
 #      - name: "no"
@@ -695,7 +695,7 @@ protocols:
 #        type: cms.festival_schedule_no
       - name: step
         type: int32
-  - name: track_guide_quest_reward
+  - name: track_main_quest_reward
     fields:
   - name: track_hunt_wanted_quest_reward
     fields:

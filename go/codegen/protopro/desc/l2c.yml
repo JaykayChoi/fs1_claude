@@ -229,10 +229,10 @@ protocols:
     fields:
       - name: lv
         type: int32
-  - name: cheat_guide_quest_go_to
+  - name: cheat_main_quest_go_to
     fields:
-#      - name: new_guide_quest_no
-#        type: cms.guide_quest_no
+      - name: new_main_quest_no
+        type: cms.main_quest_no
   - name: cheat_day_mission_open_all
     fields:
 #      - name: "no"
@@ -946,10 +946,10 @@ protocols:
 #        type: array.co.festival
       - name: item_diff
         type: array.co.item
-  - name: track_guide_quest_reward
+  - name: track_main_quest_reward
     fields:
-#      - name: new_guide_quest_no
-#        type: cms.guide_quest_no
+      - name: new_main_quest_no
+        type: cms.main_quest_no
       - name: rewarded
         type: bool
       - name: item_diff
@@ -1026,8 +1026,8 @@ protocols:
         type: int32
       - name: play_tracks
         type: array.co.play_track
-#      - name: guide_quest
-#        type: co.guide_quest
+      - name: main_quest
+        type: co.main_quest
 #      - name: day_missions
 #        type: array.co.day_mission
 #      - name: hunt_wanted_quests

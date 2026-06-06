@@ -21,7 +21,8 @@ func (this *FKaiju) onCheatItem() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	// FS1: fromProtoTrackDiff 생략 (FStore.Track 미구현)
+	// FS1: fromProtoTrackDiff 생략 — fs1 의 l2c.cheat_item 응답에는 track_diff 필드가
+	// 없다 (proto desc 에서 주석 상태). 봇의 track 상태는 track/status 재호출로 갱신.
 	// FS1: Hero.LvRow 업데이트 생략 (FHero.LvRow 미구현)
 
 	if err := this.cheatApplyItemStatus(packet.ItemStatus); err != nil {

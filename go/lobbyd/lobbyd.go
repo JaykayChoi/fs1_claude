@@ -19,7 +19,7 @@ import (
 	"fs1/lobbyd/subsys"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world"
-	// "fs1/lobbyd/world/wtrack" // FS1: 주석 처리된 패키지
+	"fs1/lobbyd/world/wtrack"
 	// Legacy "fs1/lobbyd/wredis" (game-state Redis, dormant) NOT imported.
 	// Phase A0 uses fs1/common/wredis for service-registry infrastructure.
 
@@ -173,7 +173,8 @@ func initToServe() {
 		zapper.Fatal("Cannot initialize social", "Error", err)
 	}
 
-	// wtrack.Init()
+	// play track 키 집합 빌드 — 누락 시 모든 play track 적립이 조용히 no-op
+	wtrack.Init()
 }
 
 func cleanupAfterServe() {

@@ -66,8 +66,10 @@ const (
 	CodeMailExpired             ECodeType = 31
 	CodeMailHasAttachment       ECodeType = 32
 	CodeMailNoAttachment        ECodeType = 33
+	CodeQuestIncomplete         ECodeType = 34
+	CodeAlreadyRewarded         ECodeType = 35
 )
-const CodeMax ECodeType = 34
+const CodeMax ECodeType = 36
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -104,6 +106,8 @@ var gStrsCode = [...]string{
 	"MailExpired",
 	"MailHasAttachment",
 	"MailNoAttachment",
+	"QuestIncomplete",
+	"AlreadyRewarded",
 }
 
 func (this ECodeType) String() string {
@@ -282,6 +286,16 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeMailNoAttachment,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeQuestIncomplete,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeAlreadyRewarded,
 		HandleToast,
 		nil,
 	},

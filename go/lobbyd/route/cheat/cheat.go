@@ -10,6 +10,7 @@ import (
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/witem"
+	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
 	"fs1/proto/l2c"
 	"fs1/serr"
@@ -47,7 +48,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/cheat/pendingMail", handlePendingMail)
 	// secure.POST("/cheat/completePassQuest", handleCompletePassQuest)
 	// secure.POST("/cheat/completeQuest", handleCompleteQuest)
-	// secure.POST("/cheat/guideQuestGoTo", handleGuideQuestGoTo)
+	secure.POST("/cheat/mainQuestGoTo", handleMainQuestGoTo)
 	// secure.POST("/cheat/dayMissionOpenAll", handleDayMissionOpenAll)
 	// secure.POST("/cheat/mateAcademyLv", handleMateAcademyLv)
 }
@@ -69,25 +70,24 @@ func handleItem(c *gin.Context) {
 		return
 	}
 
-	// trackDiff := genv.NewTrackDiff(s, cms.QuestDomainGlobal)
-	// if packet.Amount > 0 {
-	// 	wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, int(packet.Amount), int(packet.No), 0,
-	// 		trackDiff)
-	// } else {
-	// 	wtrack.AccumulateToDiff(s, cms.TrackingTypeSpendItem, int(packet.Amount), int(packet.No), 0,
-	// 		trackDiff)
-	// }
-
 	userId := s.UserId()
 
-	// FS1: wtrack 미구현으로 SaveInventory 사용 (track diff 없이 저장)
 	if err := wdb.SaveInventory(userId, itemDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
 
 	witem.ApplyToInventory(s, itemDiff)
-	// wtrack.ApplyTrackDiff(s, trackDiff)
+
+	// GetItem 적립 훅 (GO_RULE.md standing rule). japchae 의 SpendItem 분기(Amount<0)는
+	// fs1 에 SpendItem 타입이 없어 제거 — 양수 지급만 적립한다
+	if packet.Amount > 0 {
+		grantedItem := &genv.FItem{Row: cms.Item[packet.No], Amount: int(packet.Amount)}
+		if err := wtrack.AccumulateGetItems(s, []*genv.FItem{grantedItem}); err != nil {
+			zapper.Error("Failed to accumulate get-item track on cheat item",
+				"Error", err.Error(), "UserId", s.NumUserId())
+		}
+	}
 
 	rtutil.Log(c, zapper.Int("ItemNo", int(packet.No)), zapper.Int("Amount", int(packet.Amount)),
 		zapper.Int("Lv", int(int(packet.Lv))))
@@ -731,9 +731,12 @@ func handleCompleteQuest(c *gin.Context) {
 
 	c.JSON(http.StatusOK, out)
 }
+*/
 
-func handleGuideQuestGoTo(c *gin.Context) {
-	packet := &c2l.FCheatGuideQuestGoTo{}
+// japchae handleGuideQuestGoTo 포팅 (guide quest → main quest).
+// 지정한 메인 퀘스트의 미보상 상태로 점프시키는 치트 — 보상 통합 테스트의 enabler (R9).
+func handleMainQuestGoTo(c *gin.Context) {
+	packet := &c2l.FCheatMainQuestGoTo{}
 	if err := c.ShouldBindJSON(packet); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
 		return
@@ -744,36 +747,48 @@ func handleGuideQuestGoTo(c *gin.Context) {
 		return
 	}
 
-	guideQuest := s.Store().Track.GuideQuest
-	if guideQuest.Row.No == packet.QuestNo {
-		rtutil.JsonSerrWithError(c,
-			serr.CodeInvalidParamIgnored, errors.New("already in the same guide quest"))
+	// japchae 는 Track 미로드 상태에서 그대로 역참조해 패닉했다(cheat.go:754) —
+	// fs1 은 명시적으로 거부한다 (클라이언트는 track/status 를 먼저 호출)
+	if s.Store().Track == nil {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
 
-	newQuestRow := cms.GuideQuest[packet.QuestNo]
+	mainQuest := s.Store().Track.MainQuest
+	if mainQuest.Row != nil && mainQuest.Row.No == packet.MainQuestNo {
+		rtutil.JsonSerrWithError(c,
+			serr.CodeInvalidParamIgnored, errors.New("already in the same main quest"))
+		return
+	}
+
+	newQuestRow := cms.MainQuest[packet.MainQuestNo]
 	if newQuestRow == nil {
 		rtutil.JsonSerrWithError(c,
-			serr.CodeInvalidParamIgnored, fmt.Errorf("no guide quest: %d", packet.QuestNo))
+			serr.CodeInvalidParamIgnored, fmt.Errorf("no main quest: %d", packet.MainQuestNo))
 		return
 	}
 
-	if err := wdb.SaveGuideQuestReward(s.UserId(), nil, newQuestRow.No, 0, false); err != nil {
+	if err := wdb.SaveMainQuestReward(s.UserId(), nil, newQuestRow.No, 0, false); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}
 
-	rtutil.Log(c, zapper.Int("GuideQuestNo", int(guideQuest.Row.No)))
+	rtutil.Log(c, zapper.Int("MainQuestNo", int(newQuestRow.No)))
 
-	wtrack.RewardGuideQuest(s, newQuestRow.No, false)
+	wtrack.RewardMainQuest(s, newQuestRow.No, false)
+	// 전체 완료(rewarded=true) 상태에서 goto 하는 경우 DB 는 rewarded=0 으로 덮였으나
+	// RewardMainQuest(rewarded=false)는 메모리 Rewarded 를 건드리지 않는다 — 명시적으로 동기화
+	s.Store().Track.MainQuest.Rewarded = false
 
-	out := &l2c.FCheatGuideQuestGoTo{
-		NewGuideQuestNo: newQuestRow.No,
+	out := &l2c.FCheatMainQuestGoTo{
+		NewMainQuestNo: newQuestRow.No,
 	}
 
 	c.JSON(http.StatusOK, out)
 }
 
+// FS1: 이하 미복원 (day mission / mate academy)
+/*
 func handleDayMissionOpenAll(c *gin.Context) {
 	packet := &c2l.FCheatDayMissionOpenAll{}
 	if err := c.ShouldBindJSON(packet); err != nil {

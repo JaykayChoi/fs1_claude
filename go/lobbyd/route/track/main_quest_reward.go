@@ -1,0 +1,130 @@
+package track
+
+// FS1: japchae guide_quest_reward.go 포팅 (guide quest → main quest).
+// japchae 는 보상이 단일 (ItemNo, Amount) 였으나 fs1 은 (RewardItemNos, RewardItemAmounts) 배열.
+
+import (
+	"fs1/cms"
+	"fs1/common/zapper"
+	"fs1/lobbyd/genv"
+	"fs1/lobbyd/route/rtutil"
+	"fs1/lobbyd/session"
+	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/witem"
+	"fs1/lobbyd/world/wtrack"
+	"fs1/proto/c2l"
+	"fs1/proto/l2c"
+	"fs1/serr"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
+type fMainQuestRewardYard struct {
+	s              *session.FSession
+	newMainQuestNo cms.FMainQuestNo
+	newCount       int
+	newRewarded    bool
+	itemDiff       *genv.FItemDiff
+}
+
+func handleMainQuestReward(c *gin.Context) {
+	packet := &c2l.FTrackMainQuestReward{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	// validate packet
+	yard := validateMainQuestReward(c)
+	if yard == nil {
+		return
+	}
+
+	// build changes — (RewardItemNos[i], RewardItemAmounts[i]) 쌍 전체를 하나의 diff 로
+	mainQuest := yard.s.Store().Track.MainQuest
+	for i, itemRow := range mainQuest.Row.RewardItemNosRows {
+		amount := 0
+		if i < len(mainQuest.Row.RewardItemAmounts) {
+			amount = int(mainQuest.Row.RewardItemAmounts[i])
+		}
+		if itemRow == nil || amount <= 0 {
+			continue
+		}
+		witem.IncItemGroupToDiff(yard.s, &genv.FItem{
+			Row:    itemRow,
+			Amount: amount,
+		}, yard.itemDiff)
+	}
+	if err := witem.ValidateDiff(c, yard.s, yard.itemDiff); err != nil {
+		rtutil.JsonSerrFull(c, err)
+		return
+	}
+
+	// update db — 보상 아이템 + 퀘스트 진행을 한 tx 로 (locking order: items 8 < main_quests 13)
+	if err := wdb.SaveMainQuestReward(yard.s.UserId(), yard.itemDiff,
+		yard.newMainQuestNo, yard.newCount, yard.newRewarded); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	// logging
+	rtutil.Log(c, zapper.Int("MainQuestNo", int(mainQuest.Row.No)))
+
+	// update memory
+	witem.ApplyToInventory(yard.s, yard.itemDiff)
+	wtrack.RewardMainQuest(yard.s, yard.newMainQuestNo, yard.newRewarded)
+
+	// resp
+	out := &l2c.FTrackMainQuestReward{
+		NewMainQuestNo: yard.newMainQuestNo,
+		Rewarded:       yard.newRewarded,
+		ItemDiff:       witem.ItemDiffToProtoItems(yard.s, yard.itemDiff),
+	}
+
+	c.JSON(http.StatusOK, out)
+}
+
+func validateMainQuestReward(c *gin.Context) *fMainQuestRewardYard {
+
+	s := session.Default(c)
+
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
+		return nil
+	}
+
+	// 클라이언트는 track/status (+ item/status) 를 먼저 호출해야 한다
+	if s.Store().Track == nil || s.Store().Inven == nil {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return nil
+	}
+
+	mainQuest := s.Store().Track.MainQuest
+	if mainQuest.Rewarded {
+		rtutil.JsonSerr(c, serr.CodeAlreadyRewarded)
+		return nil
+	}
+
+	if err := wtrack.IsMainQuestCompleted(s); err != nil {
+		rtutil.JsonSerrFull(c, err)
+		return nil
+	}
+
+	// 다음 퀘스트 계산: No+1 행이 있으면 진행, 없으면(마지막 퀘스트) 현재 행에 머물며 rewarded=true
+	newMainQuestNo := cms.FMainQuestNo(int(mainQuest.Row.No) + 1)
+	newCount := 0
+	newRewarded := false
+	if cms.MainQuest[newMainQuestNo] == nil {
+		newMainQuestNo = mainQuest.Row.No
+		newCount = mainQuest.Count
+		newRewarded = true
+	}
+
+	return &fMainQuestRewardYard{
+		s:              s,
+		newMainQuestNo: newMainQuestNo,
+		newCount:       newCount,
+		newRewarded:    newRewarded,
+		itemDiff:       genv.NewItemDiff(),
+	}
+}

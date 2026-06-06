@@ -50,7 +50,7 @@ const (
 	L2cCheatDelUniqueItem            EL2cType = 26
 	L2cCheatNewSeasonPass            EL2cType = 27
 	L2cCheatDarkLvUp                 EL2cType = 28
-	L2cCheatGuideQuestGoTo           EL2cType = 29
+	L2cCheatMainQuestGoTo            EL2cType = 29
 	L2cCheatDayMissionOpenAll        EL2cType = 30
 	L2cCheatServerAge                EL2cType = 31
 	L2cCheatSet                      EL2cType = 32
@@ -148,7 +148,7 @@ const (
 	L2cTrackEventGetSummonAccReward  EL2cType = 124
 	L2cTrackEventPassDeposit         EL2cType = 125
 	L2cTrackFestivalReward           EL2cType = 126
-	L2cTrackGuideQuestReward         EL2cType = 127
+	L2cTrackMainQuestReward          EL2cType = 127
 	L2cTrackHuntWantedQuestReward    EL2cType = 128
 	L2cTrackPassGetAccReward         EL2cType = 129
 	L2cTrackPassGetReward            EL2cType = 130
@@ -191,7 +191,7 @@ var gL2cNames = [...]string{
 	"CheatDelUniqueItem",
 	"CheatNewSeasonPass",
 	"CheatDarkLvUp",
-	"CheatGuideQuestGoTo",
+	"CheatMainQuestGoTo",
 	"CheatDayMissionOpenAll",
 	"CheatServerAge",
 	"CheatSet",
@@ -289,7 +289,7 @@ var gL2cNames = [...]string{
 	"TrackEventGetSummonAccReward",
 	"TrackEventPassDeposit",
 	"TrackFestivalReward",
-	"TrackGuideQuestReward",
+	"TrackMainQuestReward",
 	"TrackHuntWantedQuestReward",
 	"TrackPassGetAccReward",
 	"TrackPassGetReward",
@@ -585,11 +585,12 @@ func (this *FCheatDarkLvUp) PacketType() EL2cType {
 	return L2cCheatDarkLvUp
 }
 
-type FCheatGuideQuestGoTo struct {
+type FCheatMainQuestGoTo struct {
+	NewMainQuestNo cms.FMainQuestNo
 }
 
-func (this *FCheatGuideQuestGoTo) PacketType() EL2cType {
-	return L2cCheatGuideQuestGoTo
+func (this *FCheatMainQuestGoTo) PacketType() EL2cType {
+	return L2cCheatMainQuestGoTo
 }
 
 type FCheatDayMissionOpenAll struct {
@@ -1432,13 +1433,14 @@ func (this *FTrackFestivalReward) PacketType() EL2cType {
 	return L2cTrackFestivalReward
 }
 
-type FTrackGuideQuestReward struct {
-	Rewarded bool
-	ItemDiff []co.FItem
+type FTrackMainQuestReward struct {
+	NewMainQuestNo cms.FMainQuestNo
+	Rewarded       bool
+	ItemDiff       []co.FItem
 }
 
-func (this *FTrackGuideQuestReward) PacketType() EL2cType {
-	return L2cTrackGuideQuestReward
+func (this *FTrackMainQuestReward) PacketType() EL2cType {
+	return L2cTrackMainQuestReward
 }
 
 type FTrackHuntWantedQuestReward struct {
@@ -1504,6 +1506,7 @@ func (this *FTrackCouponRedeem) PacketType() EL2cType {
 type FTrackStatus struct {
 	DailyResetTimer int32
 	PlayTracks      []co.FPlayTrack
+	MainQuest       co.FMainQuest
 	RegServer       co.FRegServer
 }
 
