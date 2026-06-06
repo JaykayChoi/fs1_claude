@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b4a9792b4c0000469b433f2714820cf, type: 3}
+  m_Name: CmsMainQuestTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsMainQuestTable
+  rows:
+  - No: 1
+    DescSource: "\uBC00 \uC7AC\uBC30\uD558\uAE30"
+    TrackingType: 0
+    ConditionValue1: 3000
+    ConditionValue2: 0
+    QuestCount: 1
+    PrevStartDialogueNo: 1
+    PrevEndDialogueNo: 12
+    RewardItemNos: 03000000
+    RewardItemAmounts: 64000000
+  - No: 2
+    DescSource: "\uBAA9\uC7AC \uAD6C\uB9E4\uD558\uAE30"
+    TrackingType: 1
+    ConditionValue1: 3122
+    ConditionValue2: 0
+    QuestCount: 5
+    PrevStartDialogueNo: 20
+    PrevEndDialogueNo: 22
+    RewardItemNos: 03000000
+    RewardItemAmounts: 64000000
