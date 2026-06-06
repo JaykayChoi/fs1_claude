@@ -127,12 +127,42 @@ Current order:
 10. **mail_pendings**
 11. **facilities**
 12. **crews**
+13. **main_quests**
+14. **play_tracks**
 
 When adding a new table: add it to the order list in this file first, then write the transaction code.
 
 ### Session-level lock
 
 The handler in `session.go` for APIs in `/secure` locks `session.FSession` for the entire API duration.
+
+## GetItem Accumulation Hook — STANDING RULE
+
+**Every item-acquisition write API MUST call the GetItem accumulation hook** after its own
+DB save + memory apply — with exactly two intentional exemptions:
+
+- `default~` grants (defaultItem/defaultFacility at user creation), and
+- **track reward self-grants** (`/track/mainquest/reward` granting its RewardItemNos):
+  a quest reward feeding quest progress is circular, and japchae's guide-quest reward
+  likewise did not hook. If a main quest's reward ItemNo ever equals another GetItem
+  quest's ConditionValue1, revisit this exemption deliberately — do not "fix" it by
+  hooking without design review.
+
+Call `wtrack.AccumulateGetItems(s, grantedItems)` (it appends to
+`PendingTrackDiffs` itself when `Store().Track` is unloaded). Log a hook error; do not fail
+the request (the site's own transaction is already committed).
+
+Maintained list of hooked acquisition paths — **update this list when adding any new
+acquisition endpoint**:
+
+- mail receive (`route/mail/mail_receive.go`)
+- mail receiveAll (`route/mail/mail_receive_all.go`)
+- cheat item (`route/cheat/cheat.go` handleItem)
+- facility buy (`route/facility/buy.go` — hook keys on the facility's **backing ItemNo**
+  (`facilityRow.ItemNoRow.No`), never the FacilityNo)
+
+Known future hook sites (currently commented-out code): comeback rebate diamonds, shop buy,
+checkin rewards, port trade, facility production collect.
 
 ## DB Functions (affected rows)
 

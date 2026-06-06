@@ -37,9 +37,9 @@ Most files were carried over from the previous project (japchae). Module name ch
 
 ```
 L7  utilities         prom, hack, gm
-L6  social            social, social/{server,ranking,guild,friend,lookup,ranking/provider}
-L5  route (API)       route, route/{auth,item,facility,fleet,crew,cheat,checkin,mail,
+L6  route (API)       route, route/{auth,item,facility,fleet,crew,cheat,checkin,mail,
                                     shop,social,track,user,rtutil}
+L5  social            social, social/{server,ranking,guild,friend,lookup,ranking/provider}
 L4  world (domain)    world, world/{witem,wfacility,wmail,wticket,wtrack,wunlock,
                                     wjob,wpvp,wdg,wmon}
 L3  session/subsys    session, subsys, subsys/{admob,apple,galaxystore,gemini,google,
@@ -48,6 +48,11 @@ L2  data access       wdb, wredis, aid
 L1  global state      genv
 L0  foundation        gconf, plog
 ```
+
+route (L6) sits above social (L5): route handlers import `social/server` and friends —
+`route/track` uses `server.GetAge` for the status server-age field; `route/auth` /
+`route/cheat` / `route/social` likewise. The established one-way convention; social never
+imports route.
 
 ### External shared modules (any lobbyd layer may import freely)
 

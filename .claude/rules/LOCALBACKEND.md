@@ -59,9 +59,23 @@ Current backends:
     `FleetBackendResolverForDev`
   - `IMailBackend` → `RemoteMailBackend` / `LocalMailBackend` (load + `mail/read` /
     `mail/receive` / `mail/receiveAll` / `mail/delete`) + `MailBackendResolverForDev`
+  - `ITrackBackend` → `RemoteTrackBackend` / `LocalTrackBackend` (load + GetItem
+    accumulation entry point + `track/mainquest/reward`) + `TrackBackendResolverForDev`.
+    The single LocalTrackBackend instance serves THREE roles: ILocalStatusLoader
+    (Order 5, with the server-RefreshMainQuest mirror — stale quest-no heal + the
+    rewarded-then-CMS-extended next-sequential advance), the GetItem accumulation
+    entry point the Mail/Cheat/Facility backends inject (same-tx upsert via
+    `LocalTrackDatabase.UpsertInTransaction`), and the reward mutation authority
+    (validates per tracking type against `LocalTrackModel` + the shared
+    `LocalItemModel`, grants reward items + advances the quest in ONE tx, publishes
+    `TrackStatus` + an `ItemDiffEvent` with positive deltas). Reward self-grants do
+    NOT feed GetItem accumulation (the GO_RULE standing-rule exemption, mirroring
+    the server).
   - `ICheatBackend` (dev-only, `#if FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR ||
     DEVELOPMENT_BUILD)`) → `RemoteCheatBackend` / `LocalCheatBackend` (CheatItem,
-    CheatNewUniqueItem, CheatMail, CheatPendingMail) + `CheatBackendResolverForDev`.
+    CheatNewUniqueItem, CheatMail, CheatPendingMail, CheatMainQuestGoTo — the goto
+    delegates to `LocalTrackBackend.GoToMainQuestAsync`, the track authority, like
+    cheat mail delegates to LocalMailBackend) + `CheatBackendResolverForDev`.
     `cheat/delUniqueItem` is not in the interface, so it has no offline impl.
   - `IPrologueBackend` → `RemotePrologueBackend` / `LocalPrologueBackend` (the
     prologue-cutscene completion ACK — idempotent `users.is_prologue_seen` write,
