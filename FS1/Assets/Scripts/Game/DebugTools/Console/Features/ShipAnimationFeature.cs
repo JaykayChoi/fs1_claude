@@ -31,9 +31,11 @@ namespace FS1.Game.DebugTools.Console.Features
     /// </summary>
     public sealed class ShipAnimationFeature : IShipAnimationFeature, IConsoleSceneObserver
     {
-        // CMS DefaultFacility row "No" of the docked ship (this row No 3 maps to CMS
-        // FacilityNo 20 = Facility_Ship, grid 97,38). The adjacent pier is no 2.
-        private const int ShipDefaultFacilityNo = 3;
+        // CMS Facility "No" of the docked ship (Facility_Ship). The DefaultFacility row
+        // hosting it is resolved at use by this FacilityNo — DefaultFacility row "No"s
+        // are renumbered when CMS data is edited, so they must never be hardcoded
+        // (mirrors HomesteadShipArrivalBinder.ShipFacilityNo).
+        private const int ShipFacilityNo = 20;
 
         // Addressables address (= filename) of the moving-ship sprite. Already
         // auto-registered into the Art_Facility group; loaded via IAssetLoader.
@@ -97,10 +99,27 @@ namespace FS1.Game.DebugTools.Console.Features
                 return;
             }
 
-            if (!spawner.TryGetDefaultFacilityObject(ShipDefaultFacilityNo, out GameObject dockedShip)
+            // Resolve the ship's DefaultFacility row by its stable FacilityNo (row "No"s
+            // get renumbered by CMS edits, so they are never hardcoded).
+            int shipDefaultNo = -1;
+            foreach (FS1.Cms.CmsDefaultFacilityRow row in FS1.Cms.CmsManager.GetAllDefaultFacilityRows())
+            {
+                if (row != null && row.FacilityNo == ShipFacilityNo)
+                {
+                    shipDefaultNo = row.No;
+                    break;
+                }
+            }
+            if (shipDefaultNo < 0)
+            {
+                log?.Invoke($"shipani: no DefaultFacility row with FacilityNo {ShipFacilityNo} (ship) in CMS.");
+                return;
+            }
+
+            if (!spawner.TryGetDefaultFacilityObject(shipDefaultNo, out GameObject dockedShip)
                 || dockedShip == null)
             {
-                log?.Invoke($"shipani: DefaultFacility no {ShipDefaultFacilityNo} (ship) is not spawned.");
+                log?.Invoke($"shipani: DefaultFacility no {shipDefaultNo} (ship) is not spawned.");
                 return;
             }
 

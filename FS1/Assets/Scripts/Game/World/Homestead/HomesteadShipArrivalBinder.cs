@@ -43,8 +43,12 @@ namespace FS1.Game.World.Homestead
     /// </summary>
     public sealed class HomesteadShipArrivalBinder : MonoBehaviour
     {
-        // CMS DefaultFacility row "No" of the dock ship.
-        private const int ShipDefaultFacilityNo = 3;
+        // CMS Facility "No" of the dock ship (Facility_Ship). The DefaultFacility row is
+        // resolved by THIS FacilityNo at Construct, not by a hardcoded DefaultFacility row
+        // "No" — DefaultFacility rows are renumbered when CMS data is edited (the dock ship
+        // moved row 3 → 2 in one such edit, starving the readiness gate for 15 s and failing
+        // every login), while the FacilityNo is the stable identity of the ship facility.
+        private const int ShipFacilityNo = 20;
         // CMS Port "No" of the homestead settlement (정착지) on the Ocean map.
         private const int HomesteadPortNo = 1;
         private const string MovingShipSpriteAddress = "Facility_Ship_2";
@@ -89,6 +93,18 @@ namespace FS1.Game.World.Homestead
         private object shipToken;
         private bool readinessMarked;
 
+        // DefaultFacility row "No" hosting the dock ship, resolved from CMS by ShipFacilityNo
+        // in Construct. -1 = no DefaultFacility row spawns the ship; the binder then has no
+        // dock to manage and releases its readiness token immediately (fail-safe: a missing
+        // CMS row must degrade to "no dock ship", never to a 15 s gate timeout on every login).
+        private int shipDefaultFacilityNo = -1;
+
+        // True once the dock GO was found WITHOUT a usable SpriteRenderer (broken prefab /
+        // visual setup) — the second deterministic-unrecoverable state besides the missing
+        // CMS row. Update's fail-safe releases the readiness token and skips all ship work
+        // for the rest of the scene. Set only in EnsureDockResolved.
+        private bool dockVisualsBroken;
+
         // Homestead port (정착지) ocean-map coordinates, cached from CMS.
         private int homesteadPortX;
         private int homesteadPortY;
@@ -123,11 +139,29 @@ namespace FS1.Game.World.Homestead
             // first Update without waiting on the Facility_Ship_2 load.
             animator = new ShipApproachAnimator();
 
-            // Register the dock ship (no3) to spawn HIDDEN. Construct runs during the
-            // container build, BEFORE the post-build FacilitySpawner.SpawnAll, so the
-            // facility is created already-hidden — zero visible frames before the fleet is
-            // confirmed home (otherwise it flashes visible on scene load when away).
-            facilitySpawner.SetDefaultFacilityInitiallyHidden(ShipDefaultFacilityNo);
+            // Resolve which DefaultFacility row spawns the dock ship by its stable
+            // FacilityNo (CMS is initialized at Bootstrap, so available here). Then
+            // register it to spawn HIDDEN. Construct runs during the container build,
+            // BEFORE the post-build FacilitySpawner.SpawnAll, so the facility is created
+            // already-hidden — zero visible frames before the fleet is confirmed home
+            // (otherwise it flashes visible on scene load when away).
+            foreach (CmsDefaultFacilityRow row in CmsManager.GetAllDefaultFacilityRows())
+            {
+                if (row != null && row.FacilityNo == ShipFacilityNo)
+                {
+                    shipDefaultFacilityNo = row.No;
+                    break;
+                }
+            }
+            if (shipDefaultFacilityNo >= 0)
+            {
+                facilitySpawner.SetDefaultFacilityInitiallyHidden(shipDefaultFacilityNo);
+            }
+            else
+            {
+                Debug.LogWarning(
+                    $"[HomesteadShipArrivalBinder] No DefaultFacility row with FacilityNo {ShipFacilityNo} (dock ship) — ship arrival visuals disabled.");
+            }
         }
 
         // Registers the dock-ship readiness token in the gate's synchronous build-callback window
@@ -150,6 +184,18 @@ namespace FS1.Game.World.Homestead
         {
             if (suspendedForDev)
             {
+                return;
+            }
+            // Fail-safes — release the readiness token immediately and do nothing else:
+            //   - shipDefaultFacilityNo < 0: no DefaultFacility row spawns the ship (CMS
+            //     lookup in Construct failed) — there is no dock to wait for or animate.
+            //   - dockVisualsBroken: the dock GO spawned but is unusable (no
+            //     SpriteRenderer, see EnsureDockResolved) — waiting cannot fix it.
+            // Both degrade to "no ship visuals + warning"; a visual defect must never
+            // escalate into a 15 s SceneReadinessGate timeout that blocks every login.
+            if (shipDefaultFacilityNo < 0 || dockVisualsBroken)
+            {
+                MarkReadyOnce();
                 return;
             }
             if (!EnsureDockResolved())
@@ -348,7 +394,7 @@ namespace FS1.Game.World.Homestead
                 return dockRenderer != null;
             }
             if (facilitySpawner == null
-                || !facilitySpawner.TryGetDefaultFacilityObject(ShipDefaultFacilityNo, out GameObject dockGo)
+                || !facilitySpawner.TryGetDefaultFacilityObject(shipDefaultFacilityNo, out GameObject dockGo)
                 || dockGo == null)
             {
                 return false;
@@ -356,6 +402,16 @@ namespace FS1.Game.World.Homestead
             SpriteRenderer sr = dockGo.GetComponentInChildren<SpriteRenderer>();
             if (sr == null)
             {
+                // The dock GO spawned but carries no SpriteRenderer — a broken prefab /
+                // visual setup. Unlike "not spawned yet" (the transient wait above), this
+                // state is deterministic and unrecoverable: returning false every frame
+                // would starve the readiness token into the 15 s gate timeout and block
+                // every login. Surrender instead — same failure posture as the
+                // missing-CMS-row branch: warn once, disable ship visuals, and let
+                // Update's fail-safe release the token.
+                Debug.LogWarning(
+                    "[HomesteadShipArrivalBinder] dock spawned without a SpriteRenderer — ship arrival visuals disabled.");
+                dockVisualsBroken = true;
                 return false;
             }
             dockRenderer = sr;
@@ -443,12 +499,14 @@ namespace FS1.Game.World.Homestead
             long eta = fleet.EtaArrivalUs.Value;
             if (eta > 0)
             {
-                // Online: server-authoritative absolute arrival timestamp.
+                // The authority reported an absolute arrival timestamp (both modes —
+                // LocalFleetBackend emits go-parity etas).
                 arrivalUnixSec = eta;
                 hasArrival = true;
                 return;
             }
-            // Offline (EtaArrivalUs always 0): compute via the tilemap (async, ~300ms cold).
+            // No reported eta (rare in both modes: the authority's A* found no path, or a
+            // legacy snapshot): compute via the tilemap (async, ~300ms cold).
             ComputeArrivalOfflineAsync(
                 fleet.TargetPosX, fleet.TargetPosY, fleet.MoveStartUs.Value,
                 this.GetCancellationTokenOnDestroy()).Forget();
