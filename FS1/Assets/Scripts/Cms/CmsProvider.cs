@@ -47,6 +47,12 @@ namespace FS1.Cms
         public bool ContainsDefaultMail(DefaultMailNo id);
         public bool ContainsDefaultMail(int id);
 
+        public CmsDialogueRow GetDialogue(DialogueNo id);
+        public CmsDialogueRow GetDialogue(int id);
+        public IEnumerable<CmsDialogueRow> GetAllDialogueRows();
+        public bool ContainsDialogue(DialogueNo id);
+        public bool ContainsDialogue(int id);
+
         public CmsEnumTextRow GetEnumText(EnumTextNo id);
         public CmsEnumTextRow GetEnumText(int id);
         public IEnumerable<CmsEnumTextRow> GetAllEnumTextRows();
@@ -82,6 +88,12 @@ namespace FS1.Cms
         public IEnumerable<CmsMailRow> GetAllMailRows();
         public bool ContainsMail(MailNo id);
         public bool ContainsMail(int id);
+
+        public CmsMainQuestRow GetMainQuest(MainQuestNo id);
+        public CmsMainQuestRow GetMainQuest(int id);
+        public IEnumerable<CmsMainQuestRow> GetAllMainQuestRows();
+        public bool ContainsMainQuest(MainQuestNo id);
+        public bool ContainsMainQuest(int id);
 
         public CmsPortRow GetPort(PortNo id);
         public CmsPortRow GetPort(int id);
@@ -261,6 +273,31 @@ namespace FS1.Cms
             return CmsManager.ContainsDefaultMail(id);
         }
 
+        public CmsDialogueRow GetDialogue(DialogueNo id)
+        {
+            return CmsManager.GetDialogue(id);
+        }
+
+        public CmsDialogueRow GetDialogue(int id)
+        {
+            return CmsManager.GetDialogue(id);
+        }
+
+        public IEnumerable<CmsDialogueRow> GetAllDialogueRows()
+        {
+            return CmsManager.GetAllDialogueRows();
+        }
+
+        public bool ContainsDialogue(DialogueNo id)
+        {
+            return CmsManager.ContainsDialogue(id.Value);
+        }
+
+        public bool ContainsDialogue(int id)
+        {
+            return CmsManager.ContainsDialogue(id);
+        }
+
         public CmsEnumTextRow GetEnumText(EnumTextNo id)
         {
             return CmsManager.GetEnumText(id);
@@ -409,6 +446,31 @@ namespace FS1.Cms
         public bool ContainsMail(int id)
         {
             return CmsManager.ContainsMail(id);
+        }
+
+        public CmsMainQuestRow GetMainQuest(MainQuestNo id)
+        {
+            return CmsManager.GetMainQuest(id);
+        }
+
+        public CmsMainQuestRow GetMainQuest(int id)
+        {
+            return CmsManager.GetMainQuest(id);
+        }
+
+        public IEnumerable<CmsMainQuestRow> GetAllMainQuestRows()
+        {
+            return CmsManager.GetAllMainQuestRows();
+        }
+
+        public bool ContainsMainQuest(MainQuestNo id)
+        {
+            return CmsManager.ContainsMainQuest(id.Value);
+        }
+
+        public bool ContainsMainQuest(int id)
+        {
+            return CmsManager.ContainsMainQuest(id);
         }
 
         public CmsPortRow GetPort(PortNo id)

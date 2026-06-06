@@ -153,6 +153,34 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsDialogueRow
+    {
+        public int No;
+        public int LeftCrewNo;
+        public int RightCrewNo;
+        public bool IsSpeakerLeft;
+        public string ContentSource;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsCrewRow LeftCrewNoRow;
+        [System.NonSerialized]
+        public CmsCrewRow RightCrewNoRow;
+        public string Content =>
+            CmsLocalization.Get("CMS", $"dialogue_{No}_content", ContentSource);
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public DialogueNo GetCmsType()
+        {
+            return new DialogueNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsEnumTextRow
     {
         public int No;
@@ -338,6 +366,41 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsMainQuestRow
+    {
+        public int No;
+        public string DescSource;
+        public ETrackingType TrackingType;
+        public int ConditionValue1;
+        public int ConditionValue2;
+        public int QuestCount;
+        public int PrevStartDialogueNo;
+        public int PrevEndDialogueNo;
+        public List<int> RewardItemNos;
+        public List<int> RewardItemAmounts;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsDialogueRow PrevStartDialogueNoRow;
+        [System.NonSerialized]
+        public CmsDialogueRow PrevEndDialogueNoRow;
+        [System.NonSerialized]
+        public List<CmsItemRow> RewardItemNosRows = new List<CmsItemRow>();
+        public string Desc =>
+            CmsLocalization.Get("CMS", $"main_quest_{No}_desc", DescSource);
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public MainQuestNo GetCmsType()
+        {
+            return new MainQuestNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsPortRow
     {
         public int No;
@@ -459,6 +522,9 @@ namespace FS1.Cms
         private static CmsDefaultMailTable defaultMailTable;
         public static CmsDefaultMailTable DefaultMailTable => defaultMailTable;
         
+        private static CmsDialogueTable dialogueTable;
+        public static CmsDialogueTable DialogueTable => dialogueTable;
+        
         private static CmsEnumTextTable enumTextTable;
         public static CmsEnumTextTable EnumTextTable => enumTextTable;
         
@@ -476,6 +542,9 @@ namespace FS1.Cms
         
         private static CmsMailTable mailTable;
         public static CmsMailTable MailTable => mailTable;
+        
+        private static CmsMainQuestTable mainQuestTable;
+        public static CmsMainQuestTable MainQuestTable => mainQuestTable;
         
         private static CmsPortTable portTable;
         public static CmsPortTable PortTable => portTable;
@@ -522,12 +591,14 @@ namespace FS1.Cms
                 async UniTask LoadDefaultFleet() { defaultFleetTable = await LoadTableAsync<CmsDefaultFleetTable>(loader, "CmsDefaultFleetTable", ct); }
                 async UniTask LoadDefaultItem() { defaultItemTable = await LoadTableAsync<CmsDefaultItemTable>(loader, "CmsDefaultItemTable", ct); }
                 async UniTask LoadDefaultMail() { defaultMailTable = await LoadTableAsync<CmsDefaultMailTable>(loader, "CmsDefaultMailTable", ct); }
+                async UniTask LoadDialogue() { dialogueTable = await LoadTableAsync<CmsDialogueTable>(loader, "CmsDialogueTable", ct); }
                 async UniTask LoadEnumText() { enumTextTable = await LoadTableAsync<CmsEnumTextTable>(loader, "CmsEnumTextTable", ct); }
                 async UniTask LoadFacility() { facilityTable = await LoadTableAsync<CmsFacilityTable>(loader, "CmsFacilityTable", ct); }
                 async UniTask LoadGoods() { goodsTable = await LoadTableAsync<CmsGoodsTable>(loader, "CmsGoodsTable", ct); }
                 async UniTask LoadItem() { itemTable = await LoadTableAsync<CmsItemTable>(loader, "CmsItemTable", ct); }
                 async UniTask LoadItemBox() { itemBoxTable = await LoadTableAsync<CmsItemBoxTable>(loader, "CmsItemBoxTable", ct); }
                 async UniTask LoadMail() { mailTable = await LoadTableAsync<CmsMailTable>(loader, "CmsMailTable", ct); }
+                async UniTask LoadMainQuest() { mainQuestTable = await LoadTableAsync<CmsMainQuestTable>(loader, "CmsMainQuestTable", ct); }
                 async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
                 async UniTask LoadProduction() { productionTable = await LoadTableAsync<CmsProductionTable>(loader, "CmsProductionTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
@@ -541,12 +612,14 @@ namespace FS1.Cms
                     LoadDefaultFleet(),
                     LoadDefaultItem(),
                     LoadDefaultMail(),
+                    LoadDialogue(),
                     LoadEnumText(),
                     LoadFacility(),
                     LoadGoods(),
                     LoadItem(),
                     LoadItemBox(),
                     LoadMail(),
+                    LoadMainQuest(),
                     LoadPort(),
                     LoadProduction(),
                     LoadRegion(),
@@ -573,6 +646,9 @@ namespace FS1.Cms
                 defaultMailTable.Initialize();
                 Debug.Log($"Loaded DefaultMailTable with {defaultMailTable.GetAllRows().Count()} rows");
                 
+                dialogueTable.Initialize();
+                Debug.Log($"Loaded DialogueTable with {dialogueTable.GetAllRows().Count()} rows");
+                
                 enumTextTable.Initialize();
                 Debug.Log($"Loaded EnumTextTable with {enumTextTable.GetAllRows().Count()} rows");
                 
@@ -590,6 +666,9 @@ namespace FS1.Cms
                 
                 mailTable.Initialize();
                 Debug.Log($"Loaded MailTable with {mailTable.GetAllRows().Count()} rows");
+                
+                mainQuestTable.Initialize();
+                Debug.Log($"Loaded MainQuestTable with {mainQuestTable.GetAllRows().Count()} rows");
                 
                 portTable.Initialize();
                 Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
@@ -696,6 +775,14 @@ namespace FS1.Cms
                 defaultMailTable.Initialize();
                 Debug.Log($"Loaded DefaultMailTable with {defaultMailTable.GetAllRows().Count()} rows");
                 
+                dialogueTable = AssetDatabase.LoadAssetAtPath<CmsDialogueTable>(TablesAssetFolder + "CmsDialogueTable.asset");
+                if (dialogueTable == null)
+                {
+                    throw new Exception($"Failed to load DialogueTable at {TablesAssetFolder}CmsDialogueTable.asset");
+                }
+                dialogueTable.Initialize();
+                Debug.Log($"Loaded DialogueTable with {dialogueTable.GetAllRows().Count()} rows");
+                
                 enumTextTable = AssetDatabase.LoadAssetAtPath<CmsEnumTextTable>(TablesAssetFolder + "CmsEnumTextTable.asset");
                 if (enumTextTable == null)
                 {
@@ -743,6 +830,14 @@ namespace FS1.Cms
                 }
                 mailTable.Initialize();
                 Debug.Log($"Loaded MailTable with {mailTable.GetAllRows().Count()} rows");
+                
+                mainQuestTable = AssetDatabase.LoadAssetAtPath<CmsMainQuestTable>(TablesAssetFolder + "CmsMainQuestTable.asset");
+                if (mainQuestTable == null)
+                {
+                    throw new Exception($"Failed to load MainQuestTable at {TablesAssetFolder}CmsMainQuestTable.asset");
+                }
+                mainQuestTable.Initialize();
+                Debug.Log($"Loaded MainQuestTable with {mainQuestTable.GetAllRows().Count()} rows");
                 
                 portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(TablesAssetFolder + "CmsPortTable.asset");
                 if (portTable == null)
@@ -965,6 +1060,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsDialogueTable GetDialogueTable()
+        {
+            EnsureInitialized();
+            return dialogueTable;
+        }
+
+        public static CmsDialogueRow GetDialogue(int id)
+        {
+            var table = GetDialogueTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsDialogueRow GetDialogue(DialogueNo id)
+        {
+            return GetDialogue(id.Value);
+        }
+
+        public static IEnumerable<CmsDialogueRow> GetAllDialogueRows()
+        {
+            var table = GetDialogueTable();
+            return table?.GetAllRows() ?? new List<CmsDialogueRow>();
+        }
+
+        public static bool ContainsDialogue(int id)
+        {
+            var table = GetDialogueTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsEnumTextTable GetEnumTextTable()
         {
             EnsureInitialized();
@@ -1139,6 +1263,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsMainQuestTable GetMainQuestTable()
+        {
+            EnsureInitialized();
+            return mainQuestTable;
+        }
+
+        public static CmsMainQuestRow GetMainQuest(int id)
+        {
+            var table = GetMainQuestTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsMainQuestRow GetMainQuest(MainQuestNo id)
+        {
+            return GetMainQuest(id.Value);
+        }
+
+        public static IEnumerable<CmsMainQuestRow> GetAllMainQuestRows()
+        {
+            var table = GetMainQuestTable();
+            return table?.GetAllRows() ?? new List<CmsMainQuestRow>();
+        }
+
+        public static bool ContainsMainQuest(int id)
+        {
+            var table = GetMainQuestTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsPortTable GetPortTable()
         {
             EnsureInitialized();
@@ -1294,6 +1447,15 @@ namespace FS1.Cms
                     row.MailNoRow = mailTable.GetRow(row.MailNo);
                 }
             }
+            foreach (var row in dialogueTable.GetAllRows())
+            {
+                {
+                    row.LeftCrewNoRow = crewTable.GetRow(row.LeftCrewNo);
+                }
+                {
+                    row.RightCrewNoRow = crewTable.GetRow(row.RightCrewNo);
+                }
+            }
             foreach (var row in facilityTable.GetAllRows())
             {
                 {
@@ -1341,6 +1503,23 @@ namespace FS1.Cms
                     if (fkRow != null)
                     {
                         row.ExchangeItemNoRows.Add(fkRow);
+                    }
+                }
+            }
+            foreach (var row in mainQuestTable.GetAllRows())
+            {
+                {
+                    row.PrevStartDialogueNoRow = dialogueTable.GetRow(row.PrevStartDialogueNo);
+                }
+                {
+                    row.PrevEndDialogueNoRow = dialogueTable.GetRow(row.PrevEndDialogueNo);
+                }
+                foreach (var target in row.RewardItemNos)
+                {
+                    var fkRow = itemTable.GetRow(target);
+                    if (fkRow != null)
+                    {
+                        row.RewardItemNosRows.Add(fkRow);
                     }
                 }
             }
@@ -1417,6 +1596,8 @@ namespace FS1.Cms
             
             defaultMailTable = null;
             
+            dialogueTable = null;
+            
             enumTextTable = null;
             
             facilityTable = null;
@@ -1428,6 +1609,8 @@ namespace FS1.Cms
             itemBoxTable = null;
             
             mailTable = null;
+            
+            mainQuestTable = null;
             
             portTable = null;
             

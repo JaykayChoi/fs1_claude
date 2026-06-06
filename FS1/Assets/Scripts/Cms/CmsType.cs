@@ -298,6 +298,54 @@ namespace FS1.Cms
     }
     
     
+    public struct DialogueNo : IEquatable<DialogueNo>
+    {
+        public int Value { get; }
+        
+        public DialogueNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(DialogueNo id) => id.Value;
+        public static implicit operator DialogueNo(int value) => new DialogueNo(value);
+
+        public static DialogueNo Invalid => new DialogueNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(DialogueNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is DialogueNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(DialogueNo left, DialogueNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(DialogueNo left, DialogueNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct EnumTextNo : IEquatable<EnumTextNo>
     {
         public int Value { get; }
@@ -579,6 +627,54 @@ namespace FS1.Cms
         }
         
         public static bool operator !=(MailNo left, MailNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
+    public struct MainQuestNo : IEquatable<MainQuestNo>
+    {
+        public int Value { get; }
+        
+        public MainQuestNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(MainQuestNo id) => id.Value;
+        public static implicit operator MainQuestNo(int value) => new MainQuestNo(value);
+
+        public static MainQuestNo Invalid => new MainQuestNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(MainQuestNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is MainQuestNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(MainQuestNo left, MainQuestNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(MainQuestNo left, MainQuestNo right)
         {
             return !left.Equals(right);
         }
