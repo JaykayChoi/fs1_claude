@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>UI_THEME_GUIDE — HUD 테마 시스템 복원 가이드</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>UI_THEME_GUIDE.md</strong></div>
+  <h1>🎨 HudThemeState 제거 — 복원 가이드</h1>
+  <p>HUD 라이트/다크 테마 시스템의 아키텍처와 단계별 복원 절차를 기록한 참조 문서입니다. <span class="badge client">Unity 클라이언트</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>HudThemeState</code> 라이트/다크 테마 시스템은 라이트 테마 USS 토큰 값이 다크 테마와 완전히 동일하여 런타임에 시각적 효과가 전혀 없었기 때문에 제거되었습니다. C# 코드가 CSS 클래스를 토글했지만 해당 USS 셀렉터가 존재하지 않았습니다. 이 문서는 라이트 테마 고유 값이 디자인되면 시스템을 복원할 수 있도록 전체 아키텍처를 기록합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>제거된 파일: <code>HudThemeState.cs</code> (열거형, 인터페이스, 구현 클래스 포함)</li>
+    <li>영향받은 View: <code>MainView.cs</code>, <code>TopBarView.cs</code> — 테마 구독 로직 제거됨</li>
+    <li>DI 등록 제거: <code>ProjectLifetimeScope</code>, <code>OceanLifetimeScope</code>, <code>HomesteadLifetimeScope</code></li>
+    <li>복원 시 USS 셀렉터(<code>.main-hud--light</code>, <code>.top-bar--light</code>)에 실제 고유 값을 반드시 추가해야 함</li>
+    <li><code>TopBarView</code>는 오버레이(Port/Inn/Trade) 활성 시 씬 테마와 무관하게 항상 다크 테마 강제 적용</li>
+  </ul>
+</section>
+
+<section>
+  <h2>제거된 구성 요소</h2>
+
+  <h3>삭제된 파일</h3>
+  <ul>
+    <li><code>FS1/Assets/Scripts/Models/Application/HudThemeState.cs</code> (+ <code>.meta</code>)</li>
+  </ul>
+
+  <h3>제거된 코드 목록</h3>
+  <table>
+    <thead><tr><th>파일</th><th>제거된 항목</th></tr></thead>
+    <tbody>
+      <tr><td><code>MainView.cs</code></td><td><code>IReadOnlyHudThemeState themeState</code> 필드, <code>LightThemeClass</code> 상수, Construct 파라미터 및 할당, ValueChanged 구독/해제, <code>OnThemeChanged</code> 메서드</td></tr>
+      <tr><td><code>TopBarView.cs</code></td><td><code>IReadOnlyHudThemeState themeState</code> 필드, <code>LightThemeClass</code> 상수, Construct 파라미터 및 할당, ValueChanged 구독/해제, <code>OnThemeOrOverlayChanged</code> 메서드, <code>RefreshThemeClass</code> 메서드</td></tr>
+      <tr><td><code>ProjectLifetimeScope.cs</code></td><td><code>HudThemeState</code> 싱글톤 DI 등록 (<code>.As&lt;IReadOnlyHudThemeState&gt;().As&lt;IHudThemeState&gt;().AsSelf()</code>)</td></tr>
+      <tr><td><code>OceanLifetimeScope.cs</code></td><td><code>RegisterBuildCallback</code>에서 <code>IHudThemeState.SetTheme(HudTheme.Dark)</code> 호출</td></tr>
+      <tr><td><code>HomesteadLifetimeScope.cs</code></td><td><code>RegisterBuildCallback</code>에서 <code>IHudThemeState.SetTheme(HudTheme.Light)</code> 호출</td></tr>
+      <tr><td><code>common.uss</code></td><td><code>.main-hud--light</code> 참조 주석 제거</td></tr>
+      <tr><td><code>top-bar.uss</code></td><td><code>.top-bar--light</code> 참조 주석 제거</td></tr>
+      <tr><td><code>UI_RULE.md</code></td><td><code>.main-hud--light</code> 참조 규칙 제거</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>원본 아키텍처</h2>
+
+  <div class="mermaid">
+classDiagram
+    class HudTheme {
+        &lt;&lt;enum&gt;&gt;
+        Dark
+        Light
+    }
+    class IReadOnlyHudThemeState {
+        &lt;&lt;interface&gt;&gt;
+        +IReadOnlyReactiveProperty~HudTheme~ CurrentTheme
+    }
+    class IHudThemeState {
+        &lt;&lt;interface&gt;&gt;
+        +SetTheme(HudTheme theme)
+    }
+    class HudThemeState {
+        -ReactiveProperty~HudTheme~ currentTheme
+        +IReadOnlyReactiveProperty~HudTheme~ CurrentTheme
+        +SetTheme(HudTheme theme)
+    }
+    IHudThemeState --|> IReadOnlyHudThemeState
+    HudThemeState ..|> IHudThemeState
+    HudThemeState --> HudTheme
+  </div>
+
+  <h3>열거형</h3>
+  <pre><code>namespace FS1.Models.Application
+{
+    public enum HudTheme
+    {
+        Dark,
+        Light,
+    }
+}</code></pre>
+
+  <h3>인터페이스</h3>
+  <pre><code>// 읽기 전용 퍼싯 — 테마 변경에 반응하는 View가 사용
+public interface IReadOnlyHudThemeState
+{
+    IReadOnlyReactiveProperty&lt;HudTheme&gt; CurrentTheme { get; }
+}
+
+// 쓰기 가능 퍼싯 — 테마를 설정하는 Scene LifetimeScope가 사용
+public interface IHudThemeState : IReadOnlyHudThemeState
+{
+    void SetTheme(HudTheme theme);
+}</code></pre>
+
+  <h3>구현 클래스</h3>
+  <pre><code>public sealed class HudThemeState : IHudThemeState
+{
+    private readonly ReactiveProperty&lt;HudTheme&gt; currentTheme =
+        new ReactiveProperty&lt;HudTheme&gt;(HudTheme.Dark);
+
+    public IReadOnlyReactiveProperty&lt;HudTheme&gt; CurrentTheme =&gt; currentTheme;
+
+    public void SetTheme(HudTheme theme)
+    {
+        currentTheme.Value = theme;
+    }
+}</code></pre>
+</section>
+
+<section>
+  <h2>DI 연결</h2>
+
+  <div class="mermaid">
+flowchart TD
+    PLS["ProjectLifetimeScope\n싱글톤 등록"] --> HTS["HudThemeState\n(Singleton)"]
+    HTS --> IROTS["IReadOnlyHudThemeState"]
+    HTS --> IHTS["IHudThemeState"]
+    OLS["OceanLifetimeScope\nRegisterBuildCallback"] -->|"SetTheme(Dark)"| IHTS
+    HLS["HomesteadLifetimeScope\nRegisterBuildCallback"] -->|"SetTheme(Light)"| IHTS
+    IROTS -->|구독| MV["MainView"]
+    IROTS -->|구독| TBV["TopBarView"]
+  </div>
+
+  <h3>ProjectLifetimeScope 등록</h3>
+  <pre><code>builder.Register&lt;HudThemeState&gt;(Lifetime.Singleton)
+    .As&lt;IReadOnlyHudThemeState&gt;()
+    .As&lt;IHudThemeState&gt;()
+    .AsSelf();</code></pre>
+
+  <h3>씬 LifetimeScope 테마 설정</h3>
+  <p><strong>OceanLifetimeScope</strong> — 씬 진입 시 Dark로 리셋:</p>
+  <pre><code>builder.RegisterBuildCallback(resolver =&gt;
+{
+    resolver.Resolve&lt;IHudThemeState&gt;().SetTheme(HudTheme.Dark);
+});</code></pre>
+
+  <p><strong>HomesteadLifetimeScope</strong> — 씬 진입 시 Light로 전환:</p>
+  <pre><code>builder.RegisterBuildCallback(resolver =&gt;
+{
+    resolver.Resolve&lt;IHudThemeState&gt;().SetTheme(HudTheme.Light);
+});</code></pre>
+</section>
+
+<section>
+  <h2>View 구독 패턴</h2>
+
+  <h3>MainView</h3>
+  <pre><code>// 필드
+private IReadOnlyHudThemeState themeState;
+private const string LightThemeClass = "main-hud--light";
+
+// Construct 파라미터
+IReadOnlyHudThemeState themeState
+// 할당
+this.themeState = themeState;
+
+// Start — 구독 및 초기 적용
+if (themeState != null)
+{
+    themeState.CurrentTheme.ValueChanged += OnThemeChanged;
+    OnThemeChanged(themeState.CurrentTheme.Value);
+}
+
+// OnDestroy — 구독 해제
+if (themeState != null)
+{
+    themeState.CurrentTheme.ValueChanged -= OnThemeChanged;
+}
+
+// 핸들러
+private void OnThemeChanged(HudTheme theme)
+{
+    hudRoot?.EnableInClassList(LightThemeClass, theme == HudTheme.Light);
+}</code></pre>
+
+  <h3>TopBarView</h3>
+  <pre><code>// 필드
+private IReadOnlyHudThemeState themeState;
+private const string LightThemeClass = "top-bar--light";
+
+// Construct 파라미터
+IReadOnlyHudThemeState themeState
+// 할당
+this.themeState = themeState;
+
+// Start — 구독 및 초기 적용
+if (themeState != null)
+{
+    themeState.CurrentTheme.ValueChanged += OnThemeOrOverlayChanged;
+}
+RefreshThemeClass();
+
+// OnDestroy — 구독 해제
+if (themeState != null)
+{
+    themeState.CurrentTheme.ValueChanged -= OnThemeOrOverlayChanged;
+}
+
+// 핸들러 — RefreshThemeClass에 위임
+private void OnThemeOrOverlayChanged(HudTheme theme)
+{
+    RefreshThemeClass();
+}
+
+// 실효 테마 로직: 오버레이 HUD 활성 시 씬 테마와 무관하게 Dark 강제
+private void RefreshThemeClass()
+{
+    bool overlayActive = overlayState != null &amp;&amp; overlayState.IsActive.Value;
+    bool sceneLight = themeState != null
+        &amp;&amp; themeState.CurrentTheme.Value == HudTheme.Light;
+    bool effectiveLight = sceneLight &amp;&amp; !overlayActive;
+    topBarRoot?.EnableInClassList(LightThemeClass, effectiveLight);
+}</code></pre>
+
+  <div class="callout info">
+    <div class="callout-title">오버레이 강제 다크 로직</div>
+    <code>OnOverlayActiveChanged</code> 메서드도 <code>RefreshThemeClass()</code>를 호출하므로, Port/Inn/Trade 등 오버레이 HUD가 활성화되면 TopBar가 씬 테마와 무관하게 항상 Dark로 되돌아갑니다.
+  </div>
+</section>
+
+<section>
+  <h2>USS 클래스명</h2>
+
+  <table>
+    <thead><tr><th>클래스</th><th>적용 대상</th><th>용도</th></tr></thead>
+    <tbody>
+      <tr><td><code>.main-hud--light</code></td><td><code>#main-hud</code> 루트 엘리먼트</td><td>MainView 라이트 테마 변형</td></tr>
+      <tr><td><code>.top-bar--light</code></td><td><code>#top-bar</code> 루트 엘리먼트</td><td>TopBarView 라이트 테마 변형</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <div class="callout-title">제거 당시 USS 셀렉터 미존재</div>
+    이 클래스들은 C#의 <code>EnableInClassList</code>로 토글되었으나, 제거 시점에 해당 USS 셀렉터가 존재하지 않아 시각적 효과가 전혀 없었습니다.
+  </div>
+</section>
+
+<section>
+  <h2>USS 토큰 오버라이드 슬롯</h2>
+  <p>복원 시 아래 셀렉터에 토큰을 오버라이드하는 USS 규칙을 작성해야 합니다. 현재 값은 <code>common.uss</code> <code>:root</code>와 <code>top-bar.uss</code> <code>.top-bar</code>의 다크 기본값입니다.</p>
+
+  <h3>MainView (<code>.main-hud--light</code>)</h3>
+  <table>
+    <thead><tr><th>토큰</th><th>다크 기본값</th><th>라이트 값 (디자인 미정)</th></tr></thead>
+    <tbody>
+      <tr><td><code>--ink</code></td><td><code>rgb(255, 255, 255)</code></td><td>TBD</td></tr>
+      <tr><td><code>--ink-dim</code></td><td><code>rgb(180, 170, 155)</code></td><td>TBD</td></tr>
+      <tr><td><code>--ink-muted</code></td><td><code>rgb(120, 112, 100)</code></td><td>TBD</td></tr>
+      <tr><td><code>--card-bg</code></td><td><code>rgb(20, 16, 12)</code></td><td>TBD</td></tr>
+      <tr><td><code>--card-border</code></td><td><code>rgba(230, 200, 120, 0.32)</code></td><td>TBD</td></tr>
+      <tr><td><code>--gold</code></td><td><code>#f3c44a</code></td><td>TBD</td></tr>
+      <tr><td><code>--divider</code></td><td><code>rgba(210, 190, 140, 0.18)</code></td><td>TBD</td></tr>
+    </tbody>
+  </table>
+
+  <h3>TopBarView (<code>.top-bar--light</code>)</h3>
+  <table>
+    <thead><tr><th>토큰</th><th>다크 기본값</th><th>라이트 값 (디자인 미정)</th></tr></thead>
+    <tbody>
+      <tr><td><code>--top-bar-item-bg</code></td><td><code>rgb(20, 16, 12)</code></td><td>TBD</td></tr>
+      <tr><td><code>--top-bar-card-border</code></td><td><code>rgba(230, 200, 120, 0.32)</code></td><td>TBD</td></tr>
+      <tr><td><code>--top-bar-card-border-hi</code></td><td><code>rgba(255, 230, 150, 0.72)</code></td><td>TBD</td></tr>
+      <tr><td><code>--top-bar-ink</code></td><td><code>rgb(255, 255, 255)</code></td><td>TBD</td></tr>
+      <tr><td><code>--top-bar-ink-dim</code></td><td><code>rgb(154, 142, 120)</code></td><td>TBD</td></tr>
+      <tr><td><code>--top-bar-ink-muted</code></td><td><code>rgb(94, 86, 72)</code></td><td>TBD</td></tr>
+      <tr><td><code>--top-bar-gold</code></td><td><code>rgb(243, 196, 74)</code></td><td>TBD</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>단계별 복원 가이드</h2>
+
+  <ol>
+    <li>
+      <strong><code>HudThemeState.cs</code> 재생성</strong> — <code>Models/Application/</code> 경로에 열거형, 두 인터페이스, sealed 클래스를 포함하여 작성 (위 코드 참조).
+    </li>
+    <li>
+      <strong><code>ProjectLifetimeScope.Configure</code>에 등록</strong> (PortHud 등록 이전):
+      <pre><code>builder.Register&lt;HudThemeState&gt;(Lifetime.Singleton)
+    .As&lt;IReadOnlyHudThemeState&gt;()
+    .As&lt;IHudThemeState&gt;()
+    .AsSelf();</code></pre>
+    </li>
+    <li>
+      <strong>씬 LifetimeScope에서 테마 설정</strong>:
+      <ul>
+        <li><code>OceanLifetimeScope.Configure</code>: <code>RegisterBuildCallback</code>을 추가하여 <code>IHudThemeState</code>를 Resolve하고 <code>SetTheme(HudTheme.Dark)</code> 호출.</li>
+        <li><code>HomesteadLifetimeScope.Configure</code>: 기존 <code>RegisterBuildCallback</code> 안에 <code>SetTheme(HudTheme.Light)</code> 추가.</li>
+      </ul>
+    </li>
+    <li>
+      <strong>MainView 연결</strong>:
+      <ul>
+        <li><code>private IReadOnlyHudThemeState themeState;</code> 필드 추가.</li>
+        <li><code>private const string LightThemeClass = "main-hud--light";</code> 추가.</li>
+        <li><code>Construct</code>에 <code>IReadOnlyHudThemeState themeState</code> 파라미터 추가 및 할당.</li>
+        <li><code>Start</code>에서 구독, <code>OnDestroy</code>에서 구독 해제, <code>OnThemeChanged</code> 핸들러 추가.</li>
+      </ul>
+    </li>
+    <li>
+      <strong>TopBarView 연결</strong>:
+      <ul>
+        <li><code>private IReadOnlyHudThemeState themeState;</code> 필드 추가.</li>
+        <li><code>private const string LightThemeClass = "top-bar--light";</code> 추가.</li>
+        <li><code>Construct</code>에 <code>IReadOnlyHudThemeState themeState</code> 파라미터 추가 및 할당.</li>
+        <li><code>Start</code>에서 구독, <code>OnDestroy</code>에서 구독 해제.</li>
+        <li><code>OnThemeOrOverlayChanged</code>와 <code>RefreshThemeClass</code> 메서드 추가.</li>
+        <li><code>OnOverlayActiveChanged</code> 끝에서 <code>RefreshThemeClass()</code> 호출.</li>
+      </ul>
+    </li>
+    <li>
+      <strong>USS 셀렉터 생성</strong> (실제 고유 값 포함):
+      <ul>
+        <li><code>main-view.uss</code>에 <code>.main-hud--light { ... }</code> 추가 (라이트 테마 토큰 오버라이드).</li>
+        <li><code>top-bar.uss</code>에 <code>.top-bar--light { ... }</code> 추가 (라이트 테마 토큰 오버라이드).</li>
+      </ul>
+    </li>
+    <li>
+      <strong><code>OceanLifetimeScope.cs</code>에 <code>using FS1.Models.Application;</code> 추가</strong> (MainView, TopBarView는 다른 타입으로 이미 포함됨).
+    </li>
+  </ol>
+
+  <div class="callout tip">
+    <div class="callout-title">디자인 고려사항</div>
+    <ul>
+      <li>테마 시스템은 <code>EnableInClassList</code>로 USS 클래스 수정자를 토글합니다. 이는 USS를 단일 진실 소스로 유지하고 UXML Inspector에서 확인 가능한 UI Toolkit 권장 패턴입니다.</li>
+      <li><code>IReadOnlyHudThemeState</code> / <code>IHudThemeState</code> 분리는 프로젝트 표준 읽기/쓰기 인터페이스 패턴을 따릅니다 (<code>CLIENT_RULE.md</code> Application State 섹션 참조).</li>
+      <li>기본값과 다른 테마를 사용하는 새 씬은 해당 LifetimeScope의 <code>RegisterBuildCallback</code>에서 <code>SetTheme</code>을 호출해야 합니다.</li>
+      <li>팝업 View에도 테마 시스템을 적용할지, MainView와 TopBarView에만 범위를 한정할지 검토가 필요합니다.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/memory/UI_THEME_GUIDE.md</code></p></footer>
+</div>
+</body>
+</html>

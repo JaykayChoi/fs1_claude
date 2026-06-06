@@ -11,217 +11,280 @@
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>GO_RULE.md</strong></div>
-  <h1>🐹 Go 서버 코딩 가이드</h1>
-  <p>네이밍, 에러 처리, API 작성 순서, RDB 락 순서, 시간 처리, CmsEx 규칙. <span class="badge server">SERVER</span> <span class="badge rule">RULE</span></p>
+  <h1>⚙️ Go 서버 코딩 가이드</h1>
+  <p>FS1 Go 서버의 네이밍 컨벤션, API 흐름, DB 패턴, 시간 처리, CmsEx 규칙을 정의합니다. <span class="badge server">Server</span> <span class="badge rule">Rule</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>Go 서버 코드의 컨벤션 모음. 가장 중요한 부분은 <strong>Write API의 6단계 절차</strong>(빠뜨리면 silent data-loss), <strong>RDB 락 순서</strong>(데드락 방지), 그리고 <strong>CMS 배열을 순회로 검색하지 않기</strong>(<code>cms/ex.go</code> 파생 맵 사용)입니다.</p>
+  <p>이 문서는 FS1 Go 서버 전반에 걸쳐 준수해야 할 코딩 규칙을 정의합니다. 파일 네이밍부터 API 작성 순서, DB 트랜잭션 잠금 순서, 시간값 3계층 처리, CmsEx 맵 패턴, Redis Pub/Sub 채널 키 설계까지 모든 핵심 패턴을 다룹니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>파일명은 <code>snake_case</code>, 타입은 prefix(<code>F</code>/<code>I</code>/<code>E</code>) + CamelCase</li>
-    <li>Write API: 패킷 검증 → 세션 검증 → diff 빌드 → DB 저장 → <strong>메모리 저장</strong> → 응답</li>
-    <li>락 순서 위반은 데드락 — accounts → guests → apple/google → users → ... 순서 엄수</li>
-    <li>시간은 서버 로컬 TZ(Asia/Seoul). DB <code>_dt</code> / Go <code>XxxTime</code> / Proto <code>_us</code>/<code>_um</code> 세 레이어</li>
-    <li>CMS 비-PK 검색은 <code>cms/ex.go</code> 파생 맵으로만</li>
+    <li>Write API는 반드시 <strong>패킷 수신 → 세션 검증 → 변경 빌드 → DB 저장 → 메모리 저장 → 패킷 전송</strong> 순서를 지켜야 합니다.</li>
+    <li>DB 트랜잭션에서 여러 테이블을 건드릴 때는 <strong>규정된 잠금 순서</strong>를 반드시 준수해 데드락을 방지해야 합니다.</li>
+    <li>시간값은 DB(<code>_dt</code>), Go 구조체(<code>XxxTime</code>), Proto(<code>_us</code>/<code>_um</code>) 세 계층을 절대 혼용하지 않습니다.</li>
+    <li>CMS 배열을 직접 순회하지 말고, <code>go/cms/ex.go</code>에 파생 맵을 추가해 사용합니다.</li>
+    <li>Redis Pub/Sub 채널 키에 <code>user_id</code>나 <code>account_id</code>를 절대 사용하지 않고, node id만 사용합니다.</li>
   </ul>
 </section>
 
-<h2>1. 파일·네이밍</h2>
+<!-- 파일 네이밍 & 코딩 스타일 -->
+<section>
+  <h2>📝 파일 네이밍 &amp; 코딩 스타일</h2>
 
-<table>
-<thead><tr><th>요소</th><th>컨벤션</th><th>예</th></tr></thead>
-<tbody>
-<tr><td>인터페이스</td><td><code>i</code> 또는 <code>I</code> + CamelCase</td><td><code>iFoo</code>, <code>IFoo</code></td></tr>
-<tr><td>Enum 컬렉션</td><td><code>e</code> 또는 <code>E</code> + CamelCase</td><td><code>eState</code></td></tr>
-<tr><td>그 외 모든 타입</td><td><code>f</code> 또는 <code>F</code> + CamelCase</td><td><code>fPlayer</code></td></tr>
-<tr><td>전역 변수</td><td><code>g</code> 또는 <code>G</code> + CamelCase (패키지로 묶이면 <code>G</code> 생략)</td><td><code>gEnv</code></td></tr>
-<tr><td>전역 함수·상수</td><td>CamelCase</td><td><code>GetPlayer</code></td></tr>
-<tr><td>로컬 변수·함수</td><td>camelCase</td><td><code>playerCount</code></td></tr>
-<tr><td>멤버 함수 self</td><td><code>this</code></td><td></td></tr>
-</tbody>
-</table>
+  <h3>파일 네이밍</h3>
+  <p>Go 소스 파일은 <code>snake_case</code>(소문자 + _ + 소문자) 형식을 사용합니다.</p>
 
-<h3>소스 파일 레이아웃</h3>
+  <h3>네이밍 컨벤션</h3>
+  <p>기본은 <code>CamelCase</code> 또는 <code>camelCase</code>입니다.</p>
+  <table>
+    <thead><tr><th>요소</th><th>컨벤션</th><th>예시</th></tr></thead>
+    <tbody>
+      <tr><td>인터페이스</td><td><code>i</code> 또는 <code>I</code> + CamelCase</td><td><code>iFoo</code>, <code>IFoo</code></td></tr>
+      <tr><td>Enum (상수 집합)</td><td><code>e</code> 또는 <code>E</code> + CamelCase</td><td><code>eState</code></td></tr>
+      <tr><td>그 외 모든 타입</td><td><code>f</code> 또는 <code>F</code> + CamelCase</td><td><code>fPlayer</code></td></tr>
+      <tr><td>전역 변수</td><td><code>g</code> 또는 <code>G</code> + CamelCase</td><td><code>gEnv</code> (패키지 그룹화 시 G 생략 가능)</td></tr>
+      <tr><td>전역 함수/상수</td><td>CamelCase</td><td><code>GetPlayer</code></td></tr>
+      <tr><td>지역 변수/함수</td><td>camelCase</td><td><code>playerCount</code></td></tr>
+      <tr><td>멤버 함수 self 참조</td><td><code>this</code></td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h3>소스 파일 레이아웃</h3>
 <pre><code>package ...
 
 import (
     ...
 )
 
-// type declarations
+// 타입 선언
 type ...
 
-// const declarations
+// 상수 선언
 const ...
 
-// global variable declarations
+// 전역 변수 선언
 var ...
 
-// main and exported(global) functions
+// main 및 exported(global) 함수
 func main() { ... }
 
-// type member functions
+// 타입 멤버 함수
 
-// local functions</code></pre>
+// 로컬 함수</code></pre>
 
-<h2>2. 에러 & 로깅</h2>
-<ul>
-  <li>에러 문자열은 <strong>소문자</strong>로 시작</li>
-  <li><code>%w</code>로 wrap: <code>fmt.Errorf("cannot make directory: %w", err)</code></li>
-  <li>로깅은 zapper(JSON), 메시지는 <strong>대문자</strong> 시작, 키는 CamelCase</li>
-  <li>예: <code>zapper.Info("Cleanup app", "Name", gCtx.Name, "Runtime", elapsed)</code></li>
-</ul>
+  <h3>에러 처리</h3>
+  <ul>
+    <li>에러 문자열은 소문자로 시작</li>
+    <li><code>%w</code>로 래핑: <code>fmt.Errorf("cannot make directory: %w", err)</code></li>
+  </ul>
 
-<h2>3. DB 네이밍</h2>
+  <h3>로깅</h3>
+  <ul>
+    <li>zapper(JSON) 사용</li>
+    <li>메시지는 대문자로 시작</li>
+    <li>키: <code>CamelCase</code></li>
+    <li>예시: <code>zapper.Info("Cleanup app", "Name", gCtx.Name, "Runtime", elapsed)</code></li>
+  </ul>
+</section>
 
-<h3>테이블</h3>
-<ul>
-  <li>복수 + <code>snake_case</code>: <code>accounts</code>, <code>heroes</code>, <code>found_monsters</code></li>
-  <li><code>user_</code>나 <code>player_</code> 접두사 금지</li>
-</ul>
+<!-- DB 네이밍 -->
+<section>
+  <h2>🗄️ DB 네이밍 스타일</h2>
 
-<h3>컬럼 접미사 규칙</h3>
-<table>
-<thead><tr><th>접미사</th><th>의미</th></tr></thead>
-<tbody>
-<tr><td><code>_id</code></td><td>코드에서 Id로 사용</td></tr>
-<tr><td><code>_no</code></td><td>CMS 타입</td></tr>
-<tr><td><code>_dt</code></td><td>datetime</td></tr>
-<tr><td><code>_sec</code></td><td>초 단위 duration</td></tr>
-<tr><td><code>_ms</code></td><td>밀리초 단위 duration</td></tr>
-</tbody>
-</table>
+  <h3>테이블</h3>
+  <ul>
+    <li>복수형 + snake_case: <code>accounts</code>, <code>heroes</code>, <code>found_monsters</code></li>
+    <li><code>user_</code> 또는 <code>player_</code> 접두사 사용 금지</li>
+  </ul>
 
-<h2>4. API 코딩 흐름 — CRITICAL</h2>
+  <h3>컬럼 접미사 규칙</h3>
+  <table>
+    <thead><tr><th>접미사</th><th>의미</th></tr></thead>
+    <tbody>
+      <tr><td><code>_id</code></td><td>코드에서 Id로 사용</td></tr>
+      <tr><td><code>_no</code></td><td>CMS 타입</td></tr>
+      <tr><td><code>_dt</code></td><td>datetime</td></tr>
+      <tr><td><code>_sec</code></td><td>초 단위 시간 지속</td></tr>
+      <tr><td><code>_ms</code></td><td>밀리초 단위 시간 지속</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<div class="mermaid">
-flowchart TB
-  S1["1. 패킷 읽기 + 검증"]
-  S2["2. 세션 읽기 + 상태 검증<br/>session.Default(c)"]
-  S3["3. 변경 사항 빌드<br/>(메모리 기반 diff, witem.IncItemGroupToDiff 등)"]
-  S4["4. DB 저장<br/>wdb.SaveInventory 등"]
-  S5["5. 메모리 저장<br/>s.Store() 필드 갱신 (생략 불가!)"]
-  S6["6. 응답 패킷 전송"]
-  S1 --> S2 --> S3 --> S4 --> S5 --> S6
-  classDef critical fill:#3a1a1a,stroke:#ff7b72;
-  class S5 critical;
-</div>
+<!-- API 코딩 흐름 -->
+<section>
+  <h2>🔄 API 코딩 흐름 — 필수 준수</h2>
 
-<p>3단계는 필요 없으면 생략 가능. 4·5는 짝으로 묶여야 합니다.</p>
+  <div class="callout danger">
+    <div class="callout-title">CRITICAL: Write API 필수 순서</div>
+    Write API는 반드시 아래 순서를 따라야 합니다. 순서를 어기면 조용한 데이터 손실 버그가 발생합니다.
+  </div>
 
-<div class="callout danger">
-  <div class="callout-title">🚫 메모리 저장 절대 누락 금지</div>
-  <p><strong>왜 메모리 저장이 옵션이 아닌가:</strong> 변경 사항 빌드(3단계)는 메모리 Store에서 읽습니다. DB는 저장했는데 메모리 갱신을 빼먹으면, 같은 세션의 다음 API 호출이 stale 메모리 기준으로 diff를 만들어 <strong>silent data-loss 버그</strong>가 발생합니다.</p>
-  <p>전형 버그: "플레이어가 아이템 구매. DB는 <code>gold -= 100</code>·<code>items += 1 potion</code>인데 메모리는 옛 gold. 다음 API가 stale 메모리로 'can afford' 계산 → 무료 구매 한 번 더 허용."</p>
-  <p>Read API(<code>status</code> 엔드포인트)만 예외 — load → 메모리 캐시 → 응답으로 끝.</p>
-</div>
+  <div class="mermaid">
+flowchart TD
+    A["1. 패킷 수신 + 검증"] --> B["2. 세션 읽기 + 상태 검증\nsession.Default(c)"]
+    B --> C["3. 변경 빌드\nwitem.IncItemGroupToDiff\n(선택 사항)"]
+    C --> D["4. DB 저장\nwdb.SaveInventory 등"]
+    D --> E["5. 메모리 저장\ns.Store() 필드 업데이트"]
+    E --> F["6. 패킷 전송\n(응답)"]
+    style D fill:#1c2330,stroke:#f85149
+    style E fill:#1c2330,stroke:#f85149
+  </div>
 
-<h2>5. Store & Cache 패턴</h2>
-<ul>
-  <li><code>session.FSession</code> → <code>genv.FStore</code> (플레이어 전체 게임 데이터 캐시)</li>
-  <li>새 Store 필드는 <strong>포인터 타입</strong> 또는 slice/map (nil-check 가능)</li>
-  <li><code>status</code> API: nil이면 DB 로드 → 캐시 → 응답. 이미 캐시되면 그대로 응답</li>
-  <li>non-status API: Store 필드가 nil이면 <code>CodeInvalidState</code> 반환 (클라가 먼저 <code>status</code> 호출해야 함)</li>
-  <li><strong>모든 write API는 응답 전에 DB 변경을 <code>s.Store()</code>에 미러링</strong></li>
-</ul>
+  <div class="callout warn">
+    <div class="callout-title">메모리 저장이 선택 사항이 아닌 이유</div>
+    <p><code>build changes</code>는 인메모리 Store 상태를 읽습니다. DB에 저장하고 메모리 업데이트를 잊으면, 같은 세션의 다음 API 호출이 오래된 메모리로 변경 사항을 빌드하게 됩니다 — 조용한 데이터 손실 버그가 발생합니다.</p>
+    <p><strong>전형적인 버그 패턴:</strong> "플레이어가 아이템 구매 — DB에는 <code>gold -= 100</code>, <code>items += 1 potion</code>이 반영됐지만 메모리에는 이전 골드가 남아 있음. 다음 API 호출에서 오래된 메모리로 '살 수 있음'을 계산 → 무료 추가 구매 허용."</p>
+    <p>Read API(<code>status</code> 엔드포인트)만 예외입니다: <code>load → 메모리에 캐시 → 응답</code>.</p>
+  </div>
+</section>
 
-<h2>6. RDB 락 순서 — CRITICAL (데드락 방지)</h2>
+<!-- Store & Cache 패턴 -->
+<section>
+  <h2>💾 Store &amp; Cache 패턴</h2>
+  <ul>
+    <li><code>session.FSession</code> → <code>genv.FStore</code> (플레이어 전체 게임 데이터 캐시)</li>
+    <li>새 Store 필드는 반드시 <strong>포인터</strong> 타입 (또는 슬라이스/맵 — nil 체크 가능)</li>
+    <li><code>status</code> API: nil이면 → DB에서 로드, 캐시, 반환. 캐시된 경우 → 캐시 반환.</li>
+    <li>비-status API: Store 필드가 nil이면 <code>CodeInvalidState</code> 반환 (클라이언트가 먼저 <code>status</code>를 호출해야 함)</li>
+    <li><strong>모든 Write API는 응답 전에 DB 변경을 <code>s.Store()</code>에 미러링해야 합니다.</strong></li>
+  </ul>
+</section>
 
-<div class="callout warn">
-  <div class="callout-title">⚠️ 다중 테이블 트랜잭션 (<code>gDbe.NewBatch</code>) 작성 전 락 순서 확인 필수</div>
-</div>
+<!-- RDB 잠금 순서 -->
+<section>
+  <h2>🔒 RDB 잠금 순서 — 필수 준수 (데드락 방지)</h2>
 
-<p>현재 락 순서:</p>
-<ol>
-  <li><strong>accounts</strong></li>
-  <li><strong>guests</strong></li>
-  <li><strong>apple_accounts</strong></li>
-  <li><strong>google_accounts</strong></li>
-  <li><strong>users</strong></li>
-  <li>nicknames</li>
-  <li><strong>vaults</strong></li>
-  <li><strong>items</strong></li>
-  <li><strong>facilities</strong></li>
-  <li><strong>crews</strong></li>
-</ol>
-<p>새 테이블 추가 시: 트랜잭션 코드 작성 전에 이 파일의 순서 리스트부터 갱신.</p>
+  <div class="callout danger">
+    <div class="callout-title">CRITICAL: 트랜잭션 코드 작성 전 확인 필수</div>
+    여러 테이블을 건드리는 트랜잭션 코드(<code>gDbe.NewBatch</code>) 작성 전, 반드시 아래 접근 순서를 확인하세요.
+  </div>
 
-<h3>세션 레벨 락</h3>
-<p><code>session.go</code>의 <code>/secure</code> API 핸들러는 API 실행 전체 동안 <code>session.FSession</code>을 락합니다.</p>
+  <table>
+    <thead><tr><th>순서</th><th>테이블</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><strong>accounts</strong></td></tr>
+      <tr><td>2</td><td><strong>guests</strong></td></tr>
+      <tr><td>3</td><td><strong>apple_accounts</strong></td></tr>
+      <tr><td>4</td><td><strong>google_accounts</strong></td></tr>
+      <tr><td>5</td><td><strong>users</strong></td></tr>
+      <tr><td>6</td><td>nicknames</td></tr>
+      <tr><td>7</td><td><strong>vaults</strong></td></tr>
+      <tr><td>8</td><td><strong>items</strong></td></tr>
+      <tr><td>9</td><td><strong>mails</strong></td></tr>
+      <tr><td>10</td><td><strong>mail_pendings</strong></td></tr>
+      <tr><td>11</td><td><strong>facilities</strong></td></tr>
+      <tr><td>12</td><td><strong>crews</strong></td></tr>
+    </tbody>
+  </table>
 
-<h2>7. DB 함수 (affected rows)</h2>
+  <div class="callout info">
+    <div class="callout-title">새 테이블 추가 시</div>
+    새 테이블을 추가할 때는, 먼저 이 파일의 순서 목록에 추가한 후 트랜잭션 코드를 작성하세요.
+  </div>
 
-<p>서버 MySQL은 <code>clientFoundRows=true</code> 설정이라 update 쿼리가 matched rows를 보고합니다.</p>
-<table>
-<thead><tr><th>함수</th><th>기대 결과</th></tr></thead>
-<tbody>
-<tr><td><code>ModifySingle</code></td><td>정확히 1행 업데이트</td></tr>
-<tr><td><code>ModifyN(n)</code></td><td>정확히 n행 (아이템 개수 전달)</td></tr>
-<tr><td><code>Modify</code></td><td>영향 행 수 무관 (테스트/cleanup용)</td></tr>
-</tbody>
-</table>
-<p>raw 쿼리보다 <code>ModifySingle</code>·<code>Modify</code> 우선 — 실수로 mass-update 사고 방지.</p>
-<p><code>INSERT INTO ... ON DUPLICATE KEY</code>: <code>ModifyN</code> 사용 (1=insert, 2=update, 0=변경 없음. 단 <code>CLIENT_FOUND_ROWS</code>로 인해 0이 1이 됨).</p>
+  <h3>세션 레벨 잠금</h3>
+  <p><code>session.go</code>의 <code>/secure</code> API 핸들러는 전체 API 실행 동안 <code>session.FSession</code>을 잠급니다.</p>
+</section>
 
-<h2>8. 시간</h2>
+<!-- DB 함수 -->
+<section>
+  <h2>🛠️ DB 함수 (영향받은 행)</h2>
 
-<p>모든 시간 값은 서버 로컬 TZ(현재 <code>Asia/Seoul</code>)로 저장·처리. DSN은 <code>loc=Local</code>.</p>
+  <div class="callout info">
+    <div class="callout-title">CLIENT_FOUND_ROWS 설정</div>
+    서버가 사용하는 MySQL은 <code>clientFoundRows=true</code>로 설정되어 있어, UPDATE 쿼리가 변경된 행이 아닌 매칭된 행 수를 보고합니다.
+  </div>
 
-<h3>3-레이어 네이밍 — 절대 혼용 금지</h3>
-<table>
-<thead><tr><th>레이어</th><th>접미사</th><th>예</th><th>비고</th></tr></thead>
-<tbody>
-<tr><td>DB 컬럼</td><td><code>_dt</code></td><td><code>end_dt</code>, <code>created_dt</code></td><td>DATETIME, 서버/DB 로컬 TZ</td></tr>
-<tr><td>Go 구조체 필드</td><td><code>XxxTime</code> (<code>time.Time</code>)</td><td><code>EndTime</code>, <code>CreatedTime</code></td><td>인메모리 런타임 타입</td></tr>
-<tr><td>Proto / 클라이언트</td><td><code>_us</code> 또는 <code>_um</code></td><td><code>end_us</code>, <code>reset_um</code></td><td>Unix epoch 초 또는 ms</td></tr>
-</tbody>
-</table>
+  <table>
+    <thead><tr><th>함수</th><th>의미</th></tr></thead>
+    <tbody>
+      <tr><td><code>ModifySingle</code></td><td>정확히 1행 업데이트 기대</td></tr>
+      <tr><td><code>ModifyN(n)</code></td><td>정확히 n행 기대 (아이템 길이 전달)</td></tr>
+      <tr><td><code>Modify</code></td><td>영향받은 행 수 무관 (테스트/정리용)</td></tr>
+    </tbody>
+  </table>
 
-<div class="callout danger">
-  <div class="callout-title">🚫 Proto yaml에 절대 <code>_dt</code> 쓰지 말 것</div>
-  <p>클라이언트 통신은 항상 Unix epoch입니다.</p>
-</div>
+  <p>Raw 쿼리보다 <code>ModifySingle</code>과 <code>Modify</code>를 선호 — 실수로 대량 업데이트하는 재앙을 방지합니다.</p>
 
-<h3>NULL DATETIME 처리</h3>
-<ul>
-  <li>DB DATETIME NULL → <code>sql.NullTime</code>로 scan, <code>dbe.ToTime(&amp;nt)</code> 변환. NULL → <code>time.Time{}</code> (zero)</li>
-  <li><strong>별도 <code>HasXxx bool</code> 플래그 두지 말 것</strong> — <code>t.IsZero()</code>로 판별</li>
-  <li>Zero time을 NULL로 저장: <code>interface{}</code> 사용. <code>!t.IsZero()</code>면 time, 아니면 <code>nil</code></li>
-  <li>DATETIME(0)에 현재 시각 insert 시 <code>time.Now()</code> 대신 <code>dbe.UnixSecNow()</code> 사용 (Go의 반올림 vs 절단 off-by-one 방지)</li>
-</ul>
+  <div class="callout warn">
+    <div class="callout-title">INSERT INTO ... ON DUPLICATE KEY</div>
+    <code>ModifyN</code>을 사용하세요 (1 = 삽입, 2 = 업데이트, 0 = 변경 없음 — 단 <code>CLIENT_FOUND_ROWS</code>로 인해 0은 1이 됩니다).
+  </div>
+</section>
 
-<h3>예시 패턴</h3>
+<!-- 시간 처리 -->
+<section>
+  <h2>⏰ 시간 처리</h2>
+
+  <p>모든 시간값은 DB(<code>loc=Local</code> DSN)를 포함해 <strong>서버의 로컬 타임존</strong>으로 저장 및 처리됩니다. 현재 <code>Asia/Seoul</code>.</p>
+
+  <div class="callout danger">
+    <div class="callout-title">3계층 네이밍 컨벤션 — 절대 혼용 금지</div>
+  </div>
+
+  <table>
+    <thead><tr><th>계층</th><th>접미사</th><th>예시</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td>DB 컬럼</td><td><code>_dt</code></td><td><code>end_dt</code>, <code>created_dt</code></td><td>DATETIME, 서버/DB 로컬 tz</td></tr>
+      <tr><td>Go 구조체 필드</td><td><code>XxxTime</code> (<code>time.Time</code>)</td><td><code>EndTime</code>, <code>CreatedTime</code></td><td>인메모리 런타임 타입</td></tr>
+      <tr><td>Proto / 클라이언트 facing</td><td><code>_us</code> 또는 <code>_um</code></td><td><code>end_us</code>, <code>reset_um</code></td><td>Unix epoch 초 또는 밀리초</td></tr>
+    </tbody>
+  </table>
+
+  <ul>
+    <li><strong>proto yaml에 <code>_dt</code> 절대 사용 금지</strong> — 클라이언트 통신은 항상 Unix epoch</li>
+    <li><strong>DB DATETIME NULL</strong> → <code>sql.NullTime</code>으로 스캔, <code>dbe.ToTime(&amp;nt)</code>로 변환. NULL → <code>time.Time{}</code> (zero 값)</li>
+    <li><strong>별도 <code>HasXxx bool</code> 플래그 추가 금지</strong> — <code>t.IsZero()</code>로 NULL/미설정 감지</li>
+    <li><strong>zero time을 NULL로 저장</strong>: <code>interface{}</code> 사용; <code>!t.IsZero()</code>이면 time 전달, 아니면 <code>nil</code> 전달</li>
+    <li><strong><code>dbe.UnixSecNow()</code> 사용</strong> — DATETIME(0)에 현재 시간 삽입 시 <code>time.Now()</code> 대신 사용 (Go의 반올림 vs 잘라내기로 인한 1초 오차 방지)</li>
+  </ul>
+
+  <h3>지속시간/인터벌 접미사</h3>
+  <table>
+    <thead><tr><th>레이어</th><th>접미사</th></tr></thead>
+    <tbody>
+      <tr><td>패킷</td><td><code>_sec</code> (초) 또는 <code>_ms</code> (밀리초)</td></tr>
+      <tr><td>Go</td><td><code>time.Duration</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>시간 처리 예제 패턴</h3>
 <pre><code>// 인메모리 (genv)
 type FFacilityItem struct {
     EndTime time.Time // zero == DB NULL
 }
 
-// DB 로드 — 컬럼 end_dt
+// DB 로드 — 컬럼명 `end_dt`
 var endDt sql.NullTime
 rows.Scan(..., &amp;endDt, ...)
 item.EndTime = dbe.ToTime(&amp;endDt)
 
-// DB 저장 — 컬럼 end_dt
+// DB 저장 — 컬럼명 `end_dt`
 var endDt any
 if !f.EndTime.IsZero() { endDt = f.EndTime } else { endDt = nil }
 builder.AddValues(..., endDt, ...)
 
-// Proto 매핑 — 필드 end_us (절대 end_dt 아님!)
+// Proto 매핑 — 필드명 `end_us` (절대 `end_dt` 사용 금지)
 endUs := cms.FI64Id(0)
 if !f.EndTime.IsZero() { endUs = cms.FI64Id(f.EndTime.Unix()) }
 return co.FFacility{ ..., EndUs: endUs }</code></pre>
+</section>
 
-<h2>9. CmsEx 규칙 — Raw CMS 배열 순회 금지</h2>
+<!-- CmsEx 규칙 -->
+<section>
+  <h2>📋 CmsEx 규칙 — Raw CMS 배열 루프 금지</h2>
 
-<p>비-PK 필드로 CMS row를 찾기 위해 <code>XxxArr</code> 슬라이스를 순회하지 마세요. <code>go/cms/ex.go</code>에 파생 맵을 추가해 사용합니다.</p>
+  <div class="callout danger">
+    <div class="callout-title">금지: CMS XxxArr 슬라이스를 비-primary 필드로 직접 순회</div>
+    대신 <code>go/cms/ex.go</code>에 파생 맵을 추가하고 그것을 사용하세요.
+  </div>
 
-<h3>올바른 패턴</h3>
-<pre><code>// ex.go: var EnumTextByEnum map[string][]string
+  <h3>올바른 패턴</h3>
+<pre><code>// ex.go 정의: var EnumTextByEnum map[string][]string
 texts, ok := cms.EnumTextByEnum["EConstructCategory"]</code></pre>
 
-<h3>금지 패턴</h3>
+  <h3>잘못된 패턴 (금지)</h3>
 <pre><code>// O(n) 스캔 — 금지
 for _, row := range cms.EnumTextArr {
     if row.Enum == "EConstructCategory" {
@@ -230,13 +293,165 @@ for _, row := range cms.EnumTextArr {
     }
 }</code></pre>
 
-<h3>새 파생 컨테이너 추가</h3>
-<ol>
-  <li><code>go/cms/ex.go</code>에 패키지 레벨 <code>var</code> 추가</li>
-  <li><code>loadXxx()</code> 함수가 <code>loadCms()</code> 후 <code>XxxArr</code>에서 채움</li>
-  <li><code>postLoad()</code>에서 <code>loadXxx()</code> 호출</li>
-  <li>호출부는 맵 사용, 배열 순회 금지</li>
-</ol>
+  <h3>새 파생 컨테이너 추가 방법</h3>
+  <ol>
+    <li><code>go/cms/ex.go</code>에 패키지 레벨 <code>var</code> 추가</li>
+    <li><code>loadCms()</code> 실행 후 <code>XxxArr</code>에서 채우는 <code>loadXxx()</code> 함수 추가</li>
+    <li><code>postLoad()</code>에서 <code>loadXxx()</code> 호출</li>
+    <li>호출 지점에서 배열 대신 맵 사용</li>
+  </ol>
+</section>
+
+<!-- Pub/Sub 채널 키 컨벤션 -->
+<section>
+  <h2>📡 Pub/Sub 채널 키 컨벤션 — node-id 키만 사용</h2>
+
+  <div class="callout danger">
+    <div class="callout-title">Redis Pub/Sub 채널 키에 user_id / account_id 절대 사용 금지</div>
+    per-user / per-account 라우팅은 소유 노드 내부의 <strong>인메모리 맵</strong>을 통해 이루어집니다. node-id 키는 구독을 O(nodes)로 유지하며, 노드는 인메모리 <code>userId→session</code> (또는 <code>accountId→waiter</code>) 맵을 보유하고 페이로드를 직접 라우팅합니다.
+  </div>
+
+  <h3>승인된 두 가지 패턴</h3>
+
+  <table>
+    <thead><tr><th>패턴</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>중복 로그인 킥 (lobbyd↔lobbyd)</strong></td>
+        <td>UWO 스타일. per-node 채널 <code>lobbyd:kick:{nodeId}</code>; 각 노드는 자신의 채널만 구독; 페이로드에 <code>accountId</code> + <code>type</code>(req/ack) 포함; 인메모리 <code>pendingKicks</code> 맵(<code>accountId→ack-waiter</code>)이 ack를 라우팅. <code>kick:confirmed:{accountId}</code> 채널 없음, nonce 없음. <code>go/lobbyd/session/kick_subscriber.go</code> 참조.</td>
+      </tr>
+      <tr>
+        <td><strong>pushd per-user 알림 / 게임 이벤트</strong></td>
+        <td>japchae 스타일. per-user pub/sub 없음. lobbyd가 <code>last_pushd_id</code> → <code>notifier.resolvePushdAddrByNodeId</code>로 소유 pushd를 찾아 HTTP 엔드포인트(<code>/personalMsg</code>)로 RPC; pushd는 인메모리 <code>getSessionByUserId</code>로 전달. <code>notify:user:{userId}</code> / <code>game:user:{userId}</code> 채널 사용 금지.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="callout-title">채팅 / 브로드캐스트 채널은 별도 범주</div>
+    <code>chat:guild:{guildId}</code>, <code>chat:global:server:{serverId}</code>, <code>system:server:{serverId}</code>는 청중 범위 지정(다수 수신자, 단일 사용자 아님)으로, per-user 규칙을 따르지 않고 엔티티 키를 유지할 수 있습니다.
+  </div>
+</section>
+
+<!-- 폴더 구조 -->
+<section>
+  <h2>📁 폴더 구조 (FS1 프로젝트 적용)</h2>
+
+  <div class="mermaid">
+graph TD
+    codegen["codegen/<br/>코드 생성기"] -->|생성| cms_gen["cms/*_gen.go"]
+    codegen -->|생성| proto_gen["proto/*_gen.go"]
+    codegen --> schema["schema/<br/>YAML 스키마"]
+    schema -->|CMS 스키마| cms_gen
+    schema -->|Proto 스키마| proto_gen
+    cmstool["cmstool/<br/>Excel→CSV 변환"] -->|사용| schema
+    runner["runner/<br/>운영 데스크탑 툴"] -->|사용| common["common/*"]
+    runner -->|사용| aws["AWS SDK"]
+    runner -->|사용| fyne["Fyne UI"]
+    style codegen fill:#1c2330,stroke:#58a6ff
+    style cmstool fill:#1c2330,stroke:#58a6ff
+    style runner fill:#1c2330,stroke:#58a6ff
+  </div>
+
+  <h3>1. cms/ — 디자인 데이터 런타임 패키지</h3>
+  <p>CSV 파일에서 디자인 데이터를 로드하여 인메모리 Map/Slice로 제공하는 런타임 데이터 레이어.</p>
+  <table>
+    <thead><tr><th>파일</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>cms.go</code></td><td><code>Init(csvPath, locale)</code> 진입점, CSV 로딩 (reflection 기반)</td></tr>
+      <tr><td><code>csvdec/csvdec.go</code></td><td>CSV 행 이터레이터, struct 태그(<code>field:"Name"</code>)를 통한 필드 매핑</td></tr>
+      <tr><td><code>csvdec/decode.go</code></td><td>타입별 디코더 (기본 타입)</td></tr>
+      <tr><td><code>vector.go</code></td><td>벡터 유틸리티</td></tr>
+      <tr><td><code>*_gen.go</code> (5개)</td><td>codegen 생성 파일: cms_gen, cmstype_gen, const_gen, enum_gen, id_gen</td></tr>
+    </tbody>
+  </table>
+  <p><strong>핵심 인터페이스:</strong> <code>ICmsTable</code> — CSV 행 ↔ 구조체 매핑</p>
+
+  <h3>2. cmstool/ — CMS Excel→CSV 내보내기 툴</h3>
+  <p>Excel 워크북에서 CMS 데이터를 읽어 스키마 검증 후 서버/클라이언트 CSV로 내보내는 CLI 툴.</p>
+  <table>
+    <thead><tr><th>파일</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>cmstool.go</code></td><td>CLI 진입점 (flags: env, filter, file, output)</td></tr>
+      <tr><td><code>internal/exporter.go</code></td><td>내보내기 오케스트레이션 (시트별 처리, UTF-8 BOM)</td></tr>
+      <tr><td><code>internal/validator.go</code></td><td>시트 ↔ 스키마 검증</td></tr>
+      <tr><td><code>internal/helper.go</code></td><td>유틸리티 함수</td></tr>
+    </tbody>
+  </table>
+  <p><strong>설정 경로:</strong> <code>cms.sourcePath</code>, <code>cms.serverPath</code>, <code>cms.clientPath</code>, <code>cms.unityDestPath</code> 등</p>
+
+  <h3>3. codegen/ — 코드 생성기</h3>
+  <p>YAML 스키마를 읽어 Go/C# 코드를 생성하는 핵심 툴. CMS와 Protocol 파이프라인 모두 처리.</p>
+<pre><code>codegen/
+├── codegen.go              # CLI (flags: env, output, target)
+├── option/                 # 출력/타겟 선택 (all/golang/unity, all/cms/proto)
+├── cmspro/                 # CMS 코드 생성
+│   ├── pro.go, golang.go, unity.go, unity_asset.go
+│   └── *.tmpl (13)        # Go/C# 템플릿
+├── protopro/               # Protocol 코드 생성
+│   ├── pro.go, golang.go, unity.go
+│   └── template/*.tmpl (4)
+└── schema/
+    ├── schema.go            # CMS 스키마: Enum, Field, Struct, Id, Ref 정의
+    ├── decode.go            # YAML 파싱
+    ├── util/util.go         # 타입 체크/매핑
+    └── proto/proto.go       # Protocol 스키마: Struct, Field, Type 정의</code></pre>
+  <p><strong>CMS 필드 타입:</strong> Normal, Id, Ref (Foreign Key / Field Reference / Back Reference)</p>
+  <p><strong>Protocol 필드 타입:</strong> Primitive, Array, Set, Table, Enum, Cms, Error</p>
+  <p><strong>타입 매핑:</strong> <code>int32</code>→<code>int</code>, <code>time.Time</code>→<code>DateTime</code>, <code>FVector</code>→<code>Vector3</code></p>
+
+  <h3>4. proto/ — Protocol 정의 (자동 생성)</h3>
+  <p>YAML 스키마에서 codegen으로 생성된 네트워크 프로토콜 메시지 정의.</p>
+  <table>
+    <thead><tr><th>디렉토리</th><th>방향</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>co/</code></td><td>—</td><td>공통 구조체</td></tr>
+      <tr><td><code>c2l/</code></td><td>클라이언트 → 로비</td><td>Client→Lobby 메시지</td></tr>
+      <tr><td><code>l2c/</code></td><td>로비 → 클라이언트</td><td>Lobby→Client 메시지</td></tr>
+      <tr><td><code>c2p/</code>, <code>c2pf/</code></td><td>클라이언트 → Push</td><td>Client→Push</td></tr>
+      <tr><td><code>p2c/</code>, <code>pf2c/</code></td><td>Push → 클라이언트</td><td>Push→Client</td></tr>
+      <tr><td><code>l2g/</code></td><td>로비 → 게임</td><td>Lobby→Game</td></tr>
+      <tr><td><code>g2l/</code></td><td>게임 → 로비</td><td>Game→Lobby</td></tr>
+      <tr><td><code>c2e/</code>, <code>e2c/</code></td><td>클라이언트 ↔ Gatewayd</td><td>역사적 패키지명 <code>e</code> 유지; 서비스는 gatewayd로 변경됨</td></tr>
+      <tr><td><code>e2g/</code>, <code>g2e/</code></td><td>Gatewayd ↔ 게임</td><td>역사적 패키지명 <code>e</code> 유지</td></tr>
+      <tr><td><code>l2p/</code>, <code>p2l/</code></td><td>로비 ↔ Push</td><td>Lobby↔Push</td></tr>
+      <tr><td><code>gm/</code></td><td>—</td><td>내부 게임 메시지</td></tr>
+      <tr><td><code>botco/</code>, <code>botm2v/</code>, <code>botv2m/</code></td><td>—</td><td>봇 관련</td></tr>
+    </tbody>
+  </table>
+  <p><strong>네이밍:</strong> <code>F</code> 접두사 구조체 (예: <code>FClient</code>, <code>FServer</code>, <code>FPacket</code>)</p>
+
+  <h3>5. runner/ — 실행/운영 데스크탑 툴</h3>
+  <p>프로세스 관리, Git 작업, AWS EC2 운영을 지원하는 GUI(Fyne) + CLI 애플리케이션.</p>
+<pre><code>runner/
+├── runner.go           # CLI (flags: aws, cmd, profile, region, ec2, type...)
+├── ui/                 # Fyne GUI (탭: Run, Zenga, Unlock)
+│   ├── main.go         # 메인 윈도우 (탭 인터페이스)
+│   ├── run.go          # 명령/스크립트 실행
+│   ├── zenga.go        # 게임 서비스 작업
+│   ├── unlock.go       # Git LFS 파일 잠금 해제
+│   ├── theme.go        # 커스텀 테마
+│   └── *_dialog.go     # 다이얼로그 (3개)
+├── aws/aws.go          # EC2 목록/시작/중지/수정, Route53 UPSERT
+├── process/process.go  # 프로세스 스폰 및 관리
+├── gconf/gconf.go      # 설정 관리
+├── gitop/gitop.go      # Git 명령 실행
+├── resource/           # 임베드 리소스 (아이콘)
+└── yml/yml.go          # YAML 처리</code></pre>
+  <p><strong>외부 의존성:</strong> Fyne (UI), AWS SDK v2 (EC2/Route53)</p>
+
+  <h3>공통 외부 의존성</h3>
+  <table>
+    <thead><tr><th>패키지</th><th>목적</th><th>사용처</th></tr></thead>
+    <tbody>
+      <tr><td><code>common/app</code></td><td>앱 초기화/정리</td><td>cmstool, codegen, runner</td></tr>
+      <tr><td><code>common/zapper</code></td><td>로깅</td><td>전체</td></tr>
+      <tr><td><code>common/config</code></td><td>설정 관리 (Viper)</td><td>cmstool, codegen, runner</td></tr>
+      <tr><td><code>common/xlsx</code></td><td>Excel 처리</td><td>cmstool, codegen</td></tr>
+      <tr><td><code>strcase</code></td><td>네이밍 변환</td><td>codegen, cmstool</td></tr>
+    </tbody>
+  </table>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/GO_RULE.md</code></p></footer>
 </div>

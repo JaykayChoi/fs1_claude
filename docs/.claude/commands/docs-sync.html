@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>docs-sync — 문서 동기화 커맨드</title>
+<title>docs-sync — 문서 HTML 동기화 커맨드</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
@@ -11,32 +11,57 @@
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / commands / <strong>docs-sync.md</strong></div>
-  <h1>🔄 docs-sync — 문서 동기화 커맨드</h1>
-  <p>원본 <code>.md</code>의 변경에 맞춰 <code>docs/</code> HTML 동기화. SHA-256 매니페스트 기반 diff.</p>
+  <h1>🔄 docs-sync — 문서 HTML 동기화</h1>
+  <p>매니페스트 기반 증분 방식으로 <code>docs/</code> HTML 문서를 소스 <code>.md</code> 파일과 동기화합니다. <span class="badge rule">커맨드</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p><code>docs/.manifest.json</code>과 현재 파일시스템을 비교해 <strong>신규/변경/삭제</strong>된 문서만 처리. 변경이 있으면 <code>docs/index.html</code>도 재생성. 출력은 한국어 HTML.</p>
+  <p><code>docs/.manifest.json</code>에 기록된 SHA-256 해시와 현재 파일 시스템을 비교하여 신규·변경·삭제된 <code>.md</code> 파일만 처리합니다. 변환 결과는 한국어 HTML로 출력되며, 처리가 완료되면 <code>docs/index.html</code>도 재생성합니다. 배치 크기 제한에 도달한 경우 자동으로 루프를 재호출해 모든 파일이 동기화될 때까지 반복합니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>변경 감지는 <strong>SHA-256</strong>이 source of truth (mtime은 정보용)</li>
-    <li>In-scope: <code>*.md</code>, <code>.claude/**/*.md</code>, <code>go/**/*.md</code>, <code>FS1/**/*.md</code></li>
-    <li>Exclude: <code>*.kr.md</code>, <code>FS1/Library/**</code>, <code>reference/old_*/**</code>, <code>node_modules</code>, <code>.git</code>, <code>graphify-out*</code>, <code>.omc</code>, <code>docs/</code></li>
-    <li>출력: 다크 테마, mermaid 지원, 한국어 번역 + 요약 카드 + 시각화</li>
-    <li>PowerShell 5.1 함정: <code>TrimStart('.\')</code> 금지, <code>-AsHashtable</code> 없음, <code>-Force</code> 필수, <code>-Encoding UTF8</code></li>
+    <li>변경 감지 기준은 <strong>sha256 해시</strong> — mtime은 참고용일 뿐</li>
+    <li>포함 범위: <code>*.md</code>, <code>.claude/**/*.md</code>, <code>go/**/*.md</code>, <code>FS1/**/*.md</code></li>
+    <li><code>*.kr.md</code>는 절대 읽거나 쓰지 않음 (전역 규칙)</li>
+    <li>삭제 전에 반드시 사용자 확인 요청</li>
+    <li>매니페스트를 점진적으로 저장 — 중간 충돌 시에도 유효한 상태 유지</li>
+    <li><code>--once</code> 플래그로 단일 실행 모드(자동 루프 비활성화) 지원</li>
   </ul>
 </section>
 
-<h2>출력 레이아웃</h2>
-<ul>
-  <li>원본 <code>&lt;repo&gt;/&lt;path&gt;/foo.md</code> → HTML <code>&lt;repo&gt;/docs/&lt;path&gt;/foo.html</code></li>
-  <li>공통 CSS: <code>docs/assets/style.css</code> (이미 존재)</li>
-  <li>매니페스트: <code>docs/.manifest.json</code> (없으면 첫 실행)</li>
-</ul>
+<section>
+  <h2>처리 흐름</h2>
+  <div class="mermaid">
+flowchart TD
+    A["/docs-sync 호출"] --> B["Step 1: 매니페스트 읽기\ndocs/.manifest.json"]
+    B --> C["Step 2: 파일 스캔\nGlob + 제외 필터 + sha256 계산"]
+    C --> D["Step 3: diff 계산\nnew / changed / deleted / unchanged"]
+    D --> E["Step 4: 변경 적용\nHTML 변환 또는 삭제"]
+    E --> F["Step 5: index.html 재생성\n(변경사항이 있을 때만)"]
+    F --> G["Step 6: 매니페스트 저장\nsha256, mtime, html_path 갱신"]
+    G --> H["Step 7: 요약 보고"]
+    H --> I{"배치 한도 초과?\n--once 없음?"}
+    I -- "예" --> J["loop 스킬 호출\n/docs-sync 재실행"]
+    I -- "아니오 / 완료" --> K["종료"]
+  </div>
+</section>
 
-<h2>매니페스트 스키마</h2>
-<pre><code>{
+<section>
+  <h2>출력 레이아웃</h2>
+  <table>
+    <thead><tr><th>항목</th><th>경로</th></tr></thead>
+    <tbody>
+      <tr><td>소스 <code>&lt;repo&gt;/&lt;path&gt;/foo.md</code></td><td><code>&lt;repo&gt;/docs/&lt;path&gt;/foo.html</code></td></tr>
+      <tr><td>공통 CSS</td><td><code>docs/assets/style.css</code> (덮어쓰지 않음)</td></tr>
+      <tr><td>매니페스트</td><td><code>docs/.manifest.json</code></td></tr>
+      <tr><td>진행 메모 (선택)</td><td><code>.omc/state/docs-html-progress.md</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>매니페스트 스키마</h2>
+  <pre><code>{
   "version": 1,
   "last_sync_at": "ISO-8601",
   "files": {
@@ -47,60 +72,135 @@
     }
   }
 }</code></pre>
+  <p><code>sha256</code>는 소스 <code>.md</code> 내용의 SHA-256 해시입니다. <code>mtime</code>은 참고용이며 변경 감지의 실질적 기준은 <strong>sha256</strong>입니다.</p>
+</section>
 
-<h2>실행 단계</h2>
-<div class="mermaid">
-flowchart TB
-  S1["1. 매니페스트 읽기"] --> S2["2. 파일시스템 스캔<br/>(SHA-256 계산)"]
-  S2 --> S3["3. Diff 계산<br/>new / changed / deleted / unchanged"]
-  S3 --> S4["4. 변경 적용<br/>HTML 생성·재생성·삭제"]
-  S4 --> S5["5. docs/index.html 재생성<br/>(변경 있으면)"]
-  S5 --> S6["6. 매니페스트 저장"]
-  S6 --> S7["7. 리포트 출력"]
-</div>
+<section>
+  <h2>포함/제외 경로</h2>
+  <h3>포함 대상 (glob)</h3>
+  <table>
+    <thead><tr><th>패턴</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>*.md</code></td><td>저장소 루트의 md 파일</td></tr>
+      <tr><td><code>.claude/**/*.md</code></td><td>Claude 설정/규칙 문서</td></tr>
+      <tr><td><code>go/**/*.md</code></td><td>Go 서버 문서</td></tr>
+      <tr><td><code>FS1/**/*.md</code></td><td>Unity 클라이언트 문서</td></tr>
+    </tbody>
+  </table>
+  <h3>제외 대상</h3>
+  <table>
+    <thead><tr><th>패턴</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td><code>**/*.kr.md</code></td><td>사용자 관리 파일 — 절대 접근 금지</td></tr>
+      <tr><td><code>FS1/Library/**</code>, <code>FS1/Logs/**</code>, <code>FS1/Temp/**</code>, <code>FS1/obj/**</code>, <code>FS1/Builds/**</code>, <code>FS1/UserSettings/**</code></td><td>Unity 빌드/캐시 출력물</td></tr>
+      <tr><td><code>FS1/Library/PackageCache/**</code></td><td><code>FS1/Library/**</code> 에 포함 (명시적 열거)</td></tr>
+      <tr><td><code>reference/old_uwo/**</code>, <code>reference/old_japchae_go/**</code></td><td>레거시 참고 덤프</td></tr>
+      <tr><td><code>node_modules/**</code>, <code>.git/**</code></td><td>패키지/버전 관리 내부</td></tr>
+      <tr><td><code>graphify-out*/**</code></td><td>생성된 지식 그래프 덤프</td></tr>
+      <tr><td><code>.omc/**</code></td><td>OMC 상태, 플랜, 스펙</td></tr>
+      <tr><td><code>docs/**</code></td><td>출력 트리 자체 (순환 방지)</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<h3>Diff 분류</h3>
-<table>
-<thead><tr><th>Bucket</th><th>조건</th><th>액션</th></tr></thead>
-<tbody>
-<tr><td><strong>new</strong></td><td>스캔에 있고 매니페스트에 없음</td><td>HTML 생성</td></tr>
-<tr><td><strong>changed</strong></td><td>양쪽 있고 sha256 다름</td><td>HTML 재생성 (overwrite)</td></tr>
-<tr><td><strong>deleted</strong></td><td>매니페스트에 있고 스캔에 없음</td><td>사용자 확인 후 HTML 삭제</td></tr>
-<tr><td><strong>unchanged</strong></td><td>양쪽 있고 sha256 같음</td><td>스킵</td></tr>
-</tbody>
-</table>
+<section>
+  <h2>Step 3 — diff 분류</h2>
+  <table>
+    <thead><tr><th>버킷</th><th>조건</th><th>처리</th></tr></thead>
+    <tbody>
+      <tr><td><strong>new</strong></td><td>스캔에 있고, 매니페스트에 없음</td><td>HTML 생성</td></tr>
+      <tr><td><strong>changed</strong></td><td>양쪽에 있고, sha256 다름</td><td>HTML 재생성 (덮어쓰기)</td></tr>
+      <tr><td><strong>deleted</strong></td><td>매니페스트에 있고, 스캔에 없음</td><td>사용자 확인 후 HTML 삭제</td></tr>
+      <tr><td><strong>unchanged</strong></td><td>양쪽에 있고, sha256 동일</td><td>건너뜀</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<h2>변환 규칙</h2>
-<ul>
-  <li>모든 HTML이 같은 <code>style.css</code> 참조</li>
-  <li>한국어로 번역. 파일 경로·코드 식별자·패키지명·CLI 명령은 원본 그대로</li>
-  <li><code>&lt;table&gt;</code>로 field/description 등 적극 정리</li>
-  <li><strong>mermaid 다이어그램</strong>: 시스템 아키텍처·dataflow·의존 layering·state machine·decision flow. 짧은 README는 스킵</li>
-  <li><code>.callout.info|.warn|.danger|.success|.tip</code>로 경고·금지·팁</li>
-  <li>코드 블록은 <code>&lt;</code>·<code>&gt;</code>·<code>&amp;</code> HTML escape</li>
-  <li>원본 사실관계 절대 변경 X — 풀어 설명만</li>
-  <li>마지막에 원본 md 경로 footer</li>
-</ul>
+<section>
+  <h2>Step 7 — 보고 형식</h2>
+  <pre><code>docs-sync complete
+  new      : N  (목록)
+  changed  : N  (목록)
+  deleted  : N  (확인 후 제거된 목록)
+  unchanged: N
+  index    : regenerated / unchanged</code></pre>
+</section>
 
-<h2>PowerShell 5.1 함정 (실제 실행 중 관찰)</h2>
+<section>
+  <h2>Step 8 — 자동 루프</h2>
+  <table>
+    <thead><tr><th>조건</th><th>동작</th></tr></thead>
+    <tbody>
+      <tr><td>처리된 파일 있음 + 배치 한도 초과</td><td><code>Skill("loop", args="/docs-sync")</code> 호출</td></tr>
+      <tr><td>new = 0, changed = 0, deleted = 0</td><td>루프 없이 종료</td></tr>
+      <tr><td>삭제 확인 거부</td><td>루프 없이 종료 (사용자 의도 존중)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">단일 실행 모드</div>
+    <code>{{ARGUMENTS}}</code>에 <code>--once</code>가 포함되면 작업이 남아 있어도 Step 8의 루프 호출을 건너뜁니다. 진단 실행에 활용하세요.
+  </div>
+</section>
 
-<div class="callout danger">
-  <div class="callout-title">🚫 <code>(Resolve-Path -Relative).TrimStart('.\')</code> 금지</div>
-  <p><code>TrimStart</code>는 <strong>문자 집합</strong>을 받음(문자열 X). <code>.</code>과 <code>\</code> 둘 다 strip → <code>.\.claude\CLAUDE.md</code>가 <code>claude\CLAUDE.md</code>로 잘못 변환 → dot-prefixed 디렉터리(<code>.claude/</code>)가 include 필터에서 잘못 제외.</p>
-  <p>대신:</p>
+<section>
+  <h2>HTML 변환 규칙</h2>
+  <h3>상대 경로 (<code>{relative-path}</code>) 계산</h3>
+  <table>
+    <thead><tr><th>HTML 출력 경로</th><th>CSS 상대 경로</th></tr></thead>
+    <tbody>
+      <tr><td><code>docs/.claude/rules/X.html</code></td><td><code>../..</code></td></tr>
+      <tr><td><code>docs/go/MYSQL.html</code></td><td><code>..</code></td></tr>
+      <tr><td><code>docs/FS1/Assets/Localization/WORKFLOW.html</code></td><td><code>../../..</code></td></tr>
+    </tbody>
+  </table>
+  <h3>본문 작성 규칙</h3>
+  <ul>
+    <li>산문은 한국어로 번역. 파일 경로, 코드 식별자, 패키지명, 함수명, CLI 커맨드, SQL은 원문 유지.</li>
+    <li>"필드/설명" 또는 "옵션/의미" 형식은 <code>&lt;table&gt;</code>로 적극 표현.</li>
+    <li>시스템 아키텍처, 데이터 흐름, 의존성, 상태 기계, 결정 흐름에 mermaid 다이어그램 사용.</li>
+    <li>중요 경고/금지/팁은 <code>&lt;div class="callout warn|danger|info|tip|success"&gt;</code> 사용.</li>
+    <li>코드 블록은 <code>&lt;pre&gt;&lt;code&gt;...&lt;/code&gt;&lt;/pre&gt;</code>로 유지, <code>&lt;</code>·<code>&gt;</code>·<code>&amp;</code> HTML 이스케이프 필수.</li>
+    <li>원본 사실을 변경하지 않음. 설명 확장은 허용, 제약 추가/누락 금지.</li>
+  </ul>
+  <h3>길이 기준</h3>
+  <table>
+    <thead><tr><th>소스 규모</th><th>변환 방식</th></tr></thead>
+    <tbody>
+      <tr><td>대형 (&gt;200줄)</td><td>완전 번역 + 다이어그램 1-3개</td></tr>
+      <tr><td>중형</td><td>요약 번역 + 다이어그램 0-1개</td></tr>
+      <tr><td>소형 (&lt;50줄)</td><td>요약 카드 + 간결한 본문 (다이어그램 강제 불필요)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>SHA-256 계산</h2>
+  <h3>PowerShell</h3>
+  <pre><code>(Get-FileHash -Algorithm SHA256 -Path "&lt;md_path&gt;").Hash.ToLower()</code></pre>
+  <h3>Bash</h3>
+  <pre><code>sha256sum "&lt;md_path&gt;" | awk '{print $1}'</code></pre>
+</section>
+
+<section>
+  <h2>PowerShell 5.1 주의사항</h2>
+  <div class="callout warn">
+    <div class="callout-title">실제 실행 중 발생한 버그들</div>
+    아래 함정들은 실제 <code>/docs-sync</code> 실행 중에 발견된 것입니다. 오케스트레이션 스크립트 작성 시 반드시 피하세요.
+  </div>
+
+  <h3>상대 경로 계산</h3>
+  <p><code>(Resolve-Path -Relative).TrimStart('.\')</code>를 사용하지 마세요. <code>TrimStart</code>는 문자열이 아닌 <strong>문자 집합</strong>을 인수로 받기 때문에 <code>.</code>과 <code>\</code>가 모두 제거됩니다. 그 결과 <code>.\.claude\CLAUDE.md</code>가 <code>claude\CLAUDE.md</code>로 변환되어 <code>.claude/</code> 같은 점 접두사 디렉터리가 포함 필터에서 잘못 제외됩니다.</p>
+  <p>대신 명시적 substring을 사용하세요:</p>
   <pre><code>$repoRoot = (Get-Location).Path
 $rel = $f.FullName.Substring($repoRoot.Length + 1).Replace('\','/')</code></pre>
-</div>
 
-<div class="callout warn">
-  <div class="callout-title">⚠️ <code>Get-ChildItem -Recurse</code>가 hidden 디렉터리 무시</div>
-  <p><code>.claude/</code>가 hidden 속성일 수 있음. <code>-Force</code> 추가:</p>
+  <h3><code>Get-ChildItem</code>과 점 접두사 디렉터리</h3>
+  <p><code>Get-ChildItem -Recurse</code>는 기본적으로 숨김 속성 디렉터리에 재귀 진입하지 않습니다. Windows에서 <code>.claude/</code>는 생성 방식에 따라 숨김일 수 있으므로 <code>-Force</code>를 항상 전달하세요:</p>
   <pre><code>Get-ChildItem -Path . -Filter *.md -Recurse -File -Force</code></pre>
-</div>
 
-<div class="callout warn">
-  <div class="callout-title">⚠️ <code>ConvertFrom-Json -AsHashtable</code> 없음 (PS 5.1)</div>
-  <p>항상 <code>PSCustomObject</code> 반환. hashtable처럼 indexing하면 silent null:</p>
+  <h3><code>ConvertFrom-Json -AsHashtable</code> 미지원</h3>
+  <p>PowerShell 5.1(Windows PowerShell)은 <code>-AsHashtable</code> 플래그를 지원하지 않습니다. <code>ConvertFrom-Json</code>은 항상 <code>PSCustomObject</code>를 반환하므로, 해시테이블처럼 인덱싱(<code>$json.files[$key]</code>)하면 조용히 null을 반환합니다.</p>
+  <p>키로 항목을 변경해야 할 때는 명시적으로 변환하세요:</p>
   <pre><code>$json = Get-Content 'docs/.manifest.json' -Raw | ConvertFrom-Json
 $files = @{}
 foreach ($p in $json.files.PSObject.Properties) {
@@ -109,31 +209,49 @@ foreach ($p in $json.files.PSObject.Properties) {
     mtime     = $p.Value.mtime
     html_path = $p.Value.html_path
   }
-}</code></pre>
-</div>
+}
+# $files를 해시테이블로 변경한 후 다시 기록:
+$wrap = @{ version = 1; last_sync_at = (Get-Date).ToUniversalTime().ToString('o'); files = $files }
+$wrap | ConvertTo-Json -Depth 5 | Set-Content 'docs/.manifest.json' -Encoding UTF8</code></pre>
 
-<div class="callout warn">
-  <div class="callout-title">⚠️ 출력 인코딩</div>
-  <p><code>Set-Content</code>/<code>Out-File</code> 기본은 UTF-16 LE BOM. 매니페스트나 다른 도구가 읽을 파일은 <code>-Encoding UTF8</code> 명시.</p>
-</div>
+  <h3>출력 인코딩</h3>
+  <p>PowerShell 5.1에서 <code>Set-Content</code> / <code>Out-File</code>의 기본 인코딩은 UTF-16 LE(BOM 포함)입니다. 매니페스트나 다른 도구가 소비하는 파일을 쓸 때는 항상 <code>-Encoding UTF8</code>을 전달하세요.</p>
+</section>
 
-<h2>금지 사항</h2>
-<ul>
-  <li><code>*.kr.md</code> 파일 read/write/delete 절대 금지</li>
-  <li><code>docs/</code> 밖 파일 생성 금지</li>
-  <li>원본 <code>.md</code> 수정 금지</li>
-  <li>sha256 매치 = 스킵 (재생성 금지)</li>
-  <li><code>.kr.md</code> 엔트리 매니페스트에 추가 금지</li>
-  <li><code>docs/.manifest.json</code>을 gitignore 할지 사용자에게 묻지 말 것 (사용자 결정)</li>
-</ul>
+<section>
+  <h2>최초 실행 처리</h2>
+  <p>매니페스트가 없거나 비어 있으면 모든 포함 범위 <code>.md</code>가 "new"로 보고되어 대량 변환이 발생할 수 있습니다. 다음과 같이 한 번 확인하세요:</p>
+  <blockquote>The manifest is empty. Treat this as a first run and convert N files?</blockquote>
+  <p>승인 시 진행하며, 매니페스트를 점진적으로 저장하여 부분 실행 후에도 다음 호출에서 이어서 처리할 수 있게 합니다.</p>
+</section>
 
-<h2>엣지 케이스</h2>
-<ul>
-  <li><strong>HTML 변환 에러</strong>: 파일 스킵, 리포트 "errors"에 표시, 매니페스트 갱신 X → 다음 실행에 재시도</li>
-  <li><strong>매니페스트 파싱 실패</strong>: <code>docs/.manifest.json.bak</code>로 이름 변경 후 empty로 시작 (실질 전체 재변환). 사용자에게 경고</li>
-  <li><strong>non-UTF-8 source</strong>: UTF-8 가정. 읽기 실패 시 리포트 + 스킵</li>
-  <li><strong>mtime 읽기 불가</strong>: 콘텐츠 hash는 그대로, mtime은 현재 시각으로 fallback</li>
-</ul>
+<section>
+  <h2>금지 사항</h2>
+  <div class="callout danger">
+    <div class="callout-title">절대 금지</div>
+    <ul>
+      <li><code>*.kr.md</code> 파일을 읽거나, 쓰거나, 삭제하지 않음</li>
+      <li><code>docs/</code> 외부에 파일 생성 금지 (매니페스트와 HTML 출력 모두 <code>docs/</code> 하위)</li>
+      <li>소스 <code>.md</code> 파일 수정 금지</li>
+      <li>sha256 일치 파일 재생성 금지</li>
+      <li>매니페스트에 <code>.kr.md</code> 항목 추가 금지</li>
+      <li><code>docs/.manifest.json</code>을 gitignore할지 사용자에게 묻지 않음 — 사용자 결정 사항</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>엣지 케이스</h2>
+  <table>
+    <thead><tr><th>상황</th><th>처리</th></tr></thead>
+    <tbody>
+      <tr><td>단일 파일 HTML 변환 오류</td><td>해당 파일 건너뜀, 보고서에 "errors"로 포함, 매니페스트 항목 미갱신 — 다음 실행 시 재시도</td></tr>
+      <tr><td>매니페스트 파싱 실패</td><td><code>docs/.manifest.json.bak</code>으로 이름 변경 후 빈 매니페스트로 시작(전체 재변환). 사용자에게 경고.</td></tr>
+      <tr><td>비 UTF-8 소스</td><td>UTF-8로 가정. 읽기 실패 시 보고하고 건너뜀.</td></tr>
+      <tr><td>소스 mtime 읽기 실패 (드묾)</td><td>내용 해시는 여전히 수행. mtime은 현재 시각으로 폴백.</td></tr>
+    </tbody>
+  </table>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/commands/docs-sync.md</code></p></footer>
 </div>

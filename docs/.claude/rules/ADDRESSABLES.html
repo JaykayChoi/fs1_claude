@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>ADDRESSABLES — Unity Addressables 자동 등록기 규칙</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>ADDRESSABLES.md</strong></div>
+  <h1>📦 Addressables 자동 등록기</h1>
+  <p>Unity Addressables 그룹 자동 등록 규칙, 폴더 매핑 관리, 실패 모드 및 복구 도구 가이드. <span class="badge client">Unity 클라이언트</span> <span class="badge rule">규칙</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p><code>FS1/Assets/Content/**</code> 하위의 모든 에셋은 <code>AddressablesAutoRegistrar.cs</code>에 의해 Addressables 그룹에 자동으로 등록됩니다. 등록 규칙은 <code>AddressablesAutoRegistryRules.Rules</code> 배열에서 관리되며, 새로운 폴더나 확장자를 사용하기 전에 반드시 해당 규칙을 먼저 추가해야 합니다. 규칙이 없는 폴더에 에셋을 배치하면 런타임에서 <code>InvalidKeyException</code>이 발생합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>에셋 주소(Address)는 항상 확장자를 제외한 파일명(<code>Path.GetFileNameWithoutExtension</code>)으로 설정됩니다.</li>
+    <li>새 도메인 폴더, 새 하위 카테고리 폴더, 또는 새 파일 확장자를 추가하기 전에 규칙 테이블을 먼저 편집해야 합니다.</li>
+    <li>아이콘 PNG가 있는 폴더는 <code>ForceSingleSprite = true</code>로 설정해 스프라이트 시트 임포트를 방지해야 합니다.</li>
+    <li>UI Toolkit에서 CMS 기반 동적 아이콘은 <code>Texture2D</code>로 로드해야 하며, <code>Sprite</code>로 로드하면 안 됩니다.</li>
+    <li><code>AssetGroups/*.asset</code> YAML 파일을 직접 수동으로 편집하는 것은 금지입니다.</li>
+    <li>복구 도구: <code>Tools &gt; Addressables &gt; Resync All Rules</code> 메뉴 또는 CLI 동등 명령.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>동작 흐름</h2>
+  <div class="mermaid">
+flowchart TD
+    A[새 에셋 폴더에 배치] --> B{Rules 테이블에\n폴더 prefix 존재?}
+    B -- 예 --> C[에셋 드롭 → 자동 등록됨]
+    B -- 아니오 --> D[Rules에 새 규칙 추가]
+    D --> E[Addressables 그룹 생성\n(없는 경우)]
+    E --> F[에셋 드롭 → 자동 등록됨]
+    B -- 아니오, 스킵 --> G[postprocessor 무음 무시]
+    G --> H[런타임: InvalidKeyException\nNo Location found for Key=...]
+  </div>
+</section>
+
+<section>
+  <h2>규칙 테이블 편집 시점</h2>
+  <p>새 도메인/카테고리 폴더에 <strong>첫 번째 에셋</strong>을 배치하기 전에 <code>AddressablesAutoRegistryRules.Rules</code>를 확인해야 합니다:</p>
+  <table>
+    <thead>
+      <tr><th>상황</th><th>필요한 조치</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>사용하려는 폴더 prefix가 이미 규칙에 존재함</td><td>에셋 배치만 하면 됨. 추가 작업 불필요.</td></tr>
+      <tr><td>새 최상위 도메인 폴더 (예: <code>Assets/Content/Battle/</code>)</td><td>규칙 라인 추가 필요</td></tr>
+      <tr><td>기존 도메인 내 새 하위 카테고리 폴더 (기존 prefix에 포함되지 않음)</td><td>규칙 라인 추가 필요</td></tr>
+      <tr><td>기존 규칙에 없는 새 파일 확장자 (예: <code>.fbx</code> 추가)</td><td>규칙 라인 추가 필요</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>규칙 라인 추가 절차</h2>
+  <ol>
+    <li>
+      <strong>Addressables 그룹 준비:</strong> <code>FS1/Assets/AddressableAssetsData/AssetGroups/</code>에서 해당 그룹을 열거나, 그룹이 없으면 Addressables Window에서 새로 생성합니다.
+    </li>
+    <li>
+      <strong><code>AddressablesAutoRegistryRules.Rules</code> 편집:</strong> 아래 형식으로 항목 하나를 추가합니다. 확장자는 정확히 소문자로, 앞에 점(.)을 포함해야 합니다.
+      <pre><code>new RegistrationRule("Assets/Content/Battle/Art/Effects/", "Art_BattleEffects", ".png", ".prefab"),</code></pre>
+    </li>
+    <li>
+      <strong>저장:</strong> 에디터가 재컴파일되며, 이후 해당 폴더로의 임포트부터 자동 등록이 적용됩니다.
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2>실패 모드</h2>
+  <div class="callout danger">
+    <div class="callout-title">위험: 규칙 없이 에셋 배치 시</div>
+    <p>규칙 편집을 건너뛰고 매핑되지 않은 폴더에 에셋을 배치하면, postprocessor가 해당 에셋에 대해 <strong>무음으로 아무것도 하지 않습니다</strong>. 그룹에 에셋이 포함되지 않으며, 런타임에서 다음 오류가 발생합니다:</p>
+    <pre><code>InvalidKeyException: No Location found for Key=...</code></pre>
+    <p>빌드 타임 안전망(<code>AddressablesAutoRegistrarBuildSync</code>)도 <code>Rules</code>에 나열된 폴더만 스캔하므로, 매핑되지 않은 폴더는 구제할 수 없습니다.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Sprite Mode 강제 적용</h2>
+  <p><code>ForceSingleSprite = true</code>로 설정된 규칙은 PNG 임포트 시 <code>OnPreprocessTexture</code>를 통해 자동으로 <code>spriteImportMode = Single</code>을 설정합니다. 이는 개별 아이콘 PNG가 Multiple 스프라이트 시트로 임포트되어 <code>Addressables.LoadAssetAsync&lt;Texture2D&gt;()</code> 해석이 깨지는 것을 방지합니다.</p>
+
+  <p><strong>현재 강제 적용 폴더:</strong></p>
+  <ul>
+    <li><code>Assets/Content/Shared/Art/Items/</code> — 개별 아이템 아이콘 (파일 1개 = 아이콘 1개)</li>
+  </ul>
+
+  <p>새로운 아이콘 폴더(예: <code>Assets/Content/Shared/Art/Skills/</code>)를 추가할 때는 규칙에 <code>ForceSingleSprite = true</code>를 설정합니다:</p>
+  <pre><code>new RegistrationRule("Assets/Content/Shared/Art/Skills/", "Art_Skills", true, ".png"),</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-title">주의: 스프라이트 시트 폴더</div>
+    <p>아틀라스, 애니메이션 프레임 등 스프라이트 시트가 포함된 폴더에는 <code>ForceSingleSprite</code>를 설정하면 <strong>안 됩니다</strong>. 해당 폴더는 Multiple 모드를 유지해야 합니다.</p>
+  </div>
+</section>
+
+<section>
+  <h2>UI Toolkit 아이콘 로딩</h2>
+  <p>UI Toolkit에서 CMS 기반 동적 아이콘을 사용할 때는 항상 <code>Texture2D</code>로 로드해야 합니다 (<code>Sprite</code> 불가):</p>
+  <pre><code>Texture2D tex = await assetLoader.TryLoadCachedAsync&lt;Texture2D&gt;(iconAddress);
+element.style.backgroundImage = new StyleBackground(tex);</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>방법</th><th>용도</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>USS <code>url()</code></td><td>정적/고정 참조 전용 (TopBar, 장식 요소)</td></tr>
+      <tr><td>Addressables (<code>Texture2D</code>)</td><td>CMS 기반 동적 아이콘 (필수)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>수동 재동기화 (복구 도구)</h2>
+  <p><strong>메뉴:</strong> <code>Tools &gt; Addressables &gt; Resync All Rules</code></p>
+  <p>빌드 타임 <code>AddressablesAutoRegistrarBuildSync</code>와 동일한 전체 스캔 로직을 실행합니다: 모든 규칙 폴더를 스캔하고, 일치하는 에셋을 찾아 올바른 주소로 대상 그룹에 등록되어 있는지 확인합니다. 언제든지 안전하게 실행 가능하며, 누락되거나 잘못 설정된 항목만 처리합니다 (멱등성 보장).</p>
+
+  <h3>사용 시점</h3>
+  <table>
+    <thead>
+      <tr><th>상황</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>외부 파일 작업 후</td><td>CLI 복사, git checkout 등 Unity postprocessor가 실행되지 않았을 수 있는 경우</td></tr>
+      <tr><td>그룹 YAML 손상 후</td><td>실수로 편집, 병합 충돌, 항목이 삭제된 경우</td></tr>
+      <tr><td>런타임 <code>InvalidKeyException</code> 발생 시</td><td>디스크에 에셋이 존재하고 규칙이 적용된 폴더임에도 키를 찾을 수 없는 경우</td></tr>
+      <tr><td>전체 등록 상태 확인</td><td>모든 것이 등록되어 있는지 일반 점검이 필요한 경우</td></tr>
+    </tbody>
+  </table>
+
+  <h3>CLI 동등 명령 (에디터 메뉴 접근 불가 시)</h3>
+  <pre><code>unity-cli exec --ignore-version-mismatch "
+var t = typeof(FS1.Editor.Addressables.AddressablesAutoRegistrarBuildSync);
+var m = t.GetMethod(\"ResyncAllRules\", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+var result = m.Invoke(null, null);
+return $\"resync result: {result}\";
+"</code></pre>
+</section>
+
+<section>
+  <h2>ImportAsset(ForceUpdate)가 재등록을 하지 않는 이유</h2>
+  <p>자동 등록기는 <code>OnPostprocessAllAssets</code>에서 실행되는 <code>AssetPostprocessor</code>입니다. Unity는 임포트 중 에셋이 <strong>실제로 변경된 경우에만</strong> <code>importedAssets</code> 배열에 에셋을 채웁니다.</p>
+  <table>
+    <thead>
+      <tr><th>시나리오</th><th>동작</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>첫 임포트 (새 파일을 프로젝트에 복사)</td><td>postprocessor 실행 → 에셋 등록됨 (정상 흐름)</td></tr>
+      <tr><td>변경되지 않은 에셋 재임포트</td><td>postprocessor가 실행되지 않을 수 있음 → 등록 복구 안 됨</td></tr>
+      <tr><td>그룹 YAML 삭제/손상</td><td>기존 에셋은 이미 임포트되어 있으므로 postprocessor 실행 안 됨</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">복구 경로</div>
+    <p>그룹 YAML이 손상된 경우 사용 가능한 복구 경로는 세 가지입니다:</p>
+    <ol>
+      <li><strong>Resync 메뉴:</strong> <code>Tools &gt; Addressables &gt; Resync All Rules</code></li>
+      <li><strong>빌드 타임 안전망:</strong> 플레이어 빌드 전에 자동으로 실행</li>
+      <li><strong>직접 Addressables API 호출</strong></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2>금지 사항</h2>
+  <div class="callout danger">
+    <div class="callout-title">금지</div>
+    <ul>
+      <li><code>AssetGroups/*.asset</code> YAML 파일을 수동으로 직접 편집하여 항목을 추가하거나 제거하지 마십시오. postprocessor와 resync 도구가 등록을 담당합니다. 수동 YAML 편집은 규칙 테이블을 우회하여 postprocessor가 자동 복구할 수 없는 방식으로 그룹을 손상시킬 수 있습니다 (postprocessor는 YAML 변경이 아닌 새 임포트에서만 실행됨).</li>
+      <li>규칙 테이블을 우회하는 에셋별 <code>[CreateAssetMenu]</code>나 런타임 Addressables API 호출을 사용하지 마십시오.</li>
+      <li>다른 주소 체계(예: 폴더 상대 경로)를 사용하지 마십시오. 주소는 항상 <code>Path.GetFileNameWithoutExtension(assetPath)</code>입니다.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/ADDRESSABLES.md</code></p></footer>
+</div>
+</body>
+</html>

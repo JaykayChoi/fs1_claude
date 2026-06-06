@@ -2,149 +2,186 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>TILE_GRID — 타일·그리드 시스템</title>
+<title>TILE_GRID — 타일 &amp; 그리드 시스템 사양</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
 </head>
 <body>
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>TILE_GRID.md</strong></div>
-  <h1>🟦 타일·그리드 시스템 사양</h1>
-  <p>아이소메트릭 그리드, 좌표 변환, Y-sort, Passability, Owned Area. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+  <h1>🗺️ 타일 &amp; 그리드 시스템 사양</h1>
+  <p>아이소메트릭 타일 그리드의 기본 설정, 좌표 변환, Y-sort, 통행 가능성 시스템을 정의하는 핵심 규칙 문서입니다. <span class="badge rule">Rule</span> <span class="badge client">Unity Client</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>타일 64×64px, PPU 64, cellSize <code>(1, 0.5, 1)</code> 아이소메트릭. 모든 cell↔world는 <code>IGridCoordinateService</code>로만. Y-sort는 카메라 Custom Axis <code>(0,1,0)</code>. Y-sorted 타일맵은 <code>TilemapRenderer.Mode=Individual</code> 필수. PlayerController는 매 프레임 수동 <code>sortingOrder</code> 오버라이드 예외.</p>
+  <p>이 문서는 FS1 Unity 클라이언트의 아이소메트릭 타일 그리드 시스템 전체 사양을 정의합니다. 64×64px 타일, PPU=64, 아이소메트릭 다이아몬드 셀(2:1 비율)을 기반으로 하며, 모든 좌표 변환은 반드시 <code>IGridCoordinateService</code>를 통해야 합니다. Y-sort 렌더링, 통행 가능성(Passability) 관리, 시설 스프라이트 규격, 홈스테드 소유 영역 좌표 계산 등 게임 월드 레이아웃의 모든 핵심 규칙이 담겨 있습니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>타일 64×64 (RGBA, 투명), PPU 64, 1타일 = 1 Unity unit</li>
-    <li>아이소 cellSize <code>(1, 0.5, 1)</code>, 2:1 다이아몬드</li>
-    <li>Sorting Layers: <code>Ground</code> &lt; <code>GameplayYSort</code> &lt; <code>Foreground</code> &lt; <code>UI</code></li>
-    <li>Y-sorted 타일맵은 <code>Individual</code> 모드, Chunk는 깸</li>
-    <li>Mari는 매 프레임 <code>sortingOrder = -(footY × 100)</code> 수동 설정 (예외)</li>
-    <li>Owned area는 맵 중심 기준, 좌·좌상·상 3방향 확장 (남쪽=바다 방향 X)</li>
-    <li>충돌은 보이지 않는 <code>Tilemap-Collider</code> + blocker Tile로 표현</li>
+    <li>타일 크기 64×64px, PPU=64 (1타일 = 1 Unity 유닛), 아이소메트릭 셀 크기 <code>1 × 0.5 × 1</code></li>
+    <li>모든 셀↔월드 좌표 변환은 <code>IGridCoordinateService</code> 6개 메서드를 통해야 하며, 직접 수식 사용 금지</li>
+    <li>Y-sort: CustomAxis <code>(0,1,0)</code>, 소팅 레이어 순서 Ground &lt; CloudOverlay &lt; GameplayYSort &lt; Foreground &lt; UI</li>
+    <li>PlayerController는 매 프레임 <code>sortingOrder = -(Mathf.RoundToInt(footY * 100))</code>로 수동 오버라이드</li>
+    <li><code>PassabilityManager</code>가 불가시(invisible) 콜라이더 타일맵으로 블로킹을 관리</li>
+    <li>홈스테드 소유 영역은 전체 맵 중앙 100×100 기준으로 계산되며, 확장 시 하단-우측(바다)이 아닌 나머지 3방향으로 확장</li>
   </ul>
 </section>
 
-<h2>1. 기본 설정</h2>
-<table>
-<thead><tr><th>항목</th><th>값</th><th>비고</th></tr></thead>
-<tbody>
-<tr><td>타일 이미지 크기</td><td><strong>64×64 px</strong></td><td>RGBA, 투명 배경</td></tr>
-<tr><td>Pixels Per Unit (PPU)</td><td><strong>64</strong></td><td>1 타일 = 1 Unity unit</td></tr>
-<tr><td>Grid Cell Size</td><td><strong>1 × 0.5 × 1</strong></td><td>아이소 다이아몬드 (2:1)</td></tr>
-<tr><td>Grid Cell Layout</td><td><strong>Isometric</strong></td><td><code>HomesteadScene.unity</code></td></tr>
-<tr><td>카메라</td><td><strong>Orthographic</strong></td><td>size = 10</td></tr>
-<tr><td>View Style</td><td><strong>QuarterView (Isometric grid)</strong></td><td></td></tr>
-<tr><td>렌더링</td><td><strong>Y-sort, Custom Axis (0, 1, 0)</strong></td><td>SpriteSortPoint=Pivot; Y-sorted 타일맵은 TilemapRenderer.Mode=Individual</td></tr>
-</tbody>
-</table>
+<section>
+  <h2>기본 설정</h2>
+  <table>
+    <thead><tr><th>항목</th><th>값</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td>타일 이미지 크기</td><td><strong>64×64 px</strong></td><td>RGBA, 투명 배경</td></tr>
+      <tr><td>Pixels Per Unit (PPU)</td><td><strong>64</strong></td><td>1타일 = 1 Unity 유닛</td></tr>
+      <tr><td>그리드 셀 크기</td><td><strong>1 × 0.5 × 1</strong></td><td>아이소메트릭 다이아몬드 (2:1)</td></tr>
+      <tr><td>그리드 셀 레이아웃</td><td><strong>Isometric</strong> (<code>HomesteadScene.unity</code>)</td><td>에디터에서 정적으로 제작된 타일맵</td></tr>
+      <tr><td>카메라</td><td><strong>Orthographic</strong></td><td>size = 10</td></tr>
+      <tr><td>뷰 스타일</td><td><strong>QuarterView (아이소메트릭 그리드)</strong></td><td></td></tr>
+      <tr><td>렌더링</td><td><strong>Y-sort, Custom Axis (0, 1, 0)</strong></td><td>소팅 레이어: Ground / GameplayYSort / Foreground / UI; SpriteSortPoint=Pivot; Y-sort 타일맵은 TilemapRenderer.Mode=Individual</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<h2>2. 좌표 변환 규칙</h2>
-<p>모든 cell ↔ world 변환은 <code>IGridCoordinateService</code> (<code>FS1.Game.World.Coords</code>)를 통과. 수동 iso 수학 (<code>(x-y)*0.5</code>, <code>wx + 2*wy</code>) 금지. <code>Coords</code> 네임스페이스 존재 이유는 <code>Grid</code>가 Unity 내장 <code>UnityEngine.Grid</code> 컴포넌트와 충돌하기 때문.</p>
+<section>
+  <h2>좌표 변환 규칙</h2>
+  <div class="callout danger">
+    <div class="callout-title">⛔ 직접 수식 사용 금지</div>
+    모든 셀↔월드 변환은 반드시 <code>IGridCoordinateService</code> (<code>FS1.Game.World.Coords</code>)를 통해야 합니다. <code>(x-y)*0.5</code>, <code>wx + 2*wy</code> 등의 수동 아이소 수식은 금지됩니다. <code>Coords</code> 네임스페이스는 Unity 내장 <code>UnityEngine.Grid</code> 컴포넌트와의 이름 충돌을 피하기 위해 존재합니다.
+  </div>
 
-<p><code>IGridCoordinateService</code> API:</p>
-<ul>
-  <li><code>WorldToCell(Vector3) -&gt; Vector3Int</code></li>
-  <li><code>CellToWorld(Vector3Int) -&gt; Vector3</code></li>
-  <li><code>CellToCenterWorld(Vector3Int) -&gt; Vector3</code> (스폰/프리뷰 snap용)</li>
-  <li><code>WorldAabbToCandidateCellBounds(Bounds, int z = 0) -&gt; BoundsInt</code> (AABB 4 모서리 샘플 — 아이소 AABB는 셀 공간의 사각형에 매핑되지 않음)</li>
-  <li><code>MakeFootprintBounds(Vector3Int anchor, Vector2Int size, int z = 0) -&gt; BoundsInt</code></li>
-  <li><code>EnumerateCells(BoundsInt) -&gt; IEnumerable&lt;Vector3Int&gt;</code></li>
-</ul>
-<p>스코프: 씬당 <code>Lifetime.Scoped</code>. 싱글톤 클래스는 <code>OnDestroy</code> 이후 인스턴스 캐싱 금지.</p>
+  <h3><code>IGridCoordinateService</code> API (6개 메서드)</h3>
+  <table>
+    <thead><tr><th>메서드</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>WorldToCell(Vector3) -&gt; Vector3Int</code></td><td>월드 좌표 → 셀 좌표 변환</td></tr>
+      <tr><td><code>CellToWorld(Vector3Int) -&gt; Vector3</code></td><td>셀 좌표 → 월드 좌표 변환</td></tr>
+      <tr><td><code>CellToCenterWorld(Vector3Int) -&gt; Vector3</code></td><td>스폰/프리뷰 위치 스냅용 셀 중심 월드 좌표</td></tr>
+      <tr><td><code>WorldAabbToCandidateCellBounds(Bounds, int z = 0) -&gt; BoundsInt</code></td><td>AABB 4개 꼭짓점 모두 샘플링 (아이소 AABB는 셀 공간에서 직사각형이 아님)</td></tr>
+      <tr><td><code>MakeFootprintBounds(Vector3Int anchor, Vector2Int size, int z = 0) -&gt; BoundsInt</code></td><td>발자국(풋프린트) 경계 생성</td></tr>
+      <tr><td><code>EnumerateCells(BoundsInt) -&gt; IEnumerable&lt;Vector3Int&gt;</code></td><td>경계 내 모든 셀 열거</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 스코프 주의</div>
+    <code>Lifetime.Scoped</code> — 씬 단위로 범위가 지정됩니다. 싱글톤 클래스는 <code>OnDestroy</code> 이후까지 인스턴스를 캐시해서는 안 됩니다.
+  </div>
+</section>
 
-<h2>3. Y-sort 규칙</h2>
-<ul>
-  <li>카메라: <code>transparencySortMode = CustomAxis</code>, axis <code>(0, 1, 0)</code>. Authoritative 소스는 URP 2D Renderer Data 자산 (<code>m_TransparencySortMode = 3</code>, axis <code>(0,1,0)</code>); <code>CameraTransparencySortSetup</code>은 런타임 safety net</li>
-  <li>Sorting Layers (위 → 아래 draw 순서): <code>Ground</code> &lt; <code>GameplayYSort</code> &lt; <code>Foreground</code> &lt; <code>UI</code> (<code>Objects</code> 레이어도 TagManager에 있으나 현재 미사용)</li>
-  <li>Tilemap 별 설정: 비주얼 ground 레이어는 <code>TilemapRenderer.Mode = Chunk</code> OK, Y-sorted 타일맵은 반드시 <code>Mode = Individual</code>. <code>TilemapRendererValidator</code>가 씬 로드 시 위반 경고</li>
-  <li>SpriteRenderer 별: <code>sortingLayerName = SortingLayerUtil.GameplayYSort</code>, <code>spriteSortPoint = SpriteSortPoint.Pivot</code>. Mari pivot은 Sprite Editor에서 발-중심으로 설정; 런타임은 <code>IAssetLoader.LoadAllAsync&lt;Sprite&gt;</code>로 sliced sub-sprite 로드 → 에디터 pivot이 런타임에 도달</li>
-</ul>
+<section>
+  <h2>Y-sort 규칙</h2>
 
-<div class="callout warn">
-  <div class="callout-title">⚠️ PlayerController 예외</div>
-  <p>Mari는 매 프레임 추가로 수동 <code>sortingOrder</code> 오버라이드 — <code>sortingOrder = -(Mathf.RoundToInt(footY * 100))</code>, <code>footY = transform.position.y - 0.08f</code> (스프라이트 pivot이 PPU=200에서 bottom 위 16px = 비주얼 발끝이 transform.position보다 0.08 world unit 아래). Facility/Object는 CustomAxis transparency sort에만 의존, 플레이어만 그 위에 명시적 정수 sort 사용.</p>
-</div>
+  <div class="mermaid">
+graph LR
+    Ground["Ground\n(뒤)"] --> CloudOverlay["CloudOverlay\n(구름/안개)"] --> GameplayYSort["GameplayYSort\n(시설·오브젝트·플레이어)"] --> Foreground["Foreground"] --> UI["UI\n(앞)"]
+    style Ground fill:#1c2330,stroke:#30363d
+    style CloudOverlay fill:#1c2330,stroke:#58a6ff
+    style GameplayYSort fill:#1c2330,stroke:#3fb950
+    style Foreground fill:#1c2330,stroke:#30363d
+    style UI fill:#1c2330,stroke:#30363d
+  </div>
 
-<h2>4. 캐릭터</h2>
-<table>
-<thead><tr><th>항목</th><th>값</th></tr></thead>
-<tbody>
-<tr><td>스프라이트 크기</td><td>150×162 px (시트: 750×648, 5칸×4행)</td></tr>
-<tr><td>PPU</td><td>200</td></tr>
-<tr><td>관리</td><td>캐릭터당 시트 1개</td></tr>
-</tbody>
-</table>
+  <ul>
+    <li><strong>카메라</strong>: <code>transparencySortMode = CustomAxis</code>, 축 <code>(0, 1, 0)</code>. 권위 있는 소스는 URP 2D Renderer Data 에셋 (<code>m_TransparencySortMode = 3</code>, axis <code>(0,1,0)</code>); <code>CameraTransparencySortSetup</code>은 런타임 안전망.</li>
+    <li><strong>소팅 레이어 순서</strong> (뒤→앞): <code>Ground</code> &lt; <code>CloudOverlay</code> &lt; <code>GameplayYSort</code> &lt; <code>Foreground</code> &lt; <code>UI</code>. (<code>Objects</code> 레이어는 TagManager에 존재하나 현재 미사용.)</li>
+    <li><strong>타일맵별 설정</strong>: 시각적 지면 레이어는 <code>TilemapRenderer.Mode = Chunk</code> 사용 가능; Y-sort 타일맵은 반드시 <code>Mode = Individual</code>. <code>TilemapRendererValidator</code>가 씬 로드 시 위반을 경고.</li>
+    <li><strong>SpriteRenderer별 설정</strong>: <code>sortingLayerName = SortingLayerUtil.GameplayYSort</code>, <code>spriteSortPoint = SpriteSortPoint.Pivot</code>. Mari 스프라이트 피봇은 Sprite Editor로 발 중심에 설정; 런타임은 <code>IAssetLoader.LoadAllAsync&lt;Sprite&gt;</code>로 슬라이스된 서브스프라이트를 로드.</li>
+  </ul>
 
-<h2>5. 카메라 가시 영역 (Orthographic Size = 10)</h2>
-<p><code>HomesteadScene</code>은 아이소 그리드(<code>cellSize = (1, 0.5, 1)</code>). 오쏘 사이즈 10에서 카메라가 세로 20 world unit 커버, 아이소 셀 하나가 y로 0.5 world unit → 약 40 셀 행 가시.</p>
-<table>
-<thead><tr><th>해상도</th><th>월드 단위 (W × H)</th><th>가시 셀 근사 (NE × NW 대각)</th></tr></thead>
-<tbody>
-<tr><td>1920×1080 (16:9)</td><td>~35.6 × 20</td><td>~36 × 40</td></tr>
-<tr><td>1080×1920 (9:16, 모바일 세로)</td><td>~11.25 × 20</td><td>~12 × 40</td></tr>
-</tbody>
-</table>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ PlayerController 예외</div>
+    Mari는 매 프레임 수동 <code>sortingOrder</code>를 오버라이드합니다: <code>sortingOrder = -(Mathf.RoundToInt(footY * 100))</code>, 여기서 <code>footY = transform.position.y - 0.08f</code> (PPU=200에서 스프라이트 피봇이 바닥에서 16px 위, 즉 발이 transform.position.y 기준 0.08 월드 유닛 아래). 시설과 오브젝트는 CustomAxis 투명도 정렬만 사용하며, 플레이어는 그 위에 명시적 정수 정렬을 추가로 사용합니다.
+  </div>
 
-<h2>6. 64×64 타일 크기 근거</h2>
-<ol>
-  <li><strong>GPU 최적화</strong>: 2의 거듭제곱(2^6), 효율적 텍스처 메모리 정렬</li>
-  <li><strong>디테일 vs 성능 균형</strong>: 32px는 디테일 부족, 128px는 모바일 메모리 과함</li>
-  <li><strong>PPU 매핑 편의</strong>: PPU=64 → 1 타일 = 1 unit (직관적 좌표 계산)</li>
-  <li><strong>Atlas 효율</strong>: 64×64 타일 256개 = 1024×1024 atlas 하나에 적합</li>
-</ol>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ CloudOverlay 예외</div>
+    홈스테드 안개/구름 타일맵은 <code>CloudOverlay</code> 소팅 레이어에서 렌더링됩니다 — <code>GameplayYSort</code> 아래 (평면 Chunk 오버레이, 타일별 Y-sort 아님). 시설/플레이어/오브젝트가 항상 구름 위에 그려지지만, 구름은 여전히 미탐색 지면을 덮습니다. <strong>불변 조건: <code>GameplayYSort</code>의 어떤 것도 구름이 낀 셀 위에 있어서는 안 됩니다</strong> (구름 위에 그려지게 됩니다). 의도적인 예외는 배 도착 이동 배(<code>ShipApproachAnimator</code>)로, 구름 낀 바다 위에 숨겨져 있다가 정리된 부두에서 나타나도록 구름의 <code>sortingOrder</code> 아래 <code>CloudOverlay</code>에서 렌더링됩니다.
+  </div>
+</section>
 
-<h2>7. Facility/Object 스프라이트 사양</h2>
-<ul>
-  <li>모든 facility는 <strong>N×M 타일</strong> 단위로 제작</li>
-  <li>픽셀 너비 = 타일 수 × 64px</li>
-  <li>너비/높이 제약 없음</li>
-  <li><strong>Footprint(충돌)와 스프라이트 크기는 별개</strong>:
+<section>
+  <h2>캐릭터 스프라이트</h2>
+  <table>
+    <thead><tr><th>항목</th><th>값</th></tr></thead>
+    <tbody>
+      <tr><td>스프라이트 크기</td><td>150×162 px (시트: 750×648, 5열 × 4행)</td></tr>
+      <tr><td>PPU</td><td>200</td></tr>
+      <tr><td>관리 방식</td><td>캐릭터당 스프라이트 시트 1장</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>카메라 가시 영역 (Orthographic Size = 10)</h2>
+  <p><code>HomesteadScene</code>은 아이소 그리드 (<code>cellSize = (1, 0.5, 1)</code>)를 사용합니다. 직교 크기 10에서 카메라는 수직으로 20 월드 유닛을 포괄합니다; 아이소 셀 하나가 y축으로 0.5 월드 유닛을 차지하므로 약 40개의 셀 행이 보입니다. 수평 셀 수는 화면 비율에 따라 달라집니다 (셀이 엇갈려 배치되나 x축으로 1 월드 유닛 차지).</p>
+  <table>
+    <thead><tr><th>해상도</th><th>월드 유닛 (W × H)</th><th>근사 가시 셀 수 (NE × NW 대각선)</th></tr></thead>
+    <tbody>
+      <tr><td>1920×1080 (16:9)</td><td>~35.6 × 20</td><td>~36 × 40</td></tr>
+      <tr><td>1080×1920 (9:16, 모바일 세로)</td><td>~11.25 × 20</td><td>~12 × 40</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>64×64 타일 크기 선택 근거</h2>
+  <ol>
+    <li><strong>GPU 최적화</strong>: 2의 거듭제곱 (2^6), 효율적인 텍스처 메모리 정렬</li>
+    <li><strong>디테일 vs 성능 균형</strong>: 32px는 디테일 부족, 128px는 모바일 메모리에 과도</li>
+    <li><strong>PPU 매핑 편의성</strong>: PPU=64 → 1타일 = 1유닛, 직관적인 좌표 계산</li>
+    <li><strong>아틀라스 효율성</strong>: 64×64 타일 256개 = 단일 1024×1024 아틀라스에 수납 가능</li>
+  </ol>
+</section>
+
+<section>
+  <h2>시설/오브젝트 스프라이트 사양</h2>
+  <div class="callout tip">
+    <div class="callout-title">💡 풋프린트와 스프라이트 크기는 별개</div>
     <ul>
-      <li>Footprint: impassable 베이스 타일</li>
-      <li>Sprite: 지붕/높이를 위해 footprint 위로 확장 가능</li>
-      <li>캐릭터는 Y-sort로 위쪽 부분 뒤를 걷음</li>
+      <li><strong>풋프린트 (충돌)</strong>: 통행 불가 기본 타일</li>
+      <li><strong>스프라이트</strong>: 지붕/높이를 위해 풋프린트 위로 확장 가능</li>
+      <li>캐릭터는 Y-sort 렌더링으로 상단 부분 뒤를 걸어다님</li>
     </ul>
-  </li>
-</ul>
+  </div>
+  <p>모든 시설은 <strong>N×M 타일</strong> 단위로 제작. 픽셀 너비 = 타일 수 × 64px. 너비/높이 제한 없음.</p>
+  <table>
+    <thead><tr><th>시설</th><th>풋프린트 (타일)</th><th>스프라이트 크기 (타일)</th><th>스프라이트 픽셀</th></tr></thead>
+    <tbody>
+      <tr><td>울타리</td><td>1×1</td><td>1×1</td><td>64×64</td></tr>
+      <tr><td>긴 울타리</td><td>5×1</td><td>5×1</td><td>320×64</td></tr>
+      <tr><td>우물</td><td>2×2</td><td>2×2</td><td>128×128</td></tr>
+      <tr><td>유리 온실</td><td>2×2</td><td>2×3</td><td>128×192</td></tr>
+      <tr><td>대형 헛간</td><td>5×2</td><td>5×3</td><td>320×192</td></tr>
+      <tr><td>메인 건물</td><td>3×3</td><td>3×4</td><td>192×256</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<table>
-<thead><tr><th>Facility</th><th>Footprint (타일)</th><th>Sprite 크기 (타일)</th><th>Sprite 픽셀</th></tr></thead>
-<tbody>
-<tr><td>Fence</td><td>1×1</td><td>1×1</td><td>64×64</td></tr>
-<tr><td>Long Fence</td><td>5×1</td><td>5×1</td><td>320×64</td></tr>
-<tr><td>Well</td><td>2×2</td><td>2×2</td><td>128×128</td></tr>
-<tr><td>Glasshouse</td><td>2×2</td><td>2×3</td><td>128×192</td></tr>
-<tr><td>Large Barn</td><td>5×2</td><td>5×3</td><td>320×192</td></tr>
-<tr><td>Main Building</td><td>3×3</td><td>3×4</td><td>192×256</td></tr>
-</tbody>
-</table>
+<section>
+  <h2>홈스테드 소유 영역 좌표 규칙</h2>
 
-<h2>8. Homestead Owned Area 좌표 규칙</h2>
+  <h3>맵 크기</h3>
+  <p><code>HomesteadScene</code>은 항상 전체 맵을 다음 크기로 생성합니다:</p>
+  <pre><code>GameConfig.HomesteadMapSideLengthInTiles × GameConfig.HomesteadMapSideLengthInTiles</code></pre>
 
-<h3>맵 크기</h3>
-<p><code>HomesteadScene</code>은 항상 전체 맵을 다음 크기로 생성:</p>
-<pre><code>GameConfig.HomesteadMapSideLengthInTiles × GameConfig.HomesteadMapSideLengthInTiles</code></pre>
-
-<h3>Owned Area 한 변 길이</h3>
-<pre><code>ownedAreaSideLength =
+  <h3>소유 영역 변 길이 계산</h3>
+  <pre><code>ownedAreaSideLength =
     FS1.Cms.HomesteadInitialOwnedAreaSideLengthInTiles
     + AccountStore.HomesteadExpansionCount
     * FS1.Cms.HomesteadExpansionStepSideLengthInTiles;</code></pre>
-<p>모든 단위는 <strong>한 변당 타일 수</strong>.</p>
+  <p>모든 단위는 <strong>변당 타일 수</strong>입니다.</p>
 
-<h3>좌표계</h3>
-<ul>
-  <li>전체 맵 좌하단 = <code>(0, 0)</code></li>
-  <li>200×200 맵은 <code>x = 0~199</code>, <code>y = 0~199</code></li>
-</ul>
+  <h3>좌표 시스템</h3>
+  <ul>
+    <li>전체 맵의 좌하단 모서리 = <code>(0, 0)</code></li>
+    <li>200×200 맵은 <code>x = 0~199</code>, <code>y = 0~199</code> 범위를 가짐</li>
+  </ul>
 
-<h3>Owned Area Origin 계산</h3>
-<p>기준 영역은 전체 맵의 <strong>중앙 100×100</strong>.</p>
-<pre><code>maxOwnedAreaSideLength = 100;
+  <h3>소유 영역 원점 계산</h3>
+  <p>기준 영역은 전체 맵의 <strong>중앙 100×100 구역</strong>입니다.</p>
+  <pre><code>maxOwnedAreaSideLength = 100;
 
 baseOriginX = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
 baseOriginY = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
@@ -152,65 +189,99 @@ baseOriginY = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength
 ownedAreaOriginX = baseOriginX + (maxOwnedAreaSideLength - ownedAreaSideLength) / 2;
 ownedAreaOriginY = baseOriginY;</code></pre>
 
-<div class="callout info">
-  <div class="callout-title">📌 확장 방향</div>
-  <p>Owned area는 우하단(바다) 방향으로 확장되지 않음. 좌·좌상·상 3방향으로 확장. 결과적으로 <code>ownedAreaOriginX</code>는 확장에 따라 감소, <code>ownedAreaOriginY</code>는 고정.</p>
-</div>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 확장 방향</div>
+    소유 영역은 우하단(바다) 방향으로는 확장되지 않습니다. 나머지 3방향 — 좌, 좌상, 상 — 으로 확장됩니다. 결과적으로 확장이 커질수록 <code>ownedAreaOriginX</code>는 감소하고, <code>ownedAreaOriginY</code>는 고정됩니다.
+  </div>
 
-<h3>참조 테스트 케이스</h3>
-<p>조건: <code>HomesteadMapSideLengthInTiles=200</code>, <code>InitialOwnedAreaSideLength=20</code>, <code>ExpansionStepSideLength=20</code></p>
-<table>
-<thead><tr><th>HomesteadExpansionCount</th><th>ownedAreaSideLength</th><th>ownedAreaOrigin</th><th>x 범위</th><th>y 범위</th></tr></thead>
-<tbody>
-<tr><td>0</td><td>20</td><td><code>(90, 50)</code></td><td><code>90~109</code></td><td><code>50~69</code></td></tr>
-<tr><td>1</td><td>40</td><td><code>(80, 50)</code></td><td><code>80~119</code></td><td><code>50~89</code></td></tr>
-<tr><td>2</td><td>60</td><td><code>(70, 50)</code></td><td><code>70~129</code></td><td><code>50~109</code></td></tr>
-<tr><td>3</td><td>80</td><td><code>(60, 50)</code></td><td><code>60~139</code></td><td><code>50~129</code></td></tr>
-<tr><td>4</td><td>100</td><td><code>(50, 50)</code></td><td><code>50~149</code></td><td><code>50~149</code></td></tr>
-</tbody>
-</table>
+  <h3>참조 테스트 케이스</h3>
+  <p>조건: <code>HomesteadMapSideLengthInTiles=200</code>, <code>InitialOwnedAreaSideLength=20</code>, <code>ExpansionStepSideLength=20</code></p>
+  <table>
+    <thead><tr><th style="text-align:right">HomesteadExpansionCount</th><th style="text-align:right">ownedAreaSideLength</th><th>ownedAreaOrigin</th><th>x 범위</th><th>y 범위</th></tr></thead>
+    <tbody>
+      <tr><td style="text-align:right">0</td><td style="text-align:right">20</td><td><code>(90, 50)</code></td><td><code>90~109</code></td><td><code>50~69</code></td></tr>
+      <tr><td style="text-align:right">1</td><td style="text-align:right">40</td><td><code>(80, 50)</code></td><td><code>80~119</code></td><td><code>50~89</code></td></tr>
+      <tr><td style="text-align:right">2</td><td style="text-align:right">60</td><td><code>(70, 50)</code></td><td><code>70~129</code></td><td><code>50~109</code></td></tr>
+      <tr><td style="text-align:right">3</td><td style="text-align:right">80</td><td><code>(60, 50)</code></td><td><code>60~139</code></td><td><code>50~129</code></td></tr>
+      <tr><td style="text-align:right">4</td><td style="text-align:right">100</td><td><code>(50, 50)</code></td><td><code>50~149</code></td><td><code>50~149</code></td></tr>
+    </tbody>
+  </table>
+</section>
 
-<h2>9. Passability 시스템</h2>
-<p><code>PassabilityManager</code> (순수 C#, VContainer로 씬 스코프)가 보이지 않는 collider 타일맵으로 타일 차단 관리.</p>
-<ul>
-  <li><code>Tilemap-Collider</code> GameObject(<code>Grid</code> 자식)가 <code>Tilemap</code> + <code>TilemapCollider2D</code> + <code>CompositeCollider2D</code> + 정적 <code>Rigidbody2D</code> 보유. <code>TilemapRenderer</code> 없음 — collider 타일맵은 invisible</li>
-  <li><code>PassabilityManager.Block(BoundsInt)</code>이 blocker <code>Tile</code>(<code>cube08-a.asset</code>, <code>HomesteadLifetimeScope.blockerTile</code>로 wiring)을 bounds에 쓰기. <code>Unblock(BoundsInt)</code>가 클리어. 둘 다 <code>BlockChanged</code> 발화</li>
-  <li><code>IsPassable(Vector3Int)</code>는 단순히 <code>!colliderTilemap.HasTile(cell)</code> 테스트</li>
-  <li><code>FacilitySpawner</code>가 <code>!IsPassable</code> facility에 <code>Block</code> 호출; <code>BuildPlacementService.TryConfirm</code>이 배치 확정 후 <code>Block</code>; <code>FacilityEditController</code>가 edit mode 진입 시 <code>Unblock</code>, exit 시 <code>Block</code></li>
-  <li><code>ObjectSpawner</code> (나무/바위/풀)는 차단 X — 비주얼 데코만, 유저가 걷는 셀 아래 invisible blocker 방지</li>
-  <li>맵 perimeter는 <code>Tilemap-Collider</code>에 같은 blocker 타일로 칠해져 Mari를 플레이 영역에 가둠 (에디터에서 수동, 런타임 코드로 강제 X)</li>
-</ul>
+<section>
+  <h2>통행 가능성 시스템</h2>
+  <p><code>PassabilityManager</code> (순수 C#, VContainer로 씬 범위 지정)는 전용 불가시 콜라이더 타일맵을 통해 타일 블로킹을 관리합니다.</p>
 
-<h3>Blocker Tile 사양</h3>
-<p>Blocker <code>Tile</code> 자산(<code>cube08-a.asset</code>)은 <code>colliderType = Tile.ColliderType.Grid</code>. 1×1 px PPU=1 타일은 composite collider가 거의 0인 geometry를 무시하므로 충돌이 0.</p>
+  <div class="mermaid">
+flowchart TD
+    FM["FacilitySpawner\n(Block 호출)"] --> PM["PassabilityManager"]
+    BPS["BuildPlacementService.TryConfirm\n(배치 확정 후 Block)"] --> PM
+    FEC["FacilityEditController\n(편집 모드 진입: Unblock\n편집 모드 종료: Block)"] --> PM
+    PM --> CTM["Tilemap-Collider GameObject\n(불가시 타일맵)"]
+    CTM --> CC["CompositeCollider2D"]
+    PM --> IP["IsPassable(Vector3Int)\n= !colliderTilemap.HasTile(cell)"]
+  </div>
 
-<h2>10. 캐릭터 Collider</h2>
-<ul>
-  <li><strong>타입</strong>: CircleCollider2D</li>
-  <li><strong>Radius</strong>: 0.05 units</li>
-  <li><strong>Offset</strong>: <code>(0, -0.3)</code> — 캐릭터 발끝</li>
-  <li>충돌 포인트를 ground level에 유지 — Y-sort에 쓰이는 foot pivot과 일관</li>
-</ul>
+  <ul>
+    <li><strong>Tilemap-Collider</strong> GameObject (<code>Grid</code>의 자식): <code>Tilemap</code> + <code>TilemapCollider2D</code> + <code>CompositeCollider2D</code> + 정적 <code>Rigidbody2D</code>. <code>TilemapRenderer</code> 없음 — 콜라이더 타일맵은 불가시.</li>
+    <li><code>PassabilityManager.Block(BoundsInt)</code>: 지정된 경계에 블로커 타일 (<code>cube08-a.asset</code>, <code>HomesteadLifetimeScope.blockerTile</code>로 연결됨) 기록. <code>Unblock(BoundsInt)</code>으로 제거. 둘 다 <code>BlockChanged</code> 이벤트 발생.</li>
+    <li><code>IsPassable(Vector3Int)</code>: 단순히 <code>!colliderTilemap.HasTile(cell)</code> 테스트.</li>
+    <li>맵 경계는 동일한 블로커 타일로 <code>Tilemap-Collider</code>에 칠해져 Mari를 플레이 영역 내에 제한합니다 (에디터에서 수동으로 직접 칠한 것 — 런타임 코드로 강제되지 않음).</li>
+  </ul>
 
-<h2>11. 구현 함정</h2>
+  <h3>블로킹 타일 사양</h3>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 블로커 타일 ColliderType</div>
+    블로커 타일 에셋 (<code>cube08-a.asset</code>)은 반드시 <code>colliderType = Tile.ColliderType.Grid</code>여야 합니다. 1×1 px PPU=1 타일은 컴포짓 콜라이더가 거의 0에 가까운 지오메트리를 무시하기 때문에 충돌이 발생하지 않습니다.
+  </div>
+</section>
 
-<h3>Sorting Layers</h3>
-<p><code>sortingLayerName</code>을 <code>ProjectSettings/TagManager.asset</code>(<code>m_SortingLayers</code>)에 없는 레이어로 설정하면 스프라이트가 에러 없이 완전히 안 보임. <code>TilemapRendererValidator</code>가 <code>Ground/GameplayYSort/Foreground/UI</code> 중 누락 시 경고.</p>
+<section>
+  <h2>캐릭터 콜라이더</h2>
+  <table>
+    <thead><tr><th>항목</th><th>값</th></tr></thead>
+    <tbody>
+      <tr><td>타입</td><td><code>CircleCollider2D</code></td></tr>
+      <tr><td>반지름</td><td>0.05 유닛</td></tr>
+      <tr><td>오프셋</td><td><code>(0, -0.3)</code> — 캐릭터 발 위치</td></tr>
+    </tbody>
+  </table>
+  <p>충돌 지점을 지면 레벨에 유지하여, Y-sort에 사용되는 발 피봇과 일관성을 유지합니다.</p>
+</section>
 
-<h3>Y-sort용 TilemapRenderer Mode</h3>
-<p><code>GameplayYSort</code>의 모든 타일맵은 <code>TilemapRenderer.mode = Individual</code> 필수. 기본 <code>Chunk</code>는 타일을 단일 메시로 배칭해 per-tile Y-sort 깸. 위반 시 <code>TilemapRendererValidator</code> 경고.</p>
+<section>
+  <h2>구현 주의사항 (Gotchas)</h2>
 
-<h3>캐릭터 Collider 위치</h3>
-<p><code>CircleCollider2D</code>는 캐릭터 발끝(스프라이트 렌더러 중심에서 offset <code>-0.3</code>)에 있어야 함 — foot-pivot Y-sort 참조와 일관. 중심 배치는 시각적 위치에서 타일만큼 떨어진 충돌 생성.</p>
+  <div class="callout danger">
+    <div class="callout-title">⛔ 소팅 레이어 — 존재하지 않는 레이어</div>
+    <code>ProjectSettings/TagManager.asset</code> (<code>m_SortingLayers</code>)에 없는 레이어로 <code>sortingLayerName</code>을 설정하면 오류 없이 스프라이트가 완전히 보이지 않게 됩니다. <code>TilemapRendererValidator</code>가 씬 로드 시 <code>Ground / GameplayYSort / Foreground / UI</code> 중 하나라도 없으면 경고를 표시합니다.
+  </div>
 
-<h3>Sprite Pivot vs 런타임 슬라이싱</h3>
-<p>Sprite Editor <code>.meta</code> pivot은 Unity 자체가 슬라이싱할 때만 효과. 수동 <code>Sprite.Create(..., new Vector2(...))</code>는 자산 pivot 무시. Mari 프레임은 <code>IAssetLoader.LoadAllAsync&lt;Sprite&gt;("SDNPCAnim_Mari")</code>(Addressables <code>Art_Characters</code> 그룹)로 로드 → 에디터 설정 foot pivot이 런타임 스프라이트에 도달.</p>
+  <div class="callout danger">
+    <div class="callout-title">⛔ Y-sort용 TilemapRenderer Mode</div>
+    <code>GameplayYSort</code>의 모든 타일맵은 반드시 <code>TilemapRenderer.mode = Individual</code>로 설정해야 합니다. 기본 <code>Chunk</code> 모드는 타일을 단일 메시로 배치하여 타일별 Y-sort를 깨뜨립니다. <code>TilemapRendererValidator</code>가 씬 로드 시 위반을 경고합니다.
+  </div>
 
-<h3>Tilemap 잔여 데이터</h3>
-<p>타일 데이터는 씬 파일에 존재. 다시 칠하는 코드는 먼저 <code>ClearAllTiles()</code>해야 함. 안 그러면 이전 편집의 stale 타일이 씬 로드 후 잔존.</p>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 캐릭터 콜라이더 위치</div>
+    <code>CircleCollider2D</code>는 반드시 캐릭터 발에 위치해야 합니다 (스프라이트 렌더러 중심에서 오프셋 <code>-0.3</code>). 중심에 배치된 콜라이더는 플레이어가 시각적으로 서 있는 위치에서 한 타일 떨어진 곳에서 충돌이 발생합니다.
+  </div>
 
-<h3>아이소 다이아몬드 오버레이</h3>
-<p>사각 오버레이 스프라이트(레거시 <code>GreenBox32</code>/<code>RedBox32</code>)는 아이소 셀에 misalign. 다이아몬드 모양 64×32 스프라이트 + pivot <code>(0.5, 0.5)</code> (예: <code>GreenIsoBox</code>/<code>RedIsoBox</code>) 사용으로 각 오버레이가 단일 아이소 셀과 정확히 매칭.</p>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 스프라이트 피봇 vs 런타임 슬라이싱</div>
+    Sprite Editor <code>.meta</code> 피봇은 Unity가 직접 스프라이트를 슬라이싱할 때만 적용됩니다. 수동 <code>Sprite.Create(..., new Vector2(...))</code>는 에셋 피봇을 무시합니다. Mari의 프레임은 <code>IAssetLoader.LoadAllAsync&lt;Sprite&gt;("SDNPCAnim_Mari")</code> (Addressables <code>Art_Characters</code> 그룹, 시트: <code>Content/Homestead/Art/Characters/SDNPCAnim_Mari.png</code>)로 로드되므로, 에디터에서 설정한 발 피봇이 런타임 스프라이트에 도달합니다.
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 타일맵 잔여 데이터</div>
+    타일 데이터는 씬 파일에 저장됩니다. 재페인팅 코드는 반드시 먼저 <code>ClearAllTiles()</code>를 호출해야 합니다. 그렇지 않으면 이전 편집의 낡은 타일이 씬 로드 후에도 남아있게 됩니다.
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 아이소 다이아몬드 오버레이</div>
+    사각형 오버레이 스프라이트 (예: 레거시 <code>GreenBox32</code>/<code>RedBox32</code>)는 아이소 셀에서 어긋납니다. 피봇 <code>(0.5, 0.5)</code>의 다이아몬드 모양 64×32 스프라이트 (예: <code>GreenIsoBox</code>/<code>RedIsoBox</code>)를 사용하여 각 오버레이가 단일 아이소 셀에 정확히 맞도록 하세요.
+  </div>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/TILE_GRID.md</code></p></footer>
 </div>

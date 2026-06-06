@@ -1,82 +1,170 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>UNITY_CLI — Unity CLI 사용</title>
+<title>UNITY_CLI — Unity 에디터 CLI 자동화 가이드</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
 </head>
 <body>
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>UNITY_CLI.md</strong></div>
-  <h1>🛠️ Unity CLI 사용</h1>
-  <p>Unity 변경 사항을 소스 읽기만이 아니라 에디터를 통해 검증. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+  <h1>🎮 Unity CLI 자동화 가이드</h1>
+  <p>Unity 에디터 작업을 <code>unity-cli</code>로 자동화하는 커맨드 참조 및 운영 규칙입니다. <span class="badge rule">Rule</span> <span class="badge client">Unity</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p><code>unity-cli</code>가 설치·구성됨. Unity 코드/자산 변경 후엔 <code>refresh --compile</code> + <code>console</code> 에러 체크가 완료 보고 전 필수. 런타임 동작·DI·UI 바인딩에 영향 있으면 Play 모드 검증.</p>
+  <p><code>unity-cli</code>는 설치 및 구성이 완료된 도구로, Unity 에디터를 터미널에서 직접 제어합니다. 코드나 에셋을 변경한 후에는 반드시 <code>refresh --compile</code>과 콘솔 오류 확인을 거쳐야 하며, Inspector 배선이나 씬 편집 같은 에디터 작업도 사용자에게 요청하지 않고 직접 처리합니다. <code>exec</code>은 간단한 스니펫 검사용으로만 사용하고 영구 로직에는 사용하지 않습니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>변경 후 워크플로: <code>status</code> → <code>refresh --compile</code> → <code>console --type error,warning</code></li>
-    <li>Inspector wiring·씬 편집·컴포넌트 셋업은 사용자에게 묻지 말고 <code>unity-cli</code>로 직접</li>
-    <li>YAML 자산(<code>.prefab</code>/<code>.unity</code>/<code>.asset</code>/<code>.mat</code>) 텍스트 편집 후 <code>reserialize</code></li>
-    <li><code>exec</code>는 빠른 inspection만, 영구 로직은 소스 파일 편집</li>
+    <li>코드/에셋 변경 후 기본 워크플로: <code>status → refresh --compile → console error 확인</code></li>
+    <li>모든 커맨드에 <code>--ignore-version-mismatch</code> 플래그를 붙여야 연결 거부를 방지할 수 있음</li>
+    <li><code>[MenuItem]</code> 테스트 러너는 <code>unity-cli test</code>가 아닌 <code>unity-cli menu</code>로 실행</li>
+    <li>Play Mode 진입 중에는 스크립트 편집이나 <code>refresh --compile</code> 실행 금지</li>
+    <li><code>exec</code> 스니펫 안에서는 타입 풀네임 필수, <code>async/await</code> 불가</li>
   </ul>
 </section>
 
-<h2>1. 기본 워크플로</h2>
-<p>Unity 코드/자산 변경 후:</p>
-<pre><code>unity-cli status
+<section>
+  <h2>기본 워크플로</h2>
+  <p>Unity 코드 또는 에셋을 변경한 후에는 아래 순서를 따릅니다.</p>
+  <pre><code>unity-cli status
 unity-cli editor refresh --compile
 unity-cli console --type error,warning --stacktrace user</code></pre>
-<p>에러 보이면 수정 후 반복.</p>
+  <p>오류가 출력되면 수정 후 위 절차를 반복합니다.</p>
 
-<h2>2. 자주 쓰는 명령</h2>
-<pre><code>unity-cli status                                              # Unity 연결 확인
-unity-cli editor refresh                                      # 자산 refresh
-unity-cli editor refresh --compile                            # refresh + C# 컴파일
-unity-cli console --type error,warning --stacktrace user      # 콘솔 읽기
-unity-cli test                                                # EditMode 테스트
-unity-cli test --mode PlayMode                                # PlayMode 테스트
-unity-cli editor play --wait                                  # Play 모드 진입 + 대기
-unity-cli editor stop                                         # Play 모드 종료</code></pre>
+  <div class="mermaid">
+flowchart LR
+    A[코드/에셋 변경] --> B[unity-cli status]
+    B --> C[unity-cli editor refresh --compile]
+    C --> D[unity-cli console --type error,warning]
+    D -->|오류 없음| E[완료]
+    D -->|오류 발견| F[수정]
+    F --> C
+  </div>
+</section>
 
-<h2>3. 런타임 검증</h2>
-<p>씬 로드·MonoBehaviour 라이프사이클·DI·UI 바인딩·애니메이션·물리·게임플레이 로직에 영향 있으면 Play 모드 검증:</p>
-<pre><code>unity-cli editor play --wait
+<section>
+  <h2>주요 커맨드 목록</h2>
+  <table>
+    <thead>
+      <tr><th>커맨드</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>unity-cli status</code></td><td>Unity 연결 상태 확인</td></tr>
+      <tr><td><code>unity-cli editor refresh</code></td><td>에셋 새로 고침</td></tr>
+      <tr><td><code>unity-cli editor refresh --compile</code></td><td>에셋 새로 고침 + C# 컴파일</td></tr>
+      <tr><td><code>unity-cli console --type error,warning --stacktrace user</code></td><td>콘솔 오류/경고 읽기</td></tr>
+      <tr><td><code>unity-cli test</code></td><td>EditMode 테스트 실행</td></tr>
+      <tr><td><code>unity-cli test --mode PlayMode</code></td><td>PlayMode 테스트 실행</td></tr>
+      <tr><td><code>unity-cli editor play --wait</code></td><td>Play Mode 진입 후 대기</td></tr>
+      <tr><td><code>unity-cli editor stop</code></td><td>Play Mode 중지</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>런타임 검증 (Play Mode)</h2>
+  <p>런타임 동작, 씬 로딩, MonoBehaviour 라이프사이클, DI, UI 바인딩, 애니메이션, 물리, 게임플레이 로직에 영향을 주는 변경은 Play Mode로 검증합니다.</p>
+  <pre><code>unity-cli editor play --wait
 unity-cli console --type error,warning,log --stacktrace user
 unity-cli editor stop</code></pre>
+  <div class="callout warn">
+    <div class="callout-title">⚠ Play Mode 중 컴파일 금지</div>
+    Play Mode 상태에서 스크립트를 편집하거나 <code>editor refresh --compile</code>을 실행하면 Unity의 도메인 리로드 / Localization / Addressables 초기화가 완료되지 않아 부팅이 멈추고 에디터를 재시작해야 할 수 있습니다. 반드시 <code>unity-cli editor stop</code>을 먼저 실행하세요.
+  </div>
+</section>
 
-<h2>4. Unity C# 스니펫 실행</h2>
-<p><code>exec</code>는 빠른 inspection 전용.</p>
-<pre><code>unity-cli exec "return UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().name;"</code></pre>
+<section>
+  <h2>소규모 C# 스니펫 실행 (exec)</h2>
+  <p>빠른 검사 용도로만 사용합니다. 영구 프로젝트 로직에는 사용하지 마세요 — 소스 파일을 직접 편집하세요.</p>
+  <pre><code>unity-cli exec "return UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().name;"</code></pre>
+  <p>복잡한 스니펫은 stdin으로 파이프합니다.</p>
+  <pre><code>echo 'Debug.Log("check"); return null;' | unity-cli exec</code></pre>
 
-<p>복잡한 스니펫은 stdin pipe:</p>
-<pre><code>echo 'Debug.Log("check"); return null;' | unity-cli exec</code></pre>
+  <h3>[MenuItem] 진단 러너 실행 (<code>FS1/Test/*</code>)</h3>
+  <p>FS1 오프라인 백엔드 테스트 러너는 NUnit <code>[Test]</code>가 아닌 <code>[MenuItem("FS1/Test/...")]</code> 메서드이므로 <code>unity-cli test</code>로는 실행되지 않습니다. <code>menu</code> 커맨드를 사용하세요.</p>
+  <pre><code>unity-cli console --clear --ignore-version-mismatch
+unity-cli menu "FS1/Test/Run LocalFacility Tests" --ignore-version-mismatch</code></pre>
 
-<div class="callout warn">
-  <div class="callout-title">⚠️ 사용 제한</div>
-  <p><code>exec</code>를 영구 프로젝트 로직으로 쓰지 말 것. 소스 파일을 정상 편집하세요.</p>
-</div>
+  <div class="callout info">
+    <div class="callout-title">ℹ menu vs exec</div>
+    <code>exec</code>은 호출마다 csc로 스니펫을 컴파일하므로 커넥터가 멈출 수 있습니다. <code>menu</code>는 컴파일 단계가 없어 더 빠르고 안전합니다. 러너는 비동기(<code>UniTaskVoid ... .Forget()</code>)이므로 호출 즉시 반환됩니다. 결과는 <code>unity-cli console --type log,error</code>로 확인하거나 PlayerPrefs에 기록된 값을 polling하세요.
+  </div>
 
-<h2>5. Unity YAML 자산 reserialize</h2>
-<p><code>.prefab</code> / <code>.unity</code> / <code>.asset</code> / <code>.mat</code>을 텍스트로 편집했다면:</p>
-<pre><code>unity-cli reserialize &lt;asset-path&gt;
+  <h4>Run Boot DI Smoke 실행 순서</h4>
+  <p><code>Run Boot DI Smoke</code>는 라이브 컨테이너가 필요하므로 Play Mode에서 실행합니다.</p>
+  <pre><code>unity-cli editor play --wait
+# status 에서 'playing' 확인 후
+unity-cli menu "FS1/Test/Run Boot DI Smoke" --ignore-version-mismatch
+unity-cli console --type log,error
+unity-cli editor stop</code></pre>
+</section>
+
+<section>
+  <h2>exec 연결 주의사항</h2>
+  <div class="callout danger">
+    <div class="callout-title">🚨 이 프로젝트의 unity-cli 빌드에 적용되는 제약사항</div>
+    <table>
+      <thead>
+        <tr><th>항목</th><th>설명</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>--ignore-version-mismatch</code></td>
+          <td>모든 커맨드(<code>status</code>, <code>exec</code>, <code>refresh</code>, <code>console</code>, <code>reserialize</code>)에 붙여야 함. 커넥터 버전이 <code>unknown</code>으로 표시되면 실행을 거부할 수 있음.</td>
+        </tr>
+        <tr>
+          <td>타입 풀네임 필수</td>
+          <td><code>--usings</code> 플래그는 불안정. <code>exec</code> 스니펫 안에서 <code>UnityEngine.Object.FindObjectOfType&lt;FS1.Views.Login.LoginView&gt;()</code>, <code>System.IO.Path.Combine(...)</code> 등 풀네임으로 작성.</td>
+        </tr>
+        <tr>
+          <td><code>async</code> 불가</td>
+          <td>스니펫 본문에 최상위 <code>await</code> 사용 불가. 비동기 작업은 <code>Cysharp.Threading.Tasks.UniTaskExtensions.Forget(theTask)</code>으로 실행 후 <code>exec</code>/<code>console</code> 후속 호출로 결과 확인.</td>
+        </tr>
+        <tr>
+          <td>VContainer 리졸브</td>
+          <td><code>using</code> 없이 리졸브할 때는 <code>VContainer.IObjectResolverExtensions.Resolve&lt;T&gt;(scope.Container)</code> 풀폼 사용. <code>scope.Container.Resolve&lt;T&gt;()</code>는 <code>using</code> 없이 바인딩되지 않음.</td>
+        </tr>
+        <tr>
+          <td><code>editor play --wait</code> 연결 끊김</td>
+          <td>도메인 리로드 시 커넥터가 드롭되어 "connection closed before response"가 정상 발생할 수 있음. 무해한 오류이므로 후속 <code>status</code>/<code>exec</code>으로 Play 상태를 확인하면 됨.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Unity YAML 에셋 재직렬화</h2>
+  <p><code>.prefab</code> / <code>.unity</code> / <code>.asset</code> / <code>.mat</code>을 텍스트로 직접 편집한 경우:</p>
+  <pre><code>unity-cli reserialize &lt;asset-path&gt;
 unity-cli editor refresh
 unity-cli console --type error,warning --stacktrace user</code></pre>
+</section>
 
-<h2>6. 커스텀 도구</h2>
-<pre><code>unity-cli list                                # 빌트인 + 프로젝트 도구 나열
+<section>
+  <h2>커스텀 도구</h2>
+  <pre><code>unity-cli list                                # 내장 + 프로젝트 도구 목록
 unity-cli my_custom_tool                      # 커스텀 도구 실행
-unity-cli my_custom_tool --params '{"k":"v"}' # 파라미터 함께 실행</code></pre>
+unity-cli my_custom_tool --params '{"k":"v"}' # 파라미터와 함께 실행</code></pre>
+</section>
 
-<h2>7. 규칙</h2>
-<ul>
-  <li>Unity 명령에 의존하기 전 항상 <code>unity-cli status</code> 확인</li>
-  <li>코드 변경 후: refresh + 콘솔 에러 체크가 완료 보고 전 필수</li>
-  <li>Unity Editor 작업(Inspector wiring, 씬 편집, 컴포넌트 셋업, GUID 변경)은 <code>unity-cli</code>로 직접 — 사용자에게 수동으로 요청 X</li>
-</ul>
+<section>
+  <h2>운영 규칙</h2>
+  <div class="callout tip">
+    <div class="callout-title">✅ 필수 준수 사항</div>
+    <ul>
+      <li>Unity 커맨드를 실행하기 전에 항상 <code>unity-cli status</code>로 연결을 확인하세요.</li>
+      <li>코드 변경 후에는 <strong>refresh + console 오류 확인</strong>이 완료 보고 전 필수 절차입니다.</li>
+      <li>스크립트 편집이나 <code>editor refresh --compile</code> 실행 전에는 반드시 Play Mode를 종료(<code>unity-cli editor stop</code>)하세요.</li>
+      <li>Inspector 배선, 씬 편집, 컴포넌트 설정, GUID 변경 등 Unity 에디터 작업은 <code>unity-cli</code>로 직접 처리하며 사용자에게 수동 작업을 요청하지 않습니다.</li>
+    </ul>
+  </div>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/UNITY_CLI.md</code></p></footer>
 </div>

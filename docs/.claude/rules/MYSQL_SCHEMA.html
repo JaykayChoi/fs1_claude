@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>MYSQL_SCHEMA — MySQL 데이터베이스 스키마 참조</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>MYSQL_SCHEMA.md</strong></div>
+  <h1>🗄️ MySQL 데이터베이스 스키마</h1>
+  <p>마이그레이션 파일로부터 생성된 최종 테이블 구조 참조 문서. <span class="badge server">Server</span> <span class="badge rule">Rule</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>이 파일은 <code>go/mig/migrations/</code> 마이그레이션 파일들을 적용한 결과로 생성된 최종 MySQL 스키마를 담고 있습니다. 계정, 유저, 아이템, 시설, 우편 등 게임 서버의 핵심 테이블 구조를 정의하며, 마이그레이션 수정 후 <code>/db-schema-update</code> 명령으로 갱신해야 합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>총 14개 테이블: <code>accounts</code>, <code>users</code>, <code>servers</code>, <code>vaults</code>, <code>items</code>, <code>nicknames</code>, <code>apple_accounts</code>, <code>guests</code>, <code>google_accounts</code>, <code>facilities</code>, <code>crews</code>, <code>fleets</code>, <code>mails</code>, <code>mail_pendings</code>, <code>main_quests</code>, <code>play_tracks</code></li>
+    <li>마이그레이션 편집 후 반드시 <code>/db-schema-update</code>로 이 파일을 재생성해야 함</li>
+    <li>적용 경로: <code>go/mig/migrations/**</code>, <code>go/lobbyd/**/*.go</code>, <code>go/common/wdb/**</code></li>
+    <li>계정 연동 테이블(Apple, Google, 게스트)이 <code>accounts</code>와 분리되어 관리됨</li>
+  </ul>
+</section>
+
+<section>
+  <h2>테이블 관계도</h2>
+  <div class="mermaid">
+erDiagram
+    accounts {
+        INT account_id PK
+        INT account_type
+        INT ban_status
+        VARCHAR dev_account
+        VARCHAR apple_id
+        VARCHAR google_id
+        BINARY created_device_id
+        DATETIME created_dt
+    }
+    users {
+        INT user_id PK
+        INT account_id FK
+        INT server_id FK
+        TINYINT ban_status
+        INT homestead_expansion_count
+        DATETIME last_login_dt
+    }
+    servers {
+        INT server_id PK
+        INT cluster_id
+        INT population
+    }
+    nicknames {
+        INT user_id PK
+        VARCHAR nickname
+        INT nickname_change_count
+    }
+    items {
+        INT user_id PK
+        BIGINT item_id PK
+        INT item_no
+        BIGINT amount
+        INT lv
+        JSON opt
+    }
+    vaults {
+        INT user_id PK
+        BIGINT item_id PK
+        INT item_no
+        BIGINT amount
+    }
+    facilities {
+        INT user_id PK
+        BIGINT facility_id PK
+        INT facility_no
+        TINYINT state
+        INT pos_x
+        INT pos_y
+        JSON opt
+    }
+    crews {
+        INT user_id PK
+        INT crew_no PK
+    }
+    fleets {
+        INT user_id PK
+        INT fleet_idx PK
+        INT pos_x
+        INT pos_y
+    }
+    mails {
+        INT user_id PK
+        BIGINT id PK
+        INT cms_id
+        TINYINT state
+        JSON attachment
+    }
+    mail_pendings {
+        BIGINT id PK
+        INT user_id
+        INT cms_id
+        JSON attachment
+        TINYINT is_valid
+    }
+    apple_accounts {
+        VARCHAR apple_id PK
+        INT account_id FK
+    }
+    google_accounts {
+        VARCHAR google_id PK
+        INT account_id FK
+    }
+    guests {
+        BINARY device_id PK
+        INT account_id FK
+    }
+    main_quests {
+        INT user_id PK
+        INT quest_no
+        INT count
+        TINYINT rewarded
+    }
+    play_tracks {
+        INT user_id PK
+        JSON data
+    }
+
+    accounts ||--o{ users : "account_id"
+    servers ||--o{ users : "server_id"
+    users ||--o{ items : "user_id"
+    users ||--o{ vaults : "user_id"
+    users ||--o{ facilities : "user_id"
+    users ||--o{ crews : "user_id"
+    users ||--o{ fleets : "user_id"
+    users ||--o{ mails : "user_id"
+    users ||--o| nicknames : "user_id"
+    users ||--o| main_quests : "user_id"
+    users ||--o| play_tracks : "user_id"
+    accounts ||--o| apple_accounts : "account_id"
+    accounts ||--o| google_accounts : "account_id"
+    accounts ||--o| guests : "account_id"
+  </div>
+</section>
+
+<div class="callout info">
+  <div class="callout-title">재생성 방법</div>
+  마이그레이션 파일(<code>go/mig/migrations/</code>)을 편집한 후에는 반드시 <code>/db-schema-update</code> 명령을 실행하여 이 파일을 최신 상태로 유지하세요.
+</div>
+
+<section>
+  <h2>accounts</h2>
+  <p>게임 계정의 기본 정보를 저장하는 테이블. 소셜 로그인(Apple/Google) 및 디바이스 식별자, 밴 상태 등을 관리합니다.</p>
+  <pre><code>CREATE TABLE `accounts` (
+	`account_id` INT NOT NULL,
+	`account_type` INT NOT NULL DEFAULT '0',
+	`ban_status` INT NOT NULL DEFAULT '0',
+	`ban_reason` VARCHAR(80) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`ban_start_dt` DATETIME NULL DEFAULT NULL,
+	`ban_end_dt` DATETIME NULL DEFAULT NULL,
+	`dev_account` VARCHAR(48) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`dev_password` VARCHAR(60) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`apple_id` VARCHAR(80) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`google_id` VARCHAR(80) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`email` VARCHAR(80) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+	`created_device_id` BINARY(16) NOT NULL,
+	`last_login_server_id` INT NOT NULL DEFAULT '0',
+	`created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
+	`created_platform` VARCHAR(16) NOT NULL DEFAULT 'NA' COLLATE 'utf8mb4_unicode_ci',
+	`last_login_dt` DATETIME NULL DEFAULT NULL,
+	`last_login_device_id` BINARY(16) NULL DEFAULT NULL,
+	`last_login_platform` VARCHAR(16) NOT NULL DEFAULT 'NA' COLLATE 'utf8mb4_unicode_ci',
+	`last_logout_dt` DATETIME NULL DEFAULT NULL,
+	`acc_play_time_sec` INT NOT NULL DEFAULT '0',
+	`deleted_dt` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (`account_id`),
+  UNIQUE KEY `dev_account` (`dev_account`)
+);</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>타입</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>account_id</td><td>INT PK</td><td>계정 고유 ID</td></tr>
+      <tr><td>account_type</td><td>INT</td><td>계정 유형</td></tr>
+      <tr><td>ban_status</td><td>INT</td><td>밴 상태 코드</td></tr>
+      <tr><td>ban_reason / ban_start_dt / ban_end_dt</td><td>VARCHAR / DATETIME</td><td>밴 사유 및 기간</td></tr>
+      <tr><td>dev_account / dev_password</td><td>VARCHAR</td><td>개발용 계정 정보</td></tr>
+      <tr><td>apple_id / google_id / email</td><td>VARCHAR</td><td>소셜 로그인 식별자</td></tr>
+      <tr><td>created_device_id</td><td>BINARY(16)</td><td>계정 생성 디바이스 ID</td></tr>
+      <tr><td>acc_play_time_sec</td><td>INT</td><td>누적 플레이 시간(초)</td></tr>
+      <tr><td>deleted_dt</td><td>DATETIME</td><td>계정 삭제 일시 (소프트 삭제)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>users</h2>
+  <p>서버별 유저 데이터. 하나의 계정이 여러 서버에 유저를 가질 수 있습니다.</p>
+  <pre><code>CREATE TABLE `users` (
+	`user_id` INT NOT NULL AUTO_INCREMENT,
+	`account_id` INT NOT NULL,
+	`server_id` INT NOT NULL,
+	`server_flag` TINYINT NOT NULL DEFAULT '0',
+	`ban_status` INT NOT NULL DEFAULT '0',
+	`homestead_expansion_count` INT NOT NULL DEFAULT '0',
+	`is_prologue_seen` TINYINT NOT NULL DEFAULT '0',
+	`last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`last_logout_dt` DATETIME NULL DEFAULT NULL,
+	`last_lobbyd_id` INT NOT NULL DEFAULT '0',
+	`last_pushd_id` INT NOT NULL DEFAULT '0',
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`) USING BTREE,
+	UNIQUE INDEX `idx_users_account_id_server_id` (`account_id`, `server_id`) USING BTREE,
+	INDEX `idx_users_last_lobbyd_id` (`last_lobbyd_id`),
+	INDEX `idx_users_last_pushd_id` (`last_pushd_id`)
+);</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>타입</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>user_id</td><td>INT PK AUTO_INCREMENT</td><td>유저 고유 ID</td></tr>
+      <tr><td>account_id</td><td>INT FK</td><td>연결된 계정 ID</td></tr>
+      <tr><td>server_id</td><td>INT FK</td><td>소속 서버 ID</td></tr>
+      <tr><td>homestead_expansion_count</td><td>INT</td><td>홈스테드 확장 횟수</td></tr>
+      <tr><td>is_prologue_seen</td><td>TINYINT</td><td>프롤로그 시청 여부</td></tr>
+      <tr><td>last_lobbyd_id / last_pushd_id</td><td>INT</td><td>마지막 로비/푸시 서버 ID (인덱스 있음)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>servers</h2>
+  <p>게임 서버 목록 및 인구 현황을 관리합니다.</p>
+  <pre><code>CREATE TABLE `servers` (
+  `server_id` INT NOT NULL,
+  `cluster_id` INT NOT NULL,
+  `population` INT NOT NULL DEFAULT '0',
+  `created_dt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP(),
+  `updated_dt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP(),
+  PRIMARY KEY (`server_id`)
+);</code></pre>
+</section>
+
+<section>
+  <h2>vaults</h2>
+  <p>유저의 보관함(창고) 아이템 데이터.</p>
+  <pre><code>CREATE TABLE `vaults` (
+	`user_id` INT NOT NULL,
+	`item_id` BIGINT NOT NULL DEFAULT '0',
+	`item_no` INT NOT NULL,
+	`amount` BIGINT NOT NULL DEFAULT '0',
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `item_id`),
+	INDEX `idx_vaults_item_no` (`item_no`)
+);</code></pre>
+</section>
+
+<section>
+  <h2>items</h2>
+  <p>유저 인벤토리 아이템 데이터. JSON <code>opt</code> 필드에 아이템별 옵션을 저장합니다.</p>
+  <pre><code>CREATE TABLE `items` (
+	`user_id` INT NOT NULL,
+	`item_id` BIGINT NOT NULL DEFAULT '0',
+	`item_no` INT NOT NULL,
+	`amount` BIGINT NOT NULL DEFAULT '0',
+	`lv` INT NOT NULL DEFAULT '0',
+	`opt` JSON NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `item_id`),
+	INDEX `idx_items_item_no` (`item_no`)
+);</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>item_id</td><td>아이템 인스턴스 고유 ID (복합 PK)</td></tr>
+      <tr><td>item_no</td><td>CMS 아이템 번호 (인덱스 있음)</td></tr>
+      <tr><td>lv</td><td>아이템 레벨</td></tr>
+      <tr><td>opt</td><td>아이템 추가 옵션 (JSON)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>nicknames</h2>
+  <p>유저 닉네임 및 채팅 프로필 정보.</p>
+  <pre><code>CREATE TABLE `nicknames` (
+	`user_id` INT UNSIGNED NOT NULL,
+	`nickname` VARCHAR(24) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+	`nickname_change_count` INT NOT NULL DEFAULT '0',
+	`chat_profile_image_no` INT NOT NULL DEFAULT '0',
+	`created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
+	`updated_dt` DATETIME NULL DEFAULT NULL,
+	PRIMARY KEY (`user_id`),
+	UNIQUE KEY `nickname` (`nickname`)
+);</code></pre>
+</section>
+
+<section>
+  <h2>소셜 계정 연동 테이블</h2>
+  <p>Apple, Google, 게스트(디바이스) 각각의 외부 ID를 <code>accounts.account_id</code>에 매핑합니다.</p>
+
+  <h3>apple_accounts</h3>
+  <pre><code>CREATE TABLE `apple_accounts` (
+	`apple_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+	`account_id` INT NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`apple_id`)
+);</code></pre>
+
+  <h3>google_accounts</h3>
+  <pre><code>CREATE TABLE `google_accounts` (
+	`google_id` VARCHAR(255) NOT NULL COLLATE 'utf8mb4_unicode_ci',
+	`account_id` INT NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`google_id`)
+);</code></pre>
+
+  <h3>guests</h3>
+  <pre><code>CREATE TABLE `guests` (
+	`device_id` BINARY(16) NOT NULL,
+	`account_id` INT NOT NULL,
+	PRIMARY KEY (`device_id`)
+);</code></pre>
+</section>
+
+<section>
+  <h2>facilities</h2>
+  <p>유저 홈스테드의 시설 인스턴스. 위치, 상태, 생산 정보를 포함합니다.</p>
+  <pre><code>CREATE TABLE `facilities` (
+	`user_id` INT NOT NULL,
+	`facility_id` BIGINT NOT NULL DEFAULT '0',
+	`facility_no` INT NOT NULL,
+	`state` TINYINT NOT NULL DEFAULT '0',
+	`producing_Item_no` INT NOT NULL DEFAULT '0',
+	`produced_count` INT NOT NULL DEFAULT '0',
+	`producing_start_dt` DATETIME NULL DEFAULT NULL,
+	`assigned_crew_no` INT NOT NULL DEFAULT '0',
+	`pos_x` INT NOT NULL DEFAULT '0',
+	`pos_y` INT NOT NULL DEFAULT '0',
+	`direction` TINYINT NOT NULL DEFAULT (0),
+	`opt` JSON NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `facility_id`),
+	INDEX `idx_facilities_facility_no` (`facility_no`)
+);</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>facility_no</td><td>CMS 시설 번호 (인덱스 있음)</td></tr>
+      <tr><td>state</td><td>시설 상태 코드</td></tr>
+      <tr><td>producing_Item_no</td><td>현재 생산 중인 아이템 번호</td></tr>
+      <tr><td>produced_count</td><td>생산 완료 횟수</td></tr>
+      <tr><td>producing_start_dt</td><td>생산 시작 일시</td></tr>
+      <tr><td>assigned_crew_no</td><td>배치된 크루 번호</td></tr>
+      <tr><td>pos_x / pos_y</td><td>시설 배치 좌표</td></tr>
+      <tr><td>direction</td><td>시설 방향</td></tr>
+      <tr><td>opt</td><td>추가 옵션 (JSON)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>crews</h2>
+  <p>유저가 보유한 크루(캐릭터) 목록.</p>
+  <pre><code>CREATE TABLE `crews` (
+	`user_id` INT NOT NULL,
+	`crew_no` INT NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `crew_no`)
+);</code></pre>
+</section>
+
+<section>
+  <h2>fleets</h2>
+  <p>유저 함대 위치 및 이동 정보.</p>
+  <pre><code>CREATE TABLE `fleets` (
+	`user_id` INT NOT NULL,
+	`fleet_idx` INT NOT NULL,
+	`pos_x` INT NOT NULL DEFAULT 0,
+	`pos_y` INT NOT NULL DEFAULT 0,
+	`target_pos_x` INT NOT NULL DEFAULT 0,
+	`target_pos_y` INT NOT NULL DEFAULT 0,
+	`move_start_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `fleet_idx`)
+);</code></pre>
+</section>
+
+<section>
+  <h2>mails</h2>
+  <p>유저 수신함 메일 데이터. 첨부물(아이템 등)을 JSON으로 저장합니다.</p>
+  <pre><code>CREATE TABLE `mails` (
+  `user_id` INT NOT NULL,
+  `id` BIGINT NOT NULL,
+  `cms_id` INT NOT NULL,
+  `state` TINYINT NOT NULL DEFAULT 0,
+  `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  `read_dt` DATETIME NULL DEFAULT NULL,
+  `deleted_dt` DATETIME NULL DEFAULT NULL,
+  `expire_dt` DATETIME NULL DEFAULT NULL,
+  `set_expiry_on_attachment` TINYINT NOT NULL DEFAULT 0,
+  `title` VARCHAR(64) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+  `body` VARCHAR(200) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+  `body_format_value` INT NULL DEFAULT NULL,
+  `attachment` JSON NULL DEFAULT NULL,
+  `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  PRIMARY KEY (`user_id`, `id`),
+  INDEX `idx_mails_user_id_state_expire_dt` (`user_id`, `state`, `expire_dt`)
+);</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>cms_id</td><td>CMS 메일 템플릿 ID</td></tr>
+      <tr><td>state</td><td>메일 상태 (미읽음/읽음/삭제 등)</td></tr>
+      <tr><td>set_expiry_on_attachment</td><td>첨부물 수령 시 만료 여부</td></tr>
+      <tr><td>body_format_value</td><td>본문 포맷 파라미터</td></tr>
+      <tr><td>attachment</td><td>첨부 아이템 정보 (JSON)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>mail_pendings</h2>
+  <p>아직 유저 수신함으로 전달되지 않은 대기 중인 메일.</p>
+  <pre><code>CREATE TABLE `mail_pendings` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `cms_id` INT NOT NULL,
+  `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+  `expire_dt` DATETIME NULL DEFAULT NULL,
+  `set_expiry_on_attachment` TINYINT NOT NULL DEFAULT 0,
+  `title` VARCHAR(64) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+  `body` VARCHAR(200) NULL DEFAULT NULL COLLATE 'utf8mb4_unicode_ci',
+  `body_format_value` INT NULL DEFAULT NULL,
+  `attachment` JSON NULL DEFAULT NULL,
+  `is_valid` TINYINT NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  INDEX `idx_mail_pendings_user_id` (`user_id`),
+  INDEX `idx_mail_pendings_user_id_isValid` (`user_id`, `is_valid`)
+);</code></pre>
+  <div class="callout tip">
+    <div class="callout-title">is_valid 필드</div>
+    <code>is_valid = 1</code>인 레코드만 유효한 대기 메일입니다. 처리 완료 후 <code>0</code>으로 소프트 삭제합니다.
+  </div>
+</section>
+
+<section>
+  <h2>main_quests</h2>
+  <p>유저별 메인 퀘스트 진행 상태.</p>
+  <pre><code>CREATE TABLE `main_quests` (
+    `user_id` INT NOT NULL,
+    `quest_no` INT NOT NULL,
+    `count` INT NOT NULL DEFAULT 0,
+    `rewarded` TINYINT NOT NULL DEFAULT '0',
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`)
+);</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>quest_no</td><td>현재 진행 중인 퀘스트 번호</td></tr>
+      <tr><td>count</td><td>퀘스트 목표 달성 횟수</td></tr>
+      <tr><td>rewarded</td><td>보상 수령 여부</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>play_tracks</h2>
+  <p>유저 플레이 트래킹 데이터를 JSON으로 저장합니다.</p>
+  <pre><code>CREATE TABLE `play_tracks` (
+	`user_id` INT NOT NULL,
+	`data` JSON NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`)
+);</code></pre>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/MYSQL_SCHEMA.md</code></p></footer>
+</div>
+</body>
+</html>

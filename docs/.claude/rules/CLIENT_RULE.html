@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>CLIENT_RULE — FS1 클라이언트 아키텍처</title>
+<title>CLIENT_RULE — FS1 클라이언트 아키텍처 규칙</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
@@ -11,248 +11,445 @@
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>CLIENT_RULE.md</strong></div>
-  <h1>🎮 FS1 클라이언트 아키텍처</h1>
-  <p>Unity 클라이언트의 single source of truth. MVVM + Application 레이어. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
-  <p><small>UI 세부는 <a href="UI_TOOLKIT.html">UI_TOOLKIT</a>, 텍스트/로컬은 <a href="LOCALIZATION.html">LOCALIZATION</a>으로.</small></p>
+  <h1>🏗️ FS1 클라이언트 아키텍처 규칙</h1>
+  <p>Unity 6 기반 MVVM 아키텍처, DI 패턴, 네트워크 백엔드 포트, AI 에이전트 코딩 규칙을 정의합니다. <span class="badge client">Client</span> <span class="badge rule">Rule</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>Unity 6 + C#, VContainer DI, UI Toolkit + UGUI(월드 스페이스만). MVVM에 <strong>Application 레이어</strong>(View / ViewModel / Application Service / Application State / Store)를 더한 구조. 비동기는 UniTask, 정적 데이터는 CMS, 반응형은 자체 경량 ReactiveProperty.</p>
+  <p>FS1 클라이언트는 Unity 6(C#) 기반으로 MVVM + Application Layer 아키텍처를 사용합니다. VContainer로 DI를 구성하며, UI는 UI Toolkit(화면 UI)과 UGUI(월드 스페이스)로 이분화됩니다. 서버 통신은 반드시 도메인 백엔드 포트(<code>IXBackend</code>)를 통해야 하며, <code>ILobbyClient</code>를 직접 호출하는 것은 금지됩니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>의존 방향: View → ViewModel → Application Service / State → Store. 역참조 금지</li>
-    <li>UI 표시만 → ViewModel 안 ReactiveProperty. 게임플레이까지 영향 → Application State + Service</li>
-    <li>모든 의존성은 ctor 주입. ViewModel/Service는 interface로 주입</li>
-    <li>비동기는 UniTask. <code>async void</code>는 Unity 이벤트 핸들러 한정</li>
-    <li>CMS 생성 파일 절대 수정 X. 모든 접근은 <code>ICmsProvider</code> / <code>CmsEx</code></li>
-    <li>HUD는 <code>ProjectLifetimeScope</code>가 lazy 생성 — 게임플레이 씬을 거치지 않는 테스트는 HUD 없음</li>
+    <li>레이어 구조: View → ViewModel → Application Service → Application State / Store / CMS</li>
+    <li>모든 서버 호출은 <code>IXBackend</code> 도메인 포트를 통해야 함 — <code>ILobbyClient</code> 직접 사용 금지</li>
+    <li>비동기는 <code>UniTask</code> 전용 — <code>Task</code>는 신규 코드에서 사용 금지</li>
+    <li>CMS 생성 파일(<code>Cms.cs</code>, <code>Enum.cs</code>) 수정 금지, <code>ICmsProvider</code>로만 접근</li>
+    <li>Application State는 읽기 전용 인터페이스(<code>IReadOnlyXxxState</code>)와 쓰기 인터페이스(<code>IXxxState</code>)로 분리</li>
   </ul>
 </section>
 
-<h2>1. 프로젝트 개요</h2>
-<ul>
-  <li><strong>엔진</strong>: Unity 6 (C#)</li>
-  <li><strong>아키텍처</strong>: MVVM + Application 레이어 (View / ViewModel / Application Service / Application State / Store)</li>
-  <li><strong>DI</strong>: VContainer (BootstrapScene + DontDestroyOnLoad 패턴)</li>
-  <li><strong>UI</strong>: UI Toolkit (UXML/USS) + UGUI (world-space만)</li>
-  <li><strong>서버</strong>: HTTP/REST via <code>ILobbyClient</code> (DI 주입, <code>NetworkClientBase</code> 상속). 저수준은 <code>HttpTransport</code> (UnityWebRequest + Newtonsoft.Json)</li>
-  <li><strong>비동기</strong>: UniTask. 신규 코드에서 <code>Task</code> 사용 X</li>
-  <li><strong>정적 데이터</strong>: CMS 파이프라인 (Excel → <code>FS1.Cms.*</code> 생성)</li>
-  <li><strong>반응형</strong>: 자체 경량 <code>ReactiveProperty&lt;T&gt;</code> (<code>FS1.Core.Base</code>). 진짜 Rx 아님. 스트림 연산자가 필요해질 때만 R3로 마이그레이션</li>
-</ul>
+<!-- 아키텍처 다이어그램 -->
+<section>
+  <h2>레이어 아키텍처</h2>
+  <div class="mermaid">
+graph TD
+    View["View\n(MonoBehaviour + UIDocument)"]
+    ViewModel["ViewModel\n(pure C#)"]
+    AppService["Application Service\n(pure C#)"]
+    AppState["Application State\n(pure C#)"]
+    Store["Store\n(pure C#, VContainer Singleton)"]
+    CMS["CMS\n(ICmsProvider)"]
+    SceneBinder["Scene Binder\n(MonoBehaviour)"]
+    SceneObject["Scene Object\n(GameObject)"]
+    Backend["Backend Port\nIXBackend"]
+    Remote["RemoteXBackend"]
+    Local["LocalXBackend\n(Steam/Offline)"]
+    Network["ILobbyClient / NetworkClientBase"]
+    EventBus["NetworkEventBus"]
 
-<h2>2. 폴더 구조</h2>
-<pre><code>Assets/Scripts/
-├── Core/             # ViewModelBase, ReactiveProperty, DI scopes, HudManager,
-│                     # PopupManager, ToastMsg, IAssetLoader, IGameSceneService
+    View -->|"subscribe ReactiveProperty\ncall methods"| ViewModel
+    ViewModel -->|"call"| AppService
+    ViewModel -->|"read IReadOnlyXxxState"| AppState
+    ViewModel -->|"inject IXBackend"| Backend
+    AppService -->|"mutate IXxxState"| AppState
+    AppService -->|"read/write"| Store
+    Store -->|"subscribe"| EventBus
+    AppState -->|"subscribe / read"| SceneBinder
+    SceneBinder -->|"write"| SceneObject
+    Backend --> Remote
+    Backend --> Local
+    Remote --> Network
+    EventBus --> Network
+
+    style View fill:#1c2330,stroke:#58a6ff
+    style ViewModel fill:#1c2330,stroke:#58a6ff
+    style AppService fill:#1c2330,stroke:#3fb950
+    style AppState fill:#1c2330,stroke:#3fb950
+    style Store fill:#1c2330,stroke:#d29922
+    style Backend fill:#1c2330,stroke:#f47067
+    style Remote fill:#1c2330,stroke:#f47067
+    style Local fill:#1c2330,stroke:#f47067
+  </div>
+</section>
+
+<!-- 1. 프로젝트 개요 -->
+<section>
+  <h2>1. 프로젝트 개요</h2>
+  <table>
+    <thead><tr><th>항목</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td>엔진</td><td>Unity 6 (C#)</td></tr>
+      <tr><td>아키텍처</td><td>MVVM + Application Layer (View / ViewModel / Application Service / Application State / Store)</td></tr>
+      <tr><td>DI</td><td>VContainer (BootstrapScene + DontDestroyOnLoad 패턴)</td></tr>
+      <tr><td>UI</td><td>UI Toolkit (UXML/USS) + UGUI (월드 스페이스 전용)</td></tr>
+      <tr><td>서버</td><td>HTTP/REST — <code>ILobbyClient</code> (DI 주입, <code>NetworkClientBase</code> 확장)</td></tr>
+      <tr><td>백엔드 포트</td><td>게임플레이는 반드시 <code>IXBackend</code> 도메인 포트를 통해 서버와 통신 (ports-always)</td></tr>
+      <tr><td>비동기</td><td>UniTask (<code>Cysharp.Threading.Tasks.UniTask</code>) — 신규 코드에서 <code>Task</code> 사용 금지</td></tr>
+      <tr><td>정적 데이터</td><td>CMS 파이프라인 (Excel → 생성된 <code>FS1.Cms.*</code>)</td></tr>
+      <tr><td>반응형 기본값</td><td>인하우스 경량 <code>ReactiveProperty&lt;T&gt;</code> (<code>FS1.Core.Base</code>) — 스트림 연산자 필요 시 R3으로 마이그레이션</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><div class="callout-title">아키텍처 변경 시</div>폴더 레이아웃, DI 등록, 네비게이션 패턴이 변경될 때는 이 파일을 업데이트해야 합니다 — 실제 코드베이스를 반영해야 합니다.</div>
+</section>
+
+<!-- 2. 폴더 구조 -->
+<section>
+  <h2>2. 폴더 구조</h2>
+  <pre><code>Assets/Scripts/
+├── Core/             # ViewModelBase, ReactiveProperty, DI scopes, HudManager, PopupManager, ToastMsg, IAssetLoader, IGameSceneService
+│   ├── Ocean/        # FS1.Core.Ocean — 순수 결정론적 해양 수학 (OceanPathfinder, FleetMovementCalculator, WorldTilemapData, OceanReachability, OceanCoordConverter, OceanConstants, IWorldTilemapProvider)
 │   BootstrapController.cs
-├── Models/           # Stores + Application/ (state + services)
-├── ViewModels/       # 기능별 ViewModel (pure C#) + ViewModelFactories
+├── Models/           # Stores (AccountStore, FacilityStore, ItemStore, CrewStore) + Application/ (state + services)
+├── ViewModels/       # 기능별 ViewModels (pure C#) + ViewModelFactories
 ├── Views/            # View 컨트롤러 (MonoBehaviour + UIDocument)
-├── Factories/        # Popup/View 팩토리
-├── UI/               # UXML + USS (기능별, 공용은 Common/)
-├── Game/             # 게임플레이 시스템 (World/{Homestead,Coords}, Ocean, Player, Camera, Debug)
-├── Cms/              # 생성 테이블 + 수기 CmsProvider/CmsEx
-├── Network/          # ILobbyClient, NetworkClientBase, HttpTransport, EventBus, DTO
-└── Editor/           # 에디터 도구, importer, Diagnostics</code></pre>
+├── Factories/        # 다른 View가 호출하는 Popup / View 팩토리
+├── UI/               # UXML + USS (기능별; 공통은 Common/)
+├── Game/             # 게임플레이 시스템 (World/{Homestead,Coords}, Ocean scene/render, Player, Camera, Debug)
+├── Cms/              # 생성된 테이블 + 수동 작성된 CmsProvider/CmsEx
+├── Network/          # 트랜스포트: ILobbyClient, NetworkClientBase, HttpTransport, NetworkEventBus, 프로토콜 DTO
+├── Backend/          # 도메인 백엔드 포트 (IXBackend) + Remote*/Local* 어댑터, Dev 리졸버, DTO
+├── Steam/            # Steamworks SDK 글루 (SteamRuntime, ISteamIdProvider, 콜백); Steam/오프라인 빌드
+└── Editor/           # 에디터 도구, 임포터, Diagnostics</code></pre>
 
-<h3>에셋 폴더 정책 — 도메인 우선</h3>
-<table>
-<thead><tr><th>로딩 주체</th><th>폴더</th><th>비고</th></tr></thead>
-<tbody>
-<tr><td>C# <code>IAssetLoader.LoadAsync</code> (Addressables)</td><td><code>Content/&lt;Domain&gt;/{Art,Data}/</code></td><td>Addressables 그룹 등록 필요</td></tr>
-<tr><td>Inspector <code>[SerializeField]</code></td><td><code>Content/&lt;Domain&gt;/{Art,Config}/</code></td><td>GUID 기반</td></tr>
-<tr><td>USS <code>url(...)</code> 정적 참조</td><td><code>Resources/Art/UI/</code></td><td><strong>유일한</strong> Resources/ 용도</td></tr>
-<tr><td>에디터 전용 데이터(CSV 등)</td><td><code>Editor/</code></td><td>Unity가 빌드에서 제외</td></tr>
-</tbody>
-</table>
-<p>USS <code>url()</code> 외엔 모두 <code>Content/&lt;Domain&gt;/</code> 아래. 런타임 코드에서 <code>Resources.Load</code> 금지 — 모두 Addressables. Addressables 그룹은 폴더와 독립.</p>
+  <h3>에셋 폴더 정책</h3>
+  <p>폴더 구조는 <strong>도메인 우선, 타입 2순위</strong>입니다. <code>Content/</code>가 프로젝트 에셋의 상위 폴더이며 도메인별로 구분됩니다 (<code>Shared</code>, <code>Login</code>, <code>Homestead</code>, <code>Ocean</code>).</p>
+  <table>
+    <thead><tr><th>로드 방식</th><th>폴더</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td>C# <code>IAssetLoader.LoadAsync</code> (Addressables)</td><td><code>Content/&lt;Domain&gt;/{Art,Data}/...</code></td><td>Addressables 그룹에 등록 필요</td></tr>
+      <tr><td>Inspector <code>[SerializeField]</code></td><td><code>Content/&lt;Domain&gt;/{Art,Config}/...</code></td><td>GUID 기반; 폴더는 도메인 규칙 준수</td></tr>
+      <tr><td>USS <code>url(...)</code> 정적 참조</td><td><code>Resources/Art/UI/</code></td><td><strong>유일한</strong> <code>Resources/</code> 사용 케이스</td></tr>
+      <tr><td>에디터 전용 데이터 (CSV 등)</td><td><code>Editor/</code></td><td>Unity가 플레이어 빌드에서 제외</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn"><div class="callout-title">Resources.Load 금지</div>런타임 코드에서 <code>Resources.Load</code> 사용은 금지됩니다. USS <code>url()</code> 타겟 외 모든 에셋은 Addressables를 사용하세요.</div>
+</section>
 
-<h2>3. 아키텍처 & 레이어링</h2>
+<!-- 3. 아키텍처 & 레이어링 -->
+<section>
+  <h2>3. 아키텍처 &amp; 레이어링</h2>
 
-<div class="mermaid">
-flowchart LR
-  V[View] --> VM[ViewModel] --> AS[Application Service]
-  AS --> ST[Store / CMS]
-  AS --> APS[Application State]
-  SB[Scene Binder] --> SO[Scene Object]
-  APS -.subscribe.-> SB
-</div>
+  <h3>레이어별 책임</h3>
+  <table>
+    <thead><tr><th>레이어</th><th>소유</th><th>허용</th><th>금지</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>View</strong><br>(MonoBehaviour + UIDocument)</td>
+        <td>UI Toolkit 요소, 이벤트 바인딩</td>
+        <td>요소 쿼리, ViewModel <code>ReactiveProperty</code> 구독, ViewModel 메서드 호출</td>
+        <td>비즈니스 로직, <code>Container.Resolve</code>, <code>FindAnyObjectByType&lt;LifetimeScope&gt;</code>, 게임플레이 객체 직접 접근</td>
+      </tr>
+      <tr>
+        <td><strong>ViewModel</strong><br>(pure C#)</td>
+        <td>UI 프레젠테이션 상태</td>
+        <td>Store 생성자 주입, Application State 읽기 전용, Application Service 호출, <code>IXBackend</code> 호출</td>
+        <td>MonoBehaviour 참조, UI Toolkit 타입, 게임플레이 객체 조작, <code>ILobbyClient</code> 직접 호출</td>
+      </tr>
+      <tr>
+        <td><strong>Application Service</strong><br>(pure C#)</td>
+        <td>여러 상태를 원자적으로 변경하는 크로스커팅 워크플로</td>
+        <td>Application State + Store 합성. 멱등 <code>Open</code> / <code>Close</code> / <code>Apply</code> 스타일 메서드</td>
+        <td>직접 UI 접근, 씬 객체 접근</td>
+      </tr>
+      <tr>
+        <td><strong>Application State</strong><br>(pure C#)</td>
+        <td>하나의 관심사에 집중된 앱/클라이언트 상태</td>
+        <td>읽기측에 <code>IReadOnlyReactiveProperty&lt;T&gt;</code> 노출; Service에 <code>Set*</code> 변경 메서드 노출</td>
+        <td>공개 <code>ReactiveProperty&lt;T&gt;</code> 세터, View/씬 참조</td>
+      </tr>
+      <tr>
+        <td><strong>Store</strong><br>(pure C#)</td>
+        <td>서버 상태 캐시 + 도메인 작업</td>
+        <td><code>NetworkEventBus</code> 이벤트 구독, <code>IReadOnlyList&lt;T&gt;</code> 슬라이스 노출, 도메인 헬퍼 노출</td>
+        <td>MonoBehaviour 상속, 비서버 상태용 ReactiveProperty, UI 인지</td>
+      </tr>
+      <tr>
+        <td><strong>Scene Binder</strong><br>(MonoBehaviour)</td>
+        <td>Application State를 씬 바운드 객체에 적응</td>
+        <td><code>[SerializeField]</code> 씬 객체, <code>[Inject]</code> 읽기 전용 Application State, 상태 구독</td>
+        <td>상태 소유, ViewModel 인지, 다른 UI 인지</td>
+      </tr>
+    </tbody>
+  </table>
 
-<h3>레이어 책임</h3>
-<table>
-<thead><tr><th>레이어</th><th>소유</th><th>허용</th><th>금지</th></tr></thead>
-<tbody>
-<tr><td><strong>View</strong> (MonoBehaviour + UIDocument)</td><td>UI Toolkit 요소, 이벤트 바인딩</td><td>요소 query, ViewModel ReactiveProperty 구독, ViewModel 메서드 호출</td><td>비즈니스 로직, <code>Container.Resolve</code>, <code>FindAnyObjectByType&lt;LifetimeScope&gt;</code>, 게임플레이 객체 직접 접근</td></tr>
-<tr><td><strong>ViewModel</strong> (순수 C#)</td><td>UI 표시 상태</td><td>Store/Application State(read-only)/Service ctor 주입. View 소유 상태는 <code>ReactiveProperty&lt;T&gt;</code>, 위임은 <code>IReadOnlyReactiveProperty&lt;T&gt;</code></td><td>MonoBehaviour 참조, UI Toolkit 타입, 게임플레이 영향 전역 UI 모드 상태 소유</td></tr>
-<tr><td><strong>Application Service</strong> (순수 C#)</td><td>여러 상태를 원자적으로 변경하는 cross-cutting 워크플로</td><td>Application State + Store 조합. idempotent <code>Open</code>/<code>Close</code>/<code>Apply</code> 스타일. writable Application State 의존 가능</td><td>UI 직접 접근, 씬 객체 접근</td></tr>
-<tr><td><strong>Application State</strong> (순수 C#)</td><td>한 관심사의 앱/클라 상태</td><td><code>IReadOnlyReactiveProperty&lt;T&gt;</code>로 reader에 노출. writable 인터페이스의 <code>Set*</code>로 Service에 노출</td><td>public <code>ReactiveProperty&lt;T&gt;</code> setter, View/Scene 참조</td></tr>
-<tr><td><strong>Store</strong> (순수 C#)</td><td>서버 상태 캐시 + 캐시에 대한 도메인 연산</td><td><code>NetworkEventBus</code> 구독, <code>IReadOnlyList&lt;T&gt;</code> 슬라이스 노출, 도메인 헬퍼(<code>HasEnoughMaterials(...)</code>)</td><td>MonoBehaviour 상속, 서버 상태 외의 ReactiveProperty, UI 인지</td></tr>
-<tr><td><strong>Scene Binder</strong> (MonoBehaviour)</td><td>Application State를 씬 객체에 적용</td><td><code>[SerializeField]</code> 씬 객체, <code>[Inject]</code> read-only 상태, 구독 후 씬 객체에 쓰기</td><td>상태 소유, ViewModel 인지, 다른 UI 인지</td></tr>
-</tbody>
-</table>
-
-<h3>Application State / Service 규칙</h3>
-<p>UI 플래그가 <strong>표시에만 영향</strong>(패널 show/hide)이면 ViewModel 안의 <code>ReactiveProperty&lt;T&gt;</code>로 유지. UI 플래그가 <strong>게임플레이에 영향</strong>(입력 락, 카메라 모드, 씬 일시정지, 단축키 차단)이면 <strong>반드시</strong> <code>Application State</code>에 두고 <code>Application Service</code>로 변경. ViewModel은 <code>IReadOnlyReactiveProperty&lt;T&gt;</code> 위임으로 노출, Scene Binder가 구독.</p>
-
-<p><code>PlayerController</code>는 <code>IGameplayInputBlockState</code>, ViewModel, UI를 모릅니다. <code>GameplayInputBinder</code>가 <code>IReadOnlyGameplayInputBlockState</code>를 구독해 <code>PlayerController</code>·<code>CameraFollow</code>에 최종값을 씁니다.</p>
-
-<h3>읽기/쓰기 인터페이스 분리</h3>
-<p>Application State는 mutation을 제한해야 할 때 두 인터페이스 노출:</p>
-<ul>
-  <li><code>IReadOnlyXxxState</code>: ViewModel과 Scene Binder가 의존하는 읽기 전용</li>
-  <li><code>IXxxState</code>: read-only를 확장하고 <code>Set*</code> 메서드 추가. Application Service가 의존</li>
-</ul>
-
-<pre><code>builder.Register&lt;BuildCatalogState&gt;(Lifetime.Singleton)
+  <h3>Application State 읽기/쓰기 인터페이스 규칙</h3>
+  <pre><code>IReadOnlyBuildCatalogState
+IBuildCatalogState
+IReadOnlyGameplayInputBlockState
+IGameplayInputBlockState</code></pre>
+  <p>등록 패턴:</p>
+  <pre><code>builder.Register&lt;BuildCatalogState&gt;(Lifetime.Singleton)
     .As&lt;IReadOnlyBuildCatalogState&gt;()
     .As&lt;IBuildCatalogState&gt;()
     .AsSelf();</code></pre>
 
-<h3>State 컨벤션 슬리밍</h3>
-<p>Application State가 1-2개 ReactiveProperty와 단순 mutation만 갖는다면 <code>IReadOnlyXxxState</code> + <code>IXxxState</code> + sealed 클래스를 한 파일에. 워크플로 로직이 있는 Service는 별도 파일. 5-file 풀 분리는 Application State가 3+ ReactiveProperty와 비자명 Service 워크플로를 가질 때만.</p>
+  <div class="callout tip"><div class="callout-title">상태 분기 기준</div>UI 플래그가 <strong>표시에만</strong> 영향 미치면 → ViewModel의 <code>ReactiveProperty&lt;T&gt;</code>로. UI 플래그가 <strong>게임플레이</strong>(입력 잠금, 카메라 모드, 씬 일시정지)에 영향 미치면 → 반드시 <code>Application State</code>에 두고 <code>Application Service</code>를 통해 변경.</div>
 
-<h3>멀티 키 blocker 패턴</h3>
-<p>전역 입력/카메라/단축키 락은 <code>HashSet&lt;string&gt;</code> blocker 키 사용 (<code>GameplayInputBlockState</code> 참조). 다른 UI들이 각자 키(<code>"BuildCatalog"</code>, <code>"Inventory"</code>, <code>"Cutscene"</code>...)를 추가하고, 집계 bool은 키가 모두 빠졌을 때만 false. 현재 소비자가 하나뿐이라도 단일 bool로 절대 대체하지 말 것.</p>
+  <h3>상태 컨벤션 슬림화</h3>
+  <p>1~2개의 ReactiveProperty로 간단한 변경만 있는 Application State는 <code>IReadOnlyXxxState</code>, <code>IXxxState</code> 인터페이스와 sealed 클래스를 한 파일에 함께 둡니다. Application State가 3개 이상의 ReactiveProperty와 비사소한 Service 워크플로를 가질 때만 5파일 분리(읽기 전용 인터페이스, 쓰기 인터페이스, 상태 클래스, 서비스 인터페이스, 서비스 클래스)를 사용합니다.</p>
 
-<h3>ViewModel 라이프사이클 훅 (<code>ViewModelBase</code>)</h3>
-<p><code>InitializeAsync(object parameter)</code>, <code>OnAppearing()</code>, <code>OnDisappearing()</code>, <code>Dispose()</code>.</p>
+  <h3>멀티키 블로커 패턴</h3>
+  <p>전역 입력/카메라/단축키 잠금은 <code>HashSet&lt;string&gt;</code> 블로커 키를 사용합니다 (<code>GameplayInputBlockState</code> 참조). 다양한 UI가 각자의 키(<code>"BuildCatalog"</code>, <code>"Inventory"</code>, <code>"Cutscene"</code> 등)를 추가하며, 집계된 bool은 키가 하나도 남지 않을 때만 false가 됩니다. 소비자가 하나뿐이라도 단일 <code>bool</code>로 대체하지 마세요.</p>
 
-<h3>데이터 바인딩 — <code>ReactiveProperty&lt;T&gt;</code></h3>
-<p><code>Core/Base/</code>의 경량 구현. <code>Value</code> setter는 값이 바뀔 때만 <code>ValueChanged</code> 발화. <code>Dispose()</code>가 구독자 정리. 위임이나 다른 레이어 소유 시 항상 <code>IReadOnlyReactiveProperty&lt;T&gt;</code>로 노출.</p>
+  <h3>네트워크 접근 — 백엔드 포트 (ports-always)</h3>
+  <p>게임플레이 코드(ViewModel, Application Service, 콘솔 커맨드)는 반드시 <strong>도메인 백엔드 포트</strong>를 통해 서버를 호출합니다. <code>FS1.Backend</code>의 <code>IXBackend</code> 인터페이스를 사용합니다: <code>IAuthBackend</code>, <code>ISaveBackend</code>, <code>IPostLoginGameStateLoader</code>, <code>IFacilityBackend</code>, <code>IMailBackend</code>, <code>IFleetBackend</code>, 개발 게이팅된 <code>ICheatBackend</code>.</p>
+  <div class="callout danger"><div class="callout-title">ILobbyClient 직접 호출 금지</div><code>ILobbyClient</code>는 <code>Remote*</code> 어댑터와 트랜스포트 인프라(핑, 세션 복구, 채팅)에서만 주입합니다. Store는 <code>NetworkEventBus</code>를 주입합니다 (OnSessionExpired 전용으로만 <code>ILobbyClient</code>도). <code>ClientNetwork</code>는 더 이상 존재하지 않습니다.</div>
+</section>
 
-<h3>네트워크 접근</h3>
-<p><code>ILobbyClient</code>는 <code>ProjectLifetimeScope</code>에 등록, ViewModel·Application Service에 ctor 주입. <code>LobbyClient</code>는 <code>NetworkClientBase</code> 상속. 응답은 <code>NetworkEventBus</code>로도 publish — Store가 구독. Store는 <code>IDisposable</code> 구현, <code>Dispose</code>에서 <code>Unsubscribe</code>.</p>
+<!-- 4. UI 프레임워크 전략 -->
+<section>
+  <h2>4. UI 프레임워크 전략</h2>
+  <table>
+    <thead><tr><th>UI 타입</th><th>프레임워크</th></tr></thead>
+    <tbody>
+      <tr><td>화면 UI (메뉴, 인벤토리, 상점), 팝업</td><td><strong>UI Toolkit</strong> (기본)</td></tr>
+      <tr><td>월드 스페이스 UI (데미지 텍스트, 체력바)</td><td><strong>UGUI</strong></td></tr>
+      <tr><td>Heavy 애니메이션 UI (가챠, 카드 뒤집기)</td><td>UGUI 또는 커스텀</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<h3>CMS 접근</h3>
-<p><code>ICmsProvider</code> (싱글톤 등록) 주입. <code>new CmsProvider()</code> 절대 X. 타입 안전 ID(<code>ItemNo</code>, <code>FacilityNo</code>) 그대로 사용.</p>
+<!-- 5. UGUI (월드 스페이스) -->
+<section>
+  <h2>5. UGUI (월드 스페이스)</h2>
+  <ul>
+    <li>렌더 모드: World Space (CanvasScaler 없음 — 트랜스폼 기반 스케일링)</li>
+    <li>텍스트는 TextMeshPro (<code>TMP_Text</code>) 사용</li>
+    <li>데미지 숫자, 플로팅 텍스트, 체력바는 풀링</li>
+    <li>비인터랙티브 요소에서 <code>Raycast Target</code> 비활성화</li>
+    <li>동적/정적 요소를 별도 캔버스로 분리</li>
+    <li>비즈니스 로직은 ViewModel을 통해 처리</li>
+    <li>프리팹 파일명: PascalCase. 계층 구조 접두사: <code>[World] DamageText</code></li>
+  </ul>
+</section>
 
-<h3>참조 구현 치트시트</h3>
-<table>
-<thead><tr><th>필요한 것</th><th>패턴</th><th>참조</th></tr></thead>
-<tbody>
-<tr><td>씬 진입점 + 전체 wiring</td><td><code>[DefaultExecutionOrder(-100)]</code> + composition-root MonoBehaviour. 에셋 await → 순수 C# 그래프 구축 → MonoBehaviour <code>Init()</code> + 이벤트 구독. <code>OnDestroy</code>에서 대칭 teardown</td><td><code>OceanSceneManager.cs</code></td></tr>
-<tr><td>VContainer 없는 MonoBehaviour DI</td><td><code>public void Init(deps)</code> + <code>Update()</code>에서 null 가드</td><td><code>ShipController.cs</code></td></tr>
-<tr><td>순수 결정론적 알고리즘</td><td><code>public static class</code> + 재사용 static 버퍼 (호출당 할당 X)</td><td><code>OceanPathfinder.cs</code></td></tr>
-<tr><td>상태 있는 헬퍼, MonoBehaviour 라이프사이클 없음</td><td><code>sealed class</code> + ctor 주입</td><td><code>OceanCollision.cs</code></td></tr>
-<tr><td>boot-time 선택 동작</td><td>Interface + sealed 구현 + composition-root 분기</td><td><code>IShipSpeedStrategy.cs</code></td></tr>
-<tr><td>leaf 게임플레이 actor</td><td><code>[SerializeField]</code> + <code>GetComponent</code>; 호출자에게 필요한 것만 노출</td><td><code>PlayerController.cs</code></td></tr>
-<tr><td>fat ScriptableObject 일부만 사용</td><td>narrow <code>IXxxConfig</code> 인터페이스로 필요한 필드만 노출</td><td><code>IOceanConfig.cs</code></td></tr>
-</tbody>
-</table>
+<!-- 6. Store & Application Layer -->
+<section>
+  <h2>6. Store &amp; Application Layer (DI 싱글톤)</h2>
 
-<h2>4. UI 프레임워크 전략</h2>
-<table>
-<thead><tr><th>UI 타입</th><th>프레임워크</th></tr></thead>
-<tbody>
-<tr><td>스크린 UI(메뉴, 인벤토리, 상점), 팝업</td><td><strong>UI Toolkit</strong> (기본)</td></tr>
-<tr><td>월드 스페이스 UI(데미지 텍스트, 체력바)</td><td><strong>UGUI</strong></td></tr>
-<tr><td>무거운 애니메이션 UI(가챠, 카드 뒤집기)</td><td>UGUI 또는 커스텀</td></tr>
-</tbody>
-</table>
+  <h3>Store 규칙</h3>
+  <p>Store는 VContainer 싱글톤으로 등록된 순수 C# 클래스(MonoBehaviour 아님)입니다. <code>NetworkEventBus</code> 이벤트를 구독하고 서버 상태를 메모리 캐시에 미러링합니다.</p>
+  <p>모든 Store는 반드시:</p>
+  <ol>
+    <li>소비자가 필요한 슬라이스만 노출하는 <code>IXStore</code> 인터페이스와 함께 정의 (<code>IReadOnlyList&lt;T&gt;</code>, 도메인 헬퍼). 직접 <code>List&lt;T&gt;</code> 변경은 절대 유출 금지.</li>
+    <li>인터페이스와 self 모두로 등록:
+      <pre><code>builder.Register&lt;ItemStore&gt;(Lifetime.Singleton).As&lt;IItemStore&gt;().AsSelf();</code></pre>
+    </li>
+    <li>첫 번째 서버 응답이 도착하기 전에 <code>NetworkEventBus</code> 구독이 활성화되도록 <code>RegisterBuildCallback</code>에서 즉시 resolve.</li>
+    <li>도메인 상태 조건자(predicates)는 ViewModel이 아닌 Store 자체에 위치.</li>
+    <li><code>IDisposable</code> 구현 — <code>Dispose</code>에서 생성자의 모든 <code>Subscribe&lt;T&gt;</code>에 대해 <code>eventBus.Unsubscribe&lt;T&gt;</code> 호출.</li>
+  </ol>
 
-<h2>5. UGUI (월드 스페이스)</h2>
-<ul>
-  <li>Render Mode: World Space (CanvasScaler 안 씀 — transform 기반 스케일링)</li>
-  <li>텍스트는 TextMeshPro (<code>TMP_Text</code>)</li>
-  <li>데미지 숫자, 플로팅 텍스트, 체력바는 풀링</li>
-  <li>비대화형 요소는 <code>Raycast Target</code> 비활성</li>
-  <li>동적/정적 요소는 별도 캔버스 분리</li>
-  <li>비즈니스 로직은 ViewModel 경유</li>
-  <li>프리팹 이름: PascalCase. Hierarchy 접두사: <code>[World] DamageText</code></li>
-</ul>
+  <h3>ViewModel의 Application Layer 바인딩</h3>
+  <pre><code>public MainViewModel(
+    IBuildCatalogService buildCatalogService,
+    IReadOnlyBuildCatalogState buildCatalogState,
+    IFacilityStore facilityStore,
+    IItemStore itemStore) { ... }</code></pre>
+  <div class="callout tip"><div class="callout-title">항상 인터페이스로 주입</div>ViewModel은 모든 의존성의 <strong>인터페이스</strong>를 생성자 주입합니다. 구체 클래스를 절대 직접 주입하지 마세요.</div>
+</section>
 
-<h2>6. Store와 Application 레이어</h2>
-
-<h3>Store 필수 사항</h3>
-<ol>
-  <li><code>IXStore</code> 인터페이스와 함께 정의 — 소비자가 필요한 슬라이스만 노출 (<code>IReadOnlyList&lt;T&gt;</code>, 도메인 헬퍼). 직접 <code>List&lt;T&gt;</code> mutation leak 금지</li>
-  <li>interface + self 둘 다 등록:
-    <pre><code>builder.Register&lt;ItemStore&gt;(Lifetime.Singleton).As&lt;IItemStore&gt;().AsSelf();</code></pre></li>
-  <li><code>RegisterBuildCallback</code>에서 eager resolve — 첫 서버 응답 전에 <code>NetworkEventBus</code> 구독이 살아있어야 함</li>
-  <li>도메인 상태 술어는 Store에, ViewModel에 두지 말 것</li>
-  <li><code>IDisposable</code> 구현, <code>Subscribe&lt;T&gt;</code>마다 <code>Dispose</code>에서 <code>Unsubscribe&lt;T&gt;</code></li>
-</ol>
-
-<h2>7. 에러 처리</h2>
-<pre><code>서버 응답 에러 (EErrorHandle):
-  None  → 무시 (ViewModel 처리)
-  Toast → 토스트 (비차단)
+<!-- 7. 에러 핸들링 -->
+<section>
+  <h2>7. 에러 핸들링</h2>
+  <pre><code>서버 응답 에러 (EErrorHandle):
+  None  → 무시 (ViewModel에서 처리)
+  Toast → 토스트 (비블로킹)
   Close → 현재 화면 닫기 + 에러 표시
   Login → LoginScene 강제 이동 + 재연결
 
 네트워크 에러:
   Timeout      → 재시도 팝업
-  NoNetwork    → 오프라인 안내 + 대기
+  NoNetwork    → 오프라인 알림 + 대기
   InvalidToken → 자동 재로그인</code></pre>
-<p><code>ToastMsg.Show(message, duration)</code>가 유일한 전역 토스트 진입점. <code>ProjectLifetimeScope</code>가 생성한 싱글톤에 위임. <code>Object.FindObjectOfType&lt;ToastMsg&gt;()</code> 금지. <code>ToastMsg.Show()</code>는 no-static-access 규칙의 명시적 예외 — 비슷한 진입점을 추가 도입하지 말 것 (아키텍처 리뷰 필요).</p>
+  <div class="callout warn"><div class="callout-title">ToastMsg 사용 규칙</div><code>ToastMsg.Show(message, duration)</code>가 유일하게 허용된 전역 토스트 진입점입니다. <code>Object.FindObjectOfType&lt;ToastMsg&gt;()</code> 호출 금지. 이 정적 메서드는 no-static-access 규칙의 명시적 실용적 예외이므로, 유사한 정적 진입점은 아키텍처 리뷰 없이 추가하지 마세요.</div>
+</section>
 
-<h2>8. 씬</h2>
-<table>
-<thead><tr><th>Scene</th><th>역할</th></tr></thead>
-<tbody>
-<tr><td>Bootstrap</td><td>DI 초기화, CMS 로드, 인증 체크, Store eager 초기화, ToastMsg 같은 지속 서비스. HUD는 등록되지만 첫 게임플레이 씬 로드 시 lazy 인스턴스화</td></tr>
-<tr><td>Login</td><td>인증. <code>LoginLifetimeScope</code>가 <code>LoginViewModel</code>을 <code>ILobbyClient</code> + <code>IGameSceneService</code> ctor 주입으로 등록. <code>LoginSucceeded</code>에서 <code>IGameSceneService.LoadHomestead</code>로 전환</td></tr>
-<tr><td>Homestead</td><td>메인 정착지(QuarterView). Iso <code>Grid</code> (cellSize <code>(1, 0.5, 1)</code>) + 다중 Tilemap. 씬 바운드: <code>HomesteadLifetimeScope</code>, <code>TilemapBuilder</code>, <code>PassabilityManager</code>, <code>FacilitySpawner</code>, <code>ObjectSpawner</code> 등. HUD는 <code>ProjectLifetimeScope</code> 소유</td></tr>
-<tr><td>Ocean</td><td>월드 맵 바다. 같은 지속 HUD. 씬 전용 <code>OceanLifetimeScope</code></td></tr>
-</tbody>
-</table>
+<!-- 8. 씬 구성 -->
+<section>
+  <h2>8. 씬 구성</h2>
+  <table>
+    <thead><tr><th>씬</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Bootstrap</strong></td>
+        <td>DI 초기화, CMS 로드, 인증 확인, Store 즉시 초기화, ToastMsg 같은 초기 영구 서비스</td>
+      </tr>
+      <tr>
+        <td><strong>Login</strong></td>
+        <td>인증. <code>LoginViewModel</code>은 <code>IAuthBackend</code>를 주입 — <code>ILobbyClient</code> 아님. <code>LoginSucceeded</code> 시 <code>IGameSceneService.LoadHomestead</code>로 전환.</td>
+      </tr>
+      <tr>
+        <td><strong>Homestead</strong></td>
+        <td>메인 정착지 씬 (QuarterView). Iso Grid (cellSize <code>(1, 0.5, 1)</code>), Tilemap 계층, <code>HomesteadLifetimeScope</code> 등 씬 바운드 컴포넌트들</td>
+      </tr>
+      <tr>
+        <td><strong>Ocean</strong></td>
+        <td>월드맵 해양 씬. 영구 HUD 공유; 씬 전용 <code>OceanLifetimeScope</code> 등록</td>
+      </tr>
+    </tbody>
+  </table>
 
-<h2>9. View 모드 정책</h2>
-<p><strong>활성: QuarterView</strong> (Unity Isometric grid, cellSize <code>(1, 0.5, 1)</code>).</p>
-<ul>
-  <li>모든 cell ↔ world 변환은 <code>IGridCoordinateService</code>를 통해 (<code>Grid.WorldToCell</code>/<code>CellToWorld</code>/<code>GetCellCenterWorld</code> 래핑). 수동 iso 수학(<code>(x-y)*0.5</code>, <code>wx + 2*wy</code>) 금지</li>
-  <li><code>IGridCoordinateService</code>는 씬 스코프 (<code>Lifetime.Scoped</code>). 싱글톤 라이프타임 클래스가 <code>OnDestroy</code> 이후로 참조 캐싱 금지 — 씬 로드마다 re-resolve</li>
-  <li>Y-sort: <code>Custom Axis (0, 1, 0)</code>, sorting layers <code>Ground</code>/<code>GameplayYSort</code>/<code>Foreground</code>/<code>UI</code>. <code>SpriteRenderer.spriteSortPoint = Pivot</code>. Y-sorted Tilemap은 <code>TilemapRenderer.Mode = Individual</code> (Chunk 모드는 per-tile Y-sort 깸)</li>
-</ul>
+  <h3>새 씬에 DI 추가하기</h3>
+  <ol>
+    <li>자식 <code>XxxLifetimeScope</code> 생성 후 씬 전용 컴포넌트를 <code>RegisterComponentInHierarchy&lt;T&gt;()</code>로 등록</li>
+    <li>LifetimeScope GameObject를 씬에 배치</li>
+    <li><code>parentReference.TypeName = "FS1.Core.DI.ProjectLifetimeScope"</code> 설정</li>
+    <li>Play 모드에서 <code>VContainerException: No such registration of type: …</code>가 없는지 확인</li>
+  </ol>
+</section>
 
-<h2>10. AI 에이전트용 코딩 규칙</h2>
-<ol>
-  <li><strong>CMS 생성 파일 절대 수정 X</strong>: <code>Cms.cs</code>, <code>Const.cs</code>, <code>Enum.cs</code>. <code>ICmsProvider</code>/<code>CmsEx</code>로만</li>
-  <li><strong>의존 방향</strong>: View → ViewModel → Application Service/State → Store. 역참조 금지. View는 Store나 Service를 직접 보지 않음</li>
-  <li><strong>View의 DI</strong>: <code>[Inject]</code> 메서드만. <code>FindAnyObjectByType&lt;ProjectLifetimeScope&gt;()</code>, <code>Container.Resolve&lt;&gt;()</code>, <code>Object.Instantiate(prefab)</code>, View에서 <code>new ViewModel(...)</code> 금지</li>
-  <li><strong>Composition root 예외</strong>: <code>ProjectLifetimeScope</code>, scene-flow 코드, 전용 팩토리만 <code>Container.Resolve</code>/<code>IObjectResolver</code>/<code>resolver.Instantiate</code> 허용</li>
-  <li><strong>비즈니스 코드의 service locator 금지</strong>: Store/ViewModel/Service/State는 모두 ctor 주입</li>
-  <li><strong>MonoBehaviour 싱글톤(<code>static instance</code> 가드) 금지</strong> (VContainer 관리 프리팹)</li>
-  <li><strong>비동기</strong>: <code>UniTask</code>/<code>UniTask&lt;T&gt;</code>/<code>UniTaskVoid</code>. Unity 진입점은 <code>async UniTaskVoid</code> + try/catch. UI 이벤트 핸들러 delegate만 <code>async void</code> 허용. 화면 떠날 때 취소는 <code>CancellationToken</code></li>
-  <li><strong>네트워크</strong>: <code>ILobbyClient</code> ctor 주입 (Store 구독엔 <code>NetworkEventBus</code>도). <code>ClientNetwork</code> 클래스는 더 이상 존재 X</li>
-  <li><strong>씬 네비게이션</strong>: 주입된 <code>IGameSceneService</code> (<code>LoadLogin</code>/<code>LoadHomestead</code>/<code>LoadOcean</code>). <code>SceneManager.LoadScene</code> 직접 호출은 <code>BootstrapController</code>와 <code>GameSceneService</code> 내부에서만</li>
-  <li><strong>에셋 로딩</strong>: 주입된 <code>IAssetLoader</code> (Addressables). <code>Resources.Load</code> 금지 (에디터/Diagnostics와 <code>Cms.cs</code> codegen 출력 제외). USS <code>url()</code>의 <code>Resources/Art/UI/</code>가 유일한 Resources 용례</li>
-  <li><strong>block-scoped 네임스페이스만</strong>: Unity는 C# 9 — <code>namespace X;</code> 금지</li>
-  <li><strong>ViewModel dispose</strong>: View에서 VContainer 관리 ViewModel의 <code>Dispose()</code> 호출 금지. 팩토리 생성 ViewModel은 소유 View/Factory가 dispose</li>
-</ol>
+<!-- 9. View-Mode 정책 -->
+<section>
+  <h2>9. View-Mode 정책</h2>
+  <p><strong>현재 활성 모드: QuarterView</strong> (Unity Isometric 그리드, <code>cellSize (1, 0.5, 1)</code>, <code>HomesteadScene.unity</code>)</p>
+  <div class="callout danger"><div class="callout-title">수동 ISO 수학 금지</div>모든 셀 ↔ 월드 좌표 변환은 반드시 <code>IGridCoordinateService</code>를 통해야 합니다. 수동 iso 수학 (<code>(x-y)*0.5</code>, <code>wx + 2*wy</code> 등)은 금지입니다.</div>
+  <ul>
+    <li><code>IGridCoordinateService</code>는 씬 스코프 (<code>Lifetime.Scoped</code> in <code>HomesteadLifetimeScope</code>). 싱글톤 수명 클래스는 <code>OnDestroy</code> 이후 참조를 캐시하면 안 됨.</li>
+    <li>Y-sort: <code>Custom Axis (0, 1, 0)</code>, 정렬 레이어 <code>Ground / GameplayYSort / Foreground / UI</code>. <code>SpriteRenderer.spriteSortPoint = Pivot</code>. Y-sorted Tilemap은 <code>TilemapRenderer.Mode = Individual</code> 필수.</li>
+  </ul>
+</section>
 
-<h2>11. 네이밍 레퍼런스</h2>
-<table>
-<thead><tr><th>항목</th><th>컨벤션</th><th>예</th></tr></thead>
-<tbody>
-<tr><td>ViewModel 클래스</td><td><code>{Feature}ViewModel</code></td><td><code>InventoryViewModel</code></td></tr>
-<tr><td>ViewModel 팩토리</td><td><code>{Feature}ViewModelFactory</code></td><td><code>ProductionPopupViewModelFactory</code></td></tr>
-<tr><td>Popup 팩토리</td><td><code>{Feature}Factory</code></td><td><code>ProductionPopupFactory</code></td></tr>
-<tr><td>View 컨트롤러</td><td><code>{Feature}View</code></td><td><code>InventoryView</code></td></tr>
-<tr><td>Scene Binder</td><td><code>{Concern}Binder</code></td><td><code>GameplayInputBinder</code></td></tr>
-<tr><td>Read-only Application State 인터페이스</td><td><code>IReadOnly{Concern}State</code></td><td><code>IReadOnlyBuildCatalogState</code></td></tr>
-<tr><td>Writable Application State 인터페이스</td><td><code>I{Concern}State</code></td><td><code>IBuildCatalogState</code></td></tr>
-<tr><td>Application State 클래스</td><td><code>{Concern}State</code></td><td><code>BuildCatalogState</code></td></tr>
-<tr><td>Application Service</td><td><code>{Concern}Service</code> + <code>I{Concern}Service</code></td><td><code>BuildCatalogService</code></td></tr>
-<tr><td>Store</td><td><code>{Domain}Store</code> + <code>I{Domain}Store</code></td><td><code>ItemStore</code></td></tr>
-<tr><td>LifetimeScope</td><td><code>{Scope}LifetimeScope</code></td><td><code>HomesteadLifetimeScope</code></td></tr>
-<tr><td>UXML/USS 파일</td><td><code>{feature}-view.{uxml,uss}</code></td><td><code>inventory-view.uxml</code></td></tr>
-<tr><td>UXML 요소 이름</td><td>BEM <code>block__element</code></td><td><code>inventory__item-list</code></td></tr>
-<tr><td>USS 클래스</td><td>BEM with modifiers</td><td><code>.inventory__item--selected</code></td></tr>
-<tr><td>UGUI 프리팹</td><td>PascalCase</td><td><code>DamageText.prefab</code></td></tr>
-</tbody>
-</table>
+<!-- 10. AI 에이전트 코딩 규칙 -->
+<section>
+  <h2>10. AI 에이전트 코딩 규칙</h2>
+  <div class="callout danger"><div class="callout-title">절대 금지 사항</div>
+    <ul>
+      <li>CMS 생성 파일 수정 금지: <code>Cms.cs</code>, <code>Const.cs</code>, <code>Enum.cs</code> — <code>ICmsProvider</code> / <code>CmsEx</code>를 통해 접근</li>
+      <li>View에서 <code>Container.Resolve</code>, <code>FindAnyObjectByType&lt;ProjectLifetimeScope&gt;()</code>, <code>new ViewModel(...)</code> 호출 금지</li>
+      <li>비즈니스 코드의 서비스 로케이터 패턴 금지</li>
+      <li>VContainer 관리 프리팹에 MonoBehaviour 싱글톤 (<code>static instance</code> 가드) 금지</li>
+      <li>게임플레이/ViewModel/AppService에서 <code>ILobbyClient</code> 직접 주입 금지</li>
+      <li>씬 내비게이션 시 <code>SceneManager.LoadScene</code> 직접 호출 금지 (BootstrapController, GameSceneService 내부 제외)</li>
+      <li>런타임 코드에서 <code>Resources.Load</code> 금지</li>
+      <li>C# 9 타겟 — <code>namespace X;</code> 파일 스코프 네임스페이스 금지</li>
+    </ul>
+  </div>
+  <table>
+    <thead><tr><th>규칙 번호</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>CMS 생성 파일 수정 금지. <code>ICmsProvider</code> / <code>CmsEx</code>로 접근.</td></tr>
+      <tr><td>2</td><td>의존성 방향: View → ViewModel → AppService/State → Store. 역참조 없음.</td></tr>
+      <tr><td>3</td><td>View의 DI: <code>[Inject]</code> 메서드만 사용. 직접 Resolve/Instantiate 금지.</td></tr>
+      <tr><td>4</td><td>컴포지션 루트 예외: <code>ProjectLifetimeScope</code>, 씬 플로우 코드, 전용 팩토리만 <code>Container.Resolve</code> 허용.</td></tr>
+      <tr><td>5</td><td>비즈니스 코드의 서비스 로케이터 패턴 금지. 생성자 주입만 사용.</td></tr>
+      <tr><td>6</td><td>VContainer 관리 프리팹에 MonoBehaviour 싱글톤 금지.</td></tr>
+      <tr><td>7</td><td>비동기: <code>UniTask</code> / <code>UniTask&lt;T&gt;</code> / <code>UniTaskVoid</code>. Unity 진입점은 <code>async UniTaskVoid</code> + try/catch.</td></tr>
+      <tr><td>8</td><td>네트워크 (ports-always): <code>IXBackend</code> 도메인 포트 주입. <code>ILobbyClient</code> 직접 사용 금지.</td></tr>
+      <tr><td>9</td><td>씬 내비게이션: 주입된 <code>IGameSceneService</code> 사용 (<code>LoadLogin</code> / <code>LoadHomestead</code> / <code>LoadOcean</code>).</td></tr>
+      <tr><td>10</td><td>에셋 로드: 주입된 <code>IAssetLoader</code> (Addressables) 사용. <code>Resources.Load</code> 금지.</td></tr>
+      <tr><td>11</td><td>블록 스코프 네임스페이스만: <code>namespace X;</code> 금지.</td></tr>
+      <tr><td>12</td><td>ViewModel 해제: VContainer 관리 ViewModel에서 View가 <code>Dispose()</code> 직접 호출 금지.</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<h2>12. 향후 아키텍처 진화</h2>
-<ul>
-  <li><strong>Service Layer (<code>Services/</code>)</strong>: <code>INetworkService</code>, 광범위한 <code>INavigationService</code>. ViewModel 유닛 테스트에 네트워크 모킹이 필요해지거나, 두 번째 transport이 추가되거나, scene/navigation 로직이 narrow <code>IGameSceneService</code>를 넘어 커질 때</li>
-  <li><strong>Result&lt;T&gt; 에러 패턴</strong>: 많은 엔드포인트에 일관된 재시도 로직이 필요해질 때</li>
-  <li><strong>R3 마이그레이션</strong>: 스트림 연산자(<code>Where</code>, <code>CombineLatest</code>, <code>Throttle</code>)가 필요해질 때 <code>ReactiveProperty&lt;T&gt;</code> 대체</li>
-  <li><strong>PersistentHudRoot / PopupRoot</strong>: HUD 계층/팝업 부모/sorting/캐시된 팝업 라이프타임이 별도 프리팹으로 추론하기 어려워질 때</li>
-  <li><strong>VContainerSettings Project Root LifetimeScope</strong>: 자식 LifetimeScope 4+ 또는 <code>ProjectLifetimeScope</code>를 프리팹/패키지로 출하해야 할 때</li>
-</ul>
+<!-- 11. 명명 규칙 -->
+<section>
+  <h2>11. 명명 규칙</h2>
+  <table>
+    <thead><tr><th>항목</th><th>컨벤션</th><th>예시</th></tr></thead>
+    <tbody>
+      <tr><td>ViewModel 클래스</td><td><code>{Feature}ViewModel</code></td><td><code>InventoryViewModel</code></td></tr>
+      <tr><td>ViewModel 팩토리</td><td><code>{Feature}ViewModelFactory</code></td><td><code>ProductionPopupViewModelFactory</code></td></tr>
+      <tr><td>Popup 팩토리</td><td><code>{Feature}Factory</code></td><td><code>ProductionPopupFactory</code></td></tr>
+      <tr><td>View 컨트롤러 클래스</td><td><code>{Feature}View</code></td><td><code>InventoryView</code></td></tr>
+      <tr><td>Scene Binder</td><td><code>{Concern}Binder</code></td><td><code>GameplayInputBinder</code></td></tr>
+      <tr><td>읽기 전용 Application State 인터페이스</td><td><code>IReadOnly{Concern}State</code></td><td><code>IReadOnlyBuildCatalogState</code></td></tr>
+      <tr><td>쓰기 Application State 인터페이스</td><td><code>I{Concern}State</code></td><td><code>IBuildCatalogState</code></td></tr>
+      <tr><td>Application State 클래스</td><td><code>{Concern}State</code></td><td><code>BuildCatalogState</code></td></tr>
+      <tr><td>Application Service</td><td><code>{Concern}Service</code> + <code>I{Concern}Service</code></td><td><code>BuildCatalogService</code>, <code>IBuildCatalogService</code></td></tr>
+      <tr><td>Store</td><td><code>{Domain}Store</code> + <code>I{Domain}Store</code></td><td><code>ItemStore</code>, <code>IItemStore</code></td></tr>
+      <tr><td>백엔드 포트</td><td><code>I{Domain}Backend</code></td><td><code>IFacilityBackend</code>, <code>IAuthBackend</code></td></tr>
+      <tr><td>백엔드 어댑터</td><td><code>Remote{Domain}Backend</code> / <code>Local{Domain}Backend</code></td><td><code>RemoteFacilityBackend</code>, <code>LocalAuthBackend</code></td></tr>
+      <tr><td>LifetimeScope</td><td><code>{Scope}LifetimeScope</code></td><td><code>HomesteadLifetimeScope</code></td></tr>
+      <tr><td>UXML/USS 파일</td><td><code>{feature}-view.{uxml,uss}</code> (kebab)</td><td><code>inventory-view.uxml</code></td></tr>
+      <tr><td>UXML 요소 이름</td><td>BEM <code>block__element</code></td><td><code>inventory__item-list</code></td></tr>
+      <tr><td>USS 클래스</td><td>BEM with modifiers</td><td><code>.inventory__item--selected</code></td></tr>
+      <tr><td>UGUI 프리팹</td><td>PascalCase</td><td><code>DamageText.prefab</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 12. USS 그라디언트 워크어라운드 -->
+<section>
+  <h2>12. USS 그라디언트 워크어라운드</h2>
+  <p>USS는 <code>linear-gradient()</code>를 지원하지 않습니다. 공유 런타임 유틸리티 <code>FS1.Core.UI.UssGradient</code>를 사용해 런타임에 그라디언트 <code>Texture2D</code>를 생성하고 <code>style.backgroundImage</code>로 적용합니다.</p>
+  <pre><code>using FS1.Core.UI;
+
+// 수평 좌→우 그라디언트 텍스처 생성 (128px 너비, 1px 높이)
+var tex = UssGradient.CreateHorizontal(
+    new Color(r, g, b, alphaLeft),
+    new Color(r, g, b, alphaRight));
+
+// VisualElement의 배경으로 적용
+myElement.style.backgroundImage = new StyleBackground(tex);
+
+// 중요: GPU 메모리 누수 방지를 위해 OnDestroy에서 텍스처 해제
+Object.Destroy(tex);</code></pre>
+  <div class="callout warn"><div class="callout-title">텍스처 반드시 해제</div>파일: <code>Assets/Scripts/Core/UI/UssGradient.cs</code>. 기본 너비 128px. 런타임 텍스처는 GC로 자동 수거되지 않으므로 반드시 <code>OnDestroy()</code>에서 <code>Destroy()</code>를 호출해야 합니다.</div>
+</section>
+
+<!-- 레퍼런스 구현 치트 시트 -->
+<section>
+  <h2>레퍼런스 구현 치트 시트</h2>
+  <p>새 시스템을 구축할 때 <code>Game/Ocean/</code>, <code>Core/Ocean/</code>, <code>Game/Player/</code>의 검증된 패턴을 참고하세요.</p>
+  <table>
+    <thead><tr><th>필요</th><th>패턴</th><th>참조</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>씬 진입점 + 전체 배선</td>
+        <td><code>[DefaultExecutionOrder(-100)]</code> + 에셋을 <code>await</code>하고, 순수 C# 그래프를 구성한 후 MonoBehaviour를 <code>Init()</code>하는 컴포지션 루트 MonoBehaviour; <code>OnDestroy</code>에서 대칭 teardown</td>
+        <td><code>OceanSceneManager.cs</code></td>
+      </tr>
+      <tr>
+        <td>VContainer 없는 MonoBehaviour DI</td>
+        <td><code>public void Init(deps)</code> + <code>Update()</code>의 null 가드</td>
+        <td><code>ShipController.cs</code></td>
+      </tr>
+      <tr>
+        <td>순수 결정론적 알고리즘</td>
+        <td><code>public static class</code> + 정적 재사용 버퍼 (호출당 할당 없음)</td>
+        <td><code>Core/Ocean/OceanPathfinder.cs</code></td>
+      </tr>
+      <tr>
+        <td>상태 유지 헬퍼, MonoBehaviour 라이프사이클 없음</td>
+        <td><code>sealed class</code> + 생성자 주입</td>
+        <td><code>Game/Ocean/OceanCollision.cs</code></td>
+      </tr>
+      <tr>
+        <td>부트 타임 선택 가능한 동작</td>
+        <td>인터페이스 + <code>sealed</code> 구현 + 컴포지션 루트 분기</td>
+        <td><code>IShipSpeedStrategy.cs</code></td>
+      </tr>
+      <tr>
+        <td>리프 게임플레이 액터</td>
+        <td><code>[SerializeField]</code> + <code>GetComponent</code>; 호출자에게 필요한 것만 노출</td>
+        <td><code>PlayerController.cs</code></td>
+      </tr>
+      <tr>
+        <td>비대한 ScriptableObject의 일부 사용</td>
+        <td>하나의 서브시스템에 필요한 필드만 노출하는 좁은 <code>IXxxConfig</code> 인터페이스</td>
+        <td><code>IOceanConfig.cs</code></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 13. 미래 아키텍처 진화 -->
+<section>
+  <h2>13. 미래 아키텍처 진화</h2>
+  <table>
+    <thead><tr><th>항목</th><th>추가 시점</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Service Layer (<code>Services/</code>)</strong>: <code>INetworkService</code>, 넓은 <code>INavigationService</code></td><td>ViewModel 단위 테스트에서 네트워크 모킹이 필요해지거나, 두 번째 트랜스포트가 추가되거나, 씬/내비게이션 로직이 커질 때</td></tr>
+      <tr><td><strong>Result&lt;T&gt; 에러 패턴</strong></td><td>여러 엔드포인트에서 일관된 재시도 로직이 필요해질 때</td></tr>
+      <tr><td><strong>R3 마이그레이션</strong></td><td>스트림 연산자 (<code>Where</code>, <code>CombineLatest</code>, <code>Throttle</code>)가 필요해질 때</td></tr>
+      <tr><td><strong>PersistentHudRoot / PopupRoot</strong></td><td>영구 HUD 계층, 팝업 부모 지정, 정렬, 또는 캐시된 팝업 라이프타임 관리가 복잡해질 때</td></tr>
+      <tr><td><strong>VContainerSettings Project Root LifetimeScope</strong></td><td>자식 LifetimeScope가 4개 이상 생기거나 <code>ProjectLifetimeScope</code>가 프리팹/패키지로 제공되어야 할 때</td></tr>
+    </tbody>
+  </table>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/CLIENT_RULE.md</code></p></footer>
 </div>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>boundary_fence_art_replacement — BoundaryFence 스프라이트 교체 가이드</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>boundary_fence_art_replacement.md</strong></div>
+  <h1>🖼️ BoundaryFence 아트 교체 가이드</h1>
+  <p>HomesteadScene 경계 울타리 스프라이트(BoundaryFence_1/3/5)를 AI 아트로 교체할 때 인게임 배치를 유지하는 방법. <span class="badge client">Unity 클라이언트</span> <span class="badge rule">아트 파이프라인</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>영역 경계 울타리 스프라이트를 새 AI 생성 아트로 교체하는 절차를 설명합니다. 각 스프라이트의 통나무는 캔버스 중앙이 아닌 특정 오프셋에 위치해 있어, 단순 타이트 크롭으로 붙여넣으면 울타리 라인이 어긋납니다. 반드시 원본 캔버스 크기를 유지하고 기존 로그 bbox 위치에 정확히 합성해야 합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>캔버스 크기와 bbox 오프셋을 그대로 유지해야 인접 울타리 조각이 아이소메트릭 경계선에서 연결됨</li>
+    <li><code>.meta</code> 파일은 절대 수정 금지 — GUID, 피봇(bottom-center), PPU 64가 씬 참조와 배치를 결정함</li>
+    <li>새 이미지의 배경 제거 조건: 밝은 픽셀(r,g,b &gt; 215) AND 채널 편차 낮음(max-min &lt; 22) → alpha 0</li>
+    <li>Addressables 그룹 YAML은 수동 편집 금지 — <code>AddressablesAutoRegistrar.cs</code>가 폴더 규칙으로 자동 등록</li>
+  </ul>
+</section>
+
+<section>
+  <h2>에셋 정보</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>스프라이트</th>
+        <th>캔버스 크기</th>
+        <th>로그 bbox (x0,y0)→(x1,y1) exclusive</th>
+        <th>역할</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>BoundaryFence_1</code></td>
+        <td>64×47</td>
+        <td>(19,0)→(48,37)</td>
+        <td>측면 + 상단 런 (셀마다 반복; 상단은 flipX 사용)</td>
+      </tr>
+      <tr>
+        <td><code>BoundaryFence_3</code></td>
+        <td>64×36</td>
+        <td>(13,0)→(50,29)</td>
+        <td>우측(NE) 코너</td>
+      </tr>
+      <tr>
+        <td><code>BoundaryFence_5</code></td>
+        <td>64×41</td>
+        <td>(27,0)→(48,34)</td>
+        <td>좌측(NW) 코너</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>메타 설정 (변경 금지)</h3>
+  <table>
+    <thead>
+      <tr><th>항목</th><th>값</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>경로</td><td><code>FS1/Assets/Content/Homestead/Art/BoundaryFence/</code></td></tr>
+      <tr><td>spriteMode</td><td>1</td></tr>
+      <tr><td>피봇</td><td>bottom-center (<code>alignment: 7</code>, <code>spritePivot {0.5, 0}</code>)</td></tr>
+      <tr><td>PPU</td><td>64</td></tr>
+      <tr><td>filterMode</td><td>0 (Point)</td></tr>
+      <tr><td>Addressables 그룹</td><td><code>Art_Fences</code> (자동 등록)</td></tr>
+      <tr><td>소비자</td><td><code>HomesteadFenceBinder.cs</code> — 스프라이트 이름으로 스폰, 피봇이 <code>grid.CellToWorld</code>의 셀 남쪽 꼭짓점에 배치됨</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>왜 단순 타이트 크롭이 실패하는가</h2>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 중요: 오프셋 비정렬 문제</div>
+    통나무는 캔버스 중앙에 없습니다. 각 스프라이트는 인접 울타리 조각이 아이소메트릭 경계선을 따라 연결되도록 특정 오프셋에 통나무가 위치해 있습니다. 새 이미지를 중앙 정렬 또는 하단 정렬로 타이트 크롭해서 붙여넣으면 통나무가 울타리 라인에서 벗어납니다. 반드시 원본 로그 bbox에 정확히 새 아트를 배치해야 합니다.
+  </div>
+</section>
+
+<section>
+  <h2>교체 파이프라인</h2>
+  <p>새 AI 아트 소스 드롭 폴더: <code>reference/ai_img/facility/new/{1,3,5}.png</code> (고해상도, 통나무만, 흰색 배경)</p>
+
+  <p>스프라이트별 처리 단계:</p>
+
+  <ol>
+    <li>
+      <strong>타겟 영역 결정</strong> — 현재 스프라이트의 로그 bbox 사용: 불투명 픽셀(<code>alpha &gt; 50</code>)이면서 녹색 우세가 아닌 것(<code>g &gt; r+10 and g &gt; b+10</code> = 잔디)을 마스킹. 현재 스프라이트에 잔디가 없어도(이미 교체된 경우) 동일한 마스크가 작동 — bbox는 단순히 불투명 콘텐츠 bbox가 됨.
+    </li>
+    <li>
+      <strong>새 이미지 배경 제거</strong>: 밝은 픽셀(<code>r,g,b &gt; 215</code>) AND 채널 편차 낮음(<code>max-min &lt; 22</code>) → alpha 0. 편차 가드는 통나무 상단의 밝은 주황색을 보호. <code>alpha &lt; 20</code>도 제거. <code>alpha &gt; 50</code>으로 타이트 크롭.
+    </li>
+    <li>
+      <strong>리사이즈</strong> — 크롭을 타겟 영역 크기로 조정(비균등 LANCZOS; 약 5-9% 비율 왜곡은 64px에서 보이지 않음). 크리스프한 픽셀아트 엣지를 위해 alpha를 128에서 이진화(에셋이 Point 필터링 사용).
+    </li>
+    <li>
+      <strong>합성</strong> — 원본 크기의 투명 캔버스 생성, bbox 원점에 붙여넣기, 기존 PNG 위에 저장. <strong><code>.meta</code> 파일 절대 수정 금지</strong> — GUID, 피봇, PPU가 씬 참조와 배치를 유지해야 함.
+    </li>
+  </ol>
+
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 참조 구현</div>
+    <code>.omc/state/replace_boundary_fence.py</code> (임시 파일, 없으면 재작성) — 6x 디버그 스트립(old | old-logs-only | new)을 <code>.omc/state/boundary_fence_preview.png</code>에 저장.
+  </div>
+</section>
+
+<section>
+  <h2>검증</h2>
+  <ol>
+    <li><code>unity-cli editor refresh --ignore-version-mismatch</code> 실행; 콘솔에 오류 없어야 함.</li>
+    <li>인게임 확인 (<code>EDITOR_TESTING.md</code>의 Steam 오프라인 레인): Bootstrap에서 플레이 시작 → <code>LoginView</code>에서 <code>SteamContinueForCliTest()</code> 실행 → <code>HomesteadScene</code> 로드 대기 → <code>unity-cli screenshot --params '{"view":"game",...}'</code> 촬영 후 확대 확인:
+      <ul>
+        <li>측면 런: 포스트가 지면 타일맵 위에 직접 위치, 균등 간격</li>
+        <li>세 코너 모두 측면 런과 깔끔하게 연결됨</li>
+      </ul>
+    </li>
+    <li>완료 후 <code>unity-cli editor stop</code> 실행.</li>
+  </ol>
+
+  <div class="callout tip">
+    <div class="callout-title">💡 스크린샷 주의사항</div>
+    게임 뷰 스크린샷은 월드 카메라만 캡처합니다(UI Toolkit 로그인 화면은 검정으로 렌더링). Homestead가 로드되기 전의 검정 캡처는 정상입니다.
+  </div>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/memory/boundary_fence_art_replacement.md</code></p></footer>
+</div>
+</body>
+</html>

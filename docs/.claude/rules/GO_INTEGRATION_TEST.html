@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>GO_INTEGRATION_TEST — Go 멀티노드 E2E 통합 테스트</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>GO_INTEGRATION_TEST.md</strong></div>
+  <h1>🧪 Go 멀티노드 E2E 통합 테스트</h1>
+  <p>실제 바이너리와 Redis·MySQL을 이용한 서브프로세스 기반 분산 정확성 검증 테스트 하네스. <span class="badge server">서버</span> <span class="badge rule">규칙</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>이 테스트 하네스는 실제 <code>lobbyd</code> / <code>pushd</code> / <code>gatewayd</code> / <code>realmd</code> 바이너리를 실제 Redis와 MySQL에 연결하여 서브프로세스로 직접 실행한 뒤, 봇을 통해 분산 시스템의 정확성을 검증하는 E2E 통합 테스트입니다. <code>integration</code> 빌드 태그를 사용하기 때문에 일반 <code>go test ./...</code> 실행에는 포함되지 않습니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>빌드 태그 <code>integration</code>으로 일반 테스트와 분리 — 의도치 않은 실행 방지</li>
+    <li>Windows 방화벽 반복 프롬프트 방지를 위해 <code>run.ps1</code> / <code>run.sh</code> 래퍼 사용 권장</li>
+    <li>하네스 시작 시 Redis·MySQL 연결 실패하면 hang 없이 즉시 fast-fail</li>
+    <li>테스트 계정명에 <code>IntegrationAccountPrefix</code>(<code>it-</code>) 접두사 필수 — 자동 정리 대상 식별에 사용</li>
+    <li>충돌 시나리오에는 <code>process.KillNow()</code> 사용 — 실제 비정상 종료 상태(stale heartbeat) 재현</li>
+  </ul>
+</section>
+
+<section>
+  <h2>아키텍처 개요</h2>
+  <div class="mermaid">
+flowchart TD
+    subgraph 테스트_하네스["테스트 하네스 (go/integration/)"]
+        prereq["harness/prereq.go\nRedis + MySQL 연결 확인"]
+        binary["harness/binary.go\n서버 바이너리 빌드 (.bin/)"]
+        process["harness/process.go\n바이너리 실행·모니터링·종료"]
+        ports["harness/ports.go\nTCP 포트 할당 (19000+)"]
+        cleanup["harness/cleanup.go\nCleanupTestData()"]
+    end
+
+    subgraph 서버_바이너리["실행되는 서버 바이너리"]
+        lobbyd["lobbyd"]
+        pushd["pushd"]
+        gatewayd["gatewayd"]
+        realmd["realmd"]
+    end
+
+    subgraph 외부_인프라["외부 인프라 (Docker)"]
+        redis["Redis :6379"]
+        mysql["MySQL :3306"]
+    end
+
+    subgraph 테스트_시나리오["테스트 시나리오"]
+        a1["A1: smoke — devLogin/verify"]
+        a2["A2: 멀티 인스턴스 등록"]
+        c1["C1: 중복 로그인 kick"]
+        e1["E1: lobbyd 크래시 페일오버"]
+    end
+
+    prereq --> redis
+    prereq --> mysql
+    binary --> 서버_바이너리
+    process --> 서버_바이너리
+    서버_바이너리 --> redis
+    서버_바이너리 --> mysql
+    cleanup --> redis
+    cleanup --> mysql
+    테스트_하네스 --> 테스트_시나리오
+  </div>
+</section>
+
+<section>
+  <h2>실행 방법</h2>
+
+  <div class="callout tip">
+    <div class="callout-title">💡 권장 방법 — 래퍼 스크립트 사용</div>
+    테스트 바이너리와 서버 바이너리 4개를 모두 고정 경로 <code>.bin/</code>에 빌드하므로, 방화벽 허용 규칙을 한 번만 설정하면 이후 실행에도 계속 적용됩니다.
+  </div>
+
+  <h3>Windows (PowerShell)</h3>
+  <pre><code># 전체 테스트 실행
+go\integration\run.ps1
+
+# 특정 테스트만 실행 (verbose)
+go\integration\run.ps1 -Run TestA1 -V</code></pre>
+
+  <h3>Linux / macOS (Bash)</h3>
+  <pre><code># 전체 테스트 실행
+go/integration/run.sh
+
+# 특정 테스트만 실행 (verbose)
+go/integration/run.sh -run TestA1 -v</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 직접 실행 시 주의</div>
+    아래 명령으로 직접 실행하면 편리하지만, Windows에서는 테스트 바이너리가 매번 새 임시 경로에 생성되어 방화벽 프롬프트가 매 실행마다 나타납니다.
+  </div>
+
+  <pre><code>go test -tags integration -count=1 -v ./go/integration/...</code></pre>
+</section>
+
+<section>
+  <h2>전제 조건</h2>
+  <table>
+    <thead>
+      <tr><th>항목</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Docker</strong></td>
+        <td><code>tools/docker/docker-compose.yml</code>이 실행 중이어야 함 (Redis @ 6379, MySQL @ 3306)</td>
+      </tr>
+      <tr>
+        <td><strong>MySQL 스키마</strong></td>
+        <td>통합 테스트 DB에 스키마가 초기화되어 있어야 함. 하네스는 연결 여부만 확인 — 마이그레이션은 수동 선행 작업. <code>go/mig/</code> 참조</td>
+      </tr>
+      <tr>
+        <td><strong>TCP 포트</strong></td>
+        <td>19000번 이상 범위의 포트가 사용 가능해야 함</td>
+      </tr>
+      <tr>
+        <td><strong>Go 툴체인</strong></td>
+        <td>서버 바이너리를 <code>go/integration/.bin/</code>에 빌드. 소스 변경이 없으면 재빌드 없이 증분 빌드</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="callout-title">ℹ️ Fast-fail 동작</div>
+    Redis 또는 MySQL에 연결할 수 없으면 테스트가 hang되지 않고 명확한 오류 메시지와 함께 즉시 실패합니다.
+  </div>
+</section>
+
+<section>
+  <h2>파일 구성</h2>
+  <table>
+    <thead>
+      <tr><th>경로</th><th>역할</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>harness/binary.go</code></td>
+        <td>서버 바이너리 4개를 <code>go/integration/.bin/</code>에 빌드. 고정 경로 덕분에 방화벽 허용 규칙이 실행 간에 유지됨</td>
+      </tr>
+      <tr>
+        <td><code>harness/prereq.go</code></td>
+        <td>테스트 시작 전 Redis + MySQL 연결 여부를 ping으로 확인</td>
+      </tr>
+      <tr>
+        <td><code>harness/process.go</code></td>
+        <td>환경변수 오버라이드로 바이너리 실행, stdout/stderr 캡처, HTTP readiness 대기, 종료 시 graceful kill 또는 <code>KillNow</code></td>
+      </tr>
+      <tr>
+        <td><code>harness/ports.go</code></td>
+        <td>19000번 이상 범위에서 고유 TCP 포트 할당 — 다중 인스턴스 충돌 방지</td>
+      </tr>
+      <tr>
+        <td><code>harness/kill_unix.go</code> / <code>kill_windows.go</code></td>
+        <td>OS별 graceful kill 구현. Unix: SIGTERM → grace period → SIGKILL; Windows: TerminateProcess</td>
+      </tr>
+      <tr>
+        <td><code>harness/cleanup.go</code></td>
+        <td><code>CleanupTestData()</code> — <code>IntegrationAccountPrefix</code>(<code>it-</code>)로 시작하는 <code>dev_account</code> 행 삭제 및 Redis의 <code>live:lobbyd:*</code> / <code>live:pushd:*</code> / <code>live:pushd-notify:*</code> 키 flush. <code>harness.New(t)</code>가 자동 호출</td>
+      </tr>
+      <tr>
+        <td><code>a1_smoke_test.go</code></td>
+        <td>시나리오 A1 — 전체 스택 부팅 후 봇 하나가 <code>/devLogin → /verify</code> 라운드트립 완료</td>
+      </tr>
+      <tr>
+        <td><code>a2_multi_instance_test.go</code></td>
+        <td>시나리오 A2 — lobbyd 3개 + pushd 2개가 각각 다른 nodeId로 등록; 이중 등록(<code>pushd</code> + <code>pushd-notify</code>) 검증</td>
+      </tr>
+      <tr>
+        <td><code>c1_dup_kick_test.go</code></td>
+        <td>시나리오 C1 — 동일 계정이 두 lobbyd 노드에 로그인; 첫 번째 세션이 kick되고 <code>users.last_lobbyd_id</code>가 이전됨</td>
+      </tr>
+      <tr>
+        <td><code>e1_lobbyd_crash_test.go</code></td>
+        <td>시나리오 E1 — lobbyd를 <code>KillNow</code>로 강제 종료; 봇이 살아있는 lobbyd에 재로그인하고 timeout-then-claim 방식으로 소유권 이전</td>
+      </tr>
+      <tr>
+        <td><code>db_helper_test.go</code></td>
+        <td><code>queryLastLobbydId(t, account)</code> — 시나리오 어설션에 사용하는 직접 MySQL 조회 헬퍼</td>
+      </tr>
+      <tr>
+        <td><code>run.ps1</code> / <code>run.sh</code></td>
+        <td>테스트 러너 래퍼 — 테스트 바이너리를 <code>.bin/integration.test[.exe]</code>에 빌드 후 실행</td>
+      </tr>
+      <tr>
+        <td><code>.bin/</code></td>
+        <td>빌드 출력 디렉터리 (git-ignored). 서버 바이너리 4개 + 테스트 바이너리 포함</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 추가 시나리오 목록</div>
+    추가 시나리오 카탈로그는 <code>.omc/plans/integration-tests.md</code>에서 관리됩니다.
+  </div>
+</section>
+
+<section>
+  <h2>환경변수 오버라이드</h2>
+  <p>각 바이너리는 <code>./config/default.yml</code>(cwd 기준)에서 설정을 읽고 viper 접두사에 맞는 환경변수를 병합합니다. Viper는 설정 키의 <code>.</code>을 <code>_</code>로 변환하고 대문자로 변환합니다.</p>
+  <table>
+    <thead>
+      <tr><th>바이너리</th><th>접두사</th><th>오버라이드 예시</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>lobbyd</code></td>
+        <td><code>LD_</code></td>
+        <td><code>LD_USER_BINDADDR=:19101</code>, <code>LD_SQFLAKE_NODEID=1</code></td>
+      </tr>
+      <tr>
+        <td><code>pushd</code></td>
+        <td><code>PD_</code></td>
+        <td><code>PD_CHAT_BINDADDR=:19201</code>, <code>PD_NOTIFY_BINDADDR=:19211</code>, <code>PD_PREFERENCE_BINDADDR=:19221</code>, <code>PD_SQFLAKE_NODEID=10</code></td>
+      </tr>
+      <tr>
+        <td><code>gatewayd</code></td>
+        <td><code>GW_</code></td>
+        <td><code>GW_USER_BINDADDR=:19301</code> (<code>/endpoint/status</code> 라우트가 user 서비스에 있음)</td>
+      </tr>
+      <tr>
+        <td><code>realmd</code></td>
+        <td><code>RM_</code></td>
+        <td><code>RM_ADMIN_BINDADDR=:19401</code></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>새 시나리오 추가 방법</h2>
+  <div class="mermaid">
+flowchart LR
+    s1["1. &lt;scenario&gt;_test.go 생성\n//go:build integration 태그 추가"]
+    s2["2. harness.New(t) 초기화\ndefer h.Teardown()"]
+    s3["3. harness.NextPort()로 포트 할당\nh.Spawn()으로 바이너리 실행"]
+    s4["4. botm/kaiju로 봇 구동\ngconf.RequiredVersions 설정"]
+    s5["5. it- 접두사 계정명 사용"]
+    s6["6. HTTP / Redis / MySQL로 어설션"]
+
+    s1 --> s2 --> s3 --> s4 --> s5 --> s6
+  </div>
+
+  <ol>
+    <li><code>go/integration/</code> 아래에 <code>&lt;scenario&gt;_test.go</code> 파일을 생성하고 파일 상단에 <code>//go:build integration</code> 태그를 추가합니다.</li>
+    <li><code>h := harness.New(t); defer h.Teardown()</code> — <code>New</code>는 prereq ping 실행, 바이너리 빌드 확인, 이전 실행의 잔류 테스트 데이터 정리를 수행합니다.</li>
+    <li><code>harness.NextPort()</code>로 포트를 할당하고 필요한 바이너리를 <code>h.Spawn(name, bin, env, readyURL, timeout)</code>으로 실행합니다.</li>
+    <li><code>botm/kaiju</code>로 봇을 구동합니다. 첫 번째 kaiju 호출 전에 <code>gconf.RequiredVersions[cms.ClientPlatformBot] = [3]int{1, 0, 0}</code>을 설정하여 앱 버전 체크를 통과시킵니다.</li>
+    <li>계정명에는 <code>harness.IntegrationAccountPrefix + random.Alphabet(6)</code>을 사용합니다 — 이 접두사를 기준으로 자동 정리가 동작합니다.</li>
+    <li>HTTP 호출, 직접 Redis 쿼리(<code>wredis.ListLive</code>), 직접 MySQL 쿼리(<code>db_helper_test.go</code> 참조)로 어설션합니다.</li>
+  </ol>
+
+  <div class="callout danger">
+    <div class="callout-title">🔴 충돌 시나리오 주의</div>
+    크래시 페일오버 등 파괴적 시나리오에서는 graceful shutdown 훅을 건너뛰기 위해 <code>process.KillNow()</code>를 사용하세요. 이렇게 해야 서버의 wredis 항목이 stale <code>lastHeartbeat</code>와 함께 남아있어 실제 크래시 상태를 재현할 수 있습니다.
+  </div>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/GO_INTEGRATION_TEST.md</code></p></footer>
+</div>
+</body>
+</html>

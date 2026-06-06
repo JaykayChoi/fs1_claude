@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>STEAM_BUILD_MODE — Steam 빌드 기능 게이팅 정책</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>STEAM_BUILD_MODE.md</strong></div>
+  <h1>🎮 Steam 빌드 모드 — 기능 게이팅</h1>
+  <p>Steam 빌드(로컬/오프라인)에서의 기능 제외 목록과 치트 방어 아키텍처 정책. <span class="badge rule">Rule</span> <span class="badge client">Client</span> <span class="badge server">Server</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>Steam 빌드는 완전 로컬/오프라인 모드로 동작하며 로비 서버가 없습니다. 서버 의존 기능 일부는 Steam 빌드에서 숨겨지며 개발 대상이 아닙니다. 이 규칙은 모든 신규 기능(서버 <code>go/</code> 및 클라이언트 <code>FS1/</code> 양쪽)에 적용되는 횡단 정책입니다.</p>
+  <p>치트 방어는 <strong>Store를 절대 변경하지 않는</strong> 원칙 하에, <code>LocalXBackend</code>가 go 서버의 역할을 오프라인에서 대신 수행하는 구조로 설계됩니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>Steam 빌드에서 제외된 기능: <code>gatewayd</code>, <code>pushd</code>, 채팅</li>
+    <li>신규 기능 추가 시 Steam 모드 지원 여부를 반드시 사전 확인해야 함</li>
+    <li>Store는 순수 캐시로 유지 — Steam 빌드를 위해 Store 코드를 절대 변경 금지</li>
+    <li><code>LocalXBackend</code>가 오프라인 권위자: 검증 → 영구 저장 → L2C 이벤트 발행</li>
+    <li>치트 민감 필드는 <code>Secure*</code>로 래핑 (백엔드 인메모리 모델에만 적용)</li>
+    <li>3계층 방어: 디스크 암호화 → RAM Secure* 난독화 → 로직/경제 검증</li>
+  </ul>
+</section>
+
+<section>
+  <h2>제외 기능 목록 (권위 있는 목록)</h2>
+  <p>Steam(로컬/오프라인) 빌드에서 숨겨지거나 빌드되지 않는 기능들입니다. 사용자가 추가 지정 시 목록이 확장됩니다.</p>
+  <table>
+    <thead>
+      <tr><th>기능</th><th>범위</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>gatewayd</code></td><td>전체 서비스</td></tr>
+      <tr><td><code>pushd</code></td><td>전체 서비스</td></tr>
+      <tr><td>채팅 (chat)</td><td>전체</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>기능 추가 시 규칙</h2>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 필수 확인 사항</div>
+    서버(<code>go/</code>) 또는 클라이언트(<code>FS1/</code>)에 신규 기능을 추가할 때, 사용자가 명시하지 않은 경우 <strong>구현 전에 반드시 Steam(로컬/오프라인) 모드 지원 여부를 먼저 확인</strong>해야 합니다.<br><br>
+    예: <em>"이 기능은 스팀모드에서도 동작해야 되나요?"</em>
+  </div>
+</section>
+
+<section>
+  <h2>치트 방어 정책</h2>
+  <p>이 정책은 <strong>Steam(로컬/오프라인) 빌드에만 적용</strong>됩니다. Dev/Release는 서버 권위 방식이므로 클라이언트 측 치트 방어가 불필요합니다.</p>
+
+  <h3>하드 규칙 — Steam 빌드는 기존 클라이언트 코드를 절대 변경하지 않는다</h3>
+  <div class="callout danger">
+    <div class="callout-title">🚫 절대 금지</div>
+    클라이언트 Store와 게임플레이 콜 사이트는 Dev / Release / Steam에서 <strong>동일하게 동작해야 합니다</strong>. Steam 빌드는 기존 클라이언트 구현을 절대 변경해서는 안 됩니다.
+    <ul>
+      <li><strong>Store는 순수 캐시</strong>로 유지 — <code>NetworkEventBus</code> L2C 이벤트로만 채워짐. Steam 전용 뮤테이션 메서드, Store 측 검증, Store 필드에 <code>Secure*</code> 적용 모두 금지.</li>
+      <li><strong>게임플레이는 도메인별 백엔드 인터페이스</strong>(<code>IXxxBackend</code>)를 그대로 호출 — <code>ILobbyClient</code> 직접 호출 금지(ports-always). 차이는 바인딩되는 구현체(<code>Remote*</code> 서버 vs <code>Local*</code> 오프라인)뿐.</li>
+    </ul>
+    Store(또는 공유 클라이언트 클래스)를 Steam 빌드 때문에 변경하려 한다면 <strong>잘못된 설계</strong>입니다 — <code>LocalXBackend</code>로 밀어 넣으세요.
+  </div>
+
+  <h3>검증 위치 — go 서버와 동일하게 LocalXBackend 내부에서</h3>
+  <p>Dev/Release에서는 <strong>lobbyd(go 서버)가 권위자</strong>입니다. Steam에서는 <strong><code>LocalXBackend</code>가 그 권위자</strong>로서 동일한 역할을 로컬에서 수행합니다.</p>
+
+  <div class="mermaid">
+sequenceDiagram
+    participant Game as 게임플레이
+    participant IB as IXxxBackend
+    participant LB as LocalXBackend
+    participant DB as 암호화 DB
+    participant NEB as NetworkEventBus
+    participant Store as Store (캐시)
+
+    Game->>IB: 요청 (인터페이스 호출)
+    IB->>LB: (Steam에서는 Local 구현체로 바인딩)
+    LB->>LB: 1. Secure* 인메모리 모델로 검증
+    LB->>DB: 2. 뮤테이션 영구 저장 (암호화 트랜잭션)
+    LB->>NEB: 3. L2C 이벤트 발행
+    NEB->>Store: 기존 핸들러로 수신 (서버 응답과 동일)
+  </div>
+
+  <ol>
+    <li><strong>검증</strong>: 로그인 시 암호화 로컬 DB에서 로드한 인메모리 권위 모델에 대해 요청을 검증합니다. 이 모델의 치트 민감 숫자 필드는 <code>Secure*</code>로 래핑되어 있으며, 검증은 <code>Secure*</code> 값을 대상으로 실행됩니다 (표시 캐시인 클라이언트 Store를 신뢰하지 않음).</li>
+    <li><strong>영구 저장</strong>: 뮤테이션을 암호화 DB에 저장합니다 (트랜잭션).</li>
+    <li><strong>발행</strong>: 결과 L2C 이벤트를 <code>NetworkEventBus</code>에 발행합니다. 기존 Store는 기존 핸들러로 이를 수신하며, 서버 응답을 받는 것과 완전히 동일하게 처리됩니다. <strong>Store는 직접 뮤테이션되지 않으며 오프라인 상태임을 알지 못합니다.</strong></li>
+  </ol>
+
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 검증 범위</div>
+    오프라인은 싱글플레이어이므로 go의 모든 규칙을 완벽히 포팅할 필요는 없습니다. <strong>치트 관련 불변조건</strong>만 포팅하면 됩니다 — 없는 자원을 쓸 수 없음, 상한 초과 불가, 음수 카운트 불가. go 완전 동등은 이상적 목표일 뿐 필수 요건이 아닙니다. 규칙 중복/드리프트는 허용됩니다.
+  </div>
+</section>
+
+<section>
+  <h2>3계층 방어 모델</h2>
+  <p>위협 모델 = 오프라인 싱글플레이어 <strong>캐주얼 치트 억제</strong> (세이브파일 편집기 / RAM 스캐너). 클라이언트 측이므로 결정적인 바이너리를 가진 공격자는 우회 가능 — 진입 장벽을 높이는 것이 목표이며, 절대 불가능한 방어가 아닙니다.</p>
+
+  <div class="mermaid">
+graph TD
+    A[위협: 세이브파일 편집] -->|Layer 1| B["암호화 DB<br/>(SQLite3MultipleCiphers, PBKDF2)<br/>+ 무결성 + .bak/복원"]
+    C[위협: RAM 스캐너] -->|Layer 2| D["LocalXBackend 인메모리 모델<br/>Secure* 래핑 (XOR/오프셋 난독화)<br/>Store에는 절대 적용 안 함"]
+    E[위협: 자원 없이 소비, 상한 초과] -->|Layer 3| F["LocalXBackend 권위적 검증<br/>Secure* 모델 대상 검증 후<br/>영구 저장 + L2C 발행"]
+    B --> G[구현 완료]
+    D --> H[각 백엔드 모델에 필수]
+    F --> I[각 백엔드에 내장]
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>계층</th><th>위협</th><th>방어 방법</th><th>상태</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1. 세이브파일 (디스크)</strong></td>
+        <td><code>LocalBackend_*.db</code> 편집</td>
+        <td>per-user DB 암호화 (SQLite3MultipleCiphers, PBKDF2 키) + 무결성 + <code>.bak</code>/복원. 저장 시 암호화.</td>
+        <td><span class="badge success">구현 완료</span></td>
+      </tr>
+      <tr>
+        <td><strong>2. RAM (런타임)</strong></td>
+        <td>메모리 스캐너로 인메모리 값 편집</td>
+        <td>각 <code>LocalXBackend</code>가 도메인 사용자 데이터를 인메모리 권위 모델로 보유하며, 치트 민감 숫자 필드는 <code>Secure*</code> 래핑(XOR/오프셋 난독화). Layer 3이 이 값들을 검증하므로 평문 RAM 편집은 검증 실패. <strong><code>Secure*</code>는 절대 Store에 적용 안 함</strong> — Store는 순수 표시 캐시로 방어 없음(하드 규칙).</td>
+        <td><span class="badge warn">각 백엔드 모델에 필수</span></td>
+      </tr>
+      <tr>
+        <td><strong>3. 로직 / 경제</strong></td>
+        <td>자원 없이 소비, 상한 초과</td>
+        <td><code>LocalXBackend</code>가 인메모리 <code>Secure*</code> 모델 대상으로 권위적 검증 후 영구 저장 + 발행. <strong>핵심 런타임 방어</strong> — 모든 오프라인 뮤테이션에 내장.</td>
+        <td><span class="badge warn">각 백엔드에 내장</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 계층 순서</div>
+    Layer 1은 저장 시 암호화, Layer 2는 메모리 스캐너가 노릴 보호된 인메모리 권위자, Layer 3은 그 <code>Secure*</code> 모델에 대해 실행되는 검증입니다.
+  </div>
+</section>
+
+<section>
+  <h2>바인딩 규칙 — 오프라인 도메인 구현 시 적용</h2>
+  <ol>
+    <li><strong>Steam을 위해 Store(또는 공유 클라이언트 클래스)를 절대 변경하지 않습니다.</strong> 오프라인 상태는 발행된 L2C 이벤트를 통해서만 Store에 도달합니다.</li>
+    <li><strong><code>LocalXBackend</code>가 오프라인 권위자입니다.</strong> 인메모리 <code>Secure*</code> 모델(암호화 DB에서 로드, Store 아님)에 대해 검증하고, 영구 저장 후 결과 L2C 이벤트를 발행합니다 — go 서버의 <code>genv</code> 기반 플로우를 미러링합니다.</li>
+    <li><strong>치트 관련 불변조건을 검증합니다</strong> (자원 충분성, 상한, 비음수). 오프라인에서 중요한 범위 내에서 go 서버 검사를 미러링합니다.</li>
+    <li><strong><code>Secure*</code>는 필수이며 백엔드 전용</strong> — 인메모리 모델의 치트 민감 숫자 필드(수량, 위치, 상태, 레벨)를 래핑합니다. Store에는 절대 사용하지 않으며, 단순 표시 필드에도 사용하지 않습니다.</li>
+    <li>모든 방어 코드는 Steam / LocalBackend 빌드에만 게이팅됩니다 (<code>#if FS1_INCLUDE_LOCALBACKEND</code>). <code>Secure*</code>는 비Steam 빌드에서 순수 래퍼로 컴파일됩니다(오버헤드 없음).</li>
+  </ol>
+
+  <div class="callout tip">
+    <div class="callout-title">💡 컴파일 게이팅</div>
+    <pre><code>#if FS1_INCLUDE_LOCALBACKEND
+    // Steam/LocalBackend 전용 방어 코드
+    // Secure* 래핑, LocalXBackend 검증 로직 등
+#endif</code></pre>
+    비Steam 빌드에서 <code>Secure*</code>는 오버헤드 없는 순수 래퍼로 컴파일되어 성능 영향이 없습니다.
+  </div>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/STEAM_BUILD_MODE.md</code></p></footer>
+</div>
+</body>
+</html>

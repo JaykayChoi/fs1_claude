@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>dist_session_review — FS1 분산 세션 관리 외부 리뷰 패킷</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / go / docs / <strong>dist_session_review.md</strong></div>
+  <h1>🔍 FS1 분산 세션 관리 — 외부 리뷰 패킷</h1>
+  <p>FS1 Go 게임 서버의 분산 세션 로직을 UWO(Node.js MMO 참조 서버)와 비교하고 의도적 발산점의 타당성을 검토하기 위한 자기완결형 리뷰 문서. <span class="badge server">server</span> <span class="badge rule">architecture</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>FS1은 장기 운영된 Node.js MMO 서버인 UWO를 참조 설계로 삼아 Go로 분산 세션 로직을 재구현했습니다. 중복 로그인 강제 퇴장(크로스-lobbyd 킥), pushd 기반 사용자별 푸시 전달, 소유권 추적 및 realmd 스케줄러의 세 가지 서브시스템을 다루며, 각각 UWO와 어떻게 다른지 상세히 비교합니다. 리뷰어에게는 스윕 제거, 킥 키잉 방식, ack-on-no-session 안전성, 이중 소유권 레코드의 타당성 등 5가지 구체적인 질문을 제기합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li><strong>단일 채널 킥 프로토콜:</strong> UWO의 채널 2개(req/ack) 방식 대신 단일 <code>lobbyd:kick:{nodeId}</code> 채널에 <code>type</code> 필드로 통합, 구독 수를 O(nodes)로 유지</li>
+    <li><strong>별도 pushd 서비스:</strong> UWO는 소유 lobbyd가 푸시 대상이지만 FS1은 별도 pushd를 사용 — 두 번째 소유권 컬럼(<code>last_pushd_id</code>)과 두 번째 노드 레지스트리가 추가됨</li>
+    <li><strong>소유권 단위 차이:</strong> UWO는 계정 단위 슬롯 하나 + <code>heartBeatTs</code>, FS1은 <code>(account, server)</code> 행 단위 bare id — 스탈니스를 자체 타임스탬프 대신 별도 레지스트리로 판단</li>
+    <li><strong>realmd 스윕 제거:</strong> 주기적 소유권 정리 스윕을 제거하고 UWO처럼 지연 덮어쓰기 + 사용 시점 활성 확인 모델로 수렴</li>
+    <li><strong>전체 통합 테스트 통과:</strong> 킥, ack-on-no-session, CAS 경쟁, 푸시 라우팅 등 핵심 시나리오 포함 전 스위트 그린</li>
+  </ul>
+</section>
+
+<!-- 1. 시스템 컨텍스트 -->
+<section>
+  <h2>1. 시스템 컨텍스트</h2>
+  <p>각 프로세스는 별도 바이너리이며 lobbyd/pushd는 여러 인스턴스를 실행할 수 있습니다.</p>
+  <table>
+    <thead><tr><th>프로세스</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>gatewayd</code></td><td>클라이언트 진입점. P2C 부하 분산으로 lobbyd URL을 배분</td></tr>
+      <tr><td><code>lobbyd</code></td><td>메인 게임 서버. <strong>로그인이 여기서 발생</strong> (별도 인증 서버 없음). 권위 있는 인메모리 게임 세션 보유</td></tr>
+      <tr><td><code>pushd</code></td><td>별도 푸시/채팅 전달 서비스 (long-poll fetch)</td></tr>
+      <tr><td><code>realmd</code></td><td>스케줄 작업 + 운영/관리</td></tr>
+    </tbody>
+  </table>
+  <p><strong>공유 인프라:</strong> Redis (pub/sub + 노드 "활성 레지스트리"), MySQL</p>
+  <div class="callout info">
+    <div class="callout-title">제품 모델 (UWO와 동일)</div>
+    계정은 한 번에 <strong>하나의 서버</strong>에서만 플레이 가능 (single-session-online). 여러 서버에 캐릭터를 보유할 수 있지만 동시에 하나만 온라인 가능. FS1에서는 <code>accounts.last_login_server_id</code> 계정 레벨 핀으로 강제 적용. 크로스 서버 전환(<code>changeServer</code>)은 현재 <strong>비활성화</strong>됨.
+  </div>
+
+  <div class="mermaid">
+graph LR
+  Client["클라이언트"] --> GW["gatewayd<br/>(P2C 배분)"]
+  GW --> L1["lobbyd #1"]
+  GW --> L2["lobbyd #2"]
+  L1 & L2 --> Redis["Redis<br/>(pub/sub + 레지스트리)"]
+  L1 & L2 --> MySQL["MySQL"]
+  L1 & L2 --> P1["pushd #1"]
+  L1 & L2 --> P2["pushd #2"]
+  P1 & P2 --> Redis
+  RM["realmd"] --> MySQL
+  RM --> Redis
+  style Redis fill:#1c2330,stroke:#58a6ff
+  style MySQL fill:#1c2330,stroke:#58a6ff
+  </div>
+</section>
+
+<!-- 2. 중복 로그인 킥 -->
+<section>
+  <h2>2. 서브시스템 A — 중복 로그인 강제 퇴장 (크로스-lobbyd)</h2>
+  <p>동일 계정이 두 번째 lobbyd에 로그인하면 이전 세션을 종료해야 합니다. FS1은 노드별 Redis pub/sub 채널과 인메모리 대기자 맵을 사용합니다.</p>
+
+  <h3>2.1 프로토콜 (FS1)</h3>
+  <div class="mermaid">
+sequenceDiagram
+  participant User as 사용자 X
+  participant B as lobbyd B (신규)
+  participant Redis as Redis
+  participant A as lobbyd A (이전)
+
+  User->>B: 로그인 요청
+  B->>B: CAS → prev = A 확인
+  B->>B: pendingKicks[accountId] 등록 (ack 경쟁 방지)
+  B->>Redis: PUBLISH lobbyd:kick:{A} req
+  Note over Redis: PublishCount == 0 → A 없음, 대기 생략
+  Redis->>A: 킥 요청 전달
+  A->>A: 세션 있으면 Kickout, 없으면 즉시 ack
+  A->>Redis: PUBLISH lobbyd:kick:{B} ack
+  Redis->>B: ack 수신 → pendingKicks 해제
+  Note over B: ack 없으면 3s 타임아웃 후 진행
+  B->>User: 로그인 완료
+  </div>
+
+  <div class="callout info">
+    <div class="callout-title">채널 키 설계 원칙</div>
+    채널 키에는 <strong>노드 id만</strong> 포함 (<code>lobbyd:kick:{nodeId}</code>). <code>accountId</code>는 페이로드에 실려 노드 내부에서 인메모리 맵으로 라우팅됩니다. 구독 수를 O(accounts)가 아닌 <strong>O(nodes)</strong>로 유지하는 핵심 설계입니다.
+  </div>
+
+  <h3>2.2 코드 — <code>go/lobbyd/session/kick_subscriber.go</code></h3>
+  <pre><code>const (
+    kickTypeReq = "req"
+    kickTypeAck = "ack"
+)
+
+// 노드별 채널의 통합 페이로드. 채널 키에는 노드 id만 포함;
+// accountId는 여기에 있으며 노드 내부 라우팅은 인메모리 맵을 통해.
+type FKickMsg struct {
+    Type      string `json:"type"`             // kickTypeReq | kickTypeAck
+    AccountId int64  `json:"accountId"`        // 대상 계정
+    FromNode  int    `json:"fromNode"`         // req: 요청자(=ack 대상) / ack: 처리자
+    Reason    string `json:"reason,omitempty"` // req 전용
+}
+
+// pendingKicks — 이 노드가 발행한 킥의 ack 대기자. accountId → 신호 채널.
+//
+// 핵심 불변조건 — accountId 키잉이 올바른 이유:
+//   "계정은 한 번에 최대 하나의 온라인 게임 세션만 가진다."
+// FS1과 UWO 모두 single-server-online. FS1에서는 로그인이 항상
+// accounts.last_login_server_id 계정 레벨 핀을 대상으로 하므로
+// 활성 (account, server) 행이 유일하고, 해당 행의 중복 로그인 CAS가
+// 이전 소유자를 킥하며, 세션 매니저가 계정당 2번째 세션을 거부.
+//
+// ⚠ 주의: changeServer 비활성화 상태에 의존. changeServer 활성화 시
+// 이는 킥-키 문제가 아니라 소유권-단위 문제 → §7 Q2 참조.
+var (
+    pendingKicksMu sync.Mutex
+    pendingKicks   = make(map[int64]chan struct{})
+)
+
+// B 측. 이전 노드 채널에 req 발행, ack 또는 타임아웃 대기.
+func KickPrevLobbydAndWait(accountId cms.FAccountId, prevNodeId int) (acked bool) {
+    ackCh := registerPendingKick(int64(accountId)) // 발행 전 등록 (ack 경쟁)
+    defer unregisterPendingKick(int64(accountId))
+
+    payload, _ := json.Marshal(FKickMsg{
+        Type: kickTypeReq, AccountId: int64(accountId),
+        FromNode: gconf.SqflakeNodeId, Reason: KickReasonDuplicate,
+    })
+    count, err := fnPublishCount(wredis.ChannelLobbydKickNode(prevNodeId), string(payload))
+    if err != nil {
+        return false
+    }
+    if count == 0 {
+        // 이전 노드 미구독 (죽음 / 없음). 킥 대상 없음 → 대기 생략.
+        return false
+    }
+    select {
+    case &lt;-ackCh:
+        return true
+    case &lt;-time.After(kickWaitTimeout): // 3s
+        return false
+    }
+}
+
+// A 측. 자기 발행 가드, 이후: 세션 있으면 Kickout, 없으면 즉시.
+// 어느 경우든 → 요청자에게 ack (ack-on-no-session, UWO userManager.ts:152).
+// Kickout 실패만 ack 억제 (세션이 실제로 종료되지 않음).
+func handleKickReq(msg FKickMsg) {
+    if msg.FromNode == gconf.SqflakeNodeId {
+        return // 자신의 요청에는 ack/킥 안 함
+    }
+    accountId := cms.FAccountId(msg.AccountId)
+
+    if fnIsOnline(accountId) {
+        if err := fnKickout(accountId, LogoutReasonDuplicate); err != nil {
+            zapper.Warn("Kick: Kickout failed (no ack — requester will timeout)", ...)
+            return
+        }
+        zapper.Info("Kick: processed", ...)
+    } else {
+        // 로컬 세션 없음 (이미 로그아웃 / 다른 노드 처리 / 재시작 후 nodeId 재사용).
+        // 킥 대상 없음 → 즉시 ack.
+        zapper.Info("Kick: no local session — acking clear", ...)
+    }
+    sendKickAck(msg.FromNode, msg.AccountId) // (세션 없음) OR (킥 성공) 시 ack
+}</code></pre>
+
+  <p>로그인 측 중복 감지 — <code>go/lobbyd/route/auth/dev.go</code>:</p>
+  <pre><code>// prevNodeId는 users.last_lobbyd_id의 CAS에서 옴 (CompareAndSwap이 prev 반환).
+if prevNodeId != 0 &amp;&amp; prevNodeId != gconf.SqflakeNodeId {
+    alive, _, ok := wredis.IsLive("lobbyd", prevNodeId)
+    treatAsAlive := alive || !ok // 페일세이프: Redis 불확실 ⇒ 킥 시도
+    if treatAsAlive {
+        session.KickPrevLobbydAndWait(dbAccount.Id, prevNodeId)
+    }
+}
+// 로그인은 ack / 타임아웃 / 스킵에 관계없이 진행 — 단일 소유권은 CAS가 보장.</code></pre>
+
+  <h3>2.3 UWO 비교</h3>
+  <table>
+    <thead><tr><th>항목</th><th>UWO (참조)</th><th>FS1</th></tr></thead>
+    <tbody>
+      <tr><td>킥 발신자</td><td><strong>authd</strong> (별도 인증 노드), <code>/login</code> 중</td><td><strong>lobbyd 자체</strong> (로그인이 lobbyd에서; authd 없음)</td></tr>
+      <tr><td>채널</td><td><strong>두 개</strong>: req는 <code>kick:{lobbyId}</code>, ack는 <code>kick:{authdId}</code></td><td><strong>하나</strong> <code>lobbyd:kick:{nodeId}</code> + <code>type</code> 필드</td></tr>
+      <tr><td>인메모리 대기자 키</td><td><strong>userId</strong> (캐릭터)</td><td><strong>accountId</strong></td></tr>
+      <tr><td>이전 노드 없을 때 대기 생략</td><td><code>numClients==0</code> from PUBLISH</td><td><code>PublishCount==0</code> (동일)</td></tr>
+      <tr><td>타임아웃</td><td>3000 ms</td><td>3 s (동일)</td></tr>
+      <tr><td>세션 없을 때 ack</td><td><strong>있음</strong> (<code>userManager.ts:152</code>)</td><td><strong>있음</strong> (현재 정렬됨)</td></tr>
+      <tr><td>Nonce / 요청 ID</td><td>없음</td><td>없음</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 3. pushd 사용자별 전달 -->
+<section>
+  <h2>3. 서브시스템 B — pushd 사용자별 전달</h2>
+  <p>사용자별 알림(새 메일, 개인 시스템 메시지)은 <code>users.last_pushd_id</code>로 소유 pushd를 찾아 HTTP RPC로 전달하고, pushd의 인메모리 <code>userId → session</code> 맵을 통해 long-poll <code>/fetch</code>로 클라이언트에게 전달합니다. <strong>사용자별 pub/sub 채널은 없습니다</strong> (의도적 — O(users) 구독 강제를 피하기 위해). 브로드캐스트는 대상 범위 지정 pub/sub 채널을 사용합니다.</p>
+
+  <div class="mermaid">
+graph LR
+  L["lobbyd"] -->|"HTTP RPC /gameEvent"| P["pushd (소유자)"]
+  P -->|"long-poll /fetch"| C["클라이언트"]
+  P -->|"pub/sub 구독"| Redis["Redis<br/>system:server:{N}<br/>chat:guild:{G}"]
+  L -->|"SELECT last_pushd_id"| MySQL["MySQL"]
+  L -->|"IsLive 확인"| Redis
+  style Redis fill:#1c2330,stroke:#58a6ff
+  style MySQL fill:#1c2330,stroke:#58a6ff
+  </div>
+
+  <h3>3.1 코드 — <code>go/lobbyd/subsys/notifier/request.go</code></h3>
+  <pre><code>// 사용자의 last_pushd_id로 소유 pushd를 찾아 RPC; 최선 노력(best-effort).
+func sendToUserPushd(userId cms.FUserId, path, payload string) error {
+    pushdNodeId, err := fnGetUserLastPushdIdByUserId(userId) // SELECT last_pushd_id ...
+    if err != nil || pushdNodeId == 0 { return nil }          // 오프라인 → 드롭
+    addr, ok := resolvePushdAddrByNodeId(pushdNodeId)         // wredis 레지스트리
+    if !ok { return nil }                                     // 죽은 pushd → 드롭
+    packet := l2p.FPersonalMsg{UserId: userId, Msg: payload}
+    if err := request(addr, path, packet, onPersonalMsg); err != nil {
+        zapper.Warn("sendToUserPushd: RPC failed (best-effort)", ...)
+        return nil
+    }
+    return nil
+}
+
+func SendNewMailNotification(userId cms.FUserId, mailCount int32) error {
+    // 페이로드 "NewMail:{json}" → pushd /gameEvent → BroadcastPersonalGameEvent
+    return sendToUserPushd(userId, "/gameEvent", getGameEventPayload(...))
+}
+func SendAssumeGuildMaster(userId, oldMasterId cms.FUserId, name string) error {
+    // pushd /personalMsg → BroadcastPersonalSystemMsg (호출자 현재 비활성)
+    return sendToUserPushd(userId, "/personalMsg", getSystemMsgPayload(...))
+}</code></pre>
+
+  <p>pushd 전달 — <code>go/pushd/hub/hub.go</code>: <code>BroadcastPersonalGameEvent(userId, ...)</code>는 <code>getSessionByUserId(userId)</code>(인메모리)를 조회하고 해당 세션 버퍼에 <code>WriteMessage</code>; 클라이언트가 long-poll <code>/fetch</code>로 드레인. 세션 없으면 경고 로그 후 드롭.</p>
+  <p>브로드캐스트 채널(대상 범위 지정): <code>system:server:{N}</code>, <code>chat:global:server:{N}</code>, <code>chat:guild:{G}</code> — pushd의 pub/sub 디스패처가 로컬 세션에 팬아웃.</p>
+
+  <h3>3.2 UWO 비교</h3>
+  <table>
+    <thead><tr><th>항목</th><th>UWO</th><th>FS1</th></tr></thead>
+    <tbody>
+      <tr><td>별도 푸시 서버</td><td><strong>없음</strong> — 소유 <strong>lobbyd</strong>가 푸시 대상 (소유권 하나: <code>lastLobby</code>)</td><td><strong>별도 <code>pushd</code></strong> — 자체 소유권 <code>last_pushd_id</code> (2번째 소유권 + 2번째 노드 레지스트리)</td></tr>
+      <tr><td>사용자별 전달</td><td>소유 lobbyd로 RPC + 인메모리 <code>userId→session</code></td><td>소유 pushd로 RPC + 인메모리 <code>userId→session</code> (동일 아이디어)</td></tr>
+      <tr><td>사용자별 pub/sub</td><td>없음</td><td>없음 (동일; 의도적)</td></tr>
+      <tr><td>브로드캐스트 주소 지정</td><td><strong>고정 비범위 채널</strong> (<code>world_broadcast</code>, <code>guild_updated</code>) + 페이로드의 대상 id 목록, 인메모리 필터링</td><td><strong>대상 범위 지정 채널 이름</strong> (<code>system:server:{N}</code>, <code>chat:guild:{G}</code>)</td></tr>
+      <tr><td>월드 격리</td><td>월드당 별도 Redis 인스턴스</td><td>하나의 Redis에 채널 접미사 (server id)</td></tr>
+      <tr><td>채팅 전송</td><td><strong>외부 3rd-party 오프로드</strong> (Volante/LINE Games SDK) REST; lobbyd는 멤버십만 관리</td><td><strong>pushd 내부</strong>에서 처리 (long-poll fetch)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 4. 소유권 추적 + realmd -->
+<section>
+  <h2>4. 서브시스템 C — 소유권 추적 + realmd</h2>
+
+  <h3>4.1 소유권 모델 (FS1)</h3>
+  <p><code>users</code> 테이블, 유니크 키 <code>(account_id, server_id)</code>:</p>
+  <pre><code>last_lobbyd_id INT NOT NULL DEFAULT 0,   -- 이 (account,server) 세션을 소유하는 lobbyd
+last_pushd_id  INT NOT NULL DEFAULT 0,   -- 이를 소유하는 pushd
+-- bare 노드 id, 행에 하트비트 타임스탬프 없음</code></pre>
+
+  <p>플러스 계정 레벨 핀: <code>accounts.last_login_server_id</code> (계정의 현재 서버). 로그인은 항상 해당 핀을 대상으로 (<code>getOrCreateUser</code>) → 활성 <code>(account, server)</code> 행이 유일 → accountId 레벨 추론 유효.</p>
+  <p>소유권은 로그인 시 원자적 CAS로 획득: <code>CompareAndSwapUserLastLobbydId(account, server, expectedPrev, newNode)</code>; 반환된 <code>prev</code>가 중복 로그인 킥을 구동 (§2). <code>last_*_id</code>의 스탈니스는 행 자체에서 판단 불가 (타임스탬프 없음); 별도 Redis 노드 레지스트리 (<code>IsLive</code>, 읽기 시점 신선도, TTL 30s) 또는 킥의 경우 직접 <code>PublishCount</code>로 판단.</p>
+
+  <div class="callout tip">
+    <div class="callout-title">자가 치유 모델 (스윕 제거 후)</div>
+    스탈 <code>last_lobbyd_id</code>는 다음 로그인의 CAS로 덮어쓰여짐; 스탈 <code>last_pushd_id</code>는 다음 <code>registerChat</code>의 쓰기로. 그 사이에는 모든 리더가 활성 여부를 게이팅 (킥: PublishCount==0 스킵; pushd 선택: 레지스트리 활성 확인; pushd RPC: 최선 노력 드롭) — 스탈 값은 언제나 우아한 no-op만 유발.
+  </div>
+
+  <h3>4.2 노드 활성 레지스트리 — <code>go/common/wredis/registry.go</code></h3>
+  <pre><code>const (
+    RegistryTTL     = 30 * time.Second // 이 창 내에서 항목을 신선하다고 간주
+    HeartbeatPeriod = 10 * time.Second // 노드가 10s마다 항목을 재기록
+)
+// ListLive/IsLive: 읽기 시점 신선도로 필터링: lastHeartbeat &gt;= now - RegistryTTL.
+// 키에 자연적인 Redis TTL도 존재. pushd는 두 서비스 유형 등록:
+// "pushd" (채팅) + "pushd-notify".</code></pre>
+
+  <h3>4.3 realmd — 현재 상태 (소유권 스윕 제거 후)</h3>
+  <p>realmd는 이전에 주기적 <strong>소유권 정리 스윕</strong>을 실행했습니다: <code>users</code>에서 <code>DISTINCT last_lobbyd_id/last_pushd_id</code>를 스캔하고, 레지스트리에 살아있지 않은 노드에 대해 <code>UPDATE ... SET last_*_id = 0</code>. UWO의 지연 모델에 수렴하기 위해 <strong>이 스윕을 제거</strong>했습니다. realmd는 이제 스케줄 프레임워크 (유휴 — 향후 서버별 작업인 교역품 가격 책정을 위해 예약) + 관리 HTTP만 유지:</p>
+
+  <pre><code>// realmd 부팅 (스윕 제거 후): 정리 작업 미등록.
+gServerListProvider = schedule.NewServerListProvider(wdb.GetServers, refresh)
+gServerListProvider.Start()
+gScheduler = schedule.New(gServerListProvider)
+gScheduler.Start() // 현재 등록된 작업 없음
+
+// 종료 시 (현재 비어있는) 스케줄러를 드레인 후 wredis/wdb 닫기.
+func cleanupAfterServe() {
+    if gScheduler != nil {
+        select {
+        case &lt;-gScheduler.Stop().Done():
+        case &lt;-time.After(gSchedulerShutdownTimeout):
+        }
+    }
+    _ = wredis.Close(); wdb.Cleanup(); app.Cleanup()
+}</code></pre>
+
+  <h3>4.4 UWO 비교 — <strong>핵심 발산점</strong></h3>
+  <table>
+    <thead><tr><th>항목</th><th>UWO</th><th>FS1</th></tr></thead>
+    <tbody>
+      <tr><td>"현재 온라인 소유자" 위치</td><td><strong>계정 레벨 단일 슬롯</strong> <code>a_accounts.{lastWorldId,lastLobby,lastUserId}</code>, Redis <code>account:&lt;id&gt;</code> 해시에 <strong><code>heartBeatTs</code></strong>와 함께 미러링</td><td><strong>행 단위</strong> <code>users.last_lobbyd_id</code>/<code>last_pushd_id</code> (bare id, <strong>타임스탬프 없음</strong>) + 계정 핀</td></tr>
+      <tr><td>스탈니스 판단</td><td>소유권 자체의 <strong><code>heartBeatTs</code></strong> (논리적 TTL) — 읽기 시점에 자명</td><td><strong>별도</strong> 노드 레지스트리 (<code>IsLive</code>, 읽기 시점 신선도); 행 자체로는 판단 불가</td></tr>
+      <tr><td>주기적 소유권 정리</td><td><strong>없음</strong> — 재로그인 시 지연 덮어쓰기</td><td><strong>없음, 현재</strong> (스윕 방금 제거; 이전에는 있었음)</td></tr>
+      <tr><td>죽은 노드 정리자</td><td>realmd 폴링 정리자 (<code>processLobbydPingTimeout</code>), 노드 레벨만; 사용자 소유권 <strong>미수정</strong></td><td>wredis 읽기 시점 신선도 (+ 지연 Lua 정리자); 노드 레벨만</td></tr>
+      <tr><td>서버 전환 정확성</td><td>단일 슬롯 덮어쓰기 + 이전 <code>userId</code> 킥 (계정 레벨) → <strong>자동으로 올바름</strong></td><td>새 서버의 CAS가 <strong>이전 서버 세션을 킥하지 않음</strong> → <code>changeServer</code> 활성화 시 명시적 계정 레벨 킥 필요 (현재 비활성)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 5. 주요 발산점 요약 -->
+<section>
+  <h2>5. UWO 대비 주요 차이점 (검토 대상)</h2>
+  <ol>
+    <li><strong>별도 인증 서버 없음.</strong> 로그인 + 중복 킥 발신이 <code>lobbyd</code>에 있음 (UWO: <code>authd</code>). 킥은 lobbyd→lobbyd, authd→lobbyd 아님.</li>
+    <li><strong>별도 <code>pushd</code> 서비스 + 자체 소유권.</strong> UWO는 푸시 서버 없음; 소유 lobbyd가 푸시 대상 (소유권 하나, <code>lastLobby</code>). FS1은 푸시를 pushd로 분리 → <strong>두 번째</strong> 소유권 컬럼 <code>last_pushd_id</code>와 두 번째 노드 레지스트리. (가장 큰 구조적 발산.)</li>
+    <li><strong>소유권 단위: 행 단위 <code>(account,server)</code> (FS1) vs 계정 레벨 단일 슬롯 (UWO).</strong> 단일 서버 핀 하에서는 동일하지만, FS1의 행 모델은 미래의 <code>changeServer</code>에 필요한 계정 레벨 "이 계정이 지금 어디 온라인인가" 답을 가지지 않음.</li>
+    <li><strong>소유권 레코드에 하트비트 타임스탬프 없음.</strong> UWO 소유권은 <code>heartBeatTs</code>를 가져 스탈니스가 읽기 시점에 자명. FS1의 <code>last_*_id</code>는 bare id; 별도 노드 레지스트리 + 사용 시점 활성 확인에 의존.</li>
+    <li><strong>킥 와이어 포맷:</strong> 단일 채널 + <code>type</code> 필드 (FS1) vs 두 채널 (UWO); <strong>accountId</strong> 대기자 키 (FS1) vs <strong>userId</strong> (UWO). 단일 서버 온라인 하에서 동작 동일; skip-wait, 3s 타임아웃, ack-on-no-session, 논스 없음 의미론은 현재 동일.</li>
+    <li><strong>브로드캐스트 주소 지정:</strong> <strong>채널 이름</strong>에 대상 (FS1) vs 고정 채널의 <strong>페이로드</strong>에 대상 id 목록 (UWO). 반대 트레이드오프 (구독 수 vs 모든 노드가 모든 메시지 수신).</li>
+    <li><strong>채팅 전송:</strong> 자체 <code>pushd</code> long-poll (FS1) vs <strong>외부 3rd-party 채팅 서비스</strong> (UWO).</li>
+    <li><strong>월드/서버 격리:</strong> 하나의 Redis에 채널 접미사 (FS1) vs 월드당 별도 Redis 인스턴스 (UWO).</li>
+  </ol>
+</section>
+
+<!-- 6. 테스트 커버리지 -->
+<section>
+  <h2>6. 테스트 커버리지 (현재)</h2>
+  <p><strong>유닛:</strong> 킥 (<code>kick_subscriber_test.go</code> — ack-on-no-session, PublishCount 스킵, ack-via-subscriber, 타임아웃, publish-error, e2e 포함), 알림 RPC (<code>request_test.go</code>), pushd hub/dispatcher/session/lifecycle, realmd 스케줄 프레임워크 (<code>scheduler/fire/job/stagger/server_list_test.go</code>), wdb 소유자 CAS 가드.</p>
+  <p><strong>통합</strong> (<code>go/integration</code>, 실제 바이너리 + Redis/MySQL, 빌드 태그 <code>integration</code>):</p>
+  <table>
+    <thead><tr><th>테스트 ID</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>a1</td><td>스모크</td></tr>
+      <tr><td>a2</td><td>멀티 인스턴스</td></tr>
+      <tr><td>b1/b2</td><td>P2C 분산 + 죽은 노드 스킵</td></tr>
+      <tr><td><strong>c1</strong></td><td><strong>중복 로그인 킥</strong></td></tr>
+      <tr><td><strong>c2</strong></td><td><strong>ack-on-no-session (재시작된 같은 nodeId → 빠른 로그인, 3s 타임아웃 없음)</strong></td></tr>
+      <tr><td>c3</td><td>준동시 CAS 경쟁</td></tr>
+      <tr><td>d1</td><td>pushd 정적 채널</td></tr>
+      <tr><td>e1</td><td>lobbyd 크래시 장애 복구</td></tr>
+      <tr><td>e2</td><td>pushd 크래시</td></tr>
+      <tr><td>f</td><td>Redis 중단</td></tr>
+      <tr><td>g1</td><td>pushd 유휴 정리자</td></tr>
+      <tr><td>h1</td><td>레지스트리 원자적 퇴출</td></tr>
+      <tr><td><strong>i1</strong></td><td><strong>pushd 사용자별 RPC (메일 → 소유 pushd → 봇 fetch)</strong></td></tr>
+      <tr><td><strong>i2</strong></td><td><strong>멀티 노드 사용자별 라우팅 격리</strong></td></tr>
+      <tr><td><strong>i4</strong></td><td><strong>시스템 브로드캐스트 pub/sub 팬아웃</strong></td></tr>
+      <tr><td><strong>i5</strong></td><td><strong>사용자별 /personalMsg 전달</strong></td></tr>
+      <tr><td>load_login</td><td>플릿 부하 테스트</td></tr>
+    </tbody>
+  </table>
+  <div class="callout success">
+    <div class="callout-title">전체 스위트 그린</div>
+    모든 유닛 및 통합 테스트 통과.
+  </div>
+</section>
+
+<!-- 7. 리뷰어 오픈 질문 -->
+<section>
+  <h2>7. 리뷰어를 위한 오픈 질문</h2>
+
+  <div class="callout warn">
+    <div class="callout-title">Q1 — 스윕 제거</div>
+    realmd의 주기적 소유권 정리 스윕을 UWO의 지연 모델과 맞추기 위해 제거. 스탈 <code>last_lobbyd_id/last_pushd_id</code>는 이제 다음 로그인/registerChat 시에만 자가 치유됨; 그 사이에는 모든 리더가 활성 여부를 게이팅. <strong>하트비트 타임스탬프가 없는 bare-id 소유권 컬럼에서 지연 덮어쓰기 + 사용 시점 활성 확인(주기적 조정 없음)에 의존하는 것이 건전한가?</strong> UWO는 소유권에 <code>heartBeatTs</code>가 있어 이것이 가능하지만 FS1에는 없음. 별도 노드 레지스트리가 충분한 대체재인가?
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">Q2 — accountId vs userId 킥 키잉</div>
+    킥 대기자/페이로드를 <code>accountId</code>로 키잉 (UWO는 <code>userId</code> 사용). 문서화된 계정당 단일 세션 불변조건 (단일 서버 핀) 하에서 안전하다고 주장. <strong>그 불변조건이 위험한 방식으로 부하를 지는가?</strong> 구체적으로, <code>changeServer</code>(어느 시스템도 하지 않는 계정당 다중 서버 온라인)가 활성화되면, FS1의 행 단위 소유권이 한 계정을 두 서버에서 온라인 상태로 허용할 수 있음. 이것을 사전에 userId로 재키잉하는 대신 트립와이어로 문서화함. 올바른 결정인가?
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">Q3 — ack-on-no-session 안전성</div>
+    이제 노드가 해당 계정의 세션을 보유하지 않아도 요청자에게 ack 전송 ("킥할 것 없음, 진행"). 계정당 최대 하나의 대기자 존재 (Q2와 동일한 불변조건)이기 때문에 안전하다고 판단. <strong>스탈/크로스 사이클 ack가 잘못된 로그인을 해제하는 경쟁이 있는가?</strong> (논스 없음; 상관관계는 accountId만으로.)
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">Q4 — 두 개의 소유권 레코드</div>
+    푸시를 별도 <code>pushd</code>로 분리하면서 UWO에는 없는 두 번째 소유권 + 두 번째 레지스트리가 생성됨. <strong>독립적으로 스탈해질 수 있는 두 가지 것(추가된 분산 상태 표면)이 UWO처럼 lobbyd로 푸시 전달을 되돌리는 것보다 가치 있는가?</strong>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-title">Q5 — 유휴 realmd 스케줄러</div>
+    realmd는 이제 작업 없이 스케줄 프레임워크를 부팅 (향후 서버별 가격 책정 작업을 위해 예약); 서버 목록 프로바이더가 5분마다 <code>GetServers</code> 캐시를 새로고침하지만 소비자 없음. <strong>워밍 유지할 것인가, 첫 번째 실제 작업이 올 때까지 realmd를 관리 전용으로 축소할 것인가?</strong>
+  </div>
+</section>
+
+<!-- 8. 코드 위치 -->
+<section>
+  <h2>8. 코드 위치</h2>
+  <table>
+    <thead><tr><th>서브시스템</th><th>파일 경로</th></tr></thead>
+    <tbody>
+      <tr><td>킥 (구독자)</td><td><code>go/lobbyd/session/kick_subscriber.go</code></td></tr>
+      <tr><td>킥 (로그인 측)</td><td><code>go/lobbyd/route/auth/dev.go</code></td></tr>
+      <tr><td>세션 매니저</td><td><code>go/lobbyd/session/session.go</code></td></tr>
+      <tr><td>pushd 사용자별 RPC</td><td><code>go/lobbyd/subsys/notifier/request.go</code></td></tr>
+      <tr><td>pushd 허브</td><td><code>go/pushd/hub/hub.go</code></td></tr>
+      <tr><td>pushd 알림 채널</td><td><code>go/pushd/route/noti/channel.go</code></td></tr>
+      <tr><td>소유권/CAS</td><td><code>go/lobbyd/wdb/user_node.go</code></td></tr>
+      <tr><td>노드 레지스트리</td><td><code>go/common/wredis/registry.go</code></td></tr>
+      <tr><td>realmd</td><td><code>go/realmd/realmd.go</code></td></tr>
+      <tr><td>스케줄 프레임워크</td><td><code>go/realmd/schedule/</code></td></tr>
+      <tr><td>통합 테스트</td><td><code>go/integration/</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="page-footer"><p>원본: <code>go/docs/dist_session_review.md</code></p></footer>
+</div>
+</body>
+</html>

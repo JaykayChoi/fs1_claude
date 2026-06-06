@@ -1,143 +1,210 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <title>GO_TEST_POLICY — Go 서버 테스트 정책</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
 </head>
 <body>
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>GO_TEST_POLICY.md</strong></div>
   <h1>🧪 Go 서버 테스트 정책</h1>
-  <p>인프로세스·통합·부하 테스트 공용 규칙. 위반 시 silent data pollution, 스키마 drift, false-pass 발생. <span class="badge server">SERVER</span> <span class="badge rule">RULE</span></p>
+  <p>Go 서버 테스트 전반에 걸친 공유 규칙 — 봇 부트/정리 패턴, DB/Redis 불변 규칙, 테스트 분리 기준을 정의합니다. <span class="badge server">서버</span> <span class="badge rule">규칙</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>봇 부트·티어다운은 <strong>준비/제거 함수 분리 + defer 패턴</strong>으로 작성합니다. 새 status는 <code>kaiju.ReqStatus()</code> 한 곳만 갱신하면 모든 호출자가 자동 반영됩니다(single-truth 불변식). DB 스키마 변경 시 <strong>두 cleanup 함수</strong>를 짝으로 갱신해야 orphan 행이 쌓이지 않습니다.</p>
+  <p>이 문서는 인-프로세스 유닛/통합 테스트, 멀티프로세스 통합 테스트, 부하 테스트를 포함한 모든 Go 서버 테스트에 적용되는 공통 규칙을 정의합니다. 이 불변 규칙을 위반하면 조용한 데이터 오염, 스키마 드리프트, 또는 프로덕션 대면 코드에서 거짓 통과 불변이 발생할 수 있습니다. 봇 부트/정리의 분리 패턴, 단일 진실 상태 시퀀스, DB/Redis 클린업 동기화 의무가 핵심입니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>boot/teardown은 분리 → <code>defer</code> 패턴 보존</li>
-    <li><code>kaiju.ReqStatus()</code>가 status 시퀀스의 single source — 새 status는 여기 한 줄</li>
-    <li>DB 외래 키 추가 시 <code>wdb_test.go::removeTestAccount</code> + <code>integration/harness/cleanup.go::deleteTestRows</code> 둘 다 갱신</li>
-    <li>wredis 키 prefix 추가 시 <code>cleanupRedis</code>의 patterns 갱신</li>
-    <li>통합 테스트는 <code>t.Parallel()</code> 금지 (wredis 싱글톤 + 공유 DB/Redis)</li>
-    <li>cleanup 마커: <code>// FS1-CLEANUP:</code>, <code>// FS1-LOADTEST:</code></li>
+    <li><code>prepareDevToPlay</code>와 <code>removeKaijuFromDb</code>는 항상 분리 유지 — <code>defer</code> 패턴을 보존하기 위해 합치지 않음</li>
+    <li><code>kaiju.ReqStatus()</code>가 단일 진실 — 새 상태 추가 시 이 함수 한 곳만 수정하면 모든 호출자가 자동으로 반영</li>
+    <li>새 DB 테이블 추가 시 <code>removeTestAccount</code>와 <code>deleteTestRows</code> 두 곳 모두 업데이트 필수</li>
+    <li>새 wredis 키 프리픽스 추가 시 <code>cleanupRedis</code>의 <code>patterns</code> 슬라이스에 반드시 추가</li>
+    <li>통합 테스트에서 <code>t.Parallel()</code> 금지 — wredis 싱글톤과 개발 DB/Redis가 공유됨</li>
+    <li><code>// FS1-CLEANUP:</code> 및 <code>// FS1-LOADTEST:</code> 마커를 통해 변경 필요 지점 추적</li>
   </ul>
 </section>
 
-<h2>1. 봇 boot/teardown — split 패턴</h2>
+<section>
+  <h2>테스트 흐름 개요</h2>
+  <div class="mermaid">
+flowchart TD
+    A[테스트 시작] --> B{테스트 종류}
+    B -->|인-프로세스| C["prepareDevToPlay()"]
+    B -->|통합/부하| D["harness.PrepareDevToPlay(lobbydBaseURL)"]
+    C --> E["테스트 로직 실행"]
+    D --> E
+    E --> F["defer removeKaijuFromDb(k)"]
+    E --> G["defer harness.RemoveKaijuFromDb(k)"]
+    F --> H[DB 정리 완료]
+    G --> I["auto MustCleanupTestData"]
+    I --> H
 
-<pre><code>// in-process
+    style C fill:#1c2330,stroke:#58a6ff
+    style D fill:#1c2330,stroke:#58a6ff
+    style H fill:#1c2330,stroke:#3fb950
+  </div>
+</section>
+
+<section>
+  <h2>§1. 봇 부트/정리 — <code>prepareDevToPlay</code> + <code>removeKaijuFromDb</code> 분리 패턴</h2>
+  <p>인-프로세스 테스트(<code>go/lobbyd/*_test.go</code>)와 통합 테스트(<code>go/integration/*_test.go</code>) 모두 이 패턴을 따릅니다:</p>
+
+  <pre><code>// 인-프로세스
 k, err := prepareDevToPlay()
 if err != nil { t.Fatalf(...) }
 defer removeKaijuFromDb(k)
 
-// integration
+// 통합
 k, err := harness.PrepareDevToPlay(lobbydBaseURL)
 if err != nil { t.Fatalf(...) }
 defer harness.RemoveKaijuFromDb(k)</code></pre>
 
-<div class="callout info">
-  <div class="callout-title">📌 왜 분리하는가</div>
-  <p><code>defer</code> 패턴 보존을 위해. boot와 teardown을 하나로 합치면 <code>defer cleanup</code>이 불가능해져, 중간에 실패한 테스트가 상태를 leak하고 다음 테스트가 stale 행과 race를 일으킵니다. 분리가 정답.</p>
-</div>
+  <div class="callout info">
+    <div class="callout-title">왜 분리해야 하는가?</div>
+    <p><code>defer</code> 패턴을 보존하기 위해서입니다. 부트와 정리를 하나의 헬퍼로 합치면 <code>defer cleanup</code>이 불가능해집니다 — 테스트가 중간에 실패하면 상태가 누출되고, 다음 테스트는 오래된 행과 경쟁 상태에 놓입니다. 분리된 형태가 표준 패턴입니다.</p>
+  </div>
+</section>
 
-<h2>2. <code>kaiju.ReqStatus()</code> single-truth 불변식</h2>
+<section>
+  <h2>§2. <code>kaiju.ReqStatus()</code> 단일 진실 불변</h2>
+  <p>봇이 로그인 후 실행하는 상태 시퀀스는 전적으로 <strong><code>kaiju.go:ReqStatus()</code></strong> 안에만 존재합니다. 이는 클라이언트의 <code>FS1/Assets/Scripts/Network/PostLoginGameStateLoader.cs</code>와 1:1로 대응합니다.</p>
 
-<p>봇이 로그인 후 돌리는 status 시퀀스는 전부 <code>kaiju.go:ReqStatus()</code> 안에 삽니다. 클라이언트의 <code>FS1/Assets/Scripts/Network/PostLoginGameStateLoader.cs</code>와 1:1 미러링.</p>
-
-<h3>새 status 추가 절차 (예: <code>MailStatus</code>)</h3>
-<ol>
-  <li><code>c2l</code>/<code>l2c</code>에 패킷 타입 정의 (codegen)</li>
-  <li><code>go/botm/kaiju/mail.go</code>를 만들고 <code>ReqMailStatus()</code>·<code>onMailStatus()</code> (<code>facility.go</code>/<code>crew.go</code> 패턴 미러링)</li>
-  <li><strong><code>kaiju.go</code>의 <code>ReqStatus()</code>에 한 줄만 추가:</strong>
-    <pre><code>this.ReqMailStatus()
+  <h3>새 상태 추가 절차 (예: <code>MailStatus</code>)</h3>
+  <ol>
+    <li>codegen을 통해 <code>c2l/l2c</code>에 패킷 타입을 정의합니다.</li>
+    <li><code>go/botm/kaiju/mail.go</code>를 생성하고 <code>func (this *FKaiju) ReqMailStatus()</code>와 <code>func (this *FKaiju) onMailStatus()</code>를 작성합니다 (<code>facility.go</code> / <code>crew.go</code>의 패턴을 따릅니다).</li>
+    <li><strong><code>kaiju.go</code>의 <code>ReqStatus()</code>에 한 줄만 추가</strong>합니다:
+      <pre><code>this.ReqMailStatus()
 if this.GetLastErr() != nil { return }</code></pre>
-  </li>
-  <li>모든 호출자(in-process <code>prepareDevToPlay</code>, integration <code>harness.PrepareDevToPlay</code>, 부하 테스트 봇)가 <strong>자동 반영</strong>. 별도 레지스트리 갱신 불필요</li>
-</ol>
-<p>위반: 어떤 봇만 새 status를 부르고 다른 봇은 안 부르는 검증 표면 불일치.</p>
+    </li>
+    <li>인-프로세스 <code>prepareDevToPlay</code>, 통합 <code>harness.PrepareDevToPlay</code>, 부하 테스트 봇 등 <strong>모든 호출자가 자동으로 반영</strong>됩니다. 레지스트리나 목록 업데이트가 불필요합니다.</li>
+  </ol>
 
-<h2>3. DB 스키마 변경 → cleanup 헬퍼 갱신 불변식</h2>
+  <div class="callout warn">
+    <div class="callout-title">위반 시 결과</div>
+    <p>새 상태가 일부 봇에만 호출되고 다른 봇에는 호출되지 않아 검증 표면이 불일치해집니다.</p>
+  </div>
+</section>
 
-<p><code>users</code> 또는 <code>accounts</code>로의 외래 키를 가진 새 테이블을 추가할 때 둘 다 갱신:</p>
+<section>
+  <h2>§3. DB 스키마 변경 → 클린업 헬퍼 업데이트 불변</h2>
+  <p><code>users</code> 또는 <code>accounts</code>에 외래 키를 가진 새 테이블이 추가될 때, 다음 두 곳을 모두 업데이트해야 합니다:</p>
 
-<h3>(a) <code>go/lobbyd/wdb_test.go::removeTestAccount</code> — in-process</h3>
-<pre><code>wdb.GetDbe().Modify("DELETE FROM &lt;new_table&gt; WHERE user_id = ?", userId)</code></pre>
+  <h3>(a) <code>go/lobbyd/wdb_test.go::removeTestAccount</code> — 인-프로세스 테스트용 클린업</h3>
+  <pre><code>wdb.GetDbe().Modify("DELETE FROM &lt;new_table&gt; WHERE user_id = ?", userId)</code></pre>
 
-<h3>(b) <code>go/integration/harness/cleanup.go::deleteTestRows</code> — integration / load</h3>
-<p><code>byUserId</code> 또는 <code>byAccountId</code>에 라인 append. <code>// FS1-CLEANUP:</code> 마커가 이 구간을 가드.</p>
+  <h3>(b) <code>go/integration/harness/cleanup.go::deleteTestRows</code> — 통합/부하 테스트용 클린업</h3>
+  <p><code>byUserId</code> 또는 <code>byAccountId</code>에 한 줄을 추가합니다. <code>// FS1-CLEANUP:</code> 마커가 이 섹션을 표시합니다.</p>
 
-<h3>스키마 변경 체크리스트</h3>
-<ol>
-  <li><code>go/mysql_schema.md</code> 갱신 (codegen 또는 마이그레이션)</li>
-  <li>cleanup 함수 둘 다(a + b) 갱신</li>
-  <li>통합 테스트 한 번 돌리고 새 테이블에 orphan 행이 없는지 확인 (<code>run.ps1</code> 후 <code>SELECT COUNT(*) FROM &lt;new_table&gt;</code>가 0)</li>
-</ol>
+  <h3>스키마 변경 체크리스트</h3>
+  <ol>
+    <li>codegen 또는 마이그레이션을 통해 MySQL 스키마를 업데이트합니다.</li>
+    <li>(a)와 (b) 두 클린업 함수를 모두 업데이트합니다.</li>
+    <li>통합 테스트를 한 번 실행하여 새 테이블에 고아 행이 없는지 확인합니다 (<code>run.ps1</code> 실행 후 <code>SELECT COUNT(*) FROM &lt;new_table&gt;</code>이 0을 반환해야 함).</li>
+  </ol>
 
-<h2>4. wredis 스키마 변경 → cleanup 갱신 불변식</h2>
+  <div class="callout danger">
+    <div class="callout-title">위반 시 결과</div>
+    <p>새 테이블의 행이 절대 정리되지 않아 개발 DB가 점점 비대해지고 결국 충돌이 발생합니다.</p>
+  </div>
+</section>
 
-<p>새 wredis 키 prefix 추가 시(<code>chat:guild:</code>, <code>notify:user:</code> 같은 user-scoped 키):</p>
-<ul>
-  <li><code>go/integration/harness/cleanup.go::cleanupRedis</code>의 <code>patterns</code> slice에 추가</li>
-  <li>prefix로 <code>SCAN</code> 후 <code>DEL</code>. dev <code>localhost:6379</code> Redis만 대상, <code>integration</code> 빌드 태그로 게이팅</li>
-</ul>
+<section>
+  <h2>§4. wredis 스키마 변경 → 클린업 헬퍼 업데이트 불변</h2>
+  <p>새 wredis 키 프리픽스(예: <code>chat:guild:</code>, <code>notify:user:</code> 또는 기타 사용자 범위 키)를 추가할 때:</p>
+  <ul>
+    <li><strong><code>go/integration/harness/cleanup.go::cleanupRedis</code></strong>를 업데이트합니다 — <code>patterns</code> 슬라이스에 추가합니다.</li>
+    <li>프리픽스 기반 <code>SCAN</code> + <code>DEL</code>로 동작합니다. 통합 테스트는 <code>integration</code> 빌드 태그로 제한되어 개발 <code>localhost:6379</code> Redis에만 실행됩니다.</li>
+  </ul>
 
-<p>현재 cleanup 대상:</p>
-<ul>
-  <li><code>live:lobbyd:*</code>, <code>live:pushd:*</code>, <code>live:pushd-notify:*</code> (registry)</li>
-  <li>향후 추가(호출자 복구 후): <code>chat:guild:*</code>, <code>notify:user:*</code></li>
-</ul>
+  <h3>현재 클린업 대상</h3>
+  <table>
+    <thead>
+      <tr><th>패턴</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>live:lobbyd:*</code></td><td>lobbyd 레지스트리</td></tr>
+      <tr><td><code>live:pushd:*</code></td><td>pushd 레지스트리</td></tr>
+      <tr><td><code>live:pushd-notify:*</code></td><td>pushd 알림 레지스트리</td></tr>
+      <tr><td><code>chat:guild:*</code></td><td>향후 추가 예정</td></tr>
+      <tr><td><code>notify:user:*</code></td><td>향후 추가 예정</td></tr>
+    </tbody>
+  </table>
+</section>
 
-<h2>5. Integration vs in-process 분리</h2>
+<section>
+  <h2>§5. 통합 테스트 vs 인-프로세스 테스트 분리</h2>
+  <table>
+    <thead>
+      <tr><th>항목</th><th>인-프로세스</th><th>통합</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>빌드 태그</td><td>(없음)</td><td><code>//go:build integration</code></td></tr>
+      <tr><td>서버</td><td><code>httptest.NewRecorder</code> (<code>fTestHttpClient</code>)</td><td><code>go/integration/harness/</code>를 통한 자식 프로세스</td></tr>
+      <tr><td>바이너리</td><td>1개 (테스트 프로세스가 lobbyd를 직접 초기화)</td><td>4개 (lobbyd/pushd/gatewayd/realmd, <code>go/integration/.bin/</code>에 빌드)</td></tr>
+      <tr><td>계정 프리픽스</td><td>임의 알파벳</td><td><code>harness.IntegrationAccountPrefix</code> = <code>"it-"</code> (클린업 매칭)</td></tr>
+      <tr><td>클린업</td><td><code>removeKaijuFromDb</code></td><td><code>defer harness.RemoveKaijuFromDb(k)</code> + 자동 <code>MustCleanupTestData</code> (시작 시)</td></tr>
+      <tr><td><code>t.Parallel()</code></td><td>패키지 전역 변수를 변경하지 않는 경우 허용</td><td><strong>금지</strong> — wredis 싱글톤과 개발 DB/Redis가 공유됨</td></tr>
+      <tr><td>실행 방법</td><td><code>go test ./lobbyd/...</code></td><td><code>go/integration/run.ps1</code> 또는 <code>run.sh</code></td></tr>
+    </tbody>
+  </table>
 
-<table>
-<thead><tr><th></th><th>In-process</th><th>Integration</th></tr></thead>
-<tbody>
-<tr><td>Build tag</td><td>(없음)</td><td><code>//go:build integration</code></td></tr>
-<tr><td>서버</td><td><code>httptest.NewRecorder</code> (<code>fTestHttpClient</code>)</td><td>자식 프로세스 (<code>go/integration/harness/</code>)</td></tr>
-<tr><td>바이너리</td><td>1개</td><td>4개 (lobbyd/pushd/gatewayd/realmd, 고정 경로 <code>go/integration/.bin/</code>)</td></tr>
-<tr><td>계정 접두사</td><td>랜덤 알파벳</td><td><code>harness.IntegrationAccountPrefix</code> = <code>"it-"</code></td></tr>
-<tr><td>Cleanup</td><td><code>removeKaijuFromDb</code></td><td><code>defer harness.RemoveKaijuFromDb(k)</code> + 시작 시 <code>MustCleanupTestData</code></td></tr>
-<tr><td><code>t.Parallel()</code></td><td>패키지 전역을 안 건드리면 OK</td><td><strong>금지</strong> — wredis 싱글톤·DB/Redis 공유</td></tr>
-<tr><td>러너</td><td><code>go test ./lobbyd/...</code></td><td><code>go/integration/run.ps1</code> 또는 <code>run.sh</code></td></tr>
-</tbody>
-</table>
+  <div class="callout danger">
+    <div class="callout-title">통합 테스트에서 t.Parallel() 금지</div>
+    <p>통합 테스트 환경에서는 wredis 싱글톤과 개발 DB/Redis가 공유되므로 병렬 실행 시 데이터 오염이 발생합니다.</p>
+  </div>
+</section>
 
-<h2>6. 부하 테스트 작성 — 멀티 인스턴스 harness + 봇 fleet</h2>
+<section>
+  <h2>§6. 부하 테스트 작성 — 멀티 인스턴스 하네스 + 봇 플릿</h2>
+  <p>위치: <code>go/integration/</code> (빌드 태그 <code>integration</code>; 야간/온디맨드 ENV 게이트). N-봇 플릿 형태로 구성됩니다.</p>
 
-<p>위치: <code>go/integration/</code>. N개 봇 fleet 형태.</p>
+  <h3>봇 1개 = 고루틴 1개</h3>
+  <ol>
+    <li><code>harness.PrepareDevToPlay(lobbydURL)</code> — <code>zapper.InitForTest</code> + <code>DevLogin</code> + <code>RegisterNickname</code> + <code>ReqStatus</code></li>
+    <li>(선택) <code>kaiju.ReqRegisterChat()</code> — pushd에 채팅 채널 등록</li>
+    <li><code>defer harness.RemoveKaijuFromDb(k)</code></li>
+  </ol>
 
-<h3>봇 1개 = 고루틴 1개</h3>
-<ol>
-  <li><code>harness.PrepareDevToPlay(lobbydURL)</code> — <code>zapper.InitForTest</code> + <code>DevLogin</code> + <code>RegisterNickname</code> + <code>ReqStatus</code></li>
-  <li>(옵션) <code>kaiju.ReqRegisterChat()</code> — pushd와 chat 채널 등록</li>
-  <li><code>defer harness.RemoveKaijuFromDb(k)</code></li>
-</ol>
+  <h3>멀티 인스턴스 하네스</h3>
+  <p><code>harness.SpawnCluster(t, h, FClusterSpec{Gateways: K, Lobbyds: N, Pushds: M})</code> — K개의 gatewayd, N개의 lobbyd, M개의 pushd, 1개의 realmd를 스폰합니다. 각 봇은 gatewayd <code>/endpoint/status</code>를 통해 P2C 분산 방식으로 lobbyd URL을 선택합니다.</p>
 
-<h3>멀티 인스턴스 harness</h3>
-<ul>
-  <li><code>harness.SpawnCluster(t, h, FClusterSpec{Gateways: K, Lobbyds: N, Pushds: M})</code> — gatewayd K개, lobbyd N개, pushd M개, realmd 1개</li>
-  <li>각 봇은 gatewayd <code>/endpoint/status</code>로 lobbyd URL 선택 (P2C 분배)</li>
-</ul>
+  <h3>측정</h3>
+  <p>stdout 요약 출력 (성공/실패 횟수, p50/p99 레이턴시). <code>INTEGRATION_NIGHTLY=1</code> (또는 <code>LOAD_TEST=1</code>) 환경 변수로 게이팅되어, 기본 <code>go test</code> 실행 시 비용을 치르지 않습니다.</p>
+</section>
 
-<h3>측정</h3>
-<p>stdout 요약 (성공/실패 카운트, p50/p99 레이턴시). <code>INTEGRATION_NIGHTLY=1</code> 또는 <code>LOAD_TEST=1</code> 게이팅.</p>
+<section>
+  <h2>§7. 클린업 마커 규칙</h2>
+  <p>스키마/레지스트리 변경 시 놓치지 않도록 다음 주석으로 코드 위치를 표시합니다:</p>
 
-<h2>7. Cleanup 마커 컨벤션</h2>
-<ul>
-  <li><strong><code>// FS1-CLEANUP:</code></strong> — 스키마/레지스트리 변경 시 함께 갱신해야 하는 위치</li>
-  <li><strong><code>// FS1-LOADTEST:</code></strong> — 부하 테스트 봇이 사용하는 호출 지점</li>
-</ul>
-<pre><code>grep -rn "FS1-CLEANUP\|FS1-LOADTEST" go/</code></pre>
+  <table>
+    <thead>
+      <tr><th>마커</th><th>의미</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>// FS1-CLEANUP:</code></td><td>스키마 또는 레지스트리 변경 시 함께 업데이트해야 하는 줄/함수/목록</td></tr>
+      <tr><td><code>// FS1-LOADTEST:</code></td><td>부하 테스트 봇이 사용하는 호출 지점. 새 상태/API 추가 시 함께 업데이트 필요</td></tr>
+    </tbody>
+  </table>
 
-<h2>8. 기존 테스트 코드 — 수정 금지</h2>
+  <p>마커를 검색하는 명령어:</p>
+  <pre><code>grep -rn "FS1-CLEANUP\|FS1-LOADTEST" go/</code></pre>
+</section>
 
-<p>기존 <code>go/lobbyd/*_test.go</code>의 <code>prepareDevToPlay</code>·<code>removeKaijuFromDb</code>는 검증된 canonical 패턴. integration용 wrapper(<code>harness/bot.go</code>) 추가는 OK지만, <strong>원본은 수정 금지</strong> — 수십 개 in-process 테스트가 부르고 있어 regression 위험.</p>
+<section>
+  <h2>§8. 기존 테스트 코드 — 수정 금지 (복원 정책)</h2>
+  <p><code>go/lobbyd/*_test.go</code>의 기존 <code>prepareDevToPlay</code> / <code>removeKaijuFromDb</code> 헬퍼는 검증된 표준 패턴입니다. 통합 환경을 위해 동일한 아이디어를 래핑하는 것(<code>harness/bot.go</code>)은 괜찮지만, <strong>원본을 수정하지 마십시오</strong> — 수십 개의 인-프로세스 테스트에서 호출되므로 변경 시 회귀 위험이 있습니다.</p>
 
-<p>새 status는 <code>kaiju.ReqStatus()</code>만 갱신하면 됩니다(single-truth). 원본 헬퍼는 자동 반영.</p>
+  <div class="callout tip">
+    <div class="callout-title">새 상태 추가 시 올바른 방법</div>
+    <p>새 상태는 <code>kaiju.ReqStatus()</code>만 업데이트하면 됩니다 (단일 진실 불변). 원본 헬퍼들은 자동으로 반영됩니다.</p>
+  </div>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/GO_TEST_POLICY.md</code></p></footer>
 </div>

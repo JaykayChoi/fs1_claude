@@ -2,362 +2,341 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>TODO — 시점별로 묶은 잔여 작업</title>
+<title>TODO — FS1 미완료 작업 목록</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
-<style>
-/* TODO 전용 — trigger 축이 한눈에 들어오도록 시점 배지를 강조 */
-.trigger-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0 20px; }
-.trigger-grid .trigger-card { padding: 14px; border-radius: 8px; border: 1px solid #30363d; background: #1c2330; }
-.trigger-grid .trigger-card h3 { margin-top: 0; }
-.trigger-grid .trigger-card.dev { border-left: 5px solid #58a6ff; }
-.trigger-grid .trigger-card.launch { border-left: 5px solid #f85149; }
-.trigger-grid .trigger-card.future { border-left: 5px solid #d29922; }
-.section-tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.75em; font-weight: 600; margin-right: 8px; vertical-align: middle; }
-.section-tag.dev { background: #1f6feb; color: #fff; }
-.section-tag.launch { background: #f85149; color: #fff; }
-.section-tag.future { background: #d29922; color: #161b22; }
-.area-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
-.area-card h4 { margin-top: 0; color: #79c0ff; }
-.trigger-callout { background: #1c2a3a; border-left: 4px solid #58a6ff; padding: 10px 14px; border-radius: 4px; margin: 12px 0; }
-.trigger-callout .trigger-title { font-weight: 600; color: #79c0ff; margin-bottom: 4px; }
-ul.todo-checklist { list-style: none; padding-left: 0; }
-ul.todo-checklist li { padding: 2px 0; }
-ul.todo-checklist li input { margin-right: 8px; }
-</style>
 </head>
 <body>
 <div class="layout">
-
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>TODO.md</strong></div>
-  <h1>📋 TODO — 시점별로 묶은 잔여 작업</h1>
-  <p>코드베이스가 끌어안고 있는 미완 항목들을 <strong>"언제 손대야 하는가"</strong> 기준으로 분류한 문서. 완료된 항목은 체크 없이 파일에서 삭제합니다.</p>
+  <h1>📋 FS1 미완료 작업 목록</h1>
+  <p>트리거 조건 기준으로 분류된 코드베이스 미완료 작업 모음. <span class="badge rule">작업 추적</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>이 문서의 축은 주제(렌더링·UI·서버 등)가 아니라 <strong>트리거(언제 작업해야 하는가)</strong>입니다. 세 시점이 있으며 각각 미루지 말아야 할 조건이 다릅니다.</p>
-
-  <div class="trigger-grid">
-    <div class="trigger-card dev">
-      <h3><span class="section-tag dev">개발 중</span></h3>
-      <p>해당 영역 코드를 만지러 들어갈 때 같이 처리. 릴리즈를 막지 않음.</p>
-    </div>
-    <div class="trigger-card launch">
-      <h3><span class="section-tag launch">런칭 전 필수</span></h3>
-      <p>유료 유저가 라이브에 접속하기 전에 반드시 마무리. 미완료 시 운영 위험.</p>
-    </div>
-    <div class="trigger-card future">
-      <h3><span class="section-tag future">특정 구현 직전</span></h3>
-      <p>미래 기능 / 복원 사이클이 발화 조건. 트리거가 안 켜지면 그대로 둠.</p>
-    </div>
-  </div>
-
-  <h3>핵심 포인트</h3>
-  <ul class="key-points">
-    <li>각 섹션 헤더의 배지 색깔로 시점 분류를 즉시 파악할 수 있도록 시각화됨.</li>
-    <li>"런칭 전 필수" 안에는 gatewayd S3, 폰트 정책, 서버 확장성, 네트워크 보안 등 영역별 카드가 분리되어 담당 영역만 빠르게 점검 가능.</li>
-    <li>"특정 구현 직전" 항목은 모두 <em>Trigger</em> 콜아웃으로 시작 — 어떤 일이 일어나야 발화하는지가 본문보다 먼저 보임.</li>
-  </ul>
+  <p>이 파일은 FS1 프로젝트에서 아직 완료되지 않은 작업들을 <strong>언제</strong> 처리해야 하는지 기준으로 분류합니다. 완료된 항목은 체크 표시 없이 파일에서 삭제됩니다. 각 섹션은 고유한 트리거 조건을 가지며, 그 조건이 충족될 때 해당 작업을 처리해야 합니다.</p>
+  <h3>섹션 범례 (트리거 기준)</h3>
+  <table>
+    <thead>
+      <tr><th>섹션</th><th>트리거</th><th>긴급도</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge">개발 중</span></td>
+        <td>관련 코드 작업 중 기회적으로 처리</td>
+        <td>낮음 — 해당 파일이 이미 열려 있을 때 처리</td>
+      </tr>
+      <tr>
+        <td><span class="badge danger">라이브 출시 전</span></td>
+        <td>첫 유료 사용자가 라이브 환경에 접근하기 전 반드시 완료</td>
+        <td>높음 — 출시를 차단하는 조건</td>
+      </tr>
+      <tr>
+        <td><span class="badge warn">X 구현 전</span></td>
+        <td>아직 진행되지 않은 기능 또는 복원 사이클에 묶여 있음; 해당 기능이 출시될 때 트리거 발동</td>
+        <td>조건부 — 트리거가 발동되지 않을 수도 있음</td>
+      </tr>
+    </tbody>
+  </table>
 </section>
 
-<div class="trigger-callout">
-  <div class="trigger-title">💡 HTML 시각화 컨트랙트</div>
-  원본 <code>TODO.md</code> 끝에 있는 <strong>HTML visualization guidance (for /docs-sync)</strong> 섹션이 이 페이지의 렌더링 규칙. <code>/docs-sync</code> 재실행 시 이 컨트랙트(시점 배지·영역 카드·Trigger 콜아웃·체크리스트 보존)를 지켜 다시 변환하세요.
+<div class="mermaid">
+timeline
+    title 작업 처리 순서
+    section 지금
+        개발 중 : 관련 모듈 작업 시 기회적으로 처리
+    section 출시 전
+        라이브 출시 전 : gatewayd S3 / 폰트 / 서버 확장성 / 보안
+    section 라이브
+        Live : 첫 유료 사용자 접근
+    section 조건부
+        X 구현 전 : 특정 기능 트리거 발동 시
 </div>
 
-<section>
-  <h2><span class="section-tag dev">개발 중</span> 개발 중에 다루는 작업</h2>
-  <p>릴리즈를 막지 않는 항목들. 해당 모듈을 어차피 열 때 같이 처리하면 비용 없이 닫을 수 있습니다.</p>
+<!-- ==============================
+     섹션 1: 개발 중
+     ============================== -->
+<h2 id="during-development"><span class="badge">개발 중</span> 개발 중</h2>
+<p>어떤 릴리스도 차단하지 않지만, 관련 모듈을 건드리는 김에 처리하면 좋은 작업들입니다. 다른 변경 사항으로 파일이 이미 열려 있을 때 처리하세요.</p>
 
-  <div class="area-card">
-    <h4>🌊 Ocean / 월드</h4>
-    <ul>
-      <li><strong>Ocean TOD (시간대) 변형 활성화</strong> — <code>OceanTilemap.shader</code>의 <code>_TodOffset</code> uniform 은 있지만 <code>ShaderRenderer</code> 가 0 으로 하드코딩. 타일셋에 TOD 행을 추가하고 <code>reference/github_uncharted-waters-2/src/map.ts:67-101</code> 의 <code>getTilesetOffset(time)</code> 공식을 포팅해 연결.</li>
-      <li><strong>Ocean 블록 웨이포인트 국소 재계획</strong> — <code>OceanPathfinder</code> 는 <code>IsNavigable</code> (4-corner 2×2 clearance) + <code>reachableMask</code> (선박 도달 가능한 2×2 컴포넌트) 로 footprint 를 이미 반영한 경로 생성. 남은 엣지 케이스는 <code>ShipController.blockedTimer</code> — 물리 정지 시 다음 웨이포인트로 스킵하는 fallback 이 강 하구 turning 같은 상황에서 부자연스러움. 국소 구간만 재탐색하는 형태로 교체.</li>
-    </ul>
-  </div>
+<div class="callout info">
+  <div class="callout-title">Ocean / World</div>
+  <ul>
+    <li><strong>Ocean TOD (time-of-day) 색조</strong>: <code>OceanTilemap.shader</code>에 <code>_TodOffset</code> 유니폼이 있지만 <code>ShaderRenderer</code>가 이를 <code>0</code>으로 하드코딩합니다. TOD 행을 타일셋에 추가하고 <code>reference/github_uncharted-waters-2/src/map.ts:67-101</code>의 <code>getTilesetOffset(time)</code> 공식을 포팅한 후 연결하세요.</li>
+    <li><strong>막힌 경유지에 대한 Ocean 로컬 재계획</strong>: <code>OceanPathfinder</code>는 <code>IsNavigable</code> (4코너 2×2 클리어런스)과 <code>reachableMask</code>를 사용합니다. 남은 엣지 케이스는 <code>ShipController.blockedTimer</code> — 선박이 물리적으로 멈출 때 다음 경유지로 스킵하는 폴백이 강 하구 선회 동작에서 부자연스러워 보일 수 있습니다. 스킵 폴백을 짧은 막힌 구간에 대한 로컬 재계획으로 교체하세요.</li>
+  </ul>
+</div>
 
-  <div class="area-card">
-    <h4>🎨 렌더링</h4>
-    <ul>
-      <li><strong>Sprite Atlas 도입</strong> — Draw Call 수치가 실제로 문제 된 시점에만 진행.</li>
-    </ul>
-  </div>
+<div class="callout info">
+  <div class="callout-title">렌더링</div>
+  <ul>
+    <li><strong>Sprite Atlas 도입</strong>: Draw Call 수가 측정 가능한 문제가 될 때만 도입하세요.</li>
+  </ul>
+</div>
 
-  <div class="area-card">
-    <h4>🖼️ UI</h4>
-    <ul>
-      <li><strong>팝업 애니메이션 생명주기</strong> — <code>PopupViewBase</code> 에 <code>OnOpening</code> / <code>OnOpened</code> / <code>OnClosing</code> / <code>OnClosed</code> 콜백 추가 + USS <code>TransitionEndEvent</code> 대기. 처음으로 open/close 애니메이션이 들어가는 팝업과 함께 랜드.</li>
-      <li><strong>애니메이션 중 입력 차단</strong> — 트랜지션 진행 중 backdrop / panel 클릭 무시. 위 생명주기 콜백과 동시 구현.</li>
-      <li><strong>Countable vs Non-countable 팝업 구분</strong> — 토스트 알림 시점에 <code>PopupManager.IsCountablePopupOpened()</code> 추가. 토스트는 백버튼 타깃 및 게임플레이 차단 집합에서 제외.</li>
-      <li><strong>UI 상태 관찰 훅</strong> — <code>HudManager.IsAtRoot</code> (ReactiveProperty), <code>PopupManager.PopupCountChanged</code> (event). 게임 일시정지 / BGM 덕킹 시스템이 구독해야 할 때 추가.</li>
-    </ul>
-  </div>
+<div class="callout info">
+  <div class="callout-title">UI</div>
+  <ul>
+    <li><strong>팝업 애니메이션 라이프사이클</strong>: <code>PopupViewBase</code>에 <code>OnOpening</code> / <code>OnOpened</code> / <code>OnClosing</code> / <code>OnClosed</code> 훅을 추가하고 USS <code>TransitionEndEvent</code>를 기다리세요. 첫 팝업이 여닫기 애니메이션을 출시할 때 함께 구현하세요.</li>
+    <li><strong>애니메이션 중 팝업 입력 잠금</strong>: 전환 진행 중에는 백드롭/패널 클릭을 무시하세요. 위 라이프사이클 훅과 함께 구현하세요.</li>
+    <li><strong>카운터블/비카운터블 팝업 분류</strong>: 토스트 알림 출시 시 <code>PopupManager.IsCountablePopupOpened()</code>를 추가하세요. 토스트는 뒤로가기 대상 세트와 게임플레이 차단 세트에서 제외되어야 합니다.</li>
+    <li><strong>UI 상태 관찰 가능 훅</strong>: 게임 일시정지/BGM 덕킹 시스템이 리스닝해야 할 때 <code>HudManager.IsAtRoot</code> (<code>ReactiveProperty</code>)와 <code>PopupManager.PopupCountChanged</code> (이벤트)를 추가하세요.</li>
+  </ul>
+</div>
 
-  <div class="area-card">
-    <h4>🧩 아키텍처 / DI</h4>
-    <ul>
-      <li><strong><code>TopBarView.ViewModel</code> public getter 제거</strong> — 외부 set 경로 <code>topBarView.ViewModel.Gold.Value = ...</code> 차단. 선행: 사용처 grep. 0건이면 한 줄 제거, 그 외이면 <code>ICurrencyState</code> / <code>IReadOnlyCurrencyState</code> 신설 후 <code>TopBarViewModel</code> 이 구독.</li>
-    </ul>
-  </div>
-</section>
+<div class="callout info">
+  <div class="callout-title">아키텍처 / DI</div>
+  <ul>
+    <li><strong><code>LoginView.OnDestroy</code>에서 <code>viewModel?.Dispose()</code> 제거</strong>: <code>LoginViewModel</code>은 <code>LoginLifetimeScope</code>에 등록되어 있습니다 (VContainer 관리, <code>Lifetime.Scoped</code>). CLIENT_RULE 섹션 10 규칙 12에 따라, View는 VContainer 관리 ViewModel에서 <code>Dispose()</code>를 호출해서는 안 됩니다 — 컨테이너가 씬 언로드 시 해제합니다. 현재 <code>LoginView.OnDestroy</code> (줄 ~121)의 <code>viewModel?.Dispose()</code> 호출은 이중 해제입니다. 호출을 제거하고 Login → Homestead 전환 라이프사이클에서 회귀가 없는지 확인하세요.</li>
+    <li><strong><code>TopBarView.ViewModel</code> public getter 제거</strong>: 외부 쓰기 경로 <code>topBarView.ViewModel.Gold.Value = ...</code>를 닫으세요. 전제 조건: 모든 호출 위치를 grep하세요. 0이면 한 줄 제거. 0이 아니면 <code>ICurrencyState</code> / <code>IReadOnlyCurrencyState</code>를 도입하고 그 쌍을 통해 <code>TopBarViewModel</code>을 라우팅하세요.</li>
+  </ul>
+</div>
 
-<section>
-  <h2><span class="section-tag launch">런칭 전 필수</span> 런칭 전에 끝내야 하는 작업</h2>
-  <p>라이브 환경 첫 유료 사용자가 들어오기 전에 반드시 완료해야 하는 항목. 영역별 카드로 묶음.</p>
+<!-- ==============================
+     섹션 2: 라이브 출시 전
+     ============================== -->
+<h2 id="before-live-launch"><span class="badge danger">라이브 출시 전</span> 라이브 출시 전</h2>
+<p>라이브 스위치를 켜기 전에 해결해야 하는 항목들입니다. 각 항목에는 처리하지 않고 출시했을 때의 구체적인 실패 시나리오가 있습니다.</p>
 
-  <div class="callout danger">
-    <div class="callout-title">⚠️ gatewayd: S3 / AWS credentials</div>
-    <p>현재 dev 환경은 <code>go/gatewayd/config/development.yml</code> 의 <code>version.useS3: false</code> 덕분에 AWS 자격증명 없이 부팅됨. 라이브/스테이지/리뷰 환경은 <code>useS3: true</code> 를 유지하며 실제 S3 버킷에 연결되어야 함.</p>
-    <ul>
-      <li><strong>라이브 호스트 AWS credentials 확보</strong> — 모든 라이브/스테이지/리뷰 gatewayd 호스트는 (a) 환경 yml 의 <code>s3.profile</code> 과 일치하는 <code>~/.aws/credentials</code> 프로필, 또는 (b) EC2 IAM Role 중 하나가 필요. 미설정 시 <code>selector.RefreshVersion()</code> 가 <code>s3 client is null.</code> fatal 로 부팅 실패.</li>
-      <li><strong><code>AWS_REGION</code> 설정</strong> — <code>common/aws/s3/s3client_ex.go:newS3Client</code> 의 fallback 경로는 <code>WithSharedConfigProfile</code> 실패 시 <code>AWS_REGION</code> 환경변수를 요구. credentials 프로필 또는 프로세스 env 둘 중 하나로 셋업.</li>
-      <li><strong>GM 툴 ↔ S3 wiring 검증</strong> — 운영팀이 GM 툴이 실제로 <code>gm_version.json</code> / <code>gm_maintenance.json</code> 을 (<code>default.yml</code> 기준 <code>fs1-gmtool</code>) 버킷에 쓰는지 확인. writer 측이 없으면 gatewayd 가 빈/낡은 파일을 다운로드함.</li>
-      <li><strong>시드 <code>gm_version.json</code> 라이브 상태 일치</strong> — <code>go/gatewayd/config/gm_version.json</code> 은 (1) <code>useS3=false</code> dev 에서, (2) 갓 띄운 라이브 호스트가 S3 쓰기 이전 first-boot 시도할 때의 fallback 으로 쓰임. 라이브 런칭 시점의 실제 버전과 일치하는지 확인해 placeholder <code>1.0.0</code> 이 응답되지 않도록.</li>
-      <li><strong>라이브 smoke test</strong> — 실제 버킷을 가리키는 라이브 gatewayd 한 대 띄워 <code>selector.RefreshVersion()</code> 성공 + <code>maintenance.RefreshMaintenance()</code> 성공 확인. <code>/endpoint/status</code> 응답을 iOS/AOS 클라 양쪽으로 검증해 <code>Required</code> / <code>Recommended</code> / <code>Review</code> 값이 실제 라이브 값과 같은지 확인.</li>
-      <li><strong>(선택 hardening) <code>maintenance.go</code> <code>useS3</code> 분기</strong> — <code>selector</code> 는 이미 <code>version.useS3</code> 로 S3 다운로드를 gating 하지만 <code>maintenance.RefreshMaintenance</code> 는 항상 S3 호출 → dev 에서 nonfatal <code>zapper.Error</code> 가 남. 일관성 위해 같은 게이트를 추가하고 dev 전용 <code>gm_maintenance.json</code> 시드를 만들면 dev 로그가 깨끗해짐. 라이브 동작에는 영향 없음.</li>
-    </ul>
-  </div>
+<div class="callout warn">
+  <div class="callout-title">gatewayd: S3 / AWS 자격 증명</div>
+  <p>개발 환경은 <code>go/gatewayd/config/development.yml</code>에 <code>version.useS3: false</code>를 포함하며, 이것이 gatewayd가 AWS 자격 증명 없이 로컬에서 부팅되는 유일한 이유입니다. 라이브/스테이지/리뷰 설정은 <code>useS3: true</code>를 유지하며 실제 S3 버킷에 연결해야 합니다.</p>
+  <ul>
+    <li><strong>라이브 호스트 AWS 자격 증명 존재</strong>: 모든 라이브/스테이지/리뷰 gatewayd 호스트는 환경 yml의 <code>s3.profile</code>과 일치하는 유효한 <code>~/.aws/credentials</code> 프로파일 또는 EC2 인스턴스에 연결된 IAM 역할이 있어야 합니다. 자격 증명이 없으면 <code>selector.RefreshVersion()</code>이 <code>"s3 client is null."</code>으로 부팅 시 치명적 오류를 냅니다.</li>
+    <li><strong><code>AWS_REGION</code> 설정</strong>: <code>common/aws/s3/s3client_ex.go:newS3Client</code>의 폴백 경로는 <code>WithSharedConfigProfile</code>이 실패할 경우 <code>AWS_REGION</code>이 필요합니다. 자격 증명 프로파일이나 프로세스 환경 변수로 설정하세요.</li>
+    <li><strong>GM 도구 S3 연결 확인</strong>: 운영 팀은 GM 도구가 실제로 <code>gm_version.json</code> 및 <code>gm_maintenance.json</code>을 설정된 버킷(<code>default.yml</code>의 <code>fs1-gmtool</code>)에 쓰는지 확인해야 합니다. 쓰기 측이 없으면 gatewayd가 오래된 파일이나 없는 파일을 다운로드합니다.</li>
+    <li><strong>시드 <code>gm_version.json</code>이 라이브 상태와 일치</strong>: <code>go/gatewayd/config/gm_version.json</code>은 <code>useS3</code>가 false일 때 사용하는 로컬 시드이며, 새 라이브 호스트가 파일이 작성되기 전에 다운로드를 시도할 경우 첫 부팅 폴백으로도 사용됩니다. 내용이 실제 라이브 출시 버전을 반영하는지 확인하여 첫 부팅에서 <code>1.0.0</code> 스타일 플레이스홀더를 잠깐 제공하지 않도록 하세요.</li>
+    <li><strong>출시 전 스모크 테스트</strong>: 실제 버킷을 대상으로 라이브 gatewayd를 실행하고, <code>selector.RefreshVersion()</code>이 성공하고 <code>maintenance.RefreshMaintenance()</code>가 파싱된 구조를 반환하는지 확인하세요. iOS 및 AOS 클라이언트 모두에 대해 <code>/endpoint/status</code>의 응답을 캡처하고 올바른 <code>Required</code> / <code>Recommended</code> / <code>Review</code> 값이 전달되는지 확인하세요.</li>
+    <li><strong>(선택적 강화) <code>maintenance.go</code> <code>useS3</code> 브랜치</strong>: <code>selector</code>는 이미 S3 다운로드를 <code>version.useS3</code>로 게이팅하지만, <code>maintenance.RefreshMaintenance</code>는 그렇지 않아 항상 S3를 시도하며 개발 환경에서 치명적이지 않은 <code>zapper.Error</code>를 발생시킵니다. 동일한 게이트를 maintenance에도 추가하여 패턴을 맞추고, 개발 전용 <code>gm_maintenance.json</code> 시드를 추가하세요. 라이브 정확성을 위해 선택 사항이지만 개발 로그 정리에 유용합니다.</li>
+  </ul>
+</div>
 
-  <div class="callout warn">
-    <div class="callout-title">🔤 Font policy: Static SDF subset 전환</div>
-    <p><strong>트리거</strong>: 마스터 빌드 직전. 개발/QA 단계는 Dynamic SDF 유지.</p>
-    <p>현재 모든 폰트가 <strong>Dynamic SDF</strong> (<code>Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_Dynamic.asset</code>, <code>Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_Dynamic.asset</code>). raw <code>NotoSansKR-VF.ttf</code> (~10.4MB) 가 빌드에 포함되며, 새 글리프 출현 시 atlas 등록 + GPU 업로드로 한 프레임 hitch 가능.</p>
+<div class="callout warn">
+  <div class="callout-title">폰트 정책: 정적 SDF 서브셋 마이그레이션</div>
+  <p><strong>트리거</strong>: 마스터 빌드 직전. 개발/QA는 동적 SDF 경로를 유지합니다.</p>
+  <p><strong>현재 상태</strong>: 모든 폰트 에셋이 <strong>Dynamic SDF</strong>입니다 (<code>Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_Dynamic.asset</code>, <code>Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_Dynamic.asset</code>). 원시 <code>NotoSansKR-VF.ttf</code> (~10.4 MB)가 빌드에 포함되며, 새로 나타나는 모든 글리프는 런타임에 아틀라스를 건드려 대규모 첫 만남 시 한 프레임 지연이 발생할 수 있습니다.</p>
 
-    <h4>Dynamic-only 단점</h4>
-    <ol>
-      <li>빌드 사이즈 — JP/SC/TC 추가 시 누적되는 ttf 부담.</li>
-      <li>첫 등장 글리프 hitch — 전투 메시지 폭주 / 다수 마커 동시 표시에서 체감.</li>
-      <li>메모리 비결정성 — atlas 가 세션 중 multi-atlas 페이지 추가하며 성장, 디바이스별 한계 예측 불가.</li>
-      <li>QA 재현성 — 본 글리프 순서에 따라 atlas 구성이 달라져 "이 머신에서만 끊김" 같은 보고.</li>
-      <li>빌드 단계 검증 불가 — CMS 가 폰트가 지원 안 하는 글자를 넣어도 런타임에야 tofu 로 드러남.</li>
-      <li>라이선스 노출 — raw ttf 가 추출 가능. Noto OFL 은 OK 지만 상용 폰트 도입 시 문제.</li>
-    </ol>
+  <p><strong>동적 전용 유지의 단점:</strong></p>
+  <ol>
+    <li>빌드 크기: 전체 ttf 포함; JP / SC / TC 추가 시 누적 비용 증가.</li>
+    <li>첫 만남 지연: 한 프레임에 N개의 새 글리프가 SDF 계산 + 아틀라스 업로드를 동시에 트리거.</li>
+    <li>메모리 비결정론: 동적 아틀라스가 플레이 세션 중 성장하여 다중 아틀라스 페이지가 추가될 수 있음; 기기별 상한선 예측 불가.</li>
+    <li>QA 재현성: 아틀라스 구성이 글리프 출현 순서에 따라 달라져 "한 기기에서만 깨짐" 보고가 발생.</li>
+    <li>빌드 시간 검증 없음: 폰트가 실제로 지원하지 않는 CJK 또는 특수 문자가 런타임에만 두부(tofu)로 표시.</li>
+    <li>라이선스 노출: 원시 ttf를 포함하면 사용자가 파일을 추출 가능. Noto OFL은 재배포를 허용하지만 향후 상업용 폰트는 허용하지 않음.</li>
+  </ol>
 
-    <h4>하이브리드 전환 단계</h4>
+  <p><strong>하이브리드 마이그레이션 계획:</strong></p>
 
-    <div class="area-card">
-      <h4>Step 0 — skip-worktree 해제 (필수 선행)</h4>
-      <p>Play Mode 의 atlas 자동 확장이 14개 자산을 매 세션 dirty 로 만들기 때문에 로컬에서 <code>git update-index --skip-worktree</code> 로 잠겨있음:</p>
-      <ul>
-        <li><code>FS1/Assets/Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_{Thin,Light,DemiLight,Regular,Medium,Bold,Black}.asset</code> (7개)</li>
-        <li><code>FS1/Assets/Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_{Thin,Light,DemiLight,Regular,Medium,Bold,Black}.asset</code> (7개)</li>
-        <li>부수: <code>FS1/Assets/Content/Ocean/Art/OceanTilemap.mat</code> (Play-Mode 셰이더 uniform 직렬화로 같은 이유로 잠금)</li>
-      </ul>
-      <p>Step 2/3 에서 이 자산을 의도적으로 교체하므로 잠금 해제 선행:</p>
-      <pre><code>git update-index --no-skip-worktree \
+  <p><strong>Step 0 — release skip-worktree (필수 전제 조건)</strong></p>
+  <p>플레이 모드에서의 런타임 아틀라스 확장이 매 세션마다 14개의 에셋을 dirty로 표시하므로 <code>git update-index --skip-worktree</code>로 로컬 고정됩니다:</p>
+  <ul>
+    <li><code>FS1/Assets/Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_{Thin,Light,DemiLight,Regular,Medium,Bold,Black}.asset</code> (7개 파일)</li>
+    <li><code>FS1/Assets/Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_{Thin,Light,DemiLight,Regular,Medium,Bold,Black}.asset</code> (7개 파일)</li>
+    <li>부작용: <code>FS1/Assets/Content/Ocean/Art/OceanTilemap.mat</code>도 고정됨 (플레이 모드 셰이더 유니폼이 저장 시 직렬화됨).</li>
+  </ul>
+  <p>아래 Step 2 / 3은 이 에셋들을 의도적으로 교체하므로, 먼저 잠금을 해제해야 합니다:</p>
+  <pre><code>git update-index --no-skip-worktree \
   FS1/Assets/Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_*.asset \
   FS1/Assets/Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_*.asset</code></pre>
-      <p>현재 잠금 상태 확인: <code>git ls-files -v | grep '^S '</code>. 마이그레이션이 완전 Static (Dynamic fallback 도 제거) 으로 끝나면 <code>--skip-worktree</code> 자체가 불필요. 하이브리드 유지면 Dynamic 자산만 다시 잠가야 같은 dirty 회귀 방지.</p>
-    </div>
+  <p>현재 잠금 상태 확인: <code>git ls-files -v | grep '^S '</code> (대문자 <code>S</code>로 시작하는 행이 skip-worktree 고정된 파일)</p>
 
-    <div class="area-card">
-      <h4>Step 1 — 사용 문자 집합 추출 (Editor 도구)</h4>
-      <pre><code>Assets/Scripts/Editor/Fonts/FontCharacterSetBuilder.cs
-  → 모든 Localization String Table 순회 (en, ko)
-  → 모든 CMS 테이블의 NameSource, Texts, 모든 text / text-array 필드 순회
-  → unique char 수집 + 정렬
+  <p><strong>Step 1 — 사용된 문자 세트 추출 (Editor 도구)</strong></p>
+  <pre><code>Assets/Scripts/Editor/Fonts/FontCharacterSetBuilder.cs
+  → 모든 Localization String Table (en, ko) 열거
+  → 모든 CMS 테이블의 NameSource, Texts, 모든 text / text-array 필드 열거
+  → 고유 문자 수집 + 정렬
   → Assets/Localization/Generated/FontCharacterSets/characters_koen.txt 생성</code></pre>
-      <p>ASCII + 한글 음절 + 게임 내 모든 특수문자 (★, %, ·, …, 숫자/기호 일체) 포함. CMS 는 사용자 직접 관리이므로 <code>Tools/Font/Rebuild Character Set</code> 메뉴로 운영자 트리거.</p>
-    </div>
+  <p>ASCII + 한글 음절 + 게임에 존재하는 모든 특수 문자(★, %, ·, …, 모든 숫자/기호)를 포함합니다. CMS는 사용자가 관리하므로, 메뉴 트리거(<code>Tools/Font/Rebuild Character Set</code>)로 노출하여 CMS 변경 후 운영자가 재실행할 수 있도록 하세요.</p>
 
-    <div class="area-card">
-      <h4>Step 2 — Static Font Asset 생성</h4>
+  <p><strong>Step 2 — 정적 폰트 에셋 생성</strong></p>
+  <ul>
+    <li>소스: <code>Content/Shared/Art/Fonts/Source/Noto/NotoSansKR-Regular.otf</code></li>
+    <li>Unity Editor: <code>Window → TextMeshPro → Font Asset Creator</code>
       <ul>
-        <li>Source: <code>Content/Shared/Art/Fonts/Source/Noto/NotoSansKR-Regular.otf</code> (Regular 가 primary; 다른 weight 은 <code>fontWeightTable</code> 로 이미 연결되어 별도 작업 불필요)</li>
-        <li>Unity Editor: <code>Window → TextMeshPro → Font Asset Creator</code>
-          <ul>
-            <li>Character Set: Characters from File → <code>characters_koen.txt</code></li>
-            <li>Atlas Resolution: 2048×2048 (글자 수 봐서 1024 가능)</li>
-            <li>Render Mode: SDFAA</li>
-            <li>Multi Atlas Texture: 활성화</li>
-          </ul>
-        </li>
-        <li>저장: <code>Assets/Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_Static_KOEN.asset</code></li>
-        <li>UI Toolkit: 같은 source 로 <code>Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_Static_KOEN.asset</code> (TextCore <code>FontAsset</code>) 생성</li>
+        <li>Character Set: Characters from File → <code>characters_koen.txt</code></li>
+        <li>Atlas Resolution: 2048×2048 (문자 수가 허용하면 1024로 축소)</li>
+        <li>Render Mode: SDFAA</li>
+        <li>Multi Atlas Texture: 활성화</li>
       </ul>
-    </div>
+    </li>
+    <li>저장 위치: <code>Assets/Content/Shared/Art/Fonts/TMP/NotoSansKR_TMP_Static_KOEN.asset</code></li>
+    <li>UI Toolkit: 동일 소스에서 <code>Content/Shared/Art/Fonts/UITK/NotoSansKR_UITK_Static_KOEN.asset</code> (TextCore <code>FontAsset</code>) 생성</li>
+  </ul>
 
-    <div class="area-card">
-      <h4>Step 3 — Wiring 교체</h4>
+  <p><strong>Step 3 — 에셋 연결</strong></p>
+  <ul>
+    <li><code>TMP Settings.asset → Default Font Asset = NotoSansKR_TMP_Static_KOEN</code></li>
+    <li><code>TMP Settings → Fallback list = [NotoSansKR_TMP_Dynamic]</code> (추출에서 누락된 글리프의 안전망)</li>
+    <li><code>Game_UITK_TextSettings → defaultFontAsset = NotoSansKR_UITK_Static_KOEN</code></li>
+    <li><code>Game_UITK_TextSettings → fallbackFontAssetList = [NotoSansKR_UITK_Dynamic]</code></li>
+    <li><code>PortMarker.prefab</code> Label TMP.font → Static 에셋</li>
+  </ul>
+
+  <p><strong>Step 4 — 빌드 검증</strong></p>
+  <ul>
+    <li>빌드 리포트: 원시 ttf가 포함되는지 확인. 정적 전용 경로는 ttf를 완전히 제외할 수 있음.</li>
+    <li>하이브리드 경로: 동적 폴백이 여전히 필요하므로 ttf가 포함됨.</li>
+    <li>완전 정적 경로: 폴백도 정적으로 변환 후 ttf 제외.</li>
+  </ul>
+
+  <p><strong>Step 5 — 운영 워크플로</strong></p>
+  <ul>
+    <li>CMS 텍스트 추가/변경 후: <code>Tools/Font/Rebuild Character Set</code> 실행 → Font Asset Creator 재실행 → Static 에셋 재저장.</li>
+    <li>또는: 동일 흐름을 <code>PreBuildProcessor</code>에 빌드하여 문자 세트 추출 + 아틀라스 재생성이 자동으로 실행되도록.</li>
+    <li>QA 두부(tofu) 보고 시: "동적 폴백이 발동됨 (폰트가 지원하지만 아틀라스에서 누락됨)"과 "폰트가 글리프를 전혀 지원하지 않음"을 구분하여 트리아지.</li>
+  </ul>
+
+  <p><strong>인수 체크리스트:</strong></p>
+  <ul>
+    <li><input type="checkbox" disabled> <code>FontCharacterSetBuilder.cs</code> 존재.</li>
+    <li><input type="checkbox" disabled> <code>characters_koen.txt</code> 생성됨, 라인 수가 타당함 (예상: 600–1500 한글 음절 + ASCII).</li>
+    <li><input type="checkbox" disabled> <code>NotoSansKR_TMP_Static_KOEN.asset</code>이 모든 문자를 성공적으로 등록하여 생성됨.</li>
+    <li><input type="checkbox" disabled> <code>NotoSansKR_UITK_Static_KOEN.asset</code> 생성됨.</li>
+    <li><input type="checkbox" disabled> <code>TMP Settings</code> 및 <code>PanelTextSettings</code> 참조 교체됨.</li>
+    <li><input type="checkbox" disabled> <code>PortMarker.prefab</code> 및 다른 모든 TMP prefab 감사됨.</li>
+    <li><input type="checkbox" disabled> 빌드 크기 비교됨 (Dynamic 전용 vs Static + Dynamic 폴백).</li>
+    <li><input type="checkbox" disabled> 한 시간의 플레이 모드에서 두부(tofu) 없음; 있으면 문자 세트에 추가하고 재생성.</li>
+    <li><input type="checkbox" disabled> JP / SC / TC 추가 시: <code>characters_ja.txt</code>, <code>characters_zh_hans.txt</code> 등으로 동일 절차 반복.</li>
+  </ul>
+  <p>관련: <code>.claude/rules/LOCALIZATION.md</code> 폰트 정책 섹션, 가중치 분할 폰트 교체 항목.</p>
+</div>
+
+<div class="callout warn">
+  <div class="callout-title">서버 확장성 (multi-lobbyd / multi-pushd 배포)</div>
+  <p>워킹 스켈레톤 기능은 완료되었습니다. 아래는 인프라 HA, 관찰 가능성, 운영 강화를 다룹니다. <code>.omc/SESSION_TODO.md</code>에서 진행 중인 기능 작업을 추적합니다.</p>
+
+  <h4>Redis HA &amp; 레지스트리 복원력</h4>
+  <ul>
+    <li><strong><code>common/wredis</code>에 Sentinel 지원</strong>: 현재 <code>FConfig</code>는 싱글 모드 전용입니다. <code>SentinelAddrs []string</code>과 <code>MasterName string</code>을 추가하고 <code>redis.NewFailoverClient</code>로 전환하세요. 이 없으면 Redis가 서비스 디스커버리, Pub/Sub 킥, 하트비트 레지스트리의 단일 장애 지점이 됩니다.</li>
+    <li><strong><code>ListLive</code> / <code>GetNodeInfo</code>의 최후 성공 캐시</strong>: Redis SCAN / HGETALL이 실패하면 빈 결과 대신 가장 최근 성공 결과(인메모리, TTL 제한)를 반환하세요. 캐시는 일관성을 위해 <code>ListLive</code> 호출자 간에 공유됩니다. 호출자는 이미 빈 결과에 대해 정적 URL로 폴백하므로 Redis가 잠깐 도달 불가능한 부분 중단 시에만 중요합니다.</li>
+    <li><strong><code>wredis.AcquireNodeId(serviceType)</code> 슬롯 임대</strong>: 정적 <code>gconf.SqflakeNodeId</code> 설정을 대체합니다. Lobbyd / pushd는 TTL 갱신으로 Redis 슬롯(예: <code>lease:lobbyd:1..1024</code>)을 경합합니다; 임대 손실 시(<code>EXPIRE</code>가 false 반환), 프로세스가 정상 자체 종료를 트리거합니다. sqflake 생성 ID를 손상시킬 운영자 오구성으로 인한 nodeId 충돌을 방지합니다.</li>
+    <li><strong><code>wredis.FConfig</code>의 호출별 <code>ReadTimeout</code> / <code>WriteTimeout</code></strong>: <code>wredis.Init</code>은 현재 per-command 타임아웃 없이 <code>redis.NewClient(&amp;redis.Options{Addr, Password, DB})</code>를 빌드합니다. Redis 컨테이너가 동결될 때(<code>docker pause</code>, TCP keepalive가 살아있는 네트워크 파티션), <code>ListLive</code> / <code>HGet</code> / <code>HSet</code>이 무기한 차단되고, 최후 성공 캐시 폴백이 실행되지 않으며, lobbyd의 <code>HeartbeatFailThreshold</code> 트래커가 실패를 카운트할 수 없습니다. <code>FConfig</code>에 약 1초 <code>ReadTimeout</code>과 약 1초 <code>WriteTimeout</code>을 추가하고 <code>redis.Options</code>로 전달하세요. <strong>현재 <code>go/integration/f_redis_outage_test.go</code>에서 <code>t.Skip</code> 스텁인 통합 시나리오 F1 / F2 / F3의 전제 조건.</strong> 타임아웃 구현 후: 스텁 파일을 삭제하고 실제 F1 / F2 / F3 구현을 추가하세요.</li>
+  </ul>
+
+  <h4>Pushd 환경별 yml (<code>serverIds</code> 로스터)</h4>
+  <ul>
+    <li><strong>문제</strong>: pushd의 <code>gconf.ServerIds</code>는 <code>system:server:{N}</code> 및 <code>chat:global:server:{N}</code> 채널의 부팅 시 정적 구독을 제어합니다. <code>go/pushd/config/default.yml</code>은 개발 기본값으로 <code>serverIds: [1]</code>을 선언합니다. pushd를 위한 환경별 yml이 없어(<code>kr_live</code> / <code>thai_live</code> / 등), 프로덕션 pushd가 <code>[1]</code>로 부팅됩니다. <code>system:server:2</code>에 게시된 <code>SendItemBroadcasting(... serverId=2)</code>는 구독자가 없어 조용히 삭제됩니다 (Pub/Sub는 전송 피드백이 없음).</li>
+    <li><strong>출시 전 필요 사항</strong>:
       <ul>
-        <li><code>TMP Settings.asset → Default Font Asset = NotoSansKR_TMP_Static_KOEN</code></li>
-        <li><code>TMP Settings → Fallback list = [NotoSansKR_TMP_Dynamic]</code> (추출 누락 안전망)</li>
-        <li><code>Game_UITK_TextSettings → defaultFontAsset = NotoSansKR_UITK_Static_KOEN</code></li>
-        <li><code>Game_UITK_TextSettings → fallbackFontAssetList = [NotoSansKR_UITK_Dynamic]</code></li>
-        <li><code>PortMarker.prefab</code> Label TMP.font → Static 교체</li>
+        <li>lobbyd의 환경 매트릭스를 미러링하는 <code>go/pushd/config/{kr_live,kr_review,thai_live,thai_review,stage,deploy}.yml</code> 추가.</li>
+        <li>각 환경 파일의 <code>serverIds:</code>는 해당 pushd 클러스터로 라우팅된 모든 서버(<code>cms.FServerId</code>)를 나열해야 함 — 추론이 아닌 운영 계획에서 출처.</li>
+        <li>출시 전 검증: 레지스트리에 등록된 각 서버에 대해 <code>system:server:{N}</code> 메시지를 발행하고 해당 pushd가 히트를 보고하는지 스모크 테스트.</li>
       </ul>
-    </div>
+    </li>
+    <li><strong>출시 전 이유</strong>: 실패 모드는 라우팅 범위로 제한된 조용한 메시지 손실 — 단일 서버 개발은 올바르지만 다중 서버 프로덕션은 조용히 잘못됨. 코드 변경 없음, 환경 설정만 필요.</li>
+  </ul>
 
-    <div class="area-card">
-      <h4>Step 4 — 빌드 검증</h4>
+  <h4>관찰 가능성 (Prometheus + 대시보드 + 알림)</h4>
+  <ul>
+    <li><strong>각 바이너리에서 노출할 메트릭</strong>:
       <ul>
-        <li>Build Report 로 raw ttf 포함 여부 확인. Static-only 면 ttf 완전 제외 가능.</li>
-        <li>하이브리드 유지 시 ttf 는 여전히 포함 (fallback 에 필요).</li>
-        <li>완전 Static 화: fallback 까지 Static 전환 후 ttf 제외.</li>
+        <li><code>lobbyd_session_count{nodeId}</code>, <code>lobbyd_register_total{result}</code>, <code>lobbyd_dup_login_total{result=detected|skipped|confirmed|timeout}</code></li>
+        <li><code>gatewayd_p2c_pick_total{lobbyd_node}</code> (P2C 작업 완료 후)</li>
+        <li><code>pushd_session_count{nodeId}</code>, <code>pushd_subscription_count{channel_kind}</code></li>
+        <li><code>realmd_eviction_total{type=lobbyd|pushd}</code>, <code>realmd_last_run_unix</code></li>
+        <li><code>wredis_heartbeat_failures_total{service_type}</code></li>
+        <li><code>wdb_pool_in_use</code>, <code>wdb_pool_waits_total</code></li>
       </ul>
-    </div>
-
-    <div class="area-card">
-      <h4>Step 5 — 운영 워크플로</h4>
+    </li>
+    <li><strong>구조화된 로그 필드명 표준화</strong>: register / unregister / dup-detect / kick-publish / kick-confirm / eviction / CAS-claim. <code>go/lobbyd/</code>, <code>go/pushd/</code>, <code>go/realmd/</code>, <code>go/gatewayd/</code> 전반에 동일한 <code>AccountId</code>, <code>ServerId</code>, <code>NodeId</code>, <code>Reason</code> 필드명 사용. 서비스 간 단일 Loki / Grafana 쿼리 가능.</li>
+    <li><strong>대시보드</strong>:
       <ul>
-        <li>CMS 텍스트 추가/변경 후: <code>Tools/Font/Rebuild Character Set</code> → Font Asset Creator 재실행 → Static asset 재생성.</li>
-        <li>또는 <code>PreBuildProcessor</code> 에 character set 추출 + atlas 재생성 자동화.</li>
-        <li>QA tofu 보고 시 "Dynamic fallback 동작 (폰트 OK, atlas 누락)" vs "폰트 자체 미지원 (글리프 없음)" 구분.</li>
+        <li>Gatewayd P2C 분포 (노드별 선택률 vs 목표 균등)</li>
+        <li>시간 경과에 따른 노드별 CCU (lobbyd, pushd)</li>
+        <li>Redis 레지스트리 크기 + 하트비트 신선도</li>
+        <li>Realmd 정산 타임스탬프 (유형별 마지막 성공 사이클)</li>
+        <li>DB 풀 활용도 (사용 중, 대기 이벤트, 최대 연결 압력)</li>
       </ul>
-    </div>
-
-    <h4>체크리스트</h4>
-    <ul class="todo-checklist">
-      <li><input type="checkbox" disabled> <code>FontCharacterSetBuilder.cs</code> 작성</li>
-      <li><input type="checkbox" disabled> <code>characters_koen.txt</code> 생성 + 라인 카운트 확인 (예상: 한글 600~1500자 + ASCII)</li>
-      <li><input type="checkbox" disabled> <code>NotoSansKR_TMP_Static_KOEN.asset</code> 생성 (모든 문자 등록 확인)</li>
-      <li><input type="checkbox" disabled> <code>NotoSansKR_UITK_Static_KOEN.asset</code> 생성</li>
-      <li><input type="checkbox" disabled> <code>TMP Settings</code> / <code>PanelTextSettings</code> 교체</li>
-      <li><input type="checkbox" disabled> <code>PortMarker.prefab</code> + 다른 모든 TMP prefab 점검</li>
-      <li><input type="checkbox" disabled> 빌드 사이즈 비교 (Dynamic-only vs Static + Dynamic fallback)</li>
-      <li><input type="checkbox" disabled> Play Mode 1시간 이상 플레이 후 tofu 발견 시 character set 추가 + 재생성</li>
-      <li><input type="checkbox" disabled> JP/SC/TC 추가 시 동일 절차 (<code>characters_ja.txt</code>, <code>characters_zh_hans.txt</code>, ...)</li>
-    </ul>
-    <p>관련: <code>.claude/rules/LOCALIZATION.md</code> Font Policy 섹션, weight-split 폰트 교체 항목.</p>
-  </div>
-
-  <div class="callout danger">
-    <div class="callout-title">🌐 Server scalability (multi-lobbyd / multi-pushd 배포)</div>
-    <p>Walking-skeleton 기능은 완료. 아래는 인프라 HA, 가관측성, 운영 hardening. <code>.omc/SESSION_TODO.md</code> 에 진행 중 기능 작업 추적.</p>
-
-    <div class="area-card">
-      <h4>Redis HA &amp; registry resilience</h4>
+    </li>
+    <li><strong>알림</strong>:
       <ul>
-        <li><strong><code>common/wredis</code> Sentinel 지원</strong> — 현재 <code>FConfig</code> 단일 모드. <code>SentinelAddrs []string</code> + <code>MasterName string</code> 추가하고 <code>redis.NewFailoverClient</code> 로 전환. 미적용 시 Redis 는 서비스 디스커버리/Pub-Sub kick/heartbeat 의 단일 장애점.</li>
-        <li><strong><code>ListLive</code> / <code>GetNodeInfo</code> 의 last-known-good 캐시</strong> — SCAN / HGETALL 실패 시 최신 성공 결과 (in-memory, TTL bounded) 반환. <code>ListLive</code> 호출자 사이에서 공유돼 짧은 outage 동안 일관성 유지. 호출자는 빈 결과면 정적 URL 로 fallback 하므로 부분 outage 에서만 의미 있음.</li>
-        <li><strong><code>wredis.AcquireNodeId(serviceType)</code> slot lease</strong> — 정적 <code>gconf.SqflakeNodeId</code> 대체. lobbyd / pushd 가 Redis slot (예: <code>lease:lobbyd:1..1024</code>) 을 TTL refresh 하며 경쟁; lease 분실 시 (<code>EXPIRE</code> 가 false 반환) 프로세스가 graceful 자체 종료. 운영자 미스컨피그로 인한 nodeId 충돌 → sqflake ID 손상 방지.</li>
-        <li><strong><code>wredis.FConfig</code> per-call <code>ReadTimeout</code> / <code>WriteTimeout</code></strong> — <code>wredis.Init</code> 가 <code>redis.NewClient(&amp;redis.Options{Addr, Password, DB})</code> 만으로 timeout 없이 빌드. Redis 컨테이너 freeze 시 <code>ListLive</code> / <code>HGet</code> / <code>HSet</code> 무한 블록 → last-known-good fallback 비실행 → lobbyd <code>HeartbeatFailThreshold</code> tracker 가 실패를 카운트 못 함. <code>FConfig</code> 에 <code>ReadTimeout</code> (~1s) + <code>WriteTimeout</code> (~1s) 추가 후 <code>redis.Options</code> 로 전달. <strong>통합 시나리오 F1 (짧은 outage 캐시 흡수), F2 (지속 outage 시 lobbyd 자체 종료), F3 (pushd opt-out) 의 선행조건</strong> — 현재 <code>go/integration/f_redis_outage_test.go</code> 에 <code>t.Skip</code> stub. timeout 랜드 후 stub 삭제하고 실제 F1/F2/F3 구현 추가.</li>
+        <li>연속 하트비트 실패 &gt; 1인 노드</li>
+        <li>Gatewayd P2C 불균형: <code>max(ccu) - min(ccu) &gt; 30%</code> 5분 지속</li>
+        <li>Realmd 다운타임 &gt; 5분 (성공적인 사이클 없음)</li>
+        <li>DB 풀 대기 이벤트 &gt; 분당 N</li>
+        <li>중복 로그인 확인률 급등 (잠재적 dup-kick 폭풍)</li>
       </ul>
-    </div>
+    </li>
+  </ul>
 
-    <div class="area-card">
-      <h4>Pushd per-environment yml (<code>serverIds</code> roster)</h4>
-      <ul>
-        <li><strong>문제</strong>: pushd 의 <code>gconf.ServerIds</code> 가 boot 시점 <code>system:server:{N}</code> + <code>chat:global:server:{N}</code> 정적 구독을 제어. <code>go/pushd/config/default.yml</code> 의 <code>serverIds: [1]</code> 은 dev 기본값. pushd 에 env 별 yml (<code>kr_live</code> / <code>thai_live</code> 등) 이 없어서 prod pushd 도 <code>[1]</code> 로 부팅. <code>SendItemBroadcasting(... serverId=2)</code> 가 <code>system:server:2</code> 로 발행되면 구독자 0 → 조용히 손실 (Pub/Sub 은 delivery 피드백 없음).</li>
-        <li><strong>런칭 전 필수</strong>:
-          <ul>
-            <li><code>go/pushd/config/{kr_live,kr_review,thai_live,thai_review,stage,deploy}.yml</code> 추가 — lobbyd env 행렬과 동일 패턴.</li>
-            <li>각 env 파일의 <code>serverIds:</code> 는 해당 pushd 클러스터로 라우팅되는 모든 서버 (<code>cms.FServerId</code>) 를 운영 계획에서 가져와 명시.</li>
-            <li>Pre-launch 검증: 레지스트리 등록된 각 서버에 대해 <code>system:server:{N}</code> 메시지를 발행하고 매칭 pushd 가 메트릭 (예: <code>pushd_broadcast_received_total{channel=system:server:N}</code>) 으로 수신 보고하는 smoke test.</li>
-          </ul>
-        </li>
-        <li><strong>이유</strong>: 라우팅 범위 안에서 조용히 메시지 손실 — dev 단일 서버는 정상, 다중 서버 prod 는 조용히 잘못됨. 코드 변경 불필요, env config 만 추가.</li>
-      </ul>
-    </div>
+  <h4>부하 테스트</h4>
+  <ul>
+    <li><strong>3개 lobbyd에 동시 100개 로그인</strong>: <code>maxOpenConns=64</code>에서 429 없음, CAS 소진 없음, P2C 분포가 균등의 ±20% 이내인지 확인.</li>
+    <li><strong>100K DAU 지속 시나리오</strong> (합성 봇 플릿): kaiju 구동 <code>/login → /status → API loop → /logout</code>을 예상 동시성으로 실행. 테일 레이턴시, Redis SCAN 비용, DB 풀 포화, realmd 정리 지연 측정.</li>
+    <li><strong>크래시 장애 조치</strong>: 100개의 활성 세션으로 lobbyd-A를 종료하고, 30초 이내 나머지 lobbyd에 ±20% 균등 분배가 재분배되는지, realmd 정산 후 고착된 <code>last_lobbyd_id = A</code> 행이 없는지 확인.</li>
+    <li><strong>2-Editor 수동 E2E</strong>: 크로스-lobbyd 길드 채팅, 3초 이내 dup-login 킥, dup-kick 시 pushd 전환 (long-poll 닫기 → re-status → 새 pushd 할당), 3분 유휴 후 <code>ε</code> 프로토콜 라운드트립.</li>
+  </ul>
 
-    <div class="area-card">
-      <h4>Observability (Prometheus + 대시보드 + 알람)</h4>
-      <ul>
-        <li><strong>각 바이너리 노출 metrics</strong>:
-          <ul>
-            <li><code>lobbyd_session_count{nodeId}</code>, <code>lobbyd_register_total{result}</code>, <code>lobbyd_dup_login_total{result=detected|skipped|confirmed|timeout}</code></li>
-            <li><code>gatewayd_p2c_pick_total{lobbyd_node}</code> (P2C 작업 랜드 후)</li>
-            <li><code>pushd_session_count{nodeId}</code>, <code>pushd_subscription_count{channel_kind}</code></li>
-            <li><code>realmd_eviction_total{type=lobbyd|pushd}</code>, <code>realmd_last_run_unix</code></li>
-            <li><code>wredis_heartbeat_failures_total{service_type}</code></li>
-            <li><code>wdb_pool_in_use</code>, <code>wdb_pool_waits_total</code></li>
-          </ul>
-        </li>
-        <li><strong>구조화 로그 필드명 표준화</strong> — register / unregister / dup-detect / kick-publish / kick-confirm / eviction / CAS-claim. <code>AccountId</code>, <code>ServerId</code>, <code>NodeId</code>, <code>Reason</code> 명칭을 <code>go/lobbyd/</code>, <code>go/pushd/</code>, <code>go/realmd/</code>, <code>go/gatewayd/</code> 전반에 통일 → 단일 Loki/Grafana 쿼리 가능.</li>
-        <li><strong>대시보드</strong>:
-          <ul>
-            <li>Gatewayd P2C 분포 (node 별 선택률 vs 목표 균등)</li>
-            <li>node 별 ccu 시계열 (lobbyd, pushd)</li>
-            <li>Redis registry 크기 + heartbeat 신선도</li>
-            <li>Realmd 정산 타임스탬프 (type 별 마지막 성공 사이클)</li>
-            <li>DB pool 활용도 (in-use, wait events, max-conn pressure)</li>
-          </ul>
-        </li>
-        <li><strong>알람</strong>:
-          <ul>
-            <li>heartbeat 연속 1 회 이상 실패한 노드</li>
-            <li>Gatewayd P2C 불균형: <code>max(ccu) - min(ccu) &gt; 30 %</code> 가 5분 지속</li>
-            <li>Realmd downtime &gt; 5분 (성공 사이클 없음)</li>
-            <li>DB pool wait event &gt; N / 분</li>
-            <li>Dup-login confirmed 비율 급등 (잠재적 dup-kick storm)</li>
-          </ul>
-        </li>
-      </ul>
-    </div>
+  <h4>운영 절차</h4>
+  <ul>
+    <li><strong>사건 런북</strong>: Redis 중단, lobbyd 크래시, pushd 크래시, realmd 크래시, DB 풀 소진, P2C 불균형, dup-kick 폭풍. 증상별: 탐지 신호 → 트리아지 단계 → 완화 → 에스컬레이션.</li>
+    <li><strong>마이그레이션 배포 힌트</strong>: <code>users.last_lobbyd_id</code> / <code>last_pushd_id</code> 마이그레이션 (<code>20260517012634-add-last-lobbyd-pushd-columns-to-users.sql</code>)은 InnoDB 온라인 DDL 중 메타데이터 잠금을 보유합니다. 프로덕션 배포를 위해 <code>ALGORITHM=INPLACE, LOCK=NONE</code> 힌트를 추가하거나 <code>pt-online-schema-change</code> 경로를 문서화하세요.</li>
+    <li><strong>멀티 샤드 롤아웃을 위한 gconf 의미 분리</strong>: 현재 <code>gconf.SqflakeNodeId</code> (프로세스 ID)가 과부하됨; <code>session.ServerId()</code>가 사용자별 샤드 ID를 운반. 멀티 샤드 GM 킥 / 크로스 샤드 어드민 작업을 위해 별도 <code>gconf.NodeId</code> (프로세스)와 <code>gconf.ServerId</code> (샤드, 단일 샤드-per-lobbyd일 때) 필드를 계획하세요. 멀티 샤드가 실제로 출시되지 않으면 연기.</li>
+  </ul>
+</div>
 
-    <div class="area-card">
-      <h4>Load testing</h4>
-      <ul>
-        <li><strong>3 lobbyd 에 100 동시 로그인</strong> — <code>maxOpenConns=64</code> 에서 429 없음, CAS 고갈 없음, P2C 분포 균등의 ±20% 이내 검증.</li>
-        <li><strong>100K DAU 지속 시나리오 (synthetic bot fleet)</strong> — kaiju 기반 <code>/login → /status → API loop → /logout</code> 을 예상 동시성으로. tail latency, Redis SCAN 비용, DB pool 포화, realmd cleanup 지연 측정.</li>
-        <li><strong>Crash failover</strong> — 활성 세션 100 개 보유한 lobbyd-A kill, 남은 lobbyd 들로 30 초 내에 균등 분배 ±20% 재분배 검증, realmd 정산 후 <code>last_lobbyd_id = A</code> stuck row 없음 확인.</li>
-        <li><strong>2-Editor 수동 E2E</strong> — cross-lobbyd 길드 채팅, dup-login kick 3초 내, dup-kick 시 pushd 전환 (long-poll close → re-status → 새 pushd 배정), 3분 idle 후 <code>ε</code> 프로토콜 round-trip.</li>
-      </ul>
-    </div>
+<div class="callout danger">
+  <div class="callout-title">네트워크 보안</div>
+  <ul>
+    <li><strong>HTTPS 마이그레이션</strong>: 현재 로컬 개발용으로 <code>http://127.0.0.1:9001</code>을 사용합니다. 라이브 배포는 HTTPS로 실행해야 합니다 — 그렇지 않으면 <code>X-Secret-Session</code> 헤더 스니핑이 사소하게 가능합니다.</li>
+    <li><strong>레이트 리미팅</strong>: <code>go/lobbyd</code>에 레이트 리미팅이 없습니다. <code>/login/*</code>은 무차별 대입 공격에 노출되어 있습니다. gin 미들웨어(예: <code>ulule/limiter</code>)를 추가하세요.</li>
+    <li><strong>인증서 피닝</strong>: HTTPS만으로는 루팅된 기기의 프록시를 통한 MITM이 가능합니다. IAP가 있으므로 피닝이 권장됩니다. Unity 클라이언트 측의 <code>UnityWebRequest</code>에서 커스텀 인증서 검증. 구현 전 AppSealing의 루트 탐지 기능과의 중복을 결정하세요.</li>
+    <li><strong>AppSealing 통합</strong>: 모바일 (iOS / AOS) 프로덕션 빌드에 대해 변조 방지를 위해 활성화하세요. <code>default.yml</code>에 이미 <code>appSealing.enabled: true</code>가 있지만 서버 자격 증명은 아직 설정되지 않았습니다. Unity 클라이언트 측은 변경이 필요 없습니다 (검증은 서버 ↔ AppSealing 서버 간에 발생).</li>
+    <li><strong>selfjwt 평가</strong>: 서버는 이미 RSA RS256 JWT(<code>enabled: false</code>)를 구현합니다. 서버 간 인증이 필요할 때 활성화하세요.</li>
+  </ul>
+</div>
 
-    <div class="area-card">
-      <h4>운영 절차</h4>
-      <ul>
-        <li><strong>Incident runbook</strong> — Redis outage, lobbyd crash, pushd crash, realmd crash, DB pool 고갈, P2C 불균형, dup-kick storm. 증상별 detection → triage → mitigation → escalation.</li>
-        <li><strong>Migration deployment hint</strong> — <code>users.last_lobbyd_id</code>/<code>last_pushd_id</code> migration (<code>20260517012634-add-last-lobbyd-pushd-columns-to-users.sql</code>) 은 InnoDB online-DDL 동안 메타데이터 락 유지. 프로덕션 배포 시 <code>ALGORITHM=INPLACE, LOCK=NONE</code> 힌트 추가 또는 <code>pt-online-schema-change</code> 경로 문서화.</li>
-        <li><strong>multi-shard 롤아웃 시 gconf 의미 분리</strong> — 현재 <code>gconf.SqflakeNodeId</code> (프로세스 정체성) 과 <code>session.ServerId()</code> (유저별 shard 정체성) 이 혼재. multi-shard GM kick / cross-shard admin 운영에는 G4 계획대로 <code>gconf.NodeId</code> (프로세스) + <code>gconf.ServerId</code> (단일 shard per lobbyd 시) 를 별 필드로 분리. multi-shard 실제 출시 전까지 보류.</li>
-      </ul>
-    </div>
-  </div>
+<!-- ==============================
+     섹션 3: X 구현 전
+     ============================== -->
+<h2 id="before-implementing-x"><span class="badge warn">X 구현 전</span> X 구현 전</h2>
+<p>아직 진행되지 않은 기능 또는 복원 사이클에 의존하기 때문에 의도적으로 연기된 항목들입니다. 각 항목은 <strong>트리거</strong>를 명시합니다: 해당 트리거가 발동하면 트리거 작업과 함께 연기된 항목을 구현하세요.</p>
 
-  <div class="callout danger">
-    <div class="callout-title">🔐 Network security</div>
+<div class="callout info">
+  <div class="callout-title">트리거: 동일한 영구 HUD가 씬별로 다르게 보여야 할 때</div>
+  <p><strong>트리거: 동일한 UI 요소(MainView, TopBar 등)가 씬별로 뚜렷한 시각적 스타일링이 필요한 디자인 요구사항(예: Homestead의 밝은 양피지 팔레트 vs Ocean의 어두운 팔레트)이 도착하거나, 낮/밤 사이클이 HUD 색상 구성을 변경하는 경우.</strong></p>
+  <ul>
+    <li><strong>HudThemeState 라이트/다크 테마 시스템을 복원하세요.</strong> 전체 아키텍처 (enum, 인터페이스, DI 배선, USS 클래스 이름, 토큰 오버라이드 값, 단계별 복원 가이드)는 <code>.claude/memory/UI_THEME_GUIDE.md</code>에 문서화되어 있습니다. 구현 전에 해당 가이드를 읽으세요 — 제거된 완전한 시스템과 그 이유를 다룹니다.</li>
+  </ul>
+</div>
+
+<div class="callout info">
+  <div class="callout-title">트리거: 휴면 lobbyd 호출자가 다시 온라인 상태가 될 때</div>
+  <p>워킹 스켈레톤 진행으로 일부 lobbyd 호출자(GM / profile / guild 시스템)가 누락된 의존성으로 인해 <code>/* */</code>로 비활성화되었습니다. 원래 호출자 복원과 동일한 커밋 사이클에서 이들을 복원하세요.</p>
+
+  <div class="callout info" style="margin-top:1rem;">
+    <div class="callout-title">트리거: GM 브로드캐스트 호출자 또는 길드 assume-master 호출자가 복원될 때</div>
+    <p><code>go/lobbyd/route/gm/gm_handler.go::SendGmBroadcasting</code> 또는 <code>go/lobbyd/social/guild/guild_status.go::SendAssumeGuildMaster</code></p>
     <ul>
-      <li><strong>HTTPS 전환</strong> — 현재 <code>http://127.0.0.1:9001</code> (로컬 dev). 라이브 배포는 HTTPS 필수 — <code>X-Secret-Session</code> 헤더 스니핑 방지.</li>
-      <li><strong>Rate limiting</strong> — <code>go/lobbyd</code> 에 rate limiting 없음. <code>/login/*</code> 브루트포스 가능. gin middleware (예: <code>ulule/limiter</code>) 추가.</li>
-      <li><strong>인증서 피닝</strong> — HTTPS 만으로는 루팅된 디바이스에서 프록시 MITM 가능. IAP 있으므로 권장. Unity <code>UnityWebRequest</code> 측 custom 인증서 검증. AppSealing 의 루팅 탐지 기능과 중복 여부 확인 후 결정.</li>
-      <li><strong>AppSealing 통합</strong> — 모바일 (iOS/AOS) 프로덕션 빌드 위변조 방지. <code>default.yml</code> 의 <code>appSealing.enabled: true</code> 는 이미 셋업, 서버 credential 만 남음. Unity 클라 측 변경 불필요 (서버 ↔ AppSealing 서버 간 검증).</li>
-      <li><strong>selfjwt 평가</strong> — 서버에 RSA RS256 JWT 가 이미 구현되어 있음 (<code>enabled: false</code>). 서버 간 인증 필요 시 활성화.</li>
-    </ul>
-  </div>
-</section>
-
-<section>
-  <h2><span class="section-tag future">특정 구현 직전</span> 특정 구현 / 복원 직전에 처리</h2>
-  <p>각 항목은 명시된 <strong>트리거</strong>가 발화하는 사이클에 같이 랜드. 트리거가 안 켜지면 그대로 둠.</p>
-
-  <h3>Dormant lobbyd caller 복원 사이클</h3>
-  <p>Walking-skeleton 진행 중 일부 lobbyd caller (GM / 프로필 / 길드 시스템) 가 미구현 의존성 때문에 <code>/* */</code> 통째로 비활성화. 원래 caller 가 살아나는 시점에 함께 랜드해야 할 항목.</p>
-
-  <div class="trigger-callout">
-    <div class="trigger-title">⚡ Trigger</div>
-    GM broadcast caller (<code>go/lobbyd/route/gm/gm_handler.go::SendGmBroadcasting</code>) 또는 길드 assume-master caller (<code>go/lobbyd/social/guild/guild_status.go::SendAssumeGuildMaster</code>) 복원
-    <ul>
-      <li><strong>G3 — pushd <code>/systemMsg</code> / <code>/personalMsg</code> 엔드포인트 제거</strong>: 복원 시 broadcast 채널 전략 (per-server vs all-servers) 확정 + RPC → Pub/Sub 일원화 + 레거시 엔드포인트 제거. 복원 사이클에 같이 랜드해야 엔드포인트를 추가했다가 다시 빼는 churn 방지.</li>
+      <li><strong>G3 — pushd <code>/systemMsg</code> / <code>/personalMsg</code> 엔드포인트 제거</strong>: 복원 완료 후 브로드캐스트 채널 전략(서버별 vs 전체 서버)을 확정하고, RPC → Pub/Sub를 통합하며 레거시 엔드포인트를 제거하세요. 복원 사이클에 이를 구현하면 엔드포인트를 다시 추가했다가 나중에 제거하는 것을 피할 수 있습니다.</li>
     </ul>
   </div>
 
-  <div class="trigger-callout">
-    <div class="trigger-title">⚡ Trigger</div>
-    profile / guild caller (<code>ChangeProfile</code>, <code>JoinGuildChannel</code>, <code>LeaveGuildChannel</code>) 복원
+  <div class="callout info" style="margin-top:1rem;">
+    <div class="callout-title">트리거: profile 또는 guild 호출자가 복원될 때</div>
+    <p><code>ChangeProfile</code>, <code>JoinGuildChannel</code>, <code>LeaveGuildChannel</code></p>
     <ul>
-      <li><strong>notifier per-user 라우팅 활성화</strong>: 현재 <code>pickFirstLivePushd</code> 사용 중. 복원 시 <code>wdb.GetLastPushdIdByUserId</code> 추가 + per-user 라우팅 전환. callsite 는 소스에 <code>// FS1-G1:</code> 마커로 표시됨.</li>
+      <li><strong>알리미 사용자별 라우팅</strong>: 해당 호출들은 현재 <code>pickFirstLivePushd</code>를 사용합니다. 복원 시 <code>wdb.GetLastPushdIdByUserId</code>를 추가하고 사용자별 라우팅으로 전환하세요. 호출 위치는 빠른 발견을 위해 소스에 <code>// FS1-G1:</code>으로 태그되어 있습니다.</li>
     </ul>
   </div>
 
-  <div class="trigger-callout">
-    <div class="trigger-title">⚡ Trigger</div>
-    위 두 복원 중 어느 것이든 같은 사이클
+  <div class="callout info" style="margin-top:1rem;">
+    <div class="callout-title">트리거: 위 두 가지 중 하나와 동일한 복원 사이클</div>
     <ul>
-      <li><strong>통합 테스트 D2 / D3</strong>: <code>go/integration/d_dormant_deferred_test.go</code> 가 <code>t.Skip</code> stub. 복원 시 같이 랜드:
-        <ul class="todo-checklist">
-          <li><input type="checkbox" disabled> <code>d_dormant_deferred_test.go</code> stub 파일 삭제</li>
-          <li><input type="checkbox" disabled> D2 dynamic per-user ref-count: 2 user 길드 동시 가입 시 <code>chat:guild:{G}</code> ref <code>2→1→0</code>, 0 일 때 unsubscribe — <code>PUBSUB CHANNELS chat:guild:*</code> exact-set + 메시지 도달 검증</li>
-          <li><input type="checkbox" disabled> D3 cross-pushd broadcast fan-out: 2 pushd 모두 <code>serverIds:[1]</code> 일 때 <code>SendItemBroadcasting</code> 양쪽 모두 도달 — 봇 long-poll chat fetch 통해 확인</li>
+      <li><strong>통합 테스트 D2 / D3</strong>: <code>go/integration/d_dormant_deferred_test.go</code>는 <code>t.Skip</code> 스텁입니다. 복원과 함께 실제 테스트를 구현하세요:
+        <ul>
+          <li><input type="checkbox" disabled> <code>d_dormant_deferred_test.go</code> 스텁 삭제.</li>
+          <li><input type="checkbox" disabled> D2 — 동적 사용자별 ref-count: 두 사용자가 동일한 길드에 가입하고 <code>chat:guild:{G}</code> ref <code>2→1→0</code>을 관찰하며 0일 때 구독 취소 — <code>PUBSUB CHANNELS chat:guild:*</code> 정확 세트 + 메시지 도착 체크로 검증.</li>
+          <li><input type="checkbox" disabled> D3 — 크로스-pushd 브로드캐스트 팬아웃: <code>serverIds:[1]</code>인 두 pushd에 <code>SendItemBroadcasting</code>이 모두 도달하는지 — 봇 long-poll 채팅 조회로 확인.</li>
         </ul>
       </li>
     </ul>
   </div>
-</section>
+</div>
 
 <footer class="page-footer"><p>원본: <code>.claude/memory/TODO.md</code></p></footer>
 </div>

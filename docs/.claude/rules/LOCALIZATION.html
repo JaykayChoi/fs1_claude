@@ -1,136 +1,207 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>LOCALIZATION — 텍스트·로컬라이제이션</title>
+<title>LOCALIZATION — 텍스트 및 현지화 규칙</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
 </head>
 <body>
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>LOCALIZATION.md</strong></div>
-  <h1>🌐 텍스트·로컬라이제이션</h1>
-  <p>Noto Sans KR 기반 동적 SDF + 하이브리드(CmsLocalization + LocalizedString). <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+  <h1>🌐 텍스트 및 현지화 규칙</h1>
+  <p>Unity 클라이언트의 폰트 정책, 이중 현지화 시스템(CMS + Unity 공식), 로케일 전환, 에디터 워크플로를 정의합니다. <span class="badge rule">Rule</span> <span class="badge client">Client</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>한국어가 소스 언어. CJK는 Unity 동적 SDF. <strong>두 시스템 하이브리드</strong>: CMS 데이터 텍스트는 <code>CmsLocalization</code>(커스텀, 동기 API), 정적 UI 텍스트는 Unity 공식 <code>LocalizedString</code>(Inspector 바인딩). UXML/C#에 표시 문자열 하드코딩 금지.</p>
+  <p>이 규칙 파일은 FS1 Unity 클라이언트의 모든 텍스트 표시 관련 정책을 다룹니다. 기본 폰트로 <strong>Noto Sans KR</strong>을 사용하며, CMS 데이터 텍스트(사용자 정의 <code>CmsLocalization</code>)와 정적 UI 텍스트(Unity 공식 <code>LocalizedString</code>)를 하이브리드로 운용합니다. 두 시스템은 동일한 <code>LocalizationSettings</code> 로케일을 공유합니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>주 폰트: Noto Sans KR (SIL OFL). KR + Latin 커버, JP/SC/TC는 fallback으로 확장</li>
-    <li>weight table이 <code>&lt;b&gt;</code>·<code>font-weight: bold</code>를 진짜 Bold 자산으로 resolve (fake-bold 없음)</li>
-    <li>USS에 <code>-unity-font</code>·<code>font-family</code> 하드코딩 금지</li>
-    <li>UGUI TMP는 <code>m_font: {fileID: 0}</code> 금지 — tofu 렌더링</li>
-    <li>CMS 텍스트: <code>row.Name</code>(로컬라이즈 됨), 절대 <code>row.NameSource</code> 직접 사용 X</li>
-    <li>로케일 전환: <code>LocalizationSettings.SelectedLocale</code> = ko/en</li>
-    <li><code>HudViewBase</code>·<code>PopupViewBase</code>가 자동 구독, 파생 클래스는 <code>OnLocaleChanged()</code> override만</li>
+    <li>UXML이나 C#에 표시 문자열을 하드코딩하지 않는다.</li>
+    <li>CJK 문자는 Unity Dynamic SDF 방식을 사용한다.</li>
+    <li>CMS 데이터 텍스트는 <code>CmsLocalization</code>, 버튼 레이블 등 정적 UI는 <code>LocalizedString</code>을 사용한다.</li>
+    <li>로케일 변경 시 뷰 갱신은 <code>HudViewBase</code> / <code>PopupViewBase</code> 베이스 클래스가 자동 처리한다.</li>
+    <li>번역 워크플로: KO 수집 → CSV 번역 → EN 임포트 순서로 진행한다.</li>
   </ul>
 </section>
 
-<h2>1. 일반</h2>
-<ul>
-  <li>CJK는 Unity 동적 SDF</li>
-  <li>UXML·C#에 표시 문자열 하드코딩 금지</li>
-  <li>텍스트 요소는 유연한 크기 유지</li>
-</ul>
+<section>
+  <h2>📐 폰트 정책</h2>
+  <p>기본 폰트는 <strong>Noto Sans KR</strong> (SIL OFL 라이선스)입니다. 한국어가 소스 언어이며, KR + Latin을 커버하고 JP/SC/TC 폴백으로 자연스럽게 확장됩니다.</p>
 
-<h2>2. 폰트 정책</h2>
-<p>주 폰트: <strong>Noto Sans KR</strong> (SIL OFL). 한국어가 소스 언어; 이 폰트가 KR + Latin 커버 + JP/SC/TC fallback 자연 확장.</p>
+  <h3>에셋 레이아웃 (<code>Content/Shared/Art/Fonts/</code>)</h3>
+  <table>
+    <thead><tr><th>폴더</th><th>목적</th></tr></thead>
+    <tbody>
+      <tr><td><code>Source/Noto/</code></td><td>원본 <code>.otf</code> 파일 (Thin/Light/DemiLight/Regular/Medium/Bold/Black) + <code>OFL.txt</code></td></tr>
+      <tr><td><code>TMP/</code></td><td>굵기별 TMP Font Asset (<code>NotoSansKR_TMP_{Weight}.asset</code>). 기본: <code>NotoSansKR_TMP_Regular.asset</code></td></tr>
+      <tr><td><code>UITK/</code></td><td>굵기별 TextCore FontAsset (<code>NotoSansKR_UITK_{Weight}.asset</code>) + <code>Game_UITK_TextSettings.asset</code> (PanelTextSettings). 기본: <code>NotoSansKR_UITK_Regular.asset</code></td></tr>
+      <tr><td><code>Fallbacks/</code></td><td>향후 JP/SC/TC/기호 폴백 에셋용으로 예약</td></tr>
+    </tbody>
+  </table>
 
-<p>자산 레이아웃 (<code>Content/Shared/Art/Fonts/</code>):</p>
-<table>
-<thead><tr><th>폴더</th><th>용도</th></tr></thead>
-<tbody>
-<tr><td><code>Source/Noto/</code></td><td>원본 <code>.otf</code> (Thin/Light/DemiLight/Regular/Medium/Bold/Black) + <code>OFL.txt</code></td></tr>
-<tr><td><code>TMP/</code></td><td>weight별 TMP Font Asset. 주: <code>NotoSansKR_TMP_Regular.asset</code></td></tr>
-<tr><td><code>UITK/</code></td><td>weight별 TextCore FontAsset + <code>Game_UITK_TextSettings.asset</code> (PanelTextSettings). 주: <code>NotoSansKR_UITK_Regular.asset</code></td></tr>
-<tr><td><code>Fallbacks/</code></td><td>JP/SC/TC/심볼 fallback 자산 예약</td></tr>
-</tbody>
-</table>
+  <h3>굵기 테이블</h3>
+  <p><code>Regular</code> 에셋이 TMP와 UITK 모두의 표준 진입점입니다. <code>fontWeightTable</code>이 CSS 스타일 굵기 값을 해당 굵기 에셋으로 매핑합니다.</p>
+  <table>
+    <thead><tr><th>Weight 값</th><th>TMP/UITK 에셋</th></tr></thead>
+    <tbody>
+      <tr><td>100</td><td><code>..._Thin</code></td></tr>
+      <tr><td>300</td><td><code>..._Light</code></td></tr>
+      <tr><td>400 (기본)</td><td><code>..._Regular</code></td></tr>
+      <tr><td>500</td><td><code>..._Medium</code></td></tr>
+      <tr><td>700 (Bold)</td><td><code>..._Bold</code></td></tr>
+      <tr><td>900</td><td><code>..._Black</code></td></tr>
+      <tr><td>350 (DemiLight)</td><td>별도 에셋으로 제공; 표준 굵기 테이블에 없음 — 필요 시 명시적으로 지정</td></tr>
+    </tbody>
+  </table>
 
-<h3>Weight Table</h3>
-<p><code>Regular</code> 자산이 TMP/UITK의 canonical 진입점. <code>fontWeightTable</code>이 CSS-style weight 값을 매칭되는 weight 자산에 매핑:</p>
-<table>
-<thead><tr><th>Weight</th><th>TMP/UITK 자산</th></tr></thead>
-<tbody>
-<tr><td>100</td><td><code>..._Thin</code></td></tr>
-<tr><td>300</td><td><code>..._Light</code></td></tr>
-<tr><td>400 (Default)</td><td><code>..._Regular</code></td></tr>
-<tr><td>500</td><td><code>..._Medium</code></td></tr>
-<tr><td>700 (Bold)</td><td><code>..._Bold</code></td></tr>
-<tr><td>900</td><td><code>..._Black</code></td></tr>
-<tr><td>350 (DemiLight)</td><td>별도 자산. 표준 weight table에 없음 — 필요 시 명시 할당</td></tr>
-</tbody>
-</table>
-<p>그래서 TMP rich text의 <code>&lt;b&gt;...&lt;/b&gt;</code>나 USS의 <code>font-weight: bold</code>가 자동으로 Bold 자산의 진짜 글리프로 resolve (fake-bold 없음).</p>
+  <p>TMP 리치 텍스트의 <code>&lt;b&gt;...&lt;/b&gt;</code> 또는 USS의 <code>font-weight: bold</code>는 Bold 에셋의 실제 글리프로 자동 해석됩니다 (가짜 볼드 없음).</p>
 
-<h3>Wiring</h3>
-<ul>
-  <li><strong>UI Toolkit</strong>: <code>DefaultPanelSettings.asset → textSettings = Game_UITK_TextSettings.asset → defaultFontAsset = NotoSansKR_UITK_Regular</code>. USS에 <code>-unity-font</code>나 <code>font-family</code> 하드코딩 금지 (특정 디자인 이유로 오버라이드하는 경우만 예외)</li>
-  <li><strong>UGUI / TMP</strong>: <code>TMP Settings.asset → m_defaultFontAsset = NotoSansKR_TMP_Regular</code>. 프리팹의 모든 <code>TextMeshProUGUI</code> 컴포넌트는 명시적 <code>font</code> 필수 (<code>{fileID: 0}</code> 금지 — 기본 폰트가 글리프 부족 시 tofu 렌더링). <code>m_sharedMaterial</code>은 폰트 자산의 sub-asset material 가리킴</li>
-</ul>
+  <h3>연결(Wiring) 규칙</h3>
+  <ul>
+    <li><strong>UI Toolkit:</strong> <code>DefaultPanelSettings.asset → textSettings = Game_UITK_TextSettings.asset → defaultFontAsset = NotoSansKR_UITK_Regular</code>. USS 파일은 특정 디자인 목적이 아니라면 <code>-unity-font</code> 또는 <code>font-family</code>를 하드코딩하면 안 됩니다.</li>
+    <li><strong>UGUI / TMP:</strong> <code>TMP Settings.asset → m_defaultFontAsset = NotoSansKR_TMP_Regular</code>. 프리팹의 모든 <code>TextMeshProUGUI</code> 컴포넌트는 명시적 <code>font</code>를 설정해야 합니다 (<code>{fileID: 0}</code> 금지 — 글리프 누락 시 두부 문자 렌더링). <code>m_sharedMaterial</code>은 폰트 에셋의 서브에셋 머티리얼을 가리켜야 합니다.</li>
+  </ul>
 
-<h3>Atlas 전략</h3>
-<p>개발 중에는 <strong>Dynamic SDF + multi-atlas</strong>. CMS/운영/유저 입력 텍스트는 Static subset 빌드 후에도 Dynamic 모드 fallback 유지. 출시 전 로컬라이제이션 테이블에서 production 주 폰트의 Static SDF subset 베이크 가능, Dynamic은 fallback으로 유지.</p>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 프로덕션 OS 폰트 폴백 금지</div>
+    OS 시스템 폰트 폴백에 의존하지 마세요. 프로덕션 렌더링에는 사용할 수 없으며 최후 안전망으로만 남겨두어야 합니다. 플랫폼별 가용성과 렌더링 차이가 있습니다.
+  </div>
 
-<div class="callout warn">
-  <div class="callout-title">⚠️ OS 시스템 폰트 의존 금지</div>
-  <p>프로덕션 렌더링에 OS 시스템 폰트 fallback에 의존하지 마세요 — 최후의 safety net만. 플랫폼별 가용성·렌더링 디테일 다름.</p>
-</div>
+  <h3>아틀라스 전략</h3>
+  <p>개발 중에는 <strong>Dynamic SDF + multi-atlas</strong>를 사용합니다. CMS/운영/사용자 입력 텍스트는 Static 서브셋이 빌드된 후에도 Dynamic 모드 폴백에 남아 있어야 합니다. 출시 전, 현지화 테이블에서 Static SDF 서브셋을 프로덕션 기본용으로 굽고 Dynamic을 폴백으로 유지할 수 있습니다.</p>
+</section>
 
-<h2>3. 두 시스템 (하이브리드)</h2>
-<table>
-<thead><tr><th>텍스트 소스</th><th>시스템</th><th>이유</th></tr></thead>
-<tbody>
-<tr><td><strong>CMS 데이터</strong> (아이템 이름, 설명, enum_text 등)</td><td><code>CmsLocalization</code> (커스텀)</td><td>computed property용 동기 API, row 기반 키, 수천 entry — 메모리 효율</td></tr>
-<tr><td><strong>정적 UI 텍스트</strong> (버튼 라벨, 다이얼로그, "확인"/"취소")</td><td><code>LocalizedString</code> (Unity 공식)</td><td>디자이너 친화 Inspector 바인딩, 로케일 변경 시 auto-refresh</td></tr>
-</tbody>
-</table>
-<p>두 시스템 같은 <code>LocalizationSettings</code> / locale 공유.</p>
+<section>
+  <h2>🔀 이중 시스템 (하이브리드)</h2>
 
-<h2>4. CMS 텍스트 사용</h2>
-<p>스키마 필드 <code>type: text</code> 또는 <code>type: text.array</code>는 codegen이 로케일-aware 접근자 생성:</p>
-<ul>
-  <li><strong>Single text</strong> (<code>type: text</code>): <code>row.Name</code> — 로컬라이즈된 텍스트 반환. 원본 한국어는 <code>row.NameSource</code> (직접 사용 X)</li>
-  <li><strong>Array text</strong> (<code>type: text.array</code>): 헬퍼 <code>row.GetLocalizedTexts(index)</code>. 원본 <code>List&lt;string&gt;</code>은 <code>row.Texts</code> (소스가 진짜 필요할 때만)</li>
-</ul>
+  <table>
+    <thead><tr><th>텍스트 출처</th><th>시스템</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>CMS 데이터</strong> (아이템 이름, 설명, enum_text 등)</td>
+        <td><code>CmsLocalization</code> (커스텀)</td>
+        <td>계산된 프로퍼티용 동기 API; 행 기반 키; 수천 개 항목 — 메모리 효율적</td>
+      </tr>
+      <tr>
+        <td><strong>정적 UI 텍스트</strong> (버튼 레이블, 다이얼로그, "확인"/"취소")</td>
+        <td><code>LocalizedString</code> (Unity 공식)</td>
+        <td>디자이너 친화적 Inspector 바인딩; 로케일 변경 시 자동 갱신</td>
+      </tr>
+    </tbody>
+  </table>
 
-<h3>Enum 표시 헬퍼</h3>
-<pre><code>string label = CmsEx.GetLocalizedEnumText(nameof(EConstructCategory), (int)cat);</code></pre>
+  <p>두 시스템은 동일한 <code>LocalizationSettings</code> / 로케일을 공유합니다.</p>
 
-<div class="callout danger">
-  <div class="callout-title">🚫 잘못된 패턴</div>
-  <pre><code>label.text = item.NameSource;             // 로컬라이제이션 우회
-label.text = enumTextRow.Texts[index];    // 원본 KO
-private string cached = item.Name;        // 로케일 변경에 stale</code></pre>
-</div>
+  <div class="mermaid">
+graph LR
+    LS[LocalizationSettings<br/>로케일] --> CL[CmsLocalization<br/>CMS 데이터]
+    LS --> UL[Unity LocalizedString<br/>정적 UI]
+    CL --> CV[HudViewBase<br/>PopupViewBase]
+    UL --> UI[Inspector 바인딩<br/>LocalizeStringEvent]
+  </div>
+</section>
 
-<h3>로케일 변경 refresh — 베이스 클래스 자동 처리</h3>
-<p><code>HudViewBase</code>와 <code>PopupViewBase</code>가 <code>CmsLocalization.LocaleChanged</code>를 자동 구독. 파생 view는 <code>OnLocaleChanged()</code> override만.</p>
-<ul>
-  <li><code>HudViewBase.OnLocaleChanged</code>는 HUD 가시성과 무관하게 발화</li>
-  <li><code>PopupViewBase.OnLocaleChanged</code>는 팝업 열린 동안만 발화</li>
-  <li>컨텍스트 id를 받는 팝업은 <code>OpenPopup(...)</code>에서 저장 후 <code>OnLocaleChanged</code> 안에서 팩토리 생성 ViewModel 재초기화/바인딩</li>
-</ul>
+<section>
+  <h2>A. CMS 텍스트 — 사용법</h2>
+  <p><code>type: text</code> 또는 <code>type: text.array</code> 스키마 필드에 대해 코드젠이 로케일 인식 접근자를 생성합니다.</p>
 
-<h2>5. 정적 UI 텍스트 사용</h2>
-<p><code>LocalizedString</code> (예: <code>CommonUI</code> 테이블의 <code>Loc_Storage</code>):</p>
-<pre><code>[SerializeField] private LocalizedString confirmLabel;
+  <table>
+    <thead><tr><th>필드 타입</th><th>올바른 사용</th><th>원본 접근</th></tr></thead>
+    <tbody>
+      <tr><td><code>type: text</code></td><td><code>row.Name</code> — 현지화된 텍스트 반환</td><td><code>row.NameSource</code> (직접 사용 금지)</td></tr>
+      <tr><td><code>type: text.array</code></td><td><code>row.GetLocalizedTexts(index)</code></td><td><code>row.Texts</code> (원본이 진짜 필요할 때만)</td></tr>
+    </tbody>
+  </table>
+
+  <p>Enum 표시 문자열 편의 헬퍼:</p>
+  <pre><code>string label = CmsEx.GetLocalizedEnumText(nameof(EConstructCategory), (int)cat);</code></pre>
+
+  <div class="callout danger">
+    <div class="callout-title">🚫 잘못된 패턴</div>
+    <pre><code>label.text = item.NameSource;             // 현지화 우회
+label.text = enumTextRow.Texts[index];    // 원본 KO 직접 사용
+private string cached = item.Name;        // 로케일 변경 시 stale</code></pre>
+  </div>
+
+  <h3>로케일 변경 갱신 — 베이스 클래스 자동 처리</h3>
+  <p><code>HudViewBase</code>와 <code>PopupViewBase</code>는 <code>CmsLocalization.LocaleChanged</code>를 자동으로 구독합니다. 파생 뷰는 <code>OnLocaleChanged()</code>만 오버라이드하면 됩니다.</p>
+  <ul>
+    <li><code>HudViewBase.OnLocaleChanged</code>: HUD 가시성과 무관하게 발동.</li>
+    <li><code>PopupViewBase.OnLocaleChanged</code>: 팝업이 열려 있는 동안에만 발동.</li>
+    <li>컨텍스트 id를 받는 팝업은 <code>OpenPopup(...)</code>에서 id를 저장하고, <code>OnLocaleChanged</code> 내에서 팩토리 생성 ViewModel을 재초기화/바인딩합니다.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>B. 정적 UI 텍스트 — 사용법</h2>
+  <p><code>LocalizedString</code> 사용 예시 (예: <code>CommonUI</code> 테이블의 <code>Loc_Storage</code>):</p>
+  <pre><code>[SerializeField] private LocalizedString confirmLabel;
 
 void OnEnable()  =&gt; confirmLabel.StringChanged += OnConfirmChanged;
 void OnDisable() =&gt; confirmLabel.StringChanged -= OnConfirmChanged;
 private void OnConfirmChanged(string value) =&gt; button.text = value;</code></pre>
-<p><code>StringChanged</code>는 구독 시점과 매 로케일 변경마다 발화.</p>
 
-<p><strong>UGUI 바인딩</strong>: <code>LocalizeStringEvent</code> 컴포넌트 추가, Inspector에서 table+entry 선택, <code>OnUpdateString</code>을 <code>Text.SetText</code>에 wiring.</p>
+  <p><code>StringChanged</code>는 구독 시점과 모든 로케일 변경 시마다 발동됩니다.</p>
 
-<p><strong>One-shot 룩업</strong> (로그, 비-UI):</p>
-<pre><code>string msg = LocalizationSettings.StringDatabase.GetLocalizedString("CommonUI", "common.confirm");</code></pre>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ UGUI 바인딩</div>
+    <code>LocalizeStringEvent</code> 컴포넌트를 추가하고, Inspector에서 테이블+항목을 선택한 뒤 <code>OnUpdateString</code>을 <code>Text.SetText</code>에 연결합니다.
+  </div>
 
-<h2>6. 로케일 전환</h2>
-<pre><code>LocalizationSettings.SelectedLocale = LocalizationSettings.AvailableLocales.GetLocale("en"); // or "ko"</code></pre>
-<p>이게 <code>LocalizedString.StringChanged</code>, <code>LocalizeStringEvent</code>, <code>CmsLocalization.LocaleChanged</code>를 raise.</p>
+  <p>원샷 조회 (로그, 비-UI 용도):</p>
+  <pre><code>string msg = LocalizationSettings.StringDatabase.GetLocalizedString("CommonUI", "common.confirm");</code></pre>
+</section>
+
+<section>
+  <h2>C. 로케일 전환</h2>
+  <pre><code>LocalizationSettings.SelectedLocale = LocalizationSettings.AvailableLocales.GetLocale("en"); // 또는 "ko"</code></pre>
+  <p>이 호출은 <code>LocalizedString.StringChanged</code>, <code>LocalizeStringEvent</code>, <code>CmsLocalization.LocaleChanged</code>를 모두 발생시킵니다.</p>
+</section>
+
+<section>
+  <h2>🗂️ 현지화 워크플로 (에디터)</h2>
+  <p>CMS 데이터의 한국어 원문 수집 및 영어 번역 임포트 방법입니다.</p>
+
+  <div class="callout tip">
+    <div class="callout-title">💡 TL;DR</div>
+    항상 <code>Cms full</code> (러너)의 일부로 실행합니다. 수동 플로우는 아래와 같습니다.
+  </div>
+
+  <div class="mermaid">
+flowchart TD
+    A["1. KO 수집\nUnity 메뉴: Localization &gt; 1. Gather KO from CMS &amp; Export CSV"] --> B["CsRawData/*.csv 읽기\nCMS_ko.asset에 KO 항목 기록\nKO 변경 시 EN 항목 초기화"]
+    B --> C["translation-export.csv 생성\n컬럼: key, ko_text, en_text"]
+    C --> D["2. 번역가: 빈 en_text 행 채움"]
+    D --> E["3. EN 임포트\nUnity 메뉴: Localization &gt; 2. Import EN Translation from CSV"]
+    E --> F["빈 en_text 행 건너뜀\n기존 번역 보존"]
+  </div>
+
+  <h3>키 형식</h3>
+  <p>번역가가 무엇을 번역하는지 식별할 수 있도록:</p>
+  <table>
+    <thead><tr><th>필드 타입</th><th>키 형식</th><th>예시</th></tr></thead>
+    <tbody>
+      <tr><td>단일 텍스트 필드</td><td><code>{struct}_{No}_{field}</code></td><td><code>item_1001_name</code></td></tr>
+      <tr><td>배열 텍스트 필드</td><td><code>{struct}_{No}_{field}_{index}</code></td><td><code>enum_text_1_texts_3</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>참고 사항</h3>
+  <ul>
+    <li>KO 표시는 Gather에 의존하지 않습니다 — <code>XxxSource</code> 원본 CSV 값이 폴백입니다. Gather는 EN 번역이 필요할 때만 중요합니다.</li>
+    <li>KO 표시가 잘못 보이면 Gather를 실행하여 현재 CSV에서 <code>CMS_ko.asset</code>을 갱신합니다.</li>
+    <li>Bootstrap은 <code>LocalizationSettings.InitializationOperation.Task</code>를 <code>CmsManager.Initialize()</code> 전에 await합니다 — Bootstrap 완료 전에 CMS 데이터에 접근하지 마세요.</li>
+  </ul>
+
+  <div class="callout warn">
+    <div class="callout-title">⚠️ Bootstrap 순서 주의</div>
+    <code>LocalizationSettings.InitializationOperation</code>이 완료되기 전에 CMS 데이터에 접근하면 초기화되지 않은 값을 읽을 수 있습니다. 항상 Bootstrap 완료를 기다리세요.
+  </div>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/LOCALIZATION.md</code></p></footer>
 </div>

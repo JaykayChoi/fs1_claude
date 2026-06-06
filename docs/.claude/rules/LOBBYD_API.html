@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>LOBBYD_API — lobbyd REST API 명세</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>LOBBYD_API.md</strong></div>
+  <h1>🔌 lobbyd REST API 명세</h1>
+  <p>lobbyd 서버의 HTTP API 요청/응답 구조, 공통 헤더, 에러 처리 규칙을 정의한 명세입니다. <span class="badge server">Server</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>lobbyd의 모든 API 엔드포인트는 <strong>POST 메서드</strong>를 사용하며 JSON 바디로 요청과 응답을 주고받습니다. 파일 전송 요청을 제외한 모든 응답은 JSON 형식입니다. 클라이언트는 반드시 <code>Content-Type</code>과 <code>X-Secret-Session</code> 헤더를 올바르게 설정해야 합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>모든 요청은 <strong>POST</strong> 방식 + JSON 바디 사용</li>
+    <li>인증은 로그인 응답에서 받은 세션 ID를 <code>X-Secret-Session</code> 헤더에 설정</li>
+    <li>인증 실패 시 <strong>401</strong>, lobbyd 내부 오류 시 <strong>400</strong> 반환</li>
+    <li>400 응답 바디에는 <code>Info.Code</code>, <code>Info.Handle</code>, <code>Info.Dev</code> 포함</li>
+    <li>개발 모드에서만 <code>Dev</code> 필드에 에러 메시지가 채워짐</li>
+  </ul>
+</section>
+
+<section>
+  <h2>개요</h2>
+  <p>모든 요청은 POST 메서드를 사용하고 JSON 바디를 요청 패킷으로 전송합니다. 파일 요청을 제외한 모든 응답도 JSON 바디를 응답 패킷으로 전송합니다.</p>
+  <p>다음 HTTP 헤더가 사용되며 클라이언트는 이를 올바르게 설정해야 합니다.</p>
+
+  <table>
+    <thead>
+      <tr><th>헤더 키</th><th>헤더 값</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Content-Type</code></td><td><code>application/json; charset=UTF-8</code></td></tr>
+      <tr><td><code>X-Secret-Session</code></td><td>로그인 응답에서 받은 세션 ID</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>에러 응답</h2>
+
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 401 — 인증 실패</div>
+    세션이 유효하지 않거나(미인증) 해당 API가 유효한 세션을 필요로 하는 경우, 서버는 <strong>401 (http.StatusUnauthorized)</strong>을 반환합니다.
+  </div>
+
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 400 — lobbyd 내부 오류</div>
+    요청이 서버에 도달하고 인증을 통과했으나 lobbyd 코드에서 실패한 경우, 서버는 <strong>400 (http.StatusBadRequest)</strong>과 함께 다음 JSON 바디를 전송합니다.
+  </div>
+
+  <pre><code>{
+    "Info": {"Code":&lt;number&gt;, "Handle":&lt;number&gt;, "Dev":"&lt;string&gt;"}
+}</code></pre>
+
+  <table>
+    <thead>
+      <tr><th>필드</th><th>타입</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>Info.Code</code></td><td>number</td><td>에러 코드 번호</td></tr>
+      <tr><td><code>Info.Handle</code></td><td>number</td><td>에러 핸들 번호</td></tr>
+      <tr><td><code>Info.Dev</code></td><td>string</td><td>개발 모드에서만 채워지는 에러 메시지 (<code>Error()</code> 함수로 생성)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <div class="callout-title">🚨 기타 응답 코드</div>
+    400, 401 이외의 모든 응답 코드는 다른 곳에서 발생한 요청 실패를 의미합니다.
+  </div>
+</section>
+
+<section>
+  <h2>요청/응답 흐름</h2>
+  <div class="mermaid">
+sequenceDiagram
+    participant C as 클라이언트
+    participant S as lobbyd 서버
+
+    C->>S: POST /api/... (Content-Type: application/json, X-Secret-Session: &lt;sessionId&gt;)
+    alt 세션 유효하지 않음
+        S-->>C: 401 Unauthorized
+    else lobbyd 내부 오류
+        S-->>C: 400 Bad Request {"Info": {"Code": N, "Handle": N, "Dev": "..."}}
+    else 기타 오류
+        S-->>C: 5xx / etc.
+    else 성공
+        S-->>C: 200 OK {"...응답 데이터..."}
+    end
+  </div>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/LOBBYD_API.md</code></p></footer>
+</div>
+</body>
+</html>

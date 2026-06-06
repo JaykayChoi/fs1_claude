@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>STEAMWORKS — Steam 플랫폼 통합 및 서드파티 귀속</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>STEAMWORKS.md</strong></div>
+  <h1>🎮 Steamworks &amp; 서드파티 귀속</h1>
+  <p>Steam 플랫폼 통합에 필요한 서드파티 라이브러리 라이선스, App ID 설정, SDK 런타임 초기화 규칙을 정리한 레퍼런스입니다. <span class="badge rule">Rule</span> <span class="badge client">Client</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>이 문서는 Steam 플랫폼 관련 서드파티 라이브러리(Steamworks.NET, sqlite-net)의 라이선스 및 재배포 주의사항을 명시합니다. Steam App ID의 개발/릴리즈 구분 방식과 <code>steam_appid.txt</code> 사용 규칙, 그리고 <code>SteamRuntime.Init()</code> 및 <code>SteamAPI.RunCallbacks()</code>의 런타임 초기화 흐름을 다룹니다. 오프라인 아키텍처 상세 내용은 <code>LOCALBACKEND.md</code>로 분리되어 있습니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>Steamworks SDK 자체는 Valve 독점 라이선스이며 재배포 불가 — Steamworks.NET의 MIT 라이선스와 혼동 금지</li>
+    <li>개발/에디터 빌드는 App ID <code>480</code>(Spacewar) 사용, 릴리즈 빌드는 반드시 실제 App ID 사용</li>
+    <li>Steam SDK를 직접 다루는 유일한 모듈은 <code>FS1.Steam</code> — 다른 모듈에서 Steamworks SDK를 직접 참조하지 않음</li>
+    <li>인게임 크레딧 패널(Settings → Credits)은 미구현 상태 — 현재 이 문서가 공식 귀속 기록</li>
+    <li>Steam 빌드에서 제외되는 기능 목록은 <code>STEAM_BUILD_MODE.md</code>에 별도 관리</li>
+  </ul>
+</section>
+
+<section>
+  <h2>서드파티 귀속 (Third-Party Attributions)</h2>
+
+  <h3>Steamworks.NET</h3>
+  <table>
+    <thead><tr><th>항목</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td>라이선스</td><td>MIT</td></tr>
+      <tr><td>역할</td><td>Steamworks SDK의 관리형 C# 래퍼. Steam 로그인 및 Steam 플랫폼 통합에 사용</td></tr>
+      <tr><td>재배포 주의</td><td>Steamworks.NET 자체는 MIT이며 재배포 가능하나, 내부적으로 래핑하는 <strong>Steamworks SDK는 Valve 독점 소유이며 재배포 불가</strong>. Valve SDK는 Steamworks 파트너 프로그램을 통해 취득해야 하며 MIT 라이선스 적용 대상이 아님</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <div class="callout-title">재배포 금지 — Valve Steamworks SDK</div>
+    Steamworks.NET의 MIT 라이선스는 <strong>Steamworks SDK 바이너리에는 적용되지 않습니다</strong>. Valve SDK를 프로젝트 외부로 배포하거나 공개 저장소에 포함시키면 Valve의 이용 약관을 위반합니다.
+  </div>
+
+  <h3>com.gilzoide.sqlite-net / sqlite-net</h3>
+  <table>
+    <thead><tr><th>항목</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td>라이선스</td><td>MIT</td></tr>
+      <tr><td>역할</td><td>C#용 경량 SQLite ORM. LocalBackend의 기기 내 영속성 레이어(로컬 저장/프로필 스토리지)에서 사용</td></tr>
+      <tr><td>UPM 패키지</td><td><code>com.gilzoide.sqlite-net</code> — Unity Package Manager 배포판으로 <code>sqlite-net</code> 라이브러리와 네이티브 데이터베이스 바이너리를 Unity 내에서 사용 가능하도록 번들링</td></tr>
+      <tr><td>번들 네이티브 엔진</td><td><strong>SQLite3 Multiple Ciphers</strong> (utelle) — 투명한 페이지 수준 암호화 기능이 추가된 SQLite (SQLCipher 호환 방식); MIT 라이선스. Steam 세이브 파일 암호화를 담당하는 네이티브 라이브러리</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Steam App ID</h2>
+  <table>
+    <thead><tr><th>환경</th><th>App ID</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>에디터 / 로컬 테스트</td><td><code>480</code> (Spacewar)</td><td>Valve의 공개 테스트 App ID. Unity 에디터 및 로컬 개발 시 실제 제품 등록 없이 Steamworks 초기화 가능</td></tr>
+      <tr><td>릴리즈 빌드</td><td>실제 App ID</td><td>Steam 파트너 포털에서 발급된 실제 App ID를 사용해야 함. 릴리즈 빌드에는 <code>480</code> 절대 사용 금지</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="callout-title">steam_appid.txt</div>
+    저장소 루트의 <code>steam_appid.txt</code>에는 개발용 App ID(<code>480</code>)가 저장되어 있습니다. 이 파일 덕분에 Steam을 통해 실행하지 않아도 Unity 에디터 / 스탠드얼론 개발 빌드에서 <code>SteamAPI.Init()</code>가 성공합니다. 릴리즈 빌드는 이 파일을 사용하지 않고 실제 App ID를 사용합니다.
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">릴리즈 빌드 주의사항</div>
+    릴리즈 빌드는 반드시 제품의 실제 App ID로 설정해야 하며, <strong>App ID 480을 절대 사용하지 마십시오</strong>.
+  </div>
+</section>
+
+<section>
+  <h2>Steam 런타임 (SDK)</h2>
+  <p>Steam SDK를 직접 다루는 유일한 모듈은 <code>FS1.Steam</code>입니다. 초기화 흐름은 다음과 같습니다.</p>
+
+  <div class="mermaid">
+sequenceDiagram
+    participant Boot as BootstrapController
+    participant SR as SteamRuntime (FS1.Steam)
+    participant API as SteamAPI
+    participant Driver as SteamCallbacksDriver
+    participant ID as ISteamIdProvider
+
+    Boot->>SR: SteamRuntime.Init() (데스크톱 + LocalBackend 포함 빌드만)
+    SR->>API: SteamAPI.Init()
+    API-->>SR: 성공 또는 실패 (비치명적)
+    SR-->>Boot: 결과 반환
+
+    Note over Driver: DontDestroyOnLoad
+    loop 매 프레임
+        Driver->>API: SteamAPI.RunCallbacks()
+    end
+
+    Note over ID: Steam 클라이언트 실행 시 실제 SteamID<br/>그 외에는 기기 기반 mock ID
+    ID-->>Boot: GetSteamIdAsync() → SteamID
+  </div>
+
+  <table>
+    <thead><tr><th>구성 요소</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>SteamRuntime.Init()</code></td><td>시작 시 한 번 호출 (<code>BootstrapController</code>에서). 실패해도 비치명적</td></tr>
+      <tr><td><code>SteamCallbacksDriver</code></td><td><code>DontDestroyOnLoad</code> 오브젝트. 매 프레임 <code>SteamAPI.RunCallbacks()</code> 호출</td></tr>
+      <tr><td><code>ISteamIdProvider.GetSteamIdAsync</code></td><td>실제 SteamID 또는 기기 기반 mock ID 반환 — 에디터/CI에서도 Steam 로그인 플로우 실행 가능</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>인게임 크레딧 / 귀속 패널</h2>
+  <div class="callout info">
+    <div class="callout-title">미구현 상태</div>
+    인게임 크레딧/귀속 패널(<strong>Settings → Credits</strong>)은 추후 구현 예정이며 아직 구현되지 않았습니다. 구현 전까지는 이 문서의 서드파티 귀속 섹션이 공식 귀속 기록입니다.
+  </div>
+</section>
+
+<section>
+  <h2>관련 문서 참조</h2>
+  <table>
+    <thead><tr><th>문서</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td><code>LOCALBACKEND.md</code></td><td>빌드 모드 모델(<code>Dev</code> / <code>Release</code> / <code>Steam</code>), 백엔드 추상화(<code>IAuthBackend</code> / <code>ISaveBackend</code> / <code>IPostLoginGameStateLoader</code>), 오프라인 영속성 모델, 오프라인 ID(<code>LocalAuthBackend</code>), 세이브 파일/RAM 치트 방어 설계. 스크립팅 정의 <code>FS1_INCLUDE_LOCALBACKEND</code> 및 <code>FS1_STEAM_RELEASE</code>도 여기에 문서화</td></tr>
+      <tr><td><code>.claude/rules/STEAM_BUILD_MODE.md</code></td><td>Steam 빌드에서 제외되는 기능 목록 및 "Steam용 기능 구현 전 확인" 정책 (모든 기능 코드에 적용되는 크로스커팅 정책)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/STEAMWORKS.md</code></p></footer>
+</div>
+</body>
+</html>

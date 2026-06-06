@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>UI_RULE — Navigation · HUD · Popup 규칙</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>UI_RULE.md</strong></div>
+  <h1>🖼️ Navigation · HUD · Popup 규칙</h1>
+  <p>Unity UI Toolkit 기반 씬 전환, HUD, 팝업, 스타일 토큰 규칙을 정의합니다. <span class="badge rule">Rule</span> <span class="badge client">Client</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>이 규칙은 <code>FS1/Assets/Scripts/Views</code>, <code>Navigation</code>, <code>Popup</code>, <code>Factories</code> 경로에 자동 적용됩니다. 씬 흐름은 <code>IGameSceneService</code>를 통해서만 전환하며, 영속 HUD 컴포넌트는 <code>ProjectLifetimeScope</code>가 소유하는 프리팹 에셋으로만 관리합니다. 팝업은 Factory 패턴을 통해 생성하고, 모든 스타일은 <code>common.uss</code> 토큰을 재사용해야 합니다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>씬 전환은 반드시 <code>IGameSceneService</code>를 통해야 하며, <code>SceneManager.LoadScene</code> 직접 호출은 <code>BootstrapController</code>와 <code>GameSceneService</code> 내부에서만 허용됩니다.</li>
+    <li>영속 HUD(<code>MainView</code>, <code>TopBarView</code>, <code>PopupManager</code>, <code>HudManager</code>, <code>ToastMsg</code>)는 씬 오브젝트로 직접 배치하지 않으며, <code>ProjectLifetimeScope</code>가 프리팹을 관리합니다.</li>
+    <li>팝업 생성은 View에서 직접 하지 않고 Factory 패턴(<code>PopupFactory&lt;TView&gt;</code> 또는 전용 <code>XxxPopupFactory</code>)을 사용합니다.</li>
+    <li>모든 USS는 <code>var(--token)</code>을 사용하고, 각 UXML 첫 번째 스타일로 <code>common.uss</code>를 반드시 임포트해야 합니다.</li>
+    <li>백 버튼 우선순위: <code>PopupManager</code> → <code>HudManager</code> → <code>viewModel.ToggleMenu()</code> 순입니다.</li>
+  </ul>
+</section>
+
+<!-- 씬 흐름 다이어그램 -->
+<section>
+  <h2>씬 흐름</h2>
+  <div class="mermaid">
+flowchart LR
+    Bootstrap([Bootstrap]) --> Login([Login])
+    Login --> Homestead([Homestead])
+    Homestead <--> Ocean([Ocean])
+
+    subgraph 전환_수단
+      IGameSceneService["IGameSceneService\n(LoadLogin / LoadHomestead / LoadOcean)"]
+    end
+
+    Login -->|IGameSceneService| Homestead
+    Homestead -->|IGameSceneService| Ocean
+  </div>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 직접 호출 금지</div>
+    <code>SceneManager.LoadScene</code> 직접 호출은 <code>BootstrapController</code>와 <code>GameSceneService</code> 내부에서만 허용됩니다. 다른 위치에서의 직접 호출은 DI 그래프를 깨뜨립니다.
+  </div>
+</section>
+
+<!-- 영속 HUD 소유권 -->
+<section>
+  <h2>영속 HUD 소유권</h2>
+  <p><code>MainView</code>, <code>TopBarView</code>, <code>PopupManager</code>, <code>HudManager</code>, <code>ToastMsg</code>는 <strong>프리팹 에셋</strong>으로 <code>ProjectLifetimeScope</code>가 소유합니다. 게임플레이 씬에 씬 오브젝트로 직접 배치하면 중복 인스턴스 버그가 발생하고 DI 그래프가 깨집니다.</p>
+  <table>
+    <thead>
+      <tr><th>컴포넌트</th><th>초기화 시점</th><th>비고</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>ToastMsg</code></td><td><code>RegisterBuildCallback</code> 즉시</td><td>CMS 의존성 없음</td></tr>
+      <tr><td><code>MainView</code></td><td>첫 번째 HomesteadScene / OceanScene 로드 시 지연</td><td>Bootstrap/Login 씬 위에 표시되면 안 됨</td></tr>
+      <tr><td><code>TopBarView</code></td><td>위와 동일</td><td>위와 동일</td></tr>
+      <tr><td><code>PopupManager</code></td><td>위와 동일</td><td>위와 동일</td></tr>
+      <tr><td><code>HudManager</code></td><td>위와 동일</td><td>위와 동일</td></tr>
+    </tbody>
+  </table>
+  <div class="callout danger">
+    <div class="callout-title">🚫 RegisterBuildCallback 중 resolve 금지</div>
+    영속 HUD 컴포넌트들은 <code>RegisterBuildCallback</code> 중에 resolve되어서는 안 됩니다. Bootstrap/Login 씬 위에 표시되지 않아야 하기 때문입니다.
+  </div>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 등록 방법</div>
+    각 프리팹은 <code>RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()</code>로 등록합니다.
+  </div>
+  <div class="callout tip">
+    <div class="callout-title">💡 resolve 권장 순서</div>
+    영속 HUD resolve 시 의존성을 먼저 생성하세요: <code>PopupManager</code> → <code>HudManager</code> → <code>TopBarView</code> → <code>MainView</code>
+  </div>
+</section>
+
+<!-- HudManager -->
+<section>
+  <h2>인-씬 HUD (<code>HudManager</code>)</h2>
+  <p>전체화면 HUD 전환을 관리합니다. 모든 탐색 가능한 HUD 뷰는 <code>HudViewBase</code>를 상속합니다.</p>
+  <pre><code>public sealed class HudManager : MonoBehaviour
+{
+    public void SetRoot(HudViewBase root);
+    public void NavigateTo(HudViewBase target);
+    public bool GoBack();
+    public bool HandleBackButton();
+    public void ForceCloseAll();
+    public bool CanGoBack { get; }
+}</code></pre>
+  <h3>HudViewBase 오버라이드 훅</h3>
+  <table>
+    <thead>
+      <tr><th>메서드</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>OnEnterHud(object shortcut)</code></td><td>상태 복원 (<code>null</code> = 최초 진입)</td></tr>
+      <tr><td><code>OnLeaveHud()</code></td><td>상태 보존을 위한 shortcut 반환</td></tr>
+      <tr><td><code>OnBackRequested()</code></td><td><code>true</code> 반환 시 백 동작을 내부에서 소비</td></tr>
+      <tr><td><code>OnLocaleChanged()</code></td><td>CMS 텍스트 기반 UI 갱신</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 가시성 관리</div>
+    가시성은 <code>rootVisualElement.style.display</code>로 관리합니다. <code>SetActive</code>를 사용하지 마세요.
+  </div>
+</section>
+
+<!-- PopupManager -->
+<section>
+  <h2>팝업 (<code>PopupManager</code>)</h2>
+  <pre><code>public sealed class PopupManager : MonoBehaviour
+{
+    public void RegisterPopup(PopupViewBase popup);
+    public void UnregisterPopup(PopupViewBase popup);
+    public bool HandleBackButton();
+    public void ForceCloseAll();
+    public bool HasOpenPopups { get; }
+}</code></pre>
+  <p>모든 팝업 뷰는 <code>PopupViewBase</code>를 상속합니다.</p>
+  <table>
+    <thead>
+      <tr><th>항목</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>UXML 구조</td><td>루트의 첫 번째 자식은 <code>&lt;block&gt;__backdrop</code> (클릭 시 닫힘), 그 자식은 <code>&lt;block&gt;__panel</code> (StopPropagation)</td></tr>
+      <tr><td><code>root</code>/<code>backdrop</code>/<code>panel</code></td><td>첫 번째 <code>OpenPopup()</code> 호출 시 지연 탐색</td></tr>
+      <tr><td><code>OpenPopup()</code></td><td>표시 + 등록</td></tr>
+      <tr><td><code>RequestClose()</code></td><td>숨김 + 등록 해제</td></tr>
+      <tr><td><code>OpenPopupAsync()</code></td><td>확인 다이얼로그용 <code>Task&lt;bool&gt;</code> 반환</td></tr>
+      <tr><td><code>OnLocaleChanged()</code></td><td>팝업이 열려있는 동안에만 호출됨</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ DI 주입 필수</div>
+    <code>PopupViewBase</code>는 VContainer 주입을 통해 <code>PopupManager</code>를 받습니다. <code>FindAnyObjectByType&lt;PopupManager&gt;()</code>를 사용하지 마세요.
+  </div>
+
+  <h3>팝업 생성 패턴 (Factory)</h3>
+  <p>런타임 인수를 받는 팝업은 View에서 직접 생성하지 않습니다.</p>
+  <ol>
+    <li>팝업 <code>View</code>는 <code>Bind(viewModel)</code>과 <code>OpenPopup()</code>을 노출합니다.</li>
+    <li><code>XxxViewModelFactory</code>가 open 호출마다 새 ViewModel을 생성합니다.</li>
+    <li><code>XxxFactory</code>는 <code>IObjectResolver</code> + 프리팹 + ViewModelFactory를 주입받아 View를 지연 인스턴스화·캐시하고, ViewModel을 생성·바인딩한 후 팝업을 엽니다.</li>
+    <li>호출자는 <code>factory.Open(arg)</code>만 호출합니다.</li>
+  </ol>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 싱글턴 팩토리 캐시 주의</div>
+    싱글턴 팩토리가 캐시하는 View는 영속 UI 루트 아래에 인스턴스화하거나 명시적으로 <code>DontDestroyOnLoad</code>로 표시해야 합니다. 씬 소유 팝업 인스턴스를 싱글턴 팩토리가 캐시하는 경우, 씬 언로드 시 캐시를 반드시 지워야 합니다.
+  </div>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ ViewModel 수명</div>
+    VContainer에 등록되지 않은 팩토리 생성 ViewModel은 리바인딩, 닫기, View 파괴 시 소유 View 또는 Factory가 Dispose해야 합니다.
+  </div>
+
+  <h3>팝업 UXML 구조</h3>
+  <pre><code>&lt;ui:VisualElement name="my-popup__backdrop" class="popup__backdrop"&gt;
+    &lt;ui:VisualElement name="my-popup__panel" class="my-popup__panel"&gt;
+        ...
+    &lt;/ui:VisualElement&gt;
+&lt;/ui:VisualElement&gt;</code></pre>
+  <p>팝업 프리팹은 <code>ProjectLifetimeScope</code>에 <code>RegisterInstance(prefab)</code>으로 <strong>에셋</strong>으로 등록됩니다. View에서 <code>Object.Instantiate(prefab)</code>으로 팝업을 직접 인스턴스화하지 마세요.</p>
+
+  <h3>팝업 Factory 패턴</h3>
+  <table>
+    <thead>
+      <tr><th>유형</th><th>방법</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>인수 없는 팝업</td><td><code>PopupFactory&lt;TView&gt;</code> (<code>Factories/PopupFactory.cs</code>) 사용. 전용 Factory 클래스 불필요 — DI에 싱글턴으로 등록 후 주입.</td></tr>
+      <tr><td>인수 있는 팝업</td><td>커스텀 <code>Open(...)</code> 시그니처를 가진 전용 <code>XxxPopupFactory</code> 클래스 생성 (예: <code>ProductionPopupFactory</code>, <code>PortPopupFactory</code>)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ USS 필수 속성</div>
+    <code>.popup__backdrop</code>은 반드시 <code>position: absolute; left/right/top/bottom: 0;</code>을 사용해야 합니다.
+  </div>
+
+  <h3>공유 확인 다이얼로그 (<code>ConfirmPopupView</code>)</h3>
+  <p><code>ConfirmPopupView</code> (<code>Views/Login/ConfirmPopupView.cs</code>, UXML/USS <code>UI/Login/confirm-popup.{uxml,uss}</code>, 프리팹 <code>Prefabs/UI/ConfirmDeleteSavePopupView.prefab</code>)는 공유 두 버튼 확인 다이얼로그입니다. "정말 하시겠습니까?" 유형의 프롬프트는 별도 팝업을 새로 만들지 말고 이 컴포넌트를 재사용하세요.</p>
+  <pre><code>bool confirmed = await confirmPopup.OpenAsync(
+    "Delete Save",
+    "Delete this save? This cannot be undone.",
+    confirmText: "Delete",   // 기본값: "Confirm"
+    cancelText: "Cancel");   // 기본값: "Cancel"</code></pre>
+  <table>
+    <thead>
+      <tr><th>항목</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>반환값</td><td><code>UniTask&lt;bool&gt;</code> — 확인 시 <code>true</code>, 취소 또는 배경 닫기 시 <code>false</code></td></tr>
+      <tr><td>레이블</td><td>open 호출마다 일반 문자열로 전달 (LocalizedString 바인딩 없음 — 현지화 이전 단계)</td></tr>
+      <tr><td>참조 와이어링</td><td><code>SaveListPopupFactory</code> 참조</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 공유 스타일 -->
+<section>
+  <h2>공유 스타일 (<code>common.uss</code>)</h2>
+  <p><code>UI/Common/common.uss</code>는 디자인 토큰과 공유 유틸리티 클래스의 단일 소스입니다. 모든 UXML이 임포트하므로 토큰과 클래스가 모든 UIDocument에 캐스케이드됩니다.</p>
+  <div class="callout tip">
+    <div class="callout-title">💡 새 스타일 작성 전 반드시 확인</div>
+    UI 컴포넌트를 만들거나 수정할 때는 <strong>먼저 <code>common.uss</code>를 읽고</strong> 기존 토큰(색상, 서피스, 보더)과 유틸리티 클래스(스크롤바, 배경, 닫기 버튼 등)를 확인하세요. 기존 것을 재사용하고, <code>common.uss</code>에 없는 경우에만 새 토큰 또는 클래스를 추가하세요.
+  </div>
+  <h3>토큰 규칙</h3>
+  <table>
+    <thead>
+      <tr><th>규칙</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>토큰 사용</td><td>USS에서 hex/rgba 값 하드코딩 대신 반드시 <code>var(--token)</code>을 사용합니다.</td></tr>
+      <tr><td>MainView 오버라이드</td><td><code>.main-hud</code>에서 일부 토큰 오버라이드 (예: <code>--ink</code>를 순수 흰색으로, <code>--ink-dim</code>을 더 밝게). MainView UIDocument 내부에서만 캐스케이드됩니다.</td></tr>
+      <tr><td>팝업 / 별도 UIDocument</td><td><code>common.uss</code>의 <code>:root</code> 기본값을 자동으로 상속합니다. 팝업 USS 파일에서 토큰을 재선언하지 마세요.</td></tr>
+      <tr><td>새 색상 추가</td><td>먼저 <code>common.uss</code>의 <code>:root</code>에 추가합니다.</td></tr>
+      <tr><td>UXML 필수 임포트</td><td>모든 UXML은 첫 번째 <code>&lt;ui:Style&gt;</code>로 반드시 <code>common.uss</code>를 포함해야 합니다: <code>&lt;ui:Style src="../Common/common.uss" /&gt;</code>. 없으면 <code>var()</code> 참조가 기본값/검은색으로 대체되어 텍스트가 보이지 않습니다.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout danger">
+    <div class="callout-title">🚫 common.uss 임포트 누락 금지</div>
+    <code>common.uss</code>가 없으면 <code>var()</code> 참조가 기본값/검은색으로 해석되어 텍스트가 보이지 않게 됩니다. 모든 UXML의 첫 번째 스타일로 반드시 임포트하세요.
+  </div>
+</section>
+
+<!-- 텍스트 외곽선 -->
+<section>
+  <h2>텍스트 외곽선 (Unity 6)</h2>
+  <p>카드/패널 없이 게임 배경 위에 떠 있는 텍스트에 적용하는 USS 속성:</p>
+  <pre><code>-unity-text-outline-width: 4px;
+-unity-text-outline-color: #1a0e04;
+text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);</code></pre>
+  <table>
+    <thead>
+      <tr><th>티어</th><th>두께</th><th>용도</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Heavy</td><td>3–4px</td><td>주요 HUD 텍스트</td></tr>
+      <tr><td>Medium</td><td>2px</td><td>보조 레이블</td></tr>
+      <tr><td>Light</td><td>1–1.5px</td><td>채팅</td></tr>
+      <tr><td>없음</td><td>—</td><td>불투명 배경 위의 텍스트</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 사용 시 주의</div>
+    항상 <code>text-shadow</code>와 함께 사용하세요. 외곽선 두께는 폰트 에셋의 SDF 아틀라스 패딩(텍셀)보다 작아야 합니다. 4px가 잘리면 3px로 줄이세요.
+  </div>
+</section>
+
+<!-- 백 버튼 우선순위 -->
+<section>
+  <h2>백 버튼 우선순위 (<code>MainView.Update</code>)</h2>
+  <div class="mermaid">
+flowchart TD
+    A[백 버튼 입력] --> B{PopupManager.HandleBackButton}
+    B -->|팝업 있음| C[최상단 팝업 닫기]
+    B -->|팝업 없음| D{HudManager.HandleBackButton}
+    D -->|HUD 처리| E[OnBackRequested → GoBack]
+    D -->|HUD 없음| F[viewModel.ToggleMenu]
+  </div>
+  <ol>
+    <li><code>PopupManager.HandleBackButton()</code> → 최상단 팝업 닫기</li>
+    <li><code>HudManager.HandleBackButton()</code> → <code>OnBackRequested()</code> 실행 후 <code>GoBack()</code></li>
+    <li><code>viewModel.ToggleMenu()</code> → 기본 동작</li>
+  </ol>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/UI_RULE.md</code></p></footer>
+</div>
+</body>
+</html>

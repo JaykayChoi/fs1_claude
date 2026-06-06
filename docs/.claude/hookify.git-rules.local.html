@@ -2,55 +2,116 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>hookify.git-rules — master 브랜치 외 차단</title>
+<title>hookify.git-rules.local — Git 가드레일 차단 규칙</title>
 <link rel="stylesheet" href="../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
 </head>
 <body>
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>hookify.git-rules.local.md</strong></div>
-  <h1>🔒 hookify.git-rules — Master 브랜치 단일 운용 정책</h1>
-  <p>master 외 브랜치 생성·이동·푸시, force push, PR 생성 차단. <span class="badge danger">BLOCK</span></p>
+  <h1>🚧 Git 가드레일 차단 규칙</h1>
+  <p>위험한 git 명령어를 자동으로 차단하는 hookify 로컬 규칙입니다. <span class="badge rule">Rule</span> <span class="badge warn">Local</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>이 프로젝트는 <strong>master 브랜치만</strong> 사용합니다. 브랜치 생성·전환, 비-master 푸시, force push, GitHub PR 생성을 모두 차단합니다. 사용자가 명시 요청하면 그때만 진행.</p>
+  <p>이 파일은 <code>block-dangerous-git-ops</code>라는 hookify 규칙을 정의합니다. bash 이벤트에서 위험한 git 명령어 패턴을 정규식으로 감지하여 자동으로 실행을 차단합니다. 브랜치는 <code>master</code> 단일 브랜치만 허용하며, 강제 푸시 및 PR 생성도 차단됩니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>이벤트: <code>bash</code> 명령에 발화</li>
-    <li>액션: <code>block</code> (실행 차단)</li>
-    <li>허용: <code>git checkout master</code>, <code>git push origin master</code>, 브랜치 미지정 <code>git push</code></li>
-    <li>차단: 브랜치 생성/전환, 비-master 푸시, <code>--force</code>, <code>--force-with-lease</code>, <code>gh pr create</code></li>
+    <li>규칙 이름: <code>block-dangerous-git-ops</code> — 활성화 상태(<code>enabled: true</code>)</li>
+    <li>이벤트 타입: <code>bash</code> — 모든 bash 명령어 실행 전 검사</li>
+    <li>브랜치 보호: <code>master</code> 외 브랜치 생성·전환·푸시 전부 차단</li>
+    <li>.gitignore 보호: <code>git add -f / --force</code>로 무시된 파일 강제 스테이징 차단</li>
+    <li>사용자가 명시적으로 요청한 경우에만 진행 허용</li>
   </ul>
 </section>
 
-<h2>허용 명령</h2>
-<pre><code>git checkout master
+<section>
+  <h2>규칙 메타데이터</h2>
+  <table>
+    <thead>
+      <tr><th>필드</th><th>값</th><th>설명</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>name</code></td><td><code>block-dangerous-git-ops</code></td><td>규칙 식별자</td></tr>
+      <tr><td><code>enabled</code></td><td><code>true</code></td><td>현재 활성화됨</td></tr>
+      <tr><td><code>event</code></td><td><code>bash</code></td><td>bash 명령어 실행 시 트리거</td></tr>
+      <tr><td><code>action</code></td><td><code>block</code></td><td>조건 일치 시 실행 차단</td></tr>
+      <tr><td><code>conditions.field</code></td><td><code>command</code></td><td>검사 대상 필드</td></tr>
+      <tr><td><code>conditions.operator</code></td><td><code>regex_match</code></td><td>정규식 패턴 매칭</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>브랜치 / 푸시 보호 규칙 (master 전용)</h2>
+
+  <div class="callout tip">
+    <div class="callout-title">허용되는 명령어</div>
+    <pre><code>git checkout master
 git push origin master
 git push -u origin master
-git push                              # 브랜치 미지정</code></pre>
+git push  (브랜치 미지정)</code></pre>
+  </div>
 
-<h2>차단 명령</h2>
-<table>
-<thead><tr><th>명령</th><th>이유</th></tr></thead>
-<tbody>
-<tr><td><code>git checkout -b &lt;branch&gt;</code></td><td>새 브랜치 생성</td></tr>
-<tr><td><code>git switch -c &lt;branch&gt;</code></td><td>새 브랜치 생성</td></tr>
-<tr><td><code>git branch &lt;name&gt;</code></td><td>브랜치 생성</td></tr>
-<tr><td><code>git checkout &lt;non-master&gt;</code></td><td>비-master로 전환</td></tr>
-<tr><td><code>git push origin &lt;non-master&gt;</code></td><td>비-master 푸시</td></tr>
-<tr><td><code>git push -u origin &lt;non-master&gt;</code></td><td>비-master 푸시</td></tr>
-<tr><td><code>git push --force</code> / <code>-f</code></td><td>force push</td></tr>
-<tr><td><code>git push --force-with-lease</code></td><td>force push</td></tr>
-<tr><td><code>gh pr create</code></td><td>PR 생성</td></tr>
-</tbody>
-</table>
+  <div class="callout danger">
+    <div class="callout-title">차단되는 명령어</div>
+    <table>
+      <thead>
+        <tr><th>명령어</th><th>차단 이유</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>git checkout -b &lt;branch&gt;</code></td><td>새 브랜치 생성</td></tr>
+        <tr><td><code>git switch -c &lt;branch&gt;</code></td><td>새 브랜치 생성</td></tr>
+        <tr><td><code>git branch &lt;name&gt;</code></td><td>브랜치 생성</td></tr>
+        <tr><td><code>git checkout &lt;non-master&gt;</code></td><td>master 외 브랜치 전환</td></tr>
+        <tr><td><code>git push origin &lt;non-master&gt;</code></td><td>master 외 브랜치에 푸시</td></tr>
+        <tr><td><code>git push -u origin &lt;non-master&gt;</code></td><td>master 외 브랜치에 푸시</td></tr>
+        <tr><td><code>git push --force / -f</code></td><td>강제 푸시</td></tr>
+        <tr><td><code>git push --force-with-lease</code></td><td>강제 푸시</td></tr>
+        <tr><td><code>gh pr create</code></td><td>PR 생성</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 
-<div class="callout warn">
-  <div class="callout-title">⚠️ 우회 조건</div>
-  <p>사용자가 명시적으로 요청한 경우에만 진행하세요.</p>
-</div>
+<section>
+  <h2>.gitignore 보호 규칙</h2>
+
+  <div class="callout warn">
+    <div class="callout-title">.gitignore 강제 추가 차단</div>
+    <p>다음 명령어는 <code>.gitignore</code>로 무시된 파일을 강제로 스테이징하므로 차단됩니다:</p>
+    <pre><code>git add -f
+git add --force</code></pre>
+    <p><code>.gitignore</code>에 포함된 파일을 실제로 추적해야 한다면, <code>.gitignore</code>를 수정하거나 사용자에게 먼저 확인하십시오. <code>-f</code>로 강제 추가하지 마십시오.</p>
+  </div>
+</section>
+
+<section>
+  <h2>차단 정규식 패턴</h2>
+  <pre><code>git checkout -b\s
+git switch -c\s
+git branch\s+(?!-)[^\s]
+git checkout\s+(?!master(\s|$))(?!\.)(?!--)([a-zA-Z])
+git push\s.*--force
+git push\s.*--force-with-lease
+git push\s+-f(\s|$)
+git push\s+(-\S+\s+)*(?!-)\S+\s+(?!master(\s|$))\S+
+gh pr create
+git add\s+-f(\s|$)
+git add\s.*\s-f(\s|$)
+git add\s.*--force</code></pre>
+</section>
+
+<section>
+  <h2>진행 허용 조건</h2>
+  <div class="callout info">
+    <div class="callout-title">예외 처리</div>
+    <p>위 차단 규칙에 해당하는 명령어라도, <strong>사용자가 명시적으로 요청한 경우에만</strong> 진행할 수 있습니다. Claude가 자체 판단으로 차단을 우회해서는 안 됩니다.</p>
+  </div>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/hookify.git-rules.local.md</code></p></footer>
 </div>

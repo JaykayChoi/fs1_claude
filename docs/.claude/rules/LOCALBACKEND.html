@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>LOCALBACKEND — Steam 오프라인 백엔드 아키텍처</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>LOCALBACKEND.md</strong></div>
+  <h1>🗄️ 로컬 백엔드 아키텍처</h1>
+  <p>Steam 오프라인 모드에서 서버 없이 동작하는 완전한 로컬 백엔드 시스템 설계 규칙. <span class="badge server">Backend</span> <span class="badge rule">Rule</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>Steam 빌드는 lobbyd 서버가 없으므로, 로컬 백엔드가 서버가 수행하던 읽기(상태 로드)와 쓰기(변이 + 검증)를 모두 담당한다. 클라이언트의 <code>Store</code>와 게임플레이 호출 지점은 모드와 무관하게 동일하게 유지된다. 오프라인 백엔드는 서버처럼 동작하여(validate → persist → L2C 이벤트 발행) Steam 빌드가 기존 클라이언트 코드를 변경하지 않는다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>빌드 모드 3종: <code>Dev/Release</code>(서버 연결), <code>Steam</code>(완전 오프라인 — lobbyd 없음, <code>NetworkSession.IsValid = false</code>)</li>
+    <li>도메인별 백엔드 3요소: <code>IXxxBackend</code> 인터페이스 + <code>Remote*</code>(서버) + <code>Local*</code>(오프라인) — 컴포지션 루트에서 빌드 게이트로 선택</li>
+    <li>영속성: 암호화된 SQLite (SQLCipher) — 도메인별 테이블, 인메모리 <code>Secure*</code> 모델이 런타임 권위자</li>
+    <li>치트 방어 3계층: Layer 1(암호화 DB) + Layer 2(RAM <code>Secure*</code> 난독화) + Layer 3(로직/경제 검증)</li>
+    <li>마이그레이션: <code>migrations</code> 테이블이 유일한 스키마 소스 — 전진 전용, 자동 적용, refuse-never-wipe 원칙</li>
+    <li>신규 도메인 추가 시: 인터페이스 + Remote + Local 구현 후 컴포지션 루트에 단 한 번만 등록 (이중 등록 금지)</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1. 핵심 원칙 — 모든 결정의 기반</h2>
+  <div class="callout info">
+    <div class="callout-title">설계 불변 원칙</div>
+    Steam 모드에는 lobbyd가 없으므로 로컬 백엔드가 <strong>읽기(상태 로드)</strong>와 <strong>쓰기(변이 + 검증)</strong> 모두를 담당한다. 클라이언트의 <code>Store</code>와 게임플레이 호출 지점은 모드와 무관하게 <strong>동일하게 유지</strong>된다. 오프라인 백엔드는 서버를 모방하여(validate → persist → L2C 이벤트 발행) Store가 서버 응답처럼 받아 처리하므로, Steam 빌드는 기존 클라이언트 코드를 절대 변경하지 않는다.
+  </div>
+
+  <h2>2. 빌드 모드와 백엔드 선택</h2>
+  <p><code>BuildMode</code> (<code>FS1.Models</code>): <code>Dev</code>, <code>Release</code>, <code>Steam</code></p>
+
+  <div class="mermaid">
+graph TD
+    A[BuildMode] --> B[Dev / Release]
+    A --> C[Steam]
+    B --> D["서버 연결 (ILobbyClient → lobbyd)"]
+    C --> E["완전 로컬/오프라인\nNetworkSession.IsValid = false"]
+
+    subgraph 컴포지션 루트 분기
+        F["#if FS1_STEAM_RELEASE\n→ Local* 고정 (빌드 시점)"]
+        G["#elif FS1_INCLUDE_LOCALBACKEND\n→ BuildMode.Current로 런타임 선택"]
+        H["#else\n→ Remote* 고정 (모바일/네트워크)"]
+    end
+
+    C --> F
+    B --> G
+  </div>
+
+  <h3>네임스페이스 레이아웃</h3>
+  <table>
+    <thead><tr><th>네임스페이스</th><th>설명</th><th>빌드 게이트</th></tr></thead>
+    <tbody>
+      <tr><td><code>FS1.Backend</code></td><td>백엔드 포트 + DTO (<code>IAuthBackend</code>, <code>ISaveBackend</code>, <code>IPostLoginGameStateLoader</code> 등)</td><td>없음 (항상 포함)</td></tr>
+      <tr><td><code>FS1.Backend.Remote</code></td><td>서버 연결 어댑터 (얇은 <code>ILobbyClient</code> 래퍼)</td><td>없음 (항상 포함)</td></tr>
+      <tr><td><code>FS1.Backend.Local</code></td><td>오프라인 어댑터 + 인프라 (DB / 암호화)</td><td><code>FS1_INCLUDE_LOCALBACKEND</code></td></tr>
+      <tr><td><code>FS1.Backend.Dev</code></td><td>개발 전용 <code>*ForDev</code> 리졸버</td><td><code>FS1_INCLUDE_LOCALBACKEND</code></td></tr>
+      <tr><td><code>FS1.Steam</code></td><td>Steamworks SDK 글루 (<code>SteamRuntime</code> / <code>SteamIdProvider</code> / <code>SteamCallbacksDriver</code>)</td><td><code>FS1_INCLUDE_LOCALBACKEND</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>현재 구현된 백엔드 목록</h3>
+  <table>
+    <thead><tr><th>인터페이스</th><th>Remote 구현</th><th>Local 구현</th><th>Dev 리졸버</th></tr></thead>
+    <tbody>
+      <tr><td><code>IAuthBackend</code></td><td><code>RemoteAuthBackend</code></td><td><code>LocalAuthBackend</code></td><td><code>AuthBackendResolverForDev</code></td></tr>
+      <tr><td><code>IPostLoginGameStateLoader</code></td><td><code>RemotePostLoginGameStateLoader</code></td><td><code>LocalPostLoginGameStateLoader</code></td><td><code>PostLoginLoaderResolverForDev</code></td></tr>
+      <tr><td><code>ISaveBackend</code></td><td>없음 (불필요)</td><td><code>LocalSaveBackend</code> + <code>LocalSaveDatabase</code></td><td>—</td></tr>
+      <tr><td><code>IFacilityBackend</code></td><td><code>RemoteFacilityBackend</code></td><td><code>LocalFacilityBackend</code> (load + Move + Buy + Keep)</td><td><code>FacilityBackendResolverForDev</code></td></tr>
+      <tr><td><code>IFleetBackend</code></td><td><code>RemoteFleetBackend</code></td><td><code>LocalFleetBackend</code> (load + target/path/arrive)</td><td><code>FleetBackendResolverForDev</code></td></tr>
+      <tr><td><code>IMailBackend</code></td><td><code>RemoteMailBackend</code></td><td><code>LocalMailBackend</code> (load + read/receive/receiveAll/delete)</td><td><code>MailBackendResolverForDev</code></td></tr>
+      <tr><td><code>ICheatBackend</code> (개발 전용)</td><td><code>RemoteCheatBackend</code></td><td><code>LocalCheatBackend</code></td><td><code>CheatBackendResolverForDev</code></td></tr>
+      <tr><td><code>IPrologueBackend</code></td><td><code>RemotePrologueBackend</code></td><td><code>LocalPrologueBackend</code></td><td><code>PrologueBackendResolverForDev</code></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>스크립팅 정의:</strong></p>
+  <ul>
+    <li><code>FS1_INCLUDE_LOCALBACKEND</code> — 에디터 + Steam 빌드에서 LocalBackend/Steam 코드 컴파일 포함 (모바일/네트워크 제외)</li>
+    <li><code>FS1_STEAM_RELEASE</code> — Steam 릴리스 (Local* 고정; 치트 방어 활성화) = <code>FS1_INCLUDE_LOCALBACKEND &amp;&amp; !UNITY_EDITOR &amp;&amp; !DEVELOPMENT_BUILD</code></li>
+  </ul>
+</section>
+
+<section>
+  <h2>3. 영속성 모델 — 도메인 테이블 방식 (옵션 B)</h2>
+
+  <div class="mermaid">
+graph LR
+    subgraph "Layer 1 — 암호화 DB (저장소)"
+        DB["SQLite (SQLCipher)\n암호화된 도메인 테이블"]
+    end
+    subgraph "Layer 2 — 인메모리 모델 (런타임 권위자)"
+        MEM["LocalXBackend\nSecure* 모델"]
+    end
+    subgraph "Layer 3 — 검증 로직"
+        VAL["validate → mutate → persist\n→ publish L2C event"]
+    end
+    subgraph "Client Store (순수 캐시)"
+        STORE["Store\n(서버 모드와 동일)"]
+    end
+
+    DB -- "SELECT → 로드" --> MEM
+    MEM -- "검증 후 트랜잭션 쓰기" --> DB
+    VAL -- "L2C 이벤트 발행" --> STORE
+    MEM --> VAL
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-title">런타임 권위자 = 인메모리 모델</div>
+    lobbyd처럼, 오프라인 백엔드도 MySQL을 매번 재조회하지 않는다. 로그인 시 DB에서 인메모리 <code>Secure*</code> 모델로 로드 후, 그 모델을 런타임 진실의 원천으로 사용한다. 암호화 DB는 저장-용, 인메모리 <code>Secure*</code> 모델이 런타임 권위자이다.
+  </div>
+
+  <h3>읽기/쓰기 경로</h3>
+  <table>
+    <thead><tr><th>경로</th><th>동작</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>읽기 (Load)</td>
+        <td><code>SELECT</code> 행 → 인메모리 <code>Secure*</code> 모델 채우기 → L2C 상태 DTO 조립 → <code>NetworkEventBus.Publish&lt;TStatus&gt;</code> → Store가 서버 모드와 동일하게 구독하여 처리</td>
+      </tr>
+      <tr>
+        <td>쓰기 (Mutation)</td>
+        <td>인메모리 <code>Secure*</code> 모델 대상 검증 → 성공 시 모델 변이 + 트랜잭션 내 행 쓰기 → L2C 이벤트 발행 → Store 직접 변경 절대 금지</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>현재 SQLite 스키마</h3>
+  <p>전체 테이블 스키마는 <code>SQLITE_SCHEMA.md</code>가 정규 기록이다. 테이블: <code>users</code>, <code>save_state</code>, <code>items</code>, <code>crews</code>, <code>fleets</code>, <code>mails</code>, <code>facilities</code>, <code>migrations</code>.</p>
+  <ul>
+    <li>모든 도메인 테이블은 <code>user_id</code>로 키잉: <code>FK → users(user_id) ON DELETE CASCADE</code></li>
+    <li><code>users.user_id</code>는 AUTOINCREMENT — 클라이언트 측에서 절대 생성하지 않음</li>
+    <li>스키마 버전은 DB별 <code>migrations</code> 테이블의 적용된 id 집합으로 관리</li>
+  </ul>
+
+  <h3>신규 저장 시딩 (New-save seeding)</h3>
+  <p><code>LocalSaveDatabase.CreateNewSaveAsync</code>가 단일 트랜잭션을 소유하며, <code>users</code> INSERT 후 각 도메인의 <code>LocalXDatabase.SeedDefaults(conn, userId, …)</code>를 동일 커넥션에서 호출 — 전체 초기 상태가 원자적으로 커밋된다 (go <code>wdb</code> 컴포저 패턴). 시딩 내용: 기본 아이템, 시설, 함대, 메일. 크루 타입 기본 아이템은 <code>crews</code> 테이블로, 시설 타입 기본 아이템은 현재 <code>facilities</code>로 재라우팅되지 않음 (CMS에 해당 데이터가 없어 현재 누락 없음).</p>
+
+  <div class="callout warn">
+    <div class="callout-title">_us 타임스탬프 주의</div>
+    모든 <code>*_us</code> 컬럼/필드는 <strong>UNIX 초(seconds)</strong>이며, 마이크로초가 아니다. <code>_us</code> = <code>u</code>(unix) + <code>s</code>(seconds). 오프라인 <code>_us</code> 컬럼을 읽고 쓸 때 절대 1e6을 곱하거나 나누지 말 것.
+  </div>
+
+  <h3>커넥션 및 활성 저장 라이프사이클</h3>
+  <table>
+    <thead><tr><th>항목</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>DB 경로</td><td><code>Application.persistentDataPath/LocalBackend_{steamId}.db</code> (SteamID별 분리)</td></tr>
+      <tr><td>지연 오픈</td><td><code>LocalBackend</code> 생성자는 아무것도 열지 않음. <code>EnsureOpenAsync(steamId)</code>가 키 파생 후 첫 사용 시 <code>SemaphoreSlim</code>으로 직렬화하여 오픈</td></tr>
+      <tr><td>DB 소유자</td><td><code>OpenedSteamId</code> (활성 저장 컨텍스트가 아님). steamId 없는 메서드는 이미 열린 DB에서 동작</td></tr>
+      <tr><td>활성 저장 컨텍스트</td><td><code>IReadOnlyActiveSaveContext</code>: <code>ActiveSteamId</code> / <code>ActiveSaveId</code> / <code>ActiveOwnerId</code> / <code>HasActiveContext</code> — <code>LocalSaveBackend</code>가 설정, <code>LocalAuthBackend</code>와 <code>HomesteadSceneEntryGuard</code>가 읽음</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>4. 치트 방어 — 구현</h2>
+
+  <div class="callout danger">
+    <div class="callout-title">Store에 Secure* 절대 금지</div>
+    <code>Secure*</code>는 오직 LocalXBackend의 인메모리 모델에만 사용한다. Store는 순수 디스플레이 캐시여야 하며 Store에 Steam 전용 메서드, 검증, <code>Secure*</code>를 절대 추가하지 말 것.
+  </div>
+
+  <div class="mermaid">
+graph TB
+    subgraph "Layer 1 — 저장 파일 (저장소 암호화)"
+        L1["암호화 SQLite (SQLCipher)\nPBKDF2 키 from SteamID + AppSalt\n.bak 롤링 백업 / .premig 스냅샷"]
+    end
+    subgraph "Layer 2 — RAM (인메모리 권위자)"
+        L2["LocalXBackend\nSecure* 모델\nSecureInt / SecureLong / SecureFloat\nXOR/오프셋 난독화"]
+    end
+    subgraph "Layer 3 — 로직/경제 (오프라인 권위자)"
+        L3["validate(Secure* 모델)\n→ mutate + persist(tx)\n→ publish L2C events"]
+    end
+    subgraph "Client Store (무방어 디스플레이 캐시)"
+        CS["Store\n순수 디스플레이\n메모리 에디터로 변경 가능하나\n백엔드가 자체 Secure* 모델로 거부"]
+    end
+
+    L1 -- "로그인 시 로드" --> L2
+    L2 -- "Layer 3 검증 근거" --> L3
+    L3 -- "L2C 이벤트" --> CS
+    L3 -- "트랜잭션 쓰기 후" --> L1
+  </div>
+
+  <table>
+    <thead><tr><th>계층</th><th>방어 수단</th><th>대상 위협</th></tr></thead>
+    <tbody>
+      <tr><td>Layer 1</td><td>SQLCipher 암호화, PBKDF2 키(SteamID + AppSalt), quick_check, 페이지별 HMAC, .bak 복원</td><td>파일 직접 편집</td></tr>
+      <tr><td>Layer 2</td><td><code>SecureInt</code>/<code>SecureLong</code>/<code>SecureFloat</code> — 인스턴스별 XOR 키로 RAM 값 난독화</td><td>메모리 스캐너/에디터</td></tr>
+      <tr><td>Layer 3</td><td>LocalXBackend가 Secure* 모델 대상으로 검증(자원 충분성, 상한, 비음수) — 실패 시 lobbyd처럼 거부, 영속화 없음</td><td>비정상 요청/값 조작</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout info">
+    <div class="callout-title">오프라인 만료 시간 = 벽시계</div>
+    오프라인 메일(및 개발 Cheat)의 만료 타임스탬프는 <code>DateTimeOffset.UtcNow.ToUnixTimeSeconds()</code>(벽시계)를 사용한다. 서버 시간(<code>IGameClock</code>)이 없기 때문이다. 시스템 시계 롤백으로 메일 만료를 무력화하는 것은 문서화된 캐주얼 치트 한계 내에서 허용된 구멍이며, 결함이 아니다. (함대는 서버 정렬 함대 이동에 <code>IGameClock</code>을 사용 — 다른 문제다.)
+  </div>
+</section>
+
+<section>
+  <h2>5. 오프라인 신원, 상태 및 씬/세션 동작</h2>
+  <table>
+    <thead><tr><th>항목</th><th>동작</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>로그인</td>
+        <td><code>LocalAuthBackend</code>가 로컬에서 <code>Login</code> 합성: <code>AccountId</code>는 <code>users.account_id</code>(로컬 생성 랜덤 id), <code>UserId</code>는 <code>users.user_id</code>(AUTOINCREMENT, long→uint 좁힘 검사), <code>SessionId = "local:{userId}"</code>, <code>SessionTimeoutSec = int.MaxValue</code>. <code>NetworkSession</code>은 채우지 않음 (<code>NetworkSession.IsValid = false</code> 유지)</td>
+      </tr>
+      <tr>
+        <td>로그인 후 상태 로드</td>
+        <td><code>LocalPostLoginGameStateLoader</code>가 얇은 오케스트레이터 역할: 각 상태 도메인의 <code>ILocalStatusLoader.LoadAndPublishAsync()</code>를 <code>Order</code> 순서로 실행. 도메인당 로더가 없으면 해당 Store는 빈/stale 상태 유지 — 모든 상태 도메인은 반드시 로더를 가져야 함</td>
+      </tr>
+      <tr>
+        <td>씬 가드</td>
+        <td><code>HomesteadSceneEntryGuard</code>: <code>BuildMode.Steam &amp;&amp; !activeSaveContext.HasActiveContext</code>이면 LoginScene으로 복귀</td>
+      </tr>
+      <tr>
+        <td>세션 복구</td>
+        <td><code>SessionRecoveryManager.RunRecoveryAsync</code>는 Steam 모드에서 조기 반환 (복구할 서버 세션 없음). Steam 릴리스에서 <code>IAuthCredentialStore</code>는 <code>NoOpAuthCredentialStore</code>로 충족</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>6. 레시피 — 새 오프라인 도메인 추가</h2>
+
+  <div class="callout warn">
+    <div class="callout-title">이중 등록 금지</div>
+    도메인이 상태 로더이자 변이 백엔드인 경우(예: Facility), <code>LocalXxxBackend</code>는 컴포지션 루트에 <strong>정확히 한 번만</strong> 등록해야 한다. 두 번 등록하면 두 개의 인스턴스가 생성되어, 변이 시 로더가 채우지 않은 모델을 검증하는 문제가 발생하여 모든 변이가 오거부된다. <code>RunBootDiSmoke</code>가 이를 어서션으로 검증한다.
+  </div>
+
+  <ol>
+    <li><strong>테이블</strong>: <code>SaveMigrations</code> 레지스트리에 새 마이그레이션 추가 (오름차순 Id). L2C DTO 필드를 미러링, <code>user_id</code>로 키잉, <code>FK → users CASCADE</code>. 행별 버전 컬럼 불필요.</li>
+    <li><strong>읽기</strong>: DB 쿼리 클래스 <code>LocalXDatabase</code> (+ <code>ILocalXDatabase</code>) — SELECT + 행→DTO 매핑. API 클래스 <code>LocalXBackend</code>가 인메모리 <code>Secure*</code> 모델 채우고 L2C 상태 DTO 조립 후 발행. 컴포지션 루트 <code>#if FS1_INCLUDE_LOCALBACKEND</code> 블록에 <code>.As&lt;ILocalStatusLoader&gt;()</code>로 등록.</li>
+    <li><strong>변이 백엔드</strong> (변이가 있는 경우): <code>IXxxBackend</code> + <code>RemoteXxxBackend</code> + <code>LocalXxxBackend</code> 추가, 컴포지션 루트 브랜치에 등록. 상태 로더이기도 한 경우 <code>.As&lt;ILocalStatusLoader&gt;().AsSelf()</code>로 단일 등록.</li>
+    <li><strong>LocalXxxBackend = 오프라인 권위자</strong>: Secure* 모델 대상 검증 → 성공 시 모델 변이 + 트랜잭션 영속화 → L2C 이벤트 발행. 실패 시 lobbyd처럼 거부(영속화 없음). tx 커밋 후 모델 변이 + 발행.</li>
+    <li><strong>크로스 도메인 아이템 변경</strong>: <code>IItemBackend</code>가 없음 — 공유 <code>LocalItemModel</code> (DI 싱글톤)을 사용. 동일 트랜잭션 내에서 <code>items</code> 행도 함께 처리.</li>
+    <li><strong>ItemStore 직접 구동 필요</strong>: 오프라인 백엔드가 L2C 이벤트를 직접 발행할 때 온라인의 <code>DispatchResponseEffects</code> 브리지가 실행되지 않으므로, <code>ItemDiffEvent</code>/<code>ItemStatusEvent</code>도 함께 발행해야 함. <code>FacilityStore</code>/<code>MailStore</code>는 자체 이벤트를 직접 구독하므로 아이템 측만 이 수동 브리지가 필요.</li>
+    <li><strong>백업 갱신</strong>: 트랜잭션 커밋 직후 <code>backend.BackupVerifiedAsync(steamId)</code> 호출. 트랜잭션당 한 번(테이블당 아님).</li>
+    <li><strong>Secure* 적용</strong>: 인메모리 모델의 치트 관련 숫자 필드(양, 위치, 상태, 레벨)를 <code>SecureInt</code>/<code>SecureLong</code>/<code>SecureFloat</code>로 래핑. 이름/텍스트 등 디스플레이 필드는 불필요. Store에는 절대 사용하지 않음.</li>
+    <li><strong>마이그레이션</strong>: 스키마 변경 시 <code>SaveMigrations</code> 레지스트리에 새 <code>ISaveMigration</code> 추가 (오름차순 Id, 전진 전용 <code>Up</code> SQL). 기존 마이그레이션의 Id나 Up 절대 편집 금지.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>7. 스키마 마이그레이션 및 오픈 플로우</h2>
+
+  <p><code>migrations</code> 테이블이 유일한 스키마 + 버전 소스 (<code>EnsureSchemaAsync</code> 없음). 마이그레이션은 C# 임베디드 <code>ISaveMigration</code> 객체이며, 오픈 시 자동으로 전진 전용 적용된다.</p>
+
+  <div class="mermaid">
+flowchart TD
+    START([EnsureOpenAsync 호출]) --> L1_OPEN["Lane 1: keyed open\n+ VerifyPhysicalIntegrityAsync\n(quick_check + HMAC)"]
+    L1_OPEN -- "성공" --> L2_MIG["Lane 2: SaveMigrationRunner\n미적용 마이그레이션을\n단일 트랜잭션으로 적용"]
+    L1_OPEN -- "실패 (실제 손상)" --> BAK_RESTORE["'.bak'에서 복원 → 재검증"]
+    BAK_RESTORE -- "'.bak'도 불가" --> RECREATE["🗑️ 새로 생성 (유일한 와이프 경로)"]
+    BAK_RESTORE -- "복원 성공" --> L2_MIG
+
+    L2_MIG -- "성공" --> L3_SANITY["Lane 3: VerifyCurrentSchemaSanityAsync\n(현재 스키마 불변성 검사)"]
+    L2_MIG -- "TooNew (알 수 없는 migration id)" --> REFUSE_TOO_NEW["거부: SaveFromNewerVersion\n파일 유지, 와이프 없음"]
+    L2_MIG -- "마이그레이션 예외" --> RESTORE_PREMIG["'.premig'에서 복원 → 거부\n'.bak' 덮어쓰지 않음"]
+
+    L3_SANITY -- "성공" --> DONE([오픈 완료])
+    L3_SANITY -- "실패" --> REFUSE_SANITY["거부: MigrationProducedInvalidSchema\n파일 유지, 와이프 없음"]
+  </div>
+
+  <div class="callout success">
+    <div class="callout-title">Refuse, Never Wipe 원칙</div>
+    재생성(파괴적 최후 수단)은 Lane 1에서만, 메인 파일과 .bak 모두 물리적으로 읽을 수 없을 때만 도달 가능하다. TooNew, 마이그레이션 예외, 마이그레이션 후 sanity 실패는 모두 복원 + 거부 + 보존이다. 거부된 저장은 수정된 클라이언트 출시 후 다시 열면 재마이그레이션된다.
+  </div>
+
+  <h3>3-레인 오픈 플로우 요약</h3>
+  <table>
+    <thead><tr><th>Lane</th><th>검사</th><th>실패 시</th></tr></thead>
+    <tbody>
+      <tr><td>1 — 물리적 무결성</td><td>keyed open + <code>VerifyPhysicalIntegrityAsync</code> (<code>quick_check</code> + 페이지별 HMAC)</td><td>실제 손상 → .bak 복원 → 재검증 → .bak도 불가 시만 재생성</td></tr>
+      <tr><td>2 — 마이그레이션</td><td><code>SaveMigrationRunner</code>: 미적용 마이그레이션을 단일 트랜잭션으로 적용</td><td>TooNew → 거부, 아무것도 건드리지 않음. 예외 → tx 롤백, .premig 복원, 거부</td></tr>
+      <tr><td>3 — 스키마 sanity</td><td><code>VerifyCurrentSchemaSanityAsync</code>: 현재 스키마 불변성만 (<code>playtime ≥ 0</code>, <code>created_at</code>/<code>last_played_at &gt; 0</code>, 유효한 <code>save_status</code>)</td><td>사전 마이그레이션 상태 복원, 거부 — 재생성 절대 없음</td></tr>
+    </tbody>
+  </table>
+
+  <h3>백업 관리</h3>
+  <ul>
+    <li><strong>.bak</strong>: 마지막으로 알려진 정상 스냅샷. 검증된 오픈 또는 커밋된 쓰기 후 갱신.</li>
+    <li><strong>.premig</strong>: 마이그레이션 체인 실행 직전 스냅샷. 실패 시 .bak를 덮어쓰지 않고 이 파일로 복원. 성공적인 마이그레이션 + .bak 갱신 후에만 삭제.</li>
+    <li>두 백업 모두 <code>BackupVerifiedAsync</code>의 <code>wal_checkpoint(TRUNCATE)</code> + 공유 위반 폴백 사용.</li>
+  </ul>
+
+  <h3>파괴적 스키마 변경</h3>
+  <p>컬럼 삭제/이름 변경/타입 변경, PK/FK/제약 변경은 SQLite 12단계 테이블 재빌드 사용. 추가적 변경(<code>ALTER TABLE … ADD COLUMN</code>, 새 테이블/인덱스)은 직접 추가. 전체 절차: <code>SQLITE_SCHEMA.md</code> § Changing the schema.</p>
+</section>
+
+<section>
+  <h2>테스팅</h2>
+  <p>테스트는 <code>Editor/Diagnostics/</code> 하의 커스텀 정적 <code>[MenuItem]</code> 러너 (NUnit / Unity Test Framework 아님). <code>unity-cli menu "FS1/Test/Run Xxx Tests"</code>로 호출. <code>✓/✗</code> + 요약을 콘솔에 출력.</p>
+
+  <h3>기존 테스트 러너</h3>
+  <table>
+    <thead><tr><th>러너</th><th>대상</th></tr></thead>
+    <tbody>
+      <tr><td><code>RunSaveMigrationTests</code></td><td>마이그레이션 시스템 전체 (레지스트리, 스플리터, 레거시 흡수, 전체 재플레이, 7테이블 행 내용 + FK 캐스케이드, .bak 복원, refuse-not-wipe, TooNew, rollback)</td></tr>
+      <tr><td><code>RunLocalSaveBackendTests</code></td><td>저장 슬롯 CRUD</td></tr>
+      <tr><td><code>RunSaveEncryptionTests</code></td><td>암호화/복호화</td></tr>
+      <tr><td><code>RunLocalAuthBackendTests</code></td><td>오프라인 로그인 합성</td></tr>
+      <tr><td><code>RunLocalItemLoadTests</code> / <code>RunLocalCrewLoadTests</code> / <code>RunLocalFleetLoadTests</code> / <code>RunLocalMailLoadTests</code> / <code>RunLocalFacilityTests</code></td><td>도메인별 로드 + 시딩</td></tr>
+      <tr><td><code>RunBootDiSmoke</code></td><td>DI 등록 어서션 (로더 인스턴스 = 권위자 인스턴스)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <div class="callout-title">비동기 풀 드레인 — 필수</div>
+    <code>SQLiteAsyncConnection</code>은 전역 정적 커넥션 풀을 사용한다. 테스트 러너에서 <code>ResetPool()</code>이나 <code>File.Delete</code>를 직접 호출하면 아직 실행 중인 <code>WriteAsync</code>가 사용하는 네이티브 커넥션을 해제하여 <strong>에디터 프로세스 전체가 크래시</strong>될 수 있다. 모든 러너는 풀 리셋/파일 삭제를 <code>LocalBackendTestSupport</code>의 <code>DrainAndResetPoolAsync()</code>와 <code>CleanupTestDbFilesAsync(testSteamId)</code>를 통해 처리해야 한다. 러너는 한 번에 하나씩 실행하고, 플레이 모드 <code>RunBootDiSmoke</code>는 마지막에 단독 실행한다.
+  </div>
+</section>
+
+<section>
+  <h2>알려진 문제 / 주의 사항</h2>
+  <table>
+    <thead><tr><th>항목</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>콜드 오픈 지연</td>
+        <td>인구가 많은 암호화 DB의 첫 오픈은 에디터에서 느리고 편차가 크다 (오프 스레드 PBKDF2 + 실제 Steam 클라이언트 hit + 무결성 검사 + 백업). 에디터 편향으로 인한 것으로 보이며, Steam 릴리스 전 첫 로그인 지연을 반드시 확인해야 함.</td>
+      </tr>
+      <tr>
+        <td><code>PRAGMA cipher_integrity_check</code></td>
+        <td>현재 <code>com.gilzoide.sqlite-net</code> 빌드에서 사용 불가 (정상 실행 시 0열 결과를 API가 거부). <code>quick_check</code>를 대신 사용; 조작된 페이지는 페이지별 HMAC가 keyed open 실패로 여전히 감지됨.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>8. 주요 파일</h2>
+  <table>
+    <thead><tr><th>파일</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>Backend/Local/LocalBackend.cs</code></td><td>암호화 커넥션, <code>EnsureOpenAsync</code>, 3-레인 오픈 플로우, .bak/.premig 복원, <code>OpenedSteamId</code>, 활성 저장 컨텍스트, 버전 거부 플래그</td></tr>
+      <tr><td><code>Backend/Local/Migrations/</code></td><td><code>ISaveMigration</code>, <code>SaveMigrations</code>(레지스트리), <code>SaveMigrationSql</code>(스플리터), <code>SaveMigrationRunner</code>(전진 전용 러너), <code>Migration_*</code> 체인 파일</td></tr>
+      <tr><td><code>Backend/Local/SaveKeyDerivation.cs</code></td><td>PBKDF2 키 + 앱 솔트</td></tr>
+      <tr><td><code>Backend/Local/LocalSaveBackend.cs</code></td><td>저장 슬롯 CRUD 비즈니스 (<code>ISaveBackend</code>); SQL 없음</td></tr>
+      <tr><td><code>Backend/Local/LocalSaveDatabase.cs</code></td><td>Save DB 계층: 모든 <code>users</code>/<code>save_state</code> SQL + New-Game 시딩 복합 트랜잭션</td></tr>
+      <tr><td><code>Backend/Local/LocalAuthBackend.cs</code></td><td>오프라인 <code>Login</code> 합성 (<code>IAuthBackend</code>)</td></tr>
+      <tr><td><code>Backend/Local/LocalPostLoginGameStateLoader.cs</code></td><td>얇은 오케스트레이터: 각 상태 도메인의 <code>ILocalStatusLoader</code>를 <code>Order</code>로 실행</td></tr>
+      <tr><td><code>Core/Base/SecureNumeric.cs</code></td><td><code>SecureInt</code>/<code>SecureLong</code>/<code>SecureFloat</code> — Layer-2 RAM 난독화 프리미티브</td></tr>
+      <tr><td><code>Backend/Local/LocalItemBackend.cs</code> + <code>LocalItemModel.cs</code></td><td>크로스 도메인 공유 아이템 모델 패턴 예시</td></tr>
+      <tr><td><code>Backend/Local/LocalFacilityBackend.cs</code></td><td>오프라인 Facility (load + Move + Buy + Keep) — 단일 인스턴스가 로더이자 <code>IFacilityBackend</code> 권위자</td></tr>
+      <tr><td><code>Backend/Local/LocalFleetBackend.cs</code></td><td>오프라인 Fleet (load + target/path/arrive) — 클라이언트의 <code>OceanPathfinder</code> 재사용</td></tr>
+      <tr><td><code>Backend/Local/LocalMailBackend.cs</code></td><td>오프라인 Mail (load + read/receive/receiveAll/delete) — 첨부 아이템 지급 시 <code>LocalItemModel</code> 사용</td></tr>
+      <tr><td><code>Backend/Local/LocalCheatBackend.cs</code></td><td>개발 전용 (<code>#if FS1_INCLUDE_LOCALBACKEND &amp;&amp; (UNITY_EDITOR || DEVELOPMENT_BUILD)</code>) 치트 백엔드</td></tr>
+      <tr><td><code>Core/Ocean/</code></td><td>순수 결정론적 해양 수학: <code>OceanPathfinder</code>, <code>FleetMovementCalculator</code> 등 (씬 + 오프라인 Fleet 공유)</td></tr>
+      <tr><td><code>Models/Application/</code></td><td><code>BuildModeState</code> / <code>IBuildModeService</code>, <code>IReadOnlyActiveSaveContext</code></td></tr>
+      <tr><td><code>Game/HomesteadSceneEntryGuard.cs</code></td><td>오프라인 씬 진입 가드</td></tr>
+      <tr><td><code>ProjectLifetimeScope.cs</code></td><td>빌드 게이트 컴포지션 루트 분기</td></tr>
+      <tr><td><code>Editor/Diagnostics/RunLocal*Tests.cs</code>, <code>RunBootDiSmoke.cs</code></td><td><code>[MenuItem]</code> 테스트 러너</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/rules/LOCALBACKEND.md</code></p></footer>
+</div>
+</body>
+</html>
