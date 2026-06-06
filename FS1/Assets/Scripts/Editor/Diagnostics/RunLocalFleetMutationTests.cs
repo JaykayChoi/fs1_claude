@@ -91,6 +91,12 @@ namespace FS1.Editor.Diagnostics
                 TestArriveOnTime, v => passed += v, e => failed += e);
             await Run("Arrive: 도달 불가 target -> self-repair snap",
                 TestArriveSelfRepair, v => passed += v, e => failed += e);
+            await Run("WireParity: Target 응답 = go toProtoFleet (eta/waypointCount)",
+                TestTargetReplyWireParity, v => passed += v, e => failed += e);
+            await Run("WireParity: Arrive 응답 = 정지 zero-triple (MoveStartUs 포함)",
+                TestArriveReplyWireParity, v => passed += v, e => failed += e);
+            await Run("WireParity: 이동 중 status 로드 = go toProtoFleets (eta/waypointCount)",
+                TestStatusLoadMovingWireParity, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -272,7 +278,8 @@ namespace FS1.Editor.Diagnostics
             const long now = 1000L;
             var (backend, clock) = await FreshLoadedBackendAsync(now);
 
-            // ~25-tile leg at speed 5 needs ~5s; arrive at the same instant -> too early.
+            // A ~25-tile leg at OceanConstants.OceanFleetSpeed takes ~25/Speed seconds;
+            // arriving at the same instant (elapsed 0) is always too early.
             int goalX = defaultFleetPosX + 25;
             int goalY = defaultFleetPosY;
             NetworkResponse<FleetTarget> tr = await backend.Fleet.TargetAsync(goalX, goalY);
@@ -391,6 +398,165 @@ namespace FS1.Editor.Diagnostics
                 row.TargetPosX != row.PosX || row.TargetPosY != row.PosY)
             {
                 throw new Exception("persisted self-repair pos/target mismatch (should be the snap tile)");
+            }
+        }
+
+        // WIRE PARITY (go toProtoFleet, fleet.go:496): the published moving fleet must
+        // carry the SAME EtaArrivalUs / WaypointCount the go server would emit. Recomputed
+        // independently here via FleetMovementCalculator over an identical fixture tilemap
+        // — its PathLength / FullPathWaypointCount are the documented server-formula
+        // quantities (eta = move_start + ceil(PathLength/speed), wc = len(path)).
+        private static async UniTask TestTargetReplyWireParity()
+        {
+            const long now = 2000L;
+            var (backend, _) = await FreshLoadedBackendAsync(now);
+
+            int goalX = defaultFleetPosX + 25;
+            int goalY = defaultFleetPosY;
+            NetworkResponse<FleetTarget> resp = await backend.Fleet.TargetAsync(goalX, goalY);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"Target rejected: {resp.ErrorData?.Info?.Code}");
+            }
+
+            Fleet f = resp.Data.Fleet;
+            if ((long)f.MoveStartUs != now)
+            {
+                throw new Exception($"published MoveStartUs={(long)f.MoveStartUs}, want {now}");
+            }
+
+            // Independent recompute over a FRESH provider building the same deterministic
+            // fixture — the test must not share the backend's cached path.
+            WorldTilemapData tilemap =
+                await FleetTestTilemapSupport.FeatureProvider().GetAsync();
+            FleetMovementResult expected =
+                FleetMovementCalculator.Calculate(f, Speed, tilemap, now);
+            if (expected.PathLength <= 0f || expected.FullPathWaypointCount <= 0)
+            {
+                throw new Exception("fixture leg unexpectedly unresolvable — test setup broken");
+            }
+            long expectedEta = now + (long)Math.Ceiling(expected.PathLength / Speed);
+            if ((long)f.EtaArrivalUs != expectedEta)
+            {
+                throw new Exception(
+                    $"published EtaArrivalUs={(long)f.EtaArrivalUs}, want {expectedEta} " +
+                    $"(move_start {now} + ceil({expected.PathLength}/{Speed}))");
+            }
+            if (f.WaypointCount != expected.FullPathWaypointCount)
+            {
+                throw new Exception(
+                    $"published WaypointCount={f.WaypointCount}, want {expected.FullPathWaypointCount}");
+            }
+        }
+
+        // WIRE PARITY: a just-arrived fleet is stationary, so the published FleetArrive DTO
+        // must take go toProtoFleet's all-zero short-circuit — MoveStartUs / EtaArrivalUs /
+        // WaypointCount all 0 ON THE WIRE — while the persisted row still records
+        // move_start = arrival-now (storage is unchanged; only the emission zeroes it,
+        // exactly like go, whose stationary branch ignores the stored MoveStartTime).
+        private static async UniTask TestArriveReplyWireParity()
+        {
+            const long start = 3000L;
+            var (backend, clock) = await FreshLoadedBackendAsync(start);
+
+            int goalX = defaultFleetPosX + 10;
+            int goalY = defaultFleetPosY;
+            NetworkResponse<FleetTarget> target = await backend.Fleet.TargetAsync(goalX, goalY);
+            if (!target.IsSuccess)
+            {
+                throw new Exception($"Target rejected: {target.ErrorData?.Info?.Code}");
+            }
+
+            // Advance well past the 10-tile leg's eta so the too-early gate passes.
+            clock.NowSec = start + 1000L;
+            NetworkResponse<FleetArrive> resp = await backend.Fleet.ArriveAsync();
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"Arrive rejected: {resp.ErrorData?.Info?.Code}");
+            }
+
+            Fleet f = resp.Data.Fleet;
+            if ((int)f.PosX != goalX || (int)f.PosY != goalY
+                || (int)f.TargetPosX != goalX || (int)f.TargetPosY != goalY)
+            {
+                throw new Exception("arrived fleet pos/target must both be the goal tile");
+            }
+            if ((long)f.MoveStartUs != 0L || (long)f.EtaArrivalUs != 0L || f.WaypointCount != 0)
+            {
+                throw new Exception(
+                    $"arrive reply must be the stationary zero-triple; got MoveStartUs=" +
+                    $"{(long)f.MoveStartUs}, Eta={(long)f.EtaArrivalUs}, Wc={f.WaypointCount}");
+            }
+
+            // Storage keeps the arrival timestamp (go SetFleetArrive parity) — only the
+            // wire emission zeroes it.
+            FleetSeedRow row = await ReadFleetRowAsync(backend.Backend);
+            if (!row.MoveStartUs.HasValue || row.MoveStartUs.Value != clock.NowSec)
+            {
+                throw new Exception(
+                    $"persisted move_start={row.MoveStartUs}, want {clock.NowSec} (arrival now)");
+            }
+        }
+
+        // WIRE PARITY: the status LOAD path (LoadAndPublishAsync) must emit the same
+        // moving-fleet eta/waypointCount as the mutation replies — covering the
+        // HasMovingEntry tilemap-resolve branch and ToWireStatusDtos. Stages a moving leg
+        // via TargetAsync, then re-loads with a SECOND backend instance (fresh model, fresh
+        // path cache) over its own bus and asserts the captured FleetStatus.
+        private static async UniTask TestStatusLoadMovingWireParity()
+        {
+            const long now = 4000L;
+            var (backend, _) = await FreshLoadedBackendAsync(now);
+
+            int goalX = defaultFleetPosX + 25;
+            int goalY = defaultFleetPosY;
+            NetworkResponse<FleetTarget> target = await backend.Fleet.TargetAsync(goalX, goalY);
+            if (!target.IsSuccess)
+            {
+                throw new Exception($"Target rejected: {target.ErrorData?.Info?.Code}");
+            }
+            Fleet expectedWire = target.Data.Fleet;
+
+            var eventBus = new NetworkEventBus();
+            FleetStatus captured = null;
+            Action<FleetStatus> handler = s => captured = s;
+            eventBus.Subscribe(handler);
+            try
+            {
+                var loader = new LocalFleetBackend(
+                    backend.Backend, new LocalFleetDatabase(backend.Backend), eventBus,
+                    FleetTestTilemapSupport.FeatureProvider(), new FakeGameClock(now));
+                await loader.LoadAndPublishAsync();
+            }
+            finally
+            {
+                eventBus.Unsubscribe(handler);
+            }
+
+            if (captured == null)
+            {
+                throw new Exception("LoadAndPublishAsync did not publish a FleetStatus");
+            }
+            Fleet f = captured.Fleets.FirstOrDefault(x => (int)x.No == defaultFleetIdx);
+            if (f == null)
+            {
+                throw new Exception("FleetStatus is missing the staged moving fleet");
+            }
+            if ((long)f.MoveStartUs != (long)expectedWire.MoveStartUs
+                || (long)f.EtaArrivalUs != (long)expectedWire.EtaArrivalUs
+                || f.WaypointCount != expectedWire.WaypointCount)
+            {
+                throw new Exception(
+                    "status-load wire DTO diverges from the target reply for the same leg: " +
+                    $"load (ms={(long)f.MoveStartUs}, eta={(long)f.EtaArrivalUs}, wc={f.WaypointCount}) vs " +
+                    $"reply (ms={(long)expectedWire.MoveStartUs}, eta={(long)expectedWire.EtaArrivalUs}, " +
+                    $"wc={expectedWire.WaypointCount})");
+            }
+            if ((long)f.EtaArrivalUs <= now || f.WaypointCount <= 0)
+            {
+                throw new Exception(
+                    $"moving fleet must carry a future eta and a positive waypoint count; " +
+                    $"got eta={(long)f.EtaArrivalUs}, wc={f.WaypointCount}");
             }
         }
 

@@ -1,4 +1,5 @@
 #if FS1_INCLUDE_LOCALBACKEND
+using System;
 using System.Collections.Generic;
 using FS1.Backend.Dto;
 using FS1.Cms;
@@ -96,12 +97,14 @@ namespace FS1.Backend.Local
             return false;
         }
 
-        // Builds the PLAIN L2C Fleet DTO for ONE entry, so the mutation backends can hand
-        // FleetMovementCalculator the fleet's current model state (pos/target/move_start)
-        // and reuse the exact client motion math. The DTO is the same shape ToStatusDtos
-        // emits for one fleet; ETA/WaypointCount are 0 because the calculator recomputes
-        // them from pos/target/move_start. MoveStartUs null coalesces to 0 (an at-rest
-        // fleet) — the calculator's stationary fallback already guards moveStart <= 0.
+        // Builds the PLAIN Fleet DTO for ONE entry for INTERNAL calculator feeding only —
+        // the mutation backends hand FleetMovementCalculator the fleet's current model
+        // state (pos/target/move_start) and reuse the exact client motion math. ETA and
+        // WaypointCount stay 0 here because the calculator derives them itself; this DTO
+        // must NEVER go on the wire — wire emission goes through ToWireDto, which mirrors
+        // go toProtoFleet (fleet.go:496) so online and offline snapshots are identical.
+        // MoveStartUs null coalesces to 0 (an at-rest fleet) — the calculator's stationary
+        // fallback already guards moveStart <= 0.
         internal Fleet ToDto(FleetModelEntry entry)
         {
             return new Fleet
@@ -133,27 +136,198 @@ namespace FS1.Backend.Local
             return result.CurrentPos;
         }
 
-        // Builds the PLAIN L2C FleetStatus fleet list from the model for publishing. The
-        // casts are all SINGLE user-defined conversions:
-        //   - No: FleetIdx (plain int) -> DefaultFleetNo wrapper, one cast.
-        //   - PosX..TargetPosY: SecureInt -> plain int (the DTO fields are plain int), the
-        //     single implicit deobfuscation hop, written explicit to match the wrapper-cast
-        //     style of the other models.
-        //   - MoveStartUs: null coalesces to 0L (offline fleets are at rest, so a NULL
-        //     move-start emits 0), then one (I64Id) cast. SecureLong -> long is the
-        //     deobfuscation hop, then long -> I64Id is the wrapper hop.
-        //   - EtaArrivalUs = 0, WaypointCount = 0: offline fleets are stationary snapshots
-        //     at load time; the client's FleetMovementCalculator recomputes ETA/path from
-        //     pos/target/move_start, so emitting 0 here is correct (not "unknown").
-        //   - Speed = OceanConstants.OceanFleetSpeed (float, implicitly widened to the DTO's
-        //     double): the client fleet-speed constant, matching the server's
-        //     genv.OceanFleetSpeed default.
-        public List<Fleet> ToStatusDtos()
+        // ── Wire emission (go toProtoFleet parity) ─────────────────────────────────────
+        //
+        // Everything LocalFleetBackend publishes (FleetStatus / FleetTarget / FleetArrive
+        // replies) MUST be indistinguishable from a go lobbyd response — the wire contract
+        // is mode-agnostic, so eta consumers never need a "but offline emits 0" branch
+        // (the contract bifurcation that caused the OceanButton red-dot mid-voyage bug).
+        // The three helpers below mirror go 1:1:
+        //   GetOrComputePath  ↔ genv.FFleetItem.GetOrComputePath (fleet.go:61)
+        //   EtaArrivalUnix    ↔ genv.EtaArrivalUnix (ocean_movement.go:106)
+        //   ToWireDto         ↔ toProtoFleet (route/fleet/fleet.go:496)
+
+        // Per-leg A* cache mirror of genv.FFleetItem.GetOrComputePath. The snap is always
+        // recomputed (deterministic and cheap on sea starts; caching it isn't worth the
+        // extra invalidation surface); a cache hit returns the stored waypoints with zero
+        // A* cost; a failed FindPath (null — unreachable goal / budget exhausted) is NOT
+        // cached so the rare retry case still gets a fresh attempt; the empty-path case
+        // (start == goal after snap) IS cached. Invalidation is ApplyTarget/ApplyArrive's
+        // responsibility — they change Pos/Target, so a stale path would describe the
+        // PRIOR leg.
+        internal List<Vector2> GetOrComputePath(
+            FleetModelEntry entry, WorldTilemapData tilemap, out Vector2 snappedStart)
+        {
+            snappedStart = new Vector2((int)entry.PosX, (int)entry.PosY);
+            if (OceanPathfinder.TrySnapToNavigable(
+                    snappedStart, tilemap, out Vector2 snapped, 20))
+            {
+                snappedStart = snapped;
+            }
+            if (entry.CachedPath != null)
+            {
+                return entry.CachedPath;
+            }
+            List<Vector2> path = OceanPathfinder.FindPath(
+                snappedStart,
+                new Vector2((int)entry.TargetPosX, (int)entry.TargetPosY),
+                tilemap);
+            if (path != null)
+            {
+                entry.CachedPath = path;
+            }
+            return path;
+        }
+
+        // Mirror of genv.EtaArrivalUnix: the absolute Unix-seconds arrival timestamp, or 0
+        // when stationary / no move-start / speed <= 0 / path unreachable ("no eta to
+        // report" — the same 0 the go server emits in those cases, so 0 means the SAME
+        // thing in both modes). Formula: move_start + ceil(fullPathLength / speed), where
+        // the full length prepends the snapped start before measuring (ocean_movement.go:130-136)
+        // — identical to FleetMovementCalculator's PathLength quantity, so client-side
+        // eta-diff checks see 0 divergence offline.
+        internal long EtaArrivalUnix(FleetModelEntry entry, WorldTilemapData tilemap)
+        {
+            if ((int)entry.PosX == (int)entry.TargetPosX
+                && (int)entry.PosY == (int)entry.TargetPosY)
+            {
+                return 0;
+            }
+            long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+            if (moveStart <= 0)
+            {
+                return 0;
+            }
+            float speed = OceanConstants.OceanFleetSpeed;
+            if (speed <= 0f)
+            {
+                return 0;
+            }
+
+            List<Vector2> waypoints = GetOrComputePath(entry, tilemap, out Vector2 start);
+            if (waypoints == null || waypoints.Count == 0)
+            {
+                return 0;
+            }
+
+            // Wrap-aware full-leg length with the start tile prepended — the go
+            // OceanPathfinder.PathLength(full) sum, computed inline because the client
+            // pathfinder exposes no standalone length helper.
+            double pathLen = 0.0;
+            Vector2 c = start;
+            for (int i = 0; i < waypoints.Count; i++)
+            {
+                float dx = OceanCoordConverter.GetWrapAround(c.x, waypoints[i].x);
+                float dy = waypoints[i].y - c.y;
+                pathLen += Math.Sqrt(dx * dx + dy * dy);
+                c = waypoints[i];
+            }
+
+            return moveStart + (long)Math.Ceiling(pathLen / speed);
+        }
+
+        // Builds the WIRE Fleet DTO for ONE entry — the offline twin of go toProtoFleet
+        // (fleet.go:496-542), field-for-field:
+        //   - Stationary short-circuit (pos == target, or no move-start): emits
+        //     MoveStartUs=0, EtaArrivalUs=0, WaypointCount=0 and SKIPS the A* entirely
+        //     (go's login-burst CPU defense, AC #17). Note MoveStartUs is 0 on the wire
+        //     even though the model/DB keep the stored value — exactly like go, whose
+        //     stationary branch ignores the stored MoveStartTime.
+        //   - Moving: PosX/Y carry the LEG-START (never an interpolated position — the
+        //     client reconstructs the live position from leg-start + MoveStartUs +
+        //     elapsed), EtaArrivalUs = EtaArrivalUnix (0 when unreachable), and
+        //     WaypointCount = len(path) from the SAME cached A* result (a nil path emits
+        //     0, which the client treats as "no count to compare against").
+        //   - Speed = OceanConstants.OceanFleetSpeed == genv.OceanFleetSpeed (asserted
+        //     equal by the server integration test; tools/set_ocean_fleet_speed.py
+        //     changes the mirrored constants together).
+        // `tilemap` may be null ONLY when the entry is stationary (the short-circuit never
+        // touches it); a moving fleet with a null tilemap degrades to the unreachable
+        // shape (eta=0, wc=0) with a warning rather than throwing.
+        internal Fleet ToWireDto(FleetModelEntry entry, WorldTilemapData tilemap)
+        {
+            int posX = (int)entry.PosX;
+            int posY = (int)entry.PosY;
+            int targetX = (int)entry.TargetPosX;
+            int targetY = (int)entry.TargetPosY;
+            long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+
+            // Stationary short-circuit per go toProtoFleet (fleet.go:497-510).
+            if ((posX == targetX && posY == targetY) || moveStart <= 0)
+            {
+                return new Fleet
+                {
+                    No = (DefaultFleetNo)entry.FleetIdx,
+                    PosX = posX,
+                    PosY = posY,
+                    TargetPosX = targetX,
+                    TargetPosY = targetY,
+                    MoveStartUs = (I64Id)0L,
+                    EtaArrivalUs = (I64Id)0L,
+                    Speed = OceanConstants.OceanFleetSpeed,
+                    WaypointCount = 0,
+                };
+            }
+
+            long etaUs = 0L;
+            int waypointCount = 0;
+            if (tilemap != null)
+            {
+                etaUs = EtaArrivalUnix(entry, tilemap);
+                // Same cached A* result EtaArrivalUnix just consumed — no extra A* on this
+                // read path (go fleet.go:519-526). A nil path (unreachable) yields 0.
+                List<Vector2> path = GetOrComputePath(entry, tilemap, out _);
+                waypointCount = path != null ? path.Count : 0;
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "[LocalFleetModel] ToWireDto: moving fleet with no tilemap — emitting eta=0/wc=0 (unreachable shape).");
+            }
+
+            return new Fleet
+            {
+                No = (DefaultFleetNo)entry.FleetIdx,
+                PosX = posX,
+                PosY = posY,
+                TargetPosX = targetX,
+                TargetPosY = targetY,
+                MoveStartUs = (I64Id)moveStart,
+                EtaArrivalUs = (I64Id)etaUs,
+                Speed = OceanConstants.OceanFleetSpeed,
+                WaypointCount = waypointCount,
+            };
+        }
+
+        // True when any loaded fleet is mid-leg (pos != target with a recorded move-start).
+        // LoadAndPublishAsync uses this to skip the tilemap await entirely for the common
+        // all-stationary save — mirroring the spirit of go's stationary short-circuit so
+        // login latency never pays the cold tilemap load for fleets that don't need it.
+        internal bool HasMovingEntry()
+        {
+            foreach (FleetModelEntry entry in entries)
+            {
+                bool stationary =
+                    (int)entry.PosX == (int)entry.TargetPosX
+                    && (int)entry.PosY == (int)entry.TargetPosY;
+                long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+                if (!stationary && moveStart > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Builds the WIRE L2C FleetStatus fleet list — one ToWireDto per entry (the
+        // toProtoFleets mirror, fleet.go:445). `tilemap` may be null when no entry is
+        // moving (see ToWireDto).
+        public List<Fleet> ToWireStatusDtos(WorldTilemapData tilemap)
         {
             var fleets = new List<Fleet>(entries.Count);
             foreach (FleetModelEntry entry in entries)
             {
-                fleets.Add(ToDto(entry));
+                fleets.Add(ToWireDto(entry, tilemap));
             }
             return fleets;
         }
@@ -175,6 +349,9 @@ namespace FS1.Backend.Local
             entry.TargetPosX = (SecureInt)newTargetX;
             entry.TargetPosY = (SecureInt)newTargetY;
             entry.MoveStartUs = (SecureLong)moveStartSec;
+            // Pos AND Target both moved — any cached A* describes the PRIOR leg
+            // (go fleet.go:234 InvalidatePathCache before toProtoFleet reads it).
+            entry.InvalidatePathCache();
         }
 
         // Records an arrival on the entry (the offline mirror of go handleArrive's in-memory
@@ -192,6 +369,9 @@ namespace FS1.Backend.Local
             entry.TargetPosX = (SecureInt)targetX;
             entry.TargetPosY = (SecureInt)targetY;
             entry.MoveStartUs = (SecureLong)nowSec;
+            // The leg ended — the cached path is stale (go handleArrive invalidates on
+            // both the normal and self-repair arrival writes).
+            entry.InvalidatePathCache();
         }
     }
 
@@ -217,6 +397,21 @@ namespace FS1.Backend.Local
         public SecureInt TargetPosY { get; set; }
 
         public SecureLong? MoveStartUs { get; set; }
+
+        // In-memory A* cache for the current (Pos → Target) leg — the mirror of
+        // genv.FFleetItem.cachedPath (fleet.go:11-33). NOT persisted (LoadFrom builds
+        // entries with a null cache) and NOT Secure*-wrapped: it is derived data, fully
+        // recomputable from the protected pos/target, so a RAM edit of the cache changes
+        // nothing authoritative. null = "not yet computed"; an empty list = "computed and
+        // start == goal"; a failed FindPath is never stored (see GetOrComputePath).
+        // MUST be invalidated by every write that changes Pos or Target —
+        // ApplyTarget/ApplyArrive own that, mirroring go's InvalidatePathCache contract.
+        public List<Vector2> CachedPath { get; set; }
+
+        public void InvalidatePathCache()
+        {
+            CachedPath = null;
+        }
     }
 }
 #endif

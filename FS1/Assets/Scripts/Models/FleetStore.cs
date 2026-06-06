@@ -15,9 +15,10 @@ namespace FS1.Models
         public const int FirstFleetIdx = 1;
 
         // Initial speed assigned to the client's local ShipController before
-        // the first server FleetStatus arrives. Matches genv.OceanFleetSpeed
-        // (= 5.0) on the server so the first frame of movement uses the same
-        // speed the server will assert in its response. Once a real fleet
+        // the first server FleetStatus arrives. Matches the server's
+        // genv.OceanFleetSpeed (the two constants are kept equal — see
+        // OceanConstants for the mirroring rule) so the first frame of movement
+        // uses the same speed the server will assert in its response. Once a real fleet
         // row populates the cache, ApplyFleetMovement reads (float)fleet.Speed
         // and overrides this default via ShipController.SetSpeed.
         //
@@ -73,8 +74,10 @@ namespace FS1.Models
         }
 
         // FleetArrive responses also carry a single updated fleet (PosXY now
-        // equals TargetXY, MoveStartUs stamped to server-now). Same cache-
-        // update + notification path as FleetTarget.
+        // equals TargetXY; the wire MoveStartUs is 0 — the authority's
+        // stationary short-circuit zeroes it even though the stored row keeps
+        // the arrival time). Same cache-update + notification path as
+        // FleetTarget.
         private void HandleFleetArrive(FleetArrive data)
         {
             ApplySingleFleetReply(data?.Fleet);

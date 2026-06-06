@@ -491,7 +491,7 @@ unity-cli connector drops on play-mode entry, so an in-play poll can read stale)
 - `Core/Ocean/` (`FS1.Core.Ocean`) — the pure deterministic ocean math shared by the
   Ocean scene and the offline Fleet backend: `OceanPathfinder`, `FleetMovementCalculator`,
   `WorldTilemapData`, `OceanReachability`, `OceanCoordConverter`, `OceanConstants`
-  (`OceanFleetSpeed = 5f`), plus `IWorldTilemapProvider` / `WorldTilemapProvider` (un-gated
+  (`OceanFleetSpeed`, kept equal to the server's `genv.OceanFleetSpeed`), plus `IWorldTilemapProvider` / `WorldTilemapProvider` (un-gated
   DI singleton that lazily loads `worldTilemap` bytes via `IAssetLoader`, runs
   `OceanReachability.MarkInlandWaterAsLand`, and caches). See `OCEAN_SYSTEM.md`.
 - `Backend/` — backend ports + DTOs (`Backend/Dto/`); `Backend/Remote/` server

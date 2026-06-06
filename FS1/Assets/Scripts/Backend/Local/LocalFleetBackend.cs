@@ -92,17 +92,30 @@ namespace FS1.Backend.Local
         public async UniTask LoadAndPublishAsync()
         {
             // Load the raw rows into the authoritative model (clear-then-replace), stamping
-            // the active save id for the mutation freshness guard, then publish the PLAIN
-            // L2C status the model emits. LoadAndPublishAsync only runs with an active save
-            // context (the post-login orchestrator runs after a save is loaded), so
-            // GetValueOrDefault() yields the real active save id. The published FleetStatus
-            // is identical to a server response, so FleetStore is unchanged across modes.
+            // the active save id for the mutation freshness guard, then publish the WIRE
+            // L2C status (ToWireDto = go toProtoFleet parity: moving fleets carry real
+            // EtaArrivalUs + WaypointCount, stationary fleets the all-zero short-circuit).
+            // LoadAndPublishAsync only runs with an active save context (the post-login
+            // orchestrator runs after a save is loaded). The published FleetStatus is
+            // indistinguishable from a server response, so FleetStore AND every eta
+            // consumer behave identically across modes.
             List<FleetRow> rows = await db.GetActiveSaveFleetRowsAsync();
             model.LoadFrom(rows, backend.ActiveSaveId);
 
+            // The tilemap is only needed for a mid-leg fleet's eta/waypoint derivation —
+            // the common all-stationary save skips the await entirely (mirroring go's
+            // stationary short-circuit) so login latency never pays the cold ~300ms
+            // tilemap load for fleets that don't need it. A null provider result (missing
+            // addressable) degrades to the unreachable shape inside ToWireDto.
+            WorldTilemapData tilemap = null;
+            if (model.HasMovingEntry())
+            {
+                tilemap = await tilemapProvider.GetAsync();
+            }
+
             var status = new FleetStatus
             {
-                Fleets = model.ToStatusDtos(),
+                Fleets = model.ToWireStatusDtos(tilemap),
             };
             eventBus.Publish<FleetStatus>(status);
         }
@@ -200,13 +213,15 @@ namespace FS1.Backend.Local
                 }
 
                 // (7) After commit (main thread via the resumed SyncContext): mutate the
-                // model, refresh the write-driven backup once per committed tx, build the
-                // PLAIN DTO, publish the L2C FleetTarget so FleetStore ingests it exactly
-                // like a server response, then fire onSuccess.
+                // model (ApplyTarget also invalidates the leg path cache), refresh the
+                // write-driven backup once per committed tx, build the WIRE DTO (the new
+                // leg's eta + waypoint count, exactly like go handleTarget's
+                // toProtoFleet(item) reply), publish the L2C FleetTarget so FleetStore
+                // ingests it exactly like a server response, then fire onSuccess.
                 model.ApplyTarget(entry, startX, startY, targetPosX, targetPosY, nowSec);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
-                Fleet dto = model.ToDto(entry);
+                Fleet dto = model.ToWireDto(entry, tilemap);
                 var target = new FleetTarget { Fleet = dto };
                 eventBus.Publish<FleetTarget>(target);
                 onSuccess?.Invoke(target);
@@ -388,7 +403,7 @@ namespace FS1.Backend.Local
                     int snapX = Mathf.RoundToInt(snapped.x);
                     int snapY = Mathf.RoundToInt(snapped.y);
                     return await CommitArriveAsync(
-                        userId, entry, snapX, snapY, nowSec, onSuccess, onError);
+                        userId, entry, snapX, snapY, nowSec, tilemap, onSuccess, onError);
                 }
 
                 // (4) Anti-hack too-early gate (go handleArrive): the distance the fleet
@@ -411,7 +426,7 @@ namespace FS1.Backend.Local
 
                 // (5) Arrive at the target (go handleArrive's normal branch: pos = target).
                 return await CommitArriveAsync(
-                    userId, entry, targetX, targetY, nowSec, onSuccess, onError);
+                    userId, entry, targetX, targetY, nowSec, tilemap, onSuccess, onError);
             }
             finally
             {
@@ -426,7 +441,7 @@ namespace FS1.Backend.Local
         // already held.
         private async UniTask<NetworkResponse<FleetArrive>> CommitArriveAsync(
             long userId, FleetModelEntry entry,
-            int arriveX, int arriveY, long nowSec,
+            int arriveX, int arriveY, long nowSec, WorldTilemapData tilemap,
             Action<FleetArrive> onSuccess, Action<Proto> onError)
         {
             try
@@ -441,7 +456,11 @@ namespace FS1.Backend.Local
             model.ApplyArrive(entry, arriveX, arriveY, nowSec);
             await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
-            Fleet dto = model.ToDto(entry);
+            // The fleet is now stationary (pos == target), so the wire DTO takes the
+            // all-zero short-circuit — including MoveStartUs=0, exactly like go's arrive
+            // reply (toProtoFleet on a just-arrived item). The tilemap is threaded only
+            // for shape-consistency; the stationary branch never touches it.
+            Fleet dto = model.ToWireDto(entry, tilemap);
             var arrive = new FleetArrive { Fleet = dto };
             eventBus.Publish<FleetArrive>(arrive);
             onSuccess?.Invoke(arrive);

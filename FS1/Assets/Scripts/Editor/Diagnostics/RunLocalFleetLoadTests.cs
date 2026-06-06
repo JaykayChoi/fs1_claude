@@ -210,9 +210,10 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
-                // The load path never resolves the tilemap (it only maps rows -> FleetStatus),
-                // but LocalFleetBackend's ctor now requires the provider + clock for its
-                // mutation role; pass test fakes so construction compiles and the load runs.
+                // The load path resolves the tilemap ONLY when a fleet is mid-leg (the
+                // wire-parity eta/waypoint derivation); every fleet staged here is
+                // stationary, so the provider is never awaited — pass test fakes so
+                // construction compiles and the load runs.
                 var fleetBackend = new LocalFleetBackend(
                     backend, new LocalFleetDatabase(backend), eventBus,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock());
@@ -247,7 +248,7 @@ namespace FS1.Editor.Diagnostics
             }
 
             // Positions: asserting through the plain DTO confirms the SecureInt wrap (on
-            // load) + unwrap (in ToStatusDtos) round-trips the seeded values losslessly.
+            // load) + unwrap (in ToWireStatusDtos) round-trips the seeded values losslessly.
             if ((int)f.PosX != posX || (int)f.PosY != posY)
             {
                 throw new Exception(
@@ -265,8 +266,8 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"Fleet.MoveStartUs={(long)f.MoveStartUs}, want 0 (NULL row)");
             }
 
-            // Stationary-snapshot invariants: the client recomputes motion, so the offline
-            // load emits ETA and WaypointCount as 0.
+            // Stationary-snapshot invariants: go toProtoFleet's stationary short-circuit
+            // emits ETA and WaypointCount as 0, and the wire-parity load mirrors it.
             if ((long)f.EtaArrivalUs != 0L)
             {
                 throw new Exception($"Fleet.EtaArrivalUs={(long)f.EtaArrivalUs}, want 0");
