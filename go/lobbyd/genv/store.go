@@ -266,7 +266,8 @@ type FStore struct {
 	Facility *FFacility // loaded by facility.handleStatus; updated by write APIs
 	Crew     *FCrew     // loaded by crew.handleStatus; updated by write APIs
 	Fleet    *FFleet    // loaded by fleet.handleStatus; updated by write APIs
-	Mailbox  *FMailbox  // lazy-loaded by mail/status; updated by write APIs
+	Mailbox   *FMailbox   // lazy-loaded by mail/status; updated by write APIs
+	MainQuest *FMainQuest // lazy-loaded by mainquest/status; updated by reward API
 	// MateReg *FMateReg
 	// Job     *FJob
 	// JobAwak *FJobAwak

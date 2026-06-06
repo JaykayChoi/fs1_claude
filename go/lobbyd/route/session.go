@@ -17,6 +17,7 @@ import (
 	"fs1/lobbyd/route/fleet"
 	"fs1/lobbyd/route/item"
 	"fs1/lobbyd/route/mail"
+	"fs1/lobbyd/route/mainquest"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/route/user"
 
@@ -48,6 +49,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		crew.Route(secure)
 		fleet.Route(secure)
 		mail.Route(secure)
+		mainquest.Route(secure)
 		// social.SecureRoute(secure)
 		// shop.Route(secure)
 		// checkin.Route(secure)

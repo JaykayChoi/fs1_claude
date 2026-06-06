@@ -170,9 +170,11 @@ const (
 	C2lTrackQuestGetAccReward        EC2lType = 146
 	C2lTrackCouponRedeem             EC2lType = 147
 	C2lTrackStatus                   EC2lType = 148
+	C2lMainQuestStatus               EC2lType = 149
+	C2lMainQuestReward               EC2lType = 150
 )
 
-const C2lMax EC2lType = 149
+const C2lMax EC2lType = 151
 
 var gC2lNames = [...]string{
 	"EmailLoginAuto",
@@ -324,6 +326,8 @@ var gC2lNames = [...]string{
 	"TrackQuestGetAccReward",
 	"TrackCouponRedeem",
 	"TrackStatus",
+	"MainQuestStatus",
+	"MainQuestReward",
 }
 
 func (this EC2lType) String() string {
@@ -1524,4 +1528,19 @@ type FTrackStatus struct {
 
 func (this *FTrackStatus) PacketType() EC2lType {
 	return C2lTrackStatus
+}
+
+type FMainQuestStatus struct {
+}
+
+func (this *FMainQuestStatus) PacketType() EC2lType {
+	return C2lMainQuestStatus
+}
+
+type FMainQuestReward struct {
+	MainQuestNo int32
+}
+
+func (this *FMainQuestReward) PacketType() EC2lType {
+	return C2lMainQuestReward
 }

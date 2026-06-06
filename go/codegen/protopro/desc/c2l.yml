@@ -731,3 +731,10 @@ protocols:
         type: string
   - name: track_status
     fields:
+
+  - name: main_quest_status
+    fields:
+  - name: main_quest_reward
+    fields:
+      - name: main_quest_no
+        type: int32

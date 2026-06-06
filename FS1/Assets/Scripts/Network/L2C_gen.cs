@@ -154,11 +154,13 @@ namespace FS1.Network.L2C
         TrackQuestGetAccReward = 133,
         TrackCouponRedeem = 134,
         TrackStatus = 135,
+        MainQuestStatus = 136,
+        MainQuestReward = 137,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 136;
+        public const int Max = 138;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -1644,6 +1646,29 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.TrackStatus;
+        }
+    }
+
+    [Serializable]
+    public class MainQuestStatus : IL2cPacket
+    {
+        public int MainQuestNo { get; set; }
+        public int Count { get; set; }
+        public bool Rewarded { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.MainQuestStatus;
+        }
+    }
+
+    [Serializable]
+    public class MainQuestReward : IL2cPacket
+    {
+        public bool Rewarded { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.MainQuestReward;
         }
     }
 }

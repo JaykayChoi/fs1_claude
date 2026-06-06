@@ -413,23 +413,17 @@ type EFacilityState uint8
 const (
 	FacilityStateInventory EFacilityState = 0
 	FacilityStatePlaced    EFacilityState = 1
-	FacilityStateBuilding  EFacilityState = 2
-	FacilityStateProducing EFacilityState = 3
 )
-const FacilityStateMax EFacilityState = 4
+const FacilityStateMax EFacilityState = 2
 
 var gFacilityStateValues = map[string]EFacilityState{
 	"Inventory": FacilityStateInventory,
 	"Placed":    FacilityStatePlaced,
-	"Building":  FacilityStateBuilding,
-	"Producing": FacilityStateProducing,
 }
 
 var gFacilityStateNames = map[EFacilityState]string{
 	FacilityStateInventory: "Inventory",
 	FacilityStatePlaced:    "Placed",
-	FacilityStateBuilding:  "Building",
-	FacilityStateProducing: "Producing",
 }
 
 func (this EFacilityState) String() string {
@@ -2488,17 +2482,20 @@ type ETrackingType uint8
 const (
 	TrackingTypeProduction ETrackingType = 0
 	TrackingTypeHasItem    ETrackingType = 1
+	TrackingTypeGetItem    ETrackingType = 2
 )
-const TrackingTypeMax ETrackingType = 2
+const TrackingTypeMax ETrackingType = 3
 
 var gTrackingTypeValues = map[string]ETrackingType{
 	"Production": TrackingTypeProduction,
 	"HasItem":    TrackingTypeHasItem,
+	"GetItem":    TrackingTypeGetItem,
 }
 
 var gTrackingTypeNames = map[ETrackingType]string{
 	TrackingTypeProduction: "Production",
 	TrackingTypeHasItem:    "HasItem",
+	TrackingTypeGetItem:    "GetItem",
 }
 
 func (this ETrackingType) String() string {

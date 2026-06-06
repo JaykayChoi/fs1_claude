@@ -216,6 +216,8 @@ main_quest:
       type: int32
     - name: quest_count
       type: int32
+    - name: use_play_track
+      type: bool
     - name: prev_start_dialogue_no
       type: ref.id.dialogue
     - name: prev_end_dialogue_no

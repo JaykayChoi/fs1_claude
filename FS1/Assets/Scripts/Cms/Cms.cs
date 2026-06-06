@@ -374,6 +374,7 @@ namespace FS1.Cms
         public int ConditionValue1;
         public int ConditionValue2;
         public int QuestCount;
+        public bool UsePlayTrack;
         public int PrevStartDialogueNo;
         public int PrevEndDialogueNo;
         public List<int> RewardItemNos;
