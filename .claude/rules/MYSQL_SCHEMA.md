@@ -132,6 +132,16 @@ CREATE TABLE `apple_accounts` (
 );
 ```
 
+## guests
+
+```sql
+CREATE TABLE `guests` (
+	`device_id` BINARY(16) NOT NULL,
+	`account_id` INT NOT NULL,
+	PRIMARY KEY (`device_id`)
+);
+```
+
 ## google_accounts
 
 ```sql
@@ -143,16 +153,6 @@ CREATE TABLE `google_accounts` (
 );
 ```
 
-## guests
-
-```sql
-CREATE TABLE `guests` (
-	`device_id` BINARY(16) NOT NULL,
-	`account_id` INT NOT NULL,
-	PRIMARY KEY (`device_id`)
-);
-```
-
 ## facilities
 
 ```sql
@@ -160,17 +160,17 @@ CREATE TABLE `facilities` (
 	`user_id` INT NOT NULL,
 	`facility_id` BIGINT NOT NULL DEFAULT '0',
 	`facility_no` INT NOT NULL,
-    `state` TINYINT NOT NULL DEFAULT '0',
-    `producing_Item_no` INT NOT NULL DEFAULT '0',
-    `produced_count` INT NOT NULL DEFAULT '0',
-    `producing_start_dt` DATETIME NULL DEFAULT NULL,
-    `assigned_crew_no` INT NOT NULL DEFAULT '0',
-    `pos_x` INT NOT NULL DEFAULT '0',
-    `pos_y` INT NOT NULL DEFAULT '0',
-    `direction` TINYINT NOT NULL DEFAULT (0),
+	`state` TINYINT NOT NULL DEFAULT '0',
+	`producing_Item_no` INT NOT NULL DEFAULT '0',
+	`produced_count` INT NOT NULL DEFAULT '0',
+	`producing_start_dt` DATETIME NULL DEFAULT NULL,
+	`assigned_crew_no` INT NOT NULL DEFAULT '0',
+	`pos_x` INT NOT NULL DEFAULT '0',
+	`pos_y` INT NOT NULL DEFAULT '0',
+	`direction` TINYINT NOT NULL DEFAULT (0),
 	`opt` JSON NOT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`, `facility_id`),
 	INDEX `idx_facilities_facility_no` (`facility_no`)
 );
@@ -183,7 +183,7 @@ CREATE TABLE `crews` (
 	`user_id` INT NOT NULL,
 	`crew_no` INT NOT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`, `crew_no`)
 );
 ```
@@ -193,14 +193,14 @@ CREATE TABLE `crews` (
 ```sql
 CREATE TABLE `fleets` (
 	`user_id` INT NOT NULL,
-    `fleet_idx` INT NOT NULL,
+	`fleet_idx` INT NOT NULL,
 	`pos_x` INT NOT NULL DEFAULT 0,
-    `pos_y` INT NOT NULL DEFAULT 0,
+	`pos_y` INT NOT NULL DEFAULT 0,
 	`target_pos_x` INT NOT NULL DEFAULT 0,
-    `target_pos_y` INT NOT NULL DEFAULT 0,
+	`target_pos_y` INT NOT NULL DEFAULT 0,
 	`move_start_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`, `fleet_idx`)
 );
 ```
@@ -246,5 +246,29 @@ CREATE TABLE `mail_pendings` (
   PRIMARY KEY (`id`),
   INDEX `idx_mail_pendings_user_id` (`user_id`),
   INDEX `idx_mail_pendings_user_id_isValid` (`user_id`, `is_valid`)
+);
+```
+
+## main_quests
+
+```sql
+CREATE TABLE `main_quests` (
+    `user_id` INT NOT NULL,
+    `quest_no` INT NOT NULL,
+    `count` INT NOT NULL DEFAULT 0,
+    `rewarded` TINYINT NOT NULL DEFAULT '0',
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`)
+);
+```
+
+## play_tracks
+
+```sql
+CREATE TABLE `play_tracks` (
+	`user_id` INT NOT NULL,
+	`data` JSON NOT NULL,
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`)
 );
 ```
