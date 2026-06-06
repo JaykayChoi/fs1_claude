@@ -313,7 +313,6 @@ type FMainQuestRow struct {
 	ConditionValue1        int32
 	ConditionValue2        int32
 	QuestCount             int32
-	UsePlayTrack           bool
 	PrevStartDialogueNo    FDialogueNo
 	PrevEndDialogueNo      FDialogueNo
 	RewardItemNos          []FItemNo

@@ -748,10 +748,6 @@ func (this *FKaiju) ReqStatus() {
 	if this.GetLastErr() != nil {
 		return
 	}
-	this.ReqMainQuestStatus()
-	if this.GetLastErr() != nil {
-		return
-	}
 
 	// FS1: 아래 Status 함수들 미구현. 구현 시 주석 해제.
 	// this.HeroStatus()

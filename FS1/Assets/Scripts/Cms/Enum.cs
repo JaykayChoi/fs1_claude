@@ -437,7 +437,9 @@ namespace FS1.Cms
     {
         Inventory = 0,
         Placed = 1,
-        Max = 2
+        Building = 2,
+        Producing = 3,
+        Max = 4
     }
 
     public static class EFacilityStateExtensions
@@ -446,15 +448,19 @@ namespace FS1.Cms
         {
             { "Inventory", EFacilityState.Inventory },
             { "Placed", EFacilityState.Placed },
+            { "Building", EFacilityState.Building },
+            { "Producing", EFacilityState.Producing },
         };
         
         private static readonly Dictionary<EFacilityState, string> valueToName = new Dictionary<EFacilityState, string>
         {
             { EFacilityState.Inventory, "Inventory" },
             { EFacilityState.Placed, "Placed" },
+            { EFacilityState.Building, "Building" },
+            { EFacilityState.Producing, "Producing" },
         };
         
-        public const int Max = 2;
+        public const int Max = 4;
         
         public static bool IsValid(this EFacilityState value)
         {
@@ -2630,8 +2636,7 @@ namespace FS1.Cms
     {
         Production = 0,
         HasItem = 1,
-        GetItem = 2,
-        Max = 3
+        Max = 2
     }
 
     public static class ETrackingTypeExtensions
@@ -2640,17 +2645,15 @@ namespace FS1.Cms
         {
             { "Production", ETrackingType.Production },
             { "HasItem", ETrackingType.HasItem },
-            { "GetItem", ETrackingType.GetItem },
         };
         
         private static readonly Dictionary<ETrackingType, string> valueToName = new Dictionary<ETrackingType, string>
         {
             { ETrackingType.Production, "Production" },
             { ETrackingType.HasItem, "HasItem" },
-            { ETrackingType.GetItem, "GetItem" },
         };
         
-        public const int Max = 3;
+        public const int Max = 2;
         
         public static bool IsValid(this ETrackingType value)
         {

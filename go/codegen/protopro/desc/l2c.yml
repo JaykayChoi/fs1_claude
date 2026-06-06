@@ -1036,18 +1036,3 @@ protocols:
 #        type: array.co.achievement
       - name: reg_server
         type: co.reg_server
-
-  - name: main_quest_status
-    fields:
-      - name: main_quest_no
-        type: int32
-      - name: count
-        type: int32
-      - name: rewarded
-        type: bool
-  - name: main_quest_reward
-    fields:
-      - name: rewarded
-        type: bool
-      - name: item_diff
-        type: array.co.item
