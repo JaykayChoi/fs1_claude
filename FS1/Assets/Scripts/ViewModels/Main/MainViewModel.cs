@@ -20,6 +20,7 @@ namespace FS1.ViewModels.Main
         private readonly IFacilityStore facilityStore;
         private readonly IItemStore itemStore;
         private readonly IMailHudService mailHudService;
+        private readonly IOceanRedDotTracker oceanRedDotTracker;
 
         public ReactiveProperty<bool> IsMenuOpen { get; } = new ReactiveProperty<bool>(false);
         public ReactiveProperty<string> PlayerName { get; } = new ReactiveProperty<string>("Captain");
@@ -29,6 +30,11 @@ namespace FS1.ViewModels.Main
 
         public IReadOnlyReactiveProperty<bool> IsBottomTrayOpen => bottomTrayState.IsOpen;
         public IReadOnlyReactiveProperty<BottomTrayMode> Mode => bottomTrayState.Mode;
+
+        // RedDot badge on the OceanButton: fleet parked within enter distance
+        // of a non-homestead port. Pure delegation — the derivation lives in
+        // OceanRedDotTracker; NavButtonsSection just toggles a class on this.
+        public IReadOnlyReactiveProperty<bool> IsOceanRedDotVisible => oceanRedDotTracker.IsRedDotVisible;
 
         private readonly ReactiveProperty<int> storageVersion = new ReactiveProperty<int>(0);
         public IReadOnlyReactiveProperty<int> StorageVersion => storageVersion;
@@ -72,7 +78,8 @@ namespace FS1.ViewModels.Main
             IReadOnlyBottomTrayState bottomTrayState,
             IFacilityStore facilityStore,
             IItemStore itemStore,
-            IMailHudService mailHudService)
+            IMailHudService mailHudService,
+            IOceanRedDotTracker oceanRedDotTracker)
         {
             this.eventBus = eventBus;
             this.facilityBackend = facilityBackend;
@@ -81,6 +88,7 @@ namespace FS1.ViewModels.Main
             this.facilityStore = facilityStore;
             this.itemStore = itemStore;
             this.mailHudService = mailHudService;
+            this.oceanRedDotTracker = oceanRedDotTracker;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
         }
 

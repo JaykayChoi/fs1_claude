@@ -99,7 +99,9 @@
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__construct-label" class="main-hud__medal-label" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__ocean-col" class="main-hud__medal-col">
-                <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
+                <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg">
+                    <ui:VisualElement name="main-hud__ocean-red-dot" class="main-hud__red-dot hidden" picking-mode="Ignore" />
+                </ui:Button>
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__ocean-label" class="main-hud__medal-label" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__cur-pos-col" class="main-hud__medal-col hidden">

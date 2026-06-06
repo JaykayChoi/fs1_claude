@@ -838,55 +838,21 @@ namespace FS1.Game.Ocean
         // (a) short-circuited when port.PosX/Y was sea (Santiago bug) and
         // (b) iterated dy=-1..1, dx=-1..1 so NW diagonal beat N/E/S/W
         // orthogonals.
+        //
+        // The scan itself lives in Core/Ocean (PortDockTileResolver.Find) so
+        // the Homestead red-dot proximity check shares the exact same dock
+        // resolution as this Enter/Move decision — the two judgments must
+        // never disagree. This wrapper only adds the scene-side diagnostic
+        // when no navigable tile exists within the radius.
         private Vector2 FindPortDockTile(CmsPortRow port, Vector2 fleetPos)
         {
-            int px = port.PosX;
-            int py = port.PosY;
-
-            int bestDist2Port = int.MaxValue;
-            float bestDist2Fleet = float.MaxValue;
-            Vector2 best = new Vector2(px, py);
-            bool found = false;
-
-            int r = PortDockSearchRadius;
-            for (int dy = -r; dy <= r; dy++)
+            if (!PortDockTileResolver.TryFind(
+                    port.PosX, port.PosY, fleetPos, tilemapData,
+                    out Vector2 dockTile, PortDockSearchRadius))
             {
-                int ny = py + dy;
-                if (ny < 0 || ny >= WorldTilemapData.Rows) continue;
-                for (int dx = -r; dx <= r; dx++)
-                {
-                    if (dx == 0 && dy == 0) continue;
-
-                    // Early reject by port-distance: we can never improve on
-                    // bestDist2Port unless this candidate's port-distance is
-                    // <= it. Skips most of the inner work for far cells.
-                    int dist2Port = dx * dx + dy * dy;
-                    if (dist2Port > bestDist2Port) continue;
-
-                    int nx = ((px + dx) % WorldTilemapData.Columns + WorldTilemapData.Columns) % WorldTilemapData.Columns;
-                    if (collision.IsBlocked(new Vector2(nx, ny))) continue;
-
-                    // Only X wraps (cylinder world); Y is bounded and used raw.
-                    float wdx = OceanCoordConverter.GetWrapAround(fleetPos.x, nx);
-                    float wdy = fleetPos.y - ny;
-                    float dist2Fleet = wdx * wdx + wdy * wdy;
-
-                    if (dist2Port < bestDist2Port ||
-                        (dist2Port == bestDist2Port && dist2Fleet < bestDist2Fleet))
-                    {
-                        bestDist2Port = dist2Port;
-                        bestDist2Fleet = dist2Fleet;
-                        best = new Vector2(nx, ny);
-                        found = true;
-                    }
-                }
+                Debug.LogWarning($"[OceanSceneManager] No dock tile within {PortDockSearchRadius} of port {port.No} at ({port.PosX},{port.PosY})");
             }
-
-            if (!found)
-            {
-                Debug.LogWarning($"[OceanSceneManager] No dock tile within {PortDockSearchRadius} of port {port.No} at ({px},{py})");
-            }
-            return best;
+            return dockTile;
         }
 
         private void HandleNavigateRequested(CmsPortRow port)

@@ -19,6 +19,7 @@ namespace FS1.Views.Main.Sections
 
         private Button constructButton;
         private Button oceanButton;
+        private VisualElement oceanRedDot;
         private Button homesteadButton;
         private Button portListButton;
         private Button curPosButton;
@@ -78,6 +79,7 @@ namespace FS1.Views.Main.Sections
         {
             constructButton = root.Q<Button>("main-hud__construct-button");
             oceanButton = root.Q<Button>("main-hud__ocean-button");
+            oceanRedDot = root.Q<VisualElement>("main-hud__ocean-red-dot");
             homesteadButton = root.Q<Button>("main-hud__homestead-button");
             portListButton = root.Q<Button>("main-hud__port-list-button");
             curPosButton = root.Q<Button>("main-hud__cur-pos-button");
@@ -103,6 +105,10 @@ namespace FS1.Views.Main.Sections
             if (portListButton != null) portListButton.clicked += OnPortListButtonClicked;
             if (curPosButton != null) curPosButton.clicked += OnCurPosButtonClicked;
             viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
+            viewModel.IsOceanRedDotVisible.ValueChanged += OnOceanRedDotChanged;
+            // Initial state — the tracker may have evaluated before this
+            // section was set up (entry-point singleton vs lazy HUD spawn).
+            OnOceanRedDotChanged(viewModel.IsOceanRedDotVisible.Value);
         }
 
         private void UnbindEvents()
@@ -113,6 +119,15 @@ namespace FS1.Views.Main.Sections
             if (portListButton != null) portListButton.clicked -= OnPortListButtonClicked;
             if (curPosButton != null) curPosButton.clicked -= OnCurPosButtonClicked;
             viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
+            viewModel.IsOceanRedDotVisible.ValueChanged -= OnOceanRedDotChanged;
+        }
+
+        // RedDot badge on the ocean button (fleet parked at an enterable
+        // non-homestead port). Pure class toggle — derivation lives in
+        // OceanRedDotTracker behind the ViewModel property.
+        private void OnOceanRedDotChanged(bool visible)
+        {
+            oceanRedDot?.EnableInClassList("hidden", !visible);
         }
 
         // Manual Home→Ocean nav. Fire-and-forget the gated async transition (overlay

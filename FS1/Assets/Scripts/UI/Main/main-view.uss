@@ -506,6 +506,20 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-ocean.png");
 }
 
+/* RedDot badge — child of a medal button (currently only the ocean button).
+ * Shown while the fleet is parked within enter distance of a non-homestead
+ * port (OceanRedDotTracker via MainViewModel.IsOceanRedDotVisible);
+ * NavButtonsSection toggles the shared `.hidden` utility class. */
+.main-hud__red-dot {
+    position: absolute;            /* pinned to the button's top-right corner */
+    top: 0;                        /* sits inside the circular medal so it never */
+    right: 0;                      /* clips against neighbouring HUD columns */
+    width: 36px;                   /* ~27% of the 135px medal - small but legible */
+    height: 36px;                  /* source texture is 64x64, downscaled here */
+    background-image: url("../../../Resources/Art/UI/Icons/icon-red-dot.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
 /* "Current position" button — explicitly strips the brass background so
  * the icon alone shows. Used when the visual already encodes a brass disc. */
 #main-hud__cur-pos-button {

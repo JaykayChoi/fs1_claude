@@ -464,6 +464,16 @@ namespace FS1.Core.DI
             builder.Register<FleetStore>(Lifetime.Singleton).As<IFleetStore>().AsSelf();
             builder.Register<MailStore>(Lifetime.Singleton).As<IMailStore>().AsSelf();
 
+            // OceanButton RedDot — derived display-state computer (fleet parked
+            // within enter distance of a non-homestead port; see the class
+            // comment for the layer-placement rationale). RegisterEntryPoint
+            // (DI_GUIDE Rule 4): IInitializable.Initialize subscribes the
+            // FleetStore events right after container build, so the tracker is
+            // live before the first FleetStatus arrives.
+            builder.RegisterEntryPoint<OceanRedDotTracker>(Lifetime.Singleton)
+                .As<IOceanRedDotTracker>()
+                .AsSelf();
+
             // CMS provider — singleton wrapper around CmsManager. Replaces
             // the per-call `new CmsProvider()` pattern.
             builder.Register<CmsProvider>(Lifetime.Singleton).As<ICmsProvider>().AsSelf();
