@@ -4,7 +4,7 @@
 DROP TABLE IF EXISTS `main_quests`;
 CREATE TABLE `main_quests` (
     `user_id` INT NOT NULL,
-    `quest_no` INT NOT NULL,
+    `main_quest_no` INT NOT NULL,
     `count` INT NOT NULL DEFAULT 0,
     `rewarded` TINYINT NOT NULL DEFAULT '0',
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),

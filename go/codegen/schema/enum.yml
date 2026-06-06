@@ -13,7 +13,7 @@
 - name: content_ticket_type
   elems: [item_regen, item_reset, ad_reset]
 - name: facility_state
-  elems: [inventory, placed, building, producing]
+  elems: [inventory, placed]
 - name: facility_type
   elems: [cropland, tree, barn, mine, manufactory, decoration, house, dock, ship, marketplace]
 - name: construct_category
@@ -99,7 +99,7 @@
     lumi, quest, guild, guild_join, arena, battlefield, roulette_diamond, inventory, roulette_maneki,
     collection, summon_global, summon_result_relic, membership, invite_friend]
 - name: tracking_type
-  elems: [production, has_item]
+  elems: [production, has_item, get_item]
 - name: unlock_type
   elems: [hero_lv, dark_lv, stage_clear, any_item, maseki_alchemy_grade, guide_quest_clear, guild_lv]
 - name: system_msg_type
