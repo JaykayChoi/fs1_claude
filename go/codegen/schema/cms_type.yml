@@ -224,6 +224,8 @@ main_quest:
       type: ref.id.item.array
     - name: reward_item_amounts
       type: int32.array
+    - name: use_play_track
+      type: bool
 
 port:
   export: all

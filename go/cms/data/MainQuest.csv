@@ -1,3 +1,3 @@
-﻿OID,No,Desc,TrackingType,ConditionValue1,ConditionValue2,QuestCount,PrevStartDialogueNo,PrevEndDialogueNo,RewardItemNos,RewardItemAmounts
-1,1,밀 재배하기,Production,3000,0,1,1,12,"(3)","(100)"
-2,2,목재 구매하기,HasItem,3122,0,5,20,22,"(3)","(100)"
+﻿OID,No,Desc,TrackingType,ConditionValue1,ConditionValue2,QuestCount,PrevStartDialogueNo,PrevEndDialogueNo,RewardItemNos,RewardItemAmounts,UsePlayTrack
+1,1,밀 재배하기,Production,3000,0,1,1,12,"(3)","(100)",0
+2,2,목재 구매하기,HasItem,3122,0,5,20,22,"(3)","(100)",0

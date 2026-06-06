@@ -317,6 +317,7 @@ type FMainQuestRow struct {
 	PrevEndDialogueNo      FDialogueNo
 	RewardItemNos          []FItemNo
 	RewardItemAmounts      []int32
+	UsePlayTrack           bool
 	PrevStartDialogueNoRow *FDialogueRow
 	PrevEndDialogueNoRow   *FDialogueRow
 	RewardItemNosRows      []*FItemRow

@@ -378,6 +378,7 @@ namespace FS1.Cms
         public int PrevEndDialogueNo;
         public List<int> RewardItemNos;
         public List<int> RewardItemAmounts;
+        public bool UsePlayTrack;
         
         // Foreign Key References
         [System.NonSerialized]
