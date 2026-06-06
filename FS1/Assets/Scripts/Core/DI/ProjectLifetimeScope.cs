@@ -463,6 +463,7 @@ namespace FS1.Core.DI
             builder.Register<CrewStore>(Lifetime.Singleton).As<ICrewStore>().AsSelf();
             builder.Register<FleetStore>(Lifetime.Singleton).As<IFleetStore>().AsSelf();
             builder.Register<MailStore>(Lifetime.Singleton).As<IMailStore>().AsSelf();
+            builder.Register<TrackStore>(Lifetime.Singleton).As<ITrackStore>().AsSelf();
 
             // OceanButton RedDot — derived display-state computer (fleet parked
             // within enter distance of a non-homestead port; see the class
@@ -702,6 +703,14 @@ namespace FS1.Core.DI
             // (every mutation spuriously rejects InvalidState).
             builder.Register<LocalFacilityDatabase>(Lifetime.Singleton).As<ILocalFacilityDatabase>();
 
+            // Track 도메인 데이터 레이어. LocalTrackModel 은 LocalItemModel 처럼 SHARED
+            // 싱글턴 — 로더가 채우고 Mail/Cheat/Facility 의 적립과 보상 검증이 같은
+            // 인스턴스를 읽는다. LocalTrackBackend 자체는 ITrackBackend mutation 포트라
+            // 아래 triad 블록에서 단일 등록된다 (여기 로더 블록에 또 등록하면 두 인스턴스
+            // 함정 — Facility/Mail/Fleet 의 NOTE 와 동일).
+            builder.Register<LocalTrackModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTrackDatabase>(Lifetime.Singleton).As<ILocalTrackDatabase>();
+
             // LocalSaveDatabase: the Save domain's DB half — owns all save SQL + the New-Game
             // seed COMPOSITE transaction. It injects the 5 domain DBs above so its composite can
             // run each one's conn-taking SeedDefaults primitive on a single shared tx conn
@@ -850,6 +859,24 @@ namespace FS1.Core.DI
             builder.Register<RemoteFleetBackend>(Lifetime.Singleton).As<IFleetBackend>().AsSelf();
 #endif
 
+            // ITrackBackend — 메인 퀘스트 보상 포트 (Facility/Mail/Fleet 와 동일한
+            // build-gated triad). LocalTrackBackend 는 로더(ILocalStatusLoader, Order 5)
+            // 이자 GetItem 적립 진입점이자 ITrackBackend 권위 — 단일 인스턴스가 세 역할을
+            // 전부 맡도록 여기서 ONCE 등록한다 (로더 블록에 중복 등록 금지; 적립/보상이
+            // 로더가 채운 LocalTrackModel 을 읽는다는 불변식 — RunBootDiSmoke 가드).
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalTrackBackend>(Lifetime.Singleton)
+                .As<ITrackBackend>().As<ILocalStatusLoader>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteTrackBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTrackBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
+            builder.Register<TrackBackendResolverForDev>(Lifetime.Singleton)
+                .As<ITrackBackend>().AsSelf();
+#else
+            builder.Register<RemoteTrackBackend>(Lifetime.Singleton).As<ITrackBackend>().AsSelf();
+#endif
+
             // IPrologueBackend — the prologue-cutscene completion port (build-gated triad
             // like the ports above, but it is NOT a status loader and holds no in-memory
             // model: the flag is a one-way users-row boolean read at auth time, so the
@@ -973,6 +1000,7 @@ namespace FS1.Core.DI
                 resolver.Resolve<CrewStore>();
                 resolver.Resolve<FleetStore>();
                 resolver.Resolve<MailStore>();
+                resolver.Resolve<TrackStore>();
                 resolver.Resolve<ServerErrorService>();
                 resolver.Resolve<ItemIconService>();
                 // SessionRecoveryManager 는 RegisterEntryPoint 로 등록되어 있어

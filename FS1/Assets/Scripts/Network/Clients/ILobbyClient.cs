@@ -125,6 +125,27 @@ namespace FS1.Network.Clients
             Action<L2C.MailStatus> onSuccess = null,
             Action<Proto> onError = null);
 
+        // Track — status fetch (READ-only snapshot: main quest + play tracks +
+        // daily reset timer).
+        [Idempotent]
+        UniTask<NetworkResponse<L2C.TrackStatus>> ReqTrackStatus(
+            Action<L2C.TrackStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // Track — main quest reward claim. State-mutating (grants reward items +
+        // advances the quest) — NOT eligible for SendWithRetry. Surfaced to gameplay
+        // through ITrackBackend (ports-always).
+        UniTask<NetworkResponse<L2C.TrackMainQuestReward>> ReqTrackMainQuestReward(
+            Action<L2C.TrackMainQuestReward> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // Cheat — jump to the given main quest in un-rewarded state (dev only;
+        // server route is gconf.CheatEnabled-gated). State-mutating.
+        UniTask<NetworkResponse<L2C.CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(
+            MainQuestNo mainQuestNo,
+            Action<L2C.CheatMainQuestGoTo> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<L2C.MailRead>> ReqMailRead(
             List<MailId> mailIds,
             Action<L2C.MailRead> onSuccess = null,

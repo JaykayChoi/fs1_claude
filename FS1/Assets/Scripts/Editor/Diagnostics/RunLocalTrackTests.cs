@@ -1,0 +1,779 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using FS1.Backend.Dto;
+using FS1.Backend.Local;
+using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
+using UnityEditor;
+using UnityEngine;
+using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
+
+namespace FS1.Editor.Diagnostics
+{
+    // Track 오프라인 도메인 테스트 — 3개 층위:
+    //   1. TrackAccumulator 순수 단위 (fake CmsMainQuestRow — 현재 CMS 에 GetItem/
+    //      UsePlayTrack 행이 없어 실데이터만으로는 적립 규칙을 검증할 수 없다)
+    //   2. LocalTrackBackend 로드: rowless → lazy 기본값 publish (행 INSERT 없음, 서버
+    //      R1 미러), 시드된 행 → 값/JSON 왕복
+    //   3. end-to-end same-tx 적립: cheat 지급 → main_quests/play_tracks 가 cheat tx 와
+    //      함께 영속화 + TrackStatus publish (QuestRowsOverride 로 fake 퀘스트 주입)
+    //
+    // 실행: "FS1/Test/Run LocalTrack Tests" (러너는 한 번에 하나씩 — LOCALBACKEND.md 테스트 절)
+    public static class RunLocalTrackTests
+    {
+        // 다른 러너와 DB 파일을 공유하지 않도록 고유 SteamID.
+        private const ulong TestSteamId = 8642097531246809UL;
+        private const string ResultKey = "FS1.Test.RunLocalTrackTests.Result";
+
+        [MenuItem("FS1/Test/Run LocalTrack Tests")]
+        public static void RunAllTests()
+        {
+            RunAllTestsAsync().Forget();
+        }
+
+        private static async UniTaskVoid RunAllTestsAsync()
+        {
+            Debug.Log("=== LocalTrack 테스트 시작 ===");
+            int passed = 0;
+            int failed = 0;
+
+            CmsManager.Initialize();
+
+            // --- 1) TrackAccumulator 순수 단위 (fake CMS 행) ---
+            RunSync("적립: 현재 GetItem 퀘스트 카운트 + QuestCount 캡",
+                TestAccumulateCurrentQuestWithCap, ref passed, ref failed);
+            RunSync("적립: 타입 불일치(Production 퀘스트) → 미적립",
+                TestAccumulateTypeMismatch, ref passed, ref failed);
+            RunSync("적립: UsePlayTrack 퀘스트는 자체 카운트 미적립 (play track 으로만)",
+                TestAccumulateUsePlayTrackSkipsOwnCount, ref passed, ref failed);
+            RunSync("적립: rewarded 상태 → 미적립",
+                TestAccumulateRewardedSkips, ref passed, ref failed);
+            RunSync("적립: play track 사전 적립 (미래 퀘스트 포함) + 중복 키 행 dedup",
+                TestPlayTrackPreAccumulationAndDedup, ref passed, ref failed);
+            RunSync("적립: rowless(quest no 0) → 첫 퀘스트로 적립",
+                TestAccumulateRowlessDefaultsToFirstQuest, ref passed, ref failed);
+
+            // --- 2) 로드 + 3) end-to-end (실 DB) ---
+            await Run("로드: rowless → lazy 기본값 publish + 행 INSERT 없음 (R1 미러)",
+                TestLoadRowlessLazyDefault, v => passed += v, e => failed += e);
+            await Run("로드: 시드된 행/JSON → 값 왕복",
+                TestLoadSeededRows, v => passed += v, e => failed += e);
+            await Run("end-to-end: cheat 지급 → same-tx 영속화 + TrackStatus publish",
+                TestCheatGrantAccumulatesSameTx, v => passed += v, e => failed += e);
+            await Run("보상: 진행/지급/거부/마지막 퀘스트/goto 풀 플로우",
+                TestRewardAndGoToFlow, v => passed += v, e => failed += e);
+            await Run("로더 R10: 전체 완료 후 CMS 확장 → 다음 순번 재개 + 영속화",
+                TestLoaderR10Advance, v => passed += v, e => failed += e);
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            Debug.Log($"=== LocalTrack 테스트 완료: {passed} passed, {failed} failed ===");
+            PlayerPrefs.SetString(ResultKey, $"{passed} passed, {failed} failed");
+        }
+
+        private static void RunSync(string name, Action body, ref int passed, ref int failed)
+        {
+            try
+            {
+                body();
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        private static async UniTask Run(
+            string name, Func<UniTask> body, Action<int> pass, Action<int> fail)
+        {
+            try
+            {
+                await body();
+                pass(1);
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                fail(1);
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // --- fake CMS rows (서버 wtrack 테스트의 fake CMS 주입과 동일 발상) ---
+
+        private static CmsMainQuestRow GetItemQuest(
+            int no, int cond1, int questCount, bool usePlayTrack = false)
+        {
+            return new CmsMainQuestRow
+            {
+                No = no,
+                TrackingType = ETrackingType.GetItem,
+                ConditionValue1 = cond1,
+                QuestCount = questCount,
+                UsePlayTrack = usePlayTrack,
+            };
+        }
+
+        private static Dictionary<int, long> Grant(int itemNo, long amount)
+        {
+            return new Dictionary<int, long> { { itemNo, amount } };
+        }
+
+        private static readonly Dictionary<string, long> EmptyTracks =
+            new Dictionary<string, long>();
+
+        // --- 1) TrackAccumulator 단위 ---
+
+        private static void TestAccumulateCurrentQuestWithCap()
+        {
+            var rows = new List<CmsMainQuestRow> { GetItemQuest(1, 100, 5) };
+
+            TrackAccumulationResult r = TrackAccumulator.AccumulateGetItems(
+                rows, 1, 0, false, EmptyTracks, Grant(100, 3));
+            if (!r.MainQuestChanged || r.MainQuestNo != 1 || r.NewMainQuestCount != 3)
+            {
+                throw new Exception($"expected count 3, got {r.NewMainQuestCount} (changed={r.MainQuestChanged})");
+            }
+
+            // 캡: 기존 3 에서 +10 → 5
+            r = TrackAccumulator.AccumulateGetItems(
+                rows, 1, 3, false, EmptyTracks, Grant(100, 10));
+            if (!r.MainQuestChanged || r.NewMainQuestCount != 5)
+            {
+                throw new Exception($"expected cap 5, got {r.NewMainQuestCount}");
+            }
+
+            // 조건 불일치 (다른 아이템)
+            r = TrackAccumulator.AccumulateGetItems(
+                rows, 1, 0, false, EmptyTracks, Grant(999, 3));
+            if (r.HasAny)
+            {
+                throw new Exception("condition mismatch should not accumulate");
+            }
+        }
+
+        private static void TestAccumulateTypeMismatch()
+        {
+            var rows = new List<CmsMainQuestRow>
+            {
+                new CmsMainQuestRow
+                {
+                    No = 1, TrackingType = ETrackingType.Production,
+                    ConditionValue1 = 100, QuestCount = 5,
+                },
+            };
+            TrackAccumulationResult r = TrackAccumulator.AccumulateGetItems(
+                rows, 1, 0, false, EmptyTracks, Grant(100, 3));
+            if (r.HasAny)
+            {
+                throw new Exception("Production quest should not accumulate on GetItem grant");
+            }
+        }
+
+        private static void TestAccumulateUsePlayTrackSkipsOwnCount()
+        {
+            var rows = new List<CmsMainQuestRow> { GetItemQuest(1, 100, 5, usePlayTrack: true) };
+            TrackAccumulationResult r = TrackAccumulator.AccumulateGetItems(
+                rows, 1, 0, false, EmptyTracks, Grant(100, 3));
+            if (r.MainQuestChanged)
+            {
+                throw new Exception("UsePlayTrack quest must not accumulate its own count");
+            }
+            // 대신 play track 키로 적립된다
+            string key = TrackAccumulator.PlayTrackKey(ETrackingType.GetItem, 100, 0);
+            if (!r.PlayTrackNewValues.TryGetValue(key, out long v) || v != 3)
+            {
+                throw new Exception($"expected play track {key}=3, got {v}");
+            }
+        }
+
+        private static void TestAccumulateRewardedSkips()
+        {
+            var rows = new List<CmsMainQuestRow> { GetItemQuest(1, 100, 5) };
+            TrackAccumulationResult r = TrackAccumulator.AccumulateGetItems(
+                rows, 1, 0, true, EmptyTracks, Grant(100, 3));
+            if (r.MainQuestChanged)
+            {
+                throw new Exception("rewarded quest should not accumulate");
+            }
+        }
+
+        private static void TestPlayTrackPreAccumulationAndDedup()
+        {
+            var rows = new List<CmsMainQuestRow>
+            {
+                GetItemQuest(1, 100, 5),                       // 현재 퀘스트 (비 UPT)
+                GetItemQuest(2, 200, 7, usePlayTrack: true),   // 미래 퀘스트 — 사전 적립 대상
+                GetItemQuest(3, 200, 9, usePlayTrack: true),   // 같은 (cond1, cond2) — dedup
+            };
+
+            // 현재 퀘스트는 1 인데 미래 퀘스트(2,3)의 아이템 200 지급 → 키 "2:200:0" 에
+            // 정확히 1회(=4) 적립 (중복 행이라고 8 이 되면 안 된다)
+            TrackAccumulationResult r = TrackAccumulator.AccumulateGetItems(
+                rows, 1, 0, false, EmptyTracks, Grant(200, 4));
+            string key = TrackAccumulator.PlayTrackKey(ETrackingType.GetItem, 200, 0);
+            if (r.MainQuestChanged)
+            {
+                throw new Exception("grant of a future quest's item must not bump current count");
+            }
+            long v = 0;
+            if (r.PlayTrackNewValues.Count != 1 ||
+                !r.PlayTrackNewValues.TryGetValue(key, out v) || v != 4)
+            {
+                throw new Exception(
+                    $"expected single play track {key}=4 (dedup), got {r.PlayTrackNewValues.Count} keys, v={v}");
+            }
+
+            // 기존 누적값에서 이어서
+            var current = new Dictionary<string, long> { { key, 4 } };
+            r = TrackAccumulator.AccumulateGetItems(
+                rows, 1, 0, false, current, Grant(200, 2));
+            if (r.PlayTrackNewValues[key] != 6)
+            {
+                throw new Exception($"expected accumulated 6, got {r.PlayTrackNewValues[key]}");
+            }
+        }
+
+        private static void TestAccumulateRowlessDefaultsToFirstQuest()
+        {
+            var rows = new List<CmsMainQuestRow> { GetItemQuest(1, 100, 5), GetItemQuest(2, 200, 5) };
+            // currentQuestNo 0 (rowless) → 첫 퀘스트(1)로 적립 (서버 MainQuestArr[0] 미러)
+            TrackAccumulationResult r = TrackAccumulator.AccumulateGetItems(
+                rows, 0, 0, false, EmptyTracks, Grant(100, 2));
+            if (!r.MainQuestChanged || r.MainQuestNo != 1 || r.NewMainQuestCount != 2)
+            {
+                throw new Exception($"rowless should accumulate on quest 1, got no={r.MainQuestNo} count={r.NewMainQuestCount}");
+            }
+        }
+
+        // --- 2) 로드 ---
+
+        private static async UniTask TestLoadRowlessLazyDefault()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                var bus = new NetworkEventBus();
+                TrackStatus captured = null;
+                Action<TrackStatus> handler = s => captured = s;
+                bus.Subscribe(handler);
+
+                var track = NewTrackBackend(backend, bus, null);
+                await track.LoadAndPublishAsync();
+
+                if (captured == null)
+                {
+                    throw new Exception("TrackStatus was not published");
+                }
+                // lazy 기본값: 첫 CMS 퀘스트, count 0, rewarded false, play tracks 비어 있음
+                int firstNo = FirstCmsQuestNo();
+                if (captured.MainQuest == null || captured.MainQuest.No.Value != firstNo ||
+                    captured.MainQuest.Count != 0 || captured.MainQuest.Rewarded)
+                {
+                    throw new Exception($"lazy default mismatch: {captured.MainQuest?.No.Value}/" +
+                        $"{captured.MainQuest?.Count}/{captured.MainQuest?.Rewarded}");
+                }
+                if (captured.PlayTracks == null || captured.PlayTracks.Count != 0)
+                {
+                    throw new Exception("rowless play tracks should be empty");
+                }
+
+                // R1 미러: 로드가 행을 INSERT 하지 않는다
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    int mq = raw.ExecuteScalar<int>(
+                        "SELECT COUNT(*) FROM main_quests WHERE user_id = ?", userId);
+                    int pt = raw.ExecuteScalar<int>(
+                        "SELECT COUNT(*) FROM play_tracks WHERE user_id = ?", userId);
+                    if (mq != 0 || pt != 0)
+                    {
+                        throw new Exception($"load must not insert rows (main_quests={mq}, play_tracks={pt})");
+                    }
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
+        }
+
+        private static async UniTask TestLoadSeededRows()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                // 시드: 진행 중 행 + play_tracks JSON
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    raw.Execute(
+                        "INSERT INTO main_quests (user_id, main_quest_no, count, rewarded) " +
+                        "VALUES (?, ?, ?, ?)", userId, 2, 4, 1);
+                    raw.Execute(
+                        "INSERT INTO play_tracks (user_id, data) VALUES (?, ?)",
+                        userId, "{\"2:100:0\":7}");
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+                var bus = new NetworkEventBus();
+                TrackStatus captured = null;
+                Action<TrackStatus> handler = s => captured = s;
+                bus.Subscribe(handler);
+
+                var track = NewTrackBackend(backend, bus, null);
+                await track.LoadAndPublishAsync();
+
+                if (captured == null || captured.MainQuest.No.Value != 2 ||
+                    captured.MainQuest.Count != 4 || !captured.MainQuest.Rewarded)
+                {
+                    throw new Exception($"seeded row mismatch: {captured?.MainQuest?.No.Value}/" +
+                        $"{captured?.MainQuest?.Count}/{captured?.MainQuest?.Rewarded}");
+                }
+                if (captured.PlayTracks.Count != 1 || captured.PlayTracks[0].Key != "2:100:0" ||
+                    captured.PlayTracks[0].Value != 7)
+                {
+                    throw new Exception("seeded play_tracks JSON did not round-trip");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
+        }
+
+        // --- 3) end-to-end same-tx 적립 (cheat 지급 경로) ---
+
+        private static async UniTask TestCheatGrantAccumulatesSameTx()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                int stackItemNo = FirstStackItemNo();
+
+                var bus = new NetworkEventBus();
+                var cms = new CmsProvider();
+                var itemDb = new LocalItemDatabase(backend);
+                var itemModel = new LocalItemModel();
+                List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
+                itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
+
+                // fake 퀘스트 주입: 현재 퀘스트(1)=GetItem(cond=stackItemNo, cap 5),
+                // 미래 퀘스트(2)=UsePlayTrack — 동시 검증 (현재 카운트 + 사전 적립)
+                var track = NewTrackBackend(backend, bus, new List<CmsMainQuestRow>
+                {
+                    GetItemQuest(1, stackItemNo, 5),
+                    GetItemQuest(2, stackItemNo, 9, usePlayTrack: true),
+                }, itemModel);
+                await track.LoadAndPublishAsync();
+
+                TrackStatus captured = null;
+                Action<TrackStatus> handler = s => captured = s;
+                bus.Subscribe(handler);
+
+                var mailDb = new LocalMailDatabase(backend, itemDb);
+                var mail = new LocalMailBackend(
+                    backend, bus, mailDb, cms, itemModel, itemDb, track);
+                var cheat = new LocalCheatBackend(
+                    backend, bus, cms, itemModel, itemDb, mailDb, mail, track);
+
+                var resp = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 3);
+                if (!resp.IsSuccess)
+                {
+                    throw new Exception("cheat grant failed");
+                }
+
+                // (a) TrackStatus 가 publish 되고 카운트/사전 적립이 반영
+                string key = TrackAccumulator.PlayTrackKey(ETrackingType.GetItem, stackItemNo, 0);
+                if (captured == null)
+                {
+                    throw new Exception("TrackStatus was not republished after the grant");
+                }
+                if (captured.MainQuest.No.Value != 1 || captured.MainQuest.Count != 3)
+                {
+                    throw new Exception($"expected quest1 count 3, got " +
+                        $"{captured.MainQuest.No.Value}/{captured.MainQuest.Count}");
+                }
+                bool foundKey = false;
+                foreach (PlayTrack pt in captured.PlayTracks)
+                {
+                    if (pt.Key == key && pt.Value == 3)
+                    {
+                        foundKey = true;
+                    }
+                }
+                if (!foundKey)
+                {
+                    throw new Exception($"expected play track {key}=3 in published status");
+                }
+
+                // (b) same-tx 영속화: cheat tx 와 함께 main_quests/play_tracks 행이 기록됨
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    long dbCount = raw.ExecuteScalar<long>(
+                        "SELECT count FROM main_quests WHERE user_id = ?", userId);
+                    if (dbCount != 3)
+                    {
+                        throw new Exception($"main_quests.count expected 3, got {dbCount}");
+                    }
+                    string json = raw.ExecuteScalar<string>(
+                        "SELECT data FROM play_tracks WHERE user_id = ?", userId);
+                    if (json == null || !json.Contains($"\"{key}\":3"))
+                    {
+                        throw new Exception($"play_tracks json missing {key}=3: {json}");
+                    }
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
+        }
+
+        // --- 보상 + goto end-to-end (서버 reward/goto 플로우의 오프라인 미러) ---
+
+        // fake 퀘스트 2개로 전체 시나리오를 한 번에 검증:
+        //   q1 = HasItem(cond=stackItemNo, need 2, 보상 stackItemNo x10)
+        //   q2 = GetItem(cond=stackItemNo, cap 5, 보상 없음)
+        // 흐름: q1 미완료 보상 거부 → 치트 2개 지급(q1 충족; q1 은 HasItem 이라 GetItem
+        // 적립과 무관하게 실 보유로 판정) → q1 보상(아이템 +10 지급, q2 로 진행 — 보상
+        // self-grant 는 GetItem 적립 면제이므로 q2 count 는 0) → q2 미완료 보상 거부 →
+        // 치트 5개 지급(q2 count 5 캡) → q2 보상(마지막 퀘스트 — rewarded=true 로 머무름)
+        // → 중복 보상 거부 → goto(1) 성공(rewarded 클리어) → 같은 퀘스트 goto 거부 →
+        // 미존재 퀘스트 goto 거부. DB 행은 단계마다 raw SELECT 로 검증.
+        private static async UniTask TestRewardAndGoToFlow()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                int stackItemNo = FirstStackItemNo();
+
+                // New-Game 시드가 이 아이템을 이미 지급했을 수 있다 (FirstStackItemNo 는
+                // 기본 지급 아이템일 수 있음) — HasItem 미완료 상태를 보장하기 위해
+                // QuestCount 를 "현재 보유 + 2" 로 동적 설정한다.
+                long owned0 = await OwnedAmount(backend, userId, stackItemNo);
+
+                var bus = new NetworkEventBus();
+                var cms = new CmsProvider();
+                var itemDb = new LocalItemDatabase(backend);
+                var itemModel = new LocalItemModel();
+                List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
+                itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
+
+                var q1 = new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.HasItem,
+                    ConditionValue1 = stackItemNo,
+                    QuestCount = (int)owned0 + 2,
+                    RewardItemNos = new List<int> { stackItemNo },
+                    RewardItemAmounts = new List<int> { 10 },
+                };
+                var q2 = GetItemQuest(2, stackItemNo, 5);
+
+                var track = NewTrackBackend(
+                    backend, bus, new List<CmsMainQuestRow> { q1, q2 }, itemModel);
+                await track.LoadAndPublishAsync();
+
+                var mailDb = new LocalMailDatabase(backend, itemDb);
+                var mail = new LocalMailBackend(
+                    backend, bus, mailDb, cms, itemModel, itemDb, track);
+                var cheat = new LocalCheatBackend(
+                    backend, bus, cms, itemModel, itemDb, mailDb, mail, track);
+
+                // (1) q1(HasItem need 2) 미충족 — 보상 거부 (quest_incomplete).
+                var reject = await track.RewardMainQuestAsync();
+                if (reject.IsSuccess ||
+                    reject.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception("incomplete q1 reward should reject QuestIncomplete");
+                }
+
+                // (2) 치트로 조건 아이템 2개 → q1 충족. (q2 의 GetItem 적립도 함께 +2 —
+                // 현재 퀘스트는 q1 이므로 q2 count 는 아직 0; 사전 적립은 UPT 행에만
+                // 해당하므로 비 UPT 인 q2 는 적립 안 됨.)
+                long ownedBefore = await OwnedAmount(backend, userId, stackItemNo);
+                var grantResp = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 2);
+                if (!grantResp.IsSuccess)
+                {
+                    throw new Exception("cheat grant failed");
+                }
+
+                // (3) q1 보상: +10 지급, q2 로 진행, q2 count 0 (보상 self-grant 미적립 —
+                // GO_RULE 면제 검증: 보상 아이템 == q2 의 GetItem 조건 아이템).
+                TrackStatus captured = null;
+                Action<TrackStatus> trackHandler = s => captured = s;
+                bus.Subscribe(trackHandler);
+                IReadOnlyList<Item> diffCaptured = null;
+                Action<ItemDiffEvent> diffHandler = e => diffCaptured = e.Items;
+                bus.Subscribe(diffHandler);
+
+                var reward1 = await track.RewardMainQuestAsync();
+                if (!reward1.IsSuccess || reward1.Data.NewMainQuestNo.Value != 2 ||
+                    reward1.Data.Rewarded)
+                {
+                    throw new Exception($"q1 reward expected advance to 2, got " +
+                        $"{reward1.Data?.NewMainQuestNo.Value}/{reward1.Data?.Rewarded}");
+                }
+                if (captured == null || captured.MainQuest.No.Value != 2 ||
+                    captured.MainQuest.Count != 0 || captured.MainQuest.Rewarded)
+                {
+                    throw new Exception("TrackStatus after q1 reward should be {2,0,false} " +
+                        "(reward self-grant must NOT accumulate — GO_RULE exemption)");
+                }
+                if (diffCaptured == null || diffCaptured.Count != 1 ||
+                    (long)diffCaptured[0].Amount != 10)
+                {
+                    throw new Exception("ItemDiffEvent should carry the +10 reward delta");
+                }
+                long ownedAfter = await OwnedAmount(backend, userId, stackItemNo);
+                if (ownedAfter != ownedBefore + 2 + 10)
+                {
+                    throw new Exception($"items row expected +12, got {ownedBefore} -> {ownedAfter}");
+                }
+                await AssertMainQuestRow(backend, userId, 2, 0, 0);
+
+                // (4) q2(GetItem cap 5) count 0 — 보상 거부.
+                reject = await track.RewardMainQuestAsync();
+                if (reject.IsSuccess ||
+                    reject.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception("incomplete q2 reward should reject QuestIncomplete");
+                }
+
+                // (5) 치트 5개 → q2 적립 5 (캡) → 보상: 마지막 퀘스트 — rewarded=true 머무름.
+                await cheat.CheatItemAsync(new ItemNo(stackItemNo), 5);
+                var reward2 = await track.RewardMainQuestAsync();
+                if (!reward2.IsSuccess || reward2.Data.NewMainQuestNo.Value != 2 ||
+                    !reward2.Data.Rewarded)
+                {
+                    throw new Exception("last-quest reward expected {2, rewarded:true}");
+                }
+                await AssertMainQuestRow(backend, userId, 2, 5, 1);
+
+                // (6) 중복 보상 → already_rewarded.
+                reject = await track.RewardMainQuestAsync();
+                if (reject.IsSuccess ||
+                    reject.ErrorData.Info.Code != EErrorCode.AlreadyRewarded)
+                {
+                    throw new Exception("double reward should reject AlreadyRewarded");
+                }
+
+                // (7) goto 1: 성공 + rewarded 클리어 (DB rewarded=0 과 메모리 동기화 —
+                // 서버 cheat 핸들러의 명시적 Rewarded=false 동기화 미러).
+                var goTo = await cheat.CheatMainQuestGoToAsync(new MainQuestNo(1));
+                if (!goTo.IsSuccess || goTo.Data.NewMainQuestNo.Value != 1)
+                {
+                    throw new Exception("goto 1 should succeed");
+                }
+                if (captured.MainQuest.No.Value != 1 || captured.MainQuest.Count != 0 ||
+                    captured.MainQuest.Rewarded)
+                {
+                    throw new Exception("TrackStatus after goto should be {1,0,false}");
+                }
+                await AssertMainQuestRow(backend, userId, 1, 0, 0);
+
+                // (8) 같은 퀘스트 goto / 미존재 퀘스트 goto → invalid_param_ignored.
+                var sameGoTo = await cheat.CheatMainQuestGoToAsync(new MainQuestNo(1));
+                if (sameGoTo.IsSuccess ||
+                    sameGoTo.ErrorData.Info.Code != EErrorCode.InvalidParamIgnored)
+                {
+                    throw new Exception("same-quest goto should reject InvalidParamIgnored");
+                }
+                var unknownGoTo = await cheat.CheatMainQuestGoToAsync(new MainQuestNo(99));
+                if (unknownGoTo.IsSuccess ||
+                    unknownGoTo.ErrorData.Info.Code != EErrorCode.InvalidParamIgnored)
+                {
+                    throw new Exception("unknown-quest goto should reject InvalidParamIgnored");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
+        }
+
+        // 로더의 R10 advance: rewarded 상태 + CMS 에 다음 행 존재 → 다음 순번으로 재개 +
+        // 영속화 (서버 RefreshMainQuest 미러).
+        private static async UniTask TestLoaderR10Advance()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                // 시드: 퀘스트 2 전체 완료(rewarded) 상태.
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    raw.Execute(
+                        "INSERT INTO main_quests (user_id, main_quest_no, count, rewarded) " +
+                        "VALUES (?, ?, ?, ?)", userId, 2, 5, 1);
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+                var bus = new NetworkEventBus();
+                TrackStatus captured = null;
+                Action<TrackStatus> handler = s => captured = s;
+                bus.Subscribe(handler);
+
+                // CMS 확장: 행 3 이 추가된 상태로 로드 → No+1=3 으로 재개.
+                int stackItemNo = FirstStackItemNo();
+                var track = NewTrackBackend(backend, bus, new List<CmsMainQuestRow>
+                {
+                    GetItemQuest(1, stackItemNo, 5),
+                    GetItemQuest(2, stackItemNo, 5),
+                    GetItemQuest(3, stackItemNo, 7),
+                });
+                await track.LoadAndPublishAsync();
+
+                if (captured == null || captured.MainQuest.No.Value != 3 ||
+                    captured.MainQuest.Count != 0 || captured.MainQuest.Rewarded)
+                {
+                    throw new Exception($"R10 expected resume at {{3,0,false}}, got " +
+                        $"{captured?.MainQuest?.No.Value}/{captured?.MainQuest?.Count}/" +
+                        $"{captured?.MainQuest?.Rewarded}");
+                }
+                await AssertMainQuestRow(backend, userId, 3, 0, 0);
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
+        }
+
+        // raw SELECT 로 main_quests 행 검증. raw 키드 커넥션을 여는 모든 헬퍼는 먼저
+        // 풀을 드레인한다 (LocalBackendTestSupport — 에디터 크래시 가드).
+        private static async UniTask AssertMainQuestRow(
+            LocalBackendImpl backend, long userId, int no, long count, int rewarded)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                List<MainQuestStateRow> rows = raw.Query<MainQuestStateRow>(
+                    "SELECT user_id, main_quest_no, count, rewarded " +
+                    "FROM main_quests WHERE user_id = ?", userId);
+                if (rows.Count != 1 || rows[0].MainQuestNo != no ||
+                    rows[0].Count != count || rows[0].Rewarded != rewarded)
+                {
+                    throw new Exception($"main_quests row expected ({no},{count},{rewarded}), got " +
+                        (rows.Count == 1
+                            ? $"({rows[0].MainQuestNo},{rows[0].Count},{rows[0].Rewarded})"
+                            : $"{rows.Count} rows"));
+                }
+            }
+        }
+
+        // raw SELECT 로 stack 아이템 보유량 합산 (드레인 후 raw 접근 — 위와 동일 가드).
+        private static async UniTask<long> OwnedAmount(
+            LocalBackendImpl backend, long userId, int itemNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                return raw.ExecuteScalar<long>(
+                    "SELECT IFNULL(SUM(amount), 0) FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, itemNo);
+            }
+        }
+
+        // --- harness ---
+
+        private static async UniTask<(LocalBackendImpl backend, long userId)> NewBackendWithSave()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(backend, clock, new CmsProvider(), NewSaveDb(backend));
+
+            NewSaveResult result = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!result.IsSuccess)
+            {
+                throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
+            }
+            return (backend, result.SaveId.Value.Value);
+        }
+
+        private static LocalTrackBackend NewTrackBackend(
+            LocalBackendImpl backend, NetworkEventBus bus,
+            IReadOnlyList<CmsMainQuestRow> questRowsOverride,
+            LocalItemModel itemModel = null)
+        {
+            var track = new LocalTrackBackend(
+                backend, bus,
+                new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
+                new CmsProvider(),
+                new LocalTrackModel(),
+                itemModel ?? new LocalItemModel());
+            track.QuestRowsOverride = questRowsOverride;
+            return track;
+        }
+
+        private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
+        {
+            return new LocalSaveDatabase(
+                backend,
+                new LocalItemDatabase(backend),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFleetDatabase(backend),
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalCrewDatabase(backend));
+        }
+
+        private static int FirstCmsQuestNo()
+        {
+            CmsMainQuestRow first = null;
+            foreach (CmsMainQuestRow row in new CmsProvider().GetAllMainQuestRows())
+            {
+                if (first == null || row.No < first.No)
+                {
+                    first = row;
+                }
+            }
+            if (first == null)
+            {
+                throw new Exception("CMS MainQuest table is empty");
+            }
+            return first.No;
+        }
+
+        private static int FirstStackItemNo()
+        {
+            foreach (CmsItemRow row in new CmsProvider().GetAllItemRows())
+            {
+                if (!ItemTypeEx.IsUniqueType(row.ItemType))
+                {
+                    return row.No;
+                }
+            }
+            throw new Exception("no stack-type CMS item found");
+        }
+
+        private static SQLite.SQLiteConnection OpenRaw()
+        {
+            byte[] key = SaveKeyDerivation.DeriveKey(TestSteamId);
+            var connString = new SQLite.SQLiteConnectionString(
+                TestDbPath(),
+                SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,
+                storeDateTimeAsTicks: false,
+                key: key);
+            return new SQLite.SQLiteConnection(connString);
+        }
+
+        private static string TestDbPath()
+        {
+            return System.IO.Path.Combine(
+                Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
+        }
+    }
+}
+#endif

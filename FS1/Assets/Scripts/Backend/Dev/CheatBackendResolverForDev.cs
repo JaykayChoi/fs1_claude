@@ -64,6 +64,12 @@ namespace FS1.Backend.Dev
             Action<Proto> onError = null)
             => Active.CheatPendingMailAsync(cmsId, title, body, attachment, expirationSec,
                 onSuccess, onError);
+
+        public UniTask<NetworkResponse<CheatMainQuestGoTo>> CheatMainQuestGoToAsync(
+            MainQuestNo mainQuestNo,
+            Action<CheatMainQuestGoTo> onSuccess = null,
+            Action<Proto> onError = null)
+            => Active.CheatMainQuestGoToAsync(mainQuestNo, onSuccess, onError);
     }
 }
 #endif

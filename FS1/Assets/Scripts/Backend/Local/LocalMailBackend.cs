@@ -73,9 +73,15 @@ namespace FS1.Backend.Local
         private readonly System.Threading.SemaphoreSlim mutationLock =
             new System.Threading.SemaphoreSlim(1, 1);
 
+        // Track 적립 진입점 (단일 LocalTrackBackend — 로더이자 적립 권위). receive 가 지급한
+        // 첨부 아이템의 GetItem 적립을 mail tx 에 끼워 넣고(Prepare), 커밋 후 모델 미러 +
+        // TrackStatus publish(ApplyAndPublish) 한다. GO_RULE GetItem 훅 규칙의 오프라인 미러.
+        private readonly LocalTrackBackend trackBackend;
+
         public LocalMailBackend(
             LocalBackend backend, NetworkEventBus eventBus, ILocalMailDatabase db,
-            ICmsProvider cms, LocalItemModel itemModel, ILocalItemDatabase itemDb)
+            ICmsProvider cms, LocalItemModel itemModel, ILocalItemDatabase itemDb,
+            LocalTrackBackend trackBackend)
         {
             this.backend = backend;
             this.eventBus = eventBus;
@@ -83,6 +89,7 @@ namespace FS1.Backend.Local
             this.cms = cms;
             this.itemModel = itemModel;
             this.itemDb = itemDb;
+            this.trackBackend = trackBackend;
         }
 
         public int Order => 4;
@@ -272,12 +279,18 @@ namespace FS1.Backend.Local
 
                 long expireUs = ComputeExpiry(entry, nowSec);
 
+                // GetItem 적립 (GO_RULE 훅 규칙의 오프라인 미러): 지급될 첨부 아이템으로
+                // 적립 변경분을 계산해 mail tx 에 same-tx 로 끼워 넣는다 (R2 오프라인).
+                TrackUpsertData trackUpsert =
+                    trackBackend.PrepareGetItemAccumulation(grants, out TrackAccumulationResult trackResult);
+
                 // Persist (the first await): the DB grants the items + flips the mail state in
                 // ONE atomic tx and returns the granted items' post-state.
                 List<ItemRow> granted;
                 try
                 {
-                    granted = await db.SetMailReceivedAsync(userId, key, expireUs, grants, cms);
+                    granted = await db.SetMailReceivedAsync(
+                        userId, key, expireUs, grants, cms, trackUpsert);
                 }
                 catch
                 {
@@ -299,6 +312,8 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemStatusEvent(itemStatus));
                 }
+                // (c) GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
+                trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(receive);
                 return new NetworkResponse<MailReceive> { IsSuccess = true, Data = receive };
             }
@@ -376,10 +391,15 @@ namespace FS1.Backend.Local
                     return RejectReceiveAll(EErrorCode.ItemLimitExceeded, onError);
                 }
 
+                // GetItem 적립 (GO_RULE 훅 규칙의 오프라인 미러) — 전체 수령분의 합산 grants.
+                TrackUpsertData trackUpsert =
+                    trackBackend.PrepareGetItemAccumulation(grants, out TrackAccumulationResult trackResult);
+
                 List<ItemRow> granted;
                 try
                 {
-                    granted = await db.SetMailsReceivedAllAsync(userId, entries, grants, cms);
+                    granted = await db.SetMailsReceivedAllAsync(
+                        userId, entries, grants, cms, trackUpsert);
                 }
                 catch
                 {
@@ -404,6 +424,8 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemStatusEvent(itemStatus));
                 }
+                // GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
+                trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(ack);
                 return new NetworkResponse<MailReceiveAll> { IsSuccess = true, Data = ack };
             }

@@ -43,6 +43,12 @@ namespace FS1.Backend.Remote
             Action<CheatMail> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqCheatPendingMail(cmsId, title, body, attachment, expirationSec, onSuccess, onError);
+
+        public UniTask<NetworkResponse<CheatMainQuestGoTo>> CheatMainQuestGoToAsync(
+            MainQuestNo mainQuestNo,
+            Action<CheatMainQuestGoTo> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqCheatMainQuestGoTo(mainQuestNo, onSuccess, onError);
     }
 }
 #endif

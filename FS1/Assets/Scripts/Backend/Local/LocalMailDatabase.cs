@@ -51,18 +51,23 @@ namespace FS1.Backend.Local
         // inside the mail tx). Returns the granted items' POST-STATE so the backend can mirror
         // it into the in-memory item model and publish the ItemStatusEvent. `grants` is the
         // per-item_no folded reward totals. tx-owning.
+        // `trackUpsert` (null 허용): GetItem 적립의 track 행 upsert 를 이 tx 의 마지막에
+        // 함께 기록 (R2 오프라인 same-tx 규칙; 락 순서 items < mails < main_quests/play_tracks).
         UniTask<List<ItemRow>> SetMailReceivedAsync(
             long userId, long mailId, long expireUs,
-            IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null);
 
         // Persists a batch receiveAll in ONE atomic tx (the offline mirror of go
         // wdb.ReceiveAllMailItems): for each entry UPDATE state=RewardReceived (+ per-mail
         // expire_us), AND grant the COMBINED attachment rewards (one folded grants dict across
         // all eligible mails) into the items rows in the SAME tx. Returns the granted items'
         // POST-STATE for the single ItemStatusEvent. tx-owning.
+        // `trackUpsert` (null 허용): SetMailReceivedAsync 와 동일한 same-tx track 기록.
         UniTask<List<ItemRow>> SetMailsReceivedAllAsync(
             long userId, IReadOnlyList<MailReceiveEntry> entries,
-            IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null);
 
         // Persists a batch of soft-deletes in ONE tx (the offline mirror of go wdb.DeleteMails):
         // for each mail_id, UPDATE state=Deleted. The backend has validated each mail
@@ -224,7 +229,8 @@ namespace FS1.Backend.Local
         // grant runs BEFORE the mail flip so the lock order is items -> mails (GO_RULE.md).
         public async UniTask<List<ItemRow>> SetMailReceivedAsync(
             long userId, long mailId, long expireUs,
-            IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -234,6 +240,9 @@ namespace FS1.Backend.Local
                     "UPDATE mails SET state = ?, expire_us = ? " +
                     "WHERE user_id = ? AND mail_id = ?",
                     (int)EMailState.RewardReceived, expireUs, userId, mailId);
+                // GetItem 적립의 track upsert — 같은 tx 의 마지막 (락 순서:
+                // items < mails < main_quests/play_tracks). null 이면 no-op.
+                LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
             });
             return granted;
         }
@@ -244,7 +253,8 @@ namespace FS1.Backend.Local
         // the combined granted post-state for the single ItemStatusEvent.
         public async UniTask<List<ItemRow>> SetMailsReceivedAllAsync(
             long userId, IReadOnlyList<MailReceiveEntry> entries,
-            IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -257,6 +267,8 @@ namespace FS1.Backend.Local
                         "WHERE user_id = ? AND mail_id = ?",
                         (int)EMailState.RewardReceived, e.ExpireUs, userId, e.MailId);
                 }
+                // GetItem 적립의 track upsert — 같은 tx 의 마지막. null 이면 no-op.
+                LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
             });
             return granted;
         }

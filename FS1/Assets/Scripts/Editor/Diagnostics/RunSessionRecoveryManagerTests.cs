@@ -793,6 +793,19 @@ namespace FS1.Editor.Diagnostics
                 Action<MailStatus> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqMailStatus should not be called");
 
+            public UniTask<NetworkResponse<TrackStatus>> ReqTrackStatus(
+                Action<TrackStatus> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqTrackStatus should not be called");
+
+            public UniTask<NetworkResponse<TrackMainQuestReward>> ReqTrackMainQuestReward(
+                Action<TrackMainQuestReward> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqTrackMainQuestReward should not be called");
+
+            public UniTask<NetworkResponse<CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(
+                MainQuestNo mainQuestNo,
+                Action<CheatMainQuestGoTo> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCheatMainQuestGoTo should not be called");
+
             public UniTask<NetworkResponse<MailRead>> ReqMailRead(
                 List<MailId> mailIds, Action<MailRead> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqMailRead should not be called");

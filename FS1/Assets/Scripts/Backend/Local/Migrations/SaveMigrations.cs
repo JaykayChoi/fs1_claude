@@ -24,6 +24,7 @@ namespace FS1.Backend.Local
         public static readonly IReadOnlyList<ISaveMigration> All = new ISaveMigration[]
         {
             new Migration_0001_InitialSchema(),
+            new Migration_0002_TrackTables(),
         };
 
         static SaveMigrations()

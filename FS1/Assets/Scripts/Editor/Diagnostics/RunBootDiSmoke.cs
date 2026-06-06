@@ -117,6 +117,10 @@ namespace FS1.Editor.Diagnostics
             RunResolve<IFacilityBackend>(
                 "DI: IFacilityBackend resolves (FacilityBackendResolverForDev)",
                 container, ref passed, ref failed);
+            // ITrackBackend triad (보상 포트) — Phase 와 동일하게 resolver 경유 등록 검증.
+            RunResolve<ITrackBackend>(
+                "DI: ITrackBackend resolves (TrackBackendResolverForDev)",
+                container, ref passed, ref failed);
 
             // --- Assertion 1b: single LocalFacilityBackend instance (loader == mutation
             // authority). The Phase 3b registration registers ONE Lifetime.Singleton
@@ -127,6 +131,10 @@ namespace FS1.Editor.Diagnostics
             // (and Move would validate a model the loader never filled), so reference-equality
             // is the guard. ---
             RunSingleFacilityInstance(container, ref passed, ref failed);
+
+            // --- Assertion 1c: single LocalTrackBackend instance (loader == GetItem
+            // accumulation authority injected into Mail/Cheat/Facility). ---
+            RunSingleTrackInstance(container, ref passed, ref failed);
 
             // Capture the active BuildMode so assertions 2 & 3 can restore it — they
             // mutate it via IBuildModeService.Apply, and the LoginScene must be left
@@ -336,6 +344,52 @@ namespace FS1.Editor.Diagnostics
                         "the AsSelf LocalFacilityBackend is NOT the same instance as the "
                         + "registered ILocalStatusLoader — two instances exist (Move would "
                         + "validate a model the loader never populated)");
+                }
+
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // Track 도메인 미러 (G6): LocalTrackBackend 가 로더(ILocalStatusLoader)이자
+        // Mail/Cheat/Facility 가 주입받는 적립 권위(AsSelf)로서 단일 인스턴스인지 검증.
+        // 두 번 등록되면 적립이 로더가 채우지 않은 LocalTrackModel 을 읽게 된다.
+        private static void RunSingleTrackInstance(
+            IObjectResolver container, ref int passed, ref int failed)
+        {
+            const string name =
+                "DI: single LocalTrackBackend (loader instance == AsSelf accumulation authority)";
+            try
+            {
+                var asSelf = container.Resolve<LocalTrackBackend>();
+                if (asSelf == null)
+                {
+                    throw new Exception("Resolve<LocalTrackBackend>() returned null");
+                }
+
+                IEnumerable<ILocalStatusLoader> loaders =
+                    container.Resolve<IEnumerable<ILocalStatusLoader>>();
+                bool found = false;
+                foreach (ILocalStatusLoader loader in loaders)
+                {
+                    if (ReferenceEquals(loader, asSelf))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    throw new Exception(
+                        "the AsSelf LocalTrackBackend is NOT the same instance as the "
+                        + "registered ILocalStatusLoader — two instances exist (accumulation "
+                        + "would read a model the loader never populated)");
                 }
 
                 passed++;

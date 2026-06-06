@@ -1647,10 +1647,14 @@ namespace FS1.Editor.Diagnostics
         private static LocalFacilityBackend NewFacilityBackend(
             LocalBackendImpl backend, NetworkEventBus eventBus, LocalItemModel itemModel = null)
         {
+            LocalItemModel sharedItemModel = itemModel ?? new LocalItemModel();
             return new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 eventBus, new CmsProvider(),
-                itemModel ?? new LocalItemModel());
+                sharedItemModel,
+                new LocalTrackBackend(backend, eventBus,
+                    new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
+                    new CmsProvider(), new LocalTrackModel(), sharedItemModel));
         }
 
         // Inserts one facility row via a raw keyed connection. `null` binds SQL NULL for the
@@ -1870,6 +1874,15 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<MailStatus>> ReqMailStatus(
                 Action<MailStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackStatus>> ReqTrackStatus(
+                Action<TrackStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackMainQuestReward>> ReqTrackMainQuestReward(
+                Action<TrackMainQuestReward> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(
+                MainQuestNo no, Action<CheatMainQuestGoTo> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<MailRead>> ReqMailRead(
                 List<MailId> ids, Action<MailRead> s = null, Action<Proto> e = null)

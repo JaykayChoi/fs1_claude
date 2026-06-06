@@ -87,8 +87,11 @@ namespace FS1.Backend.Local
         // primitive (GrantAttachments); consume deducts via DeductStack and re-reads the row. The
         // caller has validated sufficiency for the consume case. A nonexistent CMS item_no yields
         // a null post-state (no row). tx-owning.
+        // `trackUpsert` (null 허용): GetItem 적립의 track 행 upsert 를 이 tx 의 마지막에
+        // 함께 기록 (R2 오프라인 same-tx 규칙) — grant 경로(cheat item 지급)만 전달한다.
         UniTask<ItemRow> CheatStackAsync(
-            long userId, int itemNo, long amount, ICmsProvider cms);
+            long userId, int itemNo, long amount, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null);
     }
 
     public sealed class LocalItemDatabase : ILocalItemDatabase
@@ -271,7 +274,8 @@ namespace FS1.Backend.Local
         // sufficiency for consume, and that itemNo is a real, stackable CMS item, so this is a
         // pure apply. amount == 0 never reaches here (the backend rejects InvalidParam earlier).
         public async UniTask<ItemRow> CheatStackAsync(
-            long userId, int itemNo, long amount, ICmsProvider cms)
+            long userId, int itemNo, long amount, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null)
         {
             ItemRow post = null;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -299,6 +303,10 @@ namespace FS1.Backend.Local
                         post = rows[0];
                     }
                 }
+
+                // GetItem 적립의 track upsert — 같은 tx 의 마지막 (items < main_quests/
+                // play_tracks 락 순서). null 이면 no-op (consume 경로는 항상 null).
+                LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
             });
             return post;
         }

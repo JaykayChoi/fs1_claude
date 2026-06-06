@@ -475,12 +475,18 @@ namespace FS1.Editor.Diagnostics
             itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
 
             var mailDb = new LocalMailDatabase(backend, itemDb);
-            var mail = new LocalMailBackend(backend, bus, mailDb, cms, itemModel, itemDb);
+            // Track backend (GetItem 적립 진입점) — 이 러너의 테스트는 적립을 검증하지
+            // 않으므로 미로드 상태로 충분 (스테일이면 적립이 조용히 스킵된다).
+            var track = new LocalTrackBackend(
+                backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
+                new LocalTrackModel(), itemModel);
+            var mail = new LocalMailBackend(backend, bus, mailDb, cms, itemModel, itemDb, track);
             // Load the mail model so a republish has the full mailbox (cheat insert + reload re-run
             // the loader anyway, but loading now matches the production login order).
             await mail.LoadAndPublishAsync();
 
-            var cheat = new LocalCheatBackend(backend, bus, cms, itemModel, itemDb, mailDb, mail);
+            var cheat = new LocalCheatBackend(
+                backend, bus, cms, itemModel, itemDb, mailDb, mail, track);
             return (backend, bus, cheat, itemModel, userId, mail);
         }
 
@@ -514,7 +520,9 @@ namespace FS1.Editor.Diagnostics
             var itemDb = new LocalItemDatabase(backend);
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb), new CmsProvider(),
-                new LocalItemModel(), itemDb);
+                new LocalItemModel(), itemDb,
+                new LocalTrackBackend(backend, bus, new LocalTrackDatabase(backend, itemDb),
+                    new CmsProvider(), new LocalTrackModel(), new LocalItemModel()));
 
             MailStatus captured = null;
             Action<MailStatus> handler = s => captured = s;

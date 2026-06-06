@@ -84,15 +84,20 @@ namespace FS1.Backend.Local
         private readonly System.Threading.SemaphoreSlim mutationLock =
             new System.Threading.SemaphoreSlim(1, 1);
 
+        // Track 적립 진입점 (단일 LocalTrackBackend) — Buy 의 backing-item GetItem 적립
+        // (GO_RULE 훅 규칙의 오프라인 미러).
+        private readonly LocalTrackBackend trackBackend;
+
         public LocalFacilityBackend(
             LocalBackend backend, ILocalFacilityDatabase db, NetworkEventBus eventBus,
-            ICmsProvider cms, LocalItemModel itemModel)
+            ICmsProvider cms, LocalItemModel itemModel, LocalTrackBackend trackBackend)
         {
             this.backend = backend;
             this.db = db;
             this.eventBus = eventBus;
             this.cms = cms;
             this.itemModel = itemModel;
+            this.trackBackend = trackBackend;
         }
 
         public int Order => 1;
@@ -344,11 +349,24 @@ namespace FS1.Backend.Local
                 // below. The DB mints + returns the new facility_id. On any DB throw, reject
                 // InvalidState — both models are still untouched (they mutate only after the
                 // await returns = after commit), so model == DB holds.
+                // GetItem 적립 (GO_RULE 훅 규칙의 오프라인 미러): 시설 구매는 시설의
+                // backing item number(row.ItemNo)로 적립한다 — FacilityNo 가 아님 (GetItem
+                // 키는 ItemNo; 서버 D4 와 동일 규칙). 소모 재료는 미적립 (spend 는 향후
+                // SpendItem 타입의 몫). 적립 변경분은 buy tx 에 same-tx 로 들어간다.
+                TrackUpsertData trackUpsert = null;
+                TrackAccumulationResult trackResult = null;
+                if (row.ItemNo > 0)
+                {
+                    var trackGrants = new Dictionary<int, long> { { row.ItemNo, 1L } };
+                    trackUpsert = trackBackend.PrepareGetItemAccumulation(
+                        trackGrants, out trackResult);
+                }
+
                 long mintedFacilityId;
                 try
                 {
                     mintedFacilityId = await db.SaveBuyAsync(
-                        userId, facilityNoValue, needByNo);
+                        userId, facilityNoValue, needByNo, trackUpsert);
                 }
                 catch
                 {
@@ -422,6 +440,8 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));
                 }
+                // (c) GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
+                trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(buy);
 
                 return new NetworkResponse<FacilityBuy> { IsSuccess = true, Data = buy };

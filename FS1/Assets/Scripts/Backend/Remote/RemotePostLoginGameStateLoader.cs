@@ -29,6 +29,7 @@ namespace FS1.Backend.Remote
             await lobby.ReqCrewStatus();
             await lobby.ReqFleetStatus();
             await lobby.ReqMailStatus();
+            await lobby.ReqTrackStatus();
         }
     }
 }

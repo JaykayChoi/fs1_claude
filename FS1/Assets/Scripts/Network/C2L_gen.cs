@@ -58,7 +58,7 @@ namespace FS1.Network.C2L
         CheatCompleteQuest = 37,
         CheatFinishHunt = 38,
         CheatMail = 39,
-        CheatGuideQuestGoTo = 40,
+        CheatMainQuestGoTo = 40,
         CheatDayMissionOpenAll = 41,
         CheatServerAge = 42,
         CheatSetBoolVar = 43,
@@ -158,7 +158,7 @@ namespace FS1.Network.C2L
         TrackEventGetSummonAccReward = 137,
         TrackEventPassDeposit = 138,
         TrackFestivalReward = 139,
-        TrackGuideQuestReward = 140,
+        TrackMainQuestReward = 140,
         TrackHuntWantedQuestReward = 141,
         TrackPassGetAccReward = 142,
         TrackPassGetReward = 143,
@@ -597,11 +597,12 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class CheatGuideQuestGoTo : IC2lPacket
+    public class CheatMainQuestGoTo : IC2lPacket
     {
+        public MainQuestNo MainQuestNo { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.CheatGuideQuestGoTo;
+            return EC2lType.CheatMainQuestGoTo;
         }
     }
 
@@ -1594,11 +1595,11 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class TrackGuideQuestReward : IC2lPacket
+    public class TrackMainQuestReward : IC2lPacket
     {
         public EC2lType PacketType()
         {
-            return EC2lType.TrackGuideQuestReward;
+            return EC2lType.TrackMainQuestReward;
         }
     }
 

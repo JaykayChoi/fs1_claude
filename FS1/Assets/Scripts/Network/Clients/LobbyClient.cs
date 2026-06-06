@@ -269,6 +269,46 @@ namespace FS1.Network.Clients
                 onError: onError);
         }
 
+        // --- Track routes ----------------------------------------------------------
+
+        public UniTask<NetworkResponse<L2C.TrackStatus>> ReqTrackStatus(
+            Action<L2C.TrackStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.TrackStatus;
+            // [Idempotent] — READ-only snapshot (main quest + play tracks).
+            return SendWithRetry<C2L.TrackStatus, L2C.TrackStatus>(
+                url, new C2L.TrackStatus(), withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.TrackMainQuestReward>> ReqTrackMainQuestReward(
+            Action<L2C.TrackMainQuestReward> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.TrackMainQuestReward;
+            // State-mutating (item grant + quest advance) — plain SendAsync, no retry.
+            return SendAsync<C2L.TrackMainQuestReward, L2C.TrackMainQuestReward>(
+                url, new C2L.TrackMainQuestReward(), withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(
+            MainQuestNo mainQuestNo,
+            Action<L2C.CheatMainQuestGoTo> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CheatMainQuestGoTo;
+            // State-mutating cheat — plain SendAsync, no retry.
+            return SendAsync<C2L.CheatMainQuestGoTo, L2C.CheatMainQuestGoTo>(
+                url, new C2L.CheatMainQuestGoTo { MainQuestNo = mainQuestNo },
+                withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); },
+                onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.MailRead>> ReqMailRead(
             List<MailId> mailIds,
             Action<L2C.MailRead> onSuccess = null,

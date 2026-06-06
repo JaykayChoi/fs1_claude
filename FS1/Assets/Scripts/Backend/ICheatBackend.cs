@@ -32,6 +32,13 @@ namespace FS1.Backend
             MailNo cmsId, string title, string body, string attachment, int expirationSec,
             Action<CheatMail> onSuccess = null,
             Action<Proto> onError = null);
+
+        // 지정한 메인 퀘스트의 미보상 상태로 점프 (서버 /cheat/mainQuestGoTo 미러 —
+        // 보상 플로우 테스트의 enabler).
+        UniTask<NetworkResponse<CheatMainQuestGoTo>> CheatMainQuestGoToAsync(
+            MainQuestNo mainQuestNo,
+            Action<CheatMainQuestGoTo> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }
 #endif

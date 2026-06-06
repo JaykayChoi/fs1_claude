@@ -65,8 +65,11 @@ namespace FS1.Backend.Local
         // Returns the minted facility_id. Owns its own RunInTransactionAsync — the backend
         // has no conn / no SQL; on a DB error this throws and the backend's catch rejects
         // with its models untouched (model == DB).
+        // `trackUpsert` (null 허용): GetItem 적립(시설의 backing item)의 track 행 upsert 를
+        // 이 tx 의 마지막에 함께 기록 (R2 오프라인 same-tx 규칙).
         UniTask<long> SaveBuyAsync(
-            long userId, int facilityNo, IReadOnlyDictionary<int, long> spends);
+            long userId, int facilityNo, IReadOnlyDictionary<int, long> spends,
+            TrackUpsertData trackUpsert = null);
 
         // The New-Game starter-facility seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultFacilities (auth/defaults.go). Conn-TAKING: it participates in the
@@ -163,7 +166,8 @@ namespace FS1.Backend.Local
         // inside this tx). A DB error throws out of here and the backend's catch rejects
         // InvalidState with its models still untouched (mutate-after-commit → model == DB).
         public async UniTask<long> SaveBuyAsync(
-            long userId, int facilityNo, IReadOnlyDictionary<int, long> spends)
+            long userId, int facilityNo, IReadOnlyDictionary<int, long> spends,
+            TrackUpsertData trackUpsert = null)
         {
             long minted = 0;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -190,6 +194,10 @@ namespace FS1.Backend.Local
                 {
                     itemDb.DeductStack(conn, userId, kv.Key, kv.Value);
                 }
+
+                // GetItem 적립(시설의 backing item)의 track upsert — 같은 tx 의 마지막
+                // (items/facilities < main_quests/play_tracks 락 순서). null 이면 no-op.
+                LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
             });
             return minted;
         }

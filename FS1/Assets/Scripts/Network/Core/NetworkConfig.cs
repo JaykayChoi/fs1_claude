@@ -128,6 +128,11 @@ namespace FS1.Network.Core
             public const string CheatMail = "/secure/cheat/mail";
             public const string CheatPendingMail = "/secure/cheat/pendingMail";
 
+            // Track routes (lobbyd /secure/track/*).
+            public const string TrackStatus = "/secure/track/status";
+            public const string TrackMainQuestReward = "/secure/track/mainquest/reward";
+            public const string CheatMainQuestGoTo = "/secure/cheat/mainQuestGoTo";
+
             // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).
             // /endpoint/status 가 multi-node 운영 시 클라에 동적 lobbyd / pushd URL 반환.
             public const string EndpointStatus = "/endpoint/status";

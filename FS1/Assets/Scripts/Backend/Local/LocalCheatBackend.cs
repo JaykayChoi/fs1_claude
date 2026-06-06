@@ -71,10 +71,16 @@ namespace FS1.Backend.Local
         private readonly System.Threading.SemaphoreSlim mutationLock =
             new System.Threading.SemaphoreSlim(1, 1);
 
+        // 단일 LocalTrackBackend — 두 용도: (1) cheat item 양수 지급의 GetItem 적립
+        // (GO_RULE 훅 규칙의 오프라인 미러; 음수 소비는 적립 없음 — fs1 에 SpendItem
+        // 타입이 없다), (2) cheat goto 위임 (track 모델/DB 의 권위는 track backend —
+        // cheat mail 이 LocalMailBackend 로 위임하는 것과 같은 구도).
+        private readonly LocalTrackBackend trackBackend;
+
         public LocalCheatBackend(
             LocalBackend backend, NetworkEventBus eventBus, ICmsProvider cms,
             LocalItemModel itemModel, ILocalItemDatabase itemDb, ILocalMailDatabase mailDb,
-            LocalMailBackend mailBackend)
+            LocalMailBackend mailBackend, LocalTrackBackend trackBackend)
         {
             this.backend = backend;
             this.eventBus = eventBus;
@@ -83,6 +89,7 @@ namespace FS1.Backend.Local
             this.itemDb = itemDb;
             this.mailDb = mailDb;
             this.mailBackend = mailBackend;
+            this.trackBackend = trackBackend;
         }
 
         // CheatItemAsync — the offline mirror of go cheat.go handleItem + makeStackItemDiff:
@@ -137,12 +144,22 @@ namespace FS1.Backend.Local
                     return RejectItem(EErrorCode.InsufficientItem, onError);
                 }
 
+                // GetItem 적립 (양수 지급만 — GO_RULE 훅 규칙의 오프라인 미러). 적립 변경분을
+                // cheat tx 에 same-tx 로 끼워 넣는다 (R2 오프라인).
+                TrackUpsertData trackUpsert = null;
+                TrackAccumulationResult trackResult = null;
+                if (amount > 0)
+                {
+                    var grants = new Dictionary<int, long> { { itemNo, amount } };
+                    trackUpsert = trackBackend.PrepareGetItemAccumulation(grants, out trackResult);
+                }
+
                 // Persist (the first await): grant/consume the one stack row in a DB tx and read
                 // back its post-state.
                 ItemRow post;
                 try
                 {
-                    post = await mailDbCheatStack(userId, itemNo, amount);
+                    post = await itemDb.CheatStackAsync(userId, itemNo, amount, cms, trackUpsert);
                 }
                 catch
                 {
@@ -166,6 +183,8 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemStatusEvent(itemStatus));
                 }
+                // GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
+                trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(ack);
                 return new NetworkResponse<CheatItem> { IsSuccess = true, Data = ack };
             }
@@ -353,15 +372,12 @@ namespace FS1.Backend.Local
             }
         }
 
-        // Grants/consumes the single stack row and returns its post-state. amount > 0 grants
-        // (stack-merge via the items DB's grant primitive); amount < 0 consumes (DeductStack)
-        // and re-reads the row. The caller has validated sufficiency for the consume case.
-        // Named with the mailDb prefix would be wrong — this is the ITEM stack tx; it lives here
-        // so the cheat backend owns no SQL while the items SQL stays in the items DB.
-        private UniTask<ItemRow> mailDbCheatStack(long userId, int itemNo, long amount)
-        {
-            return itemDb.CheatStackAsync(userId, itemNo, amount, cms);
-        }
+        // cheat goto — 검증/영속화/publish 전부 track 권위(LocalTrackBackend)에 위임.
+        public UniTask<NetworkResponse<CheatMainQuestGoTo>> CheatMainQuestGoToAsync(
+            MainQuestNo mainQuestNo,
+            Action<CheatMainQuestGoTo> onSuccess = null,
+            Action<Proto> onError = null)
+            => trackBackend.GoToMainQuestAsync(mainQuestNo, onSuccess, onError);
 
         // Grants one item_no of `amount` (unique branch yields `amount` rows; here always the
         // single unique grant). Routes through the items DB's GrantAttachments tx primitive via a

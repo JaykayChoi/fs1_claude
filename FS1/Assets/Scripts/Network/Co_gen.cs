@@ -387,6 +387,14 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class MainQuest
+    {
+        public MainQuestNo No { get; set; }
+        public int Count { get; set; }
+        public bool Rewarded { get; set; }
+    }
+
+    [Serializable]
     public class TrackDiff
     {
     }

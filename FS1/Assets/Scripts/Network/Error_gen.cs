@@ -54,6 +54,8 @@ namespace FS1.Network.Errors
         MailExpired = 31,
         MailHasAttachment = 32,
         MailNoAttachment = 33,
+        QuestIncomplete = 34,
+        AlreadyRewarded = 35,
     }
 
     [Serializable]
@@ -117,6 +119,8 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.MailExpired, CodeStr = "MailExpired", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.MailHasAttachment, CodeStr = "MailHasAttachment", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.MailNoAttachment, CodeStr = "MailNoAttachment", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.QuestIncomplete, CodeStr = "QuestIncomplete", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AlreadyRewarded, CodeStr = "AlreadyRewarded", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

@@ -47,7 +47,7 @@ namespace FS1.Network.L2C
         CheatDelUniqueItem = 26,
         CheatNewSeasonPass = 27,
         CheatDarkLvUp = 28,
-        CheatGuideQuestGoTo = 29,
+        CheatMainQuestGoTo = 29,
         CheatDayMissionOpenAll = 30,
         CheatServerAge = 31,
         CheatSet = 32,
@@ -145,7 +145,7 @@ namespace FS1.Network.L2C
         TrackEventGetSummonAccReward = 124,
         TrackEventPassDeposit = 125,
         TrackFestivalReward = 126,
-        TrackGuideQuestReward = 127,
+        TrackMainQuestReward = 127,
         TrackHuntWantedQuestReward = 128,
         TrackPassGetAccReward = 129,
         TrackPassGetReward = 130,
@@ -508,11 +508,12 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
-    public class CheatGuideQuestGoTo : IL2cPacket
+    public class CheatMainQuestGoTo : IL2cPacket
     {
+        public MainQuestNo NewMainQuestNo { get; set; }
         public EL2cType PacketType()
         {
-            return EL2cType.CheatGuideQuestGoTo;
+            return EL2cType.CheatMainQuestGoTo;
         }
     }
 
@@ -1551,13 +1552,14 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
-    public class TrackGuideQuestReward : IL2cPacket
+    public class TrackMainQuestReward : IL2cPacket
     {
+        public MainQuestNo NewMainQuestNo { get; set; }
         public bool Rewarded { get; set; }
         public List<Item> ItemDiff { get; set; }
         public EL2cType PacketType()
         {
-            return EL2cType.TrackGuideQuestReward;
+            return EL2cType.TrackMainQuestReward;
         }
     }
 
@@ -1640,6 +1642,7 @@ namespace FS1.Network.L2C
     {
         public int DailyResetTimer { get; set; }
         public List<PlayTrack> PlayTracks { get; set; }
+        public MainQuest MainQuest { get; set; }
         public RegServer RegServer { get; set; }
         public EL2cType PacketType()
         {

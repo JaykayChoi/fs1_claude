@@ -523,7 +523,10 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, itemDb);
+                new CmsProvider(), itemModel, itemDb,
+                new LocalTrackBackend(backend, bus,
+                    new LocalTrackDatabase(backend, itemDb),
+                    new CmsProvider(), new LocalTrackModel(), itemModel));
             return (backend, bus, mail, userId);
         }
 
@@ -558,7 +561,10 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, itemDb);
+                new CmsProvider(), itemModel, itemDb,
+                new LocalTrackBackend(backend, bus,
+                    new LocalTrackDatabase(backend, itemDb),
+                    new CmsProvider(), new LocalTrackModel(), itemModel));
             return (backend, bus, mail, userId);
         }
 
