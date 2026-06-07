@@ -70,8 +70,10 @@ func handleBuy(c *gin.Context) {
 		Id:    wfacility.GenId(),
 		No:    facilityRow.No,
 		State: cms.FacilityStateInventory,
-		Opt:   "{}",
 	}
+	// Initialize opt through the setter so the parsed storageLevel cache is
+	// populated. Storage facilities start at level 1; all others get "{}".
+	newFacility.SetOpt(wfacility.InitialOpt(facilityRow))
 
 	if err := wdb.SaveFacilityBuy(s.UserId(), newFacility, itemDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)

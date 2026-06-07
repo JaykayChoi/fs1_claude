@@ -2640,7 +2640,10 @@ namespace FS1.Cms
         Production = 0,
         HasItem = 1,
         GetItem = 2,
-        Max = 3
+        PlaceFacility = 3,
+        ArrivePort = 4,
+        HasCargo = 5,
+        Max = 6
     }
 
     public static class ETrackingTypeExtensions
@@ -2650,6 +2653,9 @@ namespace FS1.Cms
             { "Production", ETrackingType.Production },
             { "HasItem", ETrackingType.HasItem },
             { "GetItem", ETrackingType.GetItem },
+            { "PlaceFacility", ETrackingType.PlaceFacility },
+            { "ArrivePort", ETrackingType.ArrivePort },
+            { "HasCargo", ETrackingType.HasCargo },
         };
         
         private static readonly Dictionary<ETrackingType, string> valueToName = new Dictionary<ETrackingType, string>
@@ -2657,9 +2663,12 @@ namespace FS1.Cms
             { ETrackingType.Production, "Production" },
             { ETrackingType.HasItem, "HasItem" },
             { ETrackingType.GetItem, "GetItem" },
+            { ETrackingType.PlaceFacility, "PlaceFacility" },
+            { ETrackingType.ArrivePort, "ArrivePort" },
+            { ETrackingType.HasCargo, "HasCargo" },
         };
         
-        public const int Max = 3;
+        public const int Max = 6;
         
         public static bool IsValid(this ETrackingType value)
         {

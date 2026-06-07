@@ -15,7 +15,7 @@ import (
 // collection (not nil).
 func LoadFleet(userId cms.FUserId) (*genv.FFleet, error) {
 	const query string = `
-	SELECT fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, move_start_dt
+	SELECT fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, move_start_dt, cargo
 	FROM fleets WHERE user_id = ? ORDER BY fleet_idx
 	`
 
@@ -32,11 +32,17 @@ func LoadFleet(userId cms.FUserId) (*genv.FFleet, error) {
 	for rows.Next() {
 		item := &genv.FFleetItem{}
 		var moveStartDt sql.NullTime
+		var cargoNull sql.NullString
 		if err := rows.Scan(&item.Idx, &item.PosX, &item.PosY,
-			&item.TargetPosX, &item.TargetPosY, &moveStartDt); err != nil {
+			&item.TargetPosX, &item.TargetPosY, &moveStartDt, &cargoNull); err != nil {
 			return nil, err
 		}
 		item.MoveStartTime = dbe.ToTime(&moveStartDt)
+		cargo, err := genv.UnmarshalCargo(cargoNull)
+		if err != nil {
+			return nil, err
+		}
+		item.Cargo = cargo
 		ret.Add(item)
 	}
 
@@ -148,7 +154,7 @@ func SaveFleets(userId cms.FUserId, items []*genv.FFleetItem) error {
 
 	builder := dbe.NewInsUpdBuilder("fleets", []string{
 		"user_id", "fleet_idx", "pos_x", "pos_y",
-		"target_pos_x", "target_pos_y", "move_start_dt", "updated_dt",
+		"target_pos_x", "target_pos_y", "move_start_dt", "cargo", "updated_dt",
 	})
 
 	curTime := timeop.UnixSecNow()
@@ -159,8 +165,12 @@ func SaveFleets(userId cms.FUserId, items []*genv.FFleetItem) error {
 		} else {
 			moveStartDt = nil
 		}
+		cargoVal, err := genv.MarshalCargo(f.Cargo)
+		if err != nil {
+			return err
+		}
 		builder.AddValues(userId, f.Idx, f.PosX, f.PosY,
-			f.TargetPosX, f.TargetPosY, moveStartDt, curTime)
+			f.TargetPosX, f.TargetPosY, moveStartDt, cargoVal, curTime)
 	}
 
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")

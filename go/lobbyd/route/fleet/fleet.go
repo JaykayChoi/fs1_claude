@@ -507,6 +507,7 @@ func toProtoFleet(f *genv.FFleetItem) co.FFleet {
 			EtaArrivalUs:  cms.FI64Id(0),
 			Speed:         f.Speed(),
 			WaypointCount: 0,
+			Cargos:        toProtoFleetCargos(f.Cargo),
 		}
 	}
 
@@ -538,5 +539,24 @@ func toProtoFleet(f *genv.FFleetItem) co.FFleet {
 		EtaArrivalUs:  cms.FI64Id(etaUs),
 		Speed:         speed,
 		WaypointCount: waypointCount,
+		Cargos:        toProtoFleetCargos(f.Cargo),
 	}
+}
+
+// toProtoFleetCargos maps genv cargo slots to their wire representation.
+// An empty or nil slice returns nil (the proto field is omitted rather than
+// sending an empty array, keeping packet size down for cargo-free fleets).
+func toProtoFleetCargos(cargo []genv.FFleetCargo) []co.FFleetCargo {
+	if len(cargo) == 0 {
+		return nil
+	}
+	result := make([]co.FFleetCargo, len(cargo))
+	for i, c := range cargo {
+		result[i] = co.FFleetCargo{
+			ItemNo:      c.ItemNo,
+			Amount:      c.Amount,
+			AverageCost: c.AverageCost,
+		}
+	}
+	return result
 }

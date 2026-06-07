@@ -445,8 +445,15 @@ func resetExistingOnlineCheckInWhenLogin(yard *fOnlineStatusYard) error {
 		wtrack.AccumulateToDiff(yard.s, cms.TrackingTypeGetTimeReward, 1, int(offlinePack.packNo), 0, yard.TrackDiff)
 	}
 
-	// just gather warnings
-	witem.ValidateOptionalDiff(yard.c, yard.s, yard.offlineItemDiff)
+	// Honor the validation result instead of discarding it: a failing
+	// offline-reward diff (overflow / storage-capacity / insufficient) must abort
+	// before the DB reset + inventory apply below, consistent with this
+	// function's error flow. serr.FError satisfies error; the != nil guard
+	// avoids returning a typed-nil. NOTE: this whole file is currently dead code
+	// (block-commented); corrected here so the restored call site is right.
+	if serr := witem.ValidateOptionalDiff(yard.c, yard.s, yard.offlineItemDiff); serr != nil {
+		return serr
+	}
 
 	dbReset := newDbResetOnlineCheckIn(yard)
 	err := wdb.ResetOnlineCheckInWithOfflineReward(dbReset, yard.offlineItemDiff, yard.TrackDiff)

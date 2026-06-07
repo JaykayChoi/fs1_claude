@@ -20,6 +20,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/facility/keep", handleKeep)
 	secure.POST("/facility/move", handleMove)
 	secure.POST("/facility/buy", handleBuy)
+	secure.POST("/facility/levelUpStorage", handleLevelUpStorage)
 }
 
 // handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.
@@ -70,6 +71,7 @@ func toProtoFacility(f *genv.FFacilityItem) co.FFacility {
 		ProducedCount:    f.ProducedCount,
 		ProducingStartUs: producingStartUs,
 		AssignedCrewNo:   f.AssignedCrewNo,
+		Opt:              f.Opt,
 	}
 }
 

@@ -245,6 +245,27 @@ func ValidateOptionalDiff(c *gin.Context, s *session.FSession, diff *genv.FItemD
 		return serr.New(serr.CodeUnavailable, gErrBadUniqueItemOpt)
 	}
 
+	// Storage capacity gate (Phase 3). Runs AFTER the per-item validity checks
+	// above so an already-invalid diff fails with its specific code first.
+	//
+	// Loadedness guard: CheckStorageCapacity is pure and treats "no placed
+	// storage" as capacity 0, which would wrongly block ANY net-positive Goods
+	// grant on a path where the facility store is not loaded yet (e.g. account
+	// creation in route/auth/defaults.go runs giveDefaultItems BEFORE
+	// giveDefaultFacilities, so store.Facility is nil there). So we skip the
+	// gate entirely when the store / inventory / facility cache is not loaded —
+	// those paths are not user-driven capacity abuse and must not be blocked.
+	// GoodsNetIncreaseOf<=0 diffs are already grandfathered inside the checker.
+	store := s.Store()
+	if store != nil && store.Inven != nil && store.Facility != nil {
+		if err := CheckStorageCapacity(store.Inven, store, diff); err != nil {
+			rtutil.Log(c, zapper.String("StorageCapacityExceeded",
+				fmt.Sprintf("net=%d used=%d cap=%d",
+					GoodsNetIncreaseOf(diff), UsedCapacity(store.Inven), StorageCapacity(store))))
+			return err
+		}
+	}
+
 	return nil
 }
 

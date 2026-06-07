@@ -1,9 +1,61 @@
 package genv
 
 import (
+	"database/sql"
+	"encoding/json"
 	"fs1/cms"
 	"time"
 )
+
+// FFleetCargo represents one cargo slot held by a fleet.
+//
+// JSON tag convention: snake_case, matching the DB column naming style used
+// elsewhere in the project. This defines the on-disk persistence format for the
+// `fleets.cargo` JSON column — do not change tag names without a migration.
+//
+// Fields:
+//   - item_no:      CMS item type number (which kind of item)
+//   - amount:       stack size, always positive
+//   - average_cost: weighted-average acquisition cost in the smallest currency
+//     unit; int32 is sufficient for any single-item price in the current economy
+type FFleetCargo struct {
+	ItemNo      cms.FItemNo `json:"item_no"`
+	Amount      int64       `json:"amount"`
+	AverageCost int32       `json:"average_cost"`
+}
+
+// UnmarshalCargo converts a nullable DB string into a cargo slice.
+//
+// NULL or empty string → non-nil empty slice (mirrors the column's NULL default
+// meaning "no cargo"). Unknown JSON keys are silently ignored by the standard
+// library decoder — future schema extensions will not break older server builds.
+// A malformed JSON blob returns an error; the caller should treat that as a load
+// failure rather than silently discarding cargo.
+func UnmarshalCargo(ns sql.NullString) ([]FFleetCargo, error) {
+	if !ns.Valid || ns.String == "" {
+		return []FFleetCargo{}, nil
+	}
+	var cargo []FFleetCargo
+	if err := json.Unmarshal([]byte(ns.String), &cargo); err != nil {
+		return nil, err
+	}
+	return cargo, nil
+}
+
+// MarshalCargo serialises a cargo slice for DB storage.
+//
+// An empty (or nil) slice marshals to SQL NULL, mirroring the column's NULL
+// default and keeping rows compact when a fleet carries nothing.
+func MarshalCargo(cargo []FFleetCargo) (any, error) {
+	if len(cargo) == 0 {
+		return nil, nil
+	}
+	b, err := json.Marshal(cargo)
+	if err != nil {
+		return nil, err
+	}
+	return string(b), nil
+}
 
 // FFleetItem mirrors one row of the `fleets` table. Fleets are keyed by
 // (user_id, fleet_idx) — there is no per-row instance id like facility_id.
@@ -28,8 +80,9 @@ type FFleetItem struct {
 	PosY           int32
 	TargetPosX     int32
 	TargetPosY     int32
-	MoveStartTime  time.Time // zero == DB NULL (fleet is not moving)
-	cachedPath     []FVec2   // in-memory only; see InvalidatePathCache
+	MoveStartTime  time.Time    // zero == DB NULL (fleet is not moving)
+	Cargo          []FFleetCargo // nil and [] are both treated as "no cargo"; persisted as NULL when empty
+	cachedPath     []FVec2      // in-memory only; see InvalidatePathCache
 }
 
 // InvalidatePathCache clears the cached A* result. Callers MUST invoke

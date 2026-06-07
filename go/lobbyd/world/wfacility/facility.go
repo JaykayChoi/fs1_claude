@@ -19,3 +19,18 @@ func Init() {
 func GenId() cms.FFacilityId {
 	return cms.FFacilityId(gIdGen.Next())
 }
+
+// InitialOpt returns the opt JSON a freshly created facility row should start
+// with, given its CMS definition. Storage-type facilities track an upgrade
+// level, so they start at level 1 (`{"level":1}`); every other facility type
+// has no per-instance opt state and starts with an empty object (`{}`).
+//
+// Centralizing this here means every facility-creation site (buy today;
+// level-up / cheat later) produces a consistent opt; route the result through
+// genv.FFacilityItem.SetOpt so the parsed storageLevel cache stays in sync.
+func InitialOpt(row *cms.FFacilityRow) string {
+	if row != nil && row.FacilityType == cms.FacilityTypeStorage {
+		return `{"level":1}`
+	}
+	return "{}"
+}

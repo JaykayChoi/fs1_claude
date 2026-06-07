@@ -12,6 +12,7 @@ import (
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
+	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
@@ -49,6 +50,7 @@ func Route(secure *gin.RouterGroup) {
 	// secure.POST("/cheat/completePassQuest", handleCompletePassQuest)
 	// secure.POST("/cheat/completeQuest", handleCompleteQuest)
 	secure.POST("/cheat/mainQuestGoTo", handleMainQuestGoTo)
+	secure.POST("/cheat/storageLevel", handleStorageLevel)
 	// secure.POST("/cheat/dayMissionOpenAll", handleDayMissionOpenAll)
 	// secure.POST("/cheat/mateAcademyLv", handleMateAcademyLv)
 }
@@ -788,6 +790,94 @@ func handleMainQuestGoTo(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, out)
+}
+
+// handleStorageLevel directly sets a user's storage facility to the requested
+// level — a dev cheat with no material cost and no unlock-level gating. It finds
+// the user's storage-typed facility (any state), rewrites its opt blob, persists
+// the opt update, then syncs memory.
+//
+// INVARIANT: every failure path returns BEFORE any DB write or memory mutation.
+func handleStorageLevel(c *gin.Context) {
+	packet := &c2l.FCheatStorageLevel{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := validateCheatInProgress(c)
+	if s == nil {
+		return
+	}
+
+	// The requested level must correspond to an existing StorageLevel row.
+	if _, ok := cms.StorageLevel[cms.FStorageLevelNo(packet.Level)]; !ok {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
+	facility := s.Store().Facility
+	if facility == nil {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	// Find the user's storage-typed facility (any state). Scanning the player's
+	// own in-memory collection is fine — the CmsEx no-scan rule targets CMS
+	// arrays, not per-user runtime collections.
+	var storage *genv.FFacilityItem
+	for _, f := range facility.MapByFacilityId {
+		row, ok := cms.Facility[f.No]
+		if ok && row.FacilityType == cms.FacilityTypeStorage {
+			storage = f
+			break
+		}
+	}
+	if storage == nil {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	newOpt := fmt.Sprintf(`{"level":%d}`, packet.Level)
+
+	if err := wdb.SaveFacilityOpt(s.UserId(), storage.Id, newOpt); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	// Memory apply only after tx success — keep the parsed storageLevel cache in
+	// sync via SetOpt.
+	storage.SetOpt(newOpt)
+
+	rtutil.Log(c, zapper.Int("FacilityId", int(storage.Id)), zapper.Int("Level", int(packet.Level)))
+
+	c.JSON(http.StatusOK, &l2c.FCheatStorageLevel{
+		Facility: cheatToProtoFacility(storage),
+	})
+}
+
+// cheatToProtoFacility maps a facility item to its co.FFacility wire form. It
+// duplicates route/facility.toProtoFacility (which is unexported in that
+// package) for this dev-only cheat; the mapping is a trivial struct copy plus
+// the producing-start time→Unix conversion.
+func cheatToProtoFacility(f *genv.FFacilityItem) co.FFacility {
+	producingStartUs := cms.FI64Id(0)
+	if !f.ProducingStartTime.IsZero() {
+		producingStartUs = cms.FI64Id(f.ProducingStartTime.Unix())
+	}
+	return co.FFacility{
+		Id:               f.Id,
+		No:               f.No,
+		State:            f.State,
+		PosX:             f.PosX,
+		PosY:             f.PosY,
+		Direction:        f.Direction,
+		ProducingItemNo:  f.ProducingItemNo,
+		ProducedCount:    f.ProducedCount,
+		ProducingStartUs: producingStartUs,
+		AssignedCrewNo:   f.AssignedCrewNo,
+		Opt:              f.Opt,
+	}
 }
 
 // FS1: 이하 미복원 (day mission / mate academy)

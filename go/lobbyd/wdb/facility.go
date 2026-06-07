@@ -33,10 +33,15 @@ func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 	for rows.Next() {
 		item := &genv.FFacilityItem{}
 		var producingStartDt sql.NullTime
+		// Scan opt into a local then route through SetOpt so the derived
+		// storageLevel cache is populated on load (scanning into &item.Opt
+		// directly would bypass the setter and leave the cache at 0).
+		var opt string
 		if err := rows.Scan(&item.Id, &item.No, &item.State, &item.ProducingItemNo,
-			&item.ProducedCount, &producingStartDt, &item.AssignedCrewNo, &item.PosX, &item.PosY, &item.Direction, &item.Opt); err != nil {
+			&item.ProducedCount, &producingStartDt, &item.AssignedCrewNo, &item.PosX, &item.PosY, &item.Direction, &opt); err != nil {
 			return nil, err
 		}
+		item.SetOpt(opt)
 		item.ProducingStartTime = dbe.ToTime(&producingStartDt)
 		ret.Add(item)
 	}
@@ -163,14 +168,58 @@ func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem, itemDi
 		"producing_Item_no", "produced_count", "producing_start_dt", "assigned_crew_no",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
+	// Persist the facility's own opt (e.g. `{"level":1}` for a storage facility)
+	// rather than a hardcoded "{}", otherwise the level is lost across a relog.
 	builder.AddValues(userId, newFacility.Id, newFacility.No, newFacility.State,
 		cms.FItemNo(0), int32(0), nil, cms.FCrewNo(0),
-		int32(0), int32(0), int32(0), "{}", timeop.UnixSecNow())
+		int32(0), int32(0), int32(0), newFacility.Opt, timeop.UnixSecNow())
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
 
 	query, vals := builder.Build()
 	batch.ModifyN(1, query, vals...)
 
+	return batch.End()
+}
+
+// SaveStorageLevelUp atomically consumes the upgrade material items and bumps a
+// single storage facility's opt JSON to the next level, in one transaction.
+//
+// DB lock order: items (via saveInventoryBatch) FIRST, then facilities — matches
+// the defined order accounts → … → items(8) → facilities(11). The facilities
+// write is a ModifySingle opt UPDATE keyed on (user_id, facility_id), expecting
+// exactly one matched row.
+func SaveStorageLevelUp(userId cms.FUserId, facilityId cms.FFacilityId, newOpt string, itemDiff *genv.FItemDiff) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	// items first (lock order)
+	saveInventoryBatch(userId, itemDiff, batch)
+
+	// then facilities: update only this instance's opt blob.
+	batch.ModifySingle(
+		`UPDATE facilities SET opt = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND facility_id = ?`,
+		newOpt, userId, facilityId,
+	)
+
+	return batch.End()
+}
+
+// SaveFacilityOpt updates a single facility instance's opt JSON with no other
+// side effects. Used by the storageLevel cheat, which sets a level directly with
+// no material consumption. ModifySingle expects exactly one matched row.
+func SaveFacilityOpt(userId cms.FUserId, facilityId cms.FFacilityId, newOpt string) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+	batch.ModifySingle(
+		`UPDATE facilities SET opt = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND facility_id = ?`,
+		newOpt, userId, facilityId,
+	)
 	return batch.End()
 }
 

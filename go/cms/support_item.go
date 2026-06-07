@@ -61,16 +61,23 @@ func GetItemMaxAmount(row *FItemRow) int {
 	return int(row.MaxAmount)
 }
 
-// CanIncItemAmount: 아이템 수량 증가 가능 여부
+// CanIncItemAmount: 아이템 수량 증가 가능 여부.
+// Rejects when the post-grant total would EXCEED maxAmount (owned+amount > max).
+// The pre-fix semantics only rejected when already over (owned > max), which let a
+// single grant cross the cap — e.g. a MaxAmount=1 facility could be bought twice
+// (count 1 -> 2), breaking generic uniqueness (storage AC1). owned+amount == max
+// still passes. The candi <= owned guard catches int overflow before the cap
+// comparison (maxAmount is math.MaxInt for unlimited items, so the cap test alone
+// cannot detect a wrapped sum).
 func CanIncItemAmount(owned, amount, maxAmount int) error {
 	if amount <= 0 {
 		return gErrItemInvalidAmount
 	}
-	if owned > maxAmount {
-		return gErrItemMaxAmount
-	}
 	candi := owned + amount
 	if candi <= owned {
+		return gErrItemMaxAmount
+	}
+	if candi > maxAmount {
 		return gErrItemMaxAmount
 	}
 	return nil

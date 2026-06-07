@@ -82,14 +82,20 @@ func giveDefaultFacilities(c *gin.Context, s *session.FSession) error {
 		if !df.IsOwned {
 			continue
 		}
-		items = append(items, &genv.FFacilityItem{
+		item := &genv.FFacilityItem{
 			Id:    wfacility.GenId(),
 			No:    df.FacilityNo,
 			State: cms.FacilityStatePlaced,
 			PosX:  df.PosX,
 			PosY:  df.PosY,
-			Opt:   "{}",
-		})
+		}
+		// Seed each default facility with its type's initial opt — mirrors
+		// handleBuy, so a storage-type default (none exists in CMS today) would
+		// seed {"level":1} instead of a level-0 "{}" that silently grants zero
+		// capacity. SetOpt (not a literal Opt field) keeps the parsed
+		// storageLevel cache consistent with the blob.
+		item.SetOpt(wfacility.InitialOpt(cms.Facility[df.FacilityNo]))
+		items = append(items, item)
 	}
 
 	if len(items) == 0 {

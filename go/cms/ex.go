@@ -1,5 +1,10 @@
 package cms
 
+import (
+	"fmt"
+	"sort"
+)
+
 // EnumTextByEnum maps enum string name → display texts slice.
 // Built by postLoad(); use instead of iterating EnumTextArr.
 var EnumTextByEnum map[string][]string
@@ -29,11 +34,38 @@ const AutoNicknamePrefix = "Port"
 const AutoNicknamePostfixLen = 5
 const AutoNicknameMaxTry = 20
 
+// fUserLevelThreshold pairs one UserLevel row's cumulative Exp requirement with
+// its level number. RequiredTotalExp is widened to int64 here so the lookup never
+// truncates a total-Exp value that exceeds int32 range (a high-level account can
+// accumulate more Exp than fits in int32).
+type fUserLevelThreshold struct {
+	requiredTotalExp int64
+	level            int32
+}
+
+// gUserLevelThresholds holds every UserLevel row's (RequiredTotalExp, level)
+// pair sorted ascending by requiredTotalExp. Precomputed once in postLoad so
+// UserLevelFromExp can binary-search instead of scanning UserLevelArr per call
+// (CmsEx rule — no O(n) raw-array scan at callsites).
+var gUserLevelThresholds []fUserLevelThreshold
+
+// ExpItemNo is the ItemNo of the single Exp (experience) item — the vault item
+// whose total amount equals the user's cumulative Exp. Resolved once in postLoad
+// by ItemType, since the Exp item is identified by ItemType==Exp rather than a
+// fixed CMS const. ItemNoInvalid (0) if no Exp item is defined.
+var ExpItemNo FItemNo
+
 func postLoad() error {
 	if err := loadEnumText(); err != nil {
 		return err
 	}
 	if err := loadChatCategoryEx(); err != nil {
+		return err
+	}
+	if err := loadUserLevelThresholds(); err != nil {
+		return err
+	}
+	if err := loadExpItemNo(); err != nil {
 		return err
 	}
 	return nil
@@ -78,4 +110,72 @@ func GetChatCategoryRow(chatCategoryType EChatCategoryType) *FChatCategoryRow {
 // Caller 가 원본을 변경해도 안전하도록 배열 복사본 반환 (Go 배열은 값 타입).
 func GetAllowedLineCntPerChatCategory() [ChatCategoryTypeMax]int {
 	return allowedLineCntPerChatCategory
+}
+
+// loadUserLevelThresholds builds gUserLevelThresholds from UserLevelArr, sorted
+// ascending by RequiredTotalExp (widened to int64). No assumption is made that a
+// row's level No equals its array index — the level is carried alongside each
+// threshold so UserLevelFromExp returns the correct level even if the data is
+// unsorted or non-contiguous.
+func loadUserLevelThresholds() error {
+	gUserLevelThresholds = make([]fUserLevelThreshold, 0, len(UserLevelArr))
+	for _, row := range UserLevelArr {
+		gUserLevelThresholds = append(gUserLevelThresholds, fUserLevelThreshold{
+			requiredTotalExp: int64(row.RequiredTotalExp),
+			level:            int32(row.No),
+		})
+	}
+	sort.Slice(gUserLevelThresholds, func(i, j int) bool {
+		return gUserLevelThresholds[i].requiredTotalExp < gUserLevelThresholds[j].requiredTotalExp
+	})
+	return nil
+}
+
+// loadExpItemNo resolves ExpItemNo by scanning ItemArr once for the item whose
+// ItemType is Exp. The Exp item is expected to be unique (a single experience
+// currency); finding more than one is a CMS data-integrity error and fails Init
+// loudly rather than silently picking an arbitrary one. Finding none leaves
+// ExpItemNo at ItemNoInvalid (0) — callers must treat that as "no Exp tracking".
+//
+// This load-time scan is sanctioned by the CmsEx rule (one-time loadXxx() over
+// XxxArr to build a derived value); only per-call array scans are forbidden.
+func loadExpItemNo() error {
+	ExpItemNo = ItemNoInvalid
+	found := false
+	for _, row := range ItemArr {
+		if row.ItemType != ItemTypeExp {
+			continue
+		}
+		if found {
+			return fmt.Errorf("multiple Exp-type items defined (already have %d, also found %d): the Exp item must be unique",
+				ExpItemNo, row.No)
+		}
+		ExpItemNo = row.No
+		found = true
+	}
+	return nil
+}
+
+// UserLevelFromExp resolves a user's level from their cumulative total Exp.
+// Returns the level of the highest UserLevel row whose RequiredTotalExp does not
+// exceed totalExp. Below the first threshold → the first (lowest) level; beyond
+// the top threshold → the max (last) level. Returns 0 only when no UserLevel
+// rows exist. totalExp is int64 so values above int32 range are not truncated.
+//
+// O(log n) binary search over the precomputed gUserLevelThresholds — never an
+// O(n) scan of UserLevelArr (CmsEx rule).
+func UserLevelFromExp(totalExp int64) int32 {
+	if len(gUserLevelThresholds) == 0 {
+		return 0
+	}
+	// Find the first threshold strictly greater than totalExp; the level just
+	// before it is the user's level. If even the first threshold is greater,
+	// the user is below the first level boundary → clamp to the lowest level.
+	idx := sort.Search(len(gUserLevelThresholds), func(i int) bool {
+		return gUserLevelThresholds[i].requiredTotalExp > totalExp
+	})
+	if idx == 0 {
+		return gUserLevelThresholds[0].level
+	}
+	return gUserLevelThresholds[idx-1].level
 }

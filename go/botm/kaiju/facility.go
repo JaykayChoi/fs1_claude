@@ -55,6 +55,81 @@ func (this *FKaiju) ReqFacilityBuy(facilityNo cms.FFacilityNo) {
 	this.request("/secure/facility/buy", &c2l.FFacilityBuy{FacilityNo: facilityNo}, this.onFacilityBuy)
 }
 
+// ReqFacilityMove drives /secure/facility/move — the route that performs both
+// placement (Inventory -> Placed) and repositioning/rotation of a Placed
+// facility. There is no separate /facility/place route; an Inventory facility is
+// placed by moving it onto a tile.
+func (this *FKaiju) ReqFacilityMove(facilityId cms.FFacilityId, posX, posY, direction int32) {
+	packet := &c2l.FFacilityMove{
+		FacilityId: facilityId,
+		PosX:       posX,
+		PosY:       posY,
+		Direction:  direction,
+	}
+	this.request("/secure/facility/move", packet, this.onFacilityMove)
+}
+
+func (this *FKaiju) onFacilityMove() (l2c.IPacket, error) {
+	packet := &l2c.FFacilityMove{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	if item, ok := this.store.Facility.MapByFacilityId[packet.Facility.Id]; ok {
+		applyFacilityProto(item, packet.Facility)
+	}
+
+	return packet, nil
+}
+
+// ReqFacilityLevelUpStorage drives /secure/facility/levelUpStorage. On success it
+// applies the spent-material ItemDiff to the bot inventory mirror and refreshes
+// the facility's opt (so StorageLevel() reflects the new level).
+func (this *FKaiju) ReqFacilityLevelUpStorage(facilityId cms.FFacilityId) {
+	packet := &c2l.FFacilityLevelUpStorage{FacilityId: facilityId}
+	this.request("/secure/facility/levelUpStorage", packet, this.onFacilityLevelUpStorage)
+}
+
+func (this *FKaiju) onFacilityLevelUpStorage() (l2c.IPacket, error) {
+	packet := &l2c.FFacilityLevelUpStorage{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// Spent materials are negative deltas in ItemDiff.
+	this.facilityApplyItemDiff(packet.ItemDiff)
+
+	// Refresh the facility's opt blob (carries {"level":N}) through SetOpt so the
+	// parsed StorageLevel() cache stays consistent on the bot mirror.
+	if item, ok := this.store.Facility.MapByFacilityId[packet.Facility.Id]; ok {
+		item.SetOpt(packet.Facility.Opt)
+		applyFacilityProto(item, packet.Facility)
+	}
+
+	return packet, nil
+}
+
+// ReqCheatStorageLevel drives /secure/cheat/storageLevel — a dev cheat that
+// force-sets the user's storage facility to the given level with no cost.
+func (this *FKaiju) ReqCheatStorageLevel(level int32) {
+	packet := &c2l.FCheatStorageLevel{Level: level}
+	this.request("/secure/cheat/storageLevel", packet, this.onCheatStorageLevel)
+}
+
+func (this *FKaiju) onCheatStorageLevel() (l2c.IPacket, error) {
+	packet := &l2c.FCheatStorageLevel{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	if item, ok := this.store.Facility.MapByFacilityId[packet.Facility.Id]; ok {
+		item.SetOpt(packet.Facility.Opt)
+		applyFacilityProto(item, packet.Facility)
+	}
+
+	return packet, nil
+}
+
 func (this *FKaiju) onFacilityStatus() (l2c.IPacket, error) {
 	packet := &l2c.FFacilityStatus{}
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {

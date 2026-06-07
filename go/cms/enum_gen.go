@@ -2489,22 +2489,31 @@ func IsValidTopLevelWidgetKind(val int32) bool {
 type ETrackingType uint8
 
 const (
-	TrackingTypeProduction ETrackingType = 0
-	TrackingTypeHasItem    ETrackingType = 1
-	TrackingTypeGetItem    ETrackingType = 2
+	TrackingTypeProduction    ETrackingType = 0
+	TrackingTypeHasItem       ETrackingType = 1
+	TrackingTypeGetItem       ETrackingType = 2
+	TrackingTypePlaceFacility ETrackingType = 3
+	TrackingTypeArrivePort    ETrackingType = 4
+	TrackingTypeHasCargo      ETrackingType = 5
 )
-const TrackingTypeMax ETrackingType = 3
+const TrackingTypeMax ETrackingType = 6
 
 var gTrackingTypeValues = map[string]ETrackingType{
-	"Production": TrackingTypeProduction,
-	"HasItem":    TrackingTypeHasItem,
-	"GetItem":    TrackingTypeGetItem,
+	"Production":    TrackingTypeProduction,
+	"HasItem":       TrackingTypeHasItem,
+	"GetItem":       TrackingTypeGetItem,
+	"PlaceFacility": TrackingTypePlaceFacility,
+	"ArrivePort":    TrackingTypeArrivePort,
+	"HasCargo":      TrackingTypeHasCargo,
 }
 
 var gTrackingTypeNames = map[ETrackingType]string{
-	TrackingTypeProduction: "Production",
-	TrackingTypeHasItem:    "HasItem",
-	TrackingTypeGetItem:    "GetItem",
+	TrackingTypeProduction:    "Production",
+	TrackingTypeHasItem:       "HasItem",
+	TrackingTypeGetItem:       "GetItem",
+	TrackingTypePlaceFacility: "PlaceFacility",
+	TrackingTypeArrivePort:    "ArrivePort",
+	TrackingTypeHasCargo:      "HasCargo",
 }
 
 func (this ETrackingType) String() string {

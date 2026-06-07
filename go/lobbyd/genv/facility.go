@@ -1,7 +1,9 @@
 package genv
 
 import (
+	"encoding/json"
 	"fs1/cms"
+	"fs1/common/zapper"
 	"time"
 )
 
@@ -18,7 +20,53 @@ type FFacilityItem struct {
 	PosX               int32
 	PosY               int32
 	Direction          int32 // facility orientation: 0 = default, 1 = flipped (client sprite flipX)
-	Opt                string
+
+	// Opt is the JSON blob persisted in the facilities.opt column and is the
+	// source of truth for all per-instance facility opt state. Assign it ONLY
+	// through SetOpt so the derived caches below stay consistent.
+	Opt string
+
+	// storageLevel is the parsed `level` field from Opt, cached so reads do not
+	// re-parse JSON on every access. Valid only for storage-type facilities; 0
+	// for non-storage facilities or any blank/malformed/missing-key Opt. Kept in
+	// sync by SetOpt — never set it directly.
+	storageLevel int
+}
+
+// SetOpt assigns the facility's opt JSON and refreshes the derived caches.
+// Every site that assigns or loads Opt (DB load, buy, future level-up / cheat)
+// MUST go through this setter so a parsed cache like storageLevel can never
+// drift from the Opt source of truth. Malformed or empty JSON is tolerated: the
+// cache simply falls back to 0 rather than panicking.
+func (this *FFacilityItem) SetOpt(opt string) {
+	this.Opt = opt
+
+	// Parse defensively. A blank string, malformed JSON, or an object missing
+	// the "level" key all leave parsed.Level at its zero value (0), which is the
+	// intended "not a leveled storage" result. A bad blob must never crash a
+	// load or a write path — but a NON-EMPTY malformed blob is logged: for a
+	// storage facility it silently becomes level 0 (capacity 0, every Goods
+	// grant blocked) with no other diagnostic, so the warn is the only
+	// breadcrumb ops gets. A blank string stays silent ("unset" semantics; it
+	// cannot occur from the DB, whose opt column is NOT NULL DEFAULT '{}').
+	var parsed struct {
+		Level int `json:"level"`
+	}
+	if err := json.Unmarshal([]byte(opt), &parsed); err != nil {
+		if opt != "" {
+			zapper.Warn("Malformed facility opt JSON — storage level falls back to 0",
+				"FacilityId", int64(this.Id), "FacilityNo", int(this.No), "Opt", opt)
+		}
+		this.storageLevel = 0
+		return
+	}
+	this.storageLevel = parsed.Level
+}
+
+// StorageLevel returns the cached storage upgrade level parsed from Opt.
+// Returns 0 for non-storage facilities or any blank/malformed/missing-key Opt.
+func (this *FFacilityItem) StorageLevel() int {
+	return this.storageLevel
 }
 
 // FFacilityIdMap indexes facility items by their unique instance id.
