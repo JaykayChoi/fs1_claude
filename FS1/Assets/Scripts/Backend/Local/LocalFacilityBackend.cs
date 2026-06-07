@@ -63,12 +63,17 @@ namespace FS1.Backend.Local
         private readonly LocalItemModel itemModel;
 
         // The in-memory authoritative facility model (the genv mirror; LOCALBACKEND.md §3/§4).
-        // Owned and `new`d here, NOT DI-registered: it is per-save state private to this
-        // backend, and the backend is the only thing that loads/reads it. It has no
-        // dependencies, so a plain field initializer suffices. (Facility wraps state /
-        // pos_x / pos_y / produced_count in SecureInt — the cheat-relevant numerics — and
-        // stamps the loaded save id for 3b's Move freshness guard.)
-        private readonly LocalFacilityModel model = new LocalFacilityModel();
+        // A SHARED DI singleton (like LocalItemModel / LocalTrackModel), NOT `new`d here: the
+        // Facility loader populates it AND the offline storage-capacity gate (LocalStorageGuard,
+        // invoked by the Mail/Cheat/Track Goods-grant backends) reads its PlacedStorageCapacity
+        // — so the placed-storage level the gate validates against is the very state THIS
+        // backend's loader/mutations maintain. The cheat-defense invariant (one model, loader +
+        // mutation authority on this single backend instance) is unchanged: this backend is the
+        // only thing that loads/mutates the model; the grant backends only READ its capacity.
+        // (Facility wraps state / pos_x / pos_y / produced_count / storage-level in SecureInt —
+        // the cheat-relevant numerics — and stamps the loaded save id for the Move/Buy/Keep
+        // freshness guard.)
+        private readonly LocalFacilityModel model;
 
         // Serializes the WHOLE of Move + Buy (validate -> tx -> mutate -> publish) on this
         // instance. Both mutations validate against the in-memory models BEFORE their first
@@ -90,13 +95,15 @@ namespace FS1.Backend.Local
 
         public LocalFacilityBackend(
             LocalBackend backend, ILocalFacilityDatabase db, NetworkEventBus eventBus,
-            ICmsProvider cms, LocalItemModel itemModel, LocalTrackBackend trackBackend)
+            ICmsProvider cms, LocalItemModel itemModel, LocalFacilityModel model,
+            LocalTrackBackend trackBackend)
         {
             this.backend = backend;
             this.db = db;
             this.eventBus = eventBus;
             this.cms = cms;
             this.itemModel = itemModel;
+            this.model = model;
             this.trackBackend = trackBackend;
         }
 
@@ -288,12 +295,14 @@ namespace FS1.Backend.Local
                     return RejectBuy(EErrorCode.InvalidParam, onError);
                 }
 
-                // (3) Per-type cap — go buy.go:40-44 (`cms.CanIncItemAmount(currentCount, 1,
+                // (3) Per-type cap — go buy.go (`cms.CanIncItemAmount(currentCount, 1,
                 // GetItemMaxAmount(facilityRow.ItemNoRow))`). The cap is the facility's
                 // ASSOCIATED ITEM's MaxAmount (how many of this facility you may own), 0 =
                 // unlimited (go's GetItemMaxAmount returns 0 for unlimited). A null ItemNoRow is
                 // treated as unlimited, faithful to go feeding a nil row to GetItemMaxAmount
-                // (which yields 0).
+                // (which yields 0). STRICT cap (the fixed go CanIncItemAmount): reject when
+                // currentCount + 1 > max — so a second MaxAmount=1 facility (e.g. a unique
+                // storage) is rejected (the AC1 uniqueness bug fix). This was already strict.
                 int currentCount = model.CountByFacilityNo(facilityNoValue);
                 long max = row.ItemNoRow != null ? row.ItemNoRow.MaxAmount : 0L;
                 if (max > 0 && currentCount + 1 > max)
@@ -362,11 +371,19 @@ namespace FS1.Backend.Local
                         trackGrants, out trackResult);
                 }
 
+                // Initial opt (the offline mirror of go wfacility.InitialOpt): a Storage-type
+                // facility starts at level 1 ({"level":1}); every other type has no per-instance
+                // opt state and starts "{}". This is the ONLY new behaviour on the buy path —
+                // the per-ItemNo MaxAmount cap (AC2 uniqueness) is already enforced at step (3).
+                string initialOpt = row.FacilityType == EFacilityType.Storage
+                    ? "{\"level\":1}"
+                    : "{}";
+
                 long mintedFacilityId;
                 try
                 {
                     mintedFacilityId = await db.SaveBuyAsync(
-                        userId, facilityNoValue, needByNo, trackUpsert);
+                        userId, facilityNoValue, initialOpt, needByNo, trackUpsert);
                 }
                 catch
                 {
@@ -399,7 +416,8 @@ namespace FS1.Backend.Local
                 // stacks). ONE diff entry per distinct material (the folded total), matching the
                 // single items-TABLE deduction per material the DB buy tx already applied
                 // (LocalFacilityDatabase.SaveBuyAsync).
-                FacilityModelEntry newEntry = model.AddBought(mintedFacilityId, facilityNoValue);
+                FacilityModelEntry newEntry =
+                    model.AddBought(mintedFacilityId, facilityNoValue, initialOpt);
 
                 var itemDiff = new List<Item>(needByNo.Count);
                 foreach (KeyValuePair<int, long> need in needByNo)
@@ -445,6 +463,259 @@ namespace FS1.Backend.Local
                 onSuccess?.Invoke(buy);
 
                 return new NetworkResponse<FacilityBuy> { IsSuccess = true, Data = buy };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // The offline Facility-LevelUpStorage authority — a faithful mirror of go's
+        // facility/level_up_storage.go handleLevelUpStorage. Upgrades one storage facility to
+        // its next StorageLevel, spending the next level's material STACK items (from the SHARED
+        // items model) AND updating the facility's opt to {"level":N+1}, in ONE atomic tx, then
+        // publishing L2C FacilityLevelUpStorage. Like Buy, ALL read/validate/decide runs BEFORE
+        // the first await against the in-memory Secure* models (never the Stores, never a
+        // per-request DB read); the DB tx is the first await; the model mutations +
+        // BackupVerified + Publish run AFTER the tx commits, on the main thread. On a tx throw
+        // both models are still untouched, so the reject leaves model==DB consistent.
+        //
+        // Reject codes mirror go handleLevelUpStorage: facility-not-found -> InvalidParam
+        // (level_up_storage.go:41); not a storage-type facility -> InvalidParam (go:49); missing
+        // next-level row (already at max level — generic last-row, no hardcoded cap) ->
+        // InvalidState (go:59); user level below the next level's UnlockLevel -> InvalidState
+        // (go:72); insufficient material -> InsufficientItem (go:88); stale/never-loaded model
+        // / tx throw -> InvalidState (the offline freshness guard + the established offline
+        // tx-throw reject). The user-level unlock gate is skipped when no Exp item is defined
+        // (CmsEx.ExpItemNo == 0), mirroring go's `!cms.ExpItemNo.IsInvalid()` guard.
+        public async UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(
+            FacilityId facilityId,
+            Action<FacilityLevelUpStorage> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard (LOCALBACKEND.md G1).
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectLevelUp(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) Exists — go level_up_storage.go:40-44 (`f, ok := ...; if !ok` ->
+                // InvalidParam).
+                if (!model.TryGetEntry((ulong)facilityId, out FacilityModelEntry entry))
+                {
+                    return RejectLevelUp(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) Must be a storage-type facility — go:48-52 (`facilityRow.FacilityType !=
+                // FacilityTypeStorage` -> InvalidParam). A facility_no absent from CMS yields a
+                // null row, which (like go's `!ok`) takes the same InvalidParam branch.
+                CmsFacilityRow facRow = cms.GetFacility((FacilityNo)entry.FacilityNo);
+                if (facRow == null || facRow.FacilityType != EFacilityType.Storage)
+                {
+                    return RejectLevelUp(EErrorCode.InvalidParam, onError);
+                }
+
+                // (4) Next level row — go:56-61. cur = the parsed Secure* storage level; the
+                // target is cur+1. A missing next-level row means max level (the generic
+                // last-row, no hardcoded cap) -> InvalidState.
+                int nextLevel = (int)entry.StorageLevel + 1;
+                CmsStorageLevelRow nextRow = cms.GetStorageLevel(nextLevel);
+                if (nextRow == null)
+                {
+                    return RejectLevelUp(EErrorCode.InvalidState, onError);
+                }
+
+                // (5) User-level unlock gate — go:67-76. The user level derives from cumulative
+                // Exp (the Exp item's total amount), via CmsEx.UserLevelFromExp (int64 totals).
+                // Skipped when no Exp item is defined (CmsEx.ExpItemNo == 0), mirroring go's
+                // `!cms.ExpItemNo.IsInvalid()` guard. Total Exp comes from the in-memory Secure*
+                // item model (never the Store), the offline analog of go's
+                // `s.Store().Inven.MapByItemNo[cms.ExpItemNo].GetAmount()`.
+                int expItemNo = FS1.Cms.CmsEx.ExpItemNo;
+                if (expItemNo != 0)
+                {
+                    long totalExp = itemModel.OwnedAmount(expItemNo);
+                    if (FS1.Cms.CmsEx.UserLevelFromExp(totalExp) < nextRow.UnlockLevel)
+                    {
+                        return RejectLevelUp(EErrorCode.InvalidState, onError);
+                    }
+                }
+
+                // (6) Material sufficiency — go:80-99. FOLD the next level's parallel
+                // MaterialItemNos / MaterialItemAmounts into per-distinct-item_no totals (req =
+                // amount[i] when present, else 1 — go's `amount := 1; if i < len(...)`), then
+                // validate each folded total against the shared Secure* items model (HasStack —
+                // the cheat-defense check, never the Store). A duplicated item_no is checked
+                // against its full cumulative requirement.
+                List<int> materialNos = nextRow.MaterialItemNos;
+                List<int> materialAmounts = nextRow.MaterialItemAmounts;
+                int materialCount = materialNos != null ? materialNos.Count : 0;
+
+                var needByNo = new Dictionary<int, long>();
+                for (int i = 0; i < materialCount; i++)
+                {
+                    int matNo = materialNos[i];
+                    long req = (materialAmounts != null && i < materialAmounts.Count)
+                        ? materialAmounts[i]
+                        : 1L;
+                    needByNo.TryGetValue(matNo, out long running);
+                    needByNo[matNo] = running + req;
+                }
+
+                foreach (KeyValuePair<int, long> need in needByNo)
+                {
+                    if (!itemModel.HasStack(need.Key, need.Value))
+                    {
+                        return RejectLevelUp(EErrorCode.InsufficientItem, onError);
+                    }
+                }
+
+                // The new opt blob (go's `fmt.Sprintf("{\"level\":%d}", next)`).
+                string newOpt = $"{{\"level\":{nextLevel}}}";
+
+                // (7) Persist (the FIRST await) — DB-owned tx: deduct each distinct material once
+                // at its folded total AND update the facility's opt, atomically (the
+                // SaveStorageLevelUp mirror). NO GetItem accumulation here — go's handleLevelUpStorage
+                // only spends materials (the GetItem hook is for acquisitions, not spends). On a
+                // DB throw, reject InvalidState — both models still untouched (model == DB holds).
+                try
+                {
+                    await db.SaveStorageLevelUpAsync(userId, entry.FacilityId, newOpt, needByNo);
+                }
+                catch
+                {
+                    return RejectLevelUp(EErrorCode.InvalidState, onError);
+                }
+
+                // (8) After commit (main thread via the resumed SyncContext): mutate BOTH models,
+                // refresh the write-driven backup ONCE for the whole tx, then publish
+                // FacilityLevelUpStorage carrying:
+                //   - ItemDiff: the material deductions as NEGATIVE deltas (the same online-bridge
+                //     semantics Buy uses — ItemStore.HandleItemDiff applies existing.Amount +
+                //     d.Amount matched by Id), one entry per distinct material at its folded total.
+                //   - Facility: the upgraded facility (new opt / parsed level).
+                // FacilityStore.HandleFacilityLevelUpStorage upserts the facility by Id, and the
+                // ItemStore bridge applies the deductions — exactly the two effects the online
+                // NetworkClientBase.DispatchResponseEffects produces from a server response.
+                model.ApplyOpt(entry, newOpt);
+
+                var itemDiff = new List<Item>(needByNo.Count);
+                foreach (KeyValuePair<int, long> need in needByNo)
+                {
+                    ItemModelEntry spent = itemModel.SpendStack(need.Key, need.Value);
+                    if (spent != null)
+                    {
+                        itemDiff.Add(new Item
+                        {
+                            Id = (ItemId)(ulong)spent.Id,
+                            No = (ItemNo)spent.No,
+                            Amount = (I64Id)(-need.Value),
+                            Lv = spent.Lv,
+                            Opt = spent.Opt,
+                        });
+                    }
+                }
+
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility facilityDto = model.ToDto(entry);
+                var levelUp = new FacilityLevelUpStorage
+                {
+                    ItemDiff = itemDiff,
+                    Facility = facilityDto,
+                };
+                eventBus.Publish<FacilityLevelUpStorage>(levelUp);
+                if (itemDiff.Count > 0)
+                {
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+                onSuccess?.Invoke(levelUp);
+
+                return new NetworkResponse<FacilityLevelUpStorage>
+                {
+                    IsSuccess = true,
+                    Data = levelUp,
+                };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // The offline cheat-storage-level authority — a faithful mirror of go's
+        // cheat.go handleStorageLevel. Dev cheat: force-set the user's storage facility to the
+        // requested level with NO material cost and NO user-level unlock gating. Owned by THIS
+        // backend (the facility authority holds the facility model + DB) and delegated to from
+        // LocalCheatBackend, exactly as cheat goto delegates to LocalTrackBackend. Like the
+        // other mutations: validate BEFORE the first await against the in-memory Secure* model
+        // (never the Store), tx is the first await, model mutate + BackupVerified + Publish
+        // AFTER commit. On a tx throw the model is untouched, so the reject leaves model==DB.
+        //
+        // Reject codes mirror go handleStorageLevel: the requested level has no CmsStorageLevel
+        // row -> InvalidParam (go cheat.go:814); no owned storage facility (any state) ->
+        // InvalidState (go:836); stale/never-loaded model / tx throw -> InvalidState. Publishes
+        // L2C CheatStorageLevel { Facility } so FacilityStore ingests the upgraded facility.
+        public async UniTask<NetworkResponse<CheatStorageLevel>> CheatStorageLevelAsync(
+            int level,
+            Action<CheatStorageLevel> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard.
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectCheatStorage(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) The requested level must correspond to an existing StorageLevel row
+                // (go cheat.go:813-817 -> InvalidParam).
+                if (cms.GetStorageLevel(level) == null)
+                {
+                    return RejectCheatStorage(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) Find the user's storage-typed facility in ANY state (go cheat.go:828-839 ->
+                // InvalidState when none). force-set, no other checks (go's dev cheat).
+                if (!model.TryGetStorageFacility(cms, out FacilityModelEntry entry))
+                {
+                    return RejectCheatStorage(EErrorCode.InvalidState, onError);
+                }
+
+                // The new opt blob (go's `fmt.Sprintf("{\"level\":%d}", packet.Level)`).
+                string newOpt = $"{{\"level\":{level}}}";
+
+                // (4) Persist (the FIRST await) — opt UPDATE only, no material cost (the
+                // SaveFacilityOpt mirror). On a DB throw, reject InvalidState (model untouched).
+                try
+                {
+                    await db.SaveFacilityOptAsync(userId, entry.FacilityId, newOpt);
+                }
+                catch
+                {
+                    return RejectCheatStorage(EErrorCode.InvalidState, onError);
+                }
+
+                // (5) After commit: mutate the model (opt + parsed level), refresh the backup,
+                // publish L2C CheatStorageLevel { Facility } so FacilityStore ingests it.
+                model.ApplyOpt(entry, newOpt);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility facilityDto = model.ToDto(entry);
+                var ack = new CheatStorageLevel { Facility = facilityDto };
+                eventBus.Publish<CheatStorageLevel>(ack);
+                onSuccess?.Invoke(ack);
+
+                return new NetworkResponse<CheatStorageLevel> { IsSuccess = true, Data = ack };
             }
             finally
             {
@@ -629,6 +900,18 @@ namespace FS1.Backend.Local
         private NetworkResponse<FacilityKeep> RejectKeep(EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<FacilityKeep>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<FacilityLevelUpStorage> RejectLevelUp(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<FacilityLevelUpStorage>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<CheatStorageLevel> RejectCheatStorage(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<CheatStorageLevel>(eventBus, code, onError);
         }
     }
 }

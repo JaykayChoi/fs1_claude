@@ -79,6 +79,15 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.BuyAsync(facilityNo, onSuccess, onError)
                 : remote.BuyAsync(facilityNo, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(
+            FacilityId facilityId,
+            Action<FacilityLevelUpStorage> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.LevelUpStorageAsync(facilityId, onSuccess, onError)
+                : remote.LevelUpStorageAsync(facilityId, onSuccess, onError);
     }
 }
 #endif

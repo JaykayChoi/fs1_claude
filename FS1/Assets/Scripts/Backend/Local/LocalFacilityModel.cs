@@ -190,15 +190,16 @@ namespace FS1.Backend.Local
         // Buy's DB tx commits (the mutate-after-commit rule: a tx throw leaves the model
         // untouched, so a reject keeps model==DB consistent). Mirrors go's
         // `s.Store().Facility.Add(newFacility)` after SaveFacilityBuy. The new facility is
-        // State=Inventory at pos (0,0) with no production/crew (go's FFacilityItem literal:
-        // State: cms.FacilityStateInventory, Opt: "{}") — a bought facility lands in the
+        // State=Inventory at pos (0,0) with no production/crew — a bought facility lands in the
         // inventory and is placed later via Move. Every Secure* field is built through its
         // (SecureInt) cast so none is ever left `default` (default(SecureInt) deobfuscates to
         // a plaintext 0 a scanner could lock onto) — the same discipline as ApplyMove and
         // FacilityRowMapper.MapToModel. Returns the new entry so Buy can ToDto it for the
         // published FacilityBuy.Facility (a single source for the Secure*->plain unwrap). The
-        // caller passes the minted facility_id (MAX+1 per save) and the CMS facility_no.
-        internal FacilityModelEntry AddBought(long facilityId, int facilityNo)
+        // caller passes the minted facility_id (MAX+1 per save), the CMS facility_no, and the
+        // initial opt (the offline mirror of go wfacility.InitialOpt: {"level":1} for a
+        // Storage-type facility, "{}" otherwise) — the parsed StorageLevel is derived from it.
+        internal FacilityModelEntry AddBought(long facilityId, int facilityNo, string opt)
         {
             var entry = new FacilityModelEntry
             {
@@ -214,7 +215,8 @@ namespace FS1.Backend.Local
                 ProducedCount = (SecureInt)0,
                 ProducingStartUs = null,
                 AssignedCrewNo = 0,
-                Opt = "{}",
+                Opt = opt,
+                StorageLevel = (SecureInt)ParseStorageLevel(opt),
             };
             entries.Add(entry);
             return entry;
@@ -235,6 +237,103 @@ namespace FS1.Backend.Local
                 }
             }
             return count;
+        }
+
+        // Locates the FIRST storage-typed facility in ANY state (the cheat-storage-level
+        // target). go cheatStorageLevel scans the user's facilities for a FacilityType ==
+        // Storage in any state; this mirrors that over the in-memory model. Returns false when
+        // none is owned, so the caller rejects InvalidState. internal — same-assembly callers.
+        internal bool TryGetStorageFacility(ICmsProvider cms, out FacilityModelEntry entry)
+        {
+            foreach (FacilityModelEntry candidate in entries)
+            {
+                CmsFacilityRow row = cms.GetFacility((FacilityNo)candidate.FacilityNo);
+                if (row != null && row.FacilityType == EFacilityType.Storage)
+                {
+                    entry = candidate;
+                    return true;
+                }
+            }
+            entry = null;
+            return false;
+        }
+
+        // The Goods capacity granted by the user's PLACED storage facility, or 0 if there is
+        // none (the offline mirror of go witem.StorageCapacity). Scans the in-memory model
+        // (never the Store / DB) for the FIRST facility that is (a) storage-typed
+        // (cms.GetFacility(no).FacilityType == Storage) and (b) State >= Placed — design
+        // rule: any on-map state grants capacity, only Inventory (kept off-map) grants
+        // none; mirrors go StorageCapacity and the client FacilityStore display. Returns
+        // cms.StorageLevel[level].Capacity for its parsed Secure* level — 0 when no storage
+        // is placed or the level row is missing (level 0 / beyond the table). The capacity
+        // gate (LocalStorageGuard) validates Goods grants against this. internal — the
+        // offline grant backends call it.
+        internal long PlacedStorageCapacity(ICmsProvider cms)
+        {
+            foreach (FacilityModelEntry candidate in entries)
+            {
+                if ((EFacilityState)(int)candidate.State < EFacilityState.Placed)
+                {
+                    continue;
+                }
+                CmsFacilityRow facRow = cms.GetFacility((FacilityNo)candidate.FacilityNo);
+                if (facRow == null || facRow.FacilityType != EFacilityType.Storage)
+                {
+                    continue;
+                }
+                // StorageLevel is 0 for a blank/malformed opt; cms.StorageLevel rows are 1..N,
+                // so a 0 (or out-of-range) level resolves to a missing row -> 0 capacity.
+                CmsStorageLevelRow levelRow = cms.GetStorageLevel((int)candidate.StorageLevel);
+                if (levelRow == null)
+                {
+                    return 0;
+                }
+                return levelRow.Capacity;
+            }
+            return 0;
+        }
+
+        // Applies a committed storage opt change to the in-memory authoritative model —
+        // called ONLY after the level-up / cheat-storage-level DB tx commits (mutate-after-
+        // commit: a tx throw leaves the model untouched). Opt stays the persistence/wire
+        // authority; the parsed level is re-derived from it through (SecureInt) so the cheat-
+        // relevant level mirror never drifts from the opt string and is never left `default`.
+        // Mirrors go's FFacilityItem.SetOpt (which re-parses storageLevel from the new opt).
+        internal void ApplyOpt(FacilityModelEntry entry, string newOpt)
+        {
+            entry.Opt = newOpt;
+            entry.StorageLevel = (SecureInt)ParseStorageLevel(newOpt);
+        }
+
+        // Parses a facility opt JSON blob's `level` field ({"level":N}), the offline mirror of
+        // go's storageLevel parse in FFacilityItem.SetOpt. Returns 0 for a null / empty / "{}"
+        // / malformed opt (a non-storage facility, or one whose level is unencoded) — matching
+        // go's StorageLevel()==0 for an unparsed opt; cms StorageLevel rows are 1..N, so a 0
+        // resolves to no level. A parse failure is swallowed (returns 0) so a malformed opt can
+        // never throw on the load/mutate path. internal static so FacilityRowMapper (load) and
+        // AddBought (buy) feed the same parse the level-up/cheat path uses.
+        internal static int ParseStorageLevel(string opt)
+        {
+            if (string.IsNullOrEmpty(opt) || opt == "{}")
+            {
+                return 0;
+            }
+            try
+            {
+                FacilityOptJson parsed =
+                    Newtonsoft.Json.JsonConvert.DeserializeObject<FacilityOptJson>(opt);
+                return parsed != null ? parsed.Level : 0;
+            }
+            catch (Newtonsoft.Json.JsonException e)
+            {
+                // Falling back to 0 keeps the load/mutate path crash-free, but for a
+                // storage facility a malformed opt silently means capacity 0 (every
+                // Goods grant blocked) — log the breadcrumb so the corrupted blob is
+                // diagnosable. Mirrors the go SetOpt warn.
+                UnityEngine.Debug.LogWarning(
+                    $"[LocalFacilityModel] Malformed facility opt JSON — storage level falls back to 0. opt={opt} ({e.Message})");
+                return 0;
+            }
         }
     }
 
@@ -277,7 +376,31 @@ namespace FS1.Backend.Local
 
         public int AssignedCrewNo { get; set; }
 
+        // The server's JSON options blob — the PERSISTENCE + WIRE authority for a facility's
+        // opt state (the Facility DTO carries it; the DB stores it). Storage facilities encode
+        // their upgrade level here as {"level":N}; every other type is "{}". Plain string
+        // (the JSON-at-rest is plaintext; the parsed level below is the Secure* mirror).
         public string Opt { get; set; }
+
+        // The storage upgrade level parsed FROM Opt ({"level":N}) — the cheat-relevant numeric
+        // (it gates Goods capacity), so it is the SecureInt mirror of the plaintext level in
+        // Opt. Opt stays the persistence/wire authority; this is the obfuscated runtime value
+        // the capacity gate reads. 0 for a non-storage facility or a blank/malformed opt
+        // (mirrors go FFacilityItem.StorageLevel() returning 0 for an unparsed opt; cms
+        // StorageLevel rows are 1..N, so a 0 resolves to no capacity). Re-derived through its
+        // (SecureInt) cast on every opt write so it is never left `default`.
+        public SecureInt StorageLevel { get; set; }
+    }
+
+    // Newtonsoft target for a facility `opt` JSON blob's level field — {"level":N}. Storage
+    // facilities encode their upgrade level here (the offline mirror of go's
+    // wfacility.InitialOpt / SetOpt's storageLevel parse). A blank / "{}" / malformed opt
+    // leaves Level at 0 (the default), matching go's StorageLevel()==0 for an unparsed opt.
+    // Unknown extra keys are ignored (Newtonsoft default). Plain settable POCO.
+    internal sealed class FacilityOptJson
+    {
+        [Newtonsoft.Json.JsonProperty("level")]
+        public int Level { get; set; }
     }
 }
 #endif

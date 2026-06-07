@@ -45,6 +45,12 @@ namespace FS1.Backend.Local
         // 커밋 후 미러가 이 인스턴스를 읽고 쓴다 (Item 로더가 채우는 그 싱글턴).
         private readonly LocalItemModel itemModel;
 
+        // 공유 facility 모델 (DI 싱글턴 — Facility 로더/뮤테이션이 유지하는 그 인스턴스).
+        // 보상 grant 의 스토리지 용량 게이트(LocalStorageGuard)가 배치된 스토리지 용량을
+        // READ 한다 — 서버의 tx 전 CheckStorageCapacity 미러 (track reward 도
+        // ValidateOptionalDiff 게이트를 통과한다). 여기선 읽기 전용.
+        private readonly LocalFacilityModel facilityModel;
+
         // 보상/goto mutation 직렬화 — validate -> tx -> mutate -> publish 전체를 잠가
         // 동시 호출이 같은 모델을 pre-mutation 상태로 중복 검증하지 못하게 한다
         // (LocalFacilityBackend.mutationLock 패턴).
@@ -53,7 +59,8 @@ namespace FS1.Backend.Local
 
         public LocalTrackBackend(
             LocalBackend backend, NetworkEventBus eventBus, ILocalTrackDatabase db,
-            ICmsProvider cms, LocalTrackModel model, LocalItemModel itemModel)
+            ICmsProvider cms, LocalTrackModel model, LocalItemModel itemModel,
+            LocalFacilityModel facilityModel)
         {
             this.backend = backend;
             this.eventBus = eventBus;
@@ -61,6 +68,7 @@ namespace FS1.Backend.Local
             this.cms = cms;
             this.model = model;
             this.itemModel = itemModel;
+            this.facilityModel = facilityModel;
         }
 
         // Item 0 -> Facility 1 -> Crew 2 -> Fleet 3 -> Mail 4 -> Track 5
@@ -418,6 +426,20 @@ namespace FS1.Backend.Local
                         return LocalReject.Create<TrackMainQuestReward>(
                             eventBus, EErrorCode.ItemLimitExceeded, onError);
                     }
+                }
+
+                // 스토리지 용량 게이트 (서버의 tx 전 CheckStorageCapacity 미러 —
+                // ValidateOptionalDiff 의 스토리지 절): 보상이 Goods 라면 배치된 스토리지
+                // 용량을 넘기지 않아야 한다. net Goods delta <= 0 은 grandfathering,
+                // used+net == capacity 는 경계 통과. MaxAmount 캡 뒤에 실행 (go 순서 미러).
+                // 인메모리 Secure* 모델(items-Goods used + placed-storage capacity)로만 검증.
+                long storageNet = LocalStorageGuard.NetGoodsDelta(grants, cms);
+                long storageUsed = LocalStorageGuard.UsedGoods(itemModel, cms);
+                long storageCapacity = facilityModel.PlacedStorageCapacity(cms);
+                if (!LocalStorageGuard.Check(storageUsed, storageNet, storageCapacity))
+                {
+                    return LocalReject.Create<TrackMainQuestReward>(
+                        eventBus, EErrorCode.StorageCapacityExceeded, onError);
                 }
 
                 // 다음 퀘스트 계산 — 서버 validateMainQuestReward 미러: No+1 행이 있으면

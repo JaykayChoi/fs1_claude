@@ -6,6 +6,7 @@ using FS1.Cms;
 using FS1.Core.Base;
 using FS1.Core.Ocean;
 using FS1.Network;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace FS1.Backend.Local
@@ -118,7 +119,58 @@ namespace FS1.Backend.Local
                 EtaArrivalUs = (I64Id)0L,
                 Speed = OceanConstants.OceanFleetSpeed,
                 WaypointCount = 0,
+                Cargos = ParseCargos(entry.Cargo),
             };
+        }
+
+        // Parses the fleet's raw JSON cargo manifest into the wire Fleet DTO Cargos list,
+        // the offline mirror of the server's fleets.cargo JSON. The go server serializes
+        // each cargo's `item_no` as a QUOTED decimal string ("123"); Newtonsoft maps that
+        // quoted form back onto the int `ItemNo` of CargoJson tolerantly, so the offline
+        // load round-trips the server shape. A NULL / empty / "[]" / "null" / unparseable
+        // manifest yields an EMPTY list (never null) — the load/persist passthrough treats
+        // "no cargo" uniformly. Unknown extra JSON keys are ignored by Newtonsoft, so a
+        // server manifest carrying future fields still parses. There is no offline cargo
+        // mutation, so this is read-only emission only.
+        private static List<FleetCargo> ParseCargos(string cargoJson)
+        {
+            var cargos = new List<FleetCargo>();
+            if (string.IsNullOrEmpty(cargoJson)
+                || cargoJson == "null" || cargoJson == "[]")
+            {
+                return cargos;
+            }
+
+            List<CargoJson> parsed;
+            try
+            {
+                parsed = JsonConvert.DeserializeObject<List<CargoJson>>(cargoJson);
+            }
+            catch (JsonException e)
+            {
+                // A malformed cargo manifest must not break the FleetStatus publish — log
+                // and emit no cargo (the fleet itself still loads). Mirrors the mail load's
+                // tolerant attachment parse.
+                Debug.LogWarning(
+                    $"[LocalFleetModel] fleet cargo JSON could not be parsed " +
+                    $"('{cargoJson}': {e.Message}); emitting no cargo.");
+                return cargos;
+            }
+
+            if (parsed == null)
+            {
+                return cargos;
+            }
+            foreach (CargoJson c in parsed)
+            {
+                cargos.Add(new FleetCargo
+                {
+                    ItemNo = (ItemNo)c.ItemNo,
+                    Amount = c.Amount,
+                    AverageCost = c.AverageCost,
+                });
+            }
+            return cargos;
         }
 
         // Reconstructs the fleet's CURRENT interpolated world position from its model entry,
@@ -266,6 +318,7 @@ namespace FS1.Backend.Local
                     EtaArrivalUs = (I64Id)0L,
                     Speed = OceanConstants.OceanFleetSpeed,
                     WaypointCount = 0,
+                    Cargos = ParseCargos(entry.Cargo),
                 };
             }
 
@@ -296,6 +349,7 @@ namespace FS1.Backend.Local
                 EtaArrivalUs = (I64Id)etaUs,
                 Speed = OceanConstants.OceanFleetSpeed,
                 WaypointCount = waypointCount,
+                Cargos = ParseCargos(entry.Cargo),
             };
         }
 
@@ -398,6 +452,12 @@ namespace FS1.Backend.Local
 
         public SecureLong? MoveStartUs { get; set; }
 
+        // The raw JSON cargo manifest string from the row (NULL/empty = no cargo). PLAIN
+        // (not Secure*): there is no offline cargo mutation or consumer, so it is a pure
+        // load/persist passthrough — a RAM edit of it changes nothing authoritative. Parsed
+        // into the wire DTO Cargos by LocalFleetModel.ParseCargos at emit time.
+        public string Cargo { get; set; }
+
         // In-memory A* cache for the current (Pos → Target) leg — the mirror of
         // genv.FFleetItem.cachedPath (fleet.go:11-33). NOT persisted (LoadFrom builds
         // entries with a null cache) and NOT Secure*-wrapped: it is derived data, fully
@@ -412,6 +472,26 @@ namespace FS1.Backend.Local
         {
             CachedPath = null;
         }
+    }
+
+    // Newtonsoft target for one element of the fleet `cargo` JSON array — the offline
+    // mirror of the server's fleets.cargo manifest entry. The keys are snake_case
+    // (`item_no` / `amount` / `average_cost`), so each is mapped via [JsonProperty]; the
+    // server serializes `item_no` as a QUOTED decimal string ("123"), which Newtonsoft
+    // parses tolerantly onto the int ItemNo. Unknown extra JSON keys are ignored
+    // (Newtonsoft default), so a manifest carrying future server fields still parses.
+    // Plain settable POCO (parameterless ctor + public setters) so JsonConvert can
+    // populate it. Read-only — there is no offline cargo write path yet.
+    public sealed class CargoJson
+    {
+        [JsonProperty("item_no")]
+        public int ItemNo { get; set; }
+
+        [JsonProperty("amount")]
+        public long Amount { get; set; }
+
+        [JsonProperty("average_cost")]
+        public int AverageCost { get; set; }
     }
 }
 #endif

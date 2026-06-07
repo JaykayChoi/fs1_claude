@@ -70,6 +70,12 @@ namespace FS1.Backend.Dev
             Action<CheatMainQuestGoTo> onSuccess = null,
             Action<Proto> onError = null)
             => Active.CheatMainQuestGoToAsync(mainQuestNo, onSuccess, onError);
+
+        public UniTask<NetworkResponse<CheatStorageLevel>> CheatStorageLevelAsync(
+            int level,
+            Action<CheatStorageLevel> onSuccess = null,
+            Action<Proto> onError = null)
+            => Active.CheatStorageLevelAsync(level, onSuccess, onError);
     }
 }
 #endif

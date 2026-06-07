@@ -4,9 +4,39 @@ namespace FS1.Cms
 {
     public static class CmsEx
     {
+        // Pairs one UserLevel row's cumulative-Exp requirement with its level number, the
+        // client mirror of go/cms/ex.go's fUserLevelThreshold. RequiredTotalExp is widened to
+        // long here so a high-level account's total Exp (which can exceed int range) never
+        // truncates in the comparison.
+        private readonly struct UserLevelThreshold
+        {
+            public readonly long RequiredTotalExp;
+            public readonly int Level;
+
+            public UserLevelThreshold(long requiredTotalExp, int level)
+            {
+                RequiredTotalExp = requiredTotalExp;
+                Level = level;
+            }
+        }
+
         private static Dictionary<string, CmsEnumTextRow> enumTextRowByEnum;
         private static Dictionary<EConstructCategory, List<CmsFacilityRow>> facilitiesByCategory;
         private static Dictionary<int, CmsFacilityRow> facilityByNo;
+
+        // Every UserLevel row's (RequiredTotalExp, level) pair, sorted ascending by
+        // RequiredTotalExp — the client mirror of go's gUserLevelThresholds. Built once on
+        // first access so UserLevelFromExp binary-searches instead of scanning every call (the
+        // CmsEx no-raw-iteration rule). null until LoadUserLevelThresholds runs.
+        private static List<UserLevelThreshold> userLevelThresholds;
+
+        // The ItemNo of the single Exp (experience) item — the item whose total amount equals
+        // the user's cumulative Exp. Resolved once by scanning items for ItemType == Exp (the
+        // client mirror of go's loadExpItemNo / ExpItemNo). 0 (ItemNoInvalid) when no Exp item
+        // is defined — callers treat that as "no Exp gating". Lazily resolved alongside the
+        // thresholds.
+        private static int expItemNo;
+        private static bool expItemNoResolved;
 
         /// <summary>
         /// Maps enum string name (e.g. "EConstructCategory") to its CmsEnumTextRow.
@@ -67,11 +97,70 @@ namespace FS1.Cms
             }
         }
 
+        // The ItemNo of the Exp item (ItemType == Exp), or 0 when none is defined — the client
+        // mirror of go cms.ExpItemNo. Resolved once and cached. Used by UserLevelFromExp callers
+        // to find the total-Exp amount in the inventory; offline the storage level-up gate reads
+        // it from the in-memory item model.
+        public static int ExpItemNo
+        {
+            get
+            {
+                if (!expItemNoResolved)
+                {
+                    LoadExpItemNo();
+                }
+                return expItemNo;
+            }
+        }
+
+        // Resolves a user's level from their cumulative total Exp — the client mirror of go
+        // cms.UserLevelFromExp. Returns the level of the highest UserLevel row whose
+        // RequiredTotalExp does not exceed totalExp: below the first threshold clamps to the
+        // first (lowest) level, beyond the top threshold clamps to the max (last) level, and 0
+        // only when no UserLevel rows exist. O(log n) binary search over the sorted thresholds.
+        public static int UserLevelFromExp(long totalExp)
+        {
+            if (userLevelThresholds == null)
+            {
+                LoadUserLevelThresholds();
+            }
+            if (userLevelThresholds.Count == 0)
+            {
+                return 0;
+            }
+
+            // Find the first threshold strictly greater than totalExp; the level just before it
+            // is the user's level. If even the first threshold is greater, clamp to the lowest
+            // level (idx 0). Mirrors go's sort.Search + idx==0 clamp.
+            int lo = 0;
+            int hi = userLevelThresholds.Count;
+            while (lo < hi)
+            {
+                int mid = lo + ((hi - lo) >> 1);
+                if (userLevelThresholds[mid].RequiredTotalExp > totalExp)
+                {
+                    hi = mid;
+                }
+                else
+                {
+                    lo = mid + 1;
+                }
+            }
+            if (lo == 0)
+            {
+                return userLevelThresholds[0].Level;
+            }
+            return userLevelThresholds[lo - 1].Level;
+        }
+
         public static void Clear()
         {
             enumTextRowByEnum = null;
             facilitiesByCategory = null;
             facilityByNo = null;
+            userLevelThresholds = null;
+            expItemNo = 0;
+            expItemNoResolved = false;
         }
 
         private static void LoadEnumTextRow()
@@ -105,6 +194,37 @@ namespace FS1.Cms
                 }
                 list.Add(row);
             }
+        }
+
+        // Builds the ascending-by-RequiredTotalExp threshold list once (the go
+        // loadUserLevelThresholds mirror). The sanctioned one-time loadXxx() scan over the CMS
+        // rows (only per-call scans are forbidden by the CmsEx rule).
+        private static void LoadUserLevelThresholds()
+        {
+            userLevelThresholds = new List<UserLevelThreshold>();
+            foreach (CmsUserLevelRow row in CmsManager.GetAllUserLevelRows())
+            {
+                userLevelThresholds.Add(new UserLevelThreshold(row.RequiredTotalExp, row.No));
+            }
+            userLevelThresholds.Sort((a, b) => a.RequiredTotalExp.CompareTo(b.RequiredTotalExp));
+        }
+
+        // Resolves ExpItemNo once by scanning items for ItemType == Exp (the go loadExpItemNo
+        // mirror). The Exp item is expected to be unique; this picks the first one found and
+        // leaves expItemNo at 0 when none exists (callers treat 0 as "no Exp gating"). The
+        // sanctioned one-time loadXxx() scan.
+        private static void LoadExpItemNo()
+        {
+            expItemNo = 0;
+            foreach (CmsItemRow row in CmsManager.GetAllItemRows())
+            {
+                if (row.ItemType == EItemType.Exp)
+                {
+                    expItemNo = row.No;
+                    break;
+                }
+            }
+            expItemNoResolved = true;
         }
     }
 }

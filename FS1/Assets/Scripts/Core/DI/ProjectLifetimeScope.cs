@@ -707,6 +707,14 @@ namespace FS1.Core.DI
             // (As<ILocalStatusLoader>().AsSelf()) — two registrations would create two
             // instances and the mutations would validate a model the loader never filled
             // (every mutation spuriously rejects InvalidState).
+            // LocalFacilityModel is a SHARED singleton (like LocalItemModel / LocalTrackModel):
+            // the Facility loader/mutations populate it AND the offline storage-capacity gate
+            // (LocalStorageGuard, used by the Mail/Cheat/Track Goods-grant backends) reads its
+            // PlacedStorageCapacity — so the placed-storage level the gate validates against is
+            // the very state LocalFacilityBackend maintains. The single-instance cheat-defense
+            // invariant is unchanged: LocalFacilityBackend is the only loader/mutator; the grant
+            // backends only READ capacity. Plain Secure* model, no dependencies — AsSelf only.
+            builder.Register<LocalFacilityModel>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalFacilityDatabase>(Lifetime.Singleton).As<ILocalFacilityDatabase>();
 
             // Track 도메인 데이터 레이어. LocalTrackModel 은 LocalItemModel 처럼 SHARED

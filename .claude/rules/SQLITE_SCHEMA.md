@@ -151,7 +151,12 @@ columns (`pos_x` / `pos_y` / `target_pos_x` / `target_pos_y`) are the cheat-rele
 numerics the in-memory model wraps in `SecureInt`; `fleet_idx` is the plain fleet identity.
 `move_start_us` is a unix-seconds timestamp and is NULLABLE — offline fleets are stationary
 at-rest snapshots (the client recomputes motion from pos/target/move_start), so a new save
-seeds it NULL.
+seeds it NULL. `cargo` is a JSON TEXT manifest array
+(`[{"item_no":"123","amount":5,"average_cost":10}, ...]`, mirroring the server's
+`fleets.cargo` JSON; the go server serializes `item_no` as a quoted decimal string, which
+the offline load parses tolerantly) — NULLABLE, with NULL / empty / `[]` read as an empty
+cargo list. It is a load/persist passthrough only (parity for the Fleet DTO `Cargos`); there
+are no offline cargo consumers or mutations, so a new save seeds it NULL.
 
 ```sql
 CREATE TABLE fleets (
@@ -162,6 +167,7 @@ CREATE TABLE fleets (
     target_pos_x INTEGER NOT NULL DEFAULT 0,
     target_pos_y INTEGER NOT NULL DEFAULT 0,
     move_start_us INTEGER,
+    cargo TEXT,
     PRIMARY KEY (user_id, fleet_idx)
 );
 
@@ -298,12 +304,13 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **three entries**: `Migration_0001_InitialSchema`
+The chain is currently **four entries**: `Migration_0001_InitialSchema`
 (`20260605120000-initial_schema`, the rewritten baseline the pre-release users refactor
 collapsed the original chain into), `Migration_0002_TrackTables`
-(`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables), and
+(`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables),
 `Migration_0003_MainQuestState` (`20260607130000-main_quest_state`, the
-`main_quests.state` column). A dev DB
+`main_quests.state` column), and `Migration_0004_FleetCargo`
+(`20260607140000-fleet_cargo`, the `fleets.cargo` JSON column). A dev DB
 created before the baseline rewrite records the old chain's ids in its ledger; those are
 unknown to this registry, so the open **refuses it as TooNew (preserve, never wipe)** —
 even New Game is blocked until the operator deletes the stale `LocalBackend_*.db` under

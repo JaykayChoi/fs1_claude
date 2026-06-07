@@ -120,6 +120,10 @@ namespace FS1.Backend.Local
                 ProducingStartUs = row.ProducingStartUs,
                 AssignedCrewNo = row.AssignedCrewNo,
                 Opt = row.Opt,
+                // The cheat-relevant storage level parsed FROM opt ({"level":N}) — the SecureInt
+                // mirror of the plaintext level the opt string (the persistence authority)
+                // encodes. 0 for a non-storage / blank opt (mirrors go StorageLevel()==0).
+                StorageLevel = (SecureInt)LocalFacilityModel.ParseStorageLevel(row.Opt),
             };
         }
     }

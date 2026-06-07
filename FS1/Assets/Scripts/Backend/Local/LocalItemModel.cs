@@ -126,6 +126,26 @@ namespace FS1.Backend.Local
             return total;
         }
 
+        // The DISTINCT item_no set currently held in the model — the iteration source for the
+        // storage-capacity gate's UsedGoods sum (LocalStorageGuard sums OwnedAmount over the
+        // Goods-typed nos). A stack item has one folded row per item_no; a unique item has one
+        // amount-1 row per instance, so a unique item_no appears once here and OwnedAmount sums
+        // its instances. Reads only the plain No field (no Secure* unwrap), so it is a cheap
+        // read. internal — the same-assembly storage guard consumes it. Made public-surface via
+        // internal so the editor test runner (which drives the model) is unaffected; the guard
+        // is the only runtime caller.
+        internal IEnumerable<int> DistinctItemNos()
+        {
+            var seen = new HashSet<int>();
+            foreach (ItemModelEntry entry in entries)
+            {
+                if (seen.Add(entry.No))
+                {
+                    yield return entry.No;
+                }
+            }
+        }
+
         // Deducts `amount` from the stack item with the given item_no — the post-commit half
         // of a cross-domain spend (Facility.Buy mutates this model AFTER its tx commits, the
         // mutate-after-commit rule). Assumes HasStack already validated sufficiency for this

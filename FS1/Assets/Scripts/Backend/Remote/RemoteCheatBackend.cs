@@ -49,6 +49,12 @@ namespace FS1.Backend.Remote
             Action<CheatMainQuestGoTo> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqCheatMainQuestGoTo(mainQuestNo, onSuccess, onError);
+
+        public UniTask<NetworkResponse<CheatStorageLevel>> CheatStorageLevelAsync(
+            int level,
+            Action<CheatStorageLevel> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqCheatStorageLevel(level, onSuccess, onError);
     }
 }
 #endif

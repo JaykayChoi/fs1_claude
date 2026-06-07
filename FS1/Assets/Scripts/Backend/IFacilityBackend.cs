@@ -29,5 +29,14 @@ namespace FS1.Backend
             FacilityNo facilityNo,
             Action<FacilityBuy> onSuccess = null,
             Action<Proto> onError = null);
+
+        // Upgrades one storage facility to its next level, consuming the next level's
+        // materials (the offline/server /facility/levelUpStorage mirror). Carries the target
+        // facility's instance id; the backend resolves the +1 level, gates on the user level
+        // unlock + material sufficiency, persists, and publishes L2C FacilityLevelUpStorage.
+        UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(
+            FacilityId facilityId,
+            Action<FacilityLevelUpStorage> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

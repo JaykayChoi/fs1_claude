@@ -48,6 +48,13 @@ namespace FS1.Backend.Local
         // change, so model and DB stay in lockstep.
         private readonly LocalItemModel itemModel;
 
+        // The SHARED in-memory facility model (DI singleton — the SAME instance the Facility
+        // loader/mutations maintain). cheat/item READS its placed-storage capacity for the
+        // offline storage-capacity gate (LocalStorageGuard) on a positive Goods grant — the
+        // offline mirror of go's pre-tx CheckStorageCapacity (cheat/item routes through the same
+        // ValidateOptionalDiff gate online). Read-only here.
+        private readonly LocalFacilityModel facilityModel;
+
         // The items DB layer — the cheat grant/consume tx is owned here (the backend itself owns
         // no SQL / no conn).
         private readonly ILocalItemDatabase itemDb;
@@ -77,19 +84,28 @@ namespace FS1.Backend.Local
         // cheat mail 이 LocalMailBackend 로 위임하는 것과 같은 구도).
         private readonly LocalTrackBackend trackBackend;
 
+        // 단일 LocalFacilityBackend (Facility 로더/뮤테이션 권위) — cheat storageLevel 을
+        // 여기에 위임한다 (Facility 모델/DB 의 권위는 facility backend — cheat goto 가
+        // LocalTrackBackend 로, cheat mail 이 LocalMailBackend 로 위임하는 것과 같은 구도).
+        private readonly LocalFacilityBackend facilityBackend;
+
         public LocalCheatBackend(
             LocalBackend backend, NetworkEventBus eventBus, ICmsProvider cms,
-            LocalItemModel itemModel, ILocalItemDatabase itemDb, ILocalMailDatabase mailDb,
-            LocalMailBackend mailBackend, LocalTrackBackend trackBackend)
+            LocalItemModel itemModel, LocalFacilityModel facilityModel,
+            ILocalItemDatabase itemDb, ILocalMailDatabase mailDb,
+            LocalMailBackend mailBackend, LocalTrackBackend trackBackend,
+            LocalFacilityBackend facilityBackend)
         {
             this.backend = backend;
             this.eventBus = eventBus;
             this.cms = cms;
             this.itemModel = itemModel;
+            this.facilityModel = facilityModel;
             this.itemDb = itemDb;
             this.mailDb = mailDb;
             this.mailBackend = mailBackend;
             this.trackBackend = trackBackend;
+            this.facilityBackend = facilityBackend;
         }
 
         // CheatItemAsync — the offline mirror of go cheat.go handleItem + makeStackItemDiff:
@@ -142,6 +158,23 @@ namespace FS1.Backend.Local
                 if (amount < 0 && !itemModel.HasStack(itemNo, -amount))
                 {
                     return RejectItem(EErrorCode.InsufficientItem, onError);
+                }
+
+                // Storage-capacity gate (go's pre-tx CheckStorageCapacity — cheat/item routes
+                // through ValidateOptionalDiff online): a POSITIVE Goods grant must fit the placed
+                // storage's capacity. A consume (amount < 0) nets <= 0 and is grandfathered, so
+                // only the grant path is gated. Validated against the in-memory Secure* models
+                // (items-Goods used + placed-storage capacity), never a DB read or the Store.
+                if (amount > 0)
+                {
+                    var goodsCheck = new Dictionary<int, long> { { itemNo, amount } };
+                    long net = LocalStorageGuard.NetGoodsDelta(goodsCheck, cms);
+                    long used = LocalStorageGuard.UsedGoods(itemModel, cms);
+                    long capacity = facilityModel.PlacedStorageCapacity(cms);
+                    if (!LocalStorageGuard.Check(used, net, capacity))
+                    {
+                        return RejectItem(EErrorCode.StorageCapacityExceeded, onError);
+                    }
                 }
 
                 // GetItem 적립 (양수 지급만 — GO_RULE 훅 규칙의 오프라인 미러). 적립 변경분을
@@ -378,6 +411,15 @@ namespace FS1.Backend.Local
             Action<CheatMainQuestGoTo> onSuccess = null,
             Action<Proto> onError = null)
             => trackBackend.GoToMainQuestAsync(mainQuestNo, onSuccess, onError);
+
+        // cheat storageLevel — 검증/영속화/publish 전부 facility 권위
+        // (LocalFacilityBackend)에 위임 (cheat goto 가 track 권위로 위임하는 것과 같은 구도;
+        // facility 모델/DB 는 facility backend 가 소유).
+        public UniTask<NetworkResponse<CheatStorageLevel>> CheatStorageLevelAsync(
+            int level,
+            Action<CheatStorageLevel> onSuccess = null,
+            Action<Proto> onError = null)
+            => facilityBackend.CheatStorageLevelAsync(level, onSuccess, onError);
 
         // Grants one item_no of `amount` (unique branch yields `amount` rows; here always the
         // single unique grant). Routes through the items DB's GrantAttachments tx primitive via a

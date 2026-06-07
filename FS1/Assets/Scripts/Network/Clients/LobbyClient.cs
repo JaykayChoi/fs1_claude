@@ -149,6 +149,17 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
+            FacilityId facilityId,
+            Action<L2C.FacilityLevelUpStorage> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityLevelUpStorage;
+            return SendAsync<C2L.FacilityLevelUpStorage, L2C.FacilityLevelUpStorage>(
+                url, new C2L.FacilityLevelUpStorage { FacilityId = facilityId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
             Action<Proto> onError = null)
@@ -238,6 +249,17 @@ namespace FS1.Network.Clients
             string url = config.ServerAddress + NetworkConfig.Routes.CheatNewUniqueItem;
             return SendAsync<C2L.CheatNewUniqueItem, L2C.CheatNewUniqueItem>(
                 url, new C2L.CheatNewUniqueItem { No = no },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CheatStorageLevel>> ReqCheatStorageLevel(
+            int level,
+            Action<L2C.CheatStorageLevel> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CheatStorageLevel;
+            return SendAsync<C2L.CheatStorageLevel, L2C.CheatStorageLevel>(
+                url, new C2L.CheatStorageLevel { Level = level },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 

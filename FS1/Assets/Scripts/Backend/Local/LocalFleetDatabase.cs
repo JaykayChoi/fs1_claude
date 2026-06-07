@@ -68,7 +68,7 @@ namespace FS1.Backend.Local
             // model needs to publish FleetStatus.
             return await backend.Db.QueryAsync<FleetRow>(
                 "SELECT user_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
-                "move_start_us FROM fleets WHERE user_id = ?",
+                "move_start_us, cargo FROM fleets WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
 
@@ -87,6 +87,8 @@ namespace FS1.Backend.Local
         //     snapshots (the client recomputes any motion from pos/target/move_start), so
         //     seeding NULL is the deliberate offline divergence the load already expects
         //     (FleetRow.MoveStartUs -> `?? 0L`).
+        //   - cargo: NULL. A new fleet carries no cargo manifest (the load reads NULL/empty
+        //     as an empty cargo list); there is no offline cargo mutation, so it stays NULL.
         public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFleetRow> rows)
         {
             foreach (CmsDefaultFleetRow d in rows)
@@ -94,8 +96,8 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO fleets " +
                     "(user_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
-                    "move_start_us) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, NULL)",
+                    "move_start_us, cargo) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)",
                     userId,
                     d.No,
                     d.PosX,

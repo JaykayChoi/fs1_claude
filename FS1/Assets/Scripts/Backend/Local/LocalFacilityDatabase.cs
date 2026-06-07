@@ -57,19 +57,37 @@ namespace FS1.Backend.Local
 
         // The go `SaveFacilityBuy` mirror — facility insert + inventory deduction in ONE tx
         // (atomic). Mints the new facility_id = MAX(facility_id)+1 for the save, INSERTs the
-        // new facilities row (State=Inventory at pos (0,0), no production/crew, opt '{}'),
-        // and deducts each DISTINCT material stack by its folded total via the items DB
+        // new facilities row (State=Inventory at pos (0,0), no production/crew, the given
+        // `opt`), and deducts each DISTINCT material stack by its folded total via the items DB
         // (itemDb.DeductStack on the SAME conn — the deliberate DB→DB edge that keeps the
-        // items SQL in the items DB while still being inside the facility-buy tx). `spends`
-        // is the already-folded per-item_no totals (one DeductStack per distinct material).
-        // Returns the minted facility_id. Owns its own RunInTransactionAsync — the backend
-        // has no conn / no SQL; on a DB error this throws and the backend's catch rejects
-        // with its models untouched (model == DB).
+        // items SQL in the items DB while still being inside the facility-buy tx). `opt` is the
+        // initial opt the backend computes via the go wfacility.InitialOpt mirror ({"level":1}
+        // for a Storage facility, "{}" otherwise). `spends` is the already-folded per-item_no
+        // totals (one DeductStack per distinct material). Returns the minted facility_id. Owns
+        // its own RunInTransactionAsync — the backend has no conn / no SQL; on a DB error this
+        // throws and the backend's catch rejects with its models untouched (model == DB).
         // `trackUpsert` (null 허용): GetItem 적립(시설의 backing item)의 track 행 upsert 를
         // 이 tx 의 마지막에 함께 기록 (R2 오프라인 same-tx 규칙).
         UniTask<long> SaveBuyAsync(
-            long userId, int facilityNo, IReadOnlyDictionary<int, long> spends,
+            long userId, int facilityNo, string opt, IReadOnlyDictionary<int, long> spends,
             TrackUpsertData trackUpsert = null);
+
+        // Persists a storage level-up in ONE tx (the go `wdb.SaveStorageLevelUp` mirror):
+        // deduct the next level's material stacks (itemDb.DeductStack on the SAME conn — the
+        // DB→DB edge) AND UPDATE the storage facility's opt to the new {"level":N} blob, lock
+        // order items(8) -> facilities(11). `spends` is the already-folded per-item_no material
+        // totals; `newOpt` is the new opt the backend computed. tx-owning — the backend has no
+        // conn / no SQL; on a DB error this throws and the backend's catch rejects with its
+        // models untouched (model == DB).
+        UniTask SaveStorageLevelUpAsync(
+            long userId, long facilityId, string newOpt,
+            IReadOnlyDictionary<int, long> spends);
+
+        // Persists a cheat storage-level force-set in ONE tx (the go `wdb.SaveFacilityOpt`
+        // mirror): UPDATE the storage facility's opt to the requested {"level":N} blob. No
+        // material cost (dev cheat). tx-owning — the backend has no conn / no SQL; on a DB
+        // error this throws and the backend's catch rejects with its model untouched.
+        UniTask SaveFacilityOptAsync(long userId, long facilityId, string newOpt);
 
         // The New-Game starter-facility seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultFacilities (auth/defaults.go). Conn-TAKING: it participates in the
@@ -166,7 +184,7 @@ namespace FS1.Backend.Local
         // inside this tx). A DB error throws out of here and the backend's catch rejects
         // InvalidState with its models still untouched (mutate-after-commit → model == DB).
         public async UniTask<long> SaveBuyAsync(
-            long userId, int facilityNo, IReadOnlyDictionary<int, long> spends,
+            long userId, int facilityNo, string opt, IReadOnlyDictionary<int, long> spends,
             TrackUpsertData trackUpsert = null)
         {
             long minted = 0;
@@ -178,14 +196,16 @@ namespace FS1.Backend.Local
 
                 // direction = 0 (the default orientation) is written explicitly to match the
                 // column-list style of this INSERT — a bought facility lands un-flipped, and
-                // is oriented later via Move.
+                // is oriented later via Move. opt is the InitialOpt the backend computed
+                // ({"level":1} for a Storage facility, "{}" otherwise) — bound, not a literal,
+                // so the storage level is persisted from creation.
                 conn.Execute(
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                     "producing_item_no, produced_count, producing_start_us, " +
                     "assigned_crew_no, opt) " +
-                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, NULL, 0, '{}')",
-                    userId, minted, facilityNo, (int)EFacilityState.Inventory);
+                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, NULL, 0, ?)",
+                    userId, minted, facilityNo, (int)EFacilityState.Inventory, opt);
 
                 // One DeductStack per DISTINCT material, deducting its folded total — so a
                 // duplicated item_no is spent exactly once at its summed amount. DeductStack
@@ -200,6 +220,42 @@ namespace FS1.Backend.Local
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
             });
             return minted;
+        }
+
+        // Storage level-up persist — the go `wdb.SaveStorageLevelUp` mirror: the material
+        // deductions and the storage facility's opt UPDATE run in ONE tx (atomic), so a
+        // level-up can never charge materials without persisting the new level (or vice versa).
+        // Lock order items(8) -> facilities(11): every DeductStack runs first, then the opt
+        // UPDATE. Each distinct material is deducted exactly once at its folded total via
+        // itemDb.DeductStack on THIS conn (the DB→DB edge). A DB error throws out of here and
+        // the backend's catch rejects with its models untouched (mutate-after-commit).
+        public async UniTask SaveStorageLevelUpAsync(
+            long userId, long facilityId, string newOpt,
+            IReadOnlyDictionary<int, long> spends)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                foreach (KeyValuePair<int, long> kv in spends)
+                {
+                    itemDb.DeductStack(conn, userId, kv.Key, kv.Value);
+                }
+
+                conn.Execute(
+                    "UPDATE facilities SET opt = ? WHERE user_id = ? AND facility_id = ?",
+                    newOpt, userId, facilityId);
+            });
+        }
+
+        // Cheat storage-level force-set persist — the go `wdb.SaveFacilityOpt` mirror: UPDATE
+        // the storage facility's opt to the requested {"level":N} blob in ONE tx. No material
+        // cost (dev cheat). A DB error throws out of here and the backend's catch rejects with
+        // its model untouched (mutate-after-commit).
+        public async UniTask SaveFacilityOptAsync(long userId, long facilityId, string newOpt)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+                conn.Execute(
+                    "UPDATE facilities SET opt = ? WHERE user_id = ? AND facility_id = ?",
+                    newOpt, userId, facilityId));
         }
 
         // Seeds the New-Game starter facilities into the facilities table inside the CALLER's
@@ -225,7 +281,10 @@ namespace FS1.Backend.Local
         //     no direction, so a seeded facility starts un-oriented).
         //   - producing_item_no / produced_count / assigned_crew_no: 0 (a freshly granted
         //     facility produces nothing and has no crew); producing_start_us: NULL (not
-        //     producing); opt: '{}' (the server's `Opt: "{}"`).
+        //     producing); opt: the type's initial opt — {"level":1} for a Storage-type
+        //     facility, '{}' otherwise (the go wfacility.InitialOpt mirror, same rule as
+        //     the Buy path). Seeding a literal '{}' for a storage would create a level-0
+        //     facility that silently grants zero capacity.
         public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFacilityRow> rows)
         {
             long nextFacilityId = conn.ExecuteScalar<long>(
@@ -240,6 +299,15 @@ namespace FS1.Backend.Local
                     continue;
                 }
 
+                // InitialOpt mirror (go defaults.go seeds via wfacility.InitialOpt): a
+                // Storage-type default seeds at level 1; everything else carries no
+                // per-instance opt state. FacilityNoRow is the FK-resolved CMS facility
+                // row; a null row (broken FK) falls back to "{}" like go's nil-row path.
+                string opt = d.FacilityNoRow != null
+                    && d.FacilityNoRow.FacilityType == EFacilityType.Storage
+                    ? "{\"level\":1}"
+                    : "{}";
+
                 // direction = 0 (the default un-flipped orientation) is written explicitly
                 // to match this INSERT's column-list style; the server's defaults carry no
                 // direction.
@@ -248,13 +316,14 @@ namespace FS1.Backend.Local
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                     "producing_item_no, produced_count, producing_start_us, " +
                     "assigned_crew_no, opt) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, 0, '{}')",
+                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, 0, ?)",
                     userId,
                     nextFacilityId++,
                     d.FacilityNo,
                     (int)EFacilityState.Placed,
                     d.PosX,
-                    d.PosY);
+                    d.PosY,
+                    opt);
             }
         }
     }

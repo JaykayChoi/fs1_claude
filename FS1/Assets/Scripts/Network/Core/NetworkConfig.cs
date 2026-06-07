@@ -97,6 +97,7 @@ namespace FS1.Network.Core
             public const string FacilityKeep = "/secure/facility/keep";
             public const string FacilityMove = "/secure/facility/move";
             public const string FacilityBuy = "/secure/facility/buy";
+            public const string FacilityLevelUpStorage = "/secure/facility/levelUpStorage";
             public const string CrewStatus = "/secure/crew/status";
             public const string FleetStatus = "/secure/fleet/status";
             public const string FleetTarget = "/secure/fleet/target";
@@ -106,6 +107,7 @@ namespace FS1.Network.Core
             public const string CheatItem = "/secure/cheat/item";
             public const string CheatNewUniqueItem = "/secure/cheat/newUniqueItem";
             public const string CheatDelUniqueItem = "/secure/cheat/delUniqueItem";
+            public const string CheatStorageLevel = "/secure/cheat/storageLevel";
 
             // pushd 등록 (lobbyd 측 라우트). 클라가 로그인 직후 1회 호출 → lobbyd가 notifier.RegisterUser RPC로 pushd에 세션 등록.
             public const string RegisterChat = "/secure/user/registerChat";

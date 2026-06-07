@@ -70,6 +70,11 @@ namespace FS1.Network.Clients
             Action<L2C.FacilityBuy> onSuccess = null,
             Action<Proto> onError = null);
 
+        UniTask<NetworkResponse<L2C.FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
+            FacilityId facilityId,
+            Action<L2C.FacilityLevelUpStorage> onSuccess = null,
+            Action<Proto> onError = null);
+
         [Idempotent]
         UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
@@ -102,6 +107,13 @@ namespace FS1.Network.Clients
         UniTask<NetworkResponse<L2C.CheatNewUniqueItem>> ReqCheatNewUniqueItem(
             ItemNo no,
             Action<L2C.CheatNewUniqueItem> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // Cheat — force-set the user's storage facility to the given level (dev only;
+        // server route is gconf.CheatEnabled-gated). State-mutating.
+        UniTask<NetworkResponse<L2C.CheatStorageLevel>> ReqCheatStorageLevel(
+            int level,
+            Action<L2C.CheatStorageLevel> onSuccess = null,
             Action<Proto> onError = null);
 
         // 클라 로그인 직후 1회 호출. lobbyd가 notifier.RegisterUser RPC로 pushd에 세션을 등록한다.

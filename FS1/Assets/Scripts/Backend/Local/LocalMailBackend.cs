@@ -51,6 +51,13 @@ namespace FS1.Backend.Local
         // the DB tx already applied, so model and DB stay in lockstep.
         private readonly LocalItemModel itemModel;
 
+        // The SHARED in-memory facility model (DI singleton — the SAME instance the Facility
+        // loader/mutations maintain). Receive/ReceiveAll READ its placed-storage capacity for
+        // the offline storage-capacity gate (LocalStorageGuard), validating a Goods grant
+        // against the placed storage BEFORE persisting — the offline mirror of go's pre-tx
+        // CheckStorageCapacity. Read-only here (the Facility backend owns mutation).
+        private readonly LocalFacilityModel facilityModel;
+
         // The items DB layer — threaded into the mail receive tx so the attachment grant runs
         // in the SAME tx as the mail-state flip (LocalMailDatabase.SetMailReceivedAsync calls
         // itemDb.GrantAttachments on its conn). The backend itself owns no SQL / no conn.
@@ -80,14 +87,15 @@ namespace FS1.Backend.Local
 
         public LocalMailBackend(
             LocalBackend backend, NetworkEventBus eventBus, ILocalMailDatabase db,
-            ICmsProvider cms, LocalItemModel itemModel, ILocalItemDatabase itemDb,
-            LocalTrackBackend trackBackend)
+            ICmsProvider cms, LocalItemModel itemModel, LocalFacilityModel facilityModel,
+            ILocalItemDatabase itemDb, LocalTrackBackend trackBackend)
         {
             this.backend = backend;
             this.eventBus = eventBus;
             this.db = db;
             this.cms = cms;
             this.itemModel = itemModel;
+            this.facilityModel = facilityModel;
             this.itemDb = itemDb;
             this.trackBackend = trackBackend;
         }
@@ -277,6 +285,15 @@ namespace FS1.Backend.Local
                     return RejectReceive(EErrorCode.ItemLimitExceeded, onError);
                 }
 
+                // Storage-capacity gate (go's pre-tx CheckStorageCapacity, the storage clause of
+                // ValidateOptionalDiff): reject BEFORE persisting if this Goods grant would push
+                // total Goods over the placed storage's capacity. Runs after the MaxAmount cap so
+                // an over-MaxAmount diff fails with its own code first (go ordering).
+                if (!ValidateStorageCapacity(grants))
+                {
+                    return RejectReceive(EErrorCode.StorageCapacityExceeded, onError);
+                }
+
                 long expireUs = ComputeExpiry(entry, nowSec);
 
                 // GetItem 적립 (GO_RULE 훅 규칙의 오프라인 미러): 지급될 첨부 아이템으로
@@ -323,10 +340,26 @@ namespace FS1.Backend.Local
             }
         }
 
-        // ReceiveAllAsync — the offline mirror of go handleReceiveAll: claim every eligible
-        // mail (Unread|Read, has attachment, not expired) in ONE tx, combining all rewards into
-        // a single grant + a single ItemStatusEvent. Empty-eligible -> success with empty item
-        // status (go's empty-success path). Capped at the mailbox size to bound the tx.
+        // ReceiveAllAsync — the offline mirror of go handleReceiveAll's PER-MAIL transaction
+        // model (mail_receive_all.go). Each eligible mail (Unread|Read, has attachment, not
+        // expired) is received INDEPENDENTLY: build its own fresh per-item_no grant -> validate
+        // (MaxAmount cap + storage capacity) against the LIVE in-memory model -> per-mail DB tx
+        // (the single-receive shape) -> apply to the models. A mail that fails validation
+        // (storage overflow, item limit) OR its DB tx STAYS UNRECEIVED and the loop continues to
+        // the next mail — a single over-capacity mail must NOT block the whole batch (this is the
+        // whole reason go switched receiveAll from one combined all-or-nothing tx to per-mail).
+        //
+        // Ordering matters for cumulative capacity: mails are processed sequentially and each
+        // applied grant mutates the in-memory items model, so mail N's storage-capacity check
+        // sees the Goods already granted by mails 1..N-1. Each grant is folded fresh from its own
+        // attachment so a failed mail never poisons a later mail's grant.
+        //
+        // GetItem accumulation runs over the SUCCESS SET ONLY: each successful mail's grant is
+        // accumulated in its OWN tx (the R2 offline same-tx rule — Prepare before the per-mail tx,
+        // ApplyAndPublish after its commit), so a skipped mail never feeds track progress. This
+        // mirrors go's wtrack.AccumulateGetItems being fed only allItems (the successful mails'
+        // granted items). Empty-eligible -> success with empty item status (go's empty path).
+        // Capped at the mailbox size to bound the batch.
         public async UniTask<NetworkResponse<MailReceiveAll>> ReceiveAllAsync(
             Action<MailReceiveAll> onSuccess = null,
             Action<Proto> onError = null)
@@ -355,7 +388,7 @@ namespace FS1.Backend.Local
                     eligible.Add(entry);
                 }
 
-                // Cap to mailbox size (bound the tx). MailboxSize is a CMS const; cap defensively.
+                // Cap to mailbox size (bound the batch). MailboxSize is a CMS const; cap defensively.
                 int cap = MailboxCap();
                 if (cap > 0 && eligible.Count > cap)
                 {
@@ -372,51 +405,89 @@ namespace FS1.Backend.Local
                     return new NetworkResponse<MailReceiveAll> { IsSuccess = true, Data = emptyAck };
                 }
 
-                // Fold ALL eligible mails' attachments into one combined per-item_no grant, and
-                // build the per-mail receive entries (each with its computed expiry).
-                var grants = new Dictionary<int, long>();
-                var entries = new List<MailReceiveEntry>(eligible.Count);
+                // Per-mail receive loop. Each iteration is fully independent: a failed mail is
+                // skipped (left UNRECEIVED) and does not abort the batch. The aggregated item
+                // status of the SUCCESSFUL mails is deduped by item_id (a stack item granted by
+                // two mails shares one row, so the LAST occurrence carries the final amount — go
+                // aggregateItemStatus's keep-last-by-Id).
+                var itemStatusById = new Dictionary<long, Item>();
+                var itemStatusOrder = new List<long>();
+                bool anyGranted = false;
+
                 foreach (MailModelEntry entry in eligible)
                 {
-                    AccumulateAttachments(entry, grants);
-                    entries.Add(new MailReceiveEntry(entry.MailId, ComputeExpiry(entry, nowSec)));
-                }
-
-                // Cap/overflow gate (go's pre-tx witem.ValidateDiff at mail_receive_all.go:101):
-                // the combined grant across all eligible mails is validated as one diff, so a
-                // single over-cap item_no rejects the WHOLE receiveAll before any persist —
-                // matching go (the server folds all rewards into one diff and validates it once).
-                if (!ValidateGrantWithinCaps(grants, out int _))
-                {
-                    return RejectReceiveAll(EErrorCode.ItemLimitExceeded, onError);
-                }
-
-                // GetItem 적립 (GO_RULE 훅 규칙의 오프라인 미러) — 전체 수령분의 합산 grants.
-                TrackUpsertData trackUpsert =
-                    trackBackend.PrepareGetItemAccumulation(grants, out TrackAccumulationResult trackResult);
-
-                List<ItemRow> granted;
-                try
-                {
-                    granted = await db.SetMailsReceivedAllAsync(
-                        userId, entries, grants, cms, trackUpsert);
-                }
-                catch
-                {
-                    return RejectReceiveAll(EErrorCode.InvalidState, onError);
-                }
-
-                // After commit: mirror the combined grant + every mail flip into the models,
-                // refresh the backup once, publish the ACK + the single ItemStatusEvent.
-                List<Item> itemStatus = ApplyGrantToModel(granted);
-                foreach (MailReceiveEntry e in entries)
-                {
-                    if (model.TryGetEntry(e.MailId, out MailModelEntry entry))
+                    // Build a FRESH grant per mail so a failed mail cannot poison later state.
+                    Dictionary<int, long> grants = FoldAttachments(entry);
+                    if (grants.Count == 0)
                     {
-                        model.MarkRewardReceived(entry, e.ExpireUs);
+                        continue;
+                    }
+
+                    // Validate this mail's grant ALONE against the LIVE model (MaxAmount cap +
+                    // storage capacity). On failure: skip this mail, leave it UNRECEIVED, continue.
+                    if (!ValidateGrantWithinCaps(grants, out int _))
+                    {
+                        continue;
+                    }
+                    if (!ValidateStorageCapacity(grants))
+                    {
+                        continue;
+                    }
+
+                    long expireUs = ComputeExpiry(entry, nowSec);
+
+                    // GetItem 적립 (이 메일분만 — 성공-셋 적립): Prepare 는 현재 모델 스냅샷에서
+                    // 델타를 계산하고, 같은 메일 tx 에 same-tx 로 들어간다 (R2 오프라인).
+                    TrackUpsertData trackUpsert =
+                        trackBackend.PrepareGetItemAccumulation(
+                            grants, out TrackAccumulationResult trackResult);
+
+                    // Per-mail atomic tx (the single-receive shape): grant items + flip THIS mail
+                    // to RewardReceived. A DB throw leaves the mail UNRECEIVED — skip and continue
+                    // (the model is untouched for this mail; apply happens only after success).
+                    List<ItemRow> granted;
+                    try
+                    {
+                        granted = await db.SetMailReceivedAsync(
+                            userId, entry.MailId, expireUs, grants, cms, trackUpsert);
+                    }
+                    catch
+                    {
+                        continue;
+                    }
+
+                    // After this mail's commit: mirror the grant + the mail flip into the models
+                    // (so the NEXT mail's capacity check sees the goods just granted), and reflect
+                    // the track accumulation. Aggregate this mail's post-state into the combined
+                    // item status (dedup by item_id, keep-last for the final amount).
+                    List<Item> grantedStatus = ApplyGrantToModel(granted);
+                    model.MarkRewardReceived(entry, expireUs);
+                    trackBackend.ApplyAndPublish(trackResult);
+                    anyGranted = true;
+
+                    foreach (Item it in grantedStatus)
+                    {
+                        long id = (long)(ulong)it.Id;
+                        if (!itemStatusById.ContainsKey(id))
+                        {
+                            itemStatusOrder.Add(id);
+                        }
+                        itemStatusById[id] = it;
                     }
                 }
-                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                // Refresh the write-driven backup ONCE after the whole batch (every successful
+                // mail's tx already committed; one .bak covers them all).
+                if (anyGranted)
+                {
+                    await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+                }
+
+                var itemStatus = new List<Item>(itemStatusOrder.Count);
+                foreach (long id in itemStatusOrder)
+                {
+                    itemStatus.Add(itemStatusById[id]);
+                }
 
                 var ack = new MailReceiveAll { ItemStatus = itemStatus };
                 eventBus.Publish<MailReceiveAll>(ack);
@@ -424,8 +495,6 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemStatusEvent(itemStatus));
                 }
-                // GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
-                trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(ack);
                 return new NetworkResponse<MailReceiveAll> { IsSuccess = true, Data = ack };
             }
@@ -551,12 +620,14 @@ namespace FS1.Backend.Local
         // cannot, sets `failItemNo` and returns false so the caller rejects ItemLimitExceeded
         // BEFORE persisting (go validates before the tx).
         //
-        // Per-item_no semantics, mirrored exactly from go cms.CanIncItemAmount / GetItemMaxAmount
-        // (go/cms/support_item.go:57-77) — NOT a naive post-grant `owned+amount > max`:
+        // Per-item_no semantics, mirrored from go cms.CanIncItemAmount / GetItemMaxAmount
+        // (go/cms/support_item.go) — STRICT cap (the fixed go semantics):
         //   - MaxAmount == 0 means UNLIMITED (go returns math.MaxInt), so the item is uncapped.
-        //   - reject if `owned > max` (already over the cap), or if `owned + amount` overflows
-        //     (go's `candi <= owned`). go does NOT reject merely because `owned + amount > max`
-        //     when `owned <= max`; this mirrors that, deliberately.
+        //   - reject when `owned + amount > max` — the boundary `owned + amount == max` PASSES
+        //     (it lands exactly at the cap). This is the CORRECTED go behaviour: the old lenient
+        //     rule (reject only when `owned > max`) let a MaxAmount=1 item be acquired twice (the
+        //     storage AC1 bug); the strict rule rejects the second grant. `owned + amount`
+        //     overflowing (candi <= owned) is also a reject (the int64 overflow guard).
         // The owned total comes from the in-memory Secure* model (OwnedAmount), never ItemStore.
         private bool ValidateGrantWithinCaps(Dictionary<int, long> grants, out int failItemNo)
         {
@@ -573,8 +644,8 @@ namespace FS1.Backend.Local
                     continue;
                 }
                 long owned = itemModel.OwnedAmount(itemNo);
-                // go CanIncItemAmount: `owned > max`, or `owned + amount` overflows (candi <= owned).
-                if (owned > max || owned + amount <= owned)
+                // STRICT go CanIncItemAmount: reject when owned + amount > max, or on overflow.
+                if (owned + amount <= owned || owned + amount > max)
                 {
                     failItemNo = itemNo;
                     return false;
@@ -582,6 +653,22 @@ namespace FS1.Backend.Local
             }
             failItemNo = 0;
             return true;
+        }
+
+        // The offline storage-capacity gate (the go pre-tx CheckStorageCapacity mirror) for a
+        // pending Goods grant — returns true when the grant is allowed. Validates the COMBINED
+        // per-item_no grant against the in-memory Secure* models (items-Goods used + placed-
+        // storage capacity), NEVER a DB read or the Store: net Goods delta <= 0 grandfathers
+        // (a user over capacity may still receive non-Goods or balanced grants), and the
+        // boundary is inclusive (used+net == capacity passes). Runs AFTER ValidateGrantWithinCaps
+        // (the MaxAmount cap) so an over-MaxAmount diff fails with its specific code first,
+        // mirroring go's ValidateOptionalDiff ordering (overflow check, then storage gate).
+        private bool ValidateStorageCapacity(Dictionary<int, long> grants)
+        {
+            long net = LocalStorageGuard.NetGoodsDelta(grants, cms);
+            long used = LocalStorageGuard.UsedGoods(itemModel, cms);
+            long capacity = facilityModel.PlacedStorageCapacity(cms);
+            return LocalStorageGuard.Check(used, net, capacity);
         }
 
         // Mirrors the DB-returned granted post-state into the shared items model (upsert by

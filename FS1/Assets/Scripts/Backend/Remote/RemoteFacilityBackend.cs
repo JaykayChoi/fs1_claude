@@ -39,5 +39,11 @@ namespace FS1.Backend.Remote
             Action<FacilityBuy> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqFacilityBuy(facilityNo, onSuccess, onError);
+
+        public UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(
+            FacilityId facilityId,
+            Action<FacilityLevelUpStorage> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqFacilityLevelUpStorage(facilityId, onSuccess, onError);
     }
 }

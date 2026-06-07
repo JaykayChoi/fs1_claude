@@ -58,17 +58,6 @@ namespace FS1.Backend.Local
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
             TrackUpsertData trackUpsert = null);
 
-        // Persists a batch receiveAll in ONE atomic tx (the offline mirror of go
-        // wdb.ReceiveAllMailItems): for each entry UPDATE state=RewardReceived (+ per-mail
-        // expire_us), AND grant the COMBINED attachment rewards (one folded grants dict across
-        // all eligible mails) into the items rows in the SAME tx. Returns the granted items'
-        // POST-STATE for the single ItemStatusEvent. tx-owning.
-        // `trackUpsert` (null 허용): SetMailReceivedAsync 와 동일한 same-tx track 기록.
-        UniTask<List<ItemRow>> SetMailsReceivedAllAsync(
-            long userId, IReadOnlyList<MailReceiveEntry> entries,
-            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null);
-
         // Persists a batch of soft-deletes in ONE tx (the offline mirror of go wdb.DeleteMails):
         // for each mail_id, UPDATE state=Deleted. The backend has validated each mail
         // (exists, not already deleted, no unreceived attachment) first. tx-owning.
@@ -87,23 +76,6 @@ namespace FS1.Backend.Local
             bool setExpiryOnAttachment, long expireUs);
     }
 
-    // One mail's receive parameters for the batch receiveAll persist (mail_id + its computed
-    // set_expiry_on_attachment expiry; 0 when the mail has no such expiry). Mirrors go's
-    // wdb.FMailReceiveEntry. A plain settable struct passed between the backend and the DB
-    // layer — not persisted directly.
-    public readonly struct MailReceiveEntry
-    {
-        public long MailId { get; }
-
-        public long ExpireUs { get; }
-
-        public MailReceiveEntry(long mailId, long expireUs)
-        {
-            MailId = mailId;
-            ExpireUs = expireUs;
-        }
-    }
-
     public sealed class LocalMailDatabase : ILocalMailDatabase
     {
         private readonly LocalBackend backend;
@@ -111,8 +83,8 @@ namespace FS1.Backend.Local
         // The items DB, injected so the receive tx can grant attachment rewards inside the
         // mail tx while the items SQL stays in the items DB (the deliberate DB->DB edge,
         // mirroring LocalFacilityDatabase's itemDb for Buy). GrantAttachments is the only
-        // method called here, and only from inside SetMailReceivedAsync /
-        // SetMailsReceivedAllAsync's tx (so it shares that tx's conn).
+        // method called here, and only from inside SetMailReceivedAsync's tx (so it shares
+        // that tx's conn; receiveAll calls SetMailReceivedAsync once per mail).
         private readonly ILocalItemDatabase itemDb;
 
         public LocalMailDatabase(LocalBackend backend, ILocalItemDatabase itemDb)
@@ -242,32 +214,6 @@ namespace FS1.Backend.Local
                     (int)EMailState.RewardReceived, expireUs, userId, mailId);
                 // GetItem 적립의 track upsert — 같은 tx 의 마지막 (락 순서:
                 // items < mails < main_quests/play_tracks). null 이면 no-op.
-                LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
-            });
-            return granted;
-        }
-
-        // Persists a batch receiveAll in ONE atomic tx (mirrors go wdb.ReceiveAllMailItems):
-        // grant the COMBINED rewards once (one folded grants dict), then flip every eligible
-        // mail to RewardReceived (+ its per-mail expire_us). items -> mails lock order. Returns
-        // the combined granted post-state for the single ItemStatusEvent.
-        public async UniTask<List<ItemRow>> SetMailsReceivedAllAsync(
-            long userId, IReadOnlyList<MailReceiveEntry> entries,
-            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null)
-        {
-            List<ItemRow> granted = null;
-            await backend.Db.RunInTransactionAsync(conn =>
-            {
-                granted = itemDb.GrantAttachments(conn, userId, grants, cms);
-                foreach (MailReceiveEntry e in entries)
-                {
-                    conn.Execute(
-                        "UPDATE mails SET state = ?, expire_us = ? " +
-                        "WHERE user_id = ? AND mail_id = ?",
-                        (int)EMailState.RewardReceived, e.ExpireUs, userId, e.MailId);
-                }
-                // GetItem 적립의 track upsert — 같은 tx 의 마지막. null 이면 no-op.
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
             });
             return granted;
