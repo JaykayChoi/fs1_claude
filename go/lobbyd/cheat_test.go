@@ -8,7 +8,6 @@ package main
 import (
 	"fs1/cms"
 	"fs1/common/color"
-	"math"
 	"testing"
 )
 
@@ -109,8 +108,14 @@ func TestCheatItemBigAmount(t *testing.T) {
 	}
 
 	testItemNo := cms.ItemArr[0].No
-	testAmount := math.MaxInt64 - 1000
 	countBefore := k.CountItem(testItemNo)
+	// Fill exactly to the item's MaxAmount cap. The original math.MaxInt64-1000
+	// amount relied on the old lenient cap semantics (a single grant could cross
+	// MaxAmount); CanIncItemAmount now enforces owned+amount <= max (storage AC1
+	// uniqueness fix), so the biggest grantable amount is cap - owned. Still an
+	// int64-scale value (9e17 for vault items) — the big-amount round-trip intent
+	// (no int32/float truncation through cheat -> DB -> memory) is preserved.
+	testAmount := cms.GetItemMaxAmount(cms.Item[testItemNo]) - countBefore
 
 	k.CheatItem(testItemNo, testAmount)
 	if k.GetLastErr() != nil {

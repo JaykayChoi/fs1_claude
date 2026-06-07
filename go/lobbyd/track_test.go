@@ -251,12 +251,13 @@ func TestTrackMainQuestRewardFlow(t *testing.T) {
 			k.GetLastSerr(), k.GetLastErr())
 	}
 
-	// HasItem 조건 아이템 확보 + cheat goto 로 퀘스트 2 진입
+	// HasItem 조건 아이템 확보 + cheat goto 로 퀘스트 2 진입.
+	// 조건 아이템이 Goods 타입이면 cheat/item 은 창고 용량 게이트(Phase 1-5)에
+	// 걸린다(창고 미배치 시 용량 0). 타입과 무관하게 안전하도록 DB 에 직접 시드한 뒤
+	// 세션을 리로드한다(load 경로는 검증하지 않음 → grandfathered).
 	condItemNo := cms.FItemNo(row2.ConditionValue1)
-	k.CheatItem(condItemNo, int(row2.QuestCount))
-	if k.GetLastErr() != nil {
-		t.Fatalf(color.Red("cheat/item failed: %v"), k.GetLastErr())
-	}
+	seedItemRow(t, k.UserId(), condItemNo, int64(row2.QuestCount))
+	k = reloadFromDb(t, k)
 
 	k.ReqCheatMainQuestGoTo(2)
 	if k.GetLastErr() != nil {
