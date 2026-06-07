@@ -10771,6 +10771,30 @@ MonoBehaviour:
     m_Key: main_quest_2_desc
     m_Metadata:
       m_Items: []
+  - m_Id: 15004319585521664
+    m_Key: item_1029_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15004319656824832
+    m_Key: item_1029_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15004319656824833
+    m_Key: item_1029_tooltip_name_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15004319656824834
+    m_Key: item_1029_tooltip_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15004319656824835
+    m_Key: item_1029_broadcasting_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15004319656824836
+    m_Key: enum_text_1_texts_10
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
