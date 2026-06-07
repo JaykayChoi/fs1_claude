@@ -1044,3 +1044,13 @@ protocols:
     fields:
       - name: main_quest
         type: co.main_quest
+  - name: facility_level_up_storage
+    fields:
+      - name: item_diff
+        type: array.co.item
+      - name: facility
+        type: co.facility
+  - name: cheat_storage_level
+    fields:
+      - name: facility
+        type: co.facility

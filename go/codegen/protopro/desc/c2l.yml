@@ -734,3 +734,11 @@ protocols:
   # 메인 퀘스트 수락: ready(시작 대화 미시청) → in_progress 전이. 멱등 — 이미 in_progress 면 no-op 성공.
   - name: track_main_quest_accept
     fields:
+  - name: facility_level_up_storage
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+  - name: cheat_storage_level
+    fields:
+      - name: level
+        type: int32

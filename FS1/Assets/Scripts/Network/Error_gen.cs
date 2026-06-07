@@ -56,6 +56,7 @@ namespace FS1.Network.Errors
         MailNoAttachment = 33,
         QuestIncomplete = 34,
         AlreadyRewarded = 35,
+        StorageCapacityExceeded = 36,
     }
 
     [Serializable]
@@ -121,6 +122,7 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.MailNoAttachment, CodeStr = "MailNoAttachment", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.QuestIncomplete, CodeStr = "QuestIncomplete", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.AlreadyRewarded, CodeStr = "AlreadyRewarded", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.StorageCapacityExceeded, CodeStr = "StorageCapacityExceeded", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

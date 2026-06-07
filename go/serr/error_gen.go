@@ -68,8 +68,9 @@ const (
 	CodeMailNoAttachment        ECodeType = 33
 	CodeQuestIncomplete         ECodeType = 34
 	CodeAlreadyRewarded         ECodeType = 35
+	CodeStorageCapacityExceeded ECodeType = 36
 )
-const CodeMax ECodeType = 36
+const CodeMax ECodeType = 37
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -108,6 +109,7 @@ var gStrsCode = [...]string{
 	"MailNoAttachment",
 	"QuestIncomplete",
 	"AlreadyRewarded",
+	"StorageCapacityExceeded",
 }
 
 func (this ECodeType) String() string {
@@ -296,6 +298,11 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeAlreadyRewarded,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeStorageCapacityExceeded,
 		HandleToast,
 		nil,
 	},

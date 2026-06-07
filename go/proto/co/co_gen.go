@@ -75,10 +75,17 @@ type FFacility struct {
 	ProducedCount    int32
 	ProducingStartUs cms.FI64Id
 	AssignedCrewNo   cms.FCrewNo
+	Opt              string
 }
 
 type FCrew struct {
 	No cms.FCrewNo
+}
+
+type FFleetCargo struct {
+	ItemNo      cms.FItemNo
+	Amount      int64
+	AverageCost int32
 }
 
 type FFleet struct {
@@ -91,6 +98,7 @@ type FFleet struct {
 	EtaArrivalUs  cms.FI64Id
 	Speed         float64
 	WaypointCount int32
+	Cargos        []FFleetCargo
 }
 
 type FFleetWaypoints struct {

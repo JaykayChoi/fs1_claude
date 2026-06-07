@@ -171,9 +171,11 @@ const (
 	C2lTrackCouponRedeem             EC2lType = 147
 	C2lTrackStatus                   EC2lType = 148
 	C2lTrackMainQuestAccept          EC2lType = 149
+	C2lFacilityLevelUpStorage        EC2lType = 150
+	C2lCheatStorageLevel             EC2lType = 151
 )
 
-const C2lMax EC2lType = 150
+const C2lMax EC2lType = 152
 
 var gC2lNames = [...]string{
 	"EmailLoginAuto",
@@ -326,6 +328,8 @@ var gC2lNames = [...]string{
 	"TrackCouponRedeem",
 	"TrackStatus",
 	"TrackMainQuestAccept",
+	"FacilityLevelUpStorage",
+	"CheatStorageLevel",
 }
 
 func (this EC2lType) String() string {
@@ -1534,4 +1538,20 @@ type FTrackMainQuestAccept struct {
 
 func (this *FTrackMainQuestAccept) PacketType() EC2lType {
 	return C2lTrackMainQuestAccept
+}
+
+type FFacilityLevelUpStorage struct {
+	FacilityId cms.FFacilityId
+}
+
+func (this *FFacilityLevelUpStorage) PacketType() EC2lType {
+	return C2lFacilityLevelUpStorage
+}
+
+type FCheatStorageLevel struct {
+	Level int32
+}
+
+func (this *FCheatStorageLevel) PacketType() EC2lType {
+	return C2lCheatStorageLevel
 }

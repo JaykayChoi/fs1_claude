@@ -155,11 +155,13 @@ namespace FS1.Network.L2C
         TrackCouponRedeem = 134,
         TrackStatus = 135,
         TrackMainQuestAccept = 136,
+        FacilityLevelUpStorage = 137,
+        CheatStorageLevel = 138,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 137;
+        public const int Max = 139;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -1659,6 +1661,27 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.TrackMainQuestAccept;
+        }
+    }
+
+    [Serializable]
+    public class FacilityLevelUpStorage : IL2cPacket
+    {
+        public List<Item> ItemDiff { get; set; }
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityLevelUpStorage;
+        }
+    }
+
+    [Serializable]
+    public class CheatStorageLevel : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatStorageLevel;
         }
     }
 }

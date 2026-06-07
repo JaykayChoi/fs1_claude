@@ -158,9 +158,11 @@ const (
 	L2cTrackCouponRedeem             EL2cType = 134
 	L2cTrackStatus                   EL2cType = 135
 	L2cTrackMainQuestAccept          EL2cType = 136
+	L2cFacilityLevelUpStorage        EL2cType = 137
+	L2cCheatStorageLevel             EL2cType = 138
 )
 
-const L2cMax EL2cType = 137
+const L2cMax EL2cType = 139
 
 var gL2cNames = [...]string{
 	"EmailLogin",
@@ -300,6 +302,8 @@ var gL2cNames = [...]string{
 	"TrackCouponRedeem",
 	"TrackStatus",
 	"TrackMainQuestAccept",
+	"FacilityLevelUpStorage",
+	"CheatStorageLevel",
 }
 
 func (this EL2cType) String() string {
@@ -1523,4 +1527,21 @@ type FTrackMainQuestAccept struct {
 
 func (this *FTrackMainQuestAccept) PacketType() EL2cType {
 	return L2cTrackMainQuestAccept
+}
+
+type FFacilityLevelUpStorage struct {
+	ItemDiff []co.FItem
+	Facility co.FFacility
+}
+
+func (this *FFacilityLevelUpStorage) PacketType() EL2cType {
+	return L2cFacilityLevelUpStorage
+}
+
+type FCheatStorageLevel struct {
+	Facility co.FFacility
+}
+
+func (this *FCheatStorageLevel) PacketType() EL2cType {
+	return L2cCheatStorageLevel
 }

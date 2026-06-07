@@ -72,3 +72,5 @@ errors:
     handle: toast
   - name: already_rewarded
     handle: toast
+  - name: storage_capacity_exceeded
+    handle: toast

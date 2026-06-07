@@ -168,11 +168,13 @@ namespace FS1.Network.C2L
         TrackCouponRedeem = 147,
         TrackStatus = 148,
         TrackMainQuestAccept = 149,
+        FacilityLevelUpStorage = 150,
+        CheatStorageLevel = 151,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 150;
+        public const int Max = 152;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -1683,6 +1685,26 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.TrackMainQuestAccept;
+        }
+    }
+
+    [Serializable]
+    public class FacilityLevelUpStorage : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityLevelUpStorage;
+        }
+    }
+
+    [Serializable]
+    public class CheatStorageLevel : IC2lPacket
+    {
+        public int Level { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.CheatStorageLevel;
         }
     }
 }

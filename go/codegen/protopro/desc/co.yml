@@ -118,10 +118,20 @@ protocols:
         type: cms.i64_id
       - name: assigned_crew_no
         type: cms.crew_no # 0 means no crew assigned
+      - name: opt
+        type: string # raw facilities.opt JSON passthrough (storage: {"level":N})
   - name: crew
     fields:
       - name: "no"
         type: cms.crew_no
+  - name: fleet_cargo
+    fields:
+      - name: item_no
+        type: cms.item_no
+      - name: amount
+        type: int64
+      - name: average_cost
+        type: int32 # average purchase price per unit in gold, rounded
   - name: fleet
     fields:
       - name: "no"
@@ -157,6 +167,8 @@ protocols:
       # would need to be consumed.
       - name: waypoint_count
         type: int32
+      - name: cargos
+        type: array.co.fleet_cargo
   - name: fleet_waypoints
     fields:
       - name: "no"

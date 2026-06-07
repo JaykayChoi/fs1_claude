@@ -96,12 +96,21 @@ namespace FS1.Network
         public int ProducedCount { get; set; }
         public I64Id ProducingStartUs { get; set; }
         public CrewNo AssignedCrewNo { get; set; }
+        public string Opt { get; set; }
     }
 
     [Serializable]
     public class Crew
     {
         public CrewNo No { get; set; }
+    }
+
+    [Serializable]
+    public class FleetCargo
+    {
+        public ItemNo ItemNo { get; set; }
+        public long Amount { get; set; }
+        public int AverageCost { get; set; }
     }
 
     [Serializable]
@@ -116,6 +125,7 @@ namespace FS1.Network
         public I64Id EtaArrivalUs { get; set; }
         public double Speed { get; set; }
         public int WaypointCount { get; set; }
+        public List<FleetCargo> Cargos { get; set; }
     }
 
     [Serializable]
