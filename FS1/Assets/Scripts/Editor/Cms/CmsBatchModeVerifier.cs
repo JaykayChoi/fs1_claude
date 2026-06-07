@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 18 tables
+        /// AUTO-GENERATED from schema: 19 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -514,8 +514,36 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 18. Verify UserLevelTable asset
-                Debug.Log("18. Verifying CmsUserLevelTable asset...");
+                // 18. Verify StorageLevelTable asset
+                Debug.Log("18. Verifying CmsStorageLevelTable asset...");
+                var storageLevelTablePath = "Assets/Scripts/Cms/Tables/CmsStorageLevelTable.asset";
+                var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(storageLevelTablePath);
+                
+                if (storageLevelTable == null)
+                {
+                    Debug.LogError("✗ CmsStorageLevelTable not found at: " + storageLevelTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsStorageLevelTable asset found at: " + storageLevelTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(storageLevelTablePath) + " bytes");
+                
+                // Initialize and check rows
+                storageLevelTable.Initialize();
+                var storageLevelRows = storageLevelTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsStorageLevelTable initialized: " + storageLevelRows.Count + " rows");
+                
+                if (storageLevelRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsStorageLevelTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 19. Verify UserLevelTable asset
+                Debug.Log("19. Verifying CmsUserLevelTable asset...");
                 var userLevelTablePath = "Assets/Scripts/Cms/Tables/CmsUserLevelTable.asset";
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(userLevelTablePath);
                 
@@ -543,9 +571,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("19. Checking specific data...");
+                Debug.Log("20. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("19. Checking specific data...");
+                Debug.Log("20. Checking specific data...");
                 
                 var sampleChatCategory = chatCategoryTable.GetRow(1); // Using ID 1 as sample
                 if (sampleChatCategory == null)
@@ -1006,6 +1034,32 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                var sampleStorageLevel = storageLevelTable.GetRow(1); // Using ID 1 as sample
+                if (sampleStorageLevel == null)
+                {
+                    Debug.LogError("✗ StorageLevel 1 not found in CmsStorageLevelTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ StorageLevel 1 found");
+                
+                
                 var sampleUserLevel = userLevelTable.GetRow(1); // Using ID 1 as sample
                 if (sampleUserLevel == null)
                 {
@@ -1028,9 +1082,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("20. Verifying asset GUIDs...");
+                Debug.Log("21. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("20. Verifying asset GUIDs...");
+                Debug.Log("21. Verifying asset GUIDs...");
                 
                 var chatCategoryTableGuid = AssetDatabase.AssetPathToGUID(chatCategoryTablePath);
                 Debug.Log("   CmsChatCategoryTable GUID: " + chatCategoryTableGuid);
@@ -1198,6 +1252,16 @@ namespace FS1.Editor.Cms
                 if (regionTableGuid == "0000000000000000f000000000000000")
                 {
                     Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsRegionTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var storageLevelTableGuid = AssetDatabase.AssetPathToGUID(storageLevelTablePath);
+                Debug.Log("   CmsStorageLevelTable GUID: " + storageLevelTableGuid);
+                
+                if (storageLevelTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsStorageLevelTable");
                     EditorApplication.Exit(1);
                     return;
                 }

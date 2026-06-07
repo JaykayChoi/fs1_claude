@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 18 tables
+        /// AUTO-GENERATED from schema: 19 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
@@ -345,6 +345,25 @@ namespace FS1.Editor.Cms
             Debug.Log("   Full path: " + regionFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(regionFullPath));
             
+            // Test StorageLevelTable loading
+            Debug.Log("\n1. Testing CmsStorageLevelTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var storageLevelTableResource = Resources.Load<CmsStorageLevelTable>("Cms/CmsStorageLevelTable");
+            Debug.Log("   Resources.Load result: " + (storageLevelTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var storageLevelTableAsset = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>("Assets/Scripts/Cms/Tables/CmsStorageLevelTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (storageLevelTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var storageLevelFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsStorageLevelTable.asset");
+            Debug.Log("   Full path: " + storageLevelFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(storageLevelFullPath));
+            
             // Test UserLevelTable loading
             Debug.Log("\n1. Testing CmsUserLevelTable loading...");
             
@@ -598,6 +617,19 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
+            var storageLevelTestPaths = new[] {
+                "Cms/CmsStorageLevelTable",
+                "Cms/StorageLevelTable",
+                "CmsStorageLevelTable",
+                "StorageLevelTable"
+            };
+            
+            foreach (var path in storageLevelTestPaths)
+            {
+                var testResource = Resources.Load<CmsStorageLevelTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var userLevelTestPaths = new[] {
                 "Cms/CmsUserLevelTable",
                 "Cms/UserLevelTable",
@@ -691,7 +723,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null || userLevelTableResource != null)
+            
+            
+            
+            
+            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null || storageLevelTableResource != null || userLevelTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

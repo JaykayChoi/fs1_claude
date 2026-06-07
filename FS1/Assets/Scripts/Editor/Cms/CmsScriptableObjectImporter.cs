@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 18 tables
+    /// AUTO-GENERATED from schema: 19 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 18f; // 18 tables
+                float step = 1f / 19f; // 19 tables
                 
                 
                 // Import chat_category table
@@ -147,6 +147,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import storage_level table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing storage_level table...", progress);
+                ImportCsvToScriptableObject<CmsStorageLevelTable, CmsStorageLevelRow>("StorageLevel", ParseStorageLevelRow);
+                progress += step;
+                
+                
                 // Import user_level table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing user_level table...", progress);
                 ImportCsvToScriptableObject<CmsUserLevelTable, CmsUserLevelRow>("UserLevel", ParseUserLevelRow);
@@ -158,7 +164,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 18));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 19));
             }
             catch (Exception ex)
             {
@@ -314,6 +320,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(regionTable);
                     }
                     
+                    // Clear storage_level table
+                    var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(ResourcesCmsPath + "CmsStorageLevelTable.asset");
+                    if (storageLevelTable != null)
+                    {
+                        storageLevelTable.ClearRows();
+                        EditorUtility.SetDirty(storageLevelTable);
+                    }
+                    
                     // Clear user_level table
                     var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(ResourcesCmsPath + "CmsUserLevelTable.asset");
                     if (userLevelTable != null)
@@ -326,7 +340,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 18));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 19));
                 }
                 catch (Exception ex)
                 {
@@ -514,6 +528,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ Region.csv found: {0}", regionCsvPath));
                 }
                 
+                var storageLevelCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "StorageLevel.csv"));
+                if (!File.Exists(storageLevelCsvPath))
+                {
+                    Debug.LogError(string.Format("StorageLevel.csv not found at: {0}", storageLevelCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ StorageLevel.csv found: {0}", storageLevelCsvPath));
+                }
+                
                 var userLevelCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "UserLevel.csv"));
                 if (!File.Exists(userLevelCsvPath))
                 {
@@ -697,6 +721,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ RegionTable.asset found with {0} rows", regionTable.GetAllRows().Count()));
                 }
                 
+                var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(ResourcesCmsPath + "CmsStorageLevelTable.asset");
+                if (storageLevelTable == null)
+                {
+                    Debug.LogError(string.Format("StorageLevelTable.asset not found at: {0}CmsStorageLevelTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ StorageLevelTable.asset found with {0} rows", storageLevelTable.GetAllRows().Count()));
+                }
+                
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(ResourcesCmsPath + "CmsUserLevelTable.asset");
                 if (userLevelTable == null)
                 {
@@ -792,6 +826,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing region table...");
                 ImportCsvToScriptableObjectBatchMode<CmsRegionTable, CmsRegionRow>("Region", ParseRegionRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing storage_level table...");
+                ImportCsvToScriptableObjectBatchMode<CmsStorageLevelTable, CmsStorageLevelRow>("StorageLevel", ParseStorageLevelRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing user_level table...");
                 ImportCsvToScriptableObjectBatchMode<CmsUserLevelTable, CmsUserLevelRow>("UserLevel", ParseUserLevelRow);
                 
@@ -799,7 +836,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 18 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 19 tables.");
             }
             catch (Exception ex)
             {
@@ -1182,6 +1219,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for storage_level table
+                var storageLevelTablePath = ResourcesCmsPath + "CmsStorageLevelTable.asset";
+                var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(storageLevelTablePath);
+                
+                if (storageLevelTable != null)
+                {
+                    var serializedObject = new SerializedObject(storageLevelTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(storageLevelTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(storageLevelTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsStorageLevelTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for user_level table
                 var userLevelTablePath = ResourcesCmsPath + "CmsUserLevelTable.asset";
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(userLevelTablePath);
@@ -1207,7 +1265,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 18 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 19 tables.");
             }
             catch (Exception ex)
             {
@@ -1726,6 +1784,36 @@ namespace FS1.Editor.Cms
                 
                 NameSource = values[2],
                 
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsStorageLevelRow ParseStorageLevelRow(string[] values)
+        {
+            // storage_level.csv format: no,capacity,unlock_level,material_item_nos,material_item_amounts,sprite
+            var row = new CmsStorageLevelRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                Capacity = ParseInt(values[2]),
+                
+                
+                UnlockLevel = ParseInt(values[3]),
+                
+                
+                MaterialItemNos = ParseIntList(values[4]),
+                
+                
+                MaterialItemAmounts = ParseIntList(values[5]),
+                
+                
+                Sprite = values[6],
                 
                 
             };

@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 18 tables
+        /// AUTO-GENERATED from schema: 19 tables
         /// </summary>
         public static void RunTests()
         {
@@ -403,8 +403,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 19. Check UserLevelTable
-                Debug.Log("19. Checking UserLevelTable...");
+                // 19. Check StorageLevelTable
+                Debug.Log("19. Checking StorageLevelTable...");
+                var storageLevelTable = CmsManager.GetStorageLevelTable();
+                if (storageLevelTable == null)
+                {
+                    Debug.LogError("✗ StorageLevelTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var storageLevelRows = CmsManager.GetAllStorageLevelRows().ToList();
+                Debug.Log("   ✓ StorageLevelTable loaded: " + storageLevelRows.Count + " rows");
+                
+                if (storageLevelRows.Count == 0)
+                {
+                    Debug.LogError("✗ StorageLevelTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 20. Check UserLevelTable
+                Debug.Log("20. Checking UserLevelTable...");
                 var userLevelTable = CmsManager.GetUserLevelTable();
                 if (userLevelTable == null)
                 {
@@ -425,9 +446,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("20. Checking specific items...");
+                Debug.Log("21. Checking specific items...");
                 // Check specific items
-                Debug.Log("20. Checking specific items...");
+                Debug.Log("21. Checking specific items...");
                 
                 var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
                 if (chatCategory1 == null)
@@ -888,6 +909,32 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                var storageLevel1 = CmsManager.GetStorageLevel(1); // Using ID 1 as sample
+                if (storageLevel1 == null)
+                {
+                    Debug.LogError("✗ StorageLevel 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ StorageLevel 1 found");
+                
+                
                 var userLevel1 = CmsManager.GetUserLevel(1); // Using ID 1 as sample
                 if (userLevel1 == null)
                 {
@@ -965,6 +1012,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ RegionTable rows: " + CmsManager.GetAllRegionRows().Count());
                 Debug.Log("✓ Region assets loaded from: Scripts/Cms/Tables/CmsRegionTable.asset");
+                
+                Debug.Log("✓ StorageLevelTable rows: " + CmsManager.GetAllStorageLevelRows().Count());
+                Debug.Log("✓ StorageLevel assets loaded from: Scripts/Cms/Tables/CmsStorageLevelTable.asset");
                 
                 Debug.Log("✓ UserLevelTable rows: " + CmsManager.GetAllUserLevelRows().Count());
                 Debug.Log("✓ UserLevel assets loaded from: Scripts/Cms/Tables/CmsUserLevelTable.asset");
