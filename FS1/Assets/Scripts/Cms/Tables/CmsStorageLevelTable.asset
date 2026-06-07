@@ -1,0 +1,195 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0668841e7b345e46835bd5aa4d8b5e8, type: 3}
+  m_Name: CmsStorageLevelTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsStorageLevelTable
+  rows:
+  - No: 1
+    Capacity: 100
+    UnlockLevel: 1
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 03000000
+    Sprite: Facility_Storage1
+  - No: 2
+    Capacity: 150
+    UnlockLevel: 4
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 04000000
+    Sprite: Facility_Storage1
+  - No: 3
+    Capacity: 200
+    UnlockLevel: 7
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
+    Sprite: Facility_Storage1
+  - No: 4
+    Capacity: 250
+    UnlockLevel: 10
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 06000000
+    Sprite: Facility_Storage2
+  - No: 5
+    Capacity: 300
+    UnlockLevel: 13
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 07000000
+    Sprite: Facility_Storage2
+  - No: 6
+    Capacity: 350
+    UnlockLevel: 16
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 08000000
+    Sprite: Facility_Storage2
+  - No: 7
+    Capacity: 400
+    UnlockLevel: 19
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 09000000
+    Sprite: Facility_Storage3
+  - No: 8
+    Capacity: 450
+    UnlockLevel: 22
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 0a000000
+    Sprite: Facility_Storage3
+  - No: 9
+    Capacity: 500
+    UnlockLevel: 25
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 0b000000
+    Sprite: Facility_Storage3
+  - No: 10
+    Capacity: 550
+    UnlockLevel: 28
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 0c000000
+    Sprite: Facility_Storage3
+  - No: 11
+    Capacity: 600
+    UnlockLevel: 31
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 0d000000
+    Sprite: Facility_Storage4
+  - No: 12
+    Capacity: 650
+    UnlockLevel: 34
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 0e000000
+    Sprite: Facility_Storage4
+  - No: 13
+    Capacity: 700
+    UnlockLevel: 37
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 0f000000
+    Sprite: Facility_Storage4
+  - No: 14
+    Capacity: 750
+    UnlockLevel: 40
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 10000000
+    Sprite: Facility_Storage4
+  - No: 15
+    Capacity: 800
+    UnlockLevel: 43
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 11000000
+    Sprite: Facility_Storage4
+  - No: 16
+    Capacity: 850
+    UnlockLevel: 46
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 12000000
+    Sprite: Facility_Storage5
+  - No: 17
+    Capacity: 900
+    UnlockLevel: 49
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 13000000
+    Sprite: Facility_Storage5
+  - No: 18
+    Capacity: 950
+    UnlockLevel: 52
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 14000000
+    Sprite: Facility_Storage5
+  - No: 19
+    Capacity: 1000
+    UnlockLevel: 55
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 15000000
+    Sprite: Facility_Storage5
+  - No: 20
+    Capacity: 1050
+    UnlockLevel: 58
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 16000000
+    Sprite: Facility_Storage5
+  - No: 21
+    Capacity: 1100
+    UnlockLevel: 61
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 17000000
+    Sprite: Facility_Storage6
+  - No: 22
+    Capacity: 1150
+    UnlockLevel: 64
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 18000000
+    Sprite: Facility_Storage6
+  - No: 23
+    Capacity: 1200
+    UnlockLevel: 67
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 19000000
+    Sprite: Facility_Storage6
+  - No: 24
+    Capacity: 1250
+    UnlockLevel: 70
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 1a000000
+    Sprite: Facility_Storage6
+  - No: 25
+    Capacity: 1300
+    UnlockLevel: 73
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 1b000000
+    Sprite: Facility_Storage6
+  - No: 26
+    Capacity: 1350
+    UnlockLevel: 76
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 1c000000
+    Sprite: Facility_Storage7
+  - No: 27
+    Capacity: 1400
+    UnlockLevel: 79
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 1d000000
+    Sprite: Facility_Storage7
+  - No: 28
+    Capacity: 1450
+    UnlockLevel: 82
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 1e000000
+    Sprite: Facility_Storage7
+  - No: 29
+    Capacity: 1500
+    UnlockLevel: 85
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 1f000000
+    Sprite: Facility_Storage7
+  - No: 30
+    Capacity: 1550
+    UnlockLevel: 88
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 20000000
+    Sprite: Facility_Storage7
