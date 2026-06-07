@@ -251,11 +251,19 @@ CREATE TABLE `mail_pendings` (
 
 ## main_quests
 
+`state` is `quest_state` (0=ready: start dialogue unseen, 1=in_progress: accepted; the
+complete/rewarded enum values are unused by main quest — `rewarded` stays the
+all-quests-done flag). Rowless users derive state in memory (lazy — status never
+INSERTs). Invariant: a quest with `PrevStartDialogueNo==0` can never be ready —
+`RefreshMainQuest` normalizes ready→in_progress in memory at every status load
+(self-heals backfilled rows and CMS Prev changes; the DB keeps the natural DEFAULT 0).
+
 ```sql
 CREATE TABLE `main_quests` (
     `user_id` INT NOT NULL,
     `main_quest_no` INT NOT NULL,
     `count` INT NOT NULL DEFAULT 0,
+    `state` TINYINT NOT NULL DEFAULT '0',
     `rewarded` TINYINT NOT NULL DEFAULT '0',
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`user_id`)

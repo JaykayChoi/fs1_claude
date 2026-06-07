@@ -238,21 +238,28 @@ CREATE INDEX idx_facilities_user_id ON facilities(user_id);
 ## main_quests
 
 Offline main quest progress, mirror of the server `main_quests` table — SINGLE row per
-user (PK = user_id, the server's PK shape) holding `{main_quest_no, count, rewarded}`.
-No seed row at New Game: a rowless user means "first quest, count 0, not rewarded" in
-memory (the server's lazy rule), and the first GetItem accumulation upsert is the first
-write. `count` and the `rewarded` gate are the cheat-relevant values the in-memory model
-(`LocalTrackModel`) wraps in `Secure*`; `main_quest_no` is plain quest identity. Track
-rows are written in the SAME tx as the granting domain's own rows (mail receive /
-receiveAll, cheat item, facility buy — `LocalTrackDatabase.UpsertInTransaction` on that
-tx's conn; lock-order mirror: items/mails/facilities before main_quests/play_tracks).
+user (PK = user_id, the server's PK shape) holding
+`{main_quest_no, count, state, rewarded}`. No seed row at New Game: a rowless user means
+"first quest, count 0, not rewarded" in memory (the server's lazy rule), and the first
+GetItem accumulation / accept upsert is the first write. `state` is `quest_state`
+(0=ready: start dialogue unseen, 1=in_progress: accepted; complete/rewarded enum values
+unused — `rewarded` stays the all-quests-done flag). Invariant: a quest with CMS
+`PrevStartDialogueNo==0` can never be ready — `LocalTrackBackend` normalizes
+ready→in_progress in memory at load (server `RefreshMainQuest` mirror), so the column
+keeps the natural DEFAULT 0. `count`, the `rewarded` gate, and `state` are the
+cheat-relevant values the in-memory model (`LocalTrackModel`) wraps in `Secure*`;
+`main_quest_no` is plain quest identity. Track rows are written in the SAME tx as the
+granting domain's own rows (mail receive / receiveAll, cheat item, facility buy —
+`LocalTrackDatabase.UpsertInTransaction` on that tx's conn; lock-order mirror:
+items/mails/facilities before main_quests/play_tracks).
 
 ```sql
 CREATE TABLE main_quests (
     user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
     main_quest_no INTEGER NOT NULL,
     count INTEGER NOT NULL DEFAULT 0,
-    rewarded INTEGER NOT NULL DEFAULT 0
+    rewarded INTEGER NOT NULL DEFAULT 0,
+    state INTEGER NOT NULL DEFAULT 0
 );
 ```
 
@@ -291,10 +298,12 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **two entries**: `Migration_0001_InitialSchema`
+The chain is currently **three entries**: `Migration_0001_InitialSchema`
 (`20260605120000-initial_schema`, the rewritten baseline the pre-release users refactor
-collapsed the original chain into) and `Migration_0002_TrackTables`
-(`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables). A dev DB
+collapsed the original chain into), `Migration_0002_TrackTables`
+(`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables), and
+`Migration_0003_MainQuestState` (`20260607130000-main_quest_state`, the
+`main_quests.state` column). A dev DB
 created before the baseline rewrite records the old chain's ids in its ledger; those are
 unknown to this registry, so the open **refuses it as TooNew (preserve, never wipe)** —
 even New Game is blocked until the operator deletes the stale `LocalBackend_*.db` under

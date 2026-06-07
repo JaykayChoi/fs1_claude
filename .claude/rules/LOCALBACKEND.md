@@ -60,17 +60,22 @@ Current backends:
   - `IMailBackend` → `RemoteMailBackend` / `LocalMailBackend` (load + `mail/read` /
     `mail/receive` / `mail/receiveAll` / `mail/delete`) + `MailBackendResolverForDev`
   - `ITrackBackend` → `RemoteTrackBackend` / `LocalTrackBackend` (load + GetItem
-    accumulation entry point + `track/mainquest/reward`) + `TrackBackendResolverForDev`.
-    The single LocalTrackBackend instance serves THREE roles: ILocalStatusLoader
-    (Order 5, with the server-RefreshMainQuest mirror — stale quest-no heal + the
-    rewarded-then-CMS-extended next-sequential advance), the GetItem accumulation
+    accumulation entry point + `track/mainquest/accept` + `track/mainquest/reward`) +
+    `TrackBackendResolverForDev`. The single LocalTrackBackend instance serves THREE
+    roles: ILocalStatusLoader (Order 5, with the server-RefreshMainQuest mirror —
+    stale quest-no heal, the rewarded-then-CMS-extended next-sequential advance, and
+    the quest-state normalization: a quest whose CMS `PrevStartDialogueNo==0` can
+    never be `ready` → memory-corrected to `in_progress`), the GetItem accumulation
     entry point the Mail/Cheat/Facility backends inject (same-tx upsert via
-    `LocalTrackDatabase.UpsertInTransaction`), and the reward mutation authority
-    (validates per tracking type against `LocalTrackModel` + the shared
-    `LocalItemModel`, grants reward items + advances the quest in ONE tx, publishes
-    `TrackStatus` + an `ItemDiffEvent` with positive deltas). Reward self-grants do
-    NOT feed GetItem accumulation (the GO_RULE standing-rule exemption, mirroring
-    the server).
+    `LocalTrackDatabase.UpsertInTransaction`; accumulation never changes quest state
+    — it accumulates in `ready` too), and the mutation authority for accept
+    (idempotent `ready`→`in_progress` transition; may be the user's first
+    main_quests upsert) and reward (validates per tracking type against
+    `LocalTrackModel` + the shared `LocalItemModel` — quest state is NOT a reward
+    gate; grants reward items + advances the quest in ONE tx with the next quest's
+    state derived by the `PrevStartDialogueNo` rule, publishes `TrackStatus` + an
+    `ItemDiffEvent` with positive deltas). Reward self-grants do NOT feed GetItem
+    accumulation (the GO_RULE standing-rule exemption, mirroring the server).
   - `ICheatBackend` (dev-only, `#if FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR ||
     DEVELOPMENT_BUILD)`) → `RemoteCheatBackend` / `LocalCheatBackend` (CheatItem,
     CheatNewUniqueItem, CheatMail, CheatPendingMail, CheatMainQuestGoTo — the goto
