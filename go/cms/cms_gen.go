@@ -403,6 +403,28 @@ func (this FRegionTable) KeyName() string {
 
 type FRegionArr []*FRegionRow
 
+type FStorageLevelRow struct {
+	No                  FStorageLevelNo
+	Capacity            int32
+	UnlockLevel         int32
+	MaterialItemNos     []FItemNo
+	MaterialItemAmounts []int32
+	Sprite              string
+	MaterialItemNosRows []*FItemRow
+}
+
+func (this *FStorageLevelRow) IsInvalid() bool {
+	return this.No == StorageLevelNoInvalid
+}
+
+type FStorageLevelTable map[FStorageLevelNo]*FStorageLevelRow
+
+func (this FStorageLevelTable) KeyName() string {
+	return "No"
+}
+
+type FStorageLevelArr []*FStorageLevelRow
+
 type FUserLevelRow struct {
 	No               FUserLevelNo
 	ExpToNextLevel   int32
@@ -458,6 +480,8 @@ var Production = make(FProductionTable)
 var ProductionArr = make(FProductionArr, 0)
 var Region = make(FRegionTable)
 var RegionArr = make(FRegionArr, 0)
+var StorageLevel = make(FStorageLevelTable)
+var StorageLevelArr = make(FStorageLevelArr, 0)
 var UserLevel = make(FUserLevelTable)
 var UserLevelArr = make(FUserLevelArr, 0)
 
@@ -483,6 +507,7 @@ func loadCms() error {
 		Port,
 		Production,
 		Region,
+		StorageLevel,
 		UserLevel,
 	}
 
@@ -504,6 +529,7 @@ func loadCms() error {
 		&PortArr,
 		&ProductionArr,
 		&RegionArr,
+		&StorageLevelArr,
 		&UserLevelArr,
 	}
 
@@ -690,6 +716,15 @@ func loadCms() error {
 				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
 			} else {
 				return fmt.Errorf("Production %d has invalid MaterialItemNos %d", row.No, target)
+			}
+		}
+	}
+	for _, row := range StorageLevelArr {
+		for _, target := range row.MaterialItemNos {
+			if dst, ok := Item[target]; ok {
+				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
+			} else {
+				return fmt.Errorf("StorageLevel %d has invalid MaterialItemNos %d", row.No, target)
 			}
 		}
 	}

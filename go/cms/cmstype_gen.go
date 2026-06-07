@@ -401,6 +401,29 @@ func (this *FRegionNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// storage_level
+type FStorageLevelNo int32
+
+const StorageLevelNoInvalid FStorageLevelNo = 0
+
+func (this FStorageLevelNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FStorageLevelNo) IsInvalid() bool {
+	return this == StorageLevelNoInvalid
+}
+
+func (this FStorageLevelNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FStorageLevelNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FStorageLevelNo(n)
+	return err
+}
+
 // user_level
 type FUserLevelNo int32
 

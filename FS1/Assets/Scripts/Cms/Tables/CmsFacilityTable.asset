@@ -65,7 +65,7 @@ MonoBehaviour:
     MaterialItemAmounts: 03000000
     Width: 5
     Height: 5
-    Sprite: Facility_Storage
+    Sprite: Facility_Storage1
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1

@@ -70,7 +70,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -83,7 +83,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -96,7 +96,7 @@ MonoBehaviour:
     ItemType: 2
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 

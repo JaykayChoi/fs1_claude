@@ -113,6 +113,12 @@ namespace FS1.Cms
         public bool ContainsRegion(RegionNo id);
         public bool ContainsRegion(int id);
 
+        public CmsStorageLevelRow GetStorageLevel(StorageLevelNo id);
+        public CmsStorageLevelRow GetStorageLevel(int id);
+        public IEnumerable<CmsStorageLevelRow> GetAllStorageLevelRows();
+        public bool ContainsStorageLevel(StorageLevelNo id);
+        public bool ContainsStorageLevel(int id);
+
         public CmsUserLevelRow GetUserLevel(UserLevelNo id);
         public CmsUserLevelRow GetUserLevel(int id);
         public IEnumerable<CmsUserLevelRow> GetAllUserLevelRows();
@@ -546,6 +552,31 @@ namespace FS1.Cms
         public bool ContainsRegion(int id)
         {
             return CmsManager.ContainsRegion(id);
+        }
+
+        public CmsStorageLevelRow GetStorageLevel(StorageLevelNo id)
+        {
+            return CmsManager.GetStorageLevel(id);
+        }
+
+        public CmsStorageLevelRow GetStorageLevel(int id)
+        {
+            return CmsManager.GetStorageLevel(id);
+        }
+
+        public IEnumerable<CmsStorageLevelRow> GetAllStorageLevelRows()
+        {
+            return CmsManager.GetAllStorageLevelRows();
+        }
+
+        public bool ContainsStorageLevel(StorageLevelNo id)
+        {
+            return CmsManager.ContainsStorageLevel(id.Value);
+        }
+
+        public bool ContainsStorageLevel(int id)
+        {
+            return CmsManager.ContainsStorageLevel(id);
         }
 
         public CmsUserLevelRow GetUserLevel(UserLevelNo id)

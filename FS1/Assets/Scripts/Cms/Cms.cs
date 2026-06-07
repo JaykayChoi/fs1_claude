@@ -485,6 +485,31 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsStorageLevelRow
+    {
+        public int No;
+        public int Capacity;
+        public int UnlockLevel;
+        public List<int> MaterialItemNos;
+        public List<int> MaterialItemAmounts;
+        public string Sprite;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public StorageLevelNo GetCmsType()
+        {
+            return new StorageLevelNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsUserLevelRow
     {
         public int No;
@@ -556,6 +581,9 @@ namespace FS1.Cms
         private static CmsRegionTable regionTable;
         public static CmsRegionTable RegionTable => regionTable;
         
+        private static CmsStorageLevelTable storageLevelTable;
+        public static CmsStorageLevelTable StorageLevelTable => storageLevelTable;
+        
         private static CmsUserLevelTable userLevelTable;
         public static CmsUserLevelTable UserLevelTable => userLevelTable;
         
@@ -603,6 +631,7 @@ namespace FS1.Cms
                 async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
                 async UniTask LoadProduction() { productionTable = await LoadTableAsync<CmsProductionTable>(loader, "CmsProductionTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
+                async UniTask LoadStorageLevel() { storageLevelTable = await LoadTableAsync<CmsStorageLevelTable>(loader, "CmsStorageLevelTable", ct); }
                 async UniTask LoadUserLevel() { userLevelTable = await LoadTableAsync<CmsUserLevelTable>(loader, "CmsUserLevelTable", ct); }
 
                 var loadTasks = new UniTask[]
@@ -624,6 +653,7 @@ namespace FS1.Cms
                     LoadPort(),
                     LoadProduction(),
                     LoadRegion(),
+                    LoadStorageLevel(),
                     LoadUserLevel(),
                 };
                 await UniTask.WhenAll(loadTasks);
@@ -679,6 +709,9 @@ namespace FS1.Cms
                 
                 regionTable.Initialize();
                 Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
+                
+                storageLevelTable.Initialize();
+                Debug.Log($"Loaded StorageLevelTable with {storageLevelTable.GetAllRows().Count()} rows");
                 
                 userLevelTable.Initialize();
                 Debug.Log($"Loaded UserLevelTable with {userLevelTable.GetAllRows().Count()} rows");
@@ -863,6 +896,14 @@ namespace FS1.Cms
                 }
                 regionTable.Initialize();
                 Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
+                
+                storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(TablesAssetFolder + "CmsStorageLevelTable.asset");
+                if (storageLevelTable == null)
+                {
+                    throw new Exception($"Failed to load StorageLevelTable at {TablesAssetFolder}CmsStorageLevelTable.asset");
+                }
+                storageLevelTable.Initialize();
+                Debug.Log($"Loaded StorageLevelTable with {storageLevelTable.GetAllRows().Count()} rows");
                 
                 userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(TablesAssetFolder + "CmsUserLevelTable.asset");
                 if (userLevelTable == null)
@@ -1380,6 +1421,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsStorageLevelTable GetStorageLevelTable()
+        {
+            EnsureInitialized();
+            return storageLevelTable;
+        }
+
+        public static CmsStorageLevelRow GetStorageLevel(int id)
+        {
+            var table = GetStorageLevelTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsStorageLevelRow GetStorageLevel(StorageLevelNo id)
+        {
+            return GetStorageLevel(id.Value);
+        }
+
+        public static IEnumerable<CmsStorageLevelRow> GetAllStorageLevelRows()
+        {
+            var table = GetStorageLevelTable();
+            return table?.GetAllRows() ?? new List<CmsStorageLevelRow>();
+        }
+
+        public static bool ContainsStorageLevel(int id)
+        {
+            var table = GetStorageLevelTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsUserLevelTable GetUserLevelTable()
         {
             EnsureInitialized();
@@ -1572,6 +1642,17 @@ namespace FS1.Cms
             foreach (var row in regionTable.GetAllRows())
             {
             }
+            foreach (var row in storageLevelTable.GetAllRows())
+            {
+                foreach (var target in row.MaterialItemNos)
+                {
+                    var fkRow = itemTable.GetRow(target);
+                    if (fkRow != null)
+                    {
+                        row.MaterialItemNosRows.Add(fkRow);
+                    }
+                }
+            }
         }
 
         private static void EnsureInitialized()
@@ -1618,6 +1699,8 @@ namespace FS1.Cms
             productionTable = null;
             
             regionTable = null;
+            
+            storageLevelTable = null;
             
             userLevelTable = null;
             

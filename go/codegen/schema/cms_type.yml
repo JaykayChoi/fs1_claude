@@ -272,6 +272,22 @@ region:
     - name: name
       type: text
 
+storage_level:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: capacity
+      type: int32
+    - name: unlock_level
+      type: int32
+    - name: material_item_nos
+      type: ref.id.item.array
+    - name: material_item_amounts
+      type: int32.array
+    - name: sprite
+      type: name
+
 user_level:
   export: all
   fields:
