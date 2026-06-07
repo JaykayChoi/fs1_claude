@@ -214,5 +214,17 @@
     "x_offset": 0,
     "noise": 20,
     "source": "reference/ai_img/facility/new/Facility_Mill.png"
+  },
+  "Facility_Storage": {
+    "footprint": [
+      5,
+      5
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Storage.png"
   }
 }
