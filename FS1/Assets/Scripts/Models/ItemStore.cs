@@ -13,6 +13,7 @@ namespace FS1.Models
     {
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
+        private readonly ICmsProvider cms;
 
         private List<Item> items = new();
         private List<ItemNo> dpTransformedItems = new();
@@ -20,12 +21,35 @@ namespace FS1.Models
         public IReadOnlyList<Item> Items => items;
         public IReadOnlyList<ItemNo> DpTransformedItems => dpTransformedItems;
 
+        // Display-only sum of every cached entry whose CMS ItemType == Goods.
+        // The server's storage "used capacity" counts Goods amounts only;
+        // Money/Exp/Facility entries are excluded by the type filter. A null
+        // CMS row (item missing from CMS) is skipped defensively. This is a
+        // read cache helper for the TopBar — never a validation source.
+        public long GoodsAmountSum
+        {
+            get
+            {
+                long total = 0;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    CmsItemRow row = cms?.GetItem(items[i].No);
+                    if (row != null && row.ItemType == EItemType.Goods)
+                    {
+                        total += (long)items[i].Amount;
+                    }
+                }
+                return total;
+            }
+        }
+
         public event Action ItemsChanged;
 
-        public ItemStore(NetworkEventBus eventBus, ILobbyClient lobby)
+        public ItemStore(NetworkEventBus eventBus, ILobbyClient lobby, ICmsProvider cms)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
+            this.cms = cms;
             eventBus.Subscribe<ItemStatus>(HandleItemStatus);
             eventBus.Subscribe<ItemDiffEvent>(HandleItemDiff);
             eventBus.Subscribe<ItemStatusEvent>(HandleItemStatusEvent);

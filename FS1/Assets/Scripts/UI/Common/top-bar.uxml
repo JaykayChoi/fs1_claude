@@ -12,13 +12,21 @@
                 <ui:VisualElement name="top-bar__res-ico--diamond" class="top-bar__res-ico" picking-mode="Ignore" />
                 <FS1.Core.UI.StrokeFillLabel name="top-bar__gem-label" class="top-bar__res-val" text="0" />
             </ui:VisualElement>
-            <ui:VisualElement name="top-bar__pill--labor" class="top-bar__res-pill">
-                <ui:VisualElement name="top-bar__res-ico--pop" class="top-bar__res-ico" picking-mode="Ignore" />
-                <FS1.Core.UI.StrokeFillLabel name="top-bar__labor-label" class="top-bar__res-val" text="0/0" />
+            <ui:VisualElement name="top-bar__pill--crew" class="top-bar__res-pill">
+                <ui:VisualElement name="top-bar__res-ico--crew" class="top-bar__res-ico top-bar__res-ico--crew" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__crew-label" class="top-bar__res-val" text="0/0" />
             </ui:VisualElement>
-            <ui:VisualElement name="top-bar__pill--provisions" class="top-bar__res-pill">
-                <ui:VisualElement name="top-bar__res-ico--bread" class="top-bar__res-ico" picking-mode="Ignore" />
-                <FS1.Core.UI.StrokeFillLabel name="top-bar__provisions-label" class="top-bar__res-val" text="450/600" />
+            <!-- Storage capacity cell, the 4th currency. Always visible (NOT
+                 gated by HudCurrencySet, unlike the three pills above): it is
+                 bound directly in TopBarView, not registered in the
+                 pill-visibility array. Shows "used/total" Goods capacity; the
+                 label turns red via the storage over-capacity modifier class
+                 in top-bar.uss when used exceeds total. (NOTE: XML comments
+                 must never contain a double hyphen, so the modifier class
+                 name cannot be written here verbatim.) -->
+            <ui:VisualElement name="top-bar__pill--storage" class="top-bar__res-pill">
+                <ui:VisualElement name="top-bar__res-ico--storage" class="top-bar__res-ico top-bar__res-ico--storage" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__storage-label" class="top-bar__res-val top-bar__storage-label" text="0/0" />
             </ui:VisualElement>
         </ui:VisualElement>
 

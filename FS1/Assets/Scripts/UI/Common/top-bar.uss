@@ -2,9 +2,9 @@
  * top-bar.uss
  *
  * Persistent resource HUD pinned to the top-left of the screen, showing the
- * player's current gold / diamond / population (+ static provisions placeholder)
- * counters as compact dark pills. Stays visible across most screens (login
- * excluded) and is driven by TopBarView.
+ * player's current gold / diamond / crew / storage-capacity counters
+ * as compact dark pills. Stays visible across most screens (login excluded)
+ * and is driven by TopBarView.
  *
  * Visual reference: reference/claude_design/main3.html `.res-pill`:
  *   - dark card bg (solid stand-in for html's `linear-gradient(160deg,#1e1910,
@@ -75,11 +75,29 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* Per-resource icon textures — loaded at runtime via IItemIconService
- * (Addressables) in TopBarView.Start(). The addresses match CMS Item.Image
- * values (Item_Gold, Item_Diamond, Item_Pop, Item_Bread). USS url()
- * references were removed so all item icons flow through the same
- * Addressables pipeline and benefit from the shared Texture2D cache. */
+/* Per-resource icon textures. Gold/diamond are CMS item icons, loaded at
+ * runtime via IItemIconService (Addressables) in TopBarView.Start() — the
+ * addresses match CMS Item.Image values (Item_Gold, Item_Diamond), so they
+ * flow through the shared Texture2D cache.
+ * Crew and storage are NOT CMS items, so per the asset folder policy
+ * (CLIENT_RULE.md) their icons are static USS url() references below — the
+ * sanctioned pattern for fixed UI art under Resources/Art/UI/. */
+
+/* Crew pill icon — the sailor/population art (64x64), moved out of the CMS
+ * item addressables into Resources as fixed UI art. Relative url() is
+ * mandatory: an absolute /-path resolves against Assets/ and silently misses
+ * Resources/ (yellow-exclamation runtime icon). */
+.top-bar__res-ico--crew {
+    background-image: url("../../../Resources/Art/UI/Icons/Item_Pop.png");
+}
+
+/* Storage pill icon — abstracted warehouse art chosen from the candidate set
+ * icon-storage1..4.png (swap the digit to change variants). Relative url()
+ * is mandatory: an absolute /-path resolves against Assets/ and silently
+ * misses Resources/ (yellow-exclamation runtime icon). */
+.top-bar__res-ico--storage {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-storage3.png");
+}
 
 /* The numeric value Label.
  * - 22px bold reads cleanly at gameplay distance and is visually proportional
@@ -95,6 +113,29 @@
     font-size: 26px;
     -unity-font-style: bold;
     flex-shrink: 0;
+}
+
+/* Storage capacity value ("used/total"), e.g. "30/100".
+ * Targets: top-bar__storage-label (the 5th, always-visible pill's value).
+ * NOTE: this element is a StrokeFillLabel — its visible fill text is rendered by
+ * an inner label styled `.stroke-fill-label__fill { color: var(--sfl-fill-color,
+ * #FFFFFF) }` (common.uss). Setting plain `color` here would be SHADOWED by that
+ * inner rule and have no effect; the supported override is the custom property
+ * `--sfl-fill-color`, which inherits down to the inner fill label. We leave the
+ * default (white) here and only flip it via the --over modifier below — no
+ * explicit default needed because absence of the variable falls back to #FFFFFF. */
+
+/* Over-capacity modifier — toggled by TopBarView.EnableInClassList when
+ * TopBarViewModel.IsStorageOver flips true (used > total, e.g. "120/100").
+ * Red fill signals the player's Goods storage is overfull and further Goods
+ * grants will be rejected by the server. Overrides the StrokeFillLabel fill via
+ * its `--sfl-fill-color` custom property (NOT plain `color`, which the inner
+ * `.stroke-fill-label__fill` rule shadows). Only the fill color changes; size /
+ * weight / stroke stay identical so the number does not jump. --red is the
+ * shared danger token from common.uss (same hue the close-button hover uses),
+ * so the warning reads consistently with the rest of the HUD. */
+.top-bar__storage--over {
+    --sfl-fill-color: var(--red);
 }
 
 

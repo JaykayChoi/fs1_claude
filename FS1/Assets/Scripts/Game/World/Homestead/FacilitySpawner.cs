@@ -9,6 +9,7 @@ using FS1.Core.Assets;
 using FS1.Core.Utility;
 using FS1.Models;
 using FS1.Models.Application;
+using FS1.Network;
 using VContainer;
 using VContainer.Unity;
 
@@ -45,6 +46,15 @@ namespace FS1.Game.World.Homestead
 
         private readonly Dictionary<FacilityId, GameObject> facilityObjects =
             new Dictionary<FacilityId, GameObject>();
+
+        // Storage level a facility was last spawned at, keyed by FacilityId. Used
+        // by OnFacilityUpdated to detect a storage LEVEL change (level-up / cheat)
+        // and respawn ONLY that instance with its new sprite — without it, the
+        // FacilityUpdated event (which also fires for unrelated buy/move/keep
+        // changes already handled elsewhere) would have no way to tell a real
+        // level change apart and would either over-respawn or miss it.
+        private readonly Dictionary<FacilityId, int> spawnedStorageLevels =
+            new Dictionary<FacilityId, int>();
 
         // CMS DefaultFacility objects keyed by their row "No". CMS-placed
         // facilities are spawned with facilityId: default and are not user-owned,
@@ -147,6 +157,7 @@ namespace FS1.Game.World.Homestead
             if (facilityObjects.TryGetValue(id, out GameObject go))
             {
                 facilityObjects.Remove(id);
+                spawnedStorageLevels.Remove(id);
                 if (go != null)
                 {
                     Destroy(go);
@@ -205,6 +216,17 @@ namespace FS1.Game.World.Homestead
                 if (!string.IsNullOrEmpty(facility.Sprite))
                 {
                     addresses.Add(facility.Sprite);
+                }
+            }
+            // Storage facilities render a per-LEVEL sprite from CmsStorageLevel,
+            // NOT their base Facility.Sprite. Those addresses (Facility_Storage1..7)
+            // live only in the StorageLevel rows, so add them here or a level>1
+            // respawn would fall through to PlaceholderSprites (silent art miss).
+            foreach (CmsStorageLevelRow level in CmsManager.GetAllStorageLevelRows())
+            {
+                if (!string.IsNullOrEmpty(level.Sprite))
+                {
+                    addresses.Add(level.Sprite);
                 }
             }
 
@@ -333,30 +355,26 @@ namespace FS1.Game.World.Homestead
                     {
                         continue;
                     }
-
-                    CmsFacilityRow facility = CmsManager.GetFacility(f.No);
-                    if (facility == null)
+                    if (SpawnOwnedFacility(f))
                     {
-                        Debug.LogWarning(
-                            $"[FacilitySpawner] FacilityStore entry {f.Id}: FacilityNo {f.No} not found in CMS.");
-                        continue;
+                        ownedCount++;
                     }
-
-                    GameObject go = SpawnFacility(f.PosX, f.PosY, $"user_{f.Id}", facility, f.Id, direction: f.Direction);
-                    if (go != null)
-                    {
-                        facilityObjects[f.Id] = go;
-                        if (facility.IsMovable && f.State >= EFacilityState.Placed)
-                        {
-                            AttachFacilityClickHandler(go, f.Id, facility);
-                        }
-                    }
-                    ownedCount++;
                 }
             }
 
             spawned = true;
             Debug.Log($"[FacilitySpawner] Spawned CMS:{cmsCount} + Owned:{ownedCount} facilities.");
+
+            // Now that the initial spawn is done, listen for storage level changes
+            // (level-up / cheat) so the placed storage's sprite updates live. The
+            // initial-spawn-complete point is the right place to subscribe: the
+            // spawnedStorageLevels baseline is populated, so OnFacilityUpdated has
+            // a level to diff against. Idempotent via -= then +=.
+            if (facilityStore != null)
+            {
+                facilityStore.FacilityUpdated -= OnFacilityUpdated;
+                facilityStore.FacilityUpdated += OnFacilityUpdated;
+            }
 
             // True completion point. The token-null guard means a re-entrant SpawnAllOnce
             // (or a path where the token was already consumed by MarkFailed) does not
@@ -365,6 +383,90 @@ namespace FS1.Game.World.Homestead
             {
                 readinessGate.MarkReady(readinessToken);
                 readinessToken = null;
+            }
+        }
+
+        // Spawns one user-owned, placed facility through the full pipeline (sprite/
+        // level resolution, footprint passability, y-sort, click handler) and records
+        // it in facilityObjects + spawnedStorageLevels. Returns true when an instance
+        // was created. Shared by the initial SpawnAllOnce pass and the level-change
+        // respawn in OnFacilityUpdated so both go through the IDENTICAL pipeline (no
+        // in-place sprite swap that would bypass footprint/y-sort).
+        private bool SpawnOwnedFacility(Facility f)
+        {
+            CmsFacilityRow facility = CmsManager.GetFacility(f.No);
+            if (facility == null)
+            {
+                Debug.LogWarning(
+                    $"[FacilitySpawner] FacilityStore entry {f.Id}: FacilityNo {f.No} not found in CMS.");
+                return false;
+            }
+
+            // Storage renders a per-level sprite. Storage is unique (Item MaxAmount=1),
+            // so the single placed storage's level is FacilityStore.PlacedStorageLevel;
+            // non-storage facilities pass 0 (base sprite). 0 also covers a storage whose
+            // opt level is unparseable — ResolveSpriteKey then falls back to the base.
+            int storageLevel = facility.FacilityType == EFacilityType.Storage
+                ? (facilityStore.PlacedStorageLevel ?? 0)
+                : 0;
+
+            GameObject go = SpawnFacility(
+                f.PosX, f.PosY, $"user_{f.Id}", facility, f.Id,
+                direction: f.Direction, storageLevel: storageLevel);
+            if (go == null)
+            {
+                return false;
+            }
+
+            facilityObjects[f.Id] = go;
+            spawnedStorageLevels[f.Id] = storageLevel;
+            if (facility.IsMovable && f.State >= EFacilityState.Placed)
+            {
+                AttachFacilityClickHandler(go, f.Id, facility);
+            }
+            return true;
+        }
+
+        // Reacts to a FacilityStore change (fired by the FacilityLevelUpStorage /
+        // CheatStorageLevel L2C ingests, among others). Respawns ONLY a placed
+        // storage whose level differs from what it was last spawned at — buy / move /
+        // keep changes (handled by FacilityEditController) leave the level untouched
+        // and are skipped here, so this never fights the edit flow. The respawn
+        // reuses the full spawn pipeline (Despawn → SpawnOwnedFacility) rather than an
+        // in-place sprite swap, so footprint passability and y-sort stay correct.
+        private void OnFacilityUpdated()
+        {
+            if (!spawned || facilityStore == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < facilityStore.Facilities.Count; i++)
+            {
+                Facility f = facilityStore.Facilities[i];
+                if (f.State < EFacilityState.Placed)
+                {
+                    continue;
+                }
+
+                CmsFacilityRow facility = CmsManager.GetFacility(f.No);
+                if (facility == null || facility.FacilityType != EFacilityType.Storage)
+                {
+                    continue;
+                }
+
+                int newLevel = facilityStore.PlacedStorageLevel ?? 0;
+                if (spawnedStorageLevels.TryGetValue(f.Id, out int oldLevel)
+                    && oldLevel == newLevel)
+                {
+                    continue;
+                }
+
+                // Despawn unblocks nothing on its own; SpawnOwnedFacility re-blocks the
+                // footprint. Storage footprint is unchanged across levels, but routing
+                // through the pipeline keeps passability/y-sort authoritative.
+                Despawn(f.Id);
+                SpawnOwnedFacility(f);
             }
         }
 
@@ -378,17 +480,26 @@ namespace FS1.Game.World.Homestead
 
         private GameObject SpawnFacility(
             int posX, int posY, string idSuffix, CmsFacilityRow facility, FacilityId facilityId,
-            bool blockPassability = true, int direction = 0)
+            bool blockPassability = true, int direction = 0, int storageLevel = 0)
         {
+            // Storage facilities render a per-LEVEL sprite from CmsStorageLevel
+            // (Facility_Storage1..7), NOT their base Facility.Sprite. Resolve the
+            // effective sprite key once here; everything below (name, animator,
+            // sprite, placeholder) keys off it. Falls back to facility.Sprite when
+            // the facility is not a storage, the level is unknown (0), or the
+            // CmsStorageLevel row/Sprite is missing — never throws (AC: no throw on
+            // a missing level row/sprite).
+            string spriteKey = ResolveSpriteKey(facility, storageLevel);
+
             GameObject instance;
             if (facilityPrefab != null && resolver != null)
             {
                 instance = resolver.Instantiate(facilityPrefab, facilityRoot != null ? facilityRoot : transform);
-                instance.name = $"Facility_{facility.Sprite}_{idSuffix}";
+                instance.name = $"Facility_{spriteKey}_{idSuffix}";
             }
             else
             {
-                instance = new GameObject($"Facility_{facility.Sprite}_{idSuffix}");
+                instance = new GameObject($"Facility_{spriteKey}_{idSuffix}");
                 instance.transform.SetParent(facilityRoot != null ? facilityRoot : transform, false);
             }
 
@@ -413,8 +524,9 @@ namespace FS1.Game.World.Homestead
 
             // Animator first (e.g. Facility_Deco_AdvancedChristmasTree.controller),
             // fall back to static Sprite, then PlaceholderSprites for deleted art.
-            if (!string.IsNullOrEmpty(facility.Sprite)
-                && controllerCache.TryGetValue(facility.Sprite, out RuntimeAnimatorController controller))
+            // spriteKey == the level sprite for storage, the base sprite otherwise.
+            if (!string.IsNullOrEmpty(spriteKey)
+                && controllerCache.TryGetValue(spriteKey, out RuntimeAnimatorController controller))
             {
                 Animator animator = instance.GetComponent<Animator>();
                 if (animator == null)
@@ -423,14 +535,14 @@ namespace FS1.Game.World.Homestead
                 }
                 animator.runtimeAnimatorController = controller;
             }
-            else if (!string.IsNullOrEmpty(facility.Sprite)
-                && spriteCache.TryGetValue(facility.Sprite, out Sprite art))
+            else if (!string.IsNullOrEmpty(spriteKey)
+                && spriteCache.TryGetValue(spriteKey, out Sprite art))
             {
                 sr.sprite = art;
             }
             else
             {
-                sr.sprite = PlaceholderSprites.For(facility.Sprite);
+                sr.sprite = PlaceholderSprites.For(spriteKey);
             }
 
             // direction 0 = default, 1 = flipped. The sprite pivot is bottom-center
@@ -456,6 +568,30 @@ namespace FS1.Game.World.Homestead
             }
 
             return instance;
+        }
+
+        /// <summary>
+        /// Resolves the effective sprite/animator address for a facility. Storage
+        /// facilities (CMS FacilityType == Storage) render the per-level art from
+        /// CmsStorageLevel[level].Sprite instead of their base Facility.Sprite, so
+        /// the same facility shows a different building as it is upgraded. Returns
+        /// the base Facility.Sprite when the facility is not a storage, the level is
+        /// unknown (storageLevel <= 0), or the StorageLevel row / its Sprite is
+        /// missing — never throws, so a missing CMS row degrades to the base sprite
+        /// (and ultimately PlaceholderSprites) rather than breaking the spawn.
+        /// </summary>
+        private string ResolveSpriteKey(CmsFacilityRow facility, int storageLevel)
+        {
+            if (facility.FacilityType != EFacilityType.Storage || storageLevel <= 0)
+            {
+                return facility.Sprite;
+            }
+            CmsStorageLevelRow levelRow = cms?.GetStorageLevel(storageLevel);
+            if (levelRow == null || string.IsNullOrEmpty(levelRow.Sprite))
+            {
+                return facility.Sprite;
+            }
+            return levelRow.Sprite;
         }
 
         /// <summary>
@@ -540,6 +676,7 @@ namespace FS1.Game.World.Homestead
             if (facilityStore != null)
             {
                 facilityStore.Loaded -= OnFacilityStoreLoaded;
+                facilityStore.FacilityUpdated -= OnFacilityUpdated;
             }
         }
     }

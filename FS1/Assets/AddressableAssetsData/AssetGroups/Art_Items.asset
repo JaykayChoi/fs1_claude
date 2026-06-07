@@ -960,11 +960,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 7d411ca18675ee04c91c4b9911a7c628
-    m_Address: Item_Pop
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7d86d4633818e3e469cbe8eded378cd6
     m_Address: Icon_Facility_Deco_ButterflyTile
     m_ReadOnly: 0

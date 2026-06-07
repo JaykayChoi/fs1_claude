@@ -17,6 +17,10 @@ namespace FS1.Models
         // Aggregate amount of all entries with the given ItemNo (Stack items
         // typically have a single entry; Unique items may have several).
         long GetItemAmount(ItemNo no);
+        // Display-only sum of every entry whose CMS ItemType == Goods. Mirrors
+        // the server's storage "used capacity" (Goods amounts only; Money/Exp
+        // excluded). Read by the TopBar storage cell; never used for validation.
+        long GoodsAmountSum { get; }
         void Clear();
     }
 }

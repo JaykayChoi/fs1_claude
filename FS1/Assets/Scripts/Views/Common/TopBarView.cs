@@ -12,7 +12,7 @@ using VContainer;
 namespace FS1.Views.Common
 {
     // Shared TopBar overlay across every gameplay scene. Currency labels
-    // (gold / gem / labor) come from TopBarViewModel. The center title + X
+    // (gold / gem / crew / storage) come from TopBarViewModel. The center title + X
     // close-button row are driven entirely by IReadOnlyHudOverlayState — a
     // generic overlay stack that any feature HUD (Port, Inn, future Trade /
     // Harbor / Gov) pushes onto. This View intentionally knows NOTHING about
@@ -24,6 +24,7 @@ namespace FS1.Views.Common
         private const string PortCenterShowClass = "top-bar__port-center--show";
         private const string PortCloseRowShowClass = "top-bar__port-close-row--show";
         private const string HiddenClass = "hidden";
+        private const string StorageOverClass = "top-bar__storage--over";
 
         private TopBarViewModel viewModel;
         private IReadOnlyHudOverlayState overlayState;
@@ -33,7 +34,8 @@ namespace FS1.Views.Common
         private VisualElement topBarRoot;
         private StrokeFillLabel goldLabel;
         private StrokeFillLabel gemLabel;
-        private StrokeFillLabel laborLabel;
+        private StrokeFillLabel crewLabel;
+        private StrokeFillLabel storageLabel;
 
         private VisualElement portCenter;
         private VisualElement portCloseRow;
@@ -76,7 +78,8 @@ namespace FS1.Views.Common
             topBarRoot = root.Q<VisualElement>("top-bar");
             goldLabel = root.Q<StrokeFillLabel>("top-bar__gold-label");
             gemLabel = root.Q<StrokeFillLabel>("top-bar__gem-label");
-            laborLabel = root.Q<StrokeFillLabel>("top-bar__labor-label");
+            crewLabel = root.Q<StrokeFillLabel>("top-bar__crew-label");
+            storageLabel = root.Q<StrokeFillLabel>("top-bar__storage-label");
 
             portCenter = root.Q<VisualElement>("top-bar__port-center");
             portCloseRow = root.Q<VisualElement>("top-bar__port-close-row");
@@ -92,25 +95,29 @@ namespace FS1.Views.Common
             {
                 (HudCurrencySet.Gold, root.Q<VisualElement>("top-bar__pill--gold")),
                 (HudCurrencySet.Gem, root.Q<VisualElement>("top-bar__pill--gem")),
-                (HudCurrencySet.Labor, root.Q<VisualElement>("top-bar__pill--labor")),
-                (HudCurrencySet.Provisions, root.Q<VisualElement>("top-bar__pill--provisions")),
+                (HudCurrencySet.Crew, root.Q<VisualElement>("top-bar__pill--crew")),
             };
 
             // Load pill icons via Addressables instead of USS url() so all
             // item icons flow through the shared IItemIconService cache.
-            // Addresses match CMS Item.Image values.
+            // Addresses match CMS Item.Image values. Crew and storage are NOT
+            // CMS items — their icons are static USS url() references
+            // (Resources/Art/UI/Icons, applied by modifier classes in
+            // top-bar.uss); a runtime LoadPillIcon call would overwrite them.
             LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--gold"), "Item_Gold");
             LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--diamond"), "Item_Diamond");
-            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--pop"), "Item_Pop");
-            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--bread"), "Item_Bread");
 
             viewModel.Gold.ValueChanged += OnGoldChanged;
             viewModel.GemCount.ValueChanged += OnGemChanged;
-            viewModel.Labor.ValueChanged += OnLaborChanged;
+            viewModel.Crew.ValueChanged += OnCrewChanged;
+            viewModel.StorageCapacity.ValueChanged += OnStorageCapacityChanged;
+            viewModel.IsStorageOver.ValueChanged += OnStorageOverChanged;
 
             OnGoldChanged(viewModel.Gold.Value);
             OnGemChanged(viewModel.GemCount.Value);
-            OnLaborChanged(viewModel.Labor.Value);
+            OnCrewChanged(viewModel.Crew.Value);
+            OnStorageCapacityChanged(viewModel.StorageCapacity.Value);
+            OnStorageOverChanged(viewModel.IsStorageOver.Value);
 
             // Overlay-stack subscriptions. HudOverlayState is the single
             // source of truth — the close button forwards to its
@@ -142,7 +149,9 @@ namespace FS1.Views.Common
             {
                 viewModel.Gold.ValueChanged -= OnGoldChanged;
                 viewModel.GemCount.ValueChanged -= OnGemChanged;
-                viewModel.Labor.ValueChanged -= OnLaborChanged;
+                viewModel.Crew.ValueChanged -= OnCrewChanged;
+                viewModel.StorageCapacity.ValueChanged -= OnStorageCapacityChanged;
+                viewModel.IsStorageOver.ValueChanged -= OnStorageOverChanged;
             }
 
             if (overlayState != null)
@@ -169,9 +178,22 @@ namespace FS1.Views.Common
             if (gemLabel != null) gemLabel.text = value;
         }
 
-        private void OnLaborChanged(string value)
+        private void OnCrewChanged(string value)
         {
-            if (laborLabel != null) laborLabel.text = value;
+            if (crewLabel != null) crewLabel.text = value;
+        }
+
+        private void OnStorageCapacityChanged(string value)
+        {
+            if (storageLabel != null) storageLabel.text = value;
+        }
+
+        // Toggle the red over-capacity modifier on the storage value label. Class
+        // toggle (not direct style) keeps the color strategy in USS and observable
+        // in the UXML inspector — same idiom as the port-center show/hide.
+        private void OnStorageOverChanged(bool isOver)
+        {
+            storageLabel?.EnableInClassList(StorageOverClass, isOver);
         }
 
         private void OnOverlayActiveChanged(bool isActive)

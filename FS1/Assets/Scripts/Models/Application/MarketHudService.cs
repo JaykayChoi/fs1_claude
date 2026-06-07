@@ -73,7 +73,7 @@ namespace FS1.Models.Application
             // Push the localized title + our Close as the on-X-click handler.
             // TopBar reads this via IHudOverlayState and never knows it's Trade.
             // Trade shows the minimal gold+gem TopBar pill pair while open —
-            // labor/provisions are Main-HUD-only contexts.
+            // crew is a Main-HUD-only context.
             overlayScope = overlay.PushLocalized(TitleTable, TitleKey, Close, HudCurrencySet.GoldAndGem);
 
             hudManager.NavigateTo(resolver.Resolve<MarketHudView>());
