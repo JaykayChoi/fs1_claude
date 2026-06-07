@@ -6,6 +6,132 @@ trigger conditions — "before live launch", "before implementing X" — see `TO
 
 ---
 
+## Storage (창고) facility system
+
+Settlement storage: a unique placeable facility with a level, gating how many Goods the settlement
+can hold. Spans go server + localbackend (offline SQLite) + Unity client UI. Five components:
+① uniqueness via the generic Item.MaxAmount system, ② level (opt JSON + `facility/levelUpStorage`
+API + `storagelevel` console cheat + per-level sprite), ③ capacity gate at the diff-validation
+choke point, ④ `fleets.cargo` plumbing, ⑤ top-bar used/total display.
+
+- **Status:** consensus plan APPROVED (Planner → Architect → Critic, 9/9 criteria, no
+  reservations). Nothing implemented — awaiting explicit execution approval.
+- **Spec (binding, AC1–AC17):** `.omc/specs/deep-interview-storage-system.md`
+- **Plan (10 phases + RALPLAN-DR + ADR + consensus changelog):** `.omc/plans/storage-system-impl.md`
+- **Supporting artifacts:** `.omc/state/storage-plan-architect-review.md`,
+  `.omc/state/storage-plan-critic-review.md`, `.omc/state/storage-explore-server.md`,
+  `.omc/state/storage-explore-client.md`
+- **Execution entry:** read spec + plan, run plan Phase 0 pre-flight (hard stop on CMS gaps), then
+  phases 1→10 in order. Verification commands are in plan Phase 10.
+
+### Settled decisions — do NOT re-interview (deep interview + 2 user escalations)
+
+| Topic | Decision |
+|---|---|
+| Capacity unit | SUM of Goods `amount` (wood 30 + ore 20 = 50 used); Goods type only — Money/Exp/Facility never count |
+| Capacity validity | Only while a storage facility is **Placed**; none owned or kept-in-inventory → capacity 0 |
+| Level wire format | Raw `opt` JSON string passthrough on `co.facility` (NO typed Level proto field) |
+| Level default | Storage inserts into `facilities` with `opt='{"level":1}'`; non-storage keeps `'{}'` |
+| Overflow handling | Whole-transaction hard-fail, **UNIFORM on every Goods grant path including non-declinable rewards** (quest/pass/checkin/guild/shop/comeback). Soft-lock accepted until a sell/discard UI exists. Rejected: mailbox-fallback, capacity-exempt rewards |
+| Boundary semantics | `used + net == capacity` **PASSES** (≤); balanced Goods exchange (−10 wood +10 iron) nets to 0 |
+| Grandfathering | Over-capacity goods are never removed; only new acquisition blocked (gate only fires on net-positive Goods delta) |
+| receiveAll | **Restructure to a per-mail tx loop** — fitting mails received, overflowing stay unreceived. Rejected: keep one-batch (whole-batch fail). No proto change (client reconciles via MailStatus re-fetch) |
+| levelUpStorage | +1 per call; target row N+1: user level ≥ `UnlockLevel`, deduct `MaterialItemNos/Amounts`; max = last StorageLevel row (7) → error; failures mutate nothing |
+| Cheat | Console command `storagelevel {level}` — force-set, no material/unlock checks, only validates the CMS row exists; works online + offline |
+| Sprite | Storage renders `StorageLevel[level].Sprite` (`Facility_Storage1..7`), ignores `Facility.Sprite`; update on level change = respawn that one facility instance |
+| Fleet cargo | Parse struct `{ItemNo, Amount(int64), AverageCost(int32 — avg purchase price per unit in gold, rounded)}`; memory + client delivery only, NO consumers/mutations yet (future: port market buys go to cargo, not items) |
+| Top bar | 4th currency item next to Gold/Gem/Labor, always visible, `"X/0"` when no storage placed, **red text when used > total** |
+| Uniqueness | Generic only — storage Item row MaxAmount=1 rides the existing MaxAmount path; **no `FacilityType==Storage` purchase guard anywhere** |
+
+### Verified code anchors (saves re-exploration; all confirmed in source)
+
+**go server:**
+- `route/facility/buy.go:42-46` — generic uniqueness ALREADY works: in-memory
+  `facility.MapByFacilityNo` count → `cms.CanIncItemAmount` → `serr.CodeItemLimitExceeded`.
+  Remaining work is only the opt init at `:69-74` (`Opt: "{}"` → storage `{"level":1}`) + tests.
+- `world/witem/item.go:213-223` `ValidateDiff` is a thin wrapper; `:225-249` `ValidateOptionalDiff`
+  is the real body — **the capacity hook goes in the BODY**. Four live callers bypass the wrapper:
+  `world/wticket/ticket.go:357`, `:399`, `route/checkin/ticket.go:159`,
+  `route/checkin/online.go:449` — the last **discards the returned error** ("just gather
+  warnings") and must be changed to honor it. Any newly-found discarded-return site gets the same
+  fix.
+- `route/mail/mail_receive_all.go:95-128` — today ONE combined diff + ONE tx (to be reworked
+  per-mail); `:133-138` `wtrack.AccumulateGetItems` standing hook (GO_RULE.md) — **must be
+  preserved over the success set in the rewrite**, else track/quest progress silently stops
+  counting receiveAll items (critic-blocking finding).
+- User level is **derived, not stored** (`users` has no level column; the `heroes` join in
+  `wdb/account.go:169` is legacy): vaults merge into `FInven.MapByItemNo` at `wdb/item.go:45`, so
+  total Exp is in memory; derive via `cms.FUserLevelRow{No, ExpToNextLevel, RequiredTotalExp}`
+  (`RequiredTotalExp` is **int32** — cast to int64; beyond top threshold = max level). Exp constant:
+  `cms.ItemNoExp`. Helper goes in `cms/ex.go`, precomputed in `postLoad()` (CmsEx rule).
+- `genv/facility.go:10-22` `FFacilityItem` has `Opt string` (currently never parsed) and **no
+  FacilityType field** — resolve type via `cms.Facility[item.No].FacilityType`. Facility store at
+  `genv/store.go:266`.
+- levelUpStorage response mirrors `l2c.FFacilityBuy{ItemDiff, Facility}` (buy.go:93-96); materials
+  consumption mirrors buy.go:48-67 (`GetStackable`/`ConsumeStackItemToDiff`/`ValidateDiff`).
+  Spend-only → **no GetItem hook**. DB tx mirrors `SaveFacilityBuy`: lock order items(8) →
+  facilities(11).
+- `fleets.cargo` exists in MySQL (migration `20260607144340`, JSON NULL); `toProtoFleet` at
+  `route/fleet/fleet.go:453+` has no cargo yet.
+- Cheats are JSON packet endpoints (`route/cheat/cheat.go`) — add `POST /cheat/storageLevel`.
+- New error code `CodeStorageCapacityExceeded` via serr codegen (locate descriptor in pre-flight);
+  levelUp failures reuse `CodeInvalidParam` / `CodeInvalidState` / `CodeInsufficientItem`.
+
+**localbackend / client:**
+- Offline single choke point (verified): `LocalItemDatabase.GrantAttachments`
+  (`LocalItemDatabase.cs:154`) — mail (`LocalMailDatabase.cs:238,262`), cheat
+  (`LocalItemDatabase.cs:265,287`), track rewards (`LocalTrackDatabase.cs:67`) ALL route through
+  it → put the offline capacity gate inside its entry path (validating against the in-memory
+  `Secure*` model, never DB reads); per-backend audit is only a backstop.
+- SQLite has **no cargo column** → `Migration_0004_FleetCargo` (`ALTER TABLE fleets ADD COLUMN
+  cargo TEXT NULL`) in `Backend/Local/Migrations/SaveMigrations.cs`; update
+  `.claude/rules/SQLITE_SCHEMA.md` after.
+- STEAM_BUILD_MODE hard rules apply: storage level + goods amounts `Secure*`-wrapped on the local
+  backend MODEL only; client Stores stay pure caches fed by published L2C events.
+- Console command: new `StorageLevelCommand` under `Game/DebugTools/Console/Commands/`
+  (CheatItemCommand pattern — ctor-inject `ICheatBackend`, `Scope = Homestead | Ocean`, reflection
+  auto-registers, no DI edits). Extend `ICheatBackend` (+ `IFacilityBackend.LevelUpStorageAsync`)
+  with Remote + Local impls.
+- Sprites imported: `Facility_Storage1..7` in Addressables group `Art_Facility`
+  (`Content/Homestead/Art/Facility/`). Sprite branch goes in
+  `Game/World/Homestead/FacilitySpawner.cs`.
+- `TopBarViewModel` currently has Gold/GemCount/Labor ReactiveProperty — storage is the 4th; used =
+  `IItemStore` Goods sum, total = `IFacilityStore` placed-storage level → `CmsStorageLevel`
+  Capacity; red via BEM USS modifier (e.g. `top-bar__storage--over`).
+- StorageLevel CMS exists on BOTH sides already: `{No(=level), Capacity, UnlockLevel,
+  MaterialItemNos[], MaterialItemAmounts[], Sprite}` — go `cms_gen.go:406` / schema
+  `cms_type.yml:275`; Unity `Cms.cs:488`. `EFacilityType.Storage = 10` exists. `co.facility` /
+  `co.fleet` have NO opt/cargo fields yet — codegen descriptors at
+  `go/codegen/protopro/desc/{co,c2l,l2c}.yml`.
+
+### Prerequisites before implementation
+
+**User — CMS data only (implementation HALTS on mismatch; report, never edit CSV):**
+1. A Facility row with `FacilityType=Storage` exists; its backing Item row has `MaxAmount=1` and
+   `ItemType=Facility`.
+2. `StorageLevel` rows no=1..7 exist with `Sprite` values matching the imported
+   `Facility_Storage1..7` addressable keys, plus sane `Capacity`/`UnlockLevel`/material data.
+
+**Claude — during implementation (no user action):** proto/serr codegen additions (`co.facility.opt`,
+`co.fleet_cargo` + `fleet.cargos`, `c2l/l2c facility_level_up_storage` + `cheat_storage_level`,
+`CodeStorageCapacityExceeded`), SQLite Migration_0004, everything else per plan phases 2–10.
+
+### Test layers (all enumerated in the plan)
+- go pure unit tests (plan Phase 6a — table-driven, no DB): capacity math, NET delta, gate
+  boundary, `UserLevelFromExp`, opt parse, cargo JSON.
+- go kaiju integration tests (Phase 6b): uniqueness / levelUp / cheat / capacity (incl. per-mail
+  receiveAll + GetItem-hook assertion) / grandfathering / keep→re-place / cargo round-trip.
+- Unity editor MenuItem runners (Phase 9): localbackend mirrors + client opt parse +
+  unit-grade pure assertions (LocalStorageGuard math, TopBarViewModel formatting).
+- AC8/AC15/AC16 (sprite + top-bar visuals) are play-mode-only — no automated coverage by design.
+
+### Known accepted consequence (remember)
+Reward grants (quest/pass/checkin/guild) hard-fail while storage is full → a player can be unable
+to claim a reward until space frees up; no discard/sell UI exists yet. Explicit user decision;
+follow-up feature: sell/discard UI (also listed in the plan ADR follow-ups).
+
+---
+
 ## Auction (player-to-player marketplace)
 
 Fixed-price player marketplace. "Auction" is the symbolic name only — there is no bidding. Ported
