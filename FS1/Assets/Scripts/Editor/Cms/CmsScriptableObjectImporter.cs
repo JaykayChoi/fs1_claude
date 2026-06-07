@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 19 tables
+    /// AUTO-GENERATED from schema: 21 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 19f; // 19 tables
+                float step = 1f / 21f; // 21 tables
                 
                 
                 // Import chat_category table
@@ -78,6 +78,12 @@ namespace FS1.Editor.Cms
                 // Import default_mail table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_mail table...", progress);
                 ImportCsvToScriptableObject<CmsDefaultMailTable, CmsDefaultMailRow>("DefaultMail", ParseDefaultMailRow);
+                progress += step;
+                
+                
+                // Import default_ship table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing default_ship table...", progress);
+                ImportCsvToScriptableObject<CmsDefaultShipTable, CmsDefaultShipRow>("DefaultShip", ParseDefaultShipRow);
                 progress += step;
                 
                 
@@ -147,6 +153,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import ship table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing ship table...", progress);
+                ImportCsvToScriptableObject<CmsShipTable, CmsShipRow>("Ship", ParseShipRow);
+                progress += step;
+                
+                
                 // Import storage_level table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing storage_level table...", progress);
                 ImportCsvToScriptableObject<CmsStorageLevelTable, CmsStorageLevelRow>("StorageLevel", ParseStorageLevelRow);
@@ -164,7 +176,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 19));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 21));
             }
             catch (Exception ex)
             {
@@ -230,6 +242,14 @@ namespace FS1.Editor.Cms
                     {
                         defaultMailTable.ClearRows();
                         EditorUtility.SetDirty(defaultMailTable);
+                    }
+                    
+                    // Clear default_ship table
+                    var defaultShipTable = AssetDatabase.LoadAssetAtPath<CmsDefaultShipTable>(ResourcesCmsPath + "CmsDefaultShipTable.asset");
+                    if (defaultShipTable != null)
+                    {
+                        defaultShipTable.ClearRows();
+                        EditorUtility.SetDirty(defaultShipTable);
                     }
                     
                     // Clear dialogue table
@@ -320,6 +340,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(regionTable);
                     }
                     
+                    // Clear ship table
+                    var shipTable = AssetDatabase.LoadAssetAtPath<CmsShipTable>(ResourcesCmsPath + "CmsShipTable.asset");
+                    if (shipTable != null)
+                    {
+                        shipTable.ClearRows();
+                        EditorUtility.SetDirty(shipTable);
+                    }
+                    
                     // Clear storage_level table
                     var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(ResourcesCmsPath + "CmsStorageLevelTable.asset");
                     if (storageLevelTable != null)
@@ -340,7 +368,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 19));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 21));
                 }
                 catch (Exception ex)
                 {
@@ -416,6 +444,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ DefaultMail.csv found: {0}", defaultMailCsvPath));
+                }
+                
+                var defaultShipCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "DefaultShip.csv"));
+                if (!File.Exists(defaultShipCsvPath))
+                {
+                    Debug.LogError(string.Format("DefaultShip.csv not found at: {0}", defaultShipCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DefaultShip.csv found: {0}", defaultShipCsvPath));
                 }
                 
                 var dialogueCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Dialogue.csv"));
@@ -528,6 +566,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ Region.csv found: {0}", regionCsvPath));
                 }
                 
+                var shipCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Ship.csv"));
+                if (!File.Exists(shipCsvPath))
+                {
+                    Debug.LogError(string.Format("Ship.csv not found at: {0}", shipCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ Ship.csv found: {0}", shipCsvPath));
+                }
+                
                 var storageLevelCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "StorageLevel.csv"));
                 if (!File.Exists(storageLevelCsvPath))
                 {
@@ -609,6 +657,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ DefaultMailTable.asset found with {0} rows", defaultMailTable.GetAllRows().Count()));
+                }
+                
+                var defaultShipTable = AssetDatabase.LoadAssetAtPath<CmsDefaultShipTable>(ResourcesCmsPath + "CmsDefaultShipTable.asset");
+                if (defaultShipTable == null)
+                {
+                    Debug.LogError(string.Format("DefaultShipTable.asset not found at: {0}CmsDefaultShipTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ DefaultShipTable.asset found with {0} rows", defaultShipTable.GetAllRows().Count()));
                 }
                 
                 var dialogueTable = AssetDatabase.LoadAssetAtPath<CmsDialogueTable>(ResourcesCmsPath + "CmsDialogueTable.asset");
@@ -721,6 +779,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ RegionTable.asset found with {0} rows", regionTable.GetAllRows().Count()));
                 }
                 
+                var shipTable = AssetDatabase.LoadAssetAtPath<CmsShipTable>(ResourcesCmsPath + "CmsShipTable.asset");
+                if (shipTable == null)
+                {
+                    Debug.LogError(string.Format("ShipTable.asset not found at: {0}CmsShipTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ ShipTable.asset found with {0} rows", shipTable.GetAllRows().Count()));
+                }
+                
                 var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(ResourcesCmsPath + "CmsStorageLevelTable.asset");
                 if (storageLevelTable == null)
                 {
@@ -793,6 +861,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing default_mail table...");
                 ImportCsvToScriptableObjectBatchMode<CmsDefaultMailTable, CmsDefaultMailRow>("DefaultMail", ParseDefaultMailRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing default_ship table...");
+                ImportCsvToScriptableObjectBatchMode<CmsDefaultShipTable, CmsDefaultShipRow>("DefaultShip", ParseDefaultShipRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing dialogue table...");
                 ImportCsvToScriptableObjectBatchMode<CmsDialogueTable, CmsDialogueRow>("Dialogue", ParseDialogueRow);
                 
@@ -826,6 +897,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing region table...");
                 ImportCsvToScriptableObjectBatchMode<CmsRegionTable, CmsRegionRow>("Region", ParseRegionRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing ship table...");
+                ImportCsvToScriptableObjectBatchMode<CmsShipTable, CmsShipRow>("Ship", ParseShipRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing storage_level table...");
                 ImportCsvToScriptableObjectBatchMode<CmsStorageLevelTable, CmsStorageLevelRow>("StorageLevel", ParseStorageLevelRow);
                 
@@ -836,7 +910,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 19 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 21 tables.");
             }
             catch (Exception ex)
             {
@@ -984,6 +1058,27 @@ namespace FS1.Editor.Cms
                             serializedObject.ApplyModifiedPropertiesWithoutUndo();
                             EditorUtility.SetDirty(defaultMailTable);
                             Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDefaultMailTable");
+                        }
+                    }
+                }
+                
+                // Fix script references for default_ship table
+                var defaultShipTablePath = ResourcesCmsPath + "CmsDefaultShipTable.asset";
+                var defaultShipTable = AssetDatabase.LoadAssetAtPath<CmsDefaultShipTable>(defaultShipTablePath);
+                
+                if (defaultShipTable != null)
+                {
+                    var serializedObject = new SerializedObject(defaultShipTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(defaultShipTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(defaultShipTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsDefaultShipTable");
                         }
                     }
                 }
@@ -1219,6 +1314,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for ship table
+                var shipTablePath = ResourcesCmsPath + "CmsShipTable.asset";
+                var shipTable = AssetDatabase.LoadAssetAtPath<CmsShipTable>(shipTablePath);
+                
+                if (shipTable != null)
+                {
+                    var serializedObject = new SerializedObject(shipTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(shipTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(shipTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsShipTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for storage_level table
                 var storageLevelTablePath = ResourcesCmsPath + "CmsStorageLevelTable.asset";
                 var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(storageLevelTablePath);
@@ -1265,7 +1381,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 19 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 21 tables.");
             }
             catch (Exception ex)
             {
@@ -1412,6 +1528,27 @@ namespace FS1.Editor.Cms
                 
                 
                 MailNo = ParseInt(values[2]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsDefaultShipRow ParseDefaultShipRow(string[] values)
+        {
+            // default_ship.csv format: no,ship_no,fleet_idx
+            var row = new CmsDefaultShipRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                ShipNo = ParseInt(values[2]),
+                
+                
+                FleetIdx = ParseInt(values[3]),
                 
                 
             };
@@ -1784,6 +1921,27 @@ namespace FS1.Editor.Cms
                 
                 NameSource = values[2],
                 
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsShipRow ParseShipRow(string[] values)
+        {
+            // ship.csv format: no,name,max_assignable_crew
+            var row = new CmsShipRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                NameSource = values[2],
+                
+                
+                MaxAssignableCrew = ParseInt(values[3]),
                 
                 
             };

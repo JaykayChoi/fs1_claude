@@ -133,6 +133,25 @@ func (this FDefaultMailTable) KeyName() string {
 
 type FDefaultMailArr []*FDefaultMailRow
 
+type FDefaultShipRow struct {
+	No        FDefaultShipNo
+	ShipNo    FShipNo
+	FleetIdx  int32
+	ShipNoRow *FShipRow
+}
+
+func (this *FDefaultShipRow) IsInvalid() bool {
+	return this.No == DefaultShipNoInvalid
+}
+
+type FDefaultShipTable map[FDefaultShipNo]*FDefaultShipRow
+
+func (this FDefaultShipTable) KeyName() string {
+	return "No"
+}
+
+type FDefaultShipArr []*FDefaultShipRow
+
 type FDialogueRow struct {
 	No             FDialogueNo
 	LeftCrewNo     FCrewNo
@@ -403,6 +422,24 @@ func (this FRegionTable) KeyName() string {
 
 type FRegionArr []*FRegionRow
 
+type FShipRow struct {
+	No                FShipNo
+	Name              string
+	MaxAssignableCrew int32
+}
+
+func (this *FShipRow) IsInvalid() bool {
+	return this.No == ShipNoInvalid
+}
+
+type FShipTable map[FShipNo]*FShipRow
+
+func (this FShipTable) KeyName() string {
+	return "No"
+}
+
+type FShipArr []*FShipRow
+
 type FStorageLevelRow struct {
 	No                  FStorageLevelNo
 	Capacity            int32
@@ -458,6 +495,8 @@ var DefaultItem = make(FDefaultItemTable)
 var DefaultItemArr = make(FDefaultItemArr, 0)
 var DefaultMail = make(FDefaultMailTable)
 var DefaultMailArr = make(FDefaultMailArr, 0)
+var DefaultShip = make(FDefaultShipTable)
+var DefaultShipArr = make(FDefaultShipArr, 0)
 var Dialogue = make(FDialogueTable)
 var DialogueArr = make(FDialogueArr, 0)
 var EnumText = make(FEnumTextTable)
@@ -480,6 +519,8 @@ var Production = make(FProductionTable)
 var ProductionArr = make(FProductionArr, 0)
 var Region = make(FRegionTable)
 var RegionArr = make(FRegionArr, 0)
+var Ship = make(FShipTable)
+var ShipArr = make(FShipArr, 0)
 var StorageLevel = make(FStorageLevelTable)
 var StorageLevelArr = make(FStorageLevelArr, 0)
 var UserLevel = make(FUserLevelTable)
@@ -496,6 +537,7 @@ func loadCms() error {
 		DefaultFleet,
 		DefaultItem,
 		DefaultMail,
+		DefaultShip,
 		Dialogue,
 		EnumText,
 		Facility,
@@ -507,6 +549,7 @@ func loadCms() error {
 		Port,
 		Production,
 		Region,
+		Ship,
 		StorageLevel,
 		UserLevel,
 	}
@@ -518,6 +561,7 @@ func loadCms() error {
 		&DefaultFleetArr,
 		&DefaultItemArr,
 		&DefaultMailArr,
+		&DefaultShipArr,
 		&DialogueArr,
 		&EnumTextArr,
 		&FacilityArr,
@@ -529,6 +573,7 @@ func loadCms() error {
 		&PortArr,
 		&ProductionArr,
 		&RegionArr,
+		&ShipArr,
 		&StorageLevelArr,
 		&UserLevelArr,
 	}
@@ -584,6 +629,15 @@ func loadCms() error {
 			}
 		}
 	}
+	for _, row := range DefaultShipArr {
+		{
+			if dst, ok := Ship[row.ShipNo]; ok {
+				row.ShipNoRow = dst
+			} else {
+				return fmt.Errorf("DefaultShip %d has invalid ShipNo %d", row.No, row.ShipNo)
+			}
+		}
+	}
 	for _, row := range DialogueArr {
 		{
 			if dst, ok := Crew[row.LeftCrewNo]; ok {
@@ -592,7 +646,9 @@ func loadCms() error {
 				return fmt.Errorf("Dialogue %d has invalid LeftCrewNo %d", row.No, row.LeftCrewNo)
 			}
 		}
-		{
+		if row.RightCrewNo == 0 {
+			row.RightCrewNoRow = nil
+		} else {
 			if dst, ok := Crew[row.RightCrewNo]; ok {
 				row.RightCrewNoRow = dst
 			} else {

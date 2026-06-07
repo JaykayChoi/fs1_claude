@@ -1,0 +1,171 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 652eee13f761e7a43a9876cee36ed0c6, type: 3}
+  m_Name: CmsShipTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsShipTable
+  rows:
+  - No: 1
+    NameSource: "\uBC14\uB974\uCE74"
+    MaxAssignableCrew: 3
+  - No: 2
+    NameSource: "\uD0C0\uB81B\uD14C"
+    MaxAssignableCrew: 3
+  - No: 3
+    NameSource: "\uD55C\uC790 \uCF54\uADF8"
+    MaxAssignableCrew: 3
+  - No: 4
+    NameSource: "\uBE0C\uB9AC\uAC04\uD2F4"
+    MaxAssignableCrew: 3
+  - No: 5
+    NameSource: "\uCF54\uADF8 \uB77C\uD2F0\uB098"
+    MaxAssignableCrew: 3
+  - No: 6
+    NameSource: "\uCF54\uADF8 \uB808\uB3C8\uB2E4"
+    MaxAssignableCrew: 3
+  - No: 7
+    NameSource: "\uACBD\uB7C9\uD615 \uAC24\uB9AC"
+    MaxAssignableCrew: 3
+  - No: 8
+    NameSource: "\uCE90\uB7EC\uBCA8 \uB77C\uD2F0\uB098"
+    MaxAssignableCrew: 3
+  - No: 9
+    NameSource: "\uCE90\uB7EC\uBCA8 \uB808\uB3C8\uB2E4"
+    MaxAssignableCrew: 3
+  - No: 10
+    NameSource: "\uC2AC\uB8E8\uD504"
+    MaxAssignableCrew: 3
+  - No: 11
+    NameSource: "\uCEE4\uD130"
+    MaxAssignableCrew: 3
+  - No: 12
+    NameSource: "\uD3A0\uB8E8\uCE74"
+    MaxAssignableCrew: 3
+  - No: 13
+    NameSource: "\uD540\uB124\uC2A4"
+    MaxAssignableCrew: 4
+  - No: 14
+    NameSource: "\uD50C\uB958\uD2B8"
+    MaxAssignableCrew: 4
+  - No: 15
+    NameSource: "\uB098\uC624"
+    MaxAssignableCrew: 4
+  - No: 16
+    NameSource: "\uAC24\uB9AC"
+    MaxAssignableCrew: 4
+  - No: 17
+    NameSource: "\uC0BC\uBD80\uD06C"
+    MaxAssignableCrew: 4
+  - No: 18
+    NameSource: "\uAC08\uB9AC\uC624\uD2B8"
+    MaxAssignableCrew: 4
+  - No: 19
+    NameSource: "\uC2A4\uCFE0\uB108"
+    MaxAssignableCrew: 4
+  - No: 20
+    NameSource: "\uC911\uAC24\uB9AC"
+    MaxAssignableCrew: 4
+  - No: 21
+    NameSource: "\uC911\uCE90\uB7EC\uBCA8"
+    MaxAssignableCrew: 4
+  - No: 22
+    NameSource: "\uBE0C\uB9AC\uADF8"
+    MaxAssignableCrew: 4
+  - No: 23
+    NameSource: "\uCE74\uB77D"
+    MaxAssignableCrew: 4
+  - No: 24
+    NameSource: "\uC9C0\uBCA1"
+    MaxAssignableCrew: 4
+  - No: 25
+    NameSource: "\uD504\uB9AC\uAE43"
+    MaxAssignableCrew: 4
+  - No: 26
+    NameSource: "\uD3F4\uB77C\uCE74"
+    MaxAssignableCrew: 4
+  - No: 27
+    NameSource: "\uBC14\uD06C"
+    MaxAssignableCrew: 4
+  - No: 28
+    NameSource: "\uBC14\uC2A4"
+    MaxAssignableCrew: 4
+  - No: 29
+    NameSource: "\uAC24\uB9AC\uC628"
+    MaxAssignableCrew: 4
+  - No: 30
+    NameSource: "\uC624\uC2A4\uB9CC \uAC24\uB9AC"
+    MaxAssignableCrew: 4
+  - No: 31
+    NameSource: "\uCF54\uB974\uBCB3"
+    MaxAssignableCrew: 4
+  - No: 32
+    NameSource: "\uC0C1\uC5C5\uC6A9 \uCE74\uB77D"
+    MaxAssignableCrew: 4
+  - No: 33
+    NameSource: "\uD50C\uB780\uB354\uC2A4 \uAC24\uB9AC"
+    MaxAssignableCrew: 4
+  - No: 34
+    NameSource: "\uC804\uD22C\uC6A9 \uAC24\uB9AC\uC628"
+    MaxAssignableCrew: 5
+  - No: 35
+    NameSource: "\uAD50\uC5ED\uC6A9 \uAC24\uB9AC\uC628"
+    MaxAssignableCrew: 5
+  - No: 36
+    NameSource: "\uB77C\uB808\uC544\uB974"
+    MaxAssignableCrew: 5
+  - No: 37
+    NameSource: "\uC911 \uCE74\uB77D"
+    MaxAssignableCrew: 5
+  - No: 38
+    NameSource: "\uB300\uD615 \uC2A4\uCFE0\uB108"
+    MaxAssignableCrew: 5
+  - No: 39
+    NameSource: "\uB300\uD615 \uAC24\uB9AC\uC628"
+    MaxAssignableCrew: 5
+  - No: 40
+    NameSource: "\uC804\uD22C \uC2AC\uB8E8\uD504"
+    MaxAssignableCrew: 5
+  - No: 41
+    NameSource: "\uAC24\uB9AC\uC5B4\uC2A4"
+    MaxAssignableCrew: 5
+  - No: 42
+    NameSource: "\uBCA0\uB124\uCE58\uC548 \uAC24\uB9AC\uC5B4\uC2A4"
+    MaxAssignableCrew: 5
+  - No: 43
+    NameSource: "\uCF00\uBCA1"
+    MaxAssignableCrew: 5
+  - No: 44
+    NameSource: "\uB300\uD615 \uD504\uB9AC\uAE43"
+    MaxAssignableCrew: 5
+  - No: 45
+    NameSource: "\uBC84\uBBA4\uB2E4 \uC2AC\uB8E8\uD504"
+    MaxAssignableCrew: 5
+  - No: 46
+    NameSource: "\uB871 \uC2A4\uCFE0\uB108"
+    MaxAssignableCrew: 5
+  - No: 47
+    NameSource: "\uC804\uD22C\uC6A9 \uD504\uB9AC\uAE43"
+    MaxAssignableCrew: 5
+  - No: 48
+    NameSource: "\uB9E8\uC624\uBE0C\uC6CC"
+    MaxAssignableCrew: 5
+  - No: 49
+    NameSource: "\uD074\uB9AC\uD37C"
+    MaxAssignableCrew: 5
+  - No: 50
+    NameSource: "\uC804\uC5F4\uD568"
+    MaxAssignableCrew: 5
+  - No: 51
+    NameSource: "\uB300\uD615 \uD074\uB9AC\uD37C"
+    MaxAssignableCrew: 6
+  - No: 52
+    NameSource: "\uC0BC\uCE35\uAC11\uD310 \uC804\uC5F4\uD568"
+    MaxAssignableCrew: 6

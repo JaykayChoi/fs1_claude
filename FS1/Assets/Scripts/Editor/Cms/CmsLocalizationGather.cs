@@ -108,6 +108,9 @@ namespace FS1.Editor.Cms
             GatherSingleField(
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Region.csv")),
                 gathered, rowNo => $"region_{rowNo}_name", "Name");
+            GatherSingleField(
+                Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Ship.csv")),
+                gathered, rowNo => $"ship_{rowNo}_name", "Name");
 
             // Array text fields (type: text.array) — each item gets its own entry
             

@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 19 tables
+    /// AUTO-GENERATED from schema: 21 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -57,6 +57,11 @@ namespace FS1.Editor.Cms
             var defaultMailCsvPath = Path.Combine(csvDataPath, "DefaultMail.csv");
             var defaultMailCsvExists = File.Exists(defaultMailCsvPath);
             Debug.Log("DefaultMail.csv 존재: " + defaultMailCsvExists + " (" + defaultMailCsvPath + ")");
+            
+            // DefaultShip.csv 파일 존재 확인
+            var defaultShipCsvPath = Path.Combine(csvDataPath, "DefaultShip.csv");
+            var defaultShipCsvExists = File.Exists(defaultShipCsvPath);
+            Debug.Log("DefaultShip.csv 존재: " + defaultShipCsvExists + " (" + defaultShipCsvPath + ")");
             
             // Dialogue.csv 파일 존재 확인
             var dialogueCsvPath = Path.Combine(csvDataPath, "Dialogue.csv");
@@ -113,6 +118,11 @@ namespace FS1.Editor.Cms
             var regionCsvExists = File.Exists(regionCsvPath);
             Debug.Log("Region.csv 존재: " + regionCsvExists + " (" + regionCsvPath + ")");
             
+            // Ship.csv 파일 존재 확인
+            var shipCsvPath = Path.Combine(csvDataPath, "Ship.csv");
+            var shipCsvExists = File.Exists(shipCsvPath);
+            Debug.Log("Ship.csv 존재: " + shipCsvExists + " (" + shipCsvPath + ")");
+            
             // StorageLevel.csv 파일 존재 확인
             var storageLevelCsvPath = Path.Combine(csvDataPath, "StorageLevel.csv");
             var storageLevelCsvExists = File.Exists(storageLevelCsvPath);
@@ -159,6 +169,11 @@ namespace FS1.Editor.Cms
             var defaultMailTablePath = resourcesCmsPath + "CmsDefaultMailTable.asset";
             var defaultMailTableExists = File.Exists(defaultMailTablePath);
             Debug.Log("CmsDefaultMailTable.asset 존재: " + defaultMailTableExists + " (" + defaultMailTablePath + ")");
+            
+            // DefaultShipTable.asset 파일 확인
+            var defaultShipTablePath = resourcesCmsPath + "CmsDefaultShipTable.asset";
+            var defaultShipTableExists = File.Exists(defaultShipTablePath);
+            Debug.Log("CmsDefaultShipTable.asset 존재: " + defaultShipTableExists + " (" + defaultShipTablePath + ")");
             
             // DialogueTable.asset 파일 확인
             var dialogueTablePath = resourcesCmsPath + "CmsDialogueTable.asset";
@@ -214,6 +229,11 @@ namespace FS1.Editor.Cms
             var regionTablePath = resourcesCmsPath + "CmsRegionTable.asset";
             var regionTableExists = File.Exists(regionTablePath);
             Debug.Log("CmsRegionTable.asset 존재: " + regionTableExists + " (" + regionTablePath + ")");
+            
+            // ShipTable.asset 파일 확인
+            var shipTablePath = resourcesCmsPath + "CmsShipTable.asset";
+            var shipTableExists = File.Exists(shipTablePath);
+            Debug.Log("CmsShipTable.asset 존재: " + shipTableExists + " (" + shipTablePath + ")");
             
             // StorageLevelTable.asset 파일 확인
             var storageLevelTablePath = resourcesCmsPath + "CmsStorageLevelTable.asset";
@@ -308,7 +328,15 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && dialogueCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && mainQuestCsvExists && portCsvExists && productionCsvExists && regionCsvExists && storageLevelCsvExists && userLevelCsvExists)
+            
+            
+            
+            
+            
+            
+            
+            
+            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && defaultShipCsvExists && dialogueCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && mainQuestCsvExists && portCsvExists && productionCsvExists && regionCsvExists && shipCsvExists && storageLevelCsvExists && userLevelCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -513,6 +541,31 @@ namespace FS1.Editor.Cms
                 {
                     var lines = File.ReadAllLines(defaultMailCsvPath);
                     Debug.Log("DefaultMail.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
+            var defaultShipCsvPath = Path.Combine(csvDataPath, "DefaultShip.csv");
+            
+            if (File.Exists(defaultShipCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(defaultShipCsvPath);
+                    Debug.Log("DefaultShip.csv 파일 읽기 성공: " + lines.Length + " 줄");
                     
                     if (lines.Length > 0)
                     {
@@ -805,6 +858,31 @@ namespace FS1.Editor.Cms
                 }
             }
             
+            var shipCsvPath = Path.Combine(csvDataPath, "Ship.csv");
+            
+            if (File.Exists(shipCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(shipCsvPath);
+                    Debug.Log("Ship.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
             var storageLevelCsvPath = Path.Combine(csvDataPath, "StorageLevel.csv");
             
             if (File.Exists(storageLevelCsvPath))
@@ -993,6 +1071,29 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.LogWarning("  ParseDefaultMailRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
+                // ParseDefaultShipRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseDefaultShipRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseDefaultShipRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseDefaultShipRow 함수를 찾을 수 없음");
                 }
             }
             catch (System.Exception e)
@@ -1255,6 +1356,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseShipRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseShipRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseShipRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseShipRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseStorageLevelRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseStorageLevelRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -1401,6 +1525,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var defaultMailGetAllMethod = defaultMailTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (defaultMailGetAllMethod != null));
+            
+            // CmsDefaultShipTable 타입 확인
+            var defaultShipTableType = typeof(CmsDefaultShipTable);
+            Debug.Log("  CmsDefaultShipTable 타입: " + defaultShipTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var defaultShipClearMethod = defaultShipTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (defaultShipClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var defaultShipAddMethod = defaultShipTableType.GetMethod("AddRow", new[] { typeof(CmsDefaultShipRow) });
+            Debug.Log("  AddRow 메서드: " + (defaultShipAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var defaultShipGetAllMethod = defaultShipTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (defaultShipGetAllMethod != null));
             
             // CmsDialogueTable 타입 확인
             var dialogueTableType = typeof(CmsDialogueTable);
@@ -1577,6 +1717,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var regionGetAllMethod = regionTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (regionGetAllMethod != null));
+            
+            // CmsShipTable 타입 확인
+            var shipTableType = typeof(CmsShipTable);
+            Debug.Log("  CmsShipTable 타입: " + shipTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var shipClearMethod = shipTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (shipClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var shipAddMethod = shipTableType.GetMethod("AddRow", new[] { typeof(CmsShipRow) });
+            Debug.Log("  AddRow 메서드: " + (shipAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var shipGetAllMethod = shipTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (shipGetAllMethod != null));
             
             // CmsStorageLevelTable 타입 확인
             var storageLevelTableType = typeof(CmsStorageLevelTable);

@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 19 tables
+        /// AUTO-GENERATED from schema: 21 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
@@ -135,6 +135,25 @@ namespace FS1.Editor.Cms
             var defaultMailFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsDefaultMailTable.asset");
             Debug.Log("   Full path: " + defaultMailFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(defaultMailFullPath));
+            
+            // Test DefaultShipTable loading
+            Debug.Log("\n1. Testing CmsDefaultShipTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var defaultShipTableResource = Resources.Load<CmsDefaultShipTable>("Cms/CmsDefaultShipTable");
+            Debug.Log("   Resources.Load result: " + (defaultShipTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var defaultShipTableAsset = AssetDatabase.LoadAssetAtPath<CmsDefaultShipTable>("Assets/Scripts/Cms/Tables/CmsDefaultShipTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (defaultShipTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var defaultShipFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsDefaultShipTable.asset");
+            Debug.Log("   Full path: " + defaultShipFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(defaultShipFullPath));
             
             // Test DialogueTable loading
             Debug.Log("\n1. Testing CmsDialogueTable loading...");
@@ -345,6 +364,25 @@ namespace FS1.Editor.Cms
             Debug.Log("   Full path: " + regionFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(regionFullPath));
             
+            // Test ShipTable loading
+            Debug.Log("\n1. Testing CmsShipTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var shipTableResource = Resources.Load<CmsShipTable>("Cms/CmsShipTable");
+            Debug.Log("   Resources.Load result: " + (shipTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var shipTableAsset = AssetDatabase.LoadAssetAtPath<CmsShipTable>("Assets/Scripts/Cms/Tables/CmsShipTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (shipTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var shipFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsShipTable.asset");
+            Debug.Log("   Full path: " + shipFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(shipFullPath));
+            
             // Test StorageLevelTable loading
             Debug.Log("\n1. Testing CmsStorageLevelTable loading...");
             
@@ -471,6 +509,19 @@ namespace FS1.Editor.Cms
             foreach (var path in defaultMailTestPaths)
             {
                 var testResource = Resources.Load<CmsDefaultMailTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
+            var defaultShipTestPaths = new[] {
+                "Cms/CmsDefaultShipTable",
+                "Cms/DefaultShipTable",
+                "CmsDefaultShipTable",
+                "DefaultShipTable"
+            };
+            
+            foreach (var path in defaultShipTestPaths)
+            {
+                var testResource = Resources.Load<CmsDefaultShipTable>(path);
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
@@ -617,6 +668,19 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
+            var shipTestPaths = new[] {
+                "Cms/CmsShipTable",
+                "Cms/ShipTable",
+                "CmsShipTable",
+                "ShipTable"
+            };
+            
+            foreach (var path in shipTestPaths)
+            {
+                var testResource = Resources.Load<CmsShipTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var storageLevelTestPaths = new[] {
                 "Cms/CmsStorageLevelTable",
                 "Cms/StorageLevelTable",
@@ -727,7 +791,15 @@ namespace FS1.Editor.Cms
             
             
             
-            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null || storageLevelTableResource != null || userLevelTableResource != null)
+            
+            
+            
+            
+            
+            
+            
+            
+            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || defaultShipTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null || shipTableResource != null || storageLevelTableResource != null || userLevelTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

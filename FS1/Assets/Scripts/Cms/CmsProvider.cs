@@ -47,6 +47,12 @@ namespace FS1.Cms
         public bool ContainsDefaultMail(DefaultMailNo id);
         public bool ContainsDefaultMail(int id);
 
+        public CmsDefaultShipRow GetDefaultShip(DefaultShipNo id);
+        public CmsDefaultShipRow GetDefaultShip(int id);
+        public IEnumerable<CmsDefaultShipRow> GetAllDefaultShipRows();
+        public bool ContainsDefaultShip(DefaultShipNo id);
+        public bool ContainsDefaultShip(int id);
+
         public CmsDialogueRow GetDialogue(DialogueNo id);
         public CmsDialogueRow GetDialogue(int id);
         public IEnumerable<CmsDialogueRow> GetAllDialogueRows();
@@ -112,6 +118,12 @@ namespace FS1.Cms
         public IEnumerable<CmsRegionRow> GetAllRegionRows();
         public bool ContainsRegion(RegionNo id);
         public bool ContainsRegion(int id);
+
+        public CmsShipRow GetShip(ShipNo id);
+        public CmsShipRow GetShip(int id);
+        public IEnumerable<CmsShipRow> GetAllShipRows();
+        public bool ContainsShip(ShipNo id);
+        public bool ContainsShip(int id);
 
         public CmsStorageLevelRow GetStorageLevel(StorageLevelNo id);
         public CmsStorageLevelRow GetStorageLevel(int id);
@@ -277,6 +289,31 @@ namespace FS1.Cms
         public bool ContainsDefaultMail(int id)
         {
             return CmsManager.ContainsDefaultMail(id);
+        }
+
+        public CmsDefaultShipRow GetDefaultShip(DefaultShipNo id)
+        {
+            return CmsManager.GetDefaultShip(id);
+        }
+
+        public CmsDefaultShipRow GetDefaultShip(int id)
+        {
+            return CmsManager.GetDefaultShip(id);
+        }
+
+        public IEnumerable<CmsDefaultShipRow> GetAllDefaultShipRows()
+        {
+            return CmsManager.GetAllDefaultShipRows();
+        }
+
+        public bool ContainsDefaultShip(DefaultShipNo id)
+        {
+            return CmsManager.ContainsDefaultShip(id.Value);
+        }
+
+        public bool ContainsDefaultShip(int id)
+        {
+            return CmsManager.ContainsDefaultShip(id);
         }
 
         public CmsDialogueRow GetDialogue(DialogueNo id)
@@ -552,6 +589,31 @@ namespace FS1.Cms
         public bool ContainsRegion(int id)
         {
             return CmsManager.ContainsRegion(id);
+        }
+
+        public CmsShipRow GetShip(ShipNo id)
+        {
+            return CmsManager.GetShip(id);
+        }
+
+        public CmsShipRow GetShip(int id)
+        {
+            return CmsManager.GetShip(id);
+        }
+
+        public IEnumerable<CmsShipRow> GetAllShipRows()
+        {
+            return CmsManager.GetAllShipRows();
+        }
+
+        public bool ContainsShip(ShipNo id)
+        {
+            return CmsManager.ContainsShip(id.Value);
+        }
+
+        public bool ContainsShip(int id)
+        {
+            return CmsManager.ContainsShip(id);
         }
 
         public CmsStorageLevelRow GetStorageLevel(StorageLevelNo id)

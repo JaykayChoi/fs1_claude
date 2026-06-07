@@ -298,6 +298,54 @@ namespace FS1.Cms
     }
     
     
+    public struct DefaultShipNo : IEquatable<DefaultShipNo>
+    {
+        public int Value { get; }
+        
+        public DefaultShipNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(DefaultShipNo id) => id.Value;
+        public static implicit operator DefaultShipNo(int value) => new DefaultShipNo(value);
+
+        public static DefaultShipNo Invalid => new DefaultShipNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(DefaultShipNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is DefaultShipNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(DefaultShipNo left, DefaultShipNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(DefaultShipNo left, DefaultShipNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct DialogueNo : IEquatable<DialogueNo>
     {
         public int Value { get; }
@@ -819,6 +867,54 @@ namespace FS1.Cms
         }
         
         public static bool operator !=(RegionNo left, RegionNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
+    public struct ShipNo : IEquatable<ShipNo>
+    {
+        public int Value { get; }
+        
+        public ShipNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(ShipNo id) => id.Value;
+        public static implicit operator ShipNo(int value) => new ShipNo(value);
+
+        public static ShipNo Invalid => new ShipNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(ShipNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is ShipNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(ShipNo left, ShipNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(ShipNo left, ShipNo right)
         {
             return !left.Equals(right);
         }

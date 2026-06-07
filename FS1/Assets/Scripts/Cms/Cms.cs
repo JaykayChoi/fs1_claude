@@ -153,6 +153,28 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsDefaultShipRow
+    {
+        public int No;
+        public int ShipNo;
+        public int FleetIdx;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsShipRow ShipNoRow;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public DefaultShipNo GetCmsType()
+        {
+            return new DefaultShipNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsDialogueRow
     {
         public int No;
@@ -485,6 +507,26 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsShipRow
+    {
+        public int No;
+        public string NameSource;
+        public int MaxAssignableCrew;
+        public string Name =>
+            CmsLocalization.Get("CMS", $"ship_{No}_name", NameSource);
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public ShipNo GetCmsType()
+        {
+            return new ShipNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsStorageLevelRow
     {
         public int No;
@@ -548,6 +590,9 @@ namespace FS1.Cms
         private static CmsDefaultMailTable defaultMailTable;
         public static CmsDefaultMailTable DefaultMailTable => defaultMailTable;
         
+        private static CmsDefaultShipTable defaultShipTable;
+        public static CmsDefaultShipTable DefaultShipTable => defaultShipTable;
+        
         private static CmsDialogueTable dialogueTable;
         public static CmsDialogueTable DialogueTable => dialogueTable;
         
@@ -580,6 +625,9 @@ namespace FS1.Cms
         
         private static CmsRegionTable regionTable;
         public static CmsRegionTable RegionTable => regionTable;
+        
+        private static CmsShipTable shipTable;
+        public static CmsShipTable ShipTable => shipTable;
         
         private static CmsStorageLevelTable storageLevelTable;
         public static CmsStorageLevelTable StorageLevelTable => storageLevelTable;
@@ -620,6 +668,7 @@ namespace FS1.Cms
                 async UniTask LoadDefaultFleet() { defaultFleetTable = await LoadTableAsync<CmsDefaultFleetTable>(loader, "CmsDefaultFleetTable", ct); }
                 async UniTask LoadDefaultItem() { defaultItemTable = await LoadTableAsync<CmsDefaultItemTable>(loader, "CmsDefaultItemTable", ct); }
                 async UniTask LoadDefaultMail() { defaultMailTable = await LoadTableAsync<CmsDefaultMailTable>(loader, "CmsDefaultMailTable", ct); }
+                async UniTask LoadDefaultShip() { defaultShipTable = await LoadTableAsync<CmsDefaultShipTable>(loader, "CmsDefaultShipTable", ct); }
                 async UniTask LoadDialogue() { dialogueTable = await LoadTableAsync<CmsDialogueTable>(loader, "CmsDialogueTable", ct); }
                 async UniTask LoadEnumText() { enumTextTable = await LoadTableAsync<CmsEnumTextTable>(loader, "CmsEnumTextTable", ct); }
                 async UniTask LoadFacility() { facilityTable = await LoadTableAsync<CmsFacilityTable>(loader, "CmsFacilityTable", ct); }
@@ -631,6 +680,7 @@ namespace FS1.Cms
                 async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
                 async UniTask LoadProduction() { productionTable = await LoadTableAsync<CmsProductionTable>(loader, "CmsProductionTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
+                async UniTask LoadShip() { shipTable = await LoadTableAsync<CmsShipTable>(loader, "CmsShipTable", ct); }
                 async UniTask LoadStorageLevel() { storageLevelTable = await LoadTableAsync<CmsStorageLevelTable>(loader, "CmsStorageLevelTable", ct); }
                 async UniTask LoadUserLevel() { userLevelTable = await LoadTableAsync<CmsUserLevelTable>(loader, "CmsUserLevelTable", ct); }
 
@@ -642,6 +692,7 @@ namespace FS1.Cms
                     LoadDefaultFleet(),
                     LoadDefaultItem(),
                     LoadDefaultMail(),
+                    LoadDefaultShip(),
                     LoadDialogue(),
                     LoadEnumText(),
                     LoadFacility(),
@@ -653,6 +704,7 @@ namespace FS1.Cms
                     LoadPort(),
                     LoadProduction(),
                     LoadRegion(),
+                    LoadShip(),
                     LoadStorageLevel(),
                     LoadUserLevel(),
                 };
@@ -676,6 +728,9 @@ namespace FS1.Cms
                 
                 defaultMailTable.Initialize();
                 Debug.Log($"Loaded DefaultMailTable with {defaultMailTable.GetAllRows().Count()} rows");
+                
+                defaultShipTable.Initialize();
+                Debug.Log($"Loaded DefaultShipTable with {defaultShipTable.GetAllRows().Count()} rows");
                 
                 dialogueTable.Initialize();
                 Debug.Log($"Loaded DialogueTable with {dialogueTable.GetAllRows().Count()} rows");
@@ -709,6 +764,9 @@ namespace FS1.Cms
                 
                 regionTable.Initialize();
                 Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
+                
+                shipTable.Initialize();
+                Debug.Log($"Loaded ShipTable with {shipTable.GetAllRows().Count()} rows");
                 
                 storageLevelTable.Initialize();
                 Debug.Log($"Loaded StorageLevelTable with {storageLevelTable.GetAllRows().Count()} rows");
@@ -809,6 +867,14 @@ namespace FS1.Cms
                 defaultMailTable.Initialize();
                 Debug.Log($"Loaded DefaultMailTable with {defaultMailTable.GetAllRows().Count()} rows");
                 
+                defaultShipTable = AssetDatabase.LoadAssetAtPath<CmsDefaultShipTable>(TablesAssetFolder + "CmsDefaultShipTable.asset");
+                if (defaultShipTable == null)
+                {
+                    throw new Exception($"Failed to load DefaultShipTable at {TablesAssetFolder}CmsDefaultShipTable.asset");
+                }
+                defaultShipTable.Initialize();
+                Debug.Log($"Loaded DefaultShipTable with {defaultShipTable.GetAllRows().Count()} rows");
+                
                 dialogueTable = AssetDatabase.LoadAssetAtPath<CmsDialogueTable>(TablesAssetFolder + "CmsDialogueTable.asset");
                 if (dialogueTable == null)
                 {
@@ -896,6 +962,14 @@ namespace FS1.Cms
                 }
                 regionTable.Initialize();
                 Debug.Log($"Loaded RegionTable with {regionTable.GetAllRows().Count()} rows");
+                
+                shipTable = AssetDatabase.LoadAssetAtPath<CmsShipTable>(TablesAssetFolder + "CmsShipTable.asset");
+                if (shipTable == null)
+                {
+                    throw new Exception($"Failed to load ShipTable at {TablesAssetFolder}CmsShipTable.asset");
+                }
+                shipTable.Initialize();
+                Debug.Log($"Loaded ShipTable with {shipTable.GetAllRows().Count()} rows");
                 
                 storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(TablesAssetFolder + "CmsStorageLevelTable.asset");
                 if (storageLevelTable == null)
@@ -1099,6 +1173,35 @@ namespace FS1.Cms
         public static bool ContainsDefaultMail(int id)
         {
             var table = GetDefaultMailTable();
+            return table?.Contains(id) ?? false;
+        }
+        
+        public static CmsDefaultShipTable GetDefaultShipTable()
+        {
+            EnsureInitialized();
+            return defaultShipTable;
+        }
+
+        public static CmsDefaultShipRow GetDefaultShip(int id)
+        {
+            var table = GetDefaultShipTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsDefaultShipRow GetDefaultShip(DefaultShipNo id)
+        {
+            return GetDefaultShip(id.Value);
+        }
+
+        public static IEnumerable<CmsDefaultShipRow> GetAllDefaultShipRows()
+        {
+            var table = GetDefaultShipTable();
+            return table?.GetAllRows() ?? new List<CmsDefaultShipRow>();
+        }
+
+        public static bool ContainsDefaultShip(int id)
+        {
+            var table = GetDefaultShipTable();
             return table?.Contains(id) ?? false;
         }
         
@@ -1421,6 +1524,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsShipTable GetShipTable()
+        {
+            EnsureInitialized();
+            return shipTable;
+        }
+
+        public static CmsShipRow GetShip(int id)
+        {
+            var table = GetShipTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsShipRow GetShip(ShipNo id)
+        {
+            return GetShip(id.Value);
+        }
+
+        public static IEnumerable<CmsShipRow> GetAllShipRows()
+        {
+            var table = GetShipTable();
+            return table?.GetAllRows() ?? new List<CmsShipRow>();
+        }
+
+        public static bool ContainsShip(int id)
+        {
+            var table = GetShipTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsStorageLevelTable GetStorageLevelTable()
         {
             EnsureInitialized();
@@ -1518,11 +1650,18 @@ namespace FS1.Cms
                     row.MailNoRow = mailTable.GetRow(row.MailNo);
                 }
             }
+            foreach (var row in defaultShipTable.GetAllRows())
+            {
+                {
+                    row.ShipNoRow = shipTable.GetRow(row.ShipNo);
+                }
+            }
             foreach (var row in dialogueTable.GetAllRows())
             {
                 {
                     row.LeftCrewNoRow = crewTable.GetRow(row.LeftCrewNo);
                 }
+                if (row.RightCrewNo != 0)
                 {
                     row.RightCrewNoRow = crewTable.GetRow(row.RightCrewNo);
                 }
@@ -1678,6 +1817,8 @@ namespace FS1.Cms
             
             defaultMailTable = null;
             
+            defaultShipTable = null;
+            
             dialogueTable = null;
             
             enumTextTable = null;
@@ -1699,6 +1840,8 @@ namespace FS1.Cms
             productionTable = null;
             
             regionTable = null;
+            
+            shipTable = null;
             
             storageLevelTable = null;
             

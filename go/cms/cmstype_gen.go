@@ -148,6 +148,29 @@ func (this *FDefaultMailNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// default_ship
+type FDefaultShipNo int32
+
+const DefaultShipNoInvalid FDefaultShipNo = 0
+
+func (this FDefaultShipNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FDefaultShipNo) IsInvalid() bool {
+	return this == DefaultShipNoInvalid
+}
+
+func (this FDefaultShipNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FDefaultShipNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FDefaultShipNo(n)
+	return err
+}
+
 // dialogue
 type FDialogueNo int32
 
@@ -398,6 +421,29 @@ func (this FRegionNo) MarshalJSON() ([]byte, error) {
 func (this *FRegionNo) UnmarshalJSON(data []byte) error {
 	n, err := intUnmarshalJSON(data, 32)
 	*this = FRegionNo(n)
+	return err
+}
+
+// ship
+type FShipNo int32
+
+const ShipNoInvalid FShipNo = 0
+
+func (this FShipNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FShipNo) IsInvalid() bool {
+	return this == ShipNoInvalid
+}
+
+func (this FShipNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FShipNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FShipNo(n)
 	return err
 }
 

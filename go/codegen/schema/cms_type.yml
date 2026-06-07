@@ -70,6 +70,16 @@ default_mail:
     - name: mail_no
       type: ref.id.mail
 
+default_ship:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: ship_no
+      type: ref.id.ship
+    - name: fleet_idx
+      type: int32
+
 dialogue:
   export: all
   fields:
@@ -79,6 +89,7 @@ dialogue:
       type: ref.id.crew
     - name: right_crew_no
       type: ref.id.crew
+      nullable: true
     - name: is_speaker_left
       type: bool
     - name: content
@@ -271,6 +282,16 @@ region:
       type: id.int32
     - name: name
       type: text
+
+ship:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: name
+      type: text
+    - name: max_assignable_crew
+      type: int32
 
 storage_level:
   export: all
