@@ -215,7 +215,7 @@
     "noise": 20,
     "source": "reference/ai_img/facility/new/Facility_Mill.png"
   },
-  "Facility_Storage": {
+  "Facility_Storage7": {
     "footprint": [
       5,
       5
@@ -225,6 +225,78 @@
     "base_y": 0.911,
     "x_offset": 0,
     "noise": 20,
-    "source": "reference/ai_img/facility/new/Facility_Storage.png"
+    "source": "reference/ai_img/facility/new/Facility_Storage7_5x5.png"
+  },
+  "Facility_Storage1": {
+    "footprint": [
+      5,
+      5
+    ],
+    "scale": 2,
+    "yard": 0.288,
+    "base_y": 0.814,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Storage1_2x2.png"
+  },
+  "Facility_Storage2": {
+    "footprint": [
+      5,
+      5
+    ],
+    "scale": 2,
+    "yard": 0.432,
+    "base_y": 0.847,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Storage2_3x3.png"
+  },
+  "Facility_Storage3": {
+    "footprint": [
+      5,
+      5
+    ],
+    "scale": 2,
+    "yard": 0.432,
+    "base_y": 0.847,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Storage3_3x3.png"
+  },
+  "Facility_Storage4": {
+    "footprint": [
+      5,
+      5
+    ],
+    "scale": 2,
+    "yard": 0.576,
+    "base_y": 0.879,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Storage4_4x4.png"
+  },
+  "Facility_Storage5": {
+    "footprint": [
+      5,
+      5
+    ],
+    "scale": 2,
+    "yard": 0.576,
+    "base_y": 0.879,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Storage5_4x4.png"
+  },
+  "Facility_Storage6": {
+    "footprint": [
+      5,
+      5
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Storage6_5x5.png"
   }
 }

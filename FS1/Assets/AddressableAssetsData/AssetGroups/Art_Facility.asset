@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 035e4b31392197b4585b8deab3345ae8
+    m_Address: Facility_Storage1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0372b1c5e96846749b9a148a037ae666
     m_Address: Facility_Deco_MuntinStoneWall2
     m_ReadOnly: 0
@@ -165,6 +170,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1968c3855ff5b4c4f99643c96a95597e
+    m_Address: Facility_Storage2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1977bb29c5dcdfb4ab8562355dd0c16d
     m_Address: Facility_Deco_WhiteStepFence1
     m_ReadOnly: 0
@@ -280,6 +290,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2e5ec4aa200e0b4408023b043ee4a0bc
+    m_Address: Facility_Storage5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f7a100f46fd68c479d101c7492de9c5
     m_Address: Facility_Deco_ThickRoofBoard
     m_ReadOnly: 0
@@ -355,6 +370,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3827ba9050acb5f4bab79288da3651a4
+    m_Address: Facility_Storage6
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 38c3316af777fd747be8f82f98304b03
     m_Address: Facility_Deco_BlackSheepFence
     m_ReadOnly: 0
@@ -377,6 +397,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 39bc9f66c4db84f468c68a2bde843b8d
     m_Address: Facility_Deco_WhiteChocoTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3c0a8ac668e5e1a498ff03747034432b
+    m_Address: Facility_Storage4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -741,7 +766,7 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7204470f995694f42ae58f3fb9ba7b46
-    m_Address: Facility_Storage
+    m_Address: Facility_Storage7
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1092,6 +1117,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9fae4d4073e86da40a3aa1f4ce820b1c
     m_Address: Facility_Deco_WhiteStoneFence3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9ff7b13a59aaf4a46adcc63c24fa60ce
+    m_Address: Facility_Storage3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
