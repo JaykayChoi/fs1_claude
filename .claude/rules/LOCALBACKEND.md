@@ -53,7 +53,10 @@ Current backends:
   so the ports are call-site-compatible, not yet transport-neutral. Each is a build-gated
   triad like `IAuthBackend` (`Remote*` / `Local*` / `*BackendResolverForDev`):
   - `IFacilityBackend` → `RemoteFacilityBackend` / `LocalFacilityBackend` (load + Move +
-    Buy + Keep) + `FacilityBackendResolverForDev`
+    Buy + Keep + LevelUpStorage + the storage-level cheat write) +
+    `FacilityBackendResolverForDev`. `LocalFacilityModel` is a **shared DI singleton**
+    (like `LocalItemModel`): the Mail/Cheat/Track grant backends READ its
+    `PlacedStorageCapacity`; `LocalFacilityBackend` stays its sole loader/mutator.
   - `IFleetBackend` → `RemoteFleetBackend` / `LocalFleetBackend` (load + `fleet/target` /
     `fleet/path` / `fleet/arrive`, reusing the client's own `OceanPathfinder`) +
     `FleetBackendResolverForDev`
@@ -82,6 +85,8 @@ Current backends:
     delegates to `LocalTrackBackend.GoToMainQuestAsync`, the track authority, like
     cheat mail delegates to LocalMailBackend) + `CheatBackendResolverForDev`.
     `cheat/delUniqueItem` is not in the interface, so it has no offline impl.
+    `CheatStorageLevel` delegates to `LocalFacilityBackend.CheatStorageLevelAsync` (the
+    facility authority owns the facility model/DB, like the goto → Track delegation).
   - `IPrologueBackend` → `RemotePrologueBackend` / `LocalPrologueBackend` (the
     prologue-cutscene completion ACK — idempotent `users.is_prologue_seen` write,
     same logic as the server `/user/prologueCompleted` handler) +
@@ -236,6 +241,15 @@ resulting L2C event(s) on `NetworkEventBus` so the existing Store ingests them. 
 failed check rejects exactly as lobbyd would (same error path), without persisting.
 Validation scope = the cheat-relevant invariants, not a full go-rule port. This is
 the **primary runtime defense**.
+
+**Storage capacity gate (Goods grants).** Every Goods-granting backend calls
+`LocalStorageGuard` pre-tx against the in-memory `Secure*` models (semantics:
+`LocalStorageGuard.cs`) — the offline analog of the go server's central
+`witem.ValidateOptionalDiff` hook. Coverage is per-backend by necessity
+(`GrantAttachments` is the DB layer: no model access, runs inside the tx), so **any NEW
+Goods-granting backend must add the guard call**. Current sites: mail receive, mail
+receiveAll (per-mail, go parity), cheat item, track reward. New-game seeding bypasses
+the gate by construction (SeedDefaults writes rows directly).
 
 **Layer 2 — RAM (the in-memory authoritative model; required, backend-only).**
 Because Layer 3 validates against the backend's in-memory model (§3) and that model
@@ -430,7 +444,8 @@ fresh replay, all-7-table row-content + FK-cascade preservation, `.bak` restore,
 refuse-not-wipe, TooNew, ApplyAsync rollback), `RunLocalSaveBackendTests`,
 `RunSaveEncryptionTests`, `RunLocalAuthBackendTests`,
 `RunLocalItemLoadTests` / `RunLocalCrewLoadTests` / `RunLocalFleetLoadTests` /
-`RunLocalMailLoadTests` / `RunLocalFacilityTests` (per-domain load + seed), `RunBootDiSmoke`.
+`RunLocalMailLoadTests` / `RunLocalFacilityTests` (per-domain load + seed),
+`RunLocalStorageTests` (storage system), `RunBootDiSmoke`.
 Mirror these for new domains. unity-cli
 quirks (no `--usings`, no `await` in `exec`, `ResetPool()` before file ops, etc.) →
 `UNITY_CLI.md`.
@@ -502,6 +517,9 @@ unity-cli connector drops on play-mode entry, so an in-play poll can read stale)
   the single instance is both the loader and the `IMailBackend` authority. `receive` /
   `receiveAll` grant attachment items via the shared `LocalItemModel` in the same tx and
   publish `ItemStatusEvent` (§6 bridge).
+- `Backend/Local/LocalStorageGuard.cs` — pure static storage-capacity math
+  (`UsedGoods` / `NetGoodsDelta` / `Check`); called pre-tx by every Goods-granting
+  backend (§4 Layer 3 storage gate).
 - `Backend/Local/LocalCheatBackend.cs` + `Backend/Dev/CheatBackendResolverForDev.cs` —
   dev-only (`#if FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR || DEVELOPMENT_BUILD)`) offline
   `ICheatBackend` (CheatItem, CheatNewUniqueItem, CheatMail, CheatPendingMail). Item

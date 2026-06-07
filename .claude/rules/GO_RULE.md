@@ -136,6 +136,18 @@ When adding a new table: add it to the order list in this file first, then write
 
 The handler in `session.go` for APIs in `/secure` locks `session.FSession` for the entire API duration.
 
+## Storage Capacity Gate — STANDING RULE
+
+Settlement storage caps how many Goods a user can hold. The gate lives **inside
+`witem.ValidateOptionalDiff`**, so every API that validates its item diff is covered
+automatically (semantics and edge cases: `world/witem/storage.go`).
+
+- **Never add per-route capacity checks** — a new Goods-granting API is covered as long
+  as it follows the API Coding Flow (build diff → `ValidateDiff` → save → memory).
+- **Never discard the `ValidateDiff`/`ValidateOptionalDiff` return value.**
+- Mail receiveAll is a per-mail loop: the GetItem hook (below) runs once over the
+  success set only.
+
 ## GetItem Accumulation Hook — STANDING RULE
 
 **Every item-acquisition write API MUST call the GetItem accumulation hook** after its own

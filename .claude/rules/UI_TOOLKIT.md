@@ -55,6 +55,11 @@ Naming: BEM `block__element--modifier`.
 - `name` attribute → BEM `block__element` (used by `Q<>()`).
 - `class` attribute → BEM with modifier (used by USS).
 
+**Never write `--` inside a UXML `<!-- -->` comment** (XML forbids it; BEM modifier
+names contain it — refer to those by description, not verbatim). Unity imports the
+ill-formed file as an **empty VisualTreeAsset with NO console error**, so the
+document silently renders nothing at runtime.
+
 ### USS rules
 
 - One `.uss` per matching `.uxml` (same file name). Shared styles in `UI/Common/common.uss`.

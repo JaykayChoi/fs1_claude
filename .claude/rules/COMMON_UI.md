@@ -10,7 +10,7 @@ paths:
 
 ## TopBarView — currency display
 
-Top-left currencies (Gold/Gem/Labor) live on a dedicated GameObject (not a child of MainView). Set `sortingOrder: 1` so it renders above MainView (sortingOrder 0).
+Top-left currencies (Gold/Gem/Crew/Storage) live on a dedicated GameObject (not a child of MainView). Set `sortingOrder: 1` so it renders above MainView (sortingOrder 0).
 
 | Layer | Path |
 |---|---|
@@ -21,7 +21,7 @@ Top-left currencies (Gold/Gem/Labor) live on a dedicated GameObject (not a child
 
 `TopBarViewModel` should derive its display values from `AccountStore`, `ItemStore`, or a dedicated currency/Application State. External code must not mutate `TopBarView.ViewModel.Gold.Value` directly.
 
-To add a new currency slot: extend `top-bar.uxml` with another `top-bar__res-cell` and add a matching read-only display property in `TopBarViewModel`. Do NOT put currencies inside `main-view.uxml` / `MainViewModel`.
+To add a new currency slot: follow the procedure documented on the `HudCurrencySet` enum. Do NOT put currencies inside `main-view.uxml` / `MainViewModel`.
 
 ## ToastMsg — global toast
 
