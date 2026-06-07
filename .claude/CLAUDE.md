@@ -80,6 +80,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 ### Git Rules
 - When the user says "깃에 올려줘" (push to git), **always commit AND push** (not just commit)
 - **Only commit/push when the user explicitly requests it.** Never auto-commit or push on your own initiative.
+- **Include the Claude session ID in every commit message footer**, on its own line: `Claude-Session: <session-id>`. The session ID is the value passed to `--resume` to continue this conversation (shown in the Claude Code session header or `$CLAUDE_SESSION_ID` env var if available).
 - **Submodule handling on push:**
   - **Commit hash change** (e.g. `-Subproject commit ffed303...` → `+Subproject commit b619e3e...`): **include in the commit**. This is an intentional submodule HEAD move that must be recorded.
   - **`-dirty` suffix only** (no hash change): **exclude from the commit**. This indicates uncommitted changes inside the submodule — those must be committed from within the submodule repo first, not captured as a dirty pointer.
