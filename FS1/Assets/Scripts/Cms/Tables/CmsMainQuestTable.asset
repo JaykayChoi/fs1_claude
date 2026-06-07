@@ -14,24 +14,68 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsMainQuestTable
   rows:
   - No: 1
+    DescSource: "\uBC2D \uB9CC\uB4E4\uAE30"
+    TrackingType: 3
+    ConditionValue1: 101
+    ConditionValue2: 0
+    QuestCount: 1
+    PrevStartDialogueNo: 1
+    PrevEndDialogueNo: 12
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 0
+  - No: 2
     DescSource: "\uBC00 \uC7AC\uBC30\uD558\uAE30"
     TrackingType: 0
     ConditionValue1: 3000
     ConditionValue2: 0
     QuestCount: 1
-    PrevStartDialogueNo: 1
-    PrevEndDialogueNo: 12
-    RewardItemNos: 03000000
-    RewardItemAmounts: 64000000
-    UsePlayTrack: 0
-  - No: 2
-    DescSource: "\uBAA9\uC7AC \uAD6C\uB9E4\uD558\uAE30"
-    TrackingType: 1
-    ConditionValue1: 3122
-    ConditionValue2: 0
-    QuestCount: 5
     PrevStartDialogueNo: 20
-    PrevEndDialogueNo: 22
-    RewardItemNos: 03000000
-    RewardItemAmounts: 64000000
+    PrevEndDialogueNo: 20
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 0
+  - No: 3
+    DescSource: "\uC0B0 \uC544\uAD6C\uC2A4\uD2F4\uC73C\uB85C \uC774\uB3D9"
+    TrackingType: 4
+    ConditionValue1: 2
+    ConditionValue2: 0
+    QuestCount: 1
+    PrevStartDialogueNo: 30
+    PrevEndDialogueNo: 32
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 0
+  - No: 4
+    DescSource: "\uBAA9\uC7AC \uAD6C\uB9E4\uD558\uAE30"
+    TrackingType: 5
+    ConditionValue1: 3122
+    ConditionValue2: 1
+    QuestCount: 5
+    PrevStartDialogueNo: 40
+    PrevEndDialogueNo: 40
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 0
+  - No: 5
+    DescSource: "\uC815\uCC29\uC9C0\uB85C \uC774\uB3D9"
+    TrackingType: 4
+    ConditionValue1: 1
+    ConditionValue2: 0
+    QuestCount: 1
+    PrevStartDialogueNo: 50
+    PrevEndDialogueNo: 50
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 0
+  - No: 6
+    DescSource: "\uCC3D\uACE0 \uAC74\uC124\uD558\uAE30"
+    TrackingType: 3
+    ConditionValue1: 30
+    ConditionValue2: 0
+    QuestCount: 1
+    PrevStartDialogueNo: 60
+    PrevEndDialogueNo: 63
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0

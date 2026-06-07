@@ -93,22 +93,67 @@ MonoBehaviour:
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 0
-    ContentSource: "\uC88B\uC544. \uC6B0\uC120 \uBC00\uBD80\uD130 \uC2EC\uC790."
+    ContentSource: "\uC88B\uC544. \uC6B0\uC120 \uBC2D\uBD80\uD130 \uB9CC\uB4E4\uC790."
   - No: 20
-    LeftCrewNo: 1
-    RightCrewNo: 2
-    IsSpeakerLeft: 0
-    ContentSource: "\uC81C\uBD84\uC18C\uB97C \uB9CC\uB4DC\uB824\uBA74 \uBAA9\uC7AC\uAC00
+    LeftCrewNo: 2
+    RightCrewNo: 0
+    IsSpeakerLeft: 1
+    ContentSource: "\uC88B\uC544. \uC774\uC81C \uBC00\uC744 \uC2EC\uC5B4\uBCF4\uC790."
+  - No: 30
+    LeftCrewNo: 2
+    RightCrewNo: 1
+    IsSpeakerLeft: 1
+    ContentSource: "\uC774\uC81C \uBC00\uB85C \uBC00\uAC00\uB8E8\uB97C \uB9CC\uB4E4\uC5B4\uC57C
+      \uB418\uB294\uB370 \uC81C\uBD84\uC18C\uB97C \uB9CC\uB4E4 \uBAA9\uC7AC\uAC00
       \uD544\uC694\uD574. \uADFC\uCC98 \uD56D\uAD6C\uC5D0 \uAC00\uC11C \uC0AC\uC640\uC57C
       \uB420 \uAC83 \uAC19\uC544."
-  - No: 21
+  - No: 31
+    LeftCrewNo: 2
+    RightCrewNo: 1
+    IsSpeakerLeft: 0
+    ContentSource: "\uC88B\uC544. \uB0B4\uAC00 \uB2E4\uB140\uC62C\uAED8. \uC0B0 \uC544\uAD6C\uC2A4\uD2F4\uC73C\uB85C
+      \uAC00\uBA74 \uB420 \uAC83 \uAC19\uC544."
+  - No: 32
+    LeftCrewNo: 2
+    RightCrewNo: 1
+    IsSpeakerLeft: 1
+    ContentSource: "\uC751. \uC870\uC2EC\uD788 \uB2E4\uB140\uC640. \uCC3D\uACE0\uB3C4
+      \uC9C0\uC5B4\uC57C \uB418\uB2C8 \uB109\uB109\uD788 \uC0AC\uC640."
+  - No: 40
+    LeftCrewNo: 1
+    RightCrewNo: 0
+    IsSpeakerLeft: 1
+    ContentSource: "\uB3C4\uCC29\uD588\uC5B4. \uC774\uC81C \uAD50\uC5ED\uC18C\uC5D0
+      \uAC00\uC11C \uBAA9\uC7AC\uB97C \uC0AC\uC790."
+  - No: 50
+    LeftCrewNo: 1
+    RightCrewNo: 0
+    IsSpeakerLeft: 1
+    ContentSource: "\uC774\uC81C \uB3CC\uC544\uAC00\uC790. \uC774\uC0AC\uBCA8\uB77C\uAC00
+      \uAE30\uB2E4\uB9AC\uACA0\uC5B4."
+  - No: 60
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 1
-    ContentSource: "\uC88B\uC544. \uB0B4\uAC00 \uB2E4\uB140\uC62C\uAED8."
-  - No: 22
+    ContentSource: "\uC774\uC0AC\uBCA8\uB77C \uB098 \uB3CC\uC544\uC654\uC5B4! \uBCC4
+      \uC77C \uC5C6\uC5C8\uC9C0?"
+  - No: 61
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 0
-    ContentSource: "\uC751. \uC870\uC2EC\uD788 \uB2E4\uB140\uC640. \uCC3D\uACE0\uB3C4
-      \uC9C0\uC5B4\uC57C \uB418\uB2C8 \uB109\uB109\uD788 \uC0AC\uC640."
+    ContentSource: "\uC751 \uC798 \uB2E4\uB140\uC654\uC5B4? \uD639\uC2DC \uB3C4\uB9DD\uCE5C
+      \uC0AC\uB78C\uB4E4 \uB9CC\uB0AC\uC5B4?"
+  - No: 62
+    LeftCrewNo: 1
+    RightCrewNo: 2
+    IsSpeakerLeft: 0
+    ContentSource: "\uC544\uB2C8 \uC0B0 \uC544\uAD6C\uC2A4\uD2F4\uC740 \uC870\uC6A9\uD588\uC5B4.
+      \uB4E4\uB9AC\uB294 \uC18C\uBB38\uB3C4 \uC5C6\uC5C8\uACE0."
+  - No: 63
+    LeftCrewNo: 1
+    RightCrewNo: 2
+    IsSpeakerLeft: 0
+    ContentSource: "\uADF8\uB807\uAD6C\uB098 \uACE0\uC0DD\uD588\uC5B4. \uBAA9\uC7AC\uB85C
+      \uC6B0\uC120 \uCC3D\uACE0\uBD80\uD130 \uB9CC\uB4E4\uC5B4\uC57C \uB420 \uAC83
+      \uAC19\uC544. \uC218\uD655\uD55C \uBC00\uC744 \uBCF4\uAD00\uD560 \uACF3\uC774
+      \uC5C6\uC5B4."
