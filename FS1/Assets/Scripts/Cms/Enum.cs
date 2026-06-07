@@ -499,7 +499,8 @@ namespace FS1.Cms
         Dock = 7,
         Ship = 8,
         Marketplace = 9,
-        Max = 10
+        Storage = 10,
+        Max = 11
     }
 
     public static class EFacilityTypeExtensions
@@ -516,6 +517,7 @@ namespace FS1.Cms
             { "Dock", EFacilityType.Dock },
             { "Ship", EFacilityType.Ship },
             { "Marketplace", EFacilityType.Marketplace },
+            { "Storage", EFacilityType.Storage },
         };
         
         private static readonly Dictionary<EFacilityType, string> valueToName = new Dictionary<EFacilityType, string>
@@ -530,9 +532,10 @@ namespace FS1.Cms
             { EFacilityType.Dock, "Dock" },
             { EFacilityType.Ship, "Ship" },
             { EFacilityType.Marketplace, "Marketplace" },
+            { EFacilityType.Storage, "Storage" },
         };
         
-        public const int Max = 10;
+        public const int Max = 11;
         
         public static bool IsValid(this EFacilityType value)
         {
@@ -568,16 +571,17 @@ namespace FS1.Cms
     public enum EConstructCategory : byte
     {
         None = 0,
-        PrimarySite = 1,
-        SecondarySite = 2,
-        TertiarySite = 3,
-        Mine = 4,
-        DecoPlant = 5,
-        DecoTile = 6,
-        DecoObject = 7,
-        DecoBuilding = 8,
-        DecoSeason = 9,
-        Max = 10
+        Infra = 1,
+        PrimarySite = 2,
+        SecondarySite = 3,
+        TertiarySite = 4,
+        Mine = 5,
+        DecoPlant = 6,
+        DecoTile = 7,
+        DecoObject = 8,
+        DecoBuilding = 9,
+        DecoSeason = 10,
+        Max = 11
     }
 
     public static class EConstructCategoryExtensions
@@ -585,6 +589,7 @@ namespace FS1.Cms
         private static readonly Dictionary<string, EConstructCategory> nameToValue = new Dictionary<string, EConstructCategory>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EConstructCategory.None },
+            { "Infra", EConstructCategory.Infra },
             { "PrimarySite", EConstructCategory.PrimarySite },
             { "SecondarySite", EConstructCategory.SecondarySite },
             { "TertiarySite", EConstructCategory.TertiarySite },
@@ -599,6 +604,7 @@ namespace FS1.Cms
         private static readonly Dictionary<EConstructCategory, string> valueToName = new Dictionary<EConstructCategory, string>
         {
             { EConstructCategory.None, "None" },
+            { EConstructCategory.Infra, "Infra" },
             { EConstructCategory.PrimarySite, "PrimarySite" },
             { EConstructCategory.SecondarySite, "SecondarySite" },
             { EConstructCategory.TertiarySite, "TertiarySite" },
@@ -610,7 +616,7 @@ namespace FS1.Cms
             { EConstructCategory.DecoSeason, "DecoSeason" },
         };
         
-        public const int Max = 10;
+        public const int Max = 11;
         
         public static bool IsValid(this EConstructCategory value)
         {
@@ -1800,16 +1806,18 @@ namespace FS1.Cms
 
     public enum EQuestState : byte
     {
-        InProgress = 0,
-        Complete = 1,
-        Rewarded = 2,
-        Max = 3
+        Ready = 0,
+        InProgress = 1,
+        Complete = 2,
+        Rewarded = 3,
+        Max = 4
     }
 
     public static class EQuestStateExtensions
     {
         private static readonly Dictionary<string, EQuestState> nameToValue = new Dictionary<string, EQuestState>(StringComparer.OrdinalIgnoreCase)
         {
+            { "Ready", EQuestState.Ready },
             { "InProgress", EQuestState.InProgress },
             { "Complete", EQuestState.Complete },
             { "Rewarded", EQuestState.Rewarded },
@@ -1817,12 +1825,13 @@ namespace FS1.Cms
         
         private static readonly Dictionary<EQuestState, string> valueToName = new Dictionary<EQuestState, string>
         {
+            { EQuestState.Ready, "Ready" },
             { EQuestState.InProgress, "InProgress" },
             { EQuestState.Complete, "Complete" },
             { EQuestState.Rewarded, "Rewarded" },
         };
         
-        public const int Max = 3;
+        public const int Max = 4;
         
         public static bool IsValid(this EQuestState value)
         {

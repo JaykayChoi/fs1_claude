@@ -19,7 +19,7 @@ MonoBehaviour:
     ConstructCategory: 0
     Image: 
     UnlockLevel: 0
-    MaterialItemNos: 01000000
+    MaterialItemNos: 
     MaterialItemAmounts: 
     Width: 3
     Height: 3
@@ -33,7 +33,7 @@ MonoBehaviour:
     ConstructCategory: 0
     Image: 
     UnlockLevel: 0
-    MaterialItemNos: 01000000
+    MaterialItemNos: 
     MaterialItemAmounts: 
     Width: 6
     Height: 6
@@ -47,7 +47,7 @@ MonoBehaviour:
     ConstructCategory: 0
     Image: 
     UnlockLevel: 0
-    MaterialItemNos: 01000000
+    MaterialItemNos: 
     MaterialItemAmounts: 
     Width: 6
     Height: 6
@@ -55,10 +55,24 @@ MonoBehaviour:
     IsPassable: 0
     IsKeepable: 0
     IsMovable: 0
+  - No: 30
+    ItemNo: 1029
+    FacilityType: 10
+    ConstructCategory: 1
+    Image: 
+    UnlockLevel: 0
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 03000000
+    Width: 5
+    Height: 5
+    Sprite: Facility_Storage
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
   - No: 101
     ItemNo: 1100
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -72,7 +86,7 @@ MonoBehaviour:
   - No: 102
     ItemNo: 1101
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 4
     MaterialItemNos: 01000000
@@ -86,7 +100,7 @@ MonoBehaviour:
   - No: 103
     ItemNo: 1102
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -100,7 +114,7 @@ MonoBehaviour:
   - No: 105
     ItemNo: 1104
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 19
     MaterialItemNos: 01000000
@@ -114,7 +128,7 @@ MonoBehaviour:
   - No: 107
     ItemNo: 1106
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 29
     MaterialItemNos: 01000000
@@ -128,7 +142,7 @@ MonoBehaviour:
   - No: 111
     ItemNo: 1110
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 55
     MaterialItemNos: 01000000
@@ -142,7 +156,7 @@ MonoBehaviour:
   - No: 112
     ItemNo: 1111
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -156,7 +170,7 @@ MonoBehaviour:
   - No: 114
     ItemNo: 1113
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 21
     MaterialItemNos: 01000000
@@ -170,7 +184,7 @@ MonoBehaviour:
   - No: 115
     ItemNo: 1114
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 27
     MaterialItemNos: 01000000
@@ -184,7 +198,7 @@ MonoBehaviour:
   - No: 116
     ItemNo: 1115
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 37
     MaterialItemNos: 01000000
@@ -198,7 +212,7 @@ MonoBehaviour:
   - No: 117
     ItemNo: 1116
     FacilityType: 4
-    ConstructCategory: 1
+    ConstructCategory: 2
     Image: 
     UnlockLevel: 55
     MaterialItemNos: 01000000
@@ -212,7 +226,7 @@ MonoBehaviour:
   - No: 118
     ItemNo: 1117
     FacilityType: 4
-    ConstructCategory: 4
+    ConstructCategory: 5
     Image: 
     UnlockLevel: 11
     MaterialItemNos: 01000000
@@ -226,7 +240,7 @@ MonoBehaviour:
   - No: 120
     ItemNo: 1119
     FacilityType: 4
-    ConstructCategory: 4
+    ConstructCategory: 5
     Image: 
     UnlockLevel: 24
     MaterialItemNos: 01000000
@@ -240,7 +254,7 @@ MonoBehaviour:
   - No: 123
     ItemNo: 1122
     FacilityType: 4
-    ConstructCategory: 2
+    ConstructCategory: 3
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -254,7 +268,7 @@ MonoBehaviour:
   - No: 124
     ItemNo: 1123
     FacilityType: 4
-    ConstructCategory: 2
+    ConstructCategory: 3
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -268,7 +282,7 @@ MonoBehaviour:
   - No: 125
     ItemNo: 1124
     FacilityType: 4
-    ConstructCategory: 2
+    ConstructCategory: 3
     Image: 
     UnlockLevel: 4
     MaterialItemNos: 01000000
@@ -282,7 +296,7 @@ MonoBehaviour:
   - No: 126
     ItemNo: 1125
     FacilityType: 4
-    ConstructCategory: 2
+    ConstructCategory: 3
     Image: 
     UnlockLevel: 15
     MaterialItemNos: 01000000
@@ -296,7 +310,7 @@ MonoBehaviour:
   - No: 127
     ItemNo: 1126
     FacilityType: 4
-    ConstructCategory: 2
+    ConstructCategory: 3
     Image: 
     UnlockLevel: 19
     MaterialItemNos: 01000000
@@ -310,7 +324,7 @@ MonoBehaviour:
   - No: 128
     ItemNo: 1127
     FacilityType: 4
-    ConstructCategory: 2
+    ConstructCategory: 3
     Image: 
     UnlockLevel: 100
     MaterialItemNos: 01000000
@@ -324,7 +338,7 @@ MonoBehaviour:
   - No: 129
     ItemNo: 1128
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 4
     MaterialItemNos: 01000000
@@ -338,7 +352,7 @@ MonoBehaviour:
   - No: 130
     ItemNo: 1129
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 5
     MaterialItemNos: 01000000
@@ -352,7 +366,7 @@ MonoBehaviour:
   - No: 131
     ItemNo: 1130
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 16
     MaterialItemNos: 01000000
@@ -366,7 +380,7 @@ MonoBehaviour:
   - No: 132
     ItemNo: 1131
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 18
     MaterialItemNos: 01000000
@@ -380,7 +394,7 @@ MonoBehaviour:
   - No: 133
     ItemNo: 1132
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 27
     MaterialItemNos: 01000000
@@ -394,7 +408,7 @@ MonoBehaviour:
   - No: 134
     ItemNo: 1133
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 37
     MaterialItemNos: 01000000
@@ -408,7 +422,7 @@ MonoBehaviour:
   - No: 135
     ItemNo: 1134
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 42
     MaterialItemNos: 01000000
@@ -422,7 +436,7 @@ MonoBehaviour:
   - No: 136
     ItemNo: 1135
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 43
     MaterialItemNos: 01000000
@@ -436,7 +450,7 @@ MonoBehaviour:
   - No: 137
     ItemNo: 1136
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 61
     MaterialItemNos: 01000000
@@ -450,7 +464,7 @@ MonoBehaviour:
   - No: 138
     ItemNo: 1137
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 63
     MaterialItemNos: 01000000
@@ -464,7 +478,7 @@ MonoBehaviour:
   - No: 139
     ItemNo: 1138
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 66
     MaterialItemNos: 01000000
@@ -478,7 +492,7 @@ MonoBehaviour:
   - No: 140
     ItemNo: 1139
     FacilityType: 4
-    ConstructCategory: 3
+    ConstructCategory: 4
     Image: 
     UnlockLevel: 68
     MaterialItemNos: 01000000
@@ -492,7 +506,7 @@ MonoBehaviour:
   - No: 401
     ItemNo: 1400
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -506,7 +520,7 @@ MonoBehaviour:
   - No: 402
     ItemNo: 1401
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -520,7 +534,7 @@ MonoBehaviour:
   - No: 403
     ItemNo: 1402
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -534,7 +548,7 @@ MonoBehaviour:
   - No: 407
     ItemNo: 1406
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -548,7 +562,7 @@ MonoBehaviour:
   - No: 408
     ItemNo: 1407
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -562,7 +576,7 @@ MonoBehaviour:
   - No: 409
     ItemNo: 1408
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -576,7 +590,7 @@ MonoBehaviour:
   - No: 410
     ItemNo: 1409
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -590,7 +604,7 @@ MonoBehaviour:
   - No: 411
     ItemNo: 1410
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -604,7 +618,7 @@ MonoBehaviour:
   - No: 412
     ItemNo: 1411
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -618,7 +632,7 @@ MonoBehaviour:
   - No: 413
     ItemNo: 1412
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -632,7 +646,7 @@ MonoBehaviour:
   - No: 414
     ItemNo: 1413
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -646,7 +660,7 @@ MonoBehaviour:
   - No: 415
     ItemNo: 1414
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -660,7 +674,7 @@ MonoBehaviour:
   - No: 416
     ItemNo: 1415
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -674,7 +688,7 @@ MonoBehaviour:
   - No: 417
     ItemNo: 1416
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -688,7 +702,7 @@ MonoBehaviour:
   - No: 418
     ItemNo: 1417
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -702,7 +716,7 @@ MonoBehaviour:
   - No: 419
     ItemNo: 1418
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -716,7 +730,7 @@ MonoBehaviour:
   - No: 420
     ItemNo: 1419
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -730,7 +744,7 @@ MonoBehaviour:
   - No: 421
     ItemNo: 1420
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -744,7 +758,7 @@ MonoBehaviour:
   - No: 422
     ItemNo: 1421
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -758,7 +772,7 @@ MonoBehaviour:
   - No: 423
     ItemNo: 1422
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -772,7 +786,7 @@ MonoBehaviour:
   - No: 424
     ItemNo: 1423
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -786,7 +800,7 @@ MonoBehaviour:
   - No: 425
     ItemNo: 1424
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -800,7 +814,7 @@ MonoBehaviour:
   - No: 426
     ItemNo: 1425
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -814,7 +828,7 @@ MonoBehaviour:
   - No: 427
     ItemNo: 1426
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 2
     MaterialItemNos: 01000000
@@ -828,7 +842,7 @@ MonoBehaviour:
   - No: 428
     ItemNo: 1427
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -842,7 +856,7 @@ MonoBehaviour:
   - No: 429
     ItemNo: 1428
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 4
     MaterialItemNos: 01000000
@@ -856,7 +870,7 @@ MonoBehaviour:
   - No: 430
     ItemNo: 1429
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 8
     MaterialItemNos: 01000000
@@ -870,7 +884,7 @@ MonoBehaviour:
   - No: 431
     ItemNo: 1430
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 8
     MaterialItemNos: 01000000
@@ -884,7 +898,7 @@ MonoBehaviour:
   - No: 432
     ItemNo: 1431
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 8
     MaterialItemNos: 01000000
@@ -898,7 +912,7 @@ MonoBehaviour:
   - No: 433
     ItemNo: 1432
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 9
     MaterialItemNos: 01000000
@@ -912,7 +926,7 @@ MonoBehaviour:
   - No: 434
     ItemNo: 1433
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 9
     MaterialItemNos: 01000000
@@ -926,7 +940,7 @@ MonoBehaviour:
   - No: 435
     ItemNo: 1434
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 10
     MaterialItemNos: 01000000
@@ -940,7 +954,7 @@ MonoBehaviour:
   - No: 436
     ItemNo: 1435
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 10
     MaterialItemNos: 01000000
@@ -954,7 +968,7 @@ MonoBehaviour:
   - No: 437
     ItemNo: 1436
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 11
     MaterialItemNos: 01000000
@@ -968,7 +982,7 @@ MonoBehaviour:
   - No: 438
     ItemNo: 1437
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 11
     MaterialItemNos: 01000000
@@ -982,7 +996,7 @@ MonoBehaviour:
   - No: 439
     ItemNo: 1438
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 13
     MaterialItemNos: 01000000
@@ -996,7 +1010,7 @@ MonoBehaviour:
   - No: 440
     ItemNo: 1439
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 14
     MaterialItemNos: 01000000
@@ -1010,7 +1024,7 @@ MonoBehaviour:
   - No: 441
     ItemNo: 1440
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 14
     MaterialItemNos: 01000000
@@ -1024,7 +1038,7 @@ MonoBehaviour:
   - No: 442
     ItemNo: 1441
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 15
     MaterialItemNos: 01000000
@@ -1038,7 +1052,7 @@ MonoBehaviour:
   - No: 443
     ItemNo: 1442
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 15
     MaterialItemNos: 01000000
@@ -1052,7 +1066,7 @@ MonoBehaviour:
   - No: 444
     ItemNo: 1443
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 16
     MaterialItemNos: 01000000
@@ -1066,7 +1080,7 @@ MonoBehaviour:
   - No: 445
     ItemNo: 1444
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 16
     MaterialItemNos: 01000000
@@ -1080,7 +1094,7 @@ MonoBehaviour:
   - No: 446
     ItemNo: 1445
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 17
     MaterialItemNos: 01000000
@@ -1094,7 +1108,7 @@ MonoBehaviour:
   - No: 447
     ItemNo: 1446
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 17
     MaterialItemNos: 01000000
@@ -1108,7 +1122,7 @@ MonoBehaviour:
   - No: 448
     ItemNo: 1447
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 18
     MaterialItemNos: 01000000
@@ -1122,7 +1136,7 @@ MonoBehaviour:
   - No: 449
     ItemNo: 1448
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 18
     MaterialItemNos: 01000000
@@ -1136,7 +1150,7 @@ MonoBehaviour:
   - No: 450
     ItemNo: 1449
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 19
     MaterialItemNos: 01000000
@@ -1150,7 +1164,7 @@ MonoBehaviour:
   - No: 451
     ItemNo: 1450
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 19
     MaterialItemNos: 01000000
@@ -1164,7 +1178,7 @@ MonoBehaviour:
   - No: 452
     ItemNo: 1451
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 20
     MaterialItemNos: 01000000
@@ -1178,7 +1192,7 @@ MonoBehaviour:
   - No: 453
     ItemNo: 1452
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 20
     MaterialItemNos: 01000000
@@ -1192,7 +1206,7 @@ MonoBehaviour:
   - No: 454
     ItemNo: 1453
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 21
     MaterialItemNos: 01000000
@@ -1206,7 +1220,7 @@ MonoBehaviour:
   - No: 455
     ItemNo: 1454
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 21
     MaterialItemNos: 01000000
@@ -1220,7 +1234,7 @@ MonoBehaviour:
   - No: 456
     ItemNo: 1455
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 22
     MaterialItemNos: 01000000
@@ -1234,7 +1248,7 @@ MonoBehaviour:
   - No: 457
     ItemNo: 1456
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 22
     MaterialItemNos: 01000000
@@ -1248,7 +1262,7 @@ MonoBehaviour:
   - No: 458
     ItemNo: 1457
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 23
     MaterialItemNos: 01000000
@@ -1262,7 +1276,7 @@ MonoBehaviour:
   - No: 459
     ItemNo: 1458
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 25
     MaterialItemNos: 01000000
@@ -1276,7 +1290,7 @@ MonoBehaviour:
   - No: 460
     ItemNo: 1459
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 26
     MaterialItemNos: 01000000
@@ -1290,7 +1304,7 @@ MonoBehaviour:
   - No: 461
     ItemNo: 1460
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 27
     MaterialItemNos: 01000000
@@ -1304,7 +1318,7 @@ MonoBehaviour:
   - No: 462
     ItemNo: 1461
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 28
     MaterialItemNos: 01000000
@@ -1318,7 +1332,7 @@ MonoBehaviour:
   - No: 463
     ItemNo: 1462
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 29
     MaterialItemNos: 01000000
@@ -1332,7 +1346,7 @@ MonoBehaviour:
   - No: 464
     ItemNo: 1463
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1346,7 +1360,7 @@ MonoBehaviour:
   - No: 465
     ItemNo: 1464
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1360,7 +1374,7 @@ MonoBehaviour:
   - No: 466
     ItemNo: 1465
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1374,7 +1388,7 @@ MonoBehaviour:
   - No: 467
     ItemNo: 1466
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1388,7 +1402,7 @@ MonoBehaviour:
   - No: 468
     ItemNo: 1467
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1402,7 +1416,7 @@ MonoBehaviour:
   - No: 469
     ItemNo: 1468
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1416,7 +1430,7 @@ MonoBehaviour:
   - No: 470
     ItemNo: 1469
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1430,7 +1444,7 @@ MonoBehaviour:
   - No: 471
     ItemNo: 1470
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1444,7 +1458,7 @@ MonoBehaviour:
   - No: 472
     ItemNo: 1471
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1458,7 +1472,7 @@ MonoBehaviour:
   - No: 473
     ItemNo: 1472
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1472,7 +1486,7 @@ MonoBehaviour:
   - No: 474
     ItemNo: 1473
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1486,7 +1500,7 @@ MonoBehaviour:
   - No: 475
     ItemNo: 1474
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1500,7 +1514,7 @@ MonoBehaviour:
   - No: 476
     ItemNo: 1475
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1514,7 +1528,7 @@ MonoBehaviour:
   - No: 477
     ItemNo: 1476
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1528,7 +1542,7 @@ MonoBehaviour:
   - No: 478
     ItemNo: 1477
     FacilityType: 5
-    ConstructCategory: 5
+    ConstructCategory: 6
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -1542,7 +1556,7 @@ MonoBehaviour:
   - No: 479
     ItemNo: 1478
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1556,7 +1570,7 @@ MonoBehaviour:
   - No: 480
     ItemNo: 1479
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1570,7 +1584,7 @@ MonoBehaviour:
   - No: 481
     ItemNo: 1480
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1584,7 +1598,7 @@ MonoBehaviour:
   - No: 482
     ItemNo: 1481
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1598,7 +1612,7 @@ MonoBehaviour:
   - No: 483
     ItemNo: 1482
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1612,7 +1626,7 @@ MonoBehaviour:
   - No: 484
     ItemNo: 1483
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1626,7 +1640,7 @@ MonoBehaviour:
   - No: 485
     ItemNo: 1484
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1640,7 +1654,7 @@ MonoBehaviour:
   - No: 486
     ItemNo: 1485
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1654,7 +1668,7 @@ MonoBehaviour:
   - No: 487
     ItemNo: 1486
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1668,7 +1682,7 @@ MonoBehaviour:
   - No: 488
     ItemNo: 1487
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1682,7 +1696,7 @@ MonoBehaviour:
   - No: 489
     ItemNo: 1488
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1696,7 +1710,7 @@ MonoBehaviour:
   - No: 490
     ItemNo: 1489
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1710,7 +1724,7 @@ MonoBehaviour:
   - No: 491
     ItemNo: 1490
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1724,7 +1738,7 @@ MonoBehaviour:
   - No: 492
     ItemNo: 1491
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1738,7 +1752,7 @@ MonoBehaviour:
   - No: 493
     ItemNo: 1492
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -1752,7 +1766,7 @@ MonoBehaviour:
   - No: 494
     ItemNo: 1493
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 2
     MaterialItemNos: 01000000
@@ -1766,7 +1780,7 @@ MonoBehaviour:
   - No: 495
     ItemNo: 1494
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 4
     MaterialItemNos: 01000000
@@ -1780,7 +1794,7 @@ MonoBehaviour:
   - No: 496
     ItemNo: 1495
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 8
     MaterialItemNos: 01000000
@@ -1794,7 +1808,7 @@ MonoBehaviour:
   - No: 497
     ItemNo: 1496
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 11
     MaterialItemNos: 01000000
@@ -1808,7 +1822,7 @@ MonoBehaviour:
   - No: 498
     ItemNo: 1497
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1822,7 +1836,7 @@ MonoBehaviour:
   - No: 499
     ItemNo: 1498
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1836,7 +1850,7 @@ MonoBehaviour:
   - No: 500
     ItemNo: 1499
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1850,7 +1864,7 @@ MonoBehaviour:
   - No: 501
     ItemNo: 1500
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1864,7 +1878,7 @@ MonoBehaviour:
   - No: 502
     ItemNo: 1501
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1878,7 +1892,7 @@ MonoBehaviour:
   - No: 503
     ItemNo: 1502
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1892,7 +1906,7 @@ MonoBehaviour:
   - No: 504
     ItemNo: 1503
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1906,7 +1920,7 @@ MonoBehaviour:
   - No: 505
     ItemNo: 1504
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1920,7 +1934,7 @@ MonoBehaviour:
   - No: 506
     ItemNo: 1505
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1934,7 +1948,7 @@ MonoBehaviour:
   - No: 507
     ItemNo: 1506
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1948,7 +1962,7 @@ MonoBehaviour:
   - No: 508
     ItemNo: 1507
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1962,7 +1976,7 @@ MonoBehaviour:
   - No: 509
     ItemNo: 1508
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1976,7 +1990,7 @@ MonoBehaviour:
   - No: 510
     ItemNo: 1509
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -1990,7 +2004,7 @@ MonoBehaviour:
   - No: 511
     ItemNo: 1510
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -2004,7 +2018,7 @@ MonoBehaviour:
   - No: 512
     ItemNo: 1511
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -2018,7 +2032,7 @@ MonoBehaviour:
   - No: 513
     ItemNo: 1512
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 15
     MaterialItemNos: 01000000
@@ -2032,7 +2046,7 @@ MonoBehaviour:
   - No: 514
     ItemNo: 1513
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 18
     MaterialItemNos: 01000000
@@ -2046,7 +2060,7 @@ MonoBehaviour:
   - No: 515
     ItemNo: 1514
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -2060,7 +2074,7 @@ MonoBehaviour:
   - No: 516
     ItemNo: 1515
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -2074,7 +2088,7 @@ MonoBehaviour:
   - No: 517
     ItemNo: 1516
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -2088,7 +2102,7 @@ MonoBehaviour:
   - No: 518
     ItemNo: 1517
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -2102,7 +2116,7 @@ MonoBehaviour:
   - No: 519
     ItemNo: 1518
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2116,7 +2130,7 @@ MonoBehaviour:
   - No: 520
     ItemNo: 1519
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2130,7 +2144,7 @@ MonoBehaviour:
   - No: 521
     ItemNo: 1520
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2144,7 +2158,7 @@ MonoBehaviour:
   - No: 530
     ItemNo: 1529
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2158,7 +2172,7 @@ MonoBehaviour:
   - No: 531
     ItemNo: 1530
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2172,7 +2186,7 @@ MonoBehaviour:
   - No: 532
     ItemNo: 1531
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2186,7 +2200,7 @@ MonoBehaviour:
   - No: 533
     ItemNo: 1532
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2200,7 +2214,7 @@ MonoBehaviour:
   - No: 534
     ItemNo: 1533
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2214,7 +2228,7 @@ MonoBehaviour:
   - No: 535
     ItemNo: 1534
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2228,7 +2242,7 @@ MonoBehaviour:
   - No: 536
     ItemNo: 1535
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2242,7 +2256,7 @@ MonoBehaviour:
   - No: 537
     ItemNo: 1536
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2256,7 +2270,7 @@ MonoBehaviour:
   - No: 538
     ItemNo: 1537
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2270,7 +2284,7 @@ MonoBehaviour:
   - No: 539
     ItemNo: 1538
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2284,7 +2298,7 @@ MonoBehaviour:
   - No: 540
     ItemNo: 1539
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2298,7 +2312,7 @@ MonoBehaviour:
   - No: 541
     ItemNo: 1540
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2312,7 +2326,7 @@ MonoBehaviour:
   - No: 542
     ItemNo: 1541
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2326,7 +2340,7 @@ MonoBehaviour:
   - No: 543
     ItemNo: 1542
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2340,7 +2354,7 @@ MonoBehaviour:
   - No: 544
     ItemNo: 1543
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2354,7 +2368,7 @@ MonoBehaviour:
   - No: 545
     ItemNo: 1544
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2368,7 +2382,7 @@ MonoBehaviour:
   - No: 546
     ItemNo: 1545
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2382,7 +2396,7 @@ MonoBehaviour:
   - No: 547
     ItemNo: 1546
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2396,7 +2410,7 @@ MonoBehaviour:
   - No: 548
     ItemNo: 1547
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2410,7 +2424,7 @@ MonoBehaviour:
   - No: 549
     ItemNo: 1548
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2424,7 +2438,7 @@ MonoBehaviour:
   - No: 550
     ItemNo: 1549
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2438,7 +2452,7 @@ MonoBehaviour:
   - No: 551
     ItemNo: 1550
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2452,7 +2466,7 @@ MonoBehaviour:
   - No: 552
     ItemNo: 1551
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2466,7 +2480,7 @@ MonoBehaviour:
   - No: 553
     ItemNo: 1552
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2480,7 +2494,7 @@ MonoBehaviour:
   - No: 554
     ItemNo: 1553
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2494,7 +2508,7 @@ MonoBehaviour:
   - No: 555
     ItemNo: 1554
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -2508,7 +2522,7 @@ MonoBehaviour:
   - No: 556
     ItemNo: 1555
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -2522,7 +2536,7 @@ MonoBehaviour:
   - No: 557
     ItemNo: 1556
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 5
     MaterialItemNos: 01000000
@@ -2536,7 +2550,7 @@ MonoBehaviour:
   - No: 558
     ItemNo: 1557
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 5
     MaterialItemNos: 01000000
@@ -2550,7 +2564,7 @@ MonoBehaviour:
   - No: 559
     ItemNo: 1558
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 5
     MaterialItemNos: 01000000
@@ -2564,7 +2578,7 @@ MonoBehaviour:
   - No: 560
     ItemNo: 1559
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -2578,7 +2592,7 @@ MonoBehaviour:
   - No: 561
     ItemNo: 1560
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 7
     MaterialItemNos: 01000000
@@ -2592,7 +2606,7 @@ MonoBehaviour:
   - No: 562
     ItemNo: 1561
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 7
     MaterialItemNos: 01000000
@@ -2606,7 +2620,7 @@ MonoBehaviour:
   - No: 563
     ItemNo: 1562
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 8
     MaterialItemNos: 01000000
@@ -2620,7 +2634,7 @@ MonoBehaviour:
   - No: 564
     ItemNo: 1563
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 8
     MaterialItemNos: 01000000
@@ -2634,7 +2648,7 @@ MonoBehaviour:
   - No: 565
     ItemNo: 1564
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 9
     MaterialItemNos: 01000000
@@ -2648,7 +2662,7 @@ MonoBehaviour:
   - No: 566
     ItemNo: 1565
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 9
     MaterialItemNos: 01000000
@@ -2662,7 +2676,7 @@ MonoBehaviour:
   - No: 567
     ItemNo: 1566
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 10
     MaterialItemNos: 01000000
@@ -2676,7 +2690,7 @@ MonoBehaviour:
   - No: 568
     ItemNo: 1567
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 10
     MaterialItemNos: 01000000
@@ -2690,7 +2704,7 @@ MonoBehaviour:
   - No: 569
     ItemNo: 1568
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 10
     MaterialItemNos: 01000000
@@ -2704,7 +2718,7 @@ MonoBehaviour:
   - No: 570
     ItemNo: 1569
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 10
     MaterialItemNos: 01000000
@@ -2718,7 +2732,7 @@ MonoBehaviour:
   - No: 571
     ItemNo: 1570
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 11
     MaterialItemNos: 01000000
@@ -2732,7 +2746,7 @@ MonoBehaviour:
   - No: 572
     ItemNo: 1571
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 12
     MaterialItemNos: 01000000
@@ -2746,7 +2760,7 @@ MonoBehaviour:
   - No: 573
     ItemNo: 1572
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 13
     MaterialItemNos: 01000000
@@ -2760,7 +2774,7 @@ MonoBehaviour:
   - No: 574
     ItemNo: 1573
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 13
     MaterialItemNos: 01000000
@@ -2774,7 +2788,7 @@ MonoBehaviour:
   - No: 575
     ItemNo: 1574
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 14
     MaterialItemNos: 01000000
@@ -2788,7 +2802,7 @@ MonoBehaviour:
   - No: 576
     ItemNo: 1575
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 14
     MaterialItemNos: 01000000
@@ -2802,7 +2816,7 @@ MonoBehaviour:
   - No: 577
     ItemNo: 1576
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 15
     MaterialItemNos: 01000000
@@ -2816,7 +2830,7 @@ MonoBehaviour:
   - No: 578
     ItemNo: 1577
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 19
     MaterialItemNos: 01000000
@@ -2830,7 +2844,7 @@ MonoBehaviour:
   - No: 579
     ItemNo: 1578
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 20
     MaterialItemNos: 01000000
@@ -2844,7 +2858,7 @@ MonoBehaviour:
   - No: 580
     ItemNo: 1579
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 20
     MaterialItemNos: 01000000
@@ -2858,7 +2872,7 @@ MonoBehaviour:
   - No: 581
     ItemNo: 1580
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 21
     MaterialItemNos: 01000000
@@ -2872,7 +2886,7 @@ MonoBehaviour:
   - No: 582
     ItemNo: 1581
     FacilityType: 5
-    ConstructCategory: 7
+    ConstructCategory: 8
     Image: 
     UnlockLevel: 22
     MaterialItemNos: 01000000
@@ -2886,7 +2900,7 @@ MonoBehaviour:
   - No: 583
     ItemNo: 1582
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 23
     MaterialItemNos: 01000000
@@ -2900,7 +2914,7 @@ MonoBehaviour:
   - No: 584
     ItemNo: 1583
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 24
     MaterialItemNos: 01000000
@@ -2914,7 +2928,7 @@ MonoBehaviour:
   - No: 585
     ItemNo: 1584
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 25
     MaterialItemNos: 01000000
@@ -2928,7 +2942,7 @@ MonoBehaviour:
   - No: 586
     ItemNo: 1585
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 27
     MaterialItemNos: 01000000
@@ -2942,7 +2956,7 @@ MonoBehaviour:
   - No: 587
     ItemNo: 1586
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -2956,7 +2970,7 @@ MonoBehaviour:
   - No: 588
     ItemNo: 1587
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -2970,7 +2984,7 @@ MonoBehaviour:
   - No: 589
     ItemNo: 1588
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -2984,7 +2998,7 @@ MonoBehaviour:
   - No: 590
     ItemNo: 1589
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -2998,7 +3012,7 @@ MonoBehaviour:
   - No: 591
     ItemNo: 1590
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3012,7 +3026,7 @@ MonoBehaviour:
   - No: 592
     ItemNo: 1591
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3026,7 +3040,7 @@ MonoBehaviour:
   - No: 593
     ItemNo: 1592
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3040,7 +3054,7 @@ MonoBehaviour:
   - No: 594
     ItemNo: 1593
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3054,7 +3068,7 @@ MonoBehaviour:
   - No: 595
     ItemNo: 1594
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3068,7 +3082,7 @@ MonoBehaviour:
   - No: 598
     ItemNo: 1597
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3082,7 +3096,7 @@ MonoBehaviour:
   - No: 599
     ItemNo: 1598
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3096,7 +3110,7 @@ MonoBehaviour:
   - No: 600
     ItemNo: 1599
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3110,7 +3124,7 @@ MonoBehaviour:
   - No: 601
     ItemNo: 1600
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3124,7 +3138,7 @@ MonoBehaviour:
   - No: 602
     ItemNo: 1601
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3138,7 +3152,7 @@ MonoBehaviour:
   - No: 603
     ItemNo: 1602
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3152,7 +3166,7 @@ MonoBehaviour:
   - No: 604
     ItemNo: 1603
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3166,7 +3180,7 @@ MonoBehaviour:
   - No: 605
     ItemNo: 1604
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3180,7 +3194,7 @@ MonoBehaviour:
   - No: 606
     ItemNo: 1605
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3194,7 +3208,7 @@ MonoBehaviour:
   - No: 607
     ItemNo: 1606
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 16
     MaterialItemNos: 01000000
@@ -3208,7 +3222,7 @@ MonoBehaviour:
   - No: 608
     ItemNo: 1607
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 17
     MaterialItemNos: 01000000
@@ -3222,7 +3236,7 @@ MonoBehaviour:
   - No: 609
     ItemNo: 1608
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 19
     MaterialItemNos: 01000000
@@ -3236,7 +3250,7 @@ MonoBehaviour:
   - No: 610
     ItemNo: 1609
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 20
     MaterialItemNos: 01000000
@@ -3250,7 +3264,7 @@ MonoBehaviour:
   - No: 611
     ItemNo: 1610
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 21
     MaterialItemNos: 01000000
@@ -3264,7 +3278,7 @@ MonoBehaviour:
   - No: 612
     ItemNo: 1611
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 22
     MaterialItemNos: 01000000
@@ -3278,7 +3292,7 @@ MonoBehaviour:
   - No: 613
     ItemNo: 1612
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 24
     MaterialItemNos: 01000000
@@ -3292,7 +3306,7 @@ MonoBehaviour:
   - No: 614
     ItemNo: 1613
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 24
     MaterialItemNos: 01000000
@@ -3306,7 +3320,7 @@ MonoBehaviour:
   - No: 615
     ItemNo: 1614
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 28
     MaterialItemNos: 01000000
@@ -3320,7 +3334,7 @@ MonoBehaviour:
   - No: 616
     ItemNo: 1615
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 28
     MaterialItemNos: 01000000
@@ -3334,7 +3348,7 @@ MonoBehaviour:
   - No: 617
     ItemNo: 1616
     FacilityType: 5
-    ConstructCategory: 9
+    ConstructCategory: 10
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3348,7 +3362,7 @@ MonoBehaviour:
   - No: 618
     ItemNo: 1617
     FacilityType: 5
-    ConstructCategory: 8
+    ConstructCategory: 9
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3362,7 +3376,7 @@ MonoBehaviour:
   - No: 619
     ItemNo: 1618
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3376,7 +3390,7 @@ MonoBehaviour:
   - No: 620
     ItemNo: 1619
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3390,7 +3404,7 @@ MonoBehaviour:
   - No: 621
     ItemNo: 1620
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3404,7 +3418,7 @@ MonoBehaviour:
   - No: 622
     ItemNo: 1621
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3418,7 +3432,7 @@ MonoBehaviour:
   - No: 623
     ItemNo: 1622
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3432,7 +3446,7 @@ MonoBehaviour:
   - No: 624
     ItemNo: 1623
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3446,7 +3460,7 @@ MonoBehaviour:
   - No: 625
     ItemNo: 1624
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3460,7 +3474,7 @@ MonoBehaviour:
   - No: 626
     ItemNo: 1625
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3474,7 +3488,7 @@ MonoBehaviour:
   - No: 627
     ItemNo: 1626
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3488,7 +3502,7 @@ MonoBehaviour:
   - No: 628
     ItemNo: 1627
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3502,7 +3516,7 @@ MonoBehaviour:
   - No: 629
     ItemNo: 1628
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3516,7 +3530,7 @@ MonoBehaviour:
   - No: 630
     ItemNo: 1629
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3530,7 +3544,7 @@ MonoBehaviour:
   - No: 631
     ItemNo: 1630
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3544,7 +3558,7 @@ MonoBehaviour:
   - No: 632
     ItemNo: 1631
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3558,7 +3572,7 @@ MonoBehaviour:
   - No: 633
     ItemNo: 1632
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3572,7 +3586,7 @@ MonoBehaviour:
   - No: 634
     ItemNo: 1633
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
@@ -3586,7 +3600,7 @@ MonoBehaviour:
   - No: 635
     ItemNo: 1634
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -3600,7 +3614,7 @@ MonoBehaviour:
   - No: 636
     ItemNo: 1635
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -3614,7 +3628,7 @@ MonoBehaviour:
   - No: 637
     ItemNo: 1636
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -3628,7 +3642,7 @@ MonoBehaviour:
   - No: 638
     ItemNo: 1637
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -3642,7 +3656,7 @@ MonoBehaviour:
   - No: 639
     ItemNo: 1638
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
@@ -3656,7 +3670,7 @@ MonoBehaviour:
   - No: 640
     ItemNo: 1639
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3670,7 +3684,7 @@ MonoBehaviour:
   - No: 641
     ItemNo: 1640
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3684,7 +3698,7 @@ MonoBehaviour:
   - No: 642
     ItemNo: 1641
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3698,7 +3712,7 @@ MonoBehaviour:
   - No: 643
     ItemNo: 1642
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3712,7 +3726,7 @@ MonoBehaviour:
   - No: 644
     ItemNo: 1643
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3726,7 +3740,7 @@ MonoBehaviour:
   - No: 645
     ItemNo: 1644
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3740,7 +3754,7 @@ MonoBehaviour:
   - No: 646
     ItemNo: 1645
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3754,7 +3768,7 @@ MonoBehaviour:
   - No: 647
     ItemNo: 1646
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3768,7 +3782,7 @@ MonoBehaviour:
   - No: 648
     ItemNo: 1647
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3782,7 +3796,7 @@ MonoBehaviour:
   - No: 649
     ItemNo: 1648
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
@@ -3796,7 +3810,7 @@ MonoBehaviour:
   - No: 650
     ItemNo: 1649
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3810,7 +3824,7 @@ MonoBehaviour:
   - No: 651
     ItemNo: 1650
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3824,7 +3838,7 @@ MonoBehaviour:
   - No: 652
     ItemNo: 1651
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3838,7 +3852,7 @@ MonoBehaviour:
   - No: 653
     ItemNo: 1652
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3852,7 +3866,7 @@ MonoBehaviour:
   - No: 654
     ItemNo: 1653
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3866,7 +3880,7 @@ MonoBehaviour:
   - No: 655
     ItemNo: 1654
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3880,7 +3894,7 @@ MonoBehaviour:
   - No: 656
     ItemNo: 1655
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000
@@ -3894,7 +3908,7 @@ MonoBehaviour:
   - No: 657
     ItemNo: 1656
     FacilityType: 5
-    ConstructCategory: 6
+    ConstructCategory: 7
     Image: 
     UnlockLevel: 30
     MaterialItemNos: 01000000

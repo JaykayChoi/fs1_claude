@@ -15,9 +15,9 @@
 - name: facility_state
   elems: [inventory, placed]
 - name: facility_type
-  elems: [cropland, tree, barn, mine, manufactory, decoration, house, dock, ship, marketplace]
+  elems: [cropland, tree, barn, mine, manufactory, decoration, house, dock, ship, marketplace, storage]
 - name: construct_category
-  elems: [None, primary_site, secondary_site, tertiary_site, mine, deco_plant, deco_tile, deco_object, deco_building, deco_season]
+  elems: [None, infra, primary_site, secondary_site, tertiary_site, mine, deco_plant, deco_tile, deco_object, deco_building, deco_season]
 - name: guild_join_policy
   elems: [auto, approve]
 - name: guild_role
@@ -64,7 +64,7 @@
 - name: quest_domain
   elems: [global]
 - name: quest_state
-  elems: [in_progress, complete, rewarded]
+  elems: [ready, in_progress, complete, rewarded]
 - name: ranking_category_skin_type
   elems: [normal, event]
 - name: ranking_type

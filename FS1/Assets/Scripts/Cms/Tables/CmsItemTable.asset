@@ -91,6 +91,19 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
+  - No: 1029
+    NameSource: "\uCC3D\uACE0"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
   - No: 1100
     NameSource: "\uBC2D"
     ItemType: 2
@@ -3512,7 +3525,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1645
     NameSource: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC (\uC0C1)"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
@@ -3658,7 +3671,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_LongLogFence2
     DescriptionTextSource: 
     TooltipNameTextSource: 

@@ -471,8 +471,9 @@ const (
 	FacilityTypeDock        EFacilityType = 7
 	FacilityTypeShip        EFacilityType = 8
 	FacilityTypeMarketplace EFacilityType = 9
+	FacilityTypeStorage     EFacilityType = 10
 )
-const FacilityTypeMax EFacilityType = 10
+const FacilityTypeMax EFacilityType = 11
 
 var gFacilityTypeValues = map[string]EFacilityType{
 	"Cropland":    FacilityTypeCropland,
@@ -485,6 +486,7 @@ var gFacilityTypeValues = map[string]EFacilityType{
 	"Dock":        FacilityTypeDock,
 	"Ship":        FacilityTypeShip,
 	"Marketplace": FacilityTypeMarketplace,
+	"Storage":     FacilityTypeStorage,
 }
 
 var gFacilityTypeNames = map[EFacilityType]string{
@@ -498,6 +500,7 @@ var gFacilityTypeNames = map[EFacilityType]string{
 	FacilityTypeDock:        "Dock",
 	FacilityTypeShip:        "Ship",
 	FacilityTypeMarketplace: "Marketplace",
+	FacilityTypeStorage:     "Storage",
 }
 
 func (this EFacilityType) String() string {
@@ -536,20 +539,22 @@ type EConstructCategory uint8
 
 const (
 	ConstructCategoryNone          EConstructCategory = 0
-	ConstructCategoryPrimarySite   EConstructCategory = 1
-	ConstructCategorySecondarySite EConstructCategory = 2
-	ConstructCategoryTertiarySite  EConstructCategory = 3
-	ConstructCategoryMine          EConstructCategory = 4
-	ConstructCategoryDecoPlant     EConstructCategory = 5
-	ConstructCategoryDecoTile      EConstructCategory = 6
-	ConstructCategoryDecoObject    EConstructCategory = 7
-	ConstructCategoryDecoBuilding  EConstructCategory = 8
-	ConstructCategoryDecoSeason    EConstructCategory = 9
+	ConstructCategoryInfra         EConstructCategory = 1
+	ConstructCategoryPrimarySite   EConstructCategory = 2
+	ConstructCategorySecondarySite EConstructCategory = 3
+	ConstructCategoryTertiarySite  EConstructCategory = 4
+	ConstructCategoryMine          EConstructCategory = 5
+	ConstructCategoryDecoPlant     EConstructCategory = 6
+	ConstructCategoryDecoTile      EConstructCategory = 7
+	ConstructCategoryDecoObject    EConstructCategory = 8
+	ConstructCategoryDecoBuilding  EConstructCategory = 9
+	ConstructCategoryDecoSeason    EConstructCategory = 10
 )
-const ConstructCategoryMax EConstructCategory = 10
+const ConstructCategoryMax EConstructCategory = 11
 
 var gConstructCategoryValues = map[string]EConstructCategory{
 	"None":          ConstructCategoryNone,
+	"Infra":         ConstructCategoryInfra,
 	"PrimarySite":   ConstructCategoryPrimarySite,
 	"SecondarySite": ConstructCategorySecondarySite,
 	"TertiarySite":  ConstructCategoryTertiarySite,
@@ -563,6 +568,7 @@ var gConstructCategoryValues = map[string]EConstructCategory{
 
 var gConstructCategoryNames = map[EConstructCategory]string{
 	ConstructCategoryNone:          "None",
+	ConstructCategoryInfra:         "Infra",
 	ConstructCategoryPrimarySite:   "PrimarySite",
 	ConstructCategorySecondarySite: "SecondarySite",
 	ConstructCategoryTertiarySite:  "TertiarySite",
@@ -1688,19 +1694,22 @@ func IsValidQuestDomain(val int32) bool {
 type EQuestState uint8
 
 const (
-	QuestStateInProgress EQuestState = 0
-	QuestStateComplete   EQuestState = 1
-	QuestStateRewarded   EQuestState = 2
+	QuestStateReady      EQuestState = 0
+	QuestStateInProgress EQuestState = 1
+	QuestStateComplete   EQuestState = 2
+	QuestStateRewarded   EQuestState = 3
 )
-const QuestStateMax EQuestState = 3
+const QuestStateMax EQuestState = 4
 
 var gQuestStateValues = map[string]EQuestState{
+	"Ready":      QuestStateReady,
 	"InProgress": QuestStateInProgress,
 	"Complete":   QuestStateComplete,
 	"Rewarded":   QuestStateRewarded,
 }
 
 var gQuestStateNames = map[EQuestState]string{
+	QuestStateReady:      "Ready",
 	QuestStateInProgress: "InProgress",
 	QuestStateComplete:   "Complete",
 	QuestStateRewarded:   "Rewarded",
@@ -1734,7 +1743,7 @@ func (this *EQuestState) UnmarshalJSON(data []byte) error {
 }
 
 func IsValidQuestState(val int32) bool {
-	return val >= int32(QuestStateInProgress) && val < int32(QuestStateMax)
+	return val >= int32(QuestStateReady) && val < int32(QuestStateMax)
 }
 
 // ERankingCategorySkinType is enumeration
