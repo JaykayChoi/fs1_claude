@@ -4,131 +4,149 @@ Feature-level work queue. Each entry points to its detailed plan/spec and lists 
 that must be done before implementation can start. (For cross-cutting deferred tasks bound to
 trigger conditions — "before live launch", "before implementing X" — see `TODO.md` instead.)
 
+
 ---
 
-## Storage (창고) facility system
+## Crew assignment (ships table / DefaultShip seeding / facility+fleet assignCrew)
 
-Settlement storage: a unique placeable facility with a level, gating how many Goods the settlement
-can hold. Spans go server + localbackend (offline SQLite) + Unity client UI. Five components:
-① uniqueness via the generic Item.MaxAmount system, ② level (opt JSON + `facility/levelUpStorage`
-API + `storagelevel` console cheat + per-level sprite), ③ capacity gate at the diff-validation
-choke point, ④ `fleets.cargo` plumbing, ⑤ top-bar used/total display.
+Crew-assignment re-homing established by the user-authored RDB migration
+`go/mig/migrations/20260607235416-create-ships-table.sql`: `facilities.assigned_crew_no` is
+DROPPED; `crews.assigned_id` (BIGINT: facility_id OR ship_id, 0=unassigned) +
+`crews.ship_cabin_idx` (TINYINT) are ADDED; a `ships` table (user_id, ship_id BIGINT, ship_no,
+fleet_idx) is created. Six components, each implemented identically in go lobbyd AND Unity
+localbackend: ① DefaultShip seeding at user setup, ② crew-assign data model (`co.crew.assigned_id`
+on the wire; `co.facility.assigned_crew_no` + new `co.ship.assigned_crew_nos` as derived
+memory-only views), ③ `fleet/status` gains top-level `ships: array.co.ship`, ④ `facility/assignCrew`
+API, ⑤ `fleet/assignCrew` API, ⑥ cleanup of every reader/writer of the dropped column. Client
+stores updated (map containers); **no UI work**.
 
-- **Status:** consensus plan APPROVED (Planner → Architect → Critic, 9/9 criteria, no
-  reservations). Nothing implemented — awaiting explicit execution approval.
-- **Spec (binding, AC1–AC17):** `.omc/specs/deep-interview-storage-system.md`
-- **Plan (10 phases + RALPLAN-DR + ADR + consensus changelog):** `.omc/plans/storage-system-impl.md`
-- **Supporting artifacts:** `.omc/state/storage-plan-architect-review.md`,
-  `.omc/state/storage-plan-critic-review.md`, `.omc/state/storage-explore-server.md`,
-  `.omc/state/storage-explore-client.md`
-- **Execution entry:** read spec + plan, run plan Phase 0 pre-flight (hard stop on CMS gaps), then
-  phases 1→10 in order. Verification commands are in plan Phase 10.
+- **Status:** deep-interview PASSED (ambiguity 12%) → consensus plan **APPROVED** (Planner →
+  Architect SOUND-WITH-CHANGES → Critic REVISE → fixes → APPROVED). Nothing implemented — awaiting
+  explicit execution approval.
+- **Spec (binding; goal/constraints/non-goals/AC/ontology + full interview transcript):**
+  `.omc/specs/deep-interview-ship-crew-assign.md`
+- **Plan (phases 0–5 + parity matrix + RALPLAN-DR + ADR + consensus changelog):**
+  `.omc/plans/ship-crew-assign-impl.md`
+- **Supporting artifacts:** `.omc/state/di-ship-crew-go-explore.md` (go ground truth),
+  `.omc/state/di-ship-crew-unity-explore.md` (Unity ground truth),
+  `.omc/state/ship-crew-assign-architect-review.md`, `.omc/state/ship-crew-assign-critic-review.md`
+- **Execution entry:** read spec + plan + both explore reports, then plan phases 1→5 in order.
+  Verification commands in plan Phase 5.
+- **Recommended execution mode: `ralph`** (sequential verification loop — NOT team/autopilot).
+  Rationale: hard serial gates (U1 → Phase 1 codegen → everything; generated types gate all
+  compilation), go↔localbackend parity is tightly coupled (build go first, then mirror offline —
+  parallel agents on the two halves drift on validation order/reject codes), the Unity editor is a
+  single resource (runners must serialize), and the plan's Phase 5 exit criteria fit ralph's
+  iterate-until-verified loop. ralph's internal ultrawork parallelizes safe spans (e.g. go
+  wdb/genv/route files). Launch in a fresh session with:
+  `/oh-my-claudecode:ralph .omc/plans/ship-crew-assign-impl.md 플랜대로 구현 — 시작 전에 이
+  backlog 섹션(.claude/memory/DEVELOPMENT_BACKLOG.md "Crew assignment")을 읽을 것.`
 
-### Settled decisions — do NOT re-interview (deep interview + 2 user escalations)
+### ⚠ Critical override (the one trap)
+
+**`ship_cabin_idx` is 1-BASED; cabin 1 = the captain's cabin.** `fleet/assignCrew` with
+`crew_nos=[3,7,1]` writes crew 3 → cabin 1 (captain), crew 7 → 2, crew 1 → 3 (`crew_nos[i] →
+ship_cabin_idx = i+1`). `0` = not on any ship (facility-assigned or unassigned). Roster
+reconstruction: crews where `assigned_id == ship_id` ORDER BY `ship_cabin_idx` ASC. The go explore
+report says "idx 0 = captain" in several places — **that is WRONG**; spec/plan override it.
+
+### Settled decisions — do NOT re-interview (deep interview, 3 rounds + topology round)
 
 | Topic | Decision |
 |---|---|
-| Capacity unit | SUM of Goods `amount` (wood 30 + ore 20 = 50 used); Goods type only — Money/Exp/Facility never count |
-| Capacity validity | Only while a storage facility is **Placed**; none owned or kept-in-inventory → capacity 0 |
-| Level wire format | Raw `opt` JSON string passthrough on `co.facility` (NO typed Level proto field) |
-| Level default | Storage inserts into `facilities` with `opt='{"level":1}'`; non-storage keeps `'{}'` |
-| Overflow handling | Whole-transaction hard-fail, **UNIFORM on every Goods grant path including non-declinable rewards** (quest/pass/checkin/guild/shop/comeback). Soft-lock accepted until a sell/discard UI exists. Rejected: mailbox-fallback, capacity-exempt rewards |
-| Boundary semantics | `used + net == capacity` **PASSES** (≤); balanced Goods exchange (−10 wood +10 iron) nets to 0 |
-| Grandfathering | Over-capacity goods are never removed; only new acquisition blocked (gate only fires on net-positive Goods delta) |
-| receiveAll | **Restructure to a per-mail tx loop** — fitting mails received, overflowing stay unreceived. Rejected: keep one-batch (whole-batch fail). No proto change (client reconciles via MailStatus re-fetch) |
-| levelUpStorage | +1 per call; target row N+1: user level ≥ `UnlockLevel`, deduct `MaterialItemNos/Amounts`; max = last StorageLevel row (7) → error; failures mutate nothing |
-| Cheat | Console command `storagelevel {level}` — force-set, no material/unlock checks, only validates the CMS row exists; works online + offline |
-| Sprite | Storage renders `StorageLevel[level].Sprite` (`Facility_Storage1..7`), ignores `Facility.Sprite`; update on level change = respawn that one facility instance |
-| Fleet cargo | Parse struct `{ItemNo, Amount(int64), AverageCost(int32 — avg purchase price per unit in gold, rounded)}`; memory + client delivery only, NO consumers/mutations yet (future: port market buys go to cargo, not items) |
-| Top bar | 4th currency item next to Gold/Gem/Labor, always visible, `"X/0"` when no storage placed, **red text when used > total** |
-| Uniqueness | Generic only — storage Item row MaxAmount=1 rides the existing MaxAmount path; **no `FacilityType==Storage` purchase guard anywhere** |
+| Source of truth | `crews.assigned_id` (+`ship_cabin_idx`) is the ONLY persisted assignment state; `co.facility.assigned_crew_no` + `co.ship.assigned_crew_nos` are derived memory-only, rebuilt from the crew map, never written to DB |
+| Semantics | Declarative last-write-wins **full replace + auto-move**: `crew_nos` is the ship's new whole roster; absent members → 0/0; crews on another ship are pulled automatically; empty array clears roster; facility `crew_no=0` unassigns; occupied target facility auto-unassigns its previous crew |
+| Type partition | `ECrewAssignType [ship, facility]` (enum.yml:3-4) partitions crews — fleet/assignCrew only ever displaces from other SHIPS; facility only from other facilities |
+| Validations (both APIs, both backends, same reject codes) | crew exists; crew_assign_type matches API; target exists/owned; `len(crew_nos) ≤ cms.Ship.MaxAssignableCrew`; duplicate crew_no in array → error; facility must be in `crew.assignable_facilities` **UNLESS that array is empty = ANY facility allowed (wildcard)** |
+| Response shapes | `facility_assign_crew {facilities: array.co.facility, crews: array.co.crew}`; `fleet_assign_crew {ships: array.co.ship, crews: array.co.crew}` — every affected entity included (duplicated info accepted deliberately for client convenience) |
+| fleet/status | top-level `ships: array.co.ship` (flat, NOT nested in co.fleet) |
+| co.ship | `{id (cms.ship_id), no (cms.ship_no), fleet_idx, assigned_crew_nos: array.cms.crew_no}` |
+| co.crew | gains `assigned_id` ONLY (typed **`cms.ui64_id`** — uint64, same width as facility/ship ids; NOT `i64_id`); cabin idx is NOT on the wire (order travels via co.ship array) |
+| Endpoints | `POST /secure/facility/assignCrew` `{facility_id, crew_no}`; `POST /secure/fleet/assignCrew` `{ship_id, crew_nos}` (user later said "ship/assignCrew"/"assigned_crew_nos" informally — locked names are these) |
+| Seeding | `giveDefaultShips` after `giveDefaultFleets`; ship_id minted like facility_id (new `wship.GenId()` sqflake); fleet_idx from CMS DefaultShip; idempotent (`CountShips>0`); **NO crew assignment at signup** (user deliberately removed `default_ship.assigned_crew_nos` from CMS schema) |
+| Derived-field load order | `RebuildDerivedAssignments(store)` is the SINGLE sanctioned helper; its contract INCLUDES force-loading the crew store; called by facility/status, fleet/status, AND keep. Offline mirror has the same contract (force-loads crew rows if model unloaded; never relies on `ILocalStatusLoader` Order) |
+| Keep interaction (architect F1) | facility keep MUST (a) run the rebuild first (else it can't know which crew to clear), (b) clear the crew's assignment **in the SAME `gDbe.NewBatch()`** as the facilities UPDATE (lock order facilities→crews); `wdb.KeepFacility` signature takes the crew_no. Offline: same SQLite tx. Closes the facility-delete dangling-id chain (kept → item-Dec DELETE) |
+| Offline column drop | offline SQLite `facilities.assigned_crew_no` is dropped for parity (12-step rebuild migration) |
+| Offline Secure* | `assigned_id`/`ship_cabin_idx` are PLAIN fields (pointer/slot, not amount/cap/level; target independently validated; matches crew model's "wraps nothing" contract + facility precedent) |
+| Client containers | `FacilityStore` → `Dictionary<FacilityId, Facility>` (assignCrew handler upserts EVERY response entry; single-entry handlers route through same upsert); new `ShipStore` (map by ship id); `CrewStore` ingests both assignCrew packets (upsert by No) in addition to `CrewStatus` full-replace |
+| Parity check semantics | STRUCTURAL/SEMANTIC, not byte equality — instance ids differ by construction (sqflake online vs `MAX(id)+1` offline) |
+| Accepted consequences | every assignment-showing emission forever owes a derived rebuild (single-helper discipline + call-order tests); cabin-index gaps if an assigned crew item is deleted (first-by-index stays captain); offline has no crew-Dec path today (documented asymmetry) |
 
-### Verified code anchors (saves re-exploration; all confirmed in source)
+### Verified code anchors (all confirmed in source; details in the two explore reports)
 
 **go server:**
-- `route/facility/buy.go:42-46` — generic uniqueness ALREADY works: in-memory
-  `facility.MapByFacilityNo` count → `cms.CanIncItemAmount` → `serr.CodeItemLimitExceeded`.
-  Remaining work is only the opt init at `:69-74` (`Opt: "{}"` → storage `{"level":1}`) + tests.
-- `world/witem/item.go:213-223` `ValidateDiff` is a thin wrapper; `:225-249` `ValidateOptionalDiff`
-  is the real body — **the capacity hook goes in the BODY**. Four live callers bypass the wrapper:
-  `world/wticket/ticket.go:357`, `:399`, `route/checkin/ticket.go:159`,
-  `route/checkin/online.go:449` — the last **discards the returned error** ("just gather
-  warnings") and must be changed to honor it. Any newly-found discarded-return site gets the same
-  fix.
-- `route/mail/mail_receive_all.go:95-128` — today ONE combined diff + ONE tx (to be reworked
-  per-mail); `:133-138` `wtrack.AccumulateGetItems` standing hook (GO_RULE.md) — **must be
-  preserved over the success set in the rewrite**, else track/quest progress silently stops
-  counting receiveAll items (critic-blocking finding).
-- User level is **derived, not stored** (`users` has no level column; the `heroes` join in
-  `wdb/account.go:169` is legacy): vaults merge into `FInven.MapByItemNo` at `wdb/item.go:45`, so
-  total Exp is in memory; derive via `cms.FUserLevelRow{No, ExpToNextLevel, RequiredTotalExp}`
-  (`RequiredTotalExp` is **int32** — cast to int64; beyond top threshold = max level). Exp constant:
-  `cms.ItemNoExp`. Helper goes in `cms/ex.go`, precomputed in `postLoad()` (CmsEx rule).
-- `genv/facility.go:10-22` `FFacilityItem` has `Opt string` (currently never parsed) and **no
-  FacilityType field** — resolve type via `cms.Facility[item.No].FacilityType`. Facility store at
-  `genv/store.go:266`.
-- levelUpStorage response mirrors `l2c.FFacilityBuy{ItemDiff, Facility}` (buy.go:93-96); materials
-  consumption mirrors buy.go:48-67 (`GetStackable`/`ConsumeStackItemToDiff`/`ValidateDiff`).
-  Spend-only → **no GetItem hook**. DB tx mirrors `SaveFacilityBuy`: lock order items(8) →
-  facilities(11).
-- `fleets.cargo` exists in MySQL (migration `20260607144340`, JSON NULL); `toProtoFleet` at
-  `route/fleet/fleet.go:453+` has no cargo yet.
-- Cheats are JSON packet endpoints (`route/cheat/cheat.go`) — add `POST /cheat/storageLevel`.
-- New error code `CodeStorageCapacityExceeded` via serr codegen (locate descriptor in pre-flight);
-  levelUp failures reuse `CodeInvalidParam` / `CodeInvalidState` / `CodeInsufficientItem`.
+- Seeding chain: `route/auth/defaults.go:19-30` `giveDefaults` (items→facilities→fleets→mails);
+  `giveDefaultFacilities` :65-117 (the template: `wfacility.GenId()`, `wdb.CountFacilities` guard);
+  `wfacility/facility.go:13-21` Init/GenId sqflake (mirror as `wship`). Crews have NO seed — rows
+  arrive via crew-type items (`saveCrewsBatch` `wdb/crew.go:48-87`, new columns default 0, unchanged).
+- `wdb/crew.go:16-40` `LoadCrew` — must add `assigned_id, ship_cabin_idx` to SELECT+scan. NEW
+  `SaveCrewAssignments` lives in crew.go: ALL per-crew UPDATEs in ONE `gDbe.NewBatch()`.
+- `wdb/facility.go` dropped-column break sites (remove): LoadFacility :19,:41; SaveFacilities
+  :81,:98; SaveFacilityBuy :169,:174; saveFacilitiesBatch :238-239,:271,:279; KeepFacility :135.
+  RETAIN (derived by design): `genv.FFacilityItem.AssignedCrewNo`, `co.facility.assigned_crew_no`
+  (co.yml:119), `toProtoFacility` mapping (route facility.go:73), handleKeep memory zeroing (:121).
+- API flow template: `route/facility/facility.go` `handleMove` :129-192 (bind → validate → store →
+  DB → memory mirror → respond); `handleKeep` :78-127; reject codes via `rtutil`
+  (InvalidParam/InvalidState/General). Routes register in each domain's `Route(secure)`.
+- `route/fleet/fleet.go`: Route :34-39, `handleStatus` :44-80 (lazy `wdb.LoadFleet` +
+  repairStuckPositions), `toProtoFleets` :445-451. `route/crew/crew.go`: `/crew/status` only,
+  `toProtoCrews` :42-48 (add AssignedId). `genv/crew.go:6-8` `FCrewItem{No}` (add fields);
+  `genv/store.go:266-267` FStore.Facility/.Crew (add .Ship).
+- Codegen: `id.yml` has NO `ship` entry (add `ship: uint64` → `cms.FShipId`); `ui64: uint64` exists
+  :20-22 (`cms.FUi64Id`). Descriptors `go/codegen/protopro/desc/{co,c2l,l2c}.yml`: crew struct
+  co.yml:123-125, facility :99-122, fleet_status l2c.yml:334-337. Array syntax: `array.cms.<type>` /
+  `array.co.<struct>`. Run: `cd go/codegen && go build -o codegen.exe . && ./codegen.exe -target=all
+  -output=all`. STALE outputs that the re-run fixes: `cms_gen.go:140-142` + `Cms.cs:156-178`
+  (`AssignedCrewNos` remnants).
+- RDB lock order (GO_RULE.md): add `ships` near facilities(11)/crews(12) BEFORE writing any ships tx.
 
 **localbackend / client:**
-- Offline single choke point (verified): `LocalItemDatabase.GrantAttachments`
-  (`LocalItemDatabase.cs:154`) — mail (`LocalMailDatabase.cs:238,262`), cheat
-  (`LocalItemDatabase.cs:265,287`), track rewards (`LocalTrackDatabase.cs:67`) ALL route through
-  it → put the offline capacity gate inside its entry path (validating against the in-memory
-  `Secure*` model, never DB reads); per-backend audit is only a backstop.
-- SQLite has **no cargo column** → `Migration_0004_FleetCargo` (`ALTER TABLE fleets ADD COLUMN
-  cargo TEXT NULL`) in `Backend/Local/Migrations/SaveMigrations.cs`; update
-  `.claude/rules/SQLITE_SCHEMA.md` after.
-- STEAM_BUILD_MODE hard rules apply: storage level + goods amounts `Secure*`-wrapped on the local
-  backend MODEL only; client Stores stay pure caches fed by published L2C events.
-- Console command: new `StorageLevelCommand` under `Game/DebugTools/Console/Commands/`
-  (CheatItemCommand pattern — ctor-inject `ICheatBackend`, `Scope = Homestead | Ocean`, reflection
-  auto-registers, no DI edits). Extend `ICheatBackend` (+ `IFacilityBackend.LevelUpStorageAsync`)
-  with Remote + Local impls.
-- Sprites imported: `Facility_Storage1..7` in Addressables group `Art_Facility`
-  (`Content/Homestead/Art/Facility/`). Sprite branch goes in
-  `Game/World/Homestead/FacilitySpawner.cs`.
-- `TopBarViewModel` currently has Gold/GemCount/Labor ReactiveProperty — storage is the 4th; used =
-  `IItemStore` Goods sum, total = `IFacilityStore` placed-storage level → `CmsStorageLevel`
-  Capacity; red via BEM USS modifier (e.g. `top-bar__storage--over`).
-- StorageLevel CMS exists on BOTH sides already: `{No(=level), Capacity, UnlockLevel,
-  MaterialItemNos[], MaterialItemAmounts[], Sprite}` — go `cms_gen.go:406` / schema
-  `cms_type.yml:275`; Unity `Cms.cs:488`. `EFacilityType.Storage = 10` exists. `co.facility` /
-  `co.fleet` have NO opt/cargo fields yet — codegen descriptors at
-  `go/codegen/protopro/desc/{co,c2l,l2c}.yml`.
+- `LocalCrewBackend.cs:27` privately `new`s `LocalCrewModel` → promote the MODEL (not the backend)
+  to DI singleton; inject into crew/facility/fleet backends; `RunBootDiSmoke` asserts the crew model
+  reference-equality. Backend stays load-only `ILocalStatusLoader` (Order 2); assignCrew authorities
+  are `LocalFacilityBackend`/`LocalFleetBackend` (cross-domain same-tx template:
+  `LocalFacilityBackend.BuyAsync` item-spend via `itemDb.DeductStack`, `LocalFacilityDatabase.cs:215`).
+- Offline SQLite (SQLITE_SCHEMA.md): crews has NO assigned_id/ship_cabin_idx; facilities STILL HAS
+  `assigned_crew_no`; NO ships table. → `Migration_0005` (crews +2 cols, CREATE ships) +
+  `Migration_0006` (facilities 12-step rebuild drop), registered in `SaveMigrations.cs` (currently 4).
+- Seeding: `LocalSaveDatabase.CreateNewSaveAsync` :429-433 composite tx (5 `SeedDefaults` calls; NO
+  defaultShipRows param yet — add + plumb from `LocalSaveBackend` via `ICmsProvider`). Offline ids =
+  `MAX(id)+1`. Old-column strips: `FacilityRowMapper` :73-74,:121; load SELECT
+  `LocalFacilityDatabase.cs:132-136`; `KeepFacilityAsync` zeroing :170-174.
+- Client: DTOs in `Network/Co_gen.cs` (Facility HAS AssignedCrewNo; Crew has No only; NO Ship DTO) —
+  fixed by codegen. Routes `NetworkConfig.cs:95-105`; Req* methods `LobbyClient.cs` (:107 facility,
+  :163 crew, :175 fleet). Stores in `Models/`: FacilityStore List+single-entry today; CrewStore
+  subscribes CrewStatus only; NO ShipStore. DI `ProjectLifetimeScope.cs` (stores :460-466, eager
+  :1009-1017; models :688/:717). Path root: `FS1/Assets/Scripts/`.
+- Test harness: Editor/Diagnostics `[MenuItem]` runners via `unity-cli menu "FS1/Test/Run Xxx Tests"
+  --ignore-version-mismatch`; harness rules (DrainAndResetPoolAsync, one at a time, RunBootDiSmoke
+  last in play mode). Existing: RunLocalCrewLoadTests (closest template), RunLocalFacilityTests,
+  RunLocalFleetLoad/MutationTests, RunSaveMigrationTests, RunStoreLifecycleTests,
+  RunItemStoreBusinessTests (store-test pattern).
 
 ### Prerequisites before implementation
 
-**User — CMS data only (implementation HALTS on mismatch; report, never edit CSV):**
-1. A Facility row with `FacilityType=Storage` exists; its backing Item row has `MaxAmount=1` and
-   `ItemType=Facility`.
-2. `StorageLevel` rows no=1..7 exist with `Sprite` values matching the imported
-   `Facility_Storage1..7` addressable keys, plus sane `Capacity`/`UnlockLevel`/material data.
+**User:** none — the RDB schema changes (ships table, crews columns, facilities column drop) are
+applied to the dev DB and `DefaultShip.csv` is current. (Defensive note for the executor: if go
+runtime verification hits missing-column errors, check migration state with `go/mig` status.)
 
-**Claude — during implementation (no user action):** proto/serr codegen additions (`co.facility.opt`,
-`co.fleet_cargo` + `fleet.cargos`, `c2l/l2c facility_level_up_storage` + `cheat_storage_level`,
-`CodeStorageCapacityExceeded`), SQLite Migration_0004, everything else per plan phases 2–10.
+**Claude — during implementation:** id.yml `ship: uint64`; co/c2l/l2c descriptor additions; codegen
+run; `wship` package; wdb/genv/route work; SQLite migrations 0005/0006; backend ports + resolvers;
+stores; tests — all per plan phases 1–5. Note: the three uncommitted files (RDB migration,
+`cms_type.yml`, `MYSQL_SCHEMA.md`) are INPUTS — do not rewrite.
 
-### Test layers (all enumerated in the plan)
-- go pure unit tests (plan Phase 6a — table-driven, no DB): capacity math, NET delta, gate
-  boundary, `UserLevelFromExp`, opt parse, cargo JSON.
-- go kaiju integration tests (Phase 6b): uniqueness / levelUp / cheat / capacity (incl. per-mail
-  receiveAll + GetItem-hook assertion) / grandfathering / keep→re-place / cargo round-trip.
-- Unity editor MenuItem runners (Phase 9): localbackend mirrors + client opt parse +
-  unit-grade pure assertions (LocalStorageGuard math, TopBarViewModel formatting).
-- AC8/AC15/AC16 (sprite + top-bar visuals) are play-mode-only — no automated coverage by design.
-
-### Known accepted consequence (remember)
-Reward grants (quest/pass/checkin/guild) hard-fail while storage is full → a player can be unable
-to claim a reward until space frees up; no discard/sell UI exists yet. Explicit user decision;
-follow-up feature: sell/discard UI (also listed in the plan ADR follow-ups).
+### Test layers (full matrices in plan Phase 5)
+- go: `TestFacilityAssignCrew` / `TestFleetAssignCrew` (happy/displace/occupied/unassign/all 6
+  rejects incl. wildcard pass; `crew_nos[0] → ship_cabin_idx==1`; relog-order survival),
+  `TestFleetStatusShips`, `TestGiveDefaultShips` (idempotency), call-order tests for BOTH facility
+  and fleet status (derived fields correct before crew/status ever ran), keep-while-assigned;
+  regression gate on ALL existing suites.
+- Unity offline: RunSaveMigrationTests (+0005/0006 incl. rebuild data preservation),
+  RunLocalShipLoadTests, RunLocalCrewAssignTests (full go matrix mirror + save-reload roster order +
+  offline keep-while-assigned + reject-code equality); regression gate on existing runners;
+  RunBootDiSmoke crew-model assertion.
+- Client stores: FacilityStore multi-entry upsert, ShipStore ingest, CrewStore assignCrew upsert
+  (RunItemStoreBusinessTests pattern) + ShipStore lifecycle.
 
 ---
 
