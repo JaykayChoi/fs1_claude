@@ -94,6 +94,13 @@ namespace FS1.Backend.Local
                 itemModel.LoadedForSaveId == backend.ActiveSaveId;
         }
 
+        // 퀘스트 부여 시점의 state 규칙 (서버 genv.DeriveMainQuestState 미러):
+        // 시작 대화가 없으면(PrevStartDialogueNo==0) 볼 연출이 없으므로 바로 in_progress.
+        private static EQuestState DeriveState(CmsMainQuestRow row)
+        {
+            return row.PrevStartDialogueNo == 0 ? EQuestState.InProgress : EQuestState.Ready;
+        }
+
         private static CmsMainQuestRow FindQuestRow(IReadOnlyList<CmsMainQuestRow> rows, int no)
         {
             for (int i = 0; i < rows.Count; i++)
@@ -178,18 +185,21 @@ namespace FS1.Backend.Local
             }
 
             // rowless → 모델이 lazy 기본값(CMS 첫 퀘스트)으로 동작 (서버 R1 미러 —
-            // 여기서 행을 INSERT 하지 않는다).
-            model.LoadFrom(row, tracks, backend.ActiveSaveId.GetValueOrDefault());
-
-            // 서버 RefreshMainQuest 미러 — status 시점의 두 가지 보정:
+            // 여기서 행을 INSERT 하지 않는다). state 는 첫 퀘스트의 부여 규칙으로 파생.
             IReadOnlyList<CmsMainQuestRow> rows = GetQuestRows();
+            CmsMainQuestRow firstRow = rows.Count > 0 ? FindQuestRow(rows, FirstQuestNo(rows)) : null;
+            EQuestState rowlessDerived = firstRow != null ? DeriveState(firstRow) : EQuestState.Ready;
+            model.LoadFrom(row, tracks, rowlessDerived, backend.ActiveSaveId.GetValueOrDefault());
+
+            // 서버 RefreshMainQuest 미러 — status 시점의 보정들:
             if (rows.Count > 0)
             {
                 // (a) 저장된 quest no 가 CMS 에서 사라진 경우(행 삭제) 첫 퀘스트로 메모리
                 //     보정 — 영속화는 하지 않는다 (서버의 nil-Row → MainQuestArr[0] 미러).
+                //     state 는 새 퀘스트의 부여 규칙으로 재파생.
                 if (model.MainQuestNo > 0 && FindQuestRow(rows, model.MainQuestNo) == null)
                 {
-                    model.HealStaleQuestNo(FirstQuestNo(rows));
+                    model.HealStaleQuestNo(FirstQuestNo(rows), rowlessDerived);
                 }
 
                 // (b) R10: 전체 완료(rewarded) 후 CMS 행이 추가됐으면 완료한 퀘스트의
@@ -211,20 +221,121 @@ namespace FS1.Backend.Local
                     }
                     if (next != null)
                     {
+                        EQuestState nextState = DeriveState(next);
                         await db.UpsertAsync(backend.ActiveSaveId.GetValueOrDefault().Value,
                             new TrackUpsertData
                             {
                                 HasMainQuest = true,
                                 MainQuestNo = next.No,
                                 MainQuestCount = 0,
+                                State = (int)nextState,
                                 Rewarded = false,
                             });
-                        model.ApplyReward(next.No, 0, false);
+                        model.ApplyReward(next.No, 0, nextState, false);
+                    }
+                }
+
+                // (c) 불변식 정규화 (서버 RefreshMainQuest 미러): PrevStartDialogueNo==0
+                //     퀘스트는 ready 일 수 없다 — 메모리 보정만, DB 는 다음 upsert 가
+                //     자연 영속화. 컬럼 백필(DEFAULT 0)·CMS Prev 값 변경을 자가 치유.
+                if (!model.Rewarded && model.State == EQuestState.Ready)
+                {
+                    CmsMainQuestRow currentRow = FindQuestRow(rows, EffectiveQuestNo(rows));
+                    if (currentRow != null && currentRow.PrevStartDialogueNo == 0)
+                    {
+                        model.ApplyAccept();
                     }
                 }
             }
 
             eventBus.Publish<TrackStatus>(BuildStatus());
+        }
+
+        // 서버 /track/mainquest/accept 의 오프라인 권위 미러: ready(시작 대화 미시청) →
+        // in_progress 전이. 멱등 — 이미 in_progress 면 DB 를 건드리지 않고 현재 스냅샷으로
+        // 성공 응답한다. ready 인 rowless 유저의 최초 main_quests upsert 가 될 수 있다.
+        public async UniTask<NetworkResponse<TrackMainQuestAccept>> AcceptMainQuestAsync(
+            Action<TrackMainQuestAccept> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                if (!IsModelFresh())
+                {
+                    return LocalReject.Create<TrackMainQuestAccept>(
+                        eventBus, EErrorCode.InvalidState, onError);
+                }
+
+                IReadOnlyList<CmsMainQuestRow> rows = GetQuestRows();
+                if (rows.Count == 0)
+                {
+                    return LocalReject.Create<TrackMainQuestAccept>(
+                        eventBus, EErrorCode.InvalidState, onError);
+                }
+
+                // 전체 완료 후에는 수락할 퀘스트가 없다 (서버 미러).
+                if (model.Rewarded)
+                {
+                    return LocalReject.Create<TrackMainQuestAccept>(
+                        eventBus, EErrorCode.AlreadyRewarded, onError);
+                }
+
+                // 멱등: 이미 in_progress — no-op 성공 (가드 로직의 중복 호출 안전).
+                if (model.State != EQuestState.Ready)
+                {
+                    var snapshot = new TrackMainQuestAccept
+                    {
+                        MainQuest = model.ToMainQuestDto(rows),
+                    };
+                    onSuccess?.Invoke(snapshot);
+                    return new NetworkResponse<TrackMainQuestAccept>
+                    {
+                        IsSuccess = true,
+                        Data = snapshot,
+                    };
+                }
+
+                // 영속화 — upsert (rowless 유저의 최초 기록 가능; 적립된 count 보존).
+                int questNo = EffectiveQuestNo(rows);
+                try
+                {
+                    await db.UpsertAsync(backend.ActiveSaveId.GetValueOrDefault().Value,
+                        new TrackUpsertData
+                        {
+                            HasMainQuest = true,
+                            MainQuestNo = questNo,
+                            MainQuestCount = model.Count,
+                            State = (int)EQuestState.InProgress,
+                            Rewarded = false,
+                        });
+                }
+                catch
+                {
+                    return LocalReject.Create<TrackMainQuestAccept>(
+                        eventBus, EErrorCode.InvalidState, onError);
+                }
+
+                // 커밋 후 미러 → 백업 → publish.
+                model.ApplyAccept();
+
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var ack = new TrackMainQuestAccept
+                {
+                    MainQuest = model.ToMainQuestDto(rows),
+                };
+                // NOTE: 오프라인은 TrackMainQuestAccept/Reward 를 버스에 publish 하지 않고
+                // 전체 TrackStatus 스냅샷으로 TrackStore 를 갱신한다 (온라인의 개별 응답
+                // 핸들러 경로와 의도적으로 다름 — TrackStore 의 NOTE 참조).
+                eventBus.Publish<TrackStatus>(BuildStatus());
+                onSuccess?.Invoke(ack);
+                return new NetworkResponse<TrackMainQuestAccept> { IsSuccess = true, Data = ack };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
         }
 
         // 서버 /track/mainquest/reward 의 오프라인 권위 미러 (GO_RULE 6-step 순서):
@@ -310,21 +421,25 @@ namespace FS1.Backend.Local
                 }
 
                 // 다음 퀘스트 계산 — 서버 validateMainQuestReward 미러: No+1 행이 있으면
-                // 진행, 없으면(마지막 퀘스트) 현재 행에 머물며 rewarded=true.
+                // 진행(state 는 부여 규칙 파생), 없으면(마지막 퀘스트) 현재 행에 머물며
+                // rewarded=true + 현재 state 유지.
                 int newNo;
                 long newCount;
+                EQuestState newState;
                 bool newRewarded;
                 CmsMainQuestRow next = FindQuestRow(rows, currentNo + 1);
                 if (next == null)
                 {
                     newNo = currentNo;
                     newCount = model.Count;
+                    newState = model.State;
                     newRewarded = true;
                 }
                 else
                 {
                     newNo = next.No;
                     newCount = 0;
+                    newState = DeriveState(next);
                     newRewarded = false;
                 }
 
@@ -341,6 +456,7 @@ namespace FS1.Backend.Local
                             HasMainQuest = true,
                             MainQuestNo = newNo,
                             MainQuestCount = newCount,
+                            State = (int)newState,
                             Rewarded = newRewarded,
                         },
                         cms);
@@ -374,7 +490,7 @@ namespace FS1.Backend.Local
                     });
                 }
 
-                model.ApplyReward(newNo, newCount, newRewarded);
+                model.ApplyReward(newNo, newCount, newState, newRewarded);
 
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
@@ -382,6 +498,7 @@ namespace FS1.Backend.Local
                 {
                     NewMainQuestNo = (MainQuestNo)newNo,
                     Rewarded = newRewarded,
+                    State = newState,
                     ItemDiff = itemDiff,
                 };
                 // (a) TrackStore — 퀘스트 진행 반영.
@@ -420,7 +537,8 @@ namespace FS1.Backend.Local
                 int targetNo = mainQuestNo.Value;
                 IReadOnlyList<CmsMainQuestRow> rows = GetQuestRows();
 
-                if (FindQuestRow(rows, targetNo) == null)
+                CmsMainQuestRow targetRow = FindQuestRow(rows, targetNo);
+                if (targetRow == null)
                 {
                     return LocalReject.Create<CheatMainQuestGoTo>(
                         eventBus, EErrorCode.InvalidParamIgnored, onError);
@@ -432,6 +550,8 @@ namespace FS1.Backend.Local
                         eventBus, EErrorCode.InvalidParamIgnored, onError);
                 }
 
+                // state 는 일반 부여와 동일한 규칙으로 파생 (서버 cheat 핸들러 미러).
+                EQuestState targetState = DeriveState(targetRow);
                 try
                 {
                     await db.UpsertAsync(backend.ActiveSaveId.GetValueOrDefault().Value,
@@ -440,6 +560,7 @@ namespace FS1.Backend.Local
                             HasMainQuest = true,
                             MainQuestNo = targetNo,
                             MainQuestCount = 0,
+                            State = (int)targetState,
                             Rewarded = false,
                         });
                 }
@@ -449,7 +570,7 @@ namespace FS1.Backend.Local
                         eventBus, EErrorCode.InvalidState, onError);
                 }
 
-                model.ApplyGoTo(targetNo);
+                model.ApplyGoTo(targetNo, targetState);
 
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
@@ -501,6 +622,9 @@ namespace FS1.Backend.Local
                 data.HasMainQuest = true;
                 data.MainQuestNo = result.MainQuestNo;
                 data.MainQuestCount = result.NewMainQuestCount;
+                // state 는 현재 메모리 값 그대로 — 적립은 state 를 바꾸지 않으며(R2),
+                // rowless 유저의 최초 INSERT 가 이 경로일 때 파생 state 가 함께 기록된다.
+                data.State = (int)model.State;
                 data.Rewarded = model.Rewarded;
             }
             if (result.PlayTrackNewValues.Count > 0)

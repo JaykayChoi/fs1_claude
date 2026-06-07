@@ -283,6 +283,18 @@ namespace FS1.Network.Clients
                 onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.TrackMainQuestAccept>> ReqTrackMainQuestAccept(
+            Action<L2C.TrackMainQuestAccept> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.TrackMainQuestAccept;
+            // [Idempotent] — server no-ops when already in_progress, so retry is safe.
+            return SendWithRetry<C2L.TrackMainQuestAccept, L2C.TrackMainQuestAccept>(
+                url, new C2L.TrackMainQuestAccept(), withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); },
+                onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.TrackMainQuestReward>> ReqTrackMainQuestReward(
             Action<L2C.TrackMainQuestReward> onSuccess = null,
             Action<Proto> onError = null)

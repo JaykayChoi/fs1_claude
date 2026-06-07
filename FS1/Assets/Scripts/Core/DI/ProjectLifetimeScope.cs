@@ -475,6 +475,12 @@ namespace FS1.Core.DI
                 .As<IOceanRedDotTracker>()
                 .AsSelf();
 
+            // 메인 퀘스트 ready 연출 게이트 — TrackStore.MainQuestChanged 를 구독해
+            // ready 퀘스트의 시작 대화 TODO + (PrevStartDialogueNo==0) 즉시 accept
+            // 가드를 처리한다. RegisterEntryPoint: 첫 TrackStatus 도착 전에 구독 활성.
+            builder.RegisterEntryPoint<MainQuestFlowService>(Lifetime.Singleton)
+                .AsSelf();
+
             // CMS provider — singleton wrapper around CmsManager. Replaces
             // the per-call `new CmsProvider()` pattern.
             builder.Register<CmsProvider>(Lifetime.Singleton).As<ICmsProvider>().AsSelf();

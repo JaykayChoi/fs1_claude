@@ -392,6 +392,7 @@ namespace FS1.Network
         public MainQuestNo No { get; set; }
         public int Count { get; set; }
         public bool Rewarded { get; set; }
+        public EQuestState State { get; set; }
     }
 
     [Serializable]

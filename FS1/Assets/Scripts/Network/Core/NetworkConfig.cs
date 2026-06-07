@@ -130,6 +130,7 @@ namespace FS1.Network.Core
 
             // Track routes (lobbyd /secure/track/*).
             public const string TrackStatus = "/secure/track/status";
+            public const string TrackMainQuestAccept = "/secure/track/mainquest/accept";
             public const string TrackMainQuestReward = "/secure/track/mainquest/reward";
             public const string CheatMainQuestGoTo = "/secure/cheat/mainQuestGoTo";
 

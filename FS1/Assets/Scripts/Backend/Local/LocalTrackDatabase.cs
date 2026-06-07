@@ -78,7 +78,7 @@ namespace FS1.Backend.Local
             }
 
             var rows = await backend.Db.QueryAsync<MainQuestStateRow>(
-                "SELECT user_id, main_quest_no, count, rewarded " +
+                "SELECT user_id, main_quest_no, count, state, rewarded " +
                 "FROM main_quests WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
             return rows.Count > 0 ? rows[0] : null;
@@ -111,15 +111,18 @@ namespace FS1.Backend.Local
             if (data.HasMainQuest)
             {
                 // 진행 적립의 upsert — 서버 saveMainQuestBatch 미러. rewarded 는 진행
-                // 저장 경로에선 항상 현재 상태 그대로(이번 세션 오프라인엔 보상 경로가
-                // 없어 사실상 0) 기록된다.
+                // 저장 경로에선 항상 현재 상태 그대로 기록된다. state 도 호출측이 넘긴
+                // 현재 메모리 state 그대로 — 적립은 state 를 절대 바꾸지 않으며(R2),
+                // rowless 유저의 최초 INSERT 가 이 경로일 때 파생 state 가 함께 기록된다.
                 conn.Execute(
-                    "INSERT INTO main_quests (user_id, main_quest_no, count, rewarded) " +
-                    "VALUES (?, ?, ?, ?) " +
+                    "INSERT INTO main_quests (user_id, main_quest_no, count, state, rewarded) " +
+                    "VALUES (?, ?, ?, ?, ?) " +
                     "ON CONFLICT(user_id) DO UPDATE SET " +
                     "main_quest_no = excluded.main_quest_no, " +
-                    "count = excluded.count, rewarded = excluded.rewarded",
-                    userId, data.MainQuestNo, data.MainQuestCount, data.Rewarded ? 1 : 0);
+                    "count = excluded.count, state = excluded.state, " +
+                    "rewarded = excluded.rewarded",
+                    userId, data.MainQuestNo, data.MainQuestCount, data.State,
+                    data.Rewarded ? 1 : 0);
             }
 
             if (data.PlayTracksJson != null)
@@ -145,6 +148,11 @@ namespace FS1.Backend.Local
         [Column("count")]
         public long Count { get; set; }
 
+        // quest_state (0=ready, 1=in_progress) — 연출 게이트. PrevStartDialogueNo==0
+        // 퀘스트는 로드 시 메모리 정규화로 in_progress 가 된다 (backend 미러 규칙).
+        [Column("state")]
+        public int State { get; set; }
+
         [Column("rewarded")]
         public int Rewarded { get; set; }
     }
@@ -167,6 +175,10 @@ namespace FS1.Backend.Local
         public bool HasMainQuest;
         public int MainQuestNo;
         public long MainQuestCount;
+
+        // quest_state int (EQuestState) — 호출측의 현재/파생 메모리 state 그대로.
+        public int State;
+
         public bool Rewarded;
 
         // 적립 반영 후의 전체 play_tracks JSON (부분 패치가 아닌 전체 교체 — 서버의

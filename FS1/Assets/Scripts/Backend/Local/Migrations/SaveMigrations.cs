@@ -25,6 +25,7 @@ namespace FS1.Backend.Local
         {
             new Migration_0001_InitialSchema(),
             new Migration_0002_TrackTables(),
+            new Migration_0003_MainQuestState(),
         };
 
         static SaveMigrations()

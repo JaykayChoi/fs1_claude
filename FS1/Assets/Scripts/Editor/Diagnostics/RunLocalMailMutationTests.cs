@@ -118,6 +118,9 @@ namespace FS1.Editor.Diagnostics
             await Run("ReceiveAll: 수령 가능 메일 없음 → 빈 성공",
                 TestReceiveAllEmpty, v => passed += v, e => failed += e);
 
+            await Run("Receive 적립훅: 첨부 지급이 GetItem 퀘스트로 same-tx 적립",
+                TestReceiveAccumulatesGetItemQuest, v => passed += v, e => failed += e);
+
             await Run("Delete reject: 미수령+첨부 메일 → MailHasAttachment",
                 TestDeleteUnreceivedWithAttachmentRejects, v => passed += v, e => failed += e);
 
@@ -254,6 +257,95 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception(
                     $"items table amount={after}, want before({before})+grant({grantAmount})={before + grantAmount}");
+            }
+        }
+
+        // Receive 의 GetItem 적립 훅 (서버 D1 규칙의 오프라인 미러): 첨부 지급이 현재
+        // GetItem 퀘스트 카운트로 same-tx 적립된다. 이 러너의 다른 테스트들은 track 모델이
+        // 미로드인 LocalTrackBackend 를 와이어링만 하므로 적립이 no-op — 여기서만 로드된
+        // track backend + fake 퀘스트(조건 = 첨부 stack item)로 검증한다.
+        private static async UniTask TestReceiveAccumulatesGetItemQuest()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveBackend = new LocalSaveBackend(
+                backend, clock, new CmsProvider(), NewSaveDb(backend));
+            NewSaveResult result =
+                await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!result.IsSuccess)
+            {
+                throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
+            }
+            long userId = result.SaveId.Value.Value;
+
+            var bus = new NetworkEventBus();
+            var itemModel = new LocalItemModel();
+            var itemDb = new LocalItemDatabase(backend);
+            List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
+            itemModel.LoadFrom(itemRows);
+
+            var trackBackend = new LocalTrackBackend(backend, bus,
+                new LocalTrackDatabase(backend, itemDb), new CmsProvider(),
+                new LocalTrackModel(), itemModel);
+            trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
+            {
+                new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.GetItem,
+                    ConditionValue1 = stackItemNo,
+                    QuestCount = 99,
+                },
+            };
+
+            var mail = new LocalMailBackend(
+                backend, bus, new LocalMailDatabase(backend, itemDb),
+                new CmsProvider(), itemModel, itemDb, trackBackend);
+
+            const long mailId = 130;
+            const long grantAmount = 7;
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(stackItemNo, grantAmount));
+
+            await DrainAndReload(backend, bus, mail);
+            await trackBackend.LoadAndPublishAsync();
+
+            TrackStatus capturedTrack = null;
+            Action<TrackStatus> trackHandler = s => capturedTrack = s;
+            bus.Subscribe(trackHandler);
+            try
+            {
+                NetworkResponse<MailReceive> res =
+                    await mail.ReceiveAsync((MailId)(ulong)mailId);
+                if (!res.IsSuccess)
+                {
+                    throw new Exception("Receive failed");
+                }
+            }
+            finally
+            {
+                bus.Unsubscribe(trackHandler);
+            }
+
+            // (a) TrackStatus 재발행 + 첨부 수량만큼 적립.
+            if (capturedTrack == null || capturedTrack.MainQuest.Count != grantAmount)
+            {
+                throw new Exception($"receive should accumulate +{grantAmount}, got " +
+                    $"count={capturedTrack?.MainQuest?.Count}");
+            }
+
+            // (b) same-tx 영속화 (mail tx 와 함께 main_quests upsert).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                long dbCount = raw.ExecuteScalar<long>(
+                    "SELECT count FROM main_quests WHERE user_id = ?", userId);
+                if (dbCount != grantAmount)
+                {
+                    throw new Exception($"main_quests.count expected {grantAmount}, got {dbCount}");
+                }
             }
         }
 

@@ -195,6 +195,8 @@ namespace FS1.Editor.Diagnostics
             await Run("Buy reject(데이터주도): CMS 유한상한 시설을 상한까지 채운 뒤 → ItemLimitExceeded, 행 미증가",
                 TestBuyRejectCapExceededDataDriven, v => passed += v, e => failed += e);
 
+            await Run("Buy 적립훅: 시설의 backing ItemNo 로 GetItem 퀘스트 same-tx 적립",
+                TestBuyAccumulatesBackingItemQuest, v => passed += v, e => failed += e);
             await Run("Buy 멀티자재: CMS 에 2자재 이상 시설 존재 시 모두 차감 검증(없으면 스킵)",
                 TestBuyMultiMaterialOrSkip, v => passed += v, e => failed += e);
 
@@ -1576,6 +1578,97 @@ namespace FS1.Editor.Diagnostics
         // a second item_no=1 row (which the model + the `WHERE item_no=?` UPDATE would diverge
         // on). Returns the SAME LocalItemModel via the backend so the cross-domain spend hits
         // the populated model, exactly as the DI singleton does in production.
+        // Buy 의 GetItem 적립 훅: 시설 구매가 시설의 backing ItemNo(FacilityNo 아님)로
+        // 현재 GetItem 퀘스트에 same-tx 적립되는지 검증 (서버 D4 규칙의 오프라인 미러).
+        // 이 러너의 다른 Buy 테스트들은 track 모델이 미로드인 LocalTrackBackend 를 와이어링만
+        // 하므로 적립이 no-op — 여기서만 로드된 track backend + fake 퀘스트로 검증한다.
+        private static async UniTask TestBuyAccumulatesBackingItemQuest()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetItemAmount(raw, userId, GoldItemNo, 5000L);
+            }
+
+            LocalItemModel itemModel = await LoadItemModel(backend);
+            var eventBus = new NetworkEventBus();
+            var cms = new CmsProvider();
+
+            // 구매할 시설(101)의 backing ItemNo 를 조건으로 하는 fake GetItem 퀘스트
+            // (PrevStartDialogueNo==0 → 로드 시 in_progress 파생 — 최초 INSERT 보존 확인).
+            CmsFacilityRow facRow = cms.GetFacility(BuyableNo);
+            if (facRow == null || facRow.ItemNo <= 0)
+            {
+                throw new Exception($"facility {BuyableNo} has no backing ItemNo in CMS");
+            }
+            int backingItemNo = facRow.ItemNo;
+
+            var itemDb = new LocalItemDatabase(backend);
+            var trackBackend = new LocalTrackBackend(backend, eventBus,
+                new LocalTrackDatabase(backend, itemDb), cms,
+                new LocalTrackModel(), itemModel);
+            trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
+            {
+                new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.GetItem,
+                    ConditionValue1 = backingItemNo,
+                    QuestCount = 99,
+                },
+            };
+            await trackBackend.LoadAndPublishAsync();
+
+            var facilityBackend = new LocalFacilityBackend(
+                backend, new LocalFacilityDatabase(backend, itemDb),
+                eventBus, cms, itemModel, trackBackend);
+            await facilityBackend.LoadAndPublishAsync();
+
+            TrackStatus captured = null;
+            Action<TrackStatus> handler = s => captured = s;
+            eventBus.Subscribe(handler);
+            NetworkResponse<FacilityBuy> resp;
+            try
+            {
+                resp = await facilityBackend.BuyAsync((FacilityNo)BuyableNo);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(handler);
+            }
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"Buy IsSuccess=false, Code={CodeOfBuy(resp)}");
+            }
+
+            // (a) TrackStatus 재발행 + backing item 으로 +1 적립.
+            if (captured == null || captured.MainQuest.No.Value != 1 ||
+                captured.MainQuest.Count != 1)
+            {
+                throw new Exception($"buy should accumulate +1 on backing item " +
+                    $"{backingItemNo}, got count={captured?.MainQuest?.Count}");
+            }
+
+            // (b) same-tx 영속화 + rowless 최초 INSERT 가 파생 in_progress 를 보존.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                long dbCount = raw.ExecuteScalar<long>(
+                    "SELECT count FROM main_quests WHERE user_id = ?", userId);
+                int dbState = raw.ExecuteScalar<int>(
+                    "SELECT state FROM main_quests WHERE user_id = ?", userId);
+                if (dbCount != 1 || dbState != (int)EQuestState.InProgress)
+                {
+                    throw new Exception(
+                        $"main_quests expected (count:1, state:in_progress), got " +
+                        $"({dbCount}, {dbState})");
+                }
+            }
+        }
+
         private static async UniTask<(NetworkEventBus, LocalFacilityBackend)> SeedGoldAndLoadModels(
             LocalBackendImpl backend, long userId, long goldAmount)
         {
@@ -1877,6 +1970,9 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<TrackStatus>> ReqTrackStatus(
                 Action<TrackStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackMainQuestAccept>> ReqTrackMainQuestAccept(
+                Action<TrackMainQuestAccept> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<TrackMainQuestReward>> ReqTrackMainQuestReward(
                 Action<TrackMainQuestReward> s = null, Action<Proto> e = null)

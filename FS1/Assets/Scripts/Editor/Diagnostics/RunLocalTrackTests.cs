@@ -70,6 +70,10 @@ namespace FS1.Editor.Diagnostics
                 TestRewardAndGoToFlow, v => passed += v, e => failed += e);
             await Run("로더 R10: 전체 완료 후 CMS 확장 → 다음 순번 재개 + 영속화",
                 TestLoaderR10Advance, v => passed += v, e => failed += e);
+            await Run("ready/accept: 파생 → ready 적립(state 보존) → accept 전이 → 멱등 → 전진 state",
+                TestReadyAcceptFlow, v => passed += v, e => failed += e);
+            await Run("정규화: prev==0 퀘스트의 ready 행 → 로드 시 in_progress 메모리 보정",
+                TestNoDialogueNormalizeOnLoad, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -111,7 +115,8 @@ namespace FS1.Editor.Diagnostics
         // --- fake CMS rows (서버 wtrack 테스트의 fake CMS 주입과 동일 발상) ---
 
         private static CmsMainQuestRow GetItemQuest(
-            int no, int cond1, int questCount, bool usePlayTrack = false)
+            int no, int cond1, int questCount, bool usePlayTrack = false,
+            int prevStartDialogueNo = 0)
         {
             return new CmsMainQuestRow
             {
@@ -120,6 +125,7 @@ namespace FS1.Editor.Diagnostics
                 ConditionValue1 = cond1,
                 QuestCount = questCount,
                 UsePlayTrack = usePlayTrack,
+                PrevStartDialogueNo = prevStartDialogueNo,
             };
         }
 
@@ -312,13 +318,13 @@ namespace FS1.Editor.Diagnostics
             (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
             try
             {
-                // 시드: 진행 중 행 + play_tracks JSON
+                // 시드: 진행 중 행(state=in_progress 포함) + play_tracks JSON
                 await LocalBackendTestSupport.DrainAndResetPoolAsync();
                 using (var raw = OpenRaw())
                 {
                     raw.Execute(
-                        "INSERT INTO main_quests (user_id, main_quest_no, count, rewarded) " +
-                        "VALUES (?, ?, ?, ?)", userId, 2, 4, 1);
+                        "INSERT INTO main_quests (user_id, main_quest_no, count, rewarded, state) " +
+                        "VALUES (?, ?, ?, ?, ?)", userId, 2, 4, 1, (int)EQuestState.InProgress);
                     raw.Execute(
                         "INSERT INTO play_tracks (user_id, data) VALUES (?, ?)",
                         userId, "{\"2:100:0\":7}");
@@ -334,10 +340,12 @@ namespace FS1.Editor.Diagnostics
                 await track.LoadAndPublishAsync();
 
                 if (captured == null || captured.MainQuest.No.Value != 2 ||
-                    captured.MainQuest.Count != 4 || !captured.MainQuest.Rewarded)
+                    captured.MainQuest.Count != 4 || !captured.MainQuest.Rewarded ||
+                    captured.MainQuest.State != EQuestState.InProgress)
                 {
                     throw new Exception($"seeded row mismatch: {captured?.MainQuest?.No.Value}/" +
-                        $"{captured?.MainQuest?.Count}/{captured?.MainQuest?.Rewarded}");
+                        $"{captured?.MainQuest?.Count}/{captured?.MainQuest?.Rewarded}/" +
+                        $"{captured?.MainQuest?.State}");
                 }
                 if (captured.PlayTracks.Count != 1 || captured.PlayTracks[0].Key != "2:100:0" ||
                     captured.PlayTracks[0].Value != 7)
@@ -551,37 +559,48 @@ namespace FS1.Editor.Diagnostics
                     throw new Exception("incomplete q2 reward should reject QuestIncomplete");
                 }
 
-                // (5) 치트 5개 → q2 적립 5 (캡) → 보상: 마지막 퀘스트 — rewarded=true 머무름.
+                // (5) 치트 5개 → q2 적립 5 (캡) → 보상: 마지막 퀘스트 — rewarded=true 로
+                // 머무르며 state 는 현재 값 유지 (q2 는 Prev==0 파생 in_progress).
                 await cheat.CheatItemAsync(new ItemNo(stackItemNo), 5);
                 var reward2 = await track.RewardMainQuestAsync();
                 if (!reward2.IsSuccess || reward2.Data.NewMainQuestNo.Value != 2 ||
-                    !reward2.Data.Rewarded)
+                    !reward2.Data.Rewarded || reward2.Data.State != EQuestState.InProgress)
                 {
-                    throw new Exception("last-quest reward expected {2, rewarded:true}");
+                    throw new Exception("last-quest reward expected {2, rewarded:true, in_progress}");
                 }
-                await AssertMainQuestRow(backend, userId, 2, 5, 1);
+                await AssertMainQuestRow(backend, userId, 2, 5, 1,
+                    (int)EQuestState.InProgress);
 
-                // (6) 중복 보상 → already_rewarded.
+                // (6) 중복 보상 → already_rewarded; 전체 완료 후 accept 도 already_rewarded.
                 reject = await track.RewardMainQuestAsync();
                 if (reject.IsSuccess ||
                     reject.ErrorData.Info.Code != EErrorCode.AlreadyRewarded)
                 {
                     throw new Exception("double reward should reject AlreadyRewarded");
                 }
+                var acceptReject = await track.AcceptMainQuestAsync();
+                if (acceptReject.IsSuccess ||
+                    acceptReject.ErrorData.Info.Code != EErrorCode.AlreadyRewarded)
+                {
+                    throw new Exception("accept after all rewarded should reject AlreadyRewarded");
+                }
 
                 // (7) goto 1: 성공 + rewarded 클리어 (DB rewarded=0 과 메모리 동기화 —
-                // 서버 cheat 핸들러의 명시적 Rewarded=false 동기화 미러).
+                // 서버 cheat 핸들러의 명시적 Rewarded=false 동기화 미러). state 는
+                // 부여 규칙 재파생 (q1 은 Prev==0 → in_progress).
                 var goTo = await cheat.CheatMainQuestGoToAsync(new MainQuestNo(1));
                 if (!goTo.IsSuccess || goTo.Data.NewMainQuestNo.Value != 1)
                 {
                     throw new Exception("goto 1 should succeed");
                 }
                 if (captured.MainQuest.No.Value != 1 || captured.MainQuest.Count != 0 ||
-                    captured.MainQuest.Rewarded)
+                    captured.MainQuest.Rewarded ||
+                    captured.MainQuest.State != EQuestState.InProgress)
                 {
-                    throw new Exception("TrackStatus after goto should be {1,0,false}");
+                    throw new Exception("TrackStatus after goto should be {1,0,false,in_progress}");
                 }
-                await AssertMainQuestRow(backend, userId, 1, 0, 0);
+                await AssertMainQuestRow(backend, userId, 1, 0, 0,
+                    (int)EQuestState.InProgress);
 
                 // (8) 같은 퀘스트 goto / 미존재 퀘스트 goto → invalid_param_ignored.
                 var sameGoTo = await cheat.CheatMainQuestGoToAsync(new MainQuestNo(1));
@@ -635,14 +654,17 @@ namespace FS1.Editor.Diagnostics
                 });
                 await track.LoadAndPublishAsync();
 
+                // 확장 전진의 state 도 부여 규칙 파생 (q3 은 Prev==0 → in_progress)
                 if (captured == null || captured.MainQuest.No.Value != 3 ||
-                    captured.MainQuest.Count != 0 || captured.MainQuest.Rewarded)
+                    captured.MainQuest.Count != 0 || captured.MainQuest.Rewarded ||
+                    captured.MainQuest.State != EQuestState.InProgress)
                 {
-                    throw new Exception($"R10 expected resume at {{3,0,false}}, got " +
+                    throw new Exception($"R10 expected resume at {{3,0,false,in_progress}}, got " +
                         $"{captured?.MainQuest?.No.Value}/{captured?.MainQuest?.Count}/" +
-                        $"{captured?.MainQuest?.Rewarded}");
+                        $"{captured?.MainQuest?.Rewarded}/{captured?.MainQuest?.State}");
                 }
-                await AssertMainQuestRow(backend, userId, 3, 0, 0);
+                await AssertMainQuestRow(backend, userId, 3, 0, 0,
+                    (int)EQuestState.InProgress);
             }
             finally
             {
@@ -652,21 +674,26 @@ namespace FS1.Editor.Diagnostics
 
         // raw SELECT 로 main_quests 행 검증. raw 키드 커넥션을 여는 모든 헬퍼는 먼저
         // 풀을 드레인한다 (LocalBackendTestSupport — 에디터 크래시 가드).
+        // state: -1 = 검사 생략, 그 외 = quest_state int 일치 요구.
         private static async UniTask AssertMainQuestRow(
-            LocalBackendImpl backend, long userId, int no, long count, int rewarded)
+            LocalBackendImpl backend, long userId, int no, long count, int rewarded,
+            int state = -1)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 List<MainQuestStateRow> rows = raw.Query<MainQuestStateRow>(
-                    "SELECT user_id, main_quest_no, count, rewarded " +
+                    "SELECT user_id, main_quest_no, count, state, rewarded " +
                     "FROM main_quests WHERE user_id = ?", userId);
                 if (rows.Count != 1 || rows[0].MainQuestNo != no ||
-                    rows[0].Count != count || rows[0].Rewarded != rewarded)
+                    rows[0].Count != count || rows[0].Rewarded != rewarded ||
+                    (state >= 0 && rows[0].State != state))
                 {
-                    throw new Exception($"main_quests row expected ({no},{count},{rewarded}), got " +
+                    throw new Exception(
+                        $"main_quests row expected ({no},{count},{rewarded},state:{state}), got " +
                         (rows.Count == 1
-                            ? $"({rows[0].MainQuestNo},{rows[0].Count},{rows[0].Rewarded})"
+                            ? $"({rows[0].MainQuestNo},{rows[0].Count},{rows[0].Rewarded}," +
+                              $"state:{rows[0].State})"
                             : $"{rows.Count} rows"));
                 }
             }
@@ -701,6 +728,201 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
             }
             return (backend, result.SaveId.Value.Value);
+        }
+
+        // --- ready/accept 플로우 (서버 accept 테스트의 오프라인 미러) ---
+
+        // fake 퀘스트: q1 = GetItem(Prev=5 → ready 시작, cap 5), q2 = GetItem(Prev=0 →
+        // 전진 시 in_progress). 흐름: 로드(ready 파생, 행 없음) → ready 적립(최초 INSERT 가
+        // ready 보존) → accept(in_progress 전이 + DB) → 멱등 재호출 → 캡 적립 → q1 보상
+        // (q2 전진, ack.State=in_progress) → q2 보상(마지막, rewarded) → accept 거부.
+        private static async UniTask TestReadyAcceptFlow()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                int stackItemNo = FirstStackItemNo();
+
+                var bus = new NetworkEventBus();
+                var cms = new CmsProvider();
+                var itemDb = new LocalItemDatabase(backend);
+                var itemModel = new LocalItemModel();
+                List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
+                itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
+
+                var track = NewTrackBackend(backend, bus, new List<CmsMainQuestRow>
+                {
+                    GetItemQuest(1, stackItemNo, 5, prevStartDialogueNo: 5),
+                    GetItemQuest(2, stackItemNo, 99),
+                }, itemModel);
+
+                TrackStatus captured = null;
+                Action<TrackStatus> handler = s => captured = s;
+                bus.Subscribe(handler);
+
+                // (1) 로드: Prev!=0 → ready 파생, 행 INSERT 없음 (lazy)
+                await track.LoadAndPublishAsync();
+                if (captured == null || captured.MainQuest.State != EQuestState.Ready)
+                {
+                    throw new Exception($"load expected ready, got {captured?.MainQuest?.State}");
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    int mq = raw.ExecuteScalar<int>(
+                        "SELECT COUNT(*) FROM main_quests WHERE user_id = ?", userId);
+                    if (mq != 0)
+                    {
+                        throw new Exception("derive must not insert a row");
+                    }
+                }
+
+                // (2) ready 적립: state 게이트 없음 + 최초 INSERT 가 ready(0) 보존
+                var mailDb = new LocalMailDatabase(backend, itemDb);
+                var mail = new LocalMailBackend(
+                    backend, bus, mailDb, cms, itemModel, itemDb, track);
+                var cheat = new LocalCheatBackend(
+                    backend, bus, cms, itemModel, itemDb, mailDb, mail, track);
+
+                var grant = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 2);
+                if (!grant.IsSuccess)
+                {
+                    throw new Exception("cheat grant failed");
+                }
+                if (captured.MainQuest.Count != 2 ||
+                    captured.MainQuest.State != EQuestState.Ready)
+                {
+                    throw new Exception($"ready accumulation expected count 2 + ready, got " +
+                        $"{captured.MainQuest.Count}/{captured.MainQuest.State}");
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    int state = raw.ExecuteScalar<int>(
+                        "SELECT state FROM main_quests WHERE user_id = ?", userId);
+                    if (state != (int)EQuestState.Ready)
+                    {
+                        throw new Exception($"first INSERT must preserve ready(0), got {state}");
+                    }
+                }
+
+                // (3) accept: ready → in_progress (count 보존) + DB 영속화
+                var acceptResp = await track.AcceptMainQuestAsync();
+                if (!acceptResp.IsSuccess ||
+                    acceptResp.Data.MainQuest.State != EQuestState.InProgress ||
+                    acceptResp.Data.MainQuest.Count != 2)
+                {
+                    throw new Exception($"accept expected in_progress count 2, got " +
+                        $"{acceptResp.Data?.MainQuest?.State}/{acceptResp.Data?.MainQuest?.Count}");
+                }
+                if (captured.MainQuest.State != EQuestState.InProgress)
+                {
+                    throw new Exception("accept should republish TrackStatus with in_progress");
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    int state = raw.ExecuteScalar<int>(
+                        "SELECT state FROM main_quests WHERE user_id = ?", userId);
+                    if (state != (int)EQuestState.InProgress)
+                    {
+                        throw new Exception($"accept must persist in_progress(1), got {state}");
+                    }
+                }
+
+                // (4) 멱등 재호출 — no-op 성공
+                var idem = await track.AcceptMainQuestAsync();
+                if (!idem.IsSuccess || idem.Data.MainQuest.State != EQuestState.InProgress)
+                {
+                    throw new Exception("idempotent accept should succeed as no-op");
+                }
+
+                // (5) 캡 적립 → q1 보상: q2 전진, ack.State = in_progress (q2 Prev==0)
+                await cheat.CheatItemAsync(new ItemNo(stackItemNo), 10);
+                var reward1 = await track.RewardMainQuestAsync();
+                if (!reward1.IsSuccess || reward1.Data.NewMainQuestNo.Value != 2 ||
+                    reward1.Data.State != EQuestState.InProgress)
+                {
+                    throw new Exception($"q1 reward expected advance to 2 in_progress, got " +
+                        $"{reward1.Data?.NewMainQuestNo.Value}/{reward1.Data?.State}");
+                }
+                if (captured.MainQuest.No.Value != 2 ||
+                    captured.MainQuest.State != EQuestState.InProgress)
+                {
+                    throw new Exception("advanced quest should publish in_progress");
+                }
+
+                // (6) q2 보상(마지막 퀘스트, GetItem cap 99 — 미충족) 은 거부되고,
+                //     in_progress 상태에서 accept 는 여전히 멱등 성공해야 한다
+                var reject = await track.RewardMainQuestAsync();
+                if (reject.IsSuccess ||
+                    reject.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception("incomplete q2 reward should reject");
+                }
+                var idem2 = await track.AcceptMainQuestAsync();
+                if (!idem2.IsSuccess)
+                {
+                    throw new Exception("accept on advanced in_progress quest should no-op succeed");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
+        }
+
+        // prev==0 퀘스트의 행이 ready(0)로 저장돼 있어도 (컬럼 백필 DEFAULT 0, CMS Prev 값
+        // 사후 변경) 로드가 in_progress 로 메모리 보정해 publish 한다 (서버 RefreshMainQuest
+        // 정규화 미러). DB 는 건드리지 않는다.
+        private static async UniTask TestNoDialogueNormalizeOnLoad()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                // 시드: q1(Prev==0) 인데 state=ready(0) 인 모순 행
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    raw.Execute(
+                        "INSERT INTO main_quests (user_id, main_quest_no, count, rewarded, state) " +
+                        "VALUES (?, ?, ?, ?, ?)", userId, 1, 1, 0, (int)EQuestState.Ready);
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+                var bus = new NetworkEventBus();
+                TrackStatus captured = null;
+                Action<TrackStatus> handler = s => captured = s;
+                bus.Subscribe(handler);
+
+                var track = NewTrackBackend(backend, bus, new List<CmsMainQuestRow>
+                {
+                    GetItemQuest(1, 100, 5), // PrevStartDialogueNo == 0
+                });
+                await track.LoadAndPublishAsync();
+
+                if (captured == null || captured.MainQuest.State != EQuestState.InProgress)
+                {
+                    throw new Exception(
+                        $"normalize expected in_progress, got {captured?.MainQuest?.State}");
+                }
+
+                // DB 는 그대로 (메모리 보정만 — 다음 upsert 가 자연 영속화)
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    int state = raw.ExecuteScalar<int>(
+                        "SELECT state FROM main_quests WHERE user_id = ?", userId);
+                    if (state != (int)EQuestState.Ready)
+                    {
+                        throw new Exception("normalize must not write the DB");
+                    }
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
         }
 
         private static LocalTrackBackend NewTrackBackend(

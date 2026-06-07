@@ -36,6 +36,14 @@ namespace FS1.Editor.Diagnostics
                 TestSessionExpiredClears, ref passed, ref failed);
             Run("Dispose → 구독 해제 (이후 publish 무시)",
                 TestDisposeUnsubscribes, ref passed, ref failed);
+            Run("State 노출: status 의 quest_state 가 그대로 노출 + MainQuestChanged 발화",
+                TestStateExposure, ref passed, ref failed);
+            Run("Accept ingest: 스냅샷 교체 (ready→in_progress) + MainQuestChanged 발화",
+                TestAcceptIngest, ref passed, ref failed);
+            Run("Reward ingest(전진): No/Count/State 교체 (응답 State = 새 퀘스트 연출 게이트)",
+                TestRewardIngestAdvance, ref passed, ref failed);
+            Run("Reward ingest(마지막): Rewarded=true 로 머무름",
+                TestRewardIngestFinal, ref passed, ref failed);
 
             Debug.Log($"=== TrackStore 테스트 완료: {passed} passed, {failed} failed ===");
         }
@@ -181,6 +189,108 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        private static void TestStateExposure()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            bool changedFired = false;
+            store.MainQuestChanged += () => changedFired = true;
+
+            TrackStatus status = MkStatus(1, 0, false, 1);
+            status.MainQuest.State = EQuestState.InProgress;
+            bus.Publish(status);
+
+            if (store.MainQuest.State != EQuestState.InProgress)
+            {
+                throw new Exception($"state mismatch: {store.MainQuest.State}");
+            }
+            if (!changedFired)
+            {
+                throw new Exception("MainQuestChanged did not fire on status ingest");
+            }
+            store.Dispose();
+        }
+
+        private static void TestAcceptIngest()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            TrackStatus status = MkStatus(1, 2, false, 1);
+            status.MainQuest.State = EQuestState.Ready;
+            bus.Publish(status);
+
+            bool changedFired = false;
+            store.MainQuestChanged += () => changedFired = true;
+
+            // accept 응답 = 전이 후 스냅샷 (count 보존, state in_progress).
+            bus.Publish(new TrackMainQuestAccept
+            {
+                MainQuest = new MainQuest
+                {
+                    No = new MainQuestNo(1),
+                    Count = 2,
+                    Rewarded = false,
+                    State = EQuestState.InProgress,
+                },
+            });
+
+            if (store.MainQuest.No.Value != 1 || store.MainQuest.Count != 2 ||
+                store.MainQuest.State != EQuestState.InProgress)
+            {
+                throw new Exception($"accept ingest mismatch: {store.MainQuest.No.Value}/" +
+                    $"{store.MainQuest.Count}/{store.MainQuest.State}");
+            }
+            if (!changedFired)
+            {
+                throw new Exception("MainQuestChanged did not fire on accept ingest");
+            }
+            store.Dispose();
+        }
+
+        private static void TestRewardIngestAdvance()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            TrackStatus status = MkStatus(1, 5, false, 1);
+            status.MainQuest.State = EQuestState.InProgress;
+            bus.Publish(status);
+
+            bus.Publish(new TrackMainQuestReward
+            {
+                NewMainQuestNo = new MainQuestNo(2),
+                Rewarded = false,
+                State = EQuestState.Ready, // 새 퀘스트의 연출 게이트
+                ItemDiff = new List<Item>(),
+            });
+
+            if (store.MainQuest.No.Value != 2 || store.MainQuest.Count != 0 ||
+                store.MainQuest.Rewarded || store.MainQuest.State != EQuestState.Ready)
+            {
+                throw new Exception($"reward advance mismatch: {store.MainQuest.No.Value}/" +
+                    $"{store.MainQuest.Count}/{store.MainQuest.Rewarded}/{store.MainQuest.State}");
+            }
+            store.Dispose();
+        }
+
+        private static void TestRewardIngestFinal()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            TrackStatus status = MkStatus(2, 5, false, 1);
+            status.MainQuest.State = EQuestState.InProgress;
+            bus.Publish(status);
+
+            bus.Publish(new TrackMainQuestReward
+            {
+                NewMainQuestNo = new MainQuestNo(2),
+                Rewarded = true,
+                ItemDiff = new List<Item>(),
+            });
+
+            if (store.MainQuest.No.Value != 2 || !store.MainQuest.Rewarded)
+            {
+                throw new Exception($"final reward mismatch: {store.MainQuest.No.Value}/" +
+                    $"{store.MainQuest.Rewarded}");
+            }
+            store.Dispose();
+        }
+
         // --- stub ---
 
         private sealed class StubLobbyClient : ILobbyClient
@@ -228,6 +338,8 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<MailStatus>> ReqMailStatus(Action<MailStatus> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<TrackStatus>> ReqTrackStatus(Action<TrackStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackMainQuestAccept>> ReqTrackMainQuestAccept(Action<TrackMainQuestAccept> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<TrackMainQuestReward>> ReqTrackMainQuestReward(Action<TrackMainQuestReward> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();

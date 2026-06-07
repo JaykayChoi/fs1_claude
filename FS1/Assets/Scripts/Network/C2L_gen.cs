@@ -167,11 +167,12 @@ namespace FS1.Network.C2L
         TrackQuestGetAccReward = 146,
         TrackCouponRedeem = 147,
         TrackStatus = 148,
+        TrackMainQuestAccept = 149,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 149;
+        public const int Max = 150;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -1673,6 +1674,15 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.TrackStatus;
+        }
+    }
+
+    [Serializable]
+    public class TrackMainQuestAccept : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.TrackMainQuestAccept;
         }
     }
 }

@@ -27,19 +27,29 @@ namespace FS1.Backend.Local
         // 보상 게이트(치트 관련 상태) — SecureInt 0/1.
         private SecureInt rewarded;
 
+        // 연출 게이트 — quest_state (0=ready 시작 대화 미시청, 1=in_progress 수락 완료).
+        // 게이트 상태이므로 SecureInt. rowless(lazy) 유저는 LocalTrackBackend 가
+        // PrevStartDialogueNo 규칙으로 파생한 값을 LoadFrom 에 넘긴다.
+        private SecureInt state;
+
         internal SaveId? LoadedForSaveId { get; private set; }
 
         public long Count => (long)count;
 
         public bool Rewarded => (int)rewarded != 0;
 
-        // 활성 세이브의 행으로 전체 교체 (clear-then-load). row == null = rowless lazy.
+        public EQuestState State => (EQuestState)(int)state;
+
+        // 활성 세이브의 행으로 전체 교체 (clear-then-load). row == null = rowless lazy —
+        // 그 경우 state 는 호출측(backend)이 부여 규칙으로 파생한 rowlessDerivedState 를 쓴다.
         public void LoadFrom(
-            MainQuestStateRow row, IReadOnlyDictionary<string, long> tracks, SaveId loadedForSaveId)
+            MainQuestStateRow row, IReadOnlyDictionary<string, long> tracks,
+            EQuestState rowlessDerivedState, SaveId loadedForSaveId)
         {
             MainQuestNo = row != null ? row.MainQuestNo : 0;
             count = (SecureLong)(row != null ? row.Count : 0L);
             rewarded = (SecureInt)(row != null && row.Rewarded != 0 ? 1 : 0);
+            state = (SecureInt)(row != null ? row.State : (int)rowlessDerivedState);
 
             playTracks.Clear();
             if (tracks != null)
@@ -65,6 +75,7 @@ namespace FS1.Backend.Local
         }
 
         // 커밋 후 미러 (mutate-after-commit 규칙) — DB 에 쓴 것과 같은 값으로 갱신.
+        // 적립은 state 를 절대 바꾸지 않는다 (ready 에서도 누적, 서버 R2 미러).
         internal void ApplyAccumulation(TrackAccumulationResult result)
         {
             if (result.MainQuestChanged)
@@ -78,30 +89,42 @@ namespace FS1.Backend.Local
             }
         }
 
+        // accept(ready → in_progress) 커밋 후 미러.
+        internal void ApplyAccept()
+        {
+            state = (SecureInt)(int)EQuestState.InProgress;
+        }
+
         // 보상 커밋 후 미러 — 서버 RewardMainQuest 의 메모리 갱신과 동일한 효과를
-        // 한 번에 적용한다 (다음 퀘스트 진행 또는 마지막 퀘스트 rewarded 유지).
-        internal void ApplyReward(int newQuestNo, long newCount, bool newRewarded)
+        // 한 번에 적용한다 (다음 퀘스트 진행 + 부여 규칙 state, 또는 마지막 퀘스트
+        // rewarded 유지).
+        internal void ApplyReward(int newQuestNo, long newCount, EQuestState newState,
+            bool newRewarded)
         {
             MainQuestNo = newQuestNo;
             count = (SecureLong)newCount;
+            state = (SecureInt)(int)newState;
             rewarded = (SecureInt)(newRewarded ? 1 : 0);
         }
 
         // cheat goto 커밋 후 미러 — 지정 퀘스트의 미보상 상태로 점프 (count 0,
-        // rewarded false; 서버 cheat 핸들러의 메모리 동기화와 동일).
-        internal void ApplyGoTo(int questNo)
+        // rewarded false, 부여 규칙 state; 서버 cheat 핸들러의 메모리 동기화와 동일).
+        internal void ApplyGoTo(int questNo, EQuestState newState)
         {
             MainQuestNo = questNo;
             count = (SecureLong)0L;
+            state = (SecureInt)(int)newState;
             rewarded = (SecureInt)0;
         }
 
         // 로드 시 self-heal — 저장된 quest no 가 CMS 에서 사라진 경우(행 삭제) 첫 퀘스트로
         // 되돌린다. 서버 RefreshMainQuest 의 nil-Row 기본값과 동일하게 count/rewarded 는
-        // 유지한다 (메모리 보정만; 영속화는 다음 적립/보상 upsert 가 담당).
-        internal void HealStaleQuestNo(int firstQuestNo)
+        // 유지하되, state 는 새 퀘스트의 부여 규칙으로 재파생한다 (메모리 보정만;
+        // 영속화는 다음 적립/보상 upsert 가 담당).
+        internal void HealStaleQuestNo(int firstQuestNo, EQuestState derivedState)
         {
             MainQuestNo = firstQuestNo;
+            state = (SecureInt)(int)derivedState;
         }
 
         // UsePlayTrack 퀘스트의 보상 검증용 — 키의 현재 누적값 (없으면 0).
@@ -137,6 +160,7 @@ namespace FS1.Backend.Local
                 No = (FS1.Cms.MainQuestNo)no,
                 Count = (int)Count,
                 Rewarded = Rewarded,
+                State = State,
             };
         }
 

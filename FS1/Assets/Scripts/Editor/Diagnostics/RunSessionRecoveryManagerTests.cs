@@ -797,6 +797,10 @@ namespace FS1.Editor.Diagnostics
                 Action<TrackStatus> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqTrackStatus should not be called");
 
+            public UniTask<NetworkResponse<TrackMainQuestAccept>> ReqTrackMainQuestAccept(
+                Action<TrackMainQuestAccept> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqTrackMainQuestAccept should not be called");
+
             public UniTask<NetworkResponse<TrackMainQuestReward>> ReqTrackMainQuestReward(
                 Action<TrackMainQuestReward> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqTrackMainQuestReward should not be called");

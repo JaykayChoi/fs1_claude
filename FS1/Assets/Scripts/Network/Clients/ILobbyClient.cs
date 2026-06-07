@@ -132,6 +132,14 @@ namespace FS1.Network.Clients
             Action<L2C.TrackStatus> onSuccess = null,
             Action<Proto> onError = null);
 
+        // Track — main quest accept: ready (start dialogue unseen) → in_progress.
+        // Server is idempotent (already in_progress → no-op success), so retry is
+        // safe. Surfaced to gameplay through ITrackBackend (ports-always).
+        [Idempotent]
+        UniTask<NetworkResponse<L2C.TrackMainQuestAccept>> ReqTrackMainQuestAccept(
+            Action<L2C.TrackMainQuestAccept> onSuccess = null,
+            Action<Proto> onError = null);
+
         // Track — main quest reward claim. State-mutating (grants reward items +
         // advances the quest) — NOT eligible for SendWithRetry. Surfaced to gameplay
         // through ITrackBackend (ports-always).

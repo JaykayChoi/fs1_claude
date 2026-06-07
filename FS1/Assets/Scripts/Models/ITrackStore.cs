@@ -21,6 +21,11 @@ namespace FS1.Models
         // 다음 데일리 리셋까지 남은 초 (서버 계산값).
         int DailyResetTimer { get; }
 
+        // TrackStatus 전체 스냅샷 수신 시 (post-login 로드 / 재조회).
         event Action Loaded;
+
+        // MainQuest 가 갱신될 때마다 (status 스냅샷 / accept 전이 / reward 전진 모두 포함).
+        // MainQuestFlowService 가 구독해 ready 연출 게이트를 처리한다.
+        event Action MainQuestChanged;
     }
 }

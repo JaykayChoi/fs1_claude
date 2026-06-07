@@ -34,6 +34,13 @@ namespace FS1.Backend.Dev
             this.local = local;
         }
 
+        public UniTask<NetworkResponse<TrackMainQuestAccept>> AcceptMainQuestAsync(
+            Action<TrackMainQuestAccept> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.AcceptMainQuestAsync(onSuccess, onError)
+                : remote.AcceptMainQuestAsync(onSuccess, onError);
+
         public UniTask<NetworkResponse<TrackMainQuestReward>> RewardMainQuestAsync(
             Action<TrackMainQuestReward> onSuccess = null,
             Action<Proto> onError = null)
