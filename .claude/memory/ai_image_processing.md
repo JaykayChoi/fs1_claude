@@ -94,15 +94,20 @@ canvas.paste(resized, (paste_x, paste_y), resized)
 
 ## 3. Resizing to Tile Grid
 
-Sprites must fit the tile grid: PPU=64, so 1 tile = 64px.
+Sprites must fit the tile grid: 1 tile = PPU pixels (PPU = 64×scale).
 
 ```python
-# Example: 4 tiles wide × 6 tiles tall
+# Example: 4 tiles wide × 6 tiles tall at 1x (PPU 64)
 tile_w, tile_h = 4, 6
 target_w = tile_w * 64  # 256px
 target_h = tile_h * 64  # 384px
 resized = cropped.resize((target_w, target_h), Image.LANCZOS)
 ```
+
+> **Does NOT apply to floorless facility buildings.** Resize-to-fill assumes the
+> art's own extent should cover the whole tile rect (ground tiles, floor-tile art).
+> Floorless building sprites are instead *inset* into their canvas with a grass-yard
+> margin — see §9a.
 
 ## 4. Gemini Watermark Removal (only when user requests)
 
@@ -146,11 +151,12 @@ cols = np.where(alpha.max(axis=0) > 50)[0]
 img2 = Image.fromarray(pixels)
 cropped = img2.crop((cols[0], rows[0], cols[-1]+1, rows[-1]+1))
 
-# 4. Resize to target tile dimensions
+# 4. Resize to target tile dimensions (fill-the-rect art only — NOT floorless
+#    facility buildings; those go through facility_postprocessing_v2.py, see §9a)
 resized = cropped.resize((TILE_W * 64, TILE_H * 64), Image.LANCZOS)
 
-# 5. Save
-resized.save('FS1/Assets/Content/Homestead/Art/Facility/output.png')
+# 5. Save under the Addressables-managed folder for the asset's category
+resized.save('FS1/Assets/Content/.../output.png')
 ```
 
 ## 6. Common Pitfalls
@@ -165,10 +171,16 @@ resized.save('FS1/Assets/Content/Homestead/Art/Facility/output.png')
 
 ## 7. Unity Texture Import Settings
 
-After placing the processed image under `FS1/Assets/Art/...` (matching the Addressables-managed subfolder for its category), set the import settings and register it in the corresponding Addressables group:
+After placing the processed image under `FS1/Assets/Content/...` (matching the Addressables-managed subfolder for its category), set the import settings and register it in the corresponding Addressables group.
+
+> **Facility building sprites are NOT covered by this minimal example** — they
+> additionally require BottomCenter pivot and PPU = 64×scale, plus bounds/
+> registration verification. Use the §9a pipeline and meta settings for those.
+
+Generic example (UI art, icons):
 ```
 unity-cli exec "
-var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(\"Assets/Content/Homestead/Art/Facility/YOUR_FILE.png\");
+var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(\"Assets/Content/Shared/Art/Items/YOUR_FILE.png\");
 imp.textureType = UnityEditor.TextureImporterType.Sprite;
 imp.spritePixelsPerUnit = 64;
 imp.filterMode = UnityEngine.FilterMode.Bilinear;  // Point for pixel art
@@ -185,7 +197,7 @@ Always resize the source PNG to the actual display size BEFORE importing into Un
 |---|---|---|
 | 32×32 (UI icon) | 64×64 | 64 |
 | 48×48 (UI icon) | 64×64 | 64 |
-| 1 tile (facility) | PPU×tiles (e.g. 256×384) | match source |
+| Facility building | produced at final canvas size by the §9a pipeline — feed it the raw AI source, never pre-resize | match output canvas |
 
 Use the full processing pipeline (§5) — artifact removal, tight crop, LANCZOS resize — to produce the final-size PNG. The import `maxTextureSize` should match or be close to the source dimensions, not be used as a downscaling mechanism.
 
@@ -234,72 +246,49 @@ Done. processed=104  skipped=0  not_found=0
 
 > **Note:** The scripts below are reference tools for specific facility categories — not mandatory for all imports. Choose the appropriate script based on the facility's tile size and type.
 
-### 9a. Tertiary Site Production Facilities (3×3 tiles, 192×192)
+### 9a. Facility BUILDING sprites (floorless — workshops, storage, house style)
 
-**Script:** `tools/python/process_tertiary_site_facility_icons.py`
+**Pipeline:** `tools/python/facility_postprocessing_v2.py` (workflow doc:
+`tools/python/FACILITY_POSTPROCESSING_V2.md`). This is the ONLY correct pipeline
+for facility building sprites whose art has **no painted ground tile** (the
+3×3 workshop/production set, 5×5 Storage, house-style buildings).
 
-생산 시설물(Bakery, Brewery, Blacksmith 등 3×3 타일 시설)을 위한 전용 스크립트. `reference/ai_img/facility/new/`의 PNG를 처리해 `FS1/Assets/Content/Homestead/Art/Facility/`에 임포트. 기존 파일이 있으면 덮어씀.
+Key properties (full rationale in the workflow doc):
 
-**처리 파이프라인**
+- The building is cropped to its **alpha bounding box** and **inset** into the tile
+  canvas: scaled to a `yard` fraction of the canvas width (standard `0.72`) and
+  seated at `base_y` (standard `0.911`). The transparent margin renders as the
+  grass yard around the building.
+- Canvas = `(W·PPU)×(D·PPU)` where `PPU = 64×scale` (standard scale 2 → PPU 128,
+  3×3 → 384×384, 5×5 → 640×640).
+- **Do NOT scale floorless building art to fill the canvas** (the §9-style
+  fill-width/bottom-flush layout). A filled canvas means zero yard — the building
+  covers the entire N×N plot, reads oversized, and its props collide visually with
+  neighboring tiles. `process_tertiary_site_facility_icons.py` uses that filled
+  layout and must not be used for floorless building sprites.
 
-1. `reference/ai_img/facility/new/` 전체 PNG 로드 (1254×1254 RGBA, 투명 배경)
-2. **Tight crop** — alpha > 10 픽셀의 bounding box로 잘라냄
-3. **좌우 채움 + 바닥 붙임** — content를 192px 폭으로 스케일, 하단 기준 배치
-   - `scale = 192 / content_width`
-   - 캔버스 192×192, 위쪽에만 투명 패딩
-   - 조건: content_height × scale ≤ 192 (모든 파일 가능)
-4. **192×192으로 리사이즈** — LANCZOS (실제 PNG 크기)
-5. 목적지에 저장 (기존 파일 삭제 후 덮어쓰기)
+### Unity .meta settings for facility sprites (mandatory)
 
-**레이아웃 규칙**
+Unity generates default metas (Center pivot, PPU 100) for new sprites. Facility
+sprites MUST be corrected per `FACILITY_ANCHOR.md`:
 
-- `left=0`, `right=0`, `bottom=0` — 좌우·바닥에 공백 없음
-- `top` — 이미지 비율에 따라 자동 결정 (Bakery 2px ~ CharcoalKiln 46px)
-- content가 width보다 height가 더 큰 경우 불가능 → 해당 이미지는 스크립트가 ValueError 발생
-
-```bash
-python tools/python/process_tertiary_site_facility_icons.py
-```
-
-새 3×3 생산 시설 이미지가 추가될 때마다 재실행.
-
-### Unity .meta 설정 (필수)
-
-새로 임포트한 시설 스프라이트는 Unity가 기본값(Center pivot, PPU=100)으로 meta를 생성함. 반드시 아래 설정으로 수정해야 함 (`FACILITY_ANCHOR.md` 규칙):
-
-| 설정 | 값 |
+| Setting | Value |
 |------|-----|
 | Sprite Mode | Single (`spriteMode: 1`) |
 | Pivot | Bottom Center (`alignment: 7`) |
 | Sprite Pivot | (0.5, 0) |
-| Pixels Per Unit | 64 |
+| Pixels Per Unit | **pixels-per-tile = 64×scale** (64 for 1× art, 128 for 2× art) — never a fixed value, never Unity's default 100 |
 
-**unity-cli로 일괄 수정:**
+Apply and verify via `unity-cli exec` (write the C# to a file and pipe it via
+stdin — inline shell quoting is error-prone). After importing, read back and
+confirm: `bounds == (Width, Height)`, `spriteAlignment == BottomCenter`, and the
+Addressables entry exists (`addr = <name> / Art_Facility`). Bounds are
+pivot-independent — a Center pivot passes the bounds check but places the building
+half a tile too high in game, so the alignment must be read back explicitly.
 
-```bash
-unity-cli exec --ignore-version-mismatch "
-var names = new string[]{ \"Facility_A\", \"Facility_B\" }; // 대상 파일명
-var sb = new System.Text.StringBuilder();
-foreach (var name in names) {
-    var path = \"Assets/Content/Homestead/Art/Facility/\" + name + \".png\";
-    var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(path);
-    if (imp == null) { sb.AppendLine(\"NOT FOUND: \" + path); continue; }
-    imp.textureType = UnityEditor.TextureImporterType.Sprite;
-    imp.spriteImportMode = UnityEditor.SpriteImportMode.Single;
-    imp.spritePixelsPerUnit = 64;
-    var s = new UnityEditor.TextureImporterSettings();
-    imp.ReadTextureSettings(s);
-    s.spriteAlignment = 7;
-    s.spritePivot = new UnityEngine.Vector2(0.5f, 0f);
-    imp.SetTextureSettings(s);
-    imp.SaveAndReimport();
-    sb.AppendLine(\"OK: \" + name);
-}
-return sb.ToString();
-"
-```
-
-meta 설정 누락 시: pivot이 Center로 적용되어 건물이 타일 위에 잘못 배치됨 (피봇 문제).
+If the exec returns `exec sent (connection closed before response)`, the editor
+usually still processed the reimport — wait a moment and confirm with a read-only
+exec instead of re-sending the import.
 
 ### USS url() path rule
 

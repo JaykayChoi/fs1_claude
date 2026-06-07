@@ -6,9 +6,10 @@ established by `Facility_Brewery`.
 
 ## Scope
 
-For **land workshop buildings** that stand on a grass plot and have **no painted ground
+For **land buildings** that stand on a grass plot and have **no painted ground
 tile of their own** — the 3×3 Manufactory / Pen / House style facilities (Mill, Smelter,
-Blacksmith, Bakery, GlassWorkshop, …).
+Blacksmith, Bakery, GlassWorkshop, …) and larger floorless buildings via `--footprint`
+(e.g. the 5×5 Storage).
 
 **Not** for ships or docks (6×6, in water — they do not sit on a grass yard). Process
 those separately.
@@ -103,6 +104,6 @@ same PNG. That is what makes the batch repeatable.
 ## Reference: footprints
 
 Square footprints (`Width`==`Height` in `FS1/Assets/Editor/CmsRawData/Facility.csv`):
-3×3 workshops/pens/house, 4×4 cropland, 6×6 dock/ship, 2×2 / 1×1 decorations & trees.
-v2's default 3×3 covers the workshop set; pass `--footprint` for the others (ships/docks
-excluded — see Scope).
+3×3 workshops/pens/house, 4×4 cropland, 5×5 storage, 6×6 dock/ship, 2×2 / 1×1
+decorations & trees. v2's default 3×3 covers the workshop set; pass `--footprint` for
+the others (ships/docks excluded — see Scope).
