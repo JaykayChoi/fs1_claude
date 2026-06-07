@@ -1,956 +1,745 @@
-# Graph Report - go/lobbyd+cms+common+proto  (2026-06-07)
+# Graph Report - .  (2026-06-08)
 
 ## Corpus Check
-- 356 files · ~256,171 words
+- 31 files · ~268,100 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3389 nodes · 5272 edges · 608 communities (233 shown, 375 thin omitted)
-- Extraction: 72% EXTRACTED · 28% INFERRED · 0% AMBIGUOUS · INFERRED: 1477 edges (avg confidence: 0.8)
+- 2887 nodes · 6367 edges · 280 communities (259 shown, 21 thin omitted)
+- Extraction: 80% EXTRACTED · 20% INFERRED · 0% AMBIGUOUS · INFERRED: 1301 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- [[_COMMUNITY_lobbyd  FMailId|lobbyd / FMailId]]
-- [[_COMMUNITY_wredis  eviction.go|wredis / eviction.go]]
-- [[_COMMUNITY_notifier  .Is()|notifier / .Is()]]
-- [[_COMMUNITY_session  fetch()|session / fetch()]]
-- [[_COMMUNITY_co  FAccountSummary|co / FAccountSummary]]
-- [[_COMMUNITY_dbe  dbe.go|dbe / dbe.go]]
-- [[_COMMUNITY_sqflake  Cleanup()|sqflake / Cleanup()]]
-- [[_COMMUNITY_num|num]]
-- [[_COMMUNITY_appstore|appstore]]
-- [[_COMMUNITY_appstore  DoFunc|appstore / DoFunc]]
-- [[_COMMUNITY_witem  GetItemMaxAmount()|witem / GetItemMaxAmount()]]
-- [[_COMMUNITY_zapper  zap_wrapper.go|zapper / zap_wrapper.go]]
-- [[_COMMUNITY_snowflake  snowflake.go|snowflake / snowflake.go]]
-- [[_COMMUNITY_session  FSession|session / FSession]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_cheat  giveDefaultItems()|cheat / giveDefaultItems()]]
-- [[_COMMUNITY_genv  FMainQuest|genv / FMainQuest]]
-- [[_COMMUNITY_wtrack  support_track.go|wtrack / support_track.go]]
-- [[_COMMUNITY_snowflake  EC2lType|snowflake / EC2lType]]
-- [[_COMMUNITY_l2c  FAppleRelink|l2c / FAppleRelink]]
-- [[_COMMUNITY_user  p2c.go|user / p2c.go]]
-- [[_COMMUNITY_wmail  handleMail()|wmail / handleMail()]]
-- [[_COMMUNITY_cms  FCrewNo|cms / FCrewNo]]
-- [[_COMMUNITY_genv  EItemActionType|genv / EItemActionType]]
-- [[_COMMUNITY_notifier  EGameEventType|notifier / EGameEventType]]
-- [[_COMMUNITY_wdb  setupNewUser()|wdb / setupNewUser()]]
-- [[_COMMUNITY_genv  FVec2|genv / FVec2]]
-- [[_COMMUNITY_s3  appStoreAPIErrorResp|s3 / appStoreAPIErrorResp]]
-- [[_COMMUNITY_server  server.go|server / server.go]]
-- [[_COMMUNITY_fleet  FI64Id|fleet / FI64Id]]
-- [[_COMMUNITY_l2p  EL2pType|l2p / EL2pType]]
-- [[_COMMUNITY_p2l  EP2lType|p2l / EP2lType]]
-- [[_COMMUNITY_gconf  FAdMob|gconf / FAdMob]]
-- [[_COMMUNITY_random  genNickname()|random / genNickname()]]
-- [[_COMMUNITY_cms  cms_gen.go|cms / cms_gen.go]]
-- [[_COMMUNITY_session  health.go|session / health.go]]
-- [[_COMMUNITY_genv  EtaArrivalUnix()|genv / EtaArrivalUnix()]]
-- [[_COMMUNITY_appstore  Cert|appstore / Cert]]
-- [[_COMMUNITY_file  FManagerK, V|file / FManager[K, V]]]
-- [[_COMMUNITY_config  config_test.go|config / config_test.go]]
-- [[_COMMUNITY_cms  uintMarshalJSON()|cms / uintMarshalJSON()]]
-- [[_COMMUNITY_wdb  createNicknameAuto()|wdb / createNicknameAuto()]]
-- [[_COMMUNITY_websvc  svc.go|websvc / svc.go]]
-- [[_COMMUNITY_config  viper_wrapper.go|config / viper_wrapper.go]]
-- [[_COMMUNITY_random  random_test.go|random / random_test.go]]
-- [[_COMMUNITY_wdb  FServerId|wdb / FServerId]]
-- [[_COMMUNITY_c2p  EC2pType|c2p / EC2pType]]
-- [[_COMMUNITY_gconf  IsSet()|gconf / IsSet()]]
-- [[_COMMUNITY_timeop  timeop.go|timeop / timeop.go]]
-- [[_COMMUNITY_genv|genv]]
-- [[_COMMUNITY_genv  Fatalf()|genv / Fatalf()]]
-- [[_COMMUNITY_p2c  EP2cType|p2c / EP2cType]]
-- [[_COMMUNITY_random  .Alphabet()|random / .Alphabet()]]
-- [[_COMMUNITY_session|session]]
-- [[_COMMUNITY_session  handleLogout()|session / handleLogout()]]
-- [[_COMMUNITY_auth|auth]]
-- [[_COMMUNITY_cms  EClientPlatform|cms / EClientPlatform]]
-- [[_COMMUNITY_csvdec  decode.go|csvdec / decode.go]]
-- [[_COMMUNITY_genv  CanDecItemAmount()|genv / CanDecItemAmount()]]
-- [[_COMMUNITY_genv  EItemDiffState|genv / EItemDiffState]]
-- [[_COMMUNITY_genv  createDevAccount()|genv / createDevAccount()]]
-- [[_COMMUNITY_wdb  user_node.go|wdb / user_node.go]]
-- [[_COMMUNITY_gconf|gconf]]
-- [[_COMMUNITY_csvdec  csvdec.go|csvdec / csvdec.go]]
-- [[_COMMUNITY_genv  FStackItem|genv / FStackItem]]
-- [[_COMMUNITY_random  FGen|random / FGen]]
-- [[_COMMUNITY_random  .Float64()|random / .Float64()]]
-- [[_COMMUNITY_appstore  Backoff|appstore / Backoff]]
-- [[_COMMUNITY_genv  FUniqueItem|genv / FUniqueItem]]
-- [[_COMMUNITY_cms  EQuestState|cms / EQuestState]]
-- [[_COMMUNITY_cms  EChatCategoryType|cms / EChatCategoryType]]
-- [[_COMMUNITY_selfjwt  self_jwt.go|selfjwt / self_jwt.go]]
-- [[_COMMUNITY_wdb  ToTime()|wdb / ToTime()]]
-- [[_COMMUNITY_auth  checkAppVersion()|auth / checkAppVersion()]]
-- [[_COMMUNITY_c2pf  EC2pfType|c2pf / EC2pfType]]
-- [[_COMMUNITY_container  container.go|container / container.go]]
-- [[_COMMUNITY_genv  FFleet|genv / FFleet]]
-- [[_COMMUNITY_genv  FDefaultFleetNo|genv / FDefaultFleetNo]]
-- [[_COMMUNITY_lobbyd  event|lobbyd / event]]
-- [[_COMMUNITY_botco  FAdvStatus|botco / FAdvStatus]]
-- [[_COMMUNITY_pf2c  EPf2cType|pf2c / EPf2cType]]
-- [[_COMMUNITY_lobbyd  InitBeforeApp()|lobbyd / InitBeforeApp()]]
-- [[_COMMUNITY_timeop  timeop_test.go|timeop / timeop_test.go]]
-- [[_COMMUNITY_witem  NewInventory()|witem / NewInventory()]]
-- [[_COMMUNITY_genv  FDetectedHack|genv / FDetectedHack]]
-- [[_COMMUNITY_session  notifier.go|session / notifier.go]]
-- [[_COMMUNITY_container  req.go|container / req.go]]
-- [[_COMMUNITY_wredis  conn_test.go|wredis / conn_test.go]]
-- [[_COMMUNITY_xlsx  xlsx.go|xlsx / xlsx.go]]
-- [[_COMMUNITY_genv  FFacility|genv / FFacility]]
-- [[_COMMUNITY_random  .RangeFloat64()|random / .RangeFloat64()]]
-- [[_COMMUNITY_cms  loadCms()|cms / loadCms()]]
-- [[_COMMUNITY_container  FCircularBufferT|container / FCircularBuffer[T]]]
-- [[_COMMUNITY_world  world.go|world / world.go]]
-- [[_COMMUNITY_onestore  model.go|onestore / model.go]]
-- [[_COMMUNITY_botm2v  FError|botm2v / FError]]
-- [[_COMMUNITY_botv2m  FGetBot|botv2m / FGetBot]]
-- [[_COMMUNITY_rtutil  antispam_log.go|rtutil / antispam_log.go]]
-- [[_COMMUNITY_cache  NewManager()|cache / NewManager()]]
-- [[_COMMUNITY_auth|auth]]
-- [[_COMMUNITY_gconf  FAntiHack|gconf / FAntiHack]]
-- [[_COMMUNITY_ses  sesclient_ex.go|ses / sesclient_ex.go]]
-- [[_COMMUNITY_wredis  advertise.go|wredis / advertise.go]]
-- [[_COMMUNITY_appsealing  aesCtrTransform()|appsealing / aesCtrTransform()]]
-- [[_COMMUNITY_dbe  builder.go|dbe / builder.go]]
-- [[_COMMUNITY_g2l  FClearBlockExceptGm|g2l / FClearBlockExceptGm]]
-- [[_COMMUNITY_admob|admob]]
-- [[_COMMUNITY_c2e  EC2eType|c2e / EC2eType]]
-- [[_COMMUNITY_e2c  EE2cType|e2c / EE2cType]]
-- [[_COMMUNITY_l2g  FClearBlockExceptGm|l2g / FClearBlockExceptGm]]
-- [[_COMMUNITY_cms  FItemId|cms / FItemId]]
-- [[_COMMUNITY_wredis  conn.go|wredis / conn.go]]
-- [[_COMMUNITY_galaxystore  model.go|galaxystore / model.go]]
-- [[_COMMUNITY_cms  EAccountType|cms / EAccountType]]
-- [[_COMMUNITY_cms  EChatEventType|cms / EChatEventType]]
-- [[_COMMUNITY_cms  EClientCacheJson|cms / EClientCacheJson]]
-- [[_COMMUNITY_cms  EClientLanguage|cms / EClientLanguage]]
-- [[_COMMUNITY_cms  EConstructCategory|cms / EConstructCategory]]
-- [[_COMMUNITY_cms  EContentTicketType|cms / EContentTicketType]]
-- [[_COMMUNITY_cms  EControlEventType|cms / EControlEventType]]
-- [[_COMMUNITY_cms  ECrewAssignType|cms / ECrewAssignType]]
-- [[_COMMUNITY_cms  EFacilityState|cms / EFacilityState]]
-- [[_COMMUNITY_cms  EFacilityType|cms / EFacilityType]]
-- [[_COMMUNITY_cms  EGmBanStatus|cms / EGmBanStatus]]
-- [[_COMMUNITY_cms  EGmMailed|cms / EGmMailed]]
-- [[_COMMUNITY_cms  EGuildJoinPolicy|cms / EGuildJoinPolicy]]
-- [[_COMMUNITY_cms  EGuildRole|cms / EGuildRole]]
-- [[_COMMUNITY_cms  EHackColor|cms / EHackColor]]
-- [[_COMMUNITY_cms  EHackReason|cms / EHackReason]]
-- [[_COMMUNITY_cms  EIapStore|cms / EIapStore]]
-- [[_COMMUNITY_cms  EInventoryCategory|cms / EInventoryCategory]]
-- [[_COMMUNITY_cms  EItemGrade|cms / EItemGrade]]
-- [[_COMMUNITY_cms  EItemType|cms / EItemType]]
-- [[_COMMUNITY_cms  ELimitedSaleType|cms / ELimitedSaleType]]
-- [[_COMMUNITY_cms  EMailBodyFormatType|cms / EMailBodyFormatType]]
-- [[_COMMUNITY_cms  EMailState|cms / EMailState]]
-- [[_COMMUNITY_cms  EPayType|cms / EPayType]]
-- [[_COMMUNITY_cms  EPushdCategory|cms / EPushdCategory]]
-- [[_COMMUNITY_cms  EQuestDomain|cms / EQuestDomain]]
-- [[_COMMUNITY_cms|cms]]
-- [[_COMMUNITY_cms  ERankingType|cms / ERankingType]]
-- [[_COMMUNITY_cms  EResetContent|cms / EResetContent]]
-- [[_COMMUNITY_cms  EResetCycle|cms / EResetCycle]]
-- [[_COMMUNITY_cms  EShopPopupType|cms / EShopPopupType]]
-- [[_COMMUNITY_cms  EShopPurpose|cms / EShopPurpose]]
-- [[_COMMUNITY_cms  ESystemMsgType|cms / ESystemMsgType]]
-- [[_COMMUNITY_cms  EToggleContent|cms / EToggleContent]]
-- [[_COMMUNITY_cms  ETopLevelWidgetKind|cms / ETopLevelWidgetKind]]
-- [[_COMMUNITY_cms  ETrackingType|cms / ETrackingType]]
-- [[_COMMUNITY_cms  EUnlockType|cms / EUnlockType]]
-- [[_COMMUNITY_cms  EUserBanStatus|cms / EUserBanStatus]]
-- [[_COMMUNITY_apple  BoolString|apple / BoolString]]
-- [[_COMMUNITY_cms  FChatCategoryNo|cms / FChatCategoryNo]]
-- [[_COMMUNITY_cms  FDefaultFacilityNo|cms / FDefaultFacilityNo]]
-- [[_COMMUNITY_cms  FDefaultItemNo|cms / FDefaultItemNo]]
-- [[_COMMUNITY_cms  FDialogueNo|cms / FDialogueNo]]
-- [[_COMMUNITY_cms  FEnumTextNo|cms / FEnumTextNo]]
-- [[_COMMUNITY_cms  FFacilityNo|cms / FFacilityNo]]
-- [[_COMMUNITY_cms  FGoodsNo|cms / FGoodsNo]]
-- [[_COMMUNITY_cms  FItemBoxNo|cms / FItemBoxNo]]
-- [[_COMMUNITY_cms  FItemNo|cms / FItemNo]]
-- [[_COMMUNITY_cms  FPortNo|cms / FPortNo]]
-- [[_COMMUNITY_cms  FProductionNo|cms / FProductionNo]]
-- [[_COMMUNITY_cms  FRegionNo|cms / FRegionNo]]
-- [[_COMMUNITY_cms  FUserLevelNo|cms / FUserLevelNo]]
-- [[_COMMUNITY_cms  FFacilityId|cms / FFacilityId]]
-- [[_COMMUNITY_cms  FHeroId|cms / FHeroId]]
-- [[_COMMUNITY_cms  FPvpInfoId|cms / FPvpInfoId]]
-- [[_COMMUNITY_cms  FUi64Id|cms / FUi64Id]]
-- [[_COMMUNITY_cms  FUserId|cms / FUserId]]
-- [[_COMMUNITY_wdb  account_google.go|wdb / account_google.go]]
-- [[_COMMUNITY_wdb  account_apple.go|wdb / account_apple.go]]
-- [[_COMMUNITY_wdb  account_email.go|wdb / account_email.go]]
-- [[_COMMUNITY_world  schedule.go|world / schedule.go]]
-- [[_COMMUNITY_google  google.go|google / google.go]]
-- [[_COMMUNITY_cms  intMarshalJSON()|cms / intMarshalJSON()]]
-- [[_COMMUNITY_cms  intUnmarshalJSON()|cms / intUnmarshalJSON()]]
-- [[_COMMUNITY_cms  cmstype_gen.go|cms / cmstype_gen.go]]
-- [[_COMMUNITY_assets  mustHash()|assets / mustHash()]]
-- [[_COMMUNITY_cms  FVector|cms / FVector]]
-- [[_COMMUNITY_container  circular_buffer.go|container / circular_buffer.go]]
-- [[_COMMUNITY_container  set.go|container / set.go]]
-- [[_COMMUNITY_genv  FMail|genv / FMail]]
-- [[_COMMUNITY_e2g  FMaintenanceStatus|e2g / FMaintenanceStatus]]
-- [[_COMMUNITY_g2e  FMaintenanceStatus|g2e / FMaintenanceStatus]]
-- [[_COMMUNITY_wdb  account_dev.go|wdb / account_dev.go]]
-- [[_COMMUNITY_wdb  account_guest.go|wdb / account_guest.go]]
-- [[_COMMUNITY_c2l  FAppleLink|c2l / FAppleLink]]
-- [[_COMMUNITY_c2l  FAppleLogin|c2l / FAppleLogin]]
-- [[_COMMUNITY_c2l  FAppleLoginAuto|c2l / FAppleLoginAuto]]
-- [[_COMMUNITY_c2l  FAppleRelink|c2l / FAppleRelink]]
-- [[_COMMUNITY_c2l  FAuthChangeServer|c2l / FAuthChangeServer]]
-- [[_COMMUNITY_c2l  FAuthGetUsers|c2l / FAuthGetUsers]]
-- [[_COMMUNITY_c2l  FChangeNickname|c2l / FChangeNickname]]
-- [[_COMMUNITY_c2l  FChangeProfile|c2l / FChangeProfile]]
-- [[_COMMUNITY_c2l  FCheatAdvGoTo|c2l / FCheatAdvGoTo]]
-- [[_COMMUNITY_c2l  FCheatClearHunt|c2l / FCheatClearHunt]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FCheatCompleteQuest|c2l / FCheatCompleteQuest]]
-- [[_COMMUNITY_c2l  FCheatDarkLvUp|c2l / FCheatDarkLvUp]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FCheatDelUniqueItem|c2l / FCheatDelUniqueItem]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FCheatFinishHunt|c2l / FCheatFinishHunt]]
-- [[_COMMUNITY_c2l  FCheatItem|c2l / FCheatItem]]
-- [[_COMMUNITY_c2l  FCheatLumiSetExp|c2l / FCheatLumiSetExp]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FCheatMaEnchant|c2l / FCheatMaEnchant]]
-- [[_COMMUNITY_c2l  FCheatMail|c2l / FCheatMail]]
-- [[_COMMUNITY_c2l  FCheatMateAcademyLv|c2l / FCheatMateAcademyLv]]
-- [[_COMMUNITY_c2l  FCheatNewSeasonPass|c2l / FCheatNewSeasonPass]]
-- [[_COMMUNITY_c2l  FCheatNewUniqueItem|c2l / FCheatNewUniqueItem]]
-- [[_COMMUNITY_c2l  FCheatRefreshContent|c2l / FCheatRefreshContent]]
-- [[_COMMUNITY_c2l  FCheatServerAge|c2l / FCheatServerAge]]
-- [[_COMMUNITY_c2l  FCheatSetBoolVar|c2l / FCheatSetBoolVar]]
-- [[_COMMUNITY_c2l  FCheatWasSetExp|c2l / FCheatWasSetExp]]
-- [[_COMMUNITY_c2l  FCheatWasSetPity|c2l / FCheatWasSetPity]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FCheckInSpinRoulette|c2l / FCheckInSpinRoulette]]
-- [[_COMMUNITY_c2l  FCheckInStatus|c2l / FCheckInStatus]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FDeleteAccount|c2l / FDeleteAccount]]
-- [[_COMMUNITY_c2l  FDevLogin|c2l / FDevLogin]]
-- [[_COMMUNITY_c2l  FEmailLink|c2l / FEmailLink]]
-- [[_COMMUNITY_c2l  FEmailLoginAuto|c2l / FEmailLoginAuto]]
-- [[_COMMUNITY_c2l  FEmailLoginConfirm|c2l / FEmailLoginConfirm]]
-- [[_COMMUNITY_c2l  FFacilityBuy|c2l / FFacilityBuy]]
-- [[_COMMUNITY_c2l  FFacilityKeep|c2l / FFacilityKeep]]
-- [[_COMMUNITY_c2l  FFacilityMove|c2l / FFacilityMove]]
-- [[_COMMUNITY_c2l  FFacilityPlace|c2l / FFacilityPlace]]
-- [[_COMMUNITY_c2l  FFacilityStatus|c2l / FFacilityStatus]]
-- [[_COMMUNITY_c2l  FFleetArrive|c2l / FFleetArrive]]
-- [[_COMMUNITY_c2l  FFleetPath|c2l / FFleetPath]]
-- [[_COMMUNITY_c2l  FFleetStatus|c2l / FFleetStatus]]
-- [[_COMMUNITY_c2l  FFleetTarget|c2l / FFleetTarget]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FGoogleLink|c2l / FGoogleLink]]
-- [[_COMMUNITY_c2l  FGoogleLogin|c2l / FGoogleLogin]]
-- [[_COMMUNITY_c2l  FGoogleRelink|c2l / FGoogleRelink]]
-- [[_COMMUNITY_c2l  FGuestLogin|c2l / FGuestLogin]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FItemChangeLock|c2l / FItemChangeLock]]
-- [[_COMMUNITY_c2l  FItemCombine|c2l / FItemCombine]]
-- [[_COMMUNITY_c2l  FItemDpTransform|c2l / FItemDpTransform]]
-- [[_COMMUNITY_c2l  FItemEnchantOpt|c2l / FItemEnchantOpt]]
-- [[_COMMUNITY_c2l  FItemStatus|c2l / FItemStatus]]
-- [[_COMMUNITY_c2l  FItemUnbox|c2l / FItemUnbox]]
-- [[_COMMUNITY_c2l  FMailDelete|c2l / FMailDelete]]
-- [[_COMMUNITY_c2l  FMailRead|c2l / FMailRead]]
-- [[_COMMUNITY_c2l  FMailReceive|c2l / FMailReceive]]
-- [[_COMMUNITY_c2l  FMailReceiveAll|c2l / FMailReceiveAll]]
-- [[_COMMUNITY_c2l  FMailStatus|c2l / FMailStatus]]
-- [[_COMMUNITY_c2l  FPing|c2l / FPing]]
-- [[_COMMUNITY_c2l  FPrologueCompleted|c2l / FPrologueCompleted]]
-- [[_COMMUNITY_c2l  FRegisterChat|c2l / FRegisterChat]]
-- [[_COMMUNITY_c2l  FRegisterNickname|c2l / FRegisterNickname]]
-- [[_COMMUNITY_c2l  FShopBuy|c2l / FShopBuy]]
-- [[_COMMUNITY_c2l  FShopHotDealOpen|c2l / FShopHotDealOpen]]
-- [[_COMMUNITY_c2l  FShopStatus|c2l / FShopStatus]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FSocialFriendAccept|c2l / FSocialFriendAccept]]
-- [[_COMMUNITY_c2l  FSocialGetAdvRanking|c2l / FSocialGetAdvRanking]]
-- [[_COMMUNITY_c2l  FSocialGetAntRanking|c2l / FSocialGetAntRanking]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FSocialGuildApprove|c2l / FSocialGuildApprove]]
-- [[_COMMUNITY_c2l  FSocialGuildBulkBuy|c2l / FSocialGuildBulkBuy]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FSocialGuildBulkNego|c2l / FSocialGuildBulkNego]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FSocialGuildCreate|c2l / FSocialGuildCreate]]
-- [[_COMMUNITY_c2l  FSocialGuildDisband|c2l / FSocialGuildDisband]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FSocialGuildJoin|c2l / FSocialGuildJoin]]
-- [[_COMMUNITY_c2l  FSocialGuildKick|c2l / FSocialGuildKick]]
-- [[_COMMUNITY_c2l  FSocialGuildLeave|c2l / FSocialGuildLeave]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FSocialGuildReject|c2l / FSocialGuildReject]]
-- [[_COMMUNITY_c2l  FSocialGuildRename|c2l / FSocialGuildRename]]
-- [[_COMMUNITY_c2l  FSocialGuildSearch|c2l / FSocialGuildSearch]]
-- [[_COMMUNITY_c2l  FSocialGuildStatus|c2l / FSocialGuildStatus]]
-- [[_COMMUNITY_c2l  FSocialLookupGuild|c2l / FSocialLookupGuild]]
-- [[_COMMUNITY_c2l  FSocialLookupPlayer|c2l / FSocialLookupPlayer]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FSocialTranslateChat|c2l / FSocialTranslateChat]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FTrackCouponRedeem|c2l / FTrackCouponRedeem]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FTrackEventGazua|c2l / FTrackEventGazua]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FTrackFestivalReward|c2l / FTrackFestivalReward]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FTrackPassGetReward|c2l / FTrackPassGetReward]]
-- [[_COMMUNITY_c2l|c2l]]
-- [[_COMMUNITY_c2l  FTrackQuestReward|c2l / FTrackQuestReward]]
-- [[_COMMUNITY_c2l  FTrackStatus|c2l / FTrackStatus]]
-- [[_COMMUNITY_c2l  FWeaponMasteryReset|c2l / FWeaponMasteryReset]]
-- [[_COMMUNITY_cms  FChatCategoryRow|cms / FChatCategoryRow]]
-- [[_COMMUNITY_cms  FChatCategoryTable|cms / FChatCategoryTable]]
-- [[_COMMUNITY_cms  FCrewRow|cms / FCrewRow]]
-- [[_COMMUNITY_cms  FCrewTable|cms / FCrewTable]]
-- [[_COMMUNITY_cms  FDefaultFacilityRow|cms / FDefaultFacilityRow]]
-- [[_COMMUNITY_cms|cms]]
-- [[_COMMUNITY_cms  FDefaultFleetRow|cms / FDefaultFleetRow]]
-- [[_COMMUNITY_cms  FDefaultFleetTable|cms / FDefaultFleetTable]]
-- [[_COMMUNITY_cms  FDefaultItemRow|cms / FDefaultItemRow]]
-- [[_COMMUNITY_cms  FDefaultItemTable|cms / FDefaultItemTable]]
-- [[_COMMUNITY_cms  FDefaultMailRow|cms / FDefaultMailRow]]
-- [[_COMMUNITY_cms  FDefaultMailTable|cms / FDefaultMailTable]]
-- [[_COMMUNITY_cms  FDialogueRow|cms / FDialogueRow]]
-- [[_COMMUNITY_cms  FDialogueTable|cms / FDialogueTable]]
-- [[_COMMUNITY_cms  FEnumTextRow|cms / FEnumTextRow]]
-- [[_COMMUNITY_cms  FEnumTextTable|cms / FEnumTextTable]]
-- [[_COMMUNITY_cms  FFacilityRow|cms / FFacilityRow]]
-- [[_COMMUNITY_cms  FFacilityTable|cms / FFacilityTable]]
-- [[_COMMUNITY_cms  FGoodsRow|cms / FGoodsRow]]
-- [[_COMMUNITY_cms  FGoodsTable|cms / FGoodsTable]]
-- [[_COMMUNITY_cms  FItemBoxRow|cms / FItemBoxRow]]
-- [[_COMMUNITY_cms  FItemBoxTable|cms / FItemBoxTable]]
-- [[_COMMUNITY_cms  FItemRow|cms / FItemRow]]
-- [[_COMMUNITY_cms  FItemTable|cms / FItemTable]]
-- [[_COMMUNITY_cms  FMailRow|cms / FMailRow]]
-- [[_COMMUNITY_cms  FMailTable|cms / FMailTable]]
-- [[_COMMUNITY_cms  FMainQuestRow|cms / FMainQuestRow]]
-- [[_COMMUNITY_cms  FMainQuestTable|cms / FMainQuestTable]]
-- [[_COMMUNITY_cms  FPortRow|cms / FPortRow]]
-- [[_COMMUNITY_cms  FPortTable|cms / FPortTable]]
-- [[_COMMUNITY_cms  FProductionRow|cms / FProductionRow]]
-- [[_COMMUNITY_cms  FProductionTable|cms / FProductionTable]]
-- [[_COMMUNITY_cms  FRegionRow|cms / FRegionRow]]
-- [[_COMMUNITY_cms  FRegionTable|cms / FRegionTable]]
-- [[_COMMUNITY_cms  FUserLevelRow|cms / FUserLevelRow]]
-- [[_COMMUNITY_cms  FUserLevelTable|cms / FUserLevelTable]]
-- [[_COMMUNITY_gm  FPunishRankingResult|gm / FPunishRankingResult]]
-- [[_COMMUNITY_l2c  FAppleLink|l2c / FAppleLink]]
-- [[_COMMUNITY_l2c  FAuthGetUsers|l2c / FAuthGetUsers]]
-- [[_COMMUNITY_l2c  FChangeNickname|l2c / FChangeNickname]]
-- [[_COMMUNITY_l2c  FChangeProfile|l2c / FChangeProfile]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FCheatCompleteQuest|l2c / FCheatCompleteQuest]]
-- [[_COMMUNITY_l2c  FCheatDarkLvUp|l2c / FCheatDarkLvUp]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FCheatDelUniqueItem|l2c / FCheatDelUniqueItem]]
-- [[_COMMUNITY_l2c  FCheatItem|l2c / FCheatItem]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FCheatMaEnchant|l2c / FCheatMaEnchant]]
-- [[_COMMUNITY_l2c  FCheatMaFinishCreate|l2c / FCheatMaFinishCreate]]
-- [[_COMMUNITY_l2c  FCheatMail|l2c / FCheatMail]]
-- [[_COMMUNITY_l2c  FCheatMainQuestGoTo|l2c / FCheatMainQuestGoTo]]
-- [[_COMMUNITY_l2c  FCheatMateAcademyLv|l2c / FCheatMateAcademyLv]]
-- [[_COMMUNITY_l2c  FCheatNewSeasonPass|l2c / FCheatNewSeasonPass]]
-- [[_COMMUNITY_l2c  FCheatNewUniqueItem|l2c / FCheatNewUniqueItem]]
-- [[_COMMUNITY_l2c  FCheatServerAge|l2c / FCheatServerAge]]
-- [[_COMMUNITY_l2c  FCheatSet|l2c / FCheatSet]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FCheckInSpinRoulette|l2c / FCheckInSpinRoulette]]
-- [[_COMMUNITY_l2c  FCheckInStatus|l2c / FCheckInStatus]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FCrewStatus|l2c / FCrewStatus]]
-- [[_COMMUNITY_l2c  FDeleteAccount|l2c / FDeleteAccount]]
-- [[_COMMUNITY_l2c  FEmailLink|l2c / FEmailLink]]
-- [[_COMMUNITY_l2c  FEmailLinkConfirm|l2c / FEmailLinkConfirm]]
-- [[_COMMUNITY_l2c  FEmailLogin|l2c / FEmailLogin]]
-- [[_COMMUNITY_l2c  FFacilityBuy|l2c / FFacilityBuy]]
-- [[_COMMUNITY_l2c  FFacilityKeep|l2c / FFacilityKeep]]
-- [[_COMMUNITY_l2c  FFacilityMove|l2c / FFacilityMove]]
-- [[_COMMUNITY_l2c  FFacilityPlace|l2c / FFacilityPlace]]
-- [[_COMMUNITY_l2c  FFacilityStatus|l2c / FFacilityStatus]]
-- [[_COMMUNITY_l2c  FFleetArrive|l2c / FFleetArrive]]
-- [[_COMMUNITY_l2c  FFleetPath|l2c / FFleetPath]]
-- [[_COMMUNITY_l2c  FFleetStatus|l2c / FFleetStatus]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FGoogleLink|l2c / FGoogleLink]]
-- [[_COMMUNITY_l2c  FGoogleRelink|l2c / FGoogleRelink]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FItemChangeLock|l2c / FItemChangeLock]]
-- [[_COMMUNITY_l2c  FItemCombine|l2c / FItemCombine]]
-- [[_COMMUNITY_l2c  FItemDpTransform|l2c / FItemDpTransform]]
-- [[_COMMUNITY_l2c  FItemEnchantOpt|l2c / FItemEnchantOpt]]
-- [[_COMMUNITY_l2c  FItemStatus|l2c / FItemStatus]]
-- [[_COMMUNITY_l2c  FLogin|l2c / FLogin]]
-- [[_COMMUNITY_l2c  FLogout|l2c / FLogout]]
-- [[_COMMUNITY_l2c  FMailDelete|l2c / FMailDelete]]
-- [[_COMMUNITY_l2c  FMailRead|l2c / FMailRead]]
-- [[_COMMUNITY_l2c  FMailReceive|l2c / FMailReceive]]
-- [[_COMMUNITY_l2c  FMailReceiveAll|l2c / FMailReceiveAll]]
-- [[_COMMUNITY_l2c  FMailStatus|l2c / FMailStatus]]
-- [[_COMMUNITY_l2c  FPong|l2c / FPong]]
-- [[_COMMUNITY_l2c  FPrologueCompleted|l2c / FPrologueCompleted]]
-- [[_COMMUNITY_l2c  FRegisterChat|l2c / FRegisterChat]]
-- [[_COMMUNITY_l2c  FRegisterNickname|l2c / FRegisterNickname]]
-- [[_COMMUNITY_l2c  FRegisterSkill|l2c / FRegisterSkill]]
-- [[_COMMUNITY_l2c  FServiceStatus|l2c / FServiceStatus]]
-- [[_COMMUNITY_l2c  FShopBuy|l2c / FShopBuy]]
-- [[_COMMUNITY_l2c  FShopDominoDealOpen|l2c / FShopDominoDealOpen]]
-- [[_COMMUNITY_l2c  FShopHotDealOpen|l2c / FShopHotDealOpen]]
-- [[_COMMUNITY_l2c  FShopStatus|l2c / FShopStatus]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FSocialFriendAccept|l2c / FSocialFriendAccept]]
-- [[_COMMUNITY_l2c  FSocialGetAdvRanking|l2c / FSocialGetAdvRanking]]
-- [[_COMMUNITY_l2c  FSocialGetAntRanking|l2c / FSocialGetAntRanking]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FSocialGuildApprove|l2c / FSocialGuildApprove]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FSocialGuildBulkNego|l2c / FSocialGuildBulkNego]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FSocialGuildCreate|l2c / FSocialGuildCreate]]
-- [[_COMMUNITY_l2c  FSocialGuildDisband|l2c / FSocialGuildDisband]]
-- [[_COMMUNITY_l2c  FSocialGuildDonate|l2c / FSocialGuildDonate]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FSocialGuildKick|l2c / FSocialGuildKick]]
-- [[_COMMUNITY_l2c  FSocialGuildLeave|l2c / FSocialGuildLeave]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FSocialGuildReject|l2c / FSocialGuildReject]]
-- [[_COMMUNITY_l2c  FSocialGuildRename|l2c / FSocialGuildRename]]
-- [[_COMMUNITY_l2c  FSocialGuildSearch|l2c / FSocialGuildSearch]]
-- [[_COMMUNITY_l2c  FSocialGuildStatus|l2c / FSocialGuildStatus]]
-- [[_COMMUNITY_l2c  FSocialLookupGuild|l2c / FSocialLookupGuild]]
-- [[_COMMUNITY_l2c  FSocialLookupPlayer|l2c / FSocialLookupPlayer]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FTrackCouponRedeem|l2c / FTrackCouponRedeem]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FTrackEventGazua|l2c / FTrackEventGazua]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FTrackFestivalReward|l2c / FTrackFestivalReward]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FTrackPassGetReward|l2c / FTrackPassGetReward]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FTrackQuestReward|l2c / FTrackQuestReward]]
-- [[_COMMUNITY_l2c  FVerify|l2c / FVerify]]
-- [[_COMMUNITY_l2c|l2c]]
-- [[_COMMUNITY_l2c  FWeaponMasteryReset|l2c / FWeaponMasteryReset]]
+- [[_COMMUNITY_FMailId, FMailNo|FMailId, FMailNo]]
+- [[_COMMUNITY_EAccountType, EChatCategoryType|EAccountType, EChatCategoryType]]
+- [[_COMMUNITY_container.go, AddUniqueToSlice()|container.go, AddUniqueToSlice()]]
+- [[_COMMUNITY_co_gen.go, FAccountSummary|co_gen.go, FAccountSummary]]
+- [[_COMMUNITY_eviction.go, eviction_test.go|eviction.go, eviction_test.go]]
+- [[_COMMUNITY_c2l_gen.go, FAppleLink|c2l_gen.go, FAppleLink]]
+- [[_COMMUNITY_random.go, random_test.go|random.go, random_test.go]]
+- [[_COMMUNITY_FAccountSummary, FCrew|FAccountSummary, FCrew]]
+- [[_COMMUNITY_Cert, .extractPublicKeyFromToken()|Cert, .extractPublicKeyFromToken()]]
+- [[_COMMUNITY_support_track.go, IsAccumulatingTrackingType()|support_track.go, IsAccumulatingTrackingType()]]
+- [[_COMMUNITY_cms_gen.go, cms_gen.go|cms_gen.go, cms_gen.go]]
+- [[_COMMUNITY_ex.go, GetAllowedLineCntPerChatCategory()|ex.go, GetAllowedLineCntPerChatCategory()]]
+- [[_COMMUNITY_FStackDropItem, FItem|FStackDropItem, FItem]]
+- [[_COMMUNITY_ConsumptionRequestBody, Environment|ConsumptionRequestBody, Environment]]
+- [[_COMMUNITY_handleMail(), handlePendingMail()|handleMail(), handlePendingMail()]]
+- [[_COMMUNITY_FAntiSpamEntry, NewSessionAntiSpamLog()|FAntiSpamEntry, NewSessionAntiSpamLog()]]
+- [[_COMMUNITY_p2c.go, p2c_test.go|p2c.go, p2c_test.go]]
+- [[_COMMUNITY_FChangeProfile, FRegisterUser|FChangeProfile, FRegisterUser]]
+- [[_COMMUNITY_snowflake.go, snowflake_test.go|snowflake.go, snowflake_test.go]]
+- [[_COMMUNITY_zap_wrapper.go, log.go|zap_wrapper.go, log.go]]
+- [[_COMMUNITY_cheat.go, cheatToProtoFacility()|cheat.go, cheatToProtoFacility()]]
+- [[_COMMUNITY_dbe.go, modifyNWith()|dbe.go, modifyNWith()]]
+- [[_COMMUNITY_EItemDiffState, .String()|EItemDiffState, .String()]]
+- [[_COMMUNITY_FCrewRow, .IsInvalid()|FCrewRow, .IsInvalid()]]
+- [[_COMMUNITY_Context, FError|Context, FError]]
+- [[_COMMUNITY_logout_policy_test.go, session.go|logout_policy_test.go, session.go]]
+- [[_COMMUNITY_FFleetCargo, fleet.go|FFleetCargo, fleet.go]]
+- [[_COMMUNITY_FOceanTilemap, FVec2|FOceanTilemap, FVec2]]
+- [[_COMMUNITY_.Is(), createNicknameAuto()|.Is(), createNicknameAuto()]]
+- [[_COMMUNITY_presigner.go, presigner_test.go|presigner.go, presigner_test.go]]
+- [[_COMMUNITY_log.go, viper_wrapper.go|log.go, viper_wrapper.go]]
+- [[_COMMUNITY_GetInt(), FAdMob|GetInt(), FAdMob]]
+- [[_COMMUNITY_server.go, Min()|server.go, Min()]]
+- [[_COMMUNITY_FVec2, clampTileY()|FVec2, clampTileY()]]
+- [[_COMMUNITY_handleSetBoolVar(), buy.go|handleSetBoolVar(), buy.go]]
+- [[_COMMUNITY_csvdec.go, decode.go|csvdec.go, decode.go]]
+- [[_COMMUNITY_timeop.go, timeop_test.go|timeop.go, timeop_test.go]]
+- [[_COMMUNITY_Marshaller, store.go|Marshaller, store.go]]
+- [[_COMMUNITY_FFacilityId, FFacility|FFacilityId, FFacility]]
+- [[_COMMUNITY_Cleanup(), Init()|Cleanup(), Init()]]
+- [[_COMMUNITY_cmstype_gen.go, cmstype_gen.go|cmstype_gen.go, cmstype_gen.go]]
+- [[_COMMUNITY_FAccountId, FChannelId|FAccountId, FChannelId]]
+- [[_COMMUNITY_svc_test.go, .String()|svc_test.go, .String()]]
+- [[_COMMUNITY_checkAppVersion(), checkIfEntranceIsAllowed()|checkAppVersion(), checkIfEntranceIsAllowed()]]
+- [[_COMMUNITY_claimUserLobbydOwnership(), rollbackLobbydClaim()|claimUserLobbydOwnership(), rollbackLobbydClaim()]]
+- [[_COMMUNITY_FSocialBattlefieldTryPlace, FSocialFriendAccept|FSocialBattlefieldTryPlace, FSocialFriendAccept]]
+- [[_COMMUNITY_builder.go, NewInsUpdBuilder()|builder.go, NewInsUpdBuilder()]]
+- [[_COMMUNITY_FGuild, FTrackDiff|FGuild, FTrackDiff]]
+- [[_COMMUNITY_aesCtrTransform(), binaryLittleEndianToUint64()|aesCtrTransform(), binaryLittleEndianToUint64()]]
+- [[_COMMUNITY_sqflake.go, sqflake_test.go|sqflake.go, sqflake_test.go]]
+- [[_COMMUNITY_pubsub.go, pubsub_test.go|pubsub.go, pubsub_test.go]]
+- [[_COMMUNITY_support_item.go, CanDecItemAmount()|support_item.go, CanDecItemAmount()]]
+- [[_COMMUNITY_FClientCacheJson, FFriend|FClientCacheJson, FFriend]]
+- [[_COMMUNITY_FClearBlockExceptGm, FGetBlockExceptGm|FClearBlockExceptGm, FGetBlockExceptGm]]
+- [[_COMMUNITY_EtaArrivalUnix(), ExpectedPosition()|EtaArrivalUnix(), ExpectedPosition()]]
+- [[_COMMUNITY_TestExpectedPositionMoveStartZero(), TestExpectedPositionStationary()|TestExpectedPositionMoveStartZero(), TestExpectedPositionStationary()]]
+- [[_COMMUNITY_Fatalf(), FOceanReachability|Fatalf(), FOceanReachability]]
+- [[_COMMUNITY_config.go, config_test.go|config.go, config_test.go]]
+- [[_COMMUNITY_.doAdd(), .doRemove()|.doAdd(), .doRemove()]]
+- [[_COMMUNITY_LoadYaml(), initCvarFilePath()|LoadYaml(), initCvarFilePath()]]
+- [[_COMMUNITY_fFixture, appendFloat()|fFixture, appendFloat()]]
+- [[_COMMUNITY_FFacilityId, FFacilityItem|FFacilityId, FFacilityItem]]
+- [[_COMMUNITY_EP2lType, .String()|EP2lType, .String()]]
+- [[_COMMUNITY_appStoreAPIErrorResp, Error|appStoreAPIErrorResp, Error]]
+- [[_COMMUNITY_defaults.go, giveDefaultFacilities()|defaults.go, giveDefaultFacilities()]]
+- [[_COMMUNITY_svc.go, FAcceptRes|svc.go, FAcceptRes]]
+- [[_COMMUNITY_FPlayerRank, FPlayerStageRank|FPlayerRank, FPlayerStageRank]]
+- [[_COMMUNITY_kick_subscriber.go, FKickMsg|kick_subscriber.go, FKickMsg]]
+- [[_COMMUNITY_.Stat(), file.go|.Stat(), file.go]]
+- [[_COMMUNITY_kick_subscriber_test.go, ELogoutReason|kick_subscriber_test.go, ELogoutReason]]
+- [[_COMMUNITY_unique.go, finalizeUniqueItemOpt()|unique.go, finalizeUniqueItemOpt()]]
+- [[_COMMUNITY_EC2pType, .String()|EC2pType, .String()]]
+- [[_COMMUNITY_s3client_ex.go, s3client_ex_test.go|s3client_ex.go, s3client_ex_test.go]]
+- [[_COMMUNITY_EP2cType, .String()|EP2cType, .String()]]
+- [[_COMMUNITY_fetch(), generate()|fetch(), generate()]]
+- [[_COMMUNITY_FAdvStatus, FBotStateCount|FAdvStatus, FBotStateCount]]
+- [[_COMMUNITY_num.go, Clamp()|num.go, Clamp()]]
+- [[_COMMUNITY_toReqMethodSessionId(), EReloadRankingMode|toReqMethodSessionId(), EReloadRankingMode]]
+- [[_COMMUNITY_Context, FItem|Context, FItem]]
+- [[_COMMUNITY_FFacility, EL2cType|FFacility, EL2cType]]
+- [[_COMMUNITY_event, info|event, info]]
+- [[_COMMUNITY_social.go, addServer()|social.go, addServer()]]
+- [[_COMMUNITY_EC2lType, .String()|EC2lType, .String()]]
+- [[_COMMUNITY_FAppleLogin, FAppleLoginAuto|FAppleLogin, FAppleLoginAuto]]
+- [[_COMMUNITY_FCheatItem, FCheatNewUniqueItem|FCheatItem, FCheatNewUniqueItem]]
+- [[_COMMUNITY_circular_buffer.go, NewCircularBuffer()|circular_buffer.go, NewCircularBuffer()]]
+- [[_COMMUNITY_conn_test.go, newMr()|conn_test.go, newMr()]]
+- [[_COMMUNITY_InitBeforeApp(), cleanupAfterServe()|InitBeforeApp(), cleanupAfterServe()]]
+- [[_COMMUNITY_FDetectedHack, FUser|FDetectedHack, FUser]]
+- [[_COMMUNITY_NewInventory(), load.go|NewInventory(), load.go]]
+- [[_COMMUNITY_self_jwt.go, CustomClaims|self_jwt.go, CustomClaims]]
+- [[_COMMUNITY_VerifyAppleToken(), verifier.go|VerifyAppleToken(), verifier.go]]
+- [[_COMMUNITY_EC2pfType, .String()|EC2pfType, .String()]]
+- [[_COMMUNITY_NewManager(), FCacheEntry|NewManager(), FCacheEntry]]
+- [[_COMMUNITY_xlsx.go, FCSV|xlsx.go, FCSV]]
+- [[_COMMUNITY_handleStatus(), Route()|handleStatus(), Route()]]
+- [[_COMMUNITY_FLookupBasic, FLookupMate|FLookupBasic, FLookupMate]]
+- [[_COMMUNITY_EPf2cType, .String()|EPf2cType, .String()]]
+- [[_COMMUNITY_SecureRoute(), health.go|SecureRoute(), health.go]]
+- [[_COMMUNITY_FError, FGetBot|FError, FGetBot]]
+- [[_COMMUNITY_FGetBot, FGetStartFlags|FGetBot, FGetStartFlags]]
+- [[_COMMUNITY_loadCms(), cms.go|loadCms(), cms.go]]
+- [[_COMMUNITY_FDefaultShipNo, FShipNo|FDefaultShipNo, FShipNo]]
+- [[_COMMUNITY_num_test.go, CountZeroDigit()|num_test.go, CountZeroDigit()]]
+- [[_COMMUNITY_IsSet(), FAntiHack|IsSet(), FAntiHack]]
+- [[_COMMUNITY_FCrew, .Add()|FCrew, .Add()]]
+- [[_COMMUNITY_FStore, .Cached()|FStore, .Cached()]]
+- [[_COMMUNITY_world.go, FItemApplyListener|world.go, FItemApplyListener]]
+- [[_COMMUNITY_FetchAdMobTransactionInfo(), Init()|FetchAdMobTransactionInfo(), Init()]]
+- [[_COMMUNITY_EC2eType, .String()|EC2eType, .String()]]
+- [[_COMMUNITY_FManagerK, V, .expireByTimer()|FManager[K, V], .expireByTimer()]]
+- [[_COMMUNITY_FDefaultMailRow, FMailRow|FDefaultMailRow, FMailRow]]
+- [[_COMMUNITY_model.go, APIError|model.go, APIError]]
+- [[_COMMUNITY_advertise.go, advertise_test.go|advertise.go, advertise_test.go]]
+- [[_COMMUNITY_conn.go, Client()|conn.go, Client()]]
+- [[_COMMUNITY_benchmark_test.go, BenchmarkFmtSprintf()|benchmark_test.go, BenchmarkFmtSprintf()]]
+- [[_COMMUNITY_EE2cType, .String()|EE2cType, .String()]]
+- [[_COMMUNITY_FPlayServer, FUser|FPlayServer, FUser]]
+- [[_COMMUNITY_facility_test.go, TestFacilityOptCacheRefresh()|facility_test.go, TestFacilityOptCacheRefresh()]]
+- [[_COMMUNITY_FClearBlockExceptGm, FGetBlockExceptGm|FClearBlockExceptGm, FGetBlockExceptGm]]
+- [[_COMMUNITY_plog.go, FLogger|plog.go, FLogger]]
+- [[_COMMUNITY_notifier.go, doRequest()|notifier.go, doRequest()]]
+- [[_COMMUNITY_BoolString, .UnmarshalJSON()|BoolString, .UnmarshalJSON()]]
+- [[_COMMUNITY_Backoff, JitterBackoff|Backoff, JitterBackoff]]
+- [[_COMMUNITY_FDefaultShipRow, .IsInvalid()|FDefaultShipRow, .IsInvalid()]]
+- [[_COMMUNITY_FFacilityId, facility.go|FFacilityId, facility.go]]
+- [[_COMMUNITY_schedule.go, FResetContent|schedule.go, FResetContent]]
+- [[_COMMUNITY_FAuthChangeServer, FCheatServerAge|FAuthChangeServer, FCheatServerAge]]
+- [[_COMMUNITY_FCheatDelUniqueItem, FItemChangeLock|FCheatDelUniqueItem, FItemChangeLock]]
+- [[_COMMUNITY_FFleetArrive, FFleetPath|FFleetArrive, FFleetPath]]
+- [[_COMMUNITY_FMailDelete, FMailRead|FMailDelete, FMailRead]]
+- [[_COMMUNITY_google.go, IDTokenClaims|google.go, IDTokenClaims]]
+- [[_COMMUNITY_req.go, isWSL()|req.go, isWSL()]]
+- [[_COMMUNITY_FComebackConfig, FComebackServer|FComebackConfig, FComebackServer]]
+- [[_COMMUNITY_EQuestState, FMainQuestNo|EQuestState, FMainQuestNo]]
+- [[_COMMUNITY_mustHash(), TestWorldTilemapParity()|mustHash(), TestWorldTilemapParity()]]
+- [[_COMMUNITY_FAppleRelink, FGoogleRelink|FAppleRelink, FGoogleRelink]]
+- [[_COMMUNITY_FCheatRefreshContent, FCheatResetContent|FCheatRefreshContent, FCheatResetContent]]
+- [[_COMMUNITY_FEmailLink, FSocialTranslateChat|FEmailLink, FSocialTranslateChat]]
+- [[_COMMUNITY_FSocialGetArenaRanking, FSocialGetFestivalRanking|FSocialGetArenaRanking, FSocialGetFestivalRanking]]
+- [[_COMMUNITY_FSocialGuildChangeJoinPolicy, FSocialGuildCreate|FSocialGuildChangeJoinPolicy, FSocialGuildCreate]]
+- [[_COMMUNITY_FVector, FVector2D|FVector, FVector2D]]
+- [[_COMMUNITY_set.go, set|set.go, set]]
+- [[_COMMUNITY_FMaintenanceStatus, FVersionStatus|FMaintenanceStatus, FVersionStatus]]
+- [[_COMMUNITY_FMaintenanceStatus, FVersionStatus|FMaintenanceStatus, FVersionStatus]]
+- [[_COMMUNITY_FMail, FMailbox|FMail, FMailbox]]
+- [[_COMMUNITY_FCheatMail, FMailNo|FCheatMail, FMailNo]]
+- [[_COMMUNITY_FCheatMainQuestGoTo, FMainQuestNo|FCheatMainQuestGoTo, FMainQuestNo]]
+- [[_COMMUNITY_FDeleteAccount, account_delete.go|FDeleteAccount, account_delete.go]]
+- [[_COMMUNITY_FFacilityBuy, FFacilityNo|FFacilityBuy, FFacilityNo]]
+- [[_COMMUNITY_FShopBuy, FIapReceipt|FShopBuy, FIapReceipt]]
+- [[_COMMUNITY_FShopStatus, FIapPurchaseInfo|FShopStatus, FIapPurchaseInfo]]
+- [[_COMMUNITY_FPunishRankingResult, gm_gen.go|FPunishRankingResult, gm_gen.go]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `Unmarshal()` - 81 edges
-2. `FSession` - 53 edges
-3. `Red()` - 45 edges
-4. `removeKaijuFromDb()` - 41 edges
-5. `prepareDevToPlay()` - 40 edges
-6. `JsonSerrWithError()` - 36 edges
-7. `Default()` - 30 edges
-8. `Duration()` - 27 edges
-9. `JsonSerr()` - 25 edges
-10. `StoreClient` - 25 edges
+1. `FSession` - 52 edges
+2. `Marshaller` - 46 edges
+3. `FItem` - 46 edges
+4. `Red()` - 43 edges
+5. `removeKaijuFromDb()` - 39 edges
+6. `prepareDevToPlay()` - 38 edges
+7. `JsonSerrWithError()` - 35 edges
+8. `Default()` - 29 edges
+9. `FFacility` - 28 edges
+10. `JsonSerr()` - 25 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `TestMain()` --calls--> `Mute()`  [INFERRED]
-  lobbyd/lobbyd_test.go → common/zapper/zapper.go
-- `handleNewUniqueItem()` --calls--> `IsSimpleUniqueItemOpt()`  [INFERRED]
-  lobbyd/route/cheat/cheat.go → cms/support_item.go
-- `FetchAdMobTransactionInfo()` --calls--> `Unmarshal()`  [INFERRED]
-  lobbyd/subsys/admob/admob.go → common/config/viper_wrapper.go
-- `GenId()` --calls--> `FFacilityId`  [INFERRED]
-  lobbyd/world/wfacility/facility.go → cms/id_gen.go
+- `FetchAdMobTransactionInfo()` --calls--> `Marshaller`  [INFERRED]
+  lobbyd/subsys/admob/admob.go → common/iap/appstore/http.go
 - `Init()` --calls--> `NewGen()`  [INFERRED]
   lobbyd/world/wmail/mail.go → common/sqflake/sqflake.go
+- `TestCheatItemBigAmount()` --calls--> `GetItemMaxAmount()`  [INFERRED]
+  lobbyd/cheat_test.go → cms/support_item.go
+- `TestFacilityBuy()` --calls--> `CanIncItemAmount()`  [INFERRED]
+  lobbyd/facility_test.go → cms/support_item.go
+- `TestFacilityBuy()` --calls--> `GetItemMaxAmount()`  [INFERRED]
+  lobbyd/facility_test.go → cms/support_item.go
 
-## Communities (608 total, 375 thin omitted)
+## Import Cycles
+- None detected.
 
-### Community 0 - "lobbyd / FMailId"
-Cohesion: 0.06
-Nodes (75): FMailId, FMailNo, Red(), RestoreNowFn(), SetNowFn(), TestCheatItem(), TestCheatItemBigAmount(), TestFacilityBuy() (+67 more)
+## Communities (280 total, 21 thin omitted)
 
-### Community 1 - "wredis / eviction.go"
-Cohesion: 0.06
-Nodes (78): ProcessTimeout(), mustExist(), setupEvictionTest(), TestProcessTimeout_AllFresh_NoEviction(), TestProcessTimeout_AtCutoffBoundary(), TestProcessTimeout_CorruptedHeartbeat_NotEvicted(), TestProcessTimeout_NoEntries_ReturnsEmpty(), TestProcessTimeout_NotInit_ReturnsError() (+70 more)
-
-### Community 2 - "notifier / .Is()"
-Cohesion: 0.06
-Nodes (60): handleStatus(), toProtoCrews(), NewCrew(), FCrew, FCrewItem, FCrewNoMap, capturedPublish, capturedRequest (+52 more)
-
-### Community 3 - "session / fetch()"
-Cohesion: 0.06
-Nodes (51): fetch(), generate(), Init(), VerifyAppleToken(), FAccountId, ExchangeAuthCodeForIDToken(), VerifyGoogleToken(), FCachedKey (+43 more)
-
-### Community 4 - "co / FAccountSummary"
-Cohesion: 0.03
-Nodes (63): FAccountSummary, FAssumeGuildMasterMsg, FChatChannel, FClientCacheJson, FCombatPreset, FComebackConfig, FComebackServer, FCpContent (+55 more)
-
-### Community 5 - "dbe / dbe.go"
+### Community 0 - "FMailId, FMailNo"
 Cohesion: 0.05
-Nodes (18): IsRngSeedZero(), modifyNWith(), modifySingleWith(), modifyWith(), New(), NewRng(), txModify(), txModifyN() (+10 more)
+Nodes (86): FMailId, FMailNo, Red(), RestoreNowFn(), SetNowFn(), FMainQuestRow, T, FUserId (+78 more)
 
-### Community 6 - "sqflake / Cleanup()"
+### Community 1 - "EAccountType, EChatCategoryType"
+Cohesion: 0.08
+Nodes (84): EAccountType, EChatCategoryType, EChatEventType, EClientCacheJson, EClientLanguage, EClientPlatform, EConstructCategory, EContentTicketType (+76 more)
+
+### Community 2 - "container.go, AddUniqueToSlice()"
 Cohesion: 0.05
-Nodes (41): Init(), FContext, SecureRoute(), GetRunEnv(), Init(), initMinimum(), IsDevelopment(), mergeConfigIfExist() (+33 more)
+Nodes (75): AddUniqueToSlice(), MapKeyToSlice(), MapToSlice(), handleLevelUpStorage(), FItemActionDecStack, FItemActionDecUnique, FItemActionIncStack, FItemActionIncUnique (+67 more)
 
-### Community 7 - "num"
+### Community 3 - "co_gen.go, FAccountSummary"
+Cohesion: 0.05
+Nodes (84): FAccountSummary, FAssumeGuildMasterMsg, FChatChannel, FClientCacheJson, FCombatPreset, FComebackConfig, FComebackServer, FCpContent (+76 more)
+
+### Community 4 - "eviction.go, eviction_test.go"
+Cohesion: 0.06
+Nodes (76): ProcessTimeout(), mustExist(), setupEvictionTest(), TestProcessTimeout_AllFresh_NoEviction(), TestProcessTimeout_AtCutoffBoundary(), TestProcessTimeout_CorruptedHeartbeat_NotEvicted(), TestProcessTimeout_NoEntries_ReturnsEmpty(), TestProcessTimeout_NotInit_ReturnsError() (+68 more)
+
+### Community 5 - "c2l_gen.go, FAppleLink"
+Cohesion: 0.08
+Nodes (74): FAppleLink, FAuthGetUsers, FChangeNickname, FCheatAdvGoTo, FCheatClearHunt, FCheatCompletePassQuest, FCheatCompleteQuest, FCheatDarkLvUp (+66 more)
+
+### Community 6 - "random.go, random_test.go"
 Cohesion: 0.07
-Nodes (37): GetTimeContractDurationSec(), fFixture, fFixtureFile, appendFloat(), appendInt(), escapeCSharp(), fixturePath(), formatFloat() (+29 more)
+Nodes (41): MergeAddMap(), IsRngSeedZero(), NewRng(), FGen, fGlobalGen, fNoOpLocker, iGen, alphabetWith() (+33 more)
 
-### Community 8 - "appstore"
-Cohesion: 0.04
+### Community 7 - "FAccountSummary, FCrew"
+Cohesion: 0.06
+Nodes (57): FAccountSummary, FCrew, FFleetWaypoints, FGuildMemberContrib, FMail, FPvpAttackMults, EClientLanguage, EGuildJoinPolicy (+49 more)
+
+### Community 8 - "Cert, .extractPublicKeyFromToken()"
+Cohesion: 0.08
+Nodes (23): Cert, newCert(), CertPool, DoFunc, AddHeader(), RateLimit(), RequireResponseBody(), RequireResponseStatus() (+15 more)
+
+### Community 9 - "support_track.go, IsAccumulatingTrackingType()"
+Cohesion: 0.08
+Nodes (42): IsAccumulatingTrackingType(), FPendingTrackDiff, FTrack, FTrackDiff, IsConditionMet(), NewTrack(), NewTrackDiff(), ToProtoMainQuest() (+34 more)
+
+### Community 10 - "cms_gen.go, cms_gen.go"
+Cohesion: 0.08
+Nodes (46): FChatCategoryRow, FCrewArr, FCrewTable, FDefaultFacilityArr, FDefaultFacilityTable, FDefaultFleetRow, FDefaultFleetTable, FDefaultItemTable (+38 more)
+
+### Community 11 - "ex.go, GetAllowedLineCntPerChatCategory()"
+Cohesion: 0.12
+Nodes (43): GetAllowedLineCntPerChatCategory(), GetChatCategoryRow(), loadChatCategoryEx(), loadEnumText(), loadExpItemNo(), loadUserLevelThresholds(), postLoad(), TestLoadExpItemNo() (+35 more)
+
+### Community 12 - "FStackDropItem, FItem"
+Cohesion: 0.07
+Nodes (42): FStackDropItem, FItem, FAppleRelink, FChangeNickname, FChangeProfile, FCheatDarkLvUp, FCheatDelUniqueItem, FCheatItem (+34 more)
+
+### Community 13 - "ConsumptionRequestBody, Environment"
+Cohesion: 0.06
 Nodes (32): ConsumptionRequestBody, Environment, ExtendReasonCode, ExtendRenewalDateRequest, FirstSendAttemptResult, HistoryResponse, IAPType, JWSDecodedHeader (+24 more)
 
-### Community 9 - "appstore / DoFunc"
-Cohesion: 0.11
-Nodes (19): DoFunc, AddHeader(), RateLimit(), RequireResponseBody(), RequireResponseStatus(), SetHeader(), SetInitializer(), SetRequest() (+11 more)
-
-### Community 11 - "witem / GetItemMaxAmount()"
-Cohesion: 0.08
-Nodes (36): GetItemMaxAmount(), AddUniqueToSlice(), handleBuy(), NewItemActionDecStack(), NewItemActionDecUnique(), NewItemActionLvStack(), NewItemActionLvUnique(), NewItemActionOptUnique() (+28 more)
-
-### Community 12 - "zapper / zap_wrapper.go"
-Cohesion: 0.08
-Nodes (22): getReqBodyJsonForFailed(), getReqBodyJsonForHandled(), ginLogger(), EndApiLog(), GetApiLog(), Log(), StartApiLog(), FApiLog (+14 more)
-
-### Community 13 - "snowflake / snowflake.go"
-Cohesion: 0.09
-Nodes (32): JSONSyntaxError, NewNode(), ParseBase2(), ParseBase32(), ParseBase36(), ParseBase58(), ParseBase64(), ParseBytes() (+24 more)
-
-### Community 15 - "c2l"
-Cohesion: 0.06
-Nodes (18): FCheatJobCompleteQuest, FCheatMaFinishCreate, FCheatMainQuestGoTo, FCheatResetContent, FCrewStatus, FEmailLinkConfirm, FEmailLogin, FGoogleLoginAuto (+10 more)
-
-### Community 16 - "cheat / giveDefaultItems()"
-Cohesion: 0.16
-Nodes (27): giveDefaultItems(), handleDelUniqueItem(), handleItem(), handleMainQuestGoTo(), handleNewUniqueItem(), makeStackItemDiff(), validateCheatInProgress(), handleSetBoolVar() (+19 more)
-
-### Community 17 - "genv / FMainQuest"
+### Community 14 - "handleMail(), handlePendingMail()"
 Cohesion: 0.10
-Nodes (25): FMainQuest, FPendingTrackDiff, FTrack, FTrackDiff, DeriveMainQuestState(), NewTrack(), ToProtoMainQuest(), ToProtoPlayTracks() (+17 more)
+Nodes (34): handleMail(), handlePendingMail(), ToTime(), handleDelete(), handleRead(), handleStatus(), UnixSecNow(), FMailReceiveEntry (+26 more)
 
-### Community 18 - "wtrack / support_track.go"
-Cohesion: 0.11
-Nodes (24): IsAccumulatingTrackingType(), FStore, FUserProfile, NewStore(), IsConditionMet(), NewTrackDiff(), fakeSession, IsMainQuestCompleted() (+16 more)
-
-### Community 19 - "snowflake / EC2lType"
-Cohesion: 0.08
-Nodes (9): EC2lType, EL2cType, ID, Node, ParseIntBytes(), TestIntBytes(), TestContextDone(), BenchmarkFmtSprintf_Single() (+1 more)
-
-### Community 20 - "l2c / FAppleRelink"
-Cohesion: 0.06
-Nodes (16): FAppleRelink, FAuthChangeServer, FCheatEventStepForward, FCheatLumiSetExp, FCheatWasSet, FFleetTarget, FItemUnbox, FSocialBattlefieldTryPlace (+8 more)
-
-### Community 21 - "user / p2c.go"
-Cohesion: 0.15
-Nodes (27): handleRegisterChat(), pickPushdForUser(), resolveChatUrl(), rollbackPushdWithRetry(), swapPickFns(), TestPickPushdForUser_DBErrorFallsThroughToListLive(), TestPickPushdForUser_FallbackWhenExistingIsDead(), TestPickPushdForUser_FreshPickWhenNoExisting() (+19 more)
-
-### Community 22 - "wmail / handleMail()"
-Cohesion: 0.13
-Nodes (23): handleMail(), handlePendingMail(), handleDelete(), handleRead(), handleStatus(), UnixSecNow(), DeleteMails(), UpdateMailsRead() (+15 more)
-
-### Community 23 - "cms / FCrewNo"
-Cohesion: 0.11
-Nodes (20): FCrewNo, IsCrewType(), IsDefaultType(), IsFacilityType(), IsSimpleUniqueItemOpt(), IsUniqueType(), IsVaultType(), TestItemTypeRouting_DisjointExhaustive() (+12 more)
-
-### Community 24 - "genv / EItemActionType"
+### Community 15 - "FAntiSpamEntry, NewSessionAntiSpamLog()"
 Cohesion: 0.07
-Nodes (15): EItemActionType, FDecUniqueItemEntry, FIncUniqueItemEntry, FItemAction, FItemActionDecStack, FItemActionDecUnique, FItemActionIncStack, FItemActionIncUnique (+7 more)
+Nodes (5): FAntiSpamEntry, NewSessionAntiSpamLog(), ReleaseSessionAntiSpamLog(), FAntiSpamLog, FSession
 
-### Community 25 - "notifier / EGameEventType"
+### Community 16 - "p2c.go, p2c_test.go"
 Cohesion: 0.10
-Nodes (14): EGameEventType, Unmarshal(), StoreClient, StoreConfig, onChangeProfile(), onForbidden(), onJoinGuildChannel(), onLeaveGuildChannel() (+6 more)
+Nodes (30): handleRegisterChat(), pickPushdForUser(), resolveChatUrl(), rollbackPushdWithRetry(), swapPickFns(), TestPickPushdForUser_DBErrorFallsThroughToListLive(), TestPickPushdForUser_FallbackWhenExistingIsDead(), TestPickPushdForUser_FreshPickWhenNoExisting() (+22 more)
 
-### Community 26 - "wdb / setupNewUser()"
+### Community 17 - "FChangeProfile, FRegisterUser"
+Cohesion: 0.14
+Nodes (37): FChangeProfile, FRegisterUser, capturedPublish, capturedRequest, getGameEventPayload(), getSystemMsgPayload(), pickFirstLivePushd(), resolvePushdAddrByNodeId() (+29 more)
+
+### Community 18 - "snowflake.go, snowflake_test.go"
+Cohesion: 0.11
+Nodes (28): JSONSyntaxError, NewNode(), ParseBase2(), ParseBase32(), ParseBase36(), ParseBase58(), ParseBase64(), ParseBytes() (+20 more)
+
+### Community 19 - "zap_wrapper.go, log.go"
 Cohesion: 0.12
-Nodes (20): setupNewUser(), giveDefaultFacilities(), giveDefaultFleets(), giveDefaultMails(), giveDefaults(), handleKeep(), handleMove(), handleStatus() (+12 more)
+Nodes (15): getReqBodyJsonForFailed(), getReqBodyJsonForHandled(), ginLogger(), EndApiLog(), GetApiLog(), Log(), StartApiLog(), FApiLog (+7 more)
 
-### Community 27 - "genv / FVec2"
-Cohesion: 0.15
-Nodes (14): FVec2, clampTileY(), findNearestNavigable(), findPathAttempt(), heuristic(), isNavigableTile(), reconstructPath(), roundInt() (+6 more)
+### Community 20 - "cheat.go, cheatToProtoFacility()"
+Cohesion: 0.14
+Nodes (28): cheatToProtoFacility(), handleDelUniqueItem(), handleItem(), handleMainQuestGoTo(), handleNewUniqueItem(), handleStorageLevel(), makeStackItemDiff(), Route() (+20 more)
 
-### Community 28 - "s3 / appStoreAPIErrorResp"
+### Community 21 - "dbe.go, modifyNWith()"
+Cohesion: 0.14
+Nodes (12): modifyNWith(), modifyWith(), txModify(), txModifyN(), FBatch, FConfig, FEnv, FImmediate (+4 more)
+
+### Community 22 - "EItemDiffState, .String()"
+Cohesion: 0.10
+Nodes (13): EItemDiffState, FHuntRewards, FInven, FItem, FItemDiff, FItemIdMap, FItemNoMap, FStackItem (+5 more)
+
+### Community 23 - "FCrewRow, .IsInvalid()"
+Cohesion: 0.12
+Nodes (30): FCrewRow, FDialogueRow, FGoodsRow, FItemBoxRow, FItemRow, FPortRow, FProductionRow, FRegionRow (+22 more)
+
+### Community 24 - "Context, FError"
+Cohesion: 0.13
+Nodes (28): Context, FError, FError, FInven, FItemDiff, FStore, EFacilityState, FFacilityNo (+20 more)
+
+### Community 25 - "logout_policy_test.go, session.go"
 Cohesion: 0.09
-Nodes (10): appStoreAPIErrorResp, Error, newAppStoreAPIError(), FS3ClientEx, newPresigner(), TestPresignedURL(), CreateS3Client(), newS3Client() (+2 more)
+Nodes (17): handleHealth(), fLogoutHandler, FManager, fManEntry, fReqBody, fSessionIdReader, TestShouldReleaseOwnership(), AuthRequired() (+9 more)
 
-### Community 29 - "server / server.go"
+### Community 26 - "FFleetCargo, fleet.go"
+Cohesion: 0.12
+Nodes (22): FFleetCargo, handleArrive(), handleFleetPath(), handleStatus(), handleTarget(), repairStuckPositionsIfNeeded(), Route(), toProtoFleet() (+14 more)
+
+### Community 27 - "FOceanTilemap, FVec2"
+Cohesion: 0.14
+Nodes (17): FOceanTilemap, FVec2, FFleet, FFleetCargo, FFleetIdxMap, FFleetItem, NewFleet(), TestFleetAdd() (+9 more)
+
+### Community 28 - ".Is(), createNicknameAuto()"
+Cohesion: 0.10
+Nodes (20): createNicknameAuto(), genNickname(), getOrCreateUser(), FRegisterNickname, IsUniqueViolationMySQL(), FCheckForbiddenName, swapRequestSequence(), TestCheckForbiddenName_DoesNotRetryOnForbiddenError() (+12 more)
+
+### Community 29 - "presigner.go, presigner_test.go"
+Cohesion: 0.09
+Nodes (9): InitAfterCmsForBot(), FPresigner, newPresigner(), TestPresignedURL(), GetAppleAccount(), GetDevAccount(), GetEmailAccount(), GetGuestAccount() (+1 more)
+
+### Community 30 - "log.go, viper_wrapper.go"
+Cohesion: 0.11
+Nodes (13): FConfig, LoadAntiSpamLog(), GetBool(), GetFloat64(), GetString(), GetStringSlice(), GetTime(), InitAfterApp() (+5 more)
+
+### Community 31 - "GetInt(), FAdMob"
+Cohesion: 0.09
+Nodes (23): GetInt(), FAdMob, FAppleStore, FAppSealing, FComebackAccount, FGalaxyStore, FGameRule, FGemini (+15 more)
+
+### Community 32 - "server.go, Min()"
 Cohesion: 0.11
 Nodes (16): Min(), fCluster, FClusterExpose, fExpose, fServer, FServerExpose, CalcAge(), expose() (+8 more)
 
-### Community 30 - "fleet / FI64Id"
-Cohesion: 0.12
-Nodes (15): FI64Id, handleArrive(), handleFleetPath(), handleStatus(), handleTarget(), repairStuckPositionsIfNeeded(), toProtoFleet(), toProtoFleets() (+7 more)
-
-### Community 31 - "l2p / EL2pType"
-Cohesion: 0.08
-Nodes (12): EL2pType, FChangeProfile, FCheckForbiddenName, FCreateChannel, FDeleteChannel, FJoinGuildChannel, FLeaveGuildChannel, FPersonalMsg (+4 more)
-
-### Community 32 - "p2l / EP2lType"
-Cohesion: 0.08
-Nodes (12): EP2lType, FChangeProfile, FCheckForbiddenName, FCreateChannel, FDeleteChannel, FJoinGuildChannel, FLeaveGuildChannel, FPersonalMsg (+4 more)
-
-### Community 33 - "gconf / FAdMob"
-Cohesion: 0.09
-Nodes (21): FAdMob, FAppleStore, FAppSealing, FComebackAccount, FGalaxyStore, FGameRule, FGemini, FGmServiceConfig (+13 more)
-
-### Community 34 - "random / genNickname()"
-Cohesion: 0.15
-Nodes (19): genNickname(), iGen, GlobalNicknameAuto(), KoNicknameAuto(), lowerAlphabetWith(), lowerAlphaNumericWith(), numericWith(), PickItem() (+11 more)
-
-### Community 35 - "cms / cms_gen.go"
-Cohesion: 0.10
-Nodes (19): FChatCategoryArr, FCrewArr, FDefaultFacilityArr, FDefaultFleetArr, FDefaultItemArr, FDefaultMailArr, FDialogueArr, FEnumTextArr (+11 more)
-
-### Community 36 - "session / health.go"
-Cohesion: 0.14
-Nodes (8): handleHealth(), RouteHealth(), FManager, CacheStat(), Ccu(), IsOnline(), IsOnlineByUserId(), Shutdown()
-
-### Community 37 - "genv / EtaArrivalUnix()"
-Cohesion: 0.22
-Nodes (15): EtaArrivalUnix(), ExpectedPosition(), MaybeRepairStuckPosition(), newMovingFleetItem(), openSeaTilemap(), TestEtaArrivalUnixMoving(), TestEtaArrivalUnixStationary(), TestEtaArrivalUnixZeroMoveStart() (+7 more)
-
-### Community 38 - "appstore / Cert"
+### Community 33 - "FVec2, clampTileY()"
 Cohesion: 0.16
-Nodes (7): Cert, newCert(), CertPool, NewCertPool(), NewStoreClient(), NewStoreClientWithHTTPClient(), StoreConfig
+Nodes (14): FVec2, clampTileY(), findNearestNavigable(), findPathAttempt(), heuristic(), isNavigableTile(), reconstructPath(), roundInt() (+6 more)
 
-### Community 39 - "file / FManager[K, V]"
-Cohesion: 0.15
-Nodes (8): FManager[K, V], CopyDir(), CopyFile(), Exists(), FindAbsoluteFilePath(), LoadJson(), LoadJsonUTF16(), MkdirAll()
+### Community 34 - "handleSetBoolVar(), buy.go"
+Cohesion: 0.17
+Nodes (16): handleSetBoolVar(), handleBuy(), handleKeep(), handleMove(), handleStatus(), Route(), toProtoFacility(), Context (+8 more)
 
-### Community 40 - "config / config_test.go"
-Cohesion: 0.16
-Nodes (15): IsProduction(), TestDefault(), TestOverride(), writeConfig(), FAntiSpamEntry, LoadAntiSpamLog(), GetBool(), GetFloat64() (+7 more)
-
-### Community 41 - "cms / uintMarshalJSON()"
+### Community 35 - "csvdec.go, decode.go"
 Cohesion: 0.12
-Nodes (4): uintMarshalJSON(), FChannelId, FClusterId, FGuildId
+Nodes (13): decodeFn(), decodePtr(), decodeSlice(), decodeVector3(), deocdeFieldUnmarshaler(), deocdePtrFieldUnmarshaler(), hasArrayAffix(), fDecodeFunc (+5 more)
 
-### Community 42 - "wdb / createNicknameAuto()"
+### Community 36 - "timeop.go, timeop_test.go"
+Cohesion: 0.11
+Nodes (14): decodeTime(), DateDiffAsDays(), DropSeconds(), FormatUnity(), FormatUnreal(), GetZeroEpoch(), IsZeroEpoch(), ParseCmsStr() (+6 more)
+
+### Community 37 - "Marshaller, store.go"
 Cohesion: 0.13
-Nodes (14): createNicknameAuto(), getOrCreateUser(), IsUniqueViolationMySQL(), Logout(), UpdateAccountLastLoginServerId(), UpdateUserLastLoginDt(), FAccount, FAccountToCreate (+6 more)
+Nodes (12): Marshaller, StoreClient, StoreConfig, onChangeProfile(), onForbidden(), onJoinGuildChannel(), onPersonalMsg(), onSystemMsg() (+4 more)
 
-### Community 43 - "websvc / svc.go"
-Cohesion: 0.18
-Nodes (6): FAcceptRes, FDesc, FParallelListener, FWebSvc, newParallelListener(), RunUntilSignal()
-
-### Community 45 - "random / random_test.go"
-Cohesion: 0.22
-Nodes (16): MergeAddMap(), GenSeed(), NewLocked(), NewLockedWith(), newRng(), newRngWith(), NewUnlocked(), NewUnlockedWith() (+8 more)
-
-### Community 46 - "wdb / FServerId"
-Cohesion: 0.14
-Nodes (12): FServerId, addServer(), addServerToCluster(), createNextServer(), IncPopulation(), Init(), prepareNextDbServer(), FServer (+4 more)
-
-### Community 47 - "c2p / EC2pType"
+### Community 38 - "FFacilityId, FFacility"
 Cohesion: 0.12
-Nodes (8): EC2pType, FChannels, FFetch, FJoin, FLeave, FMessage, FStatus, IPacket
+Nodes (16): FFacilityId, FFacility, EConstructCategory, EFacilityType, FProductionRow, NewFacility(), EFacilityState, FCrewNo (+8 more)
 
-### Community 48 - "gconf / IsSet()"
-Cohesion: 0.20
-Nodes (14): IsSet(), LoadYaml(), initCvarFilePath(), IsToggleContentOn(), loadCvar(), loadCvarFile(), postLoadCvarFile(), startCvarFileWatcher() (+6 more)
+### Community 39 - "Cleanup(), Init()"
+Cohesion: 0.12
+Nodes (16): Init(), FContext, TestMain(), initLogger(), NewGlobalAntiSpamLog(), TestMain(), TestMain(), buildConsole() (+8 more)
 
-### Community 49 - "timeop / timeop.go"
+### Community 40 - "cmstype_gen.go, cmstype_gen.go"
+Cohesion: 0.38
+Nodes (16): FCrewNo, FDefaultFleetNo, FDefaultMailNo, FDialogueNo, FEnumTextNo, FFacilityNo, FGoodsNo, FItemBoxNo (+8 more)
+
+### Community 41 - "FAccountId, FChannelId"
+Cohesion: 0.25
+Nodes (14): FAccountId, FChannelId, FClusterId, FGuildId, FHeroId, FI64Id, FItemId, FPvpInfoId (+6 more)
+
+### Community 42 - "svc_test.go, .String()"
 Cohesion: 0.15
-Nodes (9): decodeTime(), getLogoutIntervalInSec(), FormatUnity(), FormatUnreal(), GetZeroEpoch(), IsZeroEpoch(), ParseUnityStr(), ParseUnrealStr() (+1 more)
+Nodes (5): ID, Node, ParseIntBytes(), TestIntBytes(), TestContextDone()
 
-### Community 50 - "genv"
-Cohesion: 0.28
-Nodes (12): TestExpectedPositionStationary(), loadTestTilemap(), requireReachableSea(), TestFindPathAttemptBudgetCascade(), TestFindPathConcurrentSerialization(), TestFindPathLandGoalSnapsToSea(), TestFindPathLongRoute(), TestFindPathSeamCrossing() (+4 more)
+### Community 43 - "checkAppVersion(), checkIfEntranceIsAllowed()"
+Cohesion: 0.15
+Nodes (15): checkAppVersion(), checkIfEntranceIsAllowed(), checkProtocolVersion(), checkVersion(), compareHashAndPassword(), handleLogout(), newLoginPacket(), sessionTimeoutAsSecond() (+7 more)
 
-### Community 51 - "genv / Fatalf()"
+### Community 44 - "claimUserLobbydOwnership(), rollbackLobbydClaim()"
+Cohesion: 0.23
+Nodes (15): claimUserLobbydOwnership(), rollbackLobbydClaim(), swapClaimFns(), TestClaim_CASError(), TestClaim_FirstTryWin_NoPrevOwner(), TestClaim_FirstTryWin_WithPrevOwner(), TestClaim_GetStateError(), TestClaim_PassesAccountServerIdToWdb() (+7 more)
+
+### Community 45 - "FSocialBattlefieldTryPlace, FSocialFriendAccept"
+Cohesion: 0.12
+Nodes (20): FSocialBattlefieldTryPlace, FSocialFriendAccept, FSocialGuildApprove, FSocialGuildChangeEmblem, FSocialGuildChangeMaster, FSocialGuildChangeVice, FSocialGuildDisband, FSocialGuildDonate (+12 more)
+
+### Community 46 - "builder.go, NewInsUpdBuilder()"
+Cohesion: 0.13
+Nodes (12): NewInsUpdBuilder(), FInsUpdBuilder, FItem, FItemArr, loadAnyItems(), LoadDpTransformedItems(), LoadHuntRewards(), LoadInventory() (+4 more)
+
+### Community 47 - "FGuild, FTrackDiff"
+Cohesion: 0.12
+Nodes (20): FGuild, FTrackDiff, FIapReceipt, FCheckInGetOfflineAdReward, FCheckInGetOnlineAdReward, FCheckInGetOnlineReward, FShopBuy, FSocialGuildBulkBuy (+12 more)
+
+### Community 48 - "aesCtrTransform(), binaryLittleEndianToUint64()"
+Cohesion: 0.14
+Nodes (16): aesCtrTransform(), binaryLittleEndianToUint64(), stringToByteArray(), VerifyAppSealingCredential(), fGuestLoginYard, createGuestAccount(), getOrCreateGuestAccount(), handleGuestLogin() (+8 more)
+
+### Community 49 - "sqflake.go, sqflake_test.go"
+Cohesion: 0.19
+Nodes (12): New(), FGen, Id, NewGen(), NewId(), newRawId(), BenchmarkDefault(), BenchmarkParallel() (+4 more)
+
+### Community 50 - "pubsub.go, pubsub_test.go"
+Cohesion: 0.22
+Nodes (16): RunKickSubscriber(), TestEndToEnd_KickSubscriber_ReqKickoutAndAck(), TestKickPrevLobbydAndWait_AckViaSubscriber(), ChannelChatGlobalServer(), ChannelChatGuild(), ChannelLobbydKickNode(), ChannelSystem(), Publish() (+8 more)
+
+### Community 51 - "support_item.go, CanDecItemAmount()"
+Cohesion: 0.27
+Nodes (14): CanDecItemAmount(), CanIncItemAmount(), GetItemMaxAmount(), GetTimeContractDurationSec(), IsCrewType(), IsDefaultType(), IsFacilityType(), IsSimpleUniqueItemOpt() (+6 more)
+
+### Community 52 - "FClientCacheJson, FFriend"
+Cohesion: 0.12
+Nodes (17): FClientCacheJson, FFriend, FGuildMemberScore, FToggleContent, FAccountId, FGuildId, FUserId, FCheckInStatus (+9 more)
+
+### Community 53 - "FClearBlockExceptGm, FGetBlockExceptGm"
+Cohesion: 0.16
+Nodes (13): FClearBlockExceptGm, FGetBlockExceptGm, FKickoutAccount, FPunishRanking, EL2pType, FChangeProfile, FCreateChannel, FDeleteChannel (+5 more)
+
+### Community 54 - "EtaArrivalUnix(), ExpectedPosition()"
+Cohesion: 0.25
+Nodes (13): EtaArrivalUnix(), ExpectedPosition(), newMovingFleetItem(), openSeaTilemap(), TestEtaArrivalUnixMoving(), TestEtaArrivalUnixStationary(), TestEtaArrivalUnixZeroMoveStart(), TestExpectedPositionCompletedPath() (+5 more)
+
+### Community 55 - "TestExpectedPositionMoveStartZero(), TestExpectedPositionStationary()"
+Cohesion: 0.26
+Nodes (13): TestExpectedPositionMoveStartZero(), TestExpectedPositionStationary(), loadTestTilemap(), requireReachableSea(), TestFindPathAttemptBudgetCascade(), TestFindPathConcurrentSerialization(), TestFindPathLandGoalSnapsToSea(), TestFindPathLongRoute() (+5 more)
+
+### Community 56 - "Fatalf(), FOceanReachability"
 Cohesion: 0.16
 Nodes (9): Fatalf(), FOceanReachability, FOceanTilemap, LoadOceanData(), buildOceanReachability(), loadOceanTilemap(), TestOceanReachabilityInlandWaterBecomesLand(), TestOceanReachabilityMainSeaIsReachable() (+1 more)
 
-### Community 52 - "p2c / EP2cType"
-Cohesion: 0.12
+### Community 57 - "config.go, config_test.go"
+Cohesion: 0.17
+Nodes (11): GetRunEnv(), Init(), initMinimum(), IsDevelopment(), IsProduction(), mergeConfigIfExist(), TestDefault(), TestOverride() (+3 more)
+
+### Community 59 - "LoadYaml(), initCvarFilePath()"
+Cohesion: 0.22
+Nodes (13): LoadYaml(), initCvarFilePath(), IsToggleContentOn(), loadCvar(), loadCvarFile(), postLoadCvarFile(), startCvarFileWatcher(), StopCvarWatcher() (+5 more)
+
+### Community 60 - "fFixture, appendFloat()"
+Cohesion: 0.28
+Nodes (14): fFixture, appendFloat(), appendInt(), escapeCSharp(), fixturePath(), formatFloat(), int32ToStr(), int64ToStr() (+6 more)
+
+### Community 61 - "FFacilityId, FFacilityItem"
+Cohesion: 0.31
+Nodes (13): FFacilityId, FFacilityItem, FItemDiff, FUserId, IBatch, CountFacilities(), KeepFacility(), MoveFacility() (+5 more)
+
+### Community 62 - "EP2lType, .String()"
+Cohesion: 0.22
+Nodes (12): EP2lType, FChangeProfile, FCheckForbiddenName, FCreateChannel, FDeleteChannel, FJoinGuildChannel, FLeaveGuildChannel, FPersonalMsg (+4 more)
+
+### Community 63 - "appStoreAPIErrorResp, Error"
+Cohesion: 0.15
+Nodes (4): appStoreAPIErrorResp, Error, newAppStoreAPIError(), FS3ClientEx
+
+### Community 64 - "defaults.go, giveDefaultFacilities()"
+Cohesion: 0.32
+Nodes (11): giveDefaultFacilities(), giveDefaultFleets(), giveDefaultItems(), giveDefaultMails(), giveDefaults(), Context, FSession, FFacilityRow (+3 more)
+
+### Community 65 - "svc.go, FAcceptRes"
+Cohesion: 0.27
+Nodes (6): FAcceptRes, FDesc, FParallelListener, FWebSvc, newParallelListener(), RunUntilSignal()
+
+### Community 66 - "FPlayerRank, FPlayerStageRank"
+Cohesion: 0.20
+Nodes (14): FPlayerRank, FPlayerStageRank, ERankingType, FI64Id, FPong, FSocialGetAdvRanking, FSocialGetAntRanking, FSocialGetArenaRanking (+6 more)
+
+### Community 67 - "kick_subscriber.go, FKickMsg"
+Cohesion: 0.23
+Nodes (12): FKickMsg, handleKickReq(), KickPrevLobbydAndWait(), registerPendingKick(), sendKickAck(), signalPendingKick(), setupWredisForTest(), TestHandleKickMessage_AckSignalsPendingWaiter() (+4 more)
+
+### Community 68 - ".Stat(), file.go"
+Cohesion: 0.24
+Nodes (7): CopyDir(), CopyFile(), Exists(), FindAbsoluteFilePath(), LoadJson(), LoadJsonUTF16(), MkdirAll()
+
+### Community 69 - "kick_subscriber_test.go, ELogoutReason"
+Cohesion: 0.35
+Nodes (10): ELogoutReason, handleKickMessage(), swapKickFns(), TestHandleKickMessage_AckNoWaiter_NoPanic(), TestHandleKickMessage_InvalidJSON_NoCalls(), TestHandleKickMessage_UnknownType_NoOp(), TestHandleKickReq_HappyPath_KickoutAndAckToRequesterChannel(), TestHandleKickReq_KickoutError_NoAck() (+2 more)
+
+### Community 70 - "unique.go, finalizeUniqueItemOpt()"
+Cohesion: 0.30
+Nodes (11): finalizeUniqueItemOpt(), findTimeContractNextStartUs(), GetNonEmptyUniqueGroup(), GetUniqueGroup(), HasContract(), hasEffectiveTimeContract(), isEffectiveTimeContractObj(), mustMarshalUniqueItemOpt() (+3 more)
+
+### Community 71 - "EC2pType, .String()"
+Cohesion: 0.27
+Nodes (8): EC2pType, FChannels, FFetch, FJoin, FLeave, FMessage, FStatus, IPacket
+
+### Community 72 - "s3client_ex.go, s3client_ex_test.go"
+Cohesion: 0.22
+Nodes (6): CreateS3Client(), newS3Client(), TestUploadJSON_Success(), UserSettings, FSesClientEx, newSesClient()
+
+### Community 73 - "EP2cType, .String()"
+Cohesion: 0.27
 Nodes (8): EP2cType, FChannels, FFetch, FJoin, FLeave, FMsg, FStatus, IPacket
 
-### Community 53 - "random / .Alphabet()"
-Cohesion: 0.12
-Nodes (10): Alphabet(), alphabetWith(), capitalAlphabetWith(), integer32With(), Intn(), Range(), RangeInc(), rangeIncWith() (+2 more)
-
-### Community 54 - "session"
-Cohesion: 0.15
-Nodes (10): Dump(), fLogoutHandler, fManEntry, fReqBody, fSessionIdReader, TestShouldReleaseOwnership(), AuthRequired(), safeAuthRequired() (+2 more)
-
-### Community 56 - "auth"
-Cohesion: 0.32
-Nodes (14): claimUserLobbydOwnership(), rollbackLobbydClaim(), swapClaimFns(), TestClaim_CASError(), TestClaim_FirstTryWin_NoPrevOwner(), TestClaim_FirstTryWin_WithPrevOwner(), TestClaim_GetStateError(), TestClaim_PassesAccountServerIdToWdb() (+6 more)
-
-### Community 57 - "cms / EClientPlatform"
-Cohesion: 0.14
-Nodes (8): EClientPlatform, GetString(), loadRequiredVersions(), ToVersionNumber(), FLogger, Init(), Recovery(), Init()
-
-### Community 58 - "csvdec / decode.go"
-Cohesion: 0.21
-Nodes (9): decodeFn(), decodePtr(), decodeSlice(), decodeVector2(), decodeVector3(), deocdeFieldUnmarshaler(), deocdePtrFieldUnmarshaler(), hasArrayAffix() (+1 more)
-
-### Community 59 - "genv / CanDecItemAmount()"
-Cohesion: 0.19
-Nodes (3): CanDecItemAmount(), CanIncItemAmount(), FUniqueItemGroup
-
-### Community 60 - "genv / EItemDiffState"
-Cohesion: 0.14
-Nodes (10): EItemDiffState, FHuntRewards, FInven, FItem, FItemDiff, FItemIdMap, FItemNoMap, FUniqueItemOptEmpty (+2 more)
-
-### Community 61 - "genv / createDevAccount()"
-Cohesion: 0.19
-Nodes (11): createDevAccount(), getOrCreateDevAccount(), handleDevLogin(), validateDevLoginPacket(), fDevLoginYard, FComebackAccount, FGameClient, FRankGuildFields (+3 more)
-
-### Community 62 - "wdb / user_node.go"
-Cohesion: 0.17
-Nodes (5): ClearUserLastLobbydIdIfOwner(), ClearUserLastPushdIdIfOwner(), SetUserLastPushdId(), TestClearUserLastLobbydIdIfOwner_ExpectedZero_Rejects(), TestClearUserLastPushdIdIfOwner_ExpectedZero_Rejects()
-
-### Community 63 - "gconf"
-Cohesion: 0.23
-Nodes (8): toReloadRankingMode(), toReqMethodSessionId(), EReloadRankingMode, EReqMethodSessionId, FRanking, loadEntry(), loadRanking(), validateRefreshIntervalSec()
-
-### Community 64 - "csvdec / csvdec.go"
-Cohesion: 0.20
-Nodes (6): NewReadIter(), FReadIter, FUnmarshalTypeError, FUnsupportedTypeError, IReader, IUnmarshaler
-
-### Community 67 - "random / .Float64()"
+### Community 74 - "fetch(), generate()"
 Cohesion: 0.24
-Nodes (4): fGlobalGen, fNoOpLocker, Int64N(), Uint32()
+Nodes (6): fetch(), generate(), Init(), ExchangeAuthCodeForIDToken(), VerifyGoogleToken(), LoadAccountId()
 
-### Community 68 - "appstore / Backoff"
-Cohesion: 0.21
-Nodes (6): Backoff, JitterBackoff, OneSecondBackoff, InitAfterCmsForBot(), FPresigner, Duration()
-
-### Community 70 - "cms / EQuestState"
-Cohesion: 0.18
-Nodes (3): EQuestState, FMainQuestNo, GetMainQuest()
-
-### Community 71 - "cms / EChatCategoryType"
-Cohesion: 0.22
-Nodes (4): EChatCategoryType, loadChatCategoryEx(), loadEnumText(), postLoad()
-
-### Community 72 - "selfjwt / self_jwt.go"
-Cohesion: 0.27
-Nodes (9): CustomClaims, FSelfJWT, generateAccessToken(), GenerateAccessTokenForApple(), GenerateAccessTokenForEmail(), GenerateAccessTokenForGoogle(), Init(), loadPrivateKey() (+1 more)
-
-### Community 73 - "wdb / ToTime()"
-Cohesion: 0.31
-Nodes (10): ToTime(), FMailReceiveEntry, InsertPending(), LoadMails(), LoadPendings(), marshalAttachmentJson(), parseAttachmentJson(), ResolvePendings() (+2 more)
-
-### Community 74 - "auth / checkAppVersion()"
-Cohesion: 0.24
-Nodes (7): checkAppVersion(), checkProtocolVersion(), checkVersion(), compareHashAndPassword(), newLoginPacket(), sessionTimeoutAsSecond(), GetInvitorUserIdOfInvitee()
-
-### Community 75 - "c2pf / EC2pfType"
-Cohesion: 0.20
-Nodes (5): EC2pfType, FDelete, FRead, FWrite, IPacket
-
-### Community 76 - "container / container.go"
-Cohesion: 0.22
-Nodes (5): MapKeyToSlice(), MapToSliceFunc(), handleStatus(), CountByNo(), MapToProtoItems()
-
-### Community 77 - "genv / FFleet"
-Cohesion: 0.20
-Nodes (3): FFleet, FFleetIdxMap, FFleetItem
-
-### Community 78 - "genv / FDefaultFleetNo"
-Cohesion: 0.38
-Nodes (7): FDefaultFleetNo, NewFleet(), TestFleetAdd(), TestFleetAddMultiple(), TestFleetAddOverwrite(), TestFleetRemove(), TestFleetRemoveMissing()
-
-### Community 79 - "lobbyd / event"
-Cohesion: 0.20
-Nodes (9): event, info, description, _exporter_id, name, _postman_id, schema, item (+1 more)
-
-### Community 80 - "botco / FAdvStatus"
+### Community 75 - "FAdvStatus, FBotStateCount"
 Cohesion: 0.20
 Nodes (9): FAdvStatus, FBotStateCount, FBotSummary, FClient, FCpuInfo, FPacket, FPacketStat, FServer (+1 more)
 
-### Community 81 - "pf2c / EPf2cType"
-Cohesion: 0.20
-Nodes (5): EPf2cType, FDelete, FRead, FWrite, IPacket
+### Community 76 - "num.go, Clamp()"
+Cohesion: 0.24
+Nodes (4): Max(), Mean(), Median(), Sum()
 
-### Community 82 - "lobbyd / InitBeforeApp()"
-Cohesion: 0.39
-Nodes (8): InitBeforeApp(), cleanupAfterServe(), initToServe(), main(), serve(), startProfile(), TestMain(), Bool()
+### Community 77 - "toReqMethodSessionId(), EReloadRankingMode"
+Cohesion: 0.29
+Nodes (7): toReqMethodSessionId(), EReloadRankingMode, EReqMethodSessionId, FRanking, loadEntry(), loadRanking(), validateRefreshIntervalSec()
 
-### Community 83 - "timeop / timeop_test.go"
-Cohesion: 0.25
-Nodes (7): DateDiffAsDays(), DropSeconds(), ParseCmsStr(), TestDateDiffAsDays(), TestParseCmsStr(), TestTimeAt(), TimeAtHour()
-
-### Community 84 - "witem / NewInventory()"
-Cohesion: 0.39
-Nodes (8): NewInventory(), LoadInventory(), LoadInventoryFromDbItems(), loadSkipMissingItems(), loadStackItem(), loadUniqueItem(), loadUniqueItemGroup(), loadUniqueItemsOfGroup()
-
-### Community 85 - "genv / FDetectedHack"
+### Community 78 - "Context, FItem"
 Cohesion: 0.22
-Nodes (3): FDetectedHack, FUser, NewUser()
+Nodes (7): Context, FItem, FItemDiff, FSession, aggregateItemStatus(), handleReceive(), ApplyReceive()
 
-### Community 87 - "container / req.go"
-Cohesion: 0.31
-Nodes (3): set[T], isWSL(), OpenBrowser()
+### Community 79 - "FFacility, EL2cType"
+Cohesion: 0.22
+Nodes (9): FFacility, EL2cType, FCheatStorageLevel, FFacilityBuy, FFacilityKeep, FFacilityLevelUpStorage, FFacilityMove, FFacilityPlace (+1 more)
 
-### Community 88 - "wredis / conn_test.go"
+### Community 80 - "event, info"
+Cohesion: 0.20
+Nodes (9): event, info, description, _exporter_id, name, _postman_id, schema, item (+1 more)
+
+### Community 81 - "social.go, addServer()"
+Cohesion: 0.27
+Nodes (9): addServer(), addServerToCluster(), createNextServer(), GetOrAddServer(), Init(), FServer, CreateServer(), createServerBatch() (+1 more)
+
+### Community 82 - "EC2lType, .String()"
+Cohesion: 0.22
+Nodes (7): EC2lType, FCheatStorageLevel, FFacilityKeep, FFacilityLevelUpStorage, FFacilityMove, FFacilityPlace, FFacilityId
+
+### Community 83 - "FAppleLogin, FAppleLoginAuto"
+Cohesion: 0.22
+Nodes (9): FAppleLogin, FAppleLoginAuto, FDevLogin, FEmailLogin, FEmailLoginConfirm, FGoogleLogin, FGoogleLoginAuto, FGuestLogin (+1 more)
+
+### Community 84 - "FCheatItem, FCheatNewUniqueItem"
+Cohesion: 0.22
+Nodes (9): FCheatItem, FCheatNewUniqueItem, FItemCancelDpTransform, FItemDpTransform, FItemUnbox, FPing, FTrackEventGazua, FI64Id (+1 more)
+
+### Community 86 - "conn_test.go, newMr()"
 Cohesion: 0.28
 Nodes (3): newMr(), TestClose_Idempotent(), TestInit_Success()
 
-### Community 89 - "xlsx / xlsx.go"
-Cohesion: 0.28
+### Community 87 - "InitBeforeApp(), cleanupAfterServe()"
+Cohesion: 0.39
+Nodes (8): InitBeforeApp(), cleanupAfterServe(), initToServe(), main(), serve(), startProfile(), TestMain(), Mute()
+
+### Community 88 - "FDetectedHack, FUser"
+Cohesion: 0.22
+Nodes (3): FDetectedHack, FUser, NewUser()
+
+### Community 89 - "NewInventory(), load.go"
+Cohesion: 0.39
+Nodes (8): NewInventory(), LoadInventory(), LoadInventoryFromDbItems(), loadSkipMissingItems(), loadStackItem(), loadUniqueItem(), loadUniqueItemGroup(), loadUniqueItemsOfGroup()
+
+### Community 90 - "self_jwt.go, CustomClaims"
+Cohesion: 0.31
+Nodes (7): CustomClaims, FSelfJWT, generateAccessToken(), GenerateAccessTokenForEmail(), Init(), loadPrivateKey(), loadPublicKey()
+
+### Community 91 - "VerifyAppleToken(), verifier.go"
+Cohesion: 0.29
+Nodes (4): VerifyAppleToken(), FCachedKey, FOauthId, getExpiresAt()
+
+### Community 92 - "EC2pfType, .String()"
+Cohesion: 0.32
+Nodes (5): EC2pfType, FDelete, FRead, FWrite, IPacket
+
+### Community 93 - "NewManager(), FCacheEntry"
+Cohesion: 0.25
+Nodes (6): NewManager(), FCacheEntry, FManager, FStat, IStore, Init()
+
+### Community 94 - "xlsx.go, FCSV"
+Cohesion: 0.32
 Nodes (5): FCSV, FDic, FEntry, Close(), GetSheetCSV()
 
-### Community 90 - "genv / FFacility"
-Cohesion: 0.25
-Nodes (4): FFacility, FFacilityIdMap, FFacilityItem, FFacilityNoMap
-
-### Community 91 - "random / .RangeFloat64()"
-Cohesion: 0.25
-Nodes (5): Float64(), RangeFloat64(), rangeFloat64With(), RollFloat64(), rollFloat64With()
-
-### Community 92 - "cms / loadCms()"
+### Community 95 - "handleStatus(), Route()"
 Cohesion: 0.29
-Nodes (4): loadCms(), Init(), loadCSV(), uintUnmarshalJSON()
+Nodes (5): handleStatus(), toProtoCrews(), NewCrew(), LoadCrew(), saveCrewsBatch()
 
-### Community 96 - "onestore / model.go"
+### Community 96 - "FLookupBasic, FLookupMate"
 Cohesion: 0.29
-Nodes (5): APIError, FConsumptionRequestBody, FTransactionInfo, FVoidedPurchase, FVoidedPurchases
+Nodes (8): FLookupBasic, FLookupMate, FPlayTrack, FRegServer, FSocialBattlefieldTryPlace, FSocialLookupPlayer, FSocialRegisterRanking, FTrackStatus
 
-### Community 97 - "botm2v / FError"
+### Community 97 - "EPf2cType, .String()"
+Cohesion: 0.32
+Nodes (5): EPf2cType, FDelete, FRead, FWrite, IPacket
+
+### Community 98 - "SecureRoute(), health.go"
+Cohesion: 0.29
+Nodes (5): SecureRoute(), RouteHealth(), Init(), RouteSession(), RegisterLogoutHandler()
+
+### Community 99 - "FError, FGetBot"
 Cohesion: 0.29
 Nodes (6): FError, FGetBot, FLogin, FLogout, FStart, FStop
 
-### Community 98 - "botv2m / FGetBot"
+### Community 100 - "FGetBot, FGetStartFlags"
 Cohesion: 0.29
 Nodes (6): FGetBot, FGetStartFlags, FListBots, FListPackets, FLogout, FStop
 
-### Community 99 - "rtutil / antispam_log.go"
-Cohesion: 0.29
-Nodes (5): NewGlobalAntiSpamLog(), NewSessionAntiSpamLog(), ReleaseSessionAntiSpamLog(), FAntiSpamLog, FAntiSpamLogEntry
-
-### Community 100 - "cache / NewManager()"
-Cohesion: 0.29
-Nodes (6): NewManager(), FCacheEntry, FManager, FStat, IStore, Init()
-
-### Community 101 - "auth"
-Cohesion: 0.43
-Nodes (6): checkIfEntranceIsAllowed(), fGuestLoginYard, createGuestAccount(), getOrCreateGuestAccount(), handleGuestLogin(), validateGuestLoginPacket()
-
-### Community 102 - "gconf / FAntiHack"
-Cohesion: 0.40
-Nodes (5): FAntiHack, FAntiHackRanking, loadAntiHack(), validateAntiHackRanking(), FromCurrencyToFloat64()
-
-### Community 103 - "ses / sesclient_ex.go"
-Cohesion: 0.40
-Nodes (3): FSesClientEx, CreateSesClient(), newSesClient()
-
-### Community 104 - "wredis / advertise.go"
-Cohesion: 0.47
-Nodes (4): BindToAdvertise(), TestBindToAdvertise_EmptyString_PassesThrough(), TestBindToAdvertise_HostPort_PassesThrough(), TestBindToAdvertise_PortOnly_PrependsHostname()
-
-### Community 105 - "appsealing / aesCtrTransform()"
-Cohesion: 0.53
-Nodes (5): aesCtrTransform(), binaryLittleEndianToUint64(), stringToByteArray(), VerifyAppSealingCredential(), decodeString()
-
-### Community 107 - "g2l / FClearBlockExceptGm"
+### Community 101 - "loadCms(), cms.go"
 Cohesion: 0.33
-Nodes (5): FClearBlockExceptGm, FGetBlockExceptGm, FKickoutAccount, FPunishRanking, FSystemGmMsg
+Nodes (6): loadCms(), Init(), intMarshalJSON(), intUnmarshalJSON(), loadCSV(), NewReadIter()
 
-### Community 108 - "admob"
+### Community 102 - "FDefaultShipNo, FShipNo"
+Cohesion: 0.57
+Nodes (3): FDefaultShipNo, FShipNo, FStorageLevelNo
+
+### Community 104 - "num_test.go, CountZeroDigit()"
+Cohesion: 0.29
+Nodes (4): CountZeroDigit(), FormatLargeFloat64(), BenchmarkFormatFloat(), TestCountZeroDigit()
+
+### Community 105 - "IsSet(), FAntiHack"
+Cohesion: 0.33
+Nodes (6): IsSet(), FAntiHack, FAntiHackRanking, loadAntiHack(), validateAntiHackRanking(), FromCurrencyToFloat64()
+
+### Community 106 - "FCrew, .Add()"
+Cohesion: 0.29
+Nodes (3): FCrew, FCrewItem, FCrewNoMap
+
+### Community 107 - "FStore, .Cached()"
+Cohesion: 0.29
+Nodes (3): FStore, FUserProfile, NewStore()
+
+### Community 109 - "FetchAdMobTransactionInfo(), Init()"
 Cohesion: 0.33
 Nodes (4): FetchAdMobTransactionInfo(), FAdMobTransactionInfo, FAdMobTransactionResp, fReq
 
-### Community 109 - "c2e / EC2eType"
+### Community 110 - "EC2eType, .String()"
 Cohesion: 0.33
 Nodes (3): EC2eType, FStatus, IPacket
 
-### Community 110 - "e2c / EE2cType"
+### Community 112 - "FDefaultMailRow, FMailRow"
 Cohesion: 0.33
-Nodes (3): EE2cType, FStatus, IPacket
+Nodes (6): FDefaultMailRow, FMailRow, EMailBodyFormatType, FDefaultMailNo, FMailRow, FMailNo
 
-### Community 111 - "l2g / FClearBlockExceptGm"
+### Community 113 - "model.go, APIError"
 Cohesion: 0.33
-Nodes (5): FClearBlockExceptGm, FGetBlockExceptGm, FKickoutAccount, FPunishRanking, FSystemGmMsg
+Nodes (4): APIError, FConsumptionRequestBody, FTransactionInfo, FVoidedPurchase
 
-### Community 113 - "wredis / conn.go"
+### Community 114 - "advertise.go, advertise_test.go"
+Cohesion: 0.47
+Nodes (4): BindToAdvertise(), TestBindToAdvertise_EmptyString_PassesThrough(), TestBindToAdvertise_HostPort_PassesThrough(), TestBindToAdvertise_PortOnly_PrependsHostname()
+
+### Community 115 - "conn.go, Client()"
 Cohesion: 0.47
 Nodes (4): Close(), Init(), Ping(), FConfig
 
-### Community 114 - "galaxystore / model.go"
-Cohesion: 0.40
-Nodes (4): FConsumptionRequestBody, FConsumptionResp, FPurchaseItem, FTransactionInfo
+### Community 117 - "EE2cType, .String()"
+Cohesion: 0.33
+Nodes (3): EE2cType, FStatus, IPacket
 
-### Community 175 - "world / schedule.go"
+### Community 118 - "FPlayServer, FUser"
+Cohesion: 0.33
+Nodes (6): FPlayServer, FUser, FClusterId, FServerId, FAuthGetUsers, FCheatServerAge
+
+### Community 119 - "facility_test.go, TestFacilityOptCacheRefresh()"
+Cohesion: 0.40
+Nodes (5): TestFacilityOptCacheRefresh(), TestFacilityOptStorageLevel(), TestMain(), T, M
+
+### Community 120 - "FClearBlockExceptGm, FGetBlockExceptGm"
+Cohesion: 0.33
+Nodes (5): FClearBlockExceptGm, FGetBlockExceptGm, FKickoutAccount, FPunishRanking, FSystemGmMsg
+
+### Community 121 - "plog.go, FLogger"
+Cohesion: 0.33
+Nodes (4): FLogger, Dump(), Recovery(), Init()
+
+### Community 124 - "Backoff, JitterBackoff"
+Cohesion: 0.50
+Nodes (3): Backoff, JitterBackoff, OneSecondBackoff
+
+### Community 125 - "FDefaultShipRow, .IsInvalid()"
+Cohesion: 0.60
+Nodes (4): FDefaultShipRow, FDefaultShipNo, FShipNo, FShipRow
+
+### Community 126 - "FFacilityId, facility.go"
+Cohesion: 0.50
+Nodes (3): FFacilityId, GenId(), Init()
+
+### Community 127 - "schedule.go, FResetContent"
 Cohesion: 0.50
 Nodes (3): FResetContent, initServerResetContents(), ServerResetCounter()
 
-### Community 177 - "google / google.go"
+### Community 128 - "FAuthChangeServer, FCheatServerAge"
+Cohesion: 0.50
+Nodes (4): FAuthChangeServer, FCheatServerAge, FConfirmServerForComeback, FServerId
+
+### Community 129 - "FCheatDelUniqueItem, FItemChangeLock"
+Cohesion: 0.50
+Nodes (4): FCheatDelUniqueItem, FItemChangeLock, FItemEnchantOpt, FItemId
+
+### Community 130 - "FFleetArrive, FFleetPath"
+Cohesion: 0.50
+Nodes (4): FFleetArrive, FFleetPath, FFleetTarget, FDefaultFleetNo
+
+### Community 131 - "FMailDelete, FMailRead"
+Cohesion: 0.50
+Nodes (4): FMailDelete, FMailRead, FMailReceive, FMailId
+
+### Community 133 - "google.go, IDTokenClaims"
 Cohesion: 0.50
 Nodes (3): IDTokenClaims, TokenRequest, TokenResponse
 
+### Community 135 - "FComebackConfig, FComebackServer"
+Cohesion: 0.50
+Nodes (4): FComebackConfig, FComebackServer, FConfirmServerForComeback, FGetServersForComeback
+
+### Community 137 - "EQuestState, FMainQuestNo"
+Cohesion: 0.50
+Nodes (4): EQuestState, FMainQuestNo, FCheatMainQuestGoTo, FTrackMainQuestReward
+
+### Community 141 - "FAppleRelink, FGoogleRelink"
+Cohesion: 0.67
+Nodes (3): FAppleRelink, FGoogleRelink, FAccountId
+
+### Community 142 - "FCheatRefreshContent, FCheatResetContent"
+Cohesion: 0.67
+Nodes (3): FCheatRefreshContent, FCheatResetContent, EResetContent
+
+### Community 143 - "FEmailLink, FSocialTranslateChat"
+Cohesion: 0.67
+Nodes (3): FEmailLink, FSocialTranslateChat, EClientLanguage
+
+### Community 144 - "FSocialGetArenaRanking, FSocialGetFestivalRanking"
+Cohesion: 0.67
+Nodes (3): FSocialGetArenaRanking, FSocialGetFestivalRanking, ERankingType
+
+### Community 145 - "FSocialGuildChangeJoinPolicy, FSocialGuildCreate"
+Cohesion: 0.67
+Nodes (3): FSocialGuildChangeJoinPolicy, FSocialGuildCreate, EGuildJoinPolicy
+
 ## Knowledge Gaps
-- **309 isolated node(s):** `_postman_id`, `name`, `description`, `schema`, `_exporter_id` (+304 more)
+- **317 isolated node(s):** `_postman_id`, `name`, `description`, `schema`, `_exporter_id` (+312 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **375 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **21 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `EC2lType` connect `snowflake / EC2lType` to `c2l`?**
-  _High betweenness centrality (0.162) - this node is a cross-community bridge._
-- **Why does `EL2cType` connect `snowflake / EC2lType` to `l2c / FAppleRelink`?**
-  _High betweenness centrality (0.113) - this node is a cross-community bridge._
-- **Why does `Unmarshal()` connect `notifier / EGameEventType` to `cms / EGuildRole`, `cms / EHackColor`, `notifier / .Is()`, `session / fetch()`, `cms / EHackReason`, `cms / EItemGrade`, `cms / EItemType`, `num`, `cms / ELimitedSaleType`, `cms / EIapStore`, `cms / EPayType`, `cms / EInventoryCategory`, `cms / EMailBodyFormatType`, `cms / EPushdCategory`, `cms / EQuestDomain`, `cms`, `cms / ERankingType`, `genv / FMainQuest`, `cms / EResetContent`, `cms / EResetCycle`, `cms / EShopPurpose`, `cms / EShopPopupType`, `wmail / handleMail()`, `cms / EToggleContent`, `cms / EUserBanStatus`, `cms / ETopLevelWidgetKind`, `cms / ETrackingType`, `cms / EUnlockType`, `cms / ESystemMsgType`, `s3 / appStoreAPIErrorResp`, `apple / BoolString`, `appstore / Cert`, `file / FManager[K, V]`, `config / viper_wrapper.go`, `appstore / DoFunc`, `cms / EMailState`, `cms / intUnmarshalJSON()`, `cms / EClientPlatform`, `cms / EQuestState`, `cms / EChatCategoryType`, `wdb / ToTime()`, `cms / loadCms()`, `admob`, `cms / EAccountType`, `cms / EChatEventType`, `cms / EClientCacheJson`, `cms / EClientLanguage`, `cms / EConstructCategory`, `cms / EContentTicketType`, `cms / EControlEventType`, `cms / ECrewAssignType`, `cms / EFacilityState`, `cms / EFacilityType`, `cms / EGmBanStatus`, `cms / EGmMailed`, `cms / EGuildJoinPolicy`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
-- **Are the 80 inferred relationships involving `Unmarshal()` (e.g. with `TestOceanPathFixtures()` and `handleMail()`) actually correct?**
-  _`Unmarshal()` has 80 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 44 inferred relationships involving `Red()` (e.g. with `TestCheatItem()` and `TestCheatItemBigAmount()`) actually correct?**
-  _`Red()` has 44 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 39 inferred relationships involving `removeKaijuFromDb()` (e.g. with `TestCheatItem()` and `TestCheatItemBigAmount()`) actually correct?**
-  _`removeKaijuFromDb()` has 39 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 37 inferred relationships involving `prepareDevToPlay()` (e.g. with `TestCheatItem()` and `TestCheatItemBigAmount()`) actually correct?**
-  _`prepareDevToPlay()` has 37 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `FMainQuest` connect `FCrewRow, .IsInvalid()` to `FLookupBasic, FLookupMate`, `FAccountSummary, FCrew`, `cmstype_gen.go, cmstype_gen.go`, `support_track.go, IsAccumulatingTrackingType()`, `cms_gen.go, cms_gen.go`, `cheat.go, cheatToProtoFacility()`?**
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
+- **Why does `Marshaller` connect `Marshaller, store.go` to `FMailId, FMailNo`, `EAccountType, EChatCategoryType`, `Cert, .extractPublicKeyFromToken()`, `support_track.go, IsAccumulatingTrackingType()`, `handleMail(), handlePendingMail()`, `FChangeProfile, FRegisterUser`, `FOceanTilemap, FVec2`, `log.go, viper_wrapper.go`, `builder.go, NewInsUpdBuilder()`, `pubsub.go, pubsub_test.go`, `FClearBlockExceptGm, FGetBlockExceptGm`, `fFixture, appendFloat()`, `appStoreAPIErrorResp, Error`, `.Stat(), file.go`, `kick_subscriber_test.go, ELogoutReason`, `unique.go, finalizeUniqueItemOpt()`, `s3client_ex.go, s3client_ex_test.go`, `fetch(), generate()`, `loadCms(), cms.go`, `FetchAdMobTransactionInfo(), Init()`, `BoolString, .UnmarshalJSON()`?**
+  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+- **Why does `FFacility` connect `FFacilityId, FFacility` to `cmstype_gen.go, cmstype_gen.go`, `cms_gen.go, cms_gen.go`, `co_gen.go, FAccountSummary`, `FCrewRow, .IsInvalid()`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Are the 41 inferred relationships involving `Marshaller` (e.g. with `FetchAdMobTransactionInfo()` and `.UnmarshalJSON()`) actually correct?**
+  _`Marshaller` has 41 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 42 inferred relationships involving `Red()` (e.g. with `TestCheatItem()` and `TestCheatItemBigAmount()`) actually correct?**
+  _`Red()` has 42 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 37 inferred relationships involving `removeKaijuFromDb()` (e.g. with `TestCheatItem()` and `TestCheatItemBigAmount()`) actually correct?**
+  _`removeKaijuFromDb()` has 37 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `_postman_id`, `name`, `description` to the rest of the system?**
+  _317 weakly-connected nodes found - possible documentation gaps or missing edges._

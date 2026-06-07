@@ -10,9 +10,9 @@
     "semantic_hash": "6021dfefaefc1357ef2f1aba972c06cd"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\cheat_test.go": {
-    "mtime": 1776138759.8550084,
-    "ast_hash": "7f50e35119540b6483091615c95fdb4f",
-    "semantic_hash": "7f50e35119540b6483091615c95fdb4f"
+    "mtime": 1780824629.8330214,
+    "ast_hash": "4a51bd318f61d483c8c38d3fd2b024fb",
+    "semantic_hash": "4a51bd318f61d483c8c38d3fd2b024fb"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\equip_test.go": {
     "mtime": 1776138759.8627317,
@@ -95,9 +95,9 @@
     "semantic_hash": "c482eb34e945d428a5ce821ea63d04fc"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\track_test.go": {
-    "mtime": 1780805875.167209,
-    "ast_hash": "1dc5d43813537f33473cfd91a0a108c5",
-    "semantic_hash": "1dc5d43813537f33473cfd91a0a108c5"
+    "mtime": 1780823873.4877763,
+    "ast_hash": "0e38606d346cad2c03bf2035c6a28a1f",
+    "semantic_hash": "0e38606d346cad2c03bf2035c6a28a1f"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\unit_test.go": {
     "mtime": 1776084986.9094007,
@@ -165,19 +165,19 @@
     "semantic_hash": "bd2bd034fb91dbd0d2725ad5ba3a64d2"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\genv\\facility.go": {
-    "mtime": 1780489728.5561194,
-    "ast_hash": "a138620d0359a5c85bf906f7d6170d53",
-    "semantic_hash": "a138620d0359a5c85bf906f7d6170d53"
+    "mtime": 1780840088.3260896,
+    "ast_hash": "c925735f76339621023060d20b270939",
+    "semantic_hash": "c925735f76339621023060d20b270939"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\genv\\fleet.go": {
-    "mtime": 1780381896.5099475,
-    "ast_hash": "7bd7d5ef05ad0235065371b8b6afb6aa",
-    "semantic_hash": "7bd7d5ef05ad0235065371b8b6afb6aa"
+    "mtime": 1780823719.4172678,
+    "ast_hash": "a3252ec90c917885fd219573d8ae1f2e",
+    "semantic_hash": "a3252ec90c917885fd219573d8ae1f2e"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\genv\\fleet_test.go": {
-    "mtime": 1778744002.6986651,
-    "ast_hash": "57ed408d18cf9266d32a1b11b80e7366",
-    "semantic_hash": "57ed408d18cf9266d32a1b11b80e7366"
+    "mtime": 1780823719.418279,
+    "ast_hash": "2b29ebb109dd2a0bb4e6b270813be1f6",
+    "semantic_hash": "2b29ebb109dd2a0bb4e6b270813be1f6"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\genv\\genv.go": {
     "mtime": 1776084985.10365,
@@ -355,9 +355,9 @@
     "semantic_hash": "87e76bf5940f273ab1a48750f897c9d9"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\auth\\defaults.go": {
-    "mtime": 1780319517.7126844,
-    "ast_hash": "739ac71700ade08a1864efb577055a2d",
-    "semantic_hash": "739ac71700ade08a1864efb577055a2d"
+    "mtime": 1780840039.9547925,
+    "ast_hash": "41ee2639bf6427281e818fe1ed4cb829",
+    "semantic_hash": "41ee2639bf6427281e818fe1ed4cb829"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\auth\\delete.go": {
     "mtime": 1776084985.4979582,
@@ -405,9 +405,9 @@
     "semantic_hash": "14f2708233fe87bbc516f470aee96389"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\cheat\\cheat.go": {
-    "mtime": 1780800202.2787063,
-    "ast_hash": "48eefcd0e0f634702c7346245297efb1",
-    "semantic_hash": "48eefcd0e0f634702c7346245297efb1"
+    "mtime": 1780823719.4203663,
+    "ast_hash": "910e04b5c5d5b5aa9177924b1effed4f",
+    "semantic_hash": "910e04b5c5d5b5aa9177924b1effed4f"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\cheat\\growth.go": {
     "mtime": 1776138759.9034956,
@@ -440,9 +440,9 @@
     "semantic_hash": "85e6920d0c80efe8cee752f4f3b460ac"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\checkin\\online.go": {
-    "mtime": 1776138759.9073713,
-    "ast_hash": "1f1116511da8bbeec9924a27546c1f65",
-    "semantic_hash": "1f1116511da8bbeec9924a27546c1f65"
+    "mtime": 1780823719.4213855,
+    "ast_hash": "1a959192980d084468a53717b18e8ab8",
+    "semantic_hash": "1a959192980d084468a53717b18e8ab8"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\checkin\\ranking.go": {
     "mtime": 1776138759.909264,
@@ -465,19 +465,19 @@
     "semantic_hash": "cc98f8484d9818a074c7e5b986e2a344"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\facility\\buy.go": {
-    "mtime": 1780750981.2710867,
-    "ast_hash": "1c890c05c450c60c24a5d0b1f256c1ba",
-    "semantic_hash": "1c890c05c450c60c24a5d0b1f256c1ba"
+    "mtime": 1780823719.4274898,
+    "ast_hash": "e965cbf9b865edcc900cae32569a51f0",
+    "semantic_hash": "e965cbf9b865edcc900cae32569a51f0"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\facility\\facility.go": {
-    "mtime": 1780489779.7043688,
-    "ast_hash": "f707d8e2221d3e7a2fe1a06117690925",
-    "semantic_hash": "f707d8e2221d3e7a2fe1a06117690925"
+    "mtime": 1780823719.4284995,
+    "ast_hash": "fe8fa5811ce1d4cf79fce6f65ed70a0f",
+    "semantic_hash": "fe8fa5811ce1d4cf79fce6f65ed70a0f"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\fleet\\fleet.go": {
-    "mtime": 1780387626.0137875,
-    "ast_hash": "fc9d1d985baf8f99db37b0875729bd99",
-    "semantic_hash": "fc9d1d985baf8f99db37b0875729bd99"
+    "mtime": 1780823719.4305177,
+    "ast_hash": "494a8eaeb9a4485865a2a086f27b5515",
+    "semantic_hash": "494a8eaeb9a4485865a2a086f27b5515"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\item\\item.go": {
     "mtime": 1777351514.259062,
@@ -515,9 +515,9 @@
     "semantic_hash": "68587b7e9b50dbd3dfa0c4c53b8811a2"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\mail\\mail_receive_all.go": {
-    "mtime": 1780750966.3863041,
-    "ast_hash": "2d2729b72c747859e61346feabc81d7e",
-    "semantic_hash": "2d2729b72c747859e61346feabc81d7e"
+    "mtime": 1780823719.4335587,
+    "ast_hash": "76feda018ce16bb1e28767eabcce0bd4",
+    "semantic_hash": "76feda018ce16bb1e28767eabcce0bd4"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\route\\mail\\mail_status.go": {
     "mtime": 1780319517.7230217,
@@ -1000,14 +1000,14 @@
     "semantic_hash": "120dc484d314040681827d737e627937"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\wdb\\facility.go": {
-    "mtime": 1780489932.8477826,
-    "ast_hash": "9a989c819c7c0bd69c26e6ff7bd78583",
-    "semantic_hash": "9a989c819c7c0bd69c26e6ff7bd78583"
+    "mtime": 1780823719.4350822,
+    "ast_hash": "61cf3d47221ef4adcb029e3b17cf3a3e",
+    "semantic_hash": "61cf3d47221ef4adcb029e3b17cf3a3e"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\wdb\\fleet.go": {
-    "mtime": 1780491917.9788294,
-    "ast_hash": "1ef3002a49339e273a4eed96b012fa9a",
-    "semantic_hash": "1ef3002a49339e273a4eed96b012fa9a"
+    "mtime": 1780823719.4360774,
+    "ast_hash": "835831c3404498564799c958d97d770c",
+    "semantic_hash": "835831c3404498564799c958d97d770c"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\wdb\\friend.go": {
     "mtime": 1776084987.052817,
@@ -1100,9 +1100,9 @@
     "semantic_hash": "9baa4a5e97685c3fa9aaf6de92d54751"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\world\\wfacility\\facility.go": {
-    "mtime": 1776473605.2946692,
-    "ast_hash": "957f6af23066369c6e9a155069d18696",
-    "semantic_hash": "957f6af23066369c6e9a155069d18696"
+    "mtime": 1780823719.4365776,
+    "ast_hash": "1976bb8b49612912d4114db8a868d5b2",
+    "semantic_hash": "1976bb8b49612912d4114db8a868d5b2"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\world\\witem\\drop.go": {
     "mtime": 1776138760.506243,
@@ -1120,9 +1120,9 @@
     "semantic_hash": "9000bd798252ac9bf8f87abd93f424b7"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\world\\witem\\item.go": {
-    "mtime": 1776138760.510388,
-    "ast_hash": "b5b40f85ce6147f1cb05d5e8affd0dfe",
-    "semantic_hash": "b5b40f85ce6147f1cb05d5e8affd0dfe"
+    "mtime": 1780823719.437606,
+    "ast_hash": "dd5313dfec3da07f598b69804fe84f22",
+    "semantic_hash": "dd5313dfec3da07f598b69804fe84f22"
   },
   "C:\\work\\fs1_claude\\go\\lobbyd\\world\\witem\\load.go": {
     "mtime": 1776143707.4509876,
@@ -1205,14 +1205,14 @@
     "semantic_hash": "5cde0e790f80b3704358839b885fc3c8"
   },
   "C:\\work\\fs1_claude\\go\\cms\\cmstype_gen.go": {
-    "mtime": 1780796355.4028578,
-    "ast_hash": "00822d3f9f9b5fc6d90a2033006b6291",
-    "semantic_hash": "00822d3f9f9b5fc6d90a2033006b6291"
+    "mtime": 1780846728.5379186,
+    "ast_hash": "3e9f20004639b8450dabc52887082d2e",
+    "semantic_hash": "3e9f20004639b8450dabc52887082d2e"
   },
   "C:\\work\\fs1_claude\\go\\cms\\cms_gen.go": {
-    "mtime": 1780796355.4800253,
-    "ast_hash": "2f425ed246ec4288d5f15010834e0182",
-    "semantic_hash": "2f425ed246ec4288d5f15010834e0182"
+    "mtime": 1780846728.604033,
+    "ast_hash": "348c5c2521acb395ae62812604fe8b9d",
+    "semantic_hash": "348c5c2521acb395ae62812604fe8b9d"
   },
   "C:\\work\\fs1_claude\\go\\cms\\cms_test.go": {
     "mtime": 1780751584.2694538,
@@ -1220,29 +1220,29 @@
     "semantic_hash": "6d5458cadab47d3f94b0ee477f91e887"
   },
   "C:\\work\\fs1_claude\\go\\cms\\const_gen.go": {
-    "mtime": 1780796355.5475335,
+    "mtime": 1780846728.6433916,
     "ast_hash": "5397966a5be2a863f4c0f676e5baff28",
     "semantic_hash": "5397966a5be2a863f4c0f676e5baff28"
   },
   "C:\\work\\fs1_claude\\go\\cms\\enum_gen.go": {
-    "mtime": 1780796355.311309,
-    "ast_hash": "c7dff050973d95e5bcd62b00be95751a",
-    "semantic_hash": "c7dff050973d95e5bcd62b00be95751a"
+    "mtime": 1780846728.4863331,
+    "ast_hash": "40d16f848c32ebf8d69828a717bd7648",
+    "semantic_hash": "40d16f848c32ebf8d69828a717bd7648"
   },
   "C:\\work\\fs1_claude\\go\\cms\\ex.go": {
-    "mtime": 1778923746.9454465,
-    "ast_hash": "227ee028d16859cb7ee320e0d012108c",
-    "semantic_hash": "227ee028d16859cb7ee320e0d012108c"
+    "mtime": 1780823719.4107134,
+    "ast_hash": "0af30b225ba6483dbdcd0e09fd44783d",
+    "semantic_hash": "0af30b225ba6483dbdcd0e09fd44783d"
   },
   "C:\\work\\fs1_claude\\go\\cms\\id_gen.go": {
-    "mtime": 1780796355.7056694,
+    "mtime": 1780846728.6810112,
     "ast_hash": "9751b5b9a521c22fa06d0aaf166df6a9",
     "semantic_hash": "9751b5b9a521c22fa06d0aaf166df6a9"
   },
   "C:\\work\\fs1_claude\\go\\cms\\support_item.go": {
-    "mtime": 1777291802.887168,
-    "ast_hash": "dece68725134372ae782029be2500656",
-    "semantic_hash": "dece68725134372ae782029be2500656"
+    "mtime": 1780824496.7341616,
+    "ast_hash": "256670ef008704a02433938f74006916",
+    "semantic_hash": "256670ef008704a02433938f74006916"
   },
   "C:\\work\\fs1_claude\\go\\cms\\support_item_test.go": {
     "mtime": 1777291837.5809996,
@@ -1615,62 +1615,62 @@
     "semantic_hash": "41d5eb35f999f88c214ecb50ee568f84"
   },
   "C:\\work\\fs1_claude\\go\\proto\\botco\\botco_gen.go": {
-    "mtime": 1780799953.22893,
+    "mtime": 1780846729.7562454,
     "ast_hash": "47360edbaa81ff1ab7cf47fa6f4b71fb",
     "semantic_hash": "47360edbaa81ff1ab7cf47fa6f4b71fb"
   },
   "C:\\work\\fs1_claude\\go\\proto\\botm2v\\botm2v_gen.go": {
-    "mtime": 1780799952.9593556,
+    "mtime": 1780846729.813793,
     "ast_hash": "4a46ea7718ebfab5f3daa11495f9bb1f",
     "semantic_hash": "4a46ea7718ebfab5f3daa11495f9bb1f"
   },
   "C:\\work\\fs1_claude\\go\\proto\\botv2m\\botv2m_gen.go": {
-    "mtime": 1780799952.9203284,
+    "mtime": 1780846729.721849,
     "ast_hash": "fbc314e53d244ab36477c19b32a927a6",
     "semantic_hash": "fbc314e53d244ab36477c19b32a927a6"
   },
   "C:\\work\\fs1_claude\\go\\proto\\c2e\\c2e_gen.go": {
-    "mtime": 1780799953.3137248,
+    "mtime": 1780846729.5725842,
     "ast_hash": "77e43971a367460d2d50e363ea0440a1",
     "semantic_hash": "77e43971a367460d2d50e363ea0440a1"
   },
   "C:\\work\\fs1_claude\\go\\proto\\c2l\\c2l_gen.go": {
-    "mtime": 1780799952.739298,
-    "ast_hash": "50707f248d9cf5827ce6301e6d777525",
-    "semantic_hash": "50707f248d9cf5827ce6301e6d777525"
+    "mtime": 1780846729.689363,
+    "ast_hash": "25b711e7dadb2ffa9d58a45aaff82ff1",
+    "semantic_hash": "25b711e7dadb2ffa9d58a45aaff82ff1"
   },
   "C:\\work\\fs1_claude\\go\\proto\\c2p\\c2p_gen.go": {
-    "mtime": 1780799952.58643,
+    "mtime": 1780846729.5017183,
     "ast_hash": "69db7d54d5d4c3bb4d9665f9edaa5071",
     "semantic_hash": "69db7d54d5d4c3bb4d9665f9edaa5071"
   },
   "C:\\work\\fs1_claude\\go\\proto\\c2pf\\c2pf_gen.go": {
-    "mtime": 1780799953.0449972,
+    "mtime": 1780846729.9613528,
     "ast_hash": "1c7d814396250eb8bbed6ebe34cd06e4",
     "semantic_hash": "1c7d814396250eb8bbed6ebe34cd06e4"
   },
   "C:\\work\\fs1_claude\\go\\proto\\co\\co_gen.go": {
-    "mtime": 1780799952.8002498,
-    "ast_hash": "7cd1277f556445145155402d1765f275",
-    "semantic_hash": "7cd1277f556445145155402d1765f275"
+    "mtime": 1780846730.0086827,
+    "ast_hash": "44a4eadd92b0edcbe377221eb6d740e5",
+    "semantic_hash": "44a4eadd92b0edcbe377221eb6d740e5"
   },
   "C:\\work\\fs1_claude\\go\\proto\\e2c\\e2c_gen.go": {
-    "mtime": 1780799953.088351,
+    "mtime": 1780846729.6023676,
     "ast_hash": "7159b3a7437128257088d9775f2df68a",
     "semantic_hash": "7159b3a7437128257088d9775f2df68a"
   },
   "C:\\work\\fs1_claude\\go\\proto\\e2g\\e2g_gen.go": {
-    "mtime": 1780799953.164765,
+    "mtime": 1780846729.8944154,
     "ast_hash": "dabf573274d0b3dfacd2282985a78e91",
     "semantic_hash": "dabf573274d0b3dfacd2282985a78e91"
   },
   "C:\\work\\fs1_claude\\go\\proto\\g2e\\g2e_gen.go": {
-    "mtime": 1780799952.6730204,
+    "mtime": 1780846730.178902,
     "ast_hash": "f9dc7b3725decdb5d6aafaa656bac0ff",
     "semantic_hash": "f9dc7b3725decdb5d6aafaa656bac0ff"
   },
   "C:\\work\\fs1_claude\\go\\proto\\g2l\\g2l_gen.go": {
-    "mtime": 1780799953.1267755,
+    "mtime": 1780846730.154878,
     "ast_hash": "3724a559f8c716efee59931688e3adc5",
     "semantic_hash": "3724a559f8c716efee59931688e3adc5"
   },
@@ -1680,32 +1680,32 @@
     "semantic_hash": "434ece370ae57f11016922aacab64c40"
   },
   "C:\\work\\fs1_claude\\go\\proto\\l2c\\l2c_gen.go": {
-    "mtime": 1780799953.422924,
-    "ast_hash": "36cbb772661987c98ec3c4e7b4d09450",
-    "semantic_hash": "36cbb772661987c98ec3c4e7b4d09450"
+    "mtime": 1780846730.081887,
+    "ast_hash": "4bd802617eb77b747a832e6e6dcd20b2",
+    "semantic_hash": "4bd802617eb77b747a832e6e6dcd20b2"
   },
   "C:\\work\\fs1_claude\\go\\proto\\l2g\\l2g_gen.go": {
-    "mtime": 1780799953.350455,
+    "mtime": 1780846729.875906,
     "ast_hash": "be407936138d49d101da2481a390dadd",
     "semantic_hash": "be407936138d49d101da2481a390dadd"
   },
   "C:\\work\\fs1_claude\\go\\proto\\l2p\\l2p_gen.go": {
-    "mtime": 1780799953.274109,
+    "mtime": 1780846729.9284546,
     "ast_hash": "a7610188925e16ccf3a7773671672f82",
     "semantic_hash": "a7610188925e16ccf3a7773671672f82"
   },
   "C:\\work\\fs1_claude\\go\\proto\\p2c\\p2c_gen.go": {
-    "mtime": 1780799953.0010161,
+    "mtime": 1780846730.1219716,
     "ast_hash": "88286da174d50cf8583fad24c3d932cb",
     "semantic_hash": "88286da174d50cf8583fad24c3d932cb"
   },
   "C:\\work\\fs1_claude\\go\\proto\\p2l\\p2l_gen.go": {
-    "mtime": 1780799952.8426666,
+    "mtime": 1780846729.5328383,
     "ast_hash": "09f0033e931cc998de89b1d98d777021",
     "semantic_hash": "09f0033e931cc998de89b1d98d777021"
   },
   "C:\\work\\fs1_claude\\go\\proto\\pf2c\\pf2c_gen.go": {
-    "mtime": 1780799952.8813963,
+    "mtime": 1780846729.5526216,
     "ast_hash": "a3baf022953c89538f76171465fcc788",
     "semantic_hash": "a3baf022953c89538f76171465fcc788"
   },
@@ -1778,5 +1778,40 @@
     "mtime": 1774614720.5743842,
     "ast_hash": "e2073dde266d003075352e502accef42",
     "semantic_hash": "e2073dde266d003075352e502accef42"
+  },
+  "C:\\work\\fs1_claude\\go\\lobbyd\\genv\\facility_test.go": {
+    "mtime": 1780840520.2903209,
+    "ast_hash": "af6b1dac934cb47085bcd884b7a4463b",
+    "semantic_hash": "af6b1dac934cb47085bcd884b7a4463b"
+  },
+  "C:\\work\\fs1_claude\\go\\lobbyd\\route\\facility\\level_up_storage.go": {
+    "mtime": 1780823719.6984766,
+    "ast_hash": "a05a97a17034f5e95687e3b7a8de4d43",
+    "semantic_hash": "a05a97a17034f5e95687e3b7a8de4d43"
+  },
+  "C:\\work\\fs1_claude\\go\\lobbyd\\storage_test.go": {
+    "mtime": 1780830081.3583152,
+    "ast_hash": "c5dbf1a7f4e45a7e833284d9fa01ab49",
+    "semantic_hash": "c5dbf1a7f4e45a7e833284d9fa01ab49"
+  },
+  "C:\\work\\fs1_claude\\go\\lobbyd\\world\\wfacility\\facility_test.go": {
+    "mtime": 1780823719.699501,
+    "ast_hash": "1ff26da1364233a1dce5dd8b4a880f4f",
+    "semantic_hash": "1ff26da1364233a1dce5dd8b4a880f4f"
+  },
+  "C:\\work\\fs1_claude\\go\\lobbyd\\world\\witem\\storage.go": {
+    "mtime": 1780844717.813162,
+    "ast_hash": "2ea0262980fc2275f2ae8f7ec68c3697",
+    "semantic_hash": "2ea0262980fc2275f2ae8f7ec68c3697"
+  },
+  "C:\\work\\fs1_claude\\go\\lobbyd\\world\\witem\\storage_test.go": {
+    "mtime": 1780823719.7010407,
+    "ast_hash": "962070a0b094778a4f7cf2ac2d201772",
+    "semantic_hash": "962070a0b094778a4f7cf2ac2d201772"
+  },
+  "C:\\work\\fs1_claude\\go\\cms\\ex_test.go": {
+    "mtime": 1780823719.6964061,
+    "ast_hash": "b5d697ffba9e2dd3c146e2deaec349d8",
+    "semantic_hash": "b5d697ffba9e2dd3c146e2deaec349d8"
   }
 }
