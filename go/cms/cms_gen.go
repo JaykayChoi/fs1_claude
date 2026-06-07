@@ -134,12 +134,10 @@ func (this FDefaultMailTable) KeyName() string {
 type FDefaultMailArr []*FDefaultMailRow
 
 type FDefaultShipRow struct {
-	No                  FDefaultShipNo
-	ShipNo              FShipNo
-	FleetIdx            int32
-	AssignedCrewNos     []FCrewNo
-	ShipNoRow           *FShipRow
-	AssignedCrewNosRows []*FCrewRow
+	No        FDefaultShipNo
+	ShipNo    FShipNo
+	FleetIdx  int32
+	ShipNoRow *FShipRow
 }
 
 func (this *FDefaultShipRow) IsInvalid() bool {
@@ -637,13 +635,6 @@ func loadCms() error {
 				row.ShipNoRow = dst
 			} else {
 				return fmt.Errorf("DefaultShip %d has invalid ShipNo %d", row.No, row.ShipNo)
-			}
-		}
-		for _, target := range row.AssignedCrewNos {
-			if dst, ok := Crew[target]; ok {
-				row.AssignedCrewNosRows = append(row.AssignedCrewNosRows, dst)
-			} else {
-				return fmt.Errorf("DefaultShip %d has invalid AssignedCrewNos %d", row.No, target)
 			}
 		}
 	}
