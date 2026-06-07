@@ -740,6 +740,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7204470f995694f42ae58f3fb9ba7b46
+    m_Address: Facility_Storage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 73595ea6721d4906bb5d90bef68fca3f
     m_Address: Facility_Deco_WillowTree
     m_ReadOnly: 0
