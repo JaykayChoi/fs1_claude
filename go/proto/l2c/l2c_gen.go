@@ -157,9 +157,10 @@ const (
 	L2cTrackQuestGetAccReward        EL2cType = 133
 	L2cTrackCouponRedeem             EL2cType = 134
 	L2cTrackStatus                   EL2cType = 135
+	L2cTrackMainQuestAccept          EL2cType = 136
 )
 
-const L2cMax EL2cType = 136
+const L2cMax EL2cType = 137
 
 var gL2cNames = [...]string{
 	"EmailLogin",
@@ -298,6 +299,7 @@ var gL2cNames = [...]string{
 	"TrackQuestGetAccReward",
 	"TrackCouponRedeem",
 	"TrackStatus",
+	"TrackMainQuestAccept",
 }
 
 func (this EL2cType) String() string {
@@ -1436,6 +1438,7 @@ func (this *FTrackFestivalReward) PacketType() EL2cType {
 type FTrackMainQuestReward struct {
 	NewMainQuestNo cms.FMainQuestNo
 	Rewarded       bool
+	State          cms.EQuestState
 	ItemDiff       []co.FItem
 }
 
@@ -1512,4 +1515,12 @@ type FTrackStatus struct {
 
 func (this *FTrackStatus) PacketType() EL2cType {
 	return L2cTrackStatus
+}
+
+type FTrackMainQuestAccept struct {
+	MainQuest co.FMainQuest
+}
+
+func (this *FTrackMainQuestAccept) PacketType() EL2cType {
+	return L2cTrackMainQuestAccept
 }

@@ -29,6 +29,14 @@ func accumulateToMainQuestDiff(s genv.ISession, trackingType cms.ETrackingType,
 		mainQuestRow = cms.MainQuestArr[0]
 	}
 
+	// state 는 적립으로 절대 바뀌지 않는다(ready 에서도 누적, R2) — 현재 메모리 state 를
+	// diff 에 그대로 운반한다. 행 없는(lazy) 유저의 최초 INSERT 가 이 적립 경로일 수 있어
+	// state 누락 시 in_progress 파생 퀘스트가 ready(0)로 기록되는 모순이 생긴다 (spec hazard).
+	mainQuestState := trackStore.MainQuest.State
+	if trackStore.MainQuest.Row == nil {
+		mainQuestState = genv.DeriveMainQuestState(mainQuestRow)
+	}
+
 	// 같은 diff 에 이미 적립분이 있으면 그 값에서 이어서 누적한다
 	oldCount := trackStore.MainQuest.Count
 	if trackDiff.MainQuest != nil && trackDiff.MainQuest.Row != nil {
@@ -58,6 +66,7 @@ func accumulateToMainQuestDiff(s genv.ISession, trackingType cms.ETrackingType,
 
 	trackDiff.MainQuest.Row = mainQuestRow
 	trackDiff.MainQuest.Count = newCount
+	trackDiff.MainQuest.State = mainQuestState
 }
 
 func applyMainQuestDiff(s genv.ISession, diff *genv.FTrackDiff) {
@@ -124,7 +133,7 @@ func IsMainQuestCompleted(s *session.FSession) *serr.FError {
 }
 
 // 보상 후 메모리 갱신: rewarded=true 는 마지막 퀘스트 완료(머무름),
-// false 는 다음 퀘스트로 진행(Row 교체 + Count 리셋)
+// false 는 다음 퀘스트로 진행(Row 교체 + Count 리셋 + 부여 규칙으로 state 파생)
 func RewardMainQuest(s genv.ISession, mainQuestNo cms.FMainQuestNo, rewarded bool) {
 	trackStore := s.Store().Track
 	if rewarded {
@@ -132,12 +141,25 @@ func RewardMainQuest(s genv.ISession, mainQuestNo cms.FMainQuestNo, rewarded boo
 	} else {
 		trackStore.MainQuest.Row = cms.MainQuest[mainQuestNo]
 		trackStore.MainQuest.Count = 0
+		trackStore.MainQuest.State = genv.DeriveMainQuestState(trackStore.MainQuest.Row)
 	}
 }
 
 func RefreshMainQuest(userId cms.FUserId, store *genv.FStore) error {
 	if store.Track.MainQuest.Row == nil {
+		// lazy: DB 행 없음 — 메모리에서만 부여 (INSERT 하지 않는다, R1).
+		// state 도 부여 규칙으로 파생: 시작 대화 없으면 바로 in_progress (사용자 결정).
 		store.Track.MainQuest.Row = cms.MainQuestArr[0]
+		store.Track.MainQuest.State = genv.DeriveMainQuestState(store.Track.MainQuest.Row)
+	}
+
+	// 불변식 정규화: PrevStartDialogueNo==0 퀘스트는 ready 일 수 없다 — 볼 연출이 없다.
+	// DB 는 건드리지 않는 메모리 보정 (다음 upsert 가 자연 영속화). 컬럼 추가 백필(DEFAULT
+	// 0=ready)·CMS 의 Prev 값 사후 변경(5→0)·모순 기록을 status 마다 자가 치유한다.
+	if !store.Track.MainQuest.Rewarded &&
+		store.Track.MainQuest.State == cms.QuestStateReady &&
+		store.Track.MainQuest.Row.PrevStartDialogueNo == 0 {
+		store.Track.MainQuest.State = cms.QuestStateInProgress
 	}
 
 	// 전체 완료 후 기획 데이터가 새로 추가된 경우 대응.
@@ -163,7 +185,9 @@ func RefreshMainQuest(userId cms.FUserId, store *genv.FStore) error {
 			store.Track.MainQuest.Row = nextRow
 			store.Track.MainQuest.Count = 0
 			store.Track.MainQuest.Rewarded = false
-			if err := wdb.SaveMainQuestReward(userId, nil, nextRow.No, 0, false); err != nil {
+			store.Track.MainQuest.State = genv.DeriveMainQuestState(nextRow)
+			if err := wdb.SaveMainQuestReward(userId, nil, nextRow.No, 0,
+				store.Track.MainQuest.State, false); err != nil {
 				return err
 			}
 		}

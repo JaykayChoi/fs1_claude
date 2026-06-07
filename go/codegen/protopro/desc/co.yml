@@ -540,6 +540,11 @@ protocols:
         type: int32
       - name: rewarded
         type: bool
+      # ready = 시작 대화(PrevStartDialogueNo) 미시청, in_progress = 수락 완료.
+      # complete/rewarded enum 값은 메인 퀘스트에서 미사용. 행 없는(lazy) 유저는 서버가
+      # 메모리에서 파생: PrevStartDialogueNo==0 → in_progress, 아니면 ready.
+      - name: state
+        type: enum.quest_state
   # - name: achv_quest
   #   fields:
   #     - name: "no"

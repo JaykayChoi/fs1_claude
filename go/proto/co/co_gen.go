@@ -297,6 +297,7 @@ type FMainQuest struct {
 	No       cms.FMainQuestNo
 	Count    int32
 	Rewarded bool
+	State    cms.EQuestState
 }
 
 type FTrackDiff struct {

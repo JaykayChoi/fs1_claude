@@ -731,3 +731,6 @@ protocols:
         type: string
   - name: track_status
     fields:
+  # 메인 퀘스트 수락: ready(시작 대화 미시청) → in_progress 전이. 멱등 — 이미 in_progress 면 no-op 성공.
+  - name: track_main_quest_accept
+    fields:

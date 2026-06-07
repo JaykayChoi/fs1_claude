@@ -768,7 +768,10 @@ func handleMainQuestGoTo(c *gin.Context) {
 		return
 	}
 
-	if err := wdb.SaveMainQuestReward(s.UserId(), nil, newQuestRow.No, 0, false); err != nil {
+	// state 는 일반 부여와 동일한 규칙으로 파생 (PrevStartDialogueNo==0 → in_progress)
+	newState := genv.DeriveMainQuestState(newQuestRow)
+	if err := wdb.SaveMainQuestReward(s.UserId(), nil, newQuestRow.No, 0,
+		newState, false); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 		return
 	}

@@ -952,6 +952,9 @@ protocols:
         type: cms.main_quest_no
       - name: rewarded
         type: bool
+      # 전진한 새 퀘스트의 state (PrevStartDialogueNo 규칙으로 부여) — 클라가 status 재조회 없이 연출 게이트 판단
+      - name: state
+        type: enum.quest_state
       - name: item_diff
         type: array.co.item
   - name: track_hunt_wanted_quest_reward
@@ -1036,3 +1039,8 @@ protocols:
 #        type: array.co.achievement
       - name: reg_server
         type: co.reg_server
+  # accept 후 메인 퀘스트 스냅샷 — TrackStore 가 구독해 MainQuest 를 교체한다
+  - name: track_main_quest_accept
+    fields:
+      - name: main_quest
+        type: co.main_quest

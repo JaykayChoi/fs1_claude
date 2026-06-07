@@ -21,6 +21,20 @@ type FMainQuest struct {
 	Count int
 	// 완료되면 바로 다음 메인 퀘스트가 Row에 할당되기 때문에 마지막 메인 퀘스트가 완료된 경우에만 true 가 된다
 	Rewarded bool
+	// ready = 시작 대화(PrevStartDialogueNo) 미시청, in_progress = 수락(accept) 완료.
+	// complete/rewarded enum 값은 메인 퀘스트에서 미사용 (Rewarded bool 이 전체 완료를 담당).
+	// state 는 연출 게이트일 뿐 — 적립과 보상 모두 ready 에서도 동작한다.
+	// DB 행이 없는(lazy) 유저는 DeriveMainQuestState 로 메모리에서만 파생한다.
+	State cms.EQuestState
+}
+
+// 퀘스트 부여 시점의 state 규칙: 시작 대화가 없으면(PrevStartDialogueNo==0) 볼 연출이
+// 없으므로 바로 in_progress, 있으면 accept 전까지 ready.
+func DeriveMainQuestState(row *cms.FMainQuestRow) cms.EQuestState {
+	if row.PrevStartDialogueNo == 0 {
+		return cms.QuestStateInProgress
+	}
+	return cms.QuestStateReady
 }
 
 type FTrackDiff struct {
@@ -109,6 +123,7 @@ func ToProtoMainQuest(mainQuest *FMainQuest) co.FMainQuest {
 		ret.No = mainQuest.Row.No
 		ret.Count = int32(mainQuest.Count)
 		ret.Rewarded = mainQuest.Rewarded
+		ret.State = mainQuest.State
 	}
 	return ret
 }

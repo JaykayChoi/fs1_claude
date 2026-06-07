@@ -51,11 +51,33 @@ func (this *FKaiju) onCheatMainQuestGoTo() (l2c.IPacket, error) {
 		return nil, err
 	}
 
-	// 서버 cheat 핸들러의 메모리 갱신과 동일하게 미러링 (rewarded=false 점프)
+	// 서버 cheat 핸들러의 메모리 갱신과 동일하게 미러링 (rewarded=false 점프 + state 파생)
 	if this.store.Track != nil {
 		this.store.Track.MainQuest.Row = cms.MainQuest[packet.NewMainQuestNo]
 		this.store.Track.MainQuest.Count = 0
 		this.store.Track.MainQuest.Rewarded = false
+		this.store.Track.MainQuest.State = genv.DeriveMainQuestState(
+			this.store.Track.MainQuest.Row)
+	}
+
+	return packet, nil
+}
+
+// 메인 퀘스트 수락(ready → in_progress). 멱등 — 서버는 이미 in_progress 면 no-op 성공.
+func (this *FKaiju) ReqTrackMainQuestAccept() {
+	this.request("/secure/track/mainquest/accept", &c2l.FTrackMainQuestAccept{},
+		this.onTrackMainQuestAccept)
+}
+
+func (this *FKaiju) onTrackMainQuestAccept() (l2c.IPacket, error) {
+	packet := &l2c.FTrackMainQuestAccept{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// 응답은 accept 후 메인 퀘스트 전체 스냅샷 — 그대로 미러링
+	if this.store.Track != nil {
+		fromProtoMainQuest(packet.MainQuest, this.store.Track)
 	}
 
 	return packet, nil
@@ -73,13 +95,14 @@ func (this *FKaiju) onTrackMainQuestReward() (l2c.IPacket, error) {
 	}
 
 	// 서버 RewardMainQuest 메모리 갱신 미러: rewarded=true 는 마지막 퀘스트(머무름),
-	// false 는 다음 퀘스트로 진행
+	// false 는 다음 퀘스트로 진행(+ 응답 State 로 새 퀘스트의 연출 게이트 미러)
 	if this.store.Track != nil {
 		if packet.Rewarded {
 			this.store.Track.MainQuest.Rewarded = true
 		} else {
 			this.store.Track.MainQuest.Row = cms.MainQuest[packet.NewMainQuestNo]
 			this.store.Track.MainQuest.Count = 0
+			this.store.Track.MainQuest.State = packet.State
 		}
 	}
 
@@ -99,4 +122,5 @@ func fromProtoMainQuest(src co.FMainQuest, myTrack *genv.FTrack) {
 	myTrack.MainQuest.Row = cms.MainQuest[src.No]
 	myTrack.MainQuest.Count = int(src.Count)
 	myTrack.MainQuest.Rewarded = src.Rewarded
+	myTrack.MainQuest.State = src.State
 }
