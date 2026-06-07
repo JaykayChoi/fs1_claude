@@ -95,7 +95,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
-            var store = new ItemStore(bus, lobby);
+            var store = new ItemStore(bus, lobby, new CmsProvider());
             return (bus, store, lobby);
         }
 
@@ -378,6 +378,10 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FacilityMove>> ReqFacilityMove(FacilityId id, int x, int y, int dir, Action<FacilityMove> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(FacilityNo no, Action<FacilityBuy> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(FacilityId id, Action<FacilityLevelUpStorage> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatStorageLevel>> ReqCheatStorageLevel(int level, Action<CheatStorageLevel> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(Action<CrewStatus> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();

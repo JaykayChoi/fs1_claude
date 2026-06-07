@@ -286,9 +286,10 @@ namespace FS1.Editor.Diagnostics
             List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
             itemModel.LoadFrom(itemRows);
 
+            var facilityModel = new LocalFacilityModel();
             var trackBackend = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), new CmsProvider(),
-                new LocalTrackModel(), itemModel);
+                new LocalTrackModel(), itemModel, facilityModel);
             trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
             {
                 new CmsMainQuestRow
@@ -302,7 +303,7 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, itemDb, trackBackend);
+                new CmsProvider(), itemModel, facilityModel, itemDb, trackBackend);
 
             const long mailId = 130;
             const long grantAmount = 7;
@@ -615,10 +616,11 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, itemDb,
+                new CmsProvider(), itemModel, new LocalFacilityModel(), itemDb,
                 new LocalTrackBackend(backend, bus,
                     new LocalTrackDatabase(backend, itemDb),
-                    new CmsProvider(), new LocalTrackModel(), itemModel));
+                    new CmsProvider(), new LocalTrackModel(), itemModel,
+                    new LocalFacilityModel()));
             return (backend, bus, mail, userId);
         }
 
@@ -653,10 +655,11 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, itemDb,
+                new CmsProvider(), itemModel, new LocalFacilityModel(), itemDb,
                 new LocalTrackBackend(backend, bus,
                     new LocalTrackDatabase(backend, itemDb),
-                    new CmsProvider(), new LocalTrackModel(), itemModel));
+                    new CmsProvider(), new LocalTrackModel(), itemModel,
+                    new LocalFacilityModel()));
             return (backend, bus, mail, userId);
         }
 

@@ -389,10 +389,18 @@ namespace FS1.Editor.Diagnostics
                 bus.Subscribe(handler);
 
                 var mailDb = new LocalMailDatabase(backend, itemDb);
+                // Fresh facility model/backend — these track tests don't place a storage
+                // facility, so the storage gate's capacity is 0; the wiring just satisfies the
+                // new ctor deps (cheat storageLevel delegates to the facility backend).
+                var facilityModel = new LocalFacilityModel();
+                var facilityBackend = new LocalFacilityBackend(
+                    backend, new LocalFacilityDatabase(backend, itemDb), bus, cms,
+                    itemModel, facilityModel, track);
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, itemDb, track);
+                    backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
-                    backend, bus, cms, itemModel, itemDb, mailDb, mail, track);
+                    backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
+                    facilityBackend);
 
                 var resp = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 3);
                 if (!resp.IsSuccess)
@@ -494,10 +502,18 @@ namespace FS1.Editor.Diagnostics
                 await track.LoadAndPublishAsync();
 
                 var mailDb = new LocalMailDatabase(backend, itemDb);
+                // Fresh facility model/backend — these track tests don't place a storage
+                // facility, so the storage gate's capacity is 0; the wiring just satisfies the
+                // new ctor deps (cheat storageLevel delegates to the facility backend).
+                var facilityModel = new LocalFacilityModel();
+                var facilityBackend = new LocalFacilityBackend(
+                    backend, new LocalFacilityDatabase(backend, itemDb), bus, cms,
+                    itemModel, facilityModel, track);
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, itemDb, track);
+                    backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
-                    backend, bus, cms, itemModel, itemDb, mailDb, mail, track);
+                    backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
+                    facilityBackend);
 
                 // (1) q1(HasItem need 2) 미충족 — 보상 거부 (quest_incomplete).
                 var reject = await track.RewardMainQuestAsync();
@@ -779,10 +795,18 @@ namespace FS1.Editor.Diagnostics
 
                 // (2) ready 적립: state 게이트 없음 + 최초 INSERT 가 ready(0) 보존
                 var mailDb = new LocalMailDatabase(backend, itemDb);
+                // Fresh facility model/backend — these track tests don't place a storage
+                // facility, so the storage gate's capacity is 0; the wiring just satisfies the
+                // new ctor deps (cheat storageLevel delegates to the facility backend).
+                var facilityModel = new LocalFacilityModel();
+                var facilityBackend = new LocalFacilityBackend(
+                    backend, new LocalFacilityDatabase(backend, itemDb), bus, cms,
+                    itemModel, facilityModel, track);
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, itemDb, track);
+                    backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
-                    backend, bus, cms, itemModel, itemDb, mailDb, mail, track);
+                    backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
+                    facilityBackend);
 
                 var grant = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 2);
                 if (!grant.IsSuccess)
@@ -935,7 +959,8 @@ namespace FS1.Editor.Diagnostics
                 new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                 new CmsProvider(),
                 new LocalTrackModel(),
-                itemModel ?? new LocalItemModel());
+                itemModel ?? new LocalItemModel(),
+                new LocalFacilityModel());
             track.QuestRowsOverride = questRowsOverride;
             return track;
         }

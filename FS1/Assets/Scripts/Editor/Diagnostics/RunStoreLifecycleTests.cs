@@ -149,7 +149,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
-            using var store = new ItemStore(bus, lobby);
+            using var store = new ItemStore(bus, lobby, new CmsProvider());
             var status = new ItemStatus
             {
                 Items = new List<Item> { new Item { Id = new ItemId(1), Amount = new I64Id(10) } },
@@ -165,7 +165,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
-            using var store = new ItemStore(bus, lobby);
+            using var store = new ItemStore(bus, lobby, new CmsProvider());
             bus.Publish(new ItemStatus
             {
                 Items = new List<Item> { new Item { Id = new ItemId(1), Amount = new I64Id(5) } },
@@ -181,7 +181,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
-            var store = new ItemStore(bus, lobby);
+            var store = new ItemStore(bus, lobby, new CmsProvider());
             bus.Publish(new ItemStatus
             {
                 Items = new List<Item> { new Item { Id = new ItemId(1), Amount = new I64Id(7) } },
@@ -209,7 +209,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
-            using var store = new FacilityStore(bus, lobby);
+            using var store = new FacilityStore(bus, lobby, new CmsProvider());
             bus.Publish(new FacilityStatus
             {
                 Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },
@@ -224,7 +224,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
-            using var store = new FacilityStore(bus, lobby);
+            using var store = new FacilityStore(bus, lobby, new CmsProvider());
             bus.Publish(new FacilityStatus
             {
                 Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },
@@ -240,7 +240,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
-            var store = new FacilityStore(bus, lobby);
+            var store = new FacilityStore(bus, lobby, new CmsProvider());
             bus.Publish(new FacilityStatus
             {
                 Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },
@@ -413,6 +413,10 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
 
             public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(FacilityNo no, Action<FacilityBuy> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(FacilityId id, Action<FacilityLevelUpStorage> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatStorageLevel>> ReqCheatStorageLevel(int level, Action<CheatStorageLevel> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
 
             public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(Action<CrewStatus> s = null, Action<Proto> e = null)

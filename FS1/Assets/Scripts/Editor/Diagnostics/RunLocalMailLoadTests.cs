@@ -235,10 +235,12 @@ namespace FS1.Editor.Diagnostics
                 var mailBackend = new LocalMailBackend(
                     backend, eventBus,
                     new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                    new CmsProvider(), new LocalItemModel(), new LocalItemDatabase(backend),
+                    new CmsProvider(), new LocalItemModel(), new LocalFacilityModel(),
+                    new LocalItemDatabase(backend),
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
-                        new CmsProvider(), new LocalTrackModel(), new LocalItemModel()));
+                        new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
+                        new LocalFacilityModel()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -428,10 +430,12 @@ namespace FS1.Editor.Diagnostics
                 var mailBackend = new LocalMailBackend(
                     backend, eventBus,
                     new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                    new CmsProvider(), new LocalItemModel(), new LocalItemDatabase(backend),
+                    new CmsProvider(), new LocalItemModel(), new LocalFacilityModel(),
+                    new LocalItemDatabase(backend),
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
-                        new CmsProvider(), new LocalTrackModel(), new LocalItemModel()));
+                        new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
+                        new LocalFacilityModel()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -553,10 +557,12 @@ namespace FS1.Editor.Diagnostics
                 var mailBackend = new LocalMailBackend(
                     backend, eventBus,
                     new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                    new CmsProvider(), new LocalItemModel(), new LocalItemDatabase(backend),
+                    new CmsProvider(), new LocalItemModel(), new LocalFacilityModel(),
+                    new LocalItemDatabase(backend),
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
-                        new CmsProvider(), new LocalTrackModel(), new LocalItemModel()));
+                        new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
+                        new LocalFacilityModel()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally

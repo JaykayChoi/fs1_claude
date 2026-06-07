@@ -477,16 +477,27 @@ namespace FS1.Editor.Diagnostics
             var mailDb = new LocalMailDatabase(backend, itemDb);
             // Track backend (GetItem 적립 진입점) — 이 러너의 테스트는 적립을 검증하지
             // 않으므로 미로드 상태로 충분 (스테일이면 적립이 조용히 스킵된다).
+            // Shared facility model + backend — the storage-capacity gate (LocalStorageGuard)
+            // reads the facility model's placed-storage capacity, and cheat storageLevel delegates
+            // to the facility backend. These cheat tests do not exercise storage, so an unloaded
+            // facility model (capacity 0, all Goods grants gated unless no storage) is fine for the
+            // non-Goods item cheats they run; the wiring just satisfies the new ctor deps.
+            var facilityModel = new LocalFacilityModel();
+            var facilityDb = new LocalFacilityDatabase(backend, itemDb);
             var track = new LocalTrackBackend(
                 backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel);
-            var mail = new LocalMailBackend(backend, bus, mailDb, cms, itemModel, itemDb, track);
+                new LocalTrackModel(), itemModel, facilityModel);
+            var mail = new LocalMailBackend(
+                backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
             // Load the mail model so a republish has the full mailbox (cheat insert + reload re-run
             // the loader anyway, but loading now matches the production login order).
             await mail.LoadAndPublishAsync();
 
+            var facilityBackend = new LocalFacilityBackend(
+                backend, facilityDb, bus, cms, itemModel, facilityModel, track);
             var cheat = new LocalCheatBackend(
-                backend, bus, cms, itemModel, itemDb, mailDb, mail, track);
+                backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
+                facilityBackend);
             return (backend, bus, cheat, itemModel, userId, mail);
         }
 
@@ -520,9 +531,10 @@ namespace FS1.Editor.Diagnostics
             var itemDb = new LocalItemDatabase(backend);
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb), new CmsProvider(),
-                new LocalItemModel(), itemDb,
+                new LocalItemModel(), new LocalFacilityModel(), itemDb,
                 new LocalTrackBackend(backend, bus, new LocalTrackDatabase(backend, itemDb),
-                    new CmsProvider(), new LocalTrackModel(), new LocalItemModel()));
+                    new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
+                    new LocalFacilityModel()));
 
             MailStatus captured = null;
             Action<MailStatus> handler = s => captured = s;

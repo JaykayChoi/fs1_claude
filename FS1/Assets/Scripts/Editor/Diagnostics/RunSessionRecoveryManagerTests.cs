@@ -753,6 +753,16 @@ namespace FS1.Editor.Diagnostics
                 Action<FacilityBuy> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFacilityBuy should not be called");
 
+            public UniTask<NetworkResponse<FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
+                FacilityId facilityId,
+                Action<FacilityLevelUpStorage> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityLevelUpStorage should not be called");
+
+            public UniTask<NetworkResponse<CheatStorageLevel>> ReqCheatStorageLevel(
+                int level,
+                Action<CheatStorageLevel> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCheatStorageLevel should not be called");
+
             public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(
                 Action<CrewStatus> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqCrewStatus should not be called");

@@ -1074,7 +1074,7 @@ namespace FS1.Editor.Diagnostics
             // (ItemStatus with goldBefore=5000) then the ItemDiffEvent captured above, and assert
             // the store reports Gold at 4900 — proving the offline Buy drives the inventory
             // exactly like the online DispatchResponseEffects bridge does.
-            var itemStore = new ItemStore(eventBus, new StubLobbyClient());
+            var itemStore = new ItemStore(eventBus, new StubLobbyClient(), new CmsProvider());
             try
             {
                 // Seed the ItemStore with the pre-buy item state (Gold = 5000, same item_id
@@ -1607,9 +1607,12 @@ namespace FS1.Editor.Diagnostics
             int backingItemNo = facRow.ItemNo;
 
             var itemDb = new LocalItemDatabase(backend);
+            // Shared facility model — the facility backend loads it AND the track/storage gate
+            // reads its placed-storage capacity, so both must reference the same instance.
+            var facilityModel = new LocalFacilityModel();
             var trackBackend = new LocalTrackBackend(backend, eventBus,
                 new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel);
+                new LocalTrackModel(), itemModel, facilityModel);
             trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
             {
                 new CmsMainQuestRow
@@ -1624,7 +1627,7 @@ namespace FS1.Editor.Diagnostics
 
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb),
-                eventBus, cms, itemModel, trackBackend);
+                eventBus, cms, itemModel, facilityModel, trackBackend);
             await facilityBackend.LoadAndPublishAsync();
 
             TrackStatus captured = null;
@@ -1741,13 +1744,17 @@ namespace FS1.Editor.Diagnostics
             LocalBackendImpl backend, NetworkEventBus eventBus, LocalItemModel itemModel = null)
         {
             LocalItemModel sharedItemModel = itemModel ?? new LocalItemModel();
+            // Shared facility model — the facility backend loads/mutates it AND the track backend's
+            // storage gate reads its placed-storage capacity, so both reference one instance.
+            var sharedFacilityModel = new LocalFacilityModel();
             return new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
                 eventBus, new CmsProvider(),
-                sharedItemModel,
+                sharedItemModel, sharedFacilityModel,
                 new LocalTrackBackend(backend, eventBus,
                     new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
-                    new CmsProvider(), new LocalTrackModel(), sharedItemModel));
+                    new CmsProvider(), new LocalTrackModel(), sharedItemModel,
+                    sharedFacilityModel));
         }
 
         // Inserts one facility row via a raw keyed connection. `null` binds SQL NULL for the
@@ -1939,6 +1946,12 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(
                 FacilityNo no, Action<FacilityBuy> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
+                FacilityId id, Action<FacilityLevelUpStorage> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatStorageLevel>> ReqCheatStorageLevel(
+                int level, Action<CheatStorageLevel> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(
                 Action<CrewStatus> s = null, Action<Proto> e = null)
