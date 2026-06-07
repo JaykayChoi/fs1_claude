@@ -158,10 +158,13 @@ namespace FS1.Cms
         public int No;
         public int ShipNo;
         public int FleetIdx;
+        public List<int> AssignedCrewNos;
         
         // Foreign Key References
         [System.NonSerialized]
         public CmsShipRow ShipNoRow;
+        [System.NonSerialized]
+        public List<CmsCrewRow> AssignedCrewNosRows = new List<CmsCrewRow>();
 
         public bool IsInvalid()
         {
@@ -1654,6 +1657,14 @@ namespace FS1.Cms
             {
                 {
                     row.ShipNoRow = shipTable.GetRow(row.ShipNo);
+                }
+                foreach (var target in row.AssignedCrewNos)
+                {
+                    var fkRow = crewTable.GetRow(target);
+                    if (fkRow != null)
+                    {
+                        row.AssignedCrewNosRows.Add(fkRow);
+                    }
                 }
             }
             foreach (var row in dialogueTable.GetAllRows())
