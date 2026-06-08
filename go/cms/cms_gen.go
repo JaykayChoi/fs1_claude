@@ -708,14 +708,18 @@ func loadCms() error {
 		}
 	}
 	for _, row := range MainQuestArr {
-		{
+		if row.PrevStartDialogueNo == 0 {
+			row.PrevStartDialogueNoRow = nil
+		} else {
 			if dst, ok := Dialogue[row.PrevStartDialogueNo]; ok {
 				row.PrevStartDialogueNoRow = dst
 			} else {
 				return fmt.Errorf("MainQuest %d has invalid PrevStartDialogueNo %d", row.No, row.PrevStartDialogueNo)
 			}
 		}
-		{
+		if row.PrevEndDialogueNo == 0 {
+			row.PrevEndDialogueNoRow = nil
+		} else {
 			if dst, ok := Dialogue[row.PrevEndDialogueNo]; ok {
 				row.PrevEndDialogueNoRow = dst
 			} else {

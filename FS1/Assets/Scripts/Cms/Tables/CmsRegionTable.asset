@@ -14,21 +14,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsRegionTable
   rows:
   - No: 1
-    NameSource: "\uC2E0\uB300\uB959"
-  - No: 2
     NameSource: "\uB300\uC11C\uC591"
-  - No: 3
+  - No: 2
     NameSource: "\uBD81\uD574"
-  - No: 4
+  - No: 3
     NameSource: "\uC9C0\uC911\uD574"
-  - No: 5
+  - No: 4
     NameSource: "\uC11C\uC544\uD504\uB9AC\uCE74"
-  - No: 6
+  - No: 5
     NameSource: "\uB3D9\uC544\uD504\uB9AC\uCE74"
-  - No: 7
+  - No: 6
     NameSource: "\uC911\uB3D9"
-  - No: 8
+  - No: 7
     NameSource: "\uC778\uB3C4"
+  - No: 8
+    NameSource: "\uC2E0\uB300\uB959"
   - No: 9
     NameSource: "\uB3D9\uB0A8\uC544\uC2DC\uC544"
   - No: 10

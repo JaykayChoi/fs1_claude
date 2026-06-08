@@ -229,8 +229,10 @@ main_quest:
       type: int32
     - name: prev_start_dialogue_no
       type: ref.id.dialogue
+      nullable: true
     - name: prev_end_dialogue_no
       type: ref.id.dialogue
+      nullable: true
     - name: reward_item_nos
       type: ref.id.item.array
     - name: reward_item_amounts

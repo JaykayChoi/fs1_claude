@@ -1,7 +1,7 @@
 ﻿OID,No,Desc,TrackingType,ConditionValue1,ConditionValue2,QuestCount,PrevStartDialogueNo,PrevEndDialogueNo,RewardItemNos,RewardItemAmounts,UsePlayTrack
-1,1,밭 만들기,PlaceFacility,101,0,1,1,12,"(3,1)","(100,1000)",0
-2,2,밀 재배하기,Production,3000,0,1,20,20,"(3,1)","(100,1000)",0
-3,3,산 아구스틴으로 이동,ArrivePort,2,0,1,30,32,"(3,1)","(100,1000)",0
-4,4,목재 구매하기,HasCargo,3122,1,5,40,40,"(3,1)","(100,1000)",0
-5,5,정착지로 이동,ArrivePort,1,0,1,50,50,"(3,1)","(100,1000)",0
-6,6,창고 건설하기,PlaceFacility,30,0,1,60,63,"(3,1)","(100,1000)",0
+1,1,밭 만들기,PlaceFacility,101,0,1,100,116,"(3,1)","(100,1000)",0
+2,2,밀 재배하기,Production,3000,0,1,200,200,"(3,1)","(100,1000)",0
+3,3,마데이라로 이동,ArrivePort,2,0,1,300,306,"(3,1)","(100,1000)",0
+4,4,목재 구매하기,HasCargo,3122,1,5,0,0,"(3,1)","(100,1000)",0
+5,5,정착지로 이동,ArrivePort,1,0,1,0,0,"(3,1)","(100,1000)",0
+6,6,창고 건설하기,PlaceFacility,30,0,1,0,0,"(3,1)","(100,1000)",0

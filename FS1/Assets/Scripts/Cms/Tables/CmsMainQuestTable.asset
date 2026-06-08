@@ -19,8 +19,8 @@ MonoBehaviour:
     ConditionValue1: 101
     ConditionValue2: 0
     QuestCount: 1
-    PrevStartDialogueNo: 1
-    PrevEndDialogueNo: 12
+    PrevStartDialogueNo: 100
+    PrevEndDialogueNo: 116
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0
@@ -30,19 +30,19 @@ MonoBehaviour:
     ConditionValue1: 3000
     ConditionValue2: 0
     QuestCount: 1
-    PrevStartDialogueNo: 20
-    PrevEndDialogueNo: 20
+    PrevStartDialogueNo: 200
+    PrevEndDialogueNo: 200
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0
   - No: 3
-    DescSource: "\uC0B0 \uC544\uAD6C\uC2A4\uD2F4\uC73C\uB85C \uC774\uB3D9"
+    DescSource: "\uB9C8\uB370\uC774\uB77C\uB85C \uC774\uB3D9"
     TrackingType: 4
     ConditionValue1: 2
     ConditionValue2: 0
     QuestCount: 1
-    PrevStartDialogueNo: 30
-    PrevEndDialogueNo: 32
+    PrevStartDialogueNo: 300
+    PrevEndDialogueNo: 306
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0
@@ -52,8 +52,8 @@ MonoBehaviour:
     ConditionValue1: 3122
     ConditionValue2: 1
     QuestCount: 5
-    PrevStartDialogueNo: 40
-    PrevEndDialogueNo: 40
+    PrevStartDialogueNo: 0
+    PrevEndDialogueNo: 0
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0
@@ -63,8 +63,8 @@ MonoBehaviour:
     ConditionValue1: 1
     ConditionValue2: 0
     QuestCount: 1
-    PrevStartDialogueNo: 50
-    PrevEndDialogueNo: 50
+    PrevStartDialogueNo: 0
+    PrevEndDialogueNo: 0
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0
@@ -74,8 +74,8 @@ MonoBehaviour:
     ConditionValue1: 30
     ConditionValue2: 0
     QuestCount: 1
-    PrevStartDialogueNo: 60
-    PrevEndDialogueNo: 63
+    PrevStartDialogueNo: 0
+    PrevEndDialogueNo: 0
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0

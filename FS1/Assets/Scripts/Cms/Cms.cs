@@ -1718,9 +1718,11 @@ namespace FS1.Cms
             }
             foreach (var row in mainQuestTable.GetAllRows())
             {
+                if (row.PrevStartDialogueNo != 0)
                 {
                     row.PrevStartDialogueNoRow = dialogueTable.GetRow(row.PrevStartDialogueNo);
                 }
+                if (row.PrevEndDialogueNo != 0)
                 {
                     row.PrevEndDialogueNoRow = dialogueTable.GetRow(row.PrevEndDialogueNo);
                 }
