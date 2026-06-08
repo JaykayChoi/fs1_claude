@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsDefaultFleetTable
   rows:
   - No: 1
-    PosX: 415
-    PosY: 417
+    PosX: 776
+    PosY: 397
