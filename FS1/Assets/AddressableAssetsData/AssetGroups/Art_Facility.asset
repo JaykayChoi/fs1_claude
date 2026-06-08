@@ -95,11 +95,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 0bfd2eebbc2ce9e4a9e240566074eea6
-    m_Address: Facility_SmeltingFactory
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0c8da32a9aa9df34c8b1938f2d73b646
     m_Address: Facility_SmokeAnimator
     m_ReadOnly: 0
@@ -275,11 +270,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 2ceae8b30959b43478bcd20cd6e32bc6
-    m_Address: Facility_TextileFactory
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2d7ded231c0349b897f2e98ceb74e917
     m_Address: Facility_Deco_SnowyJuniperTree
     m_ReadOnly: 0
@@ -440,11 +430,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 4263edac98f72c746ab9d3472e025e36
-    m_Address: Facility_RenderingFactory
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 428da0a5b7a44b09bbc6425ab586f88a
     m_Address: Facility_Deco_Lilac
     m_ReadOnly: 0
@@ -587,11 +572,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 53f7ab37b4134ff7904a24fbe4514d8f
     m_Address: Facility_Deco_BigTobiraGrass
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 5478868735604c447b418f06f11e1e77
-    m_Address: Facility_SnackFactory
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -980,11 +960,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 8f7ebc21971f74045aba83f079fa56dd
-    m_Address: Facility_MetalcraftsFactory
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8fb8e026aa7d460086c7e021e04d9261
     m_Address: Facility_Deco_AbieskoreanaTree
     m_ReadOnly: 0
@@ -1182,11 +1157,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a5cf3ba4fd6ef914a944470268bbad44
     m_Address: Facility_Deco_BrownStakeFence3
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: a606c5cf5a0d92c4b8bde15f177b68ee
-    m_Address: Facility_MillingFactory
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
