@@ -124,6 +124,8 @@ protocols:
     fields:
       - name: "no"
         type: cms.crew_no
+      - name: assigned_id
+        type: cms.ui64_id # facility_id or ship_id per cms crew_assign_type; 0 = unassigned
   - name: fleet_cargo
     fields:
       - name: item_no
@@ -177,6 +179,16 @@ protocols:
         type: array.int32
       - name: path_y
         type: array.int32
+  - name: ship
+    fields:
+      - name: id
+        type: cms.ship_id
+      - name: "no"
+        type: cms.ship_no
+      - name: fleet_idx
+        type: int32
+      - name: assigned_crew_nos # derived, ordered by ship_cabin_idx ASC (1-based); first = captain
+        type: array.cms.crew_no
   - name: stack_drop_item
     fields:
       - name: "no"

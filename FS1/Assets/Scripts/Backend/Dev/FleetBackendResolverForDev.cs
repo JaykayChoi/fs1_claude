@@ -6,6 +6,7 @@
 // RemoteFleetBackend directly. Verbatim mirror of FacilityBackendResolverForDev.
 #if FS1_INCLUDE_LOCALBACKEND
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend.Local;
 using FS1.Backend.Remote;
@@ -80,6 +81,15 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.ArriveAsync(onSuccess, onError)
                 : remote.ArriveAsync(onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FleetAssignCrew>> AssignCrewAsync(
+            ShipId shipId, List<CrewNo> crewNos,
+            Action<FleetAssignCrew> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.AssignCrewAsync(shipId, crewNos, onSuccess, onError)
+                : remote.AssignCrewAsync(shipId, crewNos, onSuccess, onError);
     }
 }
 #endif

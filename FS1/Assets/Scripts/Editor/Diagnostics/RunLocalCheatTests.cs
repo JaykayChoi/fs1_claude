@@ -483,7 +483,8 @@ namespace FS1.Editor.Diagnostics
             // facility model (capacity 0, all Goods grants gated unless no storage) is fine for the
             // non-Goods item cheats they run; the wiring just satisfies the new ctor deps.
             var facilityModel = new LocalFacilityModel();
-            var facilityDb = new LocalFacilityDatabase(backend, itemDb);
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+            var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb);
             var track = new LocalTrackBackend(
                 backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
@@ -493,8 +494,12 @@ namespace FS1.Editor.Diagnostics
             // the loader anyway, but loading now matches the production login order).
             await mail.LoadAndPublishAsync();
 
+            var crewModel = new LocalCrewModel();
+            var fleetModel = new LocalFleetModel();
+            var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var facilityBackend = new LocalFacilityBackend(
-                backend, facilityDb, bus, cms, itemModel, facilityModel, track);
+                backend, facilityDb, bus, cms, itemModel, facilityModel, track,
+                crewModel, crewDb, rebuilder);
             var cheat = new LocalCheatBackend(
                 backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
                 facilityBackend);
@@ -681,13 +686,14 @@ namespace FS1.Editor.Diagnostics
         // VContainer builds in production), routed through one helper.
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
         }
     }
 }

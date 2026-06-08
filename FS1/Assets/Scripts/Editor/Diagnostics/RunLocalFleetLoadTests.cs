@@ -214,9 +214,15 @@ namespace FS1.Editor.Diagnostics
                 // wire-parity eta/waypoint derivation); every fleet staged here is
                 // stationary, so the provider is never awaited — pass test fakes so
                 // construction compiles and the load runs.
+                var cms = new CmsProvider(); // satisfies the new assignCrew ctor deps
+                var fleetModel = new LocalFleetModel();
+                var crewDb = new LocalCrewDatabase(backend);
+                var crewModel = new LocalCrewModel();
+                var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, new LocalFacilityModel(), fleetModel, cms);
                 var fleetBackend = new LocalFleetBackend(
                     backend, new LocalFleetDatabase(backend), eventBus,
-                    FleetTestTilemapSupport.AllOceanProvider(), new GameClock());
+                    FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
+                    fleetModel, crewModel, crewDb, rebuilder, cms);
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -370,9 +376,15 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
+                var cms2 = new CmsProvider(); // satisfies the new assignCrew ctor deps
+                var fleetModel2 = new LocalFleetModel();
+                var crewDb2 = new LocalCrewDatabase(backend);
+                var crewModel2 = new LocalCrewModel();
+                var rebuilder2 = new LocalAssignmentRebuilder(backend, crewDb2, crewModel2, new LocalFacilityModel(), fleetModel2, cms2);
                 var fleetBackend = new LocalFleetBackend(
                     backend, new LocalFleetDatabase(backend), eventBus,
-                    FleetTestTilemapSupport.AllOceanProvider(), new GameClock());
+                    FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
+                    fleetModel2, crewModel2, crewDb2, rebuilder2, cms2);
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -460,13 +472,14 @@ namespace FS1.Editor.Diagnostics
         // nested construction is not copy-pasted at every LocalSaveBackend test site.
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
         }
 
     }

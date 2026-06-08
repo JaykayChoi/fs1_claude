@@ -366,9 +366,15 @@ namespace FS1.Editor.Diagnostics
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             var clock = new FakeGameClock(100000L);
+            var cms = new CmsProvider(); // satisfies the new assignCrew ctor deps
+            var fleetModel = new LocalFleetModel();
+            var crewDb = new LocalCrewDatabase(backend);
+            var crewModel = new LocalCrewModel();
+            var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, new LocalFacilityModel(), fleetModel, cms);
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), new NetworkEventBus(),
-                FleetTestTilemapSupport.FeatureProvider(), clock);
+                FleetTestTilemapSupport.FeatureProvider(), clock,
+                fleetModel, crewModel, crewDb, rebuilder, cms);
             await fleetBackend.LoadAndPublishAsync();
 
             NetworkResponse<FleetArrive> resp = await fleetBackend.ArriveAsync();
@@ -523,9 +529,15 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
+                var cms2 = new CmsProvider(); // satisfies the new assignCrew ctor deps
+                var fleetModel2 = new LocalFleetModel();
+                var crewDb2 = new LocalCrewDatabase(backend.Backend);
+                var crewModel2 = new LocalCrewModel();
+                var rebuilder2 = new LocalAssignmentRebuilder(backend.Backend, crewDb2, crewModel2, new LocalFacilityModel(), fleetModel2, cms2);
                 var loader = new LocalFleetBackend(
                     backend.Backend, new LocalFleetDatabase(backend.Backend), eventBus,
-                    FleetTestTilemapSupport.FeatureProvider(), new FakeGameClock(now));
+                    FleetTestTilemapSupport.FeatureProvider(), new FakeGameClock(now),
+                    fleetModel2, crewModel2, crewDb2, rebuilder2, cms2);
                 await loader.LoadAndPublishAsync();
             }
             finally
@@ -594,9 +606,15 @@ namespace FS1.Editor.Diagnostics
             }
 
             var clock = new FakeGameClock(nowSec);
+            var cms3 = new CmsProvider(); // satisfies the new assignCrew ctor deps
+            var fleetModel3 = new LocalFleetModel();
+            var crewDb3 = new LocalCrewDatabase(backend);
+            var crewModel3 = new LocalCrewModel();
+            var rebuilder3 = new LocalAssignmentRebuilder(backend, crewDb3, crewModel3, new LocalFacilityModel(), fleetModel3, cms3);
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), new NetworkEventBus(),
-                FleetTestTilemapSupport.FeatureProvider(), clock);
+                FleetTestTilemapSupport.FeatureProvider(), clock,
+                fleetModel3, crewModel3, crewDb3, rebuilder3, cms3);
             await fleetBackend.LoadAndPublishAsync();
 
             return (new FleetTestContext(backend, fleetBackend), clock);
@@ -673,13 +691,14 @@ namespace FS1.Editor.Diagnostics
 
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
         }
     }
 }

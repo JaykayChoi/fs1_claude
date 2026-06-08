@@ -15,7 +15,7 @@ import (
 // collection (not nil), mirroring LoadFacility's behavior.
 func LoadCrew(userId cms.FUserId) (*genv.FCrew, error) {
 	const query string = `
-	SELECT crew_no FROM crews WHERE user_id = ? ORDER BY crew_no
+	SELECT crew_no, assigned_id, ship_cabin_idx FROM crews WHERE user_id = ? ORDER BY crew_no
 	`
 
 	ret := genv.NewCrew()
@@ -30,13 +30,53 @@ func LoadCrew(userId cms.FUserId) (*genv.FCrew, error) {
 
 	for rows.Next() {
 		item := &genv.FCrewItem{}
-		if err := rows.Scan(&item.No); err != nil {
+		if err := rows.Scan(&item.No, &item.AssignedId, &item.ShipCabinIdx); err != nil {
 			return nil, err
 		}
 		ret.Add(item)
 	}
 
 	return ret, rows.Err()
+}
+
+// FCrewAssignChange describes one crew's new assignment state for
+// SaveCrewAssignments. AssignedId 0 = unassign; ShipCabinIdx is 1-based for
+// ship assignments (cabin 1 = captain) and MUST be 0 for facility
+// assignments and unassigns.
+type FCrewAssignChange struct {
+	No           cms.FCrewNo
+	AssignedId   cms.FUi64Id
+	ShipCabinIdx int8
+}
+
+// SaveCrewAssignments persists a set of crew assignment changes in ONE
+// transaction. A single fleet/assignCrew can move crews off another ship and
+// onto the target (multiple rows) — committing them piecemeal could leave a
+// crew stranded half-moved on a crash, so all UPDATEs ride one batch.
+//
+// Only the crews table is touched here (lock order: crews stands alone, no
+// multi-table ordering concern). The one flow whose crew-clear must share a
+// batch with ANOTHER table is facility keep — that lives in KeepFacility
+// (facilities → crews, lock order respected), NOT here.
+func SaveCrewAssignments(userId cms.FUserId, changes []FCrewAssignChange) error {
+	if len(changes) == 0 {
+		return nil
+	}
+
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	for _, ch := range changes {
+		batch.ModifySingle(
+			`UPDATE crews SET assigned_id = ?, ship_cabin_idx = ?, updated_dt = CURRENT_TIMESTAMP()
+			 WHERE user_id = ? AND crew_no = ?`,
+			ch.AssignedId, ch.ShipCabinIdx, userId, ch.No,
+		)
+	}
+
+	return batch.End()
 }
 
 // saveCrewsBatch handles ItemType=Crew actions from an ItemDiff.

@@ -1361,12 +1361,17 @@ namespace FS1.Editor.Diagnostics
             itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
 
             var facilityModel = new LocalFacilityModel();
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+            var crewModel = new LocalCrewModel();
+            var fleetModel = new LocalFleetModel();
+            var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
             var fac = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb), bus, cms,
-                itemModel, facilityModel, track);
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb), bus, cms,
+                itemModel, facilityModel, track,
+                crewModel, crewDb, rebuilder);
             await fac.LoadAndPublishAsync();
             return (bus, fac, itemModel);
         }
@@ -1384,7 +1389,11 @@ namespace FS1.Editor.Diagnostics
             itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
 
             var facilityModel = new LocalFacilityModel();
-            var facilityDb = new LocalFacilityDatabase(backend, itemDb);
+            var crewDb2 = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+            var crewModel2 = new LocalCrewModel();
+            var fleetModel2 = new LocalFleetModel();
+            var rebuilder2 = new LocalAssignmentRebuilder(backend, crewDb2, crewModel2, facilityModel, fleetModel2, cms);
+            var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb2);
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
@@ -1392,7 +1401,8 @@ namespace FS1.Editor.Diagnostics
             var mail = new LocalMailBackend(
                 backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
             var facilityBackend = new LocalFacilityBackend(
-                backend, facilityDb, bus, cms, itemModel, facilityModel, track);
+                backend, facilityDb, bus, cms, itemModel, facilityModel, track,
+                crewModel2, crewDb2, rebuilder2);
             // Load the facility model so the placed storage's capacity is visible to the gate.
             await facilityBackend.LoadAndPublishAsync();
             return new LocalCheatBackend(
@@ -1424,13 +1434,18 @@ namespace FS1.Editor.Diagnostics
             itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
 
             var facilityModel = new LocalFacilityModel();
+            var crewDb3 = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+            var crewModel3 = new LocalCrewModel();
+            var fleetModel3 = new LocalFleetModel();
+            var rebuilder3 = new LocalAssignmentRebuilder(backend, crewDb3, crewModel3, facilityModel, fleetModel3, cms);
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
             // Load the facility model so the placed storage's capacity is live for the gate.
             var facilityBackend = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb), bus, cms,
-                itemModel, facilityModel, track);
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb3), bus, cms,
+                itemModel, facilityModel, track,
+                crewModel3, crewDb3, rebuilder3);
             await facilityBackend.LoadAndPublishAsync();
 
             var mail = new LocalMailBackend(
@@ -1494,12 +1509,18 @@ namespace FS1.Editor.Diagnostics
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             var bus = new NetworkEventBus();
-            // LocalFleetBackend owns its own model; ctor is (backend, db, eventBus,
-            // tilemapProvider, clock). The at-rest New-Game seed (pos==target, move_start NULL)
-            // skips the tilemap, so a null-assetLoader provider is never actually queried.
+            // LocalFleetBackend's model (LocalFleetModel, which also owns the ship entries) is
+            // injected and shared with the rebuilder. The at-rest New-Game seed (pos==target,
+            // move_start NULL) skips the tilemap, so a null-assetLoader provider is never queried.
+            var cms4 = new CmsProvider(); // satisfies the new assignCrew ctor deps
+            var fleetModel4 = new LocalFleetModel();
+            var crewDb4 = new LocalCrewDatabase(backend);
+            var crewModel4 = new LocalCrewModel();
+            var rebuilder4 = new LocalAssignmentRebuilder(backend, crewDb4, crewModel4, new LocalFacilityModel(), fleetModel4, cms4);
             var fleet = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
-                new WorldTilemapProvider(null), new GameClock());
+                new WorldTilemapProvider(null), new GameClock(),
+                fleetModel4, crewModel4, crewDb4, rebuilder4, cms4);
             FleetStatus captured = null;
             Action<FleetStatus> handler = s => captured = s;
             bus.Subscribe(handler);
@@ -1632,11 +1653,10 @@ namespace FS1.Editor.Diagnostics
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, producing_item_no, produced_count, producing_start_us, " +
-                "assigned_crew_no, opt) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "pos_y, producing_item_no, produced_count, producing_start_us, opt) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
-                0, 0, null, 0, opt);
+                0, 0, null, opt);
         }
 
         private static void SeedFacility(
@@ -1868,13 +1888,14 @@ namespace FS1.Editor.Diagnostics
         // Constructs the New-Game save DB composite (the same nested graph VContainer builds).
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
         }
 
         // Opens our OWN keyed raw connection to the test DB (white-box seeding/inspection).
@@ -1957,6 +1978,14 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FleetArrive>> ReqFleetArrive(
                 Action<FleetArrive> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityAssignCrew>> ReqFacilityAssignCrew(
+                FacilityId id, CrewNo crewNo,
+                Action<FacilityAssignCrew> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
+                ShipId shipId, List<CrewNo> crewNos,
+                Action<FleetAssignCrew> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(
                 ItemNo no, long amt, int lv = 0,

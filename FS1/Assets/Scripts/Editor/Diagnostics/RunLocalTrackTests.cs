@@ -318,13 +318,16 @@ namespace FS1.Editor.Diagnostics
             (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
             try
             {
-                // 시드: 진행 중 행(state=in_progress 포함) + play_tracks JSON
+                // 시드: 진행 중(미보상) 행 + play_tracks JSON. rewarded=0 이어야 한다 —
+                // rewarded 인 현재 퀘스트는 "완료" 로 간주되어 로더가 다음 퀘스트로 전진·
+                // 영속하므로(LocalTrackBackend RefreshMainQuest 케이스 b, 서버 재개 미러),
+                // 시드한 No 가 그대로 왕복되려면 미보상 진행중이어야 한다.
                 await LocalBackendTestSupport.DrainAndResetPoolAsync();
                 using (var raw = OpenRaw())
                 {
                     raw.Execute(
                         "INSERT INTO main_quests (user_id, main_quest_no, count, rewarded, state) " +
-                        "VALUES (?, ?, ?, ?, ?)", userId, 2, 4, 1, (int)EQuestState.InProgress);
+                        "VALUES (?, ?, ?, ?, ?)", userId, 2, 4, 0, (int)EQuestState.InProgress);
                     raw.Execute(
                         "INSERT INTO play_tracks (user_id, data) VALUES (?, ?)",
                         userId, "{\"2:100:0\":7}");
@@ -340,7 +343,7 @@ namespace FS1.Editor.Diagnostics
                 await track.LoadAndPublishAsync();
 
                 if (captured == null || captured.MainQuest.No.Value != 2 ||
-                    captured.MainQuest.Count != 4 || !captured.MainQuest.Rewarded ||
+                    captured.MainQuest.Count != 4 || captured.MainQuest.Rewarded ||
                     captured.MainQuest.State != EQuestState.InProgress)
                 {
                     throw new Exception($"seeded row mismatch: {captured?.MainQuest?.No.Value}/" +
@@ -393,9 +396,14 @@ namespace FS1.Editor.Diagnostics
                 // facility, so the storage gate's capacity is 0; the wiring just satisfies the
                 // new ctor deps (cheat storageLevel delegates to the facility backend).
                 var facilityModel = new LocalFacilityModel();
+                var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+                var crewModel = new LocalCrewModel();
+                var fleetModel = new LocalFleetModel();
+                var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
                 var facilityBackend = new LocalFacilityBackend(
-                    backend, new LocalFacilityDatabase(backend, itemDb), bus, cms,
-                    itemModel, facilityModel, track);
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb), bus, cms,
+                    itemModel, facilityModel, track,
+                    crewModel, crewDb, rebuilder);
                 var mail = new LocalMailBackend(
                     backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
@@ -506,9 +514,14 @@ namespace FS1.Editor.Diagnostics
                 // facility, so the storage gate's capacity is 0; the wiring just satisfies the
                 // new ctor deps (cheat storageLevel delegates to the facility backend).
                 var facilityModel = new LocalFacilityModel();
+                var crewDb2 = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+                var crewModel2 = new LocalCrewModel();
+                var fleetModel2 = new LocalFleetModel();
+                var rebuilder2 = new LocalAssignmentRebuilder(backend, crewDb2, crewModel2, facilityModel, fleetModel2, cms);
                 var facilityBackend = new LocalFacilityBackend(
-                    backend, new LocalFacilityDatabase(backend, itemDb), bus, cms,
-                    itemModel, facilityModel, track);
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb2), bus, cms,
+                    itemModel, facilityModel, track,
+                    crewModel2, crewDb2, rebuilder2);
                 var mail = new LocalMailBackend(
                     backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
@@ -799,9 +812,14 @@ namespace FS1.Editor.Diagnostics
                 // facility, so the storage gate's capacity is 0; the wiring just satisfies the
                 // new ctor deps (cheat storageLevel delegates to the facility backend).
                 var facilityModel = new LocalFacilityModel();
+                var crewDb3 = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+                var crewModel3 = new LocalCrewModel();
+                var fleetModel3 = new LocalFleetModel();
+                var rebuilder3 = new LocalAssignmentRebuilder(backend, crewDb3, crewModel3, facilityModel, fleetModel3, cms);
                 var facilityBackend = new LocalFacilityBackend(
-                    backend, new LocalFacilityDatabase(backend, itemDb), bus, cms,
-                    itemModel, facilityModel, track);
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb3), bus, cms,
+                    itemModel, facilityModel, track,
+                    crewModel3, crewDb3, rebuilder3);
                 var mail = new LocalMailBackend(
                     backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
@@ -967,13 +985,14 @@ namespace FS1.Editor.Diagnostics
 
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
         }
 
         private static int FirstCmsQuestNo()

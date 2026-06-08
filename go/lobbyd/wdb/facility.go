@@ -16,7 +16,7 @@ import (
 // collection (not nil), mirroring witem.LoadInventory's behavior.
 func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 	const query string = `
-	SELECT facility_id, facility_no, state, producing_Item_no, produced_count, producing_start_dt, assigned_crew_no, pos_x, pos_y, direction, opt
+	SELECT facility_id, facility_no, state, producing_Item_no, produced_count, producing_start_dt, pos_x, pos_y, direction, opt
 	FROM facilities WHERE user_id = ? ORDER BY facility_id
 	`
 
@@ -37,8 +37,11 @@ func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 		// storageLevel cache is populated on load (scanning into &item.Opt
 		// directly would bypass the setter and leave the cache at 0).
 		var opt string
+		// item.AssignedCrewNo is NOT scanned — the column was dropped from the
+		// facilities table. It is a derived memory-only view rebuilt from the
+		// crews map (see RebuildDerivedAssignments).
 		if err := rows.Scan(&item.Id, &item.No, &item.State, &item.ProducingItemNo,
-			&item.ProducedCount, &producingStartDt, &item.AssignedCrewNo, &item.PosX, &item.PosY, &item.Direction, &opt); err != nil {
+			&item.ProducedCount, &producingStartDt, &item.PosX, &item.PosY, &item.Direction, &opt); err != nil {
 			return nil, err
 		}
 		item.SetOpt(opt)
@@ -77,7 +80,7 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"producing_Item_no", "produced_count", "producing_start_dt", "assigned_crew_no",
+		"producing_Item_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 
@@ -95,7 +98,7 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 			producingStartDt = nil
 		}
 		builder.AddValues(userId, f.Id, f.No, f.State,
-			f.ProducingItemNo, f.ProducedCount, producingStartDt, f.AssignedCrewNo,
+			f.ProducingItemNo, f.ProducedCount, producingStartDt,
 			f.PosX, f.PosY, f.Direction, opt, curTime)
 	}
 
@@ -125,17 +128,33 @@ func PlaceFacility(userId cms.FUserId, facilityId cms.FFacilityId, posX, posY, d
 	return batch.End()
 }
 
-// KeepFacility changes a facility's state from placed back to inventory and clears its fields.
-func KeepFacility(userId cms.FUserId, facilityId cms.FFacilityId) error {
+// KeepFacility changes a facility's state from placed back to inventory and
+// clears its fields. assignedCrewNo is the crew currently assigned to this
+// facility (derived view — the caller must have run RebuildDerivedAssignments
+// first, or it cannot know which crew to clear); 0 = no crew, skip the clear.
+//
+// The crew-clear MUST share this batch with the facilities UPDATE (lock order
+// facilities(11) → crews(12)). Two separate transactions would open a crash
+// window leaving an Inventory facility whose former crew still points at it —
+// and a kept facility can later be DELETEd via the item Dec pipeline, leaving
+// crews.assigned_id dangling at a nonexistent facility_id.
+func KeepFacility(userId cms.FUserId, facilityId cms.FFacilityId, assignedCrewNo cms.FCrewNo) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
 	}
 	batch.ModifySingle(
-		`UPDATE facilities SET state = ?, assigned_crew_no = 0, pos_x = 0, pos_y = 0, producing_item_no = 0, updated_dt = CURRENT_TIMESTAMP()
+		`UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, producing_item_no = 0, updated_dt = CURRENT_TIMESTAMP()
 		 WHERE user_id = ? AND facility_id = ? AND state = ?`,
 		cms.FacilityStateInventory, userId, facilityId, cms.FacilityStatePlaced,
 	)
+	if assignedCrewNo != 0 {
+		batch.ModifySingle(
+			`UPDATE crews SET assigned_id = 0, ship_cabin_idx = 0, updated_dt = CURRENT_TIMESTAMP()
+			 WHERE user_id = ? AND crew_no = ?`,
+			userId, assignedCrewNo,
+		)
+	}
 	return batch.End()
 }
 
@@ -165,13 +184,13 @@ func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem, itemDi
 
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"producing_Item_no", "produced_count", "producing_start_dt", "assigned_crew_no",
+		"producing_Item_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 	// Persist the facility's own opt (e.g. `{"level":1}` for a storage facility)
 	// rather than a hardcoded "{}", otherwise the level is lost across a relog.
 	builder.AddValues(userId, newFacility.Id, newFacility.No, newFacility.State,
-		cms.FItemNo(0), int32(0), nil, cms.FCrewNo(0),
+		cms.FItemNo(0), int32(0), nil,
 		int32(0), int32(0), int32(0), newFacility.Opt, timeop.UnixSecNow())
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
 
@@ -235,7 +254,7 @@ func SaveFacilityOpt(userId cms.FUserId, facilityId cms.FFacilityId, newOpt stri
 func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"producing_Item_no", "produced_count", "producing_start_dt", "assigned_crew_no",
+		"producing_Item_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 
@@ -268,7 +287,7 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
 					cms.FacilityStateInventory, cms.FItemNo(0), int32(0),
-					nil, cms.FCrewNo(0), int32(0), int32(0), int32(0), "{}", curTime)
+					nil, int32(0), int32(0), int32(0), "{}", curTime)
 			}
 		case genv.ItemActionTypeIncUnique:
 			ia := action.(*genv.FItemActionIncUnique)
@@ -276,7 +295,7 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
 					cms.FacilityStateInventory, cms.FItemNo(0), int32(0),
-					nil, cms.FCrewNo(0), int32(0), int32(0), int32(0), "{}", curTime)
+					nil, int32(0), int32(0), int32(0), "{}", curTime)
 			}
 		case genv.ItemActionTypeDecStack:
 			ia := action.(*genv.FItemActionDecStack)

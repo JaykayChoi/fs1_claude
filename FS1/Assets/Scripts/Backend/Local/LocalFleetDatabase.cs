@@ -25,6 +25,22 @@ namespace FS1.Backend.Local
         // the L2C Fleet DTOs itself.
         UniTask<List<FleetRow>> GetActiveSaveFleetRowsAsync();
 
+        // The active save's raw ship rows (no wrapper conversion). Empty list when no active
+        // save. Load entry point for LocalFleetModel.LoadShipsFrom; the derived rosters come
+        // from the crews table via LocalAssignmentRebuilder, not from here. Ships ride the
+        // fleet domain (no standalone ship DB), so this query lives here.
+        UniTask<List<ShipRow>> GetActiveSaveShipRowsAsync();
+
+        // The New-Game starter-ship seed primitive, mirroring lobbyd giveDefaultShips
+        // (auth/defaults.go). Conn-TAKING: it participates in the CALLER-owned New-Game
+        // transaction (LocalSaveDatabase's composite) and NEVER opens its own tx. Synchronous
+        // conn.* only. ship_id is minted MAX+1 per save (the offline minter convention — no
+        // server snowflake); ship_no/fleet_idx come from the CMS row. Deliberately NO crew
+        // assignment at seed time (the user removed default_ship.assigned_crew_nos from the CMS
+        // schema — new saves start with zero assigned crews, matching the server). Named
+        // SeedDefaultShips (not SeedDefaults) so it does not clash with the fleet seed.
+        void SeedDefaultShips(SQLiteConnection conn, long userId, List<CmsDefaultShipRow> rows);
+
         // The New-Game starter-fleet seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultFleets (auth/defaults.go). Conn-TAKING: it participates in the
         // CALLER-owned New-Game transaction (LocalSaveDatabase's composite) and NEVER opens
@@ -70,6 +86,47 @@ namespace FS1.Backend.Local
                 "SELECT user_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
                 "move_start_us, cargo FROM fleets WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
+        }
+
+        public async UniTask<List<ShipRow>> GetActiveSaveShipRowsAsync()
+        {
+            if (!backend.ActiveSaveId.HasValue)
+            {
+                return new List<ShipRow>();
+            }
+
+            // No state filter (a ship row is pure identity + fleet slot) — load every ship
+            // row for the active save.
+            return await backend.Db.QueryAsync<ShipRow>(
+                "SELECT user_id, ship_id, ship_no, fleet_idx FROM ships WHERE user_id = ?",
+                backend.ActiveSaveId.Value.Value);
+        }
+
+        // Seeds the New-Game starter ships inside the CALLER's RunInTransactionAsync lambda
+        // (LocalSaveDatabase's New-Game composite) — synchronous conn.* only.
+        //
+        // Column mapping (mirrors genv.FShipItem in giveDefaultShips):
+        //   - ship_id: minted sequential instance id (MAX+1 per save, the facility/item minter
+        //     convention; the server mints via wship.GenId() sqflake).
+        //   - ship_no: row.ShipNo — the CMS ship TYPE (NOT row.No, the default-row identity).
+        //     Matches the server's `No: ds.ShipNo`.
+        //   - fleet_idx: row.FleetIdx — which fleet this ship belongs to.
+        public void SeedDefaultShips(SQLiteConnection conn, long userId, List<CmsDefaultShipRow> rows)
+        {
+            long nextShipId = conn.ExecuteScalar<long>(
+                "SELECT IFNULL(MAX(ship_id), 0) + 1 FROM ships WHERE user_id = ?",
+                userId);
+
+            foreach (CmsDefaultShipRow d in rows)
+            {
+                conn.Execute(
+                    "INSERT INTO ships (user_id, ship_id, ship_no, fleet_idx) " +
+                    "VALUES (?, ?, ?, ?)",
+                    userId,
+                    nextShipId++,
+                    d.ShipNo,
+                    d.FleetIdx);
+            }
         }
 
         // Seeds the New-Game starter fleets into the fleets table inside the CALLER's

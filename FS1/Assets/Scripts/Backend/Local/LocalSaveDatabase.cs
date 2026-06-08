@@ -88,9 +88,10 @@ namespace FS1.Backend.Local
 
         // The New-Game COMPOSITE — the single RunInTransactionAsync that makes the ENTIRE
         // starter state atomic: count-check (count >= maxSaves → SaveLimitReached) + slot-name
-        // COUNT/gen + INSERT users + last_insert_rowid() + INSERT save_state + the 5 domain
-        // SeedDefaults(conn, ...) calls, all on ONE conn so users + save_state + items +
-        // facilities + fleets + mails + crews commit as one unit. The count-check and slot-name
+        // COUNT/gen + INSERT users + last_insert_rowid() + INSERT save_state + the domain
+        // SeedDefaults(conn, ...) calls (ships seed via fleetDb.SeedDefaultShips — ships ride
+        // the fleet domain), all on ONE conn so users + save_state + items + facilities +
+        // fleets + ships + mails + crews commit as one unit. The count-check and slot-name
         // COUNT stay INSIDE the tx so two concurrent creates can't both pass (TOCTOU).
         //
         // MINT-TIMING INVERSION (vs the legacy save-files shape): the save's id (`user_id`) is
@@ -114,6 +115,7 @@ namespace FS1.Backend.Local
             List<CmsDefaultFacilityRow> defaultFacilityRows,
             List<CmsDefaultFleetRow> defaultFleetRows,
             List<CmsDefaultMailRow> defaultMailRows,
+            List<CmsDefaultShipRow> defaultShipRows,
             int maxSaves);
     }
 
@@ -179,7 +181,8 @@ namespace FS1.Backend.Local
         // The 5 domain DBs, injected so the New-Game composite can call each one's conn-taking
         // SeedDefaults primitive on the SAME tx conn (the deliberate DB→DB composition that
         // keeps each domain's seed SQL in its own DB while still being inside the New-Game tx).
-        // Resolved by VContainer (all 6 DBs are registered in ProjectLifetimeScope).
+        // Ships ride the fleet domain (no standalone ship DB) — the ship seed is fleetDb's
+        // SeedDefaultShips. Resolved by VContainer (all DBs are registered in ProjectLifetimeScope).
         private readonly ILocalItemDatabase itemDb;
         private readonly ILocalFacilityDatabase facilityDb;
         private readonly ILocalFleetDatabase fleetDb;
@@ -338,6 +341,7 @@ namespace FS1.Backend.Local
             List<CmsDefaultFacilityRow> defaultFacilityRows,
             List<CmsDefaultFleetRow> defaultFleetRows,
             List<CmsDefaultMailRow> defaultMailRows,
+            List<CmsDefaultShipRow> defaultShipRows,
             int maxSaves)
         {
             // Capture the result from inside the synchronous transaction lambda.
@@ -424,11 +428,16 @@ namespace FS1.Backend.Local
                 // Crew is seeded from the ITEM default rows (the SAME list passed to the item
                 // seed): lobbyd routes a crew-type default item out of the items table into
                 // crews (wdb/item.go + wdb/crew.go), so the item seed skips crew-type and the
-                // crew seed picks them up. Seed order matches the original inline sequence
-                // (items, facilities, fleets, mails, crews).
+                // crew seed picks them up. Ships ride the fleet domain (fleetDb.SeedDefaultShips,
+                // not a standalone ship DB) and mirror lobbyd giveDefaultShips (DefaultShip CMS
+                // rows; runs after fleets like the server's giveDefaults order; NO crew
+                // assignment at seed — new saves start with zero assigned crews). Seed order
+                // matches the original inline sequence (items, facilities, fleets, ships,
+                // mails, crews).
                 itemDb.SeedDefaults(conn, userId, defaultItemRows);
                 facilityDb.SeedDefaults(conn, userId, defaultFacilityRows);
                 fleetDb.SeedDefaults(conn, userId, defaultFleetRows);
+                fleetDb.SeedDefaultShips(conn, userId, defaultShipRows);
                 mailDb.SeedDefaults(conn, userId, defaultMailRows);
                 crewDb.SeedDefaults(conn, userId, defaultItemRows);
 

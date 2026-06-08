@@ -14,6 +14,45 @@ func (this *FKaiju) GetFleet() *genv.FFleet {
 	return this.store.Fleet
 }
 
+func (this *FKaiju) GetShips() *genv.FShip {
+	if this.store.Fleet == nil {
+		return nil
+	}
+	return this.store.Fleet.Ships
+}
+
+// ReqFleetAssignCrew drives /secure/fleet/assignCrew — crewNos is the ship's
+// NEW FULL ROSTER, order preserved ([0] = captain → ship_cabin_idx 1).
+func (this *FKaiju) ReqFleetAssignCrew(shipId cms.FShipId, crewNos []cms.FCrewNo) {
+	packet := &c2l.FFleetAssignCrew{
+		ShipId:  shipId,
+		CrewNos: crewNos,
+	}
+	this.request("/secure/fleet/assignCrew", packet, this.onFleetAssignCrew)
+}
+
+func (this *FKaiju) onFleetAssignCrew() (l2c.IPacket, error) {
+	packet := &l2c.FFleetAssignCrew{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// Upsert every affected ship (target + roster losers) and crew. Ships live
+	// under the fleet store (store.Fleet.Ships), so ensure the fleet exists.
+	if this.store.Fleet == nil {
+		this.store.Fleet = genv.NewFleet()
+	}
+	if this.store.Fleet.Ships == nil {
+		this.store.Fleet.Ships = genv.NewShip()
+	}
+	for _, src := range packet.Ships {
+		this.store.Fleet.Ships.Add(shipFromProto(src))
+	}
+	this.applyCrewProtos(packet.Crews)
+
+	return packet, nil
+}
+
 func (this *FKaiju) ReqFleetStatus() {
 	this.request("/secure/fleet/status", &c2l.FFleetStatus{}, this.onFleetStatus)
 }
@@ -105,7 +144,26 @@ func (this *FKaiju) onFleetStatus() (l2c.IPacket, error) {
 	}
 	this.store.Fleet = fleet
 
+	// Ships ride the fleet status surface (top-level array, full replace) and
+	// live under the fleet store (set just above).
+	ship := genv.NewShip()
+	for _, src := range packet.Ships {
+		ship.Add(shipFromProto(src))
+	}
+	this.store.Fleet.Ships = ship
+
 	return packet, nil
+}
+
+// shipFromProto mirrors a co.FShip into the bot store. AssignedCrewNos arrives
+// already cabin-ordered (1-based on the server; [0] = captain).
+func shipFromProto(src co.FShip) *genv.FShipItem {
+	return &genv.FShipItem{
+		Id:              src.Id,
+		No:              src.No,
+		FleetIdx:        src.FleetIdx,
+		AssignedCrewNos: append([]cms.FCrewNo(nil), src.AssignedCrewNos...),
+	}
 }
 
 func fleetFromProto(src co.FFleet) *genv.FFleetItem {

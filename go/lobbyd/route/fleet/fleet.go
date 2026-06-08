@@ -7,12 +7,15 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wcrew"
+	"fs1/lobbyd/world/wfleet"
 	"fs1/proto/c2l"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"math"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -36,6 +39,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/fleet/target", handleTarget)
 	secure.POST("/fleet/arrive", handleArrive)
 	secure.POST("/fleet/path", handleFleetPath)
+	secure.POST("/fleet/assignCrew", handleAssignCrew)
 }
 
 // handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.
@@ -72,8 +76,26 @@ func handleStatus(c *gin.Context) {
 	// a clean fleet is a single IsLand probe.
 	repairStuckPositionsIfNeeded(fleet, s.UserId(), nowFn())
 
+	// Ships ride the fleet status surface (no standalone /ship/status). Lazy-
+	// load like the fleet store, then rebuild derived views — the helper
+	// force-loads the crew store, so assigned_crew_nos is correct even if
+	// /crew/status never ran this session.
+	if fleet.Ships == nil {
+		loadedShips, err := wdb.LoadShips(s.UserId())
+		if err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			return
+		}
+		fleet.Ships = loadedShips
+	}
+	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
 	out := &l2c.FFleetStatus{
-		Fleets: toProtoFleets(fleet),
+		Fleets: wfleet.ToProtoFleets(fleet, nowFn()),
+		Ships:  wfleet.ToProtoShips(fleet.Ships),
 	}
 
 	c.JSON(http.StatusOK, out)
@@ -238,7 +260,7 @@ func handleTarget(c *gin.Context) {
 		zapper.Int("StartX", int(startX)), zapper.Int("StartY", int(startY)),
 		zapper.Int("TargetPosX", int(packet.TargetPosX)), zapper.Int("TargetPosY", int(packet.TargetPosY)))
 
-	c.JSON(http.StatusOK, &l2c.FFleetTarget{Fleet: toProtoFleet(item)})
+	c.JSON(http.StatusOK, &l2c.FFleetTarget{Fleet: wfleet.ToProtoFleet(item, nowFn())})
 }
 
 // handleArrive validates that the client really has had enough time to
@@ -311,7 +333,7 @@ func handleArrive(c *gin.Context) {
 				"OrigPosX", int(origPosX), "OrigPosY", int(origPosY),
 				"RepairedPosX", int(snappedX), "RepairedPosY", int(snappedY))
 
-			c.JSON(http.StatusOK, &l2c.FFleetArrive{Fleet: toProtoFleet(item)})
+			c.JSON(http.StatusOK, &l2c.FFleetArrive{Fleet: wfleet.ToProtoFleet(item, nowFn())})
 			return
 		}
 
@@ -371,7 +393,7 @@ func handleArrive(c *gin.Context) {
 		zapper.Int("FleetIdx", int(packet.FleetIdx)),
 		zapper.Int("ArrivedX", int(arrivedX)), zapper.Int("ArrivedY", int(arrivedY)))
 
-	c.JSON(http.StatusOK, &l2c.FFleetArrive{Fleet: toProtoFleet(item)})
+	c.JSON(http.StatusOK, &l2c.FFleetArrive{Fleet: wfleet.ToProtoFleet(item, nowFn())})
 }
 
 // handleFleetPath returns the server-authoritative waypoint list for a
@@ -442,121 +464,156 @@ func handleFleetPath(c *gin.Context) {
 	})
 }
 
-func toProtoFleets(fleet *genv.FFleet) []co.FFleet {
-	result := make([]co.FFleet, 0, fleet.Count())
-	for _, item := range fleet.MapByIdx {
-		result = append(result, toProtoFleet(item))
+// handleAssignCrew implements POST /fleet/assignCrew {ship_id, crew_nos[]}.
+//
+// crew_nos is the ship's NEW FULL ROSTER, order preserved: crew_nos[i] is
+// written with ship_cabin_idx = i+1 (cabins are 1-BASED; cabin 1 = the
+// captain's cabin). Declarative last-write-wins: roster members absent from
+// the list reset to (0,0); crews currently on ANOTHER ship are pulled off it
+// automatically (CrewAssignType partition — a ship crew can only ever sit on
+// ships); an empty array clears the whole roster.
+//
+// All row UPDATEs commit in ONE batch (wdb.SaveCrewAssignments) — a
+// cross-ship move touches several rows that must never half-commit.
+//
+// Response carries every affected ship (target + ships that lost crews) and
+// every crew whose assignment changed.
+func handleAssignCrew(c *gin.Context) {
+	packet := &c2l.FFleetAssignCrew{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
 	}
-	return result
-}
 
-// toProtoFleet serializes one fleet item for the wire. Stationary fleets
-// short-circuit before any A* call (login-burst CPU spike defense per
-// AC #17); moving fleets emit the leg-start position plus EtaArrivalUnix +
-// WaypointCount. toProtoFleet is READ-ONLY — it never writes to the DB or
-// mutates the in-memory item.
-//
-// PosX/PosY carry the LEG-START (the stored item.PosX/PosY), NOT the
-// elapsed-interpolated "current" position. This is deliberate and is the
-// contract the client's FleetMovementCalculator depends on: the client
-// reconstructs the live position itself as
-//   currentPos = legStart + (now - MoveStartUs) * speed   (walked along A*)
-// so it MUST receive the leg-start paired with the leg-start MoveStartUs.
-// Sending the interpolated current position while still sending the
-// leg-start MoveStartUs is internally inconsistent — the client would apply
-// the elapsed offset a second time and double-count the distance (the ship
-// renders far ahead of its true position on any status snapshot consumed
-// after a relogin / scene re-entry), and its A* from the current position
-// yields a shorter waypoint list than this leg-origin WaypointCount, so the
-// divergence check (ShouldFallback) false-fires every time. Emitting the
-// leg-start keeps PosX, MoveStartUs and EtaArrivalUs all anchored to the
-// same instant; the client (and the offline LocalFleetBackend, which
-// already emits the leg-start) then derive an identical current position.
-// EtaArrivalUnix and WaypointCount are themselves leg-origin quantities, so
-// this also makes the whole wire snapshot self-consistent.
-//
-// The leg-start itself is seeded by handleTarget, which sets item.PosX/Y =
-// round(ExpectedPosition(priorLeg)) — the PRIOR leg's interpolated current
-// position becomes the NEW leg's fixed origin (committed to DB). So "emit the
-// leg-start, never an interpolated value" is a property of this READ path;
-// deriving a leg-start from interpolation at retarget time is correct and
-// separate. The emitted item.PosX/Y is on-sea at every call site: handleStatus
-// runs MaybeRepairStuckPosition before serializing, and the target/arrive
-// paths set it to an already-snapped ExpectedPosition / arrival tile. Even a
-// raw pre-snap value would be harmless — client and server both snap
-// deterministically (TrySnapToNavigable, radius 20) before pathing.
-//
-// WaypointCount carries len(path) from the server's A* full leg result.
-// Clients compare it against their local A* len(path) as a corridor-
-// divergence signal — two paths with identical eta_arrival_us can still
-// have different waypoint counts when the cardinal/diagonal step ratio
-// differs (e.g., 100 cardinal steps vs 71 diagonal steps both produce
-// ≈100 tiles of distance). Any mismatch triggers a client-side
-// /fleet/path fetch for an authoritative override.
-func toProtoFleet(f *genv.FFleetItem) co.FFleet {
-	// Stationary short-circuit per AC #17. WaypointCount=0 because the
-	// path is empty for a stationary fleet.
-	if (f.PosX == f.TargetPosX && f.PosY == f.TargetPosY) || f.MoveStartTime.IsZero() {
-		return co.FFleet{
-			No:            f.Idx,
-			PosX:          f.PosX,
-			PosY:          f.PosY,
-			TargetPosX:    f.TargetPosX,
-			TargetPosY:    f.TargetPosY,
-			MoveStartUs:   cms.FI64Id(0),
-			EtaArrivalUs:  cms.FI64Id(0),
-			Speed:         f.Speed(),
-			WaypointCount: 0,
-			Cargos:        toProtoFleetCargos(f.Cargo),
+	// Duplicate crew_no in the roster is a malformed request.
+	seen := make(map[cms.FCrewNo]struct{}, len(packet.CrewNos))
+	for _, no := range packet.CrewNos {
+		if _, dup := seen[no]; dup {
+			rtutil.JsonSerr(c, serr.CodeInvalidParam)
+			return
+		}
+		seen[no] = struct{}{}
+	}
+
+	s := session.Default(c)
+
+	// Ships live under the fleet domain (store.Fleet.Ships), so ensure the
+	// fleet store is loaded, then lazy-load its ships — assignCrew works
+	// without a prior /fleet/status call.
+	fleet := s.Store().Fleet
+	if fleet == nil {
+		loaded, err := wdb.LoadFleet(s.UserId())
+		if err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			return
+		}
+		s.Store().Fleet = loaded
+		fleet = loaded
+	}
+	if fleet.Ships == nil {
+		loadedShips, err := wdb.LoadShips(s.UserId())
+		if err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			return
+		}
+		fleet.Ships = loadedShips
+	}
+	// Force-load crew + bring every ship's derived roster current — the
+	// change-set below diffs against the target's CURRENT roster.
+	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+	crew := s.Store().Crew
+	ship := fleet.Ships
+
+	target, ok := ship.MapById[packet.ShipId]
+	if !ok {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
+	shipRow, ok := cms.Ship[target.No]
+	if !ok || len(packet.CrewNos) > int(shipRow.MaxAssignableCrew) {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
+	// Validate every roster member BEFORE building any change (all-or-nothing).
+	for _, no := range packet.CrewNos {
+		if _, ok := crew.Map[no]; !ok {
+			rtutil.JsonSerr(c, serr.CodeInvalidParam)
+			return
+		}
+		crewRow, ok := cms.Crew[no]
+		if !ok || crewRow.CrewAssignType != cms.CrewAssignTypeShip {
+			rtutil.JsonSerr(c, serr.CodeInvalidParam)
+			return
 		}
 	}
 
-	tilemap := genv.GOceanTilemap
-	now := nowFn()
-	speed := f.Speed()
+	var changes []wdb.FCrewAssignChange
+	affectedShips := []*genv.FShipItem{target}
+	var affectedCrews []*genv.FCrewItem
 
-	etaUs := genv.EtaArrivalUnix(f, now, speed, tilemap)
-
-	// Waypoint count for the cross-validation discrimination signal.
-	// GetOrComputePath returns the same A* result EtaArrivalUnix just
-	// consumed — no extra A* on this read path. A nil path (unreachable
-	// goal) yields waypointCount=0, which is the same value the stationary
-	// short-circuit emits; the client treats 0 as "no count to compare
-	// against" so the eta-only check applies.
-	_, _, path := f.GetOrComputePath(tilemap)
-	waypointCount := int32(len(path))
-
-	return co.FFleet{
-		No: f.Idx,
-		// Leg-start, NOT the interpolated current position — see the
-		// function doc. The client derives the live position from this +
-		// MoveStartUs + elapsed.
-		PosX:          f.PosX,
-		PosY:          f.PosY,
-		TargetPosX:    f.TargetPosX,
-		TargetPosY:    f.TargetPosY,
-		MoveStartUs:   cms.FI64Id(f.MoveStartTime.Unix()),
-		EtaArrivalUs:  cms.FI64Id(etaUs),
-		Speed:         speed,
-		WaypointCount: waypointCount,
-		Cargos:        toProtoFleetCargos(f.Cargo),
-	}
-}
-
-// toProtoFleetCargos maps genv cargo slots to their wire representation.
-// An empty or nil slice returns nil (the proto field is omitted rather than
-// sending an empty array, keeping packet size down for cargo-free fleets).
-func toProtoFleetCargos(cargo []genv.FFleetCargo) []co.FFleetCargo {
-	if len(cargo) == 0 {
-		return nil
-	}
-	result := make([]co.FFleetCargo, len(cargo))
-	for i, c := range cargo {
-		result[i] = co.FFleetCargo{
-			ItemNo:      c.ItemNo,
-			Amount:      c.Amount,
-			AverageCost: c.AverageCost,
+	// Old roster members absent from the new list → fully unassigned (0,0).
+	for _, oldNo := range target.AssignedCrewNos {
+		if _, kept := seen[oldNo]; kept {
+			continue
+		}
+		changes = append(changes, wdb.FCrewAssignChange{No: oldNo})
+		if item, ok := crew.Map[oldNo]; ok {
+			affectedCrews = append(affectedCrews, item)
 		}
 	}
-	return result
+
+	// New roster: crew_nos[i] → cabin i+1 (1-BASED; [0] = captain). Crews
+	// arriving from another ship pull that ship into the affected set so its
+	// shrunken roster is re-emitted.
+	for i, no := range packet.CrewNos {
+		item := crew.Map[no]
+		if oldShipId := cms.FShipId(item.AssignedId); oldShipId != 0 && oldShipId != target.Id {
+			if otherShip, ok := ship.MapById[oldShipId]; ok &&
+				!slices.Contains(affectedShips, otherShip) {
+				affectedShips = append(affectedShips, otherShip)
+			}
+		}
+		changes = append(changes, wdb.FCrewAssignChange{
+			No:           no,
+			AssignedId:   cms.FUi64Id(target.Id),
+			ShipCabinIdx: int8(i + 1),
+		})
+		affectedCrews = append(affectedCrews, item)
+	}
+
+	if err := wdb.SaveCrewAssignments(s.UserId(), changes); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	// Memory mirror + derived refresh through the single sanctioned helper
+	// (crew already loaded — pure in-memory rebuild of every roster).
+	for _, ch := range changes {
+		if item, ok := crew.Map[ch.No]; ok {
+			item.AssignedId = ch.AssignedId
+			item.ShipCabinIdx = ch.ShipCabinIdx
+		}
+	}
+	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		return
+	}
+
+	out := &l2c.FFleetAssignCrew{
+		Ships: make([]co.FShip, 0, len(affectedShips)),
+		Crews: make([]co.FCrew, 0, len(affectedCrews)),
+	}
+	for _, item := range affectedShips {
+		out.Ships = append(out.Ships, wfleet.ToProtoShip(item))
+	}
+	for _, item := range affectedCrews {
+		out.Crews = append(out.Crews, wcrew.ToProtoCrew(item))
+	}
+
+	c.JSON(http.StatusOK, out)
 }

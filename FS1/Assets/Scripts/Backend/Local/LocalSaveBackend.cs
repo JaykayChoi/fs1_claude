@@ -158,12 +158,14 @@ namespace FS1.Backend.Local
             List<CmsDefaultFacilityRow> defaultFacilityRows;
             List<CmsDefaultFleetRow> defaultFleetRows;
             List<CmsDefaultMailRow> defaultMailRows;
+            List<CmsDefaultShipRow> defaultShipRows;
             if (CmsManager.IsInitialized)
             {
                 defaultItemRows = cms.GetAllDefaultItemRows().ToList();
                 defaultFacilityRows = cms.GetAllDefaultFacilityRows().ToList();
                 defaultFleetRows = cms.GetAllDefaultFleetRows().ToList();
                 defaultMailRows = cms.GetAllDefaultMailRows().ToList();
+                defaultShipRows = cms.GetAllDefaultShipRows().ToList();
             }
             else
             {
@@ -171,13 +173,15 @@ namespace FS1.Backend.Local
                 defaultFacilityRows = new List<CmsDefaultFacilityRow>();
                 defaultFleetRows = new List<CmsDefaultFleetRow>();
                 defaultMailRows = new List<CmsDefaultMailRow>();
+                defaultShipRows = new List<CmsDefaultShipRow>();
                 Debug.LogWarning(
                     "[NewSaveSeed] CMS not initialized at CreateNewSaveAsync — skipping all " +
-                    "starter seeds (no default items/facilities/fleets/mails/crews inserted).");
+                    "starter seeds (no default items/facilities/fleets/ships/mails/crews " +
+                    "inserted).");
             }
 
             // The DB half owns the single transaction that makes users + save_state +
-            // all 5 domain seeds atomic (count-check / slot-name / inserts / SeedDefaults).
+            // all 6 domain seeds atomic (count-check / slot-name / inserts / SeedDefaults).
             NewSaveResult txResult = await saveDb.CreateNewSaveAsync(
                 steamId,
                 accountId,
@@ -187,6 +191,7 @@ namespace FS1.Backend.Local
                 defaultFacilityRows,
                 defaultFleetRows,
                 defaultMailRows,
+                defaultShipRows,
                 maxSaves: MaxSavesPerAccount);
 
             if (txResult.IsSuccess)

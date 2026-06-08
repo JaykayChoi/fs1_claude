@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
@@ -35,5 +36,11 @@ namespace FS1.Backend.Remote
             Action<FleetArrive> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqFleetArrive(onSuccess, onError);
+
+        public UniTask<NetworkResponse<FleetAssignCrew>> AssignCrewAsync(
+            ShipId shipId, List<CrewNo> crewNos,
+            Action<FleetAssignCrew> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqFleetAssignCrew(shipId, crewNos, onSuccess, onError);
     }
 }

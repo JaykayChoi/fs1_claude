@@ -67,6 +67,13 @@ namespace FS1.Editor.Diagnostics
             Run("FleetStore: Dispose 후 event 발행 → state 변경 없음",
                 TestFleetStoreDisposeUnsubscribes, ref passed, ref failed);
 
+            Run("FleetStore (ships): FleetStatus event → ships 저장",
+                TestShipStoreStatusSets, ref passed, ref failed);
+            Run("FleetStore (ships): OnSessionExpired → ships clear",
+                TestShipStoreSessionExpiredClears, ref passed, ref failed);
+            Run("FleetStore (ships): Dispose 후 event 발행 → state 변경 없음",
+                TestShipStoreDisposeUnsubscribes, ref passed, ref failed);
+
             Debug.Log($"=== Store Lifecycle 테스트 완료: {passed} passed, {failed} failed ===");
         }
 
@@ -377,6 +384,71 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // --- FleetStore (ships) ---
+
+        // FleetStore.Ships is populated from FleetStatus.Ships (full replace). Verifies
+        // the ship entries land in the store's Ships list after publish.
+        private static void TestShipStoreStatusSets()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new FleetStore(bus, lobby);
+            bus.Publish(new FleetStatus
+            {
+                Fleets = new List<Fleet>(),
+                Ships = new List<Ship> { new Ship { Id = new ShipId(1), No = new ShipNo(1) } },
+            });
+            if (store.Ships.Count != 1)
+            {
+                throw new Exception($"Ships.Count={store.Ships.Count}, want 1");
+            }
+        }
+
+        private static void TestShipStoreSessionExpiredClears()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            using var store = new FleetStore(bus, lobby);
+            bus.Publish(new FleetStatus
+            {
+                Fleets = new List<Fleet>(),
+                Ships = new List<Ship> { new Ship { Id = new ShipId(1), No = new ShipNo(1) } },
+            });
+            lobby.RaiseOnSessionExpired();
+            if (store.Ships.Count != 0)
+            {
+                throw new Exception($"Ships.Count={store.Ships.Count} after OnSessionExpired, want 0");
+            }
+        }
+
+        private static void TestShipStoreDisposeUnsubscribes()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            var store = new FleetStore(bus, lobby);
+            bus.Publish(new FleetStatus
+            {
+                Fleets = new List<Fleet>(),
+                Ships = new List<Ship> { new Ship { Id = new ShipId(1), No = new ShipNo(1) } },
+            });
+            int preCount = store.Ships.Count;
+            store.Dispose();
+            // Dispose 후 publish — ships 변경 없음.
+            bus.Publish(new FleetStatus
+            {
+                Fleets = new List<Fleet>(),
+                Ships = new List<Ship>
+                {
+                    new Ship { Id = new ShipId(2), No = new ShipNo(1) },
+                    new Ship { Id = new ShipId(3), No = new ShipNo(1) },
+                },
+            });
+            if (store.Ships.Count != preCount)
+            {
+                throw new Exception($"Ships.Count changed after Dispose: pre={preCount}, post={store.Ships.Count}");
+            }
+        }
+
         // --- Stub ---
 
         // ILobbyClient 의 minimum stub. 본 테스트가 사용하는 OnSessionExpired event 만
@@ -432,6 +504,12 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
 
             public UniTask<NetworkResponse<FleetArrive>> ReqFleetArrive(Action<FleetArrive> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FacilityAssignCrew>> ReqFacilityAssignCrew(FacilityId id, CrewNo crewNo, Action<FacilityAssignCrew> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
+            public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(ShipId shipId, List<CrewNo> crewNos, Action<FleetAssignCrew> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
 
             public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(ItemNo no, long amt, int lv = 0, Action<CheatItem> s = null, Action<Proto> e = null)

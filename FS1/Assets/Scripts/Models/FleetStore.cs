@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
@@ -32,11 +33,26 @@ namespace FS1.Models
 
         private List<Fleet> fleets = new();
 
+        // Ships ride the fleet domain surface: the full list arrives on
+        // FleetStatus.Ships (full replace) and roster changes arrive on
+        // FleetAssignCrew.Ships (per-entry upsert — the response carries the
+        // target ship plus every ship that lost crews). A ship's AssignedCrewNos
+        // is the cabin-ordered roster ([0] = the captain) the server derives from
+        // crews; the store never recomputes it. Map-keyed by ship instance id
+        // (the FacilityStore precedent) because assignCrew carries an ARRAY of
+        // affected ships, each upserting by id; `ships` is the materialized list
+        // VIEW the IReadOnlyList consumers iterate, rebuilt on every change.
+        private readonly Dictionary<ShipId, Ship> shipsById = new();
+        private List<Ship> ships = new();
+
         public IReadOnlyList<Fleet> Fleets => fleets;
+        public IReadOnlyList<Ship> Ships => ships;
 
         public event Action Loaded;
         public event Action FleetTargetUpdated;
         public event Action<FS1.Network.FleetWaypoints> FleetPathReceived;
+        // Raised when an assignCrew response changed one or more ships' rosters.
+        public event Action ShipUpdated;
 
         public FleetStore(NetworkEventBus eventBus, ILobbyClient lobby)
         {
@@ -46,6 +62,7 @@ namespace FS1.Models
             eventBus.Subscribe<FleetTarget>(HandleFleetTarget);
             eventBus.Subscribe<FleetArrive>(HandleFleetArrive);
             eventBus.Subscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
+            eventBus.Subscribe<FleetAssignCrew>(HandleFleetAssignCrew);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -55,13 +72,49 @@ namespace FS1.Models
             eventBus.Unsubscribe<FleetTarget>(HandleFleetTarget);
             eventBus.Unsubscribe<FleetArrive>(HandleFleetArrive);
             eventBus.Unsubscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
+            eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
+        // FleetStatus carries the FULL fleet AND ship lists — both replace
+        // (the status full-replace convention every store follows).
         private void HandleFleetStatus(FleetStatus data)
         {
             fleets = data.Fleets ?? new List<Fleet>();
+
+            shipsById.Clear();
+            if (data.Ships != null)
+            {
+                foreach (Ship ship in data.Ships)
+                {
+                    shipsById[ship.Id] = ship;
+                }
+            }
+            RebuildShipView();
+
             Loaded?.Invoke();
+        }
+
+        // assignCrew response: upsert every affected ship (target + roster losers).
+        // Empty/absent ship list means this assignCrew touched no ships (e.g. a
+        // facility-side assignment) — nothing to apply here.
+        private void HandleFleetAssignCrew(FleetAssignCrew data)
+        {
+            if (data?.Ships == null || data.Ships.Count == 0)
+            {
+                return;
+            }
+            foreach (Ship ship in data.Ships)
+            {
+                shipsById[ship.Id] = ship;
+            }
+            RebuildShipView();
+            ShipUpdated?.Invoke();
+        }
+
+        private void RebuildShipView()
+        {
+            ships = new List<Ship>(shipsById.Values);
         }
 
         // FleetTarget responses always carry a single fleet (the one whose
@@ -122,6 +175,8 @@ namespace FS1.Models
         public void Clear()
         {
             fleets = new List<Fleet>();
+            shipsById.Clear();
+            ships = new List<Ship>();
         }
 
         private void HandleSessionExpired()

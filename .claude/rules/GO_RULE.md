@@ -127,8 +127,9 @@ Current order:
 10. **mail_pendings**
 11. **facilities**
 12. **crews**
-13. **main_quests**
-14. **play_tracks**
+13. **ships**
+14. **main_quests**
+15. **play_tracks**
 
 When adding a new table: add it to the order list in this file first, then write the transaction code.
 

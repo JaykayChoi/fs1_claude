@@ -36,6 +36,33 @@ namespace FS1.Backend.Local
         // companion item seed wrote and every other domain's seed. Synchronous conn.* only.
         // crew_no is a natural key, so there is no minted-id SQL here.
         void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultItemRow> itemRows);
+
+        // Conn-TAKING assignment-write primitive (the cross-domain DB→DB edge, mirroring
+        // ILocalItemDatabase.DeductStack): writes each crew's new (assigned_id,
+        // ship_cabin_idx) on the CALLER's transaction connection, so a facility keep can
+        // clear its crew in the SAME tx as the facilities UPDATE (lock-order mirror:
+        // facilities → crews) and the assignCrew authorities can commit a whole change-set
+        // atomically. Synchronous conn.* only — never opens its own tx. The crews SQL stays
+        // in the crews DB (this class) regardless of which domain's tx it runs inside.
+        void UpdateAssignments(
+            SQLiteConnection conn, long userId, IReadOnlyList<CrewAssignChange> changes);
+
+        // Tx-OWNING wrapper over UpdateAssignments — the offline mirror of go
+        // wdb.SaveCrewAssignments: ALL row updates of one assignCrew change-set commit in
+        // ONE transaction (a fleet/assignCrew moving a crew off ship B onto ship A touches
+        // multiple rows that must never half-commit). Used by the assignCrew authorities,
+        // whose own domain rows are untouched (assignCrew writes ONLY crews).
+        UniTask UpdateAssignmentsAsync(long userId, IReadOnlyList<CrewAssignChange> changes);
+    }
+
+    // One crew's new assignment state for UpdateAssignments. AssignedId 0 = unassign;
+    // ShipCabinIdx is 1-BASED for ship assignments (cabin 1 = captain) and MUST be 0 for
+    // facility assignments and unassigns. Mirrors go wdb.FCrewAssignChange.
+    public sealed class CrewAssignChange
+    {
+        public int CrewNo { get; set; }
+        public long AssignedId { get; set; }
+        public int ShipCabinIdx { get; set; }
     }
 
     public sealed class LocalCrewDatabase : ILocalCrewDatabase
@@ -55,10 +82,41 @@ namespace FS1.Backend.Local
             }
 
             // No state filter (Crew has no state) — load every crew row for the active
-            // save, exactly the rows the model needs to publish CrewStatus.
+            // save, exactly the rows the model needs to publish CrewStatus. assigned_id /
+            // ship_cabin_idx ride along: they are the single persisted assignment state
+            // the derived facility/ship views rebuild from.
             return await backend.Db.QueryAsync<CrewRow>(
-                "SELECT user_id, crew_no FROM crews WHERE user_id = ?",
+                "SELECT user_id, crew_no, assigned_id, ship_cabin_idx " +
+                "FROM crews WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
+        }
+
+        // Writes each change's (assigned_id, ship_cabin_idx) on the CALLER's tx conn —
+        // see the interface doc (the DeductStack-style cross-domain DB→DB edge).
+        // Synchronous conn.* only; never opens its own tx.
+        public void UpdateAssignments(
+            SQLiteConnection conn, long userId, IReadOnlyList<CrewAssignChange> changes)
+        {
+            foreach (CrewAssignChange change in changes)
+            {
+                conn.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = ? " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    change.AssignedId, change.ShipCabinIdx, userId, change.CrewNo);
+            }
+        }
+
+        // Tx-owning wrapper (the go wdb.SaveCrewAssignments mirror): one transaction for
+        // the whole change-set. An empty change-set is a no-op without opening a tx.
+        public async UniTask UpdateAssignmentsAsync(
+            long userId, IReadOnlyList<CrewAssignChange> changes)
+        {
+            if (changes == null || changes.Count == 0)
+            {
+                return;
+            }
+            await backend.Db.RunInTransactionAsync(conn =>
+                UpdateAssignments(conn, userId, changes));
         }
 
         // Seeds the New-Game starter crews into the crews table inside the CALLER's

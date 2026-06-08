@@ -1,11 +1,10 @@
 package crew
 
 import (
-	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
-	"fs1/proto/co"
+	"fs1/lobbyd/world/wcrew"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
@@ -33,16 +32,8 @@ func handleStatus(c *gin.Context) {
 	}
 
 	out := &l2c.FCrewStatus{
-		Crews: toProtoCrews(crew),
+		Crews: wcrew.ToProtoCrews(crew),
 	}
 
 	c.JSON(http.StatusOK, out)
-}
-
-func toProtoCrews(crew *genv.FCrew) []co.FCrew {
-	result := make([]co.FCrew, 0, crew.Count())
-	for _, item := range crew.Map {
-		result = append(result, co.FCrew{No: item.No})
-	}
-	return result
 }

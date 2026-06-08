@@ -29,6 +29,34 @@ namespace FS1.Backend.Local
     // LocalFleetModel.LoadFrom takes IEnumerable<FleetRow>, so the row must be at least
     // as accessible as those members (same reason ItemRow / CrewRow are public). Still a
     // plain settable POCO — sqlite-net maps onto it.
+    // sqlite-net maps query results onto a plain class with a parameterless ctor and settable
+    // properties. The L2C Ship DTO uses wrapper structs (ShipId/ShipNo/CrewNo) that sqlite-net
+    // cannot map directly, so this POCO uses primitive columns only and ShipModelEntry/the
+    // model convert to the wrappers. Same approach as ItemRow / CrewRow / FleetRow / FacilityRow.
+    // Ships ride the fleet domain (no standalone ship row file), so the row lives here.
+    //
+    // ship_id is `long` here: SQLite stores INTEGER as signed 64-bit and sqlite-net
+    // binds/reads ulong as long, so the ShipId(ulong) bit pattern round-trips through long
+    // (same signedness handling as FacilityRow.FacilityId).
+    //
+    // There is NO roster column: a ship's assigned crews are DERIVED from the crews table
+    // (crews.assigned_id == ship_id, ordered by ship_cabin_idx) — never persisted on the ship
+    // row (the single-source-of-truth rule the re-homing established).
+    public sealed class ShipRow
+    {
+        [Column("user_id")]
+        public long UserId { get; set; }
+
+        [Column("ship_id")]
+        public long ShipId { get; set; }
+
+        [Column("ship_no")]
+        public int ShipNo { get; set; }
+
+        [Column("fleet_idx")]
+        public int FleetIdx { get; set; }
+    }
+
     public sealed class FleetRow
     {
         [Column("user_id")]
@@ -100,6 +128,23 @@ namespace FS1.Backend.Local
                 // Cargo is a plain JSON passthrough (no cheat-relevant economy value is
                 // mutated offline), carried verbatim and parsed at wire-build time.
                 Cargo = row.Cargo,
+            };
+        }
+
+        // Converts a primitive ShipRow into the in-memory authoritative ship entry (held on
+        // LocalFleetModel — ships ride the fleet domain). Everything maps PLAIN (no Secure*):
+        // ship_id / ship_no are identity/type, fleet_idx is a slot pointer (not an
+        // amount/cap/level — the same pointer/slot rationale as crews.assigned_id).
+        // AssignedCrewNos starts null — it is the DERIVED roster LocalAssignmentRebuilder
+        // fills from the crew model. Overloads MapToModel(FleetRow) by parameter type.
+        internal static ShipModelEntry MapToModel(ShipRow row)
+        {
+            return new ShipModelEntry
+            {
+                ShipId = row.ShipId,
+                ShipNo = row.ShipNo,
+                FleetIdx = row.FleetIdx,
+                AssignedCrewNos = null,
             };
         }
     }

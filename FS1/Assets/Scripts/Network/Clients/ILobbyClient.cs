@@ -75,6 +75,16 @@ namespace FS1.Network.Clients
             Action<L2C.FacilityLevelUpStorage> onSuccess = null,
             Action<Proto> onError = null);
 
+        // facility/assignCrew — declarative last-write-wins: crewNo != 0 assigns that
+        // crew to the facility (auto-moving it off another facility, auto-unassigning
+        // the target's previous crew); crewNo == 0 unassigns the facility's current
+        // crew. Response carries EVERY affected facility + crew. State-mutating —
+        // NOT eligible for SendWithRetry.
+        UniTask<NetworkResponse<L2C.FacilityAssignCrew>> ReqFacilityAssignCrew(
+            FacilityId facilityId, CrewNo crewNo,
+            Action<L2C.FacilityAssignCrew> onSuccess = null,
+            Action<Proto> onError = null);
+
         [Idempotent]
         UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
@@ -97,6 +107,16 @@ namespace FS1.Network.Clients
 
         UniTask<NetworkResponse<L2C.FleetArrive>> ReqFleetArrive(
             Action<L2C.FleetArrive> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // fleet/assignCrew — crewNos is the ship's NEW FULL ROSTER, order preserved
+        // ([0] = the captain; the server persists 1-based cabin indexes, cabin 1 =
+        // captain). Absent roster members are unassigned; crews on another ship are
+        // pulled automatically; an empty list clears the roster. Response carries
+        // every affected ship + crew. State-mutating — NOT eligible for SendWithRetry.
+        UniTask<NetworkResponse<L2C.FleetAssignCrew>> ReqFleetAssignCrew(
+            ShipId shipId, List<CrewNo> crewNos,
+            Action<L2C.FleetAssignCrew> onSuccess = null,
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(

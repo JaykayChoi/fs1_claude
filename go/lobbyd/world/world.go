@@ -4,6 +4,7 @@ import (
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfacility"
+	"fs1/lobbyd/world/wfleet"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
 )
@@ -67,6 +68,7 @@ func Init() error {
 
 	witem.Init(NewItemApplyListener)
 	wfacility.Init()
+	wfleet.Init()
 	wmail.Init()
 	// prepareDefaultEquips()
 

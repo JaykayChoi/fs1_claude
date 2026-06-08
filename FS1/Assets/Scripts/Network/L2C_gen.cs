@@ -65,103 +65,105 @@ namespace FS1.Network.L2C
         FacilityKeep = 44,
         FacilityMove = 45,
         FacilityBuy = 46,
-        CrewStatus = 47,
-        FleetStatus = 48,
-        FleetTarget = 49,
-        FleetArrive = 50,
-        FleetPath = 51,
-        ItemCombine = 52,
-        ItemChangeLock = 53,
-        ItemEnchantOpt = 54,
-        ItemDpTransform = 55,
-        ItemCancelDpTransform = 56,
-        ItemUnbox = 57,
-        RegisterSkill = 58,
-        ShopHotDealOpen = 59,
-        ShopDominoDealOpen = 60,
-        ShopStatus = 61,
-        ShopBuy = 62,
-        CheckInStatus = 63,
-        CheckInGetDailyReward = 64,
-        CheckInGetOnlineReward = 65,
-        CheckInGetOnlineAdReward = 66,
-        CheckInGetOfflineAdReward = 67,
-        CheckInSpinRoulette = 68,
-        MailStatus = 69,
-        MailRead = 70,
-        MailReceive = 71,
-        MailReceiveAll = 72,
-        MailDelete = 73,
-        CheatMail = 74,
-        SocialBattlefieldGetHistory = 75,
-        SocialBattlefieldStatus = 76,
-        SocialBattlefieldZoneStatus = 77,
-        SocialBattlefieldTryPlace = 78,
-        SocialBattlefieldApplyResult = 79,
-        SocialBattlefieldWithdrawMate = 80,
-        SocialRegisterRanking = 81,
-        SocialGetAdvRanking = 82,
-        SocialGetAntRanking = 83,
-        SocialGetDgMainRanking = 84,
-        SocialGetGuildRaidUserRanking = 85,
-        SocialGetEventRanking = 86,
-        SocialGetFestivalRanking = 87,
-        SocialGetFestivalStageRanking = 88,
-        SocialGetArenaRanking = 89,
-        SocialGuildApprove = 90,
-        SocialGuildBulkBuy = 91,
-        SocialGuildBulkGetCashback = 92,
-        SocialGuildBulkNego = 93,
-        SocialGuildChangeJoinPolicy = 94,
-        SocialGuildChangeMaster = 95,
-        SocialGuildChangeNotice = 96,
-        SocialGuildChangeVice = 97,
-        SocialGuildCreate = 98,
-        SocialGuildDisband = 99,
-        SocialGuildDonate = 100,
-        SocialGuildGetContribs = 101,
-        SocialGuildGetNotice = 102,
-        SocialGuildJoin = 103,
-        SocialGuildKick = 104,
-        SocialGuildLeave = 105,
-        SocialLookupGuild = 106,
-        SocialGuildGetRanking = 107,
-        SocialGuildGetMemberRanking = 108,
-        SocialGuildRecommend = 109,
-        SocialGuildRename = 110,
-        SocialGuildChangeEmblem = 111,
-        SocialGuildReject = 112,
-        SocialGuildSearch = 113,
-        SocialGuildStatus = 114,
-        SocialFriendAccept = 115,
-        SocialLookupPlayer = 116,
-        SocialTranslateChat = 117,
-        WeaponMasteryEnchant = 118,
-        WeaponMasteryReset = 119,
-        TrackAchievementReward = 120,
-        TrackDayMissionGetClearReward = 121,
-        TrackEventGazua = 122,
-        TrackEventSelectSummonItem = 123,
-        TrackEventGetSummonAccReward = 124,
-        TrackEventPassDeposit = 125,
-        TrackFestivalReward = 126,
-        TrackMainQuestReward = 127,
-        TrackHuntWantedQuestReward = 128,
-        TrackPassGetAccReward = 129,
-        TrackPassGetReward = 130,
-        TrackPassRewardQuest = 131,
-        TrackQuestReward = 132,
-        TrackQuestGetAccReward = 133,
-        TrackCouponRedeem = 134,
-        TrackStatus = 135,
-        TrackMainQuestAccept = 136,
-        FacilityLevelUpStorage = 137,
-        CheatStorageLevel = 138,
+        FacilityAssignCrew = 47,
+        CrewStatus = 48,
+        FleetStatus = 49,
+        FleetTarget = 50,
+        FleetArrive = 51,
+        FleetPath = 52,
+        FleetAssignCrew = 53,
+        ItemCombine = 54,
+        ItemChangeLock = 55,
+        ItemEnchantOpt = 56,
+        ItemDpTransform = 57,
+        ItemCancelDpTransform = 58,
+        ItemUnbox = 59,
+        RegisterSkill = 60,
+        ShopHotDealOpen = 61,
+        ShopDominoDealOpen = 62,
+        ShopStatus = 63,
+        ShopBuy = 64,
+        CheckInStatus = 65,
+        CheckInGetDailyReward = 66,
+        CheckInGetOnlineReward = 67,
+        CheckInGetOnlineAdReward = 68,
+        CheckInGetOfflineAdReward = 69,
+        CheckInSpinRoulette = 70,
+        MailStatus = 71,
+        MailRead = 72,
+        MailReceive = 73,
+        MailReceiveAll = 74,
+        MailDelete = 75,
+        CheatMail = 76,
+        SocialBattlefieldGetHistory = 77,
+        SocialBattlefieldStatus = 78,
+        SocialBattlefieldZoneStatus = 79,
+        SocialBattlefieldTryPlace = 80,
+        SocialBattlefieldApplyResult = 81,
+        SocialBattlefieldWithdrawMate = 82,
+        SocialRegisterRanking = 83,
+        SocialGetAdvRanking = 84,
+        SocialGetAntRanking = 85,
+        SocialGetDgMainRanking = 86,
+        SocialGetGuildRaidUserRanking = 87,
+        SocialGetEventRanking = 88,
+        SocialGetFestivalRanking = 89,
+        SocialGetFestivalStageRanking = 90,
+        SocialGetArenaRanking = 91,
+        SocialGuildApprove = 92,
+        SocialGuildBulkBuy = 93,
+        SocialGuildBulkGetCashback = 94,
+        SocialGuildBulkNego = 95,
+        SocialGuildChangeJoinPolicy = 96,
+        SocialGuildChangeMaster = 97,
+        SocialGuildChangeNotice = 98,
+        SocialGuildChangeVice = 99,
+        SocialGuildCreate = 100,
+        SocialGuildDisband = 101,
+        SocialGuildDonate = 102,
+        SocialGuildGetContribs = 103,
+        SocialGuildGetNotice = 104,
+        SocialGuildJoin = 105,
+        SocialGuildKick = 106,
+        SocialGuildLeave = 107,
+        SocialLookupGuild = 108,
+        SocialGuildGetRanking = 109,
+        SocialGuildGetMemberRanking = 110,
+        SocialGuildRecommend = 111,
+        SocialGuildRename = 112,
+        SocialGuildChangeEmblem = 113,
+        SocialGuildReject = 114,
+        SocialGuildSearch = 115,
+        SocialGuildStatus = 116,
+        SocialFriendAccept = 117,
+        SocialLookupPlayer = 118,
+        SocialTranslateChat = 119,
+        WeaponMasteryEnchant = 120,
+        WeaponMasteryReset = 121,
+        TrackAchievementReward = 122,
+        TrackDayMissionGetClearReward = 123,
+        TrackEventGazua = 124,
+        TrackEventSelectSummonItem = 125,
+        TrackEventGetSummonAccReward = 126,
+        TrackEventPassDeposit = 127,
+        TrackFestivalReward = 128,
+        TrackMainQuestReward = 129,
+        TrackHuntWantedQuestReward = 130,
+        TrackPassGetAccReward = 131,
+        TrackPassGetReward = 132,
+        TrackPassRewardQuest = 133,
+        TrackQuestReward = 134,
+        TrackQuestGetAccReward = 135,
+        TrackCouponRedeem = 136,
+        TrackStatus = 137,
+        TrackMainQuestAccept = 138,
+        FacilityLevelUpStorage = 139,
+        CheatStorageLevel = 140,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 139;
+        public const int Max = 141;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -693,6 +695,17 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
+    public class FacilityAssignCrew : IL2cPacket
+    {
+        public List<Facility> Facilities { get; set; }
+        public List<Crew> Crews { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityAssignCrew;
+        }
+    }
+
+    [Serializable]
     public class CrewStatus : IL2cPacket
     {
         public List<Crew> Crews { get; set; }
@@ -706,6 +719,7 @@ namespace FS1.Network.L2C
     public class FleetStatus : IL2cPacket
     {
         public List<Fleet> Fleets { get; set; }
+        public List<Ship> Ships { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FleetStatus;
@@ -739,6 +753,17 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.FleetPath;
+        }
+    }
+
+    [Serializable]
+    public class FleetAssignCrew : IL2cPacket
+    {
+        public List<Ship> Ships { get; set; }
+        public List<Crew> Crews { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetAssignCrew;
         }
     }
 

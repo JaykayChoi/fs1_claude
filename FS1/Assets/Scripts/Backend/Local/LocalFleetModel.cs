@@ -41,13 +41,31 @@ namespace FS1.Backend.Local
         // the ApplyTarget/ApplyArrive mutators, so callers never see a partially-rebuilt list.
         private readonly List<FleetModelEntry> entries = new List<FleetModelEntry>();
 
+        // The authoritative SHIP entries — ships ride the fleet domain (there is no standalone
+        // ship model/backend/loader; ships ride the fleet status surface, FleetStatus.Ships).
+        // Mutated only through LoadShipsFrom (full replace); the derived rosters
+        // (ShipModelEntry.AssignedCrewNos) are refilled by LocalAssignmentRebuilder. All ship
+        // members are Ship-prefixed (ShipEntries / LoadShipsFrom / ToShipStatusDtos / ToShipDto
+        // / TryGetShipEntry) to avoid clashing with the fleet members of the same shape, and
+        // they share the single LoadedForSaveId freshness stamp (both the fleet LoadFrom and
+        // LoadShipsFrom run in the same LoadAndPublishAsync pass for the same save). Ship fields
+        // are all PLAIN — ship_id/ship_no are identity, fleet_idx is a slot pointer (the
+        // pointer/slot rationale, same as crews.assigned_id), and the roster is derived state.
+        private readonly List<ShipModelEntry> shipEntries = new List<ShipModelEntry>();
+
         // The save id this model was last loaded for — the offline freshness stamp
         // (LOCALBACKEND.md G1). The Target/Arrive mutations reject InvalidState when it is
         // null (never loaded) or != backend.ActiveSaveId (a singleton model left over from a
         // different save). go has no analogue (its genv is always the live session); offline
         // a DI singleton can outlive a save switch, so this is the offline-specific guard.
-        // Mirrors LocalFacilityModel.LoadedForSaveId.
+        // Mirrors LocalFacilityModel.LoadedForSaveId. SHARED with the ship entries: the
+        // fleet LoadFrom and the ship LoadShipsFrom both stamp it (with the same value, in
+        // the same load pass), so the model carries one freshness stamp for both surfaces.
         public SaveId? LoadedForSaveId { get; private set; }
+
+        // Exposed read-only for LocalAssignmentRebuilder (clears + refills the derived ship
+        // rosters) — internal, ShipModelEntry is an internal model-only type.
+        internal IReadOnlyList<ShipModelEntry> ShipEntries => shipEntries;
 
         // Replaces the model with the active save's rows — CLEAR-THEN-LOAD, never append,
         // so a reload (e.g. switching saves) cannot leave stale entries behind (full
@@ -64,6 +82,76 @@ namespace FS1.Backend.Local
                 entries.Add(FleetRowMapper.MapToModel(row));
             }
             this.LoadedForSaveId = loadedForSaveId;
+        }
+
+        // Replaces the ship entries with the active save's rows — CLEAR-THEN-LOAD, never
+        // append (full replace is the only freshness guarantee), stamping the loaded save id
+        // (the SAME stamp the fleet LoadFrom sets; both run in one LoadAndPublishAsync pass for
+        // one save). Rosters start null; the caller runs LocalAssignmentRebuilder before
+        // emitting. The clear-then-load shape mirrors the fleet LoadFrom above.
+        public void LoadShipsFrom(IEnumerable<ShipRow> rows, SaveId? loadedForSaveId)
+        {
+            shipEntries.Clear();
+            foreach (ShipRow row in rows)
+            {
+                shipEntries.Add(FleetRowMapper.MapToModel(row));
+            }
+            this.LoadedForSaveId = loadedForSaveId;
+        }
+
+        // Builds the PLAIN L2C Ship list for the FleetStatus publish. The caller must have
+        // run LocalAssignmentRebuilder first so every roster is current.
+        public List<Ship> ToShipStatusDtos()
+        {
+            var ships = new List<Ship>(shipEntries.Count);
+            foreach (ShipModelEntry entry in shipEntries)
+            {
+                ships.Add(ToShipDto(entry));
+            }
+            return ships;
+        }
+
+        // Builds the PLAIN Ship DTO for ONE entry — the single source of truth for the
+        // ship-entry→DTO mapping, shared by the status publish and the FleetAssignCrew
+        // response. The roster list is COPIED (a later rebuild must not mutate a DTO already
+        // published) and is cabin-ordered (1-based, first = captain) by LocalAssignmentRebuilder.
+        internal Ship ToShipDto(ShipModelEntry entry)
+        {
+            var crewNos = new List<CrewNo>(
+                entry.AssignedCrewNos != null ? entry.AssignedCrewNos.Count : 0);
+            if (entry.AssignedCrewNos != null)
+            {
+                foreach (int no in entry.AssignedCrewNos)
+                {
+                    crewNos.Add((CrewNo)no);
+                }
+            }
+            return new Ship
+            {
+                Id = (ShipId)(ulong)entry.ShipId,
+                No = (ShipNo)entry.ShipNo,
+                FleetIdx = entry.FleetIdx,
+                AssignedCrewNos = crewNos,
+            };
+        }
+
+        // Locates the authoritative ship entry for a ship id — LocalFleetBackend.AssignCrew's
+        // existence check (a miss rejects InvalidParam, mirroring go's MapById lookup). Stored
+        // as long; the caller passes the request's ShipId as ulong and the bit pattern matches
+        // through the (long) cast (the FacilityModel precedent).
+        internal bool TryGetShipEntry(ulong shipId, out ShipModelEntry entry)
+        {
+            long want = (long)shipId;
+            foreach (ShipModelEntry candidate in shipEntries)
+            {
+                if (candidate.ShipId == want)
+                {
+                    entry = candidate;
+                    return true;
+                }
+            }
+            entry = null;
+            return false;
         }
 
         // Returns the FIRST loaded fleet, or false when none is loaded. Target/Arrive carry
@@ -472,6 +560,25 @@ namespace FS1.Backend.Local
         {
             CachedPath = null;
         }
+    }
+
+    // One ship in the authoritative model. Ships ride the fleet domain (no standalone ship
+    // model), so this lives alongside FleetModelEntry. Settable plain class; `internal`
+    // because FleetRowMapper / LocalAssignmentRebuilder / LocalFleetBackend construct or
+    // mutate it (sibling files, not part of the public model surface). All fields PLAIN —
+    // ship_id/ship_no are identity, fleet_idx is a slot pointer, and the roster is derived.
+    internal sealed class ShipModelEntry
+    {
+        public long ShipId { get; set; }
+
+        public int ShipNo { get; set; }
+
+        public int FleetIdx { get; set; }
+
+        // DERIVED, memory-only roster: crews whose assigned_id == this ship, ordered by
+        // ship_cabin_idx ASC (1-based — the first element is the captain in cabin 1).
+        // Filled ONLY by LocalAssignmentRebuilder; null/empty = no crew assigned.
+        public List<int> AssignedCrewNos { get; set; }
     }
 
     // Newtonsoft target for one element of the fleet `cargo` JSON array — the offline

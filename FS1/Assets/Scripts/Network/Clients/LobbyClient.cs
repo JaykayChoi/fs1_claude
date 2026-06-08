@@ -160,6 +160,17 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FacilityAssignCrew>> ReqFacilityAssignCrew(
+            FacilityId facilityId, CrewNo crewNo,
+            Action<L2C.FacilityAssignCrew> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityAssignCrew;
+            return SendAsync<C2L.FacilityAssignCrew, L2C.FacilityAssignCrew>(
+                url, new C2L.FacilityAssignCrew { FacilityId = facilityId, CrewNo = crewNo },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
             Action<Proto> onError = null)
@@ -228,6 +239,17 @@ namespace FS1.Network.Clients
                 url, packet, withSessionHeaders: true,
                 onSuccess: data => { onSuccess?.Invoke(data); Debug.Log($"[LobbyClient] FleetArrive ack: fleet={data.Fleet?.No.Value}"); },
                 onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FleetAssignCrew>> ReqFleetAssignCrew(
+            ShipId shipId, List<CrewNo> crewNos,
+            Action<L2C.FleetAssignCrew> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FleetAssignCrew;
+            return SendAsync<C2L.FleetAssignCrew, L2C.FleetAssignCrew>(
+                url, new C2L.FleetAssignCrew { ShipId = shipId, CrewNos = crewNos },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
         public UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(

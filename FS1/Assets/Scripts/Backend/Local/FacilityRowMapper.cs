@@ -70,8 +70,10 @@ namespace FS1.Backend.Local
         [Column("producing_start_us")]
         public long? ProducingStartUs { get; set; }
 
-        [Column("assigned_crew_no")]
-        public int AssignedCrewNo { get; set; }
+        // NOTE: there is NO assigned_crew_no column/property — the column was DROPPED
+        // (Migration_0006, mirroring the server RDB drop). A facility's assigned crew
+        // is a DERIVED memory view (FacilityModelEntry.AssignedCrewNo) rebuilt from the
+        // crews table by LocalAssignmentRebuilder, never loaded or persisted here.
 
         // The server's JSON options blob. DB-only — never emitted to the client (the
         // Facility DTO has no Opt field); the model carries it for persistence faithfulness.
@@ -118,7 +120,10 @@ namespace FS1.Backend.Local
                 ProducingItemNo = row.ProducingItemNo,
                 ProducedCount = (SecureInt)row.ProducedCount,
                 ProducingStartUs = row.ProducingStartUs,
-                AssignedCrewNo = row.AssignedCrewNo,
+                // AssignedCrewNo deliberately NOT mapped (no DB column anymore) — it is
+                // the DERIVED view LocalAssignmentRebuilder fills from the crew model
+                // before any emission; a freshly mapped entry starts at 0 (unassigned).
+                AssignedCrewNo = 0,
                 Opt = row.Opt,
                 // The cheat-relevant storage level parsed FROM opt ({"level":N}) — the SecureInt
                 // mirror of the plaintext level the opt string (the persistence authority)

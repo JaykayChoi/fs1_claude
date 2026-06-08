@@ -11,6 +11,56 @@ paths:
 
 > For known issues and solutions encountered during client development, see `.claude/TROUBLESHOOTING_CLIENT.md`.
 
+## ⚠️ Diagnostic Test Runners (`FS1/Test/*`) — RUN ONE AT A TIME
+
+The offline-backend diagnostic runners are `[MenuItem("FS1/Test/...")]` methods fired with
+`unity-cli menu "FS1/Test/Run <X> Tests"` (see `UNITY_CLI.md` for the firing mechanics). They
+are **async fire-and-forget** (`UniTaskVoid ... .Forget()`): the `menu` call returns
+immediately while the runner keeps executing in the background. Each DB-backed runner opens the
+**encrypted SQLite save** (SQLite3MultipleCiphers), runs migrations, and queries on a **shared
+connection pool**.
+
+**HARD RULE: never let two DB-backed runners execute at the same time.** Two runners hitting the
+shared encrypted-SQLite pool concurrently corrupt its state and **crash the whole Editor**
+(native crash — the process dies, all unsaved Editor state is lost; source `.cs` files on disk
+are safe). This is the #1 cause of editor crashes during testing.
+
+Two ways this concurrency happens — both forbidden:
+1. **Firing several runners in a batch** (e.g. a loop that fires 5–10 menus). They all run at
+   once. Never do this.
+2. **Firing the next runner before the previous one finished.** Because runners are
+   fire-and-forget, **a poll TIMEOUT does NOT mean the runner stopped** — it is still running.
+   Proceeding to the next runner on timeout overlaps two runs → crash. **Never auto-proceed on
+   timeout.**
+
+### Safe sequential procedure (mandatory)
+
+1. **One runner per step.** Clear console, fire exactly one `menu`.
+2. **Wait for THAT runner's completion line** before firing anything else: each runner logs
+   `=== <RunnerName> 테스트 완료: N passed, M failed ===` (and most also stash the result in
+   PlayerPrefs/EditorPrefs). Poll `unity-cli console --type log,error` for that specific line.
+3. **Use a generous ceiling (≥180 s).** After a `refresh --compile` / domain reload the Editor
+   is busy and the first runner starts late — wait for idle (`status` = ready AND a no-op `exec`
+   succeeds) before firing, or the runner outlives a short poll window.
+4. **If the completion line never appears, STOP — do not fire the next runner.** Investigate
+   (read the console); the prior runner may still be mid-flight.
+
+### Stale-DB recovery (after a crash or an overlapped run)
+
+A half-migrated leftover DB makes the next run fail with `table ... already exists` /
+`no such table` / `Could not open database file (CannotOpen)`. These are **isolation artifacts,
+not test regressions**. Recover:
+
+1. Force a domain reload to release any orphaned SQLite handle:
+   `echo 'UnityEditor.EditorUtility.RequestScriptReload(); return "ok";' | unity-cli exec --ignore-version-mismatch`
+2. Wait ~8 s, then delete the runner's save DB:
+   `%USERPROFILE%\AppData\LocalLow\DefaultCompany\FS1\LocalBackend_<steamId>.db` (and its `.bak`).
+3. Re-run the single runner. A clean run reproduces the expected pass count.
+
+`RunBootDiSmoke` needs the live container — enter Play mode first (`editor play --wait`), confirm
+`status` = playing, fire it, then `editor stop`. It is NOT a DB-pool runner but still follow the
+one-at-a-time discipline.
+
 ## Choosing a Test Path
 
 Two lanes reach gameplay in the editor. Pick the lane **before** testing:

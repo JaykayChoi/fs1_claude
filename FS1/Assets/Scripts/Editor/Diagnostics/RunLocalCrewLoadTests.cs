@@ -202,7 +202,7 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
-                var crewBackend = new LocalCrewBackend(eventBus, new LocalCrewDatabase(backend));
+                var crewBackend = new LocalCrewBackend(backend, eventBus, new LocalCrewDatabase(backend), new LocalCrewModel());
                 await crewBackend.LoadAndPublishAsync();
             }
             finally
@@ -311,7 +311,7 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
-                var crewBackend = new LocalCrewBackend(eventBus, new LocalCrewDatabase(backend));
+                var crewBackend = new LocalCrewBackend(backend, eventBus, new LocalCrewDatabase(backend), new LocalCrewModel());
                 await crewBackend.LoadAndPublishAsync();
             }
             finally
@@ -369,13 +369,14 @@ namespace FS1.Editor.Diagnostics
         // nested construction is not copy-pasted at every LocalSaveBackend test site.
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
         }
 
     }

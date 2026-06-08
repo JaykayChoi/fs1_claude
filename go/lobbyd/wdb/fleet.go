@@ -184,3 +184,85 @@ func SaveFleets(userId cms.FUserId, items []*genv.FFleetItem) error {
 
 	return batch.End()
 }
+
+// Ships are owned by the fleet domain, so the ships-table DB access lives
+// alongside the fleet access here rather than in a standalone ship file.
+
+// LoadShips reads every ship row owned by the user from DB and builds a
+// populated *genv.FShip collection. sql.ErrNoRows returns an empty
+// collection (not nil), mirroring LoadFleet's behavior.
+//
+// AssignedCrewNos is NOT loaded here — it is a derived view rebuilt from the
+// crews map by RebuildDerivedAssignments (the ships table has no crew column).
+func LoadShips(userId cms.FUserId) (*genv.FShip, error) {
+	const query string = `
+	SELECT ship_id, ship_no, fleet_idx FROM ships WHERE user_id = ? ORDER BY ship_id
+	`
+
+	ret := genv.NewShip()
+	rows, err := gDbe.Query(query, userId)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ret, nil
+		}
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		item := &genv.FShipItem{}
+		if err := rows.Scan(&item.Id, &item.No, &item.FleetIdx); err != nil {
+			return nil, err
+		}
+		ret.Add(item)
+	}
+
+	return ret, rows.Err()
+}
+
+// CountShips returns the number of ship rows the user owns.
+// Used by giveDefaultShips for idempotency.
+func CountShips(userId cms.FUserId) (int, error) {
+	const query string = `SELECT COUNT(*) FROM ships WHERE user_id = ?`
+	var n int
+	if err := gDbe.QueryRow(query, userId).Scan(&n); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	return n, nil
+}
+
+// SaveShips persists a batch of ship items for seeding (DefaultShip) via
+// direct batch INSERT. Mirrors SaveFleets.
+func SaveShips(userId cms.FUserId, items []*genv.FShipItem) error {
+	if len(items) == 0 {
+		return nil
+	}
+
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	builder := dbe.NewInsUpdBuilder("ships", []string{
+		"user_id", "ship_id", "ship_no", "fleet_idx", "updated_dt",
+	})
+
+	curTime := timeop.UnixSecNow()
+	for _, s := range items {
+		builder.AddValues(userId, s.Id, s.No, s.FleetIdx, curTime)
+	}
+
+	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
+
+	if builder.RowCount() == 0 {
+		return nil
+	}
+
+	query, vals := builder.Build()
+	batch.ModifyN(builder.RowCount(), query, vals...)
+
+	return batch.End()
+}

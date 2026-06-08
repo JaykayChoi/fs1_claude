@@ -657,4 +657,51 @@ namespace FS1.Cms
         }
     }
     
+
+    public struct ShipId : IEquatable<ShipId>
+    {
+        public ulong Value { get; }
+        
+        public ShipId(ulong value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator ulong(ShipId id) => id.Value;
+        public static implicit operator ShipId(ulong value) => new ShipId(value);
+
+        public static ShipId Invalid => new ShipId(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(ShipId other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is ShipId other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(ShipId left, ShipId right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(ShipId left, ShipId right)
+        {
+            return !left.Equals(right);
+        }
+    }
+    
 }

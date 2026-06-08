@@ -129,19 +129,57 @@ CREATE INDEX idx_items_user_id ON items(user_id);
 
 ## crews
 
-Offline crew ownership. The server `crews` table keys on `(user_id, crew_no)` — binary
-ownership with no per-crew instance id — so the offline mirror does the same.
-`crew_no` is the CMS crew identity/type, not an economy value, so there is no amount column:
-a row's mere existence means "owned".
+Offline crew ownership AND assignment. The server `crews` table keys on `(user_id, crew_no)`
+— binary ownership with no per-crew instance id — so the offline mirror does the same.
+`crew_no` is the CMS crew identity/type. `assigned_id` + `ship_cabin_idx` are the SINGLE
+persisted source of truth for crew assignment (mirroring the server re-homing): the
+facility-side view (`facilities` no longer has `assigned_crew_no`) and the ship-side roster
+(the `ships` row carries no roster column) are DERIVED in memory from these columns by
+`LocalAssignmentRebuilder`, never persisted.
+
+- `assigned_id`: the INSTANCE id of the entity this crew is assigned to — a `facility_id` OR a
+  `ship_id`, discriminated by the CMS crew row's `crew_assign_type`. `0` = unassigned. Held PLAIN
+  on the in-memory model (a pointer/slot, not a cheat-relevant amount/cap/level; the target
+  entity is independently validated by the assignCrew authority).
+- `ship_cabin_idx`: the **1-BASED** cabin slot for ship-assigned crews — **cabin 1 is the
+  captain's cabin** (`fleet/assignCrew` maps `crew_nos[i] → ship_cabin_idx i+1`). `0` = not on a
+  ship (facility-assigned or unassigned). Persisting it is what makes a ship's roster ORDER
+  survive a save reload (`assigned_id` alone is an unordered set). PLAIN on the model.
 
 ```sql
 CREATE TABLE crews (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     crew_no INTEGER NOT NULL,
+    assigned_id INTEGER NOT NULL DEFAULT 0,
+    ship_cabin_idx INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, crew_no)
 );
 
 CREATE INDEX idx_crews_user_id ON crews(user_id);
+```
+
+## ships
+
+Offline ship table, mirror of the server `(user_id, ship_id)` key. Seeded from CMS DefaultShip
+at New Game (`LocalFleetDatabase.SeedDefaultShips`, `ship_id` minted `MAX+1` per save — the offline
+instance-id convention; `ship_no` / `fleet_idx` from the CMS row). NO crew assignment at seed
+time (the user removed `default_ship.assigned_crew_nos` from the CMS schema — new saves start
+with zero assigned crews). A ship belongs to a fleet via `fleet_idx`. There is NO roster
+column — a ship's assigned crews are DERIVED from `crews` (rows whose `assigned_id == ship_id`,
+ordered by `ship_cabin_idx` ASC; cabin 1 = captain), never persisted on the ship row. All
+columns are identity/slot values (no `Secure*`). Ships ride the Fleet status surface
+(`FleetStatus.Ships`) — there is no standalone ship backend/loader.
+
+```sql
+CREATE TABLE ships (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    ship_id INTEGER NOT NULL,
+    ship_no INTEGER NOT NULL,
+    fleet_idx INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, ship_id)
+);
+
+CREATE INDEX idx_ships_user_id ON ships(user_id);
 ```
 
 ## fleets
@@ -210,7 +248,11 @@ Offline facility table, mirror of the server `(user_id, facility_id)` key. The
 cheat-relevant numerics the in-memory model wraps in `SecureInt` are `state` / `pos_x` /
 `pos_y` / `produced_count` (placement, production state, produced amount). `facility_id`
 is the plain instance identity, `facility_no` the CMS facility type, `producing_item_no`
-the item being produced, `assigned_crew_no` the assigned crew — all plain. `direction` is
+the item being produced. There is NO `assigned_crew_no` column — it was DROPPED for parity
+with the server re-homing: a facility's assigned crew is a DERIVED memory view
+(`FacilityModelEntry.AssignedCrewNo`) rebuilt from `crews.assigned_id` by
+`LocalAssignmentRebuilder`, never persisted (keeping the column would reintroduce the
+dual-write divergence bug class the re-homing exists to remove). `direction` is
 a 0/1 cosmetic orientation flag (the client renders it as sprite flipX) — held as a PLAIN
 int on the in-memory model (NOT `SecureInt`): it is not cheat-relevant economic state
 (not an amount/level/resource), just a display orientation. A Move persists it (including
@@ -233,7 +275,6 @@ CREATE TABLE facilities (
     producing_item_no INTEGER NOT NULL DEFAULT 0,
     produced_count INTEGER NOT NULL DEFAULT 0,
     producing_start_us INTEGER,
-    assigned_crew_no INTEGER NOT NULL DEFAULT 0,
     opt TEXT NOT NULL DEFAULT '{}',
     PRIMARY KEY (user_id, facility_id)
 );
@@ -304,13 +345,17 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **four entries**: `Migration_0001_InitialSchema`
+The chain is currently **six entries**: `Migration_0001_InitialSchema`
 (`20260605120000-initial_schema`, the rewritten baseline the pre-release users refactor
 collapsed the original chain into), `Migration_0002_TrackTables`
 (`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables),
 `Migration_0003_MainQuestState` (`20260607130000-main_quest_state`, the
-`main_quests.state` column), and `Migration_0004_FleetCargo`
-(`20260607140000-fleet_cargo`, the `fleets.cargo` JSON column). A dev DB
+`main_quests.state` column), `Migration_0004_FleetCargo`
+(`20260607140000-fleet_cargo`, the `fleets.cargo` JSON column),
+`Migration_0005_CrewAssignmentAndShips` (`20260608120000-crew_assignment_and_ships`, the
+`crews.assigned_id` + `crews.ship_cabin_idx` columns + the `ships` table — additive), and
+`Migration_0006_DropFacilityAssignedCrewNo` (`20260608121000-drop_facility_assigned_crew_no`,
+the destructive 12-step rebuild dropping `facilities.assigned_crew_no`). A dev DB
 created before the baseline rewrite records the old chain's ids in its ledger; those are
 unknown to this registry, so the open **refuses it as TooNew (preserve, never wipe)** —
 even New Game is blocked until the operator deletes the stale `LocalBackend_*.db` under

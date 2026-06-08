@@ -38,5 +38,16 @@ namespace FS1.Backend
             FacilityId facilityId,
             Action<FacilityLevelUpStorage> onSuccess = null,
             Action<Proto> onError = null);
+
+        // facility/assignCrew (declarative last-write-wins): crewNo != 0 assigns that
+        // crew to the facility — auto-moving it off any other facility and
+        // auto-unassigning the target's previous crew; crewNo == 0 unassigns the
+        // target's current crew. The response (and the published L2C
+        // FacilityAssignCrew) carries EVERY facility whose derived assigned crew
+        // changed and EVERY crew whose assignment changed.
+        UniTask<NetworkResponse<FacilityAssignCrew>> AssignCrewAsync(
+            FacilityId facilityId, CrewNo crewNo,
+            Action<FacilityAssignCrew> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

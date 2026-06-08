@@ -8,14 +8,16 @@ import (
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfacility"
+	"fs1/lobbyd/world/wfleet"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
 
 	"github.com/gin-gonic/gin"
 )
 
-// giveDefaults seeds DefaultItem/DefaultFacility/DefaultFleet rows for a
-// newly created account in lock order: items → facilities → fleets.
+// giveDefaults seeds DefaultItem/DefaultFacility/DefaultFleet/DefaultShip
+// rows for a newly created account in lock order: items → facilities →
+// fleets → ships.
 func giveDefaults(c *gin.Context, s *session.FSession) error {
 	if err := giveDefaultItems(c, s); err != nil {
 		return err
@@ -24,6 +26,9 @@ func giveDefaults(c *gin.Context, s *session.FSession) error {
 		return err
 	}
 	if err := giveDefaultFleets(c, s); err != nil {
+		return err
+	}
+	if err := giveDefaultShips(c, s); err != nil {
 		return err
 	}
 	return giveDefaultMails(c, s)
@@ -162,6 +167,58 @@ func giveDefaultFleets(c *gin.Context, s *session.FSession) error {
 	}
 	for _, item := range items {
 		s.Store().Fleet.Add(item)
+	}
+
+	return nil
+}
+
+// giveDefaultShips seeds DefaultShip rows. ship_id is minted from the wfleet
+// ship sqflake namespace (mirrors giveDefaultFacilities / wfacility.GenId);
+// fleet_idx comes straight from the CMS row.
+//
+// Deliberately NO crew assignment at seed time — the user removed
+// default_ship.assigned_crew_nos from the CMS schema; new users start with
+// zero assigned crews.
+//
+// Idempotent: returns without writing if the user already has ship rows.
+func giveDefaultShips(c *gin.Context, s *session.FSession) error {
+	_ = c
+
+	count, err := wdb.CountShips(s.UserId())
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+
+	if len(cms.DefaultShipArr) == 0 {
+		return nil
+	}
+
+	items := make([]*genv.FShipItem, 0, len(cms.DefaultShipArr))
+	for _, ds := range cms.DefaultShipArr {
+		items = append(items, &genv.FShipItem{
+			Id:       wfleet.GenShipId(),
+			No:       ds.ShipNo,
+			FleetIdx: ds.FleetIdx,
+		})
+	}
+
+	if err := wdb.SaveShips(s.UserId(), items); err != nil {
+		return err
+	}
+
+	// Ships live under the fleet store (store.Fleet.Ships). giveDefaultFleets
+	// ran first, but guard the fleet store defensively before nesting ships.
+	if s.Store().Fleet == nil {
+		s.Store().Fleet = genv.NewFleet()
+	}
+	if s.Store().Fleet.Ships == nil {
+		s.Store().Fleet.Ships = genv.NewShip()
+	}
+	for _, item := range items {
+		s.Store().Fleet.Ships.Add(item)
 	}
 
 	return nil

@@ -53,13 +53,32 @@ Current backends:
   so the ports are call-site-compatible, not yet transport-neutral. Each is a build-gated
   triad like `IAuthBackend` (`Remote*` / `Local*` / `*BackendResolverForDev`):
   - `IFacilityBackend` → `RemoteFacilityBackend` / `LocalFacilityBackend` (load + Move +
-    Buy + Keep + LevelUpStorage + the storage-level cheat write) +
+    Buy + Keep + LevelUpStorage + `facility/assignCrew` + the storage-level cheat write) +
     `FacilityBackendResolverForDev`. `LocalFacilityModel` is a **shared DI singleton**
     (like `LocalItemModel`): the Mail/Cheat/Track grant backends READ its
     `PlacedStorageCapacity`; `LocalFacilityBackend` stays its sole loader/mutator.
   - `IFleetBackend` → `RemoteFleetBackend` / `LocalFleetBackend` (load + `fleet/target` /
-    `fleet/path` / `fleet/arrive`, reusing the client's own `OceanPathfinder`) +
-    `FleetBackendResolverForDev`
+    `fleet/path` / `fleet/arrive` + `fleet/assignCrew`, reusing the client's own
+    `OceanPathfinder`) + `FleetBackendResolverForDev`. The Fleet load ALSO loads ships
+    (`ships` ride the fleet status surface — `FleetStatus.Ships`; no standalone ship
+    backend) and is the `fleet/assignCrew` authority.
+  - **Crew assignment (cross-domain, no `ICrewBackend`):** crews gained `assigned_id` +
+    `ship_cabin_idx` — the SINGLE persisted assignment state (facility/ship views are
+    derived). `LocalCrewModel` is now a **shared DI singleton** (the `LocalItemModel`
+    precedent): `LocalCrewBackend` fills it (still load-only `ILocalStatusLoader`), and
+    the `facility/assignCrew` + `fleet/assignCrew` authorities
+    (`LocalFacilityBackend` / `LocalFleetBackend`) validate against and mutate that SAME
+    instance, writing the crews rows via `LocalCrewDatabase.UpdateAssignmentsAsync` (the
+    go `wdb.SaveCrewAssignments` mirror — one tx per change-set; `assignCrew` touches ONLY
+    crews). `LocalAssignmentRebuilder` is the single sanctioned derived-view helper (the go
+    `RebuildDerivedAssignments` mirror): it force-loads the crew model if unloaded and
+    refills every `FacilityModelEntry.AssignedCrewNo` / `ShipModelEntry.AssignedCrewNos`
+    (cabin-ordered, 1-based — cabin 1 = captain) — run before every assignment-showing
+    emission and before facility Keep (which clears the kept facility's crew in the SAME
+    SQLite tx as the facilities UPDATE). `LocalFleetModel` owns the ship entries too (ships
+    ride the fleet domain — no standalone ship model) and is a shared singleton the Fleet
+    loader fills. `assigned_id` / `ship_cabin_idx` are PLAIN (pointer/slot, not
+    cheat-relevant — the target entity is independently validated).
   - `IMailBackend` → `RemoteMailBackend` / `LocalMailBackend` (load + `mail/read` /
     `mail/receive` / `mail/receiveAll` / `mail/delete`) + `MailBackendResolverForDev`
   - `ITrackBackend` → `RemoteTrackBackend` / `LocalTrackBackend` (load + GetItem
@@ -147,7 +166,7 @@ encrypted-DB read. The encrypted DB is persistence-at-rest (Layer 1); the in-mem
 
 The full table-by-table schema (the snapshot the migration chain produces) is the
 canonical record in `SQLITE_SCHEMA.md` — do not duplicate column lists here. The
-tables are `users`, `save_state`, `items`, `crews`, `fleets`, `mails`,
+tables are `users`, `save_state`, `items`, `crews`, `ships`, `fleets`, `mails`,
 `facilities`, plus the `migrations` ledger. Invariants: every domain table keys on
 `user_id` with `FK → users(user_id) ON DELETE CASCADE` (deleting a save cascades
 all its data); `users.user_id` is AUTOINCREMENT (DB-assigned at INSERT, never minted

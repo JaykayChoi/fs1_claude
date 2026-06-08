@@ -688,8 +688,30 @@ namespace FS1.Core.DI
             builder.Register<LocalItemModel>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalItemDatabase>(Lifetime.Singleton).As<ILocalItemDatabase>();
             builder.Register<LocalItemBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            // LocalCrewModel is a SHARED singleton (like LocalItemModel): the Crew loader
+            // fills it AND the facility/fleet assignCrew authorities validate + mutate crew
+            // assignment (crews.assigned_id) against THIS same instance — the cross-domain
+            // mutation precedent of LocalItemModel/Buy. One instance is the cheat-defense
+            // invariant; RunBootDiSmoke asserts the reference equality.
+            builder.Register<LocalCrewModel>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalCrewDatabase>(Lifetime.Singleton).As<ILocalCrewDatabase>();
             builder.Register<LocalCrewBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            // LocalFleetModel is a SHARED singleton (like LocalItemModel / LocalFacilityModel):
+            // the Fleet loader/mutations populate it AND it now OWNS the ship entries (ships
+            // ride the fleet domain — no standalone ship model/loader; ships ride the fleet
+            // status surface FleetStatus.Ships). LocalFleetBackend is its sole loader/mutator,
+            // and LocalAssignmentRebuilder READS its ship rosters (clears + refills ShipEntries
+            // via the go RebuildDerivedAssignments mirror). The single-instance cheat-defense
+            // invariant: the rebuilder must fill the very ship rosters the backend's
+            // fleet/assignCrew validates against and ToShipStatusDtos publishes — two instances
+            // would publish empty rosters and reject every assignCrew. The ships table query +
+            // seed live on LocalFleetDatabase (GetActiveSaveShipRowsAsync / SeedDefaultShips).
+            // Plain Secure* model, no dependencies — AsSelf only.
+            builder.Register<LocalFleetModel>(Lifetime.Singleton).AsSelf();
+            // The single sanctioned derived-assignment helper (the go
+            // RebuildDerivedAssignments mirror): force-loads the crew model and refills the
+            // facility/ship derived views; injected by the facility/fleet backends.
+            builder.Register<LocalAssignmentRebuilder>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalFleetDatabase>(Lifetime.Singleton).As<ILocalFleetDatabase>();
             // NOTE: LocalFleetBackend is NOT registered here in the loader block. Like
             // LocalFacilityBackend, it is ALSO the IFleetBackend mutation authority

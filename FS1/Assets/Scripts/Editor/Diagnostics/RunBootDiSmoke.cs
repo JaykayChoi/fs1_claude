@@ -136,6 +136,15 @@ namespace FS1.Editor.Diagnostics
             // accumulation authority injected into Mail/Cheat/Facility). ---
             RunSingleTrackInstance(container, ref passed, ref failed);
 
+            // --- Assertion 1d: shared LocalCrewModel instance across LocalFacilityBackend
+            // and LocalFleetBackend. Both backends are injected the SAME LocalCrewModel DI
+            // singleton from the container. If they each received a different instance,
+            // facility/fleet assignCrew would validate against a crew model that was never
+            // loaded (the loader fills one, mutation validates another → every assign rejects
+            // InvalidState). Reference-equality on the model exposed via the public accessor
+            // (added for this test) is the guard. ---
+            RunSharedCrewModel(container, ref passed, ref failed);
+
             // Capture the active BuildMode so assertions 2 & 3 can restore it — they
             // mutate it via IBuildModeService.Apply, and the LoginScene must be left
             // in its original mode for any subsequent flow (e.g. SMOKE-3).
@@ -390,6 +399,59 @@ namespace FS1.Editor.Diagnostics
                         "the AsSelf LocalTrackBackend is NOT the same instance as the "
                         + "registered ILocalStatusLoader — two instances exist (accumulation "
                         + "would read a model the loader never populated)");
+                }
+
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // Proves LocalCrewModel is a SINGLE shared DI singleton injected into both
+        // LocalFacilityBackend and LocalFleetBackend. Both backends expose the model via
+        // .CrewModel (a public accessor added for this test). If the container handed out
+        // two separate instances, facility/fleet assignCrew would validate against a model
+        // the crew loader never populated — every assign would reject InvalidState.
+        private static void RunSharedCrewModel(
+            IObjectResolver container, ref int passed, ref int failed)
+        {
+            const string name =
+                "DI: shared LocalCrewModel (LocalFacilityBackend.CrewModel == LocalFleetBackend.CrewModel)";
+            try
+            {
+                var facilityBackend = container.Resolve<LocalFacilityBackend>();
+                if (facilityBackend == null)
+                {
+                    throw new Exception("Resolve<LocalFacilityBackend>() returned null");
+                }
+
+                var fleetBackend = container.Resolve<LocalFleetBackend>();
+                if (fleetBackend == null)
+                {
+                    throw new Exception("Resolve<LocalFleetBackend>() returned null");
+                }
+
+                LocalCrewModel facCrewModel = facilityBackend.CrewModel;
+                LocalCrewModel fleetCrewModel = fleetBackend.CrewModel;
+
+                if (facCrewModel == null)
+                {
+                    throw new Exception("LocalFacilityBackend.CrewModel is null");
+                }
+                if (fleetCrewModel == null)
+                {
+                    throw new Exception("LocalFleetBackend.CrewModel is null");
+                }
+                if (!ReferenceEquals(facCrewModel, fleetCrewModel))
+                {
+                    throw new Exception(
+                        "LocalFacilityBackend.CrewModel and LocalFleetBackend.CrewModel are " +
+                        "different instances — two LocalCrewModel singletons exist, so " +
+                        "assignCrew would validate against a model the loader never filled");
                 }
 
                 passed++;

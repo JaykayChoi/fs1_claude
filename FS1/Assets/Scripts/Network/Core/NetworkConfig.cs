@@ -98,11 +98,13 @@ namespace FS1.Network.Core
             public const string FacilityMove = "/secure/facility/move";
             public const string FacilityBuy = "/secure/facility/buy";
             public const string FacilityLevelUpStorage = "/secure/facility/levelUpStorage";
+            public const string FacilityAssignCrew = "/secure/facility/assignCrew";
             public const string CrewStatus = "/secure/crew/status";
             public const string FleetStatus = "/secure/fleet/status";
             public const string FleetTarget = "/secure/fleet/target";
             public const string FleetPath = "/secure/fleet/path";
             public const string FleetArrive = "/secure/fleet/arrive";
+            public const string FleetAssignCrew = "/secure/fleet/assignCrew";
 
             public const string CheatItem = "/secure/cheat/item";
             public const string CheatNewUniqueItem = "/secure/cheat/newUniqueItem";

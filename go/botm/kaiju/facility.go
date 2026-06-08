@@ -82,6 +82,35 @@ func (this *FKaiju) onFacilityMove() (l2c.IPacket, error) {
 	return packet, nil
 }
 
+// ReqFacilityAssignCrew drives /secure/facility/assignCrew — declarative
+// last-write-wins (crewNo 0 = unassign the facility's current crew).
+func (this *FKaiju) ReqFacilityAssignCrew(facilityId cms.FFacilityId, crewNo cms.FCrewNo) {
+	packet := &c2l.FFacilityAssignCrew{
+		FacilityId: facilityId,
+		CrewNo:     crewNo,
+	}
+	this.request("/secure/facility/assignCrew", packet, this.onFacilityAssignCrew)
+}
+
+func (this *FKaiju) onFacilityAssignCrew() (l2c.IPacket, error) {
+	packet := &l2c.FFacilityAssignCrew{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// Upsert every affected facility's derived assigned_crew_no + every crew.
+	for _, src := range packet.Facilities {
+		if item, ok := this.store.Facility.MapByFacilityId[src.Id]; ok {
+			applyFacilityProto(item, src)
+		} else {
+			this.store.Facility.Add(facilityFromProto(src))
+		}
+	}
+	this.applyCrewProtos(packet.Crews)
+
+	return packet, nil
+}
+
 // ReqFacilityLevelUpStorage drives /secure/facility/levelUpStorage. On success it
 // applies the spent-material ItemDiff to the bot inventory mirror and refreshes
 // the facility's opt (so StorageLevel() reflects the new level).

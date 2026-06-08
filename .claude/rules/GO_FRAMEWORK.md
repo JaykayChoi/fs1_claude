@@ -40,8 +40,8 @@ L7  utilities         prom, hack, gm
 L6  route (API)       route, route/{auth,item,facility,fleet,crew,cheat,checkin,mail,
                                     shop,social,track,user,rtutil}
 L5  social            social, social/{server,ranking,guild,friend,lookup,ranking/provider}
-L4  world (domain)    world, world/{witem,wfacility,wmail,wticket,wtrack,wunlock,
-                                    wjob,wpvp,wdg,wmon}
+L4  world (domain)    world, world/{witem,wfacility,wfleet,wcrew,wmail,wticket,
+                                    wtrack,wunlock,wjob,wpvp,wdg,wmon}
 L3  session/subsys    session, subsys, subsys/{admob,apple,galaxystore,gemini,google,
                                               notifier,onestore,selfjwt}
 L2  data access       wdb, wredis, aid

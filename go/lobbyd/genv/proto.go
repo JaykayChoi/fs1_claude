@@ -250,15 +250,6 @@ func ToProtoTrainings(trainings FDgTrainings) []co.FDgTraining {
 	return ret
 }
 
-func ToProtoFacilities(facilities FDgAntFacilities) []co.FDgFacility {
-	ret := make([]co.FDgFacility, 0)
-
-	for _, cand := range facilities {
-		ret = append(ret, cand.FDgFacility)
-	}
-	return ret
-}
-
 func ToProtoAccReward(src *FAccReward) co.FAccReward {
 	ret := co.FAccReward{
 		PackNo:       src.Row.No,

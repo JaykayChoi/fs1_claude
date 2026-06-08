@@ -7,6 +7,7 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
 	"fs1/proto/c2l"
 	"fs1/proto/l2c"
@@ -118,6 +119,6 @@ func handleLevelUpStorage(c *gin.Context) {
 		// ItemDiffToProtoItems requires Applied state and flips it to Packetized,
 		// so it must run AFTER ApplyToInventory (mirrors handleBuy ordering).
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
-		Facility: toProtoFacility(f),
+		Facility: wfacility.ToProtoFacility(f),
 	})
 }

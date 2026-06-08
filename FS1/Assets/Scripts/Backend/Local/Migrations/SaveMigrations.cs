@@ -27,6 +27,8 @@ namespace FS1.Backend.Local
             new Migration_0002_TrackTables(),
             new Migration_0003_MainQuestState(),
             new Migration_0004_FleetCargo(),
+            new Migration_0005_CrewAssignmentAndShips(),
+            new Migration_0006_DropFacilityAssignedCrewNo(),
         };
 
         static SaveMigrations()

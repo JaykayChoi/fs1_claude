@@ -93,10 +93,28 @@ namespace FS1.Backend.Local
         // (GO_RULE 훅 규칙의 오프라인 미러).
         private readonly LocalTrackBackend trackBackend;
 
+        // The SHARED crew model (DI singleton — the SAME instance LocalCrewBackend loads).
+        // AssignCrew is a cross-domain mutation: it writes crews.assigned_id, and crew has
+        // no ICrewBackend, so the crew-side validation + model mutation happen HERE (the
+        // LocalItemModel/Buy precedent). Keep also clears its facility's crew through it.
+        private readonly LocalCrewModel crewModel;
+
+        // The crews DB — AssignCrew persists its change-set through the crews table's own
+        // tx-owning primitive (UpdateAssignmentsAsync, the go wdb.SaveCrewAssignments
+        // mirror; assignCrew touches ONLY crews, so no facility SQL is involved).
+        private readonly ILocalCrewDatabase crewDb;
+
+        // The single sanctioned derived-view helper (the go RebuildDerivedAssignments
+        // mirror): force-loads the crew model if needed and refills every facility/ship
+        // derived assignment field. Run before EVERY assignment-showing emission and
+        // before Keep (which must know the facility's current crew to clear it).
+        private readonly LocalAssignmentRebuilder rebuilder;
+
         public LocalFacilityBackend(
             LocalBackend backend, ILocalFacilityDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFacilityModel model,
-            LocalTrackBackend trackBackend)
+            LocalTrackBackend trackBackend, LocalCrewModel crewModel,
+            ILocalCrewDatabase crewDb, LocalAssignmentRebuilder rebuilder)
         {
             this.backend = backend;
             this.db = db;
@@ -105,6 +123,9 @@ namespace FS1.Backend.Local
             this.itemModel = itemModel;
             this.model = model;
             this.trackBackend = trackBackend;
+            this.crewModel = crewModel;
+            this.crewDb = crewDb;
+            this.rebuilder = rebuilder;
         }
 
         public int Order => 1;
@@ -113,6 +134,11 @@ namespace FS1.Backend.Local
         // it after its tx commits) on this same backend instance. Exposed internal for the
         // editor test runner to drive the load/mutate sequence through the public surface.
         internal LocalFacilityModel Model => model;
+
+        // The SHARED crew model — exposed public so RunBootDiSmoke can assert reference
+        // equality between the DI-resolved LocalCrewModel singleton and the instance
+        // injected here (the cheat-defense invariant: one model, two backends).
+        public LocalCrewModel CrewModel => crewModel;
 
         public async UniTask LoadAndPublishAsync()
         {
@@ -126,6 +152,12 @@ namespace FS1.Backend.Local
             // unchanged across modes.
             List<FacilityRow> rows = await db.GetActiveSaveFacilityRowsAsync();
             model.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
+
+            // AssignedCrewNo is a DERIVED view of crews.assigned_id — rebuild (which
+            // force-loads the crew model) before serializing so the field is correct
+            // regardless of loader ordering (the go facility/status mirror; the helper's
+            // contract must never rely on crew Order 2 < facility Order 1 NOT holding).
+            await rebuilder.EnsureRebuiltAsync();
 
             var status = new FacilityStatus
             {
@@ -203,27 +235,46 @@ namespace FS1.Backend.Local
                     return RejectKeep(EErrorCode.InvalidState, onError);
                 }
 
-                // (6) Persist (the FIRST await) — delegate to the DB layer, which owns the tx
-                // and the UPDATE SQL. The new state is Inventory (plain enum int). On any DB
-                // throw, reject InvalidState — the model is still untouched (mutation happens
-                // only after the await returns = after commit), so model == DB holds.
+                // (5b) Derived rebuild BEFORE the keep (the go handleKeep F1 mirror):
+                // entry.AssignedCrewNo is derived from crews.assigned_id — if the crew
+                // model was never loaded this session the field is empty and the keep
+                // would silently strand the crew's assigned_id in the DB. The forced
+                // crew load + rebuild makes the clear target visible; the crew-clear
+                // itself rides the SAME SQLite tx as the facilities UPDATE inside
+                // db.KeepFacilityAsync.
+                await rebuilder.EnsureRebuiltAsync();
+                int assignedCrewNo = entry.AssignedCrewNo;
+
+                // (6) Persist (the FIRST persisting await) — delegate to the DB layer, which
+                // owns the tx: the facilities UPDATE plus (when assigned) the crew-assignment
+                // clear, atomically. The new state is Inventory (plain enum int). On any DB
+                // throw, reject InvalidState — the models are still untouched (mutation
+                // happens only after the await returns = after commit), so model == DB holds.
                 try
                 {
                     await db.KeepFacilityAsync(
                         backend.ActiveSaveId.Value.Value, entry.FacilityId,
-                        (int)EFacilityState.Inventory);
+                        (int)EFacilityState.Inventory, assignedCrewNo);
                 }
                 catch
                 {
                     return RejectKeep(EErrorCode.InvalidState, onError);
                 }
 
-                // (7) After commit (main thread via the resumed SyncContext): mutate the model,
-                // refresh the write-driven backup (once per committed tx — LOCALBACKEND.md §6
-                // step 5), build the PLAIN DTO, publish the L2C FacilityKeep so FacilityStore
-                // ingests it exactly like a server response, then fire onSuccess. Explicit
-                // <FacilityKeep> on Publish avoids the T=object boxing path.
+                // (7) After commit (main thread via the resumed SyncContext): mutate the model
+                // (ApplyKeep zeroes the derived AssignedCrewNo — the go handleKeep memory
+                // zeroing mirror) AND the shared crew model (the crews-row clear's memory
+                // mirror), refresh the write-driven backup (once per committed tx —
+                // LOCALBACKEND.md §6 step 5), build the PLAIN DTO, publish the L2C
+                // FacilityKeep so FacilityStore ingests it exactly like a server response,
+                // then fire onSuccess. Explicit <FacilityKeep> on Publish avoids the
+                // T=object boxing path.
                 model.ApplyKeep(entry);
+                if (assignedCrewNo != 0 &&
+                    crewModel.TryGetEntry(assignedCrewNo, out CrewModelEntry keptCrew))
+                {
+                    crewModel.ApplyAssignment(keptCrew, 0, 0);
+                }
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 Facility dto = model.ToDto(entry);
@@ -232,6 +283,172 @@ namespace FS1.Backend.Local
                 onSuccess?.Invoke(keep);
 
                 return new NetworkResponse<FacilityKeep> { IsSuccess = true, Data = keep };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // The offline Facility-AssignCrew authority — a faithful mirror of go's facility.go
+        // handleAssignCrew. Declarative last-write-wins: crewNo != 0 assigns that crew to
+        // the target facility, auto-moving it off any other facility and auto-unassigning
+        // the target's previous crew; crewNo == 0 unassigns the target's current crew.
+        // crews.assigned_id is the ONLY persisted state — the facility-side AssignedCrewNo
+        // is a derived memory view refreshed via the rebuilder after the write. The whole
+        // change-set commits in ONE tx (crewDb.UpdateAssignmentsAsync — the go
+        // SaveCrewAssignments single-batch mirror).
+        //
+        // Validations (same order + same reject codes as go, asserted by the parity tests):
+        // crew exists; crew_assign_type == Facility; target facility exists; target's
+        // facility_no in crew.assignable_facilities UNLESS that list is EMPTY (= any
+        // facility allowed, the wildcard) — each → InvalidParam. Freshness / tx-throw →
+        // InvalidState (the established offline convention).
+        public async UniTask<NetworkResponse<FacilityAssignCrew>> AssignCrewAsync(
+            FacilityId facilityId, CrewNo crewNo,
+            Action<FacilityAssignCrew> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard (LOCALBACKEND.md G1) on the facility model.
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectAssign(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) Force-load the crew model + bring every derived view current — the
+                // change-set below reads the target's CURRENT crew from the derived field
+                // (the go handler's RebuildDerivedAssignments call). An await before the
+                // remaining validations is safe: mutationLock serializes the whole call
+                // (the TargetAsync tilemap-await precedent).
+                await rebuilder.EnsureRebuiltAsync();
+
+                // (3) Target facility exists — not-found rejects InvalidParam.
+                if (!model.TryGetEntry((ulong)facilityId, out FacilityModelEntry target))
+                {
+                    return RejectAssign(EErrorCode.InvalidParam, onError);
+                }
+
+                int requestedCrewNo = (int)crewNo;
+                var changes = new List<CrewAssignChange>();
+                var affectedFacilities = new List<FacilityModelEntry> { target };
+                var affectedCrews = new List<CrewModelEntry>();
+
+                if (requestedCrewNo != 0)
+                {
+                    // (4) Crew exists in the user's crews.
+                    if (!crewModel.TryGetEntry(requestedCrewNo, out CrewModelEntry crewEntry))
+                    {
+                        return RejectAssign(EErrorCode.InvalidParam, onError);
+                    }
+
+                    // (5) CMS gates: the crew must be facility-assignable, and the target's
+                    // facility_no must be in assignable_facilities — EXCEPT an empty list
+                    // means ANY facility is allowed (the wildcard, by design).
+                    CmsCrewRow crewRow = cms.GetCrew((CrewNo)requestedCrewNo);
+                    if (crewRow == null || crewRow.CrewAssignType != ECrewAssignType.Facility)
+                    {
+                        return RejectAssign(EErrorCode.InvalidParam, onError);
+                    }
+                    if (crewRow.AssignableFacilities != null &&
+                        crewRow.AssignableFacilities.Count > 0 &&
+                        !crewRow.AssignableFacilities.Contains(target.FacilityNo))
+                    {
+                        return RejectAssign(EErrorCode.InvalidParam, onError);
+                    }
+
+                    // Change-set. Target's current crew is displaced to unassigned (unless
+                    // it IS the incoming crew — a no-op reassign onto the same spot).
+                    int displacedNo = target.AssignedCrewNo;
+                    if (displacedNo != 0 && displacedNo != requestedCrewNo)
+                    {
+                        changes.Add(new CrewAssignChange { CrewNo = displacedNo });
+                        if (crewModel.TryGetEntry(displacedNo, out CrewModelEntry displaced))
+                        {
+                            affectedCrews.Add(displaced);
+                        }
+                    }
+
+                    // The incoming crew leaves its old facility (the CrewAssignType
+                    // partition guarantees a facility crew only ever sits on facilities) —
+                    // that facility's derived field changes, so it joins the response.
+                    long oldFacilityId = crewEntry.AssignedId;
+                    if (oldFacilityId != 0 && oldFacilityId != target.FacilityId &&
+                        model.TryGetEntry((ulong)oldFacilityId, out FacilityModelEntry oldFacility))
+                    {
+                        affectedFacilities.Add(oldFacility);
+                    }
+
+                    changes.Add(new CrewAssignChange
+                    {
+                        CrewNo = requestedCrewNo,
+                        AssignedId = target.FacilityId,
+                    });
+                    affectedCrews.Add(crewEntry);
+                }
+                else
+                {
+                    // crewNo == 0: unassign the target's current crew. Idempotent — a
+                    // crew-less target yields an empty change-set and just echoes state.
+                    int currentNo = target.AssignedCrewNo;
+                    if (currentNo != 0)
+                    {
+                        changes.Add(new CrewAssignChange { CrewNo = currentNo });
+                        if (crewModel.TryGetEntry(currentNo, out CrewModelEntry current))
+                        {
+                            affectedCrews.Add(current);
+                        }
+                    }
+                }
+
+                // (6) Persist — ONE tx for the whole change-set (assignCrew touches ONLY
+                // crews; the go SaveCrewAssignments mirror). On a DB throw, reject
+                // InvalidState — the models are untouched (mutate-after-commit).
+                try
+                {
+                    await crewDb.UpdateAssignmentsAsync(userId, changes);
+                }
+                catch
+                {
+                    return RejectAssign(EErrorCode.InvalidState, onError);
+                }
+
+                // (7) After commit: mirror the changes into the crew model, refresh every
+                // derived view through the single sanctioned helper (pure in-memory — the
+                // crew model is loaded), refresh the backup, publish the SAME L2C
+                // FacilityAssignCrew an online response carries (FacilityStore upserts
+                // every entry; CrewStore upserts every crew), fire onSuccess.
+                foreach (CrewAssignChange change in changes)
+                {
+                    if (crewModel.TryGetEntry(change.CrewNo, out CrewModelEntry changed))
+                    {
+                        crewModel.ApplyAssignment(changed, change.AssignedId, change.ShipCabinIdx);
+                    }
+                }
+                rebuilder.Rebuild();
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var assign = new FacilityAssignCrew
+                {
+                    Facilities = new List<Facility>(affectedFacilities.Count),
+                    Crews = new List<Crew>(affectedCrews.Count),
+                };
+                foreach (FacilityModelEntry f in affectedFacilities)
+                {
+                    assign.Facilities.Add(model.ToDto(f));
+                }
+                foreach (CrewModelEntry crewItem in affectedCrews)
+                {
+                    assign.Crews.Add(crewModel.ToDto(crewItem));
+                }
+                eventBus.Publish<FacilityAssignCrew>(assign);
+                onSuccess?.Invoke(assign);
+
+                return new NetworkResponse<FacilityAssignCrew> { IsSuccess = true, Data = assign };
             }
             finally
             {
@@ -900,6 +1117,12 @@ namespace FS1.Backend.Local
         private NetworkResponse<FacilityKeep> RejectKeep(EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<FacilityKeep>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<FacilityAssignCrew> RejectAssign(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<FacilityAssignCrew>(eventBus, code, onError);
         }
 
         private NetworkResponse<FacilityLevelUpStorage> RejectLevelUp(

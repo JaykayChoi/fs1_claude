@@ -307,6 +307,12 @@ protocols:
     fields:
       - name: facility_no
         type: cms.facility_no
+  - name: facility_assign_crew
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+      - name: crew_no # 0 = unassign the facility's current crew
+        type: cms.crew_no
   - name: crew_status
     fields:
   - name: fleet_status
@@ -327,6 +333,12 @@ protocols:
     fields:
       - name: fleet_idx
         type: cms.default_fleet_no
+  - name: fleet_assign_crew
+    fields:
+      - name: ship_id
+        type: cms.ship_id
+      - name: crew_nos # full roster replace, order preserved, [0] = captain (cabin 1); empty = clear
+        type: array.cms.crew_no
   - name: item_combine
     fields:
       - name: recipe

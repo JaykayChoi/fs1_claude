@@ -53,12 +53,30 @@ namespace FS1.Backend.Local
         private readonly IWorldTilemapProvider tilemapProvider;
         private readonly IGameClock clock;
 
-        // The in-memory authoritative fleet model (the genv mirror; LOCALBACKEND.md §3/§4).
-        // Owned and `new`d here, NOT DI-registered: it is per-save state private to this
-        // backend, and the backend is the only thing that loads/reads it. The 4 positions
-        // are SecureInt and move_start is SecureLong (the cheat-relevant numerics); the load
-        // stamps the active save id for the mutation freshness guard.
-        private readonly LocalFleetModel model = new LocalFleetModel();
+        // The SHARED crew model + crews DB (the cross-domain mutation pattern —
+        // fleet/assignCrew writes ONLY crews rows; see LocalFacilityBackend.AssignCrew).
+        private readonly LocalCrewModel crewModel;
+        private readonly ILocalCrewDatabase crewDb;
+
+        // The single sanctioned derived-view helper (the go RebuildDerivedAssignments
+        // mirror): force-loads the crew model if needed and refills every facility/ship
+        // derived assignment field — run before every assignment-showing emission.
+        private readonly LocalAssignmentRebuilder rebuilder;
+
+        // CMS — Ship.MaxAssignableCrew cap + crew_assign_type partition checks.
+        private readonly ICmsProvider cms;
+
+        // The in-memory authoritative fleet model (the genv mirror; LOCALBACKEND.md §3/§4),
+        // which ALSO owns the ship entries (ships ride the fleet domain — no standalone ship
+        // model). A SHARED DI singleton (like LocalFacilityModel): this backend is its sole
+        // loader/mutator, and LocalAssignmentRebuilder READS its ship rosters (clearing +
+        // refilling ShipEntries). It MUST be the same instance the rebuilder is injected with —
+        // the rebuilder fills the very ship rosters this backend's fleet/assignCrew validates
+        // against and ToShipStatusDtos publishes; two instances would publish empty rosters and
+        // reject every assignCrew. The 4 fleet positions are SecureInt and move_start is
+        // SecureLong (the cheat-relevant numerics); the load stamps the active save id for the
+        // mutation freshness guard (one stamp shared by the fleet and ship surfaces).
+        private readonly LocalFleetModel model;
 
         // Serializes the WHOLE of Target + Arrive (validate -> tx -> mutate -> publish) on
         // this instance, exactly like LocalFacilityBackend.mutationLock. Both mutations
@@ -73,13 +91,21 @@ namespace FS1.Backend.Local
 
         public LocalFleetBackend(
             LocalBackend backend, ILocalFleetDatabase db, NetworkEventBus eventBus,
-            IWorldTilemapProvider tilemapProvider, IGameClock clock)
+            IWorldTilemapProvider tilemapProvider, IGameClock clock,
+            LocalFleetModel model,
+            LocalCrewModel crewModel, ILocalCrewDatabase crewDb,
+            LocalAssignmentRebuilder rebuilder, ICmsProvider cms)
         {
             this.backend = backend;
             this.db = db;
             this.eventBus = eventBus;
             this.tilemapProvider = tilemapProvider;
             this.clock = clock;
+            this.model = model;
+            this.crewModel = crewModel;
+            this.crewDb = crewDb;
+            this.rebuilder = rebuilder;
+            this.cms = cms;
         }
 
         public int Order => 3;
@@ -88,6 +114,11 @@ namespace FS1.Backend.Local
         // (validate/mutate it) on this same backend instance. Exposed internal for the
         // editor test runner to drive the load/mutate sequence through the public surface.
         internal LocalFleetModel Model => model;
+
+        // The SHARED crew model — exposed public so RunBootDiSmoke can assert reference
+        // equality between the DI-resolved LocalCrewModel singleton and the instance
+        // injected here (the cheat-defense invariant: one model, two backends).
+        public LocalCrewModel CrewModel => crewModel;
 
         public async UniTask LoadAndPublishAsync()
         {
@@ -113,9 +144,19 @@ namespace FS1.Backend.Local
                 tilemap = await tilemapProvider.GetAsync();
             }
 
+            // Ships ride the fleet status surface (the go fleet/status mirror): load the
+            // ship rows into the SHARED fleet model's ship entries, then rebuild the derived
+            // rosters — the rebuilder force-loads the crew model, so assigned_crew_nos is
+            // correct regardless of ILocalStatusLoader ordering (crew Order 2 < fleet Order 3
+            // happens to hold today but the contract must NOT rely on it).
+            List<ShipRow> shipRows = await db.GetActiveSaveShipRowsAsync();
+            model.LoadShipsFrom(shipRows, backend.ActiveSaveId);
+            await rebuilder.EnsureRebuiltAsync();
+
             var status = new FleetStatus
             {
                 Fleets = model.ToWireStatusDtos(tilemap),
+                Ships = model.ToShipStatusDtos(),
             };
             eventBus.Publish<FleetStatus>(status);
         }
@@ -474,6 +515,191 @@ namespace FS1.Backend.Local
         // matching the online HandleError path. The Fleet-specific None-mapped codes
         // (ArriveTooEarly / PathUnreachable) publish nothing — their callers handle them
         // contextually via onError, same as online (offline Handle policy: see LocalReject).
+        // The offline Fleet-AssignCrew authority — a faithful mirror of go's fleet.go
+        // handleAssignCrew. crewNos is the ship's NEW FULL ROSTER, order preserved:
+        // crew_nos[i] is written with ship_cabin_idx = i+1 (cabins are 1-BASED; cabin 1 =
+        // the CAPTAIN's cabin). Declarative last-write-wins: roster members absent from
+        // the list reset to (0,0); crews currently on ANOTHER ship are pulled off it
+        // automatically (the CrewAssignType partition — a ship crew only ever sits on
+        // ships); an empty list clears the whole roster. The whole change-set commits in
+        // ONE tx (crewDb.UpdateAssignmentsAsync — the go SaveCrewAssignments single-batch
+        // mirror; assignCrew touches ONLY crews rows).
+        //
+        // Validations (same order + same reject codes as go): duplicate crew_no in the
+        // roster; ship exists/owned; len(crew_nos) ≤ cms.Ship.MaxAssignableCrew; each crew
+        // exists; each crew's crew_assign_type == Ship — each → InvalidParam. Freshness /
+        // tx-throw → InvalidState (the established offline convention).
+        public async UniTask<NetworkResponse<FleetAssignCrew>> AssignCrewAsync(
+            ShipId shipId, List<CrewNo> crewNos,
+            Action<FleetAssignCrew> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Duplicate crew_no in the roster is a malformed request (go checks
+                // before any store access). A null list is treated as empty (clear).
+                var requested = new List<int>(crewNos != null ? crewNos.Count : 0);
+                var seen = new HashSet<int>();
+                if (crewNos != null)
+                {
+                    foreach (CrewNo no in crewNos)
+                    {
+                        int value = (int)no;
+                        if (!seen.Add(value))
+                        {
+                            return RejectAssign(EErrorCode.InvalidParam, onError);
+                        }
+                        requested.Add(value);
+                    }
+                }
+
+                // (2) Freshness guard (LOCALBACKEND.md G1) on the fleet model (which owns the
+                // ship entries — ships ride the fleet domain); a never-loaded/stale model
+                // rejects like the other mutations. The fleet and ship surfaces share one
+                // LoadedForSaveId stamp.
+                if (model.LoadedForSaveId == null ||
+                    model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectAssign(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (3) Force-load the crew model + bring every derived roster current — the
+                // change-set diffs against the target's CURRENT roster. The await before
+                // the remaining validations is safe under mutationLock (the TargetAsync
+                // tilemap-await precedent).
+                await rebuilder.EnsureRebuiltAsync();
+
+                // (4) Ship exists — not-found rejects InvalidParam (go MapById miss).
+                if (!model.TryGetShipEntry((ulong)shipId, out ShipModelEntry target))
+                {
+                    return RejectAssign(EErrorCode.InvalidParam, onError);
+                }
+
+                // (5) Roster size cap — cms.Ship[ship_no].MaxAssignableCrew. A ship_no
+                // absent from CMS rejects like go's `!ok`.
+                CmsShipRow shipRow = cms.GetShip((ShipNo)target.ShipNo);
+                if (shipRow == null || requested.Count > shipRow.MaxAssignableCrew)
+                {
+                    return RejectAssign(EErrorCode.InvalidParam, onError);
+                }
+
+                // (6) Validate EVERY roster member before building any change
+                // (all-or-nothing): exists in the user's crews + ship-assignable.
+                foreach (int no in requested)
+                {
+                    if (!crewModel.TryGetEntry(no, out _))
+                    {
+                        return RejectAssign(EErrorCode.InvalidParam, onError);
+                    }
+                    CmsCrewRow crewRow = cms.GetCrew((CrewNo)no);
+                    if (crewRow == null || crewRow.CrewAssignType != ECrewAssignType.Ship)
+                    {
+                        return RejectAssign(EErrorCode.InvalidParam, onError);
+                    }
+                }
+
+                var changes = new List<CrewAssignChange>();
+                var affectedShips = new List<ShipModelEntry> { target };
+                var affectedCrews = new List<CrewModelEntry>();
+
+                // Old roster members absent from the new list → fully unassigned (0,0).
+                if (target.AssignedCrewNos != null)
+                {
+                    foreach (int oldNo in target.AssignedCrewNos)
+                    {
+                        if (seen.Contains(oldNo))
+                        {
+                            continue;
+                        }
+                        changes.Add(new CrewAssignChange { CrewNo = oldNo });
+                        if (crewModel.TryGetEntry(oldNo, out CrewModelEntry removed))
+                        {
+                            affectedCrews.Add(removed);
+                        }
+                    }
+                }
+
+                // New roster: crew_nos[i] → cabin i+1 (1-BASED; [0] = captain). A crew
+                // arriving from another ship pulls that ship into the affected set so its
+                // shrunken roster is re-emitted.
+                for (int i = 0; i < requested.Count; i++)
+                {
+                    int no = requested[i];
+                    crewModel.TryGetEntry(no, out CrewModelEntry crewEntry);
+                    long oldShipId = crewEntry.AssignedId;
+                    if (oldShipId != 0 && oldShipId != target.ShipId &&
+                        model.TryGetShipEntry((ulong)oldShipId, out ShipModelEntry otherShip) &&
+                        !affectedShips.Contains(otherShip))
+                    {
+                        affectedShips.Add(otherShip);
+                    }
+                    changes.Add(new CrewAssignChange
+                    {
+                        CrewNo = no,
+                        AssignedId = target.ShipId,
+                        ShipCabinIdx = i + 1,
+                    });
+                    affectedCrews.Add(crewEntry);
+                }
+
+                // (7) Persist — ONE tx for the whole change-set. On a DB throw, reject
+                // InvalidState (models untouched — mutate-after-commit).
+                try
+                {
+                    await crewDb.UpdateAssignmentsAsync(userId, changes);
+                }
+                catch
+                {
+                    return RejectAssign(EErrorCode.InvalidState, onError);
+                }
+
+                // (8) After commit: mirror the changes into the crew model, refresh every
+                // derived roster through the single sanctioned helper (pure in-memory),
+                // refresh the backup, publish the SAME L2C FleetAssignCrew an online
+                // response carries (FleetStore upserts every ship; CrewStore every crew).
+                foreach (CrewAssignChange change in changes)
+                {
+                    if (crewModel.TryGetEntry(change.CrewNo, out CrewModelEntry changed))
+                    {
+                        crewModel.ApplyAssignment(changed, change.AssignedId, change.ShipCabinIdx);
+                    }
+                }
+                rebuilder.Rebuild();
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var assign = new FleetAssignCrew
+                {
+                    Ships = new List<Ship>(affectedShips.Count),
+                    Crews = new List<Crew>(affectedCrews.Count),
+                };
+                foreach (ShipModelEntry s in affectedShips)
+                {
+                    assign.Ships.Add(model.ToShipDto(s));
+                }
+                foreach (CrewModelEntry crewItem in affectedCrews)
+                {
+                    assign.Crews.Add(crewModel.ToDto(crewItem));
+                }
+                eventBus.Publish<FleetAssignCrew>(assign);
+                onSuccess?.Invoke(assign);
+
+                return new NetworkResponse<FleetAssignCrew> { IsSuccess = true, Data = assign };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        private NetworkResponse<FleetAssignCrew> RejectAssign(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<FleetAssignCrew>(eventBus, code, onError);
+        }
+
         private NetworkResponse<FleetTarget> RejectTarget(EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<FleetTarget>(eventBus, code, onError);

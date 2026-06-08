@@ -785,6 +785,16 @@ namespace FS1.Editor.Diagnostics
                 Action<FleetArrive> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFleetArrive should not be called");
 
+            public UniTask<NetworkResponse<FacilityAssignCrew>> ReqFacilityAssignCrew(
+                FacilityId facilityId, CrewNo crewNo,
+                Action<FacilityAssignCrew> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityAssignCrew should not be called");
+
+            public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
+                ShipId shipId, List<CrewNo> crewNos,
+                Action<FleetAssignCrew> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFleetAssignCrew should not be called");
+
             public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(
                 ItemNo no, long amount, int lv = 0,
                 Action<CheatItem> onSuccess = null, Action<Proto> onError = null) =>

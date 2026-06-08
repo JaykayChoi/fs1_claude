@@ -9,10 +9,10 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
-	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
@@ -852,32 +852,8 @@ func handleStorageLevel(c *gin.Context) {
 	rtutil.Log(c, zapper.Int("FacilityId", int(storage.Id)), zapper.Int("Level", int(packet.Level)))
 
 	c.JSON(http.StatusOK, &l2c.FCheatStorageLevel{
-		Facility: cheatToProtoFacility(storage),
+		Facility: wfacility.ToProtoFacility(storage),
 	})
-}
-
-// cheatToProtoFacility maps a facility item to its co.FFacility wire form. It
-// duplicates route/facility.toProtoFacility (which is unexported in that
-// package) for this dev-only cheat; the mapping is a trivial struct copy plus
-// the producing-start time→Unix conversion.
-func cheatToProtoFacility(f *genv.FFacilityItem) co.FFacility {
-	producingStartUs := cms.FI64Id(0)
-	if !f.ProducingStartTime.IsZero() {
-		producingStartUs = cms.FI64Id(f.ProducingStartTime.Unix())
-	}
-	return co.FFacility{
-		Id:               f.Id,
-		No:               f.No,
-		State:            f.State,
-		PosX:             f.PosX,
-		PosY:             f.PosY,
-		Direction:        f.Direction,
-		ProducingItemNo:  f.ProducingItemNo,
-		ProducedCount:    f.ProducedCount,
-		ProducingStartUs: producingStartUs,
-		AssignedCrewNo:   f.AssignedCrewNo,
-		Opt:              f.Opt,
-	}
 }
 
 // FS1: 이하 미복원 (day mission / mate academy)

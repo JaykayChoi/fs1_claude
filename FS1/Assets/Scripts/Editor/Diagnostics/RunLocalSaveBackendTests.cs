@@ -508,10 +508,12 @@ namespace FS1.Editor.Diagnostics
             // save_state inserts AND every earlier real domain seed have already run on the
             // tx's conn — proving the throw rolls back the FULL composite, not a no-op. The
             // ILocalXDatabase interfaces exist precisely so this fake can be substituted.
+            // crewDb used only for LocalFacilityDatabase; LocalSaveDatabase's crew arg is the
+            // ThrowingCrewDatabase so the tx rollback test still fires on the crew seed step.
             var saveDb = new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), new LocalCrewDatabase(backend)),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 new ThrowingCrewDatabase());
@@ -660,6 +662,19 @@ namespace FS1.Editor.Diagnostics
                     "ThrowingCrewDatabase.SeedDefaults: intentional mid-composite failure " +
                     "(atomicity-guard test).");
             }
+
+            public void UpdateAssignments(
+                SQLite.SQLiteConnection conn, long userId,
+                IReadOnlyList<FS1.Backend.Local.CrewAssignChange> changes)
+            {
+                throw new NotImplementedException();
+            }
+
+            public UniTask UpdateAssignmentsAsync(
+                long userId, IReadOnlyList<FS1.Backend.Local.CrewAssignChange> changes)
+            {
+                throw new NotImplementedException();
+            }
         }
 
         // Opens our OWN keyed raw (synchronous) connection to the test DB, mirroring
@@ -701,13 +716,14 @@ namespace FS1.Editor.Diagnostics
         // nested construction is not copy-pasted at every LocalSaveBackend test site.
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
         }
 
     }

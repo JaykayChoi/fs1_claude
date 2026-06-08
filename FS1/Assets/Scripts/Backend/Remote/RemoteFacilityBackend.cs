@@ -45,5 +45,11 @@ namespace FS1.Backend.Remote
             Action<FacilityLevelUpStorage> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqFacilityLevelUpStorage(facilityId, onSuccess, onError);
+
+        public UniTask<NetworkResponse<FacilityAssignCrew>> AssignCrewAsync(
+            FacilityId facilityId, CrewNo crewNo,
+            Action<FacilityAssignCrew> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqFacilityAssignCrew(facilityId, crewNo, onSuccess, onError);
     }
 }

@@ -138,8 +138,15 @@ type FFleetIdxMap map[cms.FDefaultFleetNo]*FFleetItem
 
 // FFleet is the per-user fleet collection held in the session store.
 // Mirrors FFacility's role for facilities.
+//
+// Ships ride the fleet domain (a fleet is composed of ships), so the ship
+// collection is OWNED here rather than as a peer FStore.Ship field. Ships is
+// left nil by NewFleet and lazy-loaded on first fleet/assignCrew access — nil
+// is the "ships not loaded this session" sentinel (an empty *FShip means the
+// user genuinely owns no ships).
 type FFleet struct {
 	MapByIdx FFleetIdxMap
+	Ships    *FShip
 }
 
 func NewFleet() *FFleet {
@@ -156,4 +163,48 @@ func (this *FFleet) Remove(idx cms.FDefaultFleetNo) {
 
 func (this *FFleet) Count() int {
 	return len(this.MapByIdx)
+}
+
+// Ships are owned by the fleet domain (a fleet is composed of ships), so the
+// ship in-memory types live alongside the fleet types here rather than in a
+// standalone ship file.
+
+// FShipItem is the in-memory representation of one row in the ships table.
+type FShipItem struct {
+	Id       cms.FShipId
+	No       cms.FShipNo
+	FleetIdx int32
+
+	// AssignedCrewNos is the ship's ordered roster — DERIVED, memory-only,
+	// never persisted. Rebuilt from the crews map (crews whose AssignedId ==
+	// this ship's Id, sorted by ShipCabinIdx ASC; cabins are 1-based, so the
+	// first element is the captain in cabin 1). Populate ONLY through
+	// wdb.RebuildDerivedAssignments — never hand-roll a rebuild loop.
+	AssignedCrewNos []cms.FCrewNo
+}
+
+// FShipIdMap indexes ship items by their unique instance id.
+type FShipIdMap map[cms.FShipId]*FShipItem
+
+// FShip is the per-user ship collection held in the session store.
+// Mirrors FFacility's role for the ships table (PK: user_id, ship_id).
+type FShip struct {
+	MapById FShipIdMap
+}
+
+// NewShip constructs an empty ship collection.
+func NewShip() *FShip {
+	return &FShip{
+		MapById: make(FShipIdMap),
+	}
+}
+
+// Add registers a ship item.
+func (this *FShip) Add(item *FShipItem) {
+	this.MapById[item.Id] = item
+}
+
+// Count returns the number of ship items in the collection.
+func (this *FShip) Count() int {
+	return len(this.MapById)
 }

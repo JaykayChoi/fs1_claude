@@ -15,34 +15,39 @@ namespace FS1.Backend.Local
     // RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Crew 2 -> ... order).
     public sealed class LocalCrewBackend : ILocalStatusLoader
     {
+        private readonly LocalBackend backend;
         private readonly NetworkEventBus eventBus;
         private readonly ILocalCrewDatabase db;
 
         // The in-memory authoritative crew model (the genv mirror; LOCALBACKEND.md §3/§4).
-        // Owned and `new`d here, NOT DI-registered: it is per-save state private to this
-        // backend, and the backend is the only thing that loads/reads it. It has no
-        // dependencies, so a plain field initializer suffices. (Crew wraps nothing in
-        // Secure* — it has no cheat-relevant field — but it keeps the model anyway for
-        // genv-parity and so a future crew mutation drops in identically.)
-        private readonly LocalCrewModel model = new LocalCrewModel();
+        // A SHARED DI singleton (the LocalItemModel precedent), NOT `new`d here: crew
+        // assignment is a cross-domain effect of facility/fleet assignCrew, so
+        // LocalFacilityBackend / LocalFleetBackend validate against and mutate THIS same
+        // instance while this backend remains its load-only filler. RunBootDiSmoke asserts
+        // the reference equality (the single-instance cheat-defense invariant).
+        private readonly LocalCrewModel model;
 
-        public LocalCrewBackend(NetworkEventBus eventBus, ILocalCrewDatabase db)
+        public LocalCrewBackend(LocalBackend backend, NetworkEventBus eventBus,
+            ILocalCrewDatabase db, LocalCrewModel model)
         {
+            this.backend = backend;
             this.eventBus = eventBus;
             this.db = db;
+            this.model = model;
         }
 
         public int Order => 2;
 
         public async UniTask LoadAndPublishAsync()
         {
-            // Load the raw rows into the authoritative model (clear-then-replace), then
-            // publish the PLAIN L2C status the model emits. A new save has zero crews (no
-            // default crew seed), so Crews is simply an empty list in that case. The
-            // published CrewStatus is identical to a server response, so CrewStore is
-            // unchanged across modes.
+            // Load the raw rows into the authoritative model (clear-then-replace), stamping
+            // the active save id (the freshness stamp the assignCrew authorities and
+            // LocalAssignmentRebuilder check), then publish the PLAIN L2C status the model
+            // emits. A new save has zero crews (no default crew seed), so Crews is simply an
+            // empty list in that case. The published CrewStatus is identical to a server
+            // response, so CrewStore is unchanged across modes.
             List<CrewRow> rows = await db.GetActiveSaveCrewRowsAsync();
-            model.LoadFrom(rows);
+            model.LoadFrom(rows, backend.ActiveSaveId);
 
             var status = new CrewStatus
             {

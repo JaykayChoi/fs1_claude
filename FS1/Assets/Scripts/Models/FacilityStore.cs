@@ -15,6 +15,14 @@ namespace FS1.Models
         private readonly ILobbyClient lobby;
         private readonly ICmsProvider cms;
 
+        // The cache is a MAP keyed by facility instance id (locked design decision):
+        // assignCrew responses carry an ARRAY of affected facilities (target + the
+        // facility the crew was pulled from) and every entry must upsert by id — a map
+        // makes the multi-entry upsert O(1) per entry and structurally prevents
+        // duplicate-id entries. `facilities` is the materialized list VIEW the
+        // IReadOnlyList consumers iterate; it is rebuilt from the map on every change
+        // (tens of entries — negligible).
+        private readonly Dictionary<FacilityId, Facility> facilitiesById = new();
         private List<Facility> facilities = new();
 
         public IReadOnlyList<Facility> Facilities => facilities;
@@ -74,6 +82,9 @@ namespace FS1.Models
             // so PlacedStorageLevel and the spawner respawn pick up the change.
             eventBus.Subscribe<FacilityLevelUpStorage>(HandleFacilityLevelUpStorage);
             eventBus.Subscribe<CheatStorageLevel>(HandleCheatStorageLevel);
+            // assignCrew carries an ARRAY of affected facilities (target + pulled-from)
+            // whose derived AssignedCrewNo changed — every entry upserts into the map.
+            eventBus.Subscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -85,6 +96,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<FacilityBuy>(HandleFacilityBuy);
             eventBus.Unsubscribe<FacilityLevelUpStorage>(HandleFacilityLevelUpStorage);
             eventBus.Unsubscribe<CheatStorageLevel>(HandleCheatStorageLevel);
+            eventBus.Unsubscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -129,22 +141,50 @@ namespace FS1.Models
             FacilityUpdated?.Invoke();
         }
 
+        // assignCrew response: EVERY carried facility's derived AssignedCrewNo changed
+        // (the target + the facility the crew was pulled from) — upsert each into the
+        // map, rebuild the view once, notify once.
+        private void HandleFacilityAssignCrew(FacilityAssignCrew data)
+        {
+            if (data?.Facilities == null || data.Facilities.Count == 0)
+            {
+                return;
+            }
+            foreach (Facility f in data.Facilities)
+            {
+                facilitiesById[f.Id] = f;
+            }
+            RebuildView();
+            FacilityUpdated?.Invoke();
+        }
+
+        // The single upsert path EVERY single-entry handler routes through: map upsert
+        // by id (an unknown id is added, so duplicate dispatch or an out-of-order event
+        // cannot wedge the cache), then rebuild the list view.
         private void UpsertFacility(Facility updated)
         {
-            for (int i = 0; i < facilities.Count; i++)
-            {
-                if (facilities[i].Id.Equals(updated.Id))
-                {
-                    facilities[i] = updated;
-                    return;
-                }
-            }
-            facilities.Add(updated);
+            facilitiesById[updated.Id] = updated;
+            RebuildView();
+        }
+
+        private void RebuildView()
+        {
+            facilities = new List<Facility>(facilitiesById.Values);
         }
 
         private void HandleFacilityStatus(FacilityStatus data)
         {
-            facilities = data.Facilities ?? new List<Facility>();
+            // Full replace: rebuild the map from the status payload (last-write-wins on
+            // a duplicated id rather than throwing — server payloads are id-unique).
+            facilitiesById.Clear();
+            if (data.Facilities != null)
+            {
+                foreach (Facility f in data.Facilities)
+                {
+                    facilitiesById[f.Id] = f;
+                }
+            }
+            RebuildView();
             IsLoaded = true;
             Debug.Log($"[FacilityStore] Facilities loaded: {facilities.Count}");
             Loaded?.Invoke();
@@ -160,31 +200,23 @@ namespace FS1.Models
             UpdateFacility(data.Facility);
         }
 
+        // Single-entry update — routes through the same map upsert as every other
+        // handler (the locked one-upsert-path decision); kept as a separate method only
+        // for the not-yet-cached diagnostic, which is still worth a breadcrumb for the
+        // Keep/Move flows (those always target an already-loaded facility).
         private void UpdateFacility(Facility updated)
         {
-            bool found = false;
-            for (int i = 0; i < facilities.Count; i++)
-            {
-                if (facilities[i].Id.Equals(updated.Id))
-                {
-                    facilities[i] = updated;
-                    found = true;
-                    break;
-                }
-            }
-
-            if (found)
-            {
-                FacilityUpdated?.Invoke();
-            }
-            else
+            if (!facilitiesById.ContainsKey(updated.Id))
             {
                 Debug.LogWarning($"[FacilityStore] UpdateFacility: id={updated.Id} not found in local cache.");
             }
+            UpsertFacility(updated);
+            FacilityUpdated?.Invoke();
         }
 
         public void Clear()
         {
+            facilitiesById.Clear();
             facilities = new List<Facility>();
             IsLoaded = false;
         }

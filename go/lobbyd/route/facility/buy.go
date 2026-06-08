@@ -94,6 +94,6 @@ func handleBuy(c *gin.Context) {
 
 	c.JSON(http.StatusOK, &l2c.FFacilityBuy{
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
-		Facility: toProtoFacility(newFacility),
+		Facility: wfacility.ToProtoFacility(newFacility),
 	})
 }

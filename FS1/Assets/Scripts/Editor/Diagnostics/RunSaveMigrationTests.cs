@@ -60,6 +60,10 @@ namespace FS1.Editor.Diagnostics
 
         private const string FutureId = "29991231235959-from-the-future";
 
+        // Migration #5 and #6 ids — used by the crew-assignment schema-check test.
+        private const string Migration0005Id = "20260608120000-crew_assignment_and_ships";
+        private const string Migration0006Id = "20260608121000-drop_facility_assigned_crew_no";
+
         // The LEGACY table / column identifiers used ONLY by the old-schema fixture.
         // Built by concatenation ON PURPOSE: the repo enforces a hard zero-hit grep gate
         // on these tokens across FS1/Assets/Scripts (the users refactor's completion
@@ -69,11 +73,11 @@ namespace FS1.Editor.Diagnostics
         private static readonly string LegacyTable = "save" + "_files";
         private static readonly string LegacyIdCol = "save" + "_id";
 
-        // The 7 tables the rewritten Migration #1 creates. Order: parents before
-        // children for cascade sanity.
+        // The 8 tables the full migration chain creates. Order: parents before
+        // children for cascade sanity. "ships" arrives with Migration #5.
         private static readonly string[] AllTables =
         {
-            "users", "save_state", "items", "crews", "fleets", "mails", "facilities",
+            "users", "save_state", "items", "crews", "fleets", "mails", "facilities", "ships",
         };
 
         // Known probe values seeded into the current-schema fixture so tests can assert
@@ -142,6 +146,10 @@ namespace FS1.Editor.Diagnostics
                 TestApplyRollbackAndFkRestore, v => passed += v, e => failed += e);
             await Run("ApplyAsync: 빈 Up 마이그레이션 거부(throw)",
                 TestApplyEmptyUpRejected, v => passed += v, e => failed += e);
+            await Run("Migration 0005/0006 스키마: crews 신규 컬럼 + ships 테이블/인덱스 + facilities.assigned_crew_no 부재",
+                TestMigration0005And0006Schema, v => passed += v, e => failed += e);
+            await Run("Migration 0006 데이터 보존: assigned_crew_no 있는 facilities 행이 컬럼 제거 후에도 살아남음",
+                TestMigration0006DataPreservation, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -553,6 +561,157 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
         }
 
+        // Verifies that applying the full migration chain (0001–0006) produces the
+        // correct schema for the crew-assignment feature:
+        //   - crews gains assigned_id + ship_cabin_idx columns (Migration #5)
+        //   - ships table and idx_ships_user_id index exist (Migration #5)
+        //   - facilities does NOT have assigned_crew_no (Migration #6 dropped it)
+        //   - migrations ledger records both ids
+        private static async UniTask TestMigration0005And0006Schema()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            // Open via the backend — applies the full chain including #5 and #6.
+            await OpenViaBackendAsync();
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+            // crews gained the two assignment columns.
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM pragma_table_info('crews') WHERE name = 'assigned_id';"),
+                "crews.assigned_id exists after Migration #5");
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM pragma_table_info('crews') WHERE name = 'ship_cabin_idx';"),
+                "crews.ship_cabin_idx exists after Migration #5");
+
+            // ships table and its user_id index exist.
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='ships';"),
+                "ships table exists after Migration #5");
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='idx_ships_user_id';"),
+                "idx_ships_user_id exists after Migration #5");
+
+            // facilities must NOT have the dropped column.
+            AssertEqual(0, RawScalarInt(
+                "SELECT COUNT(*) FROM pragma_table_info('facilities') WHERE name = 'assigned_crew_no';"),
+                "facilities.assigned_crew_no absent after Migration #6");
+
+            // Both migration ids recorded in the ledger.
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM migrations WHERE id = ?;", Migration0005Id),
+                "ledger records Migration #5 id");
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM migrations WHERE id = ?;", Migration0006Id),
+                "ledger records Migration #6 id");
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // Verifies that a facilities row containing assigned_crew_no survives Migration
+        // #6 intact (the 12-step rebuild copies every OTHER column and drops the column;
+        // this test ensures the INSERT…SELECT did not lose data).
+        //
+        // Setup: build a DB that has migrations #1–#5 applied and a facilities row that
+        // still has assigned_crew_no (Migration #5 does not touch facilities — the column
+        // still exists at this point). Then open via the real backend, which applies #6
+        // and drops it. After the open, assert the facilities row survived with all
+        // remaining columns intact and that assigned_crew_no is gone.
+        private static async UniTask TestMigration0006DataPreservation()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            // Build a DB with #1–#5 applied (stop before #6) and a facilities probe row
+            // that still carries assigned_crew_no.
+            using (SQLite.SQLiteConnection raw = OpenRaw())
+            {
+                // Apply #1–#5 statement-by-statement so the schema is real (not hand-rolled).
+                // Stop before #6 so facilities still has the assigned_crew_no column.
+                foreach (string stmt in SaveMigrationSql.Split(new Migration_0001_InitialSchema().Up))
+                {
+                    raw.Execute(stmt);
+                }
+                foreach (string stmt in SaveMigrationSql.Split(new Migration_0002_TrackTables().Up))
+                {
+                    raw.Execute(stmt);
+                }
+                foreach (string stmt in SaveMigrationSql.Split(new Migration_0003_MainQuestState().Up))
+                {
+                    raw.Execute(stmt);
+                }
+                foreach (string stmt in SaveMigrationSql.Split(new Migration_0004_FleetCargo().Up))
+                {
+                    raw.Execute(stmt);
+                }
+                foreach (string stmt in SaveMigrationSql.Split(new Migration_0005_CrewAssignmentAndShips().Up))
+                {
+                    raw.Execute(stmt);
+                }
+
+                // Record #1–#5 in the ledger (runner will see only #6 as pending).
+                raw.Execute(
+                    "CREATE TABLE IF NOT EXISTS migrations (id TEXT PRIMARY KEY, applied_at INTEGER NOT NULL);");
+                raw.Execute(
+                    "INSERT INTO migrations (id, applied_at) VALUES (?, ?);", InitialSchemaId, 100L);
+                raw.Execute(
+                    "INSERT INTO migrations (id, applied_at) VALUES (?, ?);",
+                    "20260606220000-track_tables", 100L);
+                raw.Execute(
+                    "INSERT INTO migrations (id, applied_at) VALUES (?, ?);",
+                    "20260607130000-main_quest_state", 100L);
+                raw.Execute(
+                    "INSERT INTO migrations (id, applied_at) VALUES (?, ?);",
+                    "20260607140000-fleet_cargo", 100L);
+                raw.Execute(
+                    "INSERT INTO migrations (id, applied_at) VALUES (?, ?);", Migration0005Id, 100L);
+
+                // Seed the parent users row.
+                raw.Execute(
+                    "INSERT INTO users (user_id, account_id, steam_id, save_name, " +
+                    "created_at, last_played_at, playtime_seconds, save_status) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
+                    ProbeUserId, 1L, (long)TestSteamId, "Preservation Test",
+                    100L, 200L, 0L, "active");
+
+                // Insert a facilities row WITH assigned_crew_no (the column still exists
+                // because #6 has not run yet).
+                raw.Execute(
+                    "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
+                    "pos_y, direction, producing_item_no, produced_count, producing_start_us, " +
+                    "assigned_crew_no, opt) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+                    ProbeUserId, ProbeFacilityId, ProbeFacilityNo, ProbeFacilityState,
+                    5, 6, 0, 0, ProbeFacilityProduced, (object)null, 99, "{}");
+            }
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+            // Open via the real backend — Migration #6 runs, rebuilds the table, drops
+            // assigned_crew_no.
+            await OpenViaBackendAsync();
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+            // The facilities row must survive with all remaining columns intact.
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM facilities WHERE facility_id=? AND facility_no=? " +
+                "AND state=? AND produced_count=? AND producing_start_us IS NULL;",
+                ProbeFacilityId, ProbeFacilityNo, ProbeFacilityState, ProbeFacilityProduced),
+                "facilities probe row preserved after Migration #6 rebuild");
+
+            // assigned_crew_no must be gone.
+            AssertEqual(0, RawScalarInt(
+                "SELECT COUNT(*) FROM pragma_table_info('facilities') WHERE name = 'assigned_crew_no';"),
+                "facilities.assigned_crew_no absent after Migration #6");
+
+            // Migration #6 id recorded.
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM migrations WHERE id = ?;", Migration0006Id),
+                "Migration #6 id recorded after data-preservation open");
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
         // ─── Shared open/inspect helpers ────────────────────────────────────────
 
         // Opens the per-user DB through the real backend (running the migration chain)
@@ -781,13 +940,14 @@ namespace FS1.Editor.Diagnostics
 
         private static LocalSaveBackend NewSaveBackend(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             var saveDb = new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
             return new LocalSaveBackend(backend, new GameClock(), new CmsProvider(), saveDb);
         }
 

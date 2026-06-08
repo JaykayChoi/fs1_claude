@@ -308,3 +308,26 @@ func (this *FFacilityId) UnmarshalJSON(data []byte) error {
 	*this = FFacilityId(n)
 	return err
 }
+
+// ship
+type FShipId uint64
+
+const ShipIdInvalid FShipId = 0
+
+func (this FShipId) String() string {
+	return fmt.Sprintf("%v", uint64(this))
+}
+
+func (this FShipId) IsInvalid() bool {
+	return this == ShipIdInvalid
+}
+
+func (this FShipId) MarshalJSON() ([]byte, error) {
+	return uintMarshalJSON(uint64(this))
+}
+
+func (this *FShipId) UnmarshalJSON(data []byte) error {
+	n, err := uintUnmarshalJSON(data, 64)
+	*this = FShipId(n)
+	return err
+}

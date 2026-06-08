@@ -48,12 +48,18 @@ namespace FS1.Backend.Local
             long userId, long facilityId, int state, int posX, int posY, int direction);
 
         // Persists a committed Keep in ONE tx: UPDATE the facility back into the Inventory
-        // — set state, zero pos_x/pos_y, assigned_crew_no, producing_item_no (the inverse of
-        // a placement; the go handleKeep mirror). The backend validates against its Secure*
-        // model first and passes the plain Inventory state int. Owns its own
-        // RunInTransactionAsync — the backend has no conn / no SQL; on a DB error this throws
-        // and the backend's catch rejects with its model untouched (model == DB).
-        UniTask KeepFacilityAsync(long userId, long facilityId, int state);
+        // — set state, zero pos_x/pos_y, producing_item_no (the inverse of a placement; the
+        // go handleKeep mirror) — AND clear the assigned crew's crews.assigned_id /
+        // ship_cabin_idx in the SAME transaction (the go KeepFacility batch mirror, lock
+        // order facilities → crews). assignedCrewNo is the crew currently assigned to this
+        // facility (the DERIVED view — the backend must run LocalAssignmentRebuilder first
+        // or it cannot know which crew to clear); 0 = no crew, skip the clear. Two separate
+        // txs would open a crash window leaving an Inventory facility whose former crew
+        // still points at it — and a kept facility can later be deleted, leaving
+        // crews.assigned_id dangling. The backend validates against its Secure* model first
+        // and passes the plain Inventory state int. Owns its own RunInTransactionAsync; on
+        // a DB error this throws and the backend's catch rejects with its model untouched.
+        UniTask KeepFacilityAsync(long userId, long facilityId, int state, int assignedCrewNo);
 
         // The go `SaveFacilityBuy` mirror — facility insert + inventory deduction in ONE tx
         // (atomic). Mints the new facility_id = MAX(facility_id)+1 for the save, INSERTs the
@@ -110,10 +116,17 @@ namespace FS1.Backend.Local
         // this tx's conn).
         private readonly ILocalItemDatabase itemDb;
 
-        public LocalFacilityDatabase(LocalBackend backend, ILocalItemDatabase itemDb)
+        // The crews DB, injected so KeepFacilityAsync can clear the kept facility's crew
+        // assignment inside the keep tx while the crews SQL stays in the crews DB (the
+        // same DB→DB edge as itemDb.DeductStack; the go KeepFacility batch mirror).
+        private readonly ILocalCrewDatabase crewDb;
+
+        public LocalFacilityDatabase(
+            LocalBackend backend, ILocalItemDatabase itemDb, ILocalCrewDatabase crewDb)
         {
             this.backend = backend;
             this.itemDb = itemDb;
+            this.crewDb = crewDb;
         }
 
         public async UniTask<List<FacilityRow>> GetActiveSaveFacilityRowsAsync()
@@ -128,10 +141,12 @@ namespace FS1.Backend.Local
             // Inventory facility to Placed, so it must be cache-resident before its first
             // Move; filtering by state here would hide it from the model. Every column is
             // listed so the POCO is fully populated (a dropped column would silently read
-            // its default).
+            // its default). assigned_crew_no is NOT here — the column was dropped
+            // (Migration_0006); the assigned crew derives from crews via
+            // LocalAssignmentRebuilder.
             return await backend.Db.QueryAsync<FacilityRow>(
                 "SELECT user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                "producing_item_no, produced_count, producing_start_us, assigned_crew_no, " +
+                "producing_item_no, produced_count, producing_start_us, " +
                 "opt FROM facilities WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
@@ -155,23 +170,38 @@ namespace FS1.Backend.Local
                     state, posX, posY, direction, userId, facilityId));
         }
 
-        // Keep persist (the go `wdb` save-facility mirror, inverse of Move). Mirrors
+        // Keep persist (the go `wdb.KeepFacility` mirror, inverse of Move). Mirrors
         // MoveFacilityAsync: RunInTransactionAsync takes a SYNCHRONOUS Action<SQLiteConnection>
         // (plain values only — state is the Inventory enum's int). The Keep pulls a Placed
-        // facility back into the Inventory, so it zeroes the placement (pos_x/pos_y), the
-        // assigned crew (assigned_crew_no), and the producing item (producing_item_no) in the
-        // same UPDATE. produced_count is NOT touched (a Keep is gated on produced_count==0, so
-        // it is already 0). The SQL bind order is state, user_id, facility_id. A DB error
-        // throws out of here and the backend's catch rejects InvalidState with its model still
-        // untouched (the mutate-after-commit rule keeps model == DB).
-        public async UniTask KeepFacilityAsync(long userId, long facilityId, int state)
+        // facility back into the Inventory, so it zeroes the placement (pos_x/pos_y) and the
+        // producing item (producing_item_no) in the facilities UPDATE — and, when the
+        // facility had an assigned crew, clears that crew's crews.assigned_id /
+        // ship_cabin_idx via crewDb.UpdateAssignments on this SAME conn (the DB→DB edge;
+        // lock-order mirror facilities → crews). One tx keeps the two writes atomic — see
+        // the interface doc for the dangling-assignment crash window this closes.
+        // produced_count is NOT touched (a Keep is gated on produced_count==0, so it is
+        // already 0). A DB error throws out of here and the backend's catch rejects
+        // InvalidState with its model still untouched (the mutate-after-commit rule keeps
+        // model == DB).
+        public async UniTask KeepFacilityAsync(
+            long userId, long facilityId, int state, int assignedCrewNo)
         {
             await backend.Db.RunInTransactionAsync(conn =>
+            {
                 conn.Execute(
                     "UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, " +
-                    "assigned_crew_no = 0, producing_item_no = 0 " +
+                    "producing_item_no = 0 " +
                     "WHERE user_id = ? AND facility_id = ?",
-                    state, userId, facilityId));
+                    state, userId, facilityId);
+
+                if (assignedCrewNo != 0)
+                {
+                    crewDb.UpdateAssignments(conn, userId, new[]
+                    {
+                        new CrewAssignChange { CrewNo = assignedCrewNo },
+                    });
+                }
+            });
         }
 
         // Buy persist — the go `SaveFacilityBuy` mirror: the facility INSERT and EVERY item
@@ -198,13 +228,13 @@ namespace FS1.Backend.Local
                 // column-list style of this INSERT — a bought facility lands un-flipped, and
                 // is oriented later via Move. opt is the InitialOpt the backend computed
                 // ({"level":1} for a Storage facility, "{}" otherwise) — bound, not a literal,
-                // so the storage level is persisted from creation.
+                // so the storage level is persisted from creation. (assigned_crew_no no
+                // longer exists — assignment lives on crews.)
                 conn.Execute(
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                    "producing_item_no, produced_count, producing_start_us, " +
-                    "assigned_crew_no, opt) " +
-                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, NULL, 0, ?)",
+                    "producing_item_no, produced_count, producing_start_us, opt) " +
+                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, NULL, ?)",
                     userId, minted, facilityNo, (int)EFacilityState.Inventory, opt);
 
                 // One DeductStack per DISTINCT material, deducting its folded total — so a
@@ -310,13 +340,12 @@ namespace FS1.Backend.Local
 
                 // direction = 0 (the default un-flipped orientation) is written explicitly
                 // to match this INSERT's column-list style; the server's defaults carry no
-                // direction.
+                // direction. (assigned_crew_no no longer exists — assignment lives on crews.)
                 conn.Execute(
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                    "producing_item_no, produced_count, producing_start_us, " +
-                    "assigned_crew_no, opt) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, 0, ?)",
+                    "producing_item_no, produced_count, producing_start_us, opt) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, ?)",
                     userId,
                     nextFacilityId++,
                     d.FacilityNo,

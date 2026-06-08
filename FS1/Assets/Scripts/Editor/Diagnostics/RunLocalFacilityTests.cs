@@ -1625,9 +1625,14 @@ namespace FS1.Editor.Diagnostics
             };
             await trackBackend.LoadAndPublishAsync();
 
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+            var crewModel = new LocalCrewModel();
+            var fleetModel = new LocalFleetModel();
+            var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var facilityBackend = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb),
-                eventBus, cms, itemModel, facilityModel, trackBackend);
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb),
+                eventBus, cms, itemModel, facilityModel, trackBackend,
+                crewModel, crewDb, rebuilder);
             await facilityBackend.LoadAndPublishAsync();
 
             TrackStatus captured = null;
@@ -1747,14 +1752,20 @@ namespace FS1.Editor.Diagnostics
             // Shared facility model — the facility backend loads/mutates it AND the track backend's
             // storage gate reads its placed-storage capacity, so both reference one instance.
             var sharedFacilityModel = new LocalFacilityModel();
+            var sharedCms = new CmsProvider();
+            var sharedCrewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+            var sharedCrewModel = new LocalCrewModel();
+            var sharedFleetModel = new LocalFleetModel();
+            var sharedRebuilder = new LocalAssignmentRebuilder(backend, sharedCrewDb, sharedCrewModel, sharedFacilityModel, sharedFleetModel, sharedCms);
             return new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
-                eventBus, new CmsProvider(),
+                backend, new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), sharedCrewDb),
+                eventBus, sharedCms,
                 sharedItemModel, sharedFacilityModel,
                 new LocalTrackBackend(backend, eventBus,
                     new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
-                    new CmsProvider(), new LocalTrackModel(), sharedItemModel,
-                    sharedFacilityModel));
+                    sharedCms, new LocalTrackModel(), sharedItemModel,
+                    sharedFacilityModel),
+                sharedCrewModel, sharedCrewDb, sharedRebuilder);
         }
 
         // Inserts one facility row via a raw keyed connection. `null` binds SQL NULL for the
@@ -1767,11 +1778,10 @@ namespace FS1.Editor.Diagnostics
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, producing_item_no, produced_count, producing_start_us, " +
-                "assigned_crew_no, opt) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "pos_y, producing_item_no, produced_count, producing_start_us, opt) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
-                0, 0, null, 0, "{}");
+                0, 0, null, "{}");
         }
 
         // Reads the raw facility row (state/pos_x/pos_y) via our own keyed connection and
@@ -1968,6 +1978,14 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FleetArrive>> ReqFleetArrive(
                 Action<FleetArrive> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityAssignCrew>> ReqFacilityAssignCrew(
+                FacilityId id, CrewNo crewNo,
+                Action<FacilityAssignCrew> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
+                ShipId shipId, List<CrewNo> crewNos,
+                Action<FleetAssignCrew> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(
                 ItemNo no, long amt, int lv = 0,
                 Action<CheatItem> s = null, Action<Proto> e = null)
@@ -2047,7 +2065,16 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 SeedFacilityFull(raw, userId, facilityId, keepableNo, state: 1,
-                    posX: 5, posY: 6, producedCount: 0, assignedCrewNo: 7, producingItemNo: 9);
+                    posX: 5, posY: 6, producedCount: 0, producingItemNo: 9);
+                // Assign a Facility-type crew (crew_no=2) to this facility so the Keep
+                // clears-crew branch is exercised via the derived assignment path
+                // (crews.assigned_id, not facilities.assigned_crew_no which was dropped in
+                // Migration_0006). New-game seed already inserted a row for crew_no=2, so
+                // UPDATE rather than INSERT to avoid a UNIQUE constraint failure.
+                raw.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                    "WHERE user_id = ? AND crew_no = 2",
+                    facilityId, userId);
             }
 
             var eventBus = new NetworkEventBus();
@@ -2088,13 +2115,15 @@ namespace FS1.Editor.Diagnostics
                     $"Keep event ProducingItemNo={(int)published.Facility.ProducingItemNo}, want 0");
             }
 
-            // Raw DB: state=Inventory, pos 0/0, crew/producing zeroed. Drain first — Keep ran a
-            // tx write AND awaited BackupVerifiedAsync (heavier pool activity).
+            // Raw DB: state=Inventory, pos 0/0, producing zeroed; crew cleared via derived path
+            // (crews.assigned_id = 0, not a facility column — dropped in Migration_0006).
+            // Drain first — Keep ran a tx write AND awaited BackupVerifiedAsync (heavier pool
+            // activity).
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 List<FacilityKeepRow> rows = raw.Query<FacilityKeepRow>(
-                    "SELECT state, pos_x, pos_y, assigned_crew_no, producing_item_no " +
+                    "SELECT state, pos_x, pos_y, producing_item_no " +
                     "FROM facilities WHERE user_id = ? AND facility_id = ?",
                     userId, facilityId);
                 if (rows.Count != 1)
@@ -2112,15 +2141,26 @@ namespace FS1.Editor.Diagnostics
                 {
                     throw new Exception($"kept facility pos=({r.PosX},{r.PosY}), want (0,0)");
                 }
-                if (r.AssignedCrewNo != 0)
-                {
-                    throw new Exception(
-                        $"kept facility assigned_crew_no={r.AssignedCrewNo}, want 0");
-                }
                 if (r.ProducingItemNo != 0)
                 {
                     throw new Exception(
                         $"kept facility producing_item_no={r.ProducingItemNo}, want 0");
+                }
+
+                // Verify the derived crew assignment was cleared: Keep must set
+                // crews.assigned_id = 0 for any crew that was assigned to this facility.
+                var assignedIdRows = raw.Query<CrewAssignedIdRow>(
+                    "SELECT assigned_id FROM crews WHERE user_id = ? AND crew_no = 2",
+                    userId);
+                if (assignedIdRows.Count != 1)
+                {
+                    throw new Exception(
+                        $"crew row count after Keep={assignedIdRows.Count}, want 1");
+                }
+                if (assignedIdRows[0].AssignedId != 0)
+                {
+                    throw new Exception(
+                        $"crew assigned_id after Keep={assignedIdRows[0].AssignedId}, want 0");
                 }
             }
         }
@@ -2187,8 +2227,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 SeedFacilityFull(raw, userId, facilityId, keepableNo, state: 1,
-                    posX: seedPosX, posY: seedPosY, producedCount: 5,
-                    assignedCrewNo: 0, producingItemNo: 0);
+                    posX: seedPosX, posY: seedPosY, producedCount: 5, producingItemNo: 0);
             }
 
             var eventBus = new NetworkEventBus();
@@ -2293,23 +2332,22 @@ namespace FS1.Editor.Diagnostics
             return 0;
         }
 
-        // Raw-seeds a facility row with explicit produced_count / assigned_crew_no /
-        // producing_item_no — the Keep tests need to control these (Keep is gated on
-        // produced_count==0 and proves it zeroes crew/producing). The plain SeedFacility leaves
-        // all three 0, so this is the richer variant for the Keep cases. `null` binds SQL NULL
-        // for producing_start_us; '{}' is the opt JSON blob.
+        // Raw-seeds a facility row with explicit produced_count / producing_item_no — the Keep
+        // tests need to control these (Keep is gated on produced_count==0 and proves it zeroes
+        // producing). The plain SeedFacility leaves both 0, so this is the richer variant for
+        // the Keep cases. assigned_crew_no was dropped in Migration_0006; crew assignment now
+        // lives in crews.assigned_id (see TestKeepClearsAssignedCrew). `null` binds SQL NULL for
+        // producing_start_us; '{}' is the opt JSON blob.
         private static void SeedFacilityFull(
             SQLite.SQLiteConnection raw, long userId, long facilityId, int facilityNo,
-            int state, int posX, int posY, int producedCount, int assignedCrewNo,
-            int producingItemNo)
+            int state, int posX, int posY, int producedCount, int producingItemNo)
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, producing_item_no, produced_count, producing_start_us, " +
-                "assigned_crew_no, opt) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "pos_y, producing_item_no, produced_count, producing_start_us, opt) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
-                producingItemNo, producedCount, null, assignedCrewNo, "{}");
+                producingItemNo, producedCount, null, "{}");
         }
 
         // The reject code carried by a failed Keep response (ErrorData.Info.Code). Mirrors
@@ -2324,9 +2362,9 @@ namespace FS1.Editor.Diagnostics
             return resp.ErrorData.Info.Code;
         }
 
-        // Row POCO for the Keep raw row read — the Keep success assertion also reads
-        // assigned_crew_no / producing_item_no (it zeroes them), so it needs a wider shape than
-        // FacilitySeedRow. sqlite-net maps the columns onto these settable properties.
+        // Row POCO for the Keep raw row read — reads state/pos/producing_item_no to verify Keep
+        // zeroed them. assigned_crew_no was dropped in Migration_0006; crew clearing is now
+        // verified via the crews table (see CrewAssignedIdRow below).
         private sealed class FacilityKeepRow
         {
             [SQLite.Column("state")]
@@ -2338,11 +2376,17 @@ namespace FS1.Editor.Diagnostics
             [SQLite.Column("pos_y")]
             public int PosY { get; set; }
 
-            [SQLite.Column("assigned_crew_no")]
-            public int AssignedCrewNo { get; set; }
-
             [SQLite.Column("producing_item_no")]
             public int ProducingItemNo { get; set; }
+        }
+
+        // Row POCO for verifying crews.assigned_id after Keep — Keep must clear the crew's
+        // assignment by setting assigned_id = 0 (the derived crew-assignment path, post-
+        // Migration_0006).
+        private sealed class CrewAssignedIdRow
+        {
+            [SQLite.Column("assigned_id")]
+            public long AssignedId { get; set; }
         }
 
         // Constructs a real LocalSaveDatabase (the Save domain's DB half) over the test
@@ -2351,13 +2395,14 @@ namespace FS1.Editor.Diagnostics
         // nested construction is not copy-pasted at every LocalSaveBackend test site.
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
+            var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend)),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new LocalCrewDatabase(backend));
+                crewDb);
         }
 
     }

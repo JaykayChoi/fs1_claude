@@ -79,7 +79,8 @@ type FFacility struct {
 }
 
 type FCrew struct {
-	No cms.FCrewNo
+	No         cms.FCrewNo
+	AssignedId cms.FUi64Id
 }
 
 type FFleetCargo struct {
@@ -105,6 +106,13 @@ type FFleetWaypoints struct {
 	No    cms.FDefaultFleetNo
 	PathX []int32
 	PathY []int32
+}
+
+type FShip struct {
+	Id              cms.FShipId
+	No              cms.FShipNo
+	FleetIdx        int32
+	AssignedCrewNos []cms.FCrewNo
 }
 
 type FStackDropItem struct {

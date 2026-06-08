@@ -103,6 +103,7 @@ namespace FS1.Network
     public class Crew
     {
         public CrewNo No { get; set; }
+        public Ui64Id AssignedId { get; set; }
     }
 
     [Serializable]
@@ -134,6 +135,15 @@ namespace FS1.Network
         public DefaultFleetNo No { get; set; }
         public List<int> PathX { get; set; }
         public List<int> PathY { get; set; }
+    }
+
+    [Serializable]
+    public class Ship
+    {
+        public ShipId Id { get; set; }
+        public ShipNo No { get; set; }
+        public int FleetIdx { get; set; }
+        public List<CrewNo> AssignedCrewNos { get; set; }
     }
 
     [Serializable]

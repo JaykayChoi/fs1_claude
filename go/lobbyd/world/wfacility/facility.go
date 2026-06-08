@@ -4,6 +4,8 @@ import (
 	"fs1/cms"
 	"fs1/common/sqflake"
 	"fs1/lobbyd/gconf"
+	"fs1/lobbyd/genv"
+	"fs1/proto/co"
 )
 
 var gIdGen *sqflake.FGen
@@ -33,4 +35,38 @@ func InitialOpt(row *cms.FFacilityRow) string {
 		return `{"level":1}`
 	}
 	return "{}"
+}
+
+// ToProtoFacilities serializes the user's whole facility collection for the wire.
+func ToProtoFacilities(facility *genv.FFacility) []co.FFacility {
+	result := make([]co.FFacility, 0, facility.Count())
+	for _, item := range facility.MapByFacilityId {
+		result = append(result, ToProtoFacility(item))
+	}
+	return result
+}
+
+// ToProtoFacility serializes one facility item for the wire. AssignedCrewNo is
+// a DERIVED view of crews.assigned_id — callers must run
+// wdb.RebuildDerivedAssignments before serializing so the field is current.
+// ProducingStartTime (DB DATETIME, zero == NULL) converts to a Unix-epoch
+// `_us` field per the three-layer time convention.
+func ToProtoFacility(f *genv.FFacilityItem) co.FFacility {
+	producingStartUs := cms.FI64Id(0)
+	if !f.ProducingStartTime.IsZero() {
+		producingStartUs = cms.FI64Id(f.ProducingStartTime.Unix())
+	}
+	return co.FFacility{
+		Id:               f.Id,
+		No:               f.No,
+		State:            f.State,
+		PosX:             f.PosX,
+		PosY:             f.PosY,
+		Direction:        f.Direction,
+		ProducingItemNo:  f.ProducingItemNo,
+		ProducedCount:    f.ProducedCount,
+		ProducingStartUs: producingStartUs,
+		AssignedCrewNo:   f.AssignedCrewNo,
+		Opt:              f.Opt,
+	}
 }

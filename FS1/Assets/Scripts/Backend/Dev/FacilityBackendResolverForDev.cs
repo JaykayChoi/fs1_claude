@@ -88,6 +88,15 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.LevelUpStorageAsync(facilityId, onSuccess, onError)
                 : remote.LevelUpStorageAsync(facilityId, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityAssignCrew>> AssignCrewAsync(
+            FacilityId facilityId, CrewNo crewNo,
+            Action<FacilityAssignCrew> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.AssignCrewAsync(facilityId, crewNo, onSuccess, onError)
+                : remote.AssignCrewAsync(facilityId, crewNo, onSuccess, onError);
     }
 }
 #endif
