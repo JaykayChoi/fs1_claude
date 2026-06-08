@@ -556,13 +556,12 @@ namespace FS1.Game.Ocean
                 return;
             }
 
+            // OceanOnlyCanMoveToPort is intentionally bypassed here: this code
+            // path only runs when the dev toggle is active, and the purpose of
+            // unlockmove is to let the tester navigate to ANY sea tile. With the
+            // config enabled, every click would snap to the nearest port —
+            // identical to just clicking a port marker — making the toggle useless.
             Vector2 goal = worldPos;
-
-            if (config.OceanOnlyCanMoveToPort)
-            {
-                if (cmsPorts == null || cmsPorts.Count == 0) return;
-                goal = FindNearestPortPosition(worldPos);
-            }
 
             int gx = Mathf.RoundToInt(goal.x);
             int gy = Mathf.RoundToInt(goal.y);
