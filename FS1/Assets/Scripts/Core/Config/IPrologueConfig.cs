@@ -3,13 +3,28 @@ using UnityEngine;
 
 namespace FS1.Core.Config
 {
+    // What a prologue entry plays. The ONE switch the playback loop branches on
+    // for content (separate from the IsTitleCard image-vs-black switch, which only
+    // affects the Subtitles path).
+    public enum PrologueEntryType
+    {
+        // Classic title-card / subtitle behavior: shows the SubtitlesLocalizationKeys
+        // text(s) over the entry's image (or a black title card when ImageAddress is
+        // empty), driven by the Subtitles* timing fields. Multiple keys play in
+        // sequence (each gets the full timing cycle) and the entry ends after the last.
+        Subtitles = 0,
+
+        // Opens the CMS two-character dialogue overlay (IDialogueService) for the
+        // DialogueStartNo..DialogueEndNo range INSTEAD of a subtitle. The entry ends
+        // when the dialogue UI closes; the Subtitles* timing fields are ignored.
+        Dialogue = 1,
+    }
+
     // How a prologue entry hands over to the NEXT entry (PRD §7 "전환 방식").
+    // Applies to BOTH entry types — the exit transition runs after the subtitle
+    // timeline finishes (Subtitles) or after the dialogue UI closes (Dialogue).
     public enum PrologueTransitionType
     {
-        // Use the timeline-level default (PrologueEntryDefaults.TransitionType).
-        // The enum counterpart of the -1 sentinel on the timing floats.
-        Inherit = -1,
-
         // Hard cut: the next entry's image replaces this one instantly after
         // TransitionSeconds elapses as a plain delay.
         Cut = 0,
@@ -23,80 +38,68 @@ namespace FS1.Core.Config
         EndFade = 2,
     }
 
-    // Timeline-level shared timing values. Any PrologueEntry field left at -1
-    // (or TransitionType.Inherit) resolves to the matching value here, so the
-    // common case is authored ONCE and entries only override what differs.
-    [System.Serializable]
-    public sealed class PrologueEntryDefaults
-    {
-        [Tooltip("공용 기본: 엔트리 시작 후 텍스트가 나오기까지의 지연 (초).")]
-        public float TextDelaySeconds = 0.25f;
-
-        [Tooltip("공용 기본: 텍스트 페이드 인 시간 (초). 0 이면 즉시 표시.")]
-        public float TextFadeInSeconds;
-
-        [Tooltip("공용 기본: 텍스트 유지 시간 (초).")]
-        public float TextHoldSeconds = 2f;
-
-        [Tooltip("공용 기본: 텍스트 페이드 아웃 시간 (초). 0 이면 즉시 숨김.")]
-        public float TextFadeOutSeconds;
-
-        [Tooltip("공용 기본: 텍스트가 사라진 뒤 전환 시작 전까지의 유지 시간 (초).")]
-        public float PostTextHoldSeconds;
-
-        [Tooltip("공용 기본: 다음 엔트리로의 전환 시간 (초).")]
-        public float TransitionSeconds = 0.15f;
-
-        [Tooltip("공용 기본: 다음 엔트리로의 전환 방식 (Inherit 제외).")]
-        public PrologueTransitionType TransitionType = PrologueTransitionType.Cut;
-    }
-
-    // One prologue timeline entry. The single unified shape for BOTH kinds:
-    // an EMPTY ImageAddress means a black-screen title card (the PRD §5 cards);
-    // a non-empty one means a fullscreen image cut (PRD §7).
+    // One prologue timeline entry — fully self-contained (no shared defaults /
+    // inheritance). Every field carries an explicit authored value. Field order
+    // matches the desired Inspector order (Type first per the authoring request);
+    // with Type as the first field, Unity's default list header shows "Element N"
+    // (the entry's index).
     //
-    // Every timing field defaults to -1 = "inherit the timeline-level default"
-    // (PrologueEntryDefaults); set a non-negative value to override just that
-    // field. TransitionType uses Inherit the same way. Resolution happens once
-    // at playback start (PrologueOverlay), so authoring stays sparse.
+    // Two content kinds, selected by Type:
+    //  • Subtitles — an EMPTY ImageAddress means a black-screen title card (PRD §5);
+    //    a non-empty one means a fullscreen image cut (PRD §7). The
+    //    SubtitlesLocalizationKeys text(s) are shown over it, one after another (each
+    //    runs the full Subtitles* timing cycle); the entry ends after the last key.
+    //    An EMPTY list shows no subtitle but the entry still dwells for its timing.
+    //  • Dialogue — opens the CMS dialogue UI for DialogueStartNo..DialogueEndNo and
+    //    advances when it closes. If ImageAddress is non-empty that image shows
+    //    behind the dialogue UI; otherwise the black background shows (as before).
     [System.Serializable]
     public sealed class PrologueEntry
     {
-        // FIRST serialized string field on purpose: Unity's Inspector uses it as
-        // the list-element header, and every entry has a LocalizationKey (an
-        // ImageAddress-first order would leave title-card headers blank).
-        [Tooltip("Prologue StringTable 의 텍스트 키 (예: prologue_title_001 / prologue_dialogue_001). "
-            + "인스펙터 리스트의 요소 이름으로도 표시됨.")]
-        public string LocalizationKey;
+        [Tooltip("엔트리 종류. Subtitles = 자막/타이틀 카드(기존 규칙). "
+            + "Dialogue = 자막 대신 CMS 대화 UI 출력.")]
+        public PrologueEntryType Type = PrologueEntryType.Subtitles;
 
         [Tooltip("전체 화면 이미지의 Addressables 주소 (예: prologue-1). "
-            + "비워두면 검은 화면(타이틀 카드)으로 재생.")]
+            + "비워두면 검은 화면. Dialogue 타입도 값이 있으면 대화 UI 뒤에 이미지가 깔림.")]
         public string ImageAddress;
 
-        [Tooltip("엔트리 시작(이미지 표시) 후 텍스트가 나오기까지의 지연 (초). -1 = 공용 기본값 사용.")]
-        public float TextDelaySeconds = -1f;
+        [Tooltip("Prologue StringTable 의 자막 텍스트 키 목록 (예: prologue_title_001). "
+            + "여러 개면 순차로 출력하며 각 텍스트가 아래 Subtitles 타이밍을 그대로 받는다. "
+            + "비우면 자막 없음. Dialogue 타입에서는 사용하지 않음.")]
+        public List<string> SubtitlesLocalizationKeys = new List<string>();
 
-        [Tooltip("텍스트 페이드 인 시간 (초). 0 이면 즉시 표시. -1 = 공용 기본값 사용.")]
-        public float TextFadeInSeconds = -1f;
+        [Tooltip("엔트리 시작(이미지 표시) 후 자막이 나오기까지의 지연 (초). Subtitles 타입 전용.")]
+        public float SubtitlesDelaySeconds;
 
-        [Tooltip("텍스트 유지 시간 (초). -1 = 공용 기본값 사용.")]
-        public float TextHoldSeconds = -1f;
+        [Tooltip("자막 페이드 인 시간 (초). 0 이면 즉시 표시. Subtitles 타입 전용.")]
+        public float SubtitlesFadeInSeconds;
 
-        [Tooltip("텍스트 페이드 아웃 시간 (초). 0 이면 즉시 숨김. -1 = 공용 기본값 사용.")]
-        public float TextFadeOutSeconds = -1f;
+        [Tooltip("자막 유지 시간 (초). Subtitles 타입 전용.")]
+        public float SubtitlesHoldSeconds;
 
-        [Tooltip("텍스트가 사라진 뒤 전환 시작 전까지 화면을 유지하는 시간 (초). -1 = 공용 기본값 사용.")]
-        public float PostTextHoldSeconds = -1f;
+        [Tooltip("자막 페이드 아웃 시간 (초). 0 이면 즉시 숨김. Subtitles 타입 전용.")]
+        public float SubtitlesFadeOutSeconds;
 
-        [Tooltip("다음 엔트리로의 전환 시간 (초). -1 = 공용 기본값 사용.")]
-        public float TransitionSeconds = -1f;
+        [Tooltip("자막이 사라진 뒤 전환 시작 전까지 화면을 유지하는 시간 (초). Subtitles 타입 전용.")]
+        public float PostSubtitlesHoldSeconds;
 
-        [Tooltip("다음 엔트리로의 전환 방식. Inherit = 공용 기본값 사용. "
+        [Tooltip("Dialogue 타입: 표시할 첫 CMS Dialogue.No.")]
+        public int DialogueStartNo;
+
+        [Tooltip("Dialogue 타입: 표시할 마지막 CMS Dialogue.No (포함).")]
+        public int DialogueEndNo;
+
+        [Tooltip("다음 엔트리로의 전환 시간 (초). 두 타입 모두 동작.")]
+        public float TransitionSeconds;
+
+        [Tooltip("다음 엔트리로의 전환 방식 (두 타입 모두 동작). "
             + "Cut=즉시 교체 / Crossfade=겹쳐 페이드 / EndFade=검은 화면으로 페이드.")]
-        public PrologueTransitionType TransitionType = PrologueTransitionType.Inherit;
+        public PrologueTransitionType TransitionType = PrologueTransitionType.Cut;
 
-        // Black-screen title card vs fullscreen image cut — the ONE switch the
-        // unified shape branches on (text label/font choice, layer handling).
+        // Black-screen title card vs fullscreen image cut — selects the Subtitles
+        // path's font/label and the playback loop's image-layer hand-over. An empty
+        // ImageAddress is a black background for BOTH entry types.
         public bool IsTitleCard => string.IsNullOrEmpty(ImageAddress);
     }
 
@@ -107,22 +110,21 @@ namespace FS1.Core.Config
     /// </summary>
     public interface IPrologueConfig
     {
-        // The `Prologue` StringTable name all LocalizationKeys resolve against.
+        // The `Prologue` StringTable name all SubtitlesLocalizationKeys resolve against.
         string LocalizationTable { get; }
 
-        // Timeline-level shared timing defaults — entry fields at -1/Inherit
-        // resolve to these.
-        PrologueEntryDefaults EntryDefaults { get; }
-
-        // The full cutscene timeline, played front-to-back. Black title cards
-        // and image cuts interleave freely (empty ImageAddress = title card).
+        // The full cutscene timeline, played front-to-back. Each entry is
+        // self-contained (Subtitles or Dialogue); an empty ImageAddress = black.
         IReadOnlyList<PrologueEntry> Entries { get; }
 
         // How many of Entries actually play, front-to-back. <= 0 means "all".
         // The last played entry always exits into the retained black frame.
         int PlayLength { get; }
 
-        // Title card text: 48px (PRD §5). Applied when an entry IsTitleCard.
+        // Whether the skip button is shown during playback. Default false.
+        bool SkipButtonVisibility { get; }
+
+        // Title card text: 48px (PRD §5). Applied when a Subtitles entry IsTitleCard.
         float TitleFontSize { get; }
 
         // Subtitle text: 46px, stroke 3px (PRD §6). Applied on image entries.

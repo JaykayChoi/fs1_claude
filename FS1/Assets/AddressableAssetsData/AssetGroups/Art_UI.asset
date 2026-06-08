@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 470dbf149399c444c8d24dac3e98645d
+    m_Address: prologue-v2-3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4a4f851496db2e54897700ea25d91ea0
     m_Address: prologue-skip
     m_ReadOnly: 0
@@ -70,8 +75,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ccdeb273b8a1ef74b9d4da284b190cf9
+    m_Address: prologue-v2-1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: db197e296ff987142a402740cfbe648f
+    m_Address: prologue-v2-5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dc5280042e3753f42a6c86ff78975a6f
+    m_Address: prologue-v2-4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e4bedd9254ad538488023c64817e7d48
     m_Address: prologue-5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ea4f2110ada64f84a824f17f8a838152
+    m_Address: prologue-v2-2
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

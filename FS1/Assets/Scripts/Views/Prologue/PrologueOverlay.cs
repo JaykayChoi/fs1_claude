@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Core.Assets;
 using FS1.Core.Config;
 using FS1.Core.UI;
+using FS1.Models.Application;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
@@ -53,6 +54,7 @@ namespace FS1.Views.Prologue
 
         private IAssetLoader assetLoader;
         private IPrologueConfig config;
+        private IDialogueService dialogueService;
 
         private VisualElement root;
         private VisualElement imageA;
@@ -72,10 +74,12 @@ namespace FS1.Views.Prologue
         private readonly List<string> loadedAddresses = new List<string>();
 
         [Inject]
-        public void Construct(IAssetLoader assetLoader, IPrologueConfig config)
+        public void Construct(
+            IAssetLoader assetLoader, IPrologueConfig config, IDialogueService dialogueService)
         {
             this.assetLoader = assetLoader;
             this.config = config;
+            this.dialogueService = dialogueService;
         }
 
         private void Start()
@@ -137,13 +141,15 @@ namespace FS1.Views.Prologue
                 ? config.Entries.Count
                 : Mathf.Min(config.PlayLength, config.Entries.Count);
 
-            // Resolve -1 / Inherit entry fields against the timeline-level
-            // defaults ONCE, up front — the playback loop only ever sees
-            // effective values.
+            // Entries are fully self-contained (no inheritance to resolve) — just
+            // take the played slice front-to-back. These are SHARED references to the
+            // ScriptableObject's own entry objects (no longer copies): the playback
+            // loop MUST treat them read-only — writing any field here would mutate the
+            // authored asset.
             var entries = new List<PrologueEntry>(entryCount);
             for (int i = 0; i < entryCount; i++)
             {
-                entries.Add(ResolveEntry(config.Entries[i], config.EntryDefaults));
+                entries.Add(config.Entries[i]);
             }
 
             // The skip button cancels this linked source — never the caller's
@@ -153,7 +159,12 @@ namespace FS1.Views.Prologue
             skipCts = linked;
             try
             {
-                await ShowSkipButtonAsync(linked.Token);
+                // Skip button is opt-in (config.SkipButtonVisibility, default false).
+                // When hidden, nothing cancels the linked CTS except the outer ct.
+                if (config.SkipButtonVisibility)
+                {
+                    await ShowSkipButtonAsync(linked.Token);
+                }
                 await RunSequenceAsync(entries, linked.Token);
                 Debug.Log("[PrologueOverlay] playback complete (final black frame retained)");
             }
@@ -300,30 +311,30 @@ namespace FS1.Views.Prologue
                 }
 
                 // Sequence start: reveal the root FIRST — fading over the first
-                // entry's TextFadeInSeconds (instant when 0, the image-cut
-                // default) — so the per-entry text timing below runs ON the
-                // already-visible card/image. Running the text delay before
-                // this reveal would swallow it into invisible time (verified:
-                // TextDelaySeconds=3 on entry 0 showed the text TOGETHER with
-                // the card 3s late, instead of the card first and the text 3s
-                // after it).
+                // entry's SubtitlesFadeInSeconds (instant when 0, the image-cut and
+                // dialogue default) — so the per-entry content below runs ON the
+                // already-visible card/image. Revealing AFTER the content's delay
+                // would swallow that delay into invisible time (verified: a 3s delay
+                // on entry 0 showed the text TOGETHER with the card 3s late, instead
+                // of the card first and the text 3s after it).
+                // NOTE: this reuses SubtitlesFadeInSeconds as the overlay reveal fade
+                // for ANY first entry, including a Dialogue-type one (where the field is
+                // otherwise ignored) — intentional: 0 = instant reveal is the sane
+                // default, and entry 0 is a Subtitles card today.
                 if (i == 0)
                 {
-                    await FadeAsync(root, 0f, 1f, entry.TextFadeInSeconds, ct);
+                    await FadeAsync(root, 0f, 1f, entry.SubtitlesFadeInSeconds, ct);
                 }
 
-                // ── Text (shared bottom-center anchor; per-kind label) ──────
-                // Uniform for EVERY entry: delay → fade in → hold → fade out.
-                // 0-duration fades resolve instantly (FadeAsync fast path) —
-                // the classic instant show/hide subtitle is FadeIn/Out 0.
-                StrokeFillLabel label = entry.IsTitleCard ? title : subtitle;
-                label.text = Localize(entry.LocalizationKey);
-
-                await DelayAsync(entry.TextDelaySeconds, ct);
-                await FadeAsync(label, 0f, 1f, entry.TextFadeInSeconds, ct);
-                await DelayAsync(entry.TextHoldSeconds, ct);
-                await FadeAsync(label, 1f, 0f, entry.TextFadeOutSeconds, ct);
-                await DelayAsync(entry.PostTextHoldSeconds, ct);
+                // ── Content: subtitle timeline vs dialogue UI (per Type) ────
+                if (entry.Type == PrologueEntryType.Dialogue)
+                {
+                    await RunDialogueAsync(entry, ct);
+                }
+                else
+                {
+                    await RunSubtitlesAsync(entry, ct);
+                }
 
                 // ── Exit transition ─────────────────────────────────────────
                 // The FINAL played entry always exits into the retained black
@@ -399,33 +410,67 @@ namespace FS1.Views.Prologue
             loadedAddresses.Clear();
         }
 
-        // Materializes an entry's EFFECTIVE values: every -1 timing field (and
-        // an Inherit transition type) is replaced by the timeline-level default.
-        // Returns a copy — the authored config asset is never mutated.
-        private static PrologueEntry ResolveEntry(
-            PrologueEntry entry, PrologueEntryDefaults defaults)
+        // Subtitles entry: the classic delay → fade in → hold → fade out → post-hold
+        // timeline, run ONCE PER KEY in SubtitlesLocalizationKeys (multiple keys play
+        // in sequence, each getting the full timing cycle), then the entry ends.
+        // 0-duration fades resolve instantly (FadeAsync fast path) — the classic
+        // instant show/hide subtitle is FadeIn/Out 0. The label is the title font on a
+        // black card (IsTitleCard) or the subtitle font on an image cut.
+        //
+        // An EMPTY key list shows no text, but the entry STILL dwells for one
+        // delay + hold + post-hold so the image/black stays on screen for the authored
+        // duration before the exit transition.
+        private async UniTask RunSubtitlesAsync(PrologueEntry entry, CancellationToken ct)
         {
-            return new PrologueEntry
+            int keyCount = entry.SubtitlesLocalizationKeys?.Count ?? 0;
+            if (keyCount == 0)
             {
-                ImageAddress = entry.ImageAddress,
-                LocalizationKey = entry.LocalizationKey,
-                TextDelaySeconds = ResolveTime(entry.TextDelaySeconds, defaults.TextDelaySeconds),
-                TextFadeInSeconds = ResolveTime(entry.TextFadeInSeconds, defaults.TextFadeInSeconds),
-                TextHoldSeconds = ResolveTime(entry.TextHoldSeconds, defaults.TextHoldSeconds),
-                TextFadeOutSeconds = ResolveTime(entry.TextFadeOutSeconds, defaults.TextFadeOutSeconds),
-                PostTextHoldSeconds = ResolveTime(entry.PostTextHoldSeconds, defaults.PostTextHoldSeconds),
-                TransitionSeconds = ResolveTime(entry.TransitionSeconds, defaults.TransitionSeconds),
-                TransitionType = entry.TransitionType == PrologueTransitionType.Inherit
-                    ? defaults.TransitionType
-                    : entry.TransitionType,
-            };
+                await DelayAsync(entry.SubtitlesDelaySeconds, ct);
+                await DelayAsync(entry.SubtitlesHoldSeconds, ct);
+                await DelayAsync(entry.PostSubtitlesHoldSeconds, ct);
+                return;
+            }
+
+            // Same label across all keys (the card's font is fixed by IsTitleCard). Each
+            // key's text is swapped in while the label is invisible (opacity 0 from the
+            // previous key's fade-out or ResetVisuals), then faded in — so the swap is
+            // never seen mid-fade.
+            StrokeFillLabel label = entry.IsTitleCard ? title : subtitle;
+            for (int i = 0; i < keyCount; i++)
+            {
+                label.text = Localize(entry.SubtitlesLocalizationKeys[i]);
+
+                await DelayAsync(entry.SubtitlesDelaySeconds, ct);
+                await FadeAsync(label, 0f, 1f, entry.SubtitlesFadeInSeconds, ct);
+                await DelayAsync(entry.SubtitlesHoldSeconds, ct);
+                await FadeAsync(label, 1f, 0f, entry.SubtitlesFadeOutSeconds, ct);
+                await DelayAsync(entry.PostSubtitlesHoldSeconds, ct);
+            }
         }
 
-        // -1 (any negative) = "inherit the shared default"; 0 is a real value
-        // (instant fade / no delay), so the sentinel test is strictly < 0.
-        private static float ResolveTime(float value, float defaultValue)
+        // Dialogue entry: open the CMS dialogue overlay (sortingOrder 170, above this
+        // overlay's 160 — so it draws over the entry's image/black background) and
+        // wait for it to CLOSE, then fall through to the shared exit transition.
+        //
+        // IDialogueService.Open is fire-and-callback and holds movement+shortcut input
+        // blockers while open. We bridge the callback to a UniTask and register
+        // Close() on the playback token so BOTH a skip (linked token) and an outer
+        // login-ct cancel tear the overlay down — releasing the blockers so it can
+        // never leak. Close() is idempotent and fires onClosed exactly once (guarded
+        // in the Service), so the normal-close and cancel paths can't double-fire.
+        private async UniTask RunDialogueAsync(PrologueEntry entry, CancellationToken ct)
         {
-            return value < 0f ? defaultValue : value;
+            ct.ThrowIfCancellationRequested();
+
+            var tcs = new UniTaskCompletionSource();
+            using (ct.Register(() => dialogueService.Close()))
+            {
+                dialogueService.Open(
+                    entry.DialogueStartNo, entry.DialogueEndNo, () => tcs.TrySetResult());
+                // AttachExternalCancellation throws OCE on cancel so the playback loop
+                // aborts; the ct.Register above guarantees the overlay already closed.
+                await tcs.Task.AttachExternalCancellation(ct);
+            }
         }
 
         // Re-centers a text label's box ON its left/top reference point after

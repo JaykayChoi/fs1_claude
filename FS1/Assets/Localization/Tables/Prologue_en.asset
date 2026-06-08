@@ -17,44 +17,7 @@ MonoBehaviour:
   m_SharedData: {fileID: 11400000, guid: c42a73c8e8dd6e6479b81698c97ac9ab, type: 2}
   m_Metadata:
     m_Items: []
-  m_TableData:
-  - m_Id: 2268975104
-    m_Localized: 1690, The New World
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2398998528
-    m_Localized: A riverside village stricken by plague
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2403192833
-    m_Localized: "They\u2019re locking people inside and setting fire to the village!
-      We have to run!"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2403192834
-    m_Localized: Damn it, which way do we go?
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2403192835
-    m_Localized: It's old Kaya! Let's go that way!
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2403192836
-    m_Localized: Hurry! Get on that ship!
-    m_Metadata:
-      m_Items: []
-  - m_Id: 2403192837
-    m_Localized: Let's rest here a moment.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 159474949935104
-    m_Localized: To contain the plague, quarantine and controlled burnings began
-    m_Metadata:
-      m_Items: []
-  - m_Id: 159485066596352
-    m_Localized: Temporary Clinic
-    m_Metadata:
-      m_Items: []
+  m_TableData: []
   references:
     version: 2
     RefIds: []

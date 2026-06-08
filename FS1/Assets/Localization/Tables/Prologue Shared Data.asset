@@ -15,40 +15,36 @@ MonoBehaviour:
   m_TableCollectionName: Prologue
   m_TableCollectionNameGuidString: c42a73c8e8dd6e6479b81698c97ac9ab
   m_Entries:
-  - m_Id: 2268975104
-    m_Key: prologue_title_001
+  - m_Id: 1408471225274368
+    m_Key: prologue_1_1
     m_Metadata:
       m_Items: []
-  - m_Id: 2398998528
-    m_Key: prologue_title_002
+  - m_Id: 1408481601982464
+    m_Key: prologue_1_2
     m_Metadata:
       m_Items: []
-  - m_Id: 2403192833
-    m_Key: prologue_dialogue_001
+  - m_Id: 1408571976650752
+    m_Key: prologue_1_3
     m_Metadata:
       m_Items: []
-  - m_Id: 2403192834
-    m_Key: prologue_dialogue_002
+  - m_Id: 1408575533420544
+    m_Key: prologue_1_4
     m_Metadata:
       m_Items: []
-  - m_Id: 2403192835
-    m_Key: prologue_dialogue_003
+  - m_Id: 1408578582679552
+    m_Key: prologue_2_1
     m_Metadata:
       m_Items: []
-  - m_Id: 2403192836
-    m_Key: prologue_dialogue_004
+  - m_Id: 1408655007092736
+    m_Key: prologue_2_2
     m_Metadata:
       m_Items: []
-  - m_Id: 2403192837
-    m_Key: prologue_dialogue_005
+  - m_Id: 1408656718368768
+    m_Key: prologue_2_3
     m_Metadata:
       m_Items: []
-  - m_Id: 159474949935104
-    m_Key: prologue_title_003
-    m_Metadata:
-      m_Items: []
-  - m_Id: 159485066596352
-    m_Key: prologue_title_004
+  - m_Id: 1408658018603008
+    m_Key: prologue_2_4
     m_Metadata:
       m_Items: []
   m_Metadata:

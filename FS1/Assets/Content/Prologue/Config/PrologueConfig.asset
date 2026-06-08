@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f7384f9d9be2654d8156b02fb766384, type: 3}
+  m_Name: PrologueConfig
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Core.Config.PrologueConfig
+  localizationTable: Prologue
+  entries:
+  - Type: 0
+    ImageAddress: prologue-v2-1
+    SubtitlesLocalizationKeys:
+    - prologue_1_1
+    - prologue_1_2
+    - prologue_1_3
+    - prologue_1_4
+    SubtitlesDelaySeconds: 0.5
+    SubtitlesFadeInSeconds: 1
+    SubtitlesHoldSeconds: 3
+    SubtitlesFadeOutSeconds: 1
+    PostSubtitlesHoldSeconds: 0
+    DialogueStartNo: 0
+    DialogueEndNo: 0
+    TransitionSeconds: 1
+    TransitionType: 1
+  - Type: 0
+    ImageAddress: prologue-v2-2
+    SubtitlesLocalizationKeys:
+    - prologue_2_1
+    - prologue_2_2
+    - prologue_2_3
+    - prologue_2_4
+    SubtitlesDelaySeconds: 1
+    SubtitlesFadeInSeconds: 1
+    SubtitlesHoldSeconds: 3
+    SubtitlesFadeOutSeconds: 1
+    PostSubtitlesHoldSeconds: 0
+    DialogueStartNo: 0
+    DialogueEndNo: 0
+    TransitionSeconds: 1
+    TransitionType: 1
+  - Type: 1
+    ImageAddress: prologue-v2-3
+    SubtitlesLocalizationKeys: []
+    SubtitlesDelaySeconds: -1
+    SubtitlesFadeInSeconds: -1
+    SubtitlesHoldSeconds: -1
+    SubtitlesFadeOutSeconds: -1
+    PostSubtitlesHoldSeconds: -1
+    DialogueStartNo: 1
+    DialogueEndNo: 8
+    TransitionSeconds: 1
+    TransitionType: 1
+  - Type: 1
+    ImageAddress: prologue-v2-4
+    SubtitlesLocalizationKeys: []
+    SubtitlesDelaySeconds: -1
+    SubtitlesFadeInSeconds: -1
+    SubtitlesHoldSeconds: -1
+    SubtitlesFadeOutSeconds: -1
+    PostSubtitlesHoldSeconds: -1
+    DialogueStartNo: 9
+    DialogueEndNo: 11
+    TransitionSeconds: 1
+    TransitionType: 1
+  - Type: 1
+    ImageAddress: prologue-v2-5
+    SubtitlesLocalizationKeys: []
+    SubtitlesDelaySeconds: -1
+    SubtitlesFadeInSeconds: -1
+    SubtitlesHoldSeconds: -1
+    SubtitlesFadeOutSeconds: -1
+    PostSubtitlesHoldSeconds: -1
+    DialogueStartNo: 12
+    DialogueEndNo: 17
+    TransitionSeconds: 1
+    TransitionType: 2
+  playLength: 5
+  skipButtonVisibility: 1
+  titleFontSize: 48
+  subtitleFontSize: 46
+  subtitleStrokeWidth: 3
+  subtitleReferenceX: 960
+  subtitleReferenceY: 990

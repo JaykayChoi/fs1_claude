@@ -13,7 +13,7 @@ using UnityEngine.UIElements;
 namespace FS1.Editor
 {
     // One-shot (idempotent, re-runnable) setup for the prologue cutscene:
-    //   1. PrologueConfig.asset (Content/Shared/Config — auto-registers into the
+    //   1. PrologueConfig.asset (Content/Prologue/Config — auto-registers into the
     //      Config Addressables group, address "PrologueConfig").
     //   2. PrologueOverlay.prefab (UIDocument: DefaultPanelSettings +
     //      prologue-overlay.uxml + sortingOrder 160 — above the persistent HUD and
@@ -27,7 +27,7 @@ namespace FS1.Editor
     // auto-registrar rule addresses them prologue-1..5 on import).
     public static class PrologueSetup
     {
-        private const string ConfigAssetPath = "Assets/Content/Shared/Config/PrologueConfig.asset";
+        private const string ConfigAssetPath = "Assets/Content/Prologue/Config/PrologueConfig.asset";
         private const string PrefabPath = "Assets/Prefabs/UI/PrologueOverlay.prefab";
         private const string UxmlPath = "Assets/Scripts/UI/Prologue/prologue-overlay.uxml";
         private const string PanelSettingsPath = "Assets/Settings/DefaultPanelSettings.asset";

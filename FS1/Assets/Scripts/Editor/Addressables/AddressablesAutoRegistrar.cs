@@ -60,6 +60,9 @@ namespace FS1.Editor.Addressables
             // Prologue cutscene fullscreen art (prologue-1..5). NOT ForceSingleSprite —
             // these load as Texture2D backgrounds (no Sprite sub-asset needed).
             new RegistrationRule("Assets/Content/Prologue/Art/",              "Art_UI",           ".png"),
+            // PrologueConfig.asset — colocated with the prologue domain (Art is above).
+            // Registers into the shared "Config" group, address "PrologueConfig" (filename).
+            new RegistrationRule("Assets/Content/Prologue/Config/",           "Config",           ".asset"),
             new RegistrationRule("Assets/Content/Ocean/",                     "OceanMap",         ".png", ".bytes", ".prefab", ".asset"),
         };
 
