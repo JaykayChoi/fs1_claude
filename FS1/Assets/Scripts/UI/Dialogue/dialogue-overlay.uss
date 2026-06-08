@@ -1,0 +1,154 @@
+/* ============================================================================
+ * dialogue-overlay.uss
+ *
+ * Static layout + visual styling for the two-character dialogue overlay
+ * (DialogueOverlayView). Designed against the 1920x1080 panel reference
+ * (DefaultPanelSettings: ScaleWithScreenSize, match 0.5). Pixel values are the
+ * HTML reference (dialogue.html, 1120x630) scaled by ~1.714 to 1920 width.
+ *
+ * Per-row dynamic styling (portrait textures, the non-speaker dark tint, name,
+ * body text) is applied from C# (DialogueOverlayView.Render) since it changes
+ * each row; this file owns only the static frame. Tokens come from common.uss
+ * (UI_RULE: never redeclare). USS lacks clip-path / gradient / @keyframes, so
+ * corners are square, the scrim gradient is a runtime texture, and the chevron
+ * bob is a USS transition driven by a C# scheduler.
+ * ============================================================================ */
+
+/* Root: transparent full-screen catcher. Absolute-fills the panel; the live
+ * scene/HUD stays visible through it. Default picking (set in UXML) makes it
+ * both the click-to-advance source and the modal click swallower. */
+.dialogue-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Bottom scrim band: occupies the lower ~42% so the dialogue bar reads over a
+ * busy scene. The actual top-to-bottom darkening is a UssGradient texture
+ * assigned from C# (transparent at top -> ~0.45 black at bottom); USS only sets
+ * the box and a transparent fallback so an un-assigned texture is invisible
+ * rather than a hard black block. */
+.dialogue-overlay__scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 42%;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Portrait busts: bottom-anchored, behind the bar. The slot is sized near-square
+ * (37% x 66% ~= the 1024-square art's aspect) and uses scale-to-fit so the WHOLE
+ * bust shows with NO cropping — shoulders included on both sides. The per-side
+ * modifiers pin left vs right; the dark tint for the non-speaker is a
+ * C# -unity-background-image-tint-color (flips per row). No scale:-1 mirror: the
+ * portraits are frontal busts, so both render as-authored. */
+.dialogue-overlay__portrait {
+    position: absolute;
+    bottom: 0;
+    width: 37%;
+    height: 66%;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Left portrait, pushed out toward the left edge so the bust sits further left. */
+.dialogue-overlay__portrait--left {
+    left: 6%;
+}
+
+/* Right portrait, mirrored offset pushed out toward the right edge. */
+.dialogue-overlay__portrait--right {
+    right: 6%;
+}
+
+/* Dialogue bar: full-width bottom panel, dark translucent so the scene shows
+ * faintly through. The (16,20,14) tint at 0.98 alpha is declared inline here
+ * rather than via --panel-bg (which is fully opaque and wrong for an overlay);
+ * this near-solid backing maximizes text readability.
+ * FIXED height (250px, ~1.5x the former 165px min) — NOT min-height — so the bar
+ * never grows/shrinks with the dialogue line length; long lines wrap within it.
+ * Square corners: USS has no clip-path, so the HTML angled corner is intentionally
+ * dropped (the box is position:absolute so the name tab can perch above it). */
+.dialogue-overlay__box {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 250px;
+    padding-top: 29px;
+    padding-right: 65px;
+    padding-bottom: 31px;
+    padding-left: 65px;
+    background-color: rgba(16, 20, 14, 0.98);
+    border-top-width: 1px;
+    border-top-color: var(--divider);
+}
+
+/* Gold accent rail down the left edge of the bar (HTML's left gradient rail).
+ * A thin solid gold strip is the faithful, gradient-free reproduction. */
+.dialogue-overlay__rail {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background-color: var(--gold);
+}
+
+/* Speaker name tab: perched above the bar's top edge (HTML name tab at -17px,
+ * left 30px -> scaled -29px / 51px). Gold left tick via a left border; the dark
+ * pill matches the bar so the tab reads as part of it. */
+.dialogue-overlay__name-tab {
+    position: absolute;
+    top: -29px;
+    left: 51px;
+    flex-direction: row;
+    align-items: center;
+    padding-top: 4px;
+    padding-right: 16px;
+    padding-bottom: 4px;
+    padding-left: 12px;
+    background-color: rgba(16, 20, 14, 0.92);
+    border-left-width: 4px;
+    border-left-color: var(--gold);
+}
+
+/* Active crew name inside the tab (HTML 19px bold -> scaled ~33px). Bold weight
+ * resolves to the real NotoSansKR bold glyphs via the font weight table. */
+.dialogue-overlay__name-label {
+    font-size: 33px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+/* Body text: HTML 24px / line-height 1.6 -> scaled 41px, light cream ink. Left
+ * margin clears the gold rail; top margin clears the perched name tab so the
+ * first line never collides with it. Wraps within the padded bar width. */
+.dialogue-overlay__text {
+    margin-top: 14px;
+    margin-left: 12px;
+    font-size: 41px;
+    color: var(--ink);
+    white-space: normal;
+}
+
+/* Continue chevron: a small gold square rotated 45 deg with only its
+ * bottom+right borders, giving a downward "v". Bottom-right of the bar (HTML
+ * 24/15px -> scaled 41/26px). The bob is a translate transition toggled by the
+ * View's scheduler (no @keyframes); transition here makes each toggle smooth. */
+.dialogue-overlay__chevron {
+    position: absolute;
+    right: 41px;
+    bottom: 26px;
+    width: 18px;
+    height: 18px;
+    rotate: 45deg;
+    border-right-width: 4px;
+    border-bottom-width: 4px;
+    border-right-color: var(--gold);
+    border-bottom-color: var(--gold);
+    transition: translate 0.5s ease-in-out;
+}

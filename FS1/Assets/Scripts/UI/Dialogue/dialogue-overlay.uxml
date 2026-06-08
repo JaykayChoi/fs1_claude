@@ -1,0 +1,40 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- common.uss MUST be first so var() design tokens (gold, ink, divider) resolve.
+         Without it, var() references fall back to black and text renders invisible. -->
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="dialogue-overlay.uss" />
+
+    <!-- Transparent full-screen root. Default picking (Position) makes it the click
+         catcher that both swallows HUD clicks while open and sources advance input. -->
+    <ui:VisualElement name="dialogue-overlay" class="dialogue-overlay">
+
+        <!-- Bottom scrim: darkens the lower band so the dialogue bar reads over a busy
+             scene. Gradient texture is assigned from C# (USS has no gradient). Ignores
+             picking so it never steals clicks from the root catcher. -->
+        <ui:VisualElement name="dialogue-overlay__scrim" class="dialogue-overlay__scrim" picking-mode="Ignore" />
+
+        <!-- Two bust portraits, bottom-anchored, behind the bar. The non-speaker is tinted
+             dark from C# per row. Both render as-authored (frontal busts, no mirroring). -->
+        <ui:VisualElement name="dialogue-overlay__portrait-left" class="dialogue-overlay__portrait dialogue-overlay__portrait--left" picking-mode="Ignore" />
+        <ui:VisualElement name="dialogue-overlay__portrait-right" class="dialogue-overlay__portrait dialogue-overlay__portrait--right" picking-mode="Ignore" />
+
+        <!-- Full-width dialogue bar (dark translucent). Children ignore picking so a click
+             anywhere reaches the root catcher and advances. -->
+        <ui:VisualElement name="dialogue-overlay__box" class="dialogue-overlay__box" picking-mode="Ignore">
+
+            <!-- Thin gold accent rail down the left edge of the bar. -->
+            <ui:VisualElement name="dialogue-overlay__rail" class="dialogue-overlay__rail" picking-mode="Ignore" />
+
+            <!-- Speaker name tab perched above the bar's top edge; holds the active crew name. -->
+            <ui:VisualElement name="dialogue-overlay__name-tab" class="dialogue-overlay__name-tab" picking-mode="Ignore">
+                <ui:Label name="dialogue-overlay__name-label" class="dialogue-overlay__name-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- The dialogue body text (full Content shown at once, no typewriter). -->
+            <ui:Label name="dialogue-overlay__text" class="dialogue-overlay__text" picking-mode="Ignore" />
+
+            <!-- Continue indicator: gold chevron bottom-right, bobbed via a C# scheduler. -->
+            <ui:VisualElement name="dialogue-overlay__chevron" class="dialogue-overlay__chevron" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

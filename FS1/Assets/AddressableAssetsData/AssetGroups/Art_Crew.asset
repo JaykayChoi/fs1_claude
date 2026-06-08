@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Art_Crew
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Art_Crew
+  m_GUID: 78bad008f4ae51342a0f6a9ba6aee2b0
+  m_SerializeEntries:
+  - m_GUID: 09517e11fc1417c4a84172a61b4077d9
+    m_Address: artemisia_gentileschi
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 361c532688a728242b76735075f225e5
+    m_Address: leonardo_da_vinci
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 66bfbe6bf5a26a24ea6b49e3695e08dc
+    m_Address: woman1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 73f2b94f5b4cccb49b8e9e329f7bbd79
+    m_Address: Crew_Raphael
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 77d51eaca3ca0154b8a1f8a38173425d
+    m_Address: antonie_van_leeuwenhoek
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 91a40b8846380944682753dbfae82575
+    m_Address: Crew_Isabella
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a6b7b305477e65040b151c39efe51428
+    m_Address: sofonisba_anguissola
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b542e2ef57b692c4fb270d9f7f1e4cee
+    m_Address: malintzin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b9a17781dc82f804c95aaf01491e4d64
+    m_Address: maria_sibylla_merian
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c334a5e490993d84f804f58447465fe7
+    m_Address: ahmad_ibn_ibrahim_al_ghazi
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8b7104a0b073e043a2189d5384564da
+    m_Address: cuauhtemoc
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dafc3db930dcff64392198a7ec0d3bbd
+    m_Address: xicohtencatl
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 53616dff07ce0d545867d1dd400b9680, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 6f885a993e6f18646a23c87b891b51c4, type: 2}
+    - {fileID: 11400000, guid: 3f6354e9bc197694fb038046a4e8a7d6, type: 2}

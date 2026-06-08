@@ -307,6 +307,7 @@ MonoBehaviour:
   toastMsgPrefab: {fileID: 7941164637093397502, guid: 56346efc4278d404188d108668b304cc, type: 3}
   loadingOverlayPrefab: {fileID: 7941164637093400001, guid: 81d1c6d1ab95098448bb3ee082688ed9, type: 3}
   prologueOverlayPrefab: {fileID: 5694783943392445466, guid: 611c1389efe93d94280632d36b12a395, type: 3}
+  dialogueOverlayPrefab: {fileID: 2600896770912008963, guid: 065c4b7424c04374ab036361a7735f4c, type: 3}
   topBarViewPrefab: {fileID: 5130212427798534379, guid: e57fe6e8803d80c4fb262e0e5cbd0b07, type: 3}
   mainViewPrefab: {fileID: 246551518391675495, guid: b17d0d37d81a70340bee0539a79cd384, type: 3}
   popupManagerPrefab: {fileID: 5828949426961506860, guid: 6ad1aae432029c34c95af1146ca8b44f, type: 3}

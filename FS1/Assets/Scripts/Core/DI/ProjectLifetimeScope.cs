@@ -59,6 +59,12 @@ namespace FS1.Core.DI
         // the post-login seam (LoginViewModel). Its UIDocument sortingOrder (160)
         // sits above the persistent HUD and LoadingOverlay (150), below ToastMsg (200).
         [SerializeField] private FS1.Views.Prologue.PrologueOverlay prologueOverlayPrefab;
+        // Persistent dialogue overlay (DialogueOverlayView — same LoadingOverlay/Prologue
+        // ownership pattern). Eager-resolved hidden at boot so it exists in Login/Homestead/
+        // Ocean. UIDocument sortingOrder 170 sits above HUD (0) and Prologue (160), below
+        // ToastMsg (200). Registered .AsSelf().As<IDialogueView>() only (NOT IDialogueService —
+        // the gameplay-input toggle is owned by the pure-C# DialogueService, CLIENT_RULE §3).
+        [SerializeField] private FS1.Views.Dialogue.DialogueOverlayView dialogueOverlayPrefab;
         [SerializeField] private TopBarView topBarViewPrefab;
         [SerializeField] private MainView mainViewPrefab;
         [SerializeField] private PopupManager popupManagerPrefab;
@@ -304,6 +310,12 @@ namespace FS1.Core.DI
             if (prologueOverlayPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] PrologueOverlay prefab is not assigned.");
+            }
+            // DialogueService resolves IDialogueView lazily; an unwired slot would surface only
+            // as a hidden no-op (dialogueui opens nothing) at runtime — fail loudly here instead.
+            if (dialogueOverlayPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] DialogueOverlay prefab is not assigned.");
             }
         }
 
@@ -636,6 +648,15 @@ namespace FS1.Core.DI
                 .AsSelf();
             builder.Register<MailHudService>(Lifetime.Singleton)
                 .As<IMailHudService>()
+                .AsSelf();
+
+            // Dialogue overlay brain — pure-C# Application Service owning the advance/close
+            // state machine + the "Dialogue" GameplayInputBlockState modal toggle. Ctor-injects
+            // ICmsProvider (:486), IGameplayInputBlockState (:543), and the built-in
+            // IObjectResolver (lazy IDialogueView resolve at Open). The console command injects
+            // IDialogueService.
+            builder.Register<DialogueService>(Lifetime.Singleton)
+                .As<IDialogueService>()
                 .AsSelf();
 
             // Build mode — plain (non-reactive) Application State holding the
@@ -973,6 +994,17 @@ namespace FS1.Core.DI
                     .As<FS1.Core.UI.IPrologueOverlay>()
                     .AsSelf();
             }
+            // Dialogue overlay View — same ownership pattern. AsSelf for the eager hidden
+            // instantiation below; As<IDialogueView> so DialogueService can resolve the render
+            // port lazily. Deliberately NOT As<IDialogueService> — a MonoBehaviour must not own
+            // the gameplay-input toggle (CLIENT_RULE §3); the pure-C# DialogueService does.
+            if (dialogueOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(dialogueOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .As<FS1.Views.Dialogue.IDialogueView>()
+                    .AsSelf();
+            }
             if (topBarViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(topBarViewPrefab, Lifetime.Scoped)
@@ -1066,6 +1098,16 @@ namespace FS1.Core.DI
                 if (prologueOverlayPrefab != null)
                 {
                     resolver.Resolve<FS1.Views.Prologue.PrologueOverlay>();
+                }
+
+                // Dialogue overlay — eager + hidden at BOOT (not at CreatePersistentHud, which
+                // only runs at the Homestead/Ocean reveal). The overlay must exist in LoginScene
+                // too, so resolving here runs the View's Start() early; the DontDestroyOnLoad
+                // instance is then present in every scene. It has no CMS dependency to construct
+                // (CMS is touched only at Open), so a boot resolve is safe.
+                if (dialogueOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Views.Dialogue.DialogueOverlayView>();
                 }
 
                 // NOTE: the LocalBackend SQLite schema is NOT eager-initialized here

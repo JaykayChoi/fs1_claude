@@ -46,6 +46,11 @@ namespace FS1.Editor.Addressables
         {
             new RegistrationRule("Assets/Scripts/Cms/Tables/",                "Cms",              ".asset"),
             new RegistrationRule("Assets/Content/Shared/Art/Items/",          "Art_Items",        true, ".png", ".prefab"),
+            // Crew portrait busts (Crew_Raphael, Crew_Isabella, + placeholder portraits),
+            // relocated here from Content/Homestead/Art/Characters/Crew/. ForceSingleSprite —
+            // each PNG is one portrait loaded by filename as Texture2D for the dialogue overlay,
+            // so it must import as spriteMode=Single (no sub-asset ambiguity at LoadAssetAsync).
+            new RegistrationRule("Assets/Content/Shared/Art/Crew/",           "Art_Crew",         true, ".png"),
             new RegistrationRule("Assets/Content/Shared/Config/",             "Config",           ".asset"),
             new RegistrationRule("Assets/Content/Homestead/Art/Facility/",    "Art_Facility",     ".png", ".controller", ".prefab"),
             new RegistrationRule("Assets/Content/Homestead/Art/FacilityEdit/","Art_FacilityEdit", ".png", ".prefab"),

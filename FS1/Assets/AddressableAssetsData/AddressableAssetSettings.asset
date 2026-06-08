@@ -62,6 +62,7 @@ MonoBehaviour:
   m_GroupAssets:
   - {fileID: 11400000, guid: 981fb798cc79f7645ad04525e28f64fd, type: 2}
   - {fileID: 11400000, guid: cdc4d48cb162c1d42b6eade2bd47233b, type: 2}
+  - {fileID: 11400000, guid: f0e24e78133e11c4dbc8075405899bc2, type: 2}
   - {fileID: 11400000, guid: 4863dbdffc5e9a444b847891be22bf18, type: 2}
   - {fileID: 11400000, guid: 63ca26d81c234f74f8aa6d71671072c7, type: 2}
   - {fileID: 11400000, guid: 01596be5a0293a34ea5c9c9ee58102b0, type: 2}
