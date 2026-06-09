@@ -38,8 +38,12 @@ namespace FS1.Game.World.Homestead
             }
             input.IsMovementBlocked.ValueChanged += OnMovementBlockedChanged;
             input.IsCameraDragForced.ValueChanged += OnCameraDragForcedChanged;
+            input.IsCameraZoomBlocked.ValueChanged += OnZoomBlockedChanged;
+            input.IsCameraPanBlocked.ValueChanged += OnPanBlockedChanged;
             OnMovementBlockedChanged(input.IsMovementBlocked.Value);
             OnCameraDragForcedChanged(input.IsCameraDragForced.Value);
+            OnZoomBlockedChanged(input.IsCameraZoomBlocked.Value);
+            OnPanBlockedChanged(input.IsCameraPanBlocked.Value);
         }
 
         private void OnDestroy()
@@ -50,6 +54,8 @@ namespace FS1.Game.World.Homestead
             }
             input.IsMovementBlocked.ValueChanged -= OnMovementBlockedChanged;
             input.IsCameraDragForced.ValueChanged -= OnCameraDragForcedChanged;
+            input.IsCameraZoomBlocked.ValueChanged -= OnZoomBlockedChanged;
+            input.IsCameraPanBlocked.ValueChanged -= OnPanBlockedChanged;
         }
 
         private bool IsManualMode()
@@ -73,6 +79,29 @@ namespace FS1.Game.World.Homestead
                 return;
             }
             cameraFollow.IsAutoFollowSuppressed = forced;
+        }
+
+        // Zoom block applies in ALL control modes (unlike movement/drag, which are gated on
+        // Manual mode) — the cinematic must freeze zoom regardless of the active control scheme.
+        private void OnZoomBlockedChanged(bool blocked)
+        {
+            if (cameraFollow == null)
+            {
+                return;
+            }
+            cameraFollow.IsZoomBlocked = blocked;
+        }
+
+        // Pan (user drag) block applies in ALL control modes, same as zoom. This is the gap
+        // that left the camera draggable during the cinematic: OnCameraDragForcedChanged only
+        // sets IsAutoFollowSuppressed (stops auto-follow), which never stopped user drag-pan.
+        private void OnPanBlockedChanged(bool blocked)
+        {
+            if (cameraFollow == null)
+            {
+                return;
+            }
+            cameraFollow.IsPanBlocked = blocked;
         }
     }
 }

@@ -109,6 +109,15 @@ namespace FS1.Views.Main
                 return;
             }
 
+            // Aggregated shortcut lock (multi-key: dialogue open, build placement, MQ1 cinematic):
+            // the WHOLE ESC/back-button chain is inert — including popup-close, which is itself a
+            // shortcut. Flows that need their own ESC handling while this is set (e.g. placement
+            // cancel) read the keyboard at the scene level, not through this chain.
+            if (viewModel.IsShortcutBlocked.Value)
+            {
+                return;
+            }
+
             if (popupManager != null && popupManager.HandleBackButton())
             {
                 return;

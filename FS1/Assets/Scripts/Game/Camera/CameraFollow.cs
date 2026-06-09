@@ -100,6 +100,28 @@ namespace FS1.Game.Camera
         // when the bottom tray is open so the camera stays where the user placed it.
         public bool IsAutoFollowSuppressed { get; set; }
 
+        // Binder-pushed bool (same precedent as IsAutoFollowSuppressed): when true, scroll-wheel
+        // and pinch zoom are inert. Wired from IReadOnlyGameplayInputBlockState.IsCameraZoomBlocked
+        // via GameplayInputBinder for the cinematic "maximum input lock". Zoom is gated separately
+        // from camera drag because SetCameraDragForce only suppresses auto-follow, not zoom.
+        public bool IsZoomBlocked { get; set; }
+
+        // Binder-pushed bool: when true, ALL user camera drag-pan (mouse drag + single-finger
+        // touch drag) is inert. Wired from IReadOnlyGameplayInputBlockState.IsCameraPanBlocked
+        // via GameplayInputBinder for the cinematic "maximum input lock".
+        // CRITICAL: this is distinct from IsAutoFollowSuppressed. IsAutoFollowSuppressed only
+        // stops the camera from tracking the player target; it does NOT stop the user from
+        // grabbing and dragging the camera. During the MQ1 arrival cinematic the camera is
+        // hard-pinned on the dock, so user drag must be fully blocked here.
+        public bool IsPanBlocked { get; set; }
+
+#if UNITY_EDITOR
+        // Passive diagnostic (editor-only, never alters behavior): frames HandleDragPan was
+        // short-circuited by IsPanBlocked. Read by play-mode MQ1 diagnostics to confirm the
+        // drag block engaged during the cinematic.
+        public static int PanBlockedFrameCount;
+#endif
+
         private IInteractionState interaction;
 
         [Inject]
@@ -197,6 +219,11 @@ namespace FS1.Game.Camera
 
         private void HandleMouseZoom()
         {
+            if (IsZoomBlocked)
+            {
+                return;
+            }
+
             if (Mouse.current == null)
             {
                 return;
@@ -222,6 +249,11 @@ namespace FS1.Game.Camera
 
         private void HandlePinchZoom()
         {
+            if (IsZoomBlocked)
+            {
+                return;
+            }
+
             if (Touchscreen.current == null)
             {
                 return;
@@ -288,6 +320,21 @@ namespace FS1.Game.Camera
 
         private void HandleDragPan()
         {
+            // Cinematic / full-lock guard: when the camera is hard-pinned (MQ1 arrival
+            // cinematic), all user drag-pan is inert. Reset isDragPanning so a drag in
+            // progress when the block engages does not resume — and so the block lifting
+            // mid-press cannot apply a stale, huge delta from the original press origin.
+            if (IsPanBlocked)
+            {
+                isDragPanning = false;
+#if UNITY_EDITOR
+                // Passive seam: counts frames the pan guard was active. Non-zero during a
+                // play-mode MQ1 run proves the drag block actually engaged (not set-but-ignored).
+                PanBlockedFrameCount++;
+#endif
+                return;
+            }
+
             if (interaction != null && interaction.IsDraggingFacility.Value)
             {
                 isDragPanning = false;

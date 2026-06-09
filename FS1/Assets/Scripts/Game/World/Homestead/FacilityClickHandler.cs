@@ -124,6 +124,7 @@ namespace FS1.Game.World.Homestead
         private IReadOnlyFacilityEditState facilityEditState;
         private IReadOnlyBottomTrayState bottomTrayState;
         private IReadOnlyBuildPlacementState buildPlacementState;
+        private IReadOnlyGameplayInputBlockState input;
 
         private FacilityId facilityId;
         private SpriteRenderer sr;
@@ -175,12 +176,14 @@ namespace FS1.Game.World.Homestead
             IInteractionState interaction,
             IReadOnlyFacilityEditState facilityEditState,
             IReadOnlyBottomTrayState bottomTrayState,
-            IReadOnlyBuildPlacementState buildPlacementState)
+            IReadOnlyBuildPlacementState buildPlacementState,
+            IReadOnlyGameplayInputBlockState input)
         {
             this.interaction = interaction;
             this.facilityEditState = facilityEditState;
             this.bottomTrayState = bottomTrayState;
             this.buildPlacementState = buildPlacementState;
+            this.input = input;
         }
 
         private void Awake()
@@ -200,6 +203,16 @@ namespace FS1.Game.World.Homestead
 
         private void Update()
         {
+            // Cinematic / tutorial "world tap lock": when world interaction is blocked, the
+            // ENTIRE Update body short-circuits — no tap, long-press, OR edit-mode drag. World
+            // tap was previously ungated; this is the world-interaction surface of the maximum
+            // input lock. Race-safe under the multi-instance contract above: it reads only the
+            // aggregated bool and touches no shared press/camera state.
+            if (input != null && input.IsWorldInteractionBlocked.Value)
+            {
+                return;
+            }
+
             // This component uses Mouse.current as the unified pointer for both mouse
             // and touch (InputSystem synthesizes mouse events from touch). No separate
             // touch path is needed here; CameraFollow handles the touch-specific logic.
