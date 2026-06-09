@@ -298,5 +298,185 @@
     "x_offset": 0,
     "noise": 20,
     "source": "reference/ai_img/facility/new/Facility_Storage6_5x5.png"
+  },
+  "Facility_CoconutTree": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_CoconutTree.png"
+  },
+  "Facility_CacaoTree": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_CacaoTree.png"
+  },
+  "Facility_DatePalm": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_DatePalm.png"
+  },
+  "Facility_OliveTree": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_OliveTree.png"
+  },
+  "Facility_GrapeVine": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_GrapeVine.png"
+  },
+  "Facility_AlmondTree": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_AlmondTree.png"
+  },
+  "Facility_OrangeTree": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_OrangeTree.png"
+  },
+  "Facility_LemonTree": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_LemonTree.png"
+  },
+  "Facility_RubberTree": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_RubberTree.png"
+  },
+  "Facility_MulberryTree": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_MulberryTree.png"
+  },
+  "Facility_ChickenCoop": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_ChickenCoop.png"
+  },
+  "Facility_PigPen": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_PigPen.png"
+  },
+  "Facility_SheepBarn": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_SheepBarn.png"
+  },
+  "Facility_CattleBarn": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_CattleBarn.png"
+  },
+  "Facility_Apiary": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.85,
+    "base_y": 0.96,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "reference/ai_img/facility/new/Facility_Apiary.png"
   }
 }

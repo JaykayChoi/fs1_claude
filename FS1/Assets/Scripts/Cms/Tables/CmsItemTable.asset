@@ -123,7 +123,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_CoconutTree
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -136,7 +136,20 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_CacaoTree
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1103
+    NameSource: "\uB300\uCD94\uC57C\uC790\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -149,7 +162,20 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_OliveTree
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1105
+    NameSource: "\uD3EC\uB3C4\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -162,7 +188,46 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_AlmondTree
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1107
+    NameSource: "\uC624\uB80C\uC9C0\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1108
+    NameSource: "\uB808\uBAAC\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1109
+    NameSource: "\uACE0\uBB34\uB098\uBB34"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -175,7 +240,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_MulBerryTree
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -188,7 +253,20 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_ChickenPen
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1112
+    NameSource: "\uB3FC\uC9C0 \uCD95\uC0AC"
+    ItemType: 2
+    InventoryCategory: 1
+    ItemGrade: 0
+    MaxAmount: 100000
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -201,7 +279,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_SheepPen
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -214,7 +292,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_CowPen
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -227,7 +305,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_HivePen
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -240,7 +318,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_SilkwormPen
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -279,7 +357,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_MillingFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -318,7 +396,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_SmeltingFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -331,7 +409,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_RenderingFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -357,7 +435,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_TextileFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -409,7 +487,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_DairyFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -422,7 +500,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_CandleFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -435,7 +513,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_MetalcraftsFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -474,7 +552,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_SnackFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -487,7 +565,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
-    Image: Icon_Facility_GlasscraftsFactory
+    Image: 
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 
@@ -3447,7 +3525,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1639
     NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
@@ -3460,7 +3538,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1640
     NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC0C1)"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
@@ -3473,7 +3551,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1641
     NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uD558)"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
@@ -3486,7 +3564,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1642
     NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC88C)"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
@@ -3499,7 +3577,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1643
     NameSource: "\uD770\uC0C9 \uC11D\uC7AC\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
@@ -3512,7 +3590,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1644
     NameSource: "\uD770\uC0C9 2\uC790\uD615 \uC6B8\uD0C0\uB9AC"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 100000
@@ -3593,7 +3671,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_LogFence2
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -3606,7 +3684,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_LogFence3
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -3619,7 +3697,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_LogFence4
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -3632,7 +3710,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_LogFence5
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -3645,7 +3723,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_LogFence6
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -3658,7 +3736,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 1
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_LongLogFence1
     DescriptionTextSource: 
     TooltipNameTextSource: 

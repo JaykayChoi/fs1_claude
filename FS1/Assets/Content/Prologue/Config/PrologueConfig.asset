@@ -55,7 +55,7 @@ MonoBehaviour:
     SubtitlesFadeOutSeconds: -1
     PostSubtitlesHoldSeconds: -1
     DialogueStartNo: 1
-    DialogueEndNo: 8
+    DialogueEndNo: 9
     TransitionSeconds: 1
     TransitionType: 1
   - Type: 1
@@ -66,8 +66,8 @@ MonoBehaviour:
     SubtitlesHoldSeconds: -1
     SubtitlesFadeOutSeconds: -1
     PostSubtitlesHoldSeconds: -1
-    DialogueStartNo: 9
-    DialogueEndNo: 11
+    DialogueStartNo: 10
+    DialogueEndNo: 18
     TransitionSeconds: 1
     TransitionType: 1
   - Type: 1
@@ -78,8 +78,8 @@ MonoBehaviour:
     SubtitlesHoldSeconds: -1
     SubtitlesFadeOutSeconds: -1
     PostSubtitlesHoldSeconds: -1
-    DialogueStartNo: 12
-    DialogueEndNo: 17
+    DialogueStartNo: 19
+    DialogueEndNo: 24
     TransitionSeconds: 1
     TransitionType: 2
   playLength: 5

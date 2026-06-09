@@ -61,7 +61,7 @@ MonoBehaviour:
     ConstructCategory: 1
     Image: 
     UnlockLevel: 0
-    MaterialItemNos: 320c0000
+    MaterialItemNos: 01000000
     MaterialItemAmounts: 03000000
     Width: 5
     Height: 5
@@ -76,7 +76,7 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 1
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 64000000
+    MaterialItemAmounts: 03000000
     Width: 4
     Height: 4
     Sprite: Facility_Cropland
@@ -90,9 +90,9 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 4
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 2b140000
-    Width: 1
-    Height: 1
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
     Sprite: Facility_CoconutTree
     IsPassable: 0
     IsKeepable: 1
@@ -104,10 +104,24 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 5a2f0000
-    Width: 1
-    Height: 1
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
     Sprite: Facility_CacaoTree
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 104
+    ItemNo: 1103
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 13
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_DatePalm
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -118,10 +132,24 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 19
     MaterialItemNos: 01000000
-    MaterialItemAmounts: c0090000
-    Width: 1
-    Height: 1
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
     Sprite: Facility_OliveTree
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 106
+    ItemNo: 1105
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 23
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_GrapeVine
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -132,10 +160,52 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 29
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 2c290000
-    Width: 1
-    Height: 1
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
     Sprite: Facility_AlmondTree
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 108
+    ItemNo: 1107
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 33
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_OrangeTree
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 109
+    ItemNo: 1108
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 37
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_LemonTree
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 110
+    ItemNo: 1109
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 52
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_RubberTree
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -146,10 +216,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 55
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 70460000
-    Width: 1
-    Height: 1
-    Sprite: Facility_MulBerryTree
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_MulberryTree
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -160,10 +230,24 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 01000000
-    MaterialItemAmounts: e7010000
-    Width: 3
-    Height: 3
-    Sprite: Facility_ChickenPen
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_ChickenCoop
+    IsPassable: 0
+    IsKeepable: 1
+    IsMovable: 1
+  - No: 113
+    ItemNo: 1112
+    FacilityType: 4
+    ConstructCategory: 2
+    Image: 
+    UnlockLevel: 6
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_PigPen
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -174,10 +258,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 21
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 840f0100
-    Width: 3
-    Height: 3
-    Sprite: Facility_SheepPen
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_SheepBarn
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -188,10 +272,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 27
     MaterialItemNos: 01000000
-    MaterialItemAmounts: cb030000
-    Width: 3
-    Height: 3
-    Sprite: Facility_CowPen
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_CattleBarn
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -202,10 +286,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 37
     MaterialItemNos: 01000000
-    MaterialItemAmounts: 17be0000
-    Width: 3
-    Height: 3
-    Sprite: Facility_HivePen
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_Apiary
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1
@@ -216,10 +300,10 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 55
     MaterialItemNos: 01000000
-    MaterialItemAmounts: a2a60100
-    Width: 3
-    Height: 3
-    Sprite: Facility_SilkwormPen
+    MaterialItemAmounts: 03000000
+    Width: 4
+    Height: 4
+    Sprite: Facility_SilkwormHouse
     IsPassable: 0
     IsKeepable: 1
     IsMovable: 1

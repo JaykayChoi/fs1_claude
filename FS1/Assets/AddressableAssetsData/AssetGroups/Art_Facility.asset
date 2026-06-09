@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 020fe6eee9347764db5045442c62cca0
+    m_Address: Facility_DatePalm
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 026b1209eaefac846aed2a8e02e0f4d8
     m_Address: Anim_Facility_Ship2_2
     m_ReadOnly: 0
@@ -575,6 +580,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55322052dc760c64bbe8228d3e13aa3e
+    m_Address: Facility_SheepBarn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 559f869df3b46d84fae3394df8ff26ce
     m_Address: Anim_Facility_Ship2_1
     m_ReadOnly: 0
@@ -592,6 +602,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5849979c316ca4a429ea853f6ff14216
     m_Address: Facility_Deco_MuntinStoneWall3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5abbda2bc9eba014692a087b7b36e6cc
+    m_Address: Facility_Apiary
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -637,6 +652,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 606d98f65767b1b4183ac8f678969f39
     m_Address: Facility_Deco_SnowyWaterRoad5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 60e813f4937b3c24ba70ad95181c62e0
+    m_Address: Facility_GrapeVine
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -890,6 +910,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8a705d1374aae9c4584e1b55776b294b
+    m_Address: Facility_PigPen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8b4e7836886b5914592bbee1b5af945e
     m_Address: Facility_DryingYard
     m_ReadOnly: 0
@@ -995,6 +1020,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 92e7a170c08f5c54cb7dda917e25ca6f
+    m_Address: Facility_RubberTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 937222f1ab114524a84c0c897d927c7f
     m_Address: Facility_Deco_BirchTree
     m_ReadOnly: 0
@@ -1017,6 +1047,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 947c7d404f38e8348bd302ce100ad54f
     m_Address: Facility_Deco_WaterRoad3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 94cf2794bbc57dd499b446532c05ae32
+    m_Address: Facility_CattleBarn
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1201,7 +1236,7 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ab3e204c35c88914db24fbd378b8fe3c
-    m_Address: Facility_MulBerryTree
+    m_Address: Facility_MulberryTree
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1227,6 +1262,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b14e22131e7f4b349a465b9e00c9052c
     m_Address: Facility_Deco_WhiteStoneFence5
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b1ba931979de35a43bee7288832b5eec
+    m_Address: Facility_ChickenCoop
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1515,6 +1555,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: df6f46b4b45101a4d8064842cabee6a5
+    m_Address: Facility_OrangeTree
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: df82eb37a0cbe6a42aaea7854681e7da
     m_Address: Facility_Deco_ChristmasMountainCabin_1
     m_ReadOnly: 0
@@ -1537,6 +1582,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dfcb532ccafa4084881e681cb1e5a40d
     m_Address: Facility_Deco_SteppingStoneBridge
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e0ae52b7565eee341b2c16a1f6c5acdf
+    m_Address: Facility_LemonTree
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
