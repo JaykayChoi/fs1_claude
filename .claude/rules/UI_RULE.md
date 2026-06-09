@@ -147,6 +147,7 @@ Tiers: **Heavy (3-4px)** for primary HUD text, **Medium (2px)** for secondary la
 
 ## Back-button priority (in `MainView.Update`)
 
+0. If `IsShortcutBlocked` (aggregated multi-key lock: dialogue open, build placement, MQ1 cinematic) → the whole chain is inert
 1. `PopupManager.HandleBackButton()` → close topmost popup
 2. `HudManager.HandleBackButton()` → run `OnBackRequested()` then `GoBack()`
 3. `viewModel.ToggleMenu()` → default
