@@ -5,7 +5,7 @@
 1000,1000,집1,Facility,None,Common,1,,,,,0,0,
 1009,1009,선착장,Facility,Facility,Common,1,,,,,0,0,
 1019,1019,선박,Facility,Facility,Common,1,,,,,0,0,
-1029,1029,창고,Facility,Facility,Common,1,,,,,0,0,
+1029,1029,창고,Facility,Facility,Common,1,Icon_Facility_Storage,,,,0,0,
 1100,1100,밭,Facility,Facility,Common,100000,Icon_Facility_Cropland,,,,0,0,
 1101,1101,코코넛나무,Facility,Facility,Common,100000,,,,,0,0,
 1102,1102,카카오나무,Facility,Facility,Common,100000,,,,,0,0,

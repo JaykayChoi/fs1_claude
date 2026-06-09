@@ -25,7 +25,7 @@
                  must never contain a double hyphen, so the modifier class
                  name cannot be written here verbatim.) -->
             <ui:VisualElement name="top-bar__pill--storage" class="top-bar__res-pill">
-                <ui:VisualElement name="top-bar__res-ico--storage" class="top-bar__res-ico top-bar__res-ico--storage" picking-mode="Ignore" />
+                <ui:VisualElement name="top-bar__res-ico--storage" class="top-bar__res-ico" picking-mode="Ignore" />
                 <FS1.Core.UI.StrokeFillLabel name="top-bar__storage-label" class="top-bar__res-val top-bar__storage-label" text="0/0" />
             </ui:VisualElement>
         </ui:VisualElement>

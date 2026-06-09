@@ -97,7 +97,7 @@ MonoBehaviour:
     InventoryCategory: 1
     ItemGrade: 0
     MaxAmount: 1
-    Image: 
+    Image: Icon_Facility_Storage
     DescriptionTextSource: 
     TooltipNameTextSource: 
     TooltipDescriptionTextSource: 

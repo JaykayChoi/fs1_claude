@@ -75,12 +75,12 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-/* Per-resource icon textures. Gold/diamond are CMS item icons, loaded at
+/* Per-resource icon textures. Gold, diamond and storage are loaded at
  * runtime via IItemIconService (Addressables) in TopBarView.Start() — the
- * addresses match CMS Item.Image values (Item_Gold, Item_Diamond), so they
- * flow through the shared Texture2D cache.
- * Crew and storage are NOT CMS items, so per the asset folder policy
- * (CLIENT_RULE.md) their icons are static USS url() references below — the
+ * addresses match the Addressables entries (Item_Gold, Item_Diamond,
+ * Icon_Facility_Storage), so they flow through the shared Texture2D cache.
+ * Crew is NOT in the addressables, so per the asset folder policy
+ * (CLIENT_RULE.md) its icon is a static USS url() reference below — the
  * sanctioned pattern for fixed UI art under Resources/Art/UI/. */
 
 /* Crew pill icon — the sailor/population art (64x64), moved out of the CMS
@@ -89,14 +89,6 @@
  * Resources/ (yellow-exclamation runtime icon). */
 .top-bar__res-ico--crew {
     background-image: url("../../../Resources/Art/UI/Icons/Item_Pop.png");
-}
-
-/* Storage pill icon — abstracted warehouse art chosen from the candidate set
- * icon-storage1..4.png (swap the digit to change variants). Relative url()
- * is mandatory: an absolute /-path resolves against Assets/ and silently
- * misses Resources/ (yellow-exclamation runtime icon). */
-.top-bar__res-ico--storage {
-    background-image: url("../../../Resources/Art/UI/Icons/icon-storage3.png");
 }
 
 /* The numeric value Label.

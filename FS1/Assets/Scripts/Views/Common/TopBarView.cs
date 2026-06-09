@@ -100,12 +100,13 @@ namespace FS1.Views.Common
 
             // Load pill icons via Addressables instead of USS url() so all
             // item icons flow through the shared IItemIconService cache.
-            // Addresses match CMS Item.Image values. Crew and storage are NOT
-            // CMS items — their icons are static USS url() references
-            // (Resources/Art/UI/Icons, applied by modifier classes in
-            // top-bar.uss); a runtime LoadPillIcon call would overwrite them.
+            // Addresses match the Addressables entries. Crew is NOT in the
+            // addressables — its icon is a static USS url() reference
+            // (Resources/Art/UI/Icons, applied by a modifier class in
+            // top-bar.uss); a runtime LoadPillIcon call would overwrite it.
             LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--gold"), "Item_Gold");
             LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--diamond"), "Item_Diamond");
+            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--storage"), "Icon_Facility_Storage");
 
             viewModel.Gold.ValueChanged += OnGoldChanged;
             viewModel.GemCount.ValueChanged += OnGemChanged;
