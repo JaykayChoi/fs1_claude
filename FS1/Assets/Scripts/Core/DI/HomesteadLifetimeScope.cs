@@ -6,7 +6,6 @@ using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Game.World.Coords;
 using FS1.Models.Application;
-using FS1.Views.World;
 using VContainer;
 using VContainer.Unity;
 
@@ -54,7 +53,8 @@ namespace FS1.Core.DI
             builder.RegisterComponentInHierarchy<TilemapRendererValidator>();
             builder.RegisterComponentInHierarchy<FacilityEditController>();
             builder.RegisterComponentInHierarchy<FacilityEditTileOverlay>();
-            builder.RegisterComponentInHierarchy<FacilityEditCircularUI>();
+            // FacilityEditActionBar (the screen-space edit UI) needs no DI — it is a plain
+            // MonoBehaviour referenced by FacilityEditController via SerializeField.
             builder.RegisterComponentInHierarchy<GameplayInputBinder>();
             builder.RegisterComponentInHierarchy<HomesteadFenceBinder>();
             builder.RegisterComponentInHierarchy<HomesteadCloudOverlayController>();

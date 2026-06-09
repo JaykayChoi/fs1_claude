@@ -1,0 +1,52 @@
+/* Facility edit action bar — fixed screen-space confirm/cancel/rotate/store buttons.
+   Replaces the world-space radial FacilityEditCircularUI. Because the bar is anchored to
+   the screen (not the facility's world position) it never clips off-screen at territory
+   edges and stays a constant size regardless of camera zoom — the Hay Day / Clash of Clans
+   building-edit pattern. The matching C# View is Views/World/FacilityEditActionBar.cs. */
+
+/* Root overlay: fills the panel and lays the button row at bottom-center.
+   picking-mode is Ignore (set in UXML) so the transparent overlay never blocks world
+   input — only the buttons do. Visibility is toggled in C# via style.display. */
+.facility-edit-actionbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: flex-end;
+    /* Lift the row clear of the very bottom edge / mobile safe area. */
+    padding-bottom: 56px;
+}
+
+/* Horizontal row of action buttons, centered. */
+.facility-edit-actionbar__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* One action button. The icon is supplied at runtime as style.backgroundImage; here we
+   only reset Unity's default button chrome (border/background/padding) and size it.
+   gap is unstable on Button, so horizontal spacing uses per-button margin. */
+.facility-edit-actionbar__button {
+    width: 104px;
+    height: 104px;
+    margin-left: 12px;
+    margin-right: 12px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: scale-to-fit;
+    transition: scale 0.08s ease-out;
+}
+
+/* Press feedback — a small dip on pointer-down. */
+.facility-edit-actionbar__button:active {
+    scale: 0.92 0.92;
+}
+
+/* Disabled state (e.g. Keep on a non-keepable facility): dimmed + non-interactive.
+   The C# View also swaps to the *_Inactive icon when disabling Keep. */
+.facility-edit-actionbar__button:disabled {
+    opacity: 0.5;
+}

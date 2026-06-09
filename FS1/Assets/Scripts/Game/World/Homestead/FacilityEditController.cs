@@ -28,7 +28,7 @@ namespace FS1.Game.World.Homestead
         private FacilityEditTileOverlay tileOverlay;
 
         [SerializeField]
-        private FacilityEditCircularUI circularUI;
+        private FacilityEditActionBar actionBar;
 
         private IReadOnlyFacilityEditState editState;
         private IFacilityEditService editService;
@@ -80,12 +80,12 @@ namespace FS1.Game.World.Homestead
             grid = tilemapBuilder != null ? tilemapBuilder.Grid : null;
             editState.IsEditing.ValueChanged += OnEditingChanged;
 
-            if (circularUI != null)
+            if (actionBar != null)
             {
-                circularUI.OnBackClicked = HandleBackClicked;
-                circularUI.OnOkClicked = () => _ = HandleOkClickedAsync();
-                circularUI.OnKeepClicked = () => _ = HandleKeepClickedAsync();
-                circularUI.OnRotationClicked = HandleRotationClicked;
+                actionBar.OnBackClicked = HandleBackClicked;
+                actionBar.OnOkClicked = () => _ = HandleOkClickedAsync();
+                actionBar.OnKeepClicked = () => _ = HandleKeepClickedAsync();
+                actionBar.OnRotationClicked = HandleRotationClicked;
             }
         }
 
@@ -206,14 +206,16 @@ namespace FS1.Game.World.Homestead
                     grid, facilitySortingOrder);
             }
 
+            // The edit circle is the WORLD drag region (grab the facility to move it). It still
+            // follows the facility even though the action buttons are now a fixed screen bar.
             (Vector3 center, float radius) = GetCircleParams(currentFacilityGo);
             editService.SetEditCircle(new Vector2(center.x, center.y), radius);
 
-            if (circularUI != null)
+            if (actionBar != null)
             {
-                circularUI.Show(center, radius, facilitySortingOrder + 1);
+                actionBar.Show();
                 // Grey out / disable Keep for facilities that cannot be stored.
-                circularUI.SetKeepInteractable(cmsRow.IsKeepable);
+                actionBar.SetKeepInteractable(cmsRow.IsKeepable);
             }
         }
 
@@ -231,9 +233,9 @@ namespace FS1.Game.World.Homestead
                 tileOverlay.Hide();
             }
 
-            if (circularUI != null)
+            if (actionBar != null)
             {
-                circularUI.Hide();
+                actionBar.Hide();
             }
 
             SetFacilityAlpha(currentFacilityGo, 1f);
@@ -449,16 +451,13 @@ namespace FS1.Game.World.Homestead
                     currentTileX, currentTileY, currentWidth, currentHeight, grid);
             }
 
+            // Keep the world drag region centered on the facility as it moves. The action
+            // bar is screen-fixed, so it does not follow the facility anymore.
             var sr = currentFacilityGo.GetComponent<SpriteRenderer>();
             Vector3 center = sr != null && sr.bounds.size != Vector3.zero
                 ? sr.bounds.center
                 : GetFacilityCenter(currentFacilityGo);
             editService.SetEditCircleCenter(new Vector2(center.x, center.y));
-
-            if (circularUI != null)
-            {
-                circularUI.FollowPosition(center);
-            }
         }
 
         private Vector3 GetFacilityCenter(GameObject facilityGo)

@@ -83,6 +83,18 @@ namespace FS1.Game.Camera
         // from the old origin to wherever the remaining finger is.
         private bool wasMultiTouch;
 
+        // Pan clamp bounds in world space — the owned-area bounding box already expanded by
+        // the overscroll margin, pushed by CameraZoomBoundsBinder.SetPanBounds whenever the
+        // owned area changes. The clamp (ClampToPanBounds) is zoom-AWARE: it insets these by
+        // the current half-viewport, so the pannable range grows as you zoom in and shrinks as
+        // you zoom out. CameraFollow is the single owner of the camera transform — the binder
+        // no longer writes the transform itself, which avoids two LateUpdate writers fighting.
+        private bool hasPanBounds;
+        private float panMinX;
+        private float panMaxX;
+        private float panMinY;
+        private float panMaxY;
+
         // Renamed from ForceDragPan: this flag suppresses auto-follow (camera tracking the
         // player target). It does NOT actively force drag panning. Set by GameplayInputBinder
         // when the bottom tray is open so the camera stays where the user placed it.
@@ -128,12 +140,59 @@ namespace FS1.Game.Camera
 
             cam.orthographicSize = Mathf.Lerp(
                 cam.orthographicSize, targetZoom, zoomSmoothSpeed * Time.deltaTime);
+
+            // Must run LAST — after the drag write AND after the zoom lerp — so the clamp is
+            // evaluated against the CURRENT (this-frame) orthographic size. This is what makes
+            // the pan limit depend on the live zoom and makes zoom-out recenter smoothly.
+            ClampToPanBounds();
         }
 
         public void SnapTo(Vector3 worldPos)
         {
             transform.position = new Vector3(worldPos.x, worldPos.y, transform.position.z);
             userHasPanned = true;
+        }
+
+        // Called by CameraZoomBoundsBinder whenever the owned area changes. The bounds are the
+        // owned-area world bounding box ALREADY expanded by the overscroll margin. The zoom-aware
+        // inset by the current half-viewport happens in ClampToPanBounds, not here.
+        public void SetPanBounds(float minX, float maxX, float minY, float maxY)
+        {
+            panMinX = minX;
+            panMaxX = maxX;
+            panMinY = minY;
+            panMaxY = maxY;
+            hasPanBounds = true;
+        }
+
+        private void ClampToPanBounds()
+        {
+            if (!hasPanBounds || cam == null)
+            {
+                return;
+            }
+
+            // Half-viewport in world units at the CURRENT (per-frame, smoothed) zoom.
+            // Because orthographicSize is lerped toward targetZoom each frame, evaluating the
+            // clamp against it makes the allowed center-region grow/shrink gradually with the
+            // zoom animation — so zooming out eases the camera center inward instead of snapping.
+            float halfH = cam.orthographicSize;
+            float halfW = cam.orthographicSize * cam.aspect;
+
+            // Keep the viewport inside the bounds: the center may range over
+            // [min + halfViewport, max - halfViewport]. When the viewport is larger than the
+            // bounds on an axis (zoomed far enough out), the range inverts → lock to the bounds
+            // center on that axis. The crossover is continuous: the range collapses exactly to the
+            // center at the inversion point, so there is no visible jump between pan and lock.
+            float xLo = panMinX + halfW;
+            float xHi = panMaxX - halfW;
+            float yLo = panMinY + halfH;
+            float yHi = panMaxY - halfH;
+
+            Vector3 p = transform.position;
+            p.x = xLo <= xHi ? Mathf.Clamp(p.x, xLo, xHi) : (panMinX + panMaxX) * 0.5f;
+            p.y = yLo <= yHi ? Mathf.Clamp(p.y, yLo, yHi) : (panMinY + panMaxY) * 0.5f;
+            transform.position = p;
         }
 
         private void HandleMouseZoom()

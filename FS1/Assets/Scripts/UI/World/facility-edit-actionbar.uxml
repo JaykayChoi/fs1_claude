@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="facility-edit-actionbar.uss" />
+
+    <!-- Full-panel overlay. picking-mode Ignore so only the buttons intercept input:
+         FacilityClickHandler.IsPointerOverUIToolkit walks up from the picked element to
+         the first non-"unity-" class, so a tap on a button reports "over UI" (and blocks
+         world facility drag / click-through) while a tap on the empty overlay does not. -->
+    <ui:VisualElement name="facility-edit-actionbar" class="facility-edit-actionbar" picking-mode="Ignore">
+        <ui:VisualElement name="facility-edit-actionbar__row" class="facility-edit-actionbar__row" picking-mode="Ignore">
+            <!-- Order left->right: cancel, rotate, store, confirm. Icons are assigned at
+                 runtime via style.backgroundImage (the sprites live under Content/, which
+                 USS url() cannot reach — only Resources/Art/UI is url()-addressable). -->
+            <!-- Order left->right: cancel(X), sell, keep, rotation, confirm(V). -->
+            <ui:Button name="facility-edit-actionbar__back" class="facility-edit-actionbar__button facility-edit-actionbar__button--back" />
+            <!-- Sell is a disabled placeholder (no action wired yet); shown greyed via SetEnabled(false). -->
+            <ui:Button name="facility-edit-actionbar__sell" class="facility-edit-actionbar__button facility-edit-actionbar__button--sell" />
+            <ui:Button name="facility-edit-actionbar__keep" class="facility-edit-actionbar__button facility-edit-actionbar__button--keep" />
+            <ui:Button name="facility-edit-actionbar__rotation" class="facility-edit-actionbar__button facility-edit-actionbar__button--rotation" />
+            <ui:Button name="facility-edit-actionbar__ok" class="facility-edit-actionbar__button facility-edit-actionbar__button--ok" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -136,8 +136,8 @@ namespace FS1.Game.World.Homestead
         // HomesteadScene ADDITIVELY: a facility's Awake() can run while OceanScene (and its
         // MainCamera-tagged camera) is still loaded, so a Camera.main captured in Awake may point
         // at the Ocean camera — destroyed at reveal — leaving a dangling reference that throws
-        // MissingReferenceException on ScreenToWorldPoint. (FacilityEditCircularUI resolves its
-        // camera lazily for this exact reason.)
+        // MissingReferenceException on ScreenToWorldPoint. Any code resolving Camera.main in a
+        // Homestead scene object must re-acquire it lazily for this exact reason.
         private UnityEngine.Camera mainCamera;
 
         private bool isPressed;
@@ -235,15 +235,6 @@ namespace FS1.Game.World.Homestead
             }
 
             if (overUI)
-            {
-                return;
-            }
-
-            // When an edit-circle action button was pressed this frame, block the facility
-            // click that would otherwise fire on the same frame. EditButtonPressedFrame is
-            // set by FacilityEditCircularUI just before invoking the action.
-            int editButtonFrame = interaction != null ? interaction.EditButtonPressedFrame.Value : -1;
-            if (pressedThisFrame && editButtonFrame == Time.frameCount)
             {
                 return;
             }
@@ -370,8 +361,12 @@ namespace FS1.Game.World.Homestead
             // already held (e.g. long-press triggered while holding the pointer).
             // Drag area is the full edit circle, not just the sprite bounds.
             //
-            // IsDragBlockedByButton is set each frame by FacilityEditCircularUI via
-            // RectTransformUtility. Suppresses drag when the pointer is over an action button.
+            // overUI is true when the pointer is over the screen-space FacilityEditActionBar
+            // (or any registered UI Toolkit panel) — it suppresses starting a world facility
+            // drag from a button press. IsDragBlockedByButton is the legacy equivalent from the
+            // old world-space radial UI; kept here harmlessly (nothing sets it now) so the guard
+            // still reads it. The action bar sits far from the facility, so a bar press is also
+            // outside the edit circle below — overUI is the robust, position-independent guard.
             bool dragBlocked = interaction != null && interaction.IsDragBlockedByButton.Value;
             Vector2 editCircleCenter = facilityEditState != null
                 ? facilityEditState.EditCircleCenter.Value
@@ -380,7 +375,7 @@ namespace FS1.Game.World.Homestead
                 ? facilityEditState.EditCircleRadius.Value
                 : 0f;
 
-            if ((pressedThisFrame || (!isDragging && isHeld)) && !dragBlocked)
+            if ((pressedThisFrame || (!isDragging && isHeld)) && !dragBlocked && !overUI)
             {
                 UnityEngine.Camera cam = MainCamera;
                 if (cam != null)

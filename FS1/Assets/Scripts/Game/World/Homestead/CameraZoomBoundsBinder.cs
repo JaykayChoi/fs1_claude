@@ -21,14 +21,13 @@ namespace FS1.Game.World.Homestead
 
         [Tooltip("Visible padding around the owned area at max zoom-out, as a fraction of the area's iso half-height.")]
         [Range(0f, 0.5f)]
-        [SerializeField] private float marginFraction = 0.1f;
+        [SerializeField] private float marginFraction = 0.4f;
 
         [Tooltip("World-space padding (in cells) added to the owned-area bounds for camera-pan clamping.")]
-        [SerializeField] private float panMarginCells = 5f;
+        [SerializeField] private float panMarginCells = 16f;
 
         private IOwnedAreaService ownedArea;
         private IGridCoordinateService grid;
-        private BoundsInt currentBounds;
 
         [Inject]
         public void Construct(IOwnedAreaService ownedArea, IGridCoordinateService grid)
@@ -41,6 +40,7 @@ namespace FS1.Game.World.Homestead
         {
             ownedArea.BoundsChanged += OnBoundsChanged;
             Apply(ownedArea.CurrentBounds);
+            PushPanBounds(ownedArea.CurrentBounds);
             SnapCameraToCenter(ownedArea.CurrentBounds);
         }
 
@@ -66,41 +66,37 @@ namespace FS1.Game.World.Homestead
 
         private void OnBoundsChanged(BoundsInt bounds)
         {
-            currentBounds = bounds;
             Apply(bounds);
+            PushPanBounds(bounds);
         }
 
-        private void LateUpdate()
+        // Pushes the owned-area pan-clamp bounds to CameraFollow. CameraFollow owns the camera
+        // transform and applies the actual clamp zoom-awarely each frame (insetting these bounds
+        // by the current half-viewport). This binder no longer writes the camera transform — a
+        // single owner avoids two LateUpdate writers fighting over the position.
+        private void PushPanBounds(BoundsInt b)
         {
-            ClampCameraPosition();
-        }
-
-        private void ClampCameraPosition()
-        {
-            UnityEngine.Camera cam = sceneCamera != null ? sceneCamera : UnityEngine.Camera.main;
-            if (cam == null || grid == null || ownedArea == null)
+            if (cameraFollow == null || grid == null)
             {
                 return;
             }
 
-            BoundsInt b = ownedArea.CurrentBounds;
             // Owned-area iso diamond vertices (world-space).
             Vector3 nWorld = grid.CellToCenterWorld(new Vector3Int(b.xMax, b.yMax, 0));
             Vector3 sWorld = grid.CellToCenterWorld(new Vector3Int(b.xMin, b.yMin, 0));
             Vector3 wWorld = grid.CellToCenterWorld(new Vector3Int(b.xMin, b.yMax, 0));
             Vector3 eWorld = grid.CellToCenterWorld(new Vector3Int(b.xMax, b.yMin, 0));
 
+            // Overscroll margin: lets the player pan slightly past the owned-area edge (a
+            // margin-wide strip beyond the edge becomes visible) before the clamp stops them.
             float marginX = panMarginCells * 0.5f;
             float marginY = panMarginCells * 0.25f;
-            float xMin = wWorld.x - marginX;
-            float xMax = eWorld.x + marginX;
-            float yMin = sWorld.y - marginY;
-            float yMax = nWorld.y + marginY;
 
-            Vector3 p = cam.transform.position;
-            p.x = Mathf.Clamp(p.x, xMin, xMax);
-            p.y = Mathf.Clamp(p.y, yMin, yMax);
-            cam.transform.position = p;
+            cameraFollow.SetPanBounds(
+                wWorld.x - marginX,
+                eWorld.x + marginX,
+                sWorld.y - marginY,
+                nWorld.y + marginY);
         }
 
         private void Apply(BoundsInt bounds)
