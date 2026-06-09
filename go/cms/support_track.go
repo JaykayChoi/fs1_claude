@@ -10,6 +10,8 @@ func IsAccumulatingTrackingType(trackingType ETrackingType) bool {
 	switch trackingType {
 	// current-state(상태형): Production/HasItem 은 fs1 오리지널, PlaceFacility 는
 	// 배치된(state>=Placed) 시설 수를 보상 시점에 검사. 누적 카운트가 아니다.
+	// IMPORTANT: current-state 타입이 추가될 때 반드시 여기에 등록해야 한다.
+	// 누락 시 잘못된 적립형 경로로 흘러도 컴파일 오류가 없다.
 	case TrackingTypeProduction, TrackingTypeHasItem, TrackingTypePlaceFacility:
 		return false
 	}

@@ -150,6 +150,7 @@ func IsMainQuestCompleted(s genv.ISession) *serr.FError {
 		return serr.New(serr.CodeQuestIncomplete, err)
 	}
 
+	// unknown tracking type — default incomplete
 	return serr.New(serr.CodeQuestIncomplete, err)
 }
 

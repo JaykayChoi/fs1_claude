@@ -20,7 +20,7 @@ func TestIsAccumulatingTrackingType(t *testing.T) {
 		{"GetItem", TrackingTypeGetItem, true},
 		{"ArrivePort (unimplemented)", TrackingTypeArrivePort, true},
 		{"HasCargo (unimplemented)", TrackingTypeHasCargo, true},
-		{"unknown/future default", ETrackingType(99), true},
+		{"unknown/future default", ETrackingType(255), true},
 	}
 	for _, c := range cases {
 		if got := IsAccumulatingTrackingType(c.tt); got != c.want {
