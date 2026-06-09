@@ -316,15 +316,27 @@ namespace FS1.Views.Login
         /// </summary>
         private static VisualElement CreateItemTemplate()
         {
+            // Two-level structure (outer slot + inner card) is REQUIRED for the gap
+            // between rows. Unity's FixedHeight ListView virtualization forces the
+            // makeItem ROOT's height to fixed-item-height and its margin to 0 via
+            // inline styles every layout, overriding any USS height/margin on it — so
+            // the inter-row gap cannot live on this outer element. Instead the outer
+            // (.save-list__item) is a transparent slot filler whose padding-bottom is
+            // the gap, and the visible card (.save-list__item-card, background/border)
+            // is an inner wrapper that flex-grows to fill the remaining slot height.
             var row = new VisualElement();
             row.AddToClassList("save-list__item");
+
+            var card = new VisualElement();
+            card.AddToClassList("save-list__item-card");
+            row.Add(card);
 
             // Thumbnail placeholder — replaced at runtime when a thumbnail path
             // exists (thumbnail capture pipeline is a Follow-up per plan ADR).
             var thumb = new VisualElement();
             thumb.AddToClassList("save-list__item-thumb");
             thumb.name = "item-thumb";
-            row.Add(thumb);
+            card.Add(thumb);
 
             // Body — character/save name on top, stats row below.
             var body = new VisualElement();
@@ -340,7 +352,7 @@ namespace FS1.Views.Login
             stats.name = "item-stats";
             body.Add(stats);
 
-            row.Add(body);
+            card.Add(body);
 
             // Meta column — right-aligned last-played date. Mirrors the old
             // LoadGamePopupView's __slot-meta / __slot-saved layout. The per-row
@@ -354,7 +366,7 @@ namespace FS1.Views.Login
             savedLabel.name = "item-saved";
             meta.Add(savedLabel);
 
-            row.Add(meta);
+            card.Add(meta);
             return row;
         }
 

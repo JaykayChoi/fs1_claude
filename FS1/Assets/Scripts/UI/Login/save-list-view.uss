@@ -103,17 +103,30 @@
  * is styled via the Unity pseudo-class selectors below. */
 .save-list__list {
     flex-grow: 1;
+    /* CRITICAL: a flex item's default min-height is `auto`, which resolves to its
+     * CONTENT's min size — for a ListView that is the full height of all rows, NOT
+     * the virtualized viewport. Without this override the ListView refuses to shrink
+     * below all-rows height; that min-content then propagates up to the panel (whose
+     * own min-height is also `auto`) and OVERRIDES the panel's explicit height: 760px,
+     * so the panel visibly grows as saves are added. Because the backdrop centers the
+     * panel, the grown panel also extends upward and its rows crowd into the title /
+     * close (×) button. min-height: 0 lets the ListView shrink to its flex-grow region
+     * and scroll internally instead — pinning the panel at exactly 760px regardless of
+     * save count (the user's invariant: the popup shape must not change with slots). */
+    min-height: 0;
     /* Remove ListView's default background; panel bg shows through. */
     background-color: rgba(0, 0, 0, 0);
 }
 
 /* Unity 6 applies its collection-view row classes (unity-collection-view__item,
  * unity-list-view__item, and — when selected — unity-collection-view__item--selected)
- * DIRECTLY to the makeItem element (our .save-list__item); there is no separate
- * row wrapper. So the gold selection highlight is matched on that same element by
- * combining our class with Unity's --selected modifier (see the .save-list__item
- * rules below). No neutralizer is needed: our combined-class rule has higher
- * specificity than Unity's built-in selected background and overrides it. */
+ * DIRECTLY to the makeItem ROOT (our .save-list__item); there is no separate row
+ * wrapper. But the visible surface is now the inner .save-list__item-card (the outer
+ * is a transparent slot filler — see the item-row block below), so the gold selection
+ * highlight is applied to that inner card while keyed off the --selected modifier on
+ * the outer: .save-list__item.unity-collection-view__item--selected .save-list__item-card
+ * (see the rules below). The descendant + combined-class + list-scope specificity beats
+ * Unity's built-in selected background, so no neutralizer is needed. */
 
 /* The vertical scrollbar is intentionally NOT shown (design request). It is
  * removed in SaveListView.SetupListView via verticalScrollerVisibility = Hidden,
@@ -141,42 +154,80 @@
     -unity-text-align: middle-center;
 }
 
-/* ── Item row ── each virtualized row produced by makeItem. Height must
- * match the ListView's fixed-item-height="120" UXML attribute. */
+/* ── Item row (OUTER slot filler) ── the makeItem ROOT. Unity's FixedHeight
+ * ListView virtualization writes this element's height (= fixed-item-height) and
+ * margin (= 0) as INLINE styles on every layout, overriding any USS height/margin
+ * here — so the inter-row gap CANNOT be a height/margin on this element (that was
+ * why earlier margin-top/height changes had no visible effect). Instead this outer
+ * element is transparent (no background/border) and only creates the gap via
+ * padding-bottom; the visible card lives in the inner .save-list__item-card which
+ * flex-grows to fill the remaining slot height. The gap therefore = fixed-item-height
+ * minus the card height = 134 - 120 = 14px. To change the gap, change BOTH this
+ * padding-bottom AND fixed-item-height in save-list-view.uxml by the same amount. */
 .save-list__item {
-    height: 120px;
-    /* Horizontal padding + border inset so rows don't touch the panel edge. */
+    /* The 14px gap below each card. Sits inside the forced 134px slot, leaving 120px
+     * for the inner card above it. Raised from the old ~4px on design request. */
+    padding-bottom: 14px;
+    /* Stack the single inner card; it stretches to full width (align default) and
+     * flex-grows to the 120px remaining height. */
+    flex-direction: column;
+    /* Keep the outer fully transparent. Unity's built-in unity-collection-view__item
+     * style paints a default background here; it used to be hidden because our opaque
+     * card background sat on THIS same element, but the card moved to the inner wrapper
+     * so we must explicitly clear it (and its hover/selected states below) — otherwise
+     * Unity's default grey/blue hover and selection tint leaks around the card and into
+     * the gap. */
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Neutralizer — suppress Unity's built-in unity-collection-view__item hover AND
+ * selected backgrounds on the OUTER element across every state. Each selector here
+ * outweighs Unity's single-class default (list-scope + two classes), so the outer
+ * stays transparent and ONLY the inner .save-list__item-card shows the hover/selected
+ * gold palette. Without this the row's hover looked wrong (Unity's default tint). */
+.save-list__list .save-list__item:hover,
+.save-list__list .save-list__item.unity-collection-view__item--selected,
+.save-list__list .save-list__item.unity-collection-view__item--selected:hover {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* ── Item card (INNER visual) ── the actual card surface: background, gold border,
+ * rounded corners, and the row content (thumb / body / meta). flex-grows to fill the
+ * outer slot's content box (slot height minus the padding-bottom gap = 120px). All
+ * the visual styling that used to be on .save-list__item lives here now, because the
+ * outer element's box is commandeered by virtualization (see above). */
+.save-list__item-card {
+    flex-grow: 1;
+    /* Horizontal padding + border inset so content doesn't touch the card edge. */
     padding: 12px 14px 12px 14px;
-    margin-bottom: 0;
     background-color: rgba(0, 0, 0, 0.28);
     border-width: 1px;
     border-color: rgba(214, 168, 90, 0.20);
     border-radius: 10px;
     flex-direction: row;
     align-items: center;
-    /* Small gap between rows without affecting fixed-item-height. */
-    margin-top: 4px;
 }
 
-.save-list__item:hover {
+.save-list__item-card:hover {
     background-color: rgba(214, 168, 90, 0.10);
     border-color: rgba(214, 168, 90, 0.50);
 }
 
-/* Selected state — Unity adds .unity-collection-view__item--selected to the
- * SAME element as our .save-list__item (Unity 6 has no separate row wrapper), so
- * the highlight matches both classes on one element. ListView virtualization
- * adds/removes Unity's modifier as rows scroll and the selection changes, so the
- * gold highlight is managed automatically — no per-row class toggling in bindItem
- * (which would break on row recycling). Mirrors the old
- * load-game-popup__slot--selected gold palette. The two-class + list-scope
- * specificity beats Unity's built-in selected background. */
-.save-list__list .save-list__item.unity-collection-view__item--selected {
+/* Selected state — Unity adds .unity-collection-view__item--selected to the OUTER
+ * .save-list__item (Unity 6 has no separate row wrapper), so the highlight is keyed
+ * off that modifier on the outer but applied to the inner .save-list__item-card that
+ * actually carries the background/border. ListView virtualization adds/removes
+ * Unity's modifier as rows scroll and the selection changes, so the gold highlight is
+ * managed automatically — no per-row class toggling in bindItem (which would break on
+ * row recycling). Mirrors the old load-game-popup__slot--selected gold palette. The
+ * descendant + combined-class + list-scope specificity beats Unity's built-in
+ * selected background. */
+.save-list__list .save-list__item.unity-collection-view__item--selected .save-list__item-card {
     background-color: rgba(182, 120, 64, 0.22);
     border-color: rgb(240, 200, 120);
 }
 
-.save-list__list .save-list__item.unity-collection-view__item--selected:hover {
+.save-list__list .save-list__item.unity-collection-view__item--selected .save-list__item-card:hover {
     background-color: rgba(182, 120, 64, 0.32);
     border-color: rgb(240, 200, 120);
 }

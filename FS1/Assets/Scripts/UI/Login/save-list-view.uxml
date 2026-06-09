@@ -31,7 +31,7 @@
                  comment; it is illegal in XML comments and breaks UXML parsing. -->
             <ui:ListView name="save-list__list"
                          class="save-list__list"
-                         fixed-item-height="120"
+                         fixed-item-height="134"
                          selection-type="Single"
                          show-alternating-row-backgrounds="None"
                          show-border="false" />
