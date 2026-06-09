@@ -75,8 +75,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 1
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_Cropland

@@ -3,7 +3,7 @@
 10,10,1009,Dock,None,,0,"","",6,6,Facility_Dock,TRUE,FALSE,FALSE
 20,20,1019,Ship,None,,0,"","",6,6,Facility_Ship,FALSE,FALSE,FALSE
 30,30,1029,Storage,Infra,,0,"(3122)","(3)",5,5,Facility_Storage1,FALSE,TRUE,TRUE
-101,101,1100,Manufactory,PrimarySite,,1,"(3122)","(3)",4,4,Facility_Cropland,FALSE,TRUE,TRUE
+101,101,1100,Manufactory,PrimarySite,,1,"(1)","(100)",4,4,Facility_Cropland,FALSE,TRUE,TRUE
 102,102,1101,Manufactory,PrimarySite,,4,"(3122)","(3)",4,4,Facility_CoconutTree,FALSE,TRUE,TRUE
 103,103,1102,Manufactory,PrimarySite,,6,"(3122)","(3)",4,4,Facility_CacaoTree,FALSE,TRUE,TRUE
 104,104,1103,Manufactory,PrimarySite,,13,"(3122)","(3)",4,4,Facility_DatePalm,FALSE,TRUE,TRUE

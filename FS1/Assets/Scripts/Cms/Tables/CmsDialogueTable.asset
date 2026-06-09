@@ -171,8 +171,12 @@ MonoBehaviour:
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 0
-    ContentSource: "\u2026\uC815\uB9D0 \uC12C\uC774\uC796\uC544. \uC774 \uBA4D\uCCAD\uC774\uAC00\u2026
-      \uC9C4\uC9DC \uD574\uB0C8\uB124..."
+    ContentSource: "\u2026\uC815\uB9D0 \uC12C\uC774\uC796\uC544."
+  - No: 25
+    LeftCrewNo: 1
+    RightCrewNo: 2
+    IsSpeakerLeft: 0
+    ContentSource: "\uC774 \uBA4D\uCCAD\uC774\uAC00\u2026 \uC9C4\uC9DC \uD574\uB0C8\uB124..."
   - No: 100
     LeftCrewNo: 1
     RightCrewNo: 2
