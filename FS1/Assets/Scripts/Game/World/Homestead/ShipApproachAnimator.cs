@@ -34,12 +34,12 @@ namespace FS1.Game.World.Homestead
     public sealed class ShipApproachAnimator : IDisposable
     {
         /// <summary>
-        /// Tiles further out along +cellX (same grid row) of the dock that the slide
-        /// starts/ends at. Shared by the binder and the shipani cheat so the slide
-        /// distance — and thus the on-screen speed for a given window duration — cannot
-        /// drift between the two callers. Arrival starts +StartCellOffsetX out and slides
-        /// IN to the dock; departure slides OUT to −StartCellOffsetX (the opposite side, so
-        /// the ship flows through the dock in one direction).
+        /// Fixed lane length (cells along +cellX of the dock's grid row) used ONLY by the dev
+        /// shipani cheat's preview slide. The live HomesteadShipArrivalBinder no longer uses
+        /// this: its arrival AND departure lanes are derived from the fixed cruise speed
+        /// (IHomesteadShipArrivalConfig.ShipSpeed × window, see the binder's LaneStartWorldPos),
+        /// so retuning ShipSpeed automatically rescales both live lanes while this cheat-only
+        /// constant stays put. Arrival enters from +offset; departure exits to −offset.
         /// </summary>
         public const int StartCellOffsetX = 60;
 
@@ -78,8 +78,25 @@ namespace FS1.Game.World.Homestead
         private HomesteadCloudOverlayController cloudOverlay;
         private bool cloudOverlayResolved;
 
+        // Cruise-then-decelerate arrival state. arrivalDecelFraction is the fraction of the slide
+        // window spent decelerating (decel/approach), refreshed each frame in TickArrival; the
+        // cached delegate wraps CruiseDecelFraction reading that field, so SlidePhase's per-frame
+        // ease call allocates nothing (the closure is built once, here in the ctor).
+        private float arrivalDecelFraction;
+        private readonly Func<float, float> cruiseDecelEaseCached;
+
+        // Accelerate-then-cruise departure state — the exact time-mirror of the arrival profile:
+        // the ship accelerates 0→cruise over the FIRST departAccelFraction of the window, then
+        // holds cruise speed out to sea. Mirroring f(t) = 1 - CruiseDecelFraction(1 - t, r) keeps
+        // a single source of truth for the motion math (same cruise speed, same ramp shape), so
+        // departures leave the dock exactly as arrivals enter it, just reversed.
+        private float departAccelFraction;
+        private readonly Func<float, float> accelCruiseEaseCached;
+
         public ShipApproachAnimator()
         {
+            cruiseDecelEaseCached = t => CruiseDecelFraction(t, arrivalDecelFraction);
+            accelCruiseEaseCached = t => 1f - CruiseDecelFraction(1f - t, departAccelFraction);
         }
 
         /// <summary>
@@ -133,7 +150,8 @@ namespace FS1.Game.World.Homestead
             double nowUnixSeconds,
             double arrivalUnixSeconds,
             float approachSeconds,
-            float holdSeconds)
+            float holdSeconds,
+            float decelerationSeconds = 0f)
         {
             float approach = Mathf.Max(0.01f, approachSeconds);
             float hold = Mathf.Max(0f, holdSeconds);
@@ -146,9 +164,27 @@ namespace FS1.Game.World.Homestead
             }
             if (nowUnixSeconds < arrivalUnixSeconds)
             {
-                // Slide in: dock hidden, moving ship eased from the at-sea start to the dock.
+                // Slide in: dock hidden, moving ship moves from the at-sea start to the dock.
+                // When decelerationSeconds > 0 the motion is cruise-then-decelerate: the ship
+                // holds a CONSTANT cruise speed, then eases linearly to a stop over the last
+                // decelerationSeconds at the dock. Both the real arrival and the MQ1 tutorial pass
+                // the same decelerationSeconds, so — with the same cruise speed set by the lane
+                // length the caller chose — the visible docking (the decel zone) is identical;
+                // only the cruise length differs. The decel FRACTION of normalized time is
+                // decel/approach; a cached delegate avoids a per-frame allocation. Callers that
+                // pass 0 (the dev shipani cheat) keep the legacy full-lane EaseOut.
+                Func<float, float> ease;
+                if (decelerationSeconds > 0f)
+                {
+                    arrivalDecelFraction = Mathf.Clamp01(decelerationSeconds / approach);
+                    ease = cruiseDecelEaseCached;
+                }
+                else
+                {
+                    ease = EaseOut;
+                }
                 SlidePhase(dockRenderer, atSeaWorldPos, dockWorldPos,
-                    nowUnixSeconds, slideStart, approach, EaseOut);
+                    nowUnixSeconds, slideStart, approach, ease);
                 return Phase.Sliding;
             }
             if (nowUnixSeconds < arrivalUnixSeconds + hold)
@@ -185,7 +221,8 @@ namespace FS1.Game.World.Homestead
             double nowUnixSeconds,
             double departUnixSeconds,
             float exitSeconds,
-            float holdSeconds)
+            float holdSeconds,
+            float accelerationSeconds = 0f)
         {
             float exit = Mathf.Max(0.01f, exitSeconds);
             float hold = Mathf.Max(0f, holdSeconds);
@@ -200,9 +237,24 @@ namespace FS1.Game.World.Homestead
             }
             if (nowUnixSeconds < slideStart + exit)
             {
-                // Slide out: dock hidden, moving ship eased from the dock to the at-sea end.
+                // Slide out: dock hidden, moving ship moves from the dock to the at-sea end.
+                // When accelerationSeconds > 0 the motion is the exact mirror of the arrival:
+                // accelerate 0→cruise over the first accelerationSeconds, then hold the constant
+                // cruise speed out — so with a speed-derived exit lane the departure leaves at the
+                // SAME fixed ship speed the arrival enters with. Callers that pass 0 (the dev
+                // shipani cheat) keep the legacy full-lane EaseIn.
+                Func<float, float> ease;
+                if (accelerationSeconds > 0f)
+                {
+                    departAccelFraction = Mathf.Clamp01(accelerationSeconds / exit);
+                    ease = accelCruiseEaseCached;
+                }
+                else
+                {
+                    ease = EaseIn;
+                }
                 SlidePhase(dockRenderer, dockWorldPos, atSeaWorldPos,
-                    nowUnixSeconds, slideStart, exit, EaseIn);
+                    nowUnixSeconds, slideStart, exit, ease);
                 return Phase.Sliding;
             }
             SetEmpty(dockRenderer);
@@ -257,6 +309,30 @@ namespace FS1.Game.World.Homestead
             // Below the cloud while any part of the hull still overlaps clouded sea (hidden,
             // "emerges"); above the dock once the whole sprite is over cleared cells.
             SetMovingShipSorting(atDock: !MovingShipOverlapsCloud());
+        }
+
+        // Lane fraction [0,1] covered at normalized slide time t for a cruise-then-decelerate
+        // motion: a CONSTANT cruise speed for the first (1-r) of the window, then a linear
+        // deceleration to a full stop over the last r = decelFrac of the window. Derivation
+        // (v = cruise speed, T = window): cruise distance Dc = v·T·(1-r); decel distance
+        // Dd = v·T·r/2 (area of the v→0 velocity triangle over time r·T); total lane
+        // D = v·T·(1 - r/2), so the normalizer denom = 1 - r/2. Velocity is continuous at the
+        // handoff (both branches = v there) and reaches exactly 0 at the dock — a smooth
+        // glide-to-stop. r is clamped to [0,1]; r=0 → pure linear cruise, r=1 → pure EaseOut
+        // (1-(1-t)²), so this generalizes the old ease-out as the full-window-decel special case.
+        public static float CruiseDecelFraction(float t, float decelFrac)
+        {
+            float clampedT = Mathf.Clamp01(t);
+            float r = Mathf.Clamp01(decelFrac);
+            float denom = 1f - r * 0.5f;   // = D / (v·T); always ≥ 0.5, never zero
+            float cruiseEnd = 1f - r;
+            if (clampedT <= cruiseEnd)
+            {
+                return clampedT / denom;
+            }
+            float tau = clampedT - cruiseEnd;                 // time into the decel phase
+            float decelTravel = tau * (1f - tau / (2f * r));  // normalized by v·T
+            return ((1f - r) + decelTravel) / denom;
         }
 
         // Ease-out (decelerate into the dock) for a natural docking arrival.

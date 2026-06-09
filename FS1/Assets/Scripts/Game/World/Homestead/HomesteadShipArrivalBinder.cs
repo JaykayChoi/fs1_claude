@@ -78,6 +78,15 @@ namespace FS1.Game.World.Homestead
         private SpriteRenderer dockRenderer;
         private Vector3 startWorldPos;
         private Vector3 destWorldPos;
+        // World-space displacement for +1 cell along the dock lane (+cellX), captured at dock
+        // resolve. Lets both the real-arrival and cinematic starts be placed at an exact float
+        // cell distance from the dock (start = dest + cells·laneDirWorld) without integer-cell
+        // rounding — the lane distance is now derived from speed×time, not a fixed cell count.
+        private Vector3 laneDirWorld;
+        // Cinematic start, recomputed per play in PlayDockedFleetArrivalCinematicAsync at the
+        // SAME fixed cruise speed as the real arrival: ShipSpeed·(approach − decel/2) cells out.
+        // Shorter cruise than the real arrival's lane, but identical cruise speed + decel zone.
+        private Vector3 cinematicStartWorldPos;
         private Vector3 exitWorldPos;
         private bool positionsReady;
         private bool subscribed;
@@ -113,6 +122,50 @@ namespace FS1.Game.World.Homestead
         // Memoized arrival time for the current homeward leg (server-aligned Unix sec).
         private double arrivalUnixSec;
         private bool hasArrival;
+
+        // ── Cinematic override (MQ1 fleet-arrival tutorial presentation) ──────────────────
+        // A scripted slide-in driven by the MQ1 runner, independent of the real fleet state.
+        // While active, Update() renders this override INSTEAD of ApplyShipState() so the
+        // real-fleet "stationary+home → SetDocked" never pops the docked ship in over the
+        // cinematic. ArmedEmpty holds the dock empty pre-reveal (closes the pop-in window);
+        // Playing slides the moving ship in over cinematicApproachSeconds then settles.
+        private enum CinematicState
+        {
+            None,
+            ArmedEmpty,
+            Playing,
+        }
+
+        private CinematicState cinematicState = CinematicState.None;
+
+#if UNITY_EDITOR
+        // Editor-only diagnostic tripwire (plan §Verification "No pop-in"): incremented by
+        // ApplyShipState if it is ever entered while a cinematic is armed/playing. The MQ1
+        // cinematic diagnostic asserts this stays 0. Passive; never alters behavior.
+        public static int PopInViolationCount;
+#endif
+
+        // Binder-LOCAL fake arrival time + slide/hold windows for the cinematic. INVARIANT:
+        // cinematicArrivalUnixSec is NEVER written to arrivalUnixSec/hasArrival/fleet state/
+        // MoveStartUs/store/network — it drives ONLY the override TickArrival. The real-fleet
+        // path resumes untouched once the cinematic ends (the fleet IS home, so it docks).
+        private double cinematicArrivalUnixSec;
+        private float cinematicApproachSeconds;
+        private float cinematicHoldSeconds;
+
+        // INVARIANT: every completion of cinematicPlayTcs MUST go through `?.TrySet*` (never the
+        // non-Try SetResult/SetCanceled). It is completed from FOUR sites (OnDestroy,
+        // ForceEndCinematicToDocked, EndCinematicPlay, DisarmCinematic); a non-Try call would
+        // throw on the second completion. The choice of TrySetResult vs TrySetCanceled is
+        // load-bearing: EndCinematicPlay (natural Phase.Docked) resolves the awaiter as SUCCESS;
+        // ForceEndCinematicToDocked (scene-exit cancel) AND OnDestroy (teardown mid-play) both
+        // CANCEL it so the OperationCanceledException propagates up to
+        // MainQuestFlowService.RunReadyGateAsync and the MQ1 dialogue does NOT open on the (now
+        // Ocean) scene — deterministic regardless of OnDestroy-vs-OnHomesteadSceneExited order.
+        // ForceEnd/EndCinematicPlay still SetDocked (visual-recovery promise, decision #8).
+        // DisarmCinematic (pre-reveal rollback) uses TrySetResult but the TCS is still null there.
+        private UniTaskCompletionSource cinematicPlayTcs;
+        private CancellationTokenRegistration cinematicCtReg;
 
         [Inject]
         public void Construct(
@@ -207,7 +260,17 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            ApplyShipState();
+            // Cinematic override takes priority: while armed/playing, the scripted slide drives
+            // the dock — NOT the real-fleet ApplyShipState (which would SetDocked the stationary
+            // home fleet every frame and flash the docked ship over the cinematic).
+            if (cinematicState != CinematicState.None)
+            {
+                TickCinematicOverride();
+            }
+            else
+            {
+                ApplyShipState();
+            }
 
             // The dock is resolved and its situation-correct at-rest state was applied THIS frame
             // (above) — release the readiness token now, AFTER the state and before the MarkReady
@@ -220,6 +283,20 @@ namespace FS1.Game.World.Homestead
         // class summary for the full state table.
         private void ApplyShipState()
         {
+#if UNITY_EDITOR
+            // Pop-in regression guard (plan §Verification "No pop-in"): the Update branch must
+            // route to TickCinematicOverride while a cinematic is armed/playing, so ApplyShipState
+            // (→ SetDocked on the stationary home fleet) must NEVER run with cinematicState != None.
+            // If it ever does, the docked ship would flash over the cinematic. Passive editor-only
+            // tripwire — counts violations for the diagnostic and logs an error.
+            if (cinematicState != CinematicState.None)
+            {
+                PopInViolationCount++;
+                Debug.LogError(
+                    "[HomesteadShipArrivalBinder] ApplyShipState entered while cinematicState="
+                    + $"{cinematicState} — pop-in guard violated (the docked ship would flash).");
+            }
+#endif
             Fleet fleet = GetPrimaryFleet();
             if (fleet == null || !portKnown)
             {
@@ -260,7 +337,8 @@ namespace FS1.Game.World.Homestead
                 animator.TickArrival(
                     dockRenderer, startWorldPos, destWorldPos,
                     clock.GetUnixSecondsPrecise(), arrivalUnixSec,
-                    config.ShipArrivalSeconds, config.ShipDockHoldSeconds);
+                    config.ShipArrivalSeconds, config.ShipDockHoldSeconds,
+                    config.ShipDecelerationSeconds);
                 return;
             }
             if (!headingHome && NearHome(fleet.PosX, fleet.PosY))
@@ -268,14 +346,158 @@ namespace FS1.Game.World.Homestead
                 // Departure is keyed purely on MoveStartUs (leg start, Unix sec) — no ETA or
                 // tilemap needed. A stale row with MoveStartUs==0 makes the window [0, hold)
                 // decades past, so TickDeparture returns Empty at once — visually identical to
-                // transit, harmless.
+                // transit, harmless. ShipDecelerationSeconds doubles as the mirrored ACCEL ramp
+                // (0→cruise leaving the dock), so with the speed-derived exitWorldPos the
+                // departure runs at the same fixed ShipSpeed as the arrival.
                 animator.TickDeparture(
                     dockRenderer, destWorldPos, exitWorldPos,
                     clock.GetUnixSecondsPrecise(), fleet.MoveStartUs.Value,
-                    config.ShipArrivalSeconds, config.ShipDockHoldSeconds);
+                    config.ShipArrivalSeconds, config.ShipDockHoldSeconds,
+                    config.ShipDecelerationSeconds);
                 return;
             }
             animator.SetEmpty(dockRenderer);
+        }
+
+        // ── Cinematic override API (consumed by HomesteadMq1ArrivalCinematicRunner) ───────
+
+        /// <summary>
+        /// True when the dock is resolved and the primary fleet is parked at the home dock —
+        /// i.e. the cinematic's "ship docked" precondition holds. Reuses the same predicate
+        /// ApplyShipState uses to choose SetDocked (stationary + NearHome), plus the dock-resolved
+        /// gate (positionsReady + dockRenderer + portKnown). Returns false until the dock spawns;
+        /// the runner's pre-reveal WaitUntil covers that resolve race.
+        /// </summary>
+        public bool CanPlayDockedFleetArrivalCinematic()
+        {
+            if (!positionsReady || dockRenderer == null || !portKnown)
+            {
+                return false;
+            }
+            Fleet fleet = GetPrimaryFleet();
+            if (fleet == null)
+            {
+                return false;
+            }
+            bool stationary = fleet.PosX == fleet.TargetPosX && fleet.PosY == fleet.TargetPosY;
+            return stationary && NearHome(fleet.PosX, fleet.PosY);
+        }
+
+        /// <summary>
+        /// Dock-resolved docked world position (the camera SnapTo target). Exposes destWorldPos
+        /// so the runner reuses the binder's dock resolution rather than re-deriving it.
+        /// </summary>
+        public Vector3 DockedShipWorldPos()
+        {
+            return destWorldPos;
+        }
+
+        /// <summary>
+        /// Pre-reveal arm: hold the dock EMPTY (no docked-ship pop-in) until PlayAsync slides
+        /// the ship in. From now Update() renders the override and never reaches ApplyShipState.
+        /// </summary>
+        public void ArmDockedFleetArrivalCinematic()
+        {
+            cinematicState = CinematicState.ArmedEmpty;
+        }
+
+        /// <summary>
+        /// Plays the scripted slide-in: the ship slides from the at-sea start to the dock over
+        /// <paramref name="approachSeconds"/> then settles for <paramref name="holdSeconds"/>,
+        /// completing when TickArrival reaches Phase.Docked. <paramref name="ct"/> (the service
+        /// CTS) force-ends to Docked AND cancels the awaiter on scene exit. Idempotently arms if
+        /// the runner skipped the pre-reveal arm.
+        /// </summary>
+        public async UniTask PlayDockedFleetArrivalCinematicAsync(
+            float approachSeconds, float holdSeconds, CancellationToken ct)
+        {
+            if (cinematicState != CinematicState.ArmedEmpty)
+            {
+                ArmDockedFleetArrivalCinematic();
+            }
+            cinematicApproachSeconds = approachSeconds;
+            cinematicHoldSeconds = holdSeconds;
+            // Cinematic start = the SAME fixed-cruise-speed lane as the real arrival, just sized
+            // to the shorter cinematic window: ShipSpeed × (approach − decel/2) cells out (see
+            // LaneStartWorldPos). Same cruise speed + same decel zone as the real arrival, so the
+            // docking looks identical; only the cruise length is shorter.
+            cinematicStartWorldPos = LaneStartWorldPos(approachSeconds);
+            // Fake arrival = now + approach, so slideStart == now and the override is in Sliding
+            // from the first tick (no Empty gap). Binder-local ONLY — never touches real fleet time.
+            cinematicArrivalUnixSec =
+                clock.GetUnixSecondsPrecise() + Mathf.Max(0.01f, approachSeconds);
+            cinematicState = CinematicState.Playing;
+            cinematicPlayTcs = new UniTaskCompletionSource();
+            // Scene-exit cancel: force-end to Docked AND propagate the cancel (TrySetCanceled in
+            // ForceEndCinematicToDocked) so RunReadyGateAsync's OCE branch is reached.
+            cinematicCtReg = ct.Register(() => ForceEndCinematicToDocked(ct));
+            await cinematicPlayTcs.Task;
+        }
+
+        /// <summary>Pre-reveal atomic-commit rollback helper: drop the override back to Docked
+        /// (the fleet IS home) with no cancel. At rollback time the play has not started, so the
+        /// TCS is still null and the ct registration is default — both completions are no-ops.</summary>
+        public void DisarmCinematic()
+        {
+            cinematicState = CinematicState.None;
+            animator?.SetDocked(dockRenderer);
+            cinematicCtReg.Dispose();
+            cinematicPlayTcs?.TrySetResult();
+        }
+
+        // Per-frame override driver while armed/playing. ArmedEmpty holds the dock empty;
+        // Playing slides the moving ship in over cinematicApproachSeconds from
+        // cinematicStartWorldPos (ShipSpeed × (approach − decel/2) cells out). Passing the SAME
+        // config.ShipDecelerationSeconds as the real arrival makes the cruise speed and the decel
+        // zone identical to a real homecoming — only the cruise length is shorter, so the docking
+        // looks the same, just reached sooner. Ends on the natural Phase.Docked.
+        private void TickCinematicOverride()
+        {
+            if (cinematicState == CinematicState.ArmedEmpty)
+            {
+                animator.SetEmpty(dockRenderer);
+                return;
+            }
+            ShipApproachAnimator.Phase phase = animator.TickArrival(
+                dockRenderer, cinematicStartWorldPos, destWorldPos,
+                clock.GetUnixSecondsPrecise(), cinematicArrivalUnixSec,
+                cinematicApproachSeconds, cinematicHoldSeconds,
+                config.ShipDecelerationSeconds);
+            if (phase == ShipApproachAnimator.Phase.Docked)
+            {
+                EndCinematicPlay();
+            }
+        }
+
+        // Natural completion (TickArrival reached Phase.Docked): end as SUCCESS — resolve the
+        // awaiter normally so RunReadyGateAsync proceeds to open the dialogue. Idempotent (guarded
+        // on already-None; TrySetResult guards double-completion).
+        private void EndCinematicPlay()
+        {
+            if (cinematicState == CinematicState.None)
+            {
+                return;
+            }
+            cinematicState = CinematicState.None;
+            animator?.SetDocked(dockRenderer);
+            cinematicCtReg.Dispose();
+            cinematicPlayTcs?.TrySetResult();
+        }
+
+        // Scene-exit cancel path: STILL SetDocked (visual-recovery promise, decision #8) but
+        // TrySetCanceled(ct) so the OperationCanceledException propagates through PlayAsync →
+        // pipeline.RunAsync → RunReadyGateAsync's OCE branch, which opens NO dialogue on the
+        // now-Ocean scene. This is what makes that OCE branch live code, not dead code.
+        private void ForceEndCinematicToDocked(CancellationToken ct)
+        {
+            if (cinematicState == CinematicState.None)
+            {
+                return;
+            }
+            cinematicState = CinematicState.None;
+            animator?.SetDocked(dockRenderer);
+            cinematicCtReg.Dispose();
+            cinematicPlayTcs?.TrySetCanceled(ct);
         }
 
         // Releases the readiness token exactly once, after the first frame the dock is resolved
@@ -298,6 +520,17 @@ namespace FS1.Game.World.Homestead
                 fleetStore.FleetTargetUpdated -= OnFleetDataChanged;
                 fleetStore.Loaded -= OnFleetDataChanged;
             }
+            // Last-resort net for a GameObject teardown mid-play. Complete the awaiter with
+            // CANCELLATION (not success): on a Home→Ocean / forced-relogin scene unload, this
+            // OnDestroy races HomesteadQuestEntryPoint.Dispose→OnHomesteadSceneExited→cts.Cancel
+            // with NO guaranteed ordering. If OnDestroy wins and used TrySetResult, the synchronous
+            // TCS continuation would resume PlayAsync→pipeline's post-loop ThrowIfCancellationRequested
+            // BEFORE cts is cancelled → no throw → RunReadyGateAsync wrongly opens the MQ1 dialogue on
+            // the now-Ocean scene (the exact AC-10 failure). TrySetCanceled() makes the in-flight-at-
+            // teardown case deterministically cancel regardless of teardown order. On natural
+            // Phase.Docked completion the TCS is already resolved, so this is a no-op there.
+            cinematicCtReg.Dispose();
+            cinematicPlayTcs?.TrySetCanceled();
             animator?.Dispose();
             animator = null;
         }
@@ -423,26 +656,62 @@ namespace FS1.Game.World.Homestead
             // confirmed home, so there is no "visible then vanish" flash for an away fleet.
             dockRenderer.enabled = false;
             destWorldPos = dockGo.transform.position;
-            // Start = same grid row (cellY fixed), +StartCellOffsetX along +cellX, mapped
-            // to world via the scene grid service (the binder is scene-scoped, so it can
-            // inject IGridCoordinateService directly — no manual iso math, CLIENT_RULE §9).
             Vector3Int destCell = grid.WorldToCell(destWorldPos);
-            Vector3Int startCell = new Vector3Int(
-                destCell.x + ShipApproachAnimator.StartCellOffsetX, destCell.y, destCell.z);
-            startWorldPos = grid.CellToWorld(startCell);
-            startWorldPos.z = destWorldPos.z;
-            // Departure exit = the OPPOSITE side of the dock along the same grid row:
-            // −StartCellOffsetX along +cellX. Arrival comes IN from +offset, departure slides
-            // OUT to −offset, so the ship flows through the dock in one direction. Same z-pin
-            // as the arrival start — grid.CellToWorld of an offset cell returns a grid-derived
-            // world-z, not the facility's transform-z, so without this pin the departing ship
-            // would render off the dock's z-plane (sort/occlusion break vs. the arrival ship).
-            Vector3Int exitCell = new Vector3Int(
-                destCell.x - ShipApproachAnimator.StartCellOffsetX, destCell.y, destCell.z);
-            exitWorldPos = grid.CellToWorld(exitCell);
-            exitWorldPos.z = destWorldPos.z;
+            // Per-cell world displacement along the dock lane (+cellX), via the scene grid service
+            // (the binder is scene-scoped — no manual iso math, CLIENT_RULE §9). The grid is
+            // affine, so this single delta scales to any (float) cell distance from the dock.
+            laneDirWorld = grid.CellToWorld(new Vector3Int(destCell.x + 1, destCell.y, destCell.z))
+                - grid.CellToWorld(destCell);
+            laneDirWorld.z = 0f;
+            // Real-arrival start: a FIXED-cruise-speed lane whose length is derived from
+            // ShipSpeed × the slide window (see LaneStartWorldPos). With the default ShipSpeed=3
+            // and ShipArrivalSeconds=20 this is 57.75 cells (the legacy 60 minus the decel
+            // half-ramp) — what is preserved exactly is the cruise SPEED, now the explicit input,
+            // not the legacy lane length.
+            startWorldPos = LaneStartWorldPos(config.ShipArrivalSeconds);
+            // Departure exit: the speed-derived mirror of the arrival start on the OPPOSITE
+            // side of the dock (see LaneExitWorldPos) — so a ShipSpeed retune rescales both
+            // lanes together and the departure leaves at the same fixed speed the arrival
+            // enters with.
+            exitWorldPos = LaneExitWorldPos(config.ShipArrivalSeconds);
             positionsReady = true;
             return true;
+        }
+
+        // Lane length (float cells) for a cruise+ramp slide of length slideSeconds at the fixed
+        // ShipSpeed: cruise distance + the v↔0 ramp triangle's distance = ShipSpeed ×
+        // (slide − ramp/2). The ramp (decel on arrival / the mirrored accel on departure) is
+        // clamped to the slide length so the lane never goes negative (mirrors the animator's
+        // r = clamp01(ramp/window)). Single source of the lane math for BOTH endpoints, so
+        // arrival and departure speeds can never drift apart again.
+        private float LaneCells(float slideSeconds)
+        {
+            float ramp = Mathf.Min(config.ShipDecelerationSeconds, slideSeconds);
+            return config.ShipSpeed * (slideSeconds - ramp * 0.5f);
+        }
+
+        // World start position for a cruise-then-decelerate ARRIVAL of length slideSeconds —
+        // LaneCells out on the +lane (sea) side. Both the real arrival (ShipArrivalSeconds) and
+        // the cinematic (TutorialConfig seconds) call this, so they share the cruise speed and
+        // the decel zone — the visible docking is identical, only the lane length differs.
+        private Vector3 LaneStartWorldPos(float slideSeconds)
+        {
+            Vector3 pos = destWorldPos + LaneCells(slideSeconds) * laneDirWorld;
+            pos.z = destWorldPos.z;
+            return pos;
+        }
+
+        // World end position for an accelerate-then-cruise DEPARTURE of length slideSeconds —
+        // the mirror of LaneStartWorldPos on the −lane (opposite) side, so the ship flows
+        // through the dock in one direction. Same speed-derived length as the arrival lane:
+        // retuning ShipSpeed rescales both, keeping the departure's on-screen speed identical
+        // to the arrival's. z-pinned to the dock's plane (a grid-derived z would break
+        // sort/occlusion vs. the arrival ship).
+        private Vector3 LaneExitWorldPos(float slideSeconds)
+        {
+            Vector3 pos = destWorldPos - LaneCells(slideSeconds) * laneDirWorld;
+            pos.z = destWorldPos.z;
+            return pos;
         }
 
         // True when ocean tile (x,y) is at/near the homestead settlement (Port 1 dock).

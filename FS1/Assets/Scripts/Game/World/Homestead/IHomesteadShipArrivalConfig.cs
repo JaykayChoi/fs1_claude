@@ -8,9 +8,9 @@ namespace FS1.Game.World.Homestead
     {
         // Duration (seconds) of the dock approach animation: the moving ship is shown
         // for this many seconds before the fleet's arrival time T, sliding from the
-        // off-screen start cell to the dock. Default 20s matches the shipani-20 test
-        // speed over the fixed +StartCellOffsetX-tile approach. Reused for the departure
-        // slide-out window (it is the symmetric counterpart of the approach).
+        // speed-derived lane start (ShipSpeed × (this − ShipDecelerationSeconds/2) cells
+        // out) to the dock. Default 20s. Reused for the departure slide-out window (the
+        // symmetric counterpart of the approach).
         float ShipArrivalSeconds { get; }
 
         // Duration (seconds) of the dock settle-hold applied SYMMETRICALLY to both
@@ -19,5 +19,22 @@ namespace FS1.Game.World.Homestead
         // this long before the ship slides out. Bridges the moving↔static sprite swap so it
         // is not an abrupt pop. Default 1s.
         float ShipDockHoldSeconds { get; }
+
+        // Fixed cruise speed (cells/sec along the dock lane) of the homestead arrival ship —
+        // independent of the OceanScene fleet's actual movement speed. The arrival animation is
+        // cruise-then-decelerate: the ship holds this constant speed, then decelerates to a stop
+        // over the last ShipDecelerationSeconds at the dock. The lane START distance is DERIVED
+        // as ShipSpeed * (slideSeconds - ShipDecelerationSeconds/2). Both the real arrival
+        // (slideSeconds = ShipArrivalSeconds) and the MQ1 tutorial (slideSeconds from
+        // TutorialConfig) use this same speed + the same decel window, so the on-screen docking
+        // is identical; only the cruise length differs. Default 3 reproduces the legacy real
+        // arrival (60-cell lane / 20s).
+        float ShipSpeed { get; }
+
+        // Length (seconds) of the final deceleration phase: the ship eases from ShipSpeed to 0
+        // (linear decel) over the last this-many seconds before the dock. The SAME absolute value
+        // is used for the real arrival and the tutorial, so the decel zone (the only part on
+        // camera) is pixel-identical between them. Clamped to the slide length internally.
+        float ShipDecelerationSeconds { get; }
     }
 }

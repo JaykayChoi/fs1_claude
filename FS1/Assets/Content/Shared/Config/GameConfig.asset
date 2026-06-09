@@ -22,7 +22,10 @@ MonoBehaviour:
   homesteadGrassSandBandWidth: 1
   homesteadShipArrivalSeconds: 20
   homesteadShipDockHoldSeconds: 1
+  homesteadShipSpeed: 1.5
+  homesteadShipDecelerationSeconds: 2
   facilitySmokeFrameRate: 4
+  homesteadSeaWaveFrameRate: 4
   oceanSpeedMode: 0
   oceanFixedSpeed: 5
   oceanOnlyCanMoveToPort: 1

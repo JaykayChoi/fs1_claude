@@ -41,8 +41,8 @@ namespace FS1.Core.Config
     //      field — the .asset YAML key must stay matchable or designers
     //      lose their values.
     //   b. Pick the matching narrow interface (IInputConfig,
-    //      IHomesteadMapConfig, IPingConfig, IPushdConfig, IGatewayConfig,
-    //      IOceanConfig).
+    //      IHomesteadMapConfig, IHomesteadShipArrivalConfig, IPingConfig,
+    //      IPushdConfig, IGatewayConfig, IOceanConfig).
     //      If none fits, create a new one alongside its primary consumer.
     //      DO NOT widen an existing interface to cover an unrelated concern.
     //   c. Add an explicit interface implementation at the bottom of this
@@ -128,6 +128,26 @@ namespace FS1.Core.Config
         [Tooltip("부두 정박 연출의 정지(hold) 시간(초). 입항·출항 양쪽에서 이동 스프라이트↔정적 스프라이트 교체를 부드럽게 잇는다. 기본 1.")]
         [Range(0f, 10f)]
         [SerializeField] private float homesteadShipDockHoldSeconds = 1f;
+
+        // 부두 입항 선박의 '순항' 속도(셀/초). OceanScene 의 실제 선단 이동 속도와 무관한 고정값.
+        // 입항 애니메이션은 cruise-then-decelerate: 이 속도로 등속 순항하다가 마지막
+        // HomesteadShipDecelerationSeconds 구간에서 0까지 감속해 정박한다. 시작 거리(부두로부터
+        // 떨어진 셀 수)는 speed × (슬라이드 길이 − 감속시간/2) 로 파생된다. 평시 입항(20초)·MQ1
+        // 튜토리얼(3초) 모두 이 동일한 순항 속도 + 동일한 감속 구간을 쓰므로 화면에 보이는 정박
+        // 연출이 동일하고, 슬라이드 길이만 다르면 순항 거리만 달라진다(속도는 절대 빨라지지 않음).
+        // 기본 3 = 기존 평시 입항(60셀 ÷ 20초)과 동일하므로 평시 입항 거리가 보존된다.
+        [Tooltip("부두 입항 선박의 순항 속도(셀/초, 고정). 오션 선단 속도와 무관. 시작 거리 = 속도×(슬라이드길이−감속시간/2). 기본 3 = 기존 평시 입항 보존.")]
+        [Range(0.5f, 20f)]
+        [SerializeField] private float homesteadShipSpeed = 3f;
+
+        // 입항 마지막 감속 구간의 길이(초). 선박이 순항 속도에서 0까지 (선형) 감속해 부두에 멈추는
+        // 시간. 평시 입항·MQ1 튜토리얼 모두 같은 절대값을 써서 정박 직전 감속 모습이 동일하게 보인다
+        // (같은 순항 속도 + 같은 감속 시간 ⇒ 같은 감속 거리/속도 프로파일). 값이 클수록 더 길게,
+        // 더 멀리서부터 감속한다. 슬라이드 길이보다 크면 전체가 감속이 되므로 내부에서 클램프된다.
+        // 기본 1.5초.
+        [Tooltip("입항 마지막 감속 구간 길이(초). 순항→0 선형 감속. 평시·튜토리얼 공통이라 정박 직전 연출이 동일. 기본 1.5.")]
+        [Range(0f, 10f)]
+        [SerializeField] private float homesteadShipDecelerationSeconds = 1.5f;
 
         // ── Homestead facility chimney smoke ────────────────────────────────
         // Frame rate of the 4-frame chimney smoke loop (frames/sec); 4 = one
@@ -257,6 +277,8 @@ namespace FS1.Core.Config
         // IHomesteadShipArrivalConfig
         float IHomesteadShipArrivalConfig.ShipArrivalSeconds => homesteadShipArrivalSeconds;
         float IHomesteadShipArrivalConfig.ShipDockHoldSeconds => homesteadShipDockHoldSeconds;
+        float IHomesteadShipArrivalConfig.ShipSpeed => homesteadShipSpeed;
+        float IHomesteadShipArrivalConfig.ShipDecelerationSeconds => homesteadShipDecelerationSeconds;
 
         // IOceanConfig
         OceanSpeedMode IOceanConfig.OceanSpeedMode => oceanSpeedMode;
