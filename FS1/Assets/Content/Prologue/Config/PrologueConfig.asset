@@ -39,7 +39,7 @@ MonoBehaviour:
     - prologue_2_4
     SubtitlesDelaySeconds: 1
     SubtitlesFadeInSeconds: 1
-    SubtitlesHoldSeconds: 3
+    SubtitlesHoldSeconds: 4
     SubtitlesFadeOutSeconds: 1
     PostSubtitlesHoldSeconds: 0
     DialogueStartNo: 0

@@ -11139,6 +11139,258 @@ MonoBehaviour:
     m_Key: ship_52_name
     m_Metadata:
       m_Items: []
+  - m_Id: 16007756516364288
+    m_Key: dialogue_18_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667456
+    m_Key: dialogue_19_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667457
+    m_Key: dialogue_23_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667458
+    m_Key: dialogue_24_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667459
+    m_Key: dialogue_400_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667460
+    m_Key: dialogue_401_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667461
+    m_Key: dialogue_402_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667462
+    m_Key: dialogue_403_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667463
+    m_Key: dialogue_404_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667464
+    m_Key: dialogue_405_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667465
+    m_Key: dialogue_406_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667466
+    m_Key: dialogue_407_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667467
+    m_Key: dialogue_408_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667468
+    m_Key: dialogue_409_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667469
+    m_Key: dialogue_410_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667470
+    m_Key: dialogue_411_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667471
+    m_Key: dialogue_412_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667472
+    m_Key: dialogue_413_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667473
+    m_Key: dialogue_500_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667474
+    m_Key: dialogue_501_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667475
+    m_Key: dialogue_502_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667476
+    m_Key: dialogue_503_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667477
+    m_Key: dialogue_504_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667478
+    m_Key: dialogue_505_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667479
+    m_Key: dialogue_506_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667480
+    m_Key: dialogue_507_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667481
+    m_Key: dialogue_508_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667482
+    m_Key: dialogue_509_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667483
+    m_Key: dialogue_510_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667484
+    m_Key: dialogue_511_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667485
+    m_Key: dialogue_512_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667486
+    m_Key: dialogue_513_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667487
+    m_Key: dialogue_514_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667488
+    m_Key: item_1103_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667489
+    m_Key: item_1105_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667490
+    m_Key: item_1107_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667491
+    m_Key: item_1108_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667492
+    m_Key: item_1109_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667493
+    m_Key: item_1112_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667494
+    m_Key: item_1103_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667495
+    m_Key: item_1105_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667496
+    m_Key: item_1107_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667497
+    m_Key: item_1108_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667498
+    m_Key: item_1109_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756587667499
+    m_Key: item_1112_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861760
+    m_Key: item_1103_tooltip_name_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861761
+    m_Key: item_1105_tooltip_name_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861762
+    m_Key: item_1107_tooltip_name_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861763
+    m_Key: item_1108_tooltip_name_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861764
+    m_Key: item_1109_tooltip_name_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861765
+    m_Key: item_1112_tooltip_name_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861766
+    m_Key: item_1103_tooltip_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861767
+    m_Key: item_1105_tooltip_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861768
+    m_Key: item_1107_tooltip_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861769
+    m_Key: item_1108_tooltip_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861770
+    m_Key: item_1109_tooltip_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861771
+    m_Key: item_1112_tooltip_description_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861772
+    m_Key: item_1103_broadcasting_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861773
+    m_Key: item_1105_broadcasting_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861774
+    m_Key: item_1107_broadcasting_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861775
+    m_Key: item_1108_broadcasting_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861776
+    m_Key: item_1109_broadcasting_text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16007756591861777
+    m_Key: item_1112_broadcasting_text
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
