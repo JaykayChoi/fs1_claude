@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cc0d999b1539aa3458afbc5d70e6bb90
+    m_Address: TutorialConfig
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d9ddabf51063cef42b268e3a2771475e
     m_Address: FacilityChimneyConfig
     m_ReadOnly: 0

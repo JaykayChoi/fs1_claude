@@ -129,6 +129,19 @@ namespace FS1.Views.Prologue
             root.style.display = DisplayStyle.None;
         }
 
+#if UNITY_EDITOR
+        /// <summary>
+        /// Editor/CLI test helper: fast-forwards the prologue to its end state without a UI click
+        /// (mirrors LoginView's *ForCliTest helpers — clicking a UI Toolkit button via unity-cli is
+        /// unreliable). Cancels the same playback-local linked CTS the skip button cancels, so it is
+        /// behaviorally identical to pressing Skip and never touches the outer login ct.
+        /// </summary>
+        public void SkipForCliTest()
+        {
+            skipCts?.Cancel();
+        }
+#endif
+
         /// <inheritdoc/>
         public async UniTask PlayAsync(CancellationToken ct)
         {

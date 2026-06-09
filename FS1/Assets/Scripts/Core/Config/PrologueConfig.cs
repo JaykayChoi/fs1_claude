@@ -59,8 +59,8 @@ namespace FS1.Core.Config
 
         // ── Skip button ─────────────────────────────────────────────────────
         [Header("Skip Button")]
-        [Tooltip("재생 중 스킵 버튼 노출 여부. 기본 false (숨김).")]
-        [SerializeField] private bool skipButtonVisibility;
+        [Tooltip("재생 중 스킵 버튼 노출 여부. 기본 true (노출).")]
+        [SerializeField] private bool skipButtonVisibility = true;
 
         // ── Text styling (PRD §5/§6) ────────────────────────────────────────
         [Header("Text Styling (PRD §5/§6)")]
