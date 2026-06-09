@@ -3,14 +3,14 @@ package wtrack
 // FS1: japchae guide_quest.go 포팅 (guide quest → main quest).
 // japchae 는 TrackingType→QuestType 매핑을 거쳤으나 fs1 은 TrackingType 단일 enum 을 직접 사용한다.
 // TrackingType 의미:
-//   - Production(0)/HasItem(1) = current-state (fs1 오리지널, 보상 시점에 현재 상태 검사)
+//   - Production(0)/HasItem(1)/PlaceFacility(3) = current-state (보상 시점에 현재 상태 검사)
 //   - GetItem(2) = 적립형 (획득 훅으로 카운트 누적; japchae 포팅 경로)
+//   - PlaceFacility = 배치된(state>=Placed) 시설 중 facility_no==ConditionValue1 개수로 판정
 
 import (
 	"fmt"
 	"fs1/cms"
 	"fs1/lobbyd/genv"
-	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
 	"fs1/serr"
 )
@@ -78,7 +78,9 @@ func applyMainQuestDiff(s genv.ISession, diff *genv.FTrackDiff) {
 }
 
 // 보상 가능 여부 판정. 타입별 진행도 소스가 다르다 (파일 상단 주석 참조).
-func IsMainQuestCompleted(s *session.FSession) *serr.FError {
+// s 는 genv.ISession — Store() 만 사용하므로 인터페이스로 받아 단위 테스트(fake session)가
+// 모든 타입별 완료 분기를 직접 검증할 수 있다. 실 호출부는 *session.FSession 을 넘긴다.
+func IsMainQuestCompleted(s genv.ISession) *serr.FError {
 	mainQuest := s.Store().Track.MainQuest
 	if mainQuest.Row == nil {
 		mainQuest.Row = cms.MainQuestArr[0]
@@ -120,6 +122,25 @@ func IsMainQuestCompleted(s *session.FSession) *serr.FError {
 			amount = ig.GetAmount()
 		}
 		if amount >= int(mainQuestRow.QuestCount) {
+			return nil // ok
+		}
+		return serr.New(serr.CodeQuestIncomplete, err)
+
+	case cms.TrackingTypePlaceFacility:
+		// current-state: 보상 시점에 배치된(state>=Placed) 시설 중
+		// facility_no==ConditionValue1 개수로 판정. 저장된 count 는 사용하지 않는다.
+		myFacility := s.Store().Facility
+		if myFacility == nil {
+			return serr.New(serr.CodeInvalidState,
+				fmt.Errorf("facility not loaded for place-facility check"))
+		}
+		placed := 0
+		for _, f := range myFacility.MapByFacilityNo[cms.FFacilityNo(mainQuestRow.ConditionValue1)] {
+			if f.State >= cms.FacilityStatePlaced {
+				placed++
+			}
+		}
+		if placed >= int(mainQuestRow.QuestCount) {
 			return nil // ok
 		}
 		return serr.New(serr.CodeQuestIncomplete, err)

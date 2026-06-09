@@ -156,6 +156,92 @@ func TestAccumulateToMainQuestDiff(t *testing.T) {
 	})
 }
 
+// IsMainQuestCompleted 의 타입별 완료 판정 분기를 fake session 으로 직접 검증한다.
+// (IsMainQuestCompleted 는 Store() 만 쓰므로 genv.ISession 으로 받아 단위 테스트 가능.)
+func TestIsMainQuestCompleted(t *testing.T) {
+	const cond1 = int32(100)
+	const questCount = int32(2)
+
+	withRow := func(tt cms.ETrackingType) *fakeSession {
+		s := newFakeSession()
+		s.store.Track.MainQuest.Row = &cms.FMainQuestRow{
+			No: 1, TrackingType: tt, ConditionValue1: cond1, QuestCount: questCount,
+		}
+		return s
+	}
+
+	// 적립형(GetItem): 저장 count 로 판정.
+	t.Run("GetItem by count", func(t *testing.T) {
+		s := withRow(cms.TrackingTypeGetItem)
+		s.store.Track.MainQuest.Count = 1
+		if IsMainQuestCompleted(s) == nil {
+			t.Fatal("count 1 < 2 should be incomplete")
+		}
+		s.store.Track.MainQuest.Count = 2
+		if IsMainQuestCompleted(s) != nil {
+			t.Fatal("count 2 >= 2 should be complete")
+		}
+	})
+
+	// current-state(HasItem): 실 인벤토리 수량으로 판정 — 저장 count 는 무시.
+	t.Run("HasItem by live inventory, count ignored", func(t *testing.T) {
+		s := withRow(cms.TrackingTypeHasItem)
+		s.store.Track.MainQuest.Count = 999 // current-state 는 count 무시
+		if IsMainQuestCompleted(s) == nil {
+			t.Fatal("nil inventory should reject (InvalidState)")
+		}
+		s.store.Inven = genv.NewInventory()
+		s.store.Inven.MapByItemNo[cms.FItemNo(cond1)] = &genv.FStackItem{Amount: 1}
+		if IsMainQuestCompleted(s) == nil {
+			t.Fatal("inventory 1 < 2 should be incomplete (count 999 must be ignored)")
+		}
+		s.store.Inven.MapByItemNo[cms.FItemNo(cond1)] = &genv.FStackItem{Amount: 2}
+		if IsMainQuestCompleted(s) != nil {
+			t.Fatal("inventory 2 >= 2 should be complete")
+		}
+	})
+
+	// current-state(PlaceFacility): facility_no==cond1 && state>=Placed 인 시설 수로 판정.
+	t.Run("PlaceFacility counts placed facilities of the type", func(t *testing.T) {
+		s := withRow(cms.TrackingTypePlaceFacility)
+		s.store.Track.MainQuest.Count = 999 // 무시
+		if IsMainQuestCompleted(s) == nil {
+			t.Fatal("nil facility store should reject (InvalidState)")
+		}
+		s.store.Facility = genv.NewFacility()
+		// 대상 타입 1개 배치(count) + 대상 타입 인벤토리(제외) + 다른 타입 배치(제외).
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 1, No: cms.FFacilityNo(cond1), State: cms.FacilityStatePlaced})
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 2, No: cms.FFacilityNo(cond1), State: cms.FacilityStateInventory})
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 3, No: cms.FFacilityNo(cond1 + 1), State: cms.FacilityStatePlaced})
+		if IsMainQuestCompleted(s) == nil {
+			t.Fatal("1 placed of type < 2 should be incomplete (inventory + other-type excluded)")
+		}
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 4, No: cms.FFacilityNo(cond1), State: cms.FacilityStatePlaced})
+		if IsMainQuestCompleted(s) != nil {
+			t.Fatal("2 placed of type >= 2 should be complete")
+		}
+	})
+
+	// current-state(Production): 카운트 소스 미설계 — 항상 미완료.
+	t.Run("Production always incomplete", func(t *testing.T) {
+		s := withRow(cms.TrackingTypeProduction)
+		s.store.Track.MainQuest.Count = 999
+		if IsMainQuestCompleted(s) == nil {
+			t.Fatal("Production should be incomplete (count source undesigned)")
+		}
+	})
+
+	// 이미 보상받은 퀘스트는 완료 판정 이전에 거부.
+	t.Run("rewarded quest rejects", func(t *testing.T) {
+		s := withRow(cms.TrackingTypeGetItem)
+		s.store.Track.MainQuest.Count = 999
+		s.store.Track.MainQuest.Rewarded = true
+		if IsMainQuestCompleted(s) == nil {
+			t.Fatal("rewarded quest should reject")
+		}
+	})
+}
+
 func TestBuildPlayTrackKeys(t *testing.T) {
 	rows := []*cms.FMainQuestRow{
 		getItemRow(1, 100, 5, true),  // 대상: GetItem(적립형) + UsePlayTrack

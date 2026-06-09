@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"fs1/cms"
 	"fs1/lobbyd/genv"
-	"fs1/lobbyd/session"
 	"fs1/serr"
 	"maps"
 	"strconv"
@@ -100,7 +99,7 @@ func buildPlayTrackKeys() {
 // UsePlayTrack 퀘스트의 완료 판정.
 // FS1: 적립형 분기만 구현 — current-state(Production/HasItem) + UsePlayTrack 조합은
 // 미설계 상태라 항상 미완료를 반환한다 (japchae 의 GetNonAccumulatingValue 분기 미복원).
-func IsPlayTrackQuestCompleted(s *session.FSession, trackingType cms.ETrackingType, questCount int32,
+func IsPlayTrackQuestCompleted(s genv.ISession, trackingType cms.ETrackingType, questCount int32,
 	cond1 int32, cond2 int32) *serr.FError {
 
 	err := fmt.Errorf("play track quest is incomplete (trackingType: %d, questCount: %d, cond1: %d, cond2: %d)",
