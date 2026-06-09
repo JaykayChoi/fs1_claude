@@ -328,13 +328,14 @@ namespace FS1.Network.Clients
         }
 
         public UniTask<NetworkResponse<L2C.TrackMainQuestAccept>> ReqTrackMainQuestAccept(
+            MainQuestNo mainQuestNo,
             Action<L2C.TrackMainQuestAccept> onSuccess = null,
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.TrackMainQuestAccept;
-            // [Idempotent] — server no-ops when already in_progress, so retry is safe.
+            // [Idempotent] — server no-ops when already in_progress or mismatched quest no, so retry is safe.
             return SendWithRetry<C2L.TrackMainQuestAccept, L2C.TrackMainQuestAccept>(
-                url, new C2L.TrackMainQuestAccept(), withSessionHeaders: true,
+                url, new C2L.TrackMainQuestAccept { MainQuestNo = mainQuestNo }, withSessionHeaders: true,
                 onSuccess: data => { onSuccess?.Invoke(data); },
                 onError: onError);
         }

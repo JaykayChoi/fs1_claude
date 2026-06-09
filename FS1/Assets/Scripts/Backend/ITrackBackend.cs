@@ -1,5 +1,6 @@
 using System;
 using Cysharp.Threading.Tasks;
+using FS1.Cms;
 using FS1.Network.Core;
 using FS1.Network.Errors;
 using FS1.Network.L2C;
@@ -17,7 +18,11 @@ namespace FS1.Backend
     //   아니므로 ready 인 채로도 보상 가능.
     public interface ITrackBackend
     {
+        // mainQuestNo: 클라이언트가 수락 요청하는 퀘스트 번호. 서버/로컬 백엔드가 현재
+        // 활성 퀘스트와 비교하여 다르면 멱등 no-op(현재 스냅샷) 으로 응답한다.
+        // default(MainQuestNo) 를 전달하면 검사를 건너뛴다(레거시 경로 호환).
         UniTask<NetworkResponse<TrackMainQuestAccept>> AcceptMainQuestAsync(
+            MainQuestNo mainQuestNo,
             Action<TrackMainQuestAccept> onSuccess = null,
             Action<Proto> onError = null);
 

@@ -270,6 +270,7 @@ namespace FS1.Backend.Local
         // in_progress 전이. 멱등 — 이미 in_progress 면 DB 를 건드리지 않고 현재 스냅샷으로
         // 성공 응답한다. ready 인 rowless 유저의 최초 main_quests upsert 가 될 수 있다.
         public async UniTask<NetworkResponse<TrackMainQuestAccept>> AcceptMainQuestAsync(
+            MainQuestNo mainQuestNo,
             Action<TrackMainQuestAccept> onSuccess = null,
             Action<Proto> onError = null)
         {
@@ -294,6 +295,21 @@ namespace FS1.Backend.Local
                 {
                     return LocalReject.Create<TrackMainQuestAccept>(
                         eventBus, EErrorCode.AlreadyRewarded, onError);
+                }
+
+                // Stale quest-no 가드 (서버 handleMainQuestAccept 미러): Rewarded 체크 후,
+                // state 체크 전에 배치. 클라가 앞서나간 경우 현재 활성 퀘스트와 다른 no 를
+                // 보낼 수 있다 — 멱등 no-op (현재 스냅샷, DB write 없음).
+                // default(MainQuestNo) 는 미지정 — 서버도 0 이면 건너뜀.
+                if (mainQuestNo != default)
+                {
+                    MainQuestNo effective = (MainQuestNo)EffectiveQuestNo(rows);
+                    if (mainQuestNo != effective)
+                    {
+                        var snapshot = new TrackMainQuestAccept { MainQuest = model.ToMainQuestDto(rows) };
+                        onSuccess?.Invoke(snapshot);
+                        return new NetworkResponse<TrackMainQuestAccept> { IsSuccess = true, Data = snapshot };
+                    }
                 }
 
                 // 멱등: 이미 in_progress — no-op 성공 (가드 로직의 중복 호출 안전).

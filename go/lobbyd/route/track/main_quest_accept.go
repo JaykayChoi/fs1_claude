@@ -56,6 +56,16 @@ func handleMainQuestAccept(c *gin.Context) {
 		mainQuest.State = genv.DeriveMainQuestState(mainQuest.Row)
 	}
 
+	// Stale quest-no 가드: 클라가 앞서나간 경우 현재 활성 퀘스트와 다른 no 를 보낼 수 있다.
+	// 현재 활성 퀘스트와 다르면 멱등 no-op (현재 스냅샷, DB write 없음).
+	// MainQuestNo == 0 이면 미지정 — 검사를 건너뛴다.
+	if packet.MainQuestNo != 0 && packet.MainQuestNo != mainQuest.Row.No {
+		c.JSON(http.StatusOK, &l2c.FTrackMainQuestAccept{
+			MainQuest: genv.ToProtoMainQuest(mainQuest),
+		})
+		return
+	}
+
 	// 멱등: 이미 in_progress — no-op 성공 (가드 로직의 중복 호출 안전)
 	if mainQuest.State != cms.QuestStateReady {
 		c.JSON(http.StatusOK, &l2c.FTrackMainQuestAccept{

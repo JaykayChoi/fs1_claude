@@ -69,6 +69,11 @@ namespace FS1.Core.DI
             // works in every scene including Login / Bootstrap. Do not
             // re-register in scene scopes — that would double-instantiate.
 
+            // 씬 준비 완료 후 메인 퀘스트 ready 체크를 발화하는 진입점.
+            // IAsyncStartable: SceneReadinessGate 완료 후 MainQuestFlowService.OnHomesteadSceneReady() 호출.
+            // IDisposable: 씬 언로드 시 OnHomesteadSceneExited() 로 homesteadReady 래치 리셋.
+            builder.RegisterEntryPoint<HomesteadQuestEntryPoint>(Lifetime.Scoped);
+
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()
                 .As<IBuildPlacementState>()

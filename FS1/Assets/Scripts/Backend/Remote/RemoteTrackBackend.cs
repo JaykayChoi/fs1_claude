@@ -1,5 +1,6 @@
 using System;
 using Cysharp.Threading.Tasks;
+using FS1.Cms;
 using FS1.Network.Clients;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -18,9 +19,10 @@ namespace FS1.Backend.Remote
         }
 
         public UniTask<NetworkResponse<TrackMainQuestAccept>> AcceptMainQuestAsync(
+            MainQuestNo mainQuestNo,
             Action<TrackMainQuestAccept> onSuccess = null,
             Action<Proto> onError = null)
-            => lobby.ReqTrackMainQuestAccept(onSuccess, onError);
+            => lobby.ReqTrackMainQuestAccept(mainQuestNo, onSuccess, onError);
 
         public UniTask<NetworkResponse<TrackMainQuestReward>> RewardMainQuestAsync(
             Action<TrackMainQuestReward> onSuccess = null,

@@ -487,7 +487,7 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<TrackStatus>> ReqTrackStatus(Action<TrackStatus> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
-            public UniTask<NetworkResponse<TrackMainQuestAccept>> ReqTrackMainQuestAccept(Action<TrackMainQuestAccept> s = null, Action<Proto> e = null)
+            public UniTask<NetworkResponse<TrackMainQuestAccept>> ReqTrackMainQuestAccept(MainQuestNo mainQuestNo, Action<TrackMainQuestAccept> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<TrackMainQuestReward>> ReqTrackMainQuestReward(Action<TrackMainQuestReward> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();

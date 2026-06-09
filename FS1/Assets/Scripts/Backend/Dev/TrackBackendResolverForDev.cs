@@ -7,6 +7,7 @@ using System;
 using Cysharp.Threading.Tasks;
 using FS1.Backend.Local;
 using FS1.Backend.Remote;
+using FS1.Cms;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network.Core;
@@ -35,11 +36,12 @@ namespace FS1.Backend.Dev
         }
 
         public UniTask<NetworkResponse<TrackMainQuestAccept>> AcceptMainQuestAsync(
+            MainQuestNo mainQuestNo,
             Action<TrackMainQuestAccept> onSuccess = null,
             Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
-                ? local.AcceptMainQuestAsync(onSuccess, onError)
-                : remote.AcceptMainQuestAsync(onSuccess, onError);
+                ? local.AcceptMainQuestAsync(mainQuestNo, onSuccess, onError)
+                : remote.AcceptMainQuestAsync(mainQuestNo, onSuccess, onError);
 
         public UniTask<NetworkResponse<TrackMainQuestReward>> RewardMainQuestAsync(
             Action<TrackMainQuestReward> onSuccess = null,

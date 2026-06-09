@@ -1556,6 +1556,7 @@ func (this *FTrackStatus) PacketType() EC2lType {
 }
 
 type FTrackMainQuestAccept struct {
+	MainQuestNo cms.FMainQuestNo
 }
 
 func (this *FTrackMainQuestAccept) PacketType() EC2lType {

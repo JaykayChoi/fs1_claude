@@ -1706,6 +1706,7 @@ namespace FS1.Network.C2L
     [Serializable]
     public class TrackMainQuestAccept : IC2lPacket
     {
+        public MainQuestNo MainQuestNo { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.TrackMainQuestAccept;

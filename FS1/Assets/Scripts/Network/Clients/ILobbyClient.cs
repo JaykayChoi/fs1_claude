@@ -169,6 +169,7 @@ namespace FS1.Network.Clients
         // safe. Surfaced to gameplay through ITrackBackend (ports-always).
         [Idempotent]
         UniTask<NetworkResponse<L2C.TrackMainQuestAccept>> ReqTrackMainQuestAccept(
+            MainQuestNo mainQuestNo,
             Action<L2C.TrackMainQuestAccept> onSuccess = null,
             Action<Proto> onError = null);
 

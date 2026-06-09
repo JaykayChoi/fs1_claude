@@ -76,6 +76,8 @@ namespace FS1.Editor.Diagnostics
                 TestReadyAcceptFlow, v => passed += v, e => failed += e);
             await Run("정규화: prev==0 퀘스트의 ready 행 → 로드 시 in_progress 메모리 보정",
                 TestNoDialogueNormalizeOnLoad, v => passed += v, e => failed += e);
+            await Run("accept: 스테일 quest-no → no-op 성공 (DB write 없음)",
+                TestAcceptStaleQuestNo, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -609,7 +611,7 @@ namespace FS1.Editor.Diagnostics
                 {
                     throw new Exception("double reward should reject AlreadyRewarded");
                 }
-                var acceptReject = await track.AcceptMainQuestAsync();
+                var acceptReject = await track.AcceptMainQuestAsync(default);
                 if (acceptReject.IsSuccess ||
                     acceptReject.ErrorData.Info.Code != EErrorCode.AlreadyRewarded)
                 {
@@ -959,7 +961,7 @@ namespace FS1.Editor.Diagnostics
                 }
 
                 // (3) accept: ready → in_progress (count 보존) + DB 영속화
-                var acceptResp = await track.AcceptMainQuestAsync();
+                var acceptResp = await track.AcceptMainQuestAsync(default);
                 if (!acceptResp.IsSuccess ||
                     acceptResp.Data.MainQuest.State != EQuestState.InProgress ||
                     acceptResp.Data.MainQuest.Count != 2)
@@ -983,7 +985,7 @@ namespace FS1.Editor.Diagnostics
                 }
 
                 // (4) 멱등 재호출 — no-op 성공
-                var idem = await track.AcceptMainQuestAsync();
+                var idem = await track.AcceptMainQuestAsync(default);
                 if (!idem.IsSuccess || idem.Data.MainQuest.State != EQuestState.InProgress)
                 {
                     throw new Exception("idempotent accept should succeed as no-op");
@@ -1012,7 +1014,7 @@ namespace FS1.Editor.Diagnostics
                 {
                     throw new Exception("incomplete q2 reward should reject");
                 }
-                var idem2 = await track.AcceptMainQuestAsync();
+                var idem2 = await track.AcceptMainQuestAsync(default);
                 if (!idem2.IsSuccess)
                 {
                     throw new Exception("accept on advanced in_progress quest should no-op succeed");
@@ -1068,6 +1070,67 @@ namespace FS1.Editor.Diagnostics
                     if (state != (int)EQuestState.Ready)
                     {
                         throw new Exception("normalize must not write the DB");
+                    }
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
+        }
+
+        // accept 시 클라가 앞서나간 경우(stale quest-no) — 스냅샷 반환 + DB write 없음.
+        // 서버 guard(packet.MainQuestNo != 0 && != active) 의 오프라인 미러.
+        private static async UniTask TestAcceptStaleQuestNo()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                // Seed: q1 in ready state (PrevStartDialogueNo=1 keeps it in ready after load)
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    raw.Execute(
+                        "INSERT INTO main_quests (user_id, main_quest_no, count, rewarded, state) " +
+                        "VALUES (?, ?, ?, ?, ?)", userId, 1, 0, 0, (int)EQuestState.Ready);
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+                var bus = new NetworkEventBus();
+                // Load item model first — IsModelFresh() requires itemModel.LoadedForSaveId to match.
+                var itemDb = new LocalItemDatabase(backend);
+                var itemModel = new LocalItemModel();
+                List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
+                itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
+
+                var track = NewTrackBackend(backend, bus, new List<CmsMainQuestRow>
+                {
+                    GetItemQuest(1, 100, 5, prevStartDialogueNo: 1), // Prev!=0 → stays ready
+                }, itemModel);
+                await track.LoadAndPublishAsync();
+
+                // Mismatched no (99 ≠ active 1) → no-op success, snapshot returned
+                var resp = await track.AcceptMainQuestAsync(new MainQuestNo(99));
+                if (!resp.IsSuccess)
+                {
+                    throw new Exception(
+                        $"stale quest-no should no-op succeed, got {resp.ErrorData?.Info?.Code}");
+                }
+                if (resp.Data.MainQuest.State != EQuestState.Ready)
+                {
+                    throw new Exception(
+                        $"stale no-op should return ready, got {resp.Data.MainQuest.State}");
+                }
+
+                // DB must not be written
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    int state = raw.ExecuteScalar<int>(
+                        "SELECT state FROM main_quests WHERE user_id = ?", userId);
+                    if (state != (int)EQuestState.Ready)
+                    {
+                        throw new Exception($"stale no-op must not write DB, got state {state}");
                     }
                 }
             }
