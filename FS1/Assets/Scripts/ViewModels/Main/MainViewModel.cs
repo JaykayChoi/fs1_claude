@@ -23,6 +23,8 @@ namespace FS1.ViewModels.Main
         private readonly IItemStore itemStore;
         private readonly IMailHudService mailHudService;
         private readonly IOceanRedDotTracker oceanRedDotTracker;
+        private readonly IReadOnlyQuestHudSectionState questHudSectionState;
+        private readonly IReadOnlyGameplayInputBlockState inputBlockState;
 
         // Quest section dependencies. ICmsProvider/ITrackStore/ITrackBackend/IItemIconService
         // are new ctor args; VContainer reflection-constructs MainViewModel so they auto-resolve
@@ -72,6 +74,17 @@ namespace FS1.ViewModels.Main
 
         public IReadOnlyReactiveProperty<bool> IsBottomTrayOpen => bottomTrayState.IsOpen;
         public IReadOnlyReactiveProperty<BottomTrayMode> Mode => bottomTrayState.Mode;
+
+        // Pure delegation: the quest section's force-hidden flag is owned by the Application
+        // State (QuestHudSectionState) and written by MainQuestFlowService during the MQ1 No.1
+        // pre-dialogue window. HudHeaderSection subscribes to toggle the quest region.
+        public IReadOnlyReactiveProperty<bool> IsQuestSectionHidden => questHudSectionState.IsHidden;
+
+        // Pure delegation: the aggregated shortcut lock (multi-key — set by DialogueService while
+        // a dialogue is open, BuildPlacementService during placement, and the MQ1 cinematic
+        // runner). MainView.Update reads it to make the ESC/back-button chain inert — this is the
+        // shortcut surface the writers intend to lock.
+        public IReadOnlyReactiveProperty<bool> IsShortcutBlocked => inputBlockState.IsShortcutBlocked;
 
         // RedDot badge on the OceanButton: fleet parked within enter distance
         // of a non-homestead port. Pure delegation — the derivation lives in
@@ -125,7 +138,9 @@ namespace FS1.ViewModels.Main
             ICmsProvider cmsProvider,
             ITrackStore trackStore,
             ITrackBackend trackBackend,
-            IItemIconService iconService)
+            IItemIconService iconService,
+            IReadOnlyQuestHudSectionState questHudSectionState,
+            IReadOnlyGameplayInputBlockState inputBlockState)
         {
             this.eventBus = eventBus;
             this.facilityBackend = facilityBackend;
@@ -135,6 +150,8 @@ namespace FS1.ViewModels.Main
             this.itemStore = itemStore;
             this.mailHudService = mailHudService;
             this.oceanRedDotTracker = oceanRedDotTracker;
+            this.questHudSectionState = questHudSectionState;
+            this.inputBlockState = inputBlockState;
             this.cmsProvider = cmsProvider;
             this.trackStore = trackStore;
             this.trackBackend = trackBackend;

@@ -74,6 +74,19 @@ namespace FS1.Core.DI
             // IDisposable: 씬 언로드 시 OnHomesteadSceneExited() 로 homesteadReady 래치 리셋.
             builder.RegisterEntryPoint<HomesteadQuestEntryPoint>(Lifetime.Scoped);
 
+            // MQ1 fleet-arrival cinematic (tutorial presentation). The runner is the scene-scoped
+            // orchestrator (AsSelf — resolved by the entry points + the build-callback); the
+            // readiness entry point runs PrepareBeforeRevealAsync pre-reveal; the step self-registers
+            // to the Singleton QuestPresentationPipeline on Initialize and unregisters on Dispose.
+            // AsSelf — resolved by the entry points + the build-callback. The runner is IDisposable
+            // and its Dispose() (release all 6 input keys + IsActive=false + readiness token) is the
+            // leak-proof scene-unload exit (driver #2): VContainer auto-disposes the resolved Scoped
+            // instance on scope teardown by inspecting the concrete type, independent of the As<>
+            // faces — so no explicit .As<IDisposable>() is needed, but the cleanup IS load-bearing.
+            builder.Register<HomesteadMq1ArrivalCinematicRunner>(Lifetime.Scoped).AsSelf();
+            builder.RegisterEntryPoint<HomesteadMq1CinematicReadinessEntryPoint>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<Mq1FleetArrivalPresentationStep>(Lifetime.Scoped);
+
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()
                 .As<IBuildPlacementState>()
@@ -101,6 +114,11 @@ namespace FS1.Core.DI
                 resolver.Resolve<PlayerController>().BeginLoad();
                 resolver.Resolve<HomesteadFenceBinder>().BeginLoad();
                 resolver.Resolve<HomesteadShipArrivalBinder>().BeginReadiness();
+                // 5th readiness token, registered AFTER the ship token (so the dock resolves
+                // first) but in the SAME synchronous build-callback window — so the gate cannot
+                // complete before the cinematic is accounted for. Released in the runner's
+                // PrepareBeforeRevealAsync (every path) / Dispose.
+                resolver.Resolve<HomesteadMq1ArrivalCinematicRunner>().BeginReadiness();
             });
         }
     }

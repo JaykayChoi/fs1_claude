@@ -13,6 +13,7 @@ using FS1.Core.Toast;
 using FS1.Factories;
 using FS1.Models;
 using FS1.Models.Application;
+using FS1.Models.Application.Presentation;
 using FS1.Game.Ocean;
 using FS1.Game.World.Homestead;
 using FS1.Network;
@@ -116,6 +117,12 @@ namespace FS1.Core.DI
         // below still plays the authored sequence if this slot is unwired.
         [SerializeField] private PrologueConfig prologueConfig;
 
+        // TutorialConfig — per-main-quest tutorial-presentation tuning (MQ1 cinematic slide
+        // length, etc.). Same convention as GameConfig/PrologueConfig: exposed only as
+        // ITutorialConfig; the serialized default (3s) carries through the CreateInstance
+        // fallback so an unwired slot still works.
+        [SerializeField] private TutorialConfig tutorialConfig;
+
         private bool persistentHudCreated;
 
         // Subscribed-once guard for GameSceneService.HomesteadRevealed. The deferred-HUD
@@ -123,6 +130,25 @@ namespace FS1.Core.DI
         // retries re-enters that branch with persistentHudCreated still false, so without
         // this guard the handler would subscribe multiple times → duplicate HUD resolve.
         private bool subscribedToReveal;
+
+        // Subscribed-once guard for the cinematic-exit edge (Option A HUD deferral). When the MQ1
+        // cinematic is active at reveal, OnHomesteadRevealed defers CreatePersistentHud and
+        // subscribes ONCE to the CinematicPresentationState.IsActive false-edge; the latch (mirror
+        // of subscribedToReveal) prevents a duplicate subscription. The persistentHudCreated
+        // once-guard in CreatePersistentHud absorbs any late/duplicate call across re-entries.
+        private bool subscribedToCinematicExit;
+
+#if UNITY_EDITOR
+        // Passive no-flash diagnostic seam (editor-only, never alters behavior): the value of
+        // QuestHudSectionState.IsHidden captured at the EXACT instant the persistent HUD is
+        // created. During the MQ1 cinematic the gate sets IsHidden=true BEFORE the deferred HUD
+        // creation, so a play-mode MQ1 run must read this true — proof the quest section is
+        // already hidden when the HUD first paints (it never flashes visible then disappears).
+        // HudCreateCount lets a diagnostic confirm the capture is from a real creation, not a
+        // stale default.
+        public static bool QuestSectionHiddenAtHudCreate;
+        public static int HudCreateCount;
+#endif
 
         // ProjectLifetimeScope lives in BootstrapScene but owns stores
         // (AccountStore, ItemStore, FacilityStore) that must survive scene
@@ -206,9 +232,37 @@ namespace FS1.Core.DI
         // Runs the once-only persistent-HUD resolve sequence at reveal — invoked by
         // GameSceneService.HomesteadRevealed AFTER the LoginScene unload, so the HUD
         // appears with the revealed HomesteadScene rather than over the LoginScene spinner.
+        //
+        // Cinematic HUD deferral (Option A): if a cinematic presentation is active at reveal
+        // (the MQ1 fleet-arrival case), do NOT create the HUD yet — there is no hide-all toggle
+        // and the HUD does not exist pre-reveal, so suppression = extend the deferral. Subscribe
+        // once to the IsActive false-edge and create the HUD when the cinematic exits. Reading the
+        // LEVEL (IsActive.Value), not an edge, makes both orderings correct: cinematic-still-active
+        // at reveal → defer; cinematic-already-finished → create inline. CreatePersistentHud's
+        // persistentHudCreated once-guard keeps the late call idempotent.
         private void OnHomesteadRevealed()
         {
+            var cinematicState = Container.Resolve<IReadOnlyCinematicPresentationState>();
+            if (cinematicState.IsActive.Value)
+            {
+                if (!subscribedToCinematicExit)
+                {
+                    subscribedToCinematicExit = true;
+                    cinematicState.IsActive.ValueChanged += OnCinematicActiveChanged;
+                }
+                return;
+            }
             CreatePersistentHud();
+        }
+
+        // The deferred-HUD trigger: create the persistent HUD on the cinematic's false-edge (mode
+        // exited). The once-guard in CreatePersistentHud makes a duplicate edge harmless.
+        private void OnCinematicActiveChanged(bool active)
+        {
+            if (!active)
+            {
+                CreatePersistentHud();
+            }
         }
 
         // The single persistent-HUD resolve site, honoring the persistentHudCreated
@@ -220,6 +274,13 @@ namespace FS1.Core.DI
             {
                 return;
             }
+
+#if UNITY_EDITOR
+            // Capture the no-flash invariant BEFORE MainView is resolved (see field comment).
+            QuestSectionHiddenAtHudCreate =
+                Container.Resolve<IReadOnlyQuestHudSectionState>().IsHidden.Value;
+            HudCreateCount++;
+#endif
 
             // Resolve dependencies first (PopupManager / HudManager are injected
             // into MainView), then the views that depend on them.
@@ -360,6 +421,14 @@ namespace FS1.Core.DI
                 : ScriptableObject.CreateInstance<PrologueConfig>();
             builder.RegisterInstance(effectivePrologueConfig)
                 .As<IPrologueConfig>();
+
+            // TutorialConfig — exposed only as ITutorialConfig (same convention). CreateInstance
+            // fallback carries the 3s MQ1 default so an unwired slot still drives the cinematic.
+            TutorialConfig effectiveTutorialConfig = tutorialConfig != null
+                ? tutorialConfig
+                : ScriptableObject.CreateInstance<TutorialConfig>();
+            builder.RegisterInstance(effectiveTutorialConfig)
+                .As<ITutorialConfig>();
 
             builder.Register<NetworkSession>(Lifetime.Singleton);
             builder.Register<NetworkEventBus>(Lifetime.Singleton);
@@ -657,6 +726,33 @@ namespace FS1.Core.DI
             // IDialogueService.
             builder.Register<DialogueService>(Lifetime.Singleton)
                 .As<IDialogueService>()
+                .AsSelf();
+
+            // Cinematic presentation state — single ReactiveProperty<bool> gating the
+            // deferred-HUD branch in OnHomesteadRevealed (Option A). Set by the scene-scoped
+            // MQ1 cinematic runner; read by the App composition root at reveal. Singleton so
+            // it spans the pre-reveal arm → reveal → cinematic-exit lifecycle on one instance.
+            builder.Register<CinematicPresentationState>(Lifetime.Singleton)
+                .As<IReadOnlyCinematicPresentationState>()
+                .As<ICinematicPresentationState>()
+                .AsSelf();
+
+            // Quest-presentation pipeline — the long-term tutorial spine. Singleton holding
+            // scene-scoped steps that self-register/unregister (so it never retains a dead scene
+            // object). MainQuestFlowService injects it as the single presentation-agnostic hook.
+            builder.Register<QuestPresentationPipeline>(Lifetime.Singleton)
+                .As<IQuestPresentationPipeline>()
+                .AsSelf();
+
+            // Quest HUD section visibility lock — single ReactiveProperty<bool> hiding the
+            // MainView quest section during the MQ1 No.1 pre-dialogue window. Written by
+            // MainQuestFlowService (the Application Service), read by MainViewModel (delegated
+            // to the View). Singleton so it spans the deferred-HUD creation; registered as a
+            // sibling of CinematicPresentationState so both are available before the persistent
+            // HUD (MainView/MainViewModel) is created in OnHomesteadRevealed.
+            builder.Register<QuestHudSectionState>(Lifetime.Singleton)
+                .As<IReadOnlyQuestHudSectionState>()
+                .As<IQuestHudSectionState>()
                 .AsSelf();
 
             // Build mode — plain (non-reactive) Application State holding the

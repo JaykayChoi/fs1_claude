@@ -28,6 +28,15 @@ namespace FS1.Models.Application
         // blocker pattern). Distinct from other UIs' keys so concurrent blockers compose.
         private const string BlockerKey = "Dialogue";
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Editor/dev-only diagnostic seam: incremented at the top of Open(). The MQ1 cinematic
+        // cancel-path regression test (Editor/Diagnostics) resets this to 0, drives a
+        // Home→Ocean transition mid-cinematic, and asserts it stays 0 — i.e. the MQ1 dialogue
+        // does NOT open on the now-Ocean scene after the presentation is cancelled. Compiled out
+        // of release/Steam player builds; never read by production code.
+        public static int OpenCallCount;
+#endif
+
         private readonly ICmsProvider cms;
         private readonly IGameplayInputBlockState inputBlock;
 
@@ -56,6 +65,9 @@ namespace FS1.Models.Application
 
         public void Open(int startNo, int endNo, Action onClosed)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            OpenCallCount++;
+#endif
             // If a prior session is still open (a non-console caller re-opens without closing),
             // close it FIRST so its onClosed fires exactly once — Close() still sees the current
             // this.onClosed and releases the modal block — before we re-arm for the new session.

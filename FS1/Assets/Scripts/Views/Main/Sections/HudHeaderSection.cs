@@ -148,6 +148,7 @@ namespace FS1.Views.Main.Sections
             viewModel.QuestRewards.ValueChanged += OnQuestRewardsChanged;
             viewModel.QuestPhase.ValueChanged += OnQuestPhaseChanged;
             viewModel.IsExpandRowOpen.ValueChanged += OnExpandRowOpenChanged;
+            viewModel.IsQuestSectionHidden.ValueChanged += OnQuestSectionHiddenChanged;
 
             // Claim on click. Clickable (down+up on the same element) gives true click
             // semantics so a press-then-drag does not fire an accidental reward claim.
@@ -175,6 +176,7 @@ namespace FS1.Views.Main.Sections
             viewModel.QuestRewards.ValueChanged -= OnQuestRewardsChanged;
             viewModel.QuestPhase.ValueChanged -= OnQuestPhaseChanged;
             viewModel.IsExpandRowOpen.ValueChanged -= OnExpandRowOpenChanged;
+            viewModel.IsQuestSectionHidden.ValueChanged -= OnQuestSectionHiddenChanged;
 
             if (questRoot != null && questClickable != null)
             {
@@ -194,6 +196,10 @@ namespace FS1.Views.Main.Sections
             OnQuestRewardsChanged(viewModel.QuestRewards.Value);
             OnQuestPhaseChanged(viewModel.QuestPhase.Value);
             OnExpandRowOpenChanged(viewModel.IsExpandRowOpen.Value);
+            // Apply the hidden state in Setup (runs synchronously in MainView.Start, before the
+            // first frame renders) so the quest section is ALREADY hidden when the HUD first
+            // appears during the MQ1 cinematic — it must never flash visible then disappear.
+            OnQuestSectionHiddenChanged(viewModel.IsQuestSectionHidden.Value);
         }
 
         private void RefreshLabels()
@@ -498,6 +504,17 @@ namespace FS1.Views.Main.Sections
                 spark.RemoveFromHierarchy();
             }
             questRoot.RemoveFromClassList("main-hud__quest--claim-flash");
+        }
+
+        // Force-hide / reveal the whole quest section (cap + marker + bar + rewards). Driven by
+        // QuestHudSectionState via the VM during the MQ1 No.1 pre-dialogue window. Uses
+        // style.display (not opacity) so the hidden section neither renders nor takes clicks.
+        private void OnQuestSectionHiddenChanged(bool hidden)
+        {
+            if (questRoot != null)
+            {
+                questRoot.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
+            }
         }
 
         private void OnExpandRowOpenChanged(bool isOpen)

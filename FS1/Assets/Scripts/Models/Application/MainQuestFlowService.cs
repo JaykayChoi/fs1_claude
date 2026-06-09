@@ -1,7 +1,9 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
+using FS1.Models.Application.Presentation;
 using UnityEngine;
 using VContainer.Unity;
 
@@ -38,20 +40,38 @@ namespace FS1.Models.Application
         private readonly ITrackBackend trackBackend;
         private readonly ICmsProvider cms;
         private readonly IDialogueService dialogueService;
+        // Presentation-agnostic hook: a pipeline of scripted presentations (e.g. the MQ1
+        // fleet-arrival cinematic) may run BEFORE the start dialogue. This service knows ONLY the
+        // abstract pipeline + request types — never ships/cameras/HUD/scene binders.
+        private readonly IQuestPresentationPipeline pipeline;
+        // Hides the MainView quest section for the duration of the MQ1 No.1 pre-dialogue window.
+        // Set true at the gate (before the pipeline runs the cinematic that ends with the HUD
+        // being created) so the section is ALREADY hidden when the HUD first appears — it must
+        // never flash visible then vanish. Cleared on dialogue close and every abort path.
+        private readonly IQuestHudSectionState questHudSectionState;
 
         private bool isDialoguePending;
         private bool homesteadReady;
+
+        // Service-owned token cancelled on scene exit / dispose, so a Homestead unload aborts an
+        // in-flight presentation. Recreated per scene entry (OnHomesteadSceneExited) so a re-entry
+        // gets a fresh, un-cancelled token.
+        private CancellationTokenSource cts = new CancellationTokenSource();
 
         public MainQuestFlowService(
             ITrackStore trackStore,
             ITrackBackend trackBackend,
             ICmsProvider cms,
-            IDialogueService dialogueService)
+            IDialogueService dialogueService,
+            IQuestPresentationPipeline pipeline,
+            IQuestHudSectionState questHudSectionState)
         {
             this.trackStore = trackStore;
             this.trackBackend = trackBackend;
             this.cms = cms;
             this.dialogueService = dialogueService;
+            this.pipeline = pipeline;
+            this.questHudSectionState = questHudSectionState;
         }
 
         public void Initialize()
@@ -62,6 +82,8 @@ namespace FS1.Models.Application
         public void Dispose()
         {
             trackStore.MainQuestChanged -= HandleMainQuestChanged;
+            cts.Cancel();
+            cts.Dispose();
         }
 
         // HomesteadQuestEntryPoint 가 SceneReadinessGate 완료 후 호출한다.
@@ -79,6 +101,15 @@ namespace FS1.Models.Application
         public void OnHomesteadSceneExited()
         {
             homesteadReady = false;
+            // 씬 언로드 안전망: in-flight 게이트가 없어 OCE 경로가 발화하지 않는 경우에도
+            // 숨김이 남지 않도록 직접 해제한다(멱등, MQ1 이외엔 no-op).
+            questHudSectionState.SetHidden(false);
+            // Abort an in-flight presentation (the pipeline run / cinematic) and hand the next
+            // scene entry a fresh token. The cancel propagates an OperationCanceledException up to
+            // RunReadyGateAsync's OCE branch, which resets isDialoguePending and opens NO dialogue.
+            cts.Cancel();
+            cts.Dispose();
+            cts = new CancellationTokenSource();
         }
 
         private void HandleMainQuestChanged()
@@ -122,14 +153,67 @@ namespace FS1.Models.Application
                 return;
             }
 
+            // 연출 파이프라인(예: MQ1 함대 도착 시네마틱)을 먼저 돌린 뒤 시작 대화를 연다.
+            // isDialoguePending 은 여기서 세팅(중복 진입 차단)하고, OCE(씬 퇴장 취소) 경로에서만
+            // 되돌린다 — 정상/예외 경로는 대화를 열고 accept 라운드트립 finally 에서 해제한다.
             isDialoguePending = true;
+
+            // MQ1 No.1 전용: 시작 대화가 닫히기 전까지 메인 HUD 퀘스트 섹션을 숨긴다. 여기서
+            // (파이프라인 = 시네마틱 실행 전, 따라서 HUD 가 생성되기 전) 동기적으로 세팅하므로
+            // HUD 가 처음 보일 때 이미 숨겨진 상태다 — 보였다가 사라지는 깜빡임이 없다.
+            if (mainQuest.No.Value == MainQuestNos.FleetArrival)
+            {
+                questHudSectionState.SetHidden(true);
+            }
+
+            RunReadyGateAsync(mainQuest.No, row).Forget();
+        }
+
+        // 시작 대화 게이트의 async 본체: BeforeStartDialogue 연출을 await 한 뒤 시작 대화를 연다.
+        // - OperationCanceledException(씬 퇴장 중 연출 취소): isDialoguePending 만 되돌리고 대화를
+        //   열지 않는다 — DialogueOverlayView 는 DontDestroyOnLoad 라 취소를 정상 완료로 흘리면
+        //   Ocean 씬에서 MQ1 대화가 잘못 열린다(consensus blocking fix 의 핵심).
+        // - 그 외 예외: 로깅 후에도 대화를 연다 — 연출 실패가 퀘스트 진행을 막아선 안 된다.
+        private async UniTaskVoid RunReadyGateAsync(MainQuestNo no, CmsMainQuestRow row)
+        {
+            try
+            {
+                await pipeline.RunAsync(
+                    new QuestPresentationRequest(
+                        no, QuestPresentationTrigger.BeforeStartDialogue, SceneKey.Homestead),
+                    cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                isDialoguePending = false;
+                // 씬 퇴장으로 연출이 취소된 경우에도 숨김을 해제한다 — 이 Singleton 은 다음
+                // 씬에서도 살아있으므로 숨김 플래그가 남으면 안 된다(MQ1 이외엔 no-op).
+                questHudSectionState.SetHidden(false);
+                return;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[MainQuestFlowService] presentation failed: {e.Message}");
+                // fall through — 연출 실패는 진행을 막지 않는다.
+            }
+
+            OpenStartDialogue(no, row);
+        }
+
+        // 기존 인라인 dialogueService.Open 경로를 그대로 추출 — 동작 불변(PrevStartDialogueNo/
+        // PrevEndDialogueNo + AcceptWithPendingGuardAsync onClosed). 비-MQ1 퀘스트는 파이프라인에
+        // 매칭 스텝이 없어 RunAsync 가 즉시 반환하므로 이 경로가 종전과 바이트 단위로 동일하게 돈다.
+        private void OpenStartDialogue(MainQuestNo no, CmsMainQuestRow row)
+        {
             dialogueService.Open(
                 (int)row.PrevStartDialogueNo,
                 (int)row.PrevEndDialogueNo,
                 onClosed: () =>
                 {
+                    // 대화가 닫히는 즉시 퀘스트 섹션 숨김을 해제한다(MQ1 No.1 이외에는 no-op).
+                    questHudSectionState.SetHidden(false);
                     // isDialoguePending 은 accept 라운드트립 완료 후 finally 에서 해제.
-                    AcceptWithPendingGuardAsync(mainQuest.No).Forget();
+                    AcceptWithPendingGuardAsync(no).Forget();
                 });
         }
 
