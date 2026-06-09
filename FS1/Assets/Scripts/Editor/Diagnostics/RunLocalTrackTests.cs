@@ -68,6 +68,8 @@ namespace FS1.Editor.Diagnostics
                 TestCheatGrantAccumulatesSameTx, v => passed += v, e => failed += e);
             await Run("보상: 진행/지급/거부/마지막 퀘스트/goto 풀 플로우",
                 TestRewardAndGoToFlow, v => passed += v, e => failed += e);
+            await Run("보상: PlaceFacility(상태형) 배치 시설 수 판정 (인벤토리/타입 제외)",
+                TestPlaceFacilityRewardCompletion, v => passed += v, e => failed += e);
             await Run("로더 R10: 전체 완료 후 CMS 확장 → 다음 순번 재개 + 영속화",
                 TestLoaderR10Advance, v => passed += v, e => failed += e);
             await Run("ready/accept: 파생 → ready 적립(state 보존) → accept 전이 → 멱등 → 전진 state",
@@ -741,6 +743,114 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // PlaceFacility(상태형) 보상 완료 판정 end-to-end (서버 IsMainQuestCompleted 미러):
+        // facility_no==ConditionValue1 && state>=Placed 인 시설 수로 판정. 인벤토리 상태
+        // (state<Placed)와 다른 facility_no 는 카운트에서 제외. 시드 행을 facilityBackend 로
+        // 로드해 track 과 facilityModel 인스턴스를 공유시킨다.
+        private static async UniTask TestPlaceFacilityRewardCompletion()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                // 실 CMS facility_no 2개 (로드/리빌더 경로의 cms.GetFacility 가 null 이 아니도록).
+                var facRows = new List<CmsFacilityRow>(CmsManager.GetAllFacilityRows());
+                if (facRows.Count < 2)
+                {
+                    throw new Exception("need >= 2 CMS facility rows for this test");
+                }
+                int facA = facRows[0].No; // 대상 타입
+                int facB = facRows[1].No; // 다른 타입(제외)
+
+                // New-Game 시드 기본 시설을 비우고 알려진 행만 시드: A 배치 2 + A 인벤토리 1
+                // (제외) + B 배치 1(제외). facility_id 는 충돌 회피를 위해 높은 값 사용.
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    raw.Execute("DELETE FROM facilities WHERE user_id = ?", userId);
+                    SeedFacilityRow(raw, userId, 900001, facA, (int)EFacilityState.Placed);
+                    SeedFacilityRow(raw, userId, 900002, facA, (int)EFacilityState.Placed);
+                    SeedFacilityRow(raw, userId, 900003, facA, (int)EFacilityState.Inventory);
+                    SeedFacilityRow(raw, userId, 900004, facB, (int)EFacilityState.Placed);
+                }
+
+                var bus = new NetworkEventBus();
+                var cms = new CmsProvider();
+                var itemDb = new LocalItemDatabase(backend);
+                var itemModel = new LocalItemModel();
+                itemModel.LoadFrom(await itemDb.GetActiveSaveItemRowsAsync(),
+                    backend.ActiveSaveId.GetValueOrDefault());
+
+                // 공유 facilityModel — facilityBackend 가 시드 행을 로드하고 track 이 같은
+                // 인스턴스를 읽어 PlaceFacility 완료 판정을 한다.
+                var facilityModel = new LocalFacilityModel();
+
+                // (a) 미완료: PlaceFacility(facA, need 3) — A 배치 2개 < 3 → 거부.
+                //     인벤토리 A(1) + 다른 타입 B(1) 가 카운트되면 3/4 가 되어 통과하므로,
+                //     거부는 둘 다 제외됨을 증명한다.
+                var trackReject = NewTrackBackend(backend, bus, new List<CmsMainQuestRow>
+                {
+                    new CmsMainQuestRow
+                    {
+                        No = 1, TrackingType = ETrackingType.PlaceFacility,
+                        ConditionValue1 = facA, QuestCount = 3,
+                    },
+                }, itemModel, facilityModel);
+
+                var crewDb = new LocalCrewDatabase(backend);
+                var crewModel = new LocalCrewModel();
+                var fleetModel = new LocalFleetModel();
+                var rebuilder = new LocalAssignmentRebuilder(
+                    backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+                var facilityBackend = new LocalFacilityBackend(
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb), bus, cms,
+                    itemModel, facilityModel, trackReject, crewModel, crewDb, rebuilder);
+                await facilityBackend.LoadAndPublishAsync();
+
+                await trackReject.LoadAndPublishAsync();
+                var reject = await trackReject.RewardMainQuestAsync();
+                if (reject.IsSuccess ||
+                    reject.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception("PlaceFacility need 3 with 2 placed should reject " +
+                        "QuestIncomplete (inventory + other-type must be excluded)");
+                }
+
+                // (b) 완료: PlaceFacility(facA, need 2) — A 배치 2개 >= 2 → 성공.
+                var trackPass = NewTrackBackend(backend, bus, new List<CmsMainQuestRow>
+                {
+                    new CmsMainQuestRow
+                    {
+                        No = 1, TrackingType = ETrackingType.PlaceFacility,
+                        ConditionValue1 = facA, QuestCount = 2,
+                        RewardItemNos = new List<int>(), RewardItemAmounts = new List<int>(),
+                    },
+                }, itemModel, facilityModel);
+                await trackPass.LoadAndPublishAsync();
+                var pass = await trackPass.RewardMainQuestAsync();
+                if (!pass.IsSuccess)
+                {
+                    throw new Exception("PlaceFacility need 2 with 2 placed should succeed, got " +
+                        $"{pass.ErrorData?.Info.Code}");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            }
+        }
+
+        // facilities 행 1개를 raw 키 연결로 시드 (RunLocalFacilityTests.SeedFacility 미러).
+        // producing_start_us 는 NULL, opt 는 '{}' (NOT NULL 기본).
+        private static void SeedFacilityRow(
+            SQLite.SQLiteConnection raw, long userId, long facilityId, int facilityNo, int state)
+        {
+            raw.Execute(
+                "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
+                "pos_y, producing_item_no, produced_count, producing_start_us, opt) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                userId, facilityId, facilityNo, state, 0, 0, 0, 0, null, "{}");
+        }
+
         // --- harness ---
 
         private static async UniTask<(LocalBackendImpl backend, long userId)> NewBackendWithSave()
@@ -970,7 +1080,8 @@ namespace FS1.Editor.Diagnostics
         private static LocalTrackBackend NewTrackBackend(
             LocalBackendImpl backend, NetworkEventBus bus,
             IReadOnlyList<CmsMainQuestRow> questRowsOverride,
-            LocalItemModel itemModel = null)
+            LocalItemModel itemModel = null,
+            LocalFacilityModel facilityModel = null)
         {
             var track = new LocalTrackBackend(
                 backend, bus,
@@ -978,7 +1089,7 @@ namespace FS1.Editor.Diagnostics
                 new CmsProvider(),
                 new LocalTrackModel(),
                 itemModel ?? new LocalItemModel(),
-                new LocalFacilityModel());
+                facilityModel ?? new LocalFacilityModel());
             track.QuestRowsOverride = questRowsOverride;
             return track;
         }

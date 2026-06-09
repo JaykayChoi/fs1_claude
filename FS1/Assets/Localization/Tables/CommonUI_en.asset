@@ -157,6 +157,14 @@ MonoBehaviour:
       Since Mar 29, 2026'
     m_Metadata:
       m_Items: []
+  - m_Id: 15853398713634816
+    m_Localized: Quest Complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15870246620434432
+    m_Localized: "\u25B8 Tap to claim"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

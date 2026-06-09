@@ -187,6 +187,14 @@ MonoBehaviour:
     m_Key: Loc_Dev_Days
     m_Metadata:
       m_Items: []
+  - m_Id: 15853398713634816
+    m_Key: Loc_Quest_Complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15870246620434432
+    m_Key: Loc_Quest_TapToClaim
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

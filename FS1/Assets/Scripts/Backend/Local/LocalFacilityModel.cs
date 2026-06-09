@@ -239,6 +239,25 @@ namespace FS1.Backend.Local
             return count;
         }
 
+        // The count of PLACED (state >= Placed) facilities of the given type (facility_no) —
+        // the offline PlaceFacility main-quest completion source (mirrors go
+        // wtrack.IsMainQuestCompleted's PlaceFacility branch: count
+        // facility.MapByFacilityNo[cond1] entries with State >= Placed). Same in-memory-model
+        // read + state filter as PlacedStorageCapacity. internal — LocalTrackBackend calls it.
+        internal int CountPlacedByFacilityNo(int facilityNo)
+        {
+            int count = 0;
+            foreach (FacilityModelEntry candidate in entries)
+            {
+                if (candidate.FacilityNo == facilityNo &&
+                    (EFacilityState)(int)candidate.State >= EFacilityState.Placed)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         // Locates the FIRST storage-typed facility in ANY state (the cheat-storage-level
         // target). go cheatStorageLevel scans the user's facilities for a FacilityType ==
         // Storage in any state; this mirrors that over the in-memory model. Returns false when

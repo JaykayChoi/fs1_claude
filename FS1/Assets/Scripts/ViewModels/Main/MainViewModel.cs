@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Core.Assets;
 using FS1.Core.Base;
 using FS1.Models;
 using FS1.Models.Application;
@@ -22,11 +24,51 @@ namespace FS1.ViewModels.Main
         private readonly IMailHudService mailHudService;
         private readonly IOceanRedDotTracker oceanRedDotTracker;
 
+        // Quest section dependencies. ICmsProvider/ITrackStore/ITrackBackend/IItemIconService
+        // are new ctor args; VContainer reflection-constructs MainViewModel so they auto-resolve
+        // (all registered in ProjectLifetimeScope) with no MainView/composition-root edit.
+        private readonly ICmsProvider cmsProvider;
+        private readonly ITrackStore trackStore;
+        private readonly ITrackBackend trackBackend;
+        private readonly IItemIconService iconService;
+
+        // Per-render cancellation for the async reward-icon loads. A rapid quest advance
+        // cancels the in-flight load before it can assign a stale QuestRewards value.
+        private CancellationTokenSource rewardCts;
+
+        // VM-lifetime token: cancels the post-claim 0.5s delay if the VM is disposed
+        // mid-sequence so the continuation never writes to disposed ReactiveProperties.
+        private readonly CancellationTokenSource lifetimeCts = new CancellationTokenSource();
+
+        // The quest whose reward chips are currently loaded. Reward icons depend only on the
+        // quest row, so they are reloaded only when the quest No changes — not on every
+        // item/facility tick that re-renders progress for current-state quests.
+        private int lastRewardedQuestNo = -1;
+
+        // Claim sequencing. While true, OnMainQuestChanged recomputes-but-does-not-push
+        // (the reward publish fires synchronously inside the claim await, advancing the
+        // quest before the claim animation finishes). Cleared 0.5s after the View reports
+        // the animation done, or on AbortClaimSequence (View teardown self-heal).
+        private bool suppressRenderUntilClaimAnimDone;
+
         public ReactiveProperty<bool> IsMenuOpen { get; } = new ReactiveProperty<bool>(false);
         public ReactiveProperty<string> PlayerName { get; } = new ReactiveProperty<string>("Captain");
         public ReactiveProperty<float> XpProgress { get; } = new ReactiveProperty<float>(0f);
-        public ReactiveProperty<string> QuestGoal { get; } = new ReactiveProperty<string>("퀘스트를 수락하세요.");
+        public ReactiveProperty<string> QuestDesc { get; } = new ReactiveProperty<string>("퀘스트를 수락하세요.");
         public ReactiveProperty<string> QuestSub { get; } = new ReactiveProperty<string>("");
+
+        // Quest progress bar fill ratio in [0,1] and the "current/target" ratio label.
+        public ReactiveProperty<float> QuestProgress { get; } = new ReactiveProperty<float>(0f);
+        public ReactiveProperty<string> QuestProgressRatio { get; } = new ReactiveProperty<string>("0/0");
+
+        // Resolved reward chips (icon already loaded by the VM; the View only renders).
+        public ReactiveProperty<IReadOnlyList<QuestRewardVm>> QuestRewards { get; }
+            = new ReactiveProperty<IReadOnlyList<QuestRewardVm>>(new List<QuestRewardVm>());
+
+        // Drives the View's state swaps (in-progress / completable / claiming / terminal)
+        // without the View re-deriving completion logic.
+        public ReactiveProperty<EQuestPhase> QuestPhase { get; }
+            = new ReactiveProperty<EQuestPhase>(EQuestPhase.InProgress);
 
         public IReadOnlyReactiveProperty<bool> IsBottomTrayOpen => bottomTrayState.IsOpen;
         public IReadOnlyReactiveProperty<BottomTrayMode> Mode => bottomTrayState.Mode;
@@ -79,7 +121,11 @@ namespace FS1.ViewModels.Main
             IFacilityStore facilityStore,
             IItemStore itemStore,
             IMailHudService mailHudService,
-            IOceanRedDotTracker oceanRedDotTracker)
+            IOceanRedDotTracker oceanRedDotTracker,
+            ICmsProvider cmsProvider,
+            ITrackStore trackStore,
+            ITrackBackend trackBackend,
+            IItemIconService iconService)
         {
             this.eventBus = eventBus;
             this.facilityBackend = facilityBackend;
@@ -89,7 +135,31 @@ namespace FS1.ViewModels.Main
             this.itemStore = itemStore;
             this.mailHudService = mailHudService;
             this.oceanRedDotTracker = oceanRedDotTracker;
+            this.cmsProvider = cmsProvider;
+            this.trackStore = trackStore;
+            this.trackBackend = trackBackend;
+            this.iconService = iconService;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
+
+            // Quest UI is driven by the track cache. Subscribe to both events: Loaded
+            // (full TrackStatus snapshot, post-login / re-query) and MainQuestChanged
+            // (accept / reward advance). OnMainQuestChanged recomputes from the current
+            // trackStore.MainQuest each time, so the offline double-fire (Loaded +
+            // MainQuestChanged off one snapshot) is idempotent and harmless.
+            trackStore.MainQuestChanged += OnMainQuestChanged;
+            trackStore.Loaded += OnMainQuestChanged;
+
+            // Current-state quests read progress from the item / facility caches, which change
+            // WITHOUT firing a TrackStore event. Subscribe so the quest UI reflects inventory and
+            // facility placement live. These handlers re-render ONLY when the active quest is the
+            // matching current-state type (HasItem ← items, PlaceFacility ← facilities), so an
+            // accumulating / PlayTrack quest does not pay a recompute on every unrelated tick.
+            itemStore.ItemsChanged += OnInventoryChanged;
+
+            if (trackStore.MainQuest != null)
+            {
+                OnMainQuestChanged();
+            }
         }
 
         // Posts facility/buy and returns the new FacilityId on success.
@@ -110,6 +180,294 @@ namespace FS1.ViewModels.Main
         private void OnFacilityUpdated()
         {
             storageVersion.Value++;
+            // Only a PlaceFacility quest's progress comes from the facility list — re-render
+            // just for that type so other quest types skip this tick.
+            if (CurrentQuestTrackingType() == ETrackingType.PlaceFacility)
+            {
+                OnMainQuestChanged();
+            }
+        }
+
+        private void OnInventoryChanged()
+        {
+            // Only a HasItem quest reads live inventory — accumulating progress comes from the
+            // TrackStore (server), and PlayTrack from PlayTracks, so neither needs an item tick.
+            if (CurrentQuestTrackingType() == ETrackingType.HasItem)
+            {
+                OnMainQuestChanged();
+            }
+        }
+
+        // The active main quest's tracking type, or null when there is no active quest or it is
+        // UsePlayTrack (whose progress is read from PlayTracks via TrackStore events, not the
+        // item / facility caches). Used to skip current-state re-renders for unaffected types.
+        private ETrackingType? CurrentQuestTrackingType()
+        {
+            MainQuest mq = trackStore.MainQuest;
+            if (mq == null)
+            {
+                return null;
+            }
+            CmsMainQuestRow row = cmsProvider.GetMainQuest(mq.No);
+            if (row == null || row.UsePlayTrack)
+            {
+                return null;
+            }
+            return row.TrackingType;
+        }
+
+        // Recompute the quest section from the current track cache + CMS row and push the
+        // presentation ReactiveProperties. Idempotent: always reads the live
+        // trackStore.MainQuest and never accumulates, so a duplicate/double-fire event
+        // (offline reward publishes a full TrackStatus, firing Loaded + MainQuestChanged
+        // off one snapshot) is harmless.
+        private void OnMainQuestChanged()
+        {
+            // During a claim (suppress set BEFORE the reward await), the synchronous reward
+            // publish lands here with the quest already advanced. Do NOT push the visible
+            // state yet — the next quest is revealed 0.5s after the claim animation
+            // (ShowNextQuestAfterDelayAsync). The eventual render recomputes from the live
+            // trackStore.MainQuest, so nothing needs to be stashed explicitly.
+            if (suppressRenderUntilClaimAnimDone)
+            {
+                return;
+            }
+
+            MainQuest mq = trackStore.MainQuest;
+            if (mq == null)
+            {
+                // Pre-login / pre-first-status window: keep the placeholder desc, empty bar.
+                QuestProgressRatio.Value = "0/0";
+                QuestProgress.Value = 0f;
+                QuestPhase.Value = EQuestPhase.InProgress;
+                QuestRewards.Value = new List<QuestRewardVm>();
+                lastRewardedQuestNo = -1;
+                return;
+            }
+
+            CmsMainQuestRow row = cmsProvider.GetMainQuest(mq.No);
+            if (row == null)
+            {
+                return;
+            }
+
+            QuestDesc.Value = row.Desc;
+
+            int target = row.QuestCount;
+            int current = ComputeCurrent(mq, row);
+
+            // Completion is count-vs-target (and inventory/PlayTrack for those types),
+            // NEVER mq.State: a main quest's State only ever derives to Ready/InProgress
+            // server-side, so a State==Complete gate would be unsatisfiable and the claim
+            // flow would never appear. Rewarded == true is terminal (all quests done; the
+            // section stays on the last quest with no advance — shown as fully complete).
+            if (mq.Rewarded)
+            {
+                QuestPhase.Value = EQuestPhase.Terminal;
+                // All quests done: show the last quest as a full, complete bar.
+                QuestProgressRatio.Value = $"{target}/{target}";
+                QuestProgress.Value = 1f;
+            }
+            else
+            {
+                QuestProgressRatio.Value = $"{UnityEngine.Mathf.Min(current, target)}/{target}";
+                QuestProgress.Value = target > 0
+                    ? UnityEngine.Mathf.Clamp01(current / (float)target)
+                    : 0f;
+                QuestPhase.Value = current >= target
+                    ? EQuestPhase.Completable
+                    : EQuestPhase.InProgress;
+            }
+
+            // Reward chips depend only on the quest row — reload them only when the quest
+            // actually changes, not on every item/facility tick re-rendering current-state progress.
+            int questNo = mq.No.Value;
+            if (questNo != lastRewardedQuestNo)
+            {
+                lastRewardedQuestNo = questNo;
+                LoadRewardsAsync(row).Forget();
+            }
+        }
+
+        // Progress numerator per tracking type. Inlines the server's post-flip
+        // whitelist-false default (go/cms/support_track.go IsAccumulatingTrackingType
+        // returns true by default): GetItem AND every not-yet-implemented tracking type
+        // are accumulating and read MainQuest.Count; only UsePlayTrack / HasItem /
+        // Production are special-cased. Must NOT use a `== GetItem` accumulating branch —
+        // that would route unimplemented types to 0 and break their progress display.
+        private int ComputeCurrent(MainQuest mq, CmsMainQuestRow row)
+        {
+            if (row.UsePlayTrack)
+            {
+                string key = $"{(int)row.TrackingType}:{row.ConditionValue1}:{row.ConditionValue2}";
+                foreach (PlayTrack pt in trackStore.PlayTracks)
+                {
+                    if (pt.Key == key)
+                    {
+                        return pt.Value;
+                    }
+                }
+                return 0;
+            }
+
+            if (row.TrackingType == ETrackingType.HasItem)
+            {
+                // Current-state: server keeps Count == 0; read live inventory instead.
+                return (int)itemStore.GetItemAmount(new ItemNo(row.ConditionValue1));
+            }
+
+            if (row.TrackingType == ETrackingType.PlaceFacility)
+            {
+                // Current-state: count the user's PLACED (state >= Placed) facilities whose
+                // facility_no matches ConditionValue1 — mirrors the server's PlaceFacility
+                // completion check (server keeps Count == 0 for this type).
+                int placed = 0;
+                foreach (Facility f in facilityStore.Facilities)
+                {
+                    if (f.No.Value == row.ConditionValue1 && f.State >= EFacilityState.Placed)
+                    {
+                        placed++;
+                    }
+                }
+                return placed;
+            }
+
+            if (row.TrackingType == ETrackingType.Production)
+            {
+                // Production tracking is a server stub (always incomplete) — show 0.
+                return 0;
+            }
+
+            // Accumulating: GetItem + all unimplemented tracking types use the stored count.
+            return mq.Count;
+        }
+
+        // Load reward icons for the current quest. Reward Texture2Ds are owned by
+        // IItemIconService's Addressables handle cache (shared with TopBar / Mail), so the
+        // VM holds references but NEVER destroys them. Per-render cleanup = drop the
+        // previous list + cancel the prior in-flight load via the CTS, so a rapid advance
+        // cannot assign a stale set.
+        private async UniTaskVoid LoadRewardsAsync(CmsMainQuestRow row)
+        {
+            rewardCts?.Cancel();
+            rewardCts?.Dispose();
+            rewardCts = new CancellationTokenSource();
+            CancellationToken ct = rewardCts.Token;
+
+            var rewards = new List<QuestRewardVm>();
+            if (row.RewardItemNosRows != null)
+            {
+                for (int i = 0; i < row.RewardItemNosRows.Count; i++)
+                {
+                    CmsItemRow itemRow = row.RewardItemNosRows[i];
+                    if (itemRow == null)
+                    {
+                        continue;
+                    }
+
+                    int amount = (row.RewardItemAmounts != null && i < row.RewardItemAmounts.Count)
+                        ? row.RewardItemAmounts[i]
+                        : 0;
+
+                    UnityEngine.Texture2D icon;
+                    try
+                    {
+                        icon = await iconService.LoadIconAsync(itemRow.Image, ct);
+                    }
+                    catch (System.OperationCanceledException)
+                    {
+                        // A newer render superseded this load — drop it.
+                        return;
+                    }
+
+                    if (ct.IsCancellationRequested)
+                    {
+                        return;
+                    }
+
+                    rewards.Add(new QuestRewardVm(icon, amount));
+                }
+            }
+
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            QuestRewards.Value = rewards;
+        }
+
+        // Claim the current (completable) main quest. Returns true on success so the View
+        // can play the claim animation, then call OnClaimAnimationFinished to time the
+        // 0.5s next-quest reveal. The caller (View) only invokes this when QuestPhase is
+        // Completable, so no completion re-check is needed here.
+        public async UniTask<bool> ClaimMainQuestAsync()
+        {
+            // Set suppression BEFORE the await: the reward response publishes its status
+            // SYNCHRONOUSLY inside RewardMainQuestAsync (offline publishes a full
+            // TrackStatus → Loaded + MainQuestChanged), so the advance event fires during
+            // the await. If the flag were set after, the next quest would snap in before
+            // the claim animation, breaking the 0.5s sequencing.
+            suppressRenderUntilClaimAnimDone = true;
+            QuestPhase.Value = EQuestPhase.Claiming;
+
+            bool claimed = false;
+            try
+            {
+                NetworkResponse<FS1.Network.L2C.TrackMainQuestReward> resp =
+                    await trackBackend.RewardMainQuestAsync();
+                claimed = resp.IsSuccess;
+                return claimed;
+            }
+            finally
+            {
+                // Any non-success exit — rejected, cancelled, OR any thrown exception — MUST
+                // clear suppression and restore the visible state. Otherwise OnMainQuestChanged
+                // early-returns forever and the quest section freezes for the session: the HUD
+                // is DontDestroyOnLoad, so Teardown/AbortClaimSequence only runs at session end
+                // and cannot heal a mid-session stuck flag. On a thrown exception the flag is
+                // cleared here before it propagates out of the fire-and-forget caller.
+                if (!claimed)
+                {
+                    suppressRenderUntilClaimAnimDone = false;
+                    OnMainQuestChanged();
+                }
+            }
+        }
+
+        // Called by the View once the claim animation has fully played. Reveals the next
+        // quest 0.5s later (AC5), then clears suppression and renders the advanced state.
+        public void OnClaimAnimationFinished()
+        {
+            ShowNextQuestAfterDelayAsync().Forget();
+        }
+
+        private async UniTaskVoid ShowNextQuestAfterDelayAsync()
+        {
+            try
+            {
+                await UniTask.Delay(500, cancellationToken: lifetimeCts.Token);
+            }
+            catch (System.OperationCanceledException)
+            {
+                return;
+            }
+            catch (System.ObjectDisposedException)
+            {
+                // VM disposed mid-delay (lifetimeCts disposed) — nothing left to render.
+                return;
+            }
+
+            suppressRenderUntilClaimAnimDone = false;
+            OnMainQuestChanged();
+        }
+
+        // Self-heal (View teardown mid-claim — HUD hidden / scene swap before the
+        // animation-finished callback). Clear suppression so the section can never freeze
+        // for the session; the next status load / HUD show recomputes from current state.
+        public void AbortClaimSequence()
+        {
+            suppressRenderUntilClaimAnimDone = false;
         }
 
         public IReadOnlyList<Facility> Facilities => facilityStore.Facilities;
@@ -160,14 +518,51 @@ namespace FS1.ViewModels.Main
         public override void Dispose()
         {
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
+            trackStore.MainQuestChanged -= OnMainQuestChanged;
+            trackStore.Loaded -= OnMainQuestChanged;
+            itemStore.ItemsChanged -= OnInventoryChanged;
+            rewardCts?.Cancel();
+            rewardCts?.Dispose();
+            rewardCts = null;
+            lifetimeCts.Cancel();
+            lifetimeCts.Dispose();
             IsMenuOpen.Dispose();
             IsExpandRowOpen.Dispose();
             PlayerName.Dispose();
             XpProgress.Dispose();
-            QuestGoal.Dispose();
+            QuestDesc.Dispose();
             QuestSub.Dispose();
+            QuestProgress.Dispose();
+            QuestProgressRatio.Dispose();
+            QuestRewards.Dispose();
+            QuestPhase.Dispose();
             storageVersion.Dispose();
             base.Dispose();
         }
+    }
+
+    // View-facing reward chip data. The VM owns the Texture2D reference but never
+    // destroys it — IItemIconService's Addressables handle cache owns the lifetime
+    // and shares the same texture with other Views (TopBar / Mail).
+    public sealed class QuestRewardVm
+    {
+        public UnityEngine.Texture2D Icon { get; }
+        public int Amount { get; }
+
+        public QuestRewardVm(UnityEngine.Texture2D icon, int amount)
+        {
+            Icon = icon;
+            Amount = amount;
+        }
+    }
+
+    // Quest section display phase. Claiming is set transiently by the claim flow;
+    // OnMainQuestChanged only ever produces InProgress / Completable / Terminal.
+    public enum EQuestPhase
+    {
+        InProgress,
+        Completable,
+        Claiming,
+        Terminal,
     }
 }

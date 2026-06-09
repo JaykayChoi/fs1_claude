@@ -195,6 +195,14 @@ MonoBehaviour:
       Since Mar 29, 2026'
     m_Metadata:
       m_Items: []
+  - m_Id: 15853398713634816
+    m_Localized: "\uD018\uC2A4\uD2B8 \uC644\uB8CC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15870246620434432
+    m_Localized: "\u25B8 \uD0ED\uD558\uC5EC \uBCF4\uC0C1 \uBC1B\uAE30"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

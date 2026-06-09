@@ -175,6 +175,13 @@ namespace FS1.Backend.Local
                         ? (EErrorCode?)null
                         : EErrorCode.QuestIncomplete;
 
+                case ETrackingType.PlaceFacility:
+                    // current-state: 보상 시점에 배치된(state>=Placed) 시설 중
+                    // facility_no==ConditionValue1 개수로 판정 (서버 IsMainQuestCompleted 미러).
+                    return facilityModel.CountPlacedByFacilityNo(row.ConditionValue1) >= row.QuestCount
+                        ? (EErrorCode?)null
+                        : EErrorCode.QuestIncomplete;
+
                 default:
                     // Production: 카운트 소스 미설계 — 항상 미완료 (서버 TODO 미러).
                     return EErrorCode.QuestIncomplete;

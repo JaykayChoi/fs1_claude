@@ -29,18 +29,21 @@
         <!-- Quest: floating outlined (below profile) -->
         <ui:VisualElement name="main-hud__quest" class="main-hud__quest ui-block">
             <ui:VisualElement class="main-hud__quest-title-row" picking-mode="Ignore">
-                <ui:VisualElement class="main-hud__quest-dot" picking-mode="Ignore" />
-                <FS1.Core.UI.StrokeFillLabel class="main-hud__quest-title" text="MAIN QUEST" />
+                <ui:VisualElement name="main-hud__quest-dot" class="main-hud__quest-dot" picking-mode="Ignore" />
+                <ui:VisualElement name="main-hud__quest-chest" class="main-hud__quest-chest" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__quest-title" class="main-hud__quest-title" text="MAIN QUEST" />
             </ui:VisualElement>
             <ui:VisualElement class="main-hud__quest-divider" picking-mode="Ignore" />
-            <FS1.Core.UI.StrokeFillLabel name="main-hud__quest-goal" class="main-hud__quest-goal" text="퀘스트를 수락하세요" />
+            <FS1.Core.UI.StrokeFillLabel name="main-hud__quest-desc" class="main-hud__quest-desc" text="퀘스트를 수락하세요" />
             <FS1.Core.UI.StrokeFillLabel name="main-hud__quest-sub" class="main-hud__quest-sub" text="" />
             <ui:VisualElement class="main-hud__quest-progress-row" picking-mode="Ignore">
                 <ui:VisualElement class="main-hud__quest-progress-track" picking-mode="Ignore">
-                    <ui:VisualElement class="main-hud__quest-progress-fill" picking-mode="Ignore" />
+                    <ui:VisualElement name="main-hud__quest-progress-fill" class="main-hud__quest-progress-fill" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <FS1.Core.UI.StrokeFillLabel class="main-hud__quest-progress-ratio" text="0/1" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__quest-progress-ratio" class="main-hud__quest-progress-ratio" text="0/1" />
             </ui:VisualElement>
+            <FS1.Core.UI.StrokeFillLabel name="main-hud__quest-tap-hint" class="main-hud__quest-tap-hint" text="" />
+            <ui:VisualElement name="main-hud__quest-rewards" class="main-hud__quest-rewards" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <!-- Chat: collapsed bar (bottom-left). Clicking opens ChatPopupView. -->

@@ -170,6 +170,8 @@
     background-color: transparent;
     border-width: 0;
     padding: 0;
+    scale: 1.2;                                     /* whole quest section enlarged to 120% */
+    transform-origin: left top;                     /* grow down-right from the fixed anchor */
 }
 
 .main-hud__quest-title-row {
@@ -195,6 +197,29 @@
     margin-right: 8px;
 }
 
+/* Reward chest marker — shown on the completable/terminal state, replacing the diamond
+ * dot (the reference's iconSwap). Source is a tightly-cropped 64x64 texture displayed at
+ * marker size. Hidden by default; HudHeaderSection toggles display (dot <-> chest). */
+.main-hud__quest-chest {
+    display: none;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    margin-right: 8px;
+    background-image: url("../../../Resources/Art/UI/Icons/quest-reward-chest.png");
+    background-size: contain;                        /* fit whole chest, no crop (Unity 6) */
+    background-repeat: no-repeat;
+    background-position: center;
+    transition: scale 0.7s ease-in-out;             /* smooths the glow-pulse toggles */
+}
+
+/* Glow-pulse step — the chest scales up while completable; HudHeaderSection toggles this
+ * on a recurring schedule (Tier-2 glow; USS has no looping @keyframes). The scale
+ * transition above makes each toggle a smooth ~0.7s pulse. */
+.main-hud__quest-chest--pulse {
+    scale: 1.06;
+}
+
 /* [StrokeFillLabel] "MAIN QUEST" cap label — accent gold fill. */
 .main-hud__quest-title {
     font-size: 18px;
@@ -203,13 +228,40 @@
     letter-spacing: 2px;
 }
 
+/* Completable/terminal cap label — green fill, matches the "퀘스트 완료" text the
+ * controller swaps in (HudHeaderSection.OnQuestPhaseChanged). */
+.main-hud__quest-title--complete {
+    --sfl-fill-color: #9DEFB4;
+}
+
+/* [StrokeFillLabel] "▸ 탭하여 보상 받기" tap hint — shown only while the quest is
+ * completable (the actionable claim state; hidden once claimed/terminal). HudHeaderSection
+ * blinks its opacity on a recurring schedule (USS has no infinite keyframes). */
+.main-hud__quest-tap-hint {
+    display: none;
+    font-size: 15px;
+    --sfl-fill-color: #FFE9B0;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    margin-top: -4px;                               /* pull the tap-hint + reward row group up toward the bar */
+    opacity: 1;
+    transition: opacity 0.7s ease-in-out;
+}
+
+/* Dimmed half of the tap-hint blink (toggled on the pulse schedule); the opacity
+ * transition above makes it a smooth ~0.7s fade. Kept gentle (0.75, not near-0) so the
+ * text stays clearly readable at the dim end. */
+.main-hud__quest-tap-hint--dim {
+    opacity: 0.85;
+}
+
 /* Divider hidden — main4.html reference has no divider between title and goal. */
 .main-hud__quest-divider {
     display: none;
 }
 
-/* [StrokeFillLabel] Quest objective text. */
-.main-hud__quest-goal {
+/* [StrokeFillLabel] Quest description text (CMS CmsMainQuestRow.Desc). */
+.main-hud__quest-desc {
     font-size: 26px;
     -unity-font-style: bold;
     white-space: normal;
@@ -244,15 +296,103 @@
     border-color: #1a0e04;
 }
 
-/* Fill starts at 35% (designer-chosen placeholder); controller updates the
- * width as the quest progresses. main3.html uses
- * `linear-gradient(90deg,gold-dark,gold)`; USS has no gradient so we use a
- * solid gold that lands between the two stops visually. */
+/* Fill width is driven from C# (HudHeaderSection.OnQuestProgressChanged) via
+ * Length.Percent; the 35% here is only the editor-preview placeholder.
+ * main3.html uses `linear-gradient(90deg,gold-dark,gold)`; USS has no gradient so
+ * we use a solid gold that lands between the two stops visually.
+ * transition: width animates every progress increase (AC1) — GPU-accelerated,
+ * no C# tween. 0.3s ease-out matches the reference's bar fill feel. */
 .main-hud__quest-progress-fill {
     width: 35%;
     height: 100%;
     background-color: var(--gold);
     border-radius: 3px;
+    transition: width 0.3s ease-out;
+}
+
+/* When the quest is completable/claimed the fill is full + green. Applied by
+ * toggling this modifier from C# (US-3); the green gradient texture is built at
+ * runtime via UssGradient since USS has no linear-gradient. */
+.main-hud__quest-progress-fill--full {
+    background-color: #4fbf6a;
+}
+
+/* Reward chip row beneath the progress bar. Hidden by default; revealed (per the
+ * reference, rewards appear only when the quest is completable/claimed) by adding
+ * the --revealed modifier from C# (HudHeaderSection.OnQuestPhaseChanged). */
+.main-hud__quest-rewards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    display: none;
+}
+
+/* Revealed state: shown + a subtle rise-in. opacity/translate transition is the
+ * Tier-2 reveal (no @keyframes in USS). */
+.main-hud__quest-rewards--revealed {
+    display: flex;
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity 0.28s ease-out, translate 0.28s ease-out;
+}
+
+/* Single reward chip: dark pill with a gold-tinted border, icon + amount. Mirrors
+ * the reference RewardChip. margin-right spaces chips (gap is unstable on rows
+ * with mixed children in this Unity version). */
+.main-hud__quest-reward-chip {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 6px;
+    padding: 3px 9px 3px 5px;
+    border-radius: 999px;                           /* pill: chip height is small + fixed, ellipsis risk is negligible here */
+    background-color: rgba(8, 6, 3, 0.6);
+    border-width: 1.5px;
+    border-color: rgba(255, 214, 107, 0.45);
+}
+
+/* Reward item icon — 22px square, Texture2D assigned from C# via backgroundImage
+ * (icon loaded by the VM through IItemIconService; the View only renders it).
+ * background-size: contain fits the whole image inside the box (no cropping) even when
+ * the source texture is larger than 22px — the Unity 6 replacement for the legacy
+ * -unity-background-scale-mode (which can crop). */
+.main-hud__quest-reward-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    background-color: rgba(0, 0, 0, 0);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+/* [StrokeFillLabel] Reward amount label — warm gold fill, matches the ratio label. */
+.main-hud__quest-reward-amount {
+    font-size: 14px;
+    --sfl-fill-color: #FFE9B0;
+    -unity-font-style: bold;
+}
+
+/* Claim celebration — brief card pop on reward claim. Added then removed by C#
+ * (HudHeaderSection.PlayClaimBurstAsync); the fast scale transition makes it a quick
+ * tactile pop that settles back to 1.0 when the class is removed. */
+.main-hud__quest--claim-flash {
+    scale: 1.04;
+    transition: scale 0.15s ease-out;
+}
+
+/* A single claim-burst spark. Spawned at the marker origin as a child of the quest
+ * root, then translated radially outward + faded + shrunk via the transition below
+ * (Tier-2 particle stand-in; ~10 sparks per claim). Removed after the burst. */
+.main-hud__quest-spark {
+    position: absolute;
+    left: 24px;                                     /* ~ marker x within the quest block */
+    top: 8px;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;                             /* circle: 10/2 */
+    background-color: #FFE9B0;                      /* warm gold, matches reward text */
+    transition: translate 0.6s ease-out, opacity 0.6s ease-out, scale 0.6s ease-out;
 }
 
 /* [StrokeFillLabel] "0/1" ratio label — warm gold fill. */
