@@ -37,7 +37,6 @@ using FS1.Views.Mail;
 using FS1.ViewModels.Port;
 using FS1.ViewModels.Mail;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using VContainer;
 using VContainer.Unity;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -141,191 +140,21 @@ namespace FS1.Core.DI
         // serialized defaults so an unwired slot still animates.
         [SerializeField] private DialogueConfig dialogueConfig;
 
-        private bool persistentHudCreated;
-
-        // Subscribed-once guard for GameSceneService.HomesteadRevealed. The deferred-HUD
-        // branch in OnSceneLoaded subscribes the reveal handler; a failed login that
-        // retries re-enters that branch with persistentHudCreated still false, so without
-        // this guard the handler would subscribe multiple times → duplicate HUD resolve.
-        private bool subscribedToReveal;
-
-        // Subscribed-once guard for the cinematic-exit edge (Option A HUD deferral). When the MQ1
-        // cinematic is active at reveal, OnHomesteadRevealed defers CreatePersistentHud and
-        // subscribes ONCE to the CinematicPresentationState.IsActive false-edge; the latch (mirror
-        // of subscribedToReveal) prevents a duplicate subscription. The persistentHudCreated
-        // once-guard in CreatePersistentHud absorbs any late/duplicate call across re-entries.
-        private bool subscribedToCinematicExit;
-
-#if UNITY_EDITOR
-        // Passive no-flash diagnostic seam (editor-only, never alters behavior): the value of
-        // QuestHudSectionState.IsHidden captured at the EXACT instant the persistent HUD is
-        // created. During the MQ1 cinematic the gate sets IsHidden=true BEFORE the deferred HUD
-        // creation, so a play-mode MQ1 run must read this true — proof the quest section is
-        // already hidden when the HUD first paints (it never flashes visible then disappears).
-        // HudCreateCount lets a diagnostic confirm the capture is from a real creation, not a
-        // stale default.
-        public static bool QuestSectionHiddenAtHudCreate;
-        public static int HudCreateCount;
-#endif
-
         // ProjectLifetimeScope lives in BootstrapScene but owns stores
         // (AccountStore, ItemStore, FacilityStore) that must survive scene
         // transitions. Without DontDestroyOnLoad, the scope is destroyed when
         // BootstrapScene unloads (SingleMode LoadScene), disposing the container
         // and losing the store instances. Downstream scenes (MainScene) then
         // fail to resolve these stores via fallback lookup.
+        //
+        // The lazy persistent-HUD creation (first gameplay-scene load, login-reveal
+        // and cinematic deferrals) lives in PersistentHudCoordinator — a VContainer
+        // entry point registered below — NOT here. The composition root holds
+        // registrations only.
         protected override void Awake()
         {
             base.Awake();
             DontDestroyOnLoad(gameObject);
-            SceneManager.sceneLoaded += OnSceneLoaded;
-        }
-
-        protected override void OnDestroy()
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            // Defensive: GameSceneService is a sibling singleton with the same lifetime,
-            // but unsubscribe the reveal handler so the subscription never dangles if
-            // teardown ordering ever changes. Resolve-in-try mirrors the project's
-            // version-compatible pattern (ClientNetworkBootstrap) — the container may be
-            // mid-teardown here.
-            if (subscribedToReveal && Container != null)
-            {
-                try
-                {
-                    Container.Resolve<GameSceneService>().HomesteadRevealed -= OnHomesteadRevealed;
-                }
-                catch (VContainerException)
-                {
-                }
-                subscribedToReveal = false;
-            }
-            base.OnDestroy();
-        }
-
-        // Persistent HUD is created lazily on the first gameplay-scene load
-        // (HomesteadScene / OceanScene), not at game start. This keeps BootstrapScene
-        // and LoginScene free of HUD overlay artifacts. Subsequent scene loads
-        // are ignored — the HUD GameObjects already live across scenes via
-        // .DontDestroyOnLoad() applied at registration.
-        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            if (persistentHudCreated)
-            {
-                return;
-            }
-            if (scene.name != "OceanScene"
-                && scene.name != "HomesteadScene")
-            {
-                return;
-            }
-
-            // Discriminate the gated login→Homestead additive transition from the sync /
-            // Ocean entries. The login coordinator (GameSceneService.LoadHomesteadAsync)
-            // additively loads HomesteadScene BEFORE reveal, so OnSceneLoaded fires while
-            // LoginScene is still the visible cover — creating the HUD here would flash it
-            // over the spinner. GameSceneService sets DeferHudToReveal true before that
-            // additive load; when set, defer HUD creation to the coordinator's
-            // HomesteadRevealed signal (raised after the LoginScene unload). The
-            // sync/Ocean entries (SessionRecovery / Ocean→Homestead / HUD nav) have no
-            // coordinator transition in flight (flag false) and must create the HUD inline
-            // exactly as before, or those entries would never get a HUD.
-            GameSceneService coordinator = Container.Resolve<GameSceneService>();
-            if (coordinator.DeferHudToReveal)
-            {
-                // Subscribe the reveal handler exactly once. A failed-login retry re-enters
-                // this branch with persistentHudCreated still false; the guard prevents a
-                // duplicate subscription (which would double-resolve the HUD on success).
-                if (!subscribedToReveal)
-                {
-                    coordinator.HomesteadRevealed += OnHomesteadRevealed;
-                    subscribedToReveal = true;
-                }
-                return;
-            }
-
-            CreatePersistentHud();
-        }
-
-        // Runs the once-only persistent-HUD resolve sequence at reveal — invoked by
-        // GameSceneService.HomesteadRevealed AFTER the LoginScene unload, so the HUD
-        // appears with the revealed HomesteadScene rather than over the LoginScene spinner.
-        //
-        // Cinematic HUD deferral (Option A): if a cinematic presentation is active at reveal
-        // (the MQ1 fleet-arrival case), do NOT create the HUD yet — there is no hide-all toggle
-        // and the HUD does not exist pre-reveal, so suppression = extend the deferral. Subscribe
-        // once to the IsActive false-edge and create the HUD when the cinematic exits. Reading the
-        // LEVEL (IsActive.Value), not an edge, makes both orderings correct: cinematic-still-active
-        // at reveal → defer; cinematic-already-finished → create inline. CreatePersistentHud's
-        // persistentHudCreated once-guard keeps the late call idempotent.
-        private void OnHomesteadRevealed()
-        {
-            var cinematicState = Container.Resolve<IReadOnlyCinematicPresentationState>();
-            if (cinematicState.IsActive.Value)
-            {
-                if (!subscribedToCinematicExit)
-                {
-                    subscribedToCinematicExit = true;
-                    cinematicState.IsActive.ValueChanged += OnCinematicActiveChanged;
-                }
-                return;
-            }
-            CreatePersistentHud();
-        }
-
-        // The deferred-HUD trigger: create the persistent HUD on the cinematic's false-edge (mode
-        // exited). The once-guard in CreatePersistentHud makes a duplicate edge harmless.
-        private void OnCinematicActiveChanged(bool active)
-        {
-            if (!active)
-            {
-                CreatePersistentHud();
-            }
-        }
-
-        // The single persistent-HUD resolve site, honoring the persistentHudCreated
-        // once-guard. Called from OnSceneLoaded (sync / Ocean path) and from
-        // OnHomesteadRevealed (deferred login path).
-        private void CreatePersistentHud()
-        {
-            if (persistentHudCreated)
-            {
-                return;
-            }
-
-#if UNITY_EDITOR
-            // Capture the no-flash invariant BEFORE MainView is resolved (see field comment).
-            QuestSectionHiddenAtHudCreate =
-                Container.Resolve<IReadOnlyQuestHudSectionState>().IsHidden.Value;
-            HudCreateCount++;
-#endif
-
-            // Resolve dependencies first (PopupManager / HudManager are injected
-            // into MainView), then the views that depend on them.
-            // PortHudView is eagerly resolved AFTER MainView so its Awake/Start
-            // has run before PortHudService.Open() invokes the Func<PortHudView>
-            // provider — guarantees `root` and element queries are cached when
-            // HudManager.NavigateTo calls OnEnter on it.
-            Container.Resolve<PopupManager>();
-            Container.Resolve<HudManager>();
-            Container.Resolve<TopBarView>();
-            Container.Resolve<MainView>();
-            // Port and Inn HUD prefabs are mandatory — ValidateRequiredPrefabs
-            // LogErrors a missing inspector assignment at build time, and any
-            // attempt to Resolve without registration throws VContainerException
-            // here. No need for per-call null guards: the boot smoke (DI_GUIDE
-            // §7 Rule 5) already covers the "did the container build?" case.
-            //
-            // Inn / Trade HUDs are resolved after PortHudView because their
-            // Services call resolver.Resolve<XxxHudView>() on Open(); the
-            // prefabs must already be instantiated and have their Awake/Start
-            // run (root + element queries cached) before the user clicks the
-            // 여관 / 교역소 building tiles.
-            Container.Resolve<PortHudView>();
-            Container.Resolve<InnHudView>();
-            Container.Resolve<MarketHudView>();
-            Container.Resolve<MailHudView>();
-            persistentHudCreated = true;
         }
 
         private void ValidateRequiredPrefabs()
@@ -577,6 +406,12 @@ namespace FS1.Core.DI
 
             // Scene navigation
             builder.Register<GameSceneService>(Lifetime.Singleton).As<IGameSceneService>().AsSelf();
+
+            // Persistent-HUD creation state machine (first-gameplay-scene lazy create,
+            // login-reveal + MQ1-cinematic deferrals). Entry point: Initialize()
+            // subscribes SceneManager.sceneLoaded right after build, Dispose()
+            // unsubscribes on container teardown. See PersistentHudCoordinator.
+            builder.RegisterEntryPoint<PersistentHudCoordinator>(Lifetime.Singleton).AsSelf();
 
             // Stores — registered as both their concrete type (legacy callers) and
             // their domain interface (preferred for ViewModel injection).

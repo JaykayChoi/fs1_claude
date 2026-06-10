@@ -79,15 +79,19 @@ namespace FS1.Views.Mail
         private VisualElement detailAttachItems;
         private Button receiveBtn;
 
+        private ICmsProvider cms;
+
         [Inject]
         public void Construct(
             MailHudViewModel viewModel,
             IMailHudService mailHudService,
-            IItemIconService iconService)
+            IItemIconService iconService,
+            ICmsProvider cms)
         {
             this.viewModel = viewModel;
             this.mailHudService = mailHudService;
             this.iconService = iconService;
+            this.cms = cms;
         }
 
         // Hide root in Awake (before UIDocument's first-frame paint) to
@@ -433,7 +437,7 @@ namespace FS1.Views.Mail
 
                 // Item icon — only added when CMS has an Image address.
                 StackDropItem firstItem = mail.AttachedItems[0];
-                CmsItemRow rewardItemRow = CmsManager.GetItem(firstItem.No.Value);
+                CmsItemRow rewardItemRow = cms.GetItem(firstItem.No.Value);
                 if (rewardItemRow != null && !string.IsNullOrEmpty(rewardItemRow.Image))
                 {
                     var rewardIcon = new VisualElement();
@@ -574,7 +578,7 @@ namespace FS1.Views.Mail
             chip.AddToClassList("mail-hud__detail-attach-chip");
 
             // Icon fills the chip center.
-            CmsItemRow itemRow = CmsManager.GetItem(item.No.Value);
+            CmsItemRow itemRow = cms.GetItem(item.No.Value);
             if (itemRow != null && !string.IsNullOrEmpty(itemRow.Image))
             {
                 var iconContainer = new VisualElement();

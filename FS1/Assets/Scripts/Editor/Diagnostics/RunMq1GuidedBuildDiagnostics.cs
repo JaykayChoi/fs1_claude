@@ -128,7 +128,9 @@ namespace FS1.Editor.Diagnostics
                     Rewarded = false,
                 };
                 TrayService = new BottomTrayService(Tray, Input);
-                EditService = new FacilityEditService(Edit, TrayService);
+                // facilityBackend: null mirrors cms: null below — the guided-build loop
+                // never reaches ConfirmMoveAsync/KeepAsync, only Enter/Exit/state edges.
+                EditService = new FacilityEditService(Edit, TrayService, facilityBackend: null);
                 Step = new Mq1GuidedBuildPresentationStep(
                     new QuestPresentationPipeline(), Guide, Input, Tray, Edit, EditService,
                     Facilities, Track, cms: null, cameraFollow,

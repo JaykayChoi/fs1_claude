@@ -6,10 +6,6 @@ using FS1.Core;
 using FS1.Core.Toast;
 using FS1.Models;
 using FS1.Models.Application;
-using FS1.Network;
-using FS1.Network.Core;
-using FS1.Network.Clients;
-using FS1.Backend;
 using FS1.Views.World;
 using FS1.Game.DebugTools;
 using UnityEngine;
@@ -36,8 +32,7 @@ namespace FS1.Game.World.Homestead
         private FacilitySpawner facilitySpawner;
         private TilemapBuilder tilemapBuilder;
         private PassabilityManager passability;
-        private NetworkEventBus eventBus;
-        private IFacilityBackend facilityBackend;
+        private ICmsProvider cms;
 
         private Grid grid;
         private GameObject currentFacilityGo;
@@ -63,7 +58,7 @@ namespace FS1.Game.World.Homestead
             FacilitySpawner facilitySpawner,
             TilemapBuilder tilemapBuilder,
             PassabilityManager passability,
-            NetworkEventBus eventBus, IFacilityBackend facilityBackend)
+            ICmsProvider cms)
         {
             this.editState = editState;
             this.editService = editService;
@@ -71,8 +66,7 @@ namespace FS1.Game.World.Homestead
             this.facilitySpawner = facilitySpawner;
             this.tilemapBuilder = tilemapBuilder;
             this.passability = passability;
-            this.eventBus = eventBus;
-            this.facilityBackend = facilityBackend;
+            this.cms = cms;
         }
 
         private void Start()
@@ -138,7 +132,7 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            CmsFacilityRow cmsRow = CmsManager.GetFacility(facility.No);
+            CmsFacilityRow cmsRow = cms.GetFacility(facility.No);
             if (cmsRow == null || cmsRow.IsInvalid())
             {
                 Debug.LogWarning($"[FacilityEditController] CMS row not found for FacilityNo {facility.No}.");
@@ -303,11 +297,11 @@ namespace FS1.Game.World.Homestead
             }
 
             isProcessingButton = true;
-            var response = await facilityBackend.MoveAsync(
+            bool moved = await editService.ConfirmMoveAsync(
                 editingFacilityId, currentTileX, currentTileY, currentDirection);
             isProcessingButton = false;
 
-            if (response.IsSuccess)
+            if (moved)
             {
                 editService.Exit();
             }
@@ -337,10 +331,10 @@ namespace FS1.Game.World.Homestead
             }
 
             isProcessingButton = true;
-            var response = await facilityBackend.KeepAsync(editingFacilityId);
+            bool kept = await editService.KeepAsync(editingFacilityId);
             isProcessingButton = false;
 
-            if (response.IsSuccess)
+            if (kept)
             {
                 facilitySpawner.Despawn(editingFacilityId);
                 currentWidth = 0;

@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Base;
+using FS1.Core.Navigation;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
@@ -99,12 +100,12 @@ namespace FS1.ViewModels.Main
         public void RestoreBottomTrayOpen(bool isOpen, BottomTrayMode mode, int categoryIndex)
         {
             string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-            if (mode == BottomTrayMode.PortList && activeScene != "OceanScene")
+            if (mode == BottomTrayMode.PortList && activeScene != SceneNames.Ocean)
             {
                 bottomTrayService.Close();
                 return;
             }
-            if (mode == BottomTrayMode.Build && activeScene != "HomesteadScene")
+            if (mode == BottomTrayMode.Build && activeScene != SceneNames.Homestead)
             {
                 bottomTrayService.Close();
                 return;

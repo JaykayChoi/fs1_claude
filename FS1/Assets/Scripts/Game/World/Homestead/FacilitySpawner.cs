@@ -135,7 +135,7 @@ namespace FS1.Game.World.Homestead
 
         public GameObject SpawnInventoryFacility(FacilityId facilityId, FacilityNo facilityNo, int tileX, int tileY)
         {
-            CmsFacilityRow cmsRow = CmsManager.GetFacility(facilityNo);
+            CmsFacilityRow cmsRow = cms.GetFacility(facilityNo);
             if (cmsRow == null)
             {
                 Debug.LogWarning($"[FacilitySpawner] SpawnInventoryFacility: CMS row not found for FacilityNo {facilityNo}.");
@@ -211,7 +211,7 @@ namespace FS1.Game.World.Homestead
             // and freshly-bought facilities need the sprite immediately when entering
             // placement preview, and Addressables load is async.
             var addresses = new HashSet<string>();
-            foreach (CmsFacilityRow facility in CmsManager.GetAllFacilityRows())
+            foreach (CmsFacilityRow facility in cms.GetAllFacilityRows())
             {
                 if (!string.IsNullOrEmpty(facility.Sprite))
                 {
@@ -222,7 +222,7 @@ namespace FS1.Game.World.Homestead
             // NOT their base Facility.Sprite. Those addresses (Facility_Storage1..7)
             // live only in the StorageLevel rows, so add them here or a level>1
             // respawn would fall through to PlaceholderSprites (silent art miss).
-            foreach (CmsStorageLevelRow level in CmsManager.GetAllStorageLevelRows())
+            foreach (CmsStorageLevelRow level in cms.GetAllStorageLevelRows())
             {
                 if (!string.IsNullOrEmpty(level.Sprite))
                 {
@@ -296,7 +296,7 @@ namespace FS1.Game.World.Homestead
             int cmsCount = 0;
             int ownedCount = 0;
 
-            foreach (CmsDefaultFacilityRow row in CmsManager.GetAllDefaultFacilityRows())
+            foreach (CmsDefaultFacilityRow row in cms.GetAllDefaultFacilityRows())
             {
                 if (row.IsOwned)
                 {
@@ -394,7 +394,7 @@ namespace FS1.Game.World.Homestead
         // in-place sprite swap that would bypass footprint/y-sort).
         private bool SpawnOwnedFacility(Facility f)
         {
-            CmsFacilityRow facility = CmsManager.GetFacility(f.No);
+            CmsFacilityRow facility = cms.GetFacility(f.No);
             if (facility == null)
             {
                 Debug.LogWarning(
@@ -449,7 +449,7 @@ namespace FS1.Game.World.Homestead
                     continue;
                 }
 
-                CmsFacilityRow facility = CmsManager.GetFacility(f.No);
+                CmsFacilityRow facility = cms.GetFacility(f.No);
                 if (facility == null || facility.FacilityType != EFacilityType.Storage)
                 {
                     continue;

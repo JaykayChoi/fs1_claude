@@ -54,9 +54,10 @@ namespace FS1.Views.Main
             FacilityClickHandler.RegisterUIDocument(UIDocument);
         }
 
-        private void OnDestroy()
+        protected override void OnDestroy()
         {
             FacilityClickHandler.UnregisterUIDocument(UIDocument);
+            base.OnDestroy();
         }
 
         private void Update()

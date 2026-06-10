@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Assets;
+using FS1.Core.Navigation;
 using FS1.Models;
 using FS1.Network;
 using UnityEngine;
@@ -48,8 +49,8 @@ namespace FS1.Core
             await InitializeNetworkAsync();
 
             string nextScene = accountStore.IsLoggedIn
-                ? "HomesteadScene"
-                : "LoginScene";
+                ? SceneNames.Homestead
+                : SceneNames.Login;
 
             Debug.Log($"[Bootstrap] Loading {nextScene}");
             SceneManager.LoadScene(nextScene);

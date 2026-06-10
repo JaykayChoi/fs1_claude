@@ -301,7 +301,7 @@ namespace FS1.ViewModels.Mail
                 return body;
             }
 
-            CmsMailRow cmsRow = CmsManager.GetMail(mail.CmsId.Value);
+            CmsMailRow cmsRow = cms.GetMail(mail.CmsId.Value);
             if (cmsRow == null)
             {
                 return body;
@@ -332,7 +332,7 @@ namespace FS1.ViewModels.Mail
 
         /// <summary>
         /// Resolve CMS table name + row No to the row's Name field.
-        /// Uses CmsManager static accessors. Each CMS table has a Name
+        /// Uses the injected ICmsProvider. Each CMS table has a Name
         /// property via CmsLocalization. For tables that lack a direct Name
         /// (e.g. Facility, Crew), the FK ItemNoRow.Name is used.
         /// </summary>
@@ -346,16 +346,16 @@ namespace FS1.ViewModels.Mail
             switch (tableName.ToLower())
             {
                 case "item":
-                    CmsItemRow itemRow = CmsManager.GetItem(no);
+                    CmsItemRow itemRow = cms.GetItem(no);
                     return itemRow?.Name;
                 case "facility":
-                    CmsFacilityRow facRow = CmsManager.GetFacility(no);
+                    CmsFacilityRow facRow = cms.GetFacility(no);
                     return facRow?.ItemNoRow?.Name;
                 case "crew":
-                    CmsCrewRow crewRow = CmsManager.GetCrew(no);
+                    CmsCrewRow crewRow = cms.GetCrew(no);
                     return crewRow?.ItemNoRow?.Name;
                 case "port":
-                    CmsPortRow portRow = CmsManager.GetPort(no);
+                    CmsPortRow portRow = cms.GetPort(no);
                     return portRow?.Name;
                 default:
                     return null;

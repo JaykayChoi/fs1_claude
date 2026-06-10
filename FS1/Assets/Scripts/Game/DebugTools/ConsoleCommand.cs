@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using FS1.Core.Navigation;
 using FS1.Game.DebugTools.Console;
 using VContainer;
 
@@ -278,13 +279,13 @@ namespace FS1.Game.DebugTools
                 .GetActiveScene().name;
             switch (name)
             {
-                case "HomesteadScene":
+                case SceneNames.Homestead:
                     return SceneScope.Homestead;
-                case "OceanScene":
+                case SceneNames.Ocean:
                     return SceneScope.Ocean;
-                case "LoginScene":
+                case SceneNames.Login:
                     return SceneScope.Login;
-                case "BootstrapScene":
+                case SceneNames.Bootstrap:
                     return SceneScope.Bootstrap;
                 default:
                     return SceneScope.Bootstrap;

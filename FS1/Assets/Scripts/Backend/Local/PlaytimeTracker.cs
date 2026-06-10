@@ -193,8 +193,8 @@ namespace FS1.Backend.Local
 
         private static bool IsGameplayScene(string sceneName)
         {
-            return sceneName == GameSceneService.HomesteadSceneName
-                || sceneName == GameSceneService.OceanSceneName;
+            return sceneName == SceneNames.Homestead
+                || sceneName == SceneNames.Ocean;
         }
 
         // Persists the whole accumulated seconds, subtracting them from the accumulator ONLY

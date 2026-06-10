@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using FS1.Cms;
+using FS1.Core.Navigation;
 using FS1.Core.Ocean;
 using FS1.Game.Ocean;
 using FS1.Game.Player;
@@ -30,7 +31,7 @@ namespace FS1.Game.DebugTools.Console.Commands
 
         public UniTask ExecuteAsync(string[] args, ConsoleCommandContext ctx)
         {
-            if (SceneManager.GetActiveScene().name == "OceanScene")
+            if (SceneManager.GetActiveScene().name == SceneNames.Ocean)
             {
                 var oceanManager = UnityObject.FindAnyObjectByType<OceanSceneManager>();
                 if (oceanManager != null)

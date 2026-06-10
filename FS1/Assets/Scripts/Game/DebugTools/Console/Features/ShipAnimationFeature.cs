@@ -53,6 +53,7 @@ namespace FS1.Game.DebugTools.Console.Features
 
         private readonly IAssetLoader assetLoader;
         private readonly IGameClock clock;
+        private readonly FS1.Cms.ICmsProvider cms;
 
         private bool isRunning;
         private bool departingRun;
@@ -61,10 +62,12 @@ namespace FS1.Game.DebugTools.Console.Features
         private HomesteadShipArrivalBinder suspendedBinder;
         private CancellationTokenSource cts;
 
-        public ShipAnimationFeature(IAssetLoader assetLoader, IGameClock clock)
+        public ShipAnimationFeature(
+            IAssetLoader assetLoader, IGameClock clock, FS1.Cms.ICmsProvider cms)
         {
             this.assetLoader = assetLoader;
             this.clock = clock;
+            this.cms = cms;
         }
 
         public bool IsRunning => isRunning;
@@ -102,7 +105,7 @@ namespace FS1.Game.DebugTools.Console.Features
             // Resolve the ship's DefaultFacility row by its stable FacilityNo (row "No"s
             // get renumbered by CMS edits, so they are never hardcoded).
             int shipDefaultNo = -1;
-            foreach (FS1.Cms.CmsDefaultFacilityRow row in FS1.Cms.CmsManager.GetAllDefaultFacilityRows())
+            foreach (FS1.Cms.CmsDefaultFacilityRow row in cms.GetAllDefaultFacilityRows())
             {
                 if (row != null && row.FacilityNo == ShipFacilityNo)
                 {

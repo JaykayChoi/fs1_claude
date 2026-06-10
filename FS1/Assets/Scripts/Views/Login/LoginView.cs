@@ -607,7 +607,11 @@ namespace FS1.Views.Login
                     viewModel.Account.Value, viewModel.Password.Value);
             }
 #endif
-            await viewModel.LoginAsync(BuildMode.Dev);
+            // async void entry (Button.clicked is void); LoginAsync contains its own
+            // IsLoading re-entry guard and catch-all, so no try/catch is needed here.
+            // The destroy token follows the Steam shim convention so a mid-flight
+            // destroy cancels the awaited auth call instead of leaking it.
+            await viewModel.LoginAsync(BuildMode.Dev, this.GetCancellationTokenOnDestroy());
         }
 
         // ── Build mode switching ──

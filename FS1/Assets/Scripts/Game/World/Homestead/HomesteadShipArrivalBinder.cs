@@ -167,6 +167,8 @@ namespace FS1.Game.World.Homestead
         private UniTaskCompletionSource cinematicPlayTcs;
         private CancellationTokenRegistration cinematicCtReg;
 
+        private ICmsProvider cms;
+
         [Inject]
         public void Construct(
             IFleetStore fleetStore,
@@ -176,7 +178,8 @@ namespace FS1.Game.World.Homestead
             IGridCoordinateService grid,
             IAssetLoader assetLoader,
             ISceneReadinessGate gate,
-            FacilitySpawner facilitySpawner)
+            FacilitySpawner facilitySpawner,
+            ICmsProvider cms)
         {
             this.fleetStore = fleetStore;
             this.clock = clock;
@@ -186,6 +189,7 @@ namespace FS1.Game.World.Homestead
             this.assetLoader = assetLoader;
             this.gate = gate;
             this.facilitySpawner = facilitySpawner;
+            this.cms = cms;
 
             // Create the animator now (plain object; the moving-ship sprite is loaded async
             // and assigned in InitAsync) so the static docked/empty dock states work from the
@@ -198,7 +202,7 @@ namespace FS1.Game.World.Homestead
             // BEFORE the post-build FacilitySpawner.SpawnAll, so the facility is created
             // already-hidden — zero visible frames before the fleet is confirmed home
             // (otherwise it flashes visible on scene load when away).
-            foreach (CmsDefaultFacilityRow row in CmsManager.GetAllDefaultFacilityRows())
+            foreach (CmsDefaultFacilityRow row in cms.GetAllDefaultFacilityRows())
             {
                 if (row != null && row.FacilityNo == ShipFacilityNo)
                 {
@@ -557,7 +561,7 @@ namespace FS1.Game.World.Homestead
             {
                 // Cache the homestead port (정착지) ocean coords from CMS (initialized at
                 // Bootstrap, so available here).
-                CmsPortRow port = CmsManager.GetPort(HomesteadPortNo);
+                CmsPortRow port = cms.GetPort(HomesteadPortNo);
                 if (port != null)
                 {
                     homesteadPortX = port.PosX;

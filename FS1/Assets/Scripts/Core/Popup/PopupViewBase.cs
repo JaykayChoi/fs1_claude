@@ -43,6 +43,18 @@ namespace FS1.Core.Popup
             CmsLocalization.LocaleChanged -= OnLocaleChangedInternal;
         }
 
+        // A popup destroyed without RequestClose/ForceClose (e.g. its GameObject torn
+        // down outside PopupManager) would leave an OpenPopupAsync awaiter pending
+        // forever — the completion source only resolves through SetResult. Cancel it
+        // here so such callers observe OperationCanceledException instead of hanging.
+        // Subclasses that declare OnDestroy MUST override and call base.OnDestroy()
+        // (Unity invokes only the most-derived magic method).
+        protected virtual void OnDestroy()
+        {
+            resultSource?.TrySetCanceled();
+            resultSource = null;
+        }
+
         /// <summary>
         /// Hides a freshly-instantiated popup that has not been opened yet.
         /// A popup prefab's UXML root defaults to <c>DisplayStyle.Flex</c>, so a
@@ -106,6 +118,11 @@ namespace FS1.Core.Popup
 
         public UniTask<bool> OpenPopupAsync()
         {
+            // Re-opening while a previous awaiter is still pending would silently
+            // orphan it (the overwritten source never completes). Cancel the stale
+            // awaiter first so every OpenPopupAsync caller eventually observes a
+            // result, a cancellation, or the close-driven false.
+            resultSource?.TrySetCanceled();
             resultSource = new UniTaskCompletionSource<bool>();
             OpenPopup();
             return resultSource.Task;
@@ -156,6 +173,13 @@ namespace FS1.Core.Popup
         {
         }
 
+        /// <summary>
+        /// Called when the active locale changes, but only while the popup is open
+        /// (closed popups rebuild their text on the next open instead — see
+        /// <see cref="OnLocaleChangedInternal"/>). Override to refresh
+        /// CMS-text-derived UI. Popups that take a context id should store it when
+        /// opened and re-initialize/bind their factory-created ViewModel here.
+        /// </summary>
         protected virtual void OnLocaleChanged()
         {
         }

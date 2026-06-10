@@ -118,7 +118,7 @@ namespace FS1.Views.Main.Sections
         {
             var facilityAddresses = new HashSet<string>();
             var itemAddresses = new HashSet<string>();
-            foreach (CmsFacilityRow facility in CmsManager.GetAllFacilityRows())
+            foreach (CmsFacilityRow facility in cms.GetAllFacilityRows())
             {
                 if (!string.IsNullOrEmpty(facility.Sprite))
                 {

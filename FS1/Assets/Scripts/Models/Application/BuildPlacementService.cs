@@ -80,7 +80,7 @@ namespace FS1.Models.Application
 
             FacilityNo id = state.SelectedFacility.Value.Value;
             Vector3Int cell = state.HoveredCell.Value.Value;
-            CmsFacilityRow row = CmsManager.GetFacility(id);
+            CmsFacilityRow row = cms.GetFacility(id);
             if (row == null)
             {
                 return false;
@@ -106,7 +106,7 @@ namespace FS1.Models.Application
 
         private bool IsValidPlacement(FacilityNo id, Vector3Int anchor)
         {
-            CmsFacilityRow row = CmsManager.GetFacility(id);
+            CmsFacilityRow row = cms.GetFacility(id);
             if (row == null)
             {
                 return false;

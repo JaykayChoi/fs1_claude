@@ -18,10 +18,6 @@ namespace FS1.Core.Navigation
     /// </summary>
     public sealed class GameSceneService : IGameSceneService
     {
-        public const string LoginSceneName = "LoginScene";
-        public const string HomesteadSceneName = "HomesteadScene";
-        public const string OceanSceneName = "OceanScene";
-
         private readonly ISceneReadinessGate gate;
         private readonly IGameplayInputBlockState inputBlock;
 
@@ -76,11 +72,11 @@ namespace FS1.Core.Navigation
             this.overlay = overlay;
         }
 
-        public void LoadLogin() => SceneManager.LoadScene(LoginSceneName);
+        public void LoadLogin() => SceneManager.LoadScene(SceneNames.Login);
 
-        public void LoadHomestead() => SceneManager.LoadScene(HomesteadSceneName);
+        public void LoadHomestead() => SceneManager.LoadScene(SceneNames.Homestead);
 
-        public void LoadOcean() => SceneManager.LoadScene(OceanSceneName);
+        public void LoadOcean() => SceneManager.LoadScene(SceneNames.Ocean);
 
         public async UniTask LoadHomesteadAsync()
         {
@@ -95,7 +91,7 @@ namespace FS1.Core.Navigation
             {
                 // SUCCESS PATH — past this point a late cancel must NOT undo the reveal, so
                 // the reveal tail runs WITHOUT a cancellation token (CancellationToken.None).
-                Scene homestead = SceneManager.GetSceneByName(HomesteadSceneName);
+                Scene homestead = SceneManager.GetSceneByName(SceneNames.Homestead);
                 if (homestead.IsValid())
                 {
                     SceneManager.SetActiveScene(homestead);
@@ -103,7 +99,7 @@ namespace FS1.Core.Navigation
 
                 // Reveal: drop the LoginScene cover. Runs token-free so it completes
                 // atomically — never under a caller UI-destroy token (the soft-lock root).
-                await SceneManager.UnloadSceneAsync(LoginSceneName).ToUniTask();
+                await SceneManager.UnloadSceneAsync(SceneNames.Login).ToUniTask();
                 // Point of no return — set BEFORE the synchronous HUD resolve so a throw in
                 // HomesteadRevealed routes to the post-reveal catch, not the cleanup catch.
                 revealed = true;
@@ -122,7 +118,7 @@ namespace FS1.Core.Navigation
                 // unloads LoginScene). DeferHudToReveal / HomesteadRevealed are touched ONLY
                 // in this method — never in the shared routine or the in-game tail (AC10).
                 await RunGatedTransitionAsync(
-                    HomesteadSceneName,
+                    SceneNames.Homestead,
                     LoginRevealTailAsync,
                     () => revealed,
                     // Login's failure handling: pre-reveal failures rethrow to LoginViewModel
@@ -151,7 +147,7 @@ namespace FS1.Core.Navigation
             // after OceanScene reports local-ready (tilemap + landmask + ship seeded +
             // port markers — NOT the /fleet/path round-trip).
             await RunInGameTransitionAsync(
-                OceanSceneName, HomesteadSceneName, TransitionFailureMode.StayAndToast);
+                SceneNames.Ocean, SceneNames.Homestead, TransitionFailureMode.StayAndToast);
         }
 
         public async UniTask LoadHomesteadFromGameAsync(TransitionFailureMode failureMode)
@@ -162,7 +158,7 @@ namespace FS1.Core.Navigation
             // does NOT touch DeferHudToReveal / HomesteadRevealed (those are login-only);
             // the HUD stays alive throughout (AC12).
             await RunInGameTransitionAsync(
-                HomesteadSceneName, OceanSceneName, failureMode);
+                SceneNames.Homestead, SceneNames.Ocean, failureMode);
         }
 
         // Shared shape for both in-game directions: overlay cover + in-game reveal tail

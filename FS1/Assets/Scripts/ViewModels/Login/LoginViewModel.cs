@@ -64,15 +64,13 @@ namespace FS1.ViewModels.Login
         }
 
         // mode is the BuildMode the caller has selected (Dev, Release, or Steam).
-        // Writing it here (before the backend call) ensures IReadOnlyBuildModeState.Current
-        // is set before AuthBackendResolverForDev and SessionRecoveryManager read it. The ct
-        // parameter is threaded into AuthenticateAsync so callers can cancel mid-flight.
-        // mode is the BuildMode the caller has selected (Dev, Release, or Steam).
         // For Dev/Release the account and password fields are validated first;
         // Steam mode bypasses that check because it uses SteamAuthRequest (no
         // credentials). Writing the mode before the backend call ensures
         // IReadOnlyBuildModeState.Current is set before AuthBackendResolverForDev and
-        // SessionRecoveryManager read it.
+        // SessionRecoveryManager read it. The ct parameter is threaded into
+        // AuthenticateAsync (and the prologue playback) so callers can cancel
+        // mid-flight; the scene-load coordinator deliberately owns its own token.
         public async UniTask LoginAsync(BuildMode mode, CancellationToken ct = default)
         {
             if (IsLoading.Value)

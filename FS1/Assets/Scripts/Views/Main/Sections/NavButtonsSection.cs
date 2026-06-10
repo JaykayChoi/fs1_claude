@@ -189,8 +189,8 @@ namespace FS1.Views.Main.Sections
         private void RefreshNavigationButtonVisibility()
         {
             string sceneName = SceneManager.GetActiveScene().name;
-            bool inHome = sceneName == "HomesteadScene";
-            bool inOcean = sceneName == "OceanScene";
+            bool inHome = sceneName == SceneNames.Homestead;
+            bool inOcean = sceneName == SceneNames.Ocean;
             bool catalogOpen = viewModel != null && viewModel.IsBottomTrayOpen.Value;
 
             if (harvestAllCol != null)
