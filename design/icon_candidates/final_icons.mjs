@@ -31,6 +31,8 @@ const FIT = {
   // compensation: sparse/narrow glyphs (chevrons, pin, helm) get a taller
   // target than wide ones (envelope, house) whose width already reads big.
   'unfold': { s: 1.9, dx: 14.7, dy: 0.3 },
+  // Wide squat glyph (like mail): width-capped fill, recentered.
+  'prologue-skip': { s: 1.36, dx: -4.7 },
   'event': { s: 1.66, dy: -4.7 },
   'mail': { s: 1.66, dy: -1.3 },
   'inven': { s: 1.71, dy: 0.3 },
@@ -112,6 +114,14 @@ export const FINAL = {
   'unfold': [
     { t: 'path', a: { d: 'M57 31 L40 48 L57 65' } },
     { t: 'path', a: { d: 'M41 31 L24 48 L41 65' } },
+  ],
+  // Prologue cutscene skip button icon (next to the StrokeFillLabel "Skip"
+  // text) — same shape as the retired baked art: skip-to-end media symbol,
+  // two hollow play triangles + end bar.
+  'prologue-skip': [
+    { t: 'polygon', a: { points: '25,30 25,66 50,48' } },
+    { t: 'polygon', a: { points: '47,30 47,66 72,48' } },
+    { t: 'path', a: { d: 'M77 31 V65' }, sw: 5.5 },
   ],
   'event': [
     { t: 'path', a: { d: 'M48 38 C38 28 30 33 48 38 Z' }, fillC: '#e9c46a', sw: SW.thin },

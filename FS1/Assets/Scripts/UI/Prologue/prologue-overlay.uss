@@ -56,11 +56,11 @@
     opacity: 0;
 }
 
-/* Skip button (top-right). The art (tight-cropped "Skip ≫", light strokes
- * that read on the black cover) and the width/height come from C#
- * (PrologueOverlay.ShowSkipButtonAsync — sized from the texture so the aspect
- * is exact); this rule only strips Unity's default Button chrome so ONLY the
- * art renders, and pins the position. Hidden until a playback shows it. */
+/* Skip button (top-right): a transparent flex row holding the StrokeFillLabel
+ * "Skip" text (assigned from C# via the Prologue string table each playback —
+ * PrologueOverlay.ShowSkipButton) and the chevron icon. This rule strips
+ * Unity's default Button chrome so only the content renders, and pins the
+ * position. Hidden until a playback shows it. */
 .prologue-overlay__skip {
     position: absolute;
     top: 40px;
@@ -69,8 +69,35 @@
     padding: 0;
     border-width: 0;
     background-color: rgba(0, 0, 0, 0);
-    -unity-background-scale-mode: scale-to-fit;
+    background-image: none;
+    flex-direction: row;
+    align-items: center;
     display: none;
+}
+
+/* "Skip" text — StrokeFillLabel (white fill / dark 8-dir stroke, colors from
+ * the stroke-fill-label internals in common.uss) so it reads on the black
+ * cover and on image cuts alike. Bold 45px: 1.5x of the 30px that matched
+ * the retired baked art, per owner direction for stronger presence. */
+.prologue-overlay__skip-label {
+    font-size: 45px;
+    -unity-font-style: bold;
+}
+
+/* Skip-to-end icon (sticker style, two hollow play triangles + end bar —
+ * same symbol as the retired baked art) to the RIGHT of the text. Static
+ * art via the Resources USS-url path (the only sanctioned Resources use
+ * case). 58px: nudged above the 45px label's visual height per owner
+ * direction (the wide squat glyph reads smaller than its box). Button
+ * `gap` is unstable in UITK, so spacing is margin-left on the child. */
+.prologue-overlay__skip-icon {
+    width: 58px;
+    height: 58px;
+    margin-left: 4px;                /* tight gap — the texture's own
+                                        transparent padding already adds
+                                        a few visual px */
+    background-image: url("../../../Resources/Art/UI/Icons/icon-prologue-skip.png");
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 /* Hover/press feedback — opacity only (no background plate appears). */

@@ -27,8 +27,13 @@
 
         <!-- Skip button (top-right): fast-forwards the whole prologue to its
              end state. The only interactive child (picking-mode Position by
-             default). Art + size are assigned from C# (prologue-skip via
-             Addressables); hidden outside playback. -->
-        <ui:Button name="prologue-overlay__skip" class="prologue-overlay__skip" />
+             default). Composition: StrokeFillLabel "Skip" text + sticker-style
+             chevron icon (static USS art). The literal "Skip" is an
+             owner-approved localization exception (latin word, reads in every
+             locale). Hidden outside playback. -->
+        <ui:Button name="prologue-overlay__skip" class="prologue-overlay__skip">
+            <FS1.Core.UI.StrokeFillLabel name="prologue-overlay__skip-label" class="prologue-overlay__skip-label" text="Skip" picking-mode="Ignore" />
+            <ui:VisualElement name="prologue-overlay__skip-icon" class="prologue-overlay__skip-icon" picking-mode="Ignore" />
+        </ui:Button>
     </ui:VisualElement>
 </ui:UXML>

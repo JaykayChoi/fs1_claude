@@ -45,13 +45,6 @@ namespace FS1.Views.Prologue
         // promptly.
         private const float CoverFadeOutSeconds = 0.35f;
 
-        // Skip button art (Assets/Content/Prologue/Art/prologue-skip.png, the
-        // alpha-trimmed reference/ai_img/prologue/skip.png — auto-registered by
-        // the Addressables folder rule) and its on-screen height under the
-        // 1920×1080 panel reference (source is 87×27; width follows the aspect).
-        private const string SkipImageAddress = "prologue-skip";
-        private const float SkipButtonHeight = 40f;
-
         private IAssetLoader assetLoader;
         private IPrologueConfig config;
         private IDialogueService dialogueService;
@@ -174,9 +167,11 @@ namespace FS1.Views.Prologue
             {
                 // Skip button is opt-in (config.SkipButtonVisibility, default false).
                 // When hidden, nothing cancels the linked CTS except the outer ct.
-                if (config.SkipButtonVisibility)
+                // The button's content (StrokeFillLabel "Skip" + chevron icon)
+                // is fully declared in UXML/USS — showing it is all that's left.
+                if (config.SkipButtonVisibility && skipButton != null)
                 {
-                    await ShowSkipButtonAsync(linked.Token);
+                    skipButton.style.display = DisplayStyle.Flex;
                 }
                 await RunSequenceAsync(entries, linked.Token);
                 Debug.Log("[PrologueOverlay] playback complete (final black frame retained)");
@@ -205,26 +200,6 @@ namespace FS1.Views.Prologue
             ResetVisuals();
             root.style.display = DisplayStyle.Flex;
             root.style.opacity = 1f;
-        }
-
-        // Loads the skip art (refcounted with the cut textures; released by
-        // Teardown) and shows the button top-right, sized from the texture so
-        // the tight-cropped art keeps its aspect at the configured height.
-        private async UniTask ShowSkipButtonAsync(CancellationToken ct)
-        {
-            if (skipButton == null)
-            {
-                return;
-            }
-
-            Texture2D skipTexture =
-                await assetLoader.LoadCachedAsync<Texture2D>(SkipImageAddress, ct);
-            loadedAddresses.Add(SkipImageAddress);
-            skipButton.style.backgroundImage = new StyleBackground(skipTexture);
-            skipButton.style.height = SkipButtonHeight;
-            skipButton.style.width =
-                skipTexture.width * (SkipButtonHeight / skipTexture.height);
-            skipButton.style.display = DisplayStyle.Flex;
         }
 
         // The actual cutscene sequence — runs on the playback-local token so a
