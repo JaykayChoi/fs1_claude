@@ -116,23 +116,18 @@ namespace FS1.Editor.Build
                 return;
             }
 
-            // Player builds default to a resizable window, not the fullscreen mode
-            // stored in ProjectSettings. In-memory only (-quit; never saved). Note:
-            // a machine that already ran the player keeps its last screen state in
-            // PlayerPrefs (registry Screenmanager keys), which overrides this default.
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.resizableWindow = true;
-            PlayerSettings.defaultScreenWidth = 1600;
-            PlayerSettings.defaultScreenHeight = 900;
+            // Window mode (1920×1080, windowed, resizable) is fixed persistently in
+            // ProjectSettings, so the build inherits it — PlayerBuilder does not touch
+            // window/screen settings (doing so would persist into ProjectSettings.asset
+            // via the batch -quit save and clobber the project's values).
 
             // FS1_STEAM_RELEASE is the designed Steam-release configuration
             // (FS1_INCLUDE_LOCALBACKEND && !UNITY_EDITOR && !DEVELOPMENT_BUILD,
-            // LOCALBACKEND.md §2): pins Local* backends, registers the NoOp
-            // credential store, strips dev resolvers. Passed via
-            // BuildPlayerOptions.extraScriptingDefines so it applies to THIS build's
-            // compile only — NEVER via SetScriptingDefineSymbols, which persists into
-            // ProjectSettings.asset and would force the Steam-release path in the
-            // editor too (breaking dev resolvers / dev login in-editor).
+            // LOCALBACKEND.md §2): pins Local* backends, registers the NoOp credential
+            // store, strips dev resolvers. Passed via BuildPlayerOptions.extraScriptingDefines
+            // so it applies to THIS build's compile only — NEVER via SetScriptingDefineSymbols,
+            // which persists into ProjectSettings.asset and would force the Steam-release
+            // path in the editor too (breaking dev resolvers / dev login in-editor).
             string[] extraDefines = development ? null : new[] { "FS1_STEAM_RELEASE" };
 
             string outputDir = GetOutputDir(development ? "windows-dev" : "windows");
