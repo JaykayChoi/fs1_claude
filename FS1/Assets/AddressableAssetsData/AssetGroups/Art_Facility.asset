@@ -40,11 +40,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 03c3076bc1ea1a546aab9f934a0f2c24
-    m_Address: Facility_GlasscraftsFactory
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 046e5cad239c4c4e87759e8903e5eae4
     m_Address: Facility_Deco_SnowCrystalBall
     m_ReadOnly: 0
@@ -460,16 +455,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 43eb98d991ca9f64a9bf9269af238704
-    m_Address: Facility_DairyFactory
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 440634897b62a874ab059f6faea74d2f
-    m_Address: Facility_CandleFactory
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 44e20c025a544874d80b4d466c15fe3e
     m_Address: Facility_Deco_SmallStoneRoad
     m_ReadOnly: 0
@@ -567,11 +552,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 53625f471c7b41c0b7b7ae02b25c397f
     m_Address: Facility_Deco_Bush
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 53da71c7afdd4d541bba3f4bbe06a700
-    m_Address: Facility_SheepPen
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -905,11 +885,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 8a4802ea0581bae49b44e5e982de784a
-    m_Address: Facility_CowPen
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 8a705d1374aae9c4584e1b55776b294b
     m_Address: Facility_PigPen
     m_ReadOnly: 0
@@ -1027,11 +1002,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 937222f1ab114524a84c0c897d927c7f
     m_Address: Facility_Deco_BirchTree
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 938216807ad4fa14781fc3c0a636bae6
-    m_Address: Facility_SilkwormPen
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1236,7 +1206,7 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ab3e204c35c88914db24fbd378b8fe3c
-    m_Address: Facility_MulberryTree
+    m_Address: Facility_MulBerryTree
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1387,11 +1357,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c417f4f1e7fbbd44b80f14106ba3b437
     m_Address: Facility_Deco_SnowyWall5
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: c4bfe62b050a912438e141e5806624ec
-    m_Address: Facility_HivePen
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1622,11 +1587,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e8db4ec24453cc1499a1b03b399e4028
     m_Address: Facility_TinMine_1
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: e974df26b937f9141a153cd5c2a7b5bc
-    m_Address: Facility_ChickenPen
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
