@@ -79,29 +79,6 @@ func (this *FItemId) UnmarshalJSON(data []byte) error {
 	return err
 }
 
-// hero
-type FHeroId uint32
-
-const HeroIdInvalid FHeroId = 0
-
-func (this FHeroId) String() string {
-	return fmt.Sprintf("%v", uint32(this))
-}
-
-func (this FHeroId) IsInvalid() bool {
-	return this == HeroIdInvalid
-}
-
-func (this FHeroId) MarshalJSON() ([]byte, error) {
-	return uintMarshalJSON(uint64(this))
-}
-
-func (this *FHeroId) UnmarshalJSON(data []byte) error {
-	n, err := uintUnmarshalJSON(data, 32)
-	*this = FHeroId(n)
-	return err
-}
-
 // channel
 type FChannelId uint64
 
@@ -237,29 +214,6 @@ func (this FMailId) MarshalJSON() ([]byte, error) {
 func (this *FMailId) UnmarshalJSON(data []byte) error {
 	n, err := uintUnmarshalJSON(data, 64)
 	*this = FMailId(n)
-	return err
-}
-
-// pvp_info
-type FPvpInfoId uint32
-
-const PvpInfoIdInvalid FPvpInfoId = 0
-
-func (this FPvpInfoId) String() string {
-	return fmt.Sprintf("%v", uint32(this))
-}
-
-func (this FPvpInfoId) IsInvalid() bool {
-	return this == PvpInfoIdInvalid
-}
-
-func (this FPvpInfoId) MarshalJSON() ([]byte, error) {
-	return uintMarshalJSON(uint64(this))
-}
-
-func (this *FPvpInfoId) UnmarshalJSON(data []byte) error {
-	n, err := uintUnmarshalJSON(data, 32)
-	*this = FPvpInfoId(n)
 	return err
 }
 

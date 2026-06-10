@@ -531,110 +531,15 @@ func FindItemByNo(items []co.FItem, no cms.FItemNo) *co.FItem {
 	return nil
 }
 
-// FS1: simplified IncItemGroupToDiff without RandomItem/CollectionConversion support
-/*
-// ItemType should be checked as cms.ItemTypeRandomItem before calling this function
-func UnboxRandomItem(src *genv.FItem, rng *random.FGen) []*genv.FItem {
-	ret := make([]*genv.FItem, 0, src.Amount)
-
-	row := src.Row
-	randPackRow := row.RandomItemPackNoRow
-
-	for i := 0; i < int(src.Amount); i++ {
-		for _, group := range randPackRow.ItemRandomGroupNoRows {
-			if !rng.Roll10K(group.Ratio) {
-				continue
-			}
-
-			dice := rng.IndexWithTotal(int(group.ItemRandomTotalWeight), group.ItemRandomWeights)
-			itemRandRow := group.ItemRandomNoRows[dice]
-			targetItemRow := itemRandRow.ItemNoRow
-			amount := rng.RangeInc(int(itemRandRow.AmountMin), int(itemRandRow.AmountMax))
-
-			if cms.IsUniqueType(targetItemRow.ItemType) {
-				for range amount {
-					opt := TryNewSimpleUniqueItemOpt(targetItemRow)
-					if opt == nil {
-						break
-					}
-					cand := &genv.FItem{
-						Row: targetItemRow,
-						Opt: opt,
-					}
-					ret = append(ret, cand)
-				}
-			} else {
-				cand := &genv.FItem{
-					Row:    targetItemRow,
-					Amount: amount,
-				}
-				ret = append(ret, cand)
-			}
-		}
-	}
-
-	return ret
-}
-
-func AddToConfMap(item *gconf.FItem, items map[cms.FItemNo]*gconf.FItem) {
-	if existingItem := items[item.Row.No]; existingItem == nil {
-		items[item.Row.No] = item
-	} else {
-		existingItem.Amount += item.Amount
-	}
-}
-
-func AddAmountToConfMap(row *cms.FItemRow, amount int, items map[cms.FItemNo]*gconf.FItem) {
-	if item := items[row.No]; item == nil {
-		items[row.No] = &gconf.FItem{Row: row, Amount: amount}
-	} else {
-		item.Amount += amount
-	}
-}
-*/
 func prepareItemActionInc(s genv.ISession, src *genv.FItem, diff *genv.FItemDiff) []fItemActionInc {
-	// if src.Row.ItemType != cms.ItemTypeRandomItem {
+	// FS1: 랜덤 박스(UnboxRandomItem) 분기 미구현 — 단일 아이템 경로만 동작.
 	conv := convertItemWhenPrepareItemActionInc(s, src)
 	return []fItemActionInc{prepareItemActionIncSingle(conv, diff)}
-	// }
-
-	// unboxedItems := UnboxRandomItem(src, diff.Rng)
-	// ret := make([]fItemActionInc, 0, len(unboxedItems))
-
-	// for _, src := range unboxedItems {
-	// 	conv := convertItemWhenPrepareItemActionInc(s, src)
-	// 	ret = append(ret, prepareItemActionIncSingle(conv, diff))
-	// }
-
-	// return ret
 }
 
 func convertItemWhenPrepareItemActionInc(s genv.ISession, src *genv.FItem) *genv.FItem {
-	// convRow := src.Row.CollectionConversionNoRow
-	// if convRow == nil {
+	// FS1: collection 변환 미구현 — 원본 그대로 반환.
 	return src
-	// }
-
-	// myCollection := s.Store().Hero.Collection
-	// if myCollection == nil {
-	// 	return src
-	// }
-
-	// entry, ok := myCollection.Entries[convRow.CollectionNo]
-	// if !ok {
-	// 	return src
-	// }
-
-	// if entry.Star < convRow.ReqStar {
-	// 	return src
-	// }
-
-	// return &genv.FItem{
-	// 	Row:    convRow.OutItemNoRow,
-	// 	Amount: src.Amount,
-	// 	Lv:     src.Lv,
-	// 	Opt:    src.Opt,
-	// }
 }
 
 func prepareItemActionIncSingle(src *genv.FItem, diff *genv.FItemDiff) fItemActionInc {
@@ -848,20 +753,7 @@ func applyItemActionIncStack(s genv.ISession, action *genv.FItemActionIncStack) 
 		inven.MapByItemNo[sg.Row.No] = sg
 		inven.MapByItemId[sg.Id] = sg
 
-		// FS1: 장비/스킬/동료 타입 미구현으로 보조 맵 할당 주석 유지
-		/*
-			if sg.Row.EquipNoRow != nil {
-				inven.MapByEquipNo[sg.Row.EquipNo] = sg
-			} else if sg.Row.SkillItemNoRow != nil {
-				inven.MapBySkillItemNo[sg.Row.SkillItemNo] = sg
-			} else if sg.Row.MateSkillNoRow != nil {
-				inven.MapByMateSkillNo[sg.Row.MateSkillNo] = sg
-			} else if sg.Row.MateNoRow != nil {
-				inven.MapByMateNo[sg.Row.MateNo] = genv.NewMate(sg)
-			} else if sg.Row.MonToFindNoRow != nil {
-				inven.MapByMonToFindNo[sg.Row.MonToFindNo] = sg
-			}
-		*/
+		// FS1: 장비/스킬/동료 타입 보조 맵 할당 미구현.
 	} else {
 		sg = action.AppliedGroup().ToStackItem()
 		prevAmount = sg.GetAmount()

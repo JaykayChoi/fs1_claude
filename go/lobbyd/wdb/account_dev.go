@@ -11,7 +11,6 @@ import (
 )
 
 func GetDevAccount(account string) (*FAccount, error) {
-	// FS1: 현재 DB에 없는 컬럼 제외 (hack_color, hack_reason, comeback_dt, login_before_comeback_dt)
 	const query string = `
 	SELECT
 		account_id, dev_account, dev_password,
@@ -59,9 +58,6 @@ func GetDevAccount(account string) (*FAccount, error) {
 	res.BanStartTime = dbe.ToTime(&banStartDt)
 	res.BanEndTime = dbe.ToTime(&banEndDt)
 	res.DeletedTime = dbe.ToTime(&deletedDt)
-	// FS1: DB에 comeback_dt, login_before_comeback_dt 컬럼 미존재
-	// res.Comeback.ComebackTime = dbe.ToTime(&comebackDt)
-	// res.Comeback.LoginBeforeComebackTime = dbe.ToTime(&loginBeforeComebackDt)
 
 	return res, nil
 }

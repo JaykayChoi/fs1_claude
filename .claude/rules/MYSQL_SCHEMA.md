@@ -48,7 +48,6 @@ CREATE TABLE `users` (
 	`account_id` INT NOT NULL,
 	`server_id` INT NOT NULL,
 	`server_flag` TINYINT NOT NULL DEFAULT '0',
-	`ban_status` INT NOT NULL DEFAULT '0',
 	`homestead_expansion_count` INT NOT NULL DEFAULT '0',
 	`is_prologue_seen` TINYINT NOT NULL DEFAULT '0',
 	`last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),

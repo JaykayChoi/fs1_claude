@@ -29,10 +29,6 @@ SELECT
 	a.ban_status,
 	a.ban_start_dt,
 	a.ban_end_dt,
-	a.hack_color,
-	a.hack_reason,
-	a.comeback_dt,
-	a.login_before_comeback_dt,
 	a.deleted_dt
 FROM
 	google_accounts g
@@ -46,15 +42,13 @@ WHERE
 	accPlayTimeSec := int64(0)
 	var appleId sql.NullString
 	var banStartDt, banEndDt, lastLoginDt, lastLogoutDt sql.NullTime
-	var comebackDt, loginBeforeComebackDt, deletedDt sql.NullTime
+	var deletedDt sql.NullTime
 
 	err := gDbe.QueryRow(query, googleId).Scan(&res.Id,
 		&appleId, &cdid,
 		&res.LastLoginServerId, &res.CreatedTime, &res.CreatedPlatform,
 		&lastLoginDt, &lastLogoutDt, &accPlayTimeSec, &res.AccountType,
 		&res.BanStatus, &banStartDt, &banEndDt,
-		&res.Hack.Color, &res.Hack.Reason,
-		&comebackDt, &loginBeforeComebackDt,
 		&deletedDt)
 	if err != nil {
 		return nil, err
@@ -76,8 +70,6 @@ WHERE
 	res.BanStartTime = dbe.ToTime(&banStartDt)
 	res.BanEndTime = dbe.ToTime(&banEndDt)
 	res.DeletedTime = dbe.ToTime(&deletedDt)
-	res.Comeback.ComebackTime = dbe.ToTime(&comebackDt)
-	res.Comeback.LoginBeforeComebackTime = dbe.ToTime(&loginBeforeComebackDt)
 
 	return res, nil
 }
@@ -182,9 +174,6 @@ func GetGoogleAccountSummary(googleId string) (*co.FAccountSummary, bool, error)
 		if difficulty.Valid {
 			res.StageDifficulty = difficulty.Int32
 		}
-		// if stageNo.Valid {
-		// 	res.HighestStageNo = cms.FAdvStageNo(stageNo.Int32)
-		// }
 	}
 
 	return res, isDeleted, nil

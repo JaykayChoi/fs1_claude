@@ -34,13 +34,9 @@ type FConfigVar struct {
 	RequestBodyThresholdToLog       int             `yaml:"requestBodyThresholdToLog"`
 	ForbiddenShopNos                []int           `yaml:"forbiddenShopNos"`
 	RankingRaidTimeoutSec           int             `yaml:"rankingRaidTimeoutSec"`
-	ToggleContents                  map[string]bool `yaml:"toggleContents"`
 	ClientCacheJsons                map[string]bool `yaml:"clientCacheJsons"`
 
 	// converted fields
-	// ForbiddenShopNoArr    []cms.FShopNo         `yaml:"-"`  // FS1: Shop CMS 미구현
-	ToggleContentArr      []bool                `yaml:"-"`
-	ProtoToggleContents   []co.FToggleContent   `yaml:"-"`
 	ProtoClientCacheJsons []co.FClientCacheJson `yaml:"-"`
 	PvpAttackMults        co.FPvpAttackMults    `yaml:"-"`
 }
@@ -72,14 +68,6 @@ func SetVar(v *FConfigVar) {
 	gExposeConfigVar.Store(v)
 }
 
-func IsToggleContentOn(content cms.EToggleContent) bool {
-	return Var().ToggleContentArr[content]
-}
-
-func ToProtoToggleContents() []co.FToggleContent {
-	return Var().ProtoToggleContents
-}
-
 func ToProtoClientCacheJsons() []co.FClientCacheJson {
 	return Var().ProtoClientCacheJsons
 }
@@ -91,11 +79,6 @@ func StopCvarWatcher() {
 		gCvarWatcher = nil
 	}
 }
-
-// FS1: Shop CMS 미구현 - 차후 복원
-// func IsShopForbidden(shopNo cms.FShopNo) bool {
-// 	return slices.Index(Var().ForbiddenShopNoArr, shopNo) != -1
-// }
 
 func loadCvar() error {
 	if err := initCvarFilePath(); err != nil {
@@ -159,7 +142,6 @@ func loadCvarFile() error {
 		"MateAdvAttackMult", cvar.MateAdvAttackMult,
 		"RequestBodyThresholdToLog", cvar.RequestBodyThresholdToLog,
 		"ForbiddenShopNos", cvar.ForbiddenShopNos,
-		"ToggleContents", cvar.ToggleContents,
 		"ClientCacheJsons", cvar.ClientCacheJsons,
 	)
 
@@ -169,30 +151,7 @@ func loadCvarFile() error {
 }
 
 func postLoadCvarFile(cvar *FConfigVar) error {
-	// forbidden shop no
-	// FS1: Shop CMS 미구현 - 차후 복원
-	// cvar.ForbiddenShopNoArr = container.TransformSlice(cvar.ForbiddenShopNos,
-	// 	func(num int) cms.FShopNo {
-	// 		return cms.FShopNo(num)
-	// 	})
-
-	// toggle contents
-	cvar.ToggleContentArr = make([]bool, cms.ToggleContentMax)
-	cvar.ProtoToggleContents = make([]co.FToggleContent, cms.ToggleContentMax)
-	for content := range cms.ToggleContentMax {
-		key := strcase.ToLowerCamel(content.String())
-		enabled, ok := cvar.ToggleContents[key]
-		if !ok {
-			return fmt.Errorf("toggleContents.%s is not set in cvar file", key)
-		}
-
-		cvar.ToggleContentArr[content] = enabled
-
-		cvar.ProtoToggleContents[content] = co.FToggleContent{
-			Content: content,
-			Enabled: enabled,
-		}
-	}
+	// FS1: ForbiddenShopNoArr 변환 미구현 (Shop CMS 없음).
 
 	// client cache jsons
 	cvar.ProtoClientCacheJsons = make([]co.FClientCacheJson, cms.ClientCacheJsonMax)
@@ -205,13 +164,7 @@ func postLoadCvarFile(cvar *FConfigVar) error {
 
 		entry := co.FClientCacheJson{Name: name}
 		if enabled {
-			// FS1: LoadClientCacheJson CMS 미구현 - 차후 복원
-			// jsonStr, err := cms.LoadClientCacheJson(name)
-			// if err != nil {
-			// 	return fmt.Errorf("failed to load client cache json %v: %w", name, err)
-			// }
-			// entry.JsonStr = jsonStr
-			// zapper.Debug("Client cache json enabled", "Name", name, "Size", len(entry.JsonStr))
+			// FS1: cms.LoadClientCacheJson 미구현 — JsonStr 빈 값 유지.
 		}
 		cvar.ProtoClientCacheJsons[name] = entry
 	}

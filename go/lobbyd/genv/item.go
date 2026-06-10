@@ -91,46 +91,15 @@ type FItemIdMap map[cms.FItemId]IItem
 // FStackItem or FUniqueItemGroup
 type FItemNoMap map[cms.FItemNo]IItemGroup
 
-// FS1: 장비/스킬/동료 타입 미구현으로 주석 유지
-/*
-type FEquipItemMap map[cms.FEquipNo]*FStackItem
-type FSkillItemMap map[cms.FSkillItemNo]*FStackItem
-type FMateSkillItemMap map[cms.FMateSkillNo]*FStackItem
-type FMonToFindItemMap map[cms.FMonToFindNo]*FStackItem
-*/
-
 type FInven struct {
-	MapByItemId FItemIdMap
-	MapByItemNo FItemNoMap
-	// MapByEquipNo     FEquipItemMap      // FS1: FEquipNo 미구현
-	// MapBySkillItemNo FSkillItemMap      // FS1: FSkillItemNo 미구현
-	// MapByMateSkillNo FMateSkillItemMap  // FS1: FMateSkillNo 미구현
-	// MapByMateNo      FMateItemMap       // FS1: FMateNo 미구현 (genv/mate.go에서 별도 관리)
-	// MapByMonToFindNo FMonToFindItemMap  // FS1: FMonToFindNo 미구현
+	MapByItemId        FItemIdMap
+	MapByItemNo        FItemNoMap
 	DpTransformedItems map[cms.FItemNo]bool
 }
 
 type FHuntRewards struct {
 	Items []co.FItem
 }
-
-// FS1: 장비/스킬/동료 타입 미구현으로 주석 유지
-/*
-type FEquipSlotEx struct {
-	co.FEquipSlot
-	EffectRow *cms.FEquipRow
-	LookRow   *cms.FEquipRow
-}
-
-type FEquip struct {
-	EquipSlot [cms.EquipSlotTypeMax]*FEquipSlotEx
-}
-
-type FMateAdvDropDailyLimit struct {
-	ResetCounter int
-	DropCounts   map[cms.FMateAdvDropDailyLimitPackNo]int
-}
-*/
 
 var gStrsItemDiffState = [...]string{
 	"Created",
@@ -168,29 +137,6 @@ func NewInventory() *FInven {
 func NewHuntRewards() *FHuntRewards {
 	return &FHuntRewards{}
 }
-
-// FS1: 장비/스킬/동료 타입 미구현으로 주석 유지
-/*
-func NewEquip() *FEquip {
-	return &FEquip{}
-}
-
-func IsHighestStageRenewal(adv *FAdv) bool {
-	return IsCommonHighestStageRenewal(&adv.FAdvCommon)
-}
-
-func IsCommonHighestStageRenewal(adv *FAdvCommon) bool {
-	if adv.Difficulty > adv.HighestStageDiff {
-		return true
-	}
-
-	if adv.Difficulty < adv.HighestStageDiff {
-		return false
-	}
-
-	return adv.CurrentStageRow.No > adv.HighestStageNo
-}
-*/
 
 func IsEmptyItemDiff(itemDiff *FItemDiff) bool {
 	return len(itemDiff.Actions) == 0 || itemDiff.OkCount == 0
@@ -381,38 +327,3 @@ func (this *FUniqueItemGroup) IsVaultType() bool {
 	return false
 }
 
-// FS1: 장비/스킬/동료 타입 미구현으로 주석 유지
-/*
-func (this *FEquipSlotEx) ClearLook() {
-	this.LookNo = cms.EquipNoInvalid
-	this.LookRow = nil
-}
-
-func EstimateAllowedMaxLvEquipEnchantCount(equipRow *cms.FEquipRow, inAmount int) int {
-	cnt := (inAmount - 1) / int(equipRow.MaxLvAfterAmount)
-	if cnt < 1 {
-		return 0
-	}
-
-	if equipRow.MaxLvAfterBonusItemNoRow.ItemType == cms.ItemTypeRandomItem {
-		candItemCnt := num.Clamp(cnt*int(equipRow.MaxLvAfterBonusItemAmount), 0, int(cms.AllowedEnchantRandItemCnt))
-		cnt = candItemCnt / int(equipRow.MaxLvAfterBonusItemAmount)
-	}
-
-	return cnt
-}
-
-func EstimateAllowedMaxLvSkillEnchantCount(skillItemRow *cms.FSkillItemRow, inAmount int) int {
-	cnt := (inAmount - 1) / int(skillItemRow.MaxLvAfterAmount)
-	if cnt < 1 {
-		return 0
-	}
-
-	if skillItemRow.MaxLvAfterBonusItemNoRow.ItemType == cms.ItemTypeRandomItem {
-		candItemCnt := num.Clamp(cnt*int(skillItemRow.MaxLvAfterBonusItemAmount), 0, int(cms.AllowedEnchantRandItemCnt))
-		cnt = candItemCnt / int(skillItemRow.MaxLvAfterBonusItemAmount)
-	}
-
-	return cnt
-}
-*/

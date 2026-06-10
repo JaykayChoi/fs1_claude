@@ -11,7 +11,6 @@ import (
 	"fs1/common/file"
 	"fs1/common/num"
 	"fs1/common/zapper"
-	"fs1/proto/co"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -121,23 +120,10 @@ type FGameRule struct {
 	UseGlobalNicknamePolicy        bool
 	GlobalSummonWinFirst           bool
 	RestrictChangeToFirstCluster   bool
-	MateAdvRankingInCluster        bool
 	GuildViceAssumeMasterAfter     time.Duration
 	GuildMemberAssumeMasterAfter   time.Duration
 	DgTrainingFinishMarginSec      int
 	UseGmtForMonthDay              bool
-}
-
-type FComebackAccount struct {
-	NormalRebateDiamondRate float64
-	InactiveDays            int
-	IsEventEnabled          bool
-	EventRebateDiamondRate  float64
-	EventInactiveDays       int
-	EventStartTime          time.Time
-	EventEndTime            time.Time
-
-	Proto co.FComebackConfig
 }
 
 type FItemDiffLog struct {
@@ -200,8 +186,6 @@ var CacheMaxEntries int
 var SqflakeNodeId int
 var CheatEnabled bool
 var TimeZoneUtcOffsetInSec int32
-var ClientMinRankingRefreshInterval time.Duration
-var ClientMinRankingRefreshIntervalMargin time.Duration
 var UserStatMinUpdateInterval time.Duration
 // var UserStatUpdateMode cms.EHeroStatUpdateMode // FS1: HeroStat CMS 미구현
 var UserStatDebug bool
@@ -210,7 +194,6 @@ var SessionAntiSpamLog []config.FAntiSpamEntry
 var TalentCreateCooltime time.Duration
 var MailConfig FMailConfig
 var BlockExceptGm atomic.Bool
-var GmForceLowestRankScore atomic.Bool
 var UserIntentionalDelay time.Duration
 var ResetCycleHour int
 var ResetCycleWeekday time.Weekday
@@ -225,7 +208,6 @@ var AppSealing FAppSealing
 var AdMob FAdMob
 var Gemini FGemini
 var GameRule FGameRule
-var ComebackAccount FComebackAccount
 var ItemDiffLog FItemDiffLog
 var RequiredVersions [cms.ClientPlatformMax][3]int
 var BlockDevLogin atomic.Bool
@@ -315,7 +297,6 @@ func InitAfterApp() error {
 	CacheMaxEntries = config.GetInt("user.cache.maxEntries")
 	BlockExceptGm.Store(config.GetBool("user.blockExceptGm"))
 	BlockDevLogin.Store(config.GetBool("user.blockDevLogin"))
-	GmForceLowestRankScore.Store(config.GetBool("user.gmForceLowestRankScore"))
 	UserIntentionalDelay = time.Millisecond * time.Duration(config.GetInt("user.intentionalDelayMs"))
 
 	globalAntiSpamLog, sessionAntiSpamLog, err := config.LoadAntiSpamLog("user")
@@ -371,15 +352,9 @@ func InitAfterApp() error {
 
 	CheatEnabled = config.GetBool("cheatEnabled")
 
-	ClientMinRankingRefreshIntervalMargin =
-		time.Duration(config.GetInt("ranking.clientMinRankingRefreshIntervalMarginSec")) * time.Second
-
 	UserStatMinUpdateInterval = time.Second *
 		time.Duration(config.GetInt("heroStat.minUpdateIntervalSec"))
-	// FS1: UserStatUpdateMode CMS 미구현 - 차후 복원
-	// if err := UserStatUpdateMode.Set(config.GetString("heroStat.updateMode")); err != nil {
-	// 	return fmt.Errorf("invalid heroStat.updateMode: %w", err)
-	// }
+	// FS1: UserStatUpdateMode 미구현.
 	UserStatDebug = config.GetBool("heroStat.debug")
 
 	AdPassCount = config.GetInt("ad.passCount")
@@ -454,15 +429,12 @@ func InitAfterApp() error {
 	GameRule.GlobalSummonWinFirst = config.GetBool("gameRule.globalSummonWinFirst")
 	GameRule.RestrictChangeToFirstCluster =
 		config.GetBool("gameRule.restrictChangeToFirstCluster")
-	GameRule.MateAdvRankingInCluster = config.GetBool("gameRule.mateAdvRankingInCluster")
 	GameRule.GuildViceAssumeMasterAfter = time.Duration(
 		config.GetInt("gameRule.guildViceAssumeMasterAfterMin")) * time.Minute
 	GameRule.GuildMemberAssumeMasterAfter = time.Duration(
 		config.GetInt("gameRule.guildMemberAssumeMasterAfterMin")) * time.Minute
 	GameRule.DgTrainingFinishMarginSec = config.GetInt("gameRule.dgTrainingFinishMarginSec")
 	GameRule.UseGmtForMonthDay = config.GetBool("gameRule.useGmtForMonthDay")
-
-	loadComebackAccount()
 
 	ItemDiffLog.Enabled = config.GetBool("itemDiffLog.enabled")
 	ItemDiffLog.UrlsExcluded = make(map[string]bool)
@@ -479,15 +451,7 @@ func InitAfterApp() error {
 		Key:        config.GetString("appSealing.key"),
 	}
 
-	if err := loadRanking(); err != nil {
-		return err
-	}
-
 	if err := loadRequiredVersions(); err != nil {
-		return err
-	}
-
-	if err := loadAntiHack(); err != nil {
 		return err
 	}
 
@@ -502,8 +466,6 @@ func InitAfterCms() error {
 	if err := loadSESConfig(); err != nil {
 		return err
 	}
-
-	ClientMinRankingRefreshInterval = time.Duration(cms.RankingRefreshIntervalSec) * time.Second
 
 	TalentCreateCooltime = time.Duration(cms.TalentCreateCooltimeSec) * time.Second
 	TimeRewardInterval = time.Duration(cms.TimeRewardIntervalSec) * time.Second
@@ -527,8 +489,6 @@ func InitAfterCms() error {
 		"AdMobReqTimeout", AdMob.ReqTimeout,
 		"ItemDIffLogEnabled", ItemDiffLog.Enabled,
 		"ItemDiffLogUrlsExcluded", container.MapKeyToSlice(ItemDiffLog.UrlsExcluded),
-		"ComebackAccountEventStartTime", ComebackAccount.EventStartTime,
-		"ComebackAccountEventEndTime", ComebackAccount.EventEndTime,
 		"SesForGlobalEnabled", SesForGlobal.Enabled,
 		"RestrictChangeToFirstCluster", GameRule.RestrictChangeToFirstCluster,
 		"DgTrainingFinishMarginSec", GameRule.DgTrainingFinishMarginSec,
@@ -543,8 +503,6 @@ func InitAfterCms() error {
 }
 
 func InitAfterCmsForBot() error {
-	ClientMinRankingRefreshInterval = time.Duration(cms.RankingRefreshIntervalSec) * time.Second
-
 	TalentCreateCooltime = time.Duration(cms.TalentCreateCooltimeSec) * time.Second
 	TimeRewardInterval = time.Duration(cms.TimeRewardIntervalSec) * time.Second
 	TimeRewardIntervalSec = int(cms.TimeRewardIntervalSec)
@@ -628,45 +586,7 @@ func loadSESConfig() error {
 		CodeLifeTime: codeLifeTimeInSec,
 	}
 
-	// FS1: SesForGlobal - cms.ClientLangCode 미구현으로 주석 처리. 차후 복원.
-	// SesForGlobal.Enabled = config.GetBool("sesForGlobal.enabled")
-	//
-	// globalTemplateNamePrefix := config.GetString("sesForGlobal.templateNamePrefix")
-	// for lang := range cms.ClientLanguageMax {
-	// 	if lang == cms.ClientLanguageNone {
-	// 		continue
-	// 	}
-	//
-	// 	SesForGlobal.TemplateNames[lang] = globalTemplateNamePrefix + lang.String()
-	//
-	// 	senderKey := fmt.Sprintf("sesForGlobal.senders.%s", cms.ClientLangCode[lang])
-	// 	if !config.IsSet(senderKey) {
-	// 		return fmt.Errorf("sesForGlobal sender for %s not set", cms.ClientLangCode[lang])
-	// 	}
-	//
-	// 	SesForGlobal.Senders[lang] = config.GetString(senderKey)
-	// }
-
+	// FS1: SesForGlobal(다국어 SES 발신자) 미구현.
 	return nil
 }
 
-func loadComebackAccount() {
-	ComebackAccount.NormalRebateDiamondRate =
-		config.GetFloat64("comebackAccount.normalRebateDiamondRate")
-	ComebackAccount.InactiveDays = config.GetInt("comebackAccount.inactiveDays")
-	ComebackAccount.IsEventEnabled = config.GetBool("comebackAccount.event.enabled")
-	ComebackAccount.EventRebateDiamondRate =
-		config.GetFloat64("comebackAccount.event.rebateDiamondRate")
-	ComebackAccount.EventInactiveDays = config.GetInt("comebackAccount.event.inactiveDays")
-	ComebackAccount.EventStartTime = config.GetTime("comebackAccount.event.schedule.start")
-	ComebackAccount.EventEndTime = config.GetTime("comebackAccount.event.schedule.end")
-
-	ComebackAccount.Proto = co.FComebackConfig{
-		NormalDiamondRate: ComebackAccount.NormalRebateDiamondRate,
-		EventEnabled:      ComebackAccount.IsEventEnabled,
-		EventDiamondRate:  ComebackAccount.EventRebateDiamondRate,
-		InactiveDays:      int32(ComebackAccount.InactiveDays),
-		EventStartUs:      cms.FI64Id(ComebackAccount.EventStartTime.Unix()),
-		EventEndUs:        cms.FI64Id(ComebackAccount.EventEndTime.Unix()),
-	}
-}

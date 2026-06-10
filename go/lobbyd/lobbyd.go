@@ -10,9 +10,7 @@ import (
 	"fs1/lobbyd/aid"
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/genv"
-	// "fs1/lobbyd/gm"        // FS1: 주석 처리된 패키지
 	"fs1/lobbyd/plog"
-	// "fs1/lobbyd/prom"      // FS1: 주석 처리된 패키지
 	"fs1/lobbyd/route"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/social"
@@ -20,8 +18,6 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world"
 	"fs1/lobbyd/world/wtrack"
-	// Legacy "fs1/lobbyd/wredis" (game-state Redis, dormant) NOT imported.
-	// Phase A0 uses fs1/common/wredis for service-registry infrastructure.
 
 	"github.com/google/uuid"
 
@@ -56,10 +52,6 @@ func main() {
 	initToServe()
 
 	startProfile()
-	// FS1: 주석 처리된 패키지 호출
-	// gm.Start()
-	// prom.Start()
-
 	serve()
 	cleanupAfterServe()
 }

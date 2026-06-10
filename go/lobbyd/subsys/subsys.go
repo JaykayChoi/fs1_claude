@@ -40,10 +40,7 @@ func Init() error {
 		return err
 	}
 
-	// FS1: gemini.Init 주석 처리됨 (gemini 패키지 전체 주석 처리)
-	// if err := gemini.Init(); err != nil {
-	// 	return err
-	// }
+	// FS1: gemini 미구현
 
 	return nil
 }

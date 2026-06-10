@@ -66,7 +66,6 @@ user:     # web service for players
         intervalCount: 100
   blockExceptGm: false  # true일 경우 로비서버 구동시 GM만 로그인가능. 운영툴이 이 플래그를 꺼줘야 일반 플레이어와 개발자가 로그인 가능
   blockDevLogin: false
-  gmForceLowestRankScore: false  # true일 경우 랭킹 등록될 때 GM이 가장 낮은 점수로 세팅됨
   intentionalDelayMs: 0  # 인위적인 지연시간 추가 (밀리초 단위), 디버깅 용도
 
 wdb:        # world database, only one database now
@@ -142,104 +141,17 @@ gameRule:
   globalSummonWinFirst: true
   restrictChangeToFirstCluster: true # if true, player can change to server of cluster 1 
                                      # only if the player has the hero in cluster 1
-  mateAdvRankingInCluster: false      # if false, ranking is per server, if true, per cluster
   guildViceAssumeMasterAfterMin: 10080   # if the guild master is inactive(last logout),
   guildMemberAssumeMasterAfterMin: 14400 # guild vice(7 days) or guild member(10 days)
                                          # assume the master when login
   dgTrainingFinishMarginSec: 1           # client can request as early as this margin time to finish dg training
   useGmtForMonthDay: true     # if true, the day of month is determined by GMT, in china, set false
-comebackAccount:
-  normalRebateDiamondRate: 0.5
-  inactiveDays: 7
-  event:
-    enabled: false
-    rebateDiamondRate: 0.7
-    inactiveDays: 30
-    schedule:
-      start: "2025-10-01"
-      end: "2025-12-31"
-  
 itemDiffLog:
   enabled: true
   urlsExcluded:
     - "/secure/adv/win"
     - "/secure/talent/confirm"
 
-antiHack:
-  detectEnabled: true
-  punishEnabled: true
-  devAccountExcluded: true
-  ranking:
-    stage:
-      detectDisabled: true
-      isAscending: false
-      grayValue: 3                    # clear second
-      blackValue: 2
-    antMagic:
-      isAscending: true
-      grayValue: 300,000,000,000,000      # score
-      blackValue: 100,000,000,000,000,000
-    antPhysical:
-      isAscending: true
-      grayValue: 300,000,000,000,000
-      blackValue: 100,000,000,000,000,000
-    eventDg1:
-      isAscending: true
-      grayValue: 300,000,000,000,000
-      blackValue: 100,000,000,000,000,000
-    eventDg2:
-      isAscending: true
-      grayValue: 300,000,000,000,000
-      blackValue: 100,000,000,000,000,000
-    dgMain1:
-      isAscending: true
-      grayValue: 300,000,000,000,000
-      blackValue: 100,000,000,000,000,000
-    dgMain2:
-      isAscending: true
-      grayValue: 300,000,000,000,000
-      blackValue: 100,000,000,000,000,000
-ranking:
-  adv:
-    refreshIntervalSec: 60  # update ranking every 1 minute
-    breakTieWithinRank: 150 # first wredis with score, 
-                            # break tie within this rank with win time 
-    reloadWredisMode: disabled  # disabled: the server never reloads wredis from wdb
-                                # onCondition: when zcard is 0(empty), the server reloads
-                                # always: the server reloads wredis from wdb every time it starts
-  ant:
-    refreshIntervalSec: 60  # update ranking every 1 minute
-                            # breakTieWithinRank & reloadWredisAlways are ignored
-                            # no tie, no reload from db (ranking is weekly reset)
-    thresholdToRemoveOld: 5     # remove old ranking key of wredis 
-                                # if the reset counter is less than current - thresholdToRemoveOld
-  dg_main:
-    refreshIntervalSec: 60  # update ranking every 1 minute
-                            # breakTieWithinRank & reloadWredisAlways are ignored
-                            # no tie, no reload from db (ranking is weekly reset)
-    thresholdToRemoveOld: 5     # remove old ranking key of wredis 
-                                # if the reset counter is less than current - thresholdToRemoveOld
-  festival:
-    refreshIntervalSec: 60  # update ranking every 1 minute
-    breakTieWithinRank: 150 # first wredis with score, 
-                            # break tie within this rank with win time 
-    reloadWredisAlways: false   # if true, the server reloads wredis from wdb every time it starts
-                                # if false, when zcard is 0(empty), the server reloads 
-    thresholdToRemoveOld: 5     # remove old ranking key of wredis 
-                                # if the reset counter is less than current - thresholdToRemoveOld     
-  event:
-    refreshIntervalSec: 60  # update ranking every 1 minute
-    reloadWredisAlways: false   # if true, the server reloads wredis from wdb every time it starts
-                                # if false, when zcard is 0(empty), the server reloads 
-    thresholdToRemoveOld: 5     # remove old ranking key of wredis 
-                                # if the reset counter is less than current - thresholdToRemoveOld     
-  cluster:
-    refreshIntervalSec: 60
-    breakTieWithinRank: 150
-    reloadWredisAlways: false   
-    thresholdToRemoveOld: 5     
-                                  
-  clientMinRankingRefreshIntervalMarginSec: 1 # safety margin for the refresh interval
 resetCycle:
   daily:
     override: true

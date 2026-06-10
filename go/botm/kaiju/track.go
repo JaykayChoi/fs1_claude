@@ -12,8 +12,6 @@ import (
 
 // track handlers — walking-skeleton 의 PostLoginGameStateLoader.cs 와 1:1.
 // mail.go / facility.go 패턴 동일. 봇 스토어는 genv.FTrack 을 그대로 미러링한다.
-// NOTE: onpacket.go 의 주석 블록에 전체 서브시스템 버전 onTrackStatus/fromProto* 가
-// 남아 있다 — 그쪽을 복원할 때는 이 트리밍 버전과 중복을 정리할 것.
 
 func (this *FKaiju) ReqTrackStatus() {
 	this.request("/secure/track/status", &c2l.FTrackStatus{}, this.onTrackStatus)

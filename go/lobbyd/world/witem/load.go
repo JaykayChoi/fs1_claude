@@ -21,16 +21,7 @@ func LoadInventory(userId cms.FUserId) (*genv.FInven, error) {
 
 	zapper.Debug("LoadInventory", "UserId", int(userId), "InvenCount", len(inven.MapByItemId))
 
-	// FS1: dp_transformed_items 테이블 미사용. 필요 시 복원.
-	// var itemNos []cms.FItemNo
-	// itemNos, err = wdb.LoadDpTransformedItems(userId)
-	// if err != nil {
-	// 	return nil, err
-	// }
-	// for _, no := range itemNos {
-	// 	inven.DpTransformedItems[no] = true
-	// }
-
+	// FS1: dp_transformed_items 테이블 미사용.
 	return inven, nil
 }
 
@@ -63,30 +54,6 @@ func LoadInventoryFromDbItems(userId cms.FUserId, items wdb.FItemArr) *genv.FInv
 	return inven
 }
 
-// FS1: LoadHuntRewards는 co.FItem 의존으로 주석 유지
-/*
-func LoadHuntRewards(userId cms.FUserId) (*genv.FHuntRewards, error) {
-	// Load data from DB
-	items, err := wdb.LoadHuntRewards(userId)
-	if err != nil {
-		return nil, err
-	}
-
-	huntRewards := genv.NewHuntRewards()
-	huntRewards.Items = container.TransformSlice(items, func(v1 *wdb.FItem) co.FItem {
-		return co.FItem{
-			Id:     v1.Id,
-			No:     v1.No,
-			Amount: cms.FI64Id(v1.Amount),
-			Lv:     int32(v1.Lv),
-			Opt:    v1.Opt,
-		}
-	})
-
-	return huntRewards, nil
-}
-*/
-
 func loadStackItem(inven *genv.FInven, dbItem *wdb.FItem, row *cms.FItemRow) {
 	item := &genv.FStackItem{
 		Id:     dbItem.Id,
@@ -98,20 +65,7 @@ func loadStackItem(inven *genv.FInven, dbItem *wdb.FItem, row *cms.FItemRow) {
 	inven.MapByItemId[item.Id] = item
 	inven.MapByItemNo[item.Row.No] = item
 
-	// FS1: 장비/스킬/동료 타입 미구현으로 보조 맵 할당 주석 유지
-	/*
-		if row.EquipNoRow != nil {
-			inven.MapByEquipNo[row.EquipNo] = item
-		} else if row.SkillItemNoRow != nil {
-			inven.MapBySkillItemNo[row.SkillItemNo] = item
-		} else if row.MateSkillNoRow != nil {
-			inven.MapByMateSkillNo[row.MateSkillNo] = item
-		} else if row.MateNoRow != nil {
-			inven.MapByMateNo[row.MateNo] = genv.NewMate(item)
-		} else if row.MonToFindNoRow != nil {
-			inven.MapByMonToFindNo[row.MonToFindNo] = item
-		}
-	*/
+	// FS1: 장비/스킬/동료 타입 보조 맵 할당 미구현.
 }
 
 func loadUniqueItemGroup(inven *genv.FInven, row *cms.FItemRow) *genv.FUniqueItemGroup {

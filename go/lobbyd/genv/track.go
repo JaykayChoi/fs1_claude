@@ -1,9 +1,5 @@
 package genv
 
-// FS1: japchae track.go 에서 MainQuest(=japchae guide quest) + play track 부분만 복원.
-// 미사용 서브시스템(festival/pass/summon event/day mission/hunt/achievement/quest group) 타입은
-// 이 파일에서 삭제 — 복원 시 reference/old_japchae/go/lobbyd/genv/track.go 참조.
-
 import (
 	"fs1/cms"
 	"fs1/common/zapper"

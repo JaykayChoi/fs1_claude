@@ -26,10 +26,6 @@ func GetGuestAccount(deviceId uuid.UUID) (*FAccount, error) {
 		a.ban_status,
 		a.ban_start_dt,
 		a.ban_end_dt,
-		a.hack_color,
-		a.hack_reason,
-		a.comeback_dt,
-		a.login_before_comeback_dt,
 		a.deleted_dt
 	FROM
 	  accounts a,
@@ -46,15 +42,13 @@ func GetGuestAccount(deviceId uuid.UUID) (*FAccount, error) {
 	accPlayTimeSec := int64(0)
 	var appleId, googleId sql.NullString
 	var banStartDt, banEndDt, lastLoginDt, lastLogoutDt sql.NullTime
-	var comebackDt, loginBeforeComebackDt, deletedDt sql.NullTime
+	var deletedDt sql.NullTime
 
 	err = gDbe.QueryRow(query, cdid).Scan(&res.Id,
 		&appleId, &googleId,
 		&res.CreatedTime, &res.CreatedPlatform,
 		&res.LastLoginServerId, &lastLoginDt, &lastLogoutDt, &accPlayTimeSec, &res.AccountType,
 		&res.BanStatus, &banStartDt, &banEndDt,
-		&res.Hack.Color, &res.Hack.Reason,
-		&comebackDt, &loginBeforeComebackDt,
 		&deletedDt)
 	if err != nil {
 		return nil, err
@@ -74,8 +68,6 @@ func GetGuestAccount(deviceId uuid.UUID) (*FAccount, error) {
 	res.BanStartTime = dbe.ToTime(&banStartDt)
 	res.BanEndTime = dbe.ToTime(&banEndDt)
 	res.DeletedTime = dbe.ToTime(&deletedDt)
-	res.Comeback.ComebackTime = dbe.ToTime(&comebackDt)
-	res.Comeback.LoginBeforeComebackTime = dbe.ToTime(&loginBeforeComebackDt)
 
 	return res, nil
 }

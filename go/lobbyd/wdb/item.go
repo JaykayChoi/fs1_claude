@@ -97,27 +97,7 @@ func deleteHuntRewardsBatch(userId cms.FUserId, batch dbe.IBatch) {
 	batch.Modify(query, userId)
 }
 
-// FS1: genv.FTrackDiff 미구현으로 주석 유지 (genv/track.go 주석 처리됨)
-/*
-func SaveInventoryWithTrackDiff(userId cms.FUserId, diff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
-	if diff.OkCount == 0 {
-		return nil
-	}
-
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
-
-	if itemCnt := saveInventoryBatch(userId, diff, batch); itemCnt < 1 {
-		return nil
-	}
-
-	saveTrackDiffBatch(userId, trackDiff, batch)
-
-	return batch.End()
-}
-*/
+// FS1: SaveInventoryWithTrackDiff 미구현
 
 func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff) error {
 	if diff.OkCount == 0 {

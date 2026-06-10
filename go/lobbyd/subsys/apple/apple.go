@@ -7,41 +7,6 @@ import (
 	"fs1/lobbyd/gconf"
 )
 
-/*
-	한개의 transaction은 아래의 구조로 이루어져 있다.
-
-		type JWSTransaction struct {
-		AppTransactionId            string            `json:"appTransactionId,omitempty"`
-		TransactionID               string            `json:"transactionId,omitempty"`
-		OriginalTransactionId       string            `json:"originalTransactionId,omitempty"`
-		WebOrderLineItemId          string            `json:"webOrderLineItemId,omitempty"`
-		BundleID                    string            `json:"bundleId,omitempty"`
-		ProductID                   string            `json:"productId,omitempty"`
-		SubscriptionGroupIdentifier string            `json:"subscriptionGroupIdentifier,omitempty"`
-		PurchaseDate                int64             `json:"purchaseDate,omitempty"`
-		OriginalPurchaseDate        int64             `json:"originalPurchaseDate,omitempty"`
-		ExpiresDate                 int64             `json:"expiresDate,omitempty"`
-		Quantity                    int32             `json:"quantity,omitempty"`
-		Type                        IAPType           `json:"type,omitempty"`
-		AppAccountToken             string            `json:"appAccountToken,omitempty"`
-		InAppOwnershipType          string            `json:"inAppOwnershipType,omitempty"`
-		SignedDate                  int64             `json:"signedDate,omitempty"`
-		OfferType                   int32             `json:"offerType,omitempty"`
-		OfferPeriod                 string            `json:"offerPeriod,omitempty"`
-		OfferIdentifier             string            `json:"offerIdentifier,omitempty"`
-		RevocationDate              int64             `json:"revocationDate,omitempty"`
-		RevocationReason            *int32            `json:"revocationReason,omitempty"`
-		IsUpgraded                  bool              `json:"isUpgraded,omitempty"`
-		Storefront                  string            `json:"storefront,omitempty"`
-		StorefrontId                string            `json:"storefrontId,omitempty"`
-		TransactionReason           TransactionReason `json:"transactionReason,omitempty"`
-		Environment                 Environment       `json:"environment,omitempty"`
-		Price                       int64             `json:"price,omitempty"`
-		Currency                    string            `json:"currency,omitempty"`
-		OfferDiscountType           OfferDiscountType `json:"offerDiscountType,omitempty"`
-		}
-*/
-
 var gClients []*appstore.StoreClient
 
 func Init() error {

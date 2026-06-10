@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"fs1/cms"
+	"fs1/common/config"
 	"fs1/common/dbe"
 	"fs1/common/num"
 	"fs1/common/random"
@@ -45,29 +46,12 @@ var (
 
 func Route(w *websvc.FWebSvc) {
 	w.Engine().POST("/login/dev", handleDevLogin)
-	// FS1: 이전 프로젝트 코드 주석 처리. 차후 복원 예정.
-	// w.Engine().POST("/login/guest", handleGuestLogin)
-	// w.Engine().POST("/login/apple", handleAppleLogin)
-	// w.Engine().POST("/login/appleAuto", handleAppleLoginAuto)
-	// w.Engine().POST("/login/google", handleGoogleLogin)
-	// w.Engine().POST("/login/googleAuto", handleGoogleLoginAuto)
-	// w.Engine().POST("/login/emailAuto", handleEmailLoginAuto)
-	// w.Engine().POST("/login/email", handleEmailLogin)
-	// w.Engine().POST("/login/confirmEmail", handleEmailLoginConfirm)
+	// FS1: guest/apple/google/email 로그인 미구현
 	w.Engine().POST("/logout", handleLogout)
 }
 
 func SecureRoute(secure *gin.RouterGroup) {
-	// FS1: 이전 프로젝트 코드 주석 처리. 차후 복원 예정.
-	// secure.POST("/link/apple", handleAppleLink)
-	// secure.POST("/link/google", handleGoogleLink)
-	// secure.POST("/link/email", handleEmailLink)
-	// secure.POST("/link/confirmEmail", handleEmailLinkConfirm)
-	// secure.POST("/relink/apple", handleAppleRelink)
-	// secure.POST("/relink/google", handleGoogleRelink)
-	// secure.POST("/deleteAccount", handleDeleteAccount)
-	// secure.POST("/auth/changeServer", handleAuthChangeServer)
-	// secure.POST("/auth/getUsers", handleAuthGetUsers)
+	// FS1: link/relink/deleteAccount/changeServer/getUsers 미구현
 }
 
 func handleLogout(c *gin.Context) {
@@ -120,6 +104,16 @@ func checkAppVersion(loginClient *co.FLoginClient, gameClient *genv.FGameClient)
 }
 
 func checkProtocolVersion(loginClient *co.FLoginClient, _ *genv.FGameClient) bool {
+	// In development the proto version is bumped by codegen whenever a message
+	// is added (e.g. the 6/9 AcceptMainQuest change bumped c2l/l2c to 6), and the
+	// Unity client and lobbyd are rarely rebuilt in lockstep — a transient
+	// C2L/L2C version skew would otherwise block every dev login with
+	// ProtocolVersionMismatch. Skip the check in development; production still
+	// enforces it (and the client now sources its versions from the codegen'd
+	// C2lProtocol/L2cProtocol.Version constants, so a real release stays in sync).
+	if config.IsDevelopment() {
+		return true
+	}
 	if c2l.ProtocolVersion != loginClient.C2LVersion {
 		return false
 	}

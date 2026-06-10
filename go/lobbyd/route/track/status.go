@@ -1,6 +1,5 @@
 package track
 
-// FS1: japchae status.go 의 MainQuest + play track 경로만 복원.
 // 읽기 API — main_quests 행이 없어도 INSERT 하지 않는다 (lazy, R1):
 // 메모리 기본값(quest 1)으로 응답하고, 첫 진행/보상 upsert 가 최초 DB 기록이 된다.
 
@@ -41,8 +40,6 @@ func handleStatus(c *gin.Context) {
 			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
 			return
 		}
-		// FS1: postDgEventLoad(이벤트 던전 랭크) 미복원
-
 		s.Store().Track = myTrack
 	}
 
@@ -106,57 +103,3 @@ func getOrCreateTrack(s *session.FSession) (*genv.FTrack, error) {
 	return wtrack.GetTrack(s.UserId(), s)
 }
 
-// FS1: 이하 미복원 japchae 코드 (이벤트 던전 랭크 로드).
-// 복원 시 reference/old_japchae/go/lobbyd/route/track/status.go 참조.
-
-/*
-func postDgEventLoad(userId cms.FUserId, myHero *genv.FUser, myTrack *genv.FTrack) error {
-	for _, evt := range myTrack.EventMap {
-		for _, dgEvt := range evt.Dungeon {
-			tryResetAndGetRank(userId, myHero, dgEvt)
-		}
-	}
-	return nil
-}
-
-func tryResetAndGetRank(userId cms.FUserId, myHero *genv.FUser, dgEvt *genv.FDgEventEx) error {
-	resetCounter := world.ResetCounter(dgEvt.EvtTemplPackRow.ResetContent)
-	if int(dgEvt.Score.ResetCounter) == resetCounter {
-		return tryGetRank(userId, myHero, dgEvt)
-	}
-
-	// Reset score table
-	dgScore := co.FDgScore{
-		ResetCounter: int32(resetCounter),
-	}
-	if err := wdb.UpdateDgEventScore(&wdb.FDbDgEventScore{
-		UserId:         userId,
-		EvtTemplPackNo: dgEvt.EvtTemplPackRow.No,
-		EvtCatNo:       dgEvt.EvtCategoryRow.No,
-		Score:          dgScore,
-	}); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func tryGetRank(userId cms.FUserId, myHero *genv.FUser, dgEvt *genv.FDgEventEx) error {
-	if dgEvt.EvtTemplPackRow.DgRankingPackNoRow == nil {
-		return nil
-	}
-	if dgEvt.Score.HighestScore == 0 {
-		return nil
-	}
-
-	rank, err := ranking.GetMyEventRank(userId, myHero.RegServer.ServerId,
-		dgEvt.EvtTemplPackRow.DgRankingPackNoRow, int(dgEvt.Score.ResetCounter))
-
-	if err != nil {
-		return err
-	}
-
-	dgEvt.Score.Rank = int32(rank)
-	return nil
-}
-*/

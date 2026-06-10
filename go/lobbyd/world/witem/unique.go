@@ -64,66 +64,11 @@ func UnmarshalUniqueItemOpt(opt string, row *cms.FItemRow) (any, error) {
 			return nil, err
 		}
 		return &obj, nil
-	// FS1: co.FUniqueItemOptSp 미구현으로 주석 유지
-	/*
-	case cms.ItemTypeSeasonPass:
-		obj := co.FUniqueItemOptSp{}
-		if err := json.Unmarshal([]byte(opt), &obj); err != nil {
-			return nil, err
-		}
-		return &obj, nil
-	*/
 	default:
 		warnInvalidUniqueItem("Unmarshaling unknown unique", row)
 		return nil, gErrNotUniqueItem
 	}
 }
-
-// FS1: FShopRow, FPassPackRow 미구현으로 주석 유지
-/*
-func CanBuyUniqueItemMore(myInven *genv.FInven, shopRow *cms.FShopRow) bool {
-	for _, row := range shopRow.ShopGoodsPackNoRow.ShopGoodsNoRows {
-		itemType := row.ItemNoRow.ItemType
-		if itemType == cms.ItemTypePermContract {
-			ig := myInven.MapByItemNo[row.ItemNo]
-			if ig != nil {
-				return false
-			}
-		}
-		if itemType == cms.ItemTypeSeasonPass {
-			ig := myInven.MapByItemNo[row.ItemNo]
-			if ig == nil {
-				continue
-			}
-			if hasEffectiveSeasonPass(shopRow.PassGroupNoRow.PassPackNoRow, ig.ToUniqueGroup()) {
-				return false
-			}
-		}
-	}
-
-	return true
-}
-
-func HasSeasonPass(myInven *genv.FInven, packRow *cms.FPassPackRow, itemNo cms.FItemNo) bool {
-	ug := GetNonEmptyUniqueGroup(myInven, itemNo)
-	if ug == nil {
-		return false
-	}
-
-	itemType := ug.Row.ItemType
-	if itemType == cms.ItemTypePermContract {
-		return true
-	}
-
-	if itemType == cms.ItemTypeSeasonPass {
-		return hasEffectiveSeasonPass(packRow, ug)
-	}
-
-	warnInvalidUniqueItem("Invalid season pass", ug.Row)
-
-	return false
-}
-*/
 
 func HasContract(myInven *genv.FInven, itemNo cms.FItemNo) bool {
 	ug := GetNonEmptyUniqueGroup(myInven, itemNo)
@@ -148,19 +93,6 @@ func HasContract(myInven *genv.FInven, itemNo cms.FItemNo) bool {
 	}
 }
 
-// FS1: FShopRow 미구현으로 주석 유지
-/*
-func ShopIncItemGroupToDiff(s genv.ISession, shopRow *cms.FShopRow, src *genv.FItem,
-	diff *genv.FItemDiff) {
-
-	if cms.IsUniqueType(src.Row.ItemType) {
-		src.Opt = newCompleteUniqueItemOpt(src.Row, shopRow)
-	}
-
-	IncItemGroupToDiff(s, src, diff)
-}
-*/
-
 func TryNewSimpleUniqueItemOpt(itemRow *cms.FItemRow) any {
 	switch itemRow.ItemType {
 	case cms.ItemTypeMaseki:
@@ -180,36 +112,6 @@ func TryNewSimpleUniqueItemOpt(itemRow *cms.FItemRow) any {
 	}
 }
 
-// FS1: FPassPackRow 미구현으로 주석 유지
-/*
-func TryNewSeasonPassUniqueItemOpt(itemRow *cms.FItemRow, passPackRow *cms.FPassPackRow) any {
-	if itemRow.ItemType == cms.ItemTypeSeasonPass {
-		return newSeasonPassUniqueItemOpt(passPackRow.No)
-	}
-	if itemRow.ItemType == cms.ItemTypePermContract {
-		return gUniqueItemOptEmpty
-	}
-
-	warnInvalidUniqueItem("Cannot create season pass", itemRow)
-
-	return nil
-}
-
-func newCompleteUniqueItemOpt(itemRow *cms.FItemRow, shopRow *cms.FShopRow) any {
-	// special unique item needs more info to create
-	if itemRow.ItemType == cms.ItemTypeSeasonPass {
-		return newSeasonPassUniqueItemOpt(shopRow.PassGroupNoRow.PassPackNoRow.No)
-	}
-
-	opt := TryNewSimpleUniqueItemOpt(itemRow)
-	if opt == nil {
-		return gUniqueItemOptEmpty
-	}
-
-	return opt
-}
-*/
-
 // opt json string is set here
 func finalizeUniqueItemOpt(action *genv.FItemActionIncUnique, rng *random.FGen) {
 	itemRow := action.Row()
@@ -220,12 +122,6 @@ func finalizeUniqueItemOpt(action *genv.FItemActionIncUnique, rng *random.FGen) 
 		finalizeUniqueItemOptTc(action, durationSec)
 		return
 	}
-
-	// FS1: Maseki attr pack 미구현으로 finalizeUniqueItemOptMs 생략
-	// if itemRow.ItemType == cms.ItemTypeMaseki {
-	// 	finalizeUniqueItemOptMs(action, rng)
-	// 	return
-	// }
 
 	for _, entry := range action.Entries {
 		entry.OptStr = mustMarshalUniqueItemOpt(entry.OptObj)
@@ -274,20 +170,6 @@ func hasEffectiveTimeContract(ug *genv.FUniqueItemGroup) bool {
 	return false
 }
 
-// FS1: FPassPackRow 미구현으로 주석 유지
-/*
-func hasEffectiveSeasonPass(packRow *cms.FPassPackRow, ug *genv.FUniqueItemGroup) bool {
-	for _, item := range ug.Items {
-		sp := item.OptObj.(*co.FUniqueItemOptSp)
-		if isEffectiveSeasonPassObj(packRow, sp) {
-			return true
-		}
-	}
-
-	return false
-}
-*/
-
 func isEffectiveTimeContractObj(tc *co.FUniqueItemOptTc, now int64) bool {
 	if now < int64(tc.StartUs) {
 		return false
@@ -297,24 +179,6 @@ func isEffectiveTimeContractObj(tc *co.FUniqueItemOptTc, now int64) bool {
 	}
 	return true
 }
-
-// FS1: FPassPackRow, IsPassExpiredAt 미구현으로 주석 유지
-/*
-func isEffectiveSeasonPassObj(packRow *cms.FPassPackRow, sp *co.FUniqueItemOptSp) bool {
-	if packRow.No != sp.No {
-		return false
-	}
-
-	return !cms.IsPassExpiredAt(packRow, time.Unix(int64(sp.StartUs), 0))
-}
-
-func newSeasonPassUniqueItemOpt(packNo cms.FPassPackNo) *co.FUniqueItemOptSp {
-	return &co.FUniqueItemOptSp{
-		No:      packNo,
-		StartUs: cms.FI64Id(time.Now().Unix()),
-	}
-}
-*/
 
 func mustMarshalUniqueItemOpt(opt any) string {
 	if opt == nil {

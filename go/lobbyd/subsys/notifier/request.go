@@ -206,8 +206,8 @@ func UnregisterUserDirect(pushdNodeId int, sessionId uint64) error {
 }
 
 // ChangeProfile — walking-skeleton 에서 first live pushd 만 타겟. 운영에서
-// pushd 가 여러 개면 사용자별 라우팅이 깨지지만, 현재 callsite (route/user/
-// profile.go) 가 dormant 라 회귀 위험 없음. guild/profile 복원 시 wdb.GetLast-
+// pushd 가 여러 개면 사용자별 라우팅이 깨지지만, 현재 callsite 없음 (profile
+// 변경 API 미복원) 이라 회귀 위험 없음. guild/profile 복원 시 wdb.GetLast-
 // PushdIdByUserId 로 user-routed 변경.
 func ChangeProfile(userId cms.FUserId, name string, sessionId uint64) error {
 	addr, _, err := pickFirstLivePushd()
@@ -311,7 +311,7 @@ func SendItemBroadcasting(userName string, itemNo cms.FItemNo, itemAmount int,
 	return fnPublish(wredis.ChannelSystem(int(serverId)), payload)
 }
 
-// SendGmBroadcasting — caller (`gm/gm_handler.go`) 가 현재 dormant (전체 /* */).
+// SendGmBroadcasting — caller (gm_handler) 미복원 (reference/old_japchae 참조).
 // GM broadcast 가 어느 서버 범위인지 (특정 서버 vs all-servers) 는 caller restore
 // 시점에 g2l.FSystemGmMsg packet 정의로 확정. 전환 옵션:
 //   - per-server: SendItemBroadcasting 처럼 serverId 받아 `system:server:{N}`.
@@ -345,9 +345,6 @@ func getSystemMsgPayload(msgType cms.ESystemMsgType, jsonStr string) string {
 func getGameEventPayload(eventType cms.EGameEventType, jsonStr string) string {
 	return eventType.String() + ":" + jsonStr
 }
-
-// FS1: BattleField CMS 미구현으로 주석 처리
-// func SendLostBattleField(userId cms.FUserId, zoneNo cms.FBattlefieldZoneNo) error { ... }
 
 // sendToUserPushd — per-user push (개인 시스템 메시지 / 게임 이벤트) 를 그 유저가
 // 접속한 pushd 로 직접 RPC. japchae 방식: 펍섭 채널 키에 userId 를 넣지 않고,
@@ -388,8 +385,7 @@ func sendToUserPushd(userId cms.FUserId, path, payload string) error {
 
 // SendAssumeGuildMaster — 길드 마스터 위임 시 신규 마스터에게 보내는 개인 시스템
 // 메시지. 그 유저가 접속한 pushd 로 `/personalMsg` RPC (sendToUserPushd) → pushd 의
-// BroadcastPersonalSystemMsg 로 전달. caller (`route/social/guild_status.go`) 는
-// 현재 dormant (/* */).
+// BroadcastPersonalSystemMsg 로 전달. caller (guild_status) 미복원.
 func SendAssumeGuildMaster(userId, oldMasterId cms.FUserId, oldMasterName string) error {
 	msgAssume := co.FAssumeGuildMasterMsg{
 		OldMasterId:   oldMasterId,

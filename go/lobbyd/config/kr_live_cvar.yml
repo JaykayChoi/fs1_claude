@@ -14,17 +14,6 @@ mateAdvAttackMult: [0, 0, 0] # Reduces mate skill damage in mate adv: [c: input 
 requestBodyThresholdToLog: 256
 forbiddenShopNos: []
 rankingRaidTimeoutSec: 300
-toggleContents:
-  guildReyja: true
-  guildBulk: true
-  arena: true
-  battlefield: true
-  guildRaid: true
-  gameSpeed: true
-  skillOrder: true
-  mateAdv: true
-  academy: true
-  mateGear: true
 clientCacheJsons:
   monStatAccCache: false
   monStatIncCache: false

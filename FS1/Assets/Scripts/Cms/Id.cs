@@ -150,53 +150,6 @@ namespace FS1.Cms
     }
     
 
-    public struct HeroId : IEquatable<HeroId>
-    {
-        public uint Value { get; }
-        
-        public HeroId(uint value)
-        {
-            Value = value;
-        }
-        
-        public static implicit operator uint(HeroId id) => id.Value;
-        public static implicit operator HeroId(uint value) => new HeroId(value);
-
-        public static HeroId Invalid => new HeroId(0);
-        public bool IsValid => Value != 0;
-
-        public bool Equals(HeroId other)
-        {
-            return Value == other.Value;
-        }
-        
-        public override bool Equals(object obj)
-        {
-            return obj is HeroId other && Equals(other);
-        }
-        
-        public override int GetHashCode()
-        {
-            return Value.GetHashCode();
-        }
-        
-        public override string ToString()
-        {
-            return Value.ToString();
-        }
-        
-        public static bool operator ==(HeroId left, HeroId right)
-        {
-            return left.Equals(right);
-        }
-        
-        public static bool operator !=(HeroId left, HeroId right)
-        {
-            return !left.Equals(right);
-        }
-    }
-    
-
     public struct ChannelId : IEquatable<ChannelId>
     {
         public ulong Value { get; }
@@ -511,53 +464,6 @@ namespace FS1.Cms
         }
         
         public static bool operator !=(MailId left, MailId right)
-        {
-            return !left.Equals(right);
-        }
-    }
-    
-
-    public struct PvpInfoId : IEquatable<PvpInfoId>
-    {
-        public uint Value { get; }
-        
-        public PvpInfoId(uint value)
-        {
-            Value = value;
-        }
-        
-        public static implicit operator uint(PvpInfoId id) => id.Value;
-        public static implicit operator PvpInfoId(uint value) => new PvpInfoId(value);
-
-        public static PvpInfoId Invalid => new PvpInfoId(0);
-        public bool IsValid => Value != 0;
-
-        public bool Equals(PvpInfoId other)
-        {
-            return Value == other.Value;
-        }
-        
-        public override bool Equals(object obj)
-        {
-            return obj is PvpInfoId other && Equals(other);
-        }
-        
-        public override int GetHashCode()
-        {
-            return Value.GetHashCode();
-        }
-        
-        public override string ToString()
-        {
-            return Value.ToString();
-        }
-        
-        public static bool operator ==(PvpInfoId left, PvpInfoId right)
-        {
-            return left.Equals(right);
-        }
-        
-        public static bool operator !=(PvpInfoId left, PvpInfoId right)
         {
             return !left.Equals(right);
         }

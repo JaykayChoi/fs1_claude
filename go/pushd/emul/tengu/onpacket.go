@@ -3,8 +3,6 @@ package tengu
 import (
 	"encoding/json"
 	"fmt"
-	// FS1: cms.ChatCategory 사용 라인 모두 주석되어 unused. 복원 시 주석 해제.
-	// "fs1/cms"
 	"fs1/proto/p2c"
 	"fs1/proto/pf2c"
 	"fs1/pushd/hub"
@@ -19,8 +17,6 @@ func (this *FTengu) onStatus() error {
 	for _, channel := range packet.Channels {
 		temp := &hub.FChatChannelEx{
 			FChatChannel: channel,
-			// FS1: ChatCategoryRow 필드 + cms.ChatCategory 맵 + co.FChatChannel.ChatCategoryNo 모두 미정의. 복원 시 주석 해제.
-			// ChatCategoryRow: cms.ChatCategory[channel.ChatCategoryNo],
 		}
 		this.store.AddChannel(temp)
 	}

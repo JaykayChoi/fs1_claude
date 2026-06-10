@@ -34,9 +34,7 @@ func handleStatus(c *gin.Context) {
 	}
 
 	goldAmount := witem.CountByNo(myInven, cms.ItemNoGold)
-	// FS1: cms.ItemNoCrystal, cms.ItemNoDarkEnergy 미정의. const 추가 시 복원.
-	// crystalAmount := witem.CountByNo(myInven, cms.ItemNoCrystal)
-	// darkEnergyAmount := witem.CountByNo(myInven, cms.ItemNoDarkEnergy)
+	// FS1: cms.ItemNoCrystal, cms.ItemNoDarkEnergy 미구현
 
 	rtutil.Log(c, zapper.Int("Gold", goldAmount))
 

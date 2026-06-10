@@ -37,10 +37,8 @@ import (
 // 실패 시 user-visible 에러로 변환되며, client (ε) 가 status/login 재진입 시
 // CAS 가 자기 자신 nodeId 를 재claim 하므로 idempotent.
 //
-// FS1: 레거시 6번째 인자(ChatProfileImageNo) 는 현 FS1 에서 cms.FChatProfileImageNo
-// 미생성이라 제거. 복원 시 session.go:359-366 주석 풀고 여기 호출에 인자 추가.
-// FS1: s.Store().User.UserGuild.GuildId 캐시 라인은 guild 패키지 dormant + UserGuild
-// 포인터 nil 가능성으로 주석. guild 복원 시 함께 풀 것.
+// FS1: 레거시 6번째 인자(ChatProfileImageNo) 는 cms.FChatProfileImageNo 미생성이라 제거.
+// FS1: UserGuild.GuildId 캐시 미구현 (guild 미복원).
 func handleRegisterChat(c *gin.Context) {
 	packet := &c2l.FRegisterChat{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -56,7 +54,7 @@ func handleRegisterChat(c *gin.Context) {
 		return
 	}
 
-	// FS1: guild 패키지 dormant. globalChannel only 범위라 GuildIdInvalid 고정.
+	// FS1: guild 미복원 — globalChannel only 범위라 GuildIdInvalid 고정.
 	guildId := cms.GuildIdInvalid
 
 	if !gconf.IsPushdEnabled {

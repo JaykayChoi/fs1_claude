@@ -13,7 +13,6 @@ import (
 	"fs1/common/websvc"
 	"fs1/common/zapper"
 	"fs1/lobbyd/gconf"
-	// "fs1/lobbyd/prom" // FS1: prom 패키지 주석 처리
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 )
@@ -61,10 +60,7 @@ func ginLogger(c *gin.Context) {
 	contentLength := c.Writer.Size()
 
 	s := session.Default(c)
-	// if shouldSampleMetrics(s) {
-	// 	prom.ObserveUserRequest(path, c.Writer.Status(), latency, contentLength)
-	// }
-	_ = s
+	_ = s // FS1: prom 미구현
 
 	if len(c.Errors) > 0 {
 		// Append error field if this is an erroneous request.

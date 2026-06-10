@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"fs1/cms"
 	"fs1/proto/co"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -17,14 +16,9 @@ type FGameClient struct {
 	Region   string
 }
 
-type FComebackAccount struct {
-	ComebackTime            time.Time // zero value means not a comeback account
-	LoginBeforeComebackTime time.Time
-}
-
 type FRankGuildFields struct {
 	GuildName string
-	// GuildEmblemNo cms.FGuildEmblemNo // commented out: cms.FGuildEmblemNo not generated yet
+	// FS1: GuildEmblemNo cms.FGuildEmblemNo 미생성
 }
 
 type FRankUserGuild struct {
@@ -43,19 +37,13 @@ type ISession interface {
 	NumServerId() int
 	Store() *FStore
 	Client() *FGameClient
-	AccountIsComeback() bool
-	Comeback() *FComebackAccount
 	AccPlayTimeSec() int
 	CanLogItemDiff() bool
 	UrlPath() string
 }
 
-var GResetCounter func(content cms.EResetContent) int
-var GServerResetCounter func(serverId cms.FServerId, content cms.EResetContent) int
 var GConsumeAd func(s ISession) error
 var GWdbUpdatePlayTrack func(userId cms.FUserId, playTracks map[string]int32) error
-// var GWdbUpdateHuntWantedQuest func(userId cms.FUserId, huntWantedQuest *FHuntWantedQuests) error // FS1: FHuntWantedQuests 미정의
-// var GWdbUpdateAchievement func(userId cms.FUserId, achievementMap map[cms.FAchvQuestPackNo]*FAchievement) error // FS1: FAchvQuestPackNo 미생성
 var GGetRankGuildFields func(guildId cms.FGuildId) *FRankGuildFields
 var GGetGuildIds func() []cms.FGuildId
 var GGetGuildLv func(guildId cms.FGuildId) int

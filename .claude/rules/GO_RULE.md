@@ -174,8 +174,8 @@ acquisition endpoint**:
 - facility buy (`route/facility/buy.go` — hook keys on the facility's **backing ItemNo**
   (`facilityRow.ItemNoRow.No`), never the FacilityNo)
 
-Known future hook sites (currently commented-out code): comeback rebate diamonds, shop buy,
-checkin rewards, port trade, facility production collect.
+Known future hook sites (subsystems not yet ported from `reference/old_japchae_go`):
+comeback rebate diamonds, shop buy, checkin rewards, port trade, facility production collect.
 
 ## DB Functions (affected rows)
 

@@ -55,7 +55,7 @@ structural mirror of the go server's `users` table plus the local slot metadata 
   offline), `homestead_expansion_count`, `is_prologue_seen`, `last_login_dt` (stamped by
   `LocalAuthBackend` at auth), `last_logout_dt`.
 - **Deliberately OMITTED server columns** (server-infra semantics, meaningless offline;
-  an additive migration adds them later if ever needed): `server_flag`, `ban_status`,
+  an additive migration adds them later if ever needed): `server_flag`,
   `last_lobbyd_id`, `last_pushd_id`.
 - **Deliberately OMITTED index**: the server's `UNIQUE(account_id, server_id)`. Offline
   `account_id` is randomly minted with `server_id` fixed at 1, so the unique constraint

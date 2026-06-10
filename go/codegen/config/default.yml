@@ -15,7 +15,7 @@ localization:
 
 protocol:
   descPath: "./protopro/desc"
-  golangTargets: ["c2l", "l2c", "botv2m", "botm2v", "c2p", "p2c", "l2p", "p2l", "c2pf", "pf2c", "c2e", "e2c", "g2l", "l2g", "g2e", "e2g"]
+  golangTargets: ["c2l", "l2c", "c2p", "p2c", "l2p", "p2l", "c2pf", "pf2c", "c2e", "e2c", "g2e", "e2g"]
   unityTargets: ["c2l", "l2c", "c2p", "p2c", "c2pf", "pf2c", "c2e", "e2c"]
   golangDestPath: "../proto"
   unityDestPath: "../../FS1/Assets/Scripts/Network"

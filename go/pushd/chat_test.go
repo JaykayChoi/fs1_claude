@@ -28,7 +28,7 @@ func TestChannelOps(t *testing.T) {
 	}
 	session := y.Store().GetSession(sessionId)
 	if session == nil {
-		t.Fatalf(color.Red("No session exists"))
+		t.Fatal(color.Red("No session exists"))
 	}
 
 	chanName := "yokai"
@@ -83,7 +83,7 @@ func TestFetch(t *testing.T) {
 	}
 	session := y.Store().GetSession(sessionId)
 	if session == nil {
-		t.Fatalf(color.Red("No session exists"))
+		t.Fatal(color.Red("No session exists"))
 	}
 
 	chanName := "testChannel2"

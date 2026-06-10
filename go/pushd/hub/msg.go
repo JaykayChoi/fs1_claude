@@ -12,8 +12,6 @@ type FMessage struct {
 	Payload      string
 	UserId       cms.FUserId
 	UserName     string
-	// FS1: cms.FChatProfileImageNo 미정의. 복원 시 주석 해제.
-	// ChatProfileImageNo cms.FChatProfileImageNo
 }
 
 // FChatMsgQueue 구조체 정의 (링 버퍼)

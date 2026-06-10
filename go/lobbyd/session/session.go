@@ -59,7 +59,6 @@ type FSession struct {
 	lastReqTime    atomic.Value
 	loginDone      bool
 	logoutDone     bool
-	isComeback     bool
 	inactiveDays   int
 	expireTimer    atomic.Pointer[time.Timer]
 	antiSpamLog    rtutil.FAntiSpamLog
@@ -268,14 +267,6 @@ func (this *FSession) AccountInactiveDays() int {
 	return this.inactiveDays
 }
 
-func (this *FSession) AccountIsComeback() bool {
-	return this.isComeback
-}
-
-func (this *FSession) AccountComebackTime() time.Time {
-	return this.account.Comeback.ComebackTime
-}
-
 func (this *FSession) UserId() cms.FUserId {
 	return this.user.Id
 }
@@ -320,27 +311,9 @@ func (this *FSession) RegServer() *co.FRegServer {
 	return &this.user.RegServer
 }
 
-// FS1: users 테이블에 guild 컬럼 미구현으로 주석 유지
-// func (this *FSession) UserGuild() *co.FUserGuild {
-// 	return &this.user.UserGuild
-// }
-
-func (this *FSession) Hack() *genv.FDetectedHack {
-	return &this.account.Hack
-}
-
 func (this *FSession) UserLastLogoutTime() time.Time {
 	return this.user.LogoutTime
 }
-
-// FS1: users 테이블에 last_broadcast_mail_id 컬럼 미구현으로 주석 유지
-// func (this *FSession) UserLastBroadcastMailId() int {
-// 	return this.user.LastBroadcastMailId
-// }
-
-// func (this *FSession) SetUserLastBroadcastMailId(mailId int) {
-// 	this.user.LastBroadcastMailId = mailId
-// }
 
 func (this *FSession) Nickname() string {
 	return this.store.User.Name
@@ -367,15 +340,6 @@ func (this *FSession) SafeNickname() string {
 		return this.store.User.Name
 	}
 }
-
-// FS1: cms.FChatProfileImageNo 미생성으로 주석 처리
-// func (this *FSession) ChatProfileImageNo() cms.FChatProfileImageNo {
-// 	if this.store == nil {
-// 		return cms.DefaultChatProfileImageRow.No
-// 	} else {
-// 		return this.store.User.ChatProfileImageRow.No
-// 	}
-// }
 
 func (this *FSession) Region() string {
 	if this.client == nil {
@@ -436,24 +400,8 @@ func (this *FSession) UrlPath() string {
 	return this.urlPath
 }
 
-func (this *FSession) Comeback() *genv.FComebackAccount {
-	return &this.account.Comeback
-}
-
 func (this *FSession) Rng() *random.FGen {
 	return this.rng
-}
-
-func (this *FSession) IsSavingRankingBlocked() bool {
-	if this.AccountType() == cms.AccountTypeGm && gconf.GmForceLowestRankScore.Load() {
-		return true
-	}
-
-	if !gconf.AntiHack.PunishEnabled {
-		return false
-	}
-
-	return this.Hack().Color >= cms.HackColorBlack
 }
 
 func (this *FSession) Login(account *wdb.FAccount, user *wdb.FUser, client *genv.FGameClient) error {
@@ -529,7 +477,7 @@ func (this *FSession) onLogin() error {
 	this.store.User.IsPrologueSeen = this.user.IsPrologueSeen
 
 	this.loginTime = timeop.UnixSecNow()
-	this.updateComebackOnLogin()
+	this.inactiveDays = timeop.DateDiffAsDays(this.account.LastLoginTime, this.loginTime)
 
 	if err := wdb.Login(this); err != nil {
 		return err
@@ -553,7 +501,6 @@ func (this *FSession) onLogin() error {
 		"Nickname", this.Nickname(),
 		"CreatedTime", this.AccountCreatedTime(),
 		"InactiveDays", this.AccountInactiveDays(),
-		"IsComeback", this.AccountIsComeback(),
 	)
 
 	return nil
@@ -684,19 +631,6 @@ func (this *FSession) expireByTimer() {
 	}
 
 	Kickout(this.AccountId(), LogoutReasonExpire)
-}
-
-// return true if comeback info is updated
-func (this *FSession) updateComebackOnLogin() {
-	this.inactiveDays = timeop.DateDiffAsDays(this.account.LastLoginTime, this.loginTime)
-	if this.inactiveDays < gconf.ComebackAccount.InactiveDays {
-		this.isComeback = false
-		return
-	}
-
-	this.isComeback = true
-	this.account.Comeback.ComebackTime = this.loginTime
-	this.account.Comeback.LoginBeforeComebackTime = this.account.LastLoginTime
 }
 
 func (this *FSession) scheduleExpire() {

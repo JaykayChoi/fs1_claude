@@ -8,11 +8,5 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/user/registerChat", handleRegisterChat)
 	// 프롤로그 컷신 시청 완료 (멱등). 핸들러는 prologue.go.
 	secure.POST("/user/prologueCompleted", handlePrologueCompleted)
-	// FS1: 나머지 플레이어 라우트는 의존 모듈 미구현으로 주석 유지
-	/*
-		secure.POST("/user/changeProfile", handleChangeProfile)
-		secure.POST("/user/changeNickname", handleChangeNickname)
-		secure.POST("/user/getServersForComeback", handleGetServersForComeback)
-		secure.POST("/user/confirmServerForComeback", handleConfirmServerForComeback)
-	*/
+	// FS1: changeProfile/changeNickname 미구현
 }

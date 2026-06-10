@@ -20,9 +20,6 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/route/user"
 
-	// "fs1/lobbyd/route/checkin"
-	// "fs1/lobbyd/route/shop"
-	// "fs1/lobbyd/route/social"
 	"fs1/lobbyd/route/track"
 	"fs1/lobbyd/session"
 
@@ -32,7 +29,6 @@ import (
 func RouteSession(w *websvc.FWebSvc) {
 	session.Init()
 	auth.Route(w)
-	// social.Route(w)
 	w.Engine().POST("/ping", handlePing)
 	w.Engine().POST("/serviceStatus", handleServiceStatus)
 
@@ -48,9 +44,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		crew.Route(secure)
 		fleet.Route(secure)
 		mail.Route(secure)
-		// social.SecureRoute(secure)
-		// shop.Route(secure)
-		// checkin.Route(secure)
+		// FS1: social/shop/checkin 미구현
 		track.Route(secure)
 
 		if gconf.CheatEnabled {
@@ -116,7 +110,6 @@ func handleServiceStatus(c *gin.Context) {
 	cvar := gconf.Var()
 
 	out := &l2c.FServiceStatus{
-		ToggleContents:   gconf.ToProtoToggleContents(),
 		ClientCacheJsons: cvar.ProtoClientCacheJsons,
 	}
 
@@ -127,12 +120,5 @@ func routerLogoutHandler(s *session.FSession) {
 	if s.Store().ShouldNotCache() {
 		return
 	}
-
-	// reset store by logout here
-	// if ranking := s.Store().Ranking; ranking != nil {
-	// 	for i := range ranking.Entries {
-	// 		ranking.Entries[i].MyRefreshTime = time.Time{}
-	// 		ranking.Entries[i].TopRefreshTime = time.Time{}
-	// 	}
-	// }
+	// FS1: ranking store reset 미구현
 }

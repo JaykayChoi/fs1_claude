@@ -12,53 +12,51 @@ Project structure, legacy reference, and CMS type conventions for the Go server.
 | Folder | Description |
 |---|---|
 | `lobbyd/` | Main game server |
-| `cms/` | CMS (design data) |
+| `pushd/` | Chat / push notification server |
+| `gatewayd/` | Endpoint discovery server |
+| `realmd/` | Realm maintenance daemon (eviction, scheduled cleanup) |
+| `cms/` | CMS (design data) runtime |
 | `cmstool/` | CMS Excel→CSV tool |
 | `codegen/` | Code auto-generation |
 | `common/` | Common library |
-| `proto/` | Protocol definitions |
-| `runner/` | Server launcher |
-| `botm/`, `botv/` | Bots |
-| `excel/` | Excel processing |
+| `proto/` | Protocol definitions (codegen output) |
+| `serr/` | Error codes (codegen output) |
+| `mig/` | SQL migration CLI |
+| `runner/` | Ops desktop tool (process / AWS / git) |
+| `botm/kaiju/` | Test-bot client library (used by lobbyd tests + integration tests) |
+| `integration/` | Multi-process E2E test harness |
+| `cmd/portdist/` | Port-distance tool |
 
 ## Folder Status
 
-Most files were carried over from the previous project (japchae). Module name change `japchae` → `fs1` completed.
-
-**Adapted (clean)**: `cms/`, `cmstool/`, `codegen/`, `proto/`, `runner/`
-
-**lobbyd compilation: Success** — ~200 files with old project CMS/Proto references block-commented with `/* */`. Targets: `genv/`, `wdb/`, `route/`, `world/`, `social/`, `session/`, `wredis/`, `aid/`, `prom/`, `gm/`, `hack/`, etc. Searchable via `// FS1:` marker. Reference when implementing new features to restore/rewrite.
-
-**Needs cleanup**: `botm/`, `botv/`, `common/`, `config/`, `gatewayd/`, `excel/`, `jcvm/`, `log/`, `metrics/`, `mig/`, `pushd/`, `rif/`, `serr/`
+Carried over from the previous project (japchae) with module rename `japchae` → `fs1`. The tree holds only active code — commented-out legacy blocks and dead packages were removed. Unimplemented japchae subsystems (guild, checkin, shop, summon, adventure, ranking, GM tools, …) exist only in `reference/old_japchae_go/`; restore by copying from there (see Legacy Code Restoration Guidelines). Deliberate stubs in active code carry a one-line `// FS1: <기능> 미구현` marker.
 
 ## Import Layering (lobbyd) — Cycle Prevention
 
 `go/lobbyd/` enforces a single-direction dependency hierarchy. Higher layers may import lower layers; the reverse is forbidden.
 
 ```
-L7  utilities         prom, hack, gm
-L6  route (API)       route, route/{auth,item,facility,fleet,crew,cheat,checkin,mail,
-                                    shop,social,track,user,rtutil}
-L5  social            social, social/{server,ranking,guild,friend,lookup,ranking/provider}
-L4  world (domain)    world, world/{witem,wfacility,wfleet,wcrew,wmail,wticket,
-                                    wtrack,wunlock,wjob,wpvp,wdg,wmon}
-L3  session/subsys    session, subsys, subsys/{admob,apple,galaxystore,gemini,google,
+L6  route (API)       route, route/{auth,item,facility,fleet,crew,cheat,mail,
+                                    track,user,rtutil}
+L5  social            social, social/{server,friend}
+L4  world (domain)    world, world/{witem,wfacility,wfleet,wcrew,wmail,wtrack}
+L3  session/subsys    session, subsys, subsys/{admob,apple,galaxystore,google,
                                               notifier,onestore,selfjwt}
-L2  data access       wdb, wredis, aid
+L2  data access       wdb, aid
 L1  global state      genv
 L0  foundation        gconf, plog
 ```
 
-route (L6) sits above social (L5): route handlers import `social/server` and friends —
+route (L6) sits above social (L5): route handlers import `social/server` —
 `route/track` uses `server.GetAge` for the status server-age field; `route/auth` /
-`route/cheat` / `route/social` likewise. The established one-way convention; social never
+`route/cheat` likewise. The established one-way convention; social never
 imports route.
 
 ### External shared modules (any lobbyd layer may import freely)
 
 | Tier | Packages | Notes |
 |---|---|---|
-| protocols | `fs1/proto/{c2l,l2c,co,g2l,l2g,l2p,p2l,gm}` | codegen, packet structs |
+| protocols | `fs1/proto/{c2l,l2c,co,l2p,p2l}` | codegen, packet structs |
 | CMS data | `fs1/cms` | codegen, design data / enums / types |
 | error codes | `fs1/serr` | codegen, error enum |
 | utilities | `fs1/common/*`, `fs1/codegen/schema/util` | pure libraries, no domain |
@@ -67,7 +65,7 @@ Reverse direction (`common` / `proto` / `cms` / `serr` → `lobbyd`) is forbidde
 
 ### Test-only
 
-`fs1/botm/kaiju` is imported only by `lobbyd/*_test.go`. kaiju itself depends downward into `lobbyd/genv` (L1) — never into upper layers.
+`fs1/botm/kaiju` is imported only by `lobbyd/*_test.go` and `integration/`. kaiju itself depends downward into `lobbyd/genv` (L1) — never into upper layers.
 
 ### Rules
 
@@ -93,7 +91,7 @@ Reverse direction (`common` / `proto` / `cms` / `serr` → `lobbyd`) is forbidde
 
 ## Legacy Reference
 
-`reference/old_japchae_go/` (git-ignored) — previous project (japchae) Go source. Identical structure to `go/` with old module name `japchae`. Reference when restoring commented-out code.
+`reference/old_japchae_go/` (git-ignored) — previous project (japchae) Go source. Identical structure to `go/` with old module name `japchae`. The single source for restoring japchae subsystems that were removed from `go/`.
 
 Key reference files:
 - `reference/old_japchae_go/cms/support_item.go` — `IsUniqueType`, `IsVaultType`, `IsSimpleUniqueItemOpt`, `GetTimeContractDurationSec`, `GetItemMaxAmount`, `CanIncItemAmount`, `CanDecItemAmount`, equip slot helpers
@@ -145,33 +143,28 @@ The previous project stored game character data in `FStore.Hero` (`genv.FHero`) 
 
 ## Legacy Code Restoration Guidelines
 
-When restoring commented-out legacy code (`/* */`, `//`, or `// FS1:` markers), prefer the following approaches.
+When restoring a japchae subsystem, copy its source from `reference/old_japchae_go/` (same folder layout as `go/`), then adapt:
+
+1. Module imports `japchae/` → `fs1/`
+2. Naming renames per the player → user and Hero → User tables above
+3. Re-add the packet/enum/id entries the subsystem needs to `codegen/protopro/desc/*.yml` / `codegen/schema/*.yml` (they were pruned along with the code) and re-run codegen
+4. Apply the dependency-handling rules below for parts whose CMS/proto types are still missing
 
 ### Core Principle
 
-**Restore call sites as-is; handle missing dependencies at the implementation (callee) side.** Uncomment function signature and structure, but comment out only the specific lines inside the function body that reference unimplemented dependencies. Avoid no-op structs or nil-check wrappers at call sites when a cleaner alternative exists.
-
-### Diff Minimization
-
-- When uncommenting from a `/* */` block, **remove only the `/*` and `*/` markers** rather than deleting the block and rewriting
-- Keep code in its original position within the file
-- For partially-implementable functions, comment out individual lines with `//` inside the function body
-- When `/* */` contains multiple functions and only some can be restored, convert the block to individual `//` line comments for the unimplementable ones
+**Restore call sites as-is; handle missing dependencies at the implementation (callee) side.** Keep the function signature and structure from the reference source; stub out only the parts whose dependencies are unimplemented. Avoid no-op structs or nil-check wrappers at call sites when a cleaner alternative exists.
 
 ### Handling Missing Dependencies
 
-1. **Struct fields**: Include only fields that exist. Comment out missing fields with `// FS1:` explanation
-2. **Function body**: Comment out lines that reference missing symbols. Add a single `// FS1:` comment at the top explaining what's missing
+1. **Struct fields**: Include only fields that exist
+2. **Function body**: Drop the lines that reference missing symbols; leave a single one-line `// FS1: <기능> 미구현` note where the resulting stub would otherwise be confusing — do not keep the dropped code as comments (it lives in `reference/old_japchae_go/`)
 3. **Return value**: Use `return nil` or zero-value returns to satisfy the interface
 4. **Factory functions**: Initialize only the fields that exist
 
 Example:
 ```go
 func (this *FMyListener) OnAction(action IAction) error {
-    // FS1: CMS에 SomeFieldRow 미구현. 구현 시 아래 로직 복원.
-    // if action.Row().SomeFieldRow != nil {
-    //     this.flag |= FlagSomething
-    // }
+    // FS1: SomeFieldRow 기반 플래그 갱신 미구현.
     return nil
 }
 ```
@@ -191,23 +184,21 @@ Good (call site preserved, callee handles internally):
 // lobbyd_test.go — call site unchanged
 k.ReqStatus()
 
-// kaiju.go — restore callee, comment unimplementable parts
+// kaiju.go — restore callee, stub unimplementable parts
 func (this *FKaiju) ReqStatus() {
     this.ItemStatus()
     if this.GetLastErr() != nil {
         return
     }
-    // FS1: 아래 Status 함수들 미구현. 구현 시 주석 해제.
-    // this.HeroStatus()
+    // FS1: HeroStatus 미구현.
 }
 ```
 
 ### Prefer To Avoid
 
-- Creating no-op wrapper types (e.g., `fNoOpXxx struct{}`) — prefer real implementation with internal logic commented out
+- Creating no-op wrapper types (e.g., `fNoOpXxx struct{}`) — prefer the real implementation with unimplementable internals stubbed
 - Adding nil-check guards at call sites for callbacks that should always be registered
-- Deleting code from `/* */` blocks and rewriting elsewhere
-- Rewriting function signatures to differ from old_go without good reason
+- Rewriting function signatures to differ from the reference source without good reason
 
 ### Standard Library Preference
 

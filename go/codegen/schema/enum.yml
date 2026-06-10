@@ -10,31 +10,14 @@
   elems: [n_a, i_o_s, a_o_s, win, mac, bot, editor]
 - name: client_cache_json
   elems: [mon_stat_acc_cache, mon_stat_inc_cache]
-- name: content_ticket_type
-  elems: [item_regen, item_reset, ad_reset]
 - name: facility_state
   elems: [inventory, placed]
 - name: facility_type
   elems: [cropland, tree, barn, mine, manufactory, decoration, house, dock, ship, marketplace, storage]
 - name: construct_category
   elems: [None, infra, primary_site, secondary_site, tertiary_site, mine, deco_plant, deco_tile, deco_object, deco_building, deco_season]
-- name: guild_join_policy
-  elems: [auto, approve]
-- name: guild_role
-  elems: [master, vice, member]
 - name: gm_ban_status
   elems: [none, suspended, banned]
-- name: gm_mailed
-  elems: ["no", "yes", error, canceled]
-  server_only: true
-- name: user_ban_status
-  elems: [none, comeback]
-- name: hack_color
-  elems: [clean, gray, black]
-  server_only: true
-- name: hack_reason
-  elems: [none, gm, stage_time, dg_score]
-  server_only: true
 - name: item_grade
   elems: [common, uncommon, rare, epic, legendary, mythic, relic, ancient, ultimate,
     eternal, divine]
@@ -43,12 +26,6 @@
     # place unique items at the end, don't mix with stack items
     # start to define unique item with maseki
     maseki, perm_contract, daily_contract, weekly_contract, monthly_contract, season_pass]
-- name: limited_sale_type
-  elems: [none, daily, weekly, monthly, forever, festival]
-- name: pay_type
-  elems: [ad, item, cash, free]
-- name: iap_store
-  elems: [none, apple, google, one_store, galaxy_store]
 - name: inventory_category
   elems: [none, facility, item, goods, collection]
 - name: mail_body_format_type
@@ -61,47 +38,10 @@
   elems: [new_mail]
 - name: control_event_type
   elems: [fetch_canceled, fetch_timeout]
-- name: quest_domain
-  elems: [global]
 - name: quest_state
   elems: [ready, in_progress, complete, rewarded]
-- name: ranking_category_skin_type
-  elems: [normal, event]
-- name: ranking_type
-  elems: [stage, ant_magic, ant_physical, 
-    festival_summon_skill, festival_stage, festival_summon_weapon, festival_summon_armor,
-    festival_lumi, festival_dg_training, festival_weapon_mastery_magic, festival_weapon_mastery_physical,
-    event_pass1, event_pass2, event_dg1, event_dg2, dg_main_1, dg_main_2, 
-    guild_reyja, guild_member_reyja, guild_raid,
-    arena_girl_daily, arena_girl_weekly, arena_lord_daily, arena_lord_weekly, guild_raid_user,
-    mate_stage, festival_summon_relic]
-- name: reset_content
-  elems: [hunt, summon, shop_daily, shop_weekly, shop_monthly, check_in_daily,
-    ticket_daily, ticket_weekly, ticket_monthly, adv_weekly, dg_weekly,
-    festival_summon_skill, festival_stage, festival_summon_weapon, festival_summon_armor, 
-    festival_lumi, festival_dg_training, festival_weapon_mastery_magic, festival_weapon_mastery_physical,
-    event1, event2, guild_daily, guild_contrib_weekly, arena_daily, arena_weekly,
-    battlefield_daily, guild_raid, festival_summon_relic, adv_daily]
-- name: reset_cycle
-  elems: [once, daily, weekly, monthly]
-- name: shop_purpose
-  elems: [main, pass, festival, event1, event2, day_mission, hot_deal, dg_ant, hidden, guild]
-- name: shop_popup_type
-  elems: [package, bulk, snap, snap_package]
-- name: toggle_content
-  elems: [guild_reyja, guild_bulk, arena, battlefield, guild_raid, game_speed, skill_order, 
-    mate_adv, academy, mate_gear]
-- name: top_level_widget_kind
-  elems: [none, find_boss_popup, find_boss, hunt, hunt_main, hunt_select, growth, equip, summon,
-    summon_result_weapon, summon_result_armor, summon_result_skill, summon_result_mon,
-    weapon_mastery, skill, mail, mate, dungeon_ant, dungeon_ant_entrance, dungeon_ant_egg,
-    shop, daily_reward, roulette, festival, event, event_summon, talia, pass, talia_entrance,
-    lumi, quest, guild, guild_join, arena, battlefield, roulette_diamond, inventory, roulette_maneki,
-    collection, summon_global, summon_result_relic, membership, invite_friend]
 - name: tracking_type
   elems: [production, has_item, get_item, place_facility, arrive_port, has_cargo]
-- name: unlock_type
-  elems: [hero_lv, dark_lv, stage_clear, any_item, maseki_alchemy_grade, guide_quest_clear, guild_lv]
 - name: system_msg_type
   elems: [gm, item, lostBattleField, assume_guild_master]
 - name: mail_state

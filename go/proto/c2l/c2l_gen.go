@@ -12,7 +12,7 @@ import (
 	"strconv"
 )
 
-var ProtocolVersion int32 = 5
+var ProtocolVersion int32 = 1
 
 type IPacket interface {
 	PacketType() EC2lType
@@ -21,180 +21,50 @@ type IPacket interface {
 type EC2lType int32
 
 const (
-	C2lEmailLoginAuto                EC2lType = 0
-	C2lEmailLogin                    EC2lType = 1
-	C2lEmailLoginConfirm             EC2lType = 2
-	C2lEmailLink                     EC2lType = 3
-	C2lEmailLinkConfirm              EC2lType = 4
-	C2lAppleLogin                    EC2lType = 5
-	C2lAppleLoginAuto                EC2lType = 6
-	C2lAppleLink                     EC2lType = 7
-	C2lAppleRelink                   EC2lType = 8
-	C2lAuthChangeServer              EC2lType = 9
-	C2lAuthGetUsers                  EC2lType = 10
-	C2lGoogleLogin                   EC2lType = 11
-	C2lGoogleLoginAuto               EC2lType = 12
-	C2lGoogleLink                    EC2lType = 13
-	C2lGoogleRelink                  EC2lType = 14
-	C2lDevLogin                      EC2lType = 15
-	C2lGuestLogin                    EC2lType = 16
-	C2lVerify                        EC2lType = 17
-	C2lLogout                        EC2lType = 18
-	C2lDeleteAccount                 EC2lType = 19
-	C2lPing                          EC2lType = 20
-	C2lRegisterNickname              EC2lType = 21
-	C2lChangeNickname                EC2lType = 22
-	C2lRegisterChat                  EC2lType = 23
-	C2lChangeProfile                 EC2lType = 24
-	C2lPrologueCompleted             EC2lType = 25
-	C2lGetServersForComeback         EC2lType = 26
-	C2lConfirmServerForComeback      EC2lType = 27
-	C2lServiceStatus                 EC2lType = 28
-	C2lCheatItem                     EC2lType = 29
-	C2lCheatNewUniqueItem            EC2lType = 30
-	C2lCheatDelUniqueItem            EC2lType = 31
-	C2lCheatNewSeasonPass            EC2lType = 32
-	C2lCheatDarkLvUp                 EC2lType = 33
-	C2lCheatAdvGoTo                  EC2lType = 34
-	C2lCheatClearHunt                EC2lType = 35
-	C2lCheatCompletePassQuest        EC2lType = 36
-	C2lCheatCompleteQuest            EC2lType = 37
-	C2lCheatFinishHunt               EC2lType = 38
-	C2lCheatMail                     EC2lType = 39
-	C2lCheatMainQuestGoTo            EC2lType = 40
-	C2lCheatDayMissionOpenAll        EC2lType = 41
-	C2lCheatServerAge                EC2lType = 42
-	C2lCheatSetBoolVar               EC2lType = 43
-	C2lCheatResetContent             EC2lType = 44
-	C2lCheatRefreshContent           EC2lType = 45
-	C2lCheatWasSetExp                EC2lType = 46
-	C2lCheatWasSetPity               EC2lType = 47
-	C2lCheatLumiSetExp               EC2lType = 48
-	C2lCheatMaCompleteCreate         EC2lType = 49
-	C2lCheatMaFinishCreate           EC2lType = 50
-	C2lCheatMaEnchant                EC2lType = 51
-	C2lCheatJobCompleteQuest         EC2lType = 52
-	C2lCheatEventStepForward         EC2lType = 53
-	C2lCheatMateAcademyLv            EC2lType = 54
-	C2lItemStatus                    EC2lType = 55
-	C2lFacilityStatus                EC2lType = 56
-	C2lFacilityPlace                 EC2lType = 57
-	C2lFacilityKeep                  EC2lType = 58
-	C2lFacilityMove                  EC2lType = 59
-	C2lFacilityBuy                   EC2lType = 60
-	C2lFacilityAssignCrew            EC2lType = 61
-	C2lCrewStatus                    EC2lType = 62
-	C2lFleetStatus                   EC2lType = 63
-	C2lFleetTarget                   EC2lType = 64
-	C2lFleetPath                     EC2lType = 65
-	C2lFleetArrive                   EC2lType = 66
-	C2lFleetAssignCrew               EC2lType = 67
-	C2lItemCombine                   EC2lType = 68
-	C2lItemChangeLock                EC2lType = 69
-	C2lItemEnchantOpt                EC2lType = 70
-	C2lItemDpTransform               EC2lType = 71
-	C2lItemCancelDpTransform         EC2lType = 72
-	C2lItemUnbox                     EC2lType = 73
-	C2lMailStatus                    EC2lType = 74
-	C2lMailRead                      EC2lType = 75
-	C2lMailReceive                   EC2lType = 76
-	C2lMailReceiveAll                EC2lType = 77
-	C2lMailDelete                    EC2lType = 78
-	C2lShopHotDealOpen               EC2lType = 79
-	C2lShopDominoDealOpen            EC2lType = 80
-	C2lShopStatus                    EC2lType = 81
-	C2lShopBuy                       EC2lType = 82
-	C2lCheckInStatus                 EC2lType = 83
-	C2lCheckInGetDailyReward         EC2lType = 84
-	C2lCheckInGetOnlineReward        EC2lType = 85
-	C2lCheckInGetOnlineAdReward      EC2lType = 86
-	C2lCheckInGetOfflineAdReward     EC2lType = 87
-	C2lCheckInSpinRoulette           EC2lType = 88
-	C2lSocialBattlefieldGetHistory   EC2lType = 89
-	C2lSocialBattlefieldStatus       EC2lType = 90
-	C2lSocialBattlefieldZoneStatus   EC2lType = 91
-	C2lSocialBattlefieldTryPlace     EC2lType = 92
-	C2lSocialBattlefieldApplyResult  EC2lType = 93
-	C2lSocialBattlefieldWithdrawMate EC2lType = 94
-	C2lSocialRegisterRanking         EC2lType = 95
-	C2lSocialGetAdvRanking           EC2lType = 96
-	C2lSocialGetAntRanking           EC2lType = 97
-	C2lSocialGetDgMainRanking        EC2lType = 98
-	C2lSocialGetGuildRaidUserRanking EC2lType = 99
-	C2lSocialGetEventRanking         EC2lType = 100
-	C2lSocialGetFestivalRanking      EC2lType = 101
-	C2lSocialGetFestivalStageRanking EC2lType = 102
-	C2lSocialGetArenaRanking         EC2lType = 103
-	C2lSocialGuildApprove            EC2lType = 104
-	C2lSocialGuildBulkBuy            EC2lType = 105
-	C2lSocialGuildBulkGetCashback    EC2lType = 106
-	C2lSocialGuildBulkNego           EC2lType = 107
-	C2lSocialGuildChangeJoinPolicy   EC2lType = 108
-	C2lSocialGuildChangeMaster       EC2lType = 109
-	C2lSocialGuildChangeNotice       EC2lType = 110
-	C2lSocialGuildChangeVice         EC2lType = 111
-	C2lSocialGuildCreate             EC2lType = 112
-	C2lSocialGuildDisband            EC2lType = 113
-	C2lSocialGuildDonate             EC2lType = 114
-	C2lSocialGuildGetContribs        EC2lType = 115
-	C2lSocialGuildGetNotice          EC2lType = 116
-	C2lSocialGuildJoin               EC2lType = 117
-	C2lSocialGuildKick               EC2lType = 118
-	C2lSocialGuildLeave              EC2lType = 119
-	C2lSocialLookupGuild             EC2lType = 120
-	C2lSocialGuildGetRanking         EC2lType = 121
-	C2lSocialGuildGetMemberRanking   EC2lType = 122
-	C2lSocialGuildRecommend          EC2lType = 123
-	C2lSocialGuildRename             EC2lType = 124
-	C2lSocialGuildChangeEmblem       EC2lType = 125
-	C2lSocialGuildReject             EC2lType = 126
-	C2lSocialGuildSearch             EC2lType = 127
-	C2lSocialGuildStatus             EC2lType = 128
-	C2lSocialFriendAccept            EC2lType = 129
-	C2lSocialLookupPlayer            EC2lType = 130
-	C2lSocialLookupPlayerByNickname  EC2lType = 131
-	C2lSocialTranslateChat           EC2lType = 132
-	C2lWeaponMasteryEnchant          EC2lType = 133
-	C2lWeaponMasteryReset            EC2lType = 134
-	C2lTrackAchievementReward        EC2lType = 135
-	C2lTrackDayMissionGetClearReward EC2lType = 136
-	C2lTrackEventGazua               EC2lType = 137
-	C2lTrackEventSelectSummonItem    EC2lType = 138
-	C2lTrackEventGetSummonAccReward  EC2lType = 139
-	C2lTrackEventPassDeposit         EC2lType = 140
-	C2lTrackFestivalReward           EC2lType = 141
-	C2lTrackMainQuestReward          EC2lType = 142
-	C2lTrackHuntWantedQuestReward    EC2lType = 143
-	C2lTrackPassGetAccReward         EC2lType = 144
-	C2lTrackPassGetReward            EC2lType = 145
-	C2lTrackPassRewardQuest          EC2lType = 146
-	C2lTrackQuestReward              EC2lType = 147
-	C2lTrackQuestGetAccReward        EC2lType = 148
-	C2lTrackCouponRedeem             EC2lType = 149
-	C2lTrackStatus                   EC2lType = 150
-	C2lTrackMainQuestAccept          EC2lType = 151
-	C2lFacilityLevelUpStorage        EC2lType = 152
-	C2lCheatStorageLevel             EC2lType = 153
+	C2lDevLogin               EC2lType = 0
+	C2lGuestLogin             EC2lType = 1
+	C2lVerify                 EC2lType = 2
+	C2lLogout                 EC2lType = 3
+	C2lDeleteAccount          EC2lType = 4
+	C2lPing                   EC2lType = 5
+	C2lRegisterNickname       EC2lType = 6
+	C2lRegisterChat           EC2lType = 7
+	C2lPrologueCompleted      EC2lType = 8
+	C2lServiceStatus          EC2lType = 9
+	C2lCheatItem              EC2lType = 10
+	C2lCheatNewUniqueItem     EC2lType = 11
+	C2lCheatDelUniqueItem     EC2lType = 12
+	C2lCheatMail              EC2lType = 13
+	C2lCheatMainQuestGoTo     EC2lType = 14
+	C2lCheatSetBoolVar        EC2lType = 15
+	C2lItemStatus             EC2lType = 16
+	C2lFacilityStatus         EC2lType = 17
+	C2lFacilityPlace          EC2lType = 18
+	C2lFacilityKeep           EC2lType = 19
+	C2lFacilityMove           EC2lType = 20
+	C2lFacilityBuy            EC2lType = 21
+	C2lFacilityAssignCrew     EC2lType = 22
+	C2lCrewStatus             EC2lType = 23
+	C2lFleetStatus            EC2lType = 24
+	C2lFleetTarget            EC2lType = 25
+	C2lFleetPath              EC2lType = 26
+	C2lFleetArrive            EC2lType = 27
+	C2lFleetAssignCrew        EC2lType = 28
+	C2lMailStatus             EC2lType = 29
+	C2lMailRead               EC2lType = 30
+	C2lMailReceive            EC2lType = 31
+	C2lMailReceiveAll         EC2lType = 32
+	C2lMailDelete             EC2lType = 33
+	C2lTrackMainQuestReward   EC2lType = 34
+	C2lTrackStatus            EC2lType = 35
+	C2lTrackMainQuestAccept   EC2lType = 36
+	C2lFacilityLevelUpStorage EC2lType = 37
+	C2lCheatStorageLevel      EC2lType = 38
 )
 
-const C2lMax EC2lType = 154
+const C2lMax EC2lType = 39
 
 var gC2lNames = [...]string{
-	"EmailLoginAuto",
-	"EmailLogin",
-	"EmailLoginConfirm",
-	"EmailLink",
-	"EmailLinkConfirm",
-	"AppleLogin",
-	"AppleLoginAuto",
-	"AppleLink",
-	"AppleRelink",
-	"AuthChangeServer",
-	"AuthGetUsers",
-	"GoogleLogin",
-	"GoogleLoginAuto",
-	"GoogleLink",
-	"GoogleRelink",
 	"DevLogin",
 	"GuestLogin",
 	"Verify",
@@ -202,39 +72,15 @@ var gC2lNames = [...]string{
 	"DeleteAccount",
 	"Ping",
 	"RegisterNickname",
-	"ChangeNickname",
 	"RegisterChat",
-	"ChangeProfile",
 	"PrologueCompleted",
-	"GetServersForComeback",
-	"ConfirmServerForComeback",
 	"ServiceStatus",
 	"CheatItem",
 	"CheatNewUniqueItem",
 	"CheatDelUniqueItem",
-	"CheatNewSeasonPass",
-	"CheatDarkLvUp",
-	"CheatAdvGoTo",
-	"CheatClearHunt",
-	"CheatCompletePassQuest",
-	"CheatCompleteQuest",
-	"CheatFinishHunt",
 	"CheatMail",
 	"CheatMainQuestGoTo",
-	"CheatDayMissionOpenAll",
-	"CheatServerAge",
 	"CheatSetBoolVar",
-	"CheatResetContent",
-	"CheatRefreshContent",
-	"CheatWasSetExp",
-	"CheatWasSetPity",
-	"CheatLumiSetExp",
-	"CheatMaCompleteCreate",
-	"CheatMaFinishCreate",
-	"CheatMaEnchant",
-	"CheatJobCompleteQuest",
-	"CheatEventStepForward",
-	"CheatMateAcademyLv",
 	"ItemStatus",
 	"FacilityStatus",
 	"FacilityPlace",
@@ -248,88 +94,12 @@ var gC2lNames = [...]string{
 	"FleetPath",
 	"FleetArrive",
 	"FleetAssignCrew",
-	"ItemCombine",
-	"ItemChangeLock",
-	"ItemEnchantOpt",
-	"ItemDpTransform",
-	"ItemCancelDpTransform",
-	"ItemUnbox",
 	"MailStatus",
 	"MailRead",
 	"MailReceive",
 	"MailReceiveAll",
 	"MailDelete",
-	"ShopHotDealOpen",
-	"ShopDominoDealOpen",
-	"ShopStatus",
-	"ShopBuy",
-	"CheckInStatus",
-	"CheckInGetDailyReward",
-	"CheckInGetOnlineReward",
-	"CheckInGetOnlineAdReward",
-	"CheckInGetOfflineAdReward",
-	"CheckInSpinRoulette",
-	"SocialBattlefieldGetHistory",
-	"SocialBattlefieldStatus",
-	"SocialBattlefieldZoneStatus",
-	"SocialBattlefieldTryPlace",
-	"SocialBattlefieldApplyResult",
-	"SocialBattlefieldWithdrawMate",
-	"SocialRegisterRanking",
-	"SocialGetAdvRanking",
-	"SocialGetAntRanking",
-	"SocialGetDgMainRanking",
-	"SocialGetGuildRaidUserRanking",
-	"SocialGetEventRanking",
-	"SocialGetFestivalRanking",
-	"SocialGetFestivalStageRanking",
-	"SocialGetArenaRanking",
-	"SocialGuildApprove",
-	"SocialGuildBulkBuy",
-	"SocialGuildBulkGetCashback",
-	"SocialGuildBulkNego",
-	"SocialGuildChangeJoinPolicy",
-	"SocialGuildChangeMaster",
-	"SocialGuildChangeNotice",
-	"SocialGuildChangeVice",
-	"SocialGuildCreate",
-	"SocialGuildDisband",
-	"SocialGuildDonate",
-	"SocialGuildGetContribs",
-	"SocialGuildGetNotice",
-	"SocialGuildJoin",
-	"SocialGuildKick",
-	"SocialGuildLeave",
-	"SocialLookupGuild",
-	"SocialGuildGetRanking",
-	"SocialGuildGetMemberRanking",
-	"SocialGuildRecommend",
-	"SocialGuildRename",
-	"SocialGuildChangeEmblem",
-	"SocialGuildReject",
-	"SocialGuildSearch",
-	"SocialGuildStatus",
-	"SocialFriendAccept",
-	"SocialLookupPlayer",
-	"SocialLookupPlayerByNickname",
-	"SocialTranslateChat",
-	"WeaponMasteryEnchant",
-	"WeaponMasteryReset",
-	"TrackAchievementReward",
-	"TrackDayMissionGetClearReward",
-	"TrackEventGazua",
-	"TrackEventSelectSummonItem",
-	"TrackEventGetSummonAccReward",
-	"TrackEventPassDeposit",
-	"TrackFestivalReward",
 	"TrackMainQuestReward",
-	"TrackHuntWantedQuestReward",
-	"TrackPassGetAccReward",
-	"TrackPassGetReward",
-	"TrackPassRewardQuest",
-	"TrackQuestReward",
-	"TrackQuestGetAccReward",
-	"TrackCouponRedeem",
 	"TrackStatus",
 	"TrackMainQuestAccept",
 	"FacilityLevelUpStorage",
@@ -341,138 +111,6 @@ func (this EC2lType) String() string {
 		return gC2lNames[this]
 	}
 	return "EC2lType(" + strconv.FormatInt(int64(this), 10) + ")"
-}
-
-type FEmailLoginAuto struct {
-	AccessToken string
-	Client      co.FLoginClient
-}
-
-func (this *FEmailLoginAuto) PacketType() EC2lType {
-	return C2lEmailLoginAuto
-}
-
-type FEmailLogin struct {
-	Email  string
-	Client co.FLoginClient
-}
-
-func (this *FEmailLogin) PacketType() EC2lType {
-	return C2lEmailLogin
-}
-
-type FEmailLoginConfirm struct {
-	Email  string
-	Code   string
-	Client co.FLoginClient
-}
-
-func (this *FEmailLoginConfirm) PacketType() EC2lType {
-	return C2lEmailLoginConfirm
-}
-
-type FEmailLink struct {
-	Email string
-	Lang  cms.EClientLanguage
-}
-
-func (this *FEmailLink) PacketType() EC2lType {
-	return C2lEmailLink
-}
-
-type FEmailLinkConfirm struct {
-	Email string
-	Code  string
-}
-
-func (this *FEmailLinkConfirm) PacketType() EC2lType {
-	return C2lEmailLinkConfirm
-}
-
-type FAppleLogin struct {
-	IdToken    string
-	Credential string
-	Client     co.FLoginClient
-}
-
-func (this *FAppleLogin) PacketType() EC2lType {
-	return C2lAppleLogin
-}
-
-type FAppleLoginAuto struct {
-	AccessToken string
-	Client      co.FLoginClient
-}
-
-func (this *FAppleLoginAuto) PacketType() EC2lType {
-	return C2lAppleLoginAuto
-}
-
-type FAppleLink struct {
-	IdToken string
-}
-
-func (this *FAppleLink) PacketType() EC2lType {
-	return C2lAppleLink
-}
-
-type FAppleRelink struct {
-	IdToken   string
-	AccountId cms.FAccountId
-}
-
-func (this *FAppleRelink) PacketType() EC2lType {
-	return C2lAppleRelink
-}
-
-type FAuthChangeServer struct {
-	ServerId cms.FServerId
-}
-
-func (this *FAuthChangeServer) PacketType() EC2lType {
-	return C2lAuthChangeServer
-}
-
-type FAuthGetUsers struct {
-}
-
-func (this *FAuthGetUsers) PacketType() EC2lType {
-	return C2lAuthGetUsers
-}
-
-type FGoogleLogin struct {
-	IdToken string
-	Client  co.FLoginClient
-}
-
-func (this *FGoogleLogin) PacketType() EC2lType {
-	return C2lGoogleLogin
-}
-
-type FGoogleLoginAuto struct {
-	AccessToken string
-	Client      co.FLoginClient
-}
-
-func (this *FGoogleLoginAuto) PacketType() EC2lType {
-	return C2lGoogleLoginAuto
-}
-
-type FGoogleLink struct {
-	IdToken string
-}
-
-func (this *FGoogleLink) PacketType() EC2lType {
-	return C2lGoogleLink
-}
-
-type FGoogleRelink struct {
-	IdToken   string
-	AccountId cms.FAccountId
-}
-
-func (this *FGoogleRelink) PacketType() EC2lType {
-	return C2lGoogleRelink
 }
 
 type FDevLogin struct {
@@ -532,14 +170,6 @@ func (this *FRegisterNickname) PacketType() EC2lType {
 	return C2lRegisterNickname
 }
 
-type FChangeNickname struct {
-	Nickname string
-}
-
-func (this *FChangeNickname) PacketType() EC2lType {
-	return C2lChangeNickname
-}
-
 type FRegisterChat struct {
 }
 
@@ -547,34 +177,11 @@ func (this *FRegisterChat) PacketType() EC2lType {
 	return C2lRegisterChat
 }
 
-type FChangeProfile struct {
-}
-
-func (this *FChangeProfile) PacketType() EC2lType {
-	return C2lChangeProfile
-}
-
 type FPrologueCompleted struct {
 }
 
 func (this *FPrologueCompleted) PacketType() EC2lType {
 	return C2lPrologueCompleted
-}
-
-type FGetServersForComeback struct {
-}
-
-func (this *FGetServersForComeback) PacketType() EC2lType {
-	return C2lGetServersForComeback
-}
-
-type FConfirmServerForComeback struct {
-	IsEventApplied bool
-	ServerId       cms.FServerId
-}
-
-func (this *FConfirmServerForComeback) PacketType() EC2lType {
-	return C2lConfirmServerForComeback
 }
 
 type FServiceStatus struct {
@@ -610,59 +217,6 @@ func (this *FCheatDelUniqueItem) PacketType() EC2lType {
 	return C2lCheatDelUniqueItem
 }
 
-type FCheatNewSeasonPass struct {
-}
-
-func (this *FCheatNewSeasonPass) PacketType() EC2lType {
-	return C2lCheatNewSeasonPass
-}
-
-type FCheatDarkLvUp struct {
-	Lv int32
-}
-
-func (this *FCheatDarkLvUp) PacketType() EC2lType {
-	return C2lCheatDarkLvUp
-}
-
-type FCheatAdvGoTo struct {
-	Difficulty int32
-	AreaSeq    int32
-	StageSeq   int32
-}
-
-func (this *FCheatAdvGoTo) PacketType() EC2lType {
-	return C2lCheatAdvGoTo
-}
-
-type FCheatClearHunt struct {
-}
-
-func (this *FCheatClearHunt) PacketType() EC2lType {
-	return C2lCheatClearHunt
-}
-
-type FCheatCompletePassQuest struct {
-}
-
-func (this *FCheatCompletePassQuest) PacketType() EC2lType {
-	return C2lCheatCompletePassQuest
-}
-
-type FCheatCompleteQuest struct {
-}
-
-func (this *FCheatCompleteQuest) PacketType() EC2lType {
-	return C2lCheatCompleteQuest
-}
-
-type FCheatFinishHunt struct {
-}
-
-func (this *FCheatFinishHunt) PacketType() EC2lType {
-	return C2lCheatFinishHunt
-}
-
 type FCheatMail struct {
 	CmsId         cms.FMailNo
 	Title         string
@@ -683,23 +237,6 @@ func (this *FCheatMainQuestGoTo) PacketType() EC2lType {
 	return C2lCheatMainQuestGoTo
 }
 
-type FCheatDayMissionOpenAll struct {
-}
-
-func (this *FCheatDayMissionOpenAll) PacketType() EC2lType {
-	return C2lCheatDayMissionOpenAll
-}
-
-type FCheatServerAge struct {
-	ServerId cms.FServerId
-	Age      int32
-	DelaySec int32
-}
-
-func (this *FCheatServerAge) PacketType() EC2lType {
-	return C2lCheatServerAge
-}
-
 type FCheatSetBoolVar struct {
 	Var string
 	On  bool
@@ -707,94 +244,6 @@ type FCheatSetBoolVar struct {
 
 func (this *FCheatSetBoolVar) PacketType() EC2lType {
 	return C2lCheatSetBoolVar
-}
-
-type FCheatResetContent struct {
-	Content cms.EResetContent
-}
-
-func (this *FCheatResetContent) PacketType() EC2lType {
-	return C2lCheatResetContent
-}
-
-type FCheatRefreshContent struct {
-	Content cms.EResetContent
-}
-
-func (this *FCheatRefreshContent) PacketType() EC2lType {
-	return C2lCheatRefreshContent
-}
-
-type FCheatWasSetExp struct {
-	Exp int32
-}
-
-func (this *FCheatWasSetExp) PacketType() EC2lType {
-	return C2lCheatWasSetExp
-}
-
-type FCheatWasSetPity struct {
-	PityLv    int32
-	PityCount int32
-}
-
-func (this *FCheatWasSetPity) PacketType() EC2lType {
-	return C2lCheatWasSetPity
-}
-
-type FCheatLumiSetExp struct {
-	Exp int32
-}
-
-func (this *FCheatLumiSetExp) PacketType() EC2lType {
-	return C2lCheatLumiSetExp
-}
-
-type FCheatMaCompleteCreate struct {
-}
-
-func (this *FCheatMaCompleteCreate) PacketType() EC2lType {
-	return C2lCheatMaCompleteCreate
-}
-
-type FCheatMaFinishCreate struct {
-}
-
-func (this *FCheatMaFinishCreate) PacketType() EC2lType {
-	return C2lCheatMaFinishCreate
-}
-
-type FCheatMaEnchant struct {
-	Grade int32
-	Lv    int32
-	Step  int32
-}
-
-func (this *FCheatMaEnchant) PacketType() EC2lType {
-	return C2lCheatMaEnchant
-}
-
-type FCheatJobCompleteQuest struct {
-}
-
-func (this *FCheatJobCompleteQuest) PacketType() EC2lType {
-	return C2lCheatJobCompleteQuest
-}
-
-type FCheatEventStepForward struct {
-	DelaySec int32
-}
-
-func (this *FCheatEventStepForward) PacketType() EC2lType {
-	return C2lCheatEventStepForward
-}
-
-type FCheatMateAcademyLv struct {
-	Lv int32
-}
-
-func (this *FCheatMateAcademyLv) PacketType() EC2lType {
-	return C2lCheatMateAcademyLv
 }
 
 type FItemStatus struct {
@@ -906,58 +355,6 @@ func (this *FFleetAssignCrew) PacketType() EC2lType {
 	return C2lFleetAssignCrew
 }
 
-type FItemCombine struct {
-	Recipe int32
-	TryCnt int32
-}
-
-func (this *FItemCombine) PacketType() EC2lType {
-	return C2lItemCombine
-}
-
-type FItemChangeLock struct {
-	ItemId cms.FItemId
-	Locked bool
-}
-
-func (this *FItemChangeLock) PacketType() EC2lType {
-	return C2lItemChangeLock
-}
-
-type FItemEnchantOpt struct {
-	ItemId cms.FItemId
-}
-
-func (this *FItemEnchantOpt) PacketType() EC2lType {
-	return C2lItemEnchantOpt
-}
-
-type FItemDpTransform struct {
-	ItemNo cms.FItemNo
-}
-
-func (this *FItemDpTransform) PacketType() EC2lType {
-	return C2lItemDpTransform
-}
-
-type FItemCancelDpTransform struct {
-	ItemNo cms.FItemNo
-}
-
-func (this *FItemCancelDpTransform) PacketType() EC2lType {
-	return C2lItemCancelDpTransform
-}
-
-type FItemUnbox struct {
-	FromItemNo cms.FItemNo
-	FromAmount int32
-	ToItemNo   cms.FItemNo
-}
-
-func (this *FItemUnbox) PacketType() EC2lType {
-	return C2lItemUnbox
-}
-
 type FMailStatus struct {
 }
 
@@ -996,556 +393,11 @@ func (this *FMailDelete) PacketType() EC2lType {
 	return C2lMailDelete
 }
 
-type FShopHotDealOpen struct {
-}
-
-func (this *FShopHotDealOpen) PacketType() EC2lType {
-	return C2lShopHotDealOpen
-}
-
-type FShopDominoDealOpen struct {
-}
-
-func (this *FShopDominoDealOpen) PacketType() EC2lType {
-	return C2lShopDominoDealOpen
-}
-
-type FShopStatus struct {
-	IapPurchaseInfos []co.FIapPurchaseInfo
-}
-
-func (this *FShopStatus) PacketType() EC2lType {
-	return C2lShopStatus
-}
-
-type FShopBuy struct {
-	ResetCounter int32
-	FromBuyCount int32
-	ToBuyCount   int32
-	IapReceipt   co.FIapReceipt
-	UseDiamond   bool
-}
-
-func (this *FShopBuy) PacketType() EC2lType {
-	return C2lShopBuy
-}
-
-type FCheckInStatus struct {
-}
-
-func (this *FCheckInStatus) PacketType() EC2lType {
-	return C2lCheckInStatus
-}
-
-type FCheckInGetDailyReward struct {
-	ResetCounter int32
-}
-
-func (this *FCheckInGetDailyReward) PacketType() EC2lType {
-	return C2lCheckInGetDailyReward
-}
-
-type FCheckInGetOnlineReward struct {
-}
-
-func (this *FCheckInGetOnlineReward) PacketType() EC2lType {
-	return C2lCheckInGetOnlineReward
-}
-
-type FCheckInGetOnlineAdReward struct {
-}
-
-func (this *FCheckInGetOnlineAdReward) PacketType() EC2lType {
-	return C2lCheckInGetOnlineAdReward
-}
-
-type FCheckInGetOfflineAdReward struct {
-}
-
-func (this *FCheckInGetOfflineAdReward) PacketType() EC2lType {
-	return C2lCheckInGetOfflineAdReward
-}
-
-type FCheckInSpinRoulette struct {
-}
-
-func (this *FCheckInSpinRoulette) PacketType() EC2lType {
-	return C2lCheckInSpinRoulette
-}
-
-type FSocialBattlefieldGetHistory struct {
-}
-
-func (this *FSocialBattlefieldGetHistory) PacketType() EC2lType {
-	return C2lSocialBattlefieldGetHistory
-}
-
-type FSocialBattlefieldStatus struct {
-}
-
-func (this *FSocialBattlefieldStatus) PacketType() EC2lType {
-	return C2lSocialBattlefieldStatus
-}
-
-type FSocialBattlefieldZoneStatus struct {
-}
-
-func (this *FSocialBattlefieldZoneStatus) PacketType() EC2lType {
-	return C2lSocialBattlefieldZoneStatus
-}
-
-type FSocialBattlefieldTryPlace struct {
-	SpotIndex      int32
-	DefenderUserId cms.FUserId
-}
-
-func (this *FSocialBattlefieldTryPlace) PacketType() EC2lType {
-	return C2lSocialBattlefieldTryPlace
-}
-
-type FSocialBattlefieldApplyResult struct {
-	SpotIndex int32
-	Win       bool
-}
-
-func (this *FSocialBattlefieldApplyResult) PacketType() EC2lType {
-	return C2lSocialBattlefieldApplyResult
-}
-
-type FSocialBattlefieldWithdrawMate struct {
-}
-
-func (this *FSocialBattlefieldWithdrawMate) PacketType() EC2lType {
-	return C2lSocialBattlefieldWithdrawMate
-}
-
-type FSocialRegisterRanking struct {
-}
-
-func (this *FSocialRegisterRanking) PacketType() EC2lType {
-	return C2lSocialRegisterRanking
-}
-
-type FSocialGetAdvRanking struct {
-}
-
-func (this *FSocialGetAdvRanking) PacketType() EC2lType {
-	return C2lSocialGetAdvRanking
-}
-
-type FSocialGetAntRanking struct {
-}
-
-func (this *FSocialGetAntRanking) PacketType() EC2lType {
-	return C2lSocialGetAntRanking
-}
-
-type FSocialGetDgMainRanking struct {
-}
-
-func (this *FSocialGetDgMainRanking) PacketType() EC2lType {
-	return C2lSocialGetDgMainRanking
-}
-
-type FSocialGetGuildRaidUserRanking struct {
-}
-
-func (this *FSocialGetGuildRaidUserRanking) PacketType() EC2lType {
-	return C2lSocialGetGuildRaidUserRanking
-}
-
-type FSocialGetEventRanking struct {
-}
-
-func (this *FSocialGetEventRanking) PacketType() EC2lType {
-	return C2lSocialGetEventRanking
-}
-
-type FSocialGetFestivalRanking struct {
-	RankingType cms.ERankingType
-}
-
-func (this *FSocialGetFestivalRanking) PacketType() EC2lType {
-	return C2lSocialGetFestivalRanking
-}
-
-type FSocialGetFestivalStageRanking struct {
-}
-
-func (this *FSocialGetFestivalStageRanking) PacketType() EC2lType {
-	return C2lSocialGetFestivalStageRanking
-}
-
-type FSocialGetArenaRanking struct {
-	RankingType cms.ERankingType
-}
-
-func (this *FSocialGetArenaRanking) PacketType() EC2lType {
-	return C2lSocialGetArenaRanking
-}
-
-type FSocialGuildApprove struct {
-	GuildId cms.FGuildId
-	UserId  cms.FUserId
-}
-
-func (this *FSocialGuildApprove) PacketType() EC2lType {
-	return C2lSocialGuildApprove
-}
-
-type FSocialGuildBulkBuy struct {
-}
-
-func (this *FSocialGuildBulkBuy) PacketType() EC2lType {
-	return C2lSocialGuildBulkBuy
-}
-
-type FSocialGuildBulkGetCashback struct {
-}
-
-func (this *FSocialGuildBulkGetCashback) PacketType() EC2lType {
-	return C2lSocialGuildBulkGetCashback
-}
-
-type FSocialGuildBulkNego struct {
-}
-
-func (this *FSocialGuildBulkNego) PacketType() EC2lType {
-	return C2lSocialGuildBulkNego
-}
-
-type FSocialGuildChangeJoinPolicy struct {
-	GuildId    cms.FGuildId
-	JoinPolicy cms.EGuildJoinPolicy
-}
-
-func (this *FSocialGuildChangeJoinPolicy) PacketType() EC2lType {
-	return C2lSocialGuildChangeJoinPolicy
-}
-
-type FSocialGuildChangeMaster struct {
-	GuildId cms.FGuildId
-	UserId  cms.FUserId
-}
-
-func (this *FSocialGuildChangeMaster) PacketType() EC2lType {
-	return C2lSocialGuildChangeMaster
-}
-
-type FSocialGuildChangeNotice struct {
-	GuildId cms.FGuildId
-	Notice  string
-}
-
-func (this *FSocialGuildChangeNotice) PacketType() EC2lType {
-	return C2lSocialGuildChangeNotice
-}
-
-type FSocialGuildChangeVice struct {
-	GuildId      cms.FGuildId
-	AddUserId    cms.FUserId
-	RemoveUserId cms.FUserId
-}
-
-func (this *FSocialGuildChangeVice) PacketType() EC2lType {
-	return C2lSocialGuildChangeVice
-}
-
-type FSocialGuildCreate struct {
-	GuildName  string
-	JoinPolicy cms.EGuildJoinPolicy
-}
-
-func (this *FSocialGuildCreate) PacketType() EC2lType {
-	return C2lSocialGuildCreate
-}
-
-type FSocialGuildDisband struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialGuildDisband) PacketType() EC2lType {
-	return C2lSocialGuildDisband
-}
-
-type FSocialGuildDonate struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialGuildDonate) PacketType() EC2lType {
-	return C2lSocialGuildDonate
-}
-
-type FSocialGuildGetContribs struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialGuildGetContribs) PacketType() EC2lType {
-	return C2lSocialGuildGetContribs
-}
-
-type FSocialGuildGetNotice struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialGuildGetNotice) PacketType() EC2lType {
-	return C2lSocialGuildGetNotice
-}
-
-type FSocialGuildJoin struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialGuildJoin) PacketType() EC2lType {
-	return C2lSocialGuildJoin
-}
-
-type FSocialGuildKick struct {
-	GuildId cms.FGuildId
-	UserId  cms.FUserId
-}
-
-func (this *FSocialGuildKick) PacketType() EC2lType {
-	return C2lSocialGuildKick
-}
-
-type FSocialGuildLeave struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialGuildLeave) PacketType() EC2lType {
-	return C2lSocialGuildLeave
-}
-
-type FSocialLookupGuild struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialLookupGuild) PacketType() EC2lType {
-	return C2lSocialLookupGuild
-}
-
-type FSocialGuildGetRanking struct {
-}
-
-func (this *FSocialGuildGetRanking) PacketType() EC2lType {
-	return C2lSocialGuildGetRanking
-}
-
-type FSocialGuildGetMemberRanking struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialGuildGetMemberRanking) PacketType() EC2lType {
-	return C2lSocialGuildGetMemberRanking
-}
-
-type FSocialGuildRecommend struct {
-}
-
-func (this *FSocialGuildRecommend) PacketType() EC2lType {
-	return C2lSocialGuildRecommend
-}
-
-type FSocialGuildRename struct {
-	GuildId cms.FGuildId
-	Name    string
-}
-
-func (this *FSocialGuildRename) PacketType() EC2lType {
-	return C2lSocialGuildRename
-}
-
-type FSocialGuildChangeEmblem struct {
-	GuildId cms.FGuildId
-}
-
-func (this *FSocialGuildChangeEmblem) PacketType() EC2lType {
-	return C2lSocialGuildChangeEmblem
-}
-
-type FSocialGuildReject struct {
-	GuildId cms.FGuildId
-	UserId  cms.FUserId
-}
-
-func (this *FSocialGuildReject) PacketType() EC2lType {
-	return C2lSocialGuildReject
-}
-
-type FSocialGuildSearch struct {
-	Text string
-}
-
-func (this *FSocialGuildSearch) PacketType() EC2lType {
-	return C2lSocialGuildSearch
-}
-
-type FSocialGuildStatus struct {
-}
-
-func (this *FSocialGuildStatus) PacketType() EC2lType {
-	return C2lSocialGuildStatus
-}
-
-type FSocialFriendAccept struct {
-	InvitorUserId cms.FUserId
-}
-
-func (this *FSocialFriendAccept) PacketType() EC2lType {
-	return C2lSocialFriendAccept
-}
-
-type FSocialLookupPlayer struct {
-	UserId cms.FUserId
-}
-
-func (this *FSocialLookupPlayer) PacketType() EC2lType {
-	return C2lSocialLookupPlayer
-}
-
-type FSocialLookupPlayerByNickname struct {
-	Nickname string
-}
-
-func (this *FSocialLookupPlayerByNickname) PacketType() EC2lType {
-	return C2lSocialLookupPlayerByNickname
-}
-
-type FSocialTranslateChat struct {
-	ClientKey  string
-	Message    string
-	TargetLang cms.EClientLanguage
-}
-
-func (this *FSocialTranslateChat) PacketType() EC2lType {
-	return C2lSocialTranslateChat
-}
-
-type FWeaponMasteryEnchant struct {
-	MasterySlot int32
-	ItemAmount  int32
-}
-
-func (this *FWeaponMasteryEnchant) PacketType() EC2lType {
-	return C2lWeaponMasteryEnchant
-}
-
-type FWeaponMasteryReset struct {
-}
-
-func (this *FWeaponMasteryReset) PacketType() EC2lType {
-	return C2lWeaponMasteryReset
-}
-
-type FTrackAchievementReward struct {
-}
-
-func (this *FTrackAchievementReward) PacketType() EC2lType {
-	return C2lTrackAchievementReward
-}
-
-type FTrackDayMissionGetClearReward struct {
-}
-
-func (this *FTrackDayMissionGetClearReward) PacketType() EC2lType {
-	return C2lTrackDayMissionGetClearReward
-}
-
-type FTrackEventGazua struct {
-	CostItemNo cms.FItemNo
-	CostAmount int32
-}
-
-func (this *FTrackEventGazua) PacketType() EC2lType {
-	return C2lTrackEventGazua
-}
-
-type FTrackEventSelectSummonItem struct {
-}
-
-func (this *FTrackEventSelectSummonItem) PacketType() EC2lType {
-	return C2lTrackEventSelectSummonItem
-}
-
-type FTrackEventGetSummonAccReward struct {
-}
-
-func (this *FTrackEventGetSummonAccReward) PacketType() EC2lType {
-	return C2lTrackEventGetSummonAccReward
-}
-
-type FTrackEventPassDeposit struct {
-	Amount int32
-}
-
-func (this *FTrackEventPassDeposit) PacketType() EC2lType {
-	return C2lTrackEventPassDeposit
-}
-
-type FTrackFestivalReward struct {
-	Step int32
-}
-
-func (this *FTrackFestivalReward) PacketType() EC2lType {
-	return C2lTrackFestivalReward
-}
-
 type FTrackMainQuestReward struct {
 }
 
 func (this *FTrackMainQuestReward) PacketType() EC2lType {
 	return C2lTrackMainQuestReward
-}
-
-type FTrackHuntWantedQuestReward struct {
-}
-
-func (this *FTrackHuntWantedQuestReward) PacketType() EC2lType {
-	return C2lTrackHuntWantedQuestReward
-}
-
-type FTrackPassGetAccReward struct {
-}
-
-func (this *FTrackPassGetAccReward) PacketType() EC2lType {
-	return C2lTrackPassGetAccReward
-}
-
-type FTrackPassGetReward struct {
-}
-
-func (this *FTrackPassGetReward) PacketType() EC2lType {
-	return C2lTrackPassGetReward
-}
-
-type FTrackPassRewardQuest struct {
-}
-
-func (this *FTrackPassRewardQuest) PacketType() EC2lType {
-	return C2lTrackPassRewardQuest
-}
-
-type FTrackQuestReward struct {
-}
-
-func (this *FTrackQuestReward) PacketType() EC2lType {
-	return C2lTrackQuestReward
-}
-
-type FTrackQuestGetAccReward struct {
-}
-
-func (this *FTrackQuestGetAccReward) PacketType() EC2lType {
-	return C2lTrackQuestGetAccReward
-}
-
-type FTrackCouponRedeem struct {
-	RedeemCode string
-}
-
-func (this *FTrackCouponRedeem) PacketType() EC2lType {
-	return C2lTrackCouponRedeem
 }
 
 type FTrackStatus struct {

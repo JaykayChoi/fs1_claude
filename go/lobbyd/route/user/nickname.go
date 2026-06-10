@@ -67,8 +67,4 @@ func handleRegisterNickname(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// FS1: handleChangeNickname — social/lookup, social/ranking, world.IsValidName 미구현으로 주석 유지
-/*
-func handleChangeNickname(c *gin.Context) { ... }
-func propagateNicknameChange(s *session.FSession) { ... }
-*/
+// FS1: handleChangeNickname 미구현 (social/lookup, social/ranking, world.IsValidName 의존)

@@ -34,7 +34,7 @@ func TestPlayerPreferenceInS3(t *testing.T) {
 	}
 	session := y.Store().GetSession(sessionId)
 	if session == nil {
-		t.Fatalf(color.Red("No session exists"))
+		t.Fatal(color.Red("No session exists"))
 	}
 
 	tConfig := &emul.FConfig{
@@ -65,7 +65,7 @@ func TestPlayerPreferenceInLocalStorage(t *testing.T) {
 	}
 	session := y.Store().GetSession(sessionId)
 	if session == nil {
-		t.Fatalf(color.Red("No session exists"))
+		t.Fatal(color.Red("No session exists"))
 	}
 
 	tConfig := &emul.FConfig{
@@ -107,7 +107,7 @@ func testPlayerPreference(t *testing.T, tg *tengu.FTengu, userId cms.FUserId) {
 		t.Fatalf(color.Red("ReadPreference failed: %v"), tg.GetLastErr())
 	}
 	if tg.Store().Preference != string(jsonData) {
-		t.Fatalf(color.Red("preference mismatched"))
+		t.Fatal(color.Red("preference mismatched"))
 	}
 
 	tg.DeletePreference(userId)

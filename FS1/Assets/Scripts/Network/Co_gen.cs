@@ -50,13 +50,6 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class ToggleContent
-    {
-        public EToggleContent Content { get; set; }
-        public bool Enabled { get; set; }
-    }
-
-    [Serializable]
     public class ClientCacheJson
     {
         public EClientCacheJson Name { get; set; }
@@ -154,92 +147,15 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class ExchangedSummonItem
-    {
-        public int Slot { get; set; }
-    }
-
-    [Serializable]
-    public class LvItem
-    {
-        public ItemNo No { get; set; }
-        public int Lv { get; set; }
-    }
-
-    [Serializable]
-    public class OptItem
-    {
-        public ItemNo No { get; set; }
-        public string Opt { get; set; }
-    }
-
-    [Serializable]
     public class MonDropInfo
     {
         public List<Item> Items { get; set; }
     }
 
     [Serializable]
-    public class HeroStat
-    {
-        public double StatVal { get; set; }
-    }
-
-    [Serializable]
-    public class LumiSlot
-    {
-        public bool Locked { get; set; }
-        public HeroStat Stat { get; set; }
-        public double MaxStatVal { get; set; }
-    }
-
-    [Serializable]
-    public class LumiPreset
-    {
-        public int Preset { get; set; }
-        public string Name { get; set; }
-        public List<LumiSlot> Slots { get; set; }
-    }
-
-    [Serializable]
-    public class LumiLv
-    {
-        public int Exp { get; set; }
-        public int RewardedLv { get; set; }
-    }
-
-    [Serializable]
-    public class MasekiPos
-    {
-        public int Preset { get; set; }
-        public int SlotIndex { get; set; }
-    }
-
-    [Serializable]
-    public class IapReceipt
-    {
-        public EIapStore IapStore { get; set; }
-        public string TransactionId { get; set; }
-    }
-
-    [Serializable]
-    public class IapPurchaseInfo
-    {
-        public IapReceipt Receipt { get; set; }
-    }
-
-    [Serializable]
     public class Reward
     {
         public List<Item> OkItems { get; set; }
-        public List<ItemNo> NgItems { get; set; }
-        public int Lv { get; set; }
-    }
-
-    [Serializable]
-    public class RewardEx
-    {
-        public List<Item> OkItemStatus { get; set; }
         public List<ItemNo> NgItems { get; set; }
         public int Lv { get; set; }
     }
@@ -252,6 +168,12 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class HeroStat
+    {
+        public double StatVal { get; set; }
+    }
+
+    [Serializable]
     public class UniqueItemOptMs
     {
         public bool DecomposeLocked { get; set; }
@@ -259,13 +181,6 @@ namespace FS1.Network
         public List<HeroStat> Native { get; set; }
         public List<HeroStat> Bonus { get; set; }
         public List<HeroStat> Enchant { get; set; }
-    }
-
-    [Serializable]
-    public class LocalText
-    {
-        public string Locale { get; set; }
-        public string Content { get; set; }
     }
 
     [Serializable]
@@ -293,69 +208,12 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class TalentAutoCfgProperty
-    {
-        public int Preset { get; set; }
-        public bool Use { get; set; }
-    }
-
-    [Serializable]
-    public class CpSub
-    {
-        public int Preset { get; set; }
-        public int SubPreset { get; set; }
-    }
-
-    [Serializable]
-    public class CpContent
-    {
-        public int Preset { get; set; }
-    }
-
-    [Serializable]
-    public class CombatPreset
-    {
-        public int Preset { get; set; }
-        public string Name { get; set; }
-        public List<int> SubPresets { get; set; }
-    }
-
-    [Serializable]
     public class RegServer
     {
         public ServerId ServerId { get; set; }
         public ClusterId ClusterId { get; set; }
         public short ServerFlag { get; set; }
         public int ServerAge { get; set; }
-    }
-
-    [Serializable]
-    public class PlayServer
-    {
-        public ServerId ServerId { get; set; }
-        public ClusterId ClusterId { get; set; }
-    }
-
-    [Serializable]
-    public class PlayerStageRank
-    {
-        public UserId UserId { get; set; }
-        public string Nickname { get; set; }
-        public int Lv { get; set; }
-        public int Rank { get; set; }
-        public int Difficulty { get; set; }
-        public I64Id WinTimeUs { get; set; }
-    }
-
-    [Serializable]
-    public class PlayerRank
-    {
-        public UserId UserId { get; set; }
-        public string Nickname { get; set; }
-        public int Lv { get; set; }
-        public int Rank { get; set; }
-        public double Score { get; set; }
-        public I64Id WinTimeUs { get; set; }
     }
 
     [Serializable]
@@ -391,15 +249,6 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class WeaponMasterySlot
-    {
-        public int MasterySlot { get; set; }
-        public int Step { get; set; }
-        public int Lv { get; set; }
-        public int PaidInstallment { get; set; }
-    }
-
-    [Serializable]
     public class PlayTrack
     {
         public string Key { get; set; }
@@ -413,11 +262,6 @@ namespace FS1.Network
         public int Count { get; set; }
         public bool Rewarded { get; set; }
         public EQuestState State { get; set; }
-    }
-
-    [Serializable]
-    public class TrackDiff
-    {
     }
 
     [Serializable]
@@ -437,125 +281,16 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class LocalText
+    {
+        public string Locale { get; set; }
+        public string Content { get; set; }
+    }
+
+    [Serializable]
     public class L10NMsg
     {
         public List<LocalText> Content { get; set; }
-    }
-
-    [Serializable]
-    public class ComebackConfig
-    {
-        public double NormalDiamondRate { get; set; }
-        public bool EventEnabled { get; set; }
-        public double EventDiamondRate { get; set; }
-        public int InactiveDays { get; set; }
-        public I64Id EventStartUs { get; set; }
-        public I64Id EventEndUs { get; set; }
-    }
-
-    [Serializable]
-    public class ComebackServer
-    {
-        public UserId UserId { get; set; }
-        public ServerId ServerId { get; set; }
-        public EUserBanStatus BanStatus { get; set; }
-        public string Nickname { get; set; }
-        public int Level { get; set; }
-        public I64Id LastLoginUs { get; set; }
-        public int PaidCash { get; set; }
-        public int RebateDiamond { get; set; }
-    }
-
-    [Serializable]
-    public class User
-    {
-        public UserId UserId { get; set; }
-        public ServerId ServerId { get; set; }
-        public ClusterId ClusterId { get; set; }
-        public int Level { get; set; }
-        public I64Id LastLoginUs { get; set; }
-        public EUserBanStatus BanStatus { get; set; }
-    }
-
-    [Serializable]
-    public class Friend
-    {
-        public UserId UserId { get; set; }
-        public int Lv { get; set; }
-    }
-
-    [Serializable]
-    public class UserGuild
-    {
-        public GuildId GuildId { get; set; }
-        public int GuildDonationCount { get; set; }
-        public int GuildDonationResetCounter { get; set; }
-        public int GuildBulkCashback { get; set; }
-        public int GuildBulkCashbackResetCounter { get; set; }
-    }
-
-    [Serializable]
-    public class GuildMember
-    {
-        public UserId UserId { get; set; }
-        public string Nickname { get; set; }
-        public int Lv { get; set; }
-        public bool IsOnline { get; set; }
-        public I64Id LastLogoutUs { get; set; }
-        public int BulkNegoPrice { get; set; }
-        public int BulkBuyPrice { get; set; }
-    }
-
-    [Serializable]
-    public class Guild
-    {
-        public GuildId GuildId { get; set; }
-        public ServerId ServerId { get; set; }
-        public string Name { get; set; }
-        public int Exp { get; set; }
-        public int Level { get; set; }
-        public UserId MasterUserId { get; set; }
-        public EGuildJoinPolicy JoinPolicy { get; set; }
-        public List<UserId> ViceUserIds { get; set; }
-        public int BulkPrice { get; set; }
-        public int BulkDailyResetCounter { get; set; }
-        public List<GuildMember> Members { get; set; }
-        public List<GuildMember> Applicants { get; set; }
-    }
-
-    [Serializable]
-    public class GuildMemberContrib
-    {
-        public UserId UserId { get; set; }
-        public int Total { get; set; }
-        public int Weekly { get; set; }
-    }
-
-    [Serializable]
-    public class GuildMemberScore
-    {
-        public UserId UserId { get; set; }
-        public double Score { get; set; }
-    }
-
-    [Serializable]
-    public class LookupBasic
-    {
-        public string Nickname { get; set; }
-        public ServerId ServerId { get; set; }
-        public short ServerFlag { get; set; }
-        public int Lv { get; set; }
-        public double GirlCombatPower { get; set; }
-        public double LordCombatPower { get; set; }
-        public GuildId GuildId { get; set; }
-        public I64Id LastLogoutUs { get; set; }
-    }
-
-    [Serializable]
-    public class LookupMate
-    {
-        public int Lv { get; set; }
-        public int DuelLv { get; set; }
     }
 
     [Serializable]

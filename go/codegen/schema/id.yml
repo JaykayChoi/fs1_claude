@@ -6,8 +6,6 @@
   type: uint32
 - name: item
   type: uint64
-- name: hero
-  type: uint32
 - name: channel
   type: uint64
 - name: server
@@ -22,8 +20,6 @@
   arithmetic: true
 - name: mail
   type: uint64
-- name: pvp_info
-  type: uint32
 - name: guild
   type: uint32
 - name: facility
