@@ -1,9 +1,15 @@
 # Generate 4 waving-pennant frames per ship by warping ONLY the flag-cloth
 # region with a traveling sine displacement. Every pixel outside the cloth
 # region stays byte-identical to the base sprite (verified by a diff check).
+# Run AFTER tools/python/ship_import_clean.py --apply (which overwrites the 8
+# frame PNGs with static copies), then copy the generated frames over the
+# Assets ones.
 #
-# Cloth region (both ships, measured): right of the mast pole (x >= 206),
-# rows y 10..58. The pole itself (x 199..205) and the finial above are static.
+# Cloth region (measured on the ship_import_clean bases — both ships are
+# co-registered so one set of constants serves both): the swallow-tail pennant
+# spans x 205..278, y 28..64; the mast pole occupies x 196..205, y 6..64. The
+# crow's nest (y 63+, x up to 209) pokes into the region's low-x corner, but
+# the hoist ramp keeps displacement ~0 there, so it stays visually static.
 import numpy as np
 from PIL import Image
 import os
@@ -12,11 +18,11 @@ SRC = r"C:\work\fs1_claude\FS1\Assets\Content\Homestead\Art\Facility"
 OUT = r"C:\work\fs1_claude\.omc\state\pennant-work"
 
 # Cloth region bounds (source-pixel coords, end-exclusive).
-RX0, RX1 = 206, 290   # hoist edge .. just past the fly end
-RY0, RY1 = 8, 60      # headroom above/below the cloth for displacement
+RX0, RX1 = 205, 284   # hoist edge .. just past the fly end
+RY0, RY1 = 22, 70     # headroom above/below the cloth for displacement
 
-HOIST_X = 206         # amplitude is 0 here (cloth stays attached to the pole)
-FLY_X = 281           # amplitude is max here (free fly end)
+HOIST_X = 205         # amplitude is 0 here (cloth stays attached to the pole)
+FLY_X = 278           # amplitude is max here (free fly end)
 A_MAX = 3.5           # max vertical displacement in px
 WAVELEN = 55.0        # traveling wave length in px
 FRAMES = 4
