@@ -57,6 +57,15 @@ MonoBehaviour:
       \uACF6 \uB108\uBA38\uC5D0\uB294 \uC624\uB798\uB41C \uACF5\uD3EC\uAC00 \uC788\uB2E4."
     m_Metadata:
       m_Items: []
+  - m_Id: 1990448781398016
+    m_Localized: "3\uAC1C\uC6D4 \uB4A4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2046251982852096
+    m_Localized: "\uB77C\uD30C\uC5D8\uC740 \uAC1C\uCC99 \uC601\uC8FC\uAC00 \uB418\uC5B4,
+      \uC774\uC0AC\uBCA8\uB77C\uC640 \uD568\uAED8 \uC12C\uC73C\uB85C \uD5A5\uD588\uB2E4."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

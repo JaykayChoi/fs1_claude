@@ -94,6 +94,8 @@ dialogue:
       type: bool
     - name: content
       type: text
+    - name: shake
+      type: int32
 
 enum_text:
   export: all

@@ -1558,7 +1558,7 @@ namespace FS1.Editor.Cms
         
         private static CmsDialogueRow ParseDialogueRow(string[] values)
         {
-            // dialogue.csv format: no,left_crew_no,right_crew_no,is_speaker_left,content
+            // dialogue.csv format: no,left_crew_no,right_crew_no,is_speaker_left,content,shake
             var row = new CmsDialogueRow
             {
                 
@@ -1576,6 +1576,9 @@ namespace FS1.Editor.Cms
                 
                 
                 ContentSource = values[5],
+                
+                
+                Shake = ParseInt(values[6]),
                 
                 
             };

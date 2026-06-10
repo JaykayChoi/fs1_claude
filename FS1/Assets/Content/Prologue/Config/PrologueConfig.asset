@@ -23,7 +23,7 @@ MonoBehaviour:
     - prologue_1_4
     SubtitlesDelaySeconds: 0.5
     SubtitlesFadeInSeconds: 1
-    SubtitlesHoldSeconds: 3
+    SubtitlesHoldSeconds: 2
     SubtitlesFadeOutSeconds: 1
     PostSubtitlesHoldSeconds: 0
     DialogueStartNo: 0
@@ -39,7 +39,7 @@ MonoBehaviour:
     - prologue_2_4
     SubtitlesDelaySeconds: 1
     SubtitlesFadeInSeconds: 1
-    SubtitlesHoldSeconds: 4
+    SubtitlesHoldSeconds: 3
     SubtitlesFadeOutSeconds: 1
     PostSubtitlesHoldSeconds: 0
     DialogueStartNo: 0
@@ -79,10 +79,36 @@ MonoBehaviour:
     SubtitlesFadeOutSeconds: -1
     PostSubtitlesHoldSeconds: -1
     DialogueStartNo: 19
-    DialogueEndNo: 24
-    TransitionSeconds: 1
+    DialogueEndNo: 23
+    TransitionSeconds: 2
+    TransitionType: 1
+  - Type: 1
+    ImageAddress: prologue-v2-6
+    SubtitlesLocalizationKeys: []
+    SubtitlesDelaySeconds: -1
+    SubtitlesFadeInSeconds: -1
+    SubtitlesHoldSeconds: -1
+    SubtitlesFadeOutSeconds: -1
+    PostSubtitlesHoldSeconds: -1
+    DialogueStartNo: 24
+    DialogueEndNo: 25
+    TransitionSeconds: 2
+    TransitionType: 1
+  - Type: 0
+    ImageAddress: 
+    SubtitlesLocalizationKeys:
+    - prologue_7_1
+    - prologue_7_2
+    SubtitlesDelaySeconds: 0.5
+    SubtitlesFadeInSeconds: 1
+    SubtitlesHoldSeconds: 3
+    SubtitlesFadeOutSeconds: 1
+    PostSubtitlesHoldSeconds: 1
+    DialogueStartNo: 0
+    DialogueEndNo: 0
+    TransitionSeconds: 2
     TransitionType: 2
-  playLength: 5
+  playLength: 7
   skipButtonVisibility: 1
   titleFontSize: 48
   subtitleFontSize: 46

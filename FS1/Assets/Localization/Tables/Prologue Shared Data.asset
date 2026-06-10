@@ -47,6 +47,14 @@ MonoBehaviour:
     m_Key: prologue_2_4
     m_Metadata:
       m_Items: []
+  - m_Id: 1990448781398016
+    m_Key: prologue_7_1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2046251982852096
+    m_Key: prologue_7_2
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

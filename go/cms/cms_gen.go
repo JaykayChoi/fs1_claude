@@ -158,6 +158,7 @@ type FDialogueRow struct {
 	RightCrewNo    FCrewNo
 	IsSpeakerLeft  bool
 	Content        string
+	Shake          int32
 	LeftCrewNoRow  *FCrewRow
 	RightCrewNoRow *FCrewRow
 }

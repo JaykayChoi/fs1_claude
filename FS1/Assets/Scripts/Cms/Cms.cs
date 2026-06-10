@@ -182,6 +182,7 @@ namespace FS1.Cms
         public int RightCrewNo;
         public bool IsSpeakerLeft;
         public string ContentSource;
+        public int Shake;
         
         // Foreign Key References
         [System.NonSerialized]
