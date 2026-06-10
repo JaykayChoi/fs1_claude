@@ -1,4 +1,6 @@
-#if FS1_INCLUDE_LOCALBACKEND
+// Steamworks callback pump — PC-only (Steamworks.NET). Excluded on mobile, matching
+// its DI registration (#if !UNITY_ANDROID && !UNITY_IOS) in ProjectLifetimeScope.
+#if FS1_INCLUDE_LOCALBACKEND && !UNITY_ANDROID && !UNITY_IOS
 using Steamworks;
 using UnityEngine;
 
