@@ -48,12 +48,12 @@ namespace FS1.Editor
         private const string SourceTilePath = TileFolder + "/tile_11.png";
         private const string ScenePath = "Assets/Scenes/HomesteadScene.unity";
 
-        // Frame rate of the wave loop comes from GameConfig.homesteadSeaWaveFrameRate
+        // Frame rate of the wave loop comes from HomesteadConfig.seaWaveFrameRate
         // (designer-tunable in the Inspector); this is only the fallback when the
         // asset or field is missing/invalid. Read via SerializedObject so the
-        // GameConfig field can stay private per its editor-tooling convention.
-        private const string GameConfigPath =
-            "Assets/Content/Shared/Config/GameConfig.asset";
+        // HomesteadConfig field can stay private per its editor-tooling convention.
+        private const string HomesteadConfigPath =
+            "Assets/Content/Shared/Config/HomesteadConfig.asset";
         private const float FallbackFrameRate = 4f;
 
         private const int FirstTileId = 11;
@@ -170,7 +170,7 @@ namespace FS1.Editor
             framesPerTile = EditorGUILayout.IntSlider(
                 new GUIContent("Frames",
                     "Animation frames per tile. Cycle length = frames / "
-                    + "GameConfig frame rate."),
+                    + "HomesteadConfig frame rate."),
                 framesPerTile, 4, 24);
             if (EditorGUI.EndChangeCheck())
             {
@@ -187,7 +187,7 @@ namespace FS1.Editor
             using (new EditorGUI.DisabledScope(true))
             {
                 EditorGUILayout.FloatField(
-                    "Frame Rate (GameConfig)", frameRate);
+                    "Frame Rate (HomesteadConfig)", frameRate);
             }
 
             EditorGUILayout.Space();
@@ -694,22 +694,22 @@ namespace FS1.Editor
 
         private static float ResolveFrameRate()
         {
-            var config =
-                AssetDatabase.LoadAssetAtPath<FS1.Core.Config.GameConfig>(GameConfigPath);
+            var config = AssetDatabase.LoadAssetAtPath<FS1.Core.Config.HomesteadConfig>(
+                HomesteadConfigPath);
             if (config == null)
             {
                 Debug.LogWarning(
-                    $"[SeaWave] GameConfig not found at {GameConfigPath} — using " +
+                    $"[SeaWave] HomesteadConfig not found at {HomesteadConfigPath} — using " +
                     $"fallback frame rate {FallbackFrameRate}.");
                 return FallbackFrameRate;
             }
             var serialized = new SerializedObject(config);
             SerializedProperty prop =
-                serialized.FindProperty("homesteadSeaWaveFrameRate");
+                serialized.FindProperty("seaWaveFrameRate");
             if (prop == null || prop.floatValue <= 0f)
             {
                 Debug.LogWarning(
-                    "[SeaWave] GameConfig.homesteadSeaWaveFrameRate missing or " +
+                    "[SeaWave] HomesteadConfig.seaWaveFrameRate missing or " +
                     $"invalid — using fallback frame rate {FallbackFrameRate}.");
                 return FallbackFrameRate;
             }

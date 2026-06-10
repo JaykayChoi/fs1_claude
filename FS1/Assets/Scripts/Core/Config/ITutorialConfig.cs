@@ -7,7 +7,7 @@ namespace FS1.Core.Config
     {
         // MQ1 (fleet-arrival) tutorial cinematic slide length (seconds): how long from the ship's
         // slide-in start until it docks. The ship moves at the fixed homestead cruise speed
-        // (GameConfig.HomesteadShipSpeed) with the SAME deceleration zone as a real arrival, so
+        // (HomesteadConfig.ShipSpeed) with the SAME deceleration zone as a real arrival, so
         // this value only changes the cruise length, never the on-screen speed. Default 3s.
         float MainQuest1ShipArrivalSeconds { get; }
     }

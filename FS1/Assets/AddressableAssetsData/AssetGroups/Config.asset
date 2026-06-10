@@ -20,6 +20,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3494584ee31bdf94d979c1a83d8e906f
+    m_Address: HomesteadConfig
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 64d82317c2725e94baec7532c4af8106
+    m_Address: DialogueConfig
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 70a08b43d17af944ba3a62c2f5e5d947
     m_Address: GameConfig
     m_ReadOnly: 0

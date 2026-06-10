@@ -30,10 +30,12 @@
                 <ui:Label name="dialogue-overlay__name-label" class="dialogue-overlay__name-label" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <!-- The dialogue body text (full Content shown at once, no typewriter). -->
+            <!-- The dialogue body text. Content is revealed by the C# typewriter (the View
+                 owns this label's text per row; a click while typing completes the line). -->
             <ui:Label name="dialogue-overlay__text" class="dialogue-overlay__text" picking-mode="Ignore" />
 
-            <!-- Continue indicator: gold chevron bottom-right, bobbed via a C# scheduler. -->
+            <!-- Continue indicator: gold chevron bottom-right, bobbed via a C# scheduler and
+                 hidden (visibility) while the typewriter is still revealing the line. -->
             <ui:VisualElement name="dialogue-overlay__chevron" class="dialogue-overlay__chevron" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>

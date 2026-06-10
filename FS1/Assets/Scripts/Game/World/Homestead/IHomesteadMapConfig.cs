@@ -1,9 +1,9 @@
 namespace FS1.Game.World.Homestead
 {
-    // Narrow read-only view of GameConfig consumed by Homestead tile-map /
+    // Narrow read-only view of HomesteadConfig consumed by Homestead tile-map /
     // owned-area code. Consumers (OwnedAreaService, HomesteadFenceBinder,
     // SettlementRuleBasedTileMapBuilder, HomesteadCloudOverlayController's
-    // editor bake) inject this instead of the concrete GameConfig so they
+    // editor bake) inject this instead of the concrete HomesteadConfig so they
     // cannot read unrelated subsystems' fields.
     //
     // See GameConfig.cs for the global "no public fields, only narrow
@@ -11,10 +11,10 @@ namespace FS1.Game.World.Homestead
     //
     // ExpansionCount is intentionally exposed read-only. The current value is
     // an Inspector-edited dev toggle ("temporary; will move to server data"
-    // per GameConfig.cs); when the server-driven path lands, this property
-    // will be backed by AccountStore instead and the GameConfig field deleted
-    // — consumers reading IHomesteadMapConfig.ExpansionCount will not need to
-    // change.
+    // per HomesteadConfig.cs); when the server-driven path lands, this property
+    // will be backed by AccountStore instead and the HomesteadConfig field
+    // deleted — consumers reading IHomesteadMapConfig.ExpansionCount will not
+    // need to change.
     public interface IHomesteadMapConfig
     {
         int MapSideLengthInTiles { get; }

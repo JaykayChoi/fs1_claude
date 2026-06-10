@@ -1,6 +1,6 @@
 namespace FS1.Game.World.Homestead
 {
-    // Narrow read-only view of GameConfig for the homestead ship-arrival animation.
+    // Narrow read-only view of HomesteadConfig for the homestead ship-arrival animation.
     // Consumed only by HomesteadShipArrivalBinder. A separate interface (not folded
     // into IHomesteadMapConfig) because arrival timing is an unrelated concern from
     // map dimensions — see the "do not widen an existing interface" rule in GameConfig.cs.

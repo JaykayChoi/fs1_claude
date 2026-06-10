@@ -34,15 +34,16 @@ namespace FS1.Game.World.Homestead
         [SerializeField] private HomesteadCloudOverlayProfile profile;
 
 #if UNITY_EDITOR
-        // Editor-only bake. Inspector 슬롯은 concrete GameConfig 로 유지 (Unity 가
+        // Editor-only bake. Inspector 슬롯은 concrete HomesteadConfig 로 유지 (Unity 가
         // interface 를 직렬화하지 못함). 본문에서는 IHomesteadMapConfig 한 줄 접근자만 사용 —
         // 다른 서브시스템 필드가 새 나오지 않도록 (GameConfig.cs 상단 주석의 규칙).
-        // [FormerlySerializedAs("gameConfig")]: 리네임 전 직렬화 키 매핑 — 기존 씬/프리팹의
-        // Inspector 참조가 자동 복원된다.
+        // [FormerlySerializedAs("gameConfigAsset")]: 직렬화 키 매핑 — 단, 타입이
+        // GameConfig → HomesteadConfig 로 바뀌었으므로 기존 씬의 참조는 복원되지 않는다.
+        // HomesteadScene 에서 HomesteadConfig.asset 을 다시 연결해야 베이크가 동작한다.
         [Header("Editor Bake")]
-        [FormerlySerializedAs("gameConfig")]
-        [SerializeField] private GameConfig gameConfigAsset;
-        private IHomesteadMapConfig MapConfig => gameConfigAsset;
+        [FormerlySerializedAs("gameConfigAsset")]
+        [SerializeField] private HomesteadConfig homesteadConfigAsset;
+        private IHomesteadMapConfig MapConfig => homesteadConfigAsset;
 #endif
 
         private IOwnedAreaService ownedAreaService;
@@ -98,9 +99,12 @@ namespace FS1.Game.World.Homestead
         // The dynamic zone (MaxBounds) is handled at runtime in Start().
         public void BakeStaticClouds()
         {
-            if (cloudTilemap == null || cloudTile == null || profile == null || gameConfigAsset == null)
+            if (cloudTilemap == null || cloudTile == null || profile == null
+                || homesteadConfigAsset == null)
             {
-                Debug.LogError("[HomesteadCloudOverlayController] Assign cloudTilemap, cloudTile, profile, and gameConfigAsset before baking.", this);
+                Debug.LogError(
+                    "[HomesteadCloudOverlayController] Assign cloudTilemap, cloudTile, profile, "
+                    + "and homesteadConfigAsset before baking.", this);
                 return;
             }
 

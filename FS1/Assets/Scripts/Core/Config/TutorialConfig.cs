@@ -12,7 +12,7 @@ namespace FS1.Core.Config
     public sealed class TutorialConfig : ScriptableObject, ITutorialConfig
     {
         [Header("MainQuest1")]
-        [Tooltip("MQ1 함대 도착 시네마틱 슬라이드 길이(초). 부두 순항 속도(GameConfig.HomesteadShipSpeed)와 동일 감속을 쓰며, 이 값은 순항 거리만 바꾼다(속도는 안 바뀜). 기본 3.")]
+        [Tooltip("MQ1 함대 도착 시네마틱 슬라이드 길이(초). 부두 순항 속도(HomesteadConfig.ShipSpeed)와 동일 감속을 쓰며, 이 값은 순항 거리만 바꾼다(속도는 안 바뀜). 기본 3.")]
         [Range(0.5f, 30f)]
         [SerializeField] private float mainQuest1ShipArrivalSeconds = 3f;
 

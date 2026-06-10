@@ -19,7 +19,7 @@ namespace FS1.Game.World.Homestead
         [SerializeField] private string cornerRightSpriteName = "BoundaryFence_3";
         [SerializeField] private Transform fenceRoot;
 
-        // GameConfig 의 Homestead 맵 치수만 필요 — IHomesteadMapConfig 로 좁게 주입받는다
+        // HomesteadConfig 의 맵 치수만 필요 — IHomesteadMapConfig 로 좁게 주입받는다
         // (GameConfig.cs 주석의 "no public field" 규칙).
         private IHomesteadMapConfig mapConfig;
         private IOwnedAreaService ownedArea;

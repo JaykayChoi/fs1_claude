@@ -13,17 +13,18 @@ namespace FS1.Game.World.Homestead
         [SerializeField] private Tilemap groundTilemap;
         [SerializeField] private TileCatalog tileCatalog;
 
-        // Inspector 슬롯은 concrete GameConfig 로 유지 — Unity 직렬화가 인터페이스를 직접
+        // Inspector 슬롯은 concrete HomesteadConfig 로 유지 — Unity 직렬화가 인터페이스를 직접
         // 직렬화하지 못하므로 SerializeField 는 concrete 일 수밖에 없다. 단 실제 런타임 읽기는
-        // IHomesteadMapConfig 접근자만 사용해 GameConfig 의 다른 필드(Ocean / Pushd 등)
+        // IHomesteadMapConfig 접근자만 사용해 HomesteadConfig 의 다른 필드(입항 연출 등)
         // 가 본 빌더 본문에 새 나오지 않게 막는다. 전역 규칙: GameConfig.cs 상단 주석.
         // 이 컴포넌트는 DI 등록되지 않고 ConsoleCommand / HomesteadBakeMenu 에서 직접
         // 호출되므로 Pattern A (Inject) 대신 Pattern B (SerializeField + 캐스팅) 적용.
-        // [FormerlySerializedAs("gameConfig")]: 리네임 전 직렬화 키 매핑 — 기존 씬/프리팹의
-        // GameConfig 참조가 그대로 살아남는다. 제거하면 Inspector 슬롯이 비어 NRE.
-        [FormerlySerializedAs("gameConfig")]
-        [SerializeField] private GameConfig gameConfigAsset;
-        private IHomesteadMapConfig MapConfig => gameConfigAsset;
+        // [FormerlySerializedAs("gameConfigAsset")]: 직렬화 키 매핑 — 단, 타입이
+        // GameConfig → HomesteadConfig 로 바뀌어 기존 씬의 참조는 복원되지 않으므로
+        // HomesteadScene 에서 HomesteadConfig.asset 을 다시 연결해야 한다(미연결 시 NRE).
+        [FormerlySerializedAs("gameConfigAsset")]
+        [SerializeField] private HomesteadConfig homesteadConfigAsset;
+        private IHomesteadMapConfig MapConfig => homesteadConfigAsset;
 
         public void Build()
         {
@@ -63,9 +64,10 @@ namespace FS1.Game.World.Homestead
                 throw new InvalidOperationException("[SettlementRuleBasedTileMapBuilder] TileCatalog is missing.");
             }
 
-            if (gameConfigAsset == null)
+            if (homesteadConfigAsset == null)
             {
-                throw new InvalidOperationException("[SettlementRuleBasedTileMapBuilder] GameConfig is missing.");
+                throw new InvalidOperationException(
+                    "[SettlementRuleBasedTileMapBuilder] HomesteadConfig is missing.");
             }
         }
 

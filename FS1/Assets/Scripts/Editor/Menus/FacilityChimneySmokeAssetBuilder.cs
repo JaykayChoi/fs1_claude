@@ -34,11 +34,12 @@ namespace FS1.Editor
         private const string PrefabPath = ArtFolder + "/Facility_Smoke.prefab";
         private const string ConfigPath = "Assets/Content/Shared/Config/FacilityChimneyConfig.asset";
 
-        // Frame rate of the smoke loop comes from GameConfig.facilitySmokeFrameRate
+        // Frame rate of the smoke loop comes from HomesteadConfig.facilitySmokeFrameRate
         // (designer-tunable in the Inspector); this is only the fallback when the
-        // asset or field is missing. Read via SerializedObject so the GameConfig
+        // asset or field is missing. Read via SerializedObject so the HomesteadConfig
         // field can stay private per its editor-tooling convention.
-        private const string GameConfigPath = "Assets/Content/Shared/Config/GameConfig.asset";
+        private const string HomesteadConfigPath =
+            "Assets/Content/Shared/Config/HomesteadConfig.asset";
         private const float FallbackFrameRate = 4f;
 
         // Chimney mouth anchors in WORLD units relative to the facility root pivot
@@ -105,12 +106,13 @@ namespace FS1.Editor
 
         private static float ResolveFrameRate()
         {
-            var config = AssetDatabase.LoadAssetAtPath<FS1.Core.Config.GameConfig>(GameConfigPath);
+            var config = AssetDatabase.LoadAssetAtPath<FS1.Core.Config.HomesteadConfig>(
+                HomesteadConfigPath);
             if (config == null)
             {
                 Debug.LogWarning(
-                    $"[ChimneySmoke] GameConfig not found at {GameConfigPath} — using fallback " +
-                    $"frame rate {FallbackFrameRate}.");
+                    $"[ChimneySmoke] HomesteadConfig not found at {HomesteadConfigPath} — using " +
+                    $"fallback frame rate {FallbackFrameRate}.");
                 return FallbackFrameRate;
             }
             var serialized = new SerializedObject(config);
@@ -118,8 +120,8 @@ namespace FS1.Editor
             if (prop == null || prop.floatValue <= 0f)
             {
                 Debug.LogWarning(
-                    "[ChimneySmoke] GameConfig.facilitySmokeFrameRate missing or invalid — using " +
-                    $"fallback frame rate {FallbackFrameRate}.");
+                    "[ChimneySmoke] HomesteadConfig.facilitySmokeFrameRate missing or invalid — " +
+                    $"using fallback frame rate {FallbackFrameRate}.");
                 return FallbackFrameRate;
             }
             return prop.floatValue;

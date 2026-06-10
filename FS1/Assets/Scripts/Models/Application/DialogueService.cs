@@ -164,7 +164,8 @@ namespace FS1.Models.Application
 
         // Builds the per-row presentation DTO from one CmsDialogueRow + crew lookups. The
         // active speaker (IsSpeakerLeft) supplies the name tab; both sides supply portrait
-        // addresses (null = render no portrait, supporting 1-person rows).
+        // addresses (null = render no portrait, supporting 1-person rows). Shake passes
+        // through raw (0/1/2/3) — the View interprets and animates it.
         private DialogueViewModel BuildRow(int no)
         {
             CmsDialogueRow row = cms.GetDialogue(no);
@@ -186,7 +187,8 @@ namespace FS1.Models.Application
                 leftPortraitAddress: leftCrew?.Sprite,
                 rightPortraitAddress: rightCrew?.Sprite,
                 leftCrewNo: leftNo,
-                rightCrewNo: rightNo);
+                rightCrewNo: rightNo,
+                shake: row.Shake);
         }
 
         // 0 or a missing CrewNo → no crew on that side (1-person dialogue support).

@@ -13,8 +13,8 @@ namespace FS1.Editor.Diagnostics
     // load-bearing correctness of the dialogue overlay (onClosed-exactly-once, +1 advance,
     // modal-block pairing). DialogueService is pure C# (no UnityEngine.Time), so it is driven
     // here directly against:
-    //   - the REAL CmsProvider over real CMS data (Dialogue rows 1..12 contiguous, No 13
-    //     absent → exercises the missing-next gap exactly as PlayMode will),
+    //   - the REAL CmsProvider over real CMS data (the missing-next test discovers a real
+    //     numbering gap dynamically → exercises the CMS-gap close exactly as PlayMode will),
     //   - the REAL GameplayInputBlockState (block toggles asserted via its ReactiveProperties),
     //   - a recording FakeDialogueView (IDialogueView render port),
     //   - a real VContainer resolver (so resolver.Resolve<IDialogueView>() runs for real).
@@ -79,7 +79,7 @@ namespace FS1.Editor.Diagnostics
                 TestCloseCurrentEqualsEnd, ref passed, ref failed);
             Run("close path reach-end: Open(1,2) closes after last row, onClosed once",
                 TestCloseReachEnd, ref passed, ref failed);
-            Run("close path missing-next: Open(12,99) closes at absent No 13, onClosed once",
+            Run("close path missing-next: closes at the first absent No after a gap, onClosed once",
                 TestCloseMissingNext, ref passed, ref failed);
             Run("advance +1: Open(1,5) renders exactly the next row per advance",
                 TestAdvanceByOne, ref passed, ref failed);
@@ -186,13 +186,25 @@ namespace FS1.Editor.Diagnostics
         private static void TestCloseMissingNext()
         {
             DialogueService svc = NewService(out _, out FakeDialogueView view);
-            int closed = 0;
-            // Row 12 exists; No 13 is absent (Dialogue.csv jumps 12 → 20). end=99 keeps the
-            // close from being a current==end / next>end path, isolating missing-next.
-            svc.Open(12, 99, () => closed++);
-            AssertEqual(view.ShowCount, 1, "row 12 shown");
+            var cms = new CmsProvider();
 
-            view.OnAdvance(); // next=13 absent → close
+            // Discover a real numbering gap dynamically (the last row of the first contiguous
+            // block) instead of hardcoding one — the designer-managed Dialogue.csv renumbers
+            // over time, and a hardcoded gap (formerly absent No 13) went stale when new
+            // prologue rows filled it. Row 1 exists (other tests rely on rows 1..5).
+            int lastBeforeGap = 1;
+            while (cms.ContainsDialogue(lastBeforeGap + 1))
+            {
+                lastBeforeGap++;
+            }
+
+            int closed = 0;
+            // end is far past the gap so the close cannot be a current==end / next>end path —
+            // this isolates the missing-next branch.
+            svc.Open(lastBeforeGap, lastBeforeGap + 1000, () => closed++);
+            AssertEqual(view.ShowCount, 1, "row before the gap shown");
+
+            view.OnAdvance(); // Next No absent → close.
             AssertEqual(closed, 1, "missing-next: onClosed once at the CMS gap");
             AssertEqual(view.RenderCount, 0, "no further row rendered past the gap");
         }

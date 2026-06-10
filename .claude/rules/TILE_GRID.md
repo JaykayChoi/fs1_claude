@@ -96,7 +96,7 @@ Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instanc
 `HomesteadScene` always generates the full map at:
 
 ```
-GameConfig.HomesteadMapSideLengthInTiles × GameConfig.HomesteadMapSideLengthInTiles
+HomesteadConfig.MapSideLengthInTiles × HomesteadConfig.MapSideLengthInTiles
 ```
 
 ### Owned Area Side Length
@@ -122,8 +122,8 @@ The reference area is the **center 100×100 region** of the full map.
 ```csharp
 maxOwnedAreaSideLength = 100;
 
-baseOriginX = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
-baseOriginY = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
+baseOriginX = (HomesteadConfig.MapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
+baseOriginY = (HomesteadConfig.MapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
 
 ownedAreaOriginX = baseOriginX + (maxOwnedAreaSideLength - ownedAreaSideLength) / 2;
 ownedAreaOriginY = baseOriginY;

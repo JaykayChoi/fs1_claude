@@ -1,10 +1,8 @@
 using FS1.Core.Ocean;
 using FS1.Game.Ocean;
-using FS1.Game.World.Homestead;
 using FS1.Network;
 using FS1.Network.Clients;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace FS1.Core.Config
 {
@@ -40,11 +38,15 @@ namespace FS1.Core.Config
     //      `[FormerlySerializedAs(...)]` if you ever rename a serialized
     //      field — the .asset YAML key must stay matchable or designers
     //      lose their values.
-    //   b. Pick the matching narrow interface (IInputConfig,
-    //      IHomesteadMapConfig, IHomesteadShipArrivalConfig, IPingConfig,
+    //   b. Pick the matching narrow interface (IInputConfig, IPingConfig,
     //      IPushdConfig, IGatewayConfig, IOceanConfig).
     //      If none fits, create a new one alongside its primary consumer.
     //      DO NOT widen an existing interface to cover an unrelated concern.
+    //      If the value belongs to a whole feature domain, prefer a sibling
+    //      config asset instead of growing this one — Homestead knobs live in
+    //      HomesteadConfig, dialogue presentation in DialogueConfig, tutorial
+    //      pacing in TutorialConfig, prologue in PrologueConfig (all under
+    //      Content/Shared/Config/, registered in ProjectLifetimeScope).
     //   c. Add an explicit interface implementation at the bottom of this
     //      file: `T IXxxConfig.PropertyName => fieldName;`
     //   d. Register the new interface in ProjectLifetimeScope.Configure
@@ -66,8 +68,6 @@ namespace FS1.Core.Config
     [CreateAssetMenu(fileName = "GameConfig", menuName = "FS1/GameConfig")]
     public sealed class GameConfig : ScriptableObject,
         IInputConfig,
-        IHomesteadMapConfig,
-        IHomesteadShipArrivalConfig,
         IPingConfig,
         IPushdConfig,
         IGatewayConfig,
@@ -85,102 +85,10 @@ namespace FS1.Core.Config
         [Range(1f, 400f)]
         [SerializeField] private float cameraDragThreshold = 9f;
 
-        // ── Homestead map ───────────────────────────────────────────────────
-        // expansionCount: temporary dev toggle — will move to server data
-        // (AccountStore.HomesteadExpansionCount). Owned-area math reads this
-        // through IHomesteadMapConfig.ExpansionCount; once server-driven,
-        // delete this field and back the interface property with the store.
-        [Header("Homestead Expansion (temporary; will move to server data)")]
-        [Tooltip("Number of times the homestead area has been expanded. 0 = initial HomesteadInitialOwnedAreaSideLengthInTiles.")]
-        [SerializeField] private int expansionCount;
-
-        // [FormerlySerializedAs] preserves the existing .asset YAML keys so
-        // the rename from PascalCase public fields to camelCase private
-        // fields does not lose designer-authored values. Do not remove these
-        // attributes — Unity's serializer matches by the YAML key, and the
-        // committed asset still holds the old "HomesteadXxx" names.
-        [Header("Homestead Map Settings")]
-        [FormerlySerializedAs("HomesteadMapSideLengthInTiles")]
-        [SerializeField] private int homesteadMapSideLengthInTiles = 200;
-        [FormerlySerializedAs("HomesteadSeaBandWidth")]
-        [SerializeField] private int homesteadSeaBandWidth = 49;
-        [FormerlySerializedAs("HomesteadSandSeaBandWidth")]
-        [SerializeField] private int homesteadSandSeaBandWidth = 1;
-        [FormerlySerializedAs("HomesteadSandBandWidth")]
-        [SerializeField] private int homesteadSandBandWidth = 1;
-        [FormerlySerializedAs("HomesteadGrassSandBandWidth")]
-        [SerializeField] private int homesteadGrassSandBandWidth = 1;
-
-        // ── Homestead ship arrival / departure ──────────────────────────────
-        // Duration of the dock slide cinematic: the moving ship is shown for this many
-        // seconds while sliding between the off-screen start cell and the dock. Default 20s
-        // matches the shipani-20 test speed over the fixed +60-tile lane. Reused for the
-        // departure slide-out (the symmetric counterpart of the approach).
-        [Header("Homestead Ship Arrival")]
-        [Tooltip("입항 연출 길이(초). 함대 도착 시각 N초 전부터 부두로 다가오는 연출 재생. 기본 20. 출항 연출(부두에서 빠져나가는 슬라이드) 길이로도 재사용.")]
-        [Range(1f, 120f)]
-        [SerializeField] private float homesteadShipArrivalSeconds = 20f;
-
-        // Dock settle-hold, applied symmetrically to both transitions: arrival holds the
-        // moving ship at the dock for this long before swapping to the static docked sprite;
-        // departure holds the static dock for this long before sliding out. Bridges the
-        // moving↔static sprite swap so it is not an abrupt pop. Default 1s.
-        [Tooltip("부두 정박 연출의 정지(hold) 시간(초). 입항·출항 양쪽에서 이동 스프라이트↔정적 스프라이트 교체를 부드럽게 잇는다. 기본 1.")]
-        [Range(0f, 10f)]
-        [SerializeField] private float homesteadShipDockHoldSeconds = 1f;
-
-        // 부두 입항 선박의 '순항' 속도(셀/초). OceanScene 의 실제 선단 이동 속도와 무관한 고정값.
-        // 입항 애니메이션은 cruise-then-decelerate: 이 속도로 등속 순항하다가 마지막
-        // HomesteadShipDecelerationSeconds 구간에서 0까지 감속해 정박한다. 시작 거리(부두로부터
-        // 떨어진 셀 수)는 speed × (슬라이드 길이 − 감속시간/2) 로 파생된다. 평시 입항(20초)·MQ1
-        // 튜토리얼(3초) 모두 이 동일한 순항 속도 + 동일한 감속 구간을 쓰므로 화면에 보이는 정박
-        // 연출이 동일하고, 슬라이드 길이만 다르면 순항 거리만 달라진다(속도는 절대 빨라지지 않음).
-        // 기본 3 = 기존 평시 입항(60셀 ÷ 20초)과 동일하므로 평시 입항 거리가 보존된다.
-        [Tooltip("부두 입항 선박의 순항 속도(셀/초, 고정). 오션 선단 속도와 무관. 시작 거리 = 속도×(슬라이드길이−감속시간/2). 기본 3 = 기존 평시 입항 보존.")]
-        [Range(0.5f, 20f)]
-        [SerializeField] private float homesteadShipSpeed = 3f;
-
-        // 입항 마지막 감속 구간의 길이(초). 선박이 순항 속도에서 0까지 (선형) 감속해 부두에 멈추는
-        // 시간. 평시 입항·MQ1 튜토리얼 모두 같은 절대값을 써서 정박 직전 감속 모습이 동일하게 보인다
-        // (같은 순항 속도 + 같은 감속 시간 ⇒ 같은 감속 거리/속도 프로파일). 값이 클수록 더 길게,
-        // 더 멀리서부터 감속한다. 슬라이드 길이보다 크면 전체가 감속이 되므로 내부에서 클램프된다.
-        // 기본 1.5초.
-        [Tooltip("입항 마지막 감속 구간 길이(초). 순항→0 선형 감속. 평시·튜토리얼 공통이라 정박 직전 연출이 동일. 기본 1.5.")]
-        [Range(0f, 10f)]
-        [SerializeField] private float homesteadShipDecelerationSeconds = 1.5f;
-
-        // ── Homestead facility chimney smoke ────────────────────────────────
-        // Frame rate of the 4-frame chimney smoke loop (frames/sec); 4 = one
-        // puff cycle per second. Consumed by EDITOR tooling only — the
-        // FS1 > Build Chimney Smoke Assets menu bakes it into
-        // Facility_SmokeClip.anim, so changing this value does nothing until
-        // that menu is re-run. No runtime interface on purpose: runtime code
-        // never reads it (the Animator plays whatever the baked clip says),
-        // and the builder reads the private field via SerializedObject per
-        // the editor-tooling exception documented above.
-        [Header("Homestead Facility Smoke")]
-        [Tooltip(
-            "굴뚝 연기 4프레임 루프의 재생 속도(프레임/초). 4 = 1초에 한 사이클(낮출수록 느려짐).\n" +
-            "변경 후 FS1 > Build Chimney Smoke Assets 메뉴를 다시 실행해야 .anim에 반영됩니다.")]
-        [Range(1f, 12f)]
-        [SerializeField] private float facilitySmokeFrameRate = 4f;
-
-        // ── Homestead sea-wave tiles ────────────────────────────────────────
-        // Frame rate of the Homestead sea-wave AnimatedTiles (frames/sec). Read
-        // by the sea wave tile builder at bake time and written into each
-        // AnimatedTile's m_MinSpeed/m_MaxSpeed. Consumed by EDITOR tooling only —
-        // the FS1 > Homestead Sea Wave Tiles... menu bakes it into the
-        // tile_{11..18}.asset AnimatedTiles, so changing this value does nothing
-        // until that menu is re-run. No runtime interface on purpose: runtime
-        // code never reads it (the Tilemap plays whatever the baked tile speed
-        // says), and the builder reads the private field via SerializedObject per
-        // the editor-tooling exception documented above.
-        [Header("Homestead Sea Wave")]
-        [Tooltip(
-            "Homestead 바다 물결 AnimatedTile 의 재생 속도(프레임/초). 4 = 1초에 한 사이클(낮출수록 느려짐).\n" +
-            "변경 후 FS1 > Homestead Sea Wave Tiles... 메뉴를 다시 실행해야 .asset 타일에 반영됩니다.")]
-        [Range(1f, 12f)]
-        [SerializeField] private float homesteadSeaWaveFrameRate = 4f;
+        // ── Homestead ────────────────────────────────────────────────────────
+        // All Homestead-domain knobs (map bands, expansion, ship arrival, the
+        // editor-bake frame rates) live in the sibling HomesteadConfig asset —
+        // see HomesteadConfig.cs. Do not re-add homestead fields here.
 
         // ── Ocean ───────────────────────────────────────────────────────────
         [Header("Ocean Settings")]
@@ -265,20 +173,6 @@ namespace FS1.Core.Config
         // IInputConfig
         ControlMode IInputConfig.ControlMode => controlMode;
         float IInputConfig.CameraDragThreshold => cameraDragThreshold;
-
-        // IHomesteadMapConfig
-        int IHomesteadMapConfig.MapSideLengthInTiles => homesteadMapSideLengthInTiles;
-        int IHomesteadMapConfig.SeaBandWidth => homesteadSeaBandWidth;
-        int IHomesteadMapConfig.SandSeaBandWidth => homesteadSandSeaBandWidth;
-        int IHomesteadMapConfig.SandBandWidth => homesteadSandBandWidth;
-        int IHomesteadMapConfig.GrassSandBandWidth => homesteadGrassSandBandWidth;
-        int IHomesteadMapConfig.ExpansionCount => expansionCount;
-
-        // IHomesteadShipArrivalConfig
-        float IHomesteadShipArrivalConfig.ShipArrivalSeconds => homesteadShipArrivalSeconds;
-        float IHomesteadShipArrivalConfig.ShipDockHoldSeconds => homesteadShipDockHoldSeconds;
-        float IHomesteadShipArrivalConfig.ShipSpeed => homesteadShipSpeed;
-        float IHomesteadShipArrivalConfig.ShipDecelerationSeconds => homesteadShipDecelerationSeconds;
 
         // IOceanConfig
         OceanSpeedMode IOceanConfig.OceanSpeedMode => oceanSpeedMode;

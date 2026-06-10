@@ -381,7 +381,7 @@ Scripted presentations at quest checkpoints. Spine: Singleton `QuestPresentation
 
 - Step contract + adding-a-tutorial checklist: `IQuestPresentationStep.cs` header.
 - Trigger wiring (`BeforeStartDialogue` / `AfterStartDialogue` + the InProgress resume re-fire): `MainQuestFlowService` comments. `BeforeAccept`/`AfterAccept` remain unwired.
-- Per-quest pacing values → `TutorialConfig.asset` (`ITutorialConfig`); shared visuals → `GameConfig`.
+- Per-quest pacing values → `TutorialConfig.asset` (`ITutorialConfig`); shared homestead arrival visuals → `HomesteadConfig`.
 
 ### Cross-cutting invariants (span files — kept here, not in any one comment)
 
@@ -394,7 +394,7 @@ Scripted presentations at quest checkpoints. Spine: Singleton `QuestPresentation
 
 ### Caution when touching adjacent code (even for non-tutorial work)
 
-- `GameConfig` homestead-ship fields (`ShipSpeed` / `ShipDecelerationSeconds` / `ShipArrivalSeconds`) drive BOTH the live arrival and the MQ1 cinematic — the field comments and the `ShipApproachAnimator.StartCellOffsetX` doc explain the coupling; read them before retuning.
+- `HomesteadConfig` ship fields (`ShipSpeed` / `ShipDecelerationSeconds` / `ShipArrivalSeconds`) drive BOTH the live arrival and the MQ1 cinematic — the field comments and the `ShipApproachAnimator.StartCellOffsetX` doc explain the coupling; read them before retuning.
 - `IsShortcutBlocked` makes MainView's whole ESC/back chain inert (writers: dialogue, build placement, cinematic, guided build).
 
 ## 14. Future Architecture Evolution

@@ -129,6 +129,18 @@ namespace FS1.Core.DI
         // fallback so an unwired slot still works.
         [SerializeField] private TutorialConfig tutorialConfig;
 
+        // HomesteadConfig — every Homestead-domain knob (map bands, expansion, dock ship
+        // arrival, editor-bake frame rates), split out of GameConfig. Exposed only as
+        // IHomesteadMapConfig / IHomesteadShipArrivalConfig; the CreateInstance fallback
+        // carries the serialized defaults so an unwired slot still builds the map and
+        // plays arrivals.
+        [SerializeField] private HomesteadConfig homesteadConfig;
+
+        // DialogueConfig — dialogue-overlay presentation tuning (typewriter speed, portrait
+        // shake). Exposed only as IDialogueConfig; the CreateInstance fallback carries the
+        // serialized defaults so an unwired slot still animates.
+        [SerializeField] private DialogueConfig dialogueConfig;
+
         private bool persistentHudCreated;
 
         // Subscribed-once guard for GameSceneService.HomesteadRevealed. The deferred-HUD
@@ -403,9 +415,9 @@ namespace FS1.Core.DI
                 : ScriptableObject.CreateInstance<NetworkConfig>();
             builder.RegisterInstance(networkConfig);
 
-            // GameConfig 의 모든 designer 값은 좁은 read-only 인터페이스 6개로만 노출한다
-            // (IInputConfig / IHomesteadMapConfig / IOceanConfig / IPingConfig / IPushdConfig /
-            //  IGatewayConfig).
+            // GameConfig 의 모든 designer 값은 좁은 read-only 인터페이스 5개로만 노출한다
+            // (IInputConfig / IOceanConfig / IPingConfig / IPushdConfig / IGatewayConfig).
+            // Homestead 도메인 값들은 별도 HomesteadConfig 에셋으로 분리됨 (아래 등록 참고).
             // 소비자는 자신이 쓰는 인터페이스 하나만 [Inject] 받아야 하며 concrete GameConfig
             // 를 참조하면 코드 리뷰에서 막힘. 자세한 규칙은 GameConfig.cs 상단 주석 참고.
             //
@@ -417,13 +429,31 @@ namespace FS1.Core.DI
                 : ScriptableObject.CreateInstance<GameConfig>();
             builder.RegisterInstance(effectiveGameConfig)
                 .As<IInputConfig>()
-                .As<IHomesteadMapConfig>()
-                .As<IHomesteadShipArrivalConfig>()
                 .As<IOceanConfig>()
                 .As<IPingConfig>()
                 .As<IPushdConfig>()
                 .As<IGatewayConfig>()
                 .AsSelf();
+
+            // HomesteadConfig — Homestead 도메인 knob 전부 (맵 밴드, 확장, 입항 연출, 에디터
+            // 베이크 프레임레이트). GameConfig 와 동일 규약: 좁은 인터페이스 2개로만 노출.
+            // CreateInstance fallback 은 직렬화 기본값을 그대로 가지므로 미연결 슬롯에서도
+            // 맵 생성·입항 연출이 동작한다.
+            HomesteadConfig effectiveHomesteadConfig = homesteadConfig != null
+                ? homesteadConfig
+                : ScriptableObject.CreateInstance<HomesteadConfig>();
+            builder.RegisterInstance(effectiveHomesteadConfig)
+                .As<IHomesteadMapConfig>()
+                .As<IHomesteadShipArrivalConfig>();
+
+            // DialogueConfig — 다이얼로그 오버레이 연출 튜닝 (타이프라이터 속도, 초상화 셰이크).
+            // IDialogueConfig 로만 노출 (동일 규약). CreateInstance fallback 은 직렬화 기본값
+            // 으로 동작한다.
+            DialogueConfig effectiveDialogueConfig = dialogueConfig != null
+                ? dialogueConfig
+                : ScriptableObject.CreateInstance<DialogueConfig>();
+            builder.RegisterInstance(effectiveDialogueConfig)
+                .As<IDialogueConfig>();
 
             // PrologueConfig — the prologue cutscene's PRD values, exposed only as
             // IPrologueConfig (the GameConfig convention). The CreateInstance fallback

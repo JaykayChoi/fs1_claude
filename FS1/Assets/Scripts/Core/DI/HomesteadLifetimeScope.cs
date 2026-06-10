@@ -27,9 +27,9 @@ namespace FS1.Core.DI
         [Tooltip("Tile asset placed on the collider tilemap to block a cell.")]
         [SerializeField] private TileBase blockerTile;
 
-        // GameConfig 자체는 ProjectLifetimeScope 에서 IHomesteadMapConfig 등 5개 인터페이스로
-        // 등록된다. 여기서는 별도 SerializeField 가 필요 없음 — OwnedAreaService 는 ctor 로
-        // IHomesteadMapConfig 를 받아간다.
+        // HomesteadConfig 는 ProjectLifetimeScope 에서 IHomesteadMapConfig /
+        // IHomesteadShipArrivalConfig 인터페이스로 등록된다. 여기서는 별도 SerializeField 가
+        // 필요 없음 — OwnedAreaService 는 ctor 로 IHomesteadMapConfig 를 받아간다.
         protected override void Configure(IContainerBuilder builder)
         {
             builder.Register<GridCoordinateService>(Lifetime.Scoped)
