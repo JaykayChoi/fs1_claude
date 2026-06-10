@@ -568,7 +568,11 @@
 .main-hud__fbtn-col {
     flex-direction: column;
     align-items: center;
-    margin-left: 10px;                              /* gap to previous column */
+    margin-left: 20px;                              /* gap to previous column — the
+                                                       full-bleed sticker icons need
+                                                       more air than the old
+                                                       small-glyph set did
+                                                       우상단 버튼 간격 값*/
 }
 
 /* [StrokeFillLabel] Label under a top-right circle button. */
@@ -691,18 +695,19 @@
     scale: 0.92;                                    /* slightly less than circle-btn for "weighty coin" feel */
 }
 
-/* Small medal — used for secondary nav (construct, port-list). 72 × 1.5 = 108. */
+/* Small medal — used for secondary nav (construct, port-list). 72 × 1.5 = 108.
+ * No border-radius: UITK clips background images by the rounded rect, which
+ * cut the corners of blocky sticker glyphs (port-list map) back when the
+ * circular brass-coin radius was still applied. */
 .main-hud__medal-btn--sm {
     width: 108px;
     height: 108px;
-    border-radius: 54px;                            /* circle = height/2 */
 }
 
 /* Large medal — used for the primary mode toggle (ocean). 90 × 1.5 = 135. */
 .main-hud__medal-btn--lg {
     width: 135px;
     height: 135px;
-    border-radius: 67px;                            /* slight off-by-1 vs 67.5 is acceptable */
 }
 
 /* Per-medal icon textures. */
