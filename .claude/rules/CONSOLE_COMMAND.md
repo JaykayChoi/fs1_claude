@@ -8,13 +8,21 @@ paths:
 In-game console toggled with backtick (`` ` ``). Dev-only — every file under
 `FS1/Assets/Scripts/Game/DebugTools/` is wrapped in
 `#if UNITY_EDITOR || DEVELOPMENT_BUILD` and stripped from release builds.
+The guard must sit at the **very top of the file, above the `using` directives** —
+a `using FS1.Game.DebugTools.*;` left outside the guard breaks release player
+builds with CS0234 because the namespace itself vanishes when its types are
+compiled out. Likewise, production code referencing `ConsoleCommand` (e.g.
+`CameraFollow`'s IsOpen input guard) must wrap that reference in the same `#if`.
+
+The grid overlay component used by `grid` / `infotile` lives at
+`Game/World/Homestead/ConsoleCommandGridOverlay.cs` and is NOT dev-gated:
+`FacilityEditController` draws it during facility edit mode in production.
 
 ## Architecture
 
 ```
 FS1/Assets/Scripts/Game/DebugTools/
 ├── ConsoleCommand.cs                   # MonoBehaviour: UI Toolkit + input + dispatch only
-├── ConsoleCommandGridOverlay.cs        # scene helper (grid overlay rendering)
 ├── ConsoleCommandHistory.cs            # per-machine history persistence
 └── Console/
     ├── SceneScope.cs                   # [Flags] enum

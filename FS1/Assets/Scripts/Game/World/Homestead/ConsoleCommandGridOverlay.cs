@@ -1,15 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-namespace FS1.Game.DebugTools
+namespace FS1.Game.World.Homestead
 {
     /// <summary>
-    /// QV-active grid overlay for the in-game console (`grid` command).
-    /// Draws iso-diamond cell outlines using a runtime Mesh with
-    /// MeshTopology.Lines so the overlay is visible in both Scene and
-    /// Game view. Cell range is +/- radius around (0,0).
+    /// QV-active grid overlay. Draws iso-diamond cell outlines using a runtime
+    /// Mesh with MeshTopology.Lines so the overlay is visible in both Scene and
+    /// Game view. Cell range is +/- radius around the given center.
     /// </summary>
+    /// <remarks>
+    /// Shared by production gameplay (FacilityEditController shows it during
+    /// facility edit mode) and the dev console (`grid` / `infotile` commands),
+    /// which is why this class lives here and is NOT dev-gated like the rest of
+    /// the console subsystem (DebugTools is stripped from release builds).
+    /// </remarks>
     public sealed class ConsoleCommandGridOverlay : MonoBehaviour
     {
         private GameObject overlayGo;
@@ -135,4 +139,3 @@ namespace FS1.Game.DebugTools
         }
     }
 }
-#endif

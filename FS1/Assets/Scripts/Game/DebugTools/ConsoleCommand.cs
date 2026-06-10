@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
@@ -8,17 +9,18 @@ using FS1.Core.Navigation;
 using FS1.Game.DebugTools.Console;
 using VContainer;
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace FS1.Game.DebugTools
 {
     /// <summary>
-    /// In-game debug console toggled with the backtick (`) key.
+    /// In-game debug console. Toggled with the backtick (`) key on desktop, or a
+    /// four-finger screen tap on Android/iOS dev builds (no hardware keyboard there).
     /// </summary>
     /// <remarks>
     /// This MonoBehaviour owns only UI/input concerns:
     /// <list type="bullet">
     /// <item>UI Toolkit binding (input field, output ScrollView, focus).</item>
     /// <item>Keyboard input (toggle, submit, history navigation).</item>
+    /// <item>Touch input on mobile: a four-finger tap toggles the console.</item>
     /// <item>Per-frame fan-out to <see cref="IConsoleTickable"/> services.</item>
     /// <item>Building a <see cref="ConsoleCommandContext"/> per submit and
     /// dispatching through <see cref="IConsoleCommandRegistry"/>.</item>
@@ -31,6 +33,12 @@ namespace FS1.Game.DebugTools
     public sealed class ConsoleCommand : MonoBehaviour
     {
         private const int MaxOutputLines = 20;
+
+        // A simultaneous four-finger tap toggles the console on touch devices,
+        // which have no backtick key. High enough that ordinary one/two-finger
+        // gameplay gestures never trip it. Treated as a minimum (>=), so a stray
+        // extra contact from a real four-finger tap still registers.
+        private const int FourFingerToggleCount = 4;
 
         [SerializeField]
         private UIDocument uiDocument;
@@ -48,6 +56,11 @@ namespace FS1.Game.DebugTools
         private int historyIndex;
         private string savedInput = string.Empty;
         private bool prevBackquote;
+#if UNITY_ANDROID || UNITY_IOS
+        // Rising-edge latch for the four-finger toggle gesture, so holding four
+        // fingers down toggles exactly once (the touch analog of prevBackquote).
+        private bool prevFourFingerTouch;
+#endif
 
         /// <summary>True while the console overlay is visible. Read by
         /// gameplay systems that want to suppress input while the user is
@@ -110,35 +123,49 @@ namespace FS1.Game.DebugTools
 
         private void Update()
         {
-            if (Keyboard.current == null)
-            {
-                return;
-            }
-
-            bool pressed = Keyboard.current.backquoteKey.isPressed;
-            if (pressed && !prevBackquote)
+#if UNITY_ANDROID || UNITY_IOS
+            // Touch devices have no backtick key, so a four-finger tap toggles the
+            // console. Checked BEFORE the keyboard block: Keyboard.current is null
+            // on mobile, so anything gated behind it would never run there.
+            bool fourFingers = CountActiveTouches() >= FourFingerToggleCount;
+            if (fourFingers && !prevFourFingerTouch)
             {
                 Toggle();
             }
-            prevBackquote = pressed;
+            prevFourFingerTouch = fourFingers;
+#endif
 
-            if (isOpen && Keyboard.current.enterKey.wasPressedThisFrame)
+            // Keyboard.current is null on devices without a hardware keyboard
+            // (phones/tablets); guard instead of early-returning so the touch
+            // toggle above and the tickable fan-out below still run there.
+            if (Keyboard.current != null)
             {
-                SubmitInput();
-            }
+                bool pressed = Keyboard.current.backquoteKey.isPressed;
+                if (pressed && !prevBackquote)
+                {
+                    Toggle();
+                }
+                prevBackquote = pressed;
 
-            if (isOpen && Keyboard.current.upArrowKey.wasPressedThisFrame)
-            {
-                NavigateHistoryUp();
-            }
-            else if (isOpen && Keyboard.current.downArrowKey.wasPressedThisFrame)
-            {
-                NavigateHistoryDown();
+                if (isOpen && Keyboard.current.enterKey.wasPressedThisFrame)
+                {
+                    SubmitInput();
+                }
+
+                if (isOpen && Keyboard.current.upArrowKey.wasPressedThisFrame)
+                {
+                    NavigateHistoryUp();
+                }
+                else if (isOpen && Keyboard.current.downArrowKey.wasPressedThisFrame)
+                {
+                    NavigateHistoryDown();
+                }
             }
 
             // Per-frame fan-out to the registered IConsoleTickable services
             // (PosLogFeature, ColliderVisualizerFeature). Unscaled time keeps
-            // debug polling alive through pause / hit-stop / timeScale.
+            // debug polling alive through pause / hit-stop / timeScale. Runs on
+            // every platform now that mobile no longer early-returns above.
             if (tickables.Length > 0)
             {
                 float t = Time.unscaledTime;
@@ -149,6 +176,32 @@ namespace FS1.Game.DebugTools
                 }
             }
         }
+
+#if UNITY_ANDROID || UNITY_IOS
+        // Counts fingers currently in contact with the screen. Uses
+        // Touchscreen.current.touches with the press.isPressed filter — the same
+        // "real finger down, skip stale Ended slots" convention as
+        // PlacementInputBinder — so no EnhancedTouch enable/disable lifecycle is
+        // needed.
+        private static int CountActiveTouches()
+        {
+            Touchscreen screen = Touchscreen.current;
+            if (screen == null)
+            {
+                return 0;
+            }
+
+            int active = 0;
+            foreach (var touch in screen.touches)
+            {
+                if (touch.press.isPressed)
+                {
+                    active++;
+                }
+            }
+            return active;
+        }
+#endif
 
         private void SubmitInput()
         {

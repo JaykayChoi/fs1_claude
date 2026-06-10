@@ -30,12 +30,11 @@ namespace FS1.Network.Core
         [SerializeField, Range(1, 60)]
         private int pushdFetchRetryIntervalSec = 5;
 
-        [Header("Protocol")]
-        [SerializeField]
-        private int c2lProtocolVersion = 5;
-
-        [SerializeField]
-        private int l2cProtocolVersion = 4;
+        // Protocol versions are NOT configured here. LobbyClient sources them
+        // from the codegen'd C2lProtocol.Version / L2cProtocol.Version constants
+        // so they stay locked to the server (descriptor YAML is the single source).
+        // A hand-maintained config value here previously drifted (5/4 vs server 6)
+        // and broke login with ProtocolVersionMismatch.
 
         // Runtime URL overrides — gatewayd /endpoint/status 응답으로 동적 갱신.
         // ScriptableObject 인스턴스 자체의 SerializeField 는 건드리지 않고
@@ -56,8 +55,6 @@ namespace FS1.Network.Core
             string.IsNullOrEmpty(pushdAddressOverride) ? pushdAddress : pushdAddressOverride;
         public string GatewayAddress => gatewayAddress;
         public int PushdFetchRetryIntervalSec => pushdFetchRetryIntervalSec;
-        public int C2LProtocolVersion => c2lProtocolVersion;
-        public int L2CProtocolVersion => l2cProtocolVersion;
 
         // SessionRecoveryManager 가 IStatusClient.ReqStatus 응답의 ServerUrl /
         // ChatUrl 로 호출. 빈 문자열을 전달하면 SerializeField 기본값으로 fallback.

@@ -726,10 +726,12 @@ namespace FS1.Views.Login
         /// the one the user last successfully logged in with, persisted by
         /// <see cref="LoginViewModel"/> under
         /// <see cref="LoginViewModel.LastLoginModeKey"/>. Falls back to
-        /// <see cref="BuildMode.Dev"/> when no value is stored (fresh install)
-        /// or the stored string cannot be parsed. All three switcher options are
-        /// always present (none are runtime-gated), so any successfully parsed
-        /// mode is always selectable — no availability check is needed.
+        /// <see cref="BuildMode.Steam"/> when no value is stored (fresh install)
+        /// or the stored string cannot be parsed — Steam is the offline mode, so
+        /// a first launch works without a lobby server, in the editor and in
+        /// every build flavor alike. All three switcher options are always
+        /// present (none are runtime-gated), so any successfully parsed mode is
+        /// always selectable — no availability check is needed.
         /// </summary>
         private static BuildMode ResolveInitialBuildMode()
         {
@@ -737,7 +739,7 @@ namespace FS1.Views.Login
                 PlayerPrefs.GetString(LoginViewModel.LastLoginModeKey, "");
             return Enum.TryParse(saved, out BuildMode mode)
                 ? mode
-                : BuildMode.Dev;
+                : BuildMode.Steam;
         }
 
         // ── ViewModel callbacks ──

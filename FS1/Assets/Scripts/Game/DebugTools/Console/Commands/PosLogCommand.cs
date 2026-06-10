@@ -1,8 +1,8 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Game.DebugTools.Console.Features;
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
 namespace FS1.Game.DebugTools.Console.Commands
 {
     /// <summary>

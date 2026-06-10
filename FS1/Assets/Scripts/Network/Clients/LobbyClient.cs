@@ -464,8 +464,13 @@ namespace FS1.Network.Clients
         {
             return new LoginClient
             {
-                C2LVersion = config.C2LProtocolVersion,
-                L2CVersion = config.L2CProtocolVersion,
+                // Source the protocol versions from the codegen'd constants
+                // (C2lProtocol/L2cProtocol.Version, emitted from the descriptor
+                // YAML the server also generates from), NOT a hand-maintained
+                // config value — otherwise a codegen version bump silently drifts
+                // out of sync with the server and login fails ProtocolVersionMismatch.
+                C2LVersion = C2L.C2lProtocol.Version,
+                L2CVersion = L2C.L2cProtocol.Version,
                 DeviceId = GetDeviceUuid(),
                 Platform = ClientPlatform.Resolve(),
                 AppVersion = Application.version,

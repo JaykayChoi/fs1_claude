@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using FS1.Game.Player;
+using FS1.Game.World.Homestead;
 using UnityObject = UnityEngine.Object;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

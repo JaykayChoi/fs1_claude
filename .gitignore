@@ -10,3 +10,4 @@ reference/*
 backup/*
 **/__pycache__/
 **/graphify-out*/cache/
+/build/

@@ -229,10 +229,15 @@ namespace FS1.Game.Camera
                 return;
             }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // The console captures keyboard/scroll input while open; release
+            // builds compile the whole console subsystem out, so this guard
+            // must vanish with it.
             if (FS1.Game.DebugTools.ConsoleCommand.IsOpen)
             {
                 return;
             }
+#endif
 
             if (FacilityClickHandler.IsPointerOverUIToolkit(Mouse.current.position.ReadValue()))
             {

@@ -346,13 +346,17 @@ namespace FS1.Core.DI
             // (SESSION_TODO Phase I follow-up).
             //
             // MemoryAuthCredentialStore 는 `#if UNITY_EDITOR || DEVELOPMENT_BUILD`
-            // 가드 (평문 password 보관, production 금지). release 빌드에서는
-            // 클래스가 컴파일에서 제외되므로 본 등록도 같은 가드. release 빌드의
-            // SessionRecoveryManager 가 IAuthCredentialStore 를 resolve 못 하면
-            // VContainerException — production credential store 가 land 되기 전
-            // 까지 release 빌드에서는 자동 re-login 미동작 (LoginScene fallback).
+            // 가드 (평문 password 보관, production 금지). 비-데브 플레이어 빌드
+            // (Steam release / mobile release)는 NoOpAuthCredentialStore 를 등록 —
+            // SessionRecoveryManager / LoginViewModel 의 ctor 의존을 충족시키되
+            // credential 은 항상 부재로 보고하므로 자동 re-login 미동작
+            // (LoginScene fallback). production credential store 가 land 되면
+            // 이 #else 가 그 구현으로 교체된다.
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             builder.Register<MemoryAuthCredentialStore>(Lifetime.Singleton)
+                .As<IAuthCredentialStore>().AsSelf();
+#else
+            builder.Register<NoOpAuthCredentialStore>(Lifetime.Singleton)
                 .As<IAuthCredentialStore>().AsSelf();
 #endif
 
@@ -790,15 +794,9 @@ namespace FS1.Core.DI
             builder.RegisterBuildCallback(resolver =>
                 resolver.Resolve<FS1.Backend.Local.PlaytimeTracker>());
 
-#if FS1_STEAM_RELEASE
-            // Steam release: satisfy IAuthCredentialStore ctor deps (LoginViewModel,
-            // SessionRecoveryManager) with a Null Object — the real MemoryAuthCredentialStore
-            // is #if UNITY_EDITOR || DEVELOPMENT_BUILD-gated out in release builds.
-            // EXPLICIT NULL OBJECT PATTERN — NOT a polymorphic IAuthCredentialStore instance.
-            builder.Register<NoOpAuthCredentialStore>(Lifetime.Singleton)
-                .As<IAuthCredentialStore>()
-                .AsSelf();
-#endif
+            // NOTE: NoOpAuthCredentialStore is registered in the IAuthCredentialStore
+            // block above (#else of the dev gate) — it covers Steam release AND mobile
+            // release, so no FS1_STEAM_RELEASE-only registration is needed here.
 #endif
 
             // Auth backend selection is build-gated (decided architecture):

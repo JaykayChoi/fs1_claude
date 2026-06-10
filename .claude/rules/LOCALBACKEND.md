@@ -240,8 +240,12 @@ same protected state.
   entered offline without a loaded save (header comment in
   `Game/HomesteadSceneEntryGuard.cs`). No-op in Dev/Release.
 - **Session recovery**: `SessionRecoveryManager.RunRecoveryAsync` early-returns in
-  Steam mode (no server session to recover). In Steam release its
-  `IAuthCredentialStore` ctor dep is a `NoOpAuthCredentialStore` (Null Object).
+  Steam mode (no server session to recover). In every non-dev player build
+  (Steam release AND mobile release) its `IAuthCredentialStore` ctor dep is a
+  `NoOpAuthCredentialStore` (Null Object) — `MemoryAuthCredentialStore` is dev-only.
+  `FS1_STEAM_RELEASE` is added to the Standalone defines by the build pipeline
+  (`FS1.Editor.Build.PlayerBuilder`, in-memory) for release Windows builds; it is
+  never stored in ProjectSettings (the editor would lose the dev resolvers).
 
 ## 6. Recipe — adding a new offline domain (reference)
 

@@ -4,7 +4,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+// Steamworks.NET is PC-only; gated so the offline LocalBackend still compiles on mobile.
+#if !UNITY_ANDROID && !UNITY_IOS
 using Steamworks;
+#endif
 using UnityEngine;
 
 namespace FS1.Steam
@@ -28,7 +31,15 @@ namespace FS1.Steam
     {
         public UniTask<ulong> GetSteamIdAsync(CancellationToken ct)
         {
-            if (SteamAPI.IsSteamRunning())
+            // Real Steam id path is PC-only (Steamworks.NET). On Android/iOS there is
+            // no Steam client, so the mock device-derived id below is the only path.
+#if !UNITY_ANDROID && !UNITY_IOS
+            // SteamRuntime.IsInitialized must gate the real path: IsSteamRunning()
+            // only says the Steam client process exists on the machine, and is true
+            // even when SteamAPI.Init() failed for this app (e.g. a player build
+            // missing steam_appid.txt) — in that state SteamUser.GetSteamID()
+            // throws instead of returning 0.
+            if (SteamRuntime.IsInitialized && SteamAPI.IsSteamRunning())
             {
                 var sid = SteamUser.GetSteamID().m_SteamID;
                 if (sid != 0)
@@ -39,6 +50,7 @@ namespace FS1.Steam
                 // briefly on init; fall through to the mock rather than blocking.
                 Debug.LogWarning("[SteamIdProvider] SteamAPI running but GetSteamID returned 0; using mock.");
             }
+#endif
 
             // Mock: hash the device identifier so the value is stable across
             // Editor sessions on the same machine. BitConverter.ToUInt64 reads
