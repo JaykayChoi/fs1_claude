@@ -275,7 +275,7 @@ Network error:
 |-------|------|
 | Bootstrap | DI initialization, CMS load, auth check, Store eager initialization, and early persistent services such as ToastMsg. Gameplay HUD is registered here but instantiated lazily on the first gameplay scene load. |
 | Login | Authentication. `LoginViewModel` injects `IAuthBackend` (+ `IPostLoginGameStateLoader`, `IAuthCredentialStore`, `IBuildModeService`, `SessionRecoveryManager`, `IGameSceneService`) — **not `ILobbyClient`**; the build mode selects Remote vs Local auth. Transitions to `HomesteadScene` on `LoginSucceeded` via `IGameSceneService.LoadHomestead`. |
-| Homestead | Main settlement scene (QuarterView active). Iso `Grid` (cellSize `(1, 0.5, 1)`) with `Tilemap-GroundBase`/`-GroundDetail`/`-Level1Base`/`-Level1Detail` (visual) + `Tilemap-Collider` (passability, no renderer). Scene-bound: `HomesteadLifetimeScope`, `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditActionBar` (screen-space UI Toolkit edit action bar), `HomesteadShipArrivalBinder` (reflects the primary fleet's homecoming on dock ship no3 via the fleet-agnostic `ShipApproachAnimator`, wall-clock driven), `ConsoleCommandGridOverlay`, `Camera-Main` (with `CameraTransparencySortSetup` + `CameraFollow`), `Mari` (with `PlayerController` + `AutoCharacterMover`). The persistent HUD is owned by `ProjectLifetimeScope`; the dev-only `ConsoleCommand` overlay is also a persistent HUD prefab under `ProjectLifetimeScope` (works in every scene including Bootstrap / Login). |
+| Homestead | Main settlement scene (QuarterView active). Iso `Grid` (cellSize `(1, 0.5, 1)`) with `Tilemap-GroundBase`/`-GroundDetail`/`-Level1Base`/`-Level1Detail` (visual) + `Tilemap-Collider` (passability, no renderer). Scene-bound: `HomesteadLifetimeScope`, `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditActionBar` (screen-space UI Toolkit edit action bar), `HomesteadShipArrivalBinder` (reflects the primary fleet's homecoming on dock ship no3 via the fleet-agnostic `ShipApproachAnimator`, wall-clock driven), `ConsoleCommandGridOverlay`, `Camera-Main` (with `CameraTransparencySortSetup` + `CameraFollow`), `Mari` (with `PlayerController` + `AutoCharacterMover` — inactive by default, character spawn is a deferred design decision; dev console `showmari` toggles it). The persistent HUD is owned by `ProjectLifetimeScope`; the dev-only `ConsoleCommand` overlay is also a persistent HUD prefab under `ProjectLifetimeScope` (works in every scene including Bootstrap / Login). |
 | Ocean | World-map sea scene. Same persistent HUD; scene-only `OceanLifetimeScope` registers ocean-specific binders/spawners as needed. |
 
 ### Adding a new scene that requires DI
@@ -370,30 +370,32 @@ Object.Destroy(tex);
 
 ## 13. Tutorials (Quest-Driven Presentation)
 
-Scripted presentations at quest checkpoints. Spine: Singleton `QuestPresentationPipeline` + scene-scoped `IQuestPresentationStep`s (`Models/Application/Presentation/`). Reference implementation: MQ1 fleet-arrival cinematic (`HomesteadMq1ArrivalCinematicRunner` + `Mq1FleetArrivalPresentationStep`).
+Scripted presentations at quest checkpoints. Spine: Singleton `QuestPresentationPipeline` + scene-scoped `IQuestPresentationStep`s (`Models/Application/Presentation/`).
 
-### Adding one
+**Build a new tutorial by copying the matching reference implementation.** The detailed rules — step contract, trigger semantics, the stage-resolver loop, masking/picking semantics, blocker profiles, cancellation — live as comments IN the code. Read them there; this section only routes you and holds the invariants no single file can host.
 
-1. New Scoped step in the host scene: `CanRun` matches `(QuestNo, Trigger, SceneKey)`, `RunAsync` plays it. Self-register to the pipeline in `Initialize()`, unregister in `Dispose()` — the Singleton must never retain a dead Scoped step.
-2. `MainQuestFlowService` already fires `BeforeStartDialogue` for every Ready quest and awaits the pipeline before opening the start dialogue; non-matching quests run zero steps (legacy flow unchanged). Other enum triggers exist but are unwired.
-3. `RunAsync` MUST honor its `CancellationToken` and let `OperationCanceledException` propagate — that is what stops the quest dialogue from opening after a mid-presentation scene exit.
-4. Tutorial progress IS quest state (`Ready && !Rewarded`). Never add separate "tutorial seen" flags or saves.
-5. Per-quest pacing values → `TutorialConfig.asset` (consumed via `ITutorialConfig`); shared visuals → `GameConfig`.
+| Shape | Copy from | Comments to read first |
+|---|---|---|
+| Cinematic (camera / scene actors, pre-reveal readiness) | `Mq1FleetArrivalPresentationStep` + `HomesteadMq1ArrivalCinematicRunner` | runner header (atomic commit/rollback, readiness gate); `HomesteadShipArrivalBinder` cinematic API + `cinematicPlayTcs` invariant comments |
+| Guided click-chain (input lock + per-stage highlight) | `Mq1GuidedBuildPresentationStep` | step header (self-healing stage resolver, awaitable exit signals, termination); `TutorialGuideState` (layering); `TutorialGuideOverlayView` header (hole/chrome masking, fail-closed, element-name mapping) |
 
-### Invariants
+- Step contract + adding-a-tutorial checklist: `IQuestPresentationStep.cs` header.
+- Trigger wiring (`BeforeStartDialogue` / `AfterStartDialogue` + the InProgress resume re-fire): `MainQuestFlowService` comments. `BeforeAccept`/`AfterAccept` remain unwired.
+- Per-quest pacing values → `TutorialConfig.asset` (`ITutorialConfig`); shared visuals → `GameConfig`.
 
-- **Puppeteer real gameplay visuals, never duplicate them**: the MQ1 cinematic drives the real `HomesteadShipArrivalBinder`/`ShipApproachAnimator` with a binder-local fake arrival time — that is why it matches a live arrival exactly. Fake time never touches real fleet state.
-- Input lock = all 6 blockers under ONE key (`IGameplayInputBlockState`: movement, drag-force, shortcut, world-tap, zoom, pan); release in `finally` AND `Dispose` so cancel/unload/exception can never leak a lock.
-- Pre-reveal work (camera pre-positioned, no pop-in): register a `SceneReadinessGate` token synchronously in the scene build-callback; `MarkReady` on EVERY path or the gate hangs.
-- HUD: `CinematicPresentationState.IsActive` defers persistent-HUD creation to its false-edge; `QuestHudSectionState.IsHidden` hides the quest section — set it BEFORE the HUD exists (no flash), clear on dialogue close + every abort path.
+### Cross-cutting invariants (span files — kept here, not in any one comment)
+
+- Tutorial progress IS quest state. Never add "tutorial seen" flags or saves.
+- Input lock = all 6 blockers (`IGameplayInputBlockState`) under ONE key per tutorial; release in `finally` AND `Dispose` so cancel/unload/exception can never leak a lock.
+- sortingOrder ladder (all UIDocuments share one panel): HUD 0 < TopBar 1 < Prologue 160 < TutorialGuide 165 < Dialogue 170 < Toast 200. A new overlay slots in deliberately — tutorial masks stay BELOW Dialogue (a re-opened dialogue must remain operable) and below Toast.
+- Puppeteer real gameplay visuals, never duplicate them: cinematics drive the real binders/animators with binder-local fake inputs (e.g. a fake arrival time); fake state never touches Stores or the network.
+- Pre-reveal readiness + HUD deferral (cinematic shape): a `SceneReadinessGate` token registered synchronously in the scene build-callback with `MarkReady` on EVERY path, and `CinematicPresentationState.IsActive` deferring persistent-HUD creation — details in the readiness entry point / `ProjectLifetimeScope` comments.
+- Regression gates: `FS1/Test/Run Mq1 Cinematic Diagnostics` and `FS1/Test/Run Mq1 GuidedBuild Diagnostics` must stay green.
 
 ### Caution when touching adjacent code (even for non-tutorial work)
 
-- `GameConfig.HomesteadShipSpeed` / `ShipDecelerationSeconds` / `ShipArrivalSeconds` drive BOTH the real arrival and the tutorial — lanes are derived as `speed × (window − ramp/2)` in both directions, so retuning changes both.
-- `HomesteadShipArrivalBinder.Update` branches cinematic-override vs live `ApplyShipState`; the cinematic completion source uses only `TrySet*` with split end paths (`TrySetResult` natural / `TrySetCanceled` cancel) — never merge them.
-- `ShipApproachAnimator.StartCellOffsetX` is dev-cheat-only; live lanes come from `ShipSpeed`.
-- `IsShortcutBlocked` makes MainView's whole ESC/back chain inert (writers: dialogue, build placement, cinematic).
-- Regression gate: menu `FS1/Test/Run Mq1 Cinematic Diagnostics` must stay green (pipeline cancel contract + motion curve).
+- `GameConfig` homestead-ship fields (`ShipSpeed` / `ShipDecelerationSeconds` / `ShipArrivalSeconds`) drive BOTH the live arrival and the MQ1 cinematic — the field comments and the `ShipApproachAnimator.StartCellOffsetX` doc explain the coupling; read them before retuning.
+- `IsShortcutBlocked` makes MainView's whole ESC/back chain inert (writers: dialogue, build placement, cinematic, guided build).
 
 ## 14. Future Architecture Evolution
 

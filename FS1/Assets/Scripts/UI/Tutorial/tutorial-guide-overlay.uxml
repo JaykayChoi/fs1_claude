@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Common/common.uss" />
+    <Style src="tutorial-guide-overlay.uss" />
+    <!--
+      MQ1 guided-build tutorial overlay. Own UIDocument at sortingOrder 165: above the HUD
+      (0), TopBar (1) and Prologue (160) so the mask can intercept clicks on ALL of them,
+      below the dialogue overlay (170) so a re-opened quest dialogue stays operable, and
+      below ToastMsg (200) so the placement-fail toast shows over the mask.
+
+      The ROOT ignores picking: in stage 4 (edit confirm) the world must receive facility
+      drag input, and FacilityClickHandler treats ANY pickable element under the pointer as
+      "over UI". Only the dim blocker strips/patches (created here and pooled in C#) pick.
+      The ring and finger are pure decoration and never pick.
+
+      Geometry (strip rects, hole position, ring/finger placement) is fully driven by
+      TutorialGuideOverlayView's 50 ms poll from the live target element bounds, so this
+      file only declares the static element pool.
+    -->
+    <ui:VisualElement name="tutorial-guide" class="tutorial-guide hidden" picking-mode="Ignore">
+        <ui:VisualElement name="tutorial-guide__strip-top" class="tutorial-guide__blocker" />
+        <ui:VisualElement name="tutorial-guide__strip-bottom" class="tutorial-guide__blocker" />
+        <ui:VisualElement name="tutorial-guide__strip-left" class="tutorial-guide__blocker" />
+        <ui:VisualElement name="tutorial-guide__strip-right" class="tutorial-guide__blocker" />
+        <ui:VisualElement name="tutorial-guide__ring" class="tutorial-guide__ring" picking-mode="Ignore" />
+        <ui:VisualElement name="tutorial-guide__finger" class="tutorial-guide__finger" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

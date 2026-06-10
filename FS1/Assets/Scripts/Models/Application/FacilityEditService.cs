@@ -16,6 +16,15 @@ namespace FS1.Models.Application
 
         public void Enter(FacilityId facilityId)
         {
+            // Re-enter guard: a long-press on ANOTHER facility while one is already being
+            // edited would swap EditingFacilityId without re-firing IsEditing, desyncing
+            // FacilityEditController (its enter/exit rides the IsEditing edge). Also load-
+            // bearing for the MQ1 guided-build stage ④, which must keep the bought 밭 as the
+            // one-and-only edit target while world input is open for dragging.
+            if (state.IsEditing.Value)
+            {
+                return;
+            }
             state.SetEditingFacilityId(facilityId);
             state.SetEditing(true);
             bottomTrayService.OpenBuild();

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Quest claim-burst particle: purple XP orb (from quest.html XPOrb, with the radial
+  gradient and the "XP" <text> replaced by flat shading + a specular highlight — the
+  SVG importer's VectorImage path handles plain shapes most reliably).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="10" fill="#7b53e6" stroke="#1b0a2a" stroke-width="2"/>
+  <circle cx="12" cy="12" r="8.2" fill="#6a3fd6"/>
+  <circle cx="10" cy="9.5" r="4.6" fill="#9d7df0"/>
+  <ellipse cx="9" cy="7.8" rx="2.4" ry="1.4" fill="#c4a8ff" transform="rotate(-25 9 7.8)"/>
+</svg>

@@ -519,6 +519,15 @@ namespace FS1.ViewModels.Main
             bottomTrayService.OpenBuild();
         }
 
+        // BottomTraySection reports every Build-mode category-tab commit here (None = the
+        // storage sentinel). Pure pass-through to the service — keeps the View→VM→Service
+        // chain intact so the section never touches the App State directly. The MQ1 guided
+        // tutorial awaits the resulting BottomTrayState.SelectedBuildCategory value.
+        public void NotifyBuildCategorySelected(EConstructCategory category)
+        {
+            bottomTrayService.SetSelectedBuildCategory(category);
+        }
+
         public void OnBottomTrayBackClicked()
         {
             bottomTrayService.Close();

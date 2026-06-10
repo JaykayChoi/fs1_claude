@@ -87,6 +87,11 @@ namespace FS1.Core.DI
             builder.RegisterEntryPoint<HomesteadMq1CinematicReadinessEntryPoint>(Lifetime.Scoped);
             builder.RegisterEntryPoint<Mq1FleetArrivalPresentationStep>(Lifetime.Scoped);
 
+            // MQ1 guided-build tutorial (AfterStartDialogue trigger — dialogue close + the
+            // InProgress resume path). Same self-register/unregister contract as the
+            // fleet-arrival step; its Dispose is the scene-unload blocker-release backstop.
+            builder.RegisterEntryPoint<Mq1GuidedBuildPresentationStep>(Lifetime.Scoped);
+
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()
                 .As<IBuildPlacementState>()
@@ -111,7 +116,11 @@ namespace FS1.Core.DI
                 // FacilitySpawner) is resolved and its docked/empty state is applied, so the dock
                 // ship reveals in its situation-correct state.
                 resolver.Resolve<FacilitySpawner>().SpawnAll();
-                resolver.Resolve<PlayerController>().BeginLoad();
+                // 캐릭터(Mari) 스폰은 차후 결정 — 기본 비활성으로 둔다. BeginLoad(스프라이트
+                // 로드 + readiness 토큰)를 호출하지 않으므로 게이트는 캐릭터를 기다리지 않는다.
+                // dev 콘솔 "showmari" 커맨드로 토글 가능(켜는 시점에 BeginLoad 수행).
+                // resolver.Resolve<PlayerController>().BeginLoad();
+                resolver.Resolve<PlayerController>().gameObject.SetActive(false);
                 resolver.Resolve<HomesteadFenceBinder>().BeginLoad();
                 resolver.Resolve<HomesteadShipArrivalBinder>().BeginReadiness();
                 // 5th readiness token, registered AFTER the ship token (so the dock resolves

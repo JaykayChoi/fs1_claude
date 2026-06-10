@@ -158,17 +158,23 @@ namespace FS1.Game.World.Homestead
                 Vector3Int centerCell = grid != null
                     ? grid.WorldToCell(UnityEngine.Camera.main.transform.position)
                     : Vector3Int.zero;
+                // Spawn at the nearest CONFIRMABLE spot, not the raw camera-center cell: the
+                // naive center can overlap the house/perimeter blockers, leaving the preview
+                // unconfirmable (the OK pre-check toasts) with no obvious recovery — worst
+                // during the MQ1 guided build, where most input is locked.
+                Vector3Int anchor = FindNearestPlaceableAnchor(
+                    centerCell, cmsRow.Width, cmsRow.Height);
                 currentFacilityGo = facilitySpawner.SpawnInventoryFacility(
-                    facilityId, facility.No, centerCell.x, centerCell.y);
+                    facilityId, facility.No, anchor.x, anchor.y);
                 if (currentFacilityGo == null)
                 {
                     editService.Exit();
                     return;
                 }
-                currentTileX = centerCell.x;
-                currentTileY = centerCell.y;
-                originalTileX = centerCell.x;
-                originalTileY = centerCell.y;
+                currentTileX = anchor.x;
+                currentTileY = anchor.y;
+                originalTileX = anchor.x;
+                originalTileY = anchor.y;
             }
             else
             {
@@ -377,6 +383,55 @@ namespace FS1.Game.World.Homestead
             {
                 tileOverlay.UpdatePosition(originalTileX, originalTileY, currentWidth, currentHeight, grid);
             }
+        }
+
+        // Nearest fully-passable width×height anchor to `center`, searched in expanding
+        // square rings (perimeter cells only, so each radius is visited once). Uses the SAME
+        // passability predicate as the OK pre-check (HasBlockedFootprintCell), so a returned
+        // anchor is always immediately confirmable; ownership is still the server's call on
+        // OK, exactly as before. Falls back to `center` when nothing free exists within the
+        // search radius — the OK pre-check then refuses, same as the pre-search behavior.
+        private Vector3Int FindNearestPlaceableAnchor(Vector3Int center, int width, int height)
+        {
+            const int MaxRings = 12;
+            if (passability == null)
+            {
+                return center;
+            }
+            for (int r = 0; r <= MaxRings; r++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    for (int dy = -r; dy <= r; dy++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy)) != r)
+                        {
+                            continue;
+                        }
+                        var anchor = new Vector3Int(center.x + dx, center.y + dy, 0);
+                        if (IsFootprintPlaceable(anchor, width, height))
+                        {
+                            return anchor;
+                        }
+                    }
+                }
+            }
+            return center;
+        }
+
+        private bool IsFootprintPlaceable(Vector3Int anchor, int width, int height)
+        {
+            for (int dx = 0; dx < width; dx++)
+            {
+                for (int dy = 0; dy < height; dy++)
+                {
+                    if (!passability.IsPassable(new Vector3Int(anchor.x + dx, anchor.y + dy, 0)))
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
 
         // Returns true if any cell in the current footprint is non-passable.

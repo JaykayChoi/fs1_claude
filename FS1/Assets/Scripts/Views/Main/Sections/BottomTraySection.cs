@@ -278,6 +278,9 @@ namespace FS1.Views.Main.Sections
 
             // Storage tab (always leftmost, sentinel index 0).
             Button storageTab = CreateCategoryTab(currentStorageDisplay, false);
+            // Stable element name so external UI (the tutorial overlay's panel-wide Q) can
+            // target tabs without index math; categories use the enum int below.
+            storageTab.name = "bottom-tray-tab-storage";
             storageTab.clicked += () => SelectCategory(0);
             bottomTrayCatList.Add(storageTab);
 
@@ -298,6 +301,8 @@ namespace FS1.Views.Main.Sections
 
                 int captured = catalogIndex;
                 Button tab = CreateCategoryTab(displayName, false);
+                // e.g. "bottom-tray-tab-2" = PrimarySite(기초자원) — the MQ1 guide's stage ②.
+                tab.name = "bottom-tray-tab-" + (int)cat;
                 tab.clicked += () => SelectCategory(captured);
                 bottomTrayCatList.Add(tab);
                 bottomTrayCategories.Add(cat);
@@ -528,6 +533,17 @@ namespace FS1.Views.Main.Sections
                 nextTab.AddToClassList("bottom-tray-tab--selected");
             }
 
+            // Mirror the committed selection into BottomTrayState (View→VM→Service chain) so
+            // the MQ1 guide can await it reactively. Funnels through here on user clicks,
+            // PopulateBuildMode's restore, and shortcut restore alike; the ReactiveProperty
+            // dedupes repeats. Index 0 = storage sentinel and the PortList path (where
+            // bottomTrayCategories is null) both report None.
+            viewModel.NotifyBuildCategorySelected(
+                selectedCategoryIndex <= 0 || bottomTrayCategories == null
+                    || selectedCategoryIndex - 1 >= bottomTrayCategories.Count
+                    ? EConstructCategory.None
+                    : bottomTrayCategories[selectedCategoryIndex - 1]);
+
             RebuildItems(selectedCategoryIndex);
             ResetItemScroll();
         }
@@ -565,6 +581,8 @@ namespace FS1.Views.Main.Sections
             foreach (CmsFacilityRow facility in facilities)
             {
                 VisualElement card = CreateItemCard(MakeCatalogItem(facility), false);
+                // e.g. "bottom-tray-card-101" = the 밭 — the MQ1 guide's stage ③ target.
+                card.name = "bottom-tray-card-" + facility.No;
                 CmsFacilityRow capturedFacility = facility;
                 card.RegisterCallback<ClickEvent>(_ => OnFacilityCardClicked(capturedFacility));
                 bottomTrayList.Add(card);

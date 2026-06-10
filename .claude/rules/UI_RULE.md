@@ -20,6 +20,7 @@ Scene transitions go through `IGameSceneService` (`LoadLogin` / `LoadHomestead` 
 
 - `ToastMsg` is instantiated immediately in `RegisterBuildCallback` (no CMS dependency).
 - `MainView` / `TopBarView` / `PopupManager` / `HudManager` are registered by `ProjectLifetimeScope` and instantiated lazily by `ProjectLifetimeScope.OnSceneLoaded` on the first `HomesteadScene` / `OceanScene` load.
+- `DialogueOverlayView` and `TutorialGuideOverlayView` are also persistent prefabs owned by `ProjectLifetimeScope`, eager-resolved hidden at boot on their own UIDocuments (sortingOrder ladder: CLIENT_RULE §13).
 - They MUST NOT be resolved during `RegisterBuildCallback`, because they should not appear over BootstrapScene/LoginScene.
 - Each prefab is registered with `RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()`.
 - Create dependencies before dependents when resolving persistent HUD. Recommended order: `PopupManager`, `HudManager`, `TopBarView`, then `MainView`.

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tutorial highlight pulse ring (MQ1 guided build).
+  Double ring: solid inner focus ring + soft outer echo, both in the HUD's gold
+  accent (#FFD24D). Drawn oversized inside a 128 viewBox so the stroke never
+  clips when the element is scaled up to 1.25x by the USS pulse animation
+  (max radius 58 + stroke 4/2 = 60 < 64 half-box). Rendered as a UI Toolkit
+  VectorImage; the element size is set per-target (hole bounds x 1.35), so the
+  vector stays crisp at any button size.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <circle cx="64" cy="64" r="52" fill="none" stroke="#FFD24D" stroke-width="8"/>
+  <circle cx="64" cy="64" r="58" fill="none" stroke="#FFD24D" stroke-opacity="0.35" stroke-width="4"/>
+</svg>

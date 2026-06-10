@@ -32,11 +32,33 @@ namespace FS1.Views.Main.Sections
         private VisualElement questRewards;
         private StrokeFillLabel questTapHint;
 
-        // Number of spark elements in the claim burst (Tier-2; kept in [8,12]).
-        private const int ClaimSparkCount = 10;
-        // Claim burst spark spread radius (px) and animation duration (ms).
-        private const float ClaimSparkRadius = 60f;
-        private const int ClaimBurstMs = 620;
+        // Quest card content-swap timings (AnimateQuestSwapAsync). Out/in must stay slightly
+        // ABOVE the matching USS transition durations (swap-out 0.2 s / swap-in 0.25 s in
+        // main-view.uss) so a class is never removed mid-transition; the blank delay covers
+        // the VM's 0.5 s reveal window (OnClaimAnimationFinished → delayed re-render).
+        private const int SwapOutMs = 220;
+        private const int SwapBlankMs = 560;
+        private const int SwapInMs = 300;
+
+        // Claim celebration — parameters ported 1:1 from the original design
+        // (reference/claude_design/backup/quest.html, celebration: 'medium'): 14 SVG icon
+        // particles burst radially from the quest marker (distance 80+rand·50 px with an
+        // 18 px upward bias — positive constant, SUBTRACTED from the y delta — scale
+        // 0.6..1.4, rotation ±360°, duration 900..1600 ms, ease-out), while each reward
+        // floats up 46 px with its amount and fades (1.5 s, 90 ms stagger).
+        private const int BurstParticleCount = 14;
+        private const float BurstBaseDistancePx = 80f;
+        private const float BurstRandDistancePx = 50f;
+        private const float BurstUpwardBiasPx = 18f;
+        private const int BurstBaseDurMs = 900;
+        private const int BurstRandDurMs = 700;
+        private const int FloaterDurMs = 1500;
+        private const int FloaterStaggerMs = 90;
+        private const float ParticleSizePx = 22f;
+
+        // The burst's icon pool (coin/gem/star/orb/sparkle VectorImages), cycled across
+        // particles — wired on the MainView prefab and passed through the ctor.
+        private readonly IReadOnlyList<VectorImage> burstIcons;
 
         // Recurring glow-pulse handle for the completable marker; null when not pulsing.
         private IVisualElementScheduledItem glowSchedule;
@@ -63,9 +85,11 @@ namespace FS1.Views.Main.Sections
         private StrokeFillLabel invenLabel;
         private StrokeFillLabel menuLabel;
 
-        public HudHeaderSection(VisualElement root, MainViewModel viewModel)
+        public HudHeaderSection(
+            VisualElement root, MainViewModel viewModel, IReadOnlyList<VectorImage> burstIcons)
             : base(root, viewModel)
         {
+            this.burstIcons = burstIcons;
         }
 
         public override void Setup()
@@ -446,23 +470,66 @@ namespace FS1.Views.Main.Sections
             {
                 return;
             }
-            // Claim succeeded — the server has already advanced the quest, so the next quest
-            // MUST still be revealed even if the burst animation throws. The finally
-            // guarantees the VM's 0.5s reveal runs (otherwise suppression would stick and the
-            // section would freeze for the session). The VM reveals 0.5s after this (AC5).
+            // Claim succeeded — the server has already advanced the quest; the swap sequence
+            // (which calls the VM's OnClaimAnimationFinished) must run or the next quest
+            // stays suppressed. The quest.html SVG burst (PlayClaimBurstAsync) is staged but
+            // deliberately NOT in the flow — deferred until the slide swap passes visual
+            // review; when re-enabled it runs before this call, with the swap in a finally.
+            AnimateQuestSwapAsync().Forget();
+        }
+
+        // Content-swap transition (replaces the old in-place jump cut): the completed card
+        // slides left + fades out, the VM swaps in the next quest behind the blank, then the
+        // card slides in from the right. Driven here — not in the VM — because the VM's
+        // 0.5 s reveal delay (OnClaimAnimationFinished → ShowNextQuestAfterDelayAsync) is the
+        // only render trigger, so the View brackets it with the out/in classes.
+        private async UniTaskVoid AnimateQuestSwapAsync()
+        {
+            if (questRoot == null)
+            {
+                viewModel.OnClaimAnimationFinished();
+                return;
+            }
+            bool revealed = false;
             try
             {
-                await PlayClaimBurstAsync();
+                questRoot.AddToClassList("main-hud__quest--swap-out");
+                await UniTask.Delay(SwapOutMs);
+                // VM reveals the advanced quest 500 ms from here — while the card is blank.
+                revealed = true;
+                viewModel.OnClaimAnimationFinished();
+                await UniTask.Delay(SwapBlankMs);
+                // Jump (transition-less) to the right-side start pose, then release it with
+                // the transition class so the new content glides in.
+                questRoot.RemoveFromClassList("main-hud__quest--swap-out");
+                questRoot.AddToClassList("main-hud__quest--swap-prep");
+                await UniTask.Yield();
+                await UniTask.Yield();
+                questRoot.AddToClassList("main-hud__quest--swap-in");
+                questRoot.RemoveFromClassList("main-hud__quest--swap-prep");
+                await UniTask.Delay(SwapInMs);
             }
             finally
             {
-                viewModel.OnClaimAnimationFinished();
+                // Self-heal on any teardown/exception mid-sequence: never leave the card in a
+                // translated/transparent pose, and never strand the VM's render suppression —
+                // if the sequence died before the reveal call (e.g. the first Delay was
+                // interrupted by teardown), fire it here so suppression always clears.
+                if (!revealed)
+                {
+                    viewModel.OnClaimAnimationFinished();
+                }
+                questRoot.RemoveFromClassList("main-hud__quest--swap-out");
+                questRoot.RemoveFromClassList("main-hud__quest--swap-prep");
+                questRoot.RemoveFromClassList("main-hud__quest--swap-in");
             }
         }
 
-        // Tier-2 claim celebration: a brief card flash/scale plus a radial spark burst from
-        // the marker. Sparks animate outward via USS transitions (USS has no @keyframes);
-        // the count is fixed at ClaimSparkCount (kept in [8,12]).
+        // Claim celebration, ported from the original quest.html design: SVG icon particles
+        // burst radially from the quest marker while the reward amounts float up and fade.
+        // USS has no looping keyframes, so each particle gets its randomized duration as an
+        // INLINE transition-duration and animates start→target via one class + style write
+        // after a layout frame.
         private async UniTask PlayClaimBurstAsync()
         {
             if (questRoot == null)
@@ -472,36 +539,123 @@ namespace FS1.Views.Main.Sections
 
             questRoot.AddToClassList("main-hud__quest--claim-flash");
 
-            List<VisualElement> sparks = new List<VisualElement>(ClaimSparkCount);
-            for (int i = 0; i < ClaimSparkCount; i++)
+            // Burst origin = the marker (the chest at claim time), in questRoot space.
+            Vector2 origin = new Vector2(24f, 24f);
+            VisualElement marker =
+                questChest != null && questChest.resolvedStyle.display == DisplayStyle.Flex
+                    ? questChest
+                    : questDot;
+            if (marker != null && marker.worldBound.width > 0.5f)
             {
-                VisualElement spark = new VisualElement();
-                spark.AddToClassList("main-hud__quest-spark");
-                spark.pickingMode = PickingMode.Ignore;
-                questRoot.Add(spark);
-                sparks.Add(spark);
+                origin = questRoot.WorldToLocal(marker.worldBound.center);
             }
 
-            // Let the sparks lay out at their origin before transitioning, so each animates
-            // from the center outward instead of snapping to the target.
+            var fxElements = new List<VisualElement>(BurstParticleCount + 4);
+            var targets = new List<(VisualElement el, Vector2 d, float sc, float rot)>(
+                BurstParticleCount);
+            float maxDurMs = 0f;
+
+            for (int i = 0; i < BurstParticleCount; i++)
+            {
+                float angle = (Mathf.PI * 2f * i) / BurstParticleCount
+                    + UnityEngine.Random.value * 0.5f;
+                float dist = BurstBaseDistancePx + UnityEngine.Random.value * BurstRandDistancePx;
+                var delta = new Vector2(
+                    Mathf.Cos(angle) * dist,
+                    Mathf.Sin(angle) * dist - BurstUpwardBiasPx);
+                float scale = 0.6f + UnityEngine.Random.value * 0.8f;
+                float rotation = (UnityEngine.Random.value * 2f - 1f) * 360f;
+                float durMs = BurstBaseDurMs + UnityEngine.Random.value * BurstRandDurMs;
+                maxDurMs = Mathf.Max(maxDurMs, durMs);
+
+                var particle = new VisualElement();
+                particle.AddToClassList("main-hud__quest-burst-particle");
+                particle.pickingMode = PickingMode.Ignore;
+                if (burstIcons != null && burstIcons.Count > 0)
+                {
+                    VectorImage icon = burstIcons[i % burstIcons.Count];
+                    if (icon != null)
+                    {
+                        particle.style.backgroundImage = new StyleBackground(icon);
+                    }
+                }
+                particle.style.left = origin.x - ParticleSizePx * 0.5f;
+                particle.style.top = origin.y - ParticleSizePx * 0.5f;
+                particle.style.scale = new Scale(new Vector3(0.2f, 0.2f, 1f));
+                particle.style.transitionDuration = new List<TimeValue>
+                {
+                    new TimeValue(durMs, TimeUnit.Millisecond),
+                };
+                questRoot.Add(particle);
+                fxElements.Add(particle);
+                targets.Add((particle, delta, scale, rotation));
+            }
+
+            // Reward floaters: icon + "+amount", rising and fading with a per-chip stagger.
+            IReadOnlyList<QuestRewardVm> rewards = viewModel.QuestRewards.Value;
+            var floaters = new List<VisualElement>(rewards?.Count ?? 0);
+            if (rewards != null)
+            {
+                for (int i = 0; i < rewards.Count; i++)
+                {
+                    QuestRewardVm reward = rewards[i];
+                    var floater = new VisualElement();
+                    floater.AddToClassList("main-hud__quest-floater");
+                    floater.pickingMode = PickingMode.Ignore;
+                    floater.style.left = origin.x - 8f + i * 70f;
+                    floater.style.top = origin.y + 14f;
+                    floater.style.transitionDelay = new List<TimeValue>
+                    {
+                        new TimeValue(i * FloaterStaggerMs, TimeUnit.Millisecond),
+                    };
+
+                    var icon = new VisualElement();
+                    icon.AddToClassList("main-hud__quest-floater-icon");
+                    icon.pickingMode = PickingMode.Ignore;
+                    if (reward.Icon != null)
+                    {
+                        icon.style.backgroundImage = new StyleBackground(reward.Icon);
+                    }
+                    floater.Add(icon);
+
+                    var amount = new StrokeFillLabel();
+                    amount.AddToClassList("main-hud__quest-floater-amount");
+                    amount.pickingMode = PickingMode.Ignore;
+                    amount.text = "+" + reward.Amount.ToString("N0");
+                    floater.Add(amount);
+
+                    questRoot.Add(floater);
+                    fxElements.Add(floater);
+                    floaters.Add(floater);
+                }
+            }
+
+            // One layout frame at the start pose, then write the targets so the inline
+            // transitions carry every element out (same idiom as the tray/screen swaps).
+            await UniTask.Yield();
             await UniTask.Yield();
 
-            for (int i = 0; i < sparks.Count; i++)
+            foreach ((VisualElement el, Vector2 d, float sc, float rot) in targets)
             {
-                float angle = (Mathf.PI * 2f * i) / sparks.Count;
-                float dx = Mathf.Cos(angle) * ClaimSparkRadius;
-                float dy = Mathf.Sin(angle) * ClaimSparkRadius;
-                VisualElement spark = sparks[i];
-                spark.style.translate = new Translate(dx, dy);
-                spark.style.scale = new Scale(new Vector3(0.4f, 0.4f, 1f));
-                spark.style.opacity = 0f;
+                el.style.translate = new Translate(d.x, d.y);
+                el.style.scale = new Scale(new Vector3(sc, sc, 1f));
+                el.style.rotate = new Rotate(rot);
+                el.style.opacity = 0f;
+            }
+            foreach (VisualElement floater in floaters)
+            {
+                floater.style.translate = new Translate(0f, -46f);
+                floater.style.opacity = 0f;
             }
 
-            await UniTask.Delay(ClaimBurstMs);
+            int totalMs = Mathf.Max(
+                (int)maxDurMs,
+                FloaterDurMs + (floaters.Count > 0 ? (floaters.Count - 1) * FloaterStaggerMs : 0));
+            await UniTask.Delay(totalMs + 80);
 
-            foreach (VisualElement spark in sparks)
+            foreach (VisualElement el in fxElements)
             {
-                spark.RemoveFromHierarchy();
+                el.RemoveFromHierarchy();
             }
             questRoot.RemoveFromClassList("main-hud__quest--claim-flash");
         }

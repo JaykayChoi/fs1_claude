@@ -381,18 +381,86 @@
     transition: scale 0.15s ease-out;
 }
 
-/* A single claim-burst spark. Spawned at the marker origin as a child of the quest
- * root, then translated radially outward + faded + shrunk via the transition below
- * (Tier-2 particle stand-in; ~10 sparks per claim). Removed after the burst. */
-.main-hud__quest-spark {
+/* A single claim-burst particle (QuestFx coin/gem/star/orb/sparkle VectorImage),
+ * ported from the original quest.html design. Spawned by C# at the marker origin as a
+ * child of the quest root; left/top, start scale (0.2) and backgroundImage are inline.
+ * Each particle's randomized duration (900–1600 ms) is an INLINE transition-duration —
+ * only the property list and easing live here. ease-out-cubic ≈ the original
+ * cubic-bezier(.15,.6,.3,1): fast launch, long decelerating tail. Removed after the
+ * burst completes. */
+.main-hud__quest-burst-particle {
     position: absolute;
-    left: 24px;                                     /* ~ marker x within the quest block */
-    top: 8px;
-    width: 10px;
-    height: 10px;
-    border-radius: 5px;                             /* circle: 10/2 */
-    background-color: #FFE9B0;                      /* warm gold, matches reward text */
-    transition: translate 0.6s ease-out, opacity 0.6s ease-out, scale 0.6s ease-out;
+    width: 22px;                                    /* ParticleSizePx in HudHeaderSection */
+    height: 22px;
+    background-size: contain;                       /* VectorImage fits the box, no crop */
+    background-repeat: no-repeat;
+    background-position: center;
+    transition-property: translate, scale, rotate, opacity;
+    transition-timing-function: ease-out-cubic;
+}
+
+/* Reward floater row (item icon + "+amount" label) rising from the marker and fading,
+ * one per reward, ported from the original quest.html design. left/top and the
+ * per-chip stagger delay (i × 90 ms) are inline; duration 1.5 s matches FloaterDurMs
+ * so C#'s cleanup wait covers the full ride. translate/opacity targets are written by
+ * C# after a layout frame (0,−46px / 0). */
+.main-hud__quest-floater {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    transition-property: translate, opacity;
+    transition-duration: 1.5s;
+    transition-timing-function: ease-out;
+}
+
+/* Floater item icon — Texture2D from the reward VM, assigned inline by C#.
+ * Slightly smaller than the 22px reward-chip icon so the floater reads lighter. */
+.main-hud__quest-floater-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-right: 4px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+/* [StrokeFillLabel] Floater "+amount" — warm gold, a step larger than the 14px chip
+ * amount so the gained value pops during the one-shot rise. */
+.main-hud__quest-floater-amount {
+    font-size: 16px;
+    --sfl-fill-color: #FFE9B0;
+    -unity-font-style: bold;
+}
+
+/* ── Quest card content swap (claimed → next quest) ──
+ * Three-phase class sequence driven by HudHeaderSection.AnimateQuestSwapAsync:
+ * swap-out (slide left + fade) → swap-prep (transition-less jump to the right-side
+ * start pose, while the VM swaps content behind the blank) → swap-in (glide back to
+ * the base pose). Base pose is the classless default (translate 0, opacity 1). */
+
+/* Phase 1: completed card exits left. ease-in — accelerating exit reads as "leaving". */
+.main-hud__quest--swap-out {
+    translate: -24px 0;
+    opacity: 0;
+    transition: translate 0.2s ease-in, opacity 0.2s ease-in;
+}
+
+/* Phase 2: instant (duration 0 kills any inherited transition) jump to the right-side
+ * entry pose. Held for two layout frames so the engine commits this as the start pose
+ * before swap-in releases it. */
+.main-hud__quest--swap-prep {
+    translate: 24px 0;
+    opacity: 0;
+    transition-duration: 0s;
+}
+
+/* Phase 3: new content glides in to the base pose. Values restate the classless
+ * default explicitly; the transition here is what animates the prep→base change. */
+.main-hud__quest--swap-in {
+    translate: 0 0;
+    opacity: 1;
+    transition: translate 0.25s ease-out, opacity 0.25s ease-out;
 }
 
 /* [StrokeFillLabel] "0/1" ratio label — warm gold fill. */
@@ -577,7 +645,7 @@
 }
 
 /* ── Bottom-right: medal navigation buttons ────────
- * Brass-disc buttons that switch the player between major sub-modes
+ * Bare-glyph sticker buttons that switch the player between major sub-modes
  * (homestead build, ocean view, port list, …). */
 .main-hud__nav-btns {
     position: absolute;
@@ -603,13 +671,13 @@
     letter-spacing: 0.5px;
 }
 
-/* Base medal button styling. The brass-bg + brass-border combo evokes a
- * minted coin. Each medal-btn instance also sets a `#main-hud__*-button`
- * background image below. */
+/* Base medal button styling. The sticker-style icon set carries its own
+ * visual weight (cream halo + colored glyph), so the button itself is fully
+ * transparent — no minted brass disc. Each medal-btn instance sets a
+ * `#main-hud__*-button` background image below. */
 .main-hud__medal-btn {
-    background-color: var(--brass-bg);
-    border-width: 2px;
-    border-color: var(--brass-border);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
     padding: 0;
     -unity-background-scale-mode: scale-to-fit;
     transition: opacity 0.12s ease-out;
@@ -1071,5 +1139,3 @@
     font-size: 20px;
     -unity-text-align: middle-center;
 }
-
-

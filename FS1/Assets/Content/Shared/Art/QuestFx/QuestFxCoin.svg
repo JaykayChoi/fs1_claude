@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Quest claim-burst particle: gold coin (ported 1:1 from the original design,
+  reference/claude_design/backup/quest.html Coin). Heavy dark outline matches the
+  HUD language. Used by HudHeaderSection's claim celebration as a VectorImage.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="10" fill="#caa23a" stroke="#1a0e04" stroke-width="2"/>
+  <circle cx="12" cy="12" r="7" fill="#FFD66B" stroke="#b5852a" stroke-width="1.4"/>
+  <path d="M12 7.2 L13.4 10.4 L16.8 10.6 L14.1 12.7 L15 16 L12 14.1 L9 16 L9.9 12.7 L7.2 10.6 L10.6 10.4 Z"
+        fill="#fff2c8" stroke="#b5852a" stroke-width="0.8" stroke-linejoin="round"/>
+  <ellipse cx="9.4" cy="9" rx="2" ry="1.1" fill="#ffffff" opacity="0.55" transform="rotate(-30 9.4 9)"/>
+</svg>

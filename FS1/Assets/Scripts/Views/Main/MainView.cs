@@ -24,6 +24,10 @@ namespace FS1.Views.Main
         [SerializeField]
         private LocalizedString storageLabel;
 
+        [SerializeField]
+        [Tooltip("Claim-burst particle art (Content/Shared/Art/QuestFx coin/gem/star/orb/sparkle VectorImages, ported from quest.html). HudHeaderSection cycles them across the radial burst particles; safe to leave empty while the burst is dormant.")]
+        private VectorImage[] claimBurstIcons;
+
         private MainViewModel viewModel;
         private PopupManager popupManager;
         private HudManager hudManager;
@@ -80,7 +84,7 @@ namespace FS1.Views.Main
 
             hudRoot = root.Q<VisualElement>("main-hud");
 
-            hudHeader = new HudHeaderSection(root, viewModel);
+            hudHeader = new HudHeaderSection(root, viewModel, claimBurstIcons);
             chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel);
             navButtons = new NavButtonsSection(root, viewModel, gameScene, bottomTrayService, cameraFollowService);
             bottomTray = new BottomTraySection(root, viewModel, interaction, assetLoader, storageLabel, cmsProvider, portNavigationService);

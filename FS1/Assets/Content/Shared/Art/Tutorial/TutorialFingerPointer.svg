@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tutorial finger pointer (MQ1 guided build).
+  A stylized pointing hand: extended index finger + curled fist, drawn upright
+  (finger pointing straight up) then rotated -45 deg about the box center so it
+  points UP-LEFT — the overlay places it at the highlight hole's bottom-right
+  corner with the fingertip kissing the target. Cream fill (#FFF1DC) + heavy
+  dark outline (#1A0E04, width 5) matches the HUD's heavy-text-outline visual
+  language. FINGERTIP world coordinate inside this 96 viewBox after rotation:
+  approximately (21, 21) — TutorialGuideOverlayView positions the element so
+  that point touches the hole edge; keep in sync if the geometry changes.
+  Draw order: fist first, finger second, so the finger base overlaps the fist
+  and its bottom stroke reads as a deliberate knuckle line.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <g transform="rotate(-45 48 48)" fill="#FFF1DC" stroke="#1A0E04"
+     stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M33 56
+             a8 8 0 0 1 8 -8
+             h21
+             a10 10 0 0 1 10 10
+             v6
+             a15 15 0 0 1 -15 15
+             h-9
+             a15 15 0 0 1 -15 -15
+             z"/>
+    <path d="M42 58
+             v-42
+             a6 6 0 0 1 12 0
+             v42
+             z"/>
+  </g>
+</svg>

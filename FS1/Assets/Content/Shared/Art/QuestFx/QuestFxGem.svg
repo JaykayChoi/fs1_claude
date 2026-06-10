@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Quest claim-burst particle: cyan gem (ported 1:1 from quest.html Gem).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <path d="M6 4 H18 L22 9 L12 21 L2 9 Z" fill="#3fd0d9" stroke="#0a1c24" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M6 4 L8.5 9 H2 Z" fill="#7af0f5"/>
+  <path d="M18 4 L15.5 9 H22 Z" fill="#7af0f5"/>
+  <path d="M8.5 9 H15.5 L12 21 Z" fill="#1fa6b3"/>
+  <path d="M8.5 9 L12 4 L15.5 9 Z" fill="#bafcff"/>
+  <path d="M6 4 H18 L15.5 9 H8.5 Z" fill="#5ee0e8"/>
+</svg>

@@ -52,6 +52,10 @@ namespace FS1.Models.Application
 
         private bool isDialoguePending;
         private bool homesteadReady;
+        // Dispose() 완료 표시. 플레이/앱 종료 시 OnDestroy 순서가 보장되지 않아 이 Singleton 의
+        // Dispose 가 HomesteadQuestEntryPoint.Dispose(→ OnHomesteadSceneExited)보다 먼저 돌 수
+        // 있다 — 그 뒤의 cts 재취소를 막는다.
+        private bool isDisposed;
 
         // Service-owned token cancelled on scene exit / dispose, so a Homestead unload aborts an
         // in-flight presentation. Recreated per scene entry (OnHomesteadSceneExited) so a re-entry
@@ -82,6 +86,7 @@ namespace FS1.Models.Application
         public void Dispose()
         {
             trackStore.MainQuestChanged -= HandleMainQuestChanged;
+            isDisposed = true;
             cts.Cancel();
             cts.Dispose();
         }
@@ -93,6 +98,18 @@ namespace FS1.Models.Application
         {
             homesteadReady = true;
             TryRunReadyGate();
+
+            // 가이드 재개 경로: 시작 대화는 이미 봤지만(InProgress) 목표가 미완인 채 재진입한
+            // 경우, AfterStartDialogue 연출(MQ1 가이드 빌드)을 다시 발화한다. 진행도 판정
+            // (밭 미설치 여부)은 스텝의 CanRun 이 담당하므로 — 목표 완료 계정은 스텝이 매칭
+            // 자체를 거부해 no-op — 여기서는 상태 게이트만 본다. Ready 케이스는 정상 경로
+            // (대화 닫힘 onClosed)가 발화하므로 제외. 같은 씬 수명 안에서 두 발화 지점
+            // (여기 / onClosed)은 시점이 분리되어 겹치지 않지만, 겹치더라도 스텝의 isRunning
+            // 래치가 중복 실행을 흡수한다 — 발화 지점을 추가할 때도 이 래치가 안전망이다.
+            if (trackStore.MainQuest is { Rewarded: false } q && q.State == EQuestState.InProgress)
+            {
+                RunPostDialogueGuideAsync(q.No).Forget();
+            }
         }
 
         // HomesteadQuestEntryPoint.Dispose() 에서 씬 언로드 시 호출한다.
@@ -104,6 +121,12 @@ namespace FS1.Models.Application
             // 씬 언로드 안전망: in-flight 게이트가 없어 OCE 경로가 발화하지 않는 경우에도
             // 숨김이 남지 않도록 직접 해제한다(멱등, MQ1 이외엔 no-op).
             questHudSectionState.SetHidden(false);
+            // 플레이/앱 종료 경로: 이 Singleton 의 Dispose 가 이미 돌았다면 cts 는 Cancel+Dispose
+            // 완료 상태다(ObjectDisposedException 방지). 전체 종료 중이므로 새 토큰도 불필요.
+            if (isDisposed)
+            {
+                return;
+            }
             // Abort an in-flight presentation (the pipeline run / cinematic) and hand the next
             // scene entry a fresh token. The cancel propagates an OperationCanceledException up to
             // RunReadyGateAsync's OCE branch, which resets isDialoguePending and opens NO dialogue.
@@ -214,7 +237,36 @@ namespace FS1.Models.Application
                     questHudSectionState.SetHidden(false);
                     // isDialoguePending 은 accept 라운드트립 완료 후 finally 에서 해제.
                     AcceptWithPendingGuardAsync(no).Forget();
+                    // AfterStartDialogue 연출(MQ1 가이드 빌드)을 같은 콜스택에서 발화한다 —
+                    // 매칭 스텝은 첫 await 전에 입력 블로커를 동기 적용하므로, 위 Dialogue
+                    // 블로커 해제와 가이드 블로커 적용 사이에 입력이 새는 프레임이 없다.
+                    // accept 라운드트립과는 의도적으로 병행: 스텝 CanRun 이 Ready(수락 진행 중)
+                    // 와 InProgress 둘 다 허용한다.
+                    RunPostDialogueGuideAsync(no).Forget();
                 });
+        }
+
+        // AfterStartDialogue 연출 게이트(MQ1 가이드 빌드 등): 시작 대화가 닫힌 뒤(또는 재진입
+        // 재개 시) 파이프라인을 돌린다. BeforeStartDialogue 게이트와 달리 뒤에 열어야 할
+        // 대화가 없으므로 OCE(씬 퇴장 취소)는 조용히 삼키고, 그 외 예외는 로깅만 한다 —
+        // 가이드 실패가 퀘스트 진행을 막아서는 안 된다. 비매칭 퀘스트는 스텝 0개로 즉시
+        // 반환(기존 플로우 무영향). 중복 발화는 스텝의 isRunning 래치가 흡수한다.
+        private async UniTaskVoid RunPostDialogueGuideAsync(MainQuestNo no)
+        {
+            try
+            {
+                await pipeline.RunAsync(
+                    new QuestPresentationRequest(
+                        no, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead),
+                    cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[MainQuestFlowService] post-dialogue guide failed: {e.Message}");
+            }
         }
 
         // accept 라운드트립을 직접 await 하고 finally 에서 isDialoguePending 을 해제한다.

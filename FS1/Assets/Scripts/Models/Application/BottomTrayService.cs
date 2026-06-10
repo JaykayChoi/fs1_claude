@@ -1,3 +1,5 @@
+using FS1.Cms;
+
 namespace FS1.Models.Application
 {
     public sealed class BottomTrayService : IBottomTrayService
@@ -28,8 +30,17 @@ namespace FS1.Models.Application
         public void Close()
         {
             state.SetOpen(false);
+            // A closed tray has no selected build category — reset so the guided tutorial's
+            // "기초자원 selected" wait can never be satisfied by a stale value from a previous
+            // open/close cycle (the section re-fires the selection on every open anyway).
+            state.SetSelectedBuildCategory(EConstructCategory.None);
             input.SetMovementBlocker(BlockerKey, false);
             input.SetCameraDragForce(BlockerKey, false);
+        }
+
+        public void SetSelectedBuildCategory(EConstructCategory category)
+        {
+            state.SetSelectedBuildCategory(category);
         }
     }
 }

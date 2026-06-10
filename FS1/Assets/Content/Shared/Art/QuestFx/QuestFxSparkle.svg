@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Quest claim-burst particle: four-point sparkle (ported 1:1 from quest.html Sparkle).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <path d="M12 1 C12 7 11 8 5 12 C11 16 12 17 12 23 C12 17 13 16 19 12 C13 8 12 7 12 1 Z"
+        fill="#fff2c8" stroke="#b5852a" stroke-width="1" stroke-linejoin="round"/>
+</svg>

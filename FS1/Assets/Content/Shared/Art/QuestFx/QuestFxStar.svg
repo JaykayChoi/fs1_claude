@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Quest claim-burst particle: gold star (ported 1:1 from quest.html StarMarker).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <path d="M12 2 L14.9 8.6 L22 9.3 L16.6 14 L18.2 21 L12 17.2 L5.8 21 L7.4 14 L2 9.3 L9.1 8.6 Z"
+        fill="#FFD66B" stroke="#1a0e04" stroke-width="2" stroke-linejoin="round"/>
+</svg>

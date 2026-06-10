@@ -1,0 +1,69 @@
+/*
+  MQ1 guided-build tutorial overlay (tutorial-guide-overlay.uxml).
+  All RECT GEOMETRY (strip sizes, hole, ring/finger positions) is set per-frame by
+  TutorialGuideOverlayView from the live target element's worldBound — this file owns only
+  the static look (dim color, ring/finger imagery sizing behavior, pulse/bob transitions).
+*/
+
+/* Full-screen root. position absolute 0/0/0/0 so its local space == panel space (the C#
+   layout math converts target worldBound with WorldToLocal once and writes left/top px).
+   The root itself never picks (picking-mode Ignore in UXML) — see the UXML comment. */
+.tutorial-guide {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+/* Dim blocker pieces (the 4 hole strips in stages 1-3 and the pooled chrome patches in
+   stage 4). PICKABLE on purpose: they swallow clicks on everything they cover, and
+   FacilityClickHandler.IsPointerOverUIToolkit reports "over UI" wherever they sit, which
+   also kills world taps under the dim. 0.55 black: noticeably darker than the live UI but
+   lighter than the popup backdrop (0.8) — the world must stay readable behind the mask
+   while the highlight hole pops. */
+.tutorial-guide__blocker {
+    position: absolute;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+/* Chrome-mode patches (stage 4 only): INVISIBLE blockers. They must swallow clicks on the
+   HUD chrome and the edit bar's back/keep/sell buttons WITHOUT painting grey boxes over each
+   region — scattered dim cards over a bright scene read as a glitch (user feedback). UI
+   Toolkit picking is independent of paint, so a fully transparent background still blocks. */
+.tutorial-guide__blocker--clear {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Highlight pulse ring (TutorialPulseRing.svg VectorImage, assigned by the View). Sized
+   per-target by the View (max(hole side) x 1.35, square, centered on the hole). The scale +
+   opacity transition IS the pulse: the View toggles the --pulse modifier every 450 ms and
+   this transition glides each half-cycle (GPU path — USS has no looping keyframes, same
+   idiom as the HUD quest-chest pulse). */
+.tutorial-guide__ring {
+    position: absolute;
+    opacity: 0.9;
+    transition: scale 0.45s ease-out, opacity 0.45s ease-out;
+}
+
+/* Pulse apex: grown + faded. Toggled off again 450 ms later -> breathing heartbeat. */
+.tutorial-guide__ring--pulse {
+    scale: 1.25;
+    opacity: 0.35;
+}
+
+/* Finger pointer (TutorialFingerPointer.svg VectorImage; points up-left, fingertip at
+   ~22% of the box). Anchored by the View so the tip kisses the hole's bottom-right edge.
+   72px: large enough to read over the dim, small enough not to cover the target. */
+.tutorial-guide__finger {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    transition: translate 0.52s ease-in-out;
+}
+
+/* Bob apex: the View toggles this every 525 ms — the finger nudges diagonally toward the
+   target and back, reinforcing the "tap here" read without text. */
+.tutorial-guide__finger--bob {
+    translate: -10px -10px;
+}

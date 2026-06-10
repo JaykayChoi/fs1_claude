@@ -66,6 +66,12 @@ namespace FS1.Core.DI
         // ToastMsg (200). Registered .AsSelf().As<IDialogueView>() only (NOT IDialogueService —
         // the gameplay-input toggle is owned by the pure-C# DialogueService, CLIENT_RULE §3).
         [SerializeField] private FS1.Views.Dialogue.DialogueOverlayView dialogueOverlayPrefab;
+        // Persistent MQ1 guided-build tutorial overlay (same LoadingOverlay/Prologue/Dialogue
+        // ownership pattern). Eager-resolved hidden at boot; renders mask + highlight from
+        // TutorialGuideState. UIDocument sortingOrder 165: above HUD (0)/TopBar (1)/Prologue
+        // (160) so its mask blocks them all, BELOW the dialogue overlay (170) so a re-opened
+        // quest dialogue stays operable over the mask, below ToastMsg (200).
+        [SerializeField] private FS1.Views.Tutorial.TutorialGuideOverlayView tutorialGuideOverlayPrefab;
         [SerializeField] private TopBarView topBarViewPrefab;
         [SerializeField] private MainView mainViewPrefab;
         [SerializeField] private PopupManager popupManagerPrefab;
@@ -377,6 +383,12 @@ namespace FS1.Core.DI
             if (dialogueOverlayPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] DialogueOverlay prefab is not assigned.");
+            }
+            // An unwired tutorial overlay would silently skip the MQ1 guided-build mask (the
+            // step would still lock gameplay input with no visible guide) — fail loudly.
+            if (tutorialGuideOverlayPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] TutorialGuideOverlay prefab is not assigned.");
             }
         }
 
@@ -755,6 +767,15 @@ namespace FS1.Core.DI
                 .As<IQuestHudSectionState>()
                 .AsSelf();
 
+            // Guided-tutorial highlight state (CLIENT_RULE §13) — Stage + TargetFacilityNo.
+            // Written by the scene-scoped Mq1GuidedBuildPresentationStep (writable face),
+            // rendered by the persistent TutorialGuideOverlayView (read-only face). Singleton
+            // so the overlay (DontDestroyOnLoad) and per-scene steps share one instance.
+            builder.Register<TutorialGuideState>(Lifetime.Singleton)
+                .As<IReadOnlyTutorialGuideState>()
+                .As<ITutorialGuideState>()
+                .AsSelf();
+
             // Build mode — plain (non-reactive) Application State holding the
             // active distribution variant (Dev / Mobile / Steam), mutated via
             // BuildModeService. The Login screen's build switcher applies it.
@@ -1101,6 +1122,15 @@ namespace FS1.Core.DI
                     .As<FS1.Views.Dialogue.IDialogueView>()
                     .AsSelf();
             }
+            // Tutorial guide overlay — same ownership pattern. AsSelf only: it is a pure
+            // binder-style renderer of IReadOnlyTutorialGuideState (no service port — nothing
+            // calls INTO it), eagerly instantiated hidden at boot below.
+            if (tutorialGuideOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(tutorialGuideOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .AsSelf();
+            }
             if (topBarViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(topBarViewPrefab, Lifetime.Scoped)
@@ -1204,6 +1234,14 @@ namespace FS1.Core.DI
                 if (dialogueOverlayPrefab != null)
                 {
                     resolver.Resolve<FS1.Views.Dialogue.DialogueOverlayView>();
+                }
+
+                // Tutorial guide overlay — eager + hidden at boot (root carries the "hidden"
+                // class until TutorialGuideState.Stage leaves None), so the DontDestroyOnLoad
+                // instance exists before the first guided stage can fire on Homestead.
+                if (tutorialGuideOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Views.Tutorial.TutorialGuideOverlayView>();
                 }
 
                 // NOTE: the LocalBackend SQLite schema is NOT eager-initialized here

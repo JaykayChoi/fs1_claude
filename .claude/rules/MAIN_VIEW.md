@@ -32,10 +32,10 @@ public abstract class MainViewSection
 
 | Section | Owns |
 |---|---|
-| `HudHeaderSection` | profile / quest / top-right buttons (unfold, event, mail, inven, extra menu) + expand-row visual |
+| `HudHeaderSection` | profile / quest / top-right buttons (unfold, event, mail, inven, extra menu) + expand-row visual + quest reward claim flow (claim → card slide-swap to the next quest; the quest.html SVG burst is implemented but dormant) |
 | `ChatSection` | chat panel + channel dropdown + 3-stage chat-msgs toggle |
 | `NavButtonsSection` | construct / ocean / homestead / port buttons + scene-and-catalog-aware column visibility + `SceneManager.sceneLoaded` subscription |
-| `BottomTraySection` | Storage sentinel + EConstructCategory tabs (Build mode) or Region tabs (PortList mode) + drag-scroll + `BuyFacilityAsync` + `Shortcut` save/restore + `OnBackRequested` |
+| `BottomTraySection` | Storage sentinel + EConstructCategory tabs (Build mode) or Region tabs (PortList mode) + drag-scroll + `BuyFacilityAsync` + `Shortcut` save/restore + `OnBackRequested` + build-category selection notify (View→VM→Service into `BottomTrayState.SelectedBuildCategory` — awaited by the guided tutorial) |
 
 ## Bottom Tray Modes
 
