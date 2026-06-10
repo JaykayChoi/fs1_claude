@@ -7,6 +7,12 @@ using UnityEngine;
 
 namespace FS1.Game
 {
+    // Offline scene-entry guard: prevents entering gameplay in Steam (offline) mode
+    // without a loaded save. Placed in HomesteadScene and registered via
+    // RegisterComponentInHierarchy (gated FS1_INCLUDE_LOCALBACKEND). On Start, if
+    // BuildMode.Steam and no active save context is set (LocalSaveBackend sets it
+    // after a successful Create/Load), it returns to LoginScene. No-op in
+    // Dev/Release, where the server session governs access.
     public sealed class HomesteadSceneEntryGuard : MonoBehaviour
     {
         private IReadOnlyBuildModeState buildModeState;

@@ -712,6 +712,13 @@ namespace FS1.Backend.Local
         // The current time in unix SECONDS — the unit the mails *_us columns + the model
         // timestamps use, matching go (wmail/mail.go stamps mail.X Time.Unix() = unix seconds;
         // proto _us = "unix epoch seconds"). The offline L2C DTO must emit the same unit as go.
+        //
+        // WALL-CLOCK by design, NOT the server-aligned IGameClock: offline mail (and the dev
+        // Cheat backend) stamp expiry from DateTimeOffset.UtcNow because there is no server
+        // time offline — wall-clock is the only source. A system-clock rollback defeating
+        // mail expiry is an accepted casual-cheat hole within the documented ceiling
+        // (STEAM_BUILD_MODE.md), not a defect. (Fleet uses IGameClock for server-aligned
+        // fleet MOTION — a different concern from expiry.)
         private static long NowSec()
         {
             return DateTimeOffset.UtcNow.ToUnixTimeSeconds();

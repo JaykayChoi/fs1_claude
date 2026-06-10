@@ -94,44 +94,17 @@ Screen push/pop: 0.25–0.35s. Popup open/close: 0.2–0.3s. Toast: 0.26s enter 
 
 ## 3. ScrollView
 
-This project requires **mouse drag-to-scroll** on every ScrollView (in addition to mouse wheel, scrollbar drag, and touch). UI Toolkit's `ScrollView` does not natively support mouse-drag-to-scroll — it follows web/HTML semantics where mouse interacts with scrollbars and wheel only, while touch drags content. UGUI's `ScrollRect` is the opposite (treats all pointers identically) — that legacy behavior is what we replicate via a small custom handler.
+This project requires **mouse drag-to-scroll** on every ScrollView (in addition to mouse wheel, scrollbar drag, and touch). UI Toolkit's `ScrollView` does not natively support it (web semantics: mouse = scrollbar/wheel only); we replicate the legacy UGUI `ScrollRect` behavior via a shared helper.
 
 ### When adding a ScrollView
 
-**UXML — required:**
-
-Add `touch-scroll-type="Elastic"` to every `<ui:ScrollView>` element.
-
-```xml
-<ui:ScrollView name="my-feature__list" class="my-feature__list" touch-scroll-type="Elastic" />
-```
-
-This enables native elastic bounce-back on touch input.
-
-**C# — required:**
-
-Use the shared helper `FS1.Core.UI.ScrollViewDragScroll.Enable(scrollView, axis)` after querying the ScrollView. The helper handles pointer capture, threshold, clamping, `StopPropagation`, and reset — do not roll your own.
-
-```csharp
-using FS1.Core.UI;
-// ...
-ScrollViewDragScroll.Enable(myScrollView, ScrollAxis.Horizontal); // or Vertical
-```
+- **UXML — required**: add `touch-scroll-type="Elastic"` to every `<ui:ScrollView>` element (enables native elastic bounce-back on touch; the helper deliberately skips touch pointers for this — see the `ScrollViewDragScroll.cs` header). Live examples to copy: `UI/Main/main-view.uxml`, `UI/Chat/chat-popup-view.uxml`, `UI/Ocean/port-popup-view.uxml`.
+- **C# — required**: after querying the ScrollView, call `FS1.Core.UI.ScrollViewDragScroll.Enable(scrollView, ScrollAxis.Horizontal /* or Vertical */)`. The helper handles pointer capture, drag threshold, offset clamping, `StopPropagation`, and reset — do not roll your own, and do not modify or fork the helper. Behavior contract + rationale: comments in `FS1/Assets/Scripts/Core/UI/ScrollViewDragScroll.cs`.
+- View-specific side effects (e.g. blocking gameplay shortcuts while the ScrollView is being interacted with): register **separate** PointerDown/Up/Cancel callbacks after `Enable(...)` — see `BuildCatalogSection.RegisterBuildCatalogInteractionTracking` for the pattern.
 
 Reference call sites:
 - Vertical: `FS1/Assets/Scripts/Views/Main/ProductionPopupView.cs` (`panelRecipes`, `panelCompanions`)
 - Horizontal: `FS1/Assets/Scripts/Views/Main/Sections/BuildCatalogSection.cs` (`buildCatalogItemScroll`)
-
-If you need view-specific side effects (e.g. blocking gameplay shortcuts while the ScrollView is being interacted with), register **separate** PointerDown/Up/Cancel callbacks after `Enable(...)`. Do not modify the helper or fork it. See `BuildCatalogSection.RegisterBuildCatalogInteractionTracking` for the pattern.
-
-The helper's behavior:
-
-1. Registers `PointerDownEvent`, `PointerMoveEvent`, `PointerUpEvent`, `PointerCancelEvent` at `TrickleDown.TrickleDown`.
-2. Skips `pointerType == touch` so native elastic touch scrolling keeps working.
-3. Captures the pointer once a drag threshold is crossed — keeps subsequent events on the ScrollView even if the pointer leaves the panel.
-4. Clamps `scrollOffset` to `[0, contentContainer.size - contentViewport.size]`. Never sets raw unclamped values (an under-filled ScrollView would over-scroll forever).
-5. Calls `e.StopPropagation()` while dragging so popup backdrops never receive a trailing `ClickEvent` that closes the popup.
-6. Releases the pointer and resets tracking flags on `PointerUpEvent`/`PointerCancelEvent`.
 
 ### When reopening a cached popup that contains a ScrollView
 

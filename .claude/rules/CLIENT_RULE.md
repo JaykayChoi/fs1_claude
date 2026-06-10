@@ -28,7 +28,7 @@ paths:
 
 ```
 Assets/Scripts/
-├── Core/             # ViewModelBase, ReactiveProperty, DI scopes, HudManager, PopupManager, ToastMsg, IAssetLoader, IGameSceneService
+├── Core/             # ViewModelBase, ReactiveProperty, DI scopes + PersistentHudCoordinator, HudManager, PopupManager, ToastMsg, IAssetLoader, IGameSceneService + SceneNames
 │   ├── Ocean/        # FS1.Core.Ocean — pure deterministic ocean math (OceanPathfinder, FleetMovementCalculator, WorldTilemapData, OceanReachability, OceanCoordConverter, OceanConstants, IWorldTilemapProvider); shared by the Ocean scene and the offline Fleet backend
 │   BootstrapController.cs
 ├── Models/           # Stores (AccountStore, FacilityStore, ItemStore, CrewStore) + Application/ (state + services)
@@ -157,6 +157,8 @@ Responses are also published via `NetworkEventBus` (DI'd singleton) for Store su
 
 Inject `ICmsProvider` (registered as singleton) — never `new CmsProvider()` and never modify generated tables. Use type-safe IDs (`ItemNo`, `FacilityNo`) as-is.
 
+Static `CmsManager.*` calls are forbidden in runtime gameplay code. Sanctioned exceptions: `BootstrapController` (CMS init), the composition root, `Editor/**` tools, `Cms/**` internals (`CmsProvider` delegates to it), the `CmsEx` localized-enum helper facade, and `LocalSaveBackend`'s `CmsManager.IsInitialized` state guard (not a data lookup).
+
 ---
 
 ### Reference Implementation Cheat Sheet
@@ -273,7 +275,7 @@ Network error:
 
 | Scene | Role |
 |-------|------|
-| Bootstrap | DI initialization, CMS load, auth check, Store eager initialization, and early persistent services such as ToastMsg. Gameplay HUD is registered here but instantiated lazily on the first gameplay scene load. |
+| Bootstrap | DI initialization, CMS load, auth check, Store eager initialization, and early persistent services such as ToastMsg. Gameplay HUD is registered here but instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first gameplay scene load — login-reveal and MQ1-cinematic deferrals included; see its class comments. |
 | Login | Authentication. `LoginViewModel` injects `IAuthBackend` (+ `IPostLoginGameStateLoader`, `IAuthCredentialStore`, `IBuildModeService`, `SessionRecoveryManager`, `IGameSceneService`) — **not `ILobbyClient`**; the build mode selects Remote vs Local auth. Transitions to `HomesteadScene` on `LoginSucceeded` via `IGameSceneService.LoadHomestead`. |
 | Homestead | Main settlement scene (QuarterView active). Iso `Grid` (cellSize `(1, 0.5, 1)`) with `Tilemap-GroundBase`/`-GroundDetail`/`-Level1Base`/`-Level1Detail` (visual) + `Tilemap-Collider` (passability, no renderer). Scene-bound: `HomesteadLifetimeScope`, `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditActionBar` (screen-space UI Toolkit edit action bar), `HomesteadShipArrivalBinder` (reflects the primary fleet's homecoming on dock ship no3 via the fleet-agnostic `ShipApproachAnimator`, wall-clock driven), `ConsoleCommandGridOverlay`, `Camera-Main` (with `CameraTransparencySortSetup` + `CameraFollow`), `Mari` (with `PlayerController` + `AutoCharacterMover` — inactive by default, character spawn is a deferred design decision; dev console `showmari` toggles it). The persistent HUD is owned by `ProjectLifetimeScope`; the dev-only `ConsoleCommand` overlay is also a persistent HUD prefab under `ProjectLifetimeScope` (works in every scene including Bootstrap / Login). |
 | Ocean | World-map sea scene. Same persistent HUD; scene-only `OceanLifetimeScope` registers ocean-specific binders/spawners as needed. |
@@ -314,7 +316,7 @@ Current pattern:
 6. **MonoBehaviour singletons (`static instance` guards) are forbidden** for VContainer-managed prefabs.
 7. **Async**: `UniTask` / `UniTask<T>` / `UniTaskVoid`. Unity entrypoint (`Start`, `OnEnable`) → `async UniTaskVoid` + try/catch. UI event handler delegates may use `async void`. Pass `CancellationToken` for cancellation when leaving a screen.
 8. **Network (ports-always)**: gameplay / ViewModels / Application Services / console inject the domain **backend port** (`IXBackend` in `FS1.Backend`) — never `ILobbyClient` directly. `ILobbyClient` is injected only by `Remote*` adapters + transport infra (ping / session / chat); Stores inject `NetworkEventBus` for L2C subscriptions (+ `ILobbyClient` only for `OnSessionExpired`). See §3 Network access. `ClientNetwork` no longer exists.
-9. **Scene navigation**: Use injected `IGameSceneService` (`LoadLogin` / `LoadHomestead` / `LoadOcean`). `SceneManager.LoadScene` direct calls only inside `BootstrapController` and `GameSceneService` itself.
+9. **Scene navigation**: Use injected `IGameSceneService` (`LoadLogin` / `LoadHomestead` / `LoadOcean`). `SceneManager.LoadScene` direct calls only inside `BootstrapController` and `GameSceneService` itself. Scene-name strings come from the `SceneNames` constants (`Core/Navigation/SceneNames.cs`) — never write a scene-name literal.
 10. **Asset loading**: Use injected `IAssetLoader` (Addressables). `Resources.Load` is forbidden in runtime code (Editor/Diagnostics and `Cms.cs` codegen output excepted). USS `url(...)` static references in `Resources/Art/UI/` are the only Resources use case.
 11. **Block-scoped namespaces only**: Unity targets C# 9 — do not use `namespace X;`.
 12. **ViewModel disposal**: Never call `Dispose()` on VContainer-managed ViewModels from a View. Factory-created ViewModels must be disposed by the owning View or Factory.
@@ -347,26 +349,7 @@ Current pattern:
 
 ## 12. USS Gradient Workaround
 
-USS does not support `linear-gradient()`. Use the shared runtime utility `FS1.Core.UI.UssGradient` to create gradient `Texture2D` at runtime and apply via `style.backgroundImage`.
-
-```csharp
-using FS1.Core.UI;
-
-// Create a horizontal left-to-right gradient texture (128px wide, 1px tall).
-var tex = UssGradient.CreateHorizontal(
-    new Color(r, g, b, alphaLeft),
-    new Color(r, g, b, alphaRight));
-
-// Apply to a VisualElement as background.
-myElement.style.backgroundImage = new StyleBackground(tex);
-
-// IMPORTANT: Destroy the texture in OnDestroy to avoid GPU memory leaks.
-Object.Destroy(tex);
-```
-
-- File: `Assets/Scripts/Core/UI/UssGradient.cs`
-- Width defaults to 128px (sufficient for smooth gradients)
-- Always `Destroy()` in `OnDestroy()` — runtime textures are not GC'd automatically
+USS does not support `linear-gradient()`. Use `FS1.Core.UI.UssGradient` to create a gradient `Texture2D` and apply it via `style.backgroundImage`; always `Object.Destroy` the texture in `OnDestroy` (runtime textures are not GC'd). Full usage contract: XML docs in `Assets/Scripts/Core/UI/UssGradient.cs`.
 
 ## 13. Tutorials (Quest-Driven Presentation)
 
@@ -389,7 +372,7 @@ Scripted presentations at quest checkpoints. Spine: Singleton `QuestPresentation
 - Input lock = all 6 blockers (`IGameplayInputBlockState`) under ONE key per tutorial; release in `finally` AND `Dispose` so cancel/unload/exception can never leak a lock.
 - sortingOrder ladder (all UIDocuments share one panel): HUD 0 < TopBar 1 < Prologue 160 < TutorialGuide 165 < Dialogue 170 < Toast 200. A new overlay slots in deliberately — tutorial masks stay BELOW Dialogue (a re-opened dialogue must remain operable) and below Toast.
 - Puppeteer real gameplay visuals, never duplicate them: cinematics drive the real binders/animators with binder-local fake inputs (e.g. a fake arrival time); fake state never touches Stores or the network.
-- Pre-reveal readiness + HUD deferral (cinematic shape): a `SceneReadinessGate` token registered synchronously in the scene build-callback with `MarkReady` on EVERY path, and `CinematicPresentationState.IsActive` deferring persistent-HUD creation — details in the readiness entry point / `ProjectLifetimeScope` comments.
+- Pre-reveal readiness + HUD deferral (cinematic shape): a `SceneReadinessGate` token registered synchronously in the scene build-callback with `MarkReady` on EVERY path, and `CinematicPresentationState.IsActive` deferring persistent-HUD creation — details in the readiness entry point / `PersistentHudCoordinator` comments.
 - Regression gates: `FS1/Test/Run Mq1 Cinematic Diagnostics` and `FS1/Test/Run Mq1 GuidedBuild Diagnostics` must stay green.
 
 ### Caution when touching adjacent code (even for non-tutorial work)

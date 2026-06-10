@@ -109,17 +109,30 @@ builder.Register<SomeStore>(Lifetime.Singleton).As<ISomeStore>().AsSelf();
 
 ## Calling a Request
 
-Inject `ILobbyClient` and `await` (or fire-and-forget via `Forget()`):
+Gameplay code (ViewModels / Application Services / console) injects the domain
+**backend port** (`IXBackend`), never `ILobbyClient` (ports-always — CLIENT_RULE §3).
+The `Req*` call lives inside the `Remote*` adapter; the caller awaits the port:
 
 ```csharp
-public sealed class SomeViewModel
+// Adapter (FS1.Backend.Remote) — the ONLY place ILobbyClient is injected.
+public sealed class RemoteSomethingBackend : ISomethingBackend
 {
     private readonly ILobbyClient lobby;
-    public SomeViewModel(ILobbyClient lobby) { this.lobby = lobby; }
+    public RemoteSomethingBackend(ILobbyClient lobby) { this.lobby = lobby; }
+
+    public UniTask<NetworkResponse<L2C.ResponseType>> DoSomethingAsync(string a, int b)
+        => lobby.ReqSomething(a, b);
+}
+
+// Caller (ViewModel / Service) — injects the port.
+public sealed class SomeViewModel
+{
+    private readonly ISomethingBackend backend;
+    public SomeViewModel(ISomethingBackend backend) { this.backend = backend; }
 
     public async UniTaskVoid OnButtonClickedAsync()
     {
-        var result = await lobby.ReqSomething("a", 1);
+        var result = await backend.DoSomethingAsync("a", 1);
         if (result.IsSuccess) { /* result.Data */ }
     }
 
@@ -128,7 +141,7 @@ public sealed class SomeViewModel
     // the immediate return value.
     public void TriggerSomething()
     {
-        lobby.ReqSomething("a", 1).Forget();
+        backend.DoSomethingAsync("a", 1).Forget();
     }
 }
 ```

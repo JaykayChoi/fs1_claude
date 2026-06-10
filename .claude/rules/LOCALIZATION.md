@@ -31,19 +31,7 @@ Asset layout under `Content/Shared/Art/Fonts/`:
 | `UITK/` | TextCore FontAssets per weight (`NotoSansKR_UITK_{Weight}.asset`) + `Game_UITK_TextSettings.asset` (PanelTextSettings). Primary: `NotoSansKR_UITK_Regular.asset` |
 | `Fallbacks/` | Reserved for future JP/SC/TC/symbols fallback assets |
 
-Weight table: The `Regular` asset is the canonical entry point for both TMP and UITK. Its `fontWeightTable` maps CSS-style weight values to the matching weight asset:
-
-| Weight | TMP/UITK asset |
-|--------|---------------|
-| 100 | `..._Thin` |
-| 300 | `..._Light` |
-| 400 (Default) | `..._Regular` |
-| 500 | `..._Medium` |
-| 700 (Bold) | `..._Bold` |
-| 900 | `..._Black` |
-| 350 (DemiLight) | Available as a separate asset; not on the standard weight table — assign explicitly when needed |
-
-So `<b>...</b>` in TMP rich text or `font-weight: bold` in USS automatically resolves to the Bold asset's real glyphs (no fake-bold).
+Weight table: the `Regular` asset is the canonical entry point for both TMP and UITK; its `fontWeightTable` maps CSS-style weights to the matching weight asset — 100→Thin, 300→Light, 400 (default)→Regular, 500→Medium, 700 (bold)→Bold, 900→Black. DemiLight (350) is a separate asset off the standard table — assign explicitly when needed. So `<b>...</b>` in TMP rich text or `font-weight: bold` in USS automatically resolves to the Bold asset's real glyphs (no fake-bold).
 
 Wiring:
 
@@ -84,11 +72,7 @@ label.text = enumTextRow.Texts[index];    // raw KO
 private string cached = item.Name;        // stale on locale change
 ```
 
-**Locale-change refresh — base classes auto-handle**: `HudViewBase` and `PopupViewBase` auto-subscribe to `CmsLocalization.LocaleChanged`. Derived views only need to override `OnLocaleChanged()`.
-
-- `HudViewBase.OnLocaleChanged` fires regardless of HUD visibility.
-- `PopupViewBase.OnLocaleChanged` fires only while the popup is open.
-- For popups that take a context id, store it in `OpenPopup(...)` and re-initialize/bind its factory-created ViewModel inside `OnLocaleChanged`.
+**Locale-change refresh — base classes auto-handle**: `HudViewBase` and `PopupViewBase` auto-subscribe to `CmsLocalization.LocaleChanged`; derived views only override `OnLocaleChanged()`. Firing rules (HUD: regardless of visibility; popup: only while open) and the context-id re-bind pattern: doc comments on `OnLocaleChanged` in `FS1/Assets/Scripts/Core/Navigation/HudViewBase.cs` / `FS1/Assets/Scripts/Core/Popup/PopupViewBase.cs`.
 
 ## B. Static UI text — usage
 

@@ -370,7 +370,8 @@ namespace FS1.Backend.Local
         }
 
         // 서버 /track/mainquest/reward 의 오프라인 권위 미러 (GO_RULE 6-step 순서):
-        // validate(모델 신선도/rewarded/타입별 완료 판정/그랜트 캡) → 다음 퀘스트 계산 →
+        // validate(모델 신선도/rewarded/타입별 완료 판정/그랜트 캡 — quest state 는 보상
+        // 게이트가 아니다: ready 여도 완료 판정만 통과하면 보상 가능, 서버 미러) → 다음 퀘스트 계산 →
         // 한 tx 영속화(보상 아이템 + main_quests upsert) → 커밋 후 모델 미러 →
         // TrackStatus + ItemDiffEvent publish (online bridge 가 ack.ItemDiff 로 하는 것의
         // 오프라인 수동 미러) → ack 반환.

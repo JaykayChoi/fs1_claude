@@ -21,11 +21,11 @@ namespace FS1.Backend.Local
     //     a server response, so the client Store is UNCHANGED across Dev/Release/Steam and
     //     NEVER carries Secure* (the hard rule — Secure* is backend-only, never on a Store).
     //
-    // Item is LOAD-ONLY today (no IItemBackend; quantity changes happen inside the
-    // Facility/Mail mutation backends in a later phase). The model still earns its place
-    // now: it establishes the genv-parity pattern and gives those future mutations an
-    // obfuscated items model to validate spends against (cheat-relevant invariants live in
-    // the backend, against this model — never against the display-cache Store).
+    // Item is LOAD-ONLY (no IItemBackend): every item-quantity change happens inside the
+    // OTHER domains' mutation backends (Facility.Buy spends materials; Mail receive /
+    // Cheat item / Track reward grant) against this SHARED singleton — cheat-relevant
+    // invariants live in those backends, validated against this model, never against the
+    // display-cache Store.
     public sealed class LocalItemModel
     {
         // The authoritative item entries. Mutated only through LoadFrom (full replace), so

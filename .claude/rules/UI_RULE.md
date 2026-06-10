@@ -19,7 +19,7 @@ Scene transitions go through `IGameSceneService` (`LoadLogin` / `LoadHomestead` 
 `MainView`, `TopBarView`, `PopupManager`, `HudManager`, `ToastMsg` are **prefab assets** owned by `ProjectLifetimeScope`. They are never placed directly in gameplay scenes as scene GameObjects; doing so causes duplicate-instance bugs and breaks the DI graph.
 
 - `ToastMsg` is instantiated immediately in `RegisterBuildCallback` (no CMS dependency).
-- `MainView` / `TopBarView` / `PopupManager` / `HudManager` are registered by `ProjectLifetimeScope` and instantiated lazily by `ProjectLifetimeScope.OnSceneLoaded` on the first `HomesteadScene` / `OceanScene` load.
+- `MainView` / `TopBarView` / `PopupManager` / `HudManager` are registered by `ProjectLifetimeScope` and instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first `HomesteadScene` / `OceanScene` load. The login-reveal and MQ1-cinematic deferral paths and resolve order are documented in that class's comments.
 - `DialogueOverlayView` and `TutorialGuideOverlayView` are also persistent prefabs owned by `ProjectLifetimeScope`, eager-resolved hidden at boot on their own UIDocuments (sortingOrder ladder: CLIENT_RULE §13).
 - They MUST NOT be resolved during `RegisterBuildCallback`, because they should not appear over BootstrapScene/LoginScene.
 - Each prefab is registered with `RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()`.
@@ -66,7 +66,7 @@ Every popup view inherits `PopupViewBase`:
 - UXML: root's first child is `<block>__backdrop` (click → close); backdrop's first child is `<block>__panel` (StopPropagation).
 - `root`/`backdrop`/`panel` are lazy-located on the first `OpenPopup()` call.
 - `OpenPopup()` shows + registers; `RequestClose()` hides + unregisters.
-- `OpenPopupAsync()` returns `Task<bool>` for confirmation dialogs.
+- `OpenPopupAsync()` returns `UniTask<bool>` for confirmation dialogs. The awaiter never hangs: destroying the popup cancels it, and re-opening cancels the previous pending awaiter (contract comments in `PopupViewBase`). Subclasses that declare `OnDestroy` must `override` and call `base.OnDestroy()`.
 - `OnLocaleChanged()` only fires while the popup is open.
 - `PopupViewBase` receives `PopupManager` through VContainer injection. It must not use `FindAnyObjectByType<PopupManager>()`.
 

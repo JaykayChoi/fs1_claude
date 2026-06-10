@@ -15,6 +15,25 @@ namespace FS1.Core.UI
     /// legacy UGUI ScrollRect behavior of "click on content and drag"
     /// on desktop. Touch input keeps using the ScrollView's native elastic
     /// scrolling (set `touch-scroll-type="Elastic"` in UXML).
+    ///
+    /// Behavior contract (every project ScrollView relies on these — do not weaken):
+    /// - All four pointer callbacks register at TrickleDown.TrickleDown so drag
+    ///   tracking sees pointer events before child elements (buttons inside the
+    ///   list) can consume them in the bubble phase.
+    /// - `pointerType == touch` is skipped entirely so the ScrollView's native
+    ///   elastic touch scrolling keeps working untouched.
+    /// - The pointer is captured once the drag threshold is crossed, keeping
+    ///   subsequent events on the ScrollView even if the pointer leaves the panel.
+    /// - Offsets are always clamped (see SetOffset) — raw unclamped values are
+    ///   never written.
+    /// - e.StopPropagation() is called while dragging so popup backdrops never
+    ///   receive a trailing ClickEvent that closes the popup.
+    /// - PointerUp/PointerCancel release the capture and reset tracking flags.
+    ///
+    /// Do NOT modify or fork this helper for view-specific side effects (e.g.
+    /// blocking gameplay shortcuts while the ScrollView is interacted with) —
+    /// register separate PointerDown/Up/Cancel callbacks after Enable(...);
+    /// see BuildCatalogSection.RegisterBuildCatalogInteractionTracking.
     /// </summary>
     public static class ScrollViewDragScroll
     {
@@ -50,6 +69,10 @@ namespace FS1.Core.UI
                     : scrollView.scrollOffset.y;
             }
 
+            // Always clamp to [0, contentContainer - contentViewport]. Never write a
+            // raw unclamped scrollOffset: an under-filled ScrollView (content smaller
+            // than viewport) has MaxScroll() == 0, and an unclamped value would
+            // accumulate past the edge forever with no way to drag the content back.
             void SetOffset(float target)
             {
                 float clamped = Mathf.Clamp(target, 0f, MaxScroll());
@@ -88,6 +111,8 @@ namespace FS1.Core.UI
                 if (dragging)
                 {
                     SetOffset(scrollStart + d);
+                    // Swallow the move while dragging so a popup backdrop never
+                    // receives a trailing ClickEvent that would close the popup.
                     e.StopPropagation();
                 }
             }, TrickleDown.TrickleDown);

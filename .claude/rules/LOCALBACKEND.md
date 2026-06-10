@@ -28,6 +28,7 @@ lives in the composition root:
 #if FS1_STEAM_RELEASE            // Steam release: Local* fixed at build time
 #elif FS1_INCLUDE_LOCALBACKEND   // editor/dev: a resolver picks by BuildMode.Current at runtime
 #else                            // mobile/network: Remote* fixed
+#endif
 ```
 
 Namespace layout (folder = namespace):
@@ -42,85 +43,48 @@ Namespace layout (folder = namespace):
 - `FS1.Steam` — Steamworks SDK glue (`SteamRuntime` / `SteamIdProvider` / `SteamCallbacksDriver`);
   the only module that touches the SDK directly. `#if FS1_INCLUDE_LOCALBACKEND`.
 
-Current backends:
-- `IAuthBackend` → `RemoteAuthBackend` / `LocalAuthBackend` + `AuthBackendResolverForDev`
-- `IPostLoginGameStateLoader` → `RemotePostLoginGameStateLoader` / `LocalPostLoginGameStateLoader` + `PostLoginLoaderResolverForDev`
-- `ISaveBackend` → `LocalSaveBackend` (save-slot CRUD business) + `LocalSaveDatabase`
-  (the Save DB layer: all save SQL + the New-Game seed composite tx); no Remote counterpart needed yet
-- Domain mutation ports (ports-always — gameplay/console never call `ILobbyClient`
-  directly): `IFacilityBackend` / `IMailBackend` / `IFleetBackend` (+ dev-gated
-  `ICheatBackend`). Signatures mirror `ILobbyClient` (carry `NetworkResponse` / `Proto`),
-  so the ports are call-site-compatible, not yet transport-neutral. Each is a build-gated
-  triad like `IAuthBackend` (`Remote*` / `Local*` / `*BackendResolverForDev`):
-  - `IFacilityBackend` → `RemoteFacilityBackend` / `LocalFacilityBackend` (load + Move +
-    Buy + Keep + LevelUpStorage + `facility/assignCrew` + the storage-level cheat write) +
-    `FacilityBackendResolverForDev`. `LocalFacilityModel` is a **shared DI singleton**
-    (like `LocalItemModel`): the Mail/Cheat/Track grant backends READ its
-    `PlacedStorageCapacity`; `LocalFacilityBackend` stays its sole loader/mutator.
-  - `IFleetBackend` → `RemoteFleetBackend` / `LocalFleetBackend` (load + `fleet/target` /
-    `fleet/path` / `fleet/arrive` + `fleet/assignCrew`, reusing the client's own
-    `OceanPathfinder`) + `FleetBackendResolverForDev`. The Fleet load ALSO loads ships
-    (`ships` ride the fleet status surface — `FleetStatus.Ships`; no standalone ship
-    backend) and is the `fleet/assignCrew` authority.
-  - **Crew assignment (cross-domain, no `ICrewBackend`):** crews gained `assigned_id` +
-    `ship_cabin_idx` — the SINGLE persisted assignment state (facility/ship views are
-    derived). `LocalCrewModel` is now a **shared DI singleton** (the `LocalItemModel`
-    precedent): `LocalCrewBackend` fills it (still load-only `ILocalStatusLoader`), and
-    the `facility/assignCrew` + `fleet/assignCrew` authorities
-    (`LocalFacilityBackend` / `LocalFleetBackend`) validate against and mutate that SAME
-    instance, writing the crews rows via `LocalCrewDatabase.UpdateAssignmentsAsync` (the
-    go `wdb.SaveCrewAssignments` mirror — one tx per change-set; `assignCrew` touches ONLY
-    crews). `LocalAssignmentRebuilder` is the single sanctioned derived-view helper (the go
-    `RebuildDerivedAssignments` mirror): it force-loads the crew model if unloaded and
-    refills every `FacilityModelEntry.AssignedCrewNo` / `ShipModelEntry.AssignedCrewNos`
-    (cabin-ordered, 1-based — cabin 1 = captain) — run before every assignment-showing
-    emission and before facility Keep (which clears the kept facility's crew in the SAME
-    SQLite tx as the facilities UPDATE). `LocalFleetModel` owns the ship entries too (ships
-    ride the fleet domain — no standalone ship model) and is a shared singleton the Fleet
-    loader fills. `assigned_id` / `ship_cabin_idx` are PLAIN (pointer/slot, not
-    cheat-relevant — the target entity is independently validated).
-  - `IMailBackend` → `RemoteMailBackend` / `LocalMailBackend` (load + `mail/read` /
-    `mail/receive` / `mail/receiveAll` / `mail/delete`) + `MailBackendResolverForDev`
-  - `ITrackBackend` → `RemoteTrackBackend` / `LocalTrackBackend` (load + GetItem
-    accumulation entry point + `track/mainquest/accept` + `track/mainquest/reward`) +
-    `TrackBackendResolverForDev`. The single LocalTrackBackend instance serves THREE
-    roles: ILocalStatusLoader (Order 5, with the server-RefreshMainQuest mirror —
-    stale quest-no heal, the rewarded-then-CMS-extended next-sequential advance, and
-    the quest-state normalization: a quest whose CMS `PrevStartDialogueNo==0` can
-    never be `ready` → memory-corrected to `in_progress`), the GetItem accumulation
-    entry point the Mail/Cheat/Facility backends inject (same-tx upsert via
-    `LocalTrackDatabase.UpsertInTransaction`; accumulation never changes quest state
-    — it accumulates in `ready` too), and the mutation authority for accept
-    (idempotent `ready`→`in_progress` transition; may be the user's first
-    main_quests upsert) and reward (validates per tracking type against
-    `LocalTrackModel` + the shared `LocalItemModel` — quest state is NOT a reward
-    gate; grants reward items + advances the quest in ONE tx with the next quest's
-    state derived by the `PrevStartDialogueNo` rule, publishes `TrackStatus` + an
-    `ItemDiffEvent` with positive deltas). Reward self-grants do NOT feed GetItem
-    accumulation (the GO_RULE standing-rule exemption, mirroring the server).
-  - `ICheatBackend` (dev-only, `#if FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR ||
-    DEVELOPMENT_BUILD)`) → `RemoteCheatBackend` / `LocalCheatBackend` (CheatItem,
-    CheatNewUniqueItem, CheatMail, CheatPendingMail, CheatMainQuestGoTo — the goto
-    delegates to `LocalTrackBackend.GoToMainQuestAsync`, the track authority, like
-    cheat mail delegates to LocalMailBackend) + `CheatBackendResolverForDev`.
-    `cheat/delUniqueItem` is not in the interface, so it has no offline impl.
-    `CheatStorageLevel` delegates to `LocalFacilityBackend.CheatStorageLevelAsync` (the
-    facility authority owns the facility model/DB, like the goto → Track delegation).
-  - `IPrologueBackend` → `RemotePrologueBackend` / `LocalPrologueBackend` (the
-    prologue-cutscene completion ACK — idempotent `users.is_prologue_seen` write,
-    same logic as the server `/user/prologueCompleted` handler) +
-    `PrologueBackendResolverForDev`. NOT a status loader and holds no in-memory
-    `Secure*` model: the flag is a one-way users-row boolean read at auth time
-    (LocalAuthBackend synthesizes `Login.IsPrologueSeen` from it), not
-    cheat-relevant economic state.
+### Current backends (the triads)
+
+Each mutation domain ships the triad `IXxxBackend` + `RemoteXxxBackend` +
+`LocalXxxBackend` + a dev-gated `XxxBackendResolverForDev` (ports-always —
+gameplay/console never call `ILobbyClient` directly). Signatures mirror
+`ILobbyClient` (carry `NetworkResponse` / `Proto`), so the ports are
+call-site-compatible, not transport-neutral. **Per-domain mechanics live as header
+comments on each `LocalXxxBackend` (and its model/database classes) — read those
+before touching a domain.** One line each:
+
+| Domain | Offline authority | Role |
+|---|---|---|
+| Auth | `LocalAuthBackend` (`IAuthBackend`) | offline `Login` synthesis |
+| Post-login | `LocalPostLoginGameStateLoader` (`IPostLoginGameStateLoader`) | thin orchestrator: runs each `ILocalStatusLoader` in `Order` |
+| Save | `LocalSaveBackend` (`ISaveBackend`, no Remote yet) + `LocalSaveDatabase` | save-slot CRUD business / all save SQL + New-Game seed composite tx |
+| Item | `LocalItemBackend` (load-only, no port) | fills the **shared** `LocalItemModel` every mutation backend spends/grants against — there is **no `IItemBackend`**; cross-domain item changes live inside the granting/spending backend |
+| Facility | `LocalFacilityBackend` (`IFacilityBackend`) | load + Move / Buy / Keep / `facility/assignCrew` / LevelUpStorage + the storage-level cheat write; `LocalFacilityModel` is a shared singleton (grant backends READ its `PlacedStorageCapacity`) |
+| Fleet | `LocalFleetBackend` (`IFleetBackend`) | load (ships ride `FleetStatus.Ships` — no standalone ship backend/model) + `fleet/target`/`path`/`arrive` + `fleet/assignCrew`; reuses the client's own `OceanPathfinder` |
+| Crew | `LocalCrewBackend` (load-only, no port) | fills the **shared** `LocalCrewModel`; assignment is cross-domain (below) |
+| Mail | `LocalMailBackend` (`IMailBackend`) | load + `mail/read`/`receive`/`receiveAll`/`delete`; attachment grants via the shared `LocalItemModel` |
+| Track | `LocalTrackBackend` (`ITrackBackend`) | ONE instance, three roles: status loader (Order 5, server `RefreshMainQuest` mirror), GetItem accumulation entry point (same-tx, injected by Mail/Cheat/Facility), and accept/reward/goto mutation authority |
+| Cheat | `LocalCheatBackend` (`ICheatBackend`, dev-only gate) | item/mail cheats; delegates quest-goto → Track and storage level → Facility (the domain authorities); `cheat/delUniqueItem` is not in the interface → no offline impl |
+| Prologue | `LocalPrologueBackend` (`IPrologueBackend`) | idempotent `users.is_prologue_seen` ACK; NOT a status loader, holds no `Secure*` model |
+
+**Crew assignment (cross-domain, no `ICrewBackend`)**: `crews.assigned_id` +
+`ship_cabin_idx` are the SINGLE persisted assignment state — facility/ship views are
+DERIVED in memory, rebuilt only by `LocalAssignmentRebuilder` (run before every
+assignment-showing emission and before facility Keep). The `facility/assignCrew` /
+`fleet/assignCrew` authorities (`LocalFacilityBackend` / `LocalFleetBackend`) validate
+against and mutate the SAME shared `LocalCrewModel` the load-only `LocalCrewBackend`
+fills, persisting via `LocalCrewDatabase.UpdateAssignmentsAsync` (one tx per
+change-set; assignCrew touches ONLY crews). Cabin ordering (1-based, cabin 1 =
+captain), the plain-not-`Secure*` decision, and the Keep same-tx crew clear: header
+comments in `LocalCrewModel.cs` / `LocalAssignmentRebuilder.cs` / `LocalCrewDatabase.cs`
+(+ `SQLITE_SCHEMA.md` § crews).
 
 **Runtime mode state**: the active mode is an Application State — `BuildMode`
 exposed via `IReadOnlyBuildModeState` / `IBuildModeState` + `IBuildModeService`
 (`FS1.Models.Application`, registered in `ProjectLifetimeScope`; default `Dev`).
 `LoginView` / `LoginViewModel` **write** it (`IBuildModeService.Apply(mode)`) when
-the player selects a mode / logs in; the resolvers (`AuthBackendResolverForDev`,
-`PostLoginLoaderResolverForDev`) and `HomesteadSceneEntryGuard` **read**
-`IReadOnlyBuildModeState.Current`.
+the player selects a mode / logs in; the resolvers and `HomesteadSceneEntryGuard`
+**read** `IReadOnlyBuildModeState.Current`.
 
 Scripting defines:
 - `FS1_INCLUDE_LOCALBACKEND` — LocalBackend/Steam code compiled in (editor + Steam builds; excluded from mobile/network).
@@ -139,112 +103,88 @@ queryability, granular load/update, and symmetry with the server schema.)
 
 **Runtime authority = an in-memory model, exactly like lobbyd.** lobbyd does not
 re-read MySQL to validate each request — it holds the user's state in an in-memory
-session store (`genv`, e.g. `s.Store().Facility`), validates against that, and
-persists changes to MySQL. The offline backend mirrors this: each `LocalXBackend`
-loads its domain rows from the encrypted DB into an **in-memory authoritative model**
-at login/first-use and treats that model as the runtime source of truth. Because that
-model lives in the player's RAM, its **cheat-sensitive numeric fields are
-`Secure*`-wrapped** (§4 Layer 2) — that is what makes the RAM layer real, not the
-encrypted-DB read. The encrypted DB is persistence-at-rest (Layer 1); the in-memory
-`Secure*` model is the runtime authority (Layer 2); the validation logic is the rules
-(Layer 3).
+session store (`genv`), validates against that, and persists changes to MySQL. The
+offline backend mirrors this: each `LocalXBackend` loads its domain rows from the
+encrypted DB into an **in-memory authoritative model** at login/first-use and treats
+that model as the runtime source of truth. Because that model lives in the player's
+RAM, its **cheat-sensitive numeric fields are `Secure*`-wrapped** (§4 Layer 2). The
+encrypted DB is persistence-at-rest (Layer 1); the in-memory `Secure*` model is the
+runtime authority (Layer 2); the validation logic is the rules (Layer 3).
 
 - **Load (read path)**: each `LocalXBackend` `SELECT`s its rows → populates its
-  **in-memory `Secure*` model** → builds the L2C status DTO (`ItemStatus { List<Item> }`,
-  …) from that model → `eventBus.Publish<TStatus>(...)` on `NetworkEventBus`. The
-  existing `Store`s then populate **exactly as in server mode** (they subscribe to the
-  same event types). Reuses the whole client pipeline unchanged.
+  **in-memory `Secure*` model** → builds the L2C status DTO from that model →
+  `eventBus.Publish<TStatus>(...)` on `NetworkEventBus`. The existing `Store`s then
+  populate **exactly as in server mode**.
 - **Save (write path)**: a `LocalXBackend` validates the request **against its
   in-memory `Secure*` model** (never the Store), then on success mutates the model and
-  writes the rows inside a transaction (`RunInTransactionAsync`), and **publishes the
-  resulting L2C event** so the existing `Store` ingests it — the Store is never mutated
-  directly (it stays identical to server mode). A failed check rejects exactly as lobbyd
-  would, without persisting. Cheat-defense detail: §4 + `STEAM_BUILD_MODE.md`
-  § Cheat-Defense Policy.
+  writes the rows inside a transaction, and **publishes the resulting L2C event** so
+  the existing `Store` ingests it — the Store is never mutated directly. A failed
+  check rejects exactly as lobbyd would, without persisting. Cheat-defense detail:
+  §4 + `STEAM_BUILD_MODE.md` § Cheat-Defense Policy.
 
 ### Current SQLite schema
 
 The full table-by-table schema (the snapshot the migration chain produces) is the
 canonical record in `SQLITE_SCHEMA.md` — do not duplicate column lists here. The
 tables are `users`, `save_state`, `items`, `crews`, `ships`, `fleets`, `mails`,
-`facilities`, plus the `migrations` ledger. Invariants: every domain table keys on
-`user_id` with `FK → users(user_id) ON DELETE CASCADE` (deleting a save cascades
-all its data); `users.user_id` is AUTOINCREMENT (DB-assigned at INSERT, never minted
-client-side — the C# `SaveId` struct wraps it as a `long`, name kept for churn-bounding);
-schema version is per-DB — the set of applied ids in the `migrations`
-table (§7) — and domain tables carry no version column. New domain tables are added by a
-migration, never inline (`SQLITE_SCHEMA.md` § Changing the schema).
+`facilities`, `main_quests`, `play_tracks`, plus the `migrations` ledger. Invariants:
+every domain table keys on `user_id` with `FK → users(user_id) ON DELETE CASCADE`;
+`users.user_id` is AUTOINCREMENT (DB-assigned at INSERT, never minted client-side —
+the C# `SaveId` struct wraps it); schema version is per-DB — the set of applied ids in
+the `migrations` table (§7) — and domain tables carry no version column. New domain
+tables are added by a migration, never inline (`SQLITE_SCHEMA.md` § Changing the schema).
 
 ### New-save seeding
 
 New-save seeding is the Save domain's cross-domain **composite transaction**:
 `LocalSaveDatabase.CreateNewSaveAsync` owns the single transaction and, after the
-`users` INSERT (+ `last_insert_rowid()` to read the AUTOINCREMENT `user_id`) and the
-`save_state` insert, calls each domain's conn-taking
-`LocalXDatabase.SeedDefaults(conn, userId, …)` primitive on that SAME connection, so the
-whole starter state commits atomically (the go `wdb` composer pattern). `LocalSaveBackend`
-stays pure business (mint the `account_id`, gather CMS rows) and owns no SQL. The seeds mirror lobbyd's
-`giveDefaults`: default **items**
-(stack-merged / unique / vault per `ItemTypeEx`), **facilities** (the `IsOwned`
-defaults, `State = Placed`), **fleets** (all default fleets, at-rest: `pos == target`,
-`move_start_us = NULL`), and **mail** (the default mail, with its CMS attachment
-**materialized** into the row — the offline Mail load has no CMS-attachment fallback, so
-seeding `NULL` would lose the reward). **Crew-type *default items* are routed OUT of the
-`items` table** by `ItemTypeEx.BelongsInItemsTable` (mirroring the go server's
-`saveItemsBatch`) and seeded into `crews` instead — so a default item that is actually a
-starter crew lands in `crews`, not dropped (lobbyd seeds no crew default table; crews
-arrive solely via these crew-type default items). **Facility-type default *items* are
-likewise excluded from `items`, but offline does NOT yet re-route them into `facilities`** —
-no facility-type default item exists in current CMS data (so nothing is dropped today), but
-one added later would be silently lost offline until a `SeedDefaultFacilitiesFromItems`
-mirror is added. (The separate `CmsDefaultFacility` table IS seeded — a different path from
-facility-type default *items*.) Instance ids
-(`item_id` / `mail_id` / `facility_id`) are minted `SELECT MAX(id)+1` per save (no server
-snowflake — deterministic, single-player); `crew_no` / `fleet_idx` are natural keys.
+`users` + `save_state` inserts, calls each domain's conn-taking
+`LocalXDatabase.SeedDefaults(conn, userId, …)` primitive on that SAME connection, so
+the whole starter state commits atomically. `LocalSaveBackend` stays pure business
+(mint the `account_id`, gather CMS rows) and owns no SQL. The seeds mirror lobbyd's
+`giveDefaults` (default items / facilities / fleets / mail). The routing rules —
+crew-type default items re-routed into `crews`, the facility-type-default-item
+no-reroute caveat, mail-attachment materialization, `MAX(id)+1` instance-id minting —
+live as comments at the seed sites: `LocalSaveDatabase.cs`,
+`LocalItemDatabase.SeedDefaults`, `LocalCrewDatabase.SeedDefaults`,
+`LocalMailDatabase.SeedDefaults`.
 
 ### Connection & active-save lifecycle
 
-- **Per-user path**: `Application.persistentDataPath/LocalBackend_{steamId}.db`
-  (per-SteamID because the encryption key is per-SteamID).
-- **Deferred keyed open**: the `LocalBackend` ctor opens nothing.
-  `EnsureOpenAsync(steamId)` derives the key (off-thread) and opens the keyed
-  connection on first use, **serialized by a `SemaphoreSlim`** (concurrent
-  first-callers await the same open, never racing the shared connection).
-- **DB owner = `OpenedSteamId`, not the active-save context.** steamId-less
-  methods (`LoadSaveAsync` / `DeleteSaveAsync` / `AutoSaveAsync`) operate on the
-  already-open DB (`OpenedSteamId`) and must NOT re-open by a stale `ActiveSteamId`.
-- **Active-save context** (`IReadOnlyActiveSaveContext` on `LocalBackend`):
-  `ActiveSteamId` / `ActiveSaveId` / `ActiveOwnerId` / `HasActiveContext`, set by
-  `LocalSaveBackend` after a successful Create/Load, read by `LocalAuthBackend`
-  (login synthesis) and `HomesteadSceneEntryGuard`. Cleared on user switch / logout.
+Per-user encrypted DB at `Application.persistentDataPath/LocalBackend_{steamId}.db`
+(the encryption key is per-SteamID). The open is **deferred, keyed, and serialized**
+(`EnsureOpenAsync(steamId)`); the DB owner is **`OpenedSteamId`, not the active-save
+context** — steamId-less methods (`LoadSaveAsync` / `DeleteSaveAsync` /
+`AutoSaveAsync`) operate on the already-open DB and must NOT re-open by a stale
+`ActiveSteamId`. The active-save context (`IReadOnlyActiveSaveContext`:
+`ActiveSteamId` / `ActiveSaveId` / `ActiveOwnerId` / `HasActiveContext`) is set by
+`LocalSaveBackend` after a successful Create/Load, read by `LocalAuthBackend` and
+`HomesteadSceneEntryGuard`, cleared on user switch / logout. Full rationale: header +
+member comments in `Backend/Local/LocalBackend.cs`.
 
 ## 4. Cheat-defense — implementation
 
-**Policy** — threat model, the casual-cheat ceiling, the per-layer commitments,
-the thin-vs-opt-in decision, and the binding rules — lives in `STEAM_BUILD_MODE.md`
-§ Cheat-Defense Policy. This section is **how the layers are built** (Steam build
-only).
+**Policy** — threat model, the casual-cheat ceiling, the per-layer commitments, and
+the binding rules — lives in `STEAM_BUILD_MODE.md` § Cheat-Defense Policy. This
+section is **how the layers are built** (Steam build only).
 
-**Layer 1 — save file** Per-user **encrypted** SQLite
+**Layer 1 — save file.** Per-user **encrypted** SQLite
 (SQLCipher / `SQLite3MultipleCiphers`, PBKDF2 key from SteamID + app salt) + the 3-lane
 open flow (physical integrity → migrate → schema sanity; **refuse-never-wipe**, §7) +
 rolling `.bak`/restore. Casual-cheat deterrence only. Code: `LocalBackend.cs`,
 `SaveKeyDerivation.cs`, `Backend/Local/Migrations/`. (`.bak` write-rule for new
 mutations: §6 step 5.)
 
-**Offline expiry time = wall-clock, by design.** Offline Mail (and the dev Cheat) stamp
-expiry timestamps from **wall-clock** (`DateTimeOffset.UtcNow.ToUnixTimeSeconds()`), NOT the
-server-aligned `IGameClock` — there is no server time offline, so wall-clock is the only
-source. A system-clock rollback defeating mail expiry is an accepted casual-cheat hole
-within the documented ceiling, not a defect. (Fleet uses `IGameClock` for server-aligned
-fleet MOTION — a different concern from expiry.)
+**Offline expiry time = wall-clock, by design.** Offline Mail (and the dev Cheat)
+stamp expiry from wall-clock, not `IGameClock` — a system-clock rollback defeating
+mail expiry is an accepted casual-cheat hole, not a defect. Rationale: comment on
+`LocalMailBackend.NowSec`.
 
 **The invariant that keeps it effective** (convention, not compiler-enforced): **all
 persisted gameplay state lives in the encrypted DB and is reached only through
 `LocalBackend`'s keyed/verified connection.** Voided by: state persisted outside the
 DB (PlayerPrefs / plaintext file / second un-encrypted SQLite); any open bypassing
-`EnsureOpenAsync` (unkeyed/unverified connection); or a weakened `SaveKeyDerivation`
-(constant key / changed `AppSalt`).
+`EnsureOpenAsync`; or a weakened `SaveKeyDerivation` (constant key / changed `AppSalt`).
 
 **Client unchanged.** Stores stay pure caches; gameplay calls `IXxxBackend`.
 Offline state reaches a Store only via L2C events a `LocalXBackend` publishes —
@@ -252,87 +192,70 @@ Offline state reaches a Store only via L2C events a `LocalXBackend` publishes �
 
 **Layer 3 — logic/economy (the offline authority).** Each `LocalXBackend` does what
 lobbyd does server-side: (1) **validate** the request against its **own in-memory
-`Secure*` model** (never the Store; the model is loaded from the encrypted DB at
-login, exactly as lobbyd validates against its `genv` session store) — the
-cheat-relevant invariants (resource sufficiency, caps, non-negative); (2) on success
-**mutate the model and persist** the change in a transaction; (3) **publish** the
-resulting L2C event(s) on `NetworkEventBus` so the existing Store ingests them. A
-failed check rejects exactly as lobbyd would (same error path), without persisting.
-Validation scope = the cheat-relevant invariants, not a full go-rule port. This is
-the **primary runtime defense**.
+`Secure*` model** (never the Store) — the cheat-relevant invariants (resource
+sufficiency, caps, non-negative); (2) on success **mutate the model and persist** the
+change in a transaction; (3) **publish** the resulting L2C event(s) on
+`NetworkEventBus`. A failed check rejects exactly as lobbyd would (same error path),
+without persisting. Validation scope = the cheat-relevant invariants, not a full
+go-rule port. This is the **primary runtime defense**.
 
 **Storage capacity gate (Goods grants).** Every Goods-granting backend calls
-`LocalStorageGuard` pre-tx against the in-memory `Secure*` models (semantics:
-`LocalStorageGuard.cs`) — the offline analog of the go server's central
-`witem.ValidateOptionalDiff` hook. Coverage is per-backend by necessity
-(`GrantAttachments` is the DB layer: no model access, runs inside the tx), so **any NEW
-Goods-granting backend must add the guard call**. Current sites: mail receive, mail
-receiveAll (per-mail, go parity), cheat item, track reward. New-game seeding bypasses
-the gate by construction (SeedDefaults writes rows directly).
+`LocalStorageGuard` pre-tx against the in-memory `Secure*` models (semantics +
+boundary rules: comments in `LocalStorageGuard.cs`) — the offline analog of the go
+server's central `witem.ValidateOptionalDiff` hook. Coverage is per-backend by
+necessity, so **any NEW Goods-granting backend must add the guard call**. Current
+sites: mail receive, mail receiveAll (per-mail, go parity), cheat item, track reward.
+New-game seeding bypasses the gate by construction (SeedDefaults writes rows directly).
 
 **Layer 2 — RAM (the in-memory authoritative model; required, backend-only).**
 Because Layer 3 validates against the backend's in-memory model (§3) and that model
 lives in the player's RAM, the model **is** the value a memory scanner would target —
 so its cheat-sensitive numeric fields **must** be wrapped in
-`SecureInt`/`SecureLong`/`SecureFloat` (XOR/offset obfuscation; `==`/`!=`/`GetHashCode`;
-implicit→plain; `#if` → plain wrapper, zero overhead in non-Steam builds). The backend
-validates against these `Secure*` values, so editing the plaintext in RAM does not pass
+`SecureInt`/`SecureLong`/`SecureFloat` (`Core/Base/SecureNumeric.cs` — XOR/offset
+obfuscation; plain zero-overhead wrapper in non-Steam builds). The backend validates
+against these `Secure*` values, so editing the plaintext in RAM does not pass
 validation. `Secure*` is **never used on a Store** — the Store stays a pure display
-cache with no defense (the hard rule); the in-RAM Store value is display-only and a
-memory editor only changes the display, while the backend rejects the action on its own
-`Secure*` model. Wrap only the cheat-relevant numeric fields (amounts, positions,
-states, levels); plain display fields (names, text) need no wrapper. A load-only
-domain (no mutation in its `LocalXBackend`) still holds its `Secure*` model for
-`genv`-parity and forward-consistency, so later mutations and cross-domain checks
-(e.g. crew↔facility) validate against the same protected state.
+cache with no defense (the hard rule). Wrap only the cheat-relevant numeric fields
+(amounts, positions, states, levels); plain display fields need no wrapper. A
+load-only domain still holds its `Secure*` model for `genv`-parity and
+forward-consistency, so later mutations and cross-domain checks validate against the
+same protected state.
 
 ## 5. Offline identity, status & scene/session behavior
 
 - **Login**: Steam mode has no server account. `LocalAuthBackend` synthesizes the
-  `Login` locally — `AccountId` from `users.account_id` (locally-minted random id) and
-  `UserId` from `users.user_id` (the AUTOINCREMENT row id, checked long→uint narrowing)
-  — two DISTINCT values, mirroring the server; it also stamps `users.last_login_dt`.
-  `Nickname` from the save's character name (fallback `"Player"`), `SessionId =
-  "local:{userId}"`, `SessionTimeoutSec = int.MaxValue`. It does **not** populate
-  `NetworkSession` (so `NetworkSession.IsValid` stays false — any future
-  session-required check must guard on `BuildMode.Steam`). It publishes the `Login`
-  on `NetworkEventBus` so `AccountStore` etc. populate exactly as on the Dev path.
-- **Post-login status**: in server mode `RemotePostLoginGameStateLoader.LoadAllAsync()`
-  calls 5 lobbyd fetches (`ReqItemStatus` / `ReqFacilityStatus` / `ReqCrewStatus`
-  / `ReqFleetStatus` / `ReqMailStatus`). In Steam mode `LocalPostLoginGameStateLoader`
-  is a **thin orchestrator**: it runs each status domain's
-  `ILocalStatusLoader.LoadAndPublishAsync()` in `Order`, publishing the resulting L2C
-  status events; per-domain load logic lives in each `LocalXBackend`, never in the
-  orchestrator (§6). The five status domains (Item/Facility/Crew/Fleet/Mail) each ship a
-  loader. There is **no typed-empty fallback** — a status domain with no loader would
-  publish nothing and its Store would keep stale/zero state, so every status domain MUST
-  ship one.
-- **Scene guard**: `HomesteadSceneEntryGuard` (placed in `HomesteadScene`,
-  `#if FS1_INCLUDE_LOCALBACKEND`, registered via `RegisterComponentInHierarchy`)
-  checks on `Start` — if `BuildMode.Steam && !activeSaveContext.HasActiveContext`,
-  it returns to LoginScene (`IGameSceneService.LoadLogin`). Prevents entering
-  gameplay offline without a loaded save. No-op in Dev/Release.
+  `Login` locally (two DISTINCT AccountId/UserId values, nickname from the save,
+  `local:` session id) and publishes it on `NetworkEventBus` so `AccountStore` etc.
+  populate exactly as on the Dev path. It does **not** populate `NetworkSession` —
+  `NetworkSession.IsValid` stays false, so **any future session-required check must
+  guard on `BuildMode.Steam`**. Synthesis details: comments in
+  `Backend/Local/LocalAuthBackend.cs`.
+- **Post-login status**: `LocalPostLoginGameStateLoader` is a **thin orchestrator**
+  running each status domain's `ILocalStatusLoader.LoadAndPublishAsync()` in `Order`
+  (mirroring `RemotePostLoginGameStateLoader`'s 5 lobbyd fetches); per-domain load
+  logic lives in each `LocalXBackend`, never in the orchestrator (§6). There is **no
+  typed-empty fallback** — a status domain with no loader would publish nothing and
+  its Store would keep stale/zero state, so every status domain MUST ship one.
+- **Scene guard**: `HomesteadSceneEntryGuard` returns to LoginScene when gameplay is
+  entered offline without a loaded save (header comment in
+  `Game/HomesteadSceneEntryGuard.cs`). No-op in Dev/Release.
 - **Session recovery**: `SessionRecoveryManager.RunRecoveryAsync` early-returns in
-  Steam mode (no server session to recover; the flag is reset on that path). In
-  Steam release its `IAuthCredentialStore` ctor dep is satisfied by a
-  `NoOpAuthCredentialStore` (Null Object — explicitly NOT a polymorphism instance).
+  Steam mode (no server session to recover). In Steam release its
+  `IAuthCredentialStore` ctor dep is a `NoOpAuthCredentialStore` (Null Object).
 
 ## 6. Recipe — adding a new offline domain (reference)
 
-The permanent pattern for porting a server domain to offline mode. For domain `X`
-(the established examples: the Item/Crew load-only loaders, the Facility
-load+Move+Buy+Keep backend, the Fleet load+target/path/arrive backend, the Mail
-load+read/receive/receiveAll/delete backend, and the dev-only Cheat backend):
+The permanent pattern for porting a server domain to offline mode. For domain `X`:
 
 1. **Table**: add the domain table(s) via a new migration in the `SaveMigrations`
    registry (`Backend/Local/Migrations/`, ascending Id order) — there is no
    `EnsureSchemaAsync`; the migration chain is the sole schema source. Mirror the L2C
    DTO fields; key by `user_id`; FK → `users` CASCADE. No per-row version column.
    **Every `*_us` timestamp column/field (and proto `_us` field) is UNIX SECONDS, never
-   microseconds — `_us` = `u`(unix) + `s`(seconds), matching the go server (`Time.Unix()` /
-   `timeop.UnixSecNow()`) and the proto "unix epoch seconds". When stamping or reading an
-   offline `_us` column, write/read the seconds value verbatim — NEVER multiply or divide by
-   1e6.** (`SQLITE_SCHEMA.md` § Conventions states the same for the shipped columns.)
+   microseconds — `_us` = `u`(unix) + `s`(seconds), matching the go server and the proto
+   "unix epoch seconds". When stamping or reading an offline `_us` column, write/read the
+   seconds value verbatim — NEVER multiply or divide by 1e6.** (`SQLITE_SCHEMA.md`
+   § Conventions states the same for the shipped columns.)
 2. **Read** (two classes per domain — see `LocalItemBackend` + `LocalItemDatabase`):
    a DB-query class `LocalXDatabase` (+ `ILocalXDatabase` for test-mockability) owns the
    `SELECT` + row→DTO mapping (settable POCO row — sqlite-net cannot map init-only
@@ -354,12 +277,11 @@ load+read/receive/receiveAll/delete backend, and the dev-only Cheat backend):
    never populated (every mutation spuriously rejects). `RunBootDiSmoke` asserts the
    loader instance is reference-equal to the resolver-injected authority.
 4. **`LocalXxxBackend` = the offline authority (like lobbyd)**: validate the
-   request **against its in-memory `Secure*` model** (never the Store; the model is
-   loaded from the encrypted DB, like lobbyd's `genv`) — the cheat-relevant invariants
-   (resource sufficiency, caps, non-negative); on success mutate the model and persist
-   in a transaction; then **publish the resulting L2C event(s)** so the existing Store
-   ingests them; a failed check rejects like lobbyd, without persisting (mirror the go
-   reject codes — e.g. not-found → `InvalidParam`, bad-state → `InvalidState`).
+   request **against its in-memory `Secure*` model** (never the Store) — the
+   cheat-relevant invariants; on success mutate the model and persist in a transaction;
+   then **publish the resulting L2C event(s)** so the existing Store ingests them; a
+   failed check rejects like lobbyd, without persisting (mirror the go reject codes —
+   e.g. not-found → `InvalidParam`, bad-state → `InvalidState`).
    **Never add methods or `Secure*` to a Store.** Mutate the model + publish **after**
    the tx commits (so a tx throw leaves model == DB); the continuation resumes on the
    main thread via the captured SyncContext (the established `LocalItemBackend` pattern —
@@ -380,12 +302,9 @@ load+read/receive/receiveAll/delete backend, and the dev-only Cheat backend):
      online `SendAsync` path** — an offline backend publishing its L2C event straight on
      `NetworkEventBus` bypasses it, so `ItemStore` would NOT update. The offline mutation
      backend must therefore **also publish the matching `ItemDiffEvent`/`ItemStatusEvent`
-     itself** (build `ItemDiff` as negative-amount **deltas** carrying each affected
-     row's `Id`). `FacilityStore`/`MailStore` subscribe to their own L2C event directly,
-     so only the item side needs this manual bridge. (`Facility.Buy` does exactly this:
-     publishes `FacilityBuy` for `FacilityStore` + `ItemDiffEvent` for `ItemStore`;
-     `Mail.Receive`/`ReceiveAll` and the Cheat item grants publish `ItemStatusEvent` for
-     the granted items alongside their own domain event.)
+     itself** (spends → negative-amount deltas; grants → post-state upserts).
+     `FacilityStore`/`MailStore` subscribe to their own L2C event directly, so only the
+     item side needs this manual bridge.
 5. **Refresh the backup after the commit**: call `backend.BackupVerifiedAsync(steamId)`
    right after the transaction commits (as `LocalSaveBackend` does). Encryption +
    integrity are automatic, but the `.bak` is **write-driven** — **once per
@@ -394,7 +313,7 @@ load+read/receive/receiveAll/delete backend, and the dev-only Cheat backend):
 6. **`Secure*` on the in-memory model (required, backend-only)**: wrap the model's
    cheat-relevant numeric fields (amounts, positions, states, levels) in
    `SecureInt`/`SecureLong`/`SecureFloat` so Layer 3 validates against obfuscated RAM
-   (§4 Layer 2). Plain display fields (names, text) need no wrapper. **Never on a Store.**
+   (§4 Layer 2). Plain display fields need no wrapper. **Never on a Store.**
 7. **Migration**: when a domain table schema changes, add a new `ISaveMigration` to the
    `SaveMigrations` registry (ascending Id order) with the forward `Up` SQL — never edit a
    shipped migration's Id or Up. The runner applies it automatically and forward-only at
@@ -407,9 +326,8 @@ The `migrations` table is the **sole schema + version source** (there is no
 `EnsureSchemaAsync`). Migrations are **C#-embedded** `ISaveMigration` objects in a single
 ascending-ordered registry (`SaveMigrations.All`); the runtime applies them **forward-only
 and automatically at open**, mirroring the go server's `mig` / sql-migrate model but run
-on the player's machine, not by an operator. The step-by-step for *adding* a migration
-lives in `SQLITE_SCHEMA.md` § Changing the schema; this section is the runtime
-**architecture**.
+on the player's machine. The step-by-step for *adding* a migration lives in
+`SQLITE_SCHEMA.md` § Changing the schema; this section is the runtime **architecture**.
 
 **`EnsureOpenAsync` is a 3-lane flow** that keeps "old but valid" strictly apart from
 "corrupt", so a version mismatch can never wipe a save:
@@ -418,17 +336,17 @@ lives in `SQLITE_SCHEMA.md` § Changing the schema; this section is the runtime
 |---|---|---|
 | 1 — physical | keyed open + `VerifyPhysicalIntegrityAsync` (`quick_check` + per-page HMAC) | **REAL corruption** → restore from `.bak` → re-verify physical → if `.bak` is also unreadable, recreate fresh (**the only wipe path**) |
 | 2 — migrate | `SaveMigrationRunner` applies pending migrations in ONE transaction | **TooNew** (an applied id this client does not ship) → refuse, touch nothing. **Migration threw** → tx rolled back, restore the pre-migration `.premig`, refuse |
-| 3 — schema sanity | `VerifyCurrentSchemaSanityAsync` — current-schema invariants only (`playtime ≥ 0`, `created_at`/`last_played_at > 0`, valid `save_status`) | restore pre-migration state, refuse — **never recreate** |
+| 3 — schema sanity | `VerifyCurrentSchemaSanityAsync` — current-schema invariants only | restore pre-migration state, refuse — **never recreate** |
 
 **Refuse, never wipe.** Recreate (the destructive last resort) is reachable from **Lane 1
 only**, and only when both the main file and its `.bak` are physically unreadable. TooNew,
-a thrown migration, and a post-migration sanity failure all **restore + refuse + preserve**
-— the file and its `.bak` are left intact. The two refuse verdicts surface as
-`LoadSaveError.SaveFromNewerVersion` / `MigrationProducedInvalidSchema` and
-`ISaveBackend.IsOpenedDbUnreadableForVersion`; `LoginView.Steam.cs` then shows a
-single-button acknowledge popup (`SaveListPopupFactory.ShowAcknowledge` → the shared
-`ConfirmPopupView`, "update / repair required") and hides Continue. A refused save reopens
-and re-migrates cleanly once a fixed client ships (the refuse is the fail-safe, not a wipe).
+a thrown migration, and a post-migration sanity failure all **restore + refuse + preserve**.
+The two refuse verdicts surface as `LoadSaveError.SaveFromNewerVersion` /
+`MigrationProducedInvalidSchema` and `ISaveBackend.IsOpenedDbUnreadableForVersion`;
+`LoginView.Steam.cs` then shows a single-button acknowledge popup
+(`SaveListPopupFactory.ShowAcknowledge` → the shared `ConfirmPopupView`, "update / repair
+required") and hides Continue. A refused save reopens and re-migrates cleanly once a fixed
+client ships (the refuse is the fail-safe, not a wipe).
 
 **TooNew detection needs no version integer**: if the DB's `migrations` table holds an id
 absent from this client's embedded registry, the save was written by a newer build → refuse.
@@ -445,46 +363,28 @@ successful migration + `.bak` refresh. Both copies reuse `BackupVerifiedAsync`'s
 use the SQLite 12-step table rebuild; additive changes use `ALTER TABLE … ADD COLUMN` or a
 new table / index. Full procedure: `SQLITE_SCHEMA.md` § Changing the schema.
 
-**Key files**: `Backend/Local/Migrations/` — `ISaveMigration`, `SaveMigrations` (registry +
-`Validate`), `SaveMigrationSql` (naive `;` statement splitter), `SaveMigrationRunner`
-(`PlanAsync`/`ApplyAsync`, `migrations` ledger, single-tx + FK off/`finally`-on +
-`foreign_key_check` + checkpoint), and the `Migration_*` files (the chain, ascending id).
-Verified by `Editor/Diagnostics/RunSaveMigrationTests`.
-
 ## Testing
 
 Tests are **custom static `[MenuItem]` runners** under `Editor/Diagnostics/` (NOT
-NUnit / Unity Test Framework — the client has no `.asmdef`), invoked via
-`unity-cli menu "FS1/Test/Run Xxx Tests"` (prefer `menu` over `exec` to fire these —
-see `UNITY_CLI.md`) and reporting
-`✓/✗` + a `=== N passed, M failed ===` summary to the console. Existing runners:
-`RunSaveMigrationTests` (the migration system — registry/splitter, legacy absorption,
-fresh replay, all-7-table row-content + FK-cascade preservation, `.bak` restore,
-refuse-not-wipe, TooNew, ApplyAsync rollback), `RunLocalSaveBackendTests`,
-`RunSaveEncryptionTests`, `RunLocalAuthBackendTests`,
-`RunLocalItemLoadTests` / `RunLocalCrewLoadTests` / `RunLocalFleetLoadTests` /
-`RunLocalMailLoadTests` / `RunLocalFacilityTests` (per-domain load + seed),
-`RunLocalStorageTests` (storage system), `RunBootDiSmoke`.
-Mirror these for new domains. unity-cli
-quirks (no `--usings`, no `await` in `exec`, `ResetPool()` before file ops, etc.) →
-`UNITY_CLI.md`.
+NUnit / Unity Test Framework), invoked via `unity-cli menu "FS1/Test/Run Xxx Tests"`
+(prefer `menu` over `exec` — see `UNITY_CLI.md`) and reporting `✓/✗` + a
+`=== N passed, M failed ===` summary to the console. Existing runners:
+`RunSaveMigrationTests`, `RunLocalSaveBackendTests`, `RunSaveEncryptionTests`,
+`RunLocalAuthBackendTests`, `RunLocalItemLoadTests` / `RunLocalCrewLoadTests` /
+`RunLocalFleetLoadTests` / `RunLocalMailLoadTests` / `RunLocalFacilityTests`
+(per-domain load + seed), `RunLocalStorageTests`, `RunBootDiSmoke`. Mirror these for
+new domains. unity-cli quirks → `UNITY_CLI.md`.
 
-**Shared async-pool drain (mandatory in runners).** `SQLiteAsyncConnection` uses a
-single GLOBAL static connection pool and runs reads/writes on background Tasks. A
-bare `SQLiteAsyncConnection.ResetPool()` or `File.Delete` on a DB file can free a
-native connection a still-running `WriteAsync` is using → native use-after-free that
-**crashes the whole editor process** (the runtime is immune: `EnsureOpenAsync` is
-serialized and never resets mid-session — this is a test-harness-only hazard, since
-runners rapidly open/reset/delete many DBs and share that one static pool). All
-runners therefore route every pool reset / file delete through
-`LocalBackendTestSupport` (`Editor/Diagnostics/`): `DrainAndResetPoolAsync()` quiesces
-the background queue (thread-pool hop + player-loop yields + a short delay) before
-`ResetPool()`, and `CleanupTestDbFilesAsync(testSteamId)` drains then deletes with
-retry. Never call bare `ResetPool()` / `File.Delete` in a runner; always `await` the
-helper. Run runners one at a time (never chain all in one `exec`), and run the
-play-mode `RunBootDiSmoke` last and alone — a domain reload mid-drain is the same
-hazard. Read a play-mode runner's `PlayerPrefs` result AFTER exiting play mode (the
-unity-cli connector drops on play-mode entry, so an in-play poll can read stale).
+**Shared async-pool drain (mandatory in runners).** `SQLiteAsyncConnection` uses one
+GLOBAL static connection pool; a bare `ResetPool()` or `File.Delete` mid-write is a
+native use-after-free that **crashes the whole editor process** (a test-harness-only
+hazard — the runtime open is serialized and never resets mid-session). Route every
+pool reset / DB file delete through `LocalBackendTestSupport`
+(`DrainAndResetPoolAsync()` / `CleanupTestDbFilesAsync(testSteamId)`) — hazard details
+in that file's comments. Run runners one at a time (never chain all in one `exec`),
+run the play-mode `RunBootDiSmoke` last and alone (a domain reload mid-drain is the
+same hazard), and read a play-mode runner's `PlayerPrefs` result AFTER exiting play
+mode (the unity-cli connector drops on play-mode entry).
 
 ## Known issues / caveats
 
@@ -494,66 +394,38 @@ unity-cli connector drops on play-mode entry, so an in-play poll can read stale)
   shipped-build defect — but confirm acceptable first-login latency before a Steam
   release (and consider showing the popup immediately + loading async).
 - `PRAGMA cipher_integrity_check` is not consumable in this `com.gilzoide.sqlite-net`
-  build (a healthy run yields a zero-column result the API rejects) → `quick_check`
-  is used; per-page HMAC still fails the keyed open on tampered pages, so tamper is
-  still caught.
+  build → `quick_check` is used; per-page HMAC still fails the keyed open on tampered
+  pages, so tamper is still caught.
 
 ## 8. Key files
 
-- `Backend/Local/LocalBackend.cs` — encrypted connection, `EnsureOpenAsync` (keyed/serialized
-  open), the 3-lane open flow (physical integrity → migrate → schema sanity; §7), `.bak` +
-  `.premig` restore, `OpenedSteamId`, active-save context, the version-refuse flags.
-- `Backend/Local/Migrations/` — `ISaveMigration`, `SaveMigrations` (registry + `Validate`),
-  `SaveMigrationSql` (splitter), `SaveMigrationRunner` (forward-only runner; `migrations`
-  ledger), and the `Migration_*` chain files (§7; `SQLITE_SCHEMA.md`).
-- `Backend/Local/SaveKeyDerivation.cs` — PBKDF2 key + app salt.
-- `Backend/Local/LocalSaveBackend.cs` — save-slot CRUD business (`ISaveBackend`); owns no SQL.
-- `Backend/Local/LocalSaveDatabase.cs` — the Save DB layer (`ILocalSaveDatabase`): all
-  `users` / `save_state` SQL + the New-Game seed **composite transaction** that calls
-  each domain's conn-taking `SeedDefaults(conn, userId, …)`.
-- `Backend/Local/LocalAuthBackend.cs` — offline `Login` synthesis (`IAuthBackend`).
-- `Backend/Local/LocalPostLoginGameStateLoader.cs` — thin orchestrator: runs each status
-  domain's `ILocalStatusLoader` in `Order` (no typed-empty fallback).
-- `Core/Base/SecureNumeric.cs` — `SecureInt`/`SecureLong`/`SecureFloat`, the Layer-2
-  RAM-obfuscation primitive (per-instance XOR key; plain zero-overhead wrapper in non-Steam builds).
-- `Backend/Local/ILocalStatusLoader.cs` / `LocalItemBackend.cs` / `LocalItemDatabase.cs` /
-  `LocalItemModel.cs` / `ItemRowMapper.cs` — the per-domain pattern: `LocalXDatabase` (SQLite
-  queries) → `LocalXModel` (in-memory `Secure*` authoritative model) → `LocalXBackend`
-  (API/business; load + any mutation). `LocalItemModel` is the **shared** cross-domain items model.
-- `Backend/Local/LocalFacilityBackend.cs` + `Backend/Dev/FacilityBackendResolverForDev.cs` —
-  offline Facility (load + Move + Buy + Keep); the single instance is both the loader and
-  the `IFacilityBackend` authority. `Keep` validates `State == Placed`, `ProducedCount == 0`,
-  CMS `IsKeepable`, then sets state → Inventory and zeroes pos/crew/producing
-  (`LocalFacilityDatabase.KeepFacilityAsync`).
-- `Backend/Local/LocalFleetBackend.cs` + `Backend/Dev/FleetBackendResolverForDev.cs` —
-  offline Fleet (load + `fleet/target` / `fleet/path` / `fleet/arrive`); the single
-  instance is both the loader and the `IFleetBackend` authority. Reuses the client's own
-  `OceanPathfinder` (`FS1.Core.Ocean`) for offline pathfinding — no server-style
-  pathfinder — and injects `IWorldTilemapProvider` for the tilemap. `move_start_us` is a
-  `SecureLong` in `LocalFleetModel`.
-- `Backend/Local/LocalMailBackend.cs` + `Backend/Dev/MailBackendResolverForDev.cs` —
-  offline Mail (load + `mail/read` / `mail/receive` / `mail/receiveAll` / `mail/delete`);
-  the single instance is both the loader and the `IMailBackend` authority. `receive` /
-  `receiveAll` grant attachment items via the shared `LocalItemModel` in the same tx and
-  publish `ItemStatusEvent` (§6 bridge).
-- `Backend/Local/LocalStorageGuard.cs` — pure static storage-capacity math
-  (`UsedGoods` / `NetGoodsDelta` / `Check`); called pre-tx by every Goods-granting
-  backend (§4 Layer 3 storage gate).
-- `Backend/Local/LocalCheatBackend.cs` + `Backend/Dev/CheatBackendResolverForDev.cs` —
-  dev-only (`#if FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR || DEVELOPMENT_BUILD)`) offline
-  `ICheatBackend` (CheatItem, CheatNewUniqueItem, CheatMail, CheatPendingMail). Item
-  grants publish `ItemStatusEvent`; cheat mail surfaces via the Mail loader's
-  `LoadAndPublishAsync()`.
-- `Core/Ocean/` (`FS1.Core.Ocean`) — the pure deterministic ocean math shared by the
-  Ocean scene and the offline Fleet backend: `OceanPathfinder`, `FleetMovementCalculator`,
-  `WorldTilemapData`, `OceanReachability`, `OceanCoordConverter`, `OceanConstants`
-  (`OceanFleetSpeed`, kept equal to the server's `genv.OceanFleetSpeed`), plus `IWorldTilemapProvider` / `WorldTilemapProvider` (un-gated
-  DI singleton that lazily loads `worldTilemap` bytes via `IAssetLoader`, runs
-  `OceanReachability.MarkInlandWaterAsLand`, and caches). See `OCEAN_SYSTEM.md`.
-- `Backend/` — backend ports + DTOs (`Backend/Dto/`); `Backend/Remote/` server
-  adapters; `Backend/Dev/` the dev-only `*ForDev` resolvers.
-- `Models/Application/` — `BuildModeState` / `IBuildModeService`, `IReadOnlyActiveSaveContext`.
-- `Game/HomesteadSceneEntryGuard.cs` — offline scene-entry guard.
-- `ProjectLifetimeScope.cs` — the build-gated composition-root branch.
-- `Steam/SteamRuntime.cs` (SDK init) / `Steam/SteamIdProvider.cs` / `Steam/SteamCallbacksDriver.cs` — Steam SDK glue (see `STEAMWORKS.md`).
-- `Editor/Diagnostics/RunLocal*Tests.cs`, `RunBootDiSmoke.cs` — the `[MenuItem]` test runners.
+Per-file responsibilities live as **header comments in each file** — read those first.
+Paths relative to `FS1/Assets/Scripts/`:
+
+- `Backend/Local/LocalBackend.cs` — encrypted connection; 3-lane open; save context
+- `Backend/Local/Migrations/` — migration registry, runner, chain
+- `Backend/Local/SaveKeyDerivation.cs` — PBKDF2 key derivation
+- `Backend/Local/LocalSaveBackend.cs` — save-slot CRUD business
+- `Backend/Local/LocalSaveDatabase.cs` — save SQL; seed composite tx
+- `Backend/Local/LocalAuthBackend.cs` — offline Login synthesis
+- `Backend/Local/LocalPostLoginGameStateLoader.cs` — status-loader orchestrator
+- `Backend/Local/ILocalStatusLoader.cs` — per-domain status-load port
+- `Backend/Local/LocalItemBackend.cs` / `LocalItemDatabase.cs` / `LocalItemModel.cs` — item load; shared items model
+- `Backend/Local/LocalFacilityBackend.cs` / `LocalFacilityDatabase.cs` / `LocalFacilityModel.cs` — facility authority
+- `Backend/Local/LocalFleetBackend.cs` / `LocalFleetDatabase.cs` / `LocalFleetModel.cs` — fleet + ships authority
+- `Backend/Local/LocalCrewBackend.cs` / `LocalCrewDatabase.cs` / `LocalCrewModel.cs` — crew load; assignment state
+- `Backend/Local/LocalAssignmentRebuilder.cs` — derived assignment-view rebuild
+- `Backend/Local/LocalMailBackend.cs` / `LocalMailDatabase.cs` / `LocalMailModel.cs` — mail authority
+- `Backend/Local/LocalTrackBackend.cs` / `LocalTrackDatabase.cs` / `LocalTrackModel.cs` — quest/track authority
+- `Backend/Local/LocalCheatBackend.cs` — dev-only offline cheats
+- `Backend/Local/LocalPrologueBackend.cs` — prologue-seen ACK
+- `Backend/Local/LocalStorageGuard.cs` — storage-capacity gate math
+- `Backend/Dev/*ResolverForDev.cs` — BuildMode-keyed Remote/Local resolvers
+- `Backend/` — ports + DTOs; `Backend/Remote/` — server adapters
+- `Core/Base/SecureNumeric.cs` — Layer-2 RAM-obfuscation primitive
+- `Core/Ocean/` — shared deterministic ocean math (`OCEAN_SYSTEM.md`)
+- `Models/Application/` — `BuildModeState`; `IReadOnlyActiveSaveContext`
+- `Game/HomesteadSceneEntryGuard.cs` — offline scene-entry guard
+- `ProjectLifetimeScope.cs` — build-gated composition root
+- `Steam/` — Steamworks SDK glue (`STEAMWORKS.md`)
+- `Editor/Diagnostics/RunLocal*Tests.cs`, `RunBootDiSmoke.cs`, `LocalBackendTestSupport.cs` — test runners; pool-drain helpers

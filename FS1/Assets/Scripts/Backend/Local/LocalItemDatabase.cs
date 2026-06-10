@@ -347,7 +347,14 @@ namespace FS1.Backend.Local
                 }
                 if (!ItemTypeEx.BelongsInItemsTable(ir.ItemType))
                 {
-                    // Facility-type / crew-type land in their own domains.
+                    // Facility-type / crew-type land in their own domains. Crew-type rows
+                    // ARE re-routed (LocalCrewDatabase.SeedDefaults consumes this same list
+                    // on the same conn — go saveItemsBatch mirror). Facility-type default
+                    // ITEMS have NO re-route yet: none exist in current CMS data, so nothing
+                    // is dropped today, but one added later would be silently lost offline
+                    // until a SeedDefaultFacilitiesFromItems mirror is added. (The separate
+                    // CmsDefaultFacility table IS seeded — a different path from
+                    // facility-type default items.)
                     continue;
                 }
 

@@ -19,8 +19,10 @@ namespace FS1.Backend.Local
     //     database and publish it) with Order => 1 (the Facility slot, matching
     //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Crew 2 -> Fleet 3 ->
     //     Mail 4 order), and
-    //   - IFacilityBackend (the MUTATION half: Move is implemented as a faithful mirror of
-    //     go's handleMove; Keep/Buy are out-of-scope typed-failure stubs this milestone).
+    //   - IFacilityBackend (the MUTATION half: Move / Keep / Buy / AssignCrew /
+    //     LevelUpStorage, faithful mirrors of go's facility handlers — plus the dev-only
+    //     CheatStorageLevelAsync that LocalCheatBackend delegates to, because this backend
+    //     owns the facility model/DB).
     //
     // SINGLE shared instance (the cheat-defense load-bearing invariant): the loader role
     // populates the in-memory Secure* model, and the mutation role validates against THAT

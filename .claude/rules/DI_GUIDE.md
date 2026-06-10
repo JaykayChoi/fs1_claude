@@ -30,6 +30,9 @@ BootstrapScene
           - Application Services
           - project-level ViewModels
           - Persistent UI prefabs (MainView, TopBarView, PopupManager, HudManager, ToastMsg)
+          - PersistentHudCoordinator (entry point — lazy persistent-HUD creation
+            on first gameplay scene; login-reveal + cinematic deferrals; see its
+            class comments)
           - ICmsProvider
           - ProductionPopupFactory
           - Debug console (dev-only, `#if UNITY_EDITOR || DEVELOPMENT_BUILD`):
@@ -239,13 +242,13 @@ For dynamically instantiated prefabs, use `IObjectResolver.Instantiate` instead 
 Causes:
 
 - `MainView`, `TopBarView`, `PopupManager`, `HudManager` are not created in `BootstrapScene` or `LoginScene`.
-- `ProjectLifetimeScope.OnSceneLoaded` lazy-creates them on the first `HomesteadScene` / `OceanScene` load.
+- `PersistentHudCoordinator.OnSceneLoaded` lazy-creates them on the first `HomesteadScene` / `OceanScene` load.
 - Test flows that never reach a gameplay scene won't have HUD.
 
 Fixes:
 
 - Run Play tests starting from `BootstrapScene` and reach `HomesteadScene`.
-- If a new gameplay scene also needs the HUD, add it to the scene-name check in `ProjectLifetimeScope.OnSceneLoaded`.
+- If a new gameplay scene also needs the HUD, add it to the `SceneNames` check in `PersistentHudCoordinator.OnSceneLoaded`.
 
 ---
 
@@ -268,7 +271,7 @@ The current pattern is fine to keep using. Consider migrating if **two or more**
 
 | Condition | Now | Migrate when |
 |---|---|---|
-| Number of child LifetimeScopes | `LoginLifetimeScope` + `HomesteadLifetimeScope` (2 active) | 4 or more active |
+| Number of child LifetimeScopes | `LoginLifetimeScope` / `HomesteadLifetimeScope` / `OceanLifetimeScope` (3 active) | 4 or more active |
 | Frequency of new scenes | Low | Frequent enough that `parentReference` setup becomes repetitive |
 | Need to reuse `ProjectLifetimeScope` | None | Reused across multiple Unity projects / mods |
 | Distribute as a package | None | Can't place a GameObject in BootstrapScene directly |
@@ -364,15 +367,7 @@ public void ProjectLifetimeScope_Builds_Without_Di_Error()
 
 If a class uses `IInitializable.Initialize()` to start its lifecycle, the test helper that constructs the instance must also call `Initialize()` — otherwise tests silently exercise a "created but not started" object that does not match production behaviour. The test fixture for `SessionRecoveryManager` calls `mgr.Initialize()` inside its `NewManager(...)` helper exactly to avoid this drift, and reserves a separate `NewManagerWithoutInitialize(...)` for the one test that asserts the un-initialized state.
 
-### Reference incident
-
-A single class with all four anti-patterns at once:
-
-- Constructor had `int jitterMaxMs = DefaultJitterMaxMs` (Rules 1 + 2).
-- Constructor subscribed to `lobby.OnSessionExpired` (Rule 3).
-- Was registered as `Lifetime.Singleton` and never resolved — so the bugs hid (Rule 4 → 5 absence).
-
-When eager-resolve was finally added to make the subscription actually happen, the latent primitive parameter problem fataled `ProjectLifetimeScope.Awake` on every boot. The fix promoted the int to `SessionRecoveryOptions` + `ISessionRecoveryDelayPolicy` (Rules 1-2), moved subscription to `Initialize()` (Rule 3), switched to `RegisterEntryPoint` (Rule 4), and the test helper began calling `Initialize()` (Rule 6).
+`SessionRecoveryManager` (options class, `Initialize()` subscription, `RegisterEntryPoint`) is the worked reference for Rules 1–4; `PersistentHudCoordinator` is a second minimal example (resolver-only ctor, subscribe in `Initialize`, unsubscribe in `Dispose`).
 
 ---
 
