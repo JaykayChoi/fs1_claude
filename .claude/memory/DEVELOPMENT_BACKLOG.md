@@ -202,6 +202,83 @@ presentation around the existing dialogue flow. Unity client only (`FS1/`); no s
 
 ---
 
+## Go refactoring (server review remediation)
+
+Backend-wide remediation of a full Go server review — architecture review + per-server code
+review + adversarial re-verification of every Critical/High finding against the source.
+Scope: gatewayd / lobbyd / realmd / pushd / common / cms / serr / mig / integration.
+183 raw findings were triaged into ~60 implementable tasks; several initially-Critical
+claims were refuted or downgraded on re-verification, so **trust the plan file, not memory
+of the review**.
+
+- **Status:** review + re-verification complete; **zero fixes applied yet**. Every task is
+  specced (files, exact change, named tests, acceptance criteria) and ready for any session.
+- **Plan & spec:** `.claude/memory/GO_REFACTORING.md` — fully self-contained: as-built
+  architecture context, the re-verification triage table, and all tasks. Finding IDs
+  (ARCH-x/GW-x/RM-x/PD-x/LC-x/LR-x/LD-x/CM-x) are internal labels defined in that file;
+  no other document exists or is needed.
+- **Task structure:** P0 hotfix batch (T-01..T-23 — small independent diffs, each with a
+  named test); P1 security (T-30 secrets→env+rotation, T-31 internal-RPC shared-secret
+  middleware, T-32 OAuth aud/issuer/alg, T-33 appsealing input safety, T-34 mig destructive
+  guards, T-35 selfjwt); P2 concurrency/availability (T-40..T-43 pushd races, T-44 logout
+  unification, T-45 login/logout atomicity, T-46 body limits, T-47 500-not-logout error
+  semantics, T-48..T-50 wredis/sqflake, T-51 realmd eviction job + leader lock, T-52..T-56);
+  P3 feature-gated workstreams (T-60 IAP pipeline, T-61 facility placement validation,
+  T-62 PII erasure, T-63 metrics, T-64 rate limiting, T-65..T-68); P4 deferred/dropped
+  table with reasons.
+
+### How to execute (essentials for a fresh session)
+
+- Read `GO_REFACTORING.md` top-to-bottom first. The triage table at the top records where
+  the re-verification REVERSED the initial review — e.g. go-redis v9.6.1 already enforces
+  3s socket timeouts (no "infinite Redis hang"); dead registry nodes already vanish in ≤30s
+  via the heartbeat-freshness cutoff (eviction job = hygiene, not correctness); the lobbyd
+  self-SIGINT on Redis loss must be KEPT (degrade-in-place would allow dual-node writes) and
+  only needs jitter; `users.last_lobbyd_id` is read only by the self-healing login CAS.
+- Suggested order: P0 batch → T-30 (operator rotation has lead time) + T-56 (named-env
+  config loader — unblocks every `IsProduction()`-keyed guard) → T-31 / T-34 / T-40 / T-41 /
+  T-44 → remaining P2 → P3 as each feature approaches.
+- Generated files (`serr/error_gen.go`, `cms/*_gen.go`, `proto/*_gen.go`) are changed via
+  the codegen descriptors + re-running codegen, never edited directly — T-47 (new
+  `HandleServerError` handle) and T-46 (new `CodeRequestTooLarge`) both go through codegen.
+- Build `go build ./...`; tests `go test ./...` (wdb/session tests need the local dev
+  MySQL+Redis); the integration suite runs serially against local MySQL+Redis. The
+  integration harness injects per-instance `LD_SQFLAKE_NODEID` — T-50's uniqueness guard
+  must not break it (spec accounts for this).
+- Hard gates baked into the plan: T-47 ships only together with the Unity client change
+  (client must treat HTTP 500/`HandleServerError` as retryable, not quit); T-32/T-35 must
+  land before apple/google/email login routes are registered; T-60 (purchases table with
+  UNIQUE(store, transaction_id) + idempotent credit) before monetization; T-61 phase 2
+  needs user-authored CMS data (expansion→grid size, facility footprints) — request, do not
+  invent; T-30 rotation + git-history scrub is an operator action.
+
+### Top items (severity-ordered shortlist)
+
+- **Security:** real DB/AES/API secrets committed to git + passwordless Redis everywhere
+  (T-30); unauthenticated GM / realmd-admin / pushd-noti control planes (T-31); OAuth
+  verifiers check no audience and Apple returns a populated identity even on FAILED
+  verification (T-09 hotfix + T-32); `mig reset` = unguarded DROP DATABASE wired into the
+  build pipeline (T-34); `cheat/setBoolVar` lacks the dev gate → any user can flip global
+  economy bypass flags on a cheat build (T-05).
+- **Crash/correctness:** pushd `FStore.Channels` unguarded map — one Noti+Chat collision
+  kills the whole process, unrecoverable (T-40); gatewayd public endpoint panics on
+  `Platform:"NA"` (T-02); guest-login guard fall-through issues sessions to linked accounts
+  (T-01, latent until the route is wired); unique-item diff bugs — wrong type assert panics,
+  discarded slice disables bad-unique validation (T-03/T-04); static sqflake nodeId →
+  duplicate PKs the moment two instances run from the same config (T-50); login/new-user
+  creation is non-atomic — bricked accounts + permanent population drift on mid-failure
+  (T-45).
+- **Incident amplification:** transient DB errors map to 400+HandleClose → mass session
+  eviction during any DB blip, and 5xx is invisible to monitoring (T-47); no request body
+  limits in any daemon — unauthenticated multi-GB POST buffered up to 3× (T-46); fleet-wide
+  simultaneous self-shutdown on Redis loss needs per-node jitter (T-52).
+- **Honest-test debt:** the realmd eviction integration test (H1) asserts an eviction loop
+  that does not run (its env var maps to a config key nobody reads) and passes vacuously;
+  the Redis-outage F-tests are skipped on a premise the shipped client version disproves —
+  both get rewritten in T-48/T-51.
+
+---
+
 ## Related deferred / open items (not features — pointers)
 
 - **Distributed-session architecture review** — kick / pushd per-user / ownership design is
