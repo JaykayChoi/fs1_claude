@@ -63,7 +63,7 @@ func handleDelete(c *gin.Context) {
 
 	// DB: batch-delete all mails (sets state=DELETED, deleted_dt=now)
 	if err := wdb.DeleteMails(s.UserId(), packet.MailIds, now); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeMailSaveFailed, err)
 		return
 	}
 

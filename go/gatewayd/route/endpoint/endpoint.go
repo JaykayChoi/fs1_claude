@@ -1,7 +1,6 @@
 package endpoint
 
 import (
-	"errors"
 	"fmt"
 	"fs1/lobbyd/gconf"
 	"net/http"
@@ -10,10 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var (
-	gErrUnversioned = errors.New("unversioned")
-	gStartTime      time.Time
-)
+var gStartTime time.Time
 
 func Route(engine *gin.Engine) {
 	gStartTime = time.Now()

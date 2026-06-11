@@ -36,14 +36,14 @@ func handleRegister(c *gin.Context) {
 		// server
 		added, err := addUserIntoServerChannel(cms.ChatCategoryTypeServer, regServer.ServerId.String(), chatChannels, s)
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeChatRegisterFailed, err)
 			return
 		}
 		addedIntoNewChannel = addedIntoNewChannel || added
 		// cluster
 		added, err = addUserIntoServerChannel(cms.ChatCategoryTypeCluster, regServer.ClusterId.String(), chatChannels, s)
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeChatRegisterFailed, err)
 			return
 		}
 		addedIntoNewChannel = addedIntoNewChannel || added
@@ -57,7 +57,7 @@ func handleRegister(c *gin.Context) {
 		chatChannels := hub.GetAllChannels()
 		added, err := addUserIntoServerChannel(cms.ChatCategoryTypeGuild, packet.GuildId.String(), chatChannels, s)
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeChatRegisterFailed, err)
 			return
 		}
 		addedIntoNewChannel = addedIntoNewChannel || added

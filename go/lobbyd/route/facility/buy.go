@@ -76,7 +76,7 @@ func handleBuy(c *gin.Context) {
 	newFacility.SetOpt(wfacility.InitialOpt(facilityRow))
 
 	if err := wdb.SaveFacilityBuy(s.UserId(), newFacility, itemDiff); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
 

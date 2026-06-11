@@ -18,6 +18,13 @@ const (
 )
 
 func handleSetBoolVar(c *gin.Context) {
+	// Process-global cheat flags (BypassConsumeCash, …) must only be flippable by a
+	// dev account, exactly like every sibling cheat handler. Without this gate a
+	// non-dev session on a cheat-enabled build could toggle them.
+	if validateCheatInProgress(c) == nil {
+		return
+	}
+
 	packet := &c2l.FCheatSetBoolVar{}
 	if err := c.ShouldBindJSON(packet); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)

@@ -12,7 +12,10 @@ import (
 
 func VerifyAppleToken(token string) (*oauth.FOauthId, error) {
 	idToken, err := jwt.ParseWithClaims(token, &IDTokenClaims{}, func(t *jwt.Token) (interface{}, error) {
-		kid := t.Header["kid"].(string) // JWT 헤더에서 키 ID 추출
+		kid, ok := t.Header["kid"].(string) // JWT 헤더에서 키 ID 추출
+		if !ok {
+			return nil, errors.New("missing or non-string kid header")
+		}
 		claims, ok := t.Claims.(*IDTokenClaims)
 		if !ok {
 			return nil, errors.New("invalid claims type")
@@ -55,12 +58,27 @@ func VerifyAppleToken(token string) (*oauth.FOauthId, error) {
 		return pubKey, nil
 	})
 
-	oauthId := &oauth.FOauthId{
-		Id:            idToken.Claims.(*IDTokenClaims).Subject,
-		Name:          idToken.Claims.(*IDTokenClaims).Name,
-		Email:         idToken.Claims.(*IDTokenClaims).Email,
-		EmailVerified: idToken.Claims.(*IDTokenClaims).EmailVerified.Value(),
+	// A forged/expired token returns a non-nil err. Building an identity from a
+	// failed parse would hand any caller that checks `oauthId != nil` an
+	// authenticated attacker — fail closed BEFORE touching the claims.
+	if err != nil {
+		return nil, err
+	}
+	if idToken == nil || !idToken.Valid {
+		return nil, errors.New("apple token invalid")
 	}
 
-	return oauthId, err
+	claims, ok := idToken.Claims.(*IDTokenClaims)
+	if !ok {
+		return nil, errors.New("invalid claims type")
+	}
+
+	oauthId := &oauth.FOauthId{
+		Id:            claims.Subject,
+		Name:          claims.Name,
+		Email:         claims.Email,
+		EmailVerified: claims.EmailVerified.Value(),
+	}
+
+	return oauthId, nil
 }

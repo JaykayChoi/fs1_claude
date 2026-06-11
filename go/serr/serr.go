@@ -1,9 +1,21 @@
 package serr
 
 import (
+	"fmt"
 	"fs1/common/config"
 	"fs1/common/zapper"
 )
+
+// init guards against codegen drift: the hand-written gHttpCodes / Get logic here
+// assumes the generated tables are mutually consistent. A mismatch (someone edits
+// error_gen.go by hand, or codegen half-runs) must fail at boot, not silently
+// mis-map codes at runtime.
+func init() {
+	if int(CodeMax) != len(gErrorList) || int(CodeMax) != len(gStrsCode) {
+		panic(fmt.Sprintf("serr codegen drift: CodeMax=%d len(gErrorList)=%d len(gStrsCode)=%d",
+			CodeMax, len(gErrorList), len(gStrsCode)))
+	}
+}
 
 type EHandleType uint8
 type ECodeType uint16
@@ -32,7 +44,15 @@ var gHttpCodes = [HandleMax]int{
 func Get(code ECodeType) *FError {
 	if int(code) >= len(gErrorList) {
 		zapper.Warn("Invalid error code", "Code", code)
-		return gErrorList[1]
+		// Preserve the ORIGINAL numeric code and use a non-closing toast handle.
+		// Previously this returned gErrorList[1] (the old CodeGeneral → HandleClose),
+		// which both masqueraded as a different code and dropped the player's
+		// connection on a stale/forward code. Never do that.
+		return &FError{
+			code:   code,
+			handle: HandleToast,
+			rawErr: fmt.Errorf("unknown error code %d", code),
+		}
 	}
 
 	return gErrorList[code]

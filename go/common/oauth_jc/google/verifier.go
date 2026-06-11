@@ -64,7 +64,10 @@ func ExchangeAuthCodeForIDToken(clientId string, clientSecret string, authCode s
 
 func VerifyGoogleToken(token string) (*oauth.FOauthId, error) {
 	idToken, err := jwt.ParseWithClaims(token, &IDTokenClaims{}, func(t *jwt.Token) (interface{}, error) {
-		kid := t.Header["kid"].(string) // JWT 헤더에서 키 ID 추출
+		kid, ok := t.Header["kid"].(string) // JWT 헤더에서 키 ID 추출
+		if !ok {
+			return nil, errors.New("missing or non-string kid header")
+		}
 		claims, ok := t.Claims.(*IDTokenClaims)
 		if !ok {
 			return nil, errors.New("invalid claims type")
@@ -109,12 +112,20 @@ func VerifyGoogleToken(token string) (*oauth.FOauthId, error) {
 	if err != nil {
 		return nil, err
 	}
+	if idToken == nil || !idToken.Valid {
+		return nil, errors.New("google token invalid")
+	}
+
+	claims, ok := idToken.Claims.(*IDTokenClaims)
+	if !ok {
+		return nil, errors.New("invalid claims type")
+	}
 
 	oauthId := &oauth.FOauthId{
-		Id:            idToken.Claims.(*IDTokenClaims).Subject,
-		Name:          idToken.Claims.(*IDTokenClaims).FullName,
-		Email:         idToken.Claims.(*IDTokenClaims).Email,
-		EmailVerified: idToken.Claims.(*IDTokenClaims).EmailVerified,
+		Id:            claims.Subject,
+		Name:          claims.FullName,
+		Email:         claims.Email,
+		EmailVerified: claims.EmailVerified,
 	}
 
 	// 토큰이 유효하면 반환

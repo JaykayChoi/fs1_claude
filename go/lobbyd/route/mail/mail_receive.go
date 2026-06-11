@@ -107,7 +107,7 @@ func handleReceive(c *gin.Context) {
 	// DB: atomic batch — grant inventory items + update mail state.
 	// Lock order: items -> mails (per GO_RULE.md).
 	if err := wdb.ReceiveMailItems(s.UserId(), packet.MailId, expireTime, itemDiff); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeMailSaveFailed, err)
 		return
 	}
 

@@ -45,6 +45,15 @@ func NewManager[K comparable, V IStore](keyName string,
 	cacheEnabled bool, cacheTimeout time.Duration, cacheMaxEntries int,
 	newStoreCb func() V) *FManager[K, V] {
 
+	// A zero/negative capacity is unusable when the cache is enabled: PutStore's
+	// `Len() >= cacheMaxEntries` is immediately true on an empty map, so Front()
+	// returns nil and the first put panics. Fail fast at construction. (A disabled
+	// cache never reaches that path, so its capacity is irrelevant.)
+	if cacheEnabled && cacheMaxEntries <= 0 {
+		zapper.Fatal("Cache max entries must be > 0 when enabled",
+			"KeyName", keyName, "MaxEntries", cacheMaxEntries)
+	}
+
 	manager := &FManager[K, V]{
 		entries:         orderedmap.NewOrderedMap[K, *FCacheEntry[V]](),
 		lock:            sync.Mutex{},
@@ -148,40 +157,49 @@ func (this *FManager[K, V]) PutStore(key K, store V) {
 	this.lock.Lock()
 	defer this.lock.Unlock()
 
-	if _, ok := this.entries.Get(key); ok {
+	if existing, ok := this.entries.Get(key); ok {
+		// Overwrite of a live key: stop the old entry's timer first, otherwise it
+		// leaks and could later fire against this key.
+		existing.expireTimer.Stop()
+		this.entries.Delete(key)
 		zapper.Warn("Cache has existing data while put", this.keyName, key)
 	}
 
 	if this.entries.Len() >= this.cacheMaxEntries {
 		front := this.entries.Front()
+		// Stop the evicted entry's timer too — previously leaked, leaving a live
+		// timer that would later run expireByTimer for an already-gone key.
+		front.Value.expireTimer.Stop()
 		this.entries.Delete(front.Key)
 		zapper.Info("Cache removed", "Reason", "Full", this.keyName, front.Key)
 	}
 
-	expireTimer := time.AfterFunc(this.cacheTimeout, func() {
-		if entry := this.expireByTimer(key); entry != nil {
+	store.SetCached(true)
+
+	entry := &FCacheEntry[V]{
+		store: store,
+	}
+	// Capture the SPECIFIC entry pointer, not just the key. If this key is later
+	// checked out (GetStore deletes the entry) and re-Put with a fresh entry, the
+	// original timer firing must NOT evict the fresh entry — expireByTimer deletes
+	// only when the stored entry is still this exact pointer.
+	entry.expireTimer = time.AfterFunc(this.cacheTimeout, func() {
+		if this.expireByTimer(key, entry) {
 			zapper.Info("Cache Removed", "Reason", "Expire", this.keyName, key)
 		}
 	})
 
-	store.SetCached(true)
-
-	entry := &FCacheEntry[V]{
-		store:       store,
-		expireTimer: expireTimer,
-	}
-
 	this.entries.Set(key, entry)
 }
 
-func (this *FManager[K, V]) expireByTimer(key K) *FCacheEntry[V] {
+func (this *FManager[K, V]) expireByTimer(key K, expected *FCacheEntry[V]) bool {
 	this.lock.Lock()
 	defer this.lock.Unlock()
 
-	if entry, ok := this.entries.Get(key); ok {
+	if entry, ok := this.entries.Get(key); ok && entry == expected {
 		this.entries.Delete(key)
-		return entry
+		return true
 	}
 
-	return nil
+	return false
 }

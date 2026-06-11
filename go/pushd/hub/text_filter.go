@@ -138,7 +138,7 @@ func GetSizeOfForbiddenWords(filterType EFilterType, matchType EMatchType) int {
 }
 
 func GetForbiddenWords(filterType EFilterType, matchType EMatchType, slot int) string {
-	if slot < 0 && slot >= len(forbiddenWords[filterType][matchType]) {
+	if slot < 0 || slot >= len(forbiddenWords[filterType][matchType]) {
 		return ""
 	}
 	return forbiddenWords[filterType][matchType][slot]

@@ -150,7 +150,13 @@ func findTimeContractNextStartUs(ig genv.IItemGroup) int64 {
 	candiUs := nowUs
 
 	for _, item := range ug.Items {
-		tc := item.OptObj.(*co.FUniqueItemOptTc)
+		// CMS ItemType drift (a non-time-contract OptObj living under a contract
+		// type) must not panic the request — mirror HasContract's defensive skip.
+		tc, ok := item.OptObj.(*co.FUniqueItemOptTc)
+		if !ok {
+			warnInvalidUniqueItem("Non time-contract opt in time-contract group", ug.Row)
+			continue
+		}
 		candiUs = num.Max(int64(tc.EndUs), candiUs)
 	}
 
@@ -161,7 +167,11 @@ func hasEffectiveTimeContract(ug *genv.FUniqueItemGroup) bool {
 	now := time.Now().Unix()
 
 	for _, item := range ug.Items {
-		tc := item.OptObj.(*co.FUniqueItemOptTc)
+		tc, ok := item.OptObj.(*co.FUniqueItemOptTc)
+		if !ok {
+			warnInvalidUniqueItem("Non time-contract opt in time-contract group", ug.Row)
+			continue
+		}
 		if isEffectiveTimeContractObj(tc, now) {
 			return true
 		}

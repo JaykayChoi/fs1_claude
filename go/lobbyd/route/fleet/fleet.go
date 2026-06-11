@@ -59,7 +59,7 @@ func handleStatus(c *gin.Context) {
 	if fleet == nil {
 		loaded, err := wdb.LoadFleet(s.UserId())
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeFleetLoadFailed, err)
 			return
 		}
 		s.Store().Fleet = loaded
@@ -83,13 +83,13 @@ func handleStatus(c *gin.Context) {
 	if fleet.Ships == nil {
 		loadedShips, err := wdb.LoadShips(s.UserId())
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeFleetLoadFailed, err)
 			return
 		}
 		fleet.Ships = loadedShips
 	}
 	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
 		return
 	}
 
@@ -239,7 +239,7 @@ func handleTarget(c *gin.Context) {
 
 	if err := wdb.SetFleetTarget(s.UserId(), packet.FleetIdx,
 		startX, startY, packet.TargetPosX, packet.TargetPosY, now); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeFleetSaveFailed, err)
 		return
 	}
 
@@ -311,7 +311,7 @@ func handleArrive(c *gin.Context) {
 			// the next session boundary — the C1 issue surfaced by review.
 			if err := wdb.SetFleetStationary(s.UserId(), packet.FleetIdx,
 				snappedX, snappedY, now); err != nil {
-				rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+				rtutil.JsonSerrWithError(c, serr.CodeFleetSaveFailed, err)
 				return
 			}
 			// Memory mirror: fleet is now stationary at the repaired
@@ -376,7 +376,7 @@ func handleArrive(c *gin.Context) {
 
 	if err := wdb.SetFleetArrive(s.UserId(), packet.FleetIdx,
 		arrivedX, arrivedY, now); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeFleetSaveFailed, err)
 		return
 	}
 
@@ -504,7 +504,7 @@ func handleAssignCrew(c *gin.Context) {
 	if fleet == nil {
 		loaded, err := wdb.LoadFleet(s.UserId())
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeFleetLoadFailed, err)
 			return
 		}
 		s.Store().Fleet = loaded
@@ -513,7 +513,7 @@ func handleAssignCrew(c *gin.Context) {
 	if fleet.Ships == nil {
 		loadedShips, err := wdb.LoadShips(s.UserId())
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeFleetLoadFailed, err)
 			return
 		}
 		fleet.Ships = loadedShips
@@ -521,7 +521,7 @@ func handleAssignCrew(c *gin.Context) {
 	// Force-load crew + bring every ship's derived roster current — the
 	// change-set below diffs against the target's CURRENT roster.
 	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
 		return
 	}
 	crew := s.Store().Crew
@@ -587,7 +587,7 @@ func handleAssignCrew(c *gin.Context) {
 	}
 
 	if err := wdb.SaveCrewAssignments(s.UserId(), changes); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewSaveFailed, err)
 		return
 	}
 
@@ -600,7 +600,7 @@ func handleAssignCrew(c *gin.Context) {
 		}
 	}
 	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
 		return
 	}
 

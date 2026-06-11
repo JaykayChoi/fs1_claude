@@ -57,6 +57,22 @@ namespace FS1.Network.Errors
         QuestIncomplete = 34,
         AlreadyRewarded = 35,
         StorageCapacityExceeded = 36,
+        FleetLoadFailed = 37,
+        FleetSaveFailed = 38,
+        FacilityLoadFailed = 39,
+        FacilitySaveFailed = 40,
+        CrewLoadFailed = 41,
+        CrewSaveFailed = 42,
+        InventoryLoadFailed = 43,
+        InventorySaveFailed = 44,
+        MailLoadFailed = 45,
+        MailSaveFailed = 46,
+        TrackLoadFailed = 47,
+        TrackSaveFailed = 48,
+        UserLoadFailed = 49,
+        UserSaveFailed = 50,
+        LoginFailed = 51,
+        ChatRegisterFailed = 52,
     }
 
     [Serializable]
@@ -87,7 +103,7 @@ namespace FS1.Network.Errors
         private static readonly List<ErrorInfo> ErrorList = new List<ErrorInfo>
         {
             new ErrorInfo { Code = EErrorCode.NoError, CodeStr = "NoError", Handle = EErrorHandle.None },
-            new ErrorInfo { Code = EErrorCode.General, CodeStr = "General", Handle = EErrorHandle.Close },
+            new ErrorInfo { Code = EErrorCode.General, CodeStr = "General", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.Panic, CodeStr = "Panic", Handle = EErrorHandle.Close },
             new ErrorInfo { Code = EErrorCode.InvalidParam, CodeStr = "InvalidParam", Handle = EErrorHandle.Close },
             new ErrorInfo { Code = EErrorCode.InvalidAccessToken, CodeStr = "InvalidAccessToken", Handle = EErrorHandle.Login },
@@ -123,6 +139,22 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.QuestIncomplete, CodeStr = "QuestIncomplete", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.AlreadyRewarded, CodeStr = "AlreadyRewarded", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.StorageCapacityExceeded, CodeStr = "StorageCapacityExceeded", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FleetLoadFailed, CodeStr = "FleetLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FleetSaveFailed, CodeStr = "FleetSaveFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityLoadFailed, CodeStr = "FacilityLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilitySaveFailed, CodeStr = "FacilitySaveFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.CrewLoadFailed, CodeStr = "CrewLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.CrewSaveFailed, CodeStr = "CrewSaveFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.InventoryLoadFailed, CodeStr = "InventoryLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.InventorySaveFailed, CodeStr = "InventorySaveFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.MailLoadFailed, CodeStr = "MailLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.MailSaveFailed, CodeStr = "MailSaveFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.TrackLoadFailed, CodeStr = "TrackLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.TrackSaveFailed, CodeStr = "TrackSaveFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.UserLoadFailed, CodeStr = "UserLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.UserSaveFailed, CodeStr = "UserSaveFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.LoginFailed, CodeStr = "LoginFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.ChatRegisterFailed, CodeStr = "ChatRegisterFailed", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

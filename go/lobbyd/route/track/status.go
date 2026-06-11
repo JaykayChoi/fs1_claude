@@ -37,7 +37,7 @@ func handleStatus(c *gin.Context) {
 	if s.Store().Track == nil {
 		myTrack, err := getOrCreateTrack(s)
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeTrackLoadFailed, err)
 			return
 		}
 		s.Store().Track = myTrack
@@ -53,7 +53,7 @@ func handleStatus(c *gin.Context) {
 
 	// 갱신 — FS1: festival/event/pass/quest/hunt/achievement Refresh 미복원
 	if err := wtrack.RefreshMainQuest(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeTrackLoadFailed, err)
 		return
 	}
 
@@ -77,7 +77,7 @@ func handleStatus(c *gin.Context) {
 		}
 		s.Store().PendingTrackDiffs = []genv.FPendingTrackDiff{}
 		if err := wdb.SaveTrackDiff(s.UserId(), trackDiff); err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeTrackSaveFailed, err)
 			return
 		}
 		wtrack.ApplyTrackDiff(s, trackDiff)

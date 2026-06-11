@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"fs1/cms"
+	"fs1/common/zapper"
 	"fs1/gatewayd/gconf"
 	"fs1/gatewayd/s3con"
 	"fs1/proto/co"
@@ -70,11 +71,14 @@ func IsUpdateNeededVersion(platform cms.EClientPlatform, version FAppVersion) (b
 	needUpdate := false
 	forceUpdate := false
 
+	// The Redirect map is only populated for NA+1..Max (see newEndpointSelector),
+	// so an unmapped platform (e.g. NA) yields a nil redirect. Both reads MUST be
+	// guarded by ok — dereferencing redirect.RecVersion outside the guard panics.
 	redirect, ok := gEndPointSelector.Redirect[platform]
 	if ok {
 		forceUpdate = version.LessThan(redirect.ReqVersion)
+		needUpdate = version.LessThan(redirect.RecVersion)
 	}
-	needUpdate = version.LessThan(redirect.RecVersion)
 
 	return needUpdate, forceUpdate
 }
@@ -174,6 +178,12 @@ func newEndpointSelector(versionInfo *co.FVersionInfo) (*FEndpointSelector, erro
 		reviewVersion, err := DecodeAppVersion(elem.Review)
 		if err == nil {
 			redirect.ReviewVersion = reviewVersion
+		} else {
+			// A malformed Review string leaves ReviewVersion at the zero value
+			// (0.0.0), which IsMatchingVersion would treat as "review build" for a
+			// 0.0.0 client. Surface it instead of silently zeroing.
+			zapper.Warn("Malformed review version — defaulting to 0.0.0",
+				"Platform", i, "Review", elem.Review, "Error", err)
 		}
 		// required version은 항상 있어야 함
 		requiredVersion, err := DecodeAppVersion(elem.Required)

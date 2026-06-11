@@ -56,7 +56,7 @@ func handleMail(c *gin.Context) {
 
 	mailbox, err := wmail.EnsureMailbox(s)
 	if err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeMailLoadFailed, err)
 		return
 	}
 
@@ -97,7 +97,7 @@ func handleMail(c *gin.Context) {
 
 	// DB: insert new mail row
 	if err := wdb.SaveMail(s.UserId(), mail); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeMailSaveFailed, err)
 		return
 	}
 
@@ -169,7 +169,7 @@ func handlePendingMail(c *gin.Context) {
 		packet.Title, packet.Body, 0,
 		attachment, setExpiryOnAttach, expireTime,
 	); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeMailSaveFailed, err)
 		return
 	}
 

@@ -417,7 +417,7 @@ func OptUniqueItemToDiff(item *genv.FUniqueItem, optObj any, diff *genv.FItemDif
 		if action.No() != itemNo {
 			continue
 		}
-		if action.Type() != genv.ItemActionTypeLvUnique {
+		if action.Type() != genv.ItemActionTypeOptUnique {
 			continue
 		}
 
@@ -546,7 +546,11 @@ func prepareItemActionIncSingle(src *genv.FItem, diff *genv.FItemDiff) fItemActi
 	isUnique := cms.IsUniqueType(src.Row.ItemType)
 
 	if isUnique && src.Opt == nil {
-		container.AddUniqueToSlice(diff.BadUniqueItems, src.Row.No)
+		// AddUniqueToSlice returns a (possibly reallocated) slice — the return value
+		// MUST be stored back, otherwise the No is dropped and a malformed unique
+		// grant (Opt==nil) silently passes validation while the action is discarded
+		// (an invisible partial reward).
+		diff.BadUniqueItems = container.AddUniqueToSlice(diff.BadUniqueItems, src.Row.No)
 		return fItemActionInc{nil, false}
 	}
 

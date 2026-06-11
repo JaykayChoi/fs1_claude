@@ -88,7 +88,7 @@ func handleRegisterChat(c *gin.Context) {
 			"PushdNodeId", pushdNodeId, "Error", err)
 		// Rollback: pushd 에 /unregister 직접 호출 (retry 1회 + 50ms backoff).
 		rollbackPushdWithRetry(pushdNodeId, s.NumId())
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeChatRegisterFailed, err)
 		return
 	}
 

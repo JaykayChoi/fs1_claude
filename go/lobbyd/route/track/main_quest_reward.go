@@ -65,7 +65,7 @@ func handleMainQuestReward(c *gin.Context) {
 	// update db — 보상 아이템 + 퀘스트 진행을 한 tx 로 (locking order: items 8 < main_quests 13)
 	if err := wdb.SaveMainQuestReward(yard.s.UserId(), yard.itemDiff,
 		yard.newMainQuestNo, yard.newCount, yard.newState, yard.newRewarded); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeTrackSaveFailed, err)
 		return
 	}
 

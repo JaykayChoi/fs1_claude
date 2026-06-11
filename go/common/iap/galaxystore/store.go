@@ -18,6 +18,10 @@ const (
 
 	PathTransactionInfo = "/iap/v6/receipt?purchaseID={purchaseToken}"
 	PathConsumePurchase = "/iap/v6/applications/{packageName}/purchases/{purchaseToken}"
+
+	// statusCharged is the only Samsung receipt `status` that denotes a completed,
+	// paid purchase. Every other state (cancel/refund/etc.) is not a valid grant.
+	statusCharged = "CHARGED"
 )
 
 type StoreConfig struct {
@@ -76,9 +80,32 @@ func (c *StoreClient) GetTransactionInfo(ctx context.Context, productId string, 
 		return nil, fmt.Errorf("galaxystore read http body err: %w", err)
 	}
 
+	// A non-200 / empty / error body would otherwise unmarshal into a zero-value
+	// struct that reads as "valid, not cancelled". Require HTTP 200 first.
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("galaxystore http status %d: %s", resp.StatusCode, string(byteData))
+	}
+
 	var rsp FTransactionInfo
 	if err := json.Unmarshal(byteData, &rsp); err != nil {
 		return nil, fmt.Errorf("galaxystore success body unmarshal err: %w", err)
+	}
+
+	// Samsung carries a non-zero errorCode on a failed receipt lookup.
+	if rsp.ErrorCode != 0 {
+		return nil, fmt.Errorf("galaxystore receipt error: code=%d message=%s", rsp.ErrorCode, rsp.ErrorMessage)
+	}
+
+	// Require the explicit paid state, no cancellation, and a matching product id.
+	// "not cancelled" alone is NOT sufficient — an empty/zero struct passes that.
+	if !strings.EqualFold(rsp.Status, statusCharged) {
+		return nil, fmt.Errorf("galaxystore purchase not in paid state: status=%q", rsp.Status)
+	}
+	if rsp.CancelDate != "" {
+		return nil, fmt.Errorf("galaxystore purchase cancelled: cancelDate=%q", rsp.CancelDate)
+	}
+	if rsp.ItemId != productId {
+		return nil, fmt.Errorf("galaxystore product id mismatch: got=%q want=%q", rsp.ItemId, productId)
 	}
 
 	return &rsp, nil
@@ -125,9 +152,13 @@ func (c *StoreClient) SendConsumptionInfo(ctx context.Context, productId string,
 		return fmt.Errorf("galaxystore read http body err: %w", err)
 	}
 
-	var reqRaw bytes.Buffer
-	_ = req.Write(&reqRaw)
-	zapper.Debug("Received consumption body for galaxy store", "req", reqRaw.String(), "res", string(byteData))
+	// NEVER serialize the raw request — it carries Authorization: Bearer <token>.
+	// The resolved endpoint ALSO embeds the purchase token as a path segment
+	// (PathConsumePurchase), so log the host + the un-substituted path template
+	// only, never the resolved URL.
+	zapper.Debug("Galaxy store consumption response",
+		"Method", req.Method, "Host", req.URL.Host, "Path", PathConsumePurchase,
+		"Status", resp.StatusCode)
 
 	var rsp FConsumptionResp
 

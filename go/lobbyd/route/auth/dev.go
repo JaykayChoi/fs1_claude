@@ -53,13 +53,15 @@ func handleDevLogin(c *gin.Context) {
 
 	dbAccount, created, err := getOrCreateDevAccount(yard)
 	if err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeUserLoadFailed, err)
 		return
 	}
 
 	if gconf.BlockDevLogin.Load() {
 		if dbAccount.AccountType != cms.AccountTypeGm {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, fmt.Errorf("DevLogin is not allowed."))
+			// Dev login is gated to GM accounts only — a policy rejection, not an
+			// internal error. Reuse the GM-only-access code (close-class).
+			rtutil.JsonSerrWithError(c, serr.CodePrelaunchGmAccess, fmt.Errorf("DevLogin is not allowed"))
 			return
 		}
 	}
@@ -77,7 +79,7 @@ func handleDevLogin(c *gin.Context) {
 
 	dbUser, bIsUserCreated, err := getOrCreateUser(dbAccount)
 	if err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeUserLoadFailed, err)
 		return
 	}
 
@@ -89,7 +91,7 @@ func handleDevLogin(c *gin.Context) {
 		dbAccount.Id, dbUser.RegServer.ServerId, gconf.SqflakeNodeId,
 	)
 	if err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeLoginFailed, err)
 		return
 	}
 
@@ -141,7 +143,7 @@ func handleDevLogin(c *gin.Context) {
 
 	err = s.Login(dbAccount, dbUser, yard.client)
 	if err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeLoginFailed, err)
 		return
 	}
 	// s.Login 성공 — in-memory 세션 + DB CAS 클레임 모두 우리 노드 소유. 이 시점
@@ -160,7 +162,7 @@ func handleDevLogin(c *gin.Context) {
 				zapper.Warn("setupNewUser failed and Kickout also failed",
 					"AccountId", int(dbAccount.Id), "KickError", kickErr)
 			}
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeLoginFailed, err)
 			return
 		}
 	}

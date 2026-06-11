@@ -2,8 +2,8 @@ handles: [none, toast, close, login]
 errors:
   - name: no_error          # unused but it is assigned 0 value
     handle: none
-  - name: general           # general failure somewhere, difficult to locate
-    handle: close
+  - name: general   # 되도록 사용하지 말 것
+    handle: toast
   - name: panic             # go server panic
     handle: close
   - name: invalid_param     # packet parameter validation failed
@@ -73,4 +73,39 @@ errors:
   - name: already_rewarded
     handle: toast
   - name: storage_capacity_exceeded
+    handle: toast
+  # Internal operation failures (DB read/write, login internals, chat registration).
+  # Situation-specific per operation; all toast (non-closing) — a transient internal
+  # failure must not force-close / log out the player.
+  - name: fleet_load_failed
+    handle: toast
+  - name: fleet_save_failed
+    handle: toast
+  - name: facility_load_failed
+    handle: toast
+  - name: facility_save_failed
+    handle: toast
+  - name: crew_load_failed
+    handle: toast
+  - name: crew_save_failed
+    handle: toast
+  - name: inventory_load_failed
+    handle: toast
+  - name: inventory_save_failed
+    handle: toast
+  - name: mail_load_failed
+    handle: toast
+  - name: mail_save_failed
+    handle: toast
+  - name: track_load_failed
+    handle: toast
+  - name: track_save_failed
+    handle: toast
+  - name: user_load_failed
+    handle: toast
+  - name: user_save_failed
+    handle: toast
+  - name: login_failed
+    handle: toast
+  - name: chat_register_failed
     handle: toast

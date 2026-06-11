@@ -20,6 +20,9 @@ const (
 	PathTransactionInfo    = "/v7/apps/{clientId}/purchases/inapp/products/{productId}/{purchaseToken}"
 	PathConsumePurchase    = "/v7/apps/{clientId}/purchases/inapp/products/{productId}/{purchaseToken}/consume"
 	PathGetVoidedPurchases = "/v7/apps/{clientId}/voided-purchases"
+
+	// OneStore purchaseState: 0 = PURCHASED (valid), 1 = CANCELED.
+	purchaseStatePurchased = 0
 )
 
 type StoreConfig struct {
@@ -93,10 +96,25 @@ func (c *StoreClient) GetTransactionInfo(ctx context.Context, productId string, 
 		return nil, fmt.Errorf("onestore error: code=%s, message=%s", errResp.Error.Code, errResp.Error.Message)
 	}
 
+	// A non-200 without an error-shaped body would otherwise unmarshal into a
+	// zero-value struct (purchaseState 0 == PURCHASED) and read as a valid grant.
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("onestore http status %d: %s", resp.StatusCode, string(byteData))
+	}
+
 	// 정상 응답 파싱
 	var rsp FTransactionInfo
 	if err := json.Unmarshal(byteData, &rsp); err != nil {
 		return nil, fmt.Errorf("onestore success body unmarshal err: %w", err)
+	}
+
+	// purchaseState: 0 = PURCHASED (valid), 1 = CANCELED. Require the explicit
+	// purchased state — the StatusCode/errResp guards above ensure this check only
+	// runs on a real success body, never a zero-value struct from an error body.
+	// (productId is bound into the request URL, so a response-side mismatch is not
+	// possible here.)
+	if rsp.PurchaseState != purchaseStatePurchased {
+		return nil, fmt.Errorf("onestore purchase not in purchased state: purchaseState=%d", rsp.PurchaseState)
 	}
 
 	return &rsp, nil

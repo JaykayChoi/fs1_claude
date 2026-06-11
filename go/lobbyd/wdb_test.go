@@ -62,22 +62,6 @@ func removeKaijuFromDb(k *kaiju.FKaiju) {
 	removeTestAccount(accountId, userId)
 }
 
-func removeKaijuFromDbUsingDeviceId(deviceId string) {
-	var dbAccount *wdb.FAccount
-	var err error
-
-	if dbAccount, err = wdb.GetGuestAccount(uuid.MustParse(deviceId)); err != nil {
-		return
-	}
-
-	userId := cms.UserIdInvalid
-	if user, err := wdb.GetUser(dbAccount.Id, dbAccount.LastLoginServerId); err == nil {
-		userId = user.Id
-	}
-
-	removeTestAccount(dbAccount.Id, userId)
-}
-
 func removeKaijuFromDbUsingDevAccount(accountStr string) {
 	var dbAccount *wdb.FAccount
 	var err error

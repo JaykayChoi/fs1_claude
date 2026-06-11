@@ -70,7 +70,7 @@ func decodeUintN(bits int) fDecodeFunc {
 			}
 			v.SetUint(n)
 		} else {
-			v.SetInt(0)
+			v.SetUint(0)
 		}
 		return nil
 	}

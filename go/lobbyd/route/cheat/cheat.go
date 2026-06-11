@@ -53,7 +53,7 @@ func handleItem(c *gin.Context) {
 	userId := s.UserId()
 
 	if err := wdb.SaveInventory(userId, itemDiff); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}
 
@@ -125,7 +125,7 @@ func handleNewUniqueItem(c *gin.Context) {
 	userId := s.UserId()
 
 	if err := wdb.SaveInventory(userId, itemDiff); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}
 
@@ -178,7 +178,7 @@ func handleDelUniqueItem(c *gin.Context) {
 	userId := s.UserId()
 
 	if err := wdb.SaveInventory(userId, itemDiff); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}
 
@@ -231,7 +231,7 @@ func handleMainQuestGoTo(c *gin.Context) {
 	newState := genv.DeriveMainQuestState(newQuestRow)
 	if err := wdb.SaveMainQuestReward(s.UserId(), nil, newQuestRow.No, 0,
 		newState, false); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeTrackSaveFailed, err)
 		return
 	}
 
@@ -298,7 +298,7 @@ func handleStorageLevel(c *gin.Context) {
 	newOpt := fmt.Sprintf(`{"level":%d}`, packet.Level)
 
 	if err := wdb.SaveFacilityOpt(s.UserId(), storage.Id, newOpt); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
 

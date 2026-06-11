@@ -69,8 +69,24 @@ const (
 	CodeQuestIncomplete         ECodeType = 34
 	CodeAlreadyRewarded         ECodeType = 35
 	CodeStorageCapacityExceeded ECodeType = 36
+	CodeFleetLoadFailed         ECodeType = 37
+	CodeFleetSaveFailed         ECodeType = 38
+	CodeFacilityLoadFailed      ECodeType = 39
+	CodeFacilitySaveFailed      ECodeType = 40
+	CodeCrewLoadFailed          ECodeType = 41
+	CodeCrewSaveFailed          ECodeType = 42
+	CodeInventoryLoadFailed     ECodeType = 43
+	CodeInventorySaveFailed     ECodeType = 44
+	CodeMailLoadFailed          ECodeType = 45
+	CodeMailSaveFailed          ECodeType = 46
+	CodeTrackLoadFailed         ECodeType = 47
+	CodeTrackSaveFailed         ECodeType = 48
+	CodeUserLoadFailed          ECodeType = 49
+	CodeUserSaveFailed          ECodeType = 50
+	CodeLoginFailed             ECodeType = 51
+	CodeChatRegisterFailed      ECodeType = 52
 )
-const CodeMax ECodeType = 37
+const CodeMax ECodeType = 53
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -110,6 +126,22 @@ var gStrsCode = [...]string{
 	"QuestIncomplete",
 	"AlreadyRewarded",
 	"StorageCapacityExceeded",
+	"FleetLoadFailed",
+	"FleetSaveFailed",
+	"FacilityLoadFailed",
+	"FacilitySaveFailed",
+	"CrewLoadFailed",
+	"CrewSaveFailed",
+	"InventoryLoadFailed",
+	"InventorySaveFailed",
+	"MailLoadFailed",
+	"MailSaveFailed",
+	"TrackLoadFailed",
+	"TrackSaveFailed",
+	"UserLoadFailed",
+	"UserSaveFailed",
+	"LoginFailed",
+	"ChatRegisterFailed",
 }
 
 func (this ECodeType) String() string {
@@ -128,7 +160,7 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeGeneral,
-		HandleClose,
+		HandleToast,
 		nil,
 	},
 	{
@@ -303,6 +335,86 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeStorageCapacityExceeded,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFleetLoadFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFleetSaveFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityLoadFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilitySaveFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeCrewLoadFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeCrewSaveFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeInventoryLoadFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeInventorySaveFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeMailLoadFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeMailSaveFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeTrackLoadFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeTrackSaveFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeUserLoadFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeUserSaveFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeLoginFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeChatRegisterFailed,
 		HandleToast,
 		nil,
 	},

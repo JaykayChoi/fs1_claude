@@ -337,14 +337,6 @@ func (this *FKaiju) DevLogin(account, password string) {
 	this.request("/login/dev", packet, this.onLogin)
 }
 
-func (this *FKaiju) GuestLogin() {
-	packet := &c2l.FDevLogin{
-		Client: this.loginClient,
-	}
-
-	this.request("/login/guest", packet, this.onLogin)
-}
-
 func (this *FKaiju) VerifySession() {
 	packet := &c2l.FVerify{}
 

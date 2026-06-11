@@ -456,9 +456,17 @@ func (c *StoreClient) ParseSignedTransactions(transactions []string) ([]*JWSTran
 	result := make([]*JWSTransaction, 0)
 	for _, v := range transactions {
 		trans, err := c.parseSignedTransaction(v)
-		if err == nil && trans != nil {
-			result = append(result, trans)
+		// Fail fast: silently dropping a transaction that failed signature/format
+		// verification masks a verification failure as "absent", and callers that
+		// index result[0] would then panic on an all-bad batch. A money path must
+		// never swallow a verify error.
+		if err != nil {
+			return nil, fmt.Errorf("appstore: transaction verify failed: %w", err)
 		}
+		if trans == nil {
+			return nil, fmt.Errorf("appstore: transaction verify returned nil transaction")
+		}
+		result = append(result, trans)
 	}
 
 	return result, nil

@@ -9,6 +9,12 @@ type FCircularBuffer[T any] struct {
 }
 
 func NewCircularBuffer[T any](size int) *FCircularBuffer[T] {
+	// size <= 0 is a programming error: a 0 size makes Enqueue/Dequeue divide by
+	// this.size (panic), and a negative size panics make() itself. Fail fast at
+	// construction with a clear message instead of a cryptic later panic.
+	if size <= 0 {
+		panic("container.NewCircularBuffer: size must be > 0")
+	}
 	return &FCircularBuffer[T]{
 		buffer: make([]T, size),
 		size:   size,

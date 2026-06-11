@@ -70,6 +70,12 @@ func GetSheetCSV(sheetName string, entry *FEntry) (FCSV, error) {
 		return FCSV{}, fmt.Errorf("failed to get rows: %w", err)
 	}
 
+	// An empty sheet yields zero rows; rows[0]/rows[1:] would panic. A sheet with
+	// no header row cannot be decoded — surface it as an error.
+	if len(rows) == 0 {
+		return FCSV{}, fmt.Errorf("sheet %q has no rows", sheetName)
+	}
+
 	data := FCSV{Header: rows[0], Cells: rows[1:]}
 	return data, nil
 }

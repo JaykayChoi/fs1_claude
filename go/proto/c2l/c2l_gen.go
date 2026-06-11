@@ -22,51 +22,49 @@ type EC2lType int32
 
 const (
 	C2lDevLogin               EC2lType = 0
-	C2lGuestLogin             EC2lType = 1
-	C2lVerify                 EC2lType = 2
-	C2lLogout                 EC2lType = 3
-	C2lDeleteAccount          EC2lType = 4
-	C2lPing                   EC2lType = 5
-	C2lRegisterNickname       EC2lType = 6
-	C2lRegisterChat           EC2lType = 7
-	C2lPrologueCompleted      EC2lType = 8
-	C2lServiceStatus          EC2lType = 9
-	C2lCheatItem              EC2lType = 10
-	C2lCheatNewUniqueItem     EC2lType = 11
-	C2lCheatDelUniqueItem     EC2lType = 12
-	C2lCheatMail              EC2lType = 13
-	C2lCheatMainQuestGoTo     EC2lType = 14
-	C2lCheatSetBoolVar        EC2lType = 15
-	C2lItemStatus             EC2lType = 16
-	C2lFacilityStatus         EC2lType = 17
-	C2lFacilityPlace          EC2lType = 18
-	C2lFacilityKeep           EC2lType = 19
-	C2lFacilityMove           EC2lType = 20
-	C2lFacilityBuy            EC2lType = 21
-	C2lFacilityAssignCrew     EC2lType = 22
-	C2lCrewStatus             EC2lType = 23
-	C2lFleetStatus            EC2lType = 24
-	C2lFleetTarget            EC2lType = 25
-	C2lFleetPath              EC2lType = 26
-	C2lFleetArrive            EC2lType = 27
-	C2lFleetAssignCrew        EC2lType = 28
-	C2lMailStatus             EC2lType = 29
-	C2lMailRead               EC2lType = 30
-	C2lMailReceive            EC2lType = 31
-	C2lMailReceiveAll         EC2lType = 32
-	C2lMailDelete             EC2lType = 33
-	C2lTrackMainQuestReward   EC2lType = 34
-	C2lTrackStatus            EC2lType = 35
-	C2lTrackMainQuestAccept   EC2lType = 36
-	C2lFacilityLevelUpStorage EC2lType = 37
-	C2lCheatStorageLevel      EC2lType = 38
+	C2lVerify                 EC2lType = 1
+	C2lLogout                 EC2lType = 2
+	C2lDeleteAccount          EC2lType = 3
+	C2lPing                   EC2lType = 4
+	C2lRegisterNickname       EC2lType = 5
+	C2lRegisterChat           EC2lType = 6
+	C2lPrologueCompleted      EC2lType = 7
+	C2lServiceStatus          EC2lType = 8
+	C2lCheatItem              EC2lType = 9
+	C2lCheatNewUniqueItem     EC2lType = 10
+	C2lCheatDelUniqueItem     EC2lType = 11
+	C2lCheatMail              EC2lType = 12
+	C2lCheatMainQuestGoTo     EC2lType = 13
+	C2lCheatSetBoolVar        EC2lType = 14
+	C2lItemStatus             EC2lType = 15
+	C2lFacilityStatus         EC2lType = 16
+	C2lFacilityPlace          EC2lType = 17
+	C2lFacilityKeep           EC2lType = 18
+	C2lFacilityMove           EC2lType = 19
+	C2lFacilityBuy            EC2lType = 20
+	C2lFacilityAssignCrew     EC2lType = 21
+	C2lCrewStatus             EC2lType = 22
+	C2lFleetStatus            EC2lType = 23
+	C2lFleetTarget            EC2lType = 24
+	C2lFleetPath              EC2lType = 25
+	C2lFleetArrive            EC2lType = 26
+	C2lFleetAssignCrew        EC2lType = 27
+	C2lMailStatus             EC2lType = 28
+	C2lMailRead               EC2lType = 29
+	C2lMailReceive            EC2lType = 30
+	C2lMailReceiveAll         EC2lType = 31
+	C2lMailDelete             EC2lType = 32
+	C2lTrackMainQuestReward   EC2lType = 33
+	C2lTrackStatus            EC2lType = 34
+	C2lTrackMainQuestAccept   EC2lType = 35
+	C2lFacilityLevelUpStorage EC2lType = 36
+	C2lCheatStorageLevel      EC2lType = 37
 )
 
-const C2lMax EC2lType = 39
+const C2lMax EC2lType = 38
 
 var gC2lNames = [...]string{
 	"DevLogin",
-	"GuestLogin",
 	"Verify",
 	"Logout",
 	"DeleteAccount",
@@ -122,15 +120,6 @@ type FDevLogin struct {
 
 func (this *FDevLogin) PacketType() EC2lType {
 	return C2lDevLogin
-}
-
-type FGuestLogin struct {
-	Credential string
-	Client     co.FLoginClient
-}
-
-func (this *FGuestLogin) PacketType() EC2lType {
-	return C2lGuestLogin
 }
 
 type FVerify struct {

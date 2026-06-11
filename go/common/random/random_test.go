@@ -175,6 +175,40 @@ func TestPcgMarshal(t *testing.T) {
 	t.Logf("state: 0x%v\n", hexString)
 }
 
+// TestGlobalFuncsAreSeedable verifies T-21: the package-level random funcs now
+// route through the seedable singleton gGen (a *FGen), not the unseedable
+// math/rand/v2 global. Reseeding to the same seed must reproduce the same
+// sequence from the bare funcs. This FAILS against the old fGlobalGen shim.
+func TestGlobalFuncsAreSeedable(t *testing.T) {
+	gGen.SetSeed(12345, 67890)
+	first := make([]int, 16)
+	for i := range first {
+		first[i] = Intn(1_000_000)
+	}
+
+	gGen.SetSeed(12345, 67890)
+	for i := range first {
+		if got := Intn(1_000_000); got != first[i] {
+			t.Fatalf("global funcs not seedable: index %d expected %d got %d", i, first[i], got)
+		}
+	}
+}
+
+// TestIndexWithTotal_NonPositive verifies T-16: a non-positive total weight (empty
+// or all-zero gacha table) returns -1 instead of panicking via gen.Intn(0).
+func TestIndexWithTotal_NonPositive(t *testing.T) {
+	g := NewUnlocked()
+	if got := g.IndexWithTotal(0, []int32{0, 0}); got != -1 {
+		t.Fatalf("zero total should return -1, got %d", got)
+	}
+	if got := g.Index([]int32{0, 0, 0}); got != -1 {
+		t.Fatalf("all-zero weights should return -1, got %d", got)
+	}
+	if got := g.IndexWithTotal(10, nil); got != -1 {
+		t.Fatalf("nil weights should return -1, got %d", got)
+	}
+}
+
 func generate(gen *FGen, times int) map[uint32]int {
 	res := make(map[uint32]int)
 

@@ -106,7 +106,7 @@ func handleLevelUpStorage(c *gin.Context) {
 	// One transaction: items consume first, then this facility's opt UPDATE
 	// (lock order items(8) → facilities(11)). See wdb.SaveStorageLevelUp.
 	if err := wdb.SaveStorageLevelUp(s.UserId(), f.Id, newOpt, itemDiff); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
 

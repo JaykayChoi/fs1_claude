@@ -1,6 +1,7 @@
 package mail
 
 import (
+	"cmp"
 	"fs1/cms"
 	"fs1/common/timeop"
 	"fs1/common/zapper"
@@ -15,6 +16,7 @@ import (
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -87,6 +89,14 @@ func handleReceiveAll(c *gin.Context) {
 
 		eligible = append(eligible, eligibleMail{mail: mail, expireTime: expireTime})
 	}
+
+	// Sort by mail id before truncating so WHICH mails are processed is
+	// deterministic and client-predictable. mailbox.Mails is a map, so the
+	// collection order above follows Go's randomized map iteration; without this
+	// sort the surviving 50 would differ run-to-run for the same mailbox state.
+	slices.SortFunc(eligible, func(a, b eligibleMail) int {
+		return cmp.Compare(uint64(a.mail.Id), uint64(b.mail.Id))
+	})
 
 	// Cap batch size to mailbox capacity to bound transaction count.
 	// If more eligible mails exist, the client must call again.

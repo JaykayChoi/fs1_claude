@@ -22,7 +22,7 @@ func handleStatus(c *gin.Context) {
 		var err error
 		myInven, err = witem.LoadInventory(s.UserId())
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeInventoryLoadFailed, err)
 			return
 		}
 		s.Store().Inven = myInven

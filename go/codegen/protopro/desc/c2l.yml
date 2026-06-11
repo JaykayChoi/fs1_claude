@@ -13,12 +13,6 @@ protocols:
         type: string
       - name: client
         type: co.login_client
-  - name: guest_login
-    fields:
-      - name: credential
-        type: string
-      - name: client
-        type: co.login_client
   - name: verify
     fields:
   - name: logout

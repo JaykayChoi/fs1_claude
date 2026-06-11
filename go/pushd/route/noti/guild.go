@@ -39,7 +39,7 @@ func handleJoinGuildChannel(c *gin.Context) {
 
 	added, err := addUserIntoServerChannel(cms.ChatCategoryTypeGuild, packet.GuildId.String(), chatChannels, s)
 	if err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeChatRegisterFailed, err)
 		return
 	}
 

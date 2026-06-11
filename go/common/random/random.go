@@ -23,13 +23,17 @@ type iGen interface {
 	Float64() float64
 }
 
-type fGlobalGen struct {
-}
-
 type fNoOpLocker struct {
 }
 
-var gGen *fGlobalGen
+// gGen backs all package-level random funcs (random.Intn, random.Range, …).
+// It is a fully-seeded *FGen (NOT the math/rand/v2 global source), so bare-func
+// rolls participate in the same seed/snapshot machinery as explicit FGen draws
+// and are reproducible under SetSeed/SetState. It is initialized in init().
+//
+// PCG is NOT cryptographically secure. Anything security-sensitive (tokens,
+// nonces, session ids) MUST use crypto/rand, never this package.
+var gGen *FGen
 
 func NewLocked() *FGen {
 	gen := &FGen{}
@@ -162,16 +166,29 @@ func GenSeedFromBytes(b []byte) (uint64, uint64) {
 	return seed1, seed2
 }
 
+// Seed/State read, and SetSeed/SetState/ResetSeed/RestoreSeed mutate, the same
+// PCG state that the draw methods (Uint32/Intn/…) read under this.locker. They
+// MUST take the lock too — otherwise a concurrent reseed races a live draw
+// (data race on the PCG, and a -race failure).
 func (this *FGen) Seed() (uint64, uint64) {
+	this.locker.Lock()
+	defer this.locker.Unlock()
+
 	return this.seed1, this.seed2
 }
 
 func (this *FGen) SetSeed(seed1, seed2 uint64) {
+	this.locker.Lock()
+	defer this.locker.Unlock()
+
 	this.seed1, this.seed2 = seed1, seed2
 	this.pcg.Seed(seed1, seed2)
 }
 
 func (this *FGen) State() []byte {
+	this.locker.Lock()
+	defer this.locker.Unlock()
+
 	b, err := this.pcg.MarshalBinary()
 	if err != nil || len(b) != 20 {
 		panic("impossible")
@@ -181,6 +198,9 @@ func (this *FGen) State() []byte {
 }
 
 func (this *FGen) SetState(b []byte) {
+	this.locker.Lock()
+	defer this.locker.Unlock()
+
 	err := this.pcg.UnmarshalBinary(b)
 	if err != nil {
 		panic("impossible")
@@ -188,11 +208,17 @@ func (this *FGen) SetState(b []byte) {
 }
 
 func (this *FGen) ResetSeed() {
+	this.locker.Lock()
+	defer this.locker.Unlock()
+
 	this.seed1, this.seed2 = GenSeed()
 	this.pcg.Seed(this.seed1, this.seed2)
 }
 
 func (this *FGen) RestoreSeed() {
+	this.locker.Lock()
+	defer this.locker.Unlock()
+
 	this.pcg.Seed(this.seed1, this.seed2)
 }
 
@@ -269,22 +295,6 @@ func (this *FGen) Index10M(weights []int32) int {
 
 func (this *FGen) IndexWithTotal(totalWeight int, weights []int32) int {
 	return indexWithTotalWith(this, totalWeight, weights)
-}
-
-func (this *fGlobalGen) Uint32() uint32 {
-	return rand2.Uint32()
-}
-
-func (this *fGlobalGen) Intn(n int) int {
-	return rand2.IntN(n)
-}
-
-func (this *fGlobalGen) Int64N(n int64) int64 {
-	return rand2.Int64N(n)
-}
-
-func (this *fGlobalGen) Float64() float64 {
-	return rand2.Float64()
 }
 
 func (fNoOpLocker) Lock()   {}
@@ -398,6 +408,14 @@ func roll10KWith(gen iGen, winRatio int32) bool {
 }
 
 func indexWithTotalWith(gen iGen, totalWeight int, weights []int32) int {
+	// A non-positive total (empty weights or an all-zero / malformed gacha CMS
+	// table) has no valid index to return. Degrade to -1 instead of panicking the
+	// live roll path — gen.Intn(0) would otherwise panic. Callers must treat -1 as
+	// "no selectable entry".
+	if totalWeight <= 0 || len(weights) == 0 {
+		return -1
+	}
+
 	// Generate a random number between [0, total weight)
 	randomWeight := gen.Intn(totalWeight)
 
@@ -461,5 +479,5 @@ func newRngWith(seed1, seed2 uint64) *rand2.PCG {
 }
 
 func init() {
-	gGen = &fGlobalGen{}
+	gGen = NewLocked()
 }

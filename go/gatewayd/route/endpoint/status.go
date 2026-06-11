@@ -29,6 +29,14 @@ func handleStatus(c *gin.Context) {
 		return
 	}
 
+	// "NA" parses to a valid enum value but the Redirect map is only populated
+	// for NA+1..Max, so NA is not a serviceable platform — reject it explicitly
+	// rather than letting it flow through the selector.
+	if platform == cms.ClientPlatformNA {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
 	version, err := selector.DecodeAppVersion(packet.Version)
 	if err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)

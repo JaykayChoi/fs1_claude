@@ -43,7 +43,7 @@ func handlePrologueCompleted(c *gin.Context) {
 	// unchanged, so the flag stays 0 and the prologue simply replays next login —
 	// the designed at-least-once behavior, not an error state to recover.
 	if err := wdb.UpdateUserIsPrologueSeen(s.UserId(), true); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeUserSaveFailed, err)
 		return
 	}
 

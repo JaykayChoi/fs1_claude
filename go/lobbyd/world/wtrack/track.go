@@ -11,6 +11,13 @@ import (
 // 서버 기동 시 1회 호출 (lobbyd.go) — play track 키 집합을 CMS 에서 빌드한다.
 // 누락 시 모든 play track 적립이 조용히 no-op 이 된다.
 func Init() {
+	// cms.MainQuestArr[0] is dereferenced at request time in several main-quest
+	// paths; an empty main_quest sheet would 500 every user. cms.Init runs before
+	// wtrack.Init in lobbyd.go, so fail boot loudly here instead.
+	if len(cms.MainQuestArr) == 0 {
+		zapper.Fatal("main_quest sheet is empty — at least one main quest is required")
+	}
+
 	buildPlayTrackKeys()
 
 	zapper.Info("Initialized track")

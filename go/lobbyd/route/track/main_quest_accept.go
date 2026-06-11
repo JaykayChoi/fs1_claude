@@ -77,7 +77,7 @@ func handleMainQuestAccept(c *gin.Context) {
 	// update db — upsert (행 없는 유저의 최초 기록 가능; 적립된 count 도 함께 보존)
 	if err := wdb.SaveMainQuestState(s.UserId(), mainQuest.Row.No, mainQuest.Count,
 		cms.QuestStateInProgress); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeTrackSaveFailed, err)
 		return
 	}
 

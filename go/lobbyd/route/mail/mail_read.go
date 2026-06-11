@@ -55,7 +55,7 @@ func handleRead(c *gin.Context) {
 
 	// DB: atomically update all mails to READ state with read_dt
 	if err := wdb.UpdateMailsRead(s.UserId(), readIds, now); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeMailSaveFailed, err)
 		return
 	}
 

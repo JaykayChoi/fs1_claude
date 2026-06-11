@@ -20,7 +20,7 @@ func handleStatus(c *gin.Context) {
 
 	mailbox, err := wmail.EnsureMailbox(s)
 	if err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeMailLoadFailed, err)
 		return
 	}
 

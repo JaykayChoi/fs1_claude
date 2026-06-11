@@ -19,49 +19,48 @@ namespace FS1.Network.C2L
     public enum EC2lType
     {
         DevLogin = 0,
-        GuestLogin = 1,
-        Verify = 2,
-        Logout = 3,
-        DeleteAccount = 4,
-        Ping = 5,
-        RegisterNickname = 6,
-        RegisterChat = 7,
-        PrologueCompleted = 8,
-        ServiceStatus = 9,
-        CheatItem = 10,
-        CheatNewUniqueItem = 11,
-        CheatDelUniqueItem = 12,
-        CheatMail = 13,
-        CheatMainQuestGoTo = 14,
-        CheatSetBoolVar = 15,
-        ItemStatus = 16,
-        FacilityStatus = 17,
-        FacilityPlace = 18,
-        FacilityKeep = 19,
-        FacilityMove = 20,
-        FacilityBuy = 21,
-        FacilityAssignCrew = 22,
-        CrewStatus = 23,
-        FleetStatus = 24,
-        FleetTarget = 25,
-        FleetPath = 26,
-        FleetArrive = 27,
-        FleetAssignCrew = 28,
-        MailStatus = 29,
-        MailRead = 30,
-        MailReceive = 31,
-        MailReceiveAll = 32,
-        MailDelete = 33,
-        TrackMainQuestReward = 34,
-        TrackStatus = 35,
-        TrackMainQuestAccept = 36,
-        FacilityLevelUpStorage = 37,
-        CheatStorageLevel = 38,
+        Verify = 1,
+        Logout = 2,
+        DeleteAccount = 3,
+        Ping = 4,
+        RegisterNickname = 5,
+        RegisterChat = 6,
+        PrologueCompleted = 7,
+        ServiceStatus = 8,
+        CheatItem = 9,
+        CheatNewUniqueItem = 10,
+        CheatDelUniqueItem = 11,
+        CheatMail = 12,
+        CheatMainQuestGoTo = 13,
+        CheatSetBoolVar = 14,
+        ItemStatus = 15,
+        FacilityStatus = 16,
+        FacilityPlace = 17,
+        FacilityKeep = 18,
+        FacilityMove = 19,
+        FacilityBuy = 20,
+        FacilityAssignCrew = 21,
+        CrewStatus = 22,
+        FleetStatus = 23,
+        FleetTarget = 24,
+        FleetPath = 25,
+        FleetArrive = 26,
+        FleetAssignCrew = 27,
+        MailStatus = 28,
+        MailRead = 29,
+        MailReceive = 30,
+        MailReceiveAll = 31,
+        MailDelete = 32,
+        TrackMainQuestReward = 33,
+        TrackStatus = 34,
+        TrackMainQuestAccept = 35,
+        FacilityLevelUpStorage = 36,
+        CheatStorageLevel = 37,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 39;
+        public const int Max = 38;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -84,17 +83,6 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.DevLogin;
-        }
-    }
-
-    [Serializable]
-    public class GuestLogin : IC2lPacket
-    {
-        public string Credential { get; set; }
-        public LoginClient Client { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.GuestLogin;
         }
     }
 

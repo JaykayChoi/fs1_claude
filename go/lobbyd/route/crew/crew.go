@@ -24,7 +24,7 @@ func handleStatus(c *gin.Context) {
 	if crew == nil {
 		loaded, err := wdb.LoadCrew(s.UserId())
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
 			return
 		}
 		s.Store().Crew = loaded

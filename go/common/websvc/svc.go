@@ -193,11 +193,16 @@ func (this *FWebSvc) waitAndShutdown(timeout time.Duration) {
 // try shutdown gracefully, it returns after graceful shutdown
 // it it cannnot, the program is terminated
 func (this *FWebSvc) shutdown(ctx context.Context) {
+	// A service whose goRun never ran has a nil srv (and nil listener); shutting
+	// it down in the multi-service RunUntilSignal loop must not panic.
 	if this.srv == nil {
 		zapper.Warn("Bad shutdown request", "Name", this.Name)
+		return
 	}
 
-	this.listener.shutdown()
+	if this.listener != nil {
+		this.listener.shutdown()
+	}
 
 	if err := this.srv.Shutdown(ctx); err != nil {
 		zapper.Warn("Forced to shutdown", "Name", this.Name, "Error", err)

@@ -37,7 +37,7 @@ func handleStatus(c *gin.Context) {
 	if facility == nil {
 		loaded, err := wdb.LoadFacility(s.UserId())
 		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeFacilityLoadFailed, err)
 			return
 		}
 		s.Store().Facility = loaded
@@ -48,7 +48,7 @@ func handleStatus(c *gin.Context) {
 	// (which force-loads the crew store) must run before serializing so the
 	// field is correct even when /crew/status was never called this session.
 	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
 		return
 	}
 
@@ -104,13 +104,13 @@ func handleKeep(c *gin.Context) {
 	// wdb.KeepFacility (crash between two txs would leave a dangling
 	// assignment that a later facility-delete via item Dec makes permanent).
 	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
 		return
 	}
 	assignedCrewNo := item.AssignedCrewNo
 
 	if err := wdb.KeepFacility(s.UserId(), packet.FacilityId, assignedCrewNo); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
 
@@ -162,7 +162,7 @@ func handleAssignCrew(c *gin.Context) {
 	// change-set below reads the target facility's CURRENT crew from the
 	// derived field, so this must run before any validation that uses it.
 	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
 		return
 	}
 	crew := s.Store().Crew
@@ -231,7 +231,7 @@ func handleAssignCrew(c *gin.Context) {
 	}
 
 	if err := wdb.SaveCrewAssignments(s.UserId(), changes); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewSaveFailed, err)
 		return
 	}
 
@@ -245,7 +245,7 @@ func handleAssignCrew(c *gin.Context) {
 		}
 	}
 	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
 		return
 	}
 
@@ -295,7 +295,7 @@ func handleMove(c *gin.Context) {
 	switch item.State {
 	case cms.FacilityStateInventory:
 		if err := wdb.PlaceFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY, packet.Direction); err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 			return
 		}
 		item.State = cms.FacilityStatePlaced
@@ -313,7 +313,7 @@ func handleMove(c *gin.Context) {
 			return
 		}
 		if err := wdb.MoveFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY, packet.Direction); err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeGeneral, err)
+			rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 			return
 		}
 	default:
