@@ -194,7 +194,7 @@ MonoBehaviour:
     LeftCrewNo: 2
     RightCrewNo: 0
     IsSpeakerLeft: 1
-    ContentSource: "\u2026\uC815\uB9D0 \uC12C\uC774\uC796\uC544."
+    ContentSource: "\uC815\uB9D0 \uC12C\uC774\uC796\uC544....."
     Shake: 0
   - No: 25
     LeftCrewNo: 2
