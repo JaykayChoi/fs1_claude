@@ -52,6 +52,12 @@ namespace FS1.Editor.Diagnostics
                 TestOceanMappingClamp, ref passed, ref failed);
             Run("OceanPinchFactor const has the expected value and direction",
                 TestOceanPinchFactorValue, ref passed, ref failed);
+            Run("OceanCamera re-anchor keeps screen centre fixed on zoom-IN",
+                TestReanchorZoomInPreservesCentre, ref passed, ref failed);
+            Run("OceanCamera re-anchor keeps screen centre fixed on zoom-OUT",
+                TestReanchorZoomOutPreservesCentre, ref passed, ref failed);
+            Run("OceanCamera re-anchor is identity when the view extent is unchanged",
+                TestReanchorNoChangeIsIdentity, ref passed, ref failed);
 
             Debug.Log($"=== CameraZoomInput 테스트 완료: {passed} passed, {failed} failed ===");
         }
@@ -136,6 +142,48 @@ namespace FS1.Editor.Diagnostics
                 "factor must be positive so spreading fingers (positive delta) zooms IN");
         }
 
+        // The re-anchor must hold the SCREEN-CENTRE world point fixed across a zoom step. The
+        // centre is `topLeft + view/2`, so the invariant tested here is:
+        //   reanchoredTopLeft + newView/2 == oldTopLeft + oldView/2.
+        // Zoom-IN shrinks the view (newView < oldView) -> top-left shifts toward the old centre.
+        private static void TestReanchorZoomInPreservesCentre()
+        {
+            Vector2 topLeft = new Vector2(100f, 50f);
+            Vector2 oldView = new Vector2(20f, 10f);
+            Vector2 newView = new Vector2(10f, 5f); // zoom in: view halves
+            Vector2 reTl = OceanCamera.ReanchorTopLeftForZoom(
+                topLeft, oldView.x, oldView.y, newView.x, newView.y);
+
+            Vector2 oldCentre = topLeft + oldView * 0.5f;
+            Vector2 newCentre = reTl + newView * 0.5f;
+            AssertApproxV2(oldCentre, newCentre, "zoom-in must preserve the screen-centre world point");
+        }
+
+        // Zoom-OUT grows the view (newView > oldView) -> top-left shifts away from the old centre.
+        private static void TestReanchorZoomOutPreservesCentre()
+        {
+            Vector2 topLeft = new Vector2(100f, 50f);
+            Vector2 oldView = new Vector2(10f, 5f);
+            Vector2 newView = new Vector2(20f, 10f); // zoom out: view doubles
+            Vector2 reTl = OceanCamera.ReanchorTopLeftForZoom(
+                topLeft, oldView.x, oldView.y, newView.x, newView.y);
+
+            Vector2 oldCentre = topLeft + oldView * 0.5f;
+            Vector2 newCentre = reTl + newView * 0.5f;
+            AssertApproxV2(oldCentre, newCentre, "zoom-out must preserve the screen-centre world point");
+        }
+
+        // A clamped-at-min/max zoom or a no-input frame leaves the view extent unchanged; the
+        // re-anchor must then be a pure identity (zero shift) so the call site needs no guard.
+        private static void TestReanchorNoChangeIsIdentity()
+        {
+            Vector2 topLeft = new Vector2(123.5f, 67.25f);
+            Vector2 view = new Vector2(14f, 9f);
+            Vector2 reTl = OceanCamera.ReanchorTopLeftForZoom(
+                topLeft, view.x, view.y, view.x, view.y);
+            AssertApproxV2(topLeft, reTl, "unchanged view extent must return the top-left untouched");
+        }
+
         private static void Run(string name, Action body, ref int passed, ref int failed)
         {
             try
@@ -162,6 +210,16 @@ namespace FS1.Editor.Diagnostics
         private static void AssertApprox(float expected, float actual, string msg)
         {
             if (Mathf.Abs(expected - actual) > 0.0001f)
+            {
+                throw new InvalidOperationException(
+                    $"assertion failed: {msg} (expected {expected}, got {actual})");
+            }
+        }
+
+        private static void AssertApproxV2(Vector2 expected, Vector2 actual, string msg)
+        {
+            if (Mathf.Abs(expected.x - actual.x) > 0.0001f
+                || Mathf.Abs(expected.y - actual.y) > 0.0001f)
             {
                 throw new InvalidOperationException(
                     $"assertion failed: {msg} (expected {expected}, got {actual})");

@@ -311,6 +311,17 @@ namespace FS1.Game.Ocean
             bool overMarker = Mouse.current != null
                 && IsPointerOverPortMarker(Mouse.current.position.ReadValue());
 
+            // Capture the viewport extent BEFORE the zoom so we can re-anchor afterwards.
+            // ViewW/ViewH are derived from zoomScale, so they must be read before it mutates.
+            // Why this matters: in absolute-camera mode `absoluteCameraPos` is the viewport's
+            // TOP-LEFT tile (see UpdateCameraPosition), held fixed across zoom — so a naive zoom
+            // scales the world around the top-left CORNER, sliding everything toward it. To match
+            // HomesteadScene (orthographic zoom keeps the camera transform put, i.e. the SCREEN
+            // CENTRE world point stays fixed) we shift the top-left by half the change in view
+            // size, which pins the centre tile in place.
+            float oldViewW = ViewW;
+            float oldViewH = ViewH;
+
             float wheel = CameraZoomInput.ReadWheel();
             if (!overMarker && Mathf.Abs(wheel) > 0.01f)
             {
@@ -325,6 +336,41 @@ namespace FS1.Game.Ocean
                 zoomScale = Mathf.Clamp(
                     zoomScale * (1f + pinchDelta * OceanPinchFactor), minZoom, maxZoom);
             }
+
+            // Re-anchor the camera so the screen-centre world point is preserved across the zoom.
+            // Only the absolute branch needs this: in auto-follow the view centre is
+            // `ship + panOffset`, which UpdateCameraPosition keeps zoom-independent by subtracting
+            // ViewW/2 every frame. When the zoom was clamped or there was no input, ViewW/ViewH are
+            // unchanged so the shift is exactly zero — no special-casing needed. The Y-clamp / X-wrap
+            // mirror the drag path (HandlePointerDrag) so absoluteCameraPos stays in the same canonical
+            // wrapped/clamped range UpdateCameraPosition uses; it stays in range as long as the
+            // viewport is no taller than the world (Rows >= ViewH), which holds at every supported zoom.
+            if (absoluteCameraMode || !CameraAutoFollow)
+            {
+                Vector2 next = ReanchorTopLeftForZoom(
+                    absoluteCameraPos, oldViewW, oldViewH, ViewW, ViewH);
+                next.y = Mathf.Clamp(next.y, 0f, WorldTilemapData.Rows - ViewH);
+                next.x = ((next.x % WorldTilemapData.Columns)
+                    + WorldTilemapData.Columns) % WorldTilemapData.Columns;
+                absoluteCameraPos = next;
+            }
+        }
+
+        /// <summary>
+        /// Pure, device-free re-anchor math (unit-testable). Given the viewport's current TOP-LEFT
+        /// world tile and how the view extent changes from old(W,H) to new(W,H) across a zoom step,
+        /// returns the new top-left that keeps the SCREEN-CENTRE world point fixed. Derivation:
+        /// centre = topLeft + view/2, so holding centre constant gives
+        /// topLeft_new = topLeft_old + (oldView - newView)/2. A no-op zoom (old == new) returns the
+        /// input unchanged. Extracted so RunCameraZoomInputDiagnostics can guard the sign/half-factor
+        /// without a Unity scene; the Y-clamp / X-wrap stay at the call site (they need live bounds).
+        /// </summary>
+        public static Vector2 ReanchorTopLeftForZoom(
+            Vector2 topLeft, float oldViewW, float oldViewH, float newViewW, float newViewH)
+        {
+            return new Vector2(
+                topLeft.x + (oldViewW - newViewW) * 0.5f,
+                topLeft.y + (oldViewH - newViewH) * 0.5f);
         }
 
         // True only when the screen position is over an actual PortMarker (a UGUI element with a
