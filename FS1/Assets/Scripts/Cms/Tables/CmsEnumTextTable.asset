@@ -27,3 +27,10 @@ MonoBehaviour:
     - "\uC18C\uD488\uC7A5\uC2DD"
     - "\uB300\uD615\uC7A5\uC2DD"
     - "\uACC4\uC808\uC7A5\uC2DD"
+  - No: 2
+    Enum: EInventoryCategory
+    Texts:
+    - None
+    - "\uC2DC\uC124\uBB3C"
+    - "\uC0C1\uD488"
+    - "\uC544\uC774\uD15C"

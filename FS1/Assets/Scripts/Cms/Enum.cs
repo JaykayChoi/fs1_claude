@@ -827,10 +827,9 @@ namespace FS1.Cms
     {
         None = 0,
         Facility = 1,
-        Item = 2,
-        Goods = 3,
-        Collection = 4,
-        Max = 5
+        Goods = 2,
+        Item = 3,
+        Max = 4
     }
 
     public static class EInventoryCategoryExtensions
@@ -839,21 +838,19 @@ namespace FS1.Cms
         {
             { "None", EInventoryCategory.None },
             { "Facility", EInventoryCategory.Facility },
-            { "Item", EInventoryCategory.Item },
             { "Goods", EInventoryCategory.Goods },
-            { "Collection", EInventoryCategory.Collection },
+            { "Item", EInventoryCategory.Item },
         };
         
         private static readonly Dictionary<EInventoryCategory, string> valueToName = new Dictionary<EInventoryCategory, string>
         {
             { EInventoryCategory.None, "None" },
             { EInventoryCategory.Facility, "Facility" },
-            { EInventoryCategory.Item, "Item" },
             { EInventoryCategory.Goods, "Goods" },
-            { EInventoryCategory.Collection, "Collection" },
+            { EInventoryCategory.Item, "Item" },
         };
         
-        public const int Max = 5;
+        public const int Max = 4;
         
         public static bool IsValid(this EInventoryCategory value)
         {

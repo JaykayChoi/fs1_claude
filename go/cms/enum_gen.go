@@ -781,28 +781,25 @@ func IsValidItemType(val int32) bool {
 type EInventoryCategory uint8
 
 const (
-	InventoryCategoryNone       EInventoryCategory = 0
-	InventoryCategoryFacility   EInventoryCategory = 1
-	InventoryCategoryItem       EInventoryCategory = 2
-	InventoryCategoryGoods      EInventoryCategory = 3
-	InventoryCategoryCollection EInventoryCategory = 4
+	InventoryCategoryNone     EInventoryCategory = 0
+	InventoryCategoryFacility EInventoryCategory = 1
+	InventoryCategoryGoods    EInventoryCategory = 2
+	InventoryCategoryItem     EInventoryCategory = 3
 )
-const InventoryCategoryMax EInventoryCategory = 5
+const InventoryCategoryMax EInventoryCategory = 4
 
 var gInventoryCategoryValues = map[string]EInventoryCategory{
-	"None":       InventoryCategoryNone,
-	"Facility":   InventoryCategoryFacility,
-	"Item":       InventoryCategoryItem,
-	"Goods":      InventoryCategoryGoods,
-	"Collection": InventoryCategoryCollection,
+	"None":     InventoryCategoryNone,
+	"Facility": InventoryCategoryFacility,
+	"Goods":    InventoryCategoryGoods,
+	"Item":     InventoryCategoryItem,
 }
 
 var gInventoryCategoryNames = map[EInventoryCategory]string{
-	InventoryCategoryNone:       "None",
-	InventoryCategoryFacility:   "Facility",
-	InventoryCategoryItem:       "Item",
-	InventoryCategoryGoods:      "Goods",
-	InventoryCategoryCollection: "Collection",
+	InventoryCategoryNone:     "None",
+	InventoryCategoryFacility: "Facility",
+	InventoryCategoryGoods:    "Goods",
+	InventoryCategoryItem:     "Item",
 }
 
 func (this EInventoryCategory) String() string {

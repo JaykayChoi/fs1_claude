@@ -3760,7 +3760,7 @@ MonoBehaviour:
   - No: 3000
     NameSource: "\uBC00"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Wheat
@@ -3773,7 +3773,7 @@ MonoBehaviour:
   - No: 3001
     NameSource: "\uCF69"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Bean
@@ -3786,7 +3786,7 @@ MonoBehaviour:
   - No: 3002
     NameSource: "\uC625\uC218\uC218"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Corn
@@ -3799,7 +3799,7 @@ MonoBehaviour:
   - No: 3003
     NameSource: "\uD638\uBC00"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Rye
@@ -3812,7 +3812,7 @@ MonoBehaviour:
   - No: 3004
     NameSource: "\uBCF4\uB9AC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Barley
@@ -3825,7 +3825,7 @@ MonoBehaviour:
   - No: 3005
     NameSource: "\uACE0\uAD6C\uB9C8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SweetPotato
@@ -3838,7 +3838,7 @@ MonoBehaviour:
   - No: 3006
     NameSource: "\uAC10\uC790"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Potato
@@ -3851,7 +3851,7 @@ MonoBehaviour:
   - No: 3007
     NameSource: "\uC0BC \uC904\uAE30"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_HempStalk
@@ -3864,7 +3864,7 @@ MonoBehaviour:
   - No: 3008
     NameSource: "\uACE0\uCD94"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_ChiliPepper
@@ -3877,7 +3877,7 @@ MonoBehaviour:
   - No: 3009
     NameSource: "\uD1A0\uB9C8\uD1A0"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Tomato
@@ -3890,7 +3890,7 @@ MonoBehaviour:
   - No: 3010
     NameSource: "\uD53C\uB9DD"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_BellPepper
@@ -3903,7 +3903,7 @@ MonoBehaviour:
   - No: 3011
     NameSource: "\uC544\uB9C8 \uC904\uAE30"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_FlaxStalk
@@ -3916,7 +3916,7 @@ MonoBehaviour:
   - No: 3012
     NameSource: "\uC300"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Rice
@@ -3929,7 +3929,7 @@ MonoBehaviour:
   - No: 3013
     NameSource: "\uBAA9\uD654"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_CottonPlant
@@ -3942,7 +3942,7 @@ MonoBehaviour:
   - No: 3014
     NameSource: "\uC6A9\uC124\uB780"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Agave
@@ -3955,7 +3955,7 @@ MonoBehaviour:
   - No: 3015
     NameSource: "\uC0DD\uAC15"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Ginger
@@ -3968,7 +3968,7 @@ MonoBehaviour:
   - No: 3016
     NameSource: "\uB2F4\uBC30\uC78E"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_TobaccoLeaf
@@ -3981,7 +3981,7 @@ MonoBehaviour:
   - No: 3017
     NameSource: "\uC0AC\uD0D5\uC218\uC218"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SugarCane
@@ -3994,7 +3994,7 @@ MonoBehaviour:
   - No: 3018
     NameSource: "\uBC14\uB2D0\uB77C"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Vanilla
@@ -4007,7 +4007,7 @@ MonoBehaviour:
   - No: 3019
     NameSource: "\uCF54\uCF54\uB11B"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Coconut
@@ -4020,7 +4020,7 @@ MonoBehaviour:
   - No: 3020
     NameSource: "\uCE74\uCE74\uC624"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Cacao
@@ -4033,7 +4033,7 @@ MonoBehaviour:
   - No: 3021
     NameSource: "\uB300\uCD94\uC57C\uC790"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Dates
@@ -4046,7 +4046,7 @@ MonoBehaviour:
   - No: 3022
     NameSource: "\uC62C\uB9AC\uBE0C"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Olive
@@ -4059,7 +4059,7 @@ MonoBehaviour:
   - No: 3023
     NameSource: "\uD3EC\uB3C4"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Grapes
@@ -4072,7 +4072,7 @@ MonoBehaviour:
   - No: 3024
     NameSource: "\uC544\uBAAC\uB4DC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Almond
@@ -4085,7 +4085,7 @@ MonoBehaviour:
   - No: 3025
     NameSource: "\uC624\uB80C\uC9C0"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Orange
@@ -4098,7 +4098,7 @@ MonoBehaviour:
   - No: 3026
     NameSource: "\uB808\uBAAC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Lemon
@@ -4111,7 +4111,7 @@ MonoBehaviour:
   - No: 3027
     NameSource: "\uACE0\uBB34\uB098\uBB34 \uC218\uC561"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_RubberTreeSap
@@ -4124,7 +4124,7 @@ MonoBehaviour:
   - No: 3028
     NameSource: "\uBF55\uC78E"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_MulBerry
@@ -4137,7 +4137,7 @@ MonoBehaviour:
   - No: 3029
     NameSource: "\uBC00\uAC00\uB8E8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Flour
@@ -4150,7 +4150,7 @@ MonoBehaviour:
   - No: 3030
     NameSource: "\uC0AC\uB8CC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_AnimalFeed
@@ -4163,7 +4163,7 @@ MonoBehaviour:
   - No: 3031
     NameSource: "\uC625\uC218\uC218\uAC00\uB8E8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_CornFlour
@@ -4176,7 +4176,7 @@ MonoBehaviour:
   - No: 3032
     NameSource: "\uC0DD\uACE0\uAE30"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_RawMeat
@@ -4189,7 +4189,7 @@ MonoBehaviour:
   - No: 3033
     NameSource: "\uAFC0"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Honey
@@ -4202,7 +4202,7 @@ MonoBehaviour:
   - No: 3034
     NameSource: "\uB204\uC5D0"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Silkworm
@@ -4215,7 +4215,7 @@ MonoBehaviour:
   - No: 3035
     NameSource: "\uAD6C\uB9AC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Copper
@@ -4228,7 +4228,7 @@ MonoBehaviour:
   - No: 3036
     NameSource: "\uCCA0\uAD11\uC11D"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_IronOre
@@ -4241,7 +4241,7 @@ MonoBehaviour:
   - No: 3037
     NameSource: "\uC8FC\uC11D"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Tin
@@ -4254,7 +4254,7 @@ MonoBehaviour:
   - No: 3038
     NameSource: "\uC544\uC5F0"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Zinc
@@ -4267,7 +4267,7 @@ MonoBehaviour:
   - No: 3039
     NameSource: "\uB0A9\uAD11\uC11D"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_LeadOre
@@ -4280,7 +4280,7 @@ MonoBehaviour:
   - No: 3040
     NameSource: "\uD6C8\uC81C\uC721"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SmokedMeat
@@ -4293,7 +4293,7 @@ MonoBehaviour:
   - No: 3041
     NameSource: "\uAC00\uC8FD"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Leather
@@ -4306,7 +4306,7 @@ MonoBehaviour:
   - No: 3042
     NameSource: "\uB9D0\uB9B0 \uCF54\uCF54\uB11B"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_DryingCoconut
@@ -4319,7 +4319,7 @@ MonoBehaviour:
   - No: 3043
     NameSource: "\uAC74\uC870 \uCE74\uCE74\uC624"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_DriedCacao
@@ -4332,7 +4332,7 @@ MonoBehaviour:
   - No: 3044
     NameSource: "\uAC74\uD3EC\uB3C4"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Raisins
@@ -4345,7 +4345,7 @@ MonoBehaviour:
   - No: 3045
     NameSource: "\uB9D0\uB9B0 \uC0DD\uAC15"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_DriedGinger
@@ -4358,7 +4358,7 @@ MonoBehaviour:
   - No: 3046
     NameSource: "\uC5FC\uC7A5\uC721"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SaltedMeat
@@ -4371,7 +4371,7 @@ MonoBehaviour:
   - No: 3047
     NameSource: "\uB2F4\uBC30"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Tobacco
@@ -4384,7 +4384,7 @@ MonoBehaviour:
   - No: 3048
     NameSource: "\uD584"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Ham
@@ -4397,7 +4397,7 @@ MonoBehaviour:
   - No: 3049
     NameSource: "\uB9D0\uB9B0 \uBC14\uB2D0\uB77C"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_DriedVanilla
@@ -4410,7 +4410,7 @@ MonoBehaviour:
   - No: 3050
     NameSource: "\uC57C\uC790\uC12C\uC720"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_CoconutFiber
@@ -4423,7 +4423,7 @@ MonoBehaviour:
   - No: 3051
     NameSource: "\uC0BC \uC12C\uC720"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_HempFiber
@@ -4436,7 +4436,7 @@ MonoBehaviour:
   - No: 3052
     NameSource: "\uC544\uB9C8 \uC12C\uC720"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_FlaxFiber
@@ -4449,7 +4449,7 @@ MonoBehaviour:
   - No: 3053
     NameSource: "\uBA74\uD654"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_RawCotton
@@ -4462,7 +4462,7 @@ MonoBehaviour:
   - No: 3054
     NameSource: "\uC0DD\uC0AC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_RawSilk
@@ -4475,7 +4475,7 @@ MonoBehaviour:
   - No: 3055
     NameSource: "\uC57C\uC790\uC12C\uC720 \uBC27\uC904"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_CoconutFiberRope
@@ -4488,7 +4488,7 @@ MonoBehaviour:
   - No: 3056
     NameSource: "\uC0BC\uBCA0"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_HempCloth
@@ -4501,7 +4501,7 @@ MonoBehaviour:
   - No: 3057
     NameSource: "\uBAA8\uC9C1\uBB3C"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_WoolFabric
@@ -4514,7 +4514,7 @@ MonoBehaviour:
   - No: 3058
     NameSource: "\uC544\uB9C8\uD3EC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Linen
@@ -4527,7 +4527,7 @@ MonoBehaviour:
   - No: 3059
     NameSource: "\uBA74\uC9C1\uBB3C"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_CottonFabric
@@ -4540,7 +4540,7 @@ MonoBehaviour:
   - No: 3060
     NameSource: "\uB808\uC774\uC2A4"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Lace
@@ -4553,7 +4553,7 @@ MonoBehaviour:
   - No: 3061
     NameSource: "\uBE44\uB2E8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Silk
@@ -4566,7 +4566,7 @@ MonoBehaviour:
   - No: 3062
     NameSource: "\uBCA8\uBCB3"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Velvet
@@ -4579,7 +4579,7 @@ MonoBehaviour:
   - No: 3063
     NameSource: "\uC735\uB2E8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Carpet
@@ -4592,7 +4592,7 @@ MonoBehaviour:
   - No: 3064
     NameSource: "\uBCA8\uBCB3 \uC0AC\uCE58\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_VelvetLuxuryGoods
@@ -4605,7 +4605,7 @@ MonoBehaviour:
   - No: 3065
     NameSource: "\uCD5C\uACE0\uAE09 \uC735\uB2E8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_FineCarpet
@@ -4618,7 +4618,7 @@ MonoBehaviour:
   - No: 3066
     NameSource: "\uBCF4\uB4DC\uCE74"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Vodka
@@ -4631,7 +4631,7 @@ MonoBehaviour:
   - No: 3067
     NameSource: "\uB9E5\uC8FC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Beer
@@ -4644,7 +4644,7 @@ MonoBehaviour:
   - No: 3068
     NameSource: "\uD14C\uD0AC\uB77C"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Tequila
@@ -4657,7 +4657,7 @@ MonoBehaviour:
   - No: 3069
     NameSource: "\uD3EC\uB3C4\uC8FC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Wine
@@ -4670,7 +4670,7 @@ MonoBehaviour:
   - No: 3070
     NameSource: "\uB7FC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Rum
@@ -4683,7 +4683,7 @@ MonoBehaviour:
   - No: 3071
     NameSource: "\uC704\uC2A4\uD0A4"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Whiskey
@@ -4696,7 +4696,7 @@ MonoBehaviour:
   - No: 3072
     NameSource: "\uBE0C\uB79C\uB514"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Brandy
@@ -4709,7 +4709,7 @@ MonoBehaviour:
   - No: 3073
     NameSource: "\uCCA0\uAD34"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_IronIngot
@@ -4722,7 +4722,7 @@ MonoBehaviour:
   - No: 3074
     NameSource: "\uC8FC\uC11D \uC8FC\uAD34"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_TinIngot
@@ -4735,7 +4735,7 @@ MonoBehaviour:
   - No: 3075
     NameSource: "\uCCAD\uB3D9"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Bronze
@@ -4748,7 +4748,7 @@ MonoBehaviour:
   - No: 3076
     NameSource: "\uD669\uB3D9"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Brass
@@ -4761,7 +4761,7 @@ MonoBehaviour:
   - No: 3077
     NameSource: "\uB0A9 \uC8FC\uAD34"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_LeadIngot
@@ -4774,7 +4774,7 @@ MonoBehaviour:
   - No: 3078
     NameSource: "\uC740\uAD34"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SilverBar
@@ -4787,7 +4787,7 @@ MonoBehaviour:
   - No: 3079
     NameSource: "\uAE08\uAD34"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_GoldBar
@@ -4800,7 +4800,7 @@ MonoBehaviour:
   - No: 3080
     NameSource: "\uC62C\uB9AC\uBE0C\uC720"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_OliveOil
@@ -4813,7 +4813,7 @@ MonoBehaviour:
   - No: 3081
     NameSource: "\uC57C\uC790\uC720"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_CoconutOil
@@ -4826,7 +4826,7 @@ MonoBehaviour:
   - No: 3082
     NameSource: "\uBC00\uB78D"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Beeswax
@@ -4839,7 +4839,7 @@ MonoBehaviour:
   - No: 3083
     NameSource: "\uACE0\uBB34"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Rubber
@@ -4852,7 +4852,7 @@ MonoBehaviour:
   - No: 3084
     NameSource: "\uC124\uD0D5"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Sugar
@@ -4865,7 +4865,7 @@ MonoBehaviour:
   - No: 3085
     NameSource: "\uC54C\uCE7C\uB9AC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Alkali
@@ -4878,7 +4878,7 @@ MonoBehaviour:
   - No: 3086
     NameSource: "\uAC00\uC8FD\uC81C\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_LeatherGoods
@@ -4891,7 +4891,7 @@ MonoBehaviour:
   - No: 3087
     NameSource: "\uCCA0\uC81C \uB3C4\uAD6C"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_IronTools
@@ -4904,7 +4904,7 @@ MonoBehaviour:
   - No: 3088
     NameSource: "\uB808\uC774\uD53C\uC5B4"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Rapier
@@ -4917,7 +4917,7 @@ MonoBehaviour:
   - No: 3089
     NameSource: "\uCCAD\uB3D9 \uC8FC\uBB3C\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_BronzeCastings
@@ -4930,7 +4930,7 @@ MonoBehaviour:
   - No: 3090
     NameSource: "\uD0C4\uD658"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Bullets
@@ -4943,7 +4943,7 @@ MonoBehaviour:
   - No: 3091
     NameSource: "\uBA38\uC2A4\uD0B7"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Musket
@@ -4956,7 +4956,7 @@ MonoBehaviour:
   - No: 3092
     NameSource: "\uCCA0\uC81C \uB300\uD3EC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_IronCannon
@@ -4969,7 +4969,7 @@ MonoBehaviour:
   - No: 3093
     NameSource: "\uBC84\uD130"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Butter
@@ -4982,7 +4982,7 @@ MonoBehaviour:
   - No: 3094
     NameSource: "\uCE58\uC988"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Cheese
@@ -4995,7 +4995,7 @@ MonoBehaviour:
   - No: 3095
     NameSource: "\uBC00\uB78D\uCD08"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_BeeswaxCandle
@@ -5008,7 +5008,7 @@ MonoBehaviour:
   - No: 3096
     NameSource: "\uC8FC\uC11D \uC2DD\uAE30"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_TinTableware
@@ -5021,7 +5021,7 @@ MonoBehaviour:
   - No: 3097
     NameSource: "\uD669\uB3D9 \uC138\uACF5\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_BrassCrafts
@@ -5034,7 +5034,7 @@ MonoBehaviour:
   - No: 3098
     NameSource: "\uC9C4\uC8FC \uC138\uACF5\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_PearlCrafts
@@ -5047,7 +5047,7 @@ MonoBehaviour:
   - No: 3099
     NameSource: "\uC740 \uC2DD\uAE30"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SilverTableware
@@ -5060,7 +5060,7 @@ MonoBehaviour:
   - No: 3100
     NameSource: "\uC740 \uC138\uACF5\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SilverCrafts
@@ -5073,7 +5073,7 @@ MonoBehaviour:
   - No: 3101
     NameSource: "\uD638\uBC15 \uC138\uACF5\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_AmberCrafts
@@ -5086,7 +5086,7 @@ MonoBehaviour:
   - No: 3102
     NameSource: "\uAE08 \uC138\uACF5\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_GoldCrafts
@@ -5099,7 +5099,7 @@ MonoBehaviour:
   - No: 3103
     NameSource: "\uC720\uB9AC \uC138\uACF5\uD488"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_GlassCrafts
@@ -5112,7 +5112,7 @@ MonoBehaviour:
   - No: 3104
     NameSource: "\uC870\uAC01\uC0C1"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Statue
@@ -5125,7 +5125,7 @@ MonoBehaviour:
   - No: 3105
     NameSource: "\uD68C\uD654"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Painting
@@ -5138,7 +5138,7 @@ MonoBehaviour:
   - No: 3106
     NameSource: "\uBE44\uB204"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Soap
@@ -5151,7 +5151,7 @@ MonoBehaviour:
   - No: 3107
     NameSource: "\uC624\uB80C\uC9C0 \uB9C8\uBA40\uB808\uC774\uB4DC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_OrangeMarmalade
@@ -5164,7 +5164,7 @@ MonoBehaviour:
   - No: 3108
     NameSource: "\uB808\uBAAC \uB9C8\uBA40\uB808\uC774\uB4DC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_LemonMarmalade
@@ -5177,7 +5177,7 @@ MonoBehaviour:
   - No: 3109
     NameSource: "\uCD08\uCF5C\uB9BF"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Chocolate
@@ -5190,7 +5190,7 @@ MonoBehaviour:
   - No: 3110
     NameSource: "\uC720\uB9AC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Glass
@@ -5203,7 +5203,7 @@ MonoBehaviour:
   - No: 3111
     NameSource: "\uC720\uB9AC\uAD6C\uC2AC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_GlassBeads
@@ -5216,7 +5216,7 @@ MonoBehaviour:
   - No: 3112
     NameSource: "\uAC70\uC6B8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Mirror
@@ -5229,7 +5229,7 @@ MonoBehaviour:
   - No: 3113
     NameSource: "\uB80C\uC988"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Lens
@@ -5242,7 +5242,7 @@ MonoBehaviour:
   - No: 3114
     NameSource: "\uC885\uC774"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Paper
@@ -5255,7 +5255,7 @@ MonoBehaviour:
   - No: 3115
     NameSource: "\uC22F"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Charcoal
@@ -5268,7 +5268,7 @@ MonoBehaviour:
   - No: 3116
     NameSource: "\uC740\uAD11\uC11D"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SilverOre
@@ -5281,7 +5281,7 @@ MonoBehaviour:
   - No: 3117
     NameSource: "\uAE08\uAD11\uC11D"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_GoldOre
@@ -5294,7 +5294,7 @@ MonoBehaviour:
   - No: 3118
     NameSource: "\uD654\uC57D"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Gunpowder
@@ -5307,7 +5307,7 @@ MonoBehaviour:
   - No: 3119
     NameSource: "\uC18C\uAE08"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Salt
@@ -5320,7 +5320,7 @@ MonoBehaviour:
   - No: 3120
     NameSource: "\uC720\uD669"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Sulfur
@@ -5333,7 +5333,7 @@ MonoBehaviour:
   - No: 3121
     NameSource: "\uC0C1\uC544"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Ivory
@@ -5346,7 +5346,7 @@ MonoBehaviour:
   - No: 3122
     NameSource: "\uBAA9\uC7AC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Lumber
@@ -5359,7 +5359,7 @@ MonoBehaviour:
   - No: 3123
     NameSource: "\uB2E4\uC774\uC544\uBAAC\uB4DC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Diamonds
@@ -5372,7 +5372,7 @@ MonoBehaviour:
   - No: 3124
     NameSource: "\uCD08\uC11D"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Saltpeter
@@ -5385,7 +5385,7 @@ MonoBehaviour:
   - No: 3125
     NameSource: "\uC0B0\uD638"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Coral
@@ -5398,7 +5398,7 @@ MonoBehaviour:
   - No: 3126
     NameSource: "\uC5D0\uBA54\uB784\uB4DC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Emerald
@@ -5411,7 +5411,7 @@ MonoBehaviour:
   - No: 3127
     NameSource: "\uC5FC\uC7A5 \uC0DD\uC120"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_SaltedFish
@@ -5424,7 +5424,7 @@ MonoBehaviour:
   - No: 3128
     NameSource: "\uC9C4\uC8FC"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Pearl
@@ -5437,7 +5437,7 @@ MonoBehaviour:
   - No: 3129
     NameSource: "\uD638\uBC15"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Amber
@@ -5450,7 +5450,7 @@ MonoBehaviour:
   - No: 3130
     NameSource: "\uC0DD\uAC00\uC8FD"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Rawhide
@@ -5463,7 +5463,7 @@ MonoBehaviour:
   - No: 3131
     NameSource: "\uBC8C\uC9D1"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Hive
@@ -5476,7 +5476,7 @@ MonoBehaviour:
   - No: 3132
     NameSource: "\uC57C\uC790\uAECD\uC9C8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_CoconutHusk
@@ -5489,7 +5489,7 @@ MonoBehaviour:
   - No: 3133
     NameSource: "\uC591\uBAA8"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_WoolGoods
@@ -5502,7 +5502,7 @@ MonoBehaviour:
   - No: 3134
     NameSource: "\uC6B0\uC720"
     ItemType: 3
-    InventoryCategory: 3
+    InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 900000000000000000
     Image: Item_Milk
