@@ -60,9 +60,12 @@ func (this *FRunTabContent) RunCmd(name string, wait bool, dir string, args []st
 	logBtn := widget.NewButton("log", func() {
 		p.ShowLog()
 	})
+	// Truncate the dir+args label so long paths don't wrap and expand the item height.
+	dirLabel := widget.NewLabel(fmt.Sprintf("%s> %s", h.Dir, strings.Join(h.Args, " ")))
+	dirLabel.Truncation = fyne.TextTruncateEllipsis
 	item := container.NewBorder(
 		widget.NewLabel(name),
-		widget.NewLabel(fmt.Sprintf("%s> %s", h.Dir, strings.Join(h.Args, " "))),
+		dirLabel,
 		killBtn,
 		logBtn,
 		statusLabel)
