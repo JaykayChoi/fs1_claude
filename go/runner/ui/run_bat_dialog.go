@@ -57,7 +57,7 @@ func RunBatDialog(ymlFile, bat string) {
 			return
 		}
 
-		GMainWin.RunBat(bat, cmdList)
+		GMainWin.RunBat(ymlFile, bat, cmdList)
 	}, GMainWin.window)
 
 	runBatDialog.Resize(fyne.NewSize(600, 800))

@@ -90,9 +90,9 @@ func (this *FMainWindow) RunCmd(name string, wait bool, dir string, args []strin
 	this.runContent.RunCmd(name, wait, dir, args, callback)
 }
 
-func (this *FMainWindow) RunBat(bat string, cmds []string) {
+func (this *FMainWindow) RunBat(ymlFile, bat string, cmds []string) {
 	this.runContent.running = true
-	this.runContent.RunBat(bat, cmds)
+	this.runContent.RunBat(ymlFile, bat, cmds)
 }
 
 func (this *FMainWindow) RefreshGitLFS() {

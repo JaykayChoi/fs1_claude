@@ -1,0 +1,217 @@
+Cmds:
+  -
+    Name: 유니티 윈도우 빌드
+    Dir: "{unityenginepath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      -
+        Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+      -
+        Type: Str
+        Arg: -batchmode
+      -
+        Type: Str
+        Arg: -nographics
+      -
+        Type: Str
+        Arg: -quit
+      -
+        Type: Str
+        Arg: -buildTarget
+      -
+        Type: Str
+        Arg: StandaloneWindows64
+      -
+        Type: Str
+        Arg: -logFile
+      -
+        Type: Str
+        Arg: "-"
+      -
+        Type: Str
+        Arg: -executeMethod
+      -
+        Type: Str
+        Arg: FS1.Editor.Build.PlayerBuilder.BuildWindows
+      -
+        Type: Str
+        Arg: -buildOutputPath
+      -
+        Type: Path
+        Arg: "{buildoutputpath}\\windows"
+  -
+    Name: 유니티 안드로이드 빌드
+    Dir: "{unityenginepath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      -
+        Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+      -
+        Type: Str
+        Arg: -batchmode
+      -
+        Type: Str
+        Arg: -nographics
+      -
+        Type: Str
+        Arg: -quit
+      -
+        Type: Str
+        Arg: -buildTarget
+      -
+        Type: Str
+        Arg: Android
+      -
+        Type: Str
+        Arg: -logFile
+      -
+        Type: Str
+        Arg: "-"
+      -
+        Type: Str
+        Arg: -executeMethod
+      -
+        Type: Str
+        Arg: FS1.Editor.Build.PlayerBuilder.BuildAndroid
+      -
+        Type: Str
+        Arg: -buildOutputPath
+      -
+        Type: Path
+        Arg: "{buildoutputpath}\\android"
+  -
+    Name: 유니티 윈도우 데브 빌드
+    Dir: "{unityenginepath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      -
+        Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+      -
+        Type: Str
+        Arg: -batchmode
+      -
+        Type: Str
+        Arg: -nographics
+      -
+        Type: Str
+        Arg: -quit
+      -
+        Type: Str
+        Arg: -buildTarget
+      -
+        Type: Str
+        Arg: StandaloneWindows64
+      -
+        Type: Str
+        Arg: -logFile
+      -
+        Type: Str
+        Arg: "-"
+      -
+        Type: Str
+        Arg: -executeMethod
+      -
+        Type: Str
+        Arg: FS1.Editor.Build.PlayerBuilder.BuildWindowsDev
+      -
+        Type: Str
+        Arg: -buildOutputPath
+      -
+        Type: Path
+        Arg: "{buildoutputpath}\\windows-dev"
+  -
+    Name: 유니티 안드로이드 데브 빌드
+    Dir: "{unityenginepath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      -
+        Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+      -
+        Type: Str
+        Arg: -batchmode
+      -
+        Type: Str
+        Arg: -nographics
+      -
+        Type: Str
+        Arg: -quit
+      -
+        Type: Str
+        Arg: -buildTarget
+      -
+        Type: Str
+        Arg: Android
+      -
+        Type: Str
+        Arg: -logFile
+      -
+        Type: Str
+        Arg: "-"
+      -
+        Type: Str
+        Arg: -executeMethod
+      -
+        Type: Str
+        Arg: FS1.Editor.Build.PlayerBuilder.BuildAndroidDev
+      -
+        Type: Str
+        Arg: -buildOutputPath
+      -
+        Type: Path
+        Arg: "{buildoutputpath}\\android-dev"
+  -
+    Name: 빌드 폴더 열기
+    Dir: "{gopath}\\.."
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      -
+        Type: Path
+        Arg: "{buildoutputpath}"
+
+Bats:
+  -
+    Name: Client Player Builds
+    OnError: Stop
+    Cmds:
+      # Windows first: the project Library is normally Windows-target, so this order
+      # pays the Android target-switch reimport only once at the end.
+      - 유니티 윈도우 빌드
+      - 유니티 안드로이드 빌드
+      - 빌드 폴더 열기

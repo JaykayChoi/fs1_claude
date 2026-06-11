@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"fs1/common/zapper"
-	"fs1/runner/gconf"
 	"fs1/runner/process"
 	"fs1/runner/yml"
 	"strings"
@@ -25,11 +24,6 @@ type FRunHistory struct {
 
 type FRunTabContent struct {
 	content       *container.Split
-	ymlSelect     *widget.Select
-	cmdList       *widget.List
-	batList       *widget.List
-	cmds          []string
-	bats          []string
 	historyBox    *fyne.Container // VBox holding one item per run
 	historyScroll *container.Scroll
 	mu            sync.Mutex    // guards history slice; never held across Fyne calls
@@ -40,26 +34,6 @@ type FRunTabContent struct {
 
 func (this *FRunTabContent) Content() *container.Split {
 	return this.content
-}
-
-func (this *FRunTabContent) OnYmlSelected(ymlFile string) {
-	zapper.Debug("Selected yml file...", "ymlFile", ymlFile)
-
-	ymlContent, err := yml.LoadYmlFile(ymlFile)
-	if err != nil {
-		GMainWin.Fatal(err)
-		return
-	}
-
-	this.bats = ymlContent.BatList()
-	this.cmds = ymlContent.CmdList()
-
-	this.batList.Refresh()
-	this.cmdList.Refresh()
-}
-
-func (this *FRunTabContent) ConfirmCmd(cmd string) {
-	RunCmdDialog(this.ymlSelect.Selected, cmd)
 }
 
 func (this *FRunTabContent) RunCmd(name string, wait bool, dir string, args []string,
@@ -118,8 +92,10 @@ func (this *FRunTabContent) RunCmd(name string, wait bool, dir string, args []st
 	this.historyScroll.ScrollToBottom()
 }
 
-func (this *FRunTabContent) RunBat(bat string, cmds []string) {
-	ShowBatStatusDialog(this.ymlSelect.Selected, bat, cmds)
+// RunBat delegates to ShowBatStatusDialog. ymlFile is forwarded from RunBatDialog
+// so the status dialog reloads the correct yml for per-command execution.
+func (this *FRunTabContent) RunBat(ymlFile, bat string, cmds []string) {
+	ShowBatStatusDialog(ymlFile, bat, cmds)
 }
 
 func (this *FRunTabContent) SetContent() error {
@@ -131,61 +107,58 @@ func (this *FRunTabContent) SetContent() error {
 		return GMainWin.Fatal(err)
 	}
 
-	ymlFileToLoad := gconf.YmlDefault
-	ymlContent, err := yml.LoadYmlFile(ymlFileToLoad)
-	if err != nil {
-		return GMainWin.Fatal(err)
+	zapper.Debug("YML loading info:", "ymlFiles", ymlFiles)
+
+	// Build one AppTab per yml file found in ./cmd/.
+	// Each tab owns its own cmd/bat lists so switching tabs never reloads data.
+	var tabItems []*container.TabItem
+	for _, ymlFile := range ymlFiles {
+		ymlContent, err := yml.LoadYmlFile(ymlFile)
+		if err != nil {
+			return GMainWin.Fatal(err)
+		}
+
+		bats := ymlContent.BatList()
+		cmds := ymlContent.CmdList()
+		capturedYml := ymlFile // one capture per loop iteration
+
+		batList := widget.NewList(
+			func() int { return len(bats) },
+			func() fyne.CanvasObject {
+				return widget.NewButton("Bat", nil)
+			},
+			func(i widget.ListItemID, o fyne.CanvasObject) {
+				bb := o.(*widget.Button)
+				bb.SetText(bats[i])
+				bb.OnTapped = func() {
+					RunBatDialog(capturedYml, bats[i])
+				}
+			})
+
+		cmdList := widget.NewList(
+			func() int { return len(cmds) },
+			func() fyne.CanvasObject {
+				return widget.NewButton("Cmd", nil)
+			},
+			func(i widget.ListItemID, o fyne.CanvasObject) {
+				cb := o.(*widget.Button)
+				cb.SetText(cmds[i])
+				cb.OnTapped = func() {
+					RunCmdDialog(capturedYml, cmds[i])
+				}
+			})
+
+		tabName := strings.TrimSuffix(ymlFile, ".yml")
+		tabContent := container.NewVSplit(
+			container.NewBorder(widget.NewLabel("cmds"), nil, nil, nil, cmdList),
+			container.NewBorder(widget.NewLabel("bats"), nil, nil, nil, batList),
+		)
+		tabItems = append(tabItems, container.NewTabItem(tabName, tabContent))
 	}
 
-	this.bats = ymlContent.BatList()
-	this.cmds = ymlContent.CmdList()
+	tabs := container.NewAppTabs(tabItems...)
 
-	zapper.Debug("YML loading info:",
-		"ymlContent", ymlContent,
-		"bats", this.bats,
-		"cmds", this.cmds,
-		"ymlFiles", ymlFiles)
-	this.batList = widget.NewList(
-		func() int {
-			return len(this.bats)
-		},
-		func() fyne.CanvasObject {
-			b := widget.NewButton("Bat", nil)
-			return b
-		},
-		func(i widget.ListItemID, o fyne.CanvasObject) {
-			bb := o.(*widget.Button)
-			bb.SetText(this.bats[i])
-			bb.OnTapped = func() {
-				RunBatDialog(this.ymlSelect.Selected, this.bats[i])
-			}
-		})
-	this.cmdList = widget.NewList(
-		func() int {
-			return len(this.cmds)
-		},
-		func() fyne.CanvasObject {
-			return widget.NewButton("Cmd", nil)
-		},
-		func(i widget.ListItemID, o fyne.CanvasObject) {
-			cb := o.(*widget.Button)
-			cb.SetText(this.cmds[i])
-			cb.OnTapped = func() {
-				this.ConfirmCmd(this.cmds[i])
-			}
-		})
-	this.ymlSelect = widget.NewSelect(ymlFiles, func(selectedYml string) {
-		this.OnYmlSelected(selectedYml)
-	})
-	this.ymlSelect.SetSelected(ymlFileToLoad)
-	this.content = container.NewHSplit(
-		container.NewBorder(
-			this.ymlSelect, nil, nil, nil,
-			container.NewVSplit(
-				container.NewBorder(widget.NewLabel("cmds"), nil, nil, nil, this.cmdList),
-				container.NewBorder(widget.NewLabel("bats"), nil, nil, nil, this.batList)),
-		),
-		this.historyScroll)
+	this.content = container.NewHSplit(tabs, this.historyScroll)
 
 	this.tickerDone = make(chan struct{})
 	go func() {
@@ -235,14 +208,5 @@ func (this *FRunTabContent) Cleanup() {
 }
 
 func CreateRunContent(mainWindow *FMainWindow) *FRunTabContent {
-
-	return &FRunTabContent{
-		content:   nil,
-		history:   nil,
-		ymlSelect: nil,
-		batList:   nil,
-		cmdList:   nil,
-		cmds:      []string{},
-		bats:      []string{},
-	}
+	return &FRunTabContent{}
 }

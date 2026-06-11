@@ -1,0 +1,218 @@
+---
+Cmds:
+
+  -
+    Name: open code go
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_claude_go.code-workspace"
+
+  -
+    Name: 데이터베이스 마이그레이션 파일 생성
+    Dir: "{migpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{migpath}\\mig.exe"
+      - Type: Str
+        Arg: new
+      - Type: Str
+        Arg: ""
+  -
+    Name: 데이터베이스 마이그레이터 빌드
+    Dir: "{migpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: build
+      - Type: Str
+        Arg: .
+  -
+    Name: 데이터베이스 초기화
+    Dir: "{migpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{migpath}\\mig.exe"
+      - Type: Str
+        Arg: reset
+  -
+    Name: 데이터베이스 업 마이그레이션
+    Dir: "{migpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{migpath}\\mig.exe"
+      - Type: Str
+        Arg: up
+  -
+    Name: 로비서버 테스트
+    Dir: "{lobbydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: test
+      - Type: Str
+        Arg: .
+      - Type: Str
+        Arg: -cover
+  -
+    Name: 로비서버 빌드
+    Dir: "{lobbydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: build
+      - Type: Str
+        Arg: .
+  -
+    Name: 로비서버 실행
+    Dir: "{lobbydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "wt.exe"
+      -
+        Type: Str
+        Arg: --maximized
+      -
+        Type: Str
+        Arg: -d
+      -
+        Type: Path
+        Arg: "{lobbydpath}"
+      -
+        Type: Path
+        Arg: "{lobbydpath}\\lobbyd.exe"
+  -
+    Name: pushd 테스트
+    Dir: "{pushdpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: test
+      - Type: Str
+        Arg: .
+      - Type: Str
+        Arg: -cover
+  -
+    Name: pushd 빌드
+    Dir: "{pushdpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: build
+      - Type: Str
+        Arg: .
+  -
+    Name: pushd 실행
+    Dir: "{pushdpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "wt.exe"
+      -
+        Type: Str
+        Arg: -d
+      -
+        Type: Path
+        Arg: "{pushdpath}"
+      -
+        Type: Path
+        Arg: "{pushdpath}\\pushd.exe"
+  -
+    Name: gatewayd 테스트
+    Dir: "{gatewaydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: test
+      - Type: Str
+        Arg: .
+      - Type: Str
+        Arg: -cover
+  -
+    Name: gatewayd 빌드
+    Dir: "{gatewaydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: build
+      - Type: Str
+        Arg: .
+  -
+    Name: gatewayd 실행
+    Dir: "{gatewaydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "wt.exe"
+      -
+        Type: Str
+        Arg: -d
+      -
+        Type: Path
+        Arg: "{gatewaydpath}"
+      -
+        Type: Path
+        Arg: "{gatewaydpath}\\gatewayd.exe"
+
+Bats:
+  
+  -
+    Name: Build Server and Run
+    OnError: continue
+    Cmds:
+      - 데이터베이스 마이그레이터 빌드
+      - 데이터베이스 업 마이그레이션
+      - gatewayd 빌드
+      - gatewayd 실행
+      - 로비서버 빌드
+      - 로비서버 실행
+      - pushd 빌드
+      - pushd 실행
+
+  -
+    Name: Build Server and Run minimal fast
+    OnError: continue
+    Cmds:
+      - 로비서버 빌드
+      - 로비서버 실행

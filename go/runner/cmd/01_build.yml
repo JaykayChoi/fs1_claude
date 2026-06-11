@@ -1,0 +1,369 @@
+---
+Cmds:
+
+  -
+    Name: open unity
+    Dir: "{unityenginepath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      - Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+  -
+    Name: open code
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_claude.code-workspace"
+  
+  -
+    Name: open code design docs
+    Dir: "{gopath}"
+    Wait: false
+    Args:
+      -
+        Type: Path
+        Arg: "cmd.exe"
+      - Type: Str
+        Arg: /c
+      - Type: Str
+        Arg: start
+      - Type: Str
+        Arg: ""
+      - Type: Path
+        Arg: "C:\\Users\\jaykay\\Desktop\\shortcut\\fs1_design_docs.code-workspace"
+  -
+    Name: cmstool 빌드
+    Dir: "{cmstoolpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: build
+      - Type: Str
+        Arg: .
+  -
+    Name: cmstool 실행
+    Dir: "{cmstoolpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{cmstoolpath}\\cmstool.exe"
+      -
+        Type: Str
+        Arg: -env
+      -
+        Type: Str
+        Arg: development
+      -
+        Type: Str
+        Arg: -output
+      -
+        Type: Str
+        Arg: all
+  -
+    Name: cms test 실행
+    Dir: "{cmspath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: test
+      - Type: Str
+        Arg: .
+  -
+    Name: codegen 빌드
+    Dir: "{codegenpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: build
+      - Type: Str
+        Arg: .
+  -
+    Name: codegen 실행
+    Dir: "{codegenpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{codegenpath}\\codegen.exe"
+      -
+        Type: Str
+        Arg: -env
+      -
+        Type: Str
+        Arg: development
+      -
+        Type: Str
+        Arg: -output
+      -
+        Type: Str
+        Arg: all
+
+  -
+    Name: ServerError 로컬라이제이션 동기화
+    Dir: "{codegenpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{codegenpath}\\codegen.exe"
+      -
+        Type: Str
+        Arg: -env
+      -
+        Type: Str
+        Arg: development
+      -
+        Type: Str
+        Arg: -target
+      -
+        Type: Str
+        Arg: localization
+
+  -
+    Name: Unity 배치 모드로 ScriptableObject 생성
+    Dir: "{unityenginepath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      -
+        Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+      -
+        Type: Str
+        Arg: -batchmode
+      -
+        Type: Str
+        Arg: -nographics
+      -
+        Type: Str
+        Arg: -quit
+      -
+        Type: Str
+        Arg: -executeMethod
+      -
+        Type: Str
+        Arg: FS1.Editor.Cms.CmsScriptableObjectImporter.ImportAllCsvBatchMode
+  -
+    Name: Unity 배치 모드로 ScriptableObject 검증
+    Dir: "{unityenginepath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      -
+        Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+      -
+        Type: Str
+        Arg: -batchmode
+      -
+        Type: Str
+        Arg: -nographics
+      -
+        Type: Str
+        Arg: -quit
+      -
+        Type: Str
+        Arg: -executeMethod
+      -
+        Type: Str
+        Arg: FS1.Editor.Cms.CmsBatchModeVerifier.VerifyAssets
+  -
+    Name: Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
+    Dir: "{unityenginepath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      -
+        Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+      -
+        Type: Str
+        Arg: -batchmode
+      -
+        Type: Str
+        Arg: -nographics
+      -
+        Type: Str
+        Arg: -quit
+      -
+        Type: Str
+        Arg: -executeMethod
+      -
+        Type: Str
+        Arg: FS1.Editor.Cms.CmsScriptableObjectImporter.FixScriptReferencesBatchMode
+  -
+    Name: Unity 배치 모드로 Localization KO 게더링
+    Dir: "{unityenginepath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "{unityenginepath}\\Unity.exe"
+      -
+        Type: Str
+        Arg: -projectPath
+      -
+        Type: Path
+        Arg: "{unitypath}"
+      -
+        Type: Str
+        Arg: -batchmode
+      -
+        Type: Str
+        Arg: -nographics
+      -
+        Type: Str
+        Arg: -quit
+      -
+        Type: Str
+        Arg: -executeMethod
+      -
+        Type: Str
+        Arg: FS1.Editor.Cms.CmsLocalizationGather.GatherAndExportBatchMode
+
+  -
+    Name: 로비서버 빌드
+    Dir: "{lobbydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "go"
+      - Type: Str
+        Arg: build
+      - Type: Str
+        Arg: .
+  -
+    Name: 로비서버 실행
+    Dir: "{lobbydpath}"
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "wt.exe"
+      -
+        Type: Str
+        Arg: --maximized
+      -
+        Type: Str
+        Arg: -d
+      -
+        Type: Path
+        Arg: "{lobbydpath}"
+      -
+        Type: Path
+        Arg: "{lobbydpath}\\lobbyd.exe"
+  
+Bats:
+  - Name: Run startup
+    OnError: Continue
+    Cmds:
+      - open unity
+      - open code
+      - open code design docs
+      - 로비서버 빌드
+      - 로비서버 실행
+  -
+    Name: Run All
+    OnError: Continue
+    Cmds:
+      - codegen 빌드
+      - cmstool 빌드
+      - codegen 실행
+      - cmstool 실행
+      - Unity 배치 모드로 ScriptableObject 생성
+      - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
+      - Unity 배치 모드로 ScriptableObject 검증
+      # - cms test 실행
+      - 데이터베이스 마이그레이터 빌드
+      - 데이터베이스 초기화
+      - 데이터베이스 업 마이그레이션
+      - 로비서버 빌드
+      - 로비서버 테스트
+      - 로비서버 실행
+  -
+    Name: Client All
+    OnError: Continue
+    Cmds:
+      - codegen 빌드
+      - cmstool 빌드
+      - codegen 실행
+      - cmstool 실행
+      - Unity 배치 모드로 ScriptableObject 생성
+      - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
+      - Unity 배치 모드로 ScriptableObject 검증
+      # - cms test 실행
+
+  -
+    Name: Cms full
+    OnError: Stop
+    Cmds:
+      - git submodule update
+      - codegen 빌드
+      - cmstool 빌드
+      - codegen 실행
+      - cmstool 실행
+      - Unity 배치 모드로 ScriptableObject 생성
+      - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
+      - Unity 배치 모드로 ScriptableObject 검증
+      - ServerError 로컬라이제이션 동기화
+      - open unity
+      # - cms test 실행
+
+  -
+    Name: Cms minimal fast
+    OnError: Stop
+    Cmds:
+      - git submodule update
+      - cmstool 실행
+      - Unity 배치 모드로 ScriptableObject 생성
+      - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
+      - open unity
+  
+  -
+    Name: Build Server and Run minimal fast
+    OnError: continue
+    Cmds:
+      - 로비서버 빌드
+      - 로비서버 실행
