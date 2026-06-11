@@ -17,21 +17,6 @@ Cmds:
         Arg: cmd.exe
  
   -
-    Name: git submodule update
-    Dir: "{gopath}\\.."
-    Wait: true
-    Args:
-      -
-        Type: Path
-        Arg: "git"
-      - Type: Str
-        Arg: submodule
-      - Type: Str
-        Arg: update
-      - Type: Str
-        Arg: --remote
-
-  -
     Name: update claude package
     Dir: "{gopath}\\runner\\scripts"
     Wait: false

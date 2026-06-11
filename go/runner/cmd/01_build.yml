@@ -294,6 +294,21 @@ Cmds:
       -
         Type: Path
         Arg: "{lobbydpath}\\lobbyd.exe"
+
+  -
+    Name: git submodule update
+    Dir: "{gopath}\\.."
+    Wait: true
+    Args:
+      -
+        Type: Path
+        Arg: "git"
+      - Type: Str
+        Arg: submodule
+      - Type: Str
+        Arg: update
+      - Type: Str
+        Arg: --remote
   
 Bats:
   - Name: Run startup
