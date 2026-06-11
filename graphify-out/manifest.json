@@ -1,2407 +1,2957 @@
 {
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dev\\AuthBackendResolverForDev.cs": {
+  "FS1/Assets/Scripts/Backend/Dev/AuthBackendResolverForDev.cs": {
     "mtime": 1780319517.1888907,
     "ast_hash": "8ec3b3d25feb24d046982615df724594",
     "semantic_hash": "8ec3b3d25feb24d046982615df724594"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dev\\CheatBackendResolverForDev.cs": {
+  "FS1/Assets/Scripts/Backend/Dev/CheatBackendResolverForDev.cs": {
     "mtime": 1780823852.6886783,
     "ast_hash": "efb56ea78de5d05fda263c7099d7a48c",
     "semantic_hash": "efb56ea78de5d05fda263c7099d7a48c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dev\\FacilityBackendResolverForDev.cs": {
+  "FS1/Assets/Scripts/Backend/Dev/FacilityBackendResolverForDev.cs": {
     "mtime": 1780857462.673795,
     "ast_hash": "dc6527140a9b8bf5dbb1766fc32fdda8",
     "semantic_hash": "dc6527140a9b8bf5dbb1766fc32fdda8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dev\\FleetBackendResolverForDev.cs": {
+  "FS1/Assets/Scripts/Backend/Dev/FleetBackendResolverForDev.cs": {
     "mtime": 1780857435.6763244,
     "ast_hash": "6b4094d3f2b17fec977b56db02a3ff30",
     "semantic_hash": "6b4094d3f2b17fec977b56db02a3ff30"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dev\\MailBackendResolverForDev.cs": {
+  "FS1/Assets/Scripts/Backend/Dev/MailBackendResolverForDev.cs": {
     "mtime": 1780319517.1945608,
     "ast_hash": "e5243304730e5bb8bbc1340c458fac93",
     "semantic_hash": "e5243304730e5bb8bbc1340c458fac93"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dev\\PostLoginLoaderResolverForDev.cs": {
+  "FS1/Assets/Scripts/Backend/Dev/PostLoginLoaderResolverForDev.cs": {
     "mtime": 1780319517.1965702,
     "ast_hash": "56a77027669ea965ef774c2ef53bde99",
     "semantic_hash": "56a77027669ea965ef774c2ef53bde99"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dev\\PrologueBackendResolverForDev.cs": {
+  "FS1/Assets/Scripts/Backend/Dev/PrologueBackendResolverForDev.cs": {
     "mtime": 1780590774.8788261,
     "ast_hash": "8336b6580e7306c90a4c9833ba0578e8",
     "semantic_hash": "8336b6580e7306c90a4c9833ba0578e8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dev\\TrackBackendResolverForDev.cs": {
+  "FS1/Assets/Scripts/Backend/Dev/TrackBackendResolverForDev.cs": {
     "mtime": 1781002232.1630478,
     "ast_hash": "01bce49f0ec9a7b7a48c945cb7d945cb",
     "semantic_hash": "01bce49f0ec9a7b7a48c945cb7d945cb"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dto\\DevAuthRequest.cs": {
+  "FS1/Assets/Scripts/Backend/Dto/DevAuthRequest.cs": {
     "mtime": 1780319517.1997764,
     "ast_hash": "f4126ff26cf78724b505c8ede6df9b12",
     "semantic_hash": "f4126ff26cf78724b505c8ede6df9b12"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dto\\LoadSaveResult.cs": {
+  "FS1/Assets/Scripts/Backend/Dto/LoadSaveResult.cs": {
     "mtime": 1780319517.2036154,
     "ast_hash": "8545cc1995efd447220a549198e6d828",
     "semantic_hash": "8545cc1995efd447220a549198e6d828"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dto\\NewSaveResult.cs": {
+  "FS1/Assets/Scripts/Backend/Dto/NewSaveResult.cs": {
     "mtime": 1780319517.2056515,
     "ast_hash": "9d035f09f8e90e802b118009f1951fdb",
     "semantic_hash": "9d035f09f8e90e802b118009f1951fdb"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dto\\SaveFileInfo.cs": {
+  "FS1/Assets/Scripts/Backend/Dto/SaveFileInfo.cs": {
     "mtime": 1780319517.207109,
     "ast_hash": "15a20c4307156f3caae2e81e79447398",
     "semantic_hash": "15a20c4307156f3caae2e81e79447398"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dto\\SaveId.cs": {
+  "FS1/Assets/Scripts/Backend/Dto/SaveId.cs": {
     "mtime": 1780586510.5175877,
     "ast_hash": "997244305ea9b5ff6f7247131be482ae",
     "semantic_hash": "997244305ea9b5ff6f7247131be482ae"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Dto\\SteamAuthRequest.cs": {
+  "FS1/Assets/Scripts/Backend/Dto/SteamAuthRequest.cs": {
     "mtime": 1780319517.2102132,
     "ast_hash": "e2a1f34fdfcafdcec6e5a667bcaa40e2",
     "semantic_hash": "e2a1f34fdfcafdcec6e5a667bcaa40e2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\IAuthBackend.cs": {
+  "FS1/Assets/Scripts/Backend/IAuthBackend.cs": {
     "mtime": 1780319517.2114985,
     "ast_hash": "ed0fd82aa8ba6419f73e27c2bcd82d5a",
     "semantic_hash": "ed0fd82aa8ba6419f73e27c2bcd82d5a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\IAuthCredentialStore.cs": {
+  "FS1/Assets/Scripts/Backend/IAuthCredentialStore.cs": {
     "mtime": 1780319517.2139475,
     "ast_hash": "5fff2491a5d98326c4d1404b55ecb824",
     "semantic_hash": "5fff2491a5d98326c4d1404b55ecb824"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\IAuthRequest.cs": {
+  "FS1/Assets/Scripts/Backend/IAuthRequest.cs": {
     "mtime": 1780319517.214953,
     "ast_hash": "a55a9046db20d716c0b6dfae4ed68487",
     "semantic_hash": "a55a9046db20d716c0b6dfae4ed68487"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\ICheatBackend.cs": {
+  "FS1/Assets/Scripts/Backend/ICheatBackend.cs": {
     "mtime": 1780823814.8664222,
     "ast_hash": "b167e9c0680d159b533c8ccff95d3fa6",
     "semantic_hash": "b167e9c0680d159b533c8ccff95d3fa6"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\IFacilityBackend.cs": {
+  "FS1/Assets/Scripts/Backend/IFacilityBackend.cs": {
     "mtime": 1780857384.8201063,
     "ast_hash": "900272db68d5d1aa5446d984f91a9a6e",
     "semantic_hash": "900272db68d5d1aa5446d984f91a9a6e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\IFleetBackend.cs": {
+  "FS1/Assets/Scripts/Backend/IFleetBackend.cs": {
     "mtime": 1780857394.3595722,
     "ast_hash": "b522f70b5162f7cec365e28ca3970f5c",
     "semantic_hash": "b522f70b5162f7cec365e28ca3970f5c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\IMailBackend.cs": {
+  "FS1/Assets/Scripts/Backend/IMailBackend.cs": {
     "mtime": 1780319517.2275147,
     "ast_hash": "a03dc470fcecf42ee17e1c3104f7304d",
     "semantic_hash": "a03dc470fcecf42ee17e1c3104f7304d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\IPostLoginGameStateLoader.cs": {
+  "FS1/Assets/Scripts/Backend/IPostLoginGameStateLoader.cs": {
     "mtime": 1780319517.230008,
     "ast_hash": "e3d985a7534ef5746f30d3339628ae3d",
     "semantic_hash": "e3d985a7534ef5746f30d3339628ae3d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\IPrologueBackend.cs": {
+  "FS1/Assets/Scripts/Backend/IPrologueBackend.cs": {
     "mtime": 1780590873.1659331,
     "ast_hash": "311daaca0562ace41275c53288b40d80",
     "semantic_hash": "311daaca0562ace41275c53288b40d80"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\ISaveBackend.cs": {
+  "FS1/Assets/Scripts/Backend/ISaveBackend.cs": {
     "mtime": 1780586544.571946,
     "ast_hash": "ba72a0f8b39330723efb9b5e29a2fe72",
     "semantic_hash": "ba72a0f8b39330723efb9b5e29a2fe72"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\ITrackBackend.cs": {
+  "FS1/Assets/Scripts/Backend/ITrackBackend.cs": {
     "mtime": 1781002222.443461,
     "ast_hash": "739e261739405728ac8fb808a8bef928",
     "semantic_hash": "739e261739405728ac8fb808a8bef928"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\CrewRowMapper.cs": {
+  "FS1/Assets/Scripts/Backend/Local/CrewRowMapper.cs": {
     "mtime": 1780857107.9512105,
     "ast_hash": "6de773acfcdc3e3fdc351599e2973ed4",
     "semantic_hash": "6de773acfcdc3e3fdc351599e2973ed4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\FacilityRowMapper.cs": {
+  "FS1/Assets/Scripts/Backend/Local/FacilityRowMapper.cs": {
     "mtime": 1780857482.7891836,
     "ast_hash": "e11f60f010b99c772cdc3fb9390bea06",
     "semantic_hash": "e11f60f010b99c772cdc3fb9390bea06"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\FleetRowMapper.cs": {
+  "FS1/Assets/Scripts/Backend/Local/FleetRowMapper.cs": {
     "mtime": 1780878233.539403,
     "ast_hash": "2b8e758b12669f51aec8ad274eada78c",
     "semantic_hash": "2b8e758b12669f51aec8ad274eada78c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\ILocalStatusLoader.cs": {
+  "FS1/Assets/Scripts/Backend/Local/ILocalStatusLoader.cs": {
     "mtime": 1780319517.2403586,
     "ast_hash": "922cf760fd175ec4751ec3e3c34d022d",
     "semantic_hash": "922cf760fd175ec4751ec3e3c34d022d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\ItemRowMapper.cs": {
+  "FS1/Assets/Scripts/Backend/Local/ItemRowMapper.cs": {
     "mtime": 1780586307.011123,
     "ast_hash": "c5aca0ea052e7068e7fed14239cf4bf7",
     "semantic_hash": "c5aca0ea052e7068e7fed14239cf4bf7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalAssignmentRebuilder.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalAssignmentRebuilder.cs": {
     "mtime": 1780878370.6442604,
     "ast_hash": "35638e501966ee7a066c80a2d9bcaee5",
     "semantic_hash": "35638e501966ee7a066c80a2d9bcaee5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalAuthBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalAuthBackend.cs": {
     "mtime": 1780647667.7788072,
     "ast_hash": "0381b0b6d6782c265fe199c8fec86679",
     "semantic_hash": "0381b0b6d6782c265fe199c8fec86679"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalBackend.cs": {
     "mtime": 1780586523.393494,
     "ast_hash": "d45d832e2abfe8ba4ef82e41392718e3",
     "semantic_hash": "d45d832e2abfe8ba4ef82e41392718e3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalCheatBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalCheatBackend.cs": {
     "mtime": 1780823929.1481943,
     "ast_hash": "a7e3d9df4f75f8199c0c58c948a1a535",
     "semantic_hash": "a7e3d9df4f75f8199c0c58c948a1a535"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalCrewBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalCrewBackend.cs": {
     "mtime": 1780857159.473348,
     "ast_hash": "b1fd31a972164363a3d4dd03f2d64a90",
     "semantic_hash": "b1fd31a972164363a3d4dd03f2d64a90"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalCrewDatabase.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalCrewDatabase.cs": {
     "mtime": 1780857194.1249871,
     "ast_hash": "d8ce2cce451410e9dfdb4b251e2bcec4",
     "semantic_hash": "d8ce2cce451410e9dfdb4b251e2bcec4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalCrewModel.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalCrewModel.cs": {
     "mtime": 1780857139.6716936,
     "ast_hash": "c1479a5a41f831a355d21cb9452c194c",
     "semantic_hash": "c1479a5a41f831a355d21cb9452c194c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalFacilityBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs": {
     "mtime": 1780861207.380801,
     "ast_hash": "c3b324c6664ae92cf37a3519c6e46d7e",
     "semantic_hash": "c3b324c6664ae92cf37a3519c6e46d7e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalFacilityDatabase.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalFacilityDatabase.cs": {
     "mtime": 1780857544.0642354,
     "ast_hash": "ac9c811bd343e28c8ab862eeae22570a",
     "semantic_hash": "ac9c811bd343e28c8ab862eeae22570a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalFacilityModel.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalFacilityModel.cs": {
     "mtime": 1780963091.2440338,
     "ast_hash": "72e09a29728c82b275d4a2d5187b76dc",
     "semantic_hash": "72e09a29728c82b275d4a2d5187b76dc"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalFleetBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalFleetBackend.cs": {
     "mtime": 1780878333.357431,
     "ast_hash": "094d66636350a3c2f1f02cd7b5d4d4bd",
     "semantic_hash": "094d66636350a3c2f1f02cd7b5d4d4bd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalFleetDatabase.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalFleetDatabase.cs": {
     "mtime": 1780878256.839433,
     "ast_hash": "d9c4774afd661fd94f0c9bf2e07a0466",
     "semantic_hash": "d9c4774afd661fd94f0c9bf2e07a0466"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalFleetModel.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalFleetModel.cs": {
     "mtime": 1780878708.5465643,
     "ast_hash": "02cf8b85f575b244571f2bf5966df3ab",
     "semantic_hash": "02cf8b85f575b244571f2bf5966df3ab"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalItemBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalItemBackend.cs": {
     "mtime": 1780319517.264277,
     "ast_hash": "85145f983b00973e7b76ffd50c63a790",
     "semantic_hash": "85145f983b00973e7b76ffd50c63a790"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalItemDatabase.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalItemDatabase.cs": {
     "mtime": 1780752946.5523462,
     "ast_hash": "55f2a081baf5421e3f70a54ae477beb0",
     "semantic_hash": "55f2a081baf5421e3f70a54ae477beb0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalItemModel.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalItemModel.cs": {
     "mtime": 1780823719.3756351,
     "ast_hash": "c1d4a9c89f435b5e3c282ee3d3ee80ac",
     "semantic_hash": "c1d4a9c89f435b5e3c282ee3d3ee80ac"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalMailBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs": {
     "mtime": 1780824712.600409,
     "ast_hash": "014a7450a5a5e4e9b9d0f39df887d551",
     "semantic_hash": "014a7450a5a5e4e9b9d0f39df887d551"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalMailDatabase.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalMailDatabase.cs": {
     "mtime": 1780830003.3319547,
     "ast_hash": "fe732d17b60a918ba502ba8064fe57bd",
     "semantic_hash": "fe732d17b60a918ba502ba8064fe57bd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalMailModel.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalMailModel.cs": {
     "mtime": 1780319517.2750154,
     "ast_hash": "b0eb021dc3ebc63c078df997fcb0ae66",
     "semantic_hash": "b0eb021dc3ebc63c078df997fcb0ae66"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalPostLoginGameStateLoader.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalPostLoginGameStateLoader.cs": {
     "mtime": 1780319517.2775462,
     "ast_hash": "dd26b4c5562cb39acd845da85fbce036",
     "semantic_hash": "dd26b4c5562cb39acd845da85fbce036"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalPrologueBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalPrologueBackend.cs": {
     "mtime": 1780643285.9386322,
     "ast_hash": "a4571a3283078f511c507f97c18b5eac",
     "semantic_hash": "a4571a3283078f511c507f97c18b5eac"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalReject.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalReject.cs": {
     "mtime": 1780647662.5455782,
     "ast_hash": "7d77eb5101f11b96a16dbdb53a1b0655",
     "semantic_hash": "7d77eb5101f11b96a16dbdb53a1b0655"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalSaveBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalSaveBackend.cs": {
     "mtime": 1780857815.3445172,
     "ast_hash": "94dcde248eaabef0f2b842364b31dc32",
     "semantic_hash": "94dcde248eaabef0f2b842364b31dc32"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalSaveDatabase.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalSaveDatabase.cs": {
     "mtime": 1780878447.2620661,
     "ast_hash": "28623f5837e1b2ed761fc3000270041f",
     "semantic_hash": "28623f5837e1b2ed761fc3000270041f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalStorageGuard.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalStorageGuard.cs": {
     "mtime": 1780823719.693848,
     "ast_hash": "acbac5922759e8f103fb7a4633e258d1",
     "semantic_hash": "acbac5922759e8f103fb7a4633e258d1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalTrackBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalTrackBackend.cs": {
     "mtime": 1781004065.3133934,
     "ast_hash": "895f873990338a2a355dd03d65372d26",
     "semantic_hash": "895f873990338a2a355dd03d65372d26"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalTrackDatabase.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalTrackDatabase.cs": {
     "mtime": 1780801141.5060353,
     "ast_hash": "e26ce34274d1259971f7b8422e75b31f",
     "semantic_hash": "e26ce34274d1259971f7b8422e75b31f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\LocalTrackModel.cs": {
+  "FS1/Assets/Scripts/Backend/Local/LocalTrackModel.cs": {
     "mtime": 1780801015.7768245,
     "ast_hash": "65d78779e5ed9b7961efafb5d5200f69",
     "semantic_hash": "65d78779e5ed9b7961efafb5d5200f69"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\MailRowMapper.cs": {
+  "FS1/Assets/Scripts/Backend/Local/MailRowMapper.cs": {
     "mtime": 1780586311.1057172,
     "ast_hash": "e78e1b2782729073fa32ee95a8bca476",
     "semantic_hash": "e78e1b2782729073fa32ee95a8bca476"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\ISaveMigration.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/ISaveMigration.cs": {
     "mtime": 1780319517.290695,
     "ast_hash": "3552fce74383716133e0d6f342f69f30",
     "semantic_hash": "3552fce74383716133e0d6f342f69f30"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\Migration_0001_InitialSchema.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/Migration_0001_InitialSchema.cs": {
     "mtime": 1780586567.227638,
     "ast_hash": "fd1d2e92deb087187421630c0c40cf25",
     "semantic_hash": "fd1d2e92deb087187421630c0c40cf25"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\Migration_0002_TrackTables.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/Migration_0002_TrackTables.cs": {
     "mtime": 1780752725.4385715,
     "ast_hash": "f8548e1ec3f92a44db52ae4d5e71ab25",
     "semantic_hash": "f8548e1ec3f92a44db52ae4d5e71ab25"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\Migration_0003_MainQuestState.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/Migration_0003_MainQuestState.cs": {
     "mtime": 1780801090.2881505,
     "ast_hash": "23bdc0618397973ec142c5fc7eef8c65",
     "semantic_hash": "23bdc0618397973ec142c5fc7eef8c65"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\Migration_0004_FleetCargo.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/Migration_0004_FleetCargo.cs": {
     "mtime": 1780823719.695387,
     "ast_hash": "cc3dd0b2d015519995ee0a4fa0ab27f8",
     "semantic_hash": "cc3dd0b2d015519995ee0a4fa0ab27f8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\Migration_0005_CrewAssignmentAndShips.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/Migration_0005_CrewAssignmentAndShips.cs": {
     "mtime": 1780879607.0231972,
     "ast_hash": "1c3cf02b4479f6a9a2e8e12b2281c57a",
     "semantic_hash": "1c3cf02b4479f6a9a2e8e12b2281c57a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\Migration_0006_DropFacilityAssignedCrewNo.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/Migration_0006_DropFacilityAssignedCrewNo.cs": {
     "mtime": 1780857083.441445,
     "ast_hash": "6ffb5d3cccde51cfcc86fbf70a6972cc",
     "semantic_hash": "6ffb5d3cccde51cfcc86fbf70a6972cc"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\SaveMigrationRunner.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/SaveMigrationRunner.cs": {
     "mtime": 1780319517.2952883,
     "ast_hash": "531e9c537b489d8eeae75757cb282b4a",
     "semantic_hash": "531e9c537b489d8eeae75757cb282b4a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\SaveMigrationSql.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/SaveMigrationSql.cs": {
     "mtime": 1780319517.2965417,
     "ast_hash": "579579c7968bef5ce509fbf16418d746",
     "semantic_hash": "579579c7968bef5ce509fbf16418d746"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\Migrations\\SaveMigrations.cs": {
+  "FS1/Assets/Scripts/Backend/Local/Migrations/SaveMigrations.cs": {
     "mtime": 1780857085.0376017,
     "ast_hash": "66d804ead91405e3af6f35558cdf4a45",
     "semantic_hash": "66d804ead91405e3af6f35558cdf4a45"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\PlaytimeAccumulator.cs": {
+  "FS1/Assets/Scripts/Backend/Local/PlaytimeAccumulator.cs": {
     "mtime": 1780455332.0702984,
     "ast_hash": "6060155ade9dbbe7dc2fd840185dbbce",
     "semantic_hash": "6060155ade9dbbe7dc2fd840185dbbce"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\PlaytimeTracker.cs": {
+  "FS1/Assets/Scripts/Backend/Local/PlaytimeTracker.cs": {
     "mtime": 1780586547.6317673,
     "ast_hash": "ff549b70325222721bb85782845e55c2",
     "semantic_hash": "ff549b70325222721bb85782845e55c2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\SaveKeyDerivation.cs": {
+  "FS1/Assets/Scripts/Backend/Local/SaveKeyDerivation.cs": {
     "mtime": 1780319517.307875,
     "ast_hash": "70b5d727e3b6cfa11c09e7349e584920",
     "semantic_hash": "70b5d727e3b6cfa11c09e7349e584920"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Local\\TrackAccumulator.cs": {
+  "FS1/Assets/Scripts/Backend/Local/TrackAccumulator.cs": {
     "mtime": 1780753492.762005,
     "ast_hash": "09cdcb6aa10b5776218c7ef2eb781b6a",
     "semantic_hash": "09cdcb6aa10b5776218c7ef2eb781b6a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\MemoryAuthCredentialStore.cs": {
+  "FS1/Assets/Scripts/Backend/MemoryAuthCredentialStore.cs": {
     "mtime": 1780319517.3095057,
     "ast_hash": "4f908637a0eb139139529f6adfc4b8e5",
     "semantic_hash": "4f908637a0eb139139529f6adfc4b8e5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\NoOpAuthCredentialStore.cs": {
+  "FS1/Assets/Scripts/Backend/NoOpAuthCredentialStore.cs": {
     "mtime": 1780319517.311792,
     "ast_hash": "89d46a0383e41e4d947630be346f0fdf",
     "semantic_hash": "89d46a0383e41e4d947630be346f0fdf"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Remote\\RemoteAuthBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Remote/RemoteAuthBackend.cs": {
     "mtime": 1780319517.315585,
     "ast_hash": "d666bb0f283098ca4635a7351b23e7ec",
     "semantic_hash": "d666bb0f283098ca4635a7351b23e7ec"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Remote\\RemoteCheatBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Remote/RemoteCheatBackend.cs": {
     "mtime": 1780823833.6895683,
     "ast_hash": "d22eb57303841789960e9b14641a03e3",
     "semantic_hash": "d22eb57303841789960e9b14641a03e3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Remote\\RemoteFacilityBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Remote/RemoteFacilityBackend.cs": {
     "mtime": 1780857422.4403768,
     "ast_hash": "5b2129bcf0e4e1ec7a96bb0c1c099272",
     "semantic_hash": "5b2129bcf0e4e1ec7a96bb0c1c099272"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Remote\\RemoteFleetBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Remote/RemoteFleetBackend.cs": {
     "mtime": 1780857405.7282734,
     "ast_hash": "ad18fd207824052392893a37d4e6ee5f",
     "semantic_hash": "ad18fd207824052392893a37d4e6ee5f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Remote\\RemoteMailBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Remote/RemoteMailBackend.cs": {
     "mtime": 1780319517.3242376,
     "ast_hash": "fb080f584f5122ee70caec575dc4989e",
     "semantic_hash": "fb080f584f5122ee70caec575dc4989e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Remote\\RemotePostLoginGameStateLoader.cs": {
+  "FS1/Assets/Scripts/Backend/Remote/RemotePostLoginGameStateLoader.cs": {
     "mtime": 1780751965.698147,
     "ast_hash": "746fede50140c35ef2fe58993ac1f6e2",
     "semantic_hash": "746fede50140c35ef2fe58993ac1f6e2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Remote\\RemotePrologueBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Remote/RemotePrologueBackend.cs": {
     "mtime": 1780590875.471077,
     "ast_hash": "27c9cb50c98e71a7a5f6b0684a3056e8",
     "semantic_hash": "27c9cb50c98e71a7a5f6b0684a3056e8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Backend\\Remote\\RemoteTrackBackend.cs": {
+  "FS1/Assets/Scripts/Backend/Remote/RemoteTrackBackend.cs": {
     "mtime": 1781002227.0521111,
     "ast_hash": "6536ed6e8fd85596c639d3cca133b958",
     "semantic_hash": "6536ed6e8fd85596c639d3cca133b958"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\Cms.cs": {
+  "FS1/Assets/Scripts/Cms/Cms.cs": {
     "mtime": 1781004691.228446,
     "ast_hash": "a2ad376beda3086486909de9f5c3eb43",
     "semantic_hash": "a2ad376beda3086486909de9f5c3eb43"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsChatCategoryTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsChatCategoryTable.cs": {
     "mtime": 1781004691.5349767,
     "ast_hash": "8d2fdcded0da28c12c29c4962108cc03",
     "semantic_hash": "8d2fdcded0da28c12c29c4962108cc03"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsCrewTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsCrewTable.cs": {
     "mtime": 1781004691.5881274,
     "ast_hash": "85868db5c52f4e6abe1f87e380bc15e3",
     "semantic_hash": "85868db5c52f4e6abe1f87e380bc15e3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsDefaultFacilityTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsDefaultFacilityTable.cs": {
     "mtime": 1781004691.485823,
     "ast_hash": "c64a9b387de622147e25909bba376b71",
     "semantic_hash": "c64a9b387de622147e25909bba376b71"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsDefaultFleetTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsDefaultFleetTable.cs": {
     "mtime": 1781004691.592115,
     "ast_hash": "8df2f7ddbfaecfcb9281fd1b505d4464",
     "semantic_hash": "8df2f7ddbfaecfcb9281fd1b505d4464"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsDefaultItemTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsDefaultItemTable.cs": {
     "mtime": 1781004691.5963202,
     "ast_hash": "f2f216f22005e558f7d1974be4d11fba",
     "semantic_hash": "f2f216f22005e558f7d1974be4d11fba"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsDefaultMailTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsDefaultMailTable.cs": {
     "mtime": 1781004691.4573658,
     "ast_hash": "f814072f5ea70ff2395e3e19fb7f48ed",
     "semantic_hash": "f814072f5ea70ff2395e3e19fb7f48ed"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsDefaultShipTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsDefaultShipTable.cs": {
     "mtime": 1781004691.463404,
     "ast_hash": "e53e66e3bf71b55c4e4a10279862fe3b",
     "semantic_hash": "e53e66e3bf71b55c4e4a10279862fe3b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsDialogueTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsDialogueTable.cs": {
     "mtime": 1781004691.5584433,
     "ast_hash": "70b523d2ab73190a193553a144e08b29",
     "semantic_hash": "70b523d2ab73190a193553a144e08b29"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsEnumTextTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsEnumTextTable.cs": {
     "mtime": 1781004691.5448997,
     "ast_hash": "40e6eac0fdc706710711969e202e472b",
     "semantic_hash": "40e6eac0fdc706710711969e202e472b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsEx.cs": {
+  "FS1/Assets/Scripts/Cms/CmsEx.cs": {
     "mtime": 1780823719.3842435,
     "ast_hash": "43570be18c3d5748be406f4e82f0645f",
     "semantic_hash": "43570be18c3d5748be406f4e82f0645f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsFacilityTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsFacilityTable.cs": {
     "mtime": 1781004691.5507858,
     "ast_hash": "091afa0ee52849a32c530e2041312a13",
     "semantic_hash": "091afa0ee52849a32c530e2041312a13"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsGoodsTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsGoodsTable.cs": {
     "mtime": 1781004691.5755289,
     "ast_hash": "1ab98870ece6dc28616a2b1923a5d1bc",
     "semantic_hash": "1ab98870ece6dc28616a2b1923a5d1bc"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsItemBoxTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsItemBoxTable.cs": {
     "mtime": 1781004691.4678445,
     "ast_hash": "1fd7c1c237eaf84b2a2be2cc75796266",
     "semantic_hash": "1fd7c1c237eaf84b2a2be2cc75796266"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsItemTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsItemTable.cs": {
     "mtime": 1781004691.580703,
     "ast_hash": "70c97dbf136e85536ce496a65f91b1e4",
     "semantic_hash": "70c97dbf136e85536ce496a65f91b1e4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsLocalization.cs": {
+  "FS1/Assets/Scripts/Cms/CmsLocalization.cs": {
     "mtime": 1780120372.4959948,
     "ast_hash": "d83f9a3ae88c26aa0b3221b3ce0c67ea",
     "semantic_hash": "d83f9a3ae88c26aa0b3221b3ce0c67ea"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsMailTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsMailTable.cs": {
     "mtime": 1781004691.5551324,
     "ast_hash": "56fe502a67d9a1eb04095350bd6b9e1b",
     "semantic_hash": "56fe502a67d9a1eb04095350bd6b9e1b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsMainQuestTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsMainQuestTable.cs": {
     "mtime": 1781004691.49046,
     "ast_hash": "c777f73b67a9573987d31f40d4397688",
     "semantic_hash": "c777f73b67a9573987d31f40d4397688"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsPortTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsPortTable.cs": {
     "mtime": 1781004691.4759238,
     "ast_hash": "4f2951dbf8885202f40685149eaac613",
     "semantic_hash": "4f2951dbf8885202f40685149eaac613"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsProductionTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsProductionTable.cs": {
     "mtime": 1781004691.5081935,
     "ast_hash": "d34b653eca7d7ec7c9b8b7de63ca585f",
     "semantic_hash": "d34b653eca7d7ec7c9b8b7de63ca585f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsProvider.cs": {
+  "FS1/Assets/Scripts/Cms/CmsProvider.cs": {
     "mtime": 1781004691.443129,
     "ast_hash": "a235e539f464dfea8f0d2a3638cf3276",
     "semantic_hash": "a235e539f464dfea8f0d2a3638cf3276"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsRegionTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsRegionTable.cs": {
     "mtime": 1781004691.5841045,
     "ast_hash": "af5c0756052ce654865726f3218af47a",
     "semantic_hash": "af5c0756052ce654865726f3218af47a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsShipTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsShipTable.cs": {
     "mtime": 1781004691.4809537,
     "ast_hash": "24ab0fd60f0ffbf14662bbb06ec71e34",
     "semantic_hash": "24ab0fd60f0ffbf14662bbb06ec71e34"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsStorageLevelTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsStorageLevelTable.cs": {
     "mtime": 1781004691.5176885,
     "ast_hash": "7acc84d8b0775d6b8edbc84fde0eefd4",
     "semantic_hash": "7acc84d8b0775d6b8edbc84fde0eefd4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsType.cs": {
+  "FS1/Assets/Scripts/Cms/CmsType.cs": {
     "mtime": 1781004691.2791307,
     "ast_hash": "8e20b4b5abef99c83f01fbe2c03d10f4",
     "semantic_hash": "8e20b4b5abef99c83f01fbe2c03d10f4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\CmsUserLevelTable.cs": {
+  "FS1/Assets/Scripts/Cms/CmsUserLevelTable.cs": {
     "mtime": 1781004691.5275576,
     "ast_hash": "1c263304c7253ce0afe3dd451b48b229",
     "semantic_hash": "1c263304c7253ce0afe3dd451b48b229"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\Const.cs": {
+  "FS1/Assets/Scripts/Cms/Const.cs": {
     "mtime": 1781004691.2896469,
     "ast_hash": "7d2c8c0978242082afd05b89d51aa0c3",
     "semantic_hash": "7d2c8c0978242082afd05b89d51aa0c3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\Enum.cs": {
+  "FS1/Assets/Scripts/Cms/Enum.cs": {
     "mtime": 1781004691.4186995,
     "ast_hash": "80e0ec66f5a9336a89539e5aba309696",
     "semantic_hash": "80e0ec66f5a9336a89539e5aba309696"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\Id.cs": {
+  "FS1/Assets/Scripts/Cms/Id.cs": {
     "mtime": 1781004691.3160512,
     "ast_hash": "452b848cc0120f0a7cd09891bfe8a222",
     "semantic_hash": "452b848cc0120f0a7cd09891bfe8a222"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Cms\\ItemTypeEx.cs": {
+  "FS1/Assets/Scripts/Cms/ItemTypeEx.cs": {
     "mtime": 1780319517.3417683,
     "ast_hash": "2f4b7431e07338d71315a2cf6b3eb0ae",
     "semantic_hash": "2f4b7431e07338d71315a2cf6b3eb0ae"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Assets\\AddressablesAssetLoader.cs": {
+  "FS1/Assets/Scripts/Core/Assets/AddressablesAssetLoader.cs": {
     "mtime": 1780627745.6223614,
     "ast_hash": "26279ba784b54a07105162cdf4b75e6f",
     "semantic_hash": "26279ba784b54a07105162cdf4b75e6f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Assets\\IAssetLoader.cs": {
+  "FS1/Assets/Scripts/Core/Assets/IAssetLoader.cs": {
     "mtime": 1780120372.7768383,
     "ast_hash": "0e164285faf5803df2c950b861d48c00",
     "semantic_hash": "0e164285faf5803df2c950b861d48c00"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Assets\\IItemIconService.cs": {
+  "FS1/Assets/Scripts/Core/Assets/IItemIconService.cs": {
     "mtime": 1780319517.3576298,
     "ast_hash": "f476d87c6e3cebba3d1dcd1ed35e8423",
     "semantic_hash": "f476d87c6e3cebba3d1dcd1ed35e8423"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Assets\\ItemIconService.cs": {
+  "FS1/Assets/Scripts/Core/Assets/ItemIconService.cs": {
     "mtime": 1780319517.358843,
     "ast_hash": "b83b7fae945fac7b677a3e753da7baab",
     "semantic_hash": "b83b7fae945fac7b677a3e753da7baab"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Base\\ReactiveProperty.cs": {
+  "FS1/Assets/Scripts/Core/Base/ReactiveProperty.cs": {
     "mtime": 1780120372.794385,
     "ast_hash": "3f8780c2018858ef17bf8b0d125fa00a",
     "semantic_hash": "3f8780c2018858ef17bf8b0d125fa00a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Base\\SecureNumeric.cs": {
+  "FS1/Assets/Scripts/Core/Base/SecureNumeric.cs": {
     "mtime": 1780319517.36143,
     "ast_hash": "14004e1d95a53aa510836b597529014d",
     "semantic_hash": "14004e1d95a53aa510836b597529014d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Base\\ViewModelBase.cs": {
+  "FS1/Assets/Scripts/Core/Base/ViewModelBase.cs": {
     "mtime": 1780120372.7983882,
     "ast_hash": "f4f77fdc75e8c63771e158cde99c2b60",
     "semantic_hash": "f4f77fdc75e8c63771e158cde99c2b60"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\BootstrapController.cs": {
+  "FS1/Assets/Scripts/Core/BootstrapController.cs": {
     "mtime": 1780319517.363667,
     "ast_hash": "2bf22d1f9d574c4677b293e3561c21c8",
     "semantic_hash": "2bf22d1f9d574c4677b293e3561c21c8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Compatibility\\IsExternalInit.cs": {
+  "FS1/Assets/Scripts/Core/Compatibility/IsExternalInit.cs": {
     "mtime": 1780319517.3655174,
     "ast_hash": "3ca0c2439d8e0e6a4e46d9ace0477024",
     "semantic_hash": "3ca0c2439d8e0e6a4e46d9ace0477024"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Config\\GameConfig.cs": {
+  "FS1/Assets/Scripts/Core/Config/GameConfig.cs": {
     "mtime": 1781041741.913288,
     "ast_hash": "1b5945371407deeb994908347055db3a",
     "semantic_hash": "1b5945371407deeb994908347055db3a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Config\\IInputConfig.cs": {
+  "FS1/Assets/Scripts/Core/Config/IInputConfig.cs": {
     "mtime": 1780120372.8264747,
     "ast_hash": "1316b564b832a626ef8e2581d41ce0cd",
     "semantic_hash": "1316b564b832a626ef8e2581d41ce0cd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Config\\IPrologueConfig.cs": {
+  "FS1/Assets/Scripts/Core/Config/IPrologueConfig.cs": {
     "mtime": 1780928536.1606405,
     "ast_hash": "10f180314b232d9c76f7a042e504616a",
     "semantic_hash": "10f180314b232d9c76f7a042e504616a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Config\\ITutorialConfig.cs": {
+  "FS1/Assets/Scripts/Core/Config/ITutorialConfig.cs": {
     "mtime": 1781042025.9773421,
     "ast_hash": "7bc06d8d3e404409a161029d040b586b",
     "semantic_hash": "7bc06d8d3e404409a161029d040b586b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Config\\PrologueConfig.cs": {
+  "FS1/Assets/Scripts/Core/Config/PrologueConfig.cs": {
     "mtime": 1781034209.640741,
     "ast_hash": "4859085c0b3dbd5aa4e19edf1220cc2a",
     "semantic_hash": "4859085c0b3dbd5aa4e19edf1220cc2a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Config\\TutorialConfig.cs": {
+  "FS1/Assets/Scripts/Core/Config/TutorialConfig.cs": {
     "mtime": 1781042040.8720906,
     "ast_hash": "b052057cb434d31b4692544b40f10003",
     "semantic_hash": "b052057cb434d31b4692544b40f10003"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\DI\\HomesteadLifetimeScope.cs": {
+  "FS1/Assets/Scripts/Core/DI/HomesteadLifetimeScope.cs": {
     "mtime": 1781038873.501359,
     "ast_hash": "dbb0ebbfb2f870c567a6af5a1564e868",
     "semantic_hash": "dbb0ebbfb2f870c567a6af5a1564e868"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\DI\\HomesteadQuestEntryPoint.cs": {
+  "FS1/Assets/Scripts/Core/DI/HomesteadQuestEntryPoint.cs": {
     "mtime": 1781002177.2642765,
     "ast_hash": "2558679acc7dc3628b9de635df50e5bf",
     "semantic_hash": "2558679acc7dc3628b9de635df50e5bf"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\DI\\LoginLifetimeScope.cs": {
+  "FS1/Assets/Scripts/Core/DI/LoginLifetimeScope.cs": {
     "mtime": 1780120372.838738,
     "ast_hash": "58363c0d4a0660926abd1fb4dcf8927b",
     "semantic_hash": "58363c0d4a0660926abd1fb4dcf8927b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\DI\\OceanLifetimeScope.cs": {
+  "FS1/Assets/Scripts/Core/DI/OceanLifetimeScope.cs": {
     "mtime": 1780420188.2274797,
     "ast_hash": "44e96b5eb60f47f9341e4dcfbbe59e7a",
     "semantic_hash": "44e96b5eb60f47f9341e4dcfbbe59e7a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\DI\\ProjectLifetimeScope.cs": {
+  "FS1/Assets/Scripts/Core/DI/ProjectLifetimeScope.cs": {
     "mtime": 1781042066.8567457,
     "ast_hash": "9a2701667945ca6597f027eae813350b",
     "semantic_hash": "9a2701667945ca6597f027eae813350b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Navigation\\GameSceneService.cs": {
+  "FS1/Assets/Scripts/Core/Navigation/GameSceneService.cs": {
     "mtime": 1780460669.0474608,
     "ast_hash": "b445641e6ec24e12787c8ec58fdab231",
     "semantic_hash": "b445641e6ec24e12787c8ec58fdab231"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Navigation\\HudManager.cs": {
+  "FS1/Assets/Scripts/Core/Navigation/HudManager.cs": {
     "mtime": 1780120372.8825421,
     "ast_hash": "045ee67b527dcf72da561c9e5853fc6e",
     "semantic_hash": "045ee67b527dcf72da561c9e5853fc6e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Navigation\\HudViewBase.cs": {
+  "FS1/Assets/Scripts/Core/Navigation/HudViewBase.cs": {
     "mtime": 1780120372.8914666,
     "ast_hash": "9bbde47da3febafd59e46843f2b08a94",
     "semantic_hash": "9bbde47da3febafd59e46843f2b08a94"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Navigation\\IGameSceneService.cs": {
+  "FS1/Assets/Scripts/Core/Navigation/IGameSceneService.cs": {
     "mtime": 1780420142.2747,
     "ast_hash": "6352d551dbe5712cea2acbd8065fb435",
     "semantic_hash": "6352d551dbe5712cea2acbd8065fb435"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\NumberFormatter.cs": {
+  "FS1/Assets/Scripts/Core/NumberFormatter.cs": {
     "mtime": 1780319517.3732357,
     "ast_hash": "dd2f40f13dd2d8c8e7dd31fc70abe146",
     "semantic_hash": "dd2f40f13dd2d8c8e7dd31fc70abe146"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\FleetMovementCalculator.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/FleetMovementCalculator.cs": {
     "mtime": 1780319517.3762953,
     "ast_hash": "4a89cb9a4016b4f3647e0319ac6b9992",
     "semantic_hash": "4a89cb9a4016b4f3647e0319ac6b9992"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\IWorldTilemapProvider.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/IWorldTilemapProvider.cs": {
     "mtime": 1780319517.3768551,
     "ast_hash": "e4132d9be375beb522fe0bbb03b62aaf",
     "semantic_hash": "e4132d9be375beb522fe0bbb03b62aaf"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\OceanConstants.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/OceanConstants.cs": {
     "mtime": 1780381896.5099475,
     "ast_hash": "35cae7d45cb02499c09aa583253a2f06",
     "semantic_hash": "35cae7d45cb02499c09aa583253a2f06"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\OceanCoordConverter.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/OceanCoordConverter.cs": {
     "mtime": 1780319517.380436,
     "ast_hash": "146547f1b91ce9ce2721c0796527beda",
     "semantic_hash": "146547f1b91ce9ce2721c0796527beda"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\OceanPathfinder.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/OceanPathfinder.cs": {
     "mtime": 1780319517.3819177,
     "ast_hash": "f2d935af8be790a74fc1de4be8e8f89b",
     "semantic_hash": "f2d935af8be790a74fc1de4be8e8f89b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\OceanReachability.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/OceanReachability.cs": {
     "mtime": 1780319517.382975,
     "ast_hash": "b8d11e8bb2ac75776a4fd70d875d2483",
     "semantic_hash": "b8d11e8bb2ac75776a4fd70d875d2483"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\PortDockTileResolver.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/PortDockTileResolver.cs": {
     "mtime": 1780750347.3009853,
     "ast_hash": "cacbbc8237154853127aeacc32bb4a62",
     "semantic_hash": "cacbbc8237154853127aeacc32bb4a62"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\WorldTilemapData.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/WorldTilemapData.cs": {
     "mtime": 1780319517.3848324,
     "ast_hash": "ccac426915ec1ac5edbfefd2128abc3e",
     "semantic_hash": "ccac426915ec1ac5edbfefd2128abc3e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Ocean\\WorldTilemapProvider.cs": {
+  "FS1/Assets/Scripts/Core/Ocean/WorldTilemapProvider.cs": {
     "mtime": 1780319517.3865535,
     "ast_hash": "37ab897c5a768d6639f1dbc138aa10ed",
     "semantic_hash": "37ab897c5a768d6639f1dbc138aa10ed"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Popup\\IPopupView.cs": {
+  "FS1/Assets/Scripts/Core/Popup/IPopupView.cs": {
     "mtime": 1780120372.914183,
     "ast_hash": "b1ebd49139451144e03ee7fbc4419c34",
     "semantic_hash": "b1ebd49139451144e03ee7fbc4419c34"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Popup\\PopupManager.cs": {
+  "FS1/Assets/Scripts/Core/Popup/PopupManager.cs": {
     "mtime": 1780120372.9276142,
     "ast_hash": "e01786e2bed057696c07cb21b09d332c",
     "semantic_hash": "e01786e2bed057696c07cb21b09d332c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Popup\\PopupViewBase.cs": {
+  "FS1/Assets/Scripts/Core/Popup/PopupViewBase.cs": {
     "mtime": 1780319517.3890915,
     "ast_hash": "b46e4840fecd20026b932e7d623a9a20",
     "semantic_hash": "b46e4840fecd20026b932e7d623a9a20"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Toast\\ToastMsg.cs": {
+  "FS1/Assets/Scripts/Core/Toast/ToastMsg.cs": {
     "mtime": 1780120372.9517007,
     "ast_hash": "3f817bf1ee700079b30a2c41ee20b7db",
     "semantic_hash": "3f817bf1ee700079b30a2c41ee20b7db"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\UI\\ILoadingOverlay.cs": {
+  "FS1/Assets/Scripts/Core/UI/ILoadingOverlay.cs": {
     "mtime": 1780419852.4643617,
     "ast_hash": "48f24956a64da0dea40764bf90f41e8f",
     "semantic_hash": "48f24956a64da0dea40764bf90f41e8f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\UI\\IPrologueOverlay.cs": {
+  "FS1/Assets/Scripts/Core/UI/IPrologueOverlay.cs": {
     "mtime": 1780591712.7457397,
     "ast_hash": "787b62744b9ae71f18eb9f2d6199b553",
     "semantic_hash": "787b62744b9ae71f18eb9f2d6199b553"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\UI\\LoadingOverlay.cs": {
+  "FS1/Assets/Scripts/Core/UI/LoadingOverlay.cs": {
     "mtime": 1780419880.9539368,
     "ast_hash": "06f3356012d6726b911a7bdcaf0ecdb4",
     "semantic_hash": "06f3356012d6726b911a7bdcaf0ecdb4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\UI\\ScrollViewDragScroll.cs": {
+  "FS1/Assets/Scripts/Core/UI/ScrollViewDragScroll.cs": {
     "mtime": 1780120372.9715815,
     "ast_hash": "4cad51f62cd6aa90db2c7663fd4fa012",
     "semantic_hash": "4cad51f62cd6aa90db2c7663fd4fa012"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\UI\\StrokeFillLabel.cs": {
+  "FS1/Assets/Scripts/Core/UI/StrokeFillLabel.cs": {
     "mtime": 1780569588.4236424,
     "ast_hash": "1f0dbc439128b0744fa02d85b8517b29",
     "semantic_hash": "1f0dbc439128b0744fa02d85b8517b29"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\UI\\UssGradient.cs": {
+  "FS1/Assets/Scripts/Core/UI/UssGradient.cs": {
     "mtime": 1780911985.1480286,
     "ast_hash": "2feedd608e1c6b51e05d61a8da8a797c",
     "semantic_hash": "2feedd608e1c6b51e05d61a8da8a797c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Utility\\PlaceholderSprites.cs": {
+  "FS1/Assets/Scripts/Core/Utility/PlaceholderSprites.cs": {
     "mtime": 1780120372.995377,
     "ast_hash": "fff3771fda6dcb639cc23a893a38037f",
     "semantic_hash": "fff3771fda6dcb639cc23a893a38037f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Core\\Utility\\PlaytimeFormat.cs": {
+  "FS1/Assets/Scripts/Core/Utility/PlaytimeFormat.cs": {
     "mtime": 1780461341.0263197,
     "ast_hash": "9052b414c2b882ff20c04b4939f2a24f",
     "semantic_hash": "9052b414c2b882ff20c04b4939f2a24f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Addressables\\AddressablesAutoRegistrar.cs": {
+  "FS1/Assets/Scripts/Editor/Addressables/AddressablesAutoRegistrar.cs": {
     "mtime": 1780928869.5672486,
     "ast_hash": "43dd9f3a5ed8ff74828973dd720a8f46",
     "semantic_hash": "43dd9f3a5ed8ff74828973dd720a8f46"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Cms\\CmsBatchModeTestRunner.cs": {
+  "FS1/Assets/Scripts/Editor/Cms/CmsBatchModeTestRunner.cs": {
     "mtime": 1781004691.71547,
     "ast_hash": "69194b7f29fc95d185b8928cef7eddd5",
     "semantic_hash": "69194b7f29fc95d185b8928cef7eddd5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Cms\\CmsBatchModeVerifier.cs": {
+  "FS1/Assets/Scripts/Editor/Cms/CmsBatchModeVerifier.cs": {
     "mtime": 1781004691.6864135,
     "ast_hash": "096820cf842b0789a48928631dd99762",
     "semantic_hash": "096820cf842b0789a48928631dd99762"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Cms\\CmsLocalizationGather.cs": {
+  "FS1/Assets/Scripts/Editor/Cms/CmsLocalizationGather.cs": {
     "mtime": 1781004691.8305376,
     "ast_hash": "ef64ffc47938e35c7c26944501e92aa6",
     "semantic_hash": "ef64ffc47938e35c7c26944501e92aa6"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Cms\\CmsScriptableObjectImporter.cs": {
+  "FS1/Assets/Scripts/Editor/Cms/CmsScriptableObjectImporter.cs": {
     "mtime": 1781004691.6438942,
     "ast_hash": "2a08c493541b3f2328887ce62bd74d14",
     "semantic_hash": "2a08c493541b3f2328887ce62bd74d14"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Cms\\CmsScriptableObjectImporterTest.cs": {
+  "FS1/Assets/Scripts/Editor/Cms/CmsScriptableObjectImporterTest.cs": {
     "mtime": 1781004691.7545514,
     "ast_hash": "2f6a6eba94d7e4b4363edc71cbbf6f60",
     "semantic_hash": "2f6a6eba94d7e4b4363edc71cbbf6f60"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Cms\\RunCmsTests.cs": {
+  "FS1/Assets/Scripts/Editor/Cms/RunCmsTests.cs": {
     "mtime": 1781004691.8113635,
     "ast_hash": "bd22aba4f5dbb4cb512cc06e646b0794",
     "semantic_hash": "bd22aba4f5dbb4cb512cc06e646b0794"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Cms\\TestAssetLoading.cs": {
+  "FS1/Assets/Scripts/Editor/Cms/TestAssetLoading.cs": {
     "mtime": 1781004691.7817707,
     "ast_hash": "359c18aacb87d93699e49ac7b623d2a1",
     "semantic_hash": "359c18aacb87d93699e49ac7b623d2a1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\CoastTileSetup.cs": {
+  "FS1/Assets/Scripts/Editor/CoastTileSetup.cs": {
     "mtime": 1780120373.1739142,
     "ast_hash": "243da2de5de69ae3caa56aff2ba037e5",
     "semantic_hash": "243da2de5de69ae3caa56aff2ba037e5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\BatchModeTest.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/BatchModeTest.cs": {
     "mtime": 1780120373.1824985,
     "ast_hash": "2c2499e183bfa3110ce11c58db1602fd",
     "semantic_hash": "2c2499e183bfa3110ce11c58db1602fd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\CmsExampleUsageTest.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/CmsExampleUsageTest.cs": {
     "mtime": 1780120373.1872137,
     "ast_hash": "0869e3c6fc329ec263a3ec9b206bb553",
     "semantic_hash": "0869e3c6fc329ec263a3ec9b206bb553"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\CmsTest.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/CmsTest.cs": {
     "mtime": 1780120373.2036822,
     "ast_hash": "1f2d08895e12af3bb4ec11a783cd9333",
     "semantic_hash": "1f2d08895e12af3bb4ec11a783cd9333"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\FinalIntegrationTest.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/FinalIntegrationTest.cs": {
     "mtime": 1780120373.2108727,
     "ast_hash": "04b9c261e04cce02d5bb208a3c2f07e4",
     "semantic_hash": "04b9c261e04cce02d5bb208a3c2f07e4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\FleetTestTilemapSupport.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/FleetTestTilemapSupport.cs": {
     "mtime": 1780372126.9945135,
     "ast_hash": "f3710cb832215296fbb78568b68c5da2",
     "semantic_hash": "f3710cb832215296fbb78568b68c5da2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\LocalBackendTestSupport.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/LocalBackendTestSupport.cs": {
     "mtime": 1780319517.4074516,
     "ast_hash": "abbbac05550fd5a2bee5c6ba176e8c01",
     "semantic_hash": "abbbac05550fd5a2bee5c6ba176e8c01"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\OceanPathFixturesConstants.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/OceanPathFixturesConstants.cs": {
     "mtime": 1781003212.7339742,
     "ast_hash": "f4d5db7b1b31c16f0b8912b22620e204",
     "semantic_hash": "f4d5db7b1b31c16f0b8912b22620e204"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunBootDiSmoke.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunBootDiSmoke.cs": {
     "mtime": 1780863426.225332,
     "ast_hash": "d4aaaffb55cd39fd8dd28aac86310d32",
     "semantic_hash": "d4aaaffb55cd39fd8dd28aac86310d32"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunCorePrimitiveTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunCorePrimitiveTests.cs": {
     "mtime": 1780120373.2438102,
     "ast_hash": "c2f5366361bb21a6538b1d87525bcefe",
     "semantic_hash": "c2f5366361bb21a6538b1d87525bcefe"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunDialogueServiceTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunDialogueServiceTests.cs": {
     "mtime": 1780914592.5421002,
     "ast_hash": "da831501ae6a8ff87d0882e70348cbe4",
     "semantic_hash": "da831501ae6a8ff87d0882e70348cbe4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunFleetMovementCalculatorTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunFleetMovementCalculatorTests.cs": {
     "mtime": 1780387656.7022903,
     "ast_hash": "0a4892e8d55845a1ca30d9b14dab5eaa",
     "semantic_hash": "0a4892e8d55845a1ca30d9b14dab5eaa"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunFleetStoreTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunFleetStoreTests.cs": {
     "mtime": 1780381896.510954,
     "ast_hash": "ab7e7a379a65d808ecc7c9fafdfc113b",
     "semantic_hash": "ab7e7a379a65d808ecc7c9fafdfc113b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunGameClockTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunGameClockTests.cs": {
     "mtime": 1780120373.268964,
     "ast_hash": "6039b389a75413b0bc0bc076c6535dc3",
     "semantic_hash": "6039b389a75413b0bc0bc076c6535dc3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunItemStoreBusinessTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunItemStoreBusinessTests.cs": {
     "mtime": 1781002805.7127547,
     "ast_hash": "8d9ff44cc88d27552d87cd5c42704656",
     "semantic_hash": "8d9ff44cc88d27552d87cd5c42704656"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalAuthBackendTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalAuthBackendTests.cs": {
     "mtime": 1780878510.8588502,
     "ast_hash": "3690b5c0b3232756f63ba12d7c4655da",
     "semantic_hash": "3690b5c0b3232756f63ba12d7c4655da"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalCheatTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalCheatTests.cs": {
     "mtime": 1780878692.0298204,
     "ast_hash": "fe84b8b729782de72b5615949ba8fe50",
     "semantic_hash": "fe84b8b729782de72b5615949ba8fe50"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalCrewAssignTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalCrewAssignTests.cs": {
     "mtime": 1780878649.6141737,
     "ast_hash": "0082cfaa4f5cb1e6856b5634cc088d3f",
     "semantic_hash": "0082cfaa4f5cb1e6856b5634cc088d3f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalCrewLoadTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalCrewLoadTests.cs": {
     "mtime": 1780878510.8808937,
     "ast_hash": "5eb403e6604b8c5e62b033c11a39ad8f",
     "semantic_hash": "5eb403e6604b8c5e62b033c11a39ad8f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalFacilityTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalFacilityTests.cs": {
     "mtime": 1781002811.1439388,
     "ast_hash": "016bb41a15777e190af2cb1092341f9a",
     "semantic_hash": "016bb41a15777e190af2cb1092341f9a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalFleetLoadTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalFleetLoadTests.cs": {
     "mtime": 1780878560.4625435,
     "ast_hash": "aac6ae4d6930a52858ecaa7117dafe5e",
     "semantic_hash": "aac6ae4d6930a52858ecaa7117dafe5e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalFleetMutationTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalFleetMutationTests.cs": {
     "mtime": 1780878597.6627843,
     "ast_hash": "0b9a6f5d3319459ea19672e6245a86b1",
     "semantic_hash": "0b9a6f5d3319459ea19672e6245a86b1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalItemLoadTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalItemLoadTests.cs": {
     "mtime": 1780878510.9061966,
     "ast_hash": "574e859942cbe1bd1431f851a7f271cc",
     "semantic_hash": "574e859942cbe1bd1431f851a7f271cc"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalMailLoadTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalMailLoadTests.cs": {
     "mtime": 1780878510.945358,
     "ast_hash": "3c00a39f1065c9ec4e135cc9f37966f7",
     "semantic_hash": "3c00a39f1065c9ec4e135cc9f37966f7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalMailMutationTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalMailMutationTests.cs": {
     "mtime": 1780878510.9589489,
     "ast_hash": "f3e1f751319c035bbd4e884936e17df9",
     "semantic_hash": "f3e1f751319c035bbd4e884936e17df9"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalSaveBackendTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalSaveBackendTests.cs": {
     "mtime": 1780878510.9726562,
     "ast_hash": "8bea8f0d94e8cad9a61d1aa805ce2cf1",
     "semantic_hash": "8bea8f0d94e8cad9a61d1aa805ce2cf1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalShipLoadTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalShipLoadTests.cs": {
     "mtime": 1780878535.151441,
     "ast_hash": "e691c039a5d3b40a44fe8fd83a34ea9c",
     "semantic_hash": "e691c039a5d3b40a44fe8fd83a34ea9c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalStorageTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalStorageTests.cs": {
     "mtime": 1781002809.1499226,
     "ast_hash": "5409619dd5eb2708efac30150f0d114b",
     "semantic_hash": "5409619dd5eb2708efac30150f0d114b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunLocalTrackTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunLocalTrackTests.cs": {
     "mtime": 1781003095.0487373,
     "ast_hash": "c2a3e4d48782bf8903c4e8b7cb0cdfc1",
     "semantic_hash": "c2a3e4d48782bf8903c4e8b7cb0cdfc1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunMq1CinematicDiagnostics.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunMq1CinematicDiagnostics.cs": {
     "mtime": 1781042730.0474305,
     "ast_hash": "3d814a86ff01a7cf194aeda351364384",
     "semantic_hash": "3d814a86ff01a7cf194aeda351364384"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunOceanPathFixtureTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunOceanPathFixtureTests.cs": {
     "mtime": 1780319517.4378102,
     "ast_hash": "1983b6da2cf282c9dfed75d1b9976f10",
     "semantic_hash": "1983b6da2cf282c9dfed75d1b9976f10"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunOceanPathfinderTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunOceanPathfinderTests.cs": {
     "mtime": 1780319517.4397094,
     "ast_hash": "a456b92d72aebbe38c30443b1b3ee7ac",
     "semantic_hash": "a456b92d72aebbe38c30443b1b3ee7ac"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunPlaytimeTrackerTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunPlaytimeTrackerTests.cs": {
     "mtime": 1780455435.0331004,
     "ast_hash": "feaf4b40664cf37a4e7822d5af75c888",
     "semantic_hash": "feaf4b40664cf37a4e7822d5af75c888"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunSaveEncryptionTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunSaveEncryptionTests.cs": {
     "mtime": 1780878510.9854188,
     "ast_hash": "9c7bbf8d32ff0235b87e5e508e2b65e8",
     "semantic_hash": "9c7bbf8d32ff0235b87e5e508e2b65e8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunSaveMigrationTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunSaveMigrationTests.cs": {
     "mtime": 1780878494.7808123,
     "ast_hash": "1f6e1a014fdc5ac9db732f5875f74694",
     "semantic_hash": "1f6e1a014fdc5ac9db732f5875f74694"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunSceneReadinessGateTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunSceneReadinessGateTests.cs": {
     "mtime": 1780411929.5425842,
     "ast_hash": "bb3a239d2c4d129e598286d373a40c10",
     "semantic_hash": "bb3a239d2c4d129e598286d373a40c10"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunSecureNumericTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunSecureNumericTests.cs": {
     "mtime": 1780319517.4437206,
     "ast_hash": "4692ee4112c8ab8e28a51404798ce03e",
     "semantic_hash": "4692ee4112c8ab8e28a51404798ce03e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunSessionRecoveryManagerTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunSessionRecoveryManagerTests.cs": {
     "mtime": 1781002807.6723988,
     "ast_hash": "bfbde6b8a97fc7d00b0ad40ed0a4c097",
     "semantic_hash": "bfbde6b8a97fc7d00b0ad40ed0a4c097"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunShipControllerTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunShipControllerTests.cs": {
     "mtime": 1780319517.447865,
     "ast_hash": "a1af9891a3149651bc93f3726b458aa3",
     "semantic_hash": "a1af9891a3149651bc93f3726b458aa3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunShipCrewStoreTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunShipCrewStoreTests.cs": {
     "mtime": 1781002803.7434535,
     "ast_hash": "722c7dbd21c0ede99b74856ebbad17d3",
     "semantic_hash": "722c7dbd21c0ede99b74856ebbad17d3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunStoreLifecycleTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunStoreLifecycleTests.cs": {
     "mtime": 1781002802.2376955,
     "ast_hash": "539c471b3052da099d06820e8abefd20",
     "semantic_hash": "539c471b3052da099d06820e8abefd20"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\RunTrackStoreTests.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/RunTrackStoreTests.cs": {
     "mtime": 1781002800.224694,
     "ast_hash": "46446bd9c89d9280417fd443e9770bec",
     "semantic_hash": "46446bd9c89d9280417fd443e9770bec"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\ScriptReferenceValidationTest.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/ScriptReferenceValidationTest.cs": {
     "mtime": 1780120373.4058816,
     "ast_hash": "643c78909aa9a88268f8e16e5f76d2ab",
     "semantic_hash": "643c78909aa9a88268f8e16e5f76d2ab"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\SeaWaveFrameTimeProbe.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/SeaWaveFrameTimeProbe.cs": {
     "mtime": 1780596529.1818006,
     "ast_hash": "7d812393e2b49337fb0f4856a8d5ba6f",
     "semantic_hash": "7d812393e2b49337fb0f4856a8d5ba6f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\SimpleAssetTest.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/SimpleAssetTest.cs": {
     "mtime": 1780120373.410475,
     "ast_hash": "887568dd3e392762ba006ef779d1bfce",
     "semantic_hash": "887568dd3e392762ba006ef779d1bfce"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\SimpleCmsTest.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/SimpleCmsTest.cs": {
     "mtime": 1780120373.4162452,
     "ast_hash": "ba6144d1f79ffa6bf980e1683bfde2ae",
     "semantic_hash": "ba6144d1f79ffa6bf980e1683bfde2ae"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\SpriteHitTestProbe.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/SpriteHitTestProbe.cs": {
     "mtime": 1780535293.4953196,
     "ast_hash": "ae2294194c1bd3db22b1b596245193b0",
     "semantic_hash": "ae2294194c1bd3db22b1b596245193b0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\TestCmsBatchMode.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/TestCmsBatchMode.cs": {
     "mtime": 1780120373.4209914,
     "ast_hash": "70e8bbea5c623d8caaadf9cc86e576c0",
     "semantic_hash": "70e8bbea5c623d8caaadf9cc86e576c0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\TestCmsBatchModeFinal.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/TestCmsBatchModeFinal.cs": {
     "mtime": 1780120373.4275959,
     "ast_hash": "1ef045576d6826e2559956edffc49373",
     "semantic_hash": "1ef045576d6826e2559956edffc49373"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\TestCmsManagerLoading.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/TestCmsManagerLoading.cs": {
     "mtime": 1780120373.4326415,
     "ast_hash": "c82c36ad664d28889c04109d07dfbf52",
     "semantic_hash": "c82c36ad664d28889c04109d07dfbf52"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Diagnostics\\ValidateAssetLoading.cs": {
+  "FS1/Assets/Scripts/Editor/Diagnostics/ValidateAssetLoading.cs": {
     "mtime": 1780120373.4390335,
     "ast_hash": "6a0f9fab0f48169ef1c7df9820fa546e",
     "semantic_hash": "6a0f9fab0f48169ef1c7df9820fa546e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Menus\\FacilityChimneySmokeAssetBuilder.cs": {
+  "FS1/Assets/Scripts/Editor/Menus/FacilityChimneySmokeAssetBuilder.cs": {
     "mtime": 1780553969.9322193,
     "ast_hash": "e88dcd1eec125b75c6d2cc376441303b",
     "semantic_hash": "e88dcd1eec125b75c6d2cc376441303b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Menus\\GameConfigSetup.cs": {
+  "FS1/Assets/Scripts/Editor/Menus/GameConfigSetup.cs": {
     "mtime": 1780120373.4488049,
     "ast_hash": "b65717c07a3cd6fd7d3bd356edda2c1c",
     "semantic_hash": "b65717c07a3cd6fd7d3bd356edda2c1c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Menus\\HomesteadBakeMenu.cs": {
+  "FS1/Assets/Scripts/Editor/Menus/HomesteadBakeMenu.cs": {
     "mtime": 1780120373.455162,
     "ast_hash": "16fc182a7672665bb5a312b55b891be5",
     "semantic_hash": "16fc182a7672665bb5a312b55b891be5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Menus\\HomesteadSeaWaveAnimatedTileBuilder.cs": {
+  "FS1/Assets/Scripts/Editor/Menus/HomesteadSeaWaveAnimatedTileBuilder.cs": {
     "mtime": 1780617805.1515577,
     "ast_hash": "96d11f0b6d5b387c5da9c100f443ce9e",
     "semantic_hash": "96d11f0b6d5b387c5da9c100f443ce9e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Menus\\OceanTileEditorWindow.cs": {
+  "FS1/Assets/Scripts/Editor/Menus/OceanTileEditorWindow.cs": {
     "mtime": 1780919080.1985857,
     "ast_hash": "5192cf4c057f8377a3a39645b5a36edd",
     "semantic_hash": "5192cf4c057f8377a3a39645b5a36edd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Menus\\PrologueSetup.cs": {
+  "FS1/Assets/Scripts/Editor/Menus/PrologueSetup.cs": {
     "mtime": 1780928879.101154,
     "ast_hash": "3e21f80dd4b74b43baba3edc86381da3",
     "semantic_hash": "3e21f80dd4b74b43baba3edc86381da3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\Menus\\SmokeQaMenu.cs": {
+  "FS1/Assets/Scripts/Editor/Menus/SmokeQaMenu.cs": {
     "mtime": 1780542142.66823,
     "ast_hash": "5006fbfc7939e26ff4fbd070472348b6",
     "semantic_hash": "5006fbfc7939e26ff4fbd070472348b6"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Editor\\SpriteHitTestCacheInvalidator.cs": {
+  "FS1/Assets/Scripts/Editor/SpriteHitTestCacheInvalidator.cs": {
     "mtime": 1780538026.036556,
     "ast_hash": "1374e8d694bddbec1a9939d365ab9001",
     "semantic_hash": "1374e8d694bddbec1a9939d365ab9001"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Factories\\PopupFactory.cs": {
+  "FS1/Assets/Scripts/Factories/PopupFactory.cs": {
     "mtime": 1780319517.4495254,
     "ast_hash": "1a597984a9d79f7078f882cfcbe3d6a9",
     "semantic_hash": "1a597984a9d79f7078f882cfcbe3d6a9"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Factories\\PortPopupFactory.cs": {
+  "FS1/Assets/Scripts/Factories/PortPopupFactory.cs": {
     "mtime": 1780120373.4633548,
     "ast_hash": "1f99330584c49c288d333fa75c3505f6",
     "semantic_hash": "1f99330584c49c288d333fa75c3505f6"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Factories\\ProductionPopupFactory.cs": {
+  "FS1/Assets/Scripts/Factories/ProductionPopupFactory.cs": {
     "mtime": 1780120373.4689963,
     "ast_hash": "ec8a6afc575955739a16788febd6b816",
     "semantic_hash": "ec8a6afc575955739a16788febd6b816"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Factories\\SaveListPopupFactory.cs": {
+  "FS1/Assets/Scripts/Factories/SaveListPopupFactory.cs": {
     "mtime": 1780319517.4522161,
     "ast_hash": "ddfd5d8b6702c034184795736c39ba04",
     "semantic_hash": "ddfd5d8b6702c034184795736c39ba04"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Camera\\CameraFollow.cs": {
+  "FS1/Assets/Scripts/Game/Camera/CameraFollow.cs": {
     "mtime": 1781037838.9290605,
     "ast_hash": "b025afa6f4d454b5f322bf819e4e2451",
     "semantic_hash": "b025afa6f4d454b5f322bf819e4e2451"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Camera\\CameraTransparencySortSetup.cs": {
+  "FS1/Assets/Scripts/Game/Camera/CameraTransparencySortSetup.cs": {
     "mtime": 1780120373.4957173,
     "ast_hash": "dbc7dbe2157c50c0db4d761c79a9a9bf",
     "semantic_hash": "dbc7dbe2157c50c0db4d761c79a9a9bf"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\ConsoleCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/ConsoleCommand.cs": {
     "mtime": 1780319517.4681578,
     "ast_hash": "6b67a789f93c81ff52c872f955585473",
     "semantic_hash": "6b67a789f93c81ff52c872f955585473"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\ConsoleCommandGridOverlay.cs": {
-    "mtime": 1780120373.7309878,
-    "ast_hash": "be38979f47854d4664c1cfba4a2ecf9c",
-    "semantic_hash": "be38979f47854d4664c1cfba4a2ecf9c"
-  },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\ConsoleCommandHistory.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/ConsoleCommandHistory.cs": {
     "mtime": 1780120373.7376368,
     "ast_hash": "04c4c862acf9068d8661406e2b602936",
     "semantic_hash": "04c4c862acf9068d8661406e2b602936"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\CheatItemCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/CheatItemCommand.cs": {
     "mtime": 1780319517.4565675,
     "ast_hash": "e0d01f6b7c720f285fd037e179804068",
     "semantic_hash": "e0d01f6b7c720f285fd037e179804068"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\CheatMailCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/CheatMailCommand.cs": {
     "mtime": 1780319517.4580815,
     "ast_hash": "71b37f9c29dd3821b8a23f0ef5a847e4",
     "semantic_hash": "71b37f9c29dd3821b8a23f0ef5a847e4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\CheatPendingMailCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/CheatPendingMailCommand.cs": {
     "mtime": 1780319517.460592,
     "ast_hash": "83bcb1178d4f26cfaef772b946bccdfb",
     "semantic_hash": "83bcb1178d4f26cfaef772b946bccdfb"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\CheatUItemCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/CheatUItemCommand.cs": {
     "mtime": 1780319517.462996,
     "ast_hash": "a3f2560ffd7c6d6c47f047ffcd5649c0",
     "semantic_hash": "a3f2560ffd7c6d6c47f047ffcd5649c0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\ColOffsetCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/ColOffsetCommand.cs": {
     "mtime": 1780120373.5456119,
     "ast_hash": "b1d922d1f87101e4efcead305022043f",
     "semantic_hash": "b1d922d1f87101e4efcead305022043f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\ColVisCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/ColVisCommand.cs": {
     "mtime": 1780120373.5521271,
     "ast_hash": "8b23cc258c075d3890f6270cecc2de11",
     "semantic_hash": "8b23cc258c075d3890f6270cecc2de11"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\CollisionCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/CollisionCommand.cs": {
     "mtime": 1780120373.529959,
     "ast_hash": "c39a4e72089bb7894ceda142481e4e44",
     "semantic_hash": "c39a4e72089bb7894ceda142481e4e44"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\DialogueUiCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/DialogueUiCommand.cs": {
     "mtime": 1780912562.3676426,
     "ast_hash": "d0563f9efd23d590ff1d9d9e641bb5fc",
     "semantic_hash": "d0563f9efd23d590ff1d9d9e641bb5fc"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\GridCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/GridCommand.cs": {
     "mtime": 1780120373.557138,
     "ast_hash": "099342a49862b7e28924808dad626c4d",
     "semantic_hash": "099342a49862b7e28924808dad626c4d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\HelpCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/HelpCommand.cs": {
     "mtime": 1780120373.5622556,
     "ast_hash": "391dc8f3574c90462fe45df67878b28f",
     "semantic_hash": "391dc8f3574c90462fe45df67878b28f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\InfoTileCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/InfoTileCommand.cs": {
     "mtime": 1780319517.4645743,
     "ast_hash": "3c6952380f8d831f21b54c634ea05282",
     "semantic_hash": "3c6952380f8d831f21b54c634ea05282"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\MoveCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/MoveCommand.cs": {
     "mtime": 1780120373.580627,
     "ast_hash": "3f390b652ea46be70f624a0f4f7f258f",
     "semantic_hash": "3f390b652ea46be70f624a0f4f7f258f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\NoClipCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/NoClipCommand.cs": {
     "mtime": 1780120373.587306,
     "ast_hash": "de4fc883641717a7974494f9305ea4a5",
     "semantic_hash": "de4fc883641717a7974494f9305ea4a5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\PosLogCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/PosLogCommand.cs": {
     "mtime": 1780120373.5930586,
     "ast_hash": "04095f50d6063742eda2f864a7062e6c",
     "semantic_hash": "04095f50d6063742eda2f864a7062e6c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\RadiusCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/RadiusCommand.cs": {
     "mtime": 1780120373.596833,
     "ast_hash": "efb1ff2df879eef8f4ac1af7caa27443",
     "semantic_hash": "efb1ff2df879eef8f4ac1af7caa27443"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\ShipaniCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/ShipaniCommand.cs": {
     "mtime": 1780398110.8155022,
     "ast_hash": "df8bce06f5ae9710b968c7f649618a3d",
     "semantic_hash": "df8bce06f5ae9710b968c7f649618a3d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\SmokeQaCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/SmokeQaCommand.cs": {
     "mtime": 1780540328.2513313,
     "ast_hash": "d9e0989c48b9cf79d401e977cf040319",
     "semantic_hash": "d9e0989c48b9cf79d401e977cf040319"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\SpeedCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/SpeedCommand.cs": {
     "mtime": 1780120373.6024654,
     "ast_hash": "ecc5713c464a9b3208b19b7cf3acbd0e",
     "semantic_hash": "ecc5713c464a9b3208b19b7cf3acbd0e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\StorageLevelCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/StorageLevelCommand.cs": {
     "mtime": 1780825439.7439544,
     "ast_hash": "40be229e95d6d8775e038cf9ec60e028",
     "semantic_hash": "40be229e95d6d8775e038cf9ec60e028"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\TurnColCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/TurnColCommand.cs": {
     "mtime": 1780120373.608283,
     "ast_hash": "8d10cb17c6fe9b1f939696550c21d530",
     "semantic_hash": "8d10cb17c6fe9b1f939696550c21d530"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\UnlimitZoomCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/UnlimitZoomCommand.cs": {
     "mtime": 1780120373.6189525,
     "ast_hash": "67d7ca24c145a22f7ab3cd8a6e858af4",
     "semantic_hash": "67d7ca24c145a22f7ab3cd8a6e858af4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Commands\\UnlockMoveCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Commands/UnlockMoveCommand.cs": {
     "mtime": 1780120373.6243048,
     "ast_hash": "237ca31f744df3db4481721bc7a984d2",
     "semantic_hash": "237ca31f744df3db4481721bc7a984d2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\ConsoleCommandContext.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/ConsoleCommandContext.cs": {
     "mtime": 1780319517.4661267,
     "ast_hash": "30b51b97840f4af87855801c627cb389",
     "semantic_hash": "30b51b97840f4af87855801c627cb389"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\ConsoleCommandHelpers.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/ConsoleCommandHelpers.cs": {
     "mtime": 1780120373.636765,
     "ast_hash": "a48538f4a07045322dfc82e952eb8dd5",
     "semantic_hash": "a48538f4a07045322dfc82e952eb8dd5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\ConsoleCommandRegistry.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/ConsoleCommandRegistry.cs": {
     "mtime": 1780120373.6443386,
     "ast_hash": "1f9233f32da398d7a5eff53e4d64c71d",
     "semantic_hash": "1f9233f32da398d7a5eff53e4d64c71d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\ConsoleSceneObserver.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/ConsoleSceneObserver.cs": {
     "mtime": 1780120373.6499474,
     "ast_hash": "f0ba2d2064631f03f5dd49d439868dea",
     "semantic_hash": "f0ba2d2064631f03f5dd49d439868dea"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Features\\ColliderVisualizerFeature.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Features/ColliderVisualizerFeature.cs": {
     "mtime": 1780120373.6565278,
     "ast_hash": "4669cea1d3abffbc8710fd943f2dc8eb",
     "semantic_hash": "4669cea1d3abffbc8710fd943f2dc8eb"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Features\\CollisionOverlayFeature.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Features/CollisionOverlayFeature.cs": {
     "mtime": 1780120373.6623337,
     "ast_hash": "2fc03e5c80e34d20c702e444caedaaa0",
     "semantic_hash": "2fc03e5c80e34d20c702e444caedaaa0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Features\\IColliderVisualizerFeature.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Features/IColliderVisualizerFeature.cs": {
     "mtime": 1780120373.667407,
     "ast_hash": "235d457901e616bf5ed82b452f9b2376",
     "semantic_hash": "235d457901e616bf5ed82b452f9b2376"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Features\\ICollisionOverlayFeature.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Features/ICollisionOverlayFeature.cs": {
     "mtime": 1780120373.6724854,
     "ast_hash": "f2d145edf63b64d72a517ac5feca230c",
     "semantic_hash": "f2d145edf63b64d72a517ac5feca230c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Features\\IPosLogFeature.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Features/IPosLogFeature.cs": {
     "mtime": 1780120373.6770537,
     "ast_hash": "42c5e892342508d6403b7363a756d7a1",
     "semantic_hash": "42c5e892342508d6403b7363a756d7a1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Features\\IShipAnimationFeature.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Features/IShipAnimationFeature.cs": {
     "mtime": 1780398096.4746392,
     "ast_hash": "04a062fb0a6a044f92ace2c47050e234",
     "semantic_hash": "04a062fb0a6a044f92ace2c47050e234"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Features\\PosLogFeature.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Features/PosLogFeature.cs": {
     "mtime": 1780120373.6809032,
     "ast_hash": "202f8d7bd937c7abc746533e214d7dda",
     "semantic_hash": "202f8d7bd937c7abc746533e214d7dda"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\Features\\ShipAnimationFeature.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/Features/ShipAnimationFeature.cs": {
     "mtime": 1780758077.227096,
     "ast_hash": "b375da62d60232586ced84f336f74869",
     "semantic_hash": "b375da62d60232586ced84f336f74869"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\IConsoleCommand.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/IConsoleCommand.cs": {
     "mtime": 1780120373.6860583,
     "ast_hash": "122c3a37c0fe9e3c2c5fd5d5e4b2a142",
     "semantic_hash": "122c3a37c0fe9e3c2c5fd5d5e4b2a142"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\IConsoleCommandRegistry.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/IConsoleCommandRegistry.cs": {
     "mtime": 1780120373.6903005,
     "ast_hash": "8ea671258c66473874c8df05c081a252",
     "semantic_hash": "8ea671258c66473874c8df05c081a252"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\IConsoleSceneObserver.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/IConsoleSceneObserver.cs": {
     "mtime": 1780120373.6964517,
     "ast_hash": "ea2295611ce6d7b7a384d6da13d7e7ce",
     "semantic_hash": "ea2295611ce6d7b7a384d6da13d7e7ce"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\IConsoleTickable.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/IConsoleTickable.cs": {
     "mtime": 1780120373.7011578,
     "ast_hash": "5f2ee65d17b423f97c6d983158a2c501",
     "semantic_hash": "5f2ee65d17b423f97c6d983158a2c501"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\DebugTools\\Console\\SceneScope.cs": {
+  "FS1/Assets/Scripts/Game/DebugTools/Console/SceneScope.cs": {
     "mtime": 1780120373.7068026,
     "ast_hash": "83302d156b68000a1e5073c6567dfd3a",
     "semantic_hash": "83302d156b68000a1e5073c6567dfd3a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\HomesteadSceneEntryGuard.cs": {
+  "FS1/Assets/Scripts/Game/HomesteadSceneEntryGuard.cs": {
     "mtime": 1780319517.469329,
     "ast_hash": "1036de157c24a88959b1c8a46a4d4615",
     "semantic_hash": "1036de157c24a88959b1c8a46a4d4615"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\FixedSpeedStrategy.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/FixedSpeedStrategy.cs": {
     "mtime": 1780120373.747277,
     "ast_hash": "74de88018937784687e3dfb9f82c3a8c",
     "semantic_hash": "74de88018937784687e3dfb9f82c3a8c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\IOceanConfig.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/IOceanConfig.cs": {
     "mtime": 1780120373.7662585,
     "ast_hash": "ed8a788c7447c9f66db6d99d2d4156b7",
     "semantic_hash": "ed8a788c7447c9f66db6d99d2d4156b7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\IShipSpeedStrategy.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/IShipSpeedStrategy.cs": {
     "mtime": 1780120373.7772925,
     "ast_hash": "d2b3cae1388383902fae2b2e45891ff5",
     "semantic_hash": "d2b3cae1388383902fae2b2e45891ff5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\OceanCamera.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/OceanCamera.cs": {
     "mtime": 1780319517.4734042,
     "ast_hash": "e670acee638ff1b3316f1adc80bb801d",
     "semantic_hash": "e670acee638ff1b3316f1adc80bb801d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\OceanCollision.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/OceanCollision.cs": {
     "mtime": 1780319517.474987,
     "ast_hash": "9b1f71d480a2163e008d12dac15c861a",
     "semantic_hash": "9b1f71d480a2163e008d12dac15c861a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\OceanEnums.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/OceanEnums.cs": {
     "mtime": 1780120373.805858,
     "ast_hash": "e5872c9cc4ef1513ff290faf98648df6",
     "semantic_hash": "e5872c9cc4ef1513ff290faf98648df6"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\OceanSceneManager.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/OceanSceneManager.cs": {
     "mtime": 1780915061.42488,
     "ast_hash": "fe6eb73a2402bba54a9cb801a442596d",
     "semantic_hash": "fe6eb73a2402bba54a9cb801a442596d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\OceanTileRemap.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/OceanTileRemap.cs": {
     "mtime": 1780319517.4778192,
     "ast_hash": "a2f462096e9b4a09059bedbc521d07f8",
     "semantic_hash": "a2f462096e9b4a09059bedbc521d07f8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\PixelViewportCanvasGuard.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/PixelViewportCanvasGuard.cs": {
     "mtime": 1780405898.7697072,
     "ast_hash": "3919f4d61b20f251526ec56656cd2d52",
     "semantic_hash": "3919f4d61b20f251526ec56656cd2d52"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\PortEtaCalculator.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/PortEtaCalculator.cs": {
     "mtime": 1780319517.4789114,
     "ast_hash": "e4e318096d52648a23054b8b25616599",
     "semantic_hash": "e4e318096d52648a23054b8b25616599"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\PortMarkerClickHandler.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/PortMarkerClickHandler.cs": {
     "mtime": 1780120373.863141,
     "ast_hash": "125540416773f798a2ea369fe1bed3b1",
     "semantic_hash": "125540416773f798a2ea369fe1bed3b1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\PortMarkerManager.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/PortMarkerManager.cs": {
     "mtime": 1780405890.3029356,
     "ast_hash": "2825181646909166afa30f278c17da89",
     "semantic_hash": "2825181646909166afa30f278c17da89"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\Rendering\\CopyTextureRenderer.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/Rendering/CopyTextureRenderer.cs": {
     "mtime": 1780319517.4799166,
     "ast_hash": "7fadfa6ab9dd40b422865f2b98596b4c",
     "semantic_hash": "7fadfa6ab9dd40b422865f2b98596b4c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\Rendering\\IWorldRenderer.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/Rendering/IWorldRenderer.cs": {
     "mtime": 1780319517.480945,
     "ast_hash": "acb08d4527b7ad2fab90271f230abce4",
     "semantic_hash": "acb08d4527b7ad2fab90271f230abce4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\Rendering\\ShaderRenderer.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/Rendering/ShaderRenderer.cs": {
     "mtime": 1780319517.480945,
     "ast_hash": "7f084443e80b0094542b531b7617a6d0",
     "semantic_hash": "7f084443e80b0094542b531b7617a6d0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\ShipController.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/ShipController.cs": {
     "mtime": 1780319517.4824185,
     "ast_hash": "21c1b5acb5fc9e3364a3bd4240d5631c",
     "semantic_hash": "21c1b5acb5fc9e3364a3bd4240d5631c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\ShipRenderer.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/ShipRenderer.cs": {
     "mtime": 1780319517.485456,
     "ast_hash": "ed187066d7fe8afcaf531e87b8b955fc",
     "semantic_hash": "ed187066d7fe8afcaf531e87b8b955fc"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\WindCurrentData.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/WindCurrentData.cs": {
     "mtime": 1780120373.9086273,
     "ast_hash": "f4f1748b15e95278e0cc9086b8e7c5ee",
     "semantic_hash": "f4f1748b15e95278e0cc9086b8e7c5ee"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\WindCurrentSystem.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/WindCurrentSystem.cs": {
     "mtime": 1780120373.9151511,
     "ast_hash": "6d8c4390be7b583b8dd4ae5ed798df83",
     "semantic_hash": "6d8c4390be7b583b8dd4ae5ed798df83"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Ocean\\WorldTilemapRendererDriver.cs": {
+  "FS1/Assets/Scripts/Game/Ocean/WorldTilemapRendererDriver.cs": {
     "mtime": 1780120373.9390426,
     "ast_hash": "c164a342d9ec4f5779befb4dbd8b6a65",
     "semantic_hash": "c164a342d9ec4f5779befb4dbd8b6a65"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Player\\AutoCharacterMover.cs": {
+  "FS1/Assets/Scripts/Game/Player/AutoCharacterMover.cs": {
     "mtime": 1780120373.9436302,
     "ast_hash": "e82d0b63d6e5242b700c3f8dd166e952",
     "semantic_hash": "e82d0b63d6e5242b700c3f8dd166e952"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Player\\ICharacterMover.cs": {
+  "FS1/Assets/Scripts/Game/Player/ICharacterMover.cs": {
     "mtime": 1780120373.9481783,
     "ast_hash": "192fca3cfcf78bd194d22384645dddf8",
     "semantic_hash": "192fca3cfcf78bd194d22384645dddf8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\Player\\PlayerController.cs": {
+  "FS1/Assets/Scripts/Game/Player/PlayerController.cs": {
     "mtime": 1780409685.3226254,
     "ast_hash": "61891ce45dfc950dc24be6f7ba44ee6a",
     "semantic_hash": "61891ce45dfc950dc24be6f7ba44ee6a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Coords\\GridCoordinateService.cs": {
+  "FS1/Assets/Scripts/Game/World/Coords/GridCoordinateService.cs": {
     "mtime": 1780120373.9716022,
     "ast_hash": "17cfab970ef272511dae51c34a4d8821",
     "semantic_hash": "17cfab970ef272511dae51c34a4d8821"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Coords\\IGridCoordinateService.cs": {
+  "FS1/Assets/Scripts/Game/World/Coords/IGridCoordinateService.cs": {
     "mtime": 1780120373.976963,
     "ast_hash": "a6f3806b9f75edd117cabcba25e5cec6",
     "semantic_hash": "a6f3806b9f75edd117cabcba25e5cec6"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Coords\\SortingLayerUtil.cs": {
+  "FS1/Assets/Scripts/Game/World/Coords/SortingLayerUtil.cs": {
     "mtime": 1780498874.6616037,
     "ast_hash": "bdb3756f10063d368398d01363ec689e",
     "semantic_hash": "bdb3756f10063d368398d01363ec689e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\CameraZoomBoundsBinder.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/CameraZoomBoundsBinder.cs": {
     "mtime": 1780995512.180079,
     "ast_hash": "b555a128f102a1d0ff020acc80835b77",
     "semantic_hash": "b555a128f102a1d0ff020acc80835b77"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\FacilityChimneyConfig.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/FacilityChimneyConfig.cs": {
     "mtime": 1780542186.7126794,
     "ast_hash": "555fd39aa2d5d422880ae24eb113b9a3",
     "semantic_hash": "555fd39aa2d5d422880ae24eb113b9a3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\FacilityClickHandler.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/FacilityClickHandler.cs": {
     "mtime": 1781031187.6559908,
     "ast_hash": "4f991e718c614053ad56d3f7a3381147",
     "semantic_hash": "4f991e718c614053ad56d3f7a3381147"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\FacilityEditController.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/FacilityEditController.cs": {
     "mtime": 1780992499.2033427,
     "ast_hash": "875a38fa4aac856af719e35b8c777aed",
     "semantic_hash": "875a38fa4aac856af719e35b8c777aed"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\FacilityEditTileOverlay.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/FacilityEditTileOverlay.cs": {
     "mtime": 1780120374.0228548,
     "ast_hash": "4c7a5fc7cb352de28d5f33572f5adc16",
     "semantic_hash": "4c7a5fc7cb352de28d5f33572f5adc16"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\FacilitySmoke.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/FacilitySmoke.cs": {
     "mtime": 1780537085.4595988,
     "ast_hash": "cc5a4ed6a76f5e5ca7bce51608cc2a5e",
     "semantic_hash": "cc5a4ed6a76f5e5ca7bce51608cc2a5e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\FacilitySpawner.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/FacilitySpawner.cs": {
     "mtime": 1780825952.5919192,
     "ast_hash": "32c95fa43bb7742f2edc0840bee86efd",
     "semantic_hash": "32c95fa43bb7742f2edc0840bee86efd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\GameplayInputBinder.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/GameplayInputBinder.cs": {
     "mtime": 1781036943.4599774,
     "ast_hash": "8c72225cc5ea0dfbd50505271df05699",
     "semantic_hash": "8c72225cc5ea0dfbd50505271df05699"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\HomesteadCloudOverlayController.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/HomesteadCloudOverlayController.cs": {
     "mtime": 1780502903.8908894,
     "ast_hash": "348fd8fda5cf28605a171bd60b7c6964",
     "semantic_hash": "348fd8fda5cf28605a171bd60b7c6964"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\HomesteadCloudOverlayProfile.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/HomesteadCloudOverlayProfile.cs": {
     "mtime": 1780120374.0664616,
     "ast_hash": "32fb171ec9affe95b42fef83a0596aac",
     "semantic_hash": "32fb171ec9affe95b42fef83a0596aac"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\HomesteadFenceBinder.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/HomesteadFenceBinder.cs": {
     "mtime": 1780413533.9576783,
     "ast_hash": "a930fac46c163337b24b9da60c8f1906",
     "semantic_hash": "a930fac46c163337b24b9da60c8f1906"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\HomesteadMq1ArrivalCinematicRunner.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/HomesteadMq1ArrivalCinematicRunner.cs": {
     "mtime": 1781042128.891513,
     "ast_hash": "4dcbe3a6c27414607d0feaf02d39d1fd",
     "semantic_hash": "4dcbe3a6c27414607d0feaf02d39d1fd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\HomesteadMq1CinematicReadinessEntryPoint.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/HomesteadMq1CinematicReadinessEntryPoint.cs": {
     "mtime": 1781031959.7114365,
     "ast_hash": "f7f5e1f7ecdfc7153d3975480acbefbf",
     "semantic_hash": "f7f5e1f7ecdfc7153d3975480acbefbf"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\HomesteadShipArrivalBinder.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/HomesteadShipArrivalBinder.cs": {
     "mtime": 1781045918.9441123,
     "ast_hash": "6d4e26c17cb4a1a2d6ee2f8574a5f9d0",
     "semantic_hash": "6d4e26c17cb4a1a2d6ee2f8574a5f9d0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\IHomesteadMapConfig.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/IHomesteadMapConfig.cs": {
     "mtime": 1780120374.0797062,
     "ast_hash": "8eec230a2861ebc4cd19996e294dfa67",
     "semantic_hash": "8eec230a2861ebc4cd19996e294dfa67"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\IHomesteadShipArrivalConfig.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/IHomesteadShipArrivalConfig.cs": {
     "mtime": 1781045931.9260375,
     "ast_hash": "edc2f5b33ec806b0223727c665543c03",
     "semantic_hash": "edc2f5b33ec806b0223727c665543c03"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\IOwnedAreaService.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/IOwnedAreaService.cs": {
     "mtime": 1780120374.0863383,
     "ast_hash": "051294df6d65d420b9a8e3080ad5f3e2",
     "semantic_hash": "051294df6d65d420b9a8e3080ad5f3e2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\Mq1FleetArrivalPresentationStep.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/Mq1FleetArrivalPresentationStep.cs": {
     "mtime": 1781031970.3713489,
     "ast_hash": "b708c286d191b87a64ef7dccfce5d038",
     "semantic_hash": "b708c286d191b87a64ef7dccfce5d038"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\OwnedAreaService.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/OwnedAreaService.cs": {
     "mtime": 1780120374.0970912,
     "ast_hash": "5067be353d3c098199884592e3c603cd",
     "semantic_hash": "5067be353d3c098199884592e3c603cd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\PassabilityManager.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/PassabilityManager.cs": {
     "mtime": 1780120374.1023,
     "ast_hash": "58870d7109932bef06fee4f877b7e9b7",
     "semantic_hash": "58870d7109932bef06fee4f877b7e9b7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\PennantWindBehaviour.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/PennantWindBehaviour.cs": {
     "mtime": 1780553565.2686224,
     "ast_hash": "ef3f4fc358fb72d686757cc156b9eb8d",
     "semantic_hash": "ef3f4fc358fb72d686757cc156b9eb8d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\PlacementInputBinder.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/PlacementInputBinder.cs": {
     "mtime": 1780120374.1088464,
     "ast_hash": "2dd8f6eb9c233248a3fcec97ba3796e7",
     "semantic_hash": "2dd8f6eb9c233248a3fcec97ba3796e7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\SettlementRuleBasedTileMapBuilder.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/SettlementRuleBasedTileMapBuilder.cs": {
     "mtime": 1780120374.1141531,
     "ast_hash": "02700e113226830dfa171a6f34a0a461",
     "semantic_hash": "02700e113226830dfa171a6f34a0a461"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\ShipApproachAnimator.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/ShipApproachAnimator.cs": {
     "mtime": 1781044473.016958,
     "ast_hash": "011430d811c8ce54f4eed20a64cd3f2a",
     "semantic_hash": "011430d811c8ce54f4eed20a64cd3f2a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\TileCatalog.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/TileCatalog.cs": {
     "mtime": 1780120374.1192515,
     "ast_hash": "e38e2015c1e022a7be5ee0f926388f9f",
     "semantic_hash": "e38e2015c1e022a7be5ee0f926388f9f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\TilemapBuilder.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/TilemapBuilder.cs": {
     "mtime": 1780120374.1250768,
     "ast_hash": "84749c6f1c3b11745fa10ee63b419f94",
     "semantic_hash": "84749c6f1c3b11745fa10ee63b419f94"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\Homestead\\TilemapRendererValidator.cs": {
+  "FS1/Assets/Scripts/Game/World/Homestead/TilemapRendererValidator.cs": {
     "mtime": 1780120374.128677,
     "ast_hash": "ffb52e28cfee77be41a7662b2d95c762",
     "semantic_hash": "ffb52e28cfee77be41a7662b2d95c762"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Game\\World\\SpriteHitTest.cs": {
+  "FS1/Assets/Scripts/Game/World/SpriteHitTest.cs": {
     "mtime": 1780537995.1145937,
     "ast_hash": "d860fd5a1b6807df90f9900b3eb8c7cf",
     "semantic_hash": "d860fd5a1b6807df90f9900b3eb8c7cf"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\AccountStore.cs": {
+  "FS1/Assets/Scripts/Models/AccountStore.cs": {
     "mtime": 1780590681.3034682,
     "ast_hash": "19a41a6b3bb2526a5b89eb772615b73b",
     "semantic_hash": "19a41a6b3bb2526a5b89eb772615b73b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\BottomTrayMode.cs": {
+  "FS1/Assets/Scripts/Models/Application/BottomTrayMode.cs": {
     "mtime": 1780120374.1385946,
     "ast_hash": "e1340e267a9a18fd0273ede8230c9e1c",
     "semantic_hash": "e1340e267a9a18fd0273ede8230c9e1c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\BottomTrayService.cs": {
+  "FS1/Assets/Scripts/Models/Application/BottomTrayService.cs": {
     "mtime": 1780120374.1435957,
     "ast_hash": "f21db751297d728dd95958047787956c",
     "semantic_hash": "f21db751297d728dd95958047787956c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\BottomTrayState.cs": {
+  "FS1/Assets/Scripts/Models/Application/BottomTrayState.cs": {
     "mtime": 1780120374.1484888,
     "ast_hash": "53d2c5c8032ef5175a36f1802bebec35",
     "semantic_hash": "53d2c5c8032ef5175a36f1802bebec35"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\BuildModeService.cs": {
+  "FS1/Assets/Scripts/Models/Application/BuildModeService.cs": {
     "mtime": 1780319517.4905007,
     "ast_hash": "eaf6fd0a72a178c8938ef22a10206be7",
     "semantic_hash": "eaf6fd0a72a178c8938ef22a10206be7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\BuildModeState.cs": {
+  "FS1/Assets/Scripts/Models/Application/BuildModeState.cs": {
     "mtime": 1780319517.4926126,
     "ast_hash": "ea6c62e5f9a5b29fd5f6a3a1529a3260",
     "semantic_hash": "ea6c62e5f9a5b29fd5f6a3a1529a3260"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\BuildPlacementService.cs": {
+  "FS1/Assets/Scripts/Models/Application/BuildPlacementService.cs": {
     "mtime": 1780120374.17122,
     "ast_hash": "9660575fe4ccfb3bedb7ed262f378f54",
     "semantic_hash": "9660575fe4ccfb3bedb7ed262f378f54"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\BuildPlacementState.cs": {
+  "FS1/Assets/Scripts/Models/Application/BuildPlacementState.cs": {
     "mtime": 1780120374.1766365,
     "ast_hash": "8df0587af69730c5b0db4185b24f6def",
     "semantic_hash": "8df0587af69730c5b0db4185b24f6def"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\CameraFollowService.cs": {
+  "FS1/Assets/Scripts/Models/Application/CameraFollowService.cs": {
     "mtime": 1780120374.1818562,
     "ast_hash": "cfec413c3e6e2676c91a043309355092",
     "semantic_hash": "cfec413c3e6e2676c91a043309355092"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\CinematicPresentationState.cs": {
+  "FS1/Assets/Scripts/Models/Application/CinematicPresentationState.cs": {
     "mtime": 1781031034.0150917,
     "ast_hash": "0ff4a3f30b699cb0bea851c3d19637f1",
     "semantic_hash": "0ff4a3f30b699cb0bea851c3d19637f1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\DialogueService.cs": {
+  "FS1/Assets/Scripts/Models/Application/DialogueService.cs": {
     "mtime": 1781032024.9650683,
     "ast_hash": "66e593cad5f0043fd14f5c3b42f5cfb7",
     "semantic_hash": "66e593cad5f0043fd14f5c3b42f5cfb7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\FacilityEditService.cs": {
+  "FS1/Assets/Scripts/Models/Application/FacilityEditService.cs": {
     "mtime": 1780120374.1887088,
     "ast_hash": "c716ebea37973173644ce67f86fc001b",
     "semantic_hash": "c716ebea37973173644ce67f86fc001b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\FacilityEditState.cs": {
+  "FS1/Assets/Scripts/Models/Application/FacilityEditState.cs": {
     "mtime": 1780120374.1926446,
     "ast_hash": "cb353e0dfafa940e7150960b22189ba4",
     "semantic_hash": "cb353e0dfafa940e7150960b22189ba4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\GameplayInputBlockState.cs": {
+  "FS1/Assets/Scripts/Models/Application/GameplayInputBlockState.cs": {
     "mtime": 1781036885.0558753,
     "ast_hash": "271d4be16cd336fefba4cad1d420d119",
     "semantic_hash": "271d4be16cd336fefba4cad1d420d119"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\HudCurrencySet.cs": {
+  "FS1/Assets/Scripts/Models/Application/HudCurrencySet.cs": {
     "mtime": 1780832769.4100308,
     "ast_hash": "109bf5d6f57f0cb9b55fe79d521c090d",
     "semantic_hash": "109bf5d6f57f0cb9b55fe79d521c090d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\HudOverlayState.cs": {
+  "FS1/Assets/Scripts/Models/Application/HudOverlayState.cs": {
     "mtime": 1780319517.4936128,
     "ast_hash": "87c656049d270fca1bb95ad90a310d4f",
     "semantic_hash": "87c656049d270fca1bb95ad90a310d4f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IBottomTrayService.cs": {
+  "FS1/Assets/Scripts/Models/Application/IBottomTrayService.cs": {
     "mtime": 1780120374.225145,
     "ast_hash": "8ef688819ea907c46d364fae57540ae0",
     "semantic_hash": "8ef688819ea907c46d364fae57540ae0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IBuildModeService.cs": {
+  "FS1/Assets/Scripts/Models/Application/IBuildModeService.cs": {
     "mtime": 1780319517.494172,
     "ast_hash": "6092abbbe044a1bc5cf839ad39c4c180",
     "semantic_hash": "6092abbbe044a1bc5cf839ad39c4c180"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IBuildModeState.cs": {
+  "FS1/Assets/Scripts/Models/Application/IBuildModeState.cs": {
     "mtime": 1780319517.4957507,
     "ast_hash": "6b35e27a02163a6648c40cda23e03dfc",
     "semantic_hash": "6b35e27a02163a6648c40cda23e03dfc"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\ICameraFollowService.cs": {
+  "FS1/Assets/Scripts/Models/Application/ICameraFollowService.cs": {
     "mtime": 1780120374.2437768,
     "ast_hash": "1013f5604e7f8fa7300c18dd210d58a1",
     "semantic_hash": "1013f5604e7f8fa7300c18dd210d58a1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IDialogueService.cs": {
+  "FS1/Assets/Scripts/Models/Application/IDialogueService.cs": {
     "mtime": 1780911442.1254804,
     "ast_hash": "6bfcdd4f3fdc5a3b97e080f7e6a8a02c",
     "semantic_hash": "6bfcdd4f3fdc5a3b97e080f7e6a8a02c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IFacilityEditService.cs": {
+  "FS1/Assets/Scripts/Models/Application/IFacilityEditService.cs": {
     "mtime": 1780120374.2523074,
     "ast_hash": "78232e4c4860fce55ffb2b875ac3a449",
     "semantic_hash": "78232e4c4860fce55ffb2b875ac3a449"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IGameplayInputBlockState.cs": {
+  "FS1/Assets/Scripts/Models/Application/IGameplayInputBlockState.cs": {
     "mtime": 1781036908.0575757,
     "ast_hash": "eb42bdee991936c1dac180353caa8d4b",
     "semantic_hash": "eb42bdee991936c1dac180353caa8d4b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IPortHudService.cs": {
+  "FS1/Assets/Scripts/Models/Application/IPortHudService.cs": {
     "mtime": 1780120374.29412,
     "ast_hash": "83dae8a9c3e227c6a06f1ae118cbf0ec",
     "semantic_hash": "83dae8a9c3e227c6a06f1ae118cbf0ec"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IPortHudState.cs": {
+  "FS1/Assets/Scripts/Models/Application/IPortHudState.cs": {
     "mtime": 1780319517.4979632,
     "ast_hash": "80f9b721fd5970ddb5176b86f75f98cd",
     "semantic_hash": "80f9b721fd5970ddb5176b86f75f98cd"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IPortNavigationService.cs": {
+  "FS1/Assets/Scripts/Models/Application/IPortNavigationService.cs": {
     "mtime": 1780120374.307976,
     "ast_hash": "186e2b7af3678068cba74d84555d78c9",
     "semantic_hash": "186e2b7af3678068cba74d84555d78c9"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IReadOnlyActiveSaveContext.cs": {
+  "FS1/Assets/Scripts/Models/Application/IReadOnlyActiveSaveContext.cs": {
     "mtime": 1780319517.4985602,
     "ast_hash": "0f29506bd1bb9163e3caf53df1e267a4",
     "semantic_hash": "0f29506bd1bb9163e3caf53df1e267a4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IReadOnlyBuildModeState.cs": {
+  "FS1/Assets/Scripts/Models/Application/IReadOnlyBuildModeState.cs": {
     "mtime": 1780319517.502521,
     "ast_hash": "072ee0d0773e9e1cae18e4c7eb29175a",
     "semantic_hash": "072ee0d0773e9e1cae18e4c7eb29175a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IReadOnlyGameplayInputBlockState.cs": {
+  "FS1/Assets/Scripts/Models/Application/IReadOnlyGameplayInputBlockState.cs": {
     "mtime": 1781036903.17943,
     "ast_hash": "f742e9e8ac23201072c397ef78d6769d",
     "semantic_hash": "f742e9e8ac23201072c397ef78d6769d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\IReadOnlyPortHudState.cs": {
+  "FS1/Assets/Scripts/Models/Application/IReadOnlyPortHudState.cs": {
     "mtime": 1780319517.5046592,
     "ast_hash": "998478c84b0e3f3d62b67cad8d24c018",
     "semantic_hash": "998478c84b0e3f3d62b67cad8d24c018"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\InnHudService.cs": {
+  "FS1/Assets/Scripts/Models/Application/InnHudService.cs": {
     "mtime": 1780832820.5937893,
     "ast_hash": "5b364360a2a6ec712bdd6c5c035b3996",
     "semantic_hash": "5b364360a2a6ec712bdd6c5c035b3996"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\InnHudState.cs": {
+  "FS1/Assets/Scripts/Models/Application/InnHudState.cs": {
     "mtime": 1780120374.2783673,
     "ast_hash": "2caa7d5a5da1b93643be2e8ec2d117c9",
     "semantic_hash": "2caa7d5a5da1b93643be2e8ec2d117c9"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\InteractionState.cs": {
+  "FS1/Assets/Scripts/Models/Application/InteractionState.cs": {
     "mtime": 1780993145.4242966,
     "ast_hash": "3c99341e413c3fb4bee10fa8214d8b63",
     "semantic_hash": "3c99341e413c3fb4bee10fa8214d8b63"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\MailHudService.cs": {
+  "FS1/Assets/Scripts/Models/Application/MailHudService.cs": {
     "mtime": 1780319517.505858,
     "ast_hash": "74c9e71313381a77b4468d3fab8befe5",
     "semantic_hash": "74c9e71313381a77b4468d3fab8befe5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\MailHudState.cs": {
+  "FS1/Assets/Scripts/Models/Application/MailHudState.cs": {
     "mtime": 1780319517.5085285,
     "ast_hash": "b353d6838d0f0483d9058ba8cd6a0478",
     "semantic_hash": "b353d6838d0f0483d9058ba8cd6a0478"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\MainQuestFlowService.cs": {
+  "FS1/Assets/Scripts/Models/Application/MainQuestFlowService.cs": {
     "mtime": 1781037094.2396762,
     "ast_hash": "d90c5205f6b30e86eb1bddf3a4acc779",
     "semantic_hash": "d90c5205f6b30e86eb1bddf3a4acc779"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\MainQuestNos.cs": {
+  "FS1/Assets/Scripts/Models/Application/MainQuestNos.cs": {
     "mtime": 1781031040.6900597,
     "ast_hash": "6cb9637b1b946e18cda9c1e902a4dd85",
     "semantic_hash": "6cb9637b1b946e18cda9c1e902a4dd85"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\MarketHudService.cs": {
+  "FS1/Assets/Scripts/Models/Application/MarketHudService.cs": {
     "mtime": 1780832822.0384097,
     "ast_hash": "6bc3c9620ab8cbdcdb9911c41adb76ca",
     "semantic_hash": "6bc3c9620ab8cbdcdb9911c41adb76ca"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\MarketHudState.cs": {
+  "FS1/Assets/Scripts/Models/Application/MarketHudState.cs": {
     "mtime": 1780319517.509609,
     "ast_hash": "1677f5c1d4f5a169b173d8466898b72f",
     "semantic_hash": "1677f5c1d4f5a169b173d8466898b72f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\OceanRedDotTracker.cs": {
+  "FS1/Assets/Scripts/Models/Application/OceanRedDotTracker.cs": {
     "mtime": 1780761258.927819,
     "ast_hash": "f860c30928eec23bc40bedcaa6af63c7",
     "semantic_hash": "f860c30928eec23bc40bedcaa6af63c7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\PortHudService.cs": {
+  "FS1/Assets/Scripts/Models/Application/PortHudService.cs": {
     "mtime": 1780832824.1748483,
     "ast_hash": "17baca566f71103708f8dec463ba8772",
     "semantic_hash": "17baca566f71103708f8dec463ba8772"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\PortHudState.cs": {
+  "FS1/Assets/Scripts/Models/Application/PortHudState.cs": {
     "mtime": 1780319517.514022,
     "ast_hash": "e21d5d45d7ba48e438714aa8709db630",
     "semantic_hash": "e21d5d45d7ba48e438714aa8709db630"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\PortNavigationService.cs": {
+  "FS1/Assets/Scripts/Models/Application/PortNavigationService.cs": {
     "mtime": 1780120374.382625,
     "ast_hash": "c1b849b238c91b364e8baeac4b7d6ffe",
     "semantic_hash": "c1b849b238c91b364e8baeac4b7d6ffe"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\Presentation\\IQuestPresentationPipeline.cs": {
+  "FS1/Assets/Scripts/Models/Application/Presentation/IQuestPresentationPipeline.cs": {
     "mtime": 1781031586.5596578,
     "ast_hash": "cf4a446c1f17beaaec212c6ab90b9545",
     "semantic_hash": "cf4a446c1f17beaaec212c6ab90b9545"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\Presentation\\IQuestPresentationStep.cs": {
+  "FS1/Assets/Scripts/Models/Application/Presentation/IQuestPresentationStep.cs": {
     "mtime": 1781031579.7384894,
     "ast_hash": "5ccef3a5f3a8407df35ce9ba966d6ad3",
     "semantic_hash": "5ccef3a5f3a8407df35ce9ba966d6ad3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\Presentation\\QuestPresentationPipeline.cs": {
+  "FS1/Assets/Scripts/Models/Application/Presentation/QuestPresentationPipeline.cs": {
     "mtime": 1781031599.4000528,
     "ast_hash": "668fa64c4dd03d660ffb5237356736e1",
     "semantic_hash": "668fa64c4dd03d660ffb5237356736e1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\Presentation\\QuestPresentationRequest.cs": {
+  "FS1/Assets/Scripts/Models/Application/Presentation/QuestPresentationRequest.cs": {
     "mtime": 1781031572.276831,
     "ast_hash": "c54d4b659412be3107f12f17adb6d85d",
     "semantic_hash": "c54d4b659412be3107f12f17adb6d85d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\Presentation\\QuestPresentationTrigger.cs": {
+  "FS1/Assets/Scripts/Models/Application/Presentation/QuestPresentationTrigger.cs": {
     "mtime": 1781031560.358346,
     "ast_hash": "c672e28e7cbcf338aeda2dd6e6c28c91",
     "semantic_hash": "c672e28e7cbcf338aeda2dd6e6c28c91"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\Presentation\\SceneKey.cs": {
+  "FS1/Assets/Scripts/Models/Application/Presentation/SceneKey.cs": {
     "mtime": 1781031565.9646165,
     "ast_hash": "e4ad709242702aa8f758379bd31d74a2",
     "semantic_hash": "e4ad709242702aa8f758379bd31d74a2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\QuestHudSectionState.cs": {
+  "FS1/Assets/Scripts/Models/Application/QuestHudSectionState.cs": {
     "mtime": 1781037030.2968402,
     "ast_hash": "bce7218f467b8e5344f34a6028651453",
     "semantic_hash": "bce7218f467b8e5344f34a6028651453"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\Application\\SceneReadinessGate.cs": {
+  "FS1/Assets/Scripts/Models/Application/SceneReadinessGate.cs": {
     "mtime": 1780452571.0200863,
     "ast_hash": "422b5fc424e72ee9a7969e9afa04e941",
     "semantic_hash": "422b5fc424e72ee9a7969e9afa04e941"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\BuildMode.cs": {
+  "FS1/Assets/Scripts/Models/BuildMode.cs": {
     "mtime": 1780319517.515032,
     "ast_hash": "61d21c390b9dc0258db3763f2616442d",
     "semantic_hash": "61d21c390b9dc0258db3763f2616442d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\CrewStore.cs": {
+  "FS1/Assets/Scripts/Models/CrewStore.cs": {
     "mtime": 1780857931.1515467,
     "ast_hash": "3f6fac8985ac7e777529184fc7048683",
     "semantic_hash": "3f6fac8985ac7e777529184fc7048683"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\FacilityStore.cs": {
+  "FS1/Assets/Scripts/Models/FacilityStore.cs": {
     "mtime": 1780857912.9679441,
     "ast_hash": "dae9e8fcfc52637bef5d08fbd79f516a",
     "semantic_hash": "dae9e8fcfc52637bef5d08fbd79f516a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\FleetStore.cs": {
+  "FS1/Assets/Scripts/Models/FleetStore.cs": {
     "mtime": 1780876457.8088186,
     "ast_hash": "94f33bb35e8b1020abd62d03d8b33615",
     "semantic_hash": "94f33bb35e8b1020abd62d03d8b33615"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\IAccountStore.cs": {
+  "FS1/Assets/Scripts/Models/IAccountStore.cs": {
     "mtime": 1780590704.61124,
     "ast_hash": "2294e52bde16e35e3f16c4fe2b187522",
     "semantic_hash": "2294e52bde16e35e3f16c4fe2b187522"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\ICrewStore.cs": {
+  "FS1/Assets/Scripts/Models/ICrewStore.cs": {
     "mtime": 1780120374.4146266,
     "ast_hash": "fb992c8e82627cd520ab9b7b7a219b92",
     "semantic_hash": "fb992c8e82627cd520ab9b7b7a219b92"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\IFacilityStore.cs": {
+  "FS1/Assets/Scripts/Models/IFacilityStore.cs": {
     "mtime": 1780825530.034242,
     "ast_hash": "ba61a684d598b957b8a5c500742441b8",
     "semantic_hash": "ba61a684d598b957b8a5c500742441b8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\IFleetStore.cs": {
+  "FS1/Assets/Scripts/Models/IFleetStore.cs": {
     "mtime": 1780876465.1228824,
     "ast_hash": "a51fb2ce69a38c9d330bad9a3f436de6",
     "semantic_hash": "a51fb2ce69a38c9d330bad9a3f436de6"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\IItemStore.cs": {
+  "FS1/Assets/Scripts/Models/IItemStore.cs": {
     "mtime": 1780825460.3510008,
     "ast_hash": "74a0e399d181c5b6814e941fb6034bad",
     "semantic_hash": "74a0e399d181c5b6814e941fb6034bad"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\IMailStore.cs": {
+  "FS1/Assets/Scripts/Models/IMailStore.cs": {
     "mtime": 1780319517.5207727,
     "ast_hash": "8a33732b76ac9c13479cb8a0664c6fc8",
     "semantic_hash": "8a33732b76ac9c13479cb8a0664c6fc8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\ITrackStore.cs": {
+  "FS1/Assets/Scripts/Models/ITrackStore.cs": {
     "mtime": 1780800804.9686384,
     "ast_hash": "c2d468a5344bc66ec83e61364e7698b8",
     "semantic_hash": "c2d468a5344bc66ec83e61364e7698b8"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\ItemStore.cs": {
+  "FS1/Assets/Scripts/Models/ItemStore.cs": {
     "mtime": 1780825471.3055055,
     "ast_hash": "ead67c2510c0fc820dac41d58903432f",
     "semantic_hash": "ead67c2510c0fc820dac41d58903432f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\MailStore.cs": {
+  "FS1/Assets/Scripts/Models/MailStore.cs": {
     "mtime": 1780319517.5229037,
     "ast_hash": "23bba0c68bbe64bf0cf7f781beb1a6ef",
     "semantic_hash": "23bba0c68bbe64bf0cf7f781beb1a6ef"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Models\\TrackStore.cs": {
+  "FS1/Assets/Scripts/Models/TrackStore.cs": {
     "mtime": 1780807752.353177,
     "ast_hash": "66669a2a17d4e247835c70362ab727f0",
     "semantic_hash": "66669a2a17d4e247835c70362ab727f0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\C2E_gen.cs": {
+  "FS1/Assets/Scripts/Network/C2E_gen.cs": {
     "mtime": 1781004692.818838,
     "ast_hash": "10fe0fd9c78c1067332ff70986ec929f",
     "semantic_hash": "10fe0fd9c78c1067332ff70986ec929f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\C2L_gen.cs": {
+  "FS1/Assets/Scripts/Network/C2L_gen.cs": {
     "mtime": 1781004692.87005,
     "ast_hash": "38a967c85c16c3d512122c005e1389a4",
     "semantic_hash": "38a967c85c16c3d512122c005e1389a4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\C2P_gen.cs": {
+  "FS1/Assets/Scripts/Network/C2P_gen.cs": {
     "mtime": 1781004692.8093786,
     "ast_hash": "5116a40e345231a8a75c62960b3cec39",
     "semantic_hash": "5116a40e345231a8a75c62960b3cec39"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\C2Pf_gen.cs": {
+  "FS1/Assets/Scripts/Network/C2Pf_gen.cs": {
     "mtime": 1781004692.7078617,
     "ast_hash": "a3f31929fd4f2a08916817f522cf270d",
     "semantic_hash": "a3f31929fd4f2a08916817f522cf270d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\ClientNetworkBootstrap.cs": {
+  "FS1/Assets/Scripts/Network/ClientNetworkBootstrap.cs": {
     "mtime": 1780319517.525287,
     "ast_hash": "a9fb75777d18d361fe461fa422729aac",
     "semantic_hash": "a9fb75777d18d361fe461fa422729aac"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Clients\\ILobbyClient.cs": {
+  "FS1/Assets/Scripts/Network/Clients/ILobbyClient.cs": {
     "mtime": 1781002259.712136,
     "ast_hash": "bd5f61dec56d0b7f8fc570762a8d1e57",
     "semantic_hash": "bd5f61dec56d0b7f8fc570762a8d1e57"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Clients\\IPushClient.cs": {
+  "FS1/Assets/Scripts/Network/Clients/IPushClient.cs": {
     "mtime": 1780319517.5268562,
     "ast_hash": "9ad42c7d98483980f946b98e631830c9",
     "semantic_hash": "9ad42c7d98483980f946b98e631830c9"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Clients\\IPushdConfig.cs": {
+  "FS1/Assets/Scripts/Network/Clients/IPushdConfig.cs": {
     "mtime": 1780120374.524412,
     "ast_hash": "34307990cd591ce18086378044a447d5",
     "semantic_hash": "34307990cd591ce18086378044a447d5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Clients\\IStatusClient.cs": {
+  "FS1/Assets/Scripts/Network/Clients/IStatusClient.cs": {
     "mtime": 1780364249.6154196,
     "ast_hash": "7da9ae343499cf5000e5722d658c0770",
     "semantic_hash": "7da9ae343499cf5000e5722d658c0770"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Clients\\LobbyClient.cs": {
+  "FS1/Assets/Scripts/Network/Clients/LobbyClient.cs": {
     "mtime": 1781002265.1149068,
     "ast_hash": "fd38260b9c340be9714d3e59dbb87653",
     "semantic_hash": "fd38260b9c340be9714d3e59dbb87653"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Clients\\PushClient.cs": {
+  "FS1/Assets/Scripts/Network/Clients/PushClient.cs": {
     "mtime": 1780319517.5274575,
     "ast_hash": "c9c2707348114d68ebcb42b615fed4ff",
     "semantic_hash": "c9c2707348114d68ebcb42b615fed4ff"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Clients\\StatusClient.cs": {
+  "FS1/Assets/Scripts/Network/Clients/StatusClient.cs": {
     "mtime": 1780367459.9822185,
     "ast_hash": "4e8c07d7266380a47245051f5991d7a0",
     "semantic_hash": "4e8c07d7266380a47245051f5991d7a0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Co_gen.cs": {
+  "FS1/Assets/Scripts/Network/Co_gen.cs": {
     "mtime": 1781004692.7507756,
     "ast_hash": "09597735f8de0e503d5a5ad953206db4",
     "semantic_hash": "09597735f8de0e503d5a5ad953206db4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\ClientPlatform.cs": {
+  "FS1/Assets/Scripts/Network/Core/ClientPlatform.cs": {
     "mtime": 1780368944.0088334,
     "ast_hash": "c4bd1250ec6a3167351aa3e4a3ad270e",
     "semantic_hash": "c4bd1250ec6a3167351aa3e4a3ad270e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\GameClock.cs": {
+  "FS1/Assets/Scripts/Network/Core/GameClock.cs": {
     "mtime": 1780372098.2299461,
     "ast_hash": "bb455a82792ac42b746611ec358b50c3",
     "semantic_hash": "bb455a82792ac42b746611ec358b50c3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\HttpTransport.cs": {
+  "FS1/Assets/Scripts/Network/Core/HttpTransport.cs": {
     "mtime": 1780367436.4242675,
     "ast_hash": "40de71da3f2ff2da2dd48fb7360a0e85",
     "semantic_hash": "40de71da3f2ff2da2dd48fb7360a0e85"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\IdJsonConverter.cs": {
+  "FS1/Assets/Scripts/Network/Core/IdJsonConverter.cs": {
     "mtime": 1780120374.5950017,
     "ast_hash": "0ae29272838dc6ba84ed15defec55099",
     "semantic_hash": "0ae29272838dc6ba84ed15defec55099"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\IdempotentAttribute.cs": {
+  "FS1/Assets/Scripts/Network/Core/IdempotentAttribute.cs": {
     "mtime": 1780120374.5881684,
     "ast_hash": "af873b0d9e3e0bf19bbad0f9350d623f",
     "semantic_hash": "af873b0d9e3e0bf19bbad0f9350d623f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\NetworkClientBase.cs": {
+  "FS1/Assets/Scripts/Network/Core/NetworkClientBase.cs": {
     "mtime": 1780120374.600861,
     "ast_hash": "24ef3bb5c1d0db516f48166a0079d37c",
     "semantic_hash": "24ef3bb5c1d0db516f48166a0079d37c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\NetworkConfig.cs": {
+  "FS1/Assets/Scripts/Network/Core/NetworkConfig.cs": {
     "mtime": 1780857311.962862,
     "ast_hash": "b451f942c39ee45bc164c865f9fa2ef1",
     "semantic_hash": "b451f942c39ee45bc164c865f9fa2ef1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\NetworkEventBus.cs": {
+  "FS1/Assets/Scripts/Network/Core/NetworkEventBus.cs": {
     "mtime": 1780120374.6492763,
     "ast_hash": "567de6e0424592414f90fa15baff2df2",
     "semantic_hash": "567de6e0424592414f90fa15baff2df2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Core\\NetworkSession.cs": {
+  "FS1/Assets/Scripts/Network/Core/NetworkSession.cs": {
     "mtime": 1780120374.6565223,
     "ast_hash": "4b1ef497b5394d76514219a09f2f8c1f",
     "semantic_hash": "4b1ef497b5394d76514219a09f2f8c1f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\E2C_gen.cs": {
+  "FS1/Assets/Scripts/Network/E2C_gen.cs": {
     "mtime": 1781004692.7218328,
     "ast_hash": "5b087a6049048da802281b07ec2194ae",
     "semantic_hash": "5b087a6049048da802281b07ec2194ae"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Error_gen.cs": {
+  "FS1/Assets/Scripts/Network/Error_gen.cs": {
     "mtime": 1781004692.698493,
     "ast_hash": "159cbb108f2f7e593dcc3d7e07e0b45f",
     "semantic_hash": "159cbb108f2f7e593dcc3d7e07e0b45f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\IGatewayConfig.cs": {
+  "FS1/Assets/Scripts/Network/IGatewayConfig.cs": {
     "mtime": 1780120374.7086139,
     "ast_hash": "7c6cef7aa242ce176f97f1adafd3e59c",
     "semantic_hash": "7c6cef7aa242ce176f97f1adafd3e59c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\IPingConfig.cs": {
+  "FS1/Assets/Scripts/Network/IPingConfig.cs": {
     "mtime": 1780120374.7156796,
     "ast_hash": "8f29a1176e11839092bb0f08b2ae7a8f",
     "semantic_hash": "8f29a1176e11839092bb0f08b2ae7a8f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\ISessionRecoveryDelayPolicy.cs": {
+  "FS1/Assets/Scripts/Network/ISessionRecoveryDelayPolicy.cs": {
     "mtime": 1780120374.7213855,
     "ast_hash": "ae27e4d871a3e8a23b5f8f1e572b5936",
     "semantic_hash": "ae27e4d871a3e8a23b5f8f1e572b5936"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\ItemDiffEvent.cs": {
+  "FS1/Assets/Scripts/Network/ItemDiffEvent.cs": {
     "mtime": 1780120374.725659,
     "ast_hash": "b63176e3cbf3c8109f9ad67b3872b799",
     "semantic_hash": "b63176e3cbf3c8109f9ad67b3872b799"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\ItemStatusEvent.cs": {
+  "FS1/Assets/Scripts/Network/ItemStatusEvent.cs": {
     "mtime": 1780120374.7312698,
     "ast_hash": "58a40df759d3b16b398927096c3fa44f",
     "semantic_hash": "58a40df759d3b16b398927096c3fa44f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\L2C_gen.cs": {
+  "FS1/Assets/Scripts/Network/L2C_gen.cs": {
     "mtime": 1781004692.8033998,
     "ast_hash": "f72f0dc638b0747f3040244f02257c7a",
     "semantic_hash": "f72f0dc638b0747f3040244f02257c7a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\P2C_gen.cs": {
+  "FS1/Assets/Scripts/Network/P2C_gen.cs": {
     "mtime": 1781004692.8147635,
     "ast_hash": "a4bfc98affda333415c63d28bbb44598",
     "semantic_hash": "a4bfc98affda333415c63d28bbb44598"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\Pf2C_gen.cs": {
+  "FS1/Assets/Scripts/Network/Pf2C_gen.cs": {
     "mtime": 1781004692.7138548,
     "ast_hash": "8c87d29914245a35b8cf9f182ce8234c",
     "semantic_hash": "8c87d29914245a35b8cf9f182ce8234c"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\RandomSessionRecoveryDelayPolicy.cs": {
+  "FS1/Assets/Scripts/Network/RandomSessionRecoveryDelayPolicy.cs": {
     "mtime": 1780120374.7741995,
     "ast_hash": "53d3ca808fb953d1dcb1105dd1660138",
     "semantic_hash": "53d3ca808fb953d1dcb1105dd1660138"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\ServerErrorService.cs": {
+  "FS1/Assets/Scripts/Network/ServerErrorService.cs": {
     "mtime": 1780643224.9180343,
     "ast_hash": "e73c58bb422f99610b6848914d724806",
     "semantic_hash": "e73c58bb422f99610b6848914d724806"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\SessionRecoveryManager.cs": {
+  "FS1/Assets/Scripts/Network/SessionRecoveryManager.cs": {
     "mtime": 1780368968.2692387,
     "ast_hash": "84f2fcdeef94c6c2c53982dfcc84356b",
     "semantic_hash": "84f2fcdeef94c6c2c53982dfcc84356b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Network\\SessionRecoveryOptions.cs": {
+  "FS1/Assets/Scripts/Network/SessionRecoveryOptions.cs": {
     "mtime": 1780120374.807765,
     "ast_hash": "874c367bc6d353055b7043017009b57a",
     "semantic_hash": "874c367bc6d353055b7043017009b57a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Steam\\ISteamIdProvider.cs": {
+  "FS1/Assets/Scripts/Steam/ISteamIdProvider.cs": {
     "mtime": 1780319517.5354764,
     "ast_hash": "09f4c10a9a5b97929012b54ac2d45f17",
     "semantic_hash": "09f4c10a9a5b97929012b54ac2d45f17"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Steam\\SteamCallbacksDriver.cs": {
+  "FS1/Assets/Scripts/Steam/SteamCallbacksDriver.cs": {
     "mtime": 1780319517.5396826,
     "ast_hash": "95ffc434a6dca3115873c9e83e40d776",
     "semantic_hash": "95ffc434a6dca3115873c9e83e40d776"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Steam\\SteamIdProvider.cs": {
+  "FS1/Assets/Scripts/Steam/SteamIdProvider.cs": {
     "mtime": 1780587352.9714265,
     "ast_hash": "7be7363a20293074307e2b5fbad3e4d0",
     "semantic_hash": "7be7363a20293074307e2b5fbad3e4d0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Steam\\SteamRuntime.cs": {
+  "FS1/Assets/Scripts/Steam/SteamRuntime.cs": {
     "mtime": 1780319517.5438702,
     "ast_hash": "5f042fe2666bdd216a52da0fd2021c40",
     "semantic_hash": "5f042fe2666bdd216a52da0fd2021c40"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Steam\\SteamUnavailableException.cs": {
+  "FS1/Assets/Scripts/Steam/SteamUnavailableException.cs": {
     "mtime": 1780319517.5450037,
     "ast_hash": "2f3a156e6f738e10dfd03c8475336343",
     "semantic_hash": "2f3a156e6f738e10dfd03c8475336343"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Chat\\ChatPopupViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Chat/ChatPopupViewModel.cs": {
     "mtime": 1780319517.6248631,
     "ast_hash": "37f667aab35243295f366c8efa112268",
     "semantic_hash": "37f667aab35243295f366c8efa112268"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Common\\TopBarViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Common/TopBarViewModel.cs": {
     "mtime": 1780832766.3187377,
     "ast_hash": "b85749be46f4decc38b1d1a8211ffa50",
     "semantic_hash": "b85749be46f4decc38b1d1a8211ffa50"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Dialogue\\DialogueViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Dialogue/DialogueViewModel.cs": {
     "mtime": 1780911466.9594254,
     "ast_hash": "55fa928fab15b3b0d473d2fe8b4b995d",
     "semantic_hash": "55fa928fab15b3b0d473d2fe8b4b995d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Login\\LoginViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Login/LoginViewModel.cs": {
     "mtime": 1780593336.421425,
     "ast_hash": "7f284222e173cb78ab6bfaf06bf63d5f",
     "semantic_hash": "7f284222e173cb78ab6bfaf06bf63d5f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Login\\SaveListViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Login/SaveListViewModel.cs": {
     "mtime": 1780319517.6277106,
     "ast_hash": "98abca68325541276bff809ec9a231e5",
     "semantic_hash": "98abca68325541276bff809ec9a231e5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Login\\SaveListViewModelFactory.cs": {
+  "FS1/Assets/Scripts/ViewModels/Login/SaveListViewModelFactory.cs": {
     "mtime": 1780319517.630225,
     "ast_hash": "21ff6ed23dc5502d8a5a4202b54d0b0a",
     "semantic_hash": "21ff6ed23dc5502d8a5a4202b54d0b0a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Mail\\MailHudViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Mail/MailHudViewModel.cs": {
     "mtime": 1780319517.6324108,
     "ast_hash": "b8dd97d2ec6d8a16b5e477409cb986ab",
     "semantic_hash": "b8dd97d2ec6d8a16b5e477409cb986ab"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Main\\MainViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Main/MainViewModel.cs": {
     "mtime": 1781044615.271957,
     "ast_hash": "6a49a6fcacb9e307b0f4beb9f3ea3554",
     "semantic_hash": "6a49a6fcacb9e307b0f4beb9f3ea3554"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Main\\ProductionPopupViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Main/ProductionPopupViewModel.cs": {
     "mtime": 1780319517.6371663,
     "ast_hash": "12161d205228e7dcb8c99c8673a0eeb3",
     "semantic_hash": "12161d205228e7dcb8c99c8673a0eeb3"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Main\\ProductionPopupViewModelFactory.cs": {
+  "FS1/Assets/Scripts/ViewModels/Main/ProductionPopupViewModelFactory.cs": {
     "mtime": 1780120374.9757123,
     "ast_hash": "f0ce6dfc3ff94b8ec16eae3b513f2858",
     "semantic_hash": "f0ce6dfc3ff94b8ec16eae3b513f2858"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Ocean\\PortPopupViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Ocean/PortPopupViewModel.cs": {
     "mtime": 1780319517.6381938,
     "ast_hash": "8137b439acc09039e1b1ea16ceeb16d5",
     "semantic_hash": "8137b439acc09039e1b1ea16ceeb16d5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Ocean\\PortPopupViewModelFactory.cs": {
+  "FS1/Assets/Scripts/ViewModels/Ocean/PortPopupViewModelFactory.cs": {
     "mtime": 1780319517.6409276,
     "ast_hash": "830b2acf7c5f3fbdf3ae7a93ba21b03e",
     "semantic_hash": "830b2acf7c5f3fbdf3ae7a93ba21b03e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Port\\InnHudViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Port/InnHudViewModel.cs": {
     "mtime": 1780120374.991766,
     "ast_hash": "5a53108cecc3f58a4622a7b2938f265d",
     "semantic_hash": "5a53108cecc3f58a4622a7b2938f265d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Port\\MarketHudViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Port/MarketHudViewModel.cs": {
     "mtime": 1780319517.6416316,
     "ast_hash": "181f3afbe09a52f2ca221609d5bb7a07",
     "semantic_hash": "181f3afbe09a52f2ca221609d5bb7a07"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\ViewModels\\Port\\PortHudViewModel.cs": {
+  "FS1/Assets/Scripts/ViewModels/Port/PortHudViewModel.cs": {
     "mtime": 1780120375.011725,
     "ast_hash": "38d9ec5c561d9cbce5296be537b9e02b",
     "semantic_hash": "38d9ec5c561d9cbce5296be537b9e02b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Chat\\ChatPopupView.cs": {
+  "FS1/Assets/Scripts/Views/Chat/ChatPopupView.cs": {
     "mtime": 1780319517.6428714,
     "ast_hash": "a85b757b589c1a895c382ab760a50b21",
     "semantic_hash": "a85b757b589c1a895c382ab760a50b21"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Chat\\ChatSettingsPopupView.cs": {
+  "FS1/Assets/Scripts/Views/Chat/ChatSettingsPopupView.cs": {
     "mtime": 1780319517.6451335,
     "ast_hash": "a3c9126b05fb9855b3f9d06f8c75bf95",
     "semantic_hash": "a3c9126b05fb9855b3f9d06f8c75bf95"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Common\\TopBarView.cs": {
+  "FS1/Assets/Scripts/Views/Common/TopBarView.cs": {
     "mtime": 1780988467.3122213,
     "ast_hash": "d2d934e2450e3e8f82185d4db414411b",
     "semantic_hash": "d2d934e2450e3e8f82185d4db414411b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Dialogue\\DialogueOverlayView.cs": {
+  "FS1/Assets/Scripts/Views/Dialogue/DialogueOverlayView.cs": {
     "mtime": 1780919214.4718091,
     "ast_hash": "ef0b6c243e7add51e689dd3048d709c4",
     "semantic_hash": "ef0b6c243e7add51e689dd3048d709c4"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Dialogue\\IDialogueView.cs": {
+  "FS1/Assets/Scripts/Views/Dialogue/IDialogueView.cs": {
     "mtime": 1780911452.6000664,
     "ast_hash": "e91a56f9451632bec0d1a03947ca707d",
     "semantic_hash": "e91a56f9451632bec0d1a03947ca707d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Login\\ConfirmPopupView.cs": {
+  "FS1/Assets/Scripts/Views/Login/ConfirmPopupView.cs": {
     "mtime": 1780319517.64721,
     "ast_hash": "0e5eadcdc82b2cfe9356116f37a6a4a7",
     "semantic_hash": "0e5eadcdc82b2cfe9356116f37a6a4a7"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Login\\DevLoginCache.cs": {
+  "FS1/Assets/Scripts/Views/Login/DevLoginCache.cs": {
     "mtime": 1780120375.069218,
     "ast_hash": "292baea9bd928b293bd0793e45546f52",
     "semantic_hash": "292baea9bd928b293bd0793e45546f52"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Login\\LoginView.Steam.cs": {
+  "FS1/Assets/Scripts/Views/Login/LoginView.Steam.cs": {
     "mtime": 1780508468.244055,
     "ast_hash": "7ff44ed3753a83282c0b773b196b427b",
     "semantic_hash": "7ff44ed3753a83282c0b773b196b427b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Login\\LoginView.cs": {
+  "FS1/Assets/Scripts/Views/Login/LoginView.cs": {
     "mtime": 1780638574.874941,
     "ast_hash": "6fd336a51de4b950c56ebd7ae31f5322",
     "semantic_hash": "6fd336a51de4b950c56ebd7ae31f5322"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Login\\SaveListMode.cs": {
+  "FS1/Assets/Scripts/Views/Login/SaveListMode.cs": {
     "mtime": 1780319517.655334,
     "ast_hash": "55b4039793792a7489317899af50493b",
     "semantic_hash": "55b4039793792a7489317899af50493b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Login\\SaveListView.cs": {
+  "FS1/Assets/Scripts/Views/Login/SaveListView.cs": {
     "mtime": 1780969479.0603628,
     "ast_hash": "1f2256cdc1d9ab29bf1f3666b664e890",
     "semantic_hash": "1f2256cdc1d9ab29bf1f3666b664e890"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Mail\\MailHudView.cs": {
+  "FS1/Assets/Scripts/Views/Mail/MailHudView.cs": {
     "mtime": 1780319517.6598668,
     "ast_hash": "863224afdcea4e6eb9664c0f4a6f66a1",
     "semantic_hash": "863224afdcea4e6eb9664c0f4a6f66a1"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Main\\MainView.cs": {
+  "FS1/Assets/Scripts/Views/Main/MainView.cs": {
     "mtime": 1781044628.3427963,
     "ast_hash": "b9e5cd7776b4abe7cb934e1b279fc700",
     "semantic_hash": "b9e5cd7776b4abe7cb934e1b279fc700"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Main\\ProductionPopupView.cs": {
+  "FS1/Assets/Scripts/Views/Main/ProductionPopupView.cs": {
     "mtime": 1780120375.1584961,
     "ast_hash": "0e34f7c731cd1fa8d89cd7e978a8af7e",
     "semantic_hash": "0e34f7c731cd1fa8d89cd7e978a8af7e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Main\\Sections\\BottomTraySection.cs": {
+  "FS1/Assets/Scripts/Views/Main/Sections/BottomTraySection.cs": {
     "mtime": 1780319517.6629128,
     "ast_hash": "dca11813578ed00f831dd8742675459e",
     "semantic_hash": "dca11813578ed00f831dd8742675459e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Main\\Sections\\ChatSection.cs": {
+  "FS1/Assets/Scripts/Views/Main/Sections/ChatSection.cs": {
     "mtime": 1780319517.663913,
     "ast_hash": "a7e386bcb2b60726661d2301606921a5",
     "semantic_hash": "a7e386bcb2b60726661d2301606921a5"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Main\\Sections\\HudHeaderSection.cs": {
+  "FS1/Assets/Scripts/Views/Main/Sections/HudHeaderSection.cs": {
     "mtime": 1781037203.0857475,
     "ast_hash": "0fd0923319e45a140d13151c7e0a512b",
     "semantic_hash": "0fd0923319e45a140d13151c7e0a512b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Main\\Sections\\MainViewSection.cs": {
+  "FS1/Assets/Scripts/Views/Main/Sections/MainViewSection.cs": {
     "mtime": 1780120375.2214093,
     "ast_hash": "0bfa5f45cbb28c6583f6d1e60b496c5f",
     "semantic_hash": "0bfa5f45cbb28c6583f6d1e60b496c5f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Main\\Sections\\NavButtonsSection.cs": {
+  "FS1/Assets/Scripts/Views/Main/Sections/NavButtonsSection.cs": {
     "mtime": 1780750691.4311633,
     "ast_hash": "299d98e6953f6d61c7dd80ebadcdc5e2",
     "semantic_hash": "299d98e6953f6d61c7dd80ebadcdc5e2"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Ocean\\Format\\PortEtaFormatter.cs": {
+  "FS1/Assets/Scripts/Views/Ocean/Format/PortEtaFormatter.cs": {
     "mtime": 1780120375.2303057,
     "ast_hash": "595bdabd87bb886b56978e0d39a39c7e",
     "semantic_hash": "595bdabd87bb886b56978e0d39a39c7e"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Ocean\\PortPopupView.cs": {
+  "FS1/Assets/Scripts/Views/Ocean/PortPopupView.cs": {
     "mtime": 1780319517.6663818,
     "ast_hash": "da8bda7f9eb1d7dd5eb56748cba0899a",
     "semantic_hash": "da8bda7f9eb1d7dd5eb56748cba0899a"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Port\\InnHudView.cs": {
+  "FS1/Assets/Scripts/Views/Port/InnHudView.cs": {
     "mtime": 1780319517.6694212,
     "ast_hash": "8e7130dad08c5731942f525ecd9da103",
     "semantic_hash": "8e7130dad08c5731942f525ecd9da103"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Port\\MarketHudView.cs": {
+  "FS1/Assets/Scripts/Views/Port/MarketHudView.cs": {
     "mtime": 1780319517.6694212,
     "ast_hash": "d8f61d5603e2aeb011445a09ddda554f",
     "semantic_hash": "d8f61d5603e2aeb011445a09ddda554f"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Port\\PortHudView.cs": {
+  "FS1/Assets/Scripts/Views/Port/PortHudView.cs": {
     "mtime": 1780319517.6708813,
     "ast_hash": "9b6379295e271835d744166d56b25a2d",
     "semantic_hash": "9b6379295e271835d744166d56b25a2d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\Prologue\\PrologueOverlay.cs": {
+  "FS1/Assets/Scripts/Views/Prologue/PrologueOverlay.cs": {
     "mtime": 1781034274.7630446,
     "ast_hash": "32865c5641e177bb775a40f61d83a16d",
     "semantic_hash": "32865c5641e177bb775a40f61d83a16d"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\Views\\World\\FacilityEditActionBar.cs": {
+  "FS1/Assets/Scripts/Views/World/FacilityEditActionBar.cs": {
     "mtime": 1780993603.8667202,
     "ast_hash": "8f225a72c1bf58bbda019fe5075d54ec",
     "semantic_hash": "8f225a72c1bf58bbda019fe5075d54ec"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\UI\\Login\\CompassIcon.png": {
+  "FS1/Assets/Scripts/UI/Login/CompassIcon.png": {
     "mtime": 1780319517.5687048,
     "ast_hash": "e12de23adf7e3b8ceb97780b0cc45941",
     "semantic_hash": "e12de23adf7e3b8ceb97780b0cc45941"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\UI\\Login\\DiscordIcon.png": {
+  "FS1/Assets/Scripts/UI/Login/DiscordIcon.png": {
     "mtime": 1780319517.5734642,
     "ast_hash": "e6e4e25214a9e667ccd7115fa4183c35",
     "semantic_hash": "e6e4e25214a9e667ccd7115fa4183c35"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\UI\\Login\\EarlyAccessRibbon.png": {
+  "FS1/Assets/Scripts/UI/Login/EarlyAccessRibbon.png": {
     "mtime": 1780319517.5772903,
     "ast_hash": "9fce0fa9031a6b847d99864f2ad810c0",
     "semantic_hash": "9fce0fa9031a6b847d99864f2ad810c0"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\UI\\Login\\SteamMenuButton.png": {
+  "FS1/Assets/Scripts/UI/Login/SteamMenuButton.png": {
     "mtime": 1780319517.579559,
     "ast_hash": "f2c80b0e8afca30af48c439c99de8d2b",
     "semantic_hash": "f2c80b0e8afca30af48c439c99de8d2b"
   },
-  "C:\\work\\fs1_claude\\FS1\\Assets\\Scripts\\UI\\Login\\SteamMenuButtonHover.png": {
+  "FS1/Assets/Scripts/UI/Login/SteamMenuButtonHover.png": {
     "mtime": 1780319517.5935922,
     "ast_hash": "9620697f04824f8395ff1794b840649a",
     "semantic_hash": "9620697f04824f8395ff1794b840649a"
+  },
+  "graphify-out_unity/.graphify_labels.json": {
+    "mtime": 1781047014.85844,
+    "ast_hash": "41c96ab572dfde71cc34af1f3b44c951",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/0b51bfa19a5ab0c3a91adef6f753dc2030f030e8a602f00c4b25ae6d4726a2ec.json": {
+    "mtime": 1780851109.178784,
+    "ast_hash": "78b982dee3ac34041163af9560d01bfc",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/0fb5254ee1b22790fedb6b423c79c66644246042404b62ac82775cc1cdb68ca8.json": {
+    "mtime": 1780851109.389329,
+    "ast_hash": "48638c0bba9d8a08581ca4f688d39746",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/0ffebc8111c747c043677e0b5c5d15dad6a6cf0161bbc3ab27ab4f4446b24eb6.json": {
+    "mtime": 1780851109.2237751,
+    "ast_hash": "521ec2ea022052a0014af127e297ea90",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/16cb528c600995e67469b7880b4dcb92b8ec814dc489aaa0c70e00a06c6747eb.json": {
+    "mtime": 1780851109.329474,
+    "ast_hash": "8f998cf7f818277147d5a867091886e0",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/1a02c12c3c14011c8710d881567a779bfea2edb22798bb3ec3b509463bc91595.json": {
+    "mtime": 1780851109.1889143,
+    "ast_hash": "f859b33248858a99800c43d38db6974a",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/1b1e4d68791f582759ec8ecd31495aaaa092492be54cd2273ccc5a3f1bea6772.json": {
+    "mtime": 1780851109.20373,
+    "ast_hash": "db91cd6cb71ad99018675f3f52589597",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/1b6abf9c565352822efbf70da3f02e207b7b4154314c0c5b699679d16070baa6.json": {
+    "mtime": 1780851109.1851947,
+    "ast_hash": "6169b096097f613c41b283e43e8df8ae",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/22b957b3367d28ef2450c89730180502cd79dddd4e2d9cbfc992dda65ea55d96.json": {
+    "mtime": 1780851109.3502364,
+    "ast_hash": "00adfe4085a179c54cba773eb6cee944",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/2d44b43da20b3e0df730c24ae6c895515f51d0b662c39b3d92717a281374a9fc.json": {
+    "mtime": 1780851109.2172253,
+    "ast_hash": "a63114bc213f0eabdd6f9d8688c716e4",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/2ea6d82e18abf6f551adc443b213ff790b9037cffd71fe0ef585d2aef5222da6.json": {
+    "mtime": 1780851109.1706073,
+    "ast_hash": "15e100e802b1c79138d608bf35aca0e9",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/340d728e40144ada2afa222fb608253acab36f51e9af8adc51712bf83c797127.json": {
+    "mtime": 1780851109.3451376,
+    "ast_hash": "ac2b1e638170bfb8040655d531e78b0c",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/39d5dc323ad55abc9fef0a099f0acabe0f9906dee273d3e95c81648de71c88c0.json": {
+    "mtime": 1780851109.2011645,
+    "ast_hash": "aff11c8130a31eb2ab65637de2ff21a3",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/3b6f3847a6f101a5f7633524cb88eeed579d4fdc1ba123ed309d6f32d440195a.json": {
+    "mtime": 1780851109.2718635,
+    "ast_hash": "8ce2b9af7fdc5c90078ddbf57b379ff1",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/3bc45782085e758e55f5c2b9c6d1051324d21d2f52697e361a993a98edbdef94.json": {
+    "mtime": 1780851109.2480628,
+    "ast_hash": "655a8d3a525bee1effcbf36af50e2ca4",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/4181120f54056cff79f67b3d0611cbfe407678dfaf558daa0adc81025f7091be.json": {
+    "mtime": 1780851109.1828146,
+    "ast_hash": "2ef119def162bedf012695080e34b220",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/427ca9ffb43f220dd615213641a7970dd972f6dd07adf789ddee8913d518535d.json": {
+    "mtime": 1780851109.389329,
+    "ast_hash": "dce5d4d33798ffed4d13d7e5dadb0d32",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/4547510c1d7902bcd8aebba3b152b3db685ae3078c82935f4e0ebf3a584bfcbe.json": {
+    "mtime": 1780851109.3582158,
+    "ast_hash": "2eb98883f3f3b90f4ad71a9e5ed2293a",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/465bafaa9a1c260f31bdb6dba7668b1992473922772d23fdc86a1cf37544f9fe.json": {
+    "mtime": 1780851109.1752243,
+    "ast_hash": "e40c97cee78f8691f88c4cf9658f46ea",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/4e69b877f79f37dedff968c3e14d3b68ad916fdb882e132f4006dca2e3b14dbc.json": {
+    "mtime": 1780851109.3407528,
+    "ast_hash": "70a9498c602dcefa39c016d4652f2a79",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/597da3a3e6a2e015a9d49236d9ec6b5c62c9d471534ebf9769f59c90aafffd32.json": {
+    "mtime": 1780851109.2588115,
+    "ast_hash": "a0e14eb10220dc643f711d8fc3498413",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/5e893dba2b49f644df298ef376bbc83360c2a3217ca19c271afeeb1c7f4ae6db.json": {
+    "mtime": 1780851109.293784,
+    "ast_hash": "65b43fccb08b38fed0833bb4efa393c4",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/5ea51b2dfee5ff9aea72cf3a81d50bf8fbb981af3cd5a82a7287bf6ce63941e1.json": {
+    "mtime": 1780851109.3273995,
+    "ast_hash": "1dc9f039fc338c2d008de3bdd976829c",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/5f39092269676d9666446bb6519a73c6dbd04ce536abe8f379c47529580d7999.json": {
+    "mtime": 1780851109.2449925,
+    "ast_hash": "373d7224e9b9aa253eab8aa79fa4b61e",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/61d642edac749e4dc9af0086692c96b9545dce795cd494c6ea505acf7585673f.json": {
+    "mtime": 1780851109.3642547,
+    "ast_hash": "a5bd2d4d1daa6e81078304a025ab14c6",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/6333ac9e69bb3727bd54059feb6b16e4dd4f2bf38e5fbfa5a8d2e00c3cfaade6.json": {
+    "mtime": 1780851109.2101572,
+    "ast_hash": "a0b075ecf656fde287ff3b3d3f4f0605",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/653be625901b4de2825da4290a62db9c1e3a545bf9d20bb4bc20b3188d70adde.json": {
+    "mtime": 1780851109.1716044,
+    "ast_hash": "77c6661ef0e64de12399cba3fdb1574d",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/6745bc21422830052db40bea92af8bbe6db54bee8d29ee3b9779052cc6b21676.json": {
+    "mtime": 1780851109.4037018,
+    "ast_hash": "e12b1c721581b498495ccad25a6704f4",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/6b1d5b729778eda9f7fa227e388bf918b11f5892c1d9471b3759c33200fc4c0c.json": {
+    "mtime": 1780851109.256797,
+    "ast_hash": "ae9b053461d4ad4a1325e4dd0adfceb8",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/6ec1cb464d4ee1aff83b6c589c87604a82cc1dffde57d72c014c0e866f6cd4a9.json": {
+    "mtime": 1780851109.3582158,
+    "ast_hash": "01dde516d2a1a09f9fce9d6280300362",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/6f21458dd5a27d5dea63a4a671115088908901289dc802950f263ea53fa299ab.json": {
+    "mtime": 1780851109.2121594,
+    "ast_hash": "9b4cdb66fd35b0d7f87ed9eb961a199d",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/734d3e23f1a66e8793cd66bd6144587c87f8a14e4f63c521db54d7d09e695a42.json": {
+    "mtime": 1780851109.357224,
+    "ast_hash": "d6bc01b4568e1d6be68a43e416f10311",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/772368d94212cc0000a7776cdbfc06a5faa0566b0cee81a2c580e2cb947f2141.json": {
+    "mtime": 1780851109.3842056,
+    "ast_hash": "84ef1475950916f8376102a173f444bf",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/782cad23db2eb092bb8d07971bfeb4ab730dd3f7603c82aae6b42faf790699d2.json": {
+    "mtime": 1780851109.1585367,
+    "ast_hash": "37ec1a88a9d7132d07cd44836252085b",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/7da3d8484c57c6b3dfe34c6a0ddc4e8d9384ec63c1cb2fcd9379cc947bcac638.json": {
+    "mtime": 1780851109.3461547,
+    "ast_hash": "7637781831bd722f5eeb8e5a43f04369",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/88cba68eace44ba18b4b6d7c8e548667cc2fe4e54f012f3efcfff180231746ae.json": {
+    "mtime": 1780851109.3175812,
+    "ast_hash": "187004b8194611057012be5461e350a5",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/8ab2c1ac50b9c5d4183589e8c8bda72b0e16020e41fb2713ac6a9f69427122e7.json": {
+    "mtime": 1780851109.1585367,
+    "ast_hash": "0f4820b1eb979754351ce5193d4f298c",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/930bc7691a4e6aefa592d9e39a540067322bcba9611186d51ddda77e03f69856.json": {
+    "mtime": 1780851109.356218,
+    "ast_hash": "24b9ead8f2f48d42543cd25943a8c3e9",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/931243b0c41306d4a401458959cd6bc9af17ab00902f5baa42b3c6a6823cfdd0.json": {
+    "mtime": 1780851109.1682427,
+    "ast_hash": "20baadd52af32dc58a516f233f8518d5",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/9d1d2af1e1cd761d194aa37a0d195bc87ef3e1d6df4315f6e77cdfec94b44e4b.json": {
+    "mtime": 1780851109.3607428,
+    "ast_hash": "f2ce87172c6760e03db814b523fcab8c",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/a166a2b6f8a57bb515fd94aef370a27bbc98c69533aeb8449bee5855547742e9.json": {
+    "mtime": 1780851109.420901,
+    "ast_hash": "905948422bf1bab89d449d568a2c09ac",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/ab5d58a755fa2fee26a296a4c0b00787e73e69fbeb522729d87d6527d81d4daf.json": {
+    "mtime": 1780851109.1706073,
+    "ast_hash": "0ed33c25f58481e64f993a2cc19f36e0",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/ae069777bbd1c3c414ad0ab86022fb949e7dd787289a45a6c4855826f99ed83c.json": {
+    "mtime": 1780851109.2182367,
+    "ast_hash": "89d948409a50d337d2b50081e93b681a",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/ae89ccf9ccbe0156c7711ecdfdefeb4f3cdee6b5df8990eb2a82878e879f389a.json": {
+    "mtime": 1780851109.3084552,
+    "ast_hash": "c1c847bf7c3eff1655b9aab2891b1392",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/b1f19e1424dabd35d949bf2519310ffaf965175876d841f1a51150c65f5d51b0.json": {
+    "mtime": 1780851109.3814702,
+    "ast_hash": "c5f8926e154608feb18d6f4f0c029a68",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/bca204e78a801d453348a7b16b049f1bcfccc806fe370980b531e73fa98e1b24.json": {
+    "mtime": 1780851109.3950362,
+    "ast_hash": "f485c2ed5126de1df2ae5dd9166b61a5",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/bfd878d0c0d217f0b064e82daae5ac30127824f200065ab57b8f6b3effb52ec4.json": {
+    "mtime": 1780851109.3662946,
+    "ast_hash": "40d4c01742e29e71174ff12a0a7a9088",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/bfe94bc996b7d12922c523eeeb34ee4c4d42d61d05b7aa52683820d64c657bd8.json": {
+    "mtime": 1780851109.1575217,
+    "ast_hash": "ec5e3fc34523123b5704808c2e4c45bf",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/c47dd9f9f85077687e4ebdaf1fe4d7502497088687cee9eda5a6ffe4c78dd058.json": {
+    "mtime": 1780851109.1585367,
+    "ast_hash": "1d49de0093fd8450387881b6f64bea33",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/c52fb055e5663dd1b6aa7bd129432aa6806b1be9d81878aa19e7a64fb91542a3.json": {
+    "mtime": 1780851109.267397,
+    "ast_hash": "65b5ccf116bc710fe512489b4c8c467f",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/c85d104de23a5ba1d92a7a73ca5ab88146b6dffb05629ceebc6b1d00ac2f8c4c.json": {
+    "mtime": 1780851109.3933437,
+    "ast_hash": "340dc3a40e3b0bdc1e8512dd7b161ec6",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/c9e6037a03f114f39e4aa076045e8eca15f0fa322bbbe7ccbed1030ebb7a8e36.json": {
+    "mtime": 1780851109.292772,
+    "ast_hash": "8d7bd15acbe921c237610f114c1c0c1b",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/cbe1655d4468c9148b181cedb76d1a7355e749936b7c9bebcc8fb8bf8063fbdc.json": {
+    "mtime": 1780851109.3627417,
+    "ast_hash": "5fa3b68c8845ba17c953cf8222551d08",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/cffc52c1a9a1885d465160c5527b05f4f5bb344329c97957ef946338544b8c43.json": {
+    "mtime": 1780851109.3029156,
+    "ast_hash": "3f82c0f1dd2c914113ef8d79dd429caa",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/d36fca21e3a4dd2496e019ec297dc82cd7fc995b2b68db0daaf8faa06cccad8a.json": {
+    "mtime": 1780851109.3662946,
+    "ast_hash": "c118af76b9730a28e27facf7ddedcac1",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/d5919388e940b1819978a4fe82d26454d00c486fa8b5f7f7b178fb5157c51732.json": {
+    "mtime": 1780851109.2718635,
+    "ast_hash": "c0429692cc623f014955ae5c829e5905",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/e11487c9ac0dffd0bd5d782d2c11e978ea77e9cd085b12a933349818598bb9f7.json": {
+    "mtime": 1780851109.2449925,
+    "ast_hash": "15124467fb037fc9d2ed83fb1b3acee2",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/e1a1d37ccc036052436b2d1e277d2e828517904879340e22fb93103112cadc34.json": {
+    "mtime": 1780851109.3799438,
+    "ast_hash": "a8b6af3f92af7574da7d090004c179ea",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/e3941a2832e7cf3e1c697ec13435e1287a0359c065fae7f6b122d1a1159c0cd1.json": {
+    "mtime": 1780851109.2653804,
+    "ast_hash": "fbee6edb64a2e113fc1d4d1e9cd78b2d",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/e58af3cd25141fafe3571283a6b508574f3aee7749cb48915dd465c8be501066.json": {
+    "mtime": 1780851109.3814702,
+    "ast_hash": "5d6d1a1021073f202e1a923091244546",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/e7540523b4037d7c71724da6a390fb3ad8d0f35e40080889d2cdb76564b96d00.json": {
+    "mtime": 1780851109.3862298,
+    "ast_hash": "d8e6de8928f4d520da9143b545e021c2",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/ea107c54261a911b187e8206606004a22351416eb6e9080a1c56e69241b5f682.json": {
+    "mtime": 1780851109.3719025,
+    "ast_hash": "8c701a090fe1b0ab5cd5ac559420f602",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/f17c60dfef4e6435d15372cbba71222504973d878c6c2460bb4599026e24c320.json": {
+    "mtime": 1780851109.416793,
+    "ast_hash": "55430beeb415c183a8310124c7211338",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/f3f5364b5aa60c6c1bcb1370aeef7520e77cd26f81199d6054a902a4383899dd.json": {
+    "mtime": 1780851109.370906,
+    "ast_hash": "7a68dceb6ad45f9d3258349b53f525f2",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/f65d06f57b42d9a56f20505f260f5efa2b900ce3025a06c5d83f0e092e29f324.json": {
+    "mtime": 1780851109.20373,
+    "ast_hash": "d7c511019b034ce90f6407f119df2b6a",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/fe853e5319b12d5d7c00ea9809c20b82aaa264bef1a0d6eb08075a260ba5e400.json": {
+    "mtime": 1780851109.2091427,
+    "ast_hash": "e697c441bf79e0aba3dc1470c125b6d3",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/ast/ffa3c7f38c3308c4addf61df6319f8e203b17d137bafcede669648e4a3e69cb3.json": {
+    "mtime": 1780851109.286734,
+    "ast_hash": "736977cd5f77365c0b2d49d16e48e3a5",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cache/stat-index.json": {
+    "mtime": 1780851112.37193,
+    "ast_hash": "05d3fdd9de6555c52a04bce64d5465fe",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/cost.json": {
+    "mtime": 1781047014.799145,
+    "ast_hash": "9e195cf12e083a139ecccc3fe6fa21cc",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/graph.json": {
+    "mtime": 1781047014.5620396,
+    "ast_hash": "dbd5eabf56130355c2d7ddc24710f660",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/manifest.json": {
+    "mtime": 1781047014.7374587,
+    "ast_hash": "eea34b8c9512ade04aa4f2793762d6a6",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/GRAPH_REPORT.md": {
+    "mtime": 1781047014.6873226,
+    "ast_hash": "13ce1923f8e782b7932eed4c440a2567",
+    "semantic_hash": ""
+  },
+  "graphify-out_unity/graph.html": {
+    "mtime": 1781047014.6115825,
+    "ast_hash": "9f38d973cf34788fec8082544d340beb",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/.graphify_labels.json": {
+    "mtime": 1780851542.9792106,
+    "ast_hash": "584a3925cf6d750baa1cff49105b07f5",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/1d8b97169d78705dceb54c1fdf93973aed277120baba85b0b419347176658210.json": {
+    "mtime": 1780851514.9497578,
+    "ast_hash": "28c16cb765f34929a85e43120531e3d9",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/1da99a2b4fc6cb196f02adb74641e8bc4fce0aadf95b4c945fec98c33cb8af20.json": {
+    "mtime": 1780851515.0335593,
+    "ast_hash": "a760340d2584ab1269d568728dd7f6e6",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/2cb4ed16b4aafb4679b2b31247cfeae47407719743fec298d04ec6364b9e98d4.json": {
+    "mtime": 1780851514.9791224,
+    "ast_hash": "035d01ffd379a06e6cbef17063d30793",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/2fc557e3b3f0cc1e99322a2abec8bb72ddfc7bbf22d525aa7db5a8fa0e0d7579.json": {
+    "mtime": 1780851514.9583054,
+    "ast_hash": "d4771a5ee48bf0347c2a2d97049b6cea",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/3079b535342d70d3335bca75676bb108f4c56e1537d29ea63c90aeb58aaa9f84.json": {
+    "mtime": 1780851515.0933745,
+    "ast_hash": "1fd8408739a99bb296d3c88f09834384",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/3886c95b4bca8c13b230d2d44cf0db9c67b8c1aad16f35f8e5934cfec03e8756.json": {
+    "mtime": 1780851515.1103797,
+    "ast_hash": "b6b54aee8d0ba67771a7fc59bbac8542",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/3908e7e022301ad83c0033d2f1435ea097cfdbde358d5404200766d380240984.json": {
+    "mtime": 1780851515.072791,
+    "ast_hash": "88b1e5f538b91d25ed9309b0306c0a6d",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/39f63b5dd60f4e59bce345afcc91447bfad762bce7dcab1960776f267ec43846.json": {
+    "mtime": 1780851514.9660466,
+    "ast_hash": "f51eb376a66d40705154f0a6097e267d",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/49455802d1ad850971ab7df180f03eb97666a273a352468ade4c67998f1b1ca0.json": {
+    "mtime": 1780851515.0335593,
+    "ast_hash": "91d7523c7cd1ad2149fa5a72bd54cd78",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/496f38b911a6f88d6c5ca6e1fb3be5a9ba14678a0ef1d65c3c7b789014462336.json": {
+    "mtime": 1780851515.066297,
+    "ast_hash": "88ef84bf11b631e9ec1b6330af338f19",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/5da5c12e760b65ea1adb4f2e372a4b9e3194b5bb969a652d86eebfd07fe35fd2.json": {
+    "mtime": 1780851514.9121275,
+    "ast_hash": "632378c9f04af131534537b9664a5c4c",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/5de7b809ee6d58b1ab8c92e9b51ec00ae4e5847396b9dde70311db99e6ccb951.json": {
+    "mtime": 1780851514.9741063,
+    "ast_hash": "9d4abc773273c59d7c63bbd02c015c56",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/68006d1665532f828d26a919678a1bb561eedfa51d0778abecc3bbf3b5bdeb79.json": {
+    "mtime": 1780851515.0159614,
+    "ast_hash": "48fed8a5d1386f733bb1e242fd42bc0c",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/6863c6161e142070490cb3b304afa898b745c98ee9cbcf3db6f71f9be0fc0b04.json": {
+    "mtime": 1780851514.9583054,
+    "ast_hash": "ccefe8ae16a64eed7fe33ec4a3f8ebb6",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/686efa9261819afeca03d0fc7c6ac5a77e45e177c7f90c29578f7b79d332dae4.json": {
+    "mtime": 1780851514.923789,
+    "ast_hash": "2396717f925618d06ab85b920ad16629",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/6d1bc9e52b36ec013410ed21a1f9c75c532013a3b52e44402b9ab9f43576b252.json": {
+    "mtime": 1780851515.1140518,
+    "ast_hash": "cba6ed0c020a40bbeee44b6a06ef1701",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/6f342e7aa447f3d12f28ac6b147b3308079ac6cfb1fb4fa4b5d6c4de2bc1d05d.json": {
+    "mtime": 1780851514.9177196,
+    "ast_hash": "88ccdfebeb4e2067eb0653ab667c2349",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/711ddf049a13d8d8614b2d12f3749f81c2f8a2e57c6d3f7327d86afa4c533317.json": {
+    "mtime": 1780851514.907509,
+    "ast_hash": "3c6867226f3af6339a92974d743b2f0a",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/76752935eb815aff1ce3c2fd25316174a596cce9b4383c44c03c63924754d6b1.json": {
+    "mtime": 1780851514.9300594,
+    "ast_hash": "a9b5c0746e39432fd8418c6e4eddd8a8",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/899e90757bf5576651a37cbfb4f6e0fd8dc660f3be07540bac23e89e01e249b2.json": {
+    "mtime": 1780851515.083891,
+    "ast_hash": "259947af4b7ecc485456884f853fe865",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/98456d2c1d22be2e617433bf5118b5b9a27187077b591b5a544c61497a0d2e48.json": {
+    "mtime": 1780851515.0280318,
+    "ast_hash": "5ce1dca32bb61bab4c5928ceebec2bd0",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/a60d3b180b16f6760ca8dd3cffd46a4983cad35dfc0d910b3b19738517c7064f.json": {
+    "mtime": 1780851515.0205142,
+    "ast_hash": "743d24025cc1d47c908f89dccee56ad7",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/b22d28887b2baabc7db31086c2679a0d2cf4798b1bcfb8fe8e4cdbef2ad59a77.json": {
+    "mtime": 1780851515.0431678,
+    "ast_hash": "2fa6bdb40c0cbae18017727a0bda9b38",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/b5286477da65b27012735547478ae65e8a362f610f43188aa422fde5de4d8f7c.json": {
+    "mtime": 1780851514.9542973,
+    "ast_hash": "2464e2f8a121e6e91458444d36d15b3a",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/bb504c1bc111021d3f710c9f0833bedd7fa0a39f84bb407a81b876bfa8175cb0.json": {
+    "mtime": 1780851515.05675,
+    "ast_hash": "83c5276bc57f85e034fb340c15e7d12e",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/c87b28e345dcb6ee4731cfbd2ea74189f40e5246998c2c381a4b821bc9a147e8.json": {
+    "mtime": 1780851514.968059,
+    "ast_hash": "fab267ea0608feb0ebe30d13ab00f2e8",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/d393161b2ffa7cebce53694bd307f22d9c78270d9fd22b22ad08b7f3edcf417c.json": {
+    "mtime": 1780851515.0376418,
+    "ast_hash": "71efa1acfe6e92acbd22b9ca7c339bbe",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/d5aaab6f6639b924ae188973a78a9ab69d9ec8d23cdf9a1b486128fa89a46135.json": {
+    "mtime": 1780851515.0612676,
+    "ast_hash": "1d9b7f8e7fa19047d64f57e2049fe1d5",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/e8f332b65f55400f8f2a7a078202e24d0d6061e516faedeb434eed2df1f4cf40.json": {
+    "mtime": 1780851515.0230503,
+    "ast_hash": "df4731ccb63a12f6814c075ca7a90766",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/f3bab1737779dc56d17e0338f73eb2178fc9019f4ed220867b07df17a2a27eff.json": {
+    "mtime": 1780851515.0701294,
+    "ast_hash": "a160a324c4b9314d998110238e594683",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/ast/fb6535d302805447f382d7b66011369d69d3578b3dbe01ce9bdad3bc1c58e09f.json": {
+    "mtime": 1780851515.0532813,
+    "ast_hash": "6e2c656542c535c12c785c3da4b68caf",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cache/stat-index.json": {
+    "mtime": 1780851478.5512226,
+    "ast_hash": "87cd69d411d8e306b6171b72d8c766cb",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/cost.json": {
+    "mtime": 1780851543.0236995,
+    "ast_hash": "75017e0e7687ad7602ef03b81479b52a",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/graph.json": {
+    "mtime": 1780851542.977206,
+    "ast_hash": "fdb83ac517f8f0177e52f1fb0ccd292c",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/manifest.json": {
+    "mtime": 1780851520.933295,
+    "ast_hash": "3393d5360542ee91085fc63fbb40211e",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/GRAPH_REPORT.md": {
+    "mtime": 1780851542.8520029,
+    "ast_hash": "7908241597ad561b8dbc5c10599f28a5",
+    "semantic_hash": ""
+  },
+  "graphify-out_lobbyd/graph.html": {
+    "mtime": 1780851543.0211847,
+    "ast_hash": "2ae9696025cceeb994a105fd43a85455",
+    "semantic_hash": ""
   }
 }
