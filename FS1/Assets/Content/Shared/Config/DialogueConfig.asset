@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: DialogueConfig
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Core.Config.DialogueConfig
   typewriterCharsPerSecond: 40
-  shakeStartDelaySeconds: 0.2
+  shakeStartDelaySeconds: 0.1
   shakeDurationSeconds: 0.6
   shakeAmplitudePixels: 30
   shakeFrequencyHz: 15
