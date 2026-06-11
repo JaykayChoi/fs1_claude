@@ -2,6 +2,10 @@
     <Style src="console-command.uss" />
     <ui:VisualElement name="console-command" class="console-command">
         <ui:ScrollView name="console-command__output" class="console-command__output" touch-scroll-type="Elastic" />
-        <ui:TextField name="console-command__input" class="console-command__input" />
+        <ui:VisualElement name="console-command__input-row" class="console-command__input-row">
+            <ui:TextField name="console-command__input" class="console-command__input" />
+            <ui:Button name="console-command__enter" class="console-command__enter" text="Enter" />
+        </ui:VisualElement>
+        <ui:Button name="console-command__close" class="console-command__close" text="&#215;" />
     </ui:VisualElement>
 </ui:UXML>

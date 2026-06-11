@@ -114,6 +114,36 @@ namespace FS1.Game.DebugTools
                     OnInputKeyDown, TrickleDown.TrickleDown);
             }
 
+            Button enterButton = rve?.Q<Button>("console-command__enter");
+            Button closeButton = rve?.Q<Button>("console-command__close");
+            if (enterButton != null)
+            {
+                // Touch builds have no hardware Enter key, so this button mirrors
+                // the keyboard Enter / OnInputKeyDown submit path. Shown on every
+                // platform.
+                enterButton.clicked += SubmitInput;
+            }
+            if (closeButton != null)
+            {
+                // The button only renders while the panel is visible, so a click
+                // always means "close"; the isOpen guard keeps it from ever
+                // re-opening. Toggle() re-enables player input on the way out.
+                closeButton.clicked += () =>
+                {
+                    if (isOpen)
+                    {
+                        Toggle();
+                    }
+                };
+            }
+
+#if UNITY_ANDROID || UNITY_IOS
+            // Pin the panel to the top of the screen on touch builds so it stays
+            // clear of the soft keyboard, which rises from the bottom. USS cannot
+            // branch on platform, so the top-anchor modifier class is added here.
+            root?.AddToClassList("console-command--top");
+#endif
+
             // Block mouse wheel from reaching the game camera while the
             // console root is hovered.
             root?.RegisterCallback<WheelEvent>(evt => evt.StopPropagation());

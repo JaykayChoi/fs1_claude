@@ -1,10 +1,16 @@
 /* ============================================================================
  * console-command.uss
  *
- * Debug console overlay (DOS-style green-on-black terminal) shown at the
- * bottom of the screen. Toggled by ConsoleCommandView; coexists with the
- * normal HUD by sitting above it via position:absolute.
- * Paired UXML: console-command.uxml. Controller: ConsoleCommandView.cs.
+ * Debug console overlay (DOS-style green-on-black terminal). Toggled by
+ * ConsoleCommand.cs; coexists with the normal HUD by sitting above it via
+ * position:absolute. Paired UXML: console-command.uxml.
+ *
+ * Anchoring: pinned to the BOTTOM edge by default (desktop/editor). On mobile
+ * (UNITY_ANDROID || UNITY_IOS) ConsoleCommand.OnEnable adds the
+ * `console-command--top` modifier so the panel pins to the TOP edge instead —
+ * keeping the panel clear of the on-screen soft keyboard, which rises from the
+ * bottom. The panel's internal order (output above, input row below) is the
+ * same on both anchors.
  * ============================================================================ */
 
 /* Root container.
@@ -14,7 +20,7 @@
  * - 90% black background gives the classic translucent terminal look while
  *   still letting the game faintly bleed through.
  * - padding:12px keeps text away from the rounded inner edges.
- * - column layout: output (scrollback) on top, input field on bottom. */
+ * - column layout: output (scrollback) on top, input row on bottom. */
 .console-command {
     position: absolute;
     bottom: 0;
@@ -26,38 +32,74 @@
     flex-direction: column;
 }
 
+/* Mobile top-anchor modifier (added from C# under #if UNITY_ANDROID || UNITY_IOS).
+ * Flips the panel from bottom-pinned to top-pinned: top:0 sets the new anchor and
+ * bottom:auto releases the base rule's bottom:0. MUST stay AFTER `.console-command`
+ * in source order — both are single-class selectors (equal specificity), so source
+ * order is what makes `bottom:auto` win over the base `bottom:0`. */
+.console-command--top {
+    top: 0;
+    bottom: auto;
+}
+
 /* Scrollback area (a ScrollView in UXML).
- * flex-grow:1 makes it absorb all leftover vertical space above the input. */
+ * - flex-grow:1 makes it absorb all leftover vertical space above the input row.
+ * - min-height:0 is the flexbox fix that keeps the input row anchored: a flex
+ *   item defaults to min-height:auto (its content height), so once the scrollback
+ *   has more lines than fit, the ScrollView would grow past the 360px panel and
+ *   push the input row down/off-screen. Forcing min-height:0 lets it shrink to
+ *   the flex-allotted space and scroll its content internally instead. */
 .console-command__output {
     flex-grow: 1;
+    min-height: 0;
     margin-bottom: 8px;                     /* gap between scrollback and input row */
 }
 
 /* Each log line is a Label injected by the controller.
  * - Green (#00FF00) on dark bg → classic CRT terminal palette, high contrast.
- * - font-size:22px matches the input field so wrapped lines align visually.
+ * - font-size:26px matches the input field so wrapped lines align visually.
  * - white-space:normal allows long lines to wrap rather than overflow.
- * - small 2/6 padding gives lines breathing room without wasting vertical space. */
+ * - small 2/6 padding gives lines breathing room without wasting vertical space.
+ * - margin-right:58px keeps the last lines clear of the absolutely-positioned
+ *   close button in the top-right corner so text never hides under it. */
 .console-command__output Label {
     color: rgb(0, 255, 0);
-    font-size: 22px;
+    font-size: 26px;                        /* 1.2x base terminal text */
     -unity-font-style: normal;              /* not bold — keep it lightweight/readable */
     white-space: normal;
+    margin-right: 58px;
     padding: 2px 6px;
 }
 
+/* Bottom input row: the command TextField (stretches) + the Enter button.
+ * - flex-direction:row lays the field and button side by side.
+ * - align-items:stretch makes the Enter button match the 58px field height.
+ * - flex-shrink:0 pins the row at its natural height so a full scrollback can
+ *   never squeeze it (it pairs with the output's min-height:0 — the scrollback
+ *   shrinks/scrolls, this row stays put).
+ * - margin-bottom:16px lifts the whole row (field AND Enter button) off the
+ *   panel floor, on top of the panel's own 12px bottom padding. */
+.console-command__input-row {
+    flex-direction: row;
+    align-items: stretch;
+    flex-shrink: 0;
+    margin-bottom: 16px;
+}
+
 /* The TextField the user types commands into.
- * - 48px tall matches font-size:22px + comfortable hit target on touch.
+ * - flex-grow:1 so it eats all row width left of the Enter button.
+ * - 58px tall matches font-size:26px + comfortable hit target on touch.
  * - Dark grey bg with green border visually marks it as the active prompt
  *   (contrasts against pure-black scrollback above). */
 .console-command__input {
-    height: 48px;
+    flex-grow: 1;
+    height: 58px;                           /* 1.2x base */
     background-color: rgba(30, 30, 30, 0.95);
     border-width: 2px;
     border-color: rgb(0, 200, 0);           /* slightly dimmer green than text */
     border-radius: 4px;
     color: rgb(0, 255, 0);
-    font-size: 22px;
+    font-size: 26px;                        /* 1.2x base */
     -unity-font-style: normal;
 }
 
@@ -70,6 +112,46 @@
     background-color: transparent;
     border-width: 0;
     color: rgb(0, 255, 0);
-    font-size: 22px;
     --unity-cursor-color: rgb(0, 255, 0);
+    font-size: 26px;                        /* 1.2x base — match the field */
+}
+
+/* Enter button — taps submit the current input (same as the keyboard Enter).
+ * Exists on every platform; the primary reason it's here is touch builds, which
+ * have no hardware Enter key. background-image:none + border-width override reset
+ * the default Unity button chrome (UI_TOOLKIT.md) so it reads as part of the
+ * terminal. margin-left:8px is the gap from the field (USS `gap` is unstable on
+ * Button). Fixed 116px width keeps the 1.2x label from being clipped. */
+.console-command__enter {
+    width: 116px;                           /* 1.2x base */
+    margin-left: 8px;
+    background-image: none;
+    background-color: rgba(0, 80, 0, 0.95);
+    border-width: 2px;
+    border-color: rgb(0, 200, 0);
+    border-radius: 4px;
+    color: rgb(0, 255, 0);
+    font-size: 26px;                        /* 1.2x base */
+    -unity-font-style: normal;
+}
+
+/* Close button — the "×" in the top-right corner; taps close the console (same
+ * as toggling it off). Positioned absolutely relative to the padded panel so it
+ * floats over the scrollback corner regardless of the bottom/top anchor; it is
+ * the LAST child in UXML so it paints above the ScrollView and stays pickable.
+ * Square 48px hit target. Chrome reset like the Enter button. */
+.console-command__close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 48px;                            /* 1.2x base */
+    height: 48px;                           /* 1.2x base */
+    background-image: none;
+    background-color: rgba(60, 0, 0, 0.95);
+    border-width: 2px;
+    border-color: rgb(0, 200, 0);
+    border-radius: 4px;
+    color: rgb(0, 255, 0);
+    font-size: 31px;                        /* 1.2x base — clearly tappable × */
+    -unity-font-style: normal;
 }
