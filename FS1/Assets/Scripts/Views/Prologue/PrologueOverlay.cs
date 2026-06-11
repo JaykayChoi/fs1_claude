@@ -117,6 +117,13 @@ namespace FS1.Views.Prologue
                 subtitle.style.top = config.SubtitleReferenceY;
                 title.RegisterCallback<GeometryChangedEvent>(CenterOnReferencePoint);
                 subtitle.RegisterCallback<GeometryChangedEvent>(CenterOnReferencePoint);
+
+                // Re-anchor title/subtitle relative to the ACTUAL panel size (which is not
+                // 1920x1080 on wide/edge devices), so the bottom-anchored text never drops onto
+                // the physical bottom (curved) edge and stays horizontally centered. The centering
+                // machinery above is untouched. Runs on root's GeometryChangedEvent, which fires
+                // when the overlay becomes visible (laid out) and on any later resolution change.
+                root.RegisterCallback<GeometryChangedEvent>(OnRootGeometryChanged);
             }
 
             root.style.display = DisplayStyle.None;
@@ -472,6 +479,74 @@ namespace FS1.Views.Prologue
             var element = (VisualElement)e.target;
             element.style.translate = new Translate(
                 -e.newRect.width / 2f, -e.newRect.height / 2f);
+        }
+
+        // Re-applies the responsive reference point whenever the overlay root is (re)laid out.
+        // Setting label left/top here changes the labels' position, not root's rect, so this does
+        // not re-fire — no relayout loop.
+        private void OnRootGeometryChanged(GeometryChangedEvent e)
+        {
+            ApplyResponsiveReferencePoint();
+        }
+
+        // Positions the title/subtitle reference point relative to the ACTUAL panel, not the
+        // 1920x1080 reference the config coords assume. With ScaleWithScreenSize + Match 0.5 the
+        // real panel on a wide/edge device is e.g. 2085x987 (verified on-device), NOT 1920x1080,
+        // so the authored absolute coords (X=960, Y=990) put X left-of-center and Y BELOW the real
+        // bottom (≈1083px on a 1080px screen) — jamming the text onto the bottom (curved) edge.
+        // Screen.safeArea does NOT report curved/waterfall edges (only the left camera cutout here),
+        // so it cannot fix this; positioning relative to the panel does:
+        //   X — proportional, so "center" stays center on any width.
+        //   Y — a FIXED gap above the ACTUAL bottom (the authored gap referenceH - SubtitleReferenceY),
+        //       so the text sits a consistent distance above the physical bottom edge / curve.
+        // On a flat 1920x1080 panel both reduce to the authored 960/990 exactly (no change).
+        // The StrokeFillLabel + CenterOnReferencePoint centering is untouched — only the anchor moves.
+        private void ApplyResponsiveReferencePoint()
+        {
+            if (config == null || title == null || subtitle == null)
+            {
+                return;
+            }
+
+            IPanel panel = root?.panel;
+            if (panel == null)
+            {
+                return;
+            }
+
+            VisualElement visualTree = panel.visualTree;
+            float panelW = visualTree.layout.width;
+            float panelH = visualTree.layout.height;
+            if (float.IsNaN(panelW) || float.IsNaN(panelH) || panelW <= 0f || panelH <= 0f)
+            {
+                // Panel not laid out yet — a later GeometryChangedEvent re-runs this.
+                return;
+            }
+
+            PanelSettings panelSettings = GetComponent<UIDocument>().panelSettings;
+            float refW = 1920f;
+            float refH = 1080f;
+            if (panelSettings != null)
+            {
+                Vector2Int reference = panelSettings.referenceResolution;
+                if (reference.x > 0)
+                {
+                    refW = reference.x;
+                }
+                if (reference.y > 0)
+                {
+                    refH = reference.y;
+                }
+            }
+
+            float bottomGap = refH - config.SubtitleReferenceY;
+            float safeX = panelW * (config.SubtitleReferenceX / refW);
+            float safeY = panelH - bottomGap;
+
+            title.style.left = safeX;
+            subtitle.style.left = safeX;
+            title.style.top = safeY;
+            subtitle.style.top = safeY;
         }
 
         // Resets per-playback visual state so a replay starts clean.

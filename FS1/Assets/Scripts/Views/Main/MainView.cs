@@ -7,6 +7,7 @@ using FS1.Core.Assets;
 using FS1.Core.DI;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
+using FS1.Core.UI;
 using FS1.Factories;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
@@ -84,6 +85,15 @@ namespace FS1.Views.Main
 
             hudRoot = root.Q<VisualElement>("main-hud");
 
+            // Safe-area: inset the HUD content so edge-anchored blocks (bottom tray, nav buttons)
+            // clear a curved/notched display. Re-applied on geometry change; the cached-insets
+            // guard in OnHudGeometryChanged prevents a padding<->relayout loop. Uses the shared
+            // SafeArea utility (first ApplyAsPadding consumer).
+            if (hudRoot != null)
+            {
+                hudRoot.RegisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
+            }
+
             hudHeader = new HudHeaderSection(root, viewModel, claimBurstIcons);
             chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel);
             navButtons = new NavButtonsSection(root, viewModel, gameScene, bottomTrayService, cameraFollowService);
@@ -99,6 +109,8 @@ namespace FS1.Views.Main
         {
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             FacilityClickHandler.UnregisterUIDocument(GetComponent<UIDocument>());
+
+            hudRoot?.UnregisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
 
             hudHeader?.Teardown();
             chat?.Teardown();
@@ -156,6 +168,38 @@ namespace FS1.Views.Main
         public override bool OnBackRequested()
         {
             return bottomTray != null && bottomTray.OnBackRequested();
+        }
+
+        // Last safe insets applied to hudRoot (panel units). Guards the relayout loop: writing
+        // padding changes hudRoot geometry, which re-fires GeometryChangedEvent — re-applying the
+        // SAME insets would loop, so we early-out when nothing changed. Seeded to an impossible
+        // value so the first real computation always applies.
+        private Vector4 lastSafeInsets = new Vector4(-1f, -1f, -1f, -1f);
+
+        private void OnHudGeometryChanged(GeometryChangedEvent evt)
+        {
+            if (hudRoot == null)
+            {
+                return;
+            }
+
+            if (!SafeArea.GetInsetsInPanelUnits(
+                hudRoot.panel, out float l, out float r, out float t, out float b))
+            {
+                return;
+            }
+
+            var insets = new Vector4(l, r, t, b);
+            if (insets == lastSafeInsets)
+            {
+                return;
+            }
+            lastSafeInsets = insets;
+
+            hudRoot.style.paddingLeft = l;
+            hudRoot.style.paddingRight = r;
+            hudRoot.style.paddingTop = t;
+            hudRoot.style.paddingBottom = b;
         }
 
         private void OnFacilityClicked(FacilityId facilityId)

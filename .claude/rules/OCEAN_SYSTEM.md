@@ -49,9 +49,10 @@ The tilemap load + cleaning is owned by `IWorldTilemapProvider` (`FS1.Core.Ocean
 
 - `CameraWorldPos` = fractional top-left tile of the viewport (consumed by the shader and by `OceanCoordConverter.WorldToScreen`)
 - `SubPixelOffset` = legacy; the screen-space shader ignores it. Still populated for `ShipRenderer` backward compat.
-- `ZoomScale` range driven by `GameConfig.minZoom` / `maxZoom` (defaults `0.05` / `4`, inspector ranges `[0.05..1]` / `[1..16]`), scroll-wheel controlled
+- `ZoomScale` range driven by `GameConfig.minZoom` / `maxZoom` (defaults `0.05` / `4`, inspector ranges `[0.05..1]` / `[1..16]`). Zoom input comes from the shared `FS1.Game.Camera.CameraZoomInput` helper (also used by `CameraFollow`): mouse scroll wheel (sign-based discrete step) plus two-finger pinch (continuous step `zoomScale *= 1 + delta * OceanPinchFactor`). The pinch path reads `Touchscreen.current`, so it works on a real phone where `Mouse.current` is null.
+- Drag/pan + world-click run off a UNIFIED primary pointer (`HandlePointerDrag`): a single-finger touch on device, or the mouse in the editor (a real phone has no `Mouse.current`, so the camera must read `Touchscreen.current` directly). Two or more active fingers are pinch-only and suppress drag. Press edges are tracked manually (`pointerWasDown`) so the release/world-click fires reliably even on the frame a finger lifts.
 - `panOffset` moves the camera independent of the ship while user drags
-- Click (press + release with <5 px displacement, pointer NOT over UI) fires `OnWorldTileClicked`. Pointer-over-UI is respected via `EventSystem.IsPointerOverGameObject()` — port marker clicks fall through to their own handler (see below) instead of world clicks.
+- Click (press + release with <5 px displacement, NOT over a port marker) fires `OnWorldTileClicked`. World-drag and world-click are suppressed only when the press is over an actual `PortMarker` — `OceanCamera.IsPointerOverPortMarker` does an `EventSystem.RaycastAll` filtered to `PortMarkerClickHandler` (a pooled `PointerEventData` + results list, no per-press GC). It does NOT use the blanket `EventSystem.IsPointerOverGameObject()`, which returns true across the whole Canvas (the OceanScene Canvas has a `GraphicRaycaster` for markers) and would block all camera input.
 - `ScreenToWorld` / `WorldToScreen` are inverses — `CameraWorldPos` already encodes sub-pixel scrolling; do NOT also pass `SubPixelOffset` to `WorldToScreen`.
 
 ## Ship (`ShipController` + `ShipRenderer`)
@@ -79,7 +80,7 @@ The tilemap load + cleaning is owned by `IWorldTilemapProvider` (`FS1.Core.Ocean
 - Port list source: `ICmsProvider.GetAllPortRows()` — `CmsPortRow` exposes `No` (PortNo primary key), `NameSource` (English), `PosX`, `PosY`, `SnapRadius`, `RegionNo`.
 - `PortMarkerManager.Init(OceanCamera, IReadOnlyList<CmsPortRow>)` caches the list and calls `BuildMarkers`.
 - `BuildMarkers` instantiates one prefab per row under `markerContainer`, fixes `anchorMin/Max = pivot = (0, 0)`, attaches `PortMarkerClickHandler`, and binds it with the `CmsPortRow` + `p => PortClicked?.Invoke(p)`.
-- `PortMarkerClickHandler` implements `IPointerClickHandler`. On left-click it invokes the bound callback with its `CmsPortRow`. The port marker's `m_RaycastTarget = 1` is preserved — the UGUI event system intercepts the click and dispatches it here; `OceanCamera.HandleInput` treats the same pointer press as "over UI" and suppresses its world-click.
+- `PortMarkerClickHandler` implements `IPointerClickHandler`. On left-click it invokes the bound callback with its `CmsPortRow`. The port marker's `m_RaycastTarget = 1` is preserved — the UGUI event system intercepts the click and dispatches it here; `OceanCamera.IsPointerOverPortMarker` independently `RaycastAll`s for a `PortMarkerClickHandler` under the press (walking up parents, since the raycast graphic may be a child label/icon) and suppresses its own world-drag/click for that press only.
 - `LateUpdate` repositions active markers via `OceanCoordConverter.WorldToScreen(entry.PosX, entry.PosY, ...)`, hides off-screen ones.
 - Marker `sizeDelta` is recomputed each frame as `max(BaseMarkerSizeTiles * TileSize * zoom, MinMarkerSizePx)` so icons scale proportionally with zoom and remain clickable/legible on extreme zoom-out.
 

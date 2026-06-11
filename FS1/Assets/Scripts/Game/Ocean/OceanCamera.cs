@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using FS1.Core.Ocean;
+using FS1.Game.Camera;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -8,6 +10,13 @@ namespace FS1.Game.Ocean
 {
     public sealed class OceanCamera : MonoBehaviour
     {
+        // Per-frame multiplicative pinch step factor for the Ocean camera. The pinch delta is a
+        // raw pixel-distance change, so the step is zoomScale *= (1 + delta * OceanPinchFactor):
+        // ~tens of px per frame at 0.005 gives a perceptible-but-not-violent zoom. The discrete
+        // wheel branch keeps its own 1.1/0.9 notch. Asserted by RunCameraZoomInputDiagnostics;
+        // final feel tuned on-device. Public so the diagnostic can verify the exact value.
+        public const float OceanPinchFactor = 0.005f;
+
         private ShipController ship;
         private float screenW;
         private float screenH;
@@ -31,6 +40,19 @@ namespace FS1.Game.Ocean
         private Vector2 dragStartScreenPos;
         private Vector2 dragStartPanOffset;
         private Vector2 dragStartAbsolutePos;
+
+        // Pinch carry-over for the shared CameraZoomInput helper.
+        private CameraZoomInput.PinchState pinchState;
+
+        // Unified primary-pointer press-edge tracking (mouse OR single-finger touch). Manual edge
+        // detection (vs reading touch phases) reliably fires the release/world-click even on the
+        // frame a finger lifts, where press.isPressed is already false.
+        private bool pointerWasDown;
+        private Vector2 lastPointerPos;
+
+        // Reused buffers for the over-port-marker UGUI raycast (no per-press GC).
+        private PointerEventData pointerEventData;
+        private readonly List<RaycastResult> raycastResults = new List<RaycastResult>();
 
         public event Action<Vector2> OnWorldTileClicked;
 
@@ -122,38 +144,101 @@ namespace FS1.Game.Ocean
 
         private void HandleInput()
         {
-            var mouse = Mouse.current;
-            if (mouse == null) return;
+            // Zoom (mouse wheel + two-finger pinch) runs FIRST and independent of the pointer
+            // resolution below: on a pure-touch Android device Mouse.current is null while
+            // Touchscreen.current still drives pinch.
+            HandleZoom();
 
-            // Scroll zoom (centered on ship position).
-            // Suppress when the pointer is over UI so wheel scrolling inside HUD
-            // panels (e.g. port-list tray) does not also zoom the world.
-            float scroll = mouse.scroll.ReadValue().y;
-            bool pointerOverUI = EventSystem.current != null
-                && EventSystem.current.IsPointerOverGameObject();
-            if (Mathf.Abs(scroll) > 0.01f && !pointerOverUI)
+            HandlePointerDrag();
+        }
+
+        // Drag/pan + world-click for the camera, driven by a UNIFIED primary pointer:
+        // single-finger touch on device (Mouse.current is null on a real phone — the prior
+        // mouse-only path was why drag was dead on Android) or the mouse in the editor. Two-finger
+        // gestures are pinch-only (handled in HandleZoom) and suppress drag.
+        private void HandlePointerDrag()
+        {
+            // Resolve the primary single-finger touch, if any, by press.isPressed (skips stale
+            // Ended-phase slots — see CameraZoomInput pitfalls).
+            int activeTouches = 0;
+            UnityEngine.InputSystem.Controls.TouchControl primaryTouch = null;
+            if (Touchscreen.current != null)
             {
-                zoomScale = Mathf.Clamp(zoomScale * (scroll > 0f ? 1.1f : 0.9f), minZoom, maxZoom);
+                foreach (var t in Touchscreen.current.touches)
+                {
+                    if (!t.press.isPressed)
+                    {
+                        continue;
+                    }
+
+                    activeTouches++;
+                    if (primaryTouch == null)
+                    {
+                        primaryTouch = t;
+                    }
+                }
+            }
+
+            // Two or more fingers => pinch zoom only. Cancel any in-progress drag/click so a pinch
+            // never pans, and clear the press latch so lifting back to one finger does not fire a
+            // world click.
+            if (activeTouches >= 2)
+            {
+                isDragging = false;
+                dragInputLocked = false;
+                pointerWasDown = false;
+                return;
+            }
+
+            // Resolve a single "is the primary pointer down, and where" from touch or mouse.
+            bool isDown;
+            Vector2 pointerPos;
+            if (activeTouches == 1)
+            {
+                isDown = true;
+                pointerPos = primaryTouch.position.ReadValue();
+            }
+            else if (Mouse.current != null && Mouse.current.leftButton.isPressed)
+            {
+                isDown = true;
+                pointerPos = Mouse.current.position.ReadValue();
+            }
+            else
+            {
+                isDown = false;
+                pointerPos = Mouse.current != null ? Mouse.current.position.ReadValue() : lastPointerPos;
+            }
+
+            bool pressed = isDown && !pointerWasDown;
+            bool released = !isDown && pointerWasDown;
+            pointerWasDown = isDown;
+            if (isDown)
+            {
+                lastPointerPos = pointerPos;
             }
 
             // Begin drag/click sequence
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (pressed)
             {
-                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                // Lock world-drag ONLY when the press is over an actual port marker (which has its
+                // own click handler), not over the whole Canvas. OceanScene's Canvas has a
+                // GraphicRaycaster (for markers), so the old EventSystem.IsPointerOverGameObject()
+                // returned true everywhere and killed drag on device.
+                if (IsPointerOverPortMarker(pointerPos))
                 {
                     dragInputLocked = true;
                 }
                 else
                 {
                     dragInputLocked = false;
-                    dragStartScreenPos = mouse.position.ReadValue();
+                    dragStartScreenPos = pointerPos;
                     dragStartPanOffset = panOffset;
                     dragStartAbsolutePos = absoluteCameraPos;
                     isDragging = false;
                 }
             }
 
-            if (mouse.leftButton.wasReleasedThisFrame)
+            if (released)
             {
                 if (!dragInputLocked && !isDragging)
                 {
@@ -167,9 +252,9 @@ namespace FS1.Game.Ocean
 
             if (dragInputLocked) return;
 
-            if (mouse.leftButton.isPressed)
+            if (isDown)
             {
-                Vector2 currentPos = mouse.position.ReadValue();
+                Vector2 currentPos = pointerPos;
                 if (!isDragging && Vector2.Distance(currentPos, dragStartScreenPos) >= 5f)
                 {
                     isDragging = true;
@@ -216,6 +301,62 @@ namespace FS1.Game.Ocean
                     }
                 }
             }
+        }
+
+        // Wheel + pinch zoom via the shared CameraZoomInput helper. Suppressed only when the
+        // pointer is over an actual port marker (not the whole Canvas). ReadPinchDelta is called
+        // every frame so its baseline stays fresh; application is gated by overMarker.
+        private void HandleZoom()
+        {
+            bool overMarker = Mouse.current != null
+                && IsPointerOverPortMarker(Mouse.current.position.ReadValue());
+
+            float wheel = CameraZoomInput.ReadWheel();
+            if (!overMarker && Mathf.Abs(wheel) > 0.01f)
+            {
+                // Discrete notch per wheel tick (sign only) — preserves prior behavior.
+                zoomScale = Mathf.Clamp(zoomScale * (wheel > 0f ? 1.1f : 0.9f), minZoom, maxZoom);
+            }
+
+            float pinchDelta = CameraZoomInput.ReadPinchDelta(ref pinchState);
+            if (!overMarker && pinchDelta != 0f)
+            {
+                // Continuous multiplicative step from the raw pinch-distance delta.
+                zoomScale = Mathf.Clamp(
+                    zoomScale * (1f + pinchDelta * OceanPinchFactor), minZoom, maxZoom);
+            }
+        }
+
+        // True only when the screen position is over an actual PortMarker (a UGUI element with a
+        // PortMarkerClickHandler). Uses RaycastAll filtered to the handler component — the marker's
+        // raycastable graphic may be a label/icon CHILD, so walk up via GetComponentInParent.
+        // Reuses pooled PointerEventData + results list to avoid per-press GC.
+        private bool IsPointerOverPortMarker(Vector2 screenPos)
+        {
+            if (EventSystem.current == null)
+            {
+                return false;
+            }
+
+            if (pointerEventData == null)
+            {
+                pointerEventData = new PointerEventData(EventSystem.current);
+            }
+
+            pointerEventData.position = screenPos;
+            raycastResults.Clear();
+            EventSystem.current.RaycastAll(pointerEventData, raycastResults);
+
+            for (int i = 0; i < raycastResults.Count; i++)
+            {
+                GameObject hit = raycastResults[i].gameObject;
+                if (hit != null && hit.GetComponentInParent<PortMarkerClickHandler>() != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void UpdateCameraPosition()

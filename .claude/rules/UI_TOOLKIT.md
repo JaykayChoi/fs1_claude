@@ -11,7 +11,9 @@ paths:
 ## 1. Resolution & Screen Setup
 
 - **Reference resolution**: 1920×1080 (16:9, landscape). Landscape auto-rotation only; portrait disabled.
-- **Safe area**: apply insets to the root `VisualElement` on mobile.
+- **Safe area**: use `FS1.Core.UI.SafeArea`. `GetInsetsInPanelUnits(panel, …)` returns the `Screen.safeArea` insets converted to panel units (via `RuntimePanelUtils.ScreenToPanel` + manual Y-flip); `ApplyAsPadding(root, panel)` writes them as padding for flex-root HUDs. It is a pure calculator (no scheduler) — call it from the host's `GeometryChangedEvent`, and if you re-apply padding there, guard with a last-applied-insets cache to avoid a relayout loop (see `MainView`). Caveats:
+  - `Screen.safeArea` reports display **cutouts** (notch / camera punch-hole), NOT curved/"waterfall" edges — on a curved-edge phone the bottom/side curve typically reports a **zero** inset, so safe-area cannot move content off a curve.
+  - With Scale-With-Screen-Size + Match 0.5 the panel coordinate space is **not** 1920×1080 on non-16:9 screens (e.g. ≈2085×987 on a 2280×1080 device). Do **not** position with absolute coords against 1920×1080 — `Y=990` lands below the real bottom edge. Anchor relative to the actual panel (`panel.visualTree.layout`): proportional X, fixed gap above the real bottom (see `PrologueOverlay.ApplyResponsiveReferencePoint`).
 
 ### PanelSettings
 

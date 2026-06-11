@@ -61,5 +61,6 @@ Population branches inside `BottomTraySection.PopulateBottomTray()` on `BottomTr
 - ESC routing (`Popup` → `Hud` → `Menu` toggle in `Update`)
 - HUD hooks: `OnLocaleChanged`, `OnEnterHud`, `OnLeaveHud`, `OnBackRequested` — pure delegation
 - `FacilityClickHandler.FacilityClicked` subscription → `popupFactory.Open`
+- Safe-area padding on the HUD root (`main-hud`) via `FS1.Core.UI.SafeArea.ApplyAsPadding`, re-applied on the root's `GeometryChangedEvent` with a last-applied-insets guard, so HUD blocks clear a display cutout
 
 If `MainView.cs` grows past ~150 lines, look for inline logic that should be in a section.

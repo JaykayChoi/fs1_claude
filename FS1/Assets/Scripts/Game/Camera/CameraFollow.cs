@@ -73,8 +73,10 @@ namespace FS1.Game.Camera
         private Vector2 dragPanOrigin;
         private bool isDragPanning;
         private bool userHasPanned;
-        private float previousPinchDistance;
-        private bool isPinching;
+
+        // Pinch carry-over (baseline latch + previous distance), now owned by the shared
+        // CameraZoomInput helper so OceanCamera and CameraFollow share one pinch implementation.
+        private CameraZoomInput.PinchState pinchState;
 
         // Tracks whether the PREVIOUS frame had 2+ active touches.
         // Used to detect the pinch→single-finger transition: when wasMultiTouch is true
@@ -244,7 +246,8 @@ namespace FS1.Game.Camera
                 return;
             }
 
-            float scroll = Mouse.current.scroll.ReadValue().y;
+            // Guards above run first (guard-then-read); the helper only reads raw input.
+            float scroll = CameraZoomInput.ReadWheel();
             if (Mathf.Abs(scroll) > 0.01f)
             {
                 targetZoom -= scroll * zoomSpeed * 0.01f;
@@ -259,60 +262,15 @@ namespace FS1.Game.Camera
                 return;
             }
 
-            if (Touchscreen.current == null)
+            // Guard above runs first; the shared helper reads the two-finger gesture and the
+            // baseline-latch (returns 0 on the baseline frame / when fewer than two fingers).
+            // The additive orthographic-size mapping + clamp stay here, unchanged.
+            float delta = CameraZoomInput.ReadPinchDelta(ref pinchState);
+            if (delta != 0f)
             {
-                return;
+                targetZoom -= delta * zoomSpeed * 0.01f;
+                targetZoom = Mathf.Clamp(targetZoom, minZoom, maxZoom);
             }
-
-            // Collect the first two actively-pressed touches by iterating with
-            // press.isPressed — NOT by indexing touches[0] and touches[1] directly.
-            // After a finger lifts, the slot may retain an Ended-phase entry for one
-            // extra frame, causing a spurious second "touch" to appear at the wrong
-            // position and producing a large zoom jump.
-            TouchControl activeTouch0 = null;
-            TouchControl activeTouch1 = null;
-            foreach (var t in Touchscreen.current.touches)
-            {
-                if (!t.press.isPressed)
-                {
-                    continue;
-                }
-
-                if (activeTouch0 == null)
-                {
-                    activeTouch0 = t;
-                }
-                else
-                {
-                    activeTouch1 = t;
-                    break;
-                }
-            }
-
-            if (activeTouch0 == null || activeTouch1 == null)
-            {
-                isPinching = false;
-                return;
-            }
-
-            float currentDistance = Vector2.Distance(
-                activeTouch0.position.ReadValue(),
-                activeTouch1.position.ReadValue());
-
-            // On the first frame that both fingers are detected, just record the
-            // baseline distance. Applying zoom on this frame would produce a jump
-            // because previousPinchDistance contains a stale value.
-            if (!isPinching)
-            {
-                isPinching = true;
-                previousPinchDistance = currentDistance;
-                return;
-            }
-
-            float delta = currentDistance - previousPinchDistance;
-            targetZoom -= delta * zoomSpeed * 0.01f;
-            targetZoom = Mathf.Clamp(targetZoom, minZoom, maxZoom);
-            previousPinchDistance = currentDistance;
         }
 
         private Vector3 SnapToPixelGrid(Vector3 position)
