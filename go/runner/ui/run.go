@@ -7,6 +7,7 @@ import (
 	"fs1/runner/process"
 	"fs1/runner/yml"
 	"strings"
+	"sync"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -15,23 +16,26 @@ import (
 )
 
 type FRunHistory struct {
-	Name    string
-	Dir     string
-	Args    []string
-	Process *process.FProcess
+	Name        string
+	Dir         string
+	Args        []string
+	Process     *process.FProcess
+	statusLabel *widget.Label // updated by ticker to reflect process state
 }
 
 type FRunTabContent struct {
-	content     *container.Split
-	ymlSelect   *widget.Select
-	cmdList     *widget.List
-	batList     *widget.List
-	cmds        []string
-	bats        []string
-	historyList *widget.List
-	history     []FRunHistory
-	running     bool
-	ticker      *time.Ticker
+	content       *container.Split
+	ymlSelect     *widget.Select
+	cmdList       *widget.List
+	batList       *widget.List
+	cmds          []string
+	bats          []string
+	historyBox    *fyne.Container // VBox holding one item per run
+	historyScroll *container.Scroll
+	mu            sync.Mutex    // guards history slice; never held across Fyne calls
+	history       []FRunHistory
+	running       bool         // set by FMainWindow.RunCmd/RunBat; unused internally
+	tickerDone    chan struct{} // closed by Cleanup to stop the status ticker goroutine
 }
 
 func (this *FRunTabContent) Content() *container.Split {
@@ -66,13 +70,52 @@ func (this *FRunTabContent) RunCmd(name string, wait bool, dir string, args []st
 		return
 	}
 
-	this.history = append(this.history, FRunHistory{
-		Name:    name,
-		Dir:     dir,
-		Args:    args,
-		Process: p})
-	this.historyList.Refresh()
-	this.historyList.ScrollToBottom()
+	statusLabel := widget.NewLabel("⏳")
+	h := FRunHistory{
+		Name:        name,
+		Dir:         dir,
+		Args:        args,
+		Process:     p,
+		statusLabel: statusLabel,
+	}
+
+	killBtn := widget.NewButton("Kill", func() {
+		zapper.Debug("Kill process...", "pid", p.PID())
+		p.Kill()
+	})
+	logBtn := widget.NewButton("log", func() {
+		p.ShowLog()
+	})
+	item := container.NewBorder(
+		widget.NewLabel(name),
+		widget.NewLabel(fmt.Sprintf("%s> %s", h.Dir, strings.Join(h.Args, " "))),
+		killBtn,
+		logBtn,
+		statusLabel)
+
+	// Update history under lock; capture how many entries to trim so that the
+	// matching VBox trim (below) uses the same count without holding the lock
+	// across Fyne calls.
+	this.mu.Lock()
+	this.history = append(this.history, h)
+	removed := 0
+	if len(this.history) > 50 {
+		removed = len(this.history) - 50
+		this.history = this.history[removed:]
+	}
+	this.mu.Unlock()
+
+	// Trim the VBox to match the history trim, then add the new item.
+	// Doing both here (same goroutine, no other goroutine mutates historyBox)
+	// keeps the two collections in sync.
+	if removed > 0 {
+		this.historyBox.Objects = this.historyBox.Objects[removed:]
+		this.historyBox.Refresh()
+	}
+	this.historyBox.Add(item)
+	// VScroll.ScrollToBottom reads Content.MinSize() synchronously after Add,
+	// so the new item is already included — no async resize race like widget.List.
+	this.historyScroll.ScrollToBottom()
 }
 
 func (this *FRunTabContent) RunBat(bat string, cmds []string) {
@@ -80,48 +123,8 @@ func (this *FRunTabContent) RunBat(bat string, cmds []string) {
 }
 
 func (this *FRunTabContent) SetContent() error {
-	this.historyList = widget.NewList(
-		func() int {
-			return len(this.history)
-		},
-		func() fyne.CanvasObject {
-			return container.NewBorder(
-				widget.NewLabel("Running"),
-				widget.NewLabel("Dir"),
-				widget.NewButton("Kill", nil),
-				widget.NewButton("log", nil),
-				widget.NewLabel("Args"))
-		},
-		func(i widget.ListItemID, o fyne.CanvasObject) {
-			c := o.(*fyne.Container)
-			h := this.history[i]
-
-			// all
-			if h.Process != nil && h.Process.IsFinished() {
-				if h.Process.IsExitSuccess() {
-					c.Objects[0].(*widget.Label).SetText("✅")
-				} else {
-					c.Objects[0].(*widget.Label).SetText("❌")
-				}
-			} else {
-				c.Objects[0].(*widget.Label).SetText("⏳")
-			}
-			// top
-			c.Objects[1].(*widget.Label).SetText(h.Name)
-			// bottom
-			c.Objects[2].(*widget.Label).SetText(fmt.Sprintf("%s> %s", h.Dir, strings.Join(h.Args, " ")))
-			// left
-			kbtn := c.Objects[3].(*widget.Button)
-			kbtn.OnTapped = func() {
-				zapper.Debug("Kill process...", "pid", this.history[i].Process.PID())
-				h.Process.Kill()
-			}
-			// right
-			lbtn := c.Objects[4].(*widget.Button)
-			lbtn.OnTapped = func() {
-				this.history[i].Process.ShowLog()
-			}
-		})
+	this.historyBox = container.NewVBox()
+	this.historyScroll = container.NewVScroll(this.historyBox)
 
 	ymlFiles, err := yml.YmlFiles()
 	if err != nil {
@@ -182,15 +185,42 @@ func (this *FRunTabContent) SetContent() error {
 				container.NewBorder(widget.NewLabel("cmds"), nil, nil, nil, this.cmdList),
 				container.NewBorder(widget.NewLabel("bats"), nil, nil, nil, this.batList)),
 		),
-		this.historyList)
+		this.historyScroll)
 
+	this.tickerDone = make(chan struct{})
 	go func() {
+		// Snapshot label+process pairs under mu to avoid racing with RunCmd's
+		// append/reslice. SetText is called outside the lock so Fyne's own
+		// internal locking isn't nested inside mu.
+		type entry struct {
+			label   *widget.Label
+			process *process.FProcess
+		}
 		ticker := time.NewTicker(1 * time.Second)
 		defer ticker.Stop()
 		for {
 			select {
+			case <-this.tickerDone:
+				return
 			case <-ticker.C:
-				this.historyList.Refresh()
+				this.mu.Lock()
+				snapshot := make([]entry, 0, len(this.history))
+				for _, h := range this.history {
+					if h.statusLabel != nil && h.Process != nil {
+						snapshot = append(snapshot, entry{h.statusLabel, h.Process})
+					}
+				}
+				this.mu.Unlock()
+
+				for _, e := range snapshot {
+					if e.process.IsFinished() {
+						if e.process.IsExitSuccess() {
+							e.label.SetText("✅")
+						} else {
+							e.label.SetText("❌")
+						}
+					}
+				}
 			}
 		}
 	}()
@@ -199,8 +229,8 @@ func (this *FRunTabContent) SetContent() error {
 }
 
 func (this *FRunTabContent) Cleanup() {
-	if this.ticker != nil {
-		this.ticker.Stop()
+	if this.tickerDone != nil {
+		close(this.tickerDone)
 	}
 }
 
