@@ -6,7 +6,7 @@ namespace FS1.Backend.Local
 {
     // sqlite-net maps query results onto a plain class with a parameterless ctor
     // and settable properties. The L2C Facility DTO uses wrapper structs
-    // (FacilityId/FacilityNo/ItemNo/I64Id/CrewNo) and a byte-backed enum
+    // (FacilityId/FacilityNo/ProductionNo/I64Id/CrewNo) and a byte-backed enum
     // (EFacilityState) that sqlite-net cannot map directly (no parameterless mapping
     // for readonly structs), so this POCO uses primitive columns only and
     // FacilityModelEntry/the model convert to the wrappers. Same approach as ItemRow /
@@ -58,8 +58,8 @@ namespace FS1.Backend.Local
         [Column("direction")]
         public int Direction { get; set; }
 
-        [Column("producing_item_no")]
-        public int ProducingItemNo { get; set; }
+        [Column("production_no")]
+        public int ProductionNo { get; set; }
 
         [Column("produced_count")]
         public int ProducedCount { get; set; }
@@ -87,7 +87,7 @@ namespace FS1.Backend.Local
     // facility's placement, production state, and produced amount), so each is cast IN
     // through (SecureInt) — which also guarantees those Secure* fields are never left
     // `default` (default(SecureInt) deobfuscates to a plaintext 0). facility_id /
-    // facility_no / producing_item_no / assigned_crew_no are identity/type values,
+    // facility_no / production_no / assigned_crew_no are identity/type values,
     // producing_start_us is a timestamp, direction is a cosmetic 0/1 flipX flag (NOT
     // cheat-relevant economic state), and opt is a JSON blob, so all of those carry
     // over PLAIN.
@@ -100,7 +100,7 @@ namespace FS1.Backend.Local
     {
         // Restores a row into the in-memory authoritative model entry
         // (LocalFacilityModel). state / pos_x / pos_y / produced_count are cast IN through
-        // (SecureInt); facility_id / facility_no / producing_item_no / producing_start_us /
+        // (SecureInt); facility_id / facility_no / production_no / producing_start_us /
         // assigned_crew_no / direction / opt stay plain (direction is a cosmetic 0/1 flipX
         // flag, not a cheat-relevant numeric). Only the same-assembly
         // LocalFacilityModel.LoadFrom calls it, so it stays internal (FacilityModelEntry is
@@ -117,7 +117,7 @@ namespace FS1.Backend.Local
                 // PLAIN — direction is a cosmetic 0/1 flipX flag, not a cheat-relevant
                 // numeric, so it carries over un-wrapped (no SecureInt).
                 Direction = row.Direction,
-                ProducingItemNo = row.ProducingItemNo,
+                ProductionNo = row.ProductionNo,
                 ProducedCount = (SecureInt)row.ProducedCount,
                 ProducingStartUs = row.ProducingStartUs,
                 // AssignedCrewNo deliberately NOT mapped (no DB column anymore) — it is

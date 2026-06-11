@@ -247,8 +247,9 @@ CREATE INDEX idx_mails_user_id ON mails(user_id);
 Offline facility table, mirror of the server `(user_id, facility_id)` key. The
 cheat-relevant numerics the in-memory model wraps in `SecureInt` are `state` / `pos_x` /
 `pos_y` / `produced_count` (placement, production state, produced amount). `facility_id`
-is the plain instance identity, `facility_no` the CMS facility type, `producing_item_no`
-the item being produced. There is NO `assigned_crew_no` column — it was DROPPED for parity
+is the plain instance identity, `facility_no` the CMS facility type, `production_no` the
+CMS production (recipe) being run — a production no, NOT an item no (a production can
+yield multiple item kinds). There is NO `assigned_crew_no` column — it was DROPPED for parity
 with the server re-homing: a facility's assigned crew is a DERIVED memory view
 (`FacilityModelEntry.AssignedCrewNo`) rebuilt from `crews.assigned_id` by
 `LocalAssignmentRebuilder`, never persisted (keeping the column would reintroduce the
@@ -272,7 +273,7 @@ CREATE TABLE facilities (
     pos_x INTEGER NOT NULL DEFAULT 0,
     pos_y INTEGER NOT NULL DEFAULT 0,
     direction INTEGER NOT NULL DEFAULT 0,
-    producing_item_no INTEGER NOT NULL DEFAULT 0,
+    production_no INTEGER NOT NULL DEFAULT 0,
     produced_count INTEGER NOT NULL DEFAULT 0,
     producing_start_us INTEGER,
     opt TEXT NOT NULL DEFAULT '{}',
@@ -345,7 +346,7 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **six entries**: `Migration_0001_InitialSchema`
+The chain is currently **seven entries**: `Migration_0001_InitialSchema`
 (`20260605120000-initial_schema`, the rewritten baseline the pre-release users refactor
 collapsed the original chain into), `Migration_0002_TrackTables`
 (`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables),
@@ -353,9 +354,12 @@ collapsed the original chain into), `Migration_0002_TrackTables`
 `main_quests.state` column), `Migration_0004_FleetCargo`
 (`20260607140000-fleet_cargo`, the `fleets.cargo` JSON column),
 `Migration_0005_CrewAssignmentAndShips` (`20260608120000-crew_assignment_and_ships`, the
-`crews.assigned_id` + `crews.ship_cabin_idx` columns + the `ships` table — additive), and
+`crews.assigned_id` + `crews.ship_cabin_idx` columns + the `ships` table — additive),
 `Migration_0006_DropFacilityAssignedCrewNo` (`20260608121000-drop_facility_assigned_crew_no`,
-the destructive 12-step rebuild dropping `facilities.assigned_crew_no`). A dev DB
+the destructive 12-step rebuild dropping `facilities.assigned_crew_no`), and
+`Migration_0007_RenameFacilityProductionNo` (`20260611112500-rename_facility_production_no`,
+a native `ALTER TABLE … RENAME COLUMN` of `facilities.producing_item_no` → `production_no`
+mirroring the server RDB migration; no backfill — every shipped row holds the DEFAULT 0). A dev DB
 created before the baseline rewrite records the old chain's ids in its ledger; those are
 unknown to this registry, so the open **refuses it as TooNew (preserve, never wipe)** —
 even New Game is blocked until the operator deletes the stale `LocalBackend_*.db` under

@@ -17,14 +17,16 @@
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>이 파일은 <code>FS1/Assets/Scripts/Backend/Local/Migrations/</code>의 마이그레이션 체인을 재실행하여 생성되는 최종 스키마를 나타냅니다. Steam 오프라인 빌드를 지원하는 사용자별 암호화 SQLite 3 DB(<code>LocalBackend_{steamId}.db</code>, SQLite3 Multiple Ciphers)이며, 마이그레이션 체인이 유일한 스키마 소스입니다. 마이그레이션이 테이블을 추가·삭제·변경할 때마다 이 파일을 업데이트해야 합니다.</p>
+  <p>이 파일은 <code>FS1/Assets/Scripts/Backend/Local/Migrations/</code>의 임베디드 마이그레이션 체인을 재실행하여 생성되는 최종 스키마를 나타냅니다. Steam 오프라인 빌드를 지원하는 사용자별 암호화 SQLite DB(<code>Application.persistentDataPath/LocalBackend_{steamId}.db</code>, SQLite3 Multiple Ciphers)이며, 마이그레이션 체인이 유일한 스키마 소스입니다(<code>EnsureSchemaAsync</code> 없음). 영속성 모델·인메모리 <code>Secure*</code> 권위·도메인별 로드/뮤테이션 패턴은 <code>LOCALBACKEND.md</code>를 참조하세요.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
     <li>Steam 사용자 1명 = DB 파일 1개 (SteamID로 암호화 키 파생)</li>
-    <li><code>user_id</code>가 파티션 키이며, 모든 도메인 테이블은 <code>FK → users(user_id) ON DELETE CASCADE</code>로 연결됨</li>
-    <li>인스턴스 id(<code>item_id</code>, <code>mail_id</code>, <code>facility_id</code>)는 <code>SELECT MAX(id)+1</code>로 사용자별 생성 (서버 snowflake 없음)</li>
-    <li>스키마 버전은 <code>migrations</code> 테이블에서 관리 — 테이블마다 버전 컬럼 없음</li>
-    <li>모든 타임스탬프(<code>*_us</code>, <code>*_dt</code>, <code>created_at</code> 등)는 유닉스 초(INTEGER)</li>
+    <li><code>user_id</code>가 파티션 키 — 모든 도메인 테이블은 <code>FK → users(user_id) ON DELETE CASCADE</code></li>
+    <li>인스턴스 id(<code>item_id</code>, <code>mail_id</code>, <code>facility_id</code>)는 <code>SELECT MAX(id)+1</code>로 사용자별 생성; <code>crew_no</code>/<code>fleet_idx</code>는 CMS 자연 키</li>
+    <li>스키마 버전은 <code>migrations</code> 테이블의 적용 id 집합이 단일 소스 — 테이블별 버전 컬럼 없음</li>
+    <li>모든 타임스탬프(<code>*_us</code>, <code>*_dt</code>, <code>created_at</code> 등)는 유닉스 <strong>초</strong>(INTEGER) — <code>_us</code> = unix seconds, 마이크로초 아님</li>
+    <li>선원 배치는 <code>crews.assigned_id</code> + <code>ship_cabin_idx</code>가 유일한 영속 상태 — facility/ship 측 뷰는 메모리 파생</li>
+    <li><code>facilities.production_no</code>는 CMS 생산(production) 번호 — 아이템 번호가 아님</li>
     <li><code>PRAGMA foreign_keys = ON</code>을 커넥션마다 설정하여 CASCADE 강제</li>
   </ul>
 </section>
@@ -35,11 +37,11 @@
     <thead><tr><th>규약</th><th>설명</th></tr></thead>
     <tbody>
       <tr><td>사용자당 1개 DB 파일</td><td>암호화 키가 SteamID별로 파생되므로 각 사용자는 고유 파일을 가짐</td></tr>
-      <tr><td><code>user_id</code>는 파티션 키</td><td>세이브 슬롯 = 로컬 사용자 (오프라인에서 두 개념이 일치). 모든 도메인 테이블이 <code>user_id</code>로 키잉됨</td></tr>
-      <tr><td><code>user_id</code>는 DB 자동 할당</td><td><code>INTEGER PRIMARY KEY AUTOINCREMENT</code>; New-Game 복합 트랜잭션 내 INSERT 후 <code>last_insert_rowid()</code>로 획득</td></tr>
-      <tr><td><code>SaveId</code> 구조체</td><td>C#의 <code>SaveId</code>가 <code>users.user_id</code>를 래핑하는 <code>long</code>. 이름은 <code>ISaveBackend</code>/UI 변경 비용 때문에 유지</td></tr>
-      <tr><td>타임스탬프</td><td><code>created_at</code>, <code>last_played_at</code>, <code>updated_at</code>, <code>last_login_dt</code>, <code>last_logout_dt</code> 및 모든 <code>*_us</code> 컬럼은 유닉스 초(INTEGER)</td></tr>
-      <tr><td>인스턴스 id 생성</td><td><code>SELECT MAX(id)+1</code> 방식으로 사용자별 결정론적 생성 (서버 snowflake 없음)</td></tr>
+      <tr><td><code>user_id</code>는 파티션 키</td><td>세이브 슬롯 = 로컬 사용자 (오프라인에서 두 개념이 일치). users 행 삭제 시 모든 도메인 데이터 CASCADE 삭제</td></tr>
+      <tr><td><code>user_id</code>는 DB 자동 할당</td><td><code>INTEGER PRIMARY KEY AUTOINCREMENT</code>; New-Game 복합 트랜잭션 내 INSERT 후 <code>last_insert_rowid()</code>로 획득, 클라이언트가 직접 생성하지 않음</td></tr>
+      <tr><td><code>SaveId</code> 구조체</td><td>C#의 <code>SaveId</code>(long)가 <code>users.user_id</code>를 래핑. 이름은 <code>ISaveBackend</code>/세이브 목록 UI 변경 비용 때문에 유지. <code>LocalBackend.ActiveOwnerId</code>도 이름 유지하되 <code>users.account_id</code>를 운반</td></tr>
+      <tr><td>타임스탬프</td><td><code>created_at</code>/<code>last_played_at</code>/<code>updated_at</code>/<code>last_login_dt</code>/<code>last_logout_dt</code> 및 모든 <code>*_us</code> 컬럼(<code>mails.created_us</code>/<code>read_us</code>/<code>expire_us</code>, <code>facilities.producing_start_us</code>, <code>fleets.move_start_us</code>)은 유닉스 초(INTEGER). <code>_us</code> = <code>u</code>(unix) + <code>s</code>(seconds), go 서버(<code>Time.Unix()</code>/<code>timeop.UnixSecNow()</code>)와 proto <code>_us</code> 필드 규약과 일치. <code>_dt</code> 컬럼은 go의 DATETIME 미러 — SQLite에는 DATETIME이 없어 유닉스 초로 저장</td></tr>
+      <tr><td>인스턴스 id 생성</td><td><code>SELECT MAX(id)+1</code> 방식으로 사용자별 결정론적 생성 (서버 snowflake 없음). <code>crew_no</code>/<code>fleet_idx</code>는 CMS 자연 키</td></tr>
       <tr><td>외래 키 강제</td><td><code>PRAGMA foreign_keys = ON</code>을 커넥션마다 설정</td></tr>
     </tbody>
   </table>
@@ -55,17 +57,10 @@ erDiagram
         INTEGER server_id
         INTEGER homestead_expansion_count
         INTEGER is_prologue_seen
-        INTEGER last_login_dt
-        INTEGER last_logout_dt
         INTEGER steam_id
         TEXT save_name
-        TEXT character_name
-        TEXT settlement_name
-        INTEGER created_at
         INTEGER last_played_at
-        INTEGER playtime_seconds
         TEXT save_status
-        TEXT thumbnail_path
     }
     save_state {
         INTEGER user_id PK
@@ -83,6 +78,14 @@ erDiagram
     crews {
         INTEGER user_id PK
         INTEGER crew_no PK
+        INTEGER assigned_id
+        INTEGER ship_cabin_idx
+    }
+    ships {
+        INTEGER user_id PK
+        INTEGER ship_id PK
+        INTEGER ship_no
+        INTEGER fleet_idx
     }
     fleets {
         INTEGER user_id PK
@@ -92,15 +95,13 @@ erDiagram
         INTEGER target_pos_x
         INTEGER target_pos_y
         INTEGER move_start_us
+        TEXT cargo
     }
     mails {
         INTEGER user_id PK
         INTEGER mail_id PK
         INTEGER cms_id
         INTEGER state
-        INTEGER created_us
-        INTEGER read_us
-        INTEGER expire_us
         TEXT attachment
     }
     facilities {
@@ -111,11 +112,21 @@ erDiagram
         INTEGER pos_x
         INTEGER pos_y
         INTEGER direction
-        INTEGER producing_item_no
+        INTEGER production_no
         INTEGER produced_count
         INTEGER producing_start_us
-        INTEGER assigned_crew_no
         TEXT opt
+    }
+    main_quests {
+        INTEGER user_id PK
+        INTEGER main_quest_no
+        INTEGER count
+        INTEGER rewarded
+        INTEGER state
+    }
+    play_tracks {
+        INTEGER user_id PK
+        TEXT data
     }
     migrations {
         TEXT id PK
@@ -125,9 +136,13 @@ erDiagram
     users ||--o| save_state : "CASCADE"
     users ||--o{ items : "CASCADE"
     users ||--o{ crews : "CASCADE"
+    users ||--o{ ships : "CASCADE"
     users ||--o{ fleets : "CASCADE"
     users ||--o{ mails : "CASCADE"
     users ||--o{ facilities : "CASCADE"
+    users ||--o| main_quests : "CASCADE"
+    users ||--o| play_tracks : "CASCADE"
+    fleets ||--o{ ships : "fleet_idx"
   </div>
 </section>
 
@@ -135,13 +150,14 @@ erDiagram
   <h2>테이블 상세</h2>
 
   <h3>users</h3>
-  <p>세이브 슬롯 1개 = 오프라인 사용자 1개. go 서버의 <code>users</code> 테이블 + 로컬 슬롯 메타데이터의 합집합 구조 ("서버 컬럼 ∪ 로컬 슬롯 컬럼").</p>
+  <p>세이브 슬롯 1개 = 오프라인 사용자 1개. go 서버의 <code>users</code> 테이블 + 로컬 슬롯 메타데이터의 합집합 구조 ("서버 컬럼 ∪ 로컬 슬롯 컬럼", 절대적 패리티 아님).</p>
   <table>
     <thead><tr><th>컬럼 그룹</th><th>컬럼 목록</th><th>비고</th></tr></thead>
     <tbody>
-      <tr><td>서버 동등 컬럼</td><td><code>user_id</code>, <code>account_id</code>, <code>server_id</code>, <code>homestead_expansion_count</code>, <code>is_prologue_seen</code>, <code>last_login_dt</code>, <code>last_logout_dt</code></td><td><code>account_id</code>는 오프라인 전용 랜덤 non-zero uint</td></tr>
-      <tr><td>서버에서 의도적 제외</td><td><code>server_flag</code>, <code>ban_status</code>, <code>last_lobbyd_id</code>, <code>last_pushd_id</code></td><td>서버 인프라 전용 의미라 오프라인에서 무의미</td></tr>
-      <tr><td>로컬 전용 슬롯 컬럼</td><td><code>steam_id</code>, <code>save_name</code>, <code>character_name</code>, <code>settlement_name</code>, <code>created_at</code>, <code>last_played_at</code>, <code>playtime_seconds</code>, <code>save_status</code>, <code>thumbnail_path</code></td><td><code>save_status</code>는 <code>'active'</code> 또는 <code>'corrupted'</code></td></tr>
+      <tr><td>서버 동등 컬럼</td><td><code>user_id</code>, <code>account_id</code>, <code>server_id</code>, <code>homestead_expansion_count</code>, <code>is_prologue_seen</code>, <code>last_login_dt</code>, <code>last_logout_dt</code></td><td><code>account_id</code>는 오프라인 전용 랜덤 non-zero uint (오프라인에는 accounts 테이블 없음); <code>server_id</code>는 고정 1; <code>last_login_dt</code>는 <code>LocalAuthBackend</code>가 인증 시 기록</td></tr>
+      <tr><td>서버에서 의도적 제외</td><td><code>server_flag</code>, <code>last_lobbyd_id</code>, <code>last_pushd_id</code></td><td>서버 인프라 전용 의미라 오프라인에서 무의미 — 필요해지면 추가 마이그레이션으로 도입</td></tr>
+      <tr><td>의도적 제외 인덱스</td><td>서버의 <code>UNIQUE(account_id, server_id)</code></td><td>오프라인 <code>account_id</code>는 랜덤 생성이라 유니크 제약이 랜덤 충돌을 New-Game INSERT 실패로 바꿀 뿐 이득이 없음</td></tr>
+      <tr><td>로컬 전용 슬롯 컬럼</td><td><code>steam_id</code>, <code>save_name</code>, <code>character_name</code>, <code>settlement_name</code>, <code>created_at</code>, <code>last_played_at</code>, <code>playtime_seconds</code>, <code>save_status</code>, <code>thumbnail_path</code></td><td><code>save_status</code>는 <code>'active'</code> 또는 <code>'corrupted'</code>; <code>character_name</code>/<code>settlement_name</code>은 NULLABLE(인게임에서 채움)</td></tr>
     </tbody>
   </table>
   <pre><code>CREATE TABLE users (
@@ -168,7 +184,7 @@ CREATE INDEX idx_users_steam_lastplayed
     ON users(steam_id, last_played_at DESC);</code></pre>
 
   <h3>save_state</h3>
-  <p>users 행 1개당 정확히 1개의 행 보유 (단일 컬럼 PK). 바이너리 세이브 블롭을 저장. 현재 <code>save_blob</code>은 빈 <code>byte[0]</code> — 도메인 상태는 아래 도메인 테이블에 저장.</p>
+  <p>users 행 1개당 정확히 1개의 행 보유 (단일 컬럼 PK — 두 번째 키 컬럼을 추가하지 말 것). 바이너리 세이브 블롭을 저장. 현재 <code>save_blob</code>은 빈 <code>byte[0]</code> — 도메인 상태는 아래 도메인 테이블에 저장.</p>
   <pre><code>CREATE TABLE save_state (
     user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
     save_blob BLOB NOT NULL,
@@ -176,7 +192,7 @@ CREATE INDEX idx_users_steam_lastplayed
 );</code></pre>
 
   <h3>items</h3>
-  <p>오프라인 인벤토리. 서버의 items + vaults를 하나의 테이블로 통합. PK는 인스턴스 id (<code>item_id</code>). 시설·크루 타입 아이템은 별도 테이블로 라우팅. <code>opt</code>는 JSON 문자열.</p>
+  <p>오프라인 인벤토리. 서버의 통합 인벤토리(items + vaults)를 <strong>인스턴스</strong> id(<code>item_id</code>) 키 하나의 테이블로 통합 — <code>item_no</code> 키였다면 서로 다른 유니크 인스턴스가 충돌함. 시설·크루 타입 아이템은 다른 테이블로 라우팅(<code>ItemTypeEx</code>). <code>opt</code>는 JSON 문자열. 스택형은 <code>item_no</code>로 스택 병합, 유니크 아이템은 행 1개씩.</p>
   <pre><code>CREATE TABLE items (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     item_id INTEGER NOT NULL,
@@ -190,17 +206,38 @@ CREATE INDEX idx_users_steam_lastplayed
 CREATE INDEX idx_items_user_id ON items(user_id);</code></pre>
 
   <h3>crews</h3>
-  <p>오프라인 크루 소유권. <code>crew_no</code>는 CMS 크루 아이덴티티/타입이며, 행의 존재 자체가 "소유"를 의미 (amount 컬럼 없음).</p>
+  <p>오프라인 선원 소유권 <strong>및 배치 상태</strong>. 서버 <code>crews</code>처럼 <code>(user_id, crew_no)</code> 키 — 행의 존재가 "소유"를 의미하며 선원별 인스턴스 id 없음. <code>assigned_id</code> + <code>ship_cabin_idx</code>가 선원 배치의 <strong>유일한 영속 진실 공급원</strong>: facility 측 뷰(<code>facilities</code>에는 더 이상 <code>assigned_crew_no</code> 없음)와 ship 측 명단은 <code>LocalAssignmentRebuilder</code>가 메모리에서 파생하며 영속화하지 않음.</p>
+  <table>
+    <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><code>assigned_id</code></td><td>배치 대상 엔티티의 인스턴스 id — CMS <code>crew_assign_type</code>으로 구분되는 <code>facility_id</code> 또는 <code>ship_id</code>. <code>0</code> = 미배치. 인메모리 모델에서 PLAIN 유지(포인터/슬롯이지 치트 관련 수치 아님)</td></tr>
+      <tr><td><code>ship_cabin_idx</code></td><td>선박 배치 선원의 <strong>1-기반</strong> 선실 슬롯 — <strong>선실 1 = 선장실</strong> (<code>fleet/assignCrew</code>가 <code>crew_nos[i] → ship_cabin_idx i+1</code> 매핑). <code>0</code> = 선박 미탑승(시설 배치 또는 미배치). 영속화 덕분에 선박 명단 순서가 세이브 리로드를 견딤. PLAIN 유지</td></tr>
+    </tbody>
+  </table>
   <pre><code>CREATE TABLE crews (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     crew_no INTEGER NOT NULL,
+    assigned_id INTEGER NOT NULL DEFAULT 0,
+    ship_cabin_idx INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, crew_no)
 );
 
 CREATE INDEX idx_crews_user_id ON crews(user_id);</code></pre>
 
+  <h3>ships</h3>
+  <p>오프라인 선박 테이블, 서버 <code>(user_id, ship_id)</code> 키 미러. New Game 시 CMS DefaultShip에서 시드(<code>LocalFleetDatabase.SeedDefaultShips</code>, <code>ship_id</code>는 세이브별 <code>MAX+1</code> 생성). 시드 시 선원 배치 없음 — 새 세이브는 배치 선원 0명으로 시작. <code>fleet_idx</code>로 소속 함대를 가리킴. 명단 컬럼 없음 — 선박의 배치 선원은 <code>crews</code>에서 파생(<code>assigned_id == ship_id</code>인 행을 <code>ship_cabin_idx</code> 오름차순으로; 선실 1 = 선장). 전 컬럼이 식별/슬롯 값(<code>Secure*</code> 없음). 선박은 Fleet status 표면(<code>FleetStatus.Ships</code>)에 실림 — 독립 ship 백엔드/로더 없음.</p>
+  <pre><code>CREATE TABLE ships (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    ship_id INTEGER NOT NULL,
+    ship_no INTEGER NOT NULL,
+    fleet_idx INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, ship_id)
+);
+
+CREATE INDEX idx_ships_user_id ON ships(user_id);</code></pre>
+
   <h3>fleets</h3>
-  <p>오프라인 함대 테이블. 위치 4개 컬럼(<code>pos_x</code>/<code>pos_y</code>/<code>target_pos_x</code>/<code>target_pos_y</code>)은 치트 감지 대상 수치라 인메모리 모델에서 <code>SecureInt</code>로 래핑됨. <code>move_start_us</code>는 NULLABLE — 새 세이브에서 NULL로 초기화.</p>
+  <p>오프라인 함대 테이블, 서버 <code>(user_id, fleet_idx)</code> 키 미러. 위치 4개 컬럼(<code>pos_x</code>/<code>pos_y</code>/<code>target_pos_x</code>/<code>target_pos_y</code>)은 치트 관련 수치라 인메모리 모델에서 <code>SecureInt</code> 래핑; <code>fleet_idx</code>는 PLAIN 식별자. <code>move_start_us</code>는 유닉스 초 NULLABLE — 오프라인 함대는 정지 스냅샷이라 새 세이브는 NULL 시드. <code>cargo</code>는 JSON TEXT 매니페스트 배열(<code>[{"item_no":"123","amount":5,"average_cost":10}, ...]</code>; go 서버는 <code>item_no</code>를 따옴표 십진 문자열로 직렬화하며 오프라인 로드는 관용적으로 파싱) — NULLABLE, NULL/빈 문자열/<code>[]</code> 모두 빈 카고로 읽음. 로드/영속 패스스루 전용(오프라인 카고 소비/뮤테이션 없음), 새 세이브는 NULL 시드.</p>
   <pre><code>CREATE TABLE fleets (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     fleet_idx INTEGER NOT NULL,
@@ -209,13 +246,14 @@ CREATE INDEX idx_crews_user_id ON crews(user_id);</code></pre>
     target_pos_x INTEGER NOT NULL DEFAULT 0,
     target_pos_y INTEGER NOT NULL DEFAULT 0,
     move_start_us INTEGER,
+    cargo TEXT,
     PRIMARY KEY (user_id, fleet_idx)
 );
 
 CREATE INDEX idx_fleets_user_id ON fleets(user_id);</code></pre>
 
   <h3>mails</h3>
-  <p>오프라인 메일 테이블. <code>state</code>는 보상 수령을 제어하므로 <code>SecureInt</code>로 래핑. <code>attachment</code>는 아이템 보상 JSON 배열(<code>[{No, Amount}, ...]</code>). <code>SenderName</code>/<code>SenderProfile</code>은 저장 안 함 — DTO 빌드 시 CMS에서 해석.</p>
+  <p>오프라인 메일 테이블, 서버의 메일별 <code>(user, mail_id)</code> 키 미러. <code>state</code>는 보상 수령을 제어하는 치트 관련 수치라 인메모리 모델에서 <code>SecureInt</code> 래핑; JSON 내 첨부 수량은 <code>SecureLong</code> 래핑. <code>mail_id</code>/<code>cms_id</code>는 PLAIN 식별자; <code>created_us</code>/<code>read_us</code>/<code>expire_us</code>는 PLAIN 유닉스 초. <code>attachment</code>는 아이템 보상 JSON TEXT 배열(<code>[{No, Amount}, ...]</code>). <code>title</code>/<code>body</code>/<code>attachment</code>는 NULLABLE. <code>SenderName</code>/<code>SenderProfile</code>은 저장 안 함 — DTO 빌드 시 CMS(<code>cms.GetMail</code>)에서 해석.</p>
   <pre><code>CREATE TABLE mails (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     mail_id INTEGER NOT NULL,
@@ -235,7 +273,7 @@ CREATE INDEX idx_fleets_user_id ON fleets(user_id);</code></pre>
 CREATE INDEX idx_mails_user_id ON mails(user_id);</code></pre>
 
   <h3>facilities</h3>
-  <p>오프라인 시설 테이블. <code>state</code>/<code>pos_x</code>/<code>pos_y</code>/<code>produced_count</code>는 <code>SecureInt</code> 래핑. <code>direction</code>은 0/1 스프라이트 flipX 방향 플래그로 치트 관련 경제 상태가 아니므로 SecureInt 불필요. <code>producing_start_us</code>는 NULLABLE.</p>
+  <p>오프라인 시설 테이블, 서버 <code>(user_id, facility_id)</code> 키 미러. <code>state</code>/<code>pos_x</code>/<code>pos_y</code>/<code>produced_count</code>는 인메모리 모델에서 <code>SecureInt</code> 래핑(배치·생산 상태·생산량). <code>facility_id</code>는 PLAIN 인스턴스 식별자, <code>facility_no</code>는 CMS 시설 타입, <code>production_no</code>는 진행 중인 CMS 생산(레시피) 번호 — 아이템 번호가 아님(하나의 생산이 여러 종류의 아이템을 산출할 수 있음). <code>assigned_crew_no</code> 컬럼은 없음 — 서버 re-homing 패리티로 DROP됨: 시설의 배치 선원은 <code>crews.assigned_id</code>에서 <code>LocalAssignmentRebuilder</code>가 재구축하는 파생 메모리 뷰(<code>FacilityModelEntry.AssignedCrewNo</code>)이며 영속화하지 않음(컬럼을 유지하면 re-homing이 제거한 이중 기록 분기 버그 클래스가 재발). <code>direction</code>은 0/1 코스메틱 방향 플래그(클라이언트가 sprite flipX로 렌더링) — 치트 관련 경제 상태가 아니라 PLAIN int 유지. Move가 영속화하며({0,1} 밖 값은 <code>InvalidParam</code> 거부), 순수 회전(<code>direction</code>만 변경)도 영속화됨. <code>producing_start_us</code>는 유닉스 초 NULLABLE(생산 중 아니면 기록 없음). <code>opt</code>는 영속 충실성을 위해 보관하는 JSON 옵션 블롭(Facility DTO에 Opt 필드가 없어 <code>ToStatusDtos</code>는 절대 방출 안 함). Inventory 상태 시설도 로드됨(이후 배치 Move가 캐시에서 찾도록).</p>
   <pre><code>CREATE TABLE facilities (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     facility_id INTEGER NOT NULL,
@@ -244,43 +282,77 @@ CREATE INDEX idx_mails_user_id ON mails(user_id);</code></pre>
     pos_x INTEGER NOT NULL DEFAULT 0,
     pos_y INTEGER NOT NULL DEFAULT 0,
     direction INTEGER NOT NULL DEFAULT 0,
-    producing_item_no INTEGER NOT NULL DEFAULT 0,
+    production_no INTEGER NOT NULL DEFAULT 0,
     produced_count INTEGER NOT NULL DEFAULT 0,
     producing_start_us INTEGER,
-    assigned_crew_no INTEGER NOT NULL DEFAULT 0,
     opt TEXT NOT NULL DEFAULT '{}',
     PRIMARY KEY (user_id, facility_id)
 );
 
 CREATE INDEX idx_facilities_user_id ON facilities(user_id);</code></pre>
+  <div class="callout info">
+    <div class="callout-title">production_no 의 의미</div>
+    <code>production_no</code>는 CMS <code>Production</code> 테이블의 키(레시피 번호)입니다. 서버 RDB와 동일한 의미 — 시설의 진행 중 생산은 산출 아이템이 아닌 생산 레시피로 식별합니다. <code>0</code> = 생산 없음.
+  </div>
+
+  <h3>main_quests</h3>
+  <p>오프라인 메인 퀘스트 진행, 서버 <code>main_quests</code> 미러 — 사용자당 <strong>단일 행</strong>(PK = user_id, 서버와 같은 PK 형태)으로 <code>{main_quest_no, count, state, rewarded}</code> 보관. New Game 시드 행 없음: 행이 없으면 메모리상 "첫 퀘스트, count 0, 미보상"(서버의 lazy 규칙)이고 첫 GetItem 적립/수락 upsert가 첫 기록. <code>state</code>는 <code>quest_state</code>(0=ready: 시작 대화 미시청, 1=in_progress: 수락됨; complete/rewarded 값 미사용 — <code>rewarded</code>가 전 퀘스트 완료 플래그). 불변식: CMS <code>PrevStartDialogueNo==0</code>인 퀘스트는 ready일 수 없음 — <code>LocalTrackBackend</code>가 로드 시 메모리에서 ready→in_progress 정규화(서버 <code>RefreshMainQuest</code> 미러). <code>count</code>·<code>rewarded</code> 게이트·<code>state</code>는 인메모리 모델(<code>LocalTrackModel</code>)에서 <code>Secure*</code> 래핑; <code>main_quest_no</code>는 PLAIN 퀘스트 식별자. Track 행은 부여 도메인의 행과 <strong>같은 트랜잭션</strong>에서 기록(mail receive/receiveAll, cheat item, facility buy — 해당 tx의 conn으로 <code>LocalTrackDatabase.UpsertInTransaction</code>; 락 순서 미러: items/mails/facilities 다음 main_quests/play_tracks).</p>
+  <pre><code>CREATE TABLE main_quests (
+    user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    main_quest_no INTEGER NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    rewarded INTEGER NOT NULL DEFAULT 0,
+    state INTEGER NOT NULL DEFAULT 0
+);</code></pre>
+
+  <h3>play_tracks</h3>
+  <p>오프라인 플레이 트랙 사전 적립 카운터, 서버 <code>play_tracks</code> 미러 — 사용자당 단일 행(PK = user_id)에 JSON 오브젝트 1개(<code>{"trackingType:cond1:cond2": count, ...}</code>). <code>UsePlayTrack</code>이고 적립형 트래킹 타입인 모든 CMS MainQuest 행에 대해 미래 퀘스트 포함 적립(사전 적립이 기능의 목적). 인메모리 모델은 카운터 값을 <code>SecureInt</code> 래핑. 부여 도메인과 같은 트랜잭션에서 기록(<code>main_quests</code> 참조).</p>
+  <pre><code>CREATE TABLE play_tracks (
+    user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    data TEXT NOT NULL DEFAULT '{}'
+);</code></pre>
 
   <h3>migrations</h3>
-  <p>스키마 버전 추적 테이블. 적용된 마이그레이션 id의 단일 진실 소스. <code>SaveMigrationRunner</code>가 <code>IF NOT EXISTS</code>로 무조건 생성. <code>id</code>는 타임스탬프 접두사 마이그레이션 id (시간순 정렬); <code>applied_at</code>은 유닉스 초.</p>
+  <p>스키마 버전 추적 테이블 — 이 DB에 적용된 마이그레이션의 단일 진실 소스(행별 버전 컬럼 없음). <code>SaveMigrationRunner</code>가 적용 id를 읽기 전에 <code>IF NOT EXISTS</code>로 무조건 생성하는 유일한 테이블 — 다른 모든 테이블은 체인의 마이그레이션이 생성. <code>id</code>는 타임스탬프 접두사 마이그레이션 id(서수 비교로 시간순 정렬); <code>applied_at</code>은 유닉스 초. 런너는 이 클라이언트가 모르는 id가 기록된 DB는 열기를 거부하고(신버전 게임의 세이브 — 또는 구체인 id를 가진 리라이트 이전 개발 DB), 임베디드 마이그레이션 중 미기록 id를 오름차순으로 적용.</p>
   <pre><code>CREATE TABLE IF NOT EXISTS migrations (
     id TEXT PRIMARY KEY,
     applied_at INTEGER NOT NULL
 );</code></pre>
 
+  <h3>현재 마이그레이션 체인 (7개)</h3>
+  <table>
+    <thead><tr><th>#</th><th>클래스</th><th>Id</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>Migration_0001_InitialSchema</code></td><td><code>20260605120000-initial_schema</code></td><td>리라이트된 베이스라인 (출시 전 users 리팩터가 원래 체인을 통합)</td></tr>
+      <tr><td>2</td><td><code>Migration_0002_TrackTables</code></td><td><code>20260606220000-track_tables</code></td><td><code>main_quests</code> + <code>play_tracks</code> 테이블</td></tr>
+      <tr><td>3</td><td><code>Migration_0003_MainQuestState</code></td><td><code>20260607130000-main_quest_state</code></td><td><code>main_quests.state</code> 컬럼</td></tr>
+      <tr><td>4</td><td><code>Migration_0004_FleetCargo</code></td><td><code>20260607140000-fleet_cargo</code></td><td><code>fleets.cargo</code> JSON 컬럼</td></tr>
+      <tr><td>5</td><td><code>Migration_0005_CrewAssignmentAndShips</code></td><td><code>20260608120000-crew_assignment_and_ships</code></td><td><code>crews.assigned_id</code> + <code>ship_cabin_idx</code> 컬럼 + <code>ships</code> 테이블 (추가적)</td></tr>
+      <tr><td>6</td><td><code>Migration_0006_DropFacilityAssignedCrewNo</code></td><td><code>20260608121000-drop_facility_assigned_crew_no</code></td><td><code>facilities.assigned_crew_no</code> 드롭 (파괴적 12단계 재빌드)</td></tr>
+      <tr><td>7</td><td><code>Migration_0007_RenameFacilityProductionNo</code></td><td><code>20260611112500-rename_facility_production_no</code></td><td><code>facilities.producing_item_no</code> → <code>production_no</code> 네이티브 <code>RENAME COLUMN</code> (서버 RDB 미러; 출시된 모든 행이 DEFAULT 0이라 백필 없음)</td></tr>
+    </tbody>
+  </table>
+
   <div class="callout warn">
     <div class="callout-title">⚠️ 구버전 개발 DB 주의</div>
-    현재 체인은 단일 항목(<code>Migration_0001_InitialSchema</code>, <code>20260605120000-initial_schema</code>)입니다. 리팩터 이전에 생성된 개발 DB는 구 id를 <code>migrations</code> 테이블에 기록하고 있어 <strong>TooNew로 거부(삭제 불가)</strong>됩니다. <code>Application.persistentDataPath</code> 아래의 오래된 <code>LocalBackend_*.db</code>를 직접 삭제해야 합니다. 이는 버그가 아닌 예상된 1회성 조치입니다.
+    베이스라인 리라이트 이전에 생성된 개발 DB는 구 체인의 id를 원장에 기록하고 있어 이 레지스트리가 모르는 id로 인식 — <strong>TooNew로 거부(보존, 절대 삭제 안 함)</strong>됩니다. 운영자가 <code>Application.persistentDataPath</code> 아래의 오래된 <code>LocalBackend_*.db</code>를 삭제할 때까지 New Game도 차단됩니다. 이 거부 팝업은 개발 머신에서 예상되는 1회성 조치이며 버그가 아닙니다.
   </div>
 </section>
 
 <section>
-  <h2>마이그레이션 워크플로</h2>
-  <p>마이그레이션 체인이 스키마를 변경하는 유일한 방법입니다. <code>EnsureSchemaAsync</code>는 존재하지 않습니다.</p>
+  <h2>스키마 변경 워크플로 (마이그레이션)</h2>
+  <p>마이그레이션 체인이 이 스키마를 변경하는 <strong>유일한</strong> 방법입니다 — <code>EnsureSchemaAsync</code>는 없습니다. 열기 시점에 <code>SaveMigrationRunner</code>가 DB의 <code>migrations</code> 테이블에 없는 임베디드 마이그레이션을 <strong>전진 전용·id 오름차순</strong>으로 적용합니다. 기존 플레이어 세이브는 제자리에서 마이그레이션되며 버전 사유로 <strong>절대 삭제되지 않습니다</strong>(open-flow 레인 + refuse-not-wipe 보장은 <code>LOCALBACKEND.md</code> §7).</p>
 
   <div class="mermaid">
 flowchart TD
     A[마이그레이션 파일 추가\nBackend/Local/Migrations/Migration_NNNN_name.cs] --> B[SaveMigrations.All에 등록\n오름차순 id 순서]
     B --> C{변경 유형}
     C -->|추가적 변경\nnew table / ADD COLUMN| D[단순 SQL 작성\nDEFAULT는 유효한 게임 값]
-    C -->|파괴적 변경\nDROP/RENAME/RETYPE| E[SQLite 12단계 재빌드\n_new 테이블 생성→데이터 이전→DROP→RENAME]
-    D --> F[C# 리플 적용\nRowMapper POCO + SELECT/INSERT 컬럼 목록]
+    C -->|파괴적 변경\nDROP/RETYPE/제약 변경| E[SQLite 12단계 재빌드\n_new 생성 → INSERT…SELECT → DROP → RENAME → 인덱스 재생성]
+    D --> F[C# 리플 적용\nRowMapper POCO + SELECT/INSERT/SeedDefaults 컬럼 목록]
     E --> F
-    F --> G[이 파일 업데이트\n최신 스냅샷으로]
-    G --> H[테스트 실행\nunity-cli menu 'FS1/Test/Run SaveMigration Tests']
+    F --> G[SQLITE_SCHEMA.md 업데이트\n최신 스냅샷으로]
+    G --> H[테스트 실행\nunity-cli menu 'FS1/Test/Run SaveMigration Tests'\n+ 영향 도메인 러너]
     H --> I{0 failed?}
     I -->|Yes| J[완료]
     I -->|No| A
@@ -290,14 +362,15 @@ flowchart TD
   <table>
     <thead><tr><th>멤버</th><th>설명</th></tr></thead>
     <tbody>
-      <tr><td><code>Id</code></td><td><code>"YYYYMMDDhhmmss-&lt;name&gt;"</code> 형식, 모든 기존 id보다 strictly greater해야 함</td></tr>
+      <tr><td><code>Id</code></td><td><code>"YYYYMMDDhhmmss-&lt;name&gt;"</code> 형식, 유일하고 모든 기존 id보다 strictly greater해야 함</td></tr>
       <tr><td><code>Up</code></td><td>전진 SQL (여러 문장은 <code>;</code>로 구분; 런너가 하나씩 실행)</td></tr>
-      <tr><td><code>Down</code></td><td>역방향 SQL — 개발/테스트 전용 (전진 전용 런타임에서는 실행 안 함)</td></tr>
+      <tr><td><code>Down</code></td><td>역방향 SQL — <strong>개발/테스트 전용</strong> (전진 전용 런타임에서는 실행 안 함)</td></tr>
     </tbody>
   </table>
 
-  <h3>추가적 변경 예시</h3>
+  <h3>추가적 변경 예시 (워크드 예시 — 폐기된 facilities-direction 마이그레이션)</h3>
   <pre><code>ALTER TABLE facilities ADD COLUMN direction INTEGER NOT NULL DEFAULT 0;</code></pre>
+  <p>문장 1개, 재빌드·백필 없음: 기존 행은 DEFAULT를 받으며, 이 DEFAULT는 유효한 게임 값이어야 합니다(0 = 컬럼 도입 전 시설이 사실상 갖던 미반전 방향). Down은 단일 <code>DROP COLUMN</code>(이 sqlite-net 빌드가 지원).</p>
 
   <h3>파괴적 변경 예시 (12단계 재빌드)</h3>
   <pre><code>CREATE TABLE {t}_new ( ...새 구조, 동일 FK + ON DELETE CASCADE... );
@@ -305,15 +378,21 @@ INSERT INTO {t}_new (explicit cols) SELECT explicit cols FROM {t};
 DROP TABLE {t};
 ALTER TABLE {t}_new RENAME TO {t};
 CREATE INDEX ... ;  -- 해당 테이블의 인덱스 재생성</code></pre>
+  <p>워크드 예시 규칙: 각 <code>{t}_new</code> CREATE는 현재 스키마의 CREATE에서 변경 컬럼만 수정한 것 — 다른 모든 DEFAULT/NOT NULL/PK/REFERENCES … ON DELETE CASCADE 보존. <code>INSERT…SELECT</code>는 양쪽에 <strong>동일한 명시적 컬럼 목록</strong>(절대 <code>SELECT *</code> 금지). 체인 동안 FK 강제는 OFF(런너가 토글하고 커밋 전 <code>foreign_key_check</code> 실행).</p>
+
+  <div class="callout tip">
+    <div class="callout-title">💡 순수 컬럼 rename</div>
+    Migration #7처럼 단순 rename은 네이티브 <code>ALTER TABLE … RENAME COLUMN</code>(SQLite ≥ 3.25)을 사용할 수 있습니다 — 이 빌드는 이미 <code>DROP COLUMN</code>(≥ 3.35)에 의존하므로 사용 가능이 보장되고, FK·인덱스·DEFAULT 형태를 자동 보존하여 재빌드보다 재작성 표면이 작습니다.
+  </div>
 
   <div class="callout danger">
     <div class="callout-title">🚫 절대 금지</div>
-    <strong>출시된 마이그레이션의 <code>Id</code> 또는 <code>Up</code>을 편집하지 마십시오.</strong> 이미 마이그레이션된 플레이어와 신규 설치 간의 분기가 발생하며 탐지 방법이 없습니다. 항상 새 마이그레이션을 추가하세요. (출시 전 사전 배포 단계에서는 인플레이스 편집 허용.)
+    <strong>출시된 마이그레이션의 <code>Id</code> 또는 <code>Up</code>을 편집하지 마십시오.</strong> 이미 마이그레이션된 플레이어와 신규 설치 간의 분기가 발생하며 탐지 방법이 없습니다. 항상 새 마이그레이션을 추가하세요. (출시 전, 해당 마이그레이션을 포함한 빌드가 배포되기 전에는 인플레이스 편집 허용; 한 번 출시되면 불변.)
   </div>
 
   <div class="callout tip">
     <div class="callout-title">💡 세미콜론 제약</div>
-    SQL 문자열 리터럴이나 트리거 본문 내의 <code>;</code>는 허용 안 됩니다 — 런너의 분리자가 단순 <code>;</code> 분할기이기 때문입니다.
+    SQL 문자열 리터럴이나 트리거 본문 내의 <code>;</code>는 허용 안 됩니다 — 런너의 분리자가 단순 <code>;</code> 분할기이기 때문입니다 (트리거가 필요해지면 문장 인식 분할기가 후속 과제).
   </div>
 
   <h3>변경 체크리스트</h3>
@@ -321,11 +400,11 @@ CREATE INDEX ... ;  -- 해당 테이블의 인덱스 재생성</code></pre>
     <thead><tr><th>단계</th><th>설명</th></tr></thead>
     <tbody>
       <tr><td>1. 마이그레이션 파일 추가</td><td><code>Backend/Local/Migrations/Migration_NNNN_&lt;name&gt;.cs</code> 구현 (<code>ISaveMigration</code>)</td></tr>
-      <tr><td>2. 등록</td><td><code>SaveMigrations.All</code>에 오름차순 id 순서로 추가</td></tr>
+      <tr><td>2. 등록</td><td><code>SaveMigrations.All</code>(<code>SaveMigrations.cs</code>)에 오름차순 id 순서로 추가 — 정적 <code>Validate</code>가 중복/순서 위반/빈 id를 즉시 실패시킴</td></tr>
       <tr><td>3. Up SQL 작성</td><td>추가적/파괴적 패턴에 따라 작성</td></tr>
-      <tr><td>4. C# 리플 적용</td><td>도메인 RowMapper POCO 및 <code>LocalXDatabase</code> SELECT/INSERT/<code>SeedDefaults</code> 컬럼 목록 업데이트</td></tr>
-      <tr><td>5. 이 파일 업데이트</td><td>최신 스냅샷 반영</td></tr>
-      <tr><td>6. 테스트</td><td><code>unity-cli menu "FS1/Test/Run SaveMigration Tests"</code> 및 관련 도메인 테스트 — 모두 <code>0 failed</code> 확인</td></tr>
+      <tr><td>4. C# 리플 적용</td><td>도메인 RowMapper POCO 및 <code>LocalXDatabase</code> SELECT/INSERT/<code>SeedDefaults</code> 컬럼 목록(및 DTO 필드) 업데이트. 누락 사이트는 컴파일 또는 테스트에서 실패 — 변경 컬럼명을 <code>FS1/Assets/</code> 전체에서 grep하여 완전성 게이트로 사용</td></tr>
+      <tr><td>5. 이 파일 업데이트</td><td>최신 스냅샷 반영 — 로그가 아닌 신선한 스냅샷</td></tr>
+      <tr><td>6. 테스트</td><td><code>unity-cli menu "FS1/Test/Run SaveMigration Tests"</code> + 영향 도메인 러너(예: <code>Run LocalItemLoad Tests</code>) — 모두 <code>0 failed</code> 확인. 파괴적 마이그레이션은 <code>RunSaveMigrationTests</code>에 골든 픽스처 행 내용 검증 추가</td></tr>
     </tbody>
   </table>
 </section>

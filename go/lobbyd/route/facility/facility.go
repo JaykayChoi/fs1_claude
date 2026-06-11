@@ -118,7 +118,7 @@ func handleKeep(c *gin.Context) {
 	item.AssignedCrewNo = cms.FCrewNo(0)
 	item.PosX = 0
 	item.PosY = 0
-	item.ProducingItemNo = cms.FItemNo(0)
+	item.ProductionNo = cms.FProductionNo(0)
 
 	// Memory mirror of the batch's crews UPDATE.
 	if assignedCrewNo != 0 {

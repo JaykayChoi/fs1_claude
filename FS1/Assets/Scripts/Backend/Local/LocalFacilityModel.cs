@@ -18,8 +18,8 @@ namespace FS1.Backend.Local
     //     its map placement, and its produced amount are exactly what a RAM scanner would
     //     hunt for, so they are the model's cheat-relevant numerics (the same role item
     //     AMOUNT plays in LocalItemModel and the 4 positions play in LocalFleetModel).
-    //   - FacilityId / FacilityNo / ProducingItemNo / AssignedCrewNo are PLAIN: identity,
-    //     CMS type, the produced item-no, and the assigned crew-no — not economy values.
+    //   - FacilityId / FacilityNo / ProductionNo / AssignedCrewNo are PLAIN: identity,
+    //     CMS type, the running production-no, and the assigned crew-no — not economy values.
     //   - ProducingStartUs is PLAIN (and nullable): a unix-seconds timestamp, not a value a
     //     casual cheat targets, and NULL is meaningful (not producing).
     //   - Opt is PLAIN string: the server's JSON options blob, DB-only display/persistence
@@ -82,7 +82,7 @@ namespace FS1.Backend.Local
         //     wrapper-cast style of the other models.
         //   - Direction: plain int -> plain int, emitted verbatim (it is a cosmetic 0/1
         //     flipX flag, never Secure*-wrapped, so there is no deobfuscation hop).
-        //   - ProducingItemNo: plain int -> ItemNo wrapper, one cast.
+        //   - ProductionNo: plain int -> ProductionNo wrapper, one cast.
         //   - ProducingStartUs: null coalesces to 0L (a not-producing facility emits 0),
         //     then one (I64Id) cast (the DTO field is I64Id, like Fleet's MoveStartUs).
         //   - AssignedCrewNo: plain int -> CrewNo wrapper, one cast.
@@ -118,7 +118,7 @@ namespace FS1.Backend.Local
                 // Direction is already a plain int (no Secure* unwrap needed) — emit it
                 // verbatim so the DTO carries the orientation (the client reads it for flipX).
                 Direction = entry.Direction,
-                ProducingItemNo = (ItemNo)entry.ProducingItemNo,
+                ProductionNo = (ProductionNo)entry.ProductionNo,
                 ProducedCount = (int)entry.ProducedCount,
                 ProducingStartUs = (I64Id)(entry.ProducingStartUs ?? 0L),
                 AssignedCrewNo = (CrewNo)entry.AssignedCrewNo,
@@ -169,11 +169,11 @@ namespace FS1.Backend.Local
         // after the DB tx commits (the mutate-after-commit rule: a tx throw leaves the
         // model untouched, so a reject keeps model==DB consistent). The inverse of a
         // placement: a Placed facility is pulled back into the Inventory, so it loses its
-        // map placement (pos 0,0), its assigned crew, and its producing item. Mirrors go's
-        // handleKeep (state→Inventory, pos=0, assigned_crew_no=0, producing_item_no=0).
+        // map placement (pos 0,0), its assigned crew, and its running production. Mirrors go's
+        // handleKeep (state→Inventory, pos=0, assigned_crew_no=0, production_no=0).
         // State / PosX are re-wrapped through their (SecureInt) cast so no Secure* field is
         // ever left `default` (default(SecureInt) deobfuscates to a plaintext 0 a scanner
-        // could lock onto); ProducingItemNo / AssignedCrewNo are plain identity ints.
+        // could lock onto); ProductionNo / AssignedCrewNo are plain identity ints.
         // ProducedCount is NOT touched — a kept facility's produced amount is unaffected
         // (go's handleKeep only zeroes placement/crew/producing, and a Keep is gated on
         // ProducedCount==0 anyway, so it is already 0).
@@ -183,7 +183,7 @@ namespace FS1.Backend.Local
             entry.PosX = (SecureInt)0;
             entry.PosY = (SecureInt)0;
             entry.AssignedCrewNo = 0;
-            entry.ProducingItemNo = 0;
+            entry.ProductionNo = 0;
         }
 
         // Appends a freshly bought facility to the authoritative model — called ONLY after
@@ -211,7 +211,7 @@ namespace FS1.Backend.Local
                 // A freshly bought facility lands at the default orientation (0 = un-flipped),
                 // matching the DB INSERT's explicit direction 0. Plain int (not Secure*).
                 Direction = 0,
-                ProducingItemNo = 0,
+                ProductionNo = 0,
                 ProducedCount = (SecureInt)0,
                 ProducingStartUs = null,
                 AssignedCrewNo = 0,
@@ -364,7 +364,7 @@ namespace FS1.Backend.Local
     //
     // State / PosX / PosY / ProducedCount are Secure*-wrapped — the production state, map
     // placement, and produced amount a RAM scanner targets. FacilityId / FacilityNo /
-    // ProducingItemNo / AssignedCrewNo are plain identity/type ints; Direction is a plain
+    // ProductionNo / AssignedCrewNo are plain identity/type ints; Direction is a plain
     // 0/1 cosmetic flipX flag (not cheat-relevant, so not Secure*); ProducingStartUs is a
     // plain nullable long timestamp (NULL = not producing); Opt is a plain JSON string
     // (DB-only, never emitted).
@@ -387,7 +387,7 @@ namespace FS1.Backend.Local
         // would buy no cheat defense. Held plain to match the row/DTO plain int.
         public int Direction { get; set; }
 
-        public int ProducingItemNo { get; set; }
+        public int ProductionNo { get; set; }
 
         public SecureInt ProducedCount { get; set; }
 

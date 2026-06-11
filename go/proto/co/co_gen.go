@@ -66,7 +66,7 @@ type FFacility struct {
 	PosX             int32
 	PosY             int32
 	Direction        int32
-	ProducingItemNo  cms.FItemNo
+	ProductionNo     cms.FProductionNo
 	ProducedCount    int32
 	ProducingStartUs cms.FI64Id
 	AssignedCrewNo   cms.FCrewNo

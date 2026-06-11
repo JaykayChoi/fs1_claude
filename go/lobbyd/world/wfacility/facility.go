@@ -63,7 +63,7 @@ func ToProtoFacility(f *genv.FFacilityItem) co.FFacility {
 		PosX:             f.PosX,
 		PosY:             f.PosY,
 		Direction:        f.Direction,
-		ProducingItemNo:  f.ProducingItemNo,
+		ProductionNo:     f.ProductionNo,
 		ProducedCount:    f.ProducedCount,
 		ProducingStartUs: producingStartUs,
 		AssignedCrewNo:   f.AssignedCrewNo,

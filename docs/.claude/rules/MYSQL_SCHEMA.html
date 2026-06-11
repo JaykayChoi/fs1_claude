@@ -17,13 +17,14 @@
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>이 파일은 <code>go/mig/migrations/</code> 마이그레이션 파일들을 적용한 결과로 생성된 최종 MySQL 스키마를 담고 있습니다. 계정, 유저, 아이템, 시설, 우편 등 게임 서버의 핵심 테이블 구조를 정의하며, 마이그레이션 수정 후 <code>/db-schema-update</code> 명령으로 갱신해야 합니다.</p>
+  <p>이 파일은 <code>go/mig/migrations/</code> 마이그레이션 파일들을 적용한 결과로 생성된 최종 MySQL 스키마를 담고 있습니다. 계정, 유저, 아이템, 시설, 선원, 선박, 함대, 우편, 퀘스트 등 게임 서버의 핵심 테이블 구조를 정의하며, 마이그레이션 수정 후 <code>/db-schema-update</code> 명령으로 갱신해야 합니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>총 14개 테이블: <code>accounts</code>, <code>users</code>, <code>servers</code>, <code>vaults</code>, <code>items</code>, <code>nicknames</code>, <code>apple_accounts</code>, <code>guests</code>, <code>google_accounts</code>, <code>facilities</code>, <code>crews</code>, <code>fleets</code>, <code>mails</code>, <code>mail_pendings</code>, <code>main_quests</code>, <code>play_tracks</code></li>
+    <li>총 17개 테이블: <code>accounts</code>, <code>users</code>, <code>servers</code>, <code>vaults</code>, <code>items</code>, <code>nicknames</code>, <code>apple_accounts</code>, <code>guests</code>, <code>google_accounts</code>, <code>facilities</code>, <code>crews</code>, <code>fleets</code>, <code>ships</code>, <code>mails</code>, <code>mail_pendings</code>, <code>main_quests</code>, <code>play_tracks</code></li>
     <li>마이그레이션 편집 후 반드시 <code>/db-schema-update</code>로 이 파일을 재생성해야 함</li>
     <li>적용 경로: <code>go/mig/migrations/**</code>, <code>go/lobbyd/**/*.go</code>, <code>go/common/wdb/**</code></li>
-    <li>계정 연동 테이블(Apple, Google, 게스트)이 <code>accounts</code>와 분리되어 관리됨</li>
+    <li>선원 배치는 <code>crews.assigned_id</code> + <code>ship_cabin_idx</code>가 단일 진실 공급원 — <code>facilities</code>에는 <code>assigned_crew_no</code> 컬럼이 없음(파생 메모리 뷰)</li>
+    <li><code>facilities.production_no</code>는 CMS 생산(production) 번호 — 아이템 번호가 아님</li>
   </ul>
 </section>
 
@@ -45,8 +46,8 @@ erDiagram
         INT user_id PK
         INT account_id FK
         INT server_id FK
-        TINYINT ban_status
         INT homestead_expansion_count
+        TINYINT is_prologue_seen
         DATETIME last_login_dt
     }
     servers {
@@ -78,6 +79,7 @@ erDiagram
         BIGINT facility_id PK
         INT facility_no
         TINYINT state
+        INT production_no
         INT pos_x
         INT pos_y
         JSON opt
@@ -85,12 +87,21 @@ erDiagram
     crews {
         INT user_id PK
         INT crew_no PK
+        BIGINT assigned_id
+        TINYINT ship_cabin_idx
     }
     fleets {
         INT user_id PK
         INT fleet_idx PK
         INT pos_x
         INT pos_y
+        JSON cargo
+    }
+    ships {
+        INT user_id PK
+        BIGINT ship_id PK
+        INT ship_no
+        INT fleet_idx
     }
     mails {
         INT user_id PK
@@ -120,8 +131,9 @@ erDiagram
     }
     main_quests {
         INT user_id PK
-        INT quest_no
+        INT main_quest_no
         INT count
+        TINYINT state
         TINYINT rewarded
     }
     play_tracks {
@@ -136,10 +148,12 @@ erDiagram
     users ||--o{ facilities : "user_id"
     users ||--o{ crews : "user_id"
     users ||--o{ fleets : "user_id"
+    users ||--o{ ships : "user_id"
     users ||--o{ mails : "user_id"
     users ||--o| nicknames : "user_id"
     users ||--o| main_quests : "user_id"
     users ||--o| play_tracks : "user_id"
+    fleets ||--o{ ships : "fleet_idx"
     accounts ||--o| apple_accounts : "account_id"
     accounts ||--o| google_accounts : "account_id"
     accounts ||--o| guests : "account_id"
@@ -197,13 +211,12 @@ erDiagram
 
 <section>
   <h2>users</h2>
-  <p>서버별 유저 데이터. 하나의 계정이 여러 서버에 유저를 가질 수 있습니다.</p>
+  <p>서버별 유저 데이터. 하나의 계정이 여러 서버에 유저를 가질 수 있습니다. 밴 상태는 <code>accounts.ban_status</code>에서만 관리합니다(users 테이블에는 밴 컬럼 없음).</p>
   <pre><code>CREATE TABLE `users` (
 	`user_id` INT NOT NULL AUTO_INCREMENT,
 	`account_id` INT NOT NULL,
 	`server_id` INT NOT NULL,
 	`server_flag` TINYINT NOT NULL DEFAULT '0',
-	`ban_status` INT NOT NULL DEFAULT '0',
 	`homestead_expansion_count` INT NOT NULL DEFAULT '0',
 	`is_prologue_seen` TINYINT NOT NULL DEFAULT '0',
 	`last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
@@ -326,22 +339,21 @@ erDiagram
 
 <section>
   <h2>facilities</h2>
-  <p>유저 홈스테드의 시설 인스턴스. 위치, 상태, 생산 정보를 포함합니다.</p>
+  <p>유저 홈스테드의 시설 인스턴스. 위치, 상태, 생산 정보를 포함합니다. 배치된 선원은 <code>crews.assigned_id</code>에서 파생되는 메모리 뷰이며 이 테이블에는 저장되지 않습니다.</p>
   <pre><code>CREATE TABLE `facilities` (
 	`user_id` INT NOT NULL,
 	`facility_id` BIGINT NOT NULL DEFAULT '0',
 	`facility_no` INT NOT NULL,
-	`state` TINYINT NOT NULL DEFAULT '0',
-	`producing_Item_no` INT NOT NULL DEFAULT '0',
-	`produced_count` INT NOT NULL DEFAULT '0',
-	`producing_start_dt` DATETIME NULL DEFAULT NULL,
-	`assigned_crew_no` INT NOT NULL DEFAULT '0',
-	`pos_x` INT NOT NULL DEFAULT '0',
-	`pos_y` INT NOT NULL DEFAULT '0',
-	`direction` TINYINT NOT NULL DEFAULT (0),
+    `state` TINYINT NOT NULL DEFAULT '0',
+    `production_no` INT NOT NULL DEFAULT '0',
+    `produced_count` INT NOT NULL DEFAULT '0',
+    `producing_start_dt` DATETIME NULL DEFAULT NULL,
+    `pos_x` INT NOT NULL DEFAULT '0',
+    `pos_y` INT NOT NULL DEFAULT '0',
+    `direction` TINYINT NOT NULL DEFAULT (0),
 	`opt` JSON NOT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`, `facility_id`),
 	INDEX `idx_facilities_facility_no` (`facility_no`)
 );</code></pre>
@@ -350,44 +362,88 @@ erDiagram
     <tbody>
       <tr><td>facility_no</td><td>CMS 시설 번호 (인덱스 있음)</td></tr>
       <tr><td>state</td><td>시설 상태 코드</td></tr>
-      <tr><td>producing_Item_no</td><td>현재 생산 중인 아이템 번호</td></tr>
+      <tr><td>production_no</td><td>현재 진행 중인 CMS 생산(production) 번호 — 아이템 번호가 아님 (0 = 생산 없음)</td></tr>
       <tr><td>produced_count</td><td>생산 완료 횟수</td></tr>
-      <tr><td>producing_start_dt</td><td>생산 시작 일시</td></tr>
-      <tr><td>assigned_crew_no</td><td>배치된 크루 번호</td></tr>
+      <tr><td>producing_start_dt</td><td>생산 시작 일시 (NULL = 생산 중 아님)</td></tr>
       <tr><td>pos_x / pos_y</td><td>시설 배치 좌표</td></tr>
-      <tr><td>direction</td><td>시설 방향</td></tr>
-      <tr><td>opt</td><td>추가 옵션 (JSON)</td></tr>
+      <tr><td>direction</td><td>시설 방향 (0 = 기본, 1 = 좌우 반전)</td></tr>
+      <tr><td>opt</td><td>추가 옵션 (JSON, 창고는 {"level":N})</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">production_no 의 의미</div>
+    <code>production_no</code>는 CMS <code>Production</code> 테이블의 키(레시피 번호)입니다. 하나의 생산이 여러 종류의 아이템을 산출할 수 있으므로 아이템 번호가 아닌 생산 번호로 식별합니다.
+  </div>
+</section>
+
+<section>
+  <h2>crews</h2>
+  <p>유저가 보유한 선원(크루) 목록과 배치 상태. <code>assigned_id</code> + <code>ship_cabin_idx</code>가 선원 배치의 단일 진실 공급원입니다.</p>
+  <pre><code>CREATE TABLE `crews` (
+	`user_id` INT NOT NULL,
+	`crew_no` INT NOT NULL,
+	`assigned_id` BIGINT NOT NULL DEFAULT '0',
+	`ship_cabin_idx` TINYINT NOT NULL DEFAULT '0',
+	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `crew_no`)
+);</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>crew_no</td><td>CMS 선원 번호 (복합 PK — 인스턴스 ID 없음)</td></tr>
+      <tr><td>assigned_id</td><td>배치 대상 인스턴스 ID — CMS <code>crew_assign_type</code>에 따라 <code>facility_id</code> 또는 <code>ship_id</code> (0 = 미배치)</td></tr>
+      <tr><td>ship_cabin_idx</td><td>선박 배치 시 1-기반 선실 슬롯 (1 = 선장실, 0 = 선박 미배치)</td></tr>
     </tbody>
   </table>
 </section>
 
 <section>
-  <h2>crews</h2>
-  <p>유저가 보유한 크루(캐릭터) 목록.</p>
-  <pre><code>CREATE TABLE `crews` (
+  <h2>fleets</h2>
+  <p>유저 함대 위치, 이동 및 적재 화물 정보.</p>
+  <pre><code>CREATE TABLE `fleets` (
 	`user_id` INT NOT NULL,
-	`crew_no` INT NOT NULL,
+    `fleet_idx` INT NOT NULL,
+	`pos_x` INT NOT NULL DEFAULT 0,
+    `pos_y` INT NOT NULL DEFAULT 0,
+	`target_pos_x` INT NOT NULL DEFAULT 0,
+    `target_pos_y` INT NOT NULL DEFAULT 0,
+	`move_start_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`cargo` JSON NULL DEFAULT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-	PRIMARY KEY (`user_id`, `crew_no`)
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	PRIMARY KEY (`user_id`, `fleet_idx`)
 );</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>pos_x / pos_y</td><td>현재 위치</td></tr>
+      <tr><td>target_pos_x / target_pos_y</td><td>이동 목표 위치</td></tr>
+      <tr><td>move_start_dt</td><td>이동 시작 일시</td></tr>
+      <tr><td>cargo</td><td>적재 화물 매니페스트 (JSON 배열: item_no / amount / average_cost)</td></tr>
+    </tbody>
+  </table>
 </section>
 
 <section>
-  <h2>fleets</h2>
-  <p>유저 함대 위치 및 이동 정보.</p>
-  <pre><code>CREATE TABLE `fleets` (
-	`user_id` INT NOT NULL,
-	`fleet_idx` INT NOT NULL,
-	`pos_x` INT NOT NULL DEFAULT 0,
-	`pos_y` INT NOT NULL DEFAULT 0,
-	`target_pos_x` INT NOT NULL DEFAULT 0,
-	`target_pos_y` INT NOT NULL DEFAULT 0,
-	`move_start_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-	PRIMARY KEY (`user_id`, `fleet_idx`)
+  <h2>ships</h2>
+  <p>유저 보유 선박. <code>fleet_idx</code>로 소속 함대를 가리킵니다. 선박의 선원 명단은 <code>crews.assigned_id</code>에서 파생되며 이 테이블에는 저장되지 않습니다.</p>
+  <pre><code>CREATE TABLE `ships` (
+    `user_id` INT NOT NULL,
+    `ship_id` BIGINT NOT NULL,
+	`ship_no` INT NOT NULL,
+    `fleet_idx` INT NOT NULL DEFAULT '0',
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `ship_id`)
 );</code></pre>
+  <table>
+    <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>ship_id</td><td>선박 인스턴스 고유 ID (복합 PK)</td></tr>
+      <tr><td>ship_no</td><td>CMS 선박 번호</td></tr>
+      <tr><td>fleet_idx</td><td>소속 함대 인덱스</td></tr>
+    </tbody>
+  </table>
 </section>
 
 <section>
@@ -450,11 +506,12 @@ erDiagram
 
 <section>
   <h2>main_quests</h2>
-  <p>유저별 메인 퀘스트 진행 상태.</p>
+  <p>유저별 메인 퀘스트 진행 상태 (유저당 1행).</p>
   <pre><code>CREATE TABLE `main_quests` (
     `user_id` INT NOT NULL,
-    `quest_no` INT NOT NULL,
+    `main_quest_no` INT NOT NULL,
     `count` INT NOT NULL DEFAULT 0,
+    `state` TINYINT NOT NULL DEFAULT '0',
     `rewarded` TINYINT NOT NULL DEFAULT '0',
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`user_id`)
@@ -462,9 +519,10 @@ erDiagram
   <table>
     <thead><tr><th>컬럼</th><th>설명</th></tr></thead>
     <tbody>
-      <tr><td>quest_no</td><td>현재 진행 중인 퀘스트 번호</td></tr>
+      <tr><td>main_quest_no</td><td>현재 진행 중인 메인 퀘스트 번호</td></tr>
       <tr><td>count</td><td>퀘스트 목표 달성 횟수</td></tr>
-      <tr><td>rewarded</td><td>보상 수령 여부</td></tr>
+      <tr><td>state</td><td>퀘스트 상태 (0 = ready, 1 = in_progress)</td></tr>
+      <tr><td>rewarded</td><td>보상 수령 여부 (전체 퀘스트 완료 플래그)</td></tr>
     </tbody>
   </table>
 </section>

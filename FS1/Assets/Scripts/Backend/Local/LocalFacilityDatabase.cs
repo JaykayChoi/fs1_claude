@@ -48,7 +48,7 @@ namespace FS1.Backend.Local
             long userId, long facilityId, int state, int posX, int posY, int direction);
 
         // Persists a committed Keep in ONE tx: UPDATE the facility back into the Inventory
-        // — set state, zero pos_x/pos_y, producing_item_no (the inverse of a placement; the
+        // — set state, zero pos_x/pos_y, production_no (the inverse of a placement; the
         // go handleKeep mirror) — AND clear the assigned crew's crews.assigned_id /
         // ship_cabin_idx in the SAME transaction (the go KeepFacility batch mirror, lock
         // order facilities → crews). assignedCrewNo is the crew currently assigned to this
@@ -146,7 +146,7 @@ namespace FS1.Backend.Local
             // LocalAssignmentRebuilder.
             return await backend.Db.QueryAsync<FacilityRow>(
                 "SELECT user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                "producing_item_no, produced_count, producing_start_us, " +
+                "production_no, produced_count, producing_start_us, " +
                 "opt FROM facilities WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
@@ -174,7 +174,7 @@ namespace FS1.Backend.Local
         // MoveFacilityAsync: RunInTransactionAsync takes a SYNCHRONOUS Action<SQLiteConnection>
         // (plain values only — state is the Inventory enum's int). The Keep pulls a Placed
         // facility back into the Inventory, so it zeroes the placement (pos_x/pos_y) and the
-        // producing item (producing_item_no) in the facilities UPDATE — and, when the
+        // running production (production_no) in the facilities UPDATE — and, when the
         // facility had an assigned crew, clears that crew's crews.assigned_id /
         // ship_cabin_idx via crewDb.UpdateAssignments on this SAME conn (the DB→DB edge;
         // lock-order mirror facilities → crews). One tx keeps the two writes atomic — see
@@ -190,7 +190,7 @@ namespace FS1.Backend.Local
             {
                 conn.Execute(
                     "UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, " +
-                    "producing_item_no = 0 " +
+                    "production_no = 0 " +
                     "WHERE user_id = ? AND facility_id = ?",
                     state, userId, facilityId);
 
@@ -233,7 +233,7 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                    "producing_item_no, produced_count, producing_start_us, opt) " +
+                    "production_no, produced_count, producing_start_us, opt) " +
                     "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, NULL, ?)",
                     userId, minted, facilityNo, (int)EFacilityState.Inventory, opt);
 
@@ -309,7 +309,7 @@ namespace FS1.Backend.Local
         //   - pos_x/pos_y: the CMS default position.
         //   - direction: 0 (the default un-flipped orientation; the server's defaults have
         //     no direction, so a seeded facility starts un-oriented).
-        //   - producing_item_no / produced_count / assigned_crew_no: 0 (a freshly granted
+        //   - production_no / produced_count / assigned_crew_no: 0 (a freshly granted
         //     facility produces nothing and has no crew); producing_start_us: NULL (not
         //     producing); opt: the type's initial opt — {"level":1} for a Storage-type
         //     facility, '{}' otherwise (the go wfacility.InitialOpt mirror, same rule as
@@ -344,7 +344,7 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                    "producing_item_no, produced_count, producing_start_us, opt) " +
+                    "production_no, produced_count, producing_start_us, opt) " +
                     "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, ?)",
                     userId,
                     nextFacilityId++,

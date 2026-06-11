@@ -29,6 +29,7 @@ namespace FS1.Backend.Local
             new Migration_0004_FleetCargo(),
             new Migration_0005_CrewAssignmentAndShips(),
             new Migration_0006_DropFacilityAssignedCrewNo(),
+            new Migration_0007_RenameFacilityProductionNo(),
         };
 
         static SaveMigrations()

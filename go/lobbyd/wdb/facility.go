@@ -16,7 +16,7 @@ import (
 // collection (not nil), mirroring witem.LoadInventory's behavior.
 func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 	const query string = `
-	SELECT facility_id, facility_no, state, producing_Item_no, produced_count, producing_start_dt, pos_x, pos_y, direction, opt
+	SELECT facility_id, facility_no, state, production_no, produced_count, producing_start_dt, pos_x, pos_y, direction, opt
 	FROM facilities WHERE user_id = ? ORDER BY facility_id
 	`
 
@@ -40,7 +40,7 @@ func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 		// item.AssignedCrewNo is NOT scanned — the column was dropped from the
 		// facilities table. It is a derived memory-only view rebuilt from the
 		// crews map (see RebuildDerivedAssignments).
-		if err := rows.Scan(&item.Id, &item.No, &item.State, &item.ProducingItemNo,
+		if err := rows.Scan(&item.Id, &item.No, &item.State, &item.ProductionNo,
 			&item.ProducedCount, &producingStartDt, &item.PosX, &item.PosY, &item.Direction, &opt); err != nil {
 			return nil, err
 		}
@@ -80,7 +80,7 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"producing_Item_no", "produced_count", "producing_start_dt",
+		"production_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 
@@ -98,7 +98,7 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 			producingStartDt = nil
 		}
 		builder.AddValues(userId, f.Id, f.No, f.State,
-			f.ProducingItemNo, f.ProducedCount, producingStartDt,
+			f.ProductionNo, f.ProducedCount, producingStartDt,
 			f.PosX, f.PosY, f.Direction, opt, curTime)
 	}
 
@@ -144,7 +144,7 @@ func KeepFacility(userId cms.FUserId, facilityId cms.FFacilityId, assignedCrewNo
 		return err
 	}
 	batch.ModifySingle(
-		`UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, producing_item_no = 0, updated_dt = CURRENT_TIMESTAMP()
+		`UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, production_no = 0, updated_dt = CURRENT_TIMESTAMP()
 		 WHERE user_id = ? AND facility_id = ? AND state = ?`,
 		cms.FacilityStateInventory, userId, facilityId, cms.FacilityStatePlaced,
 	)
@@ -184,13 +184,13 @@ func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem, itemDi
 
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"producing_Item_no", "produced_count", "producing_start_dt",
+		"production_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 	// Persist the facility's own opt (e.g. `{"level":1}` for a storage facility)
 	// rather than a hardcoded "{}", otherwise the level is lost across a relog.
 	builder.AddValues(userId, newFacility.Id, newFacility.No, newFacility.State,
-		cms.FItemNo(0), int32(0), nil,
+		cms.FProductionNo(0), int32(0), nil,
 		int32(0), int32(0), int32(0), newFacility.Opt, timeop.UnixSecNow())
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
 
@@ -254,7 +254,7 @@ func SaveFacilityOpt(userId cms.FUserId, facilityId cms.FFacilityId, newOpt stri
 func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"producing_Item_no", "produced_count", "producing_start_dt",
+		"production_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 
@@ -286,7 +286,7 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 			for i := 0; i < ia.Amount; i++ {
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
-					cms.FacilityStateInventory, cms.FItemNo(0), int32(0),
+					cms.FacilityStateInventory, cms.FProductionNo(0), int32(0),
 					nil, int32(0), int32(0), int32(0), "{}", curTime)
 			}
 		case genv.ItemActionTypeIncUnique:
@@ -294,7 +294,7 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 			for range ia.Entries {
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
-					cms.FacilityStateInventory, cms.FItemNo(0), int32(0),
+					cms.FacilityStateInventory, cms.FProductionNo(0), int32(0),
 					nil, int32(0), int32(0), int32(0), "{}", curTime)
 			}
 		case genv.ItemActionTypeDecStack:

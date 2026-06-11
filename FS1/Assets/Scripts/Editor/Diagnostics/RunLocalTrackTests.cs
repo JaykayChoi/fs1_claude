@@ -848,7 +848,7 @@ namespace FS1.Editor.Diagnostics
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, producing_item_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_us, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, 0, 0, 0, 0, null, "{}");
         }

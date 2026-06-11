@@ -1778,7 +1778,7 @@ namespace FS1.Editor.Diagnostics
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, producing_item_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_us, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
                 0, 0, null, "{}");
@@ -2043,7 +2043,7 @@ namespace FS1.Editor.Diagnostics
         // produced_count=0 (the gate requires it), load the model, subscribe to FacilityKeep,
         // KeepAsync(id). Asserts: IsSuccess, the event fired with State=Inventory at (0,0) and
         // crew/producing zeroed, AND the raw DB row updated (state=Inventory, pos 0/0,
-        // assigned_crew_no=0, producing_item_no=0). The inverse of TestMovePlacement.
+        // assigned_crew_no=0, production_no=0). The inverse of TestMovePlacement.
         private static async UniTask TestKeepSuccess()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -2065,7 +2065,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 SeedFacilityFull(raw, userId, facilityId, keepableNo, state: 1,
-                    posX: 5, posY: 6, producedCount: 0, producingItemNo: 9);
+                    posX: 5, posY: 6, producedCount: 0, productionNo: 9);
                 // Assign a Facility-type crew (crew_no=2) to this facility so the Keep
                 // clears-crew branch is exercised via the derived assignment path
                 // (crews.assigned_id, not facilities.assigned_crew_no which was dropped in
@@ -2109,10 +2109,10 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception(
                     $"Keep event AssignedCrewNo={(int)published.Facility.AssignedCrewNo}, want 0");
             }
-            if ((int)published.Facility.ProducingItemNo != 0)
+            if ((int)published.Facility.ProductionNo != 0)
             {
                 throw new Exception(
-                    $"Keep event ProducingItemNo={(int)published.Facility.ProducingItemNo}, want 0");
+                    $"Keep event ProductionNo={(int)published.Facility.ProductionNo}, want 0");
             }
 
             // Raw DB: state=Inventory, pos 0/0, producing zeroed; crew cleared via derived path
@@ -2123,7 +2123,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 List<FacilityKeepRow> rows = raw.Query<FacilityKeepRow>(
-                    "SELECT state, pos_x, pos_y, producing_item_no " +
+                    "SELECT state, pos_x, pos_y, production_no " +
                     "FROM facilities WHERE user_id = ? AND facility_id = ?",
                     userId, facilityId);
                 if (rows.Count != 1)
@@ -2141,10 +2141,10 @@ namespace FS1.Editor.Diagnostics
                 {
                     throw new Exception($"kept facility pos=({r.PosX},{r.PosY}), want (0,0)");
                 }
-                if (r.ProducingItemNo != 0)
+                if (r.ProductionNo != 0)
                 {
                     throw new Exception(
-                        $"kept facility producing_item_no={r.ProducingItemNo}, want 0");
+                        $"kept facility production_no={r.ProductionNo}, want 0");
                 }
 
                 // Verify the derived crew assignment was cleared: Keep must set
@@ -2227,7 +2227,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 SeedFacilityFull(raw, userId, facilityId, keepableNo, state: 1,
-                    posX: seedPosX, posY: seedPosY, producedCount: 5, producingItemNo: 0);
+                    posX: seedPosX, posY: seedPosY, producedCount: 5, productionNo: 0);
             }
 
             var eventBus = new NetworkEventBus();
@@ -2332,7 +2332,7 @@ namespace FS1.Editor.Diagnostics
             return 0;
         }
 
-        // Raw-seeds a facility row with explicit produced_count / producing_item_no — the Keep
+        // Raw-seeds a facility row with explicit produced_count / production_no — the Keep
         // tests need to control these (Keep is gated on produced_count==0 and proves it zeroes
         // producing). The plain SeedFacility leaves both 0, so this is the richer variant for
         // the Keep cases. assigned_crew_no was dropped in Migration_0006; crew assignment now
@@ -2340,14 +2340,14 @@ namespace FS1.Editor.Diagnostics
         // producing_start_us; '{}' is the opt JSON blob.
         private static void SeedFacilityFull(
             SQLite.SQLiteConnection raw, long userId, long facilityId, int facilityNo,
-            int state, int posX, int posY, int producedCount, int producingItemNo)
+            int state, int posX, int posY, int producedCount, int productionNo)
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, producing_item_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_us, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
-                producingItemNo, producedCount, null, "{}");
+                productionNo, producedCount, null, "{}");
         }
 
         // The reject code carried by a failed Keep response (ErrorData.Info.Code). Mirrors
@@ -2362,7 +2362,7 @@ namespace FS1.Editor.Diagnostics
             return resp.ErrorData.Info.Code;
         }
 
-        // Row POCO for the Keep raw row read — reads state/pos/producing_item_no to verify Keep
+        // Row POCO for the Keep raw row read — reads state/pos/production_no to verify Keep
         // zeroed them. assigned_crew_no was dropped in Migration_0006; crew clearing is now
         // verified via the crews table (see CrewAssignedIdRow below).
         private sealed class FacilityKeepRow
@@ -2376,8 +2376,8 @@ namespace FS1.Editor.Diagnostics
             [SQLite.Column("pos_y")]
             public int PosY { get; set; }
 
-            [SQLite.Column("producing_item_no")]
-            public int ProducingItemNo { get; set; }
+            [SQLite.Column("production_no")]
+            public int ProductionNo { get; set; }
         }
 
         // Row POCO for verifying crews.assigned_id after Keep — Keep must clear the crew's

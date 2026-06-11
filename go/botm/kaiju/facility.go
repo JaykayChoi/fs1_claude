@@ -218,7 +218,7 @@ func facilityFromProto(src co.FFacility) *genv.FFacilityItem {
 		Id:              src.Id,
 		No:              src.No,
 		State:           src.State,
-		ProducingItemNo: src.ProducingItemNo,
+		ProductionNo:    src.ProductionNo,
 		ProducedCount:   src.ProducedCount,
 		AssignedCrewNo:  src.AssignedCrewNo,
 		PosX:            src.PosX,
@@ -237,6 +237,6 @@ func applyFacilityProto(dst *genv.FFacilityItem, src co.FFacility) {
 	dst.PosX = src.PosX
 	dst.PosY = src.PosY
 	dst.Direction = src.Direction
-	dst.ProducingItemNo = src.ProducingItemNo
+	dst.ProductionNo = src.ProductionNo
 	dst.AssignedCrewNo = src.AssignedCrewNo
 }

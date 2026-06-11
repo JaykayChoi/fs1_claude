@@ -13,7 +13,7 @@ type FFacilityItem struct {
 	Id                 cms.FFacilityId
 	No                 cms.FFacilityNo
 	State              cms.EFacilityState
-	ProducingItemNo    cms.FItemNo
+	ProductionNo       cms.FProductionNo
 	ProducedCount      int32
 	ProducingStartTime time.Time // zero value == DB NULL (facility is not producing)
 	AssignedCrewNo     cms.FCrewNo

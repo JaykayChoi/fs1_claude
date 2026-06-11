@@ -273,7 +273,8 @@ namespace FS1.Editor.Diagnostics
         private static void AssertStoreLevel(string opt, EFacilityState state, int? expectLevel)
         {
             var bus = new NetworkEventBus();
-            var store = new FacilityStore(bus, new StubLobbyClient(), new CmsProvider());
+            var store = new FacilityStore(
+                bus, new StubLobbyClient(), new CmsProvider(), new StubItemStore());
             try
             {
                 bus.Publish(new FacilityStatus
@@ -1112,7 +1113,8 @@ namespace FS1.Editor.Diagnostics
         private static UniTask TestClientStoreOptParse()
         {
             var bus = new NetworkEventBus();
-            var store = new FacilityStore(bus, new StubLobbyClient(), new CmsProvider());
+            var store = new FacilityStore(
+                bus, new StubLobbyClient(), new CmsProvider(), new StubItemStore());
             try
             {
                 // Status path.
@@ -1653,7 +1655,7 @@ namespace FS1.Editor.Diagnostics
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, producing_item_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_us, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
                 0, 0, null, opt);
@@ -2047,6 +2049,7 @@ namespace FS1.Editor.Diagnostics
             public IReadOnlyList<ItemNo> DpTransformedItems => new List<ItemNo>();
             public event Action ItemsChanged;
             public bool HasEnoughMaterials(CmsFacilityRow facility) => false;
+            public bool HasEnoughMaterials(CmsProductionRow production) => false;
             public long GetItemAmount(ItemNo no) => 0;
             public long GoodsAmountSum => GoodsSum;
             public void Clear() { }
@@ -2063,6 +2066,7 @@ namespace FS1.Editor.Diagnostics
             public IReadOnlyList<Facility> Facilities => new List<Facility>();
             public bool IsLoaded => true;
             public int? PlacedStorageLevel => PlacedLevel;
+            public bool IsProducing(Facility facility) => false;
             public event Action Loaded;
             public event Action FacilityUpdated;
             public void Clear() { }

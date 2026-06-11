@@ -85,7 +85,7 @@ namespace FS1.Network
         public int PosX { get; set; }
         public int PosY { get; set; }
         public int Direction { get; set; }
-        public ItemNo ProducingItemNo { get; set; }
+        public ProductionNo ProductionNo { get; set; }
         public int ProducedCount { get; set; }
         public I64Id ProducingStartUs { get; set; }
         public CrewNo AssignedCrewNo { get; set; }
