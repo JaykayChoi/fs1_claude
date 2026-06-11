@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -29,7 +29,6 @@
   </ul>
 </section>
 
-<!-- 아키텍처 다이어그램 -->
 <section>
   <h2>레이어 구조</h2>
   <div class="mermaid">
@@ -66,7 +65,21 @@ graph TD
   </div>
 </section>
 
-<!-- 데이터 로딩 파이프라인 -->
+<section>
+  <h2>그리드 &amp; 바이트 의미론</h2>
+  <table>
+    <thead><tr><th>항목</th><th>값</th></tr></thead>
+    <tbody>
+      <tr><td>월드 그리드</td><td><code>WorldTilemapData.Columns = 2160</code>, <code>WorldTilemapData.Rows = 1080</code></td></tr>
+      <tr><td>타일 픽셀 크기</td><td><code>OceanCoordConverter.TileSize = 64</code></td></tr>
+      <tr><td>X축</td><td>이음새에서 랩어라운드 (실린더 월드); Y축은 클램프</td></tr>
+      <tr><td>바다 타일</td><td>바이트 값 <code>&lt; WorldTilemapData.LandByteThreshold (50)</code></td></tr>
+      <tr><td>육지 타일</td><td>바이트 값 <code>&gt;= 50</code></td></tr>
+      <tr><td>임계값 소비처</td><td><code>OceanCollision</code>, <code>OceanReachability</code>, <code>WorldTilemapData.IsLand</code>, <code>ShaderRenderer.BuildBinaryLandMask</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
 <section>
   <h2>데이터 로딩 파이프라인 (<code>OceanSceneManager.LoadAndInit</code>)</h2>
   <div class="mermaid">
@@ -89,18 +102,17 @@ sequenceDiagram
 
   <div class="callout info">
     <div class="callout-title">OceanReachability 동작 방식</div>
-    단일 연결 최대 바다 컴포넌트를 4방향 플러드 필로 탐색하여, 도달 불가능한 내륙 호수/연못을 육지로 마킹합니다. X축 랩 인식, 1회 실행 후 캐시됩니다.
+    단일 연결 최대 바다 컴포넌트를 4방향 플러드 필로 탐색하여, 도달 불가능한 내륙 호수/연못을 육지로 마킹합니다. X축 랩 인식, 1회 실행 후 캐시됩니다. <code>IWorldTilemapProvider</code>는 언게이팅된 DI 싱글톤이므로 Ocean 씬과 오프라인 Fleet 백엔드가 동일한 정제된 <code>WorldTilemapData</code>를 공유합니다.
   </div>
 </section>
 
-<!-- 렌더링 -->
 <section>
   <h2>렌더링 (<code>ShaderRenderer</code> + <code>OceanTilemap.shader</code>)</h2>
   <p>스크린-스페이스 퍼-픽셀 셰이더 방식으로, RenderTexture를 사용하지 않습니다.</p>
   <table>
     <thead><tr><th>항목</th><th>내용</th></tr></thead>
     <tbody>
-      <tr><td><code>landMaskTex</code></td><td><code>2160×1080 R8</code> 텍스처, Init 시 1회 빌드. 육지=255, 바다=0. Y-플립 업로드. <code>wrapModeU=Repeat</code>(경도 랩), <code>wrapModeV=Clamp</code>(극점)</td></tr>
+      <tr><td><code>landMaskTex</code></td><td><code>2160×1080 R8</code> 텍스처, Init 시 1회 빌드. 육지=255, 바다=0. Y-플립 업로드. <code>wrapModeU=Repeat</code>(경도 랩), <code>wrapModeV=Clamp</code>(극점), <code>Bilinear</code> 필터</td></tr>
       <tr><td>퍼-프레임 유니폼</td><td><code>_CameraWorldPos</code>(뷰포트 좌상단 타일 소수 좌표), <code>_ViewTilesSize</code> — 이 2개만 매 프레임 갱신</td></tr>
       <tr><td>Init 시 유니폼</td><td><code>_LandMaskTex</code>, <code>_TilesetTex</code>, <code>_WorldSize</code>, <code>_TilesetSizeInTiles</code>, <code>_TodOffset</code></td></tr>
       <tr><td>프래그먼트 셰이더</td><td>출력 픽셀 UV → 월드 타일 좌표 역변환 → <code>_LandMaskTex</code> 샘플 → <code>smoothstep(0.48, 0.52, landness)</code> 안티-얼라이어싱 해안선 → <code>lerp(ocean, land, landAmount)</code></td></tr>
@@ -119,7 +131,6 @@ sequenceDiagram
   </div>
 </section>
 
-<!-- 카메라 -->
 <section>
   <h2>카메라 (<code>OceanCamera</code>)</h2>
   <table>
@@ -127,7 +138,7 @@ sequenceDiagram
     <tbody>
       <tr><td><code>CameraWorldPos</code></td><td>뷰포트 좌상단 타일(소수 포함) — 셰이더 및 <code>OceanCoordConverter.WorldToScreen</code>에서 소비</td></tr>
       <tr><td><code>SubPixelOffset</code></td><td>레거시; 스크린-스페이스 셰이더는 무시. <code>ShipRenderer</code> 하위 호환용</td></tr>
-      <tr><td><code>ZoomScale</code></td><td><code>GameConfig.minZoom/maxZoom</code> 기반 스크롤 휠 제어 (기본 0.05~4)</td></tr>
+      <tr><td><code>ZoomScale</code></td><td><code>GameConfig.minZoom/maxZoom</code> 기반 스크롤 휠 제어 (기본 0.05~4, Inspector 범위 [0.05..1] / [1..16])</td></tr>
       <tr><td><code>panOffset</code></td><td>드래그 중 선박 독립적 카메라 이동</td></tr>
       <tr><td>클릭 판정</td><td>press+release &lt;5 px 변위, UI 위 아님 → <code>OnWorldTileClicked</code> 발사. <code>EventSystem.IsPointerOverGameObject()</code>로 UI 위 여부 판단</td></tr>
     </tbody>
@@ -135,11 +146,10 @@ sequenceDiagram
 
   <div class="callout danger">
     <div class="callout-title">WorldToScreen 호출 시 주의</div>
-    <code>CameraWorldPos</code>가 이미 서브픽셀 스크롤을 인코딩합니다. <code>WorldToScreen</code>에 <code>SubPixelOffset</code>을 추가로 전달하지 마십시오 — 이중 적용됩니다.
+    <code>CameraWorldPos</code>가 이미 서브픽셀 스크롤을 인코딩합니다. <code>WorldToScreen</code>에 <code>SubPixelOffset</code>을 추가로 전달하지 마십시오 — 이중 적용됩니다. <code>ScreenToWorld</code> / <code>WorldToScreen</code>은 역함수 관계입니다.
   </div>
 </section>
 
-<!-- 선박 -->
 <section>
   <h2>선박 (<code>ShipController</code> + <code>ShipRenderer</code>)</h2>
   <table>
@@ -147,13 +157,13 @@ sequenceDiagram
     <tbody>
       <tr><td>이동</td><td>8방향 델타(<code>XDeltas</code>, <code>YDeltas</code>); <code>position += direction * speed * dt</code> 연속 전진. 해안 슬라이딩 없음 — 길찾기가 통로 권위자</td></tr>
       <tr><td><code>VisualHeadingDeg</code></td><td><code>Atan2(xD, -yD)</code>로 8방향 델타에서 도출. 프레임 이동 크기와 독립적</td></tr>
-      <tr><td><code>PathCompleted</code></td><td>마지막 웨이포인트 소비 시 정확히 1회 발사. <code>SetPath(null/empty)</code>는 플래그 리셋만 하고 발사하지 않음(취소)</td></tr>
+      <tr><td>동일 프레임 웨이포인트</td><td>같은 프레임에 도달한 웨이포인트는 1-프레임 정지 없이 연속 진행</td></tr>
+      <tr><td><code>PathCompleted</code></td><td>마지막 웨이포인트 소비 시 정확히 1회 발사. <code>SetPath(null/empty)</code>는 플래그 리셋만 하고 발사하지 않음(취소, 완료 아님)</td></tr>
       <tr><td><code>ShipRenderer</code></td><td>128×128 탑뷰 스프라이트(<code>worldShips.png</code>), <code>-VisualHeadingDeg</code> Z축 회전(Unity Z=CCW), 사인파 보빙</td></tr>
     </tbody>
   </table>
 </section>
 
-<!-- 길찾기 -->
 <section>
   <h2>길찾기 (<code>OceanPathfinder</code>, <code>FS1.Core.Ocean</code>)</h2>
   <pre><code>FindPath(start, goal, tilemap, maxExpansions = 200000, snapRadius = 20)</code></pre>
@@ -164,7 +174,7 @@ sequenceDiagram
       <tr><td>대각선 코너 컷</td><td>양쪽 인접 기본 방향이 모두 육지일 때만 거부 (한 쪽이 바다면 허용)</td></tr>
       <tr><td><code>IsNavigable</code></td><td><code>!IsLand</code> 단일 타일 체크 — <code>OceanCollision.IsBlocked</code>와 동일</td></tr>
       <tr><td>목표 스냅</td><td>목표 타일이 항법 불가 시, 유클리드 거리 기준 우선순위 큐로 최근접 항법 타일 탐색. 동일 체비쇼프 거리에서 진짜 근접도로 타이 브레이크</td></tr>
-      <tr><td><code>snapRadius</code></td><td>탐색 예산 상한 = <code>radius² × 4</code>. 기본 20</td></tr>
+      <tr><td><code>snapRadius</code></td><td>탐색 예산 상한 = <code>radius² × 4</code>. 기본 20. 대부분의 항구에서 충분</td></tr>
       <tr><td>반환값</td><td><code>List&lt;Vector2&gt;</code> 원시 1-타일 스텝 웨이포인트 (시선 스무딩 없음) 또는 실패 시 <code>null</code></td></tr>
       <tr><td>GC</td><td>재사용 정적 버퍼(<code>reusableOpen</code>, <code>reusableGScore</code> 등) — 호출당 할당 없음. 메인 스레드 전용</td></tr>
       <tr><td>X 랩</td><td>A* 확장 및 유클리드 휴리스틱 모두에서 처리</td></tr>
@@ -172,7 +182,6 @@ sequenceDiagram
   </table>
 </section>
 
-<!-- 클릭-투-내비게이트 흐름 -->
 <section>
   <h2>클릭-투-내비게이트 흐름 (<code>OceanSceneManager</code>)</h2>
 
@@ -193,25 +202,35 @@ sequenceDiagram
   <h3>항구 클릭 — <code>HandlePortClicked(CmsPortRow, bool fromTray)</code></h3>
   <ol>
     <li><code>IsManualMoveUnlocked</code>로 게이트</li>
-    <li><code>FindPortDockTile(port, shipController.Position)</code>로 도크 타일 결정. 항구 자체 타일 제외, 항구 기준 최소 거리 + 함대 기준 타이 브레이크. X 랩 인식</li>
-    <li>입장/이동 결정: <code>shipController.Position</code>과 도크 타일 비교 (2.0 타일 임계값, X 랩 유클리드)</li>
+    <li><code>FindPortDockTile(port, shipController.Position)</code>로 도크 타일 결정. 항구 자체 타일 제외. 항구 기준 최소 거리 우선 + 함대 기준 타이 브레이크. X 랩 인식</li>
+    <li>입장/이동 결정: <code>shipController.Position</code>과 도크 타일 비교 (2.0 타일 임계값, X 랩 유클리드). <code>port.PosX/Y</code>가 아닌 도크 타일 기준이므로 부두에 정박한 함대는 항상 입장 표시</li>
     <li><code>pendingPort = port</code> 설정 → 도착 시 <code>HandleShipArrived</code>에서 항구 입장 처리</li>
-    <li><code>PortPopupFactory.Open(port, eta, mode, navX, navY)</code> 팝업 열기</li>
+    <li><code>PortPopupFactory.Open(port, eta, mode, navX, navY)</code> 팝업 열기. <code>navX/navY</code>가 팝업 체인을 통해 ViewModel의 <code>NavigableTargetX/Y</code>로 전달됨</li>
     <li>이동 버튼 → <code>PortPopupViewModel.MoveCommand</code>가 <code>lobby.ReqFleetTarget(NavigableTargetX, NavigableTargetY)</code> 전송 — <code>Port.PosX/Y</code> 직접 사용 금지</li>
   </ol>
 </section>
 
-<!-- 서버 동기화 -->
 <section>
   <h2>서버 권위 위치 동기화 (<code>ApplyFleetMovement</code>)</h2>
   <div class="callout danger">
     <div class="callout-title">이중 계산 버그 방지 계약</div>
-    와이어의 <code>fleet.PosX/Y</code>는 레그-스타트(현재 이동 레그의 고정 기점)입니다. 서버는 보간된 현재 위치가 아닌 저장된 레그-스타트를 전송합니다. 클라이언트는 <code>leg-start + (gameClock.now − MoveStartUs) × speed</code>로 현재 위치를 재연산합니다. <code>SetPosition(fleet.PosX/Y)</code>를 직접 호출하면 선박이 레그 기점에 고정되어 뒤처집니다.
+    와이어의 <code>fleet.PosX/Y</code>는 레그-스타트(현재 이동 레그의 고정 기점)입니다. 서버는 보간된 현재 위치가 아닌 저장된 레그-스타트를 전송합니다 (<code>go/lobbyd/route/fleet/fleet.go toProtoFleet</code> 참조). 클라이언트는 <code>leg-start + (gameClock.now − MoveStartUs) × speed</code>로 현재 위치를 재연산합니다. <code>SetPosition(fleet.PosX/Y)</code>를 직접 호출하면 선박이 레그 기점에 고정되어 뒤처집니다.
   </div>
-  <p>이 계약 덕분에 재로그인·씬 재진입·냉부팅 시에도 스냅백이나 이중 계산 없이 올바른 위치에서 재개됩니다.</p>
+  <p>이 계약 덕분에 재로그인·씬 재진입·냉부팅 시에도 스냅백이나 이중 계산 없이 올바른 위치에서 재개됩니다. <code>LocalFleetBackend</code>도 동일한 <code>toProtoFleet</code>-동일 와이어 DTO를 발행합니다.</p>
+  <table>
+    <thead><tr><th>함대 상태</th><th>EtaArrivalUs</th><th>WaypointCount</th><th>MoveStartUs</th></tr></thead>
+    <tbody>
+      <tr><td>이동 중</td><td><code>move_start + ceil(pathLen/speed)</code></td><td><code>len(path)</code></td><td>레그 시작 타임스탬프</td></tr>
+      <tr><td>정지 중</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td>도달 불가 레그</td><td>0</td><td>0</td><td>—</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title"><code>EtaArrivalUs == 0</code>의 의미</div>
+    "ETA 없음"을 의미하며, "오프라인"을 의미하지 않습니다. 온라인/오프라인 두 모드 모두에서 동일하게 적용됩니다.
+  </div>
 </section>
 
-<!-- 발산 폴백 -->
 <section>
   <h2>발산 폴백 (<code>/fleet/path</code> 오버레이)</h2>
   <p><code>CheckEtaDiffAndMaybeFallback</code>은 매 <code>ApplyFleetMovement</code> 후 실행됩니다.</p>
@@ -234,15 +253,16 @@ sequenceDiagram
 
   <h3><code>HandleFleetPathReceived</code> 트림 처리</h3>
   <p>서버 전송 경로는 레그-스타트부터 목표까지의 전체 경로입니다. 핸들러는 <code>shipController.Position</code>에서 가장 가까운 경로 인덱스를 찾아 <code>(nearest + 1) .. end</code> 웨이포인트만 <code>SetPath</code>에 전달합니다. 트림하지 않으면 선박이 레그-스타트로 텔레포트한 뒤 전체 레그를 다시 걷는 것처럼 보입니다.</p>
+  <p><code>ShouldFallback</code>은 순수 정적 헬퍼입니다 (Editor 테스트가 수동 작성 함대 스냅샷으로 직접 호출).</p>
 </section>
 
-<!-- 항구 마커 -->
 <section>
   <h2>항구 마커 (<code>PortMarkerManager</code> + <code>PortMarkerClickHandler</code>)</h2>
   <table>
     <thead><tr><th>항목</th><th>내용</th></tr></thead>
     <tbody>
-      <tr><td>데이터 소스</td><td><code>ICmsProvider.GetAllPortRows()</code> → <code>CmsPortRow</code></td></tr>
+      <tr><td>데이터 소스</td><td><code>ICmsProvider.GetAllPortRows()</code> → <code>CmsPortRow</code> (<code>No</code>, <code>NameSource</code>, <code>PosX</code>, <code>PosY</code>, <code>SnapRadius</code>, <code>RegionNo</code>)</td></tr>
+      <tr><td>초기화</td><td><code>PortMarkerManager.Init(OceanCamera, IReadOnlyList&lt;CmsPortRow&gt;)</code>로 리스트 캐시 후 <code>BuildMarkers</code> 호출</td></tr>
       <tr><td>클릭 처리</td><td><code>IPointerClickHandler</code> 구현. UGUI 이벤트 시스템이 인터셉트 → <code>OceanCamera.HandleInput</code>은 동일 포인터를 "UI 위"로 처리하여 월드 클릭 억제</td></tr>
       <tr><td>위치 갱신</td><td><code>LateUpdate</code>에서 <code>OceanCoordConverter.WorldToScreen</code>으로 재계산. 화면 밖 마커 숨김</td></tr>
       <tr><td>크기</td><td>매 프레임 <code>max(BaseMarkerSizeTiles * TileSize * zoom, MinMarkerSizePx)</code> 재계산 — 극단적 줌아웃에서도 클릭·가독성 유지</td></tr>
@@ -250,7 +270,6 @@ sequenceDiagram
   </table>
 </section>
 
-<!-- 포트 CMS 필드 -->
 <section>
   <h2>항구 데이터 소스 (CMS <code>CmsPortTable</code>)</h2>
   <table>
@@ -265,7 +284,6 @@ sequenceDiagram
   </table>
 </section>
 
-<!-- 에셋 경로 -->
 <section>
   <h2>에셋 경로</h2>
   <table>
@@ -275,7 +293,7 @@ sequenceDiagram
       <tr><td>바람/해류</td><td><code>Content/Ocean/Data/windsCurrent.bytes</code> (<code>windsCurrent</code>)</td><td><code>WindCurrentSystem</code>에서 소비</td></tr>
       <tr><td>타일셋</td><td><code>Content/Ocean/Art/worldTileset.png</code> (<code>worldTileset</code>)</td><td>2컬럼 타일셋 (바다 + 육지); TOD 행 옵션</td></tr>
       <tr><td>선박 스프라이트</td><td><code>Content/Ocean/Art/worldShips.png</code> (<code>worldShips</code>)</td><td>128×128 탑뷰, 선수 위</td></tr>
-      <tr><td>게임 설정</td><td><code>Content/Shared/Config/GameConfig.asset</code> (<code>GameConfig</code>)</td><td><code>IOceanConfig</code> 구현</td></tr>
+      <tr><td>게임 설정</td><td><code>Content/Shared/Config/GameConfig.asset</code> (<code>GameConfig</code>, 그룹 <code>Config</code>)</td><td><code>IOceanConfig</code> 구현</td></tr>
       <tr><td>머티리얼</td><td><code>Content/Ocean/Art/OceanTilemap.mat</code></td><td><code>Shaders/OceanTilemap.shader</code> 사용. Inspector에서 <code>ShaderRenderer</code>에 연결</td></tr>
       <tr><td>셰이더</td><td><code>Assets/Shaders/OceanTilemap.shader</code></td><td>스크린-스페이스 퍼-픽셀 타일 셰이더</td></tr>
       <tr><td>항구 마커 프리팹</td><td><code>Assets/Prefabs/Ocean/PortMarker.prefab</code></td><td>UGUI 항구 마커 프리팹</td></tr>
@@ -283,7 +301,6 @@ sequenceDiagram
   </table>
 </section>
 
-<!-- 설계 노트 -->
 <section>
   <h2>알려진 설계 노트</h2>
   <ul>

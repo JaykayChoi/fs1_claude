@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -25,7 +25,7 @@
     <li>모든 <code>ScrollView</code>에 <code>touch-scroll-type="Elastic"</code> + <code>ScrollViewDragScroll.Enable()</code> 적용 필수</li>
     <li>캐시된 팝업 재오픈 시 <code>scrollOffset = Vector2.zero</code> 리셋 필수</li>
     <li>USS 전환(transition)을 C# 트윈 대신 사용하여 GPU 가속 활용</li>
-    <li><code>pill</code> 모양에 <code>border-radius: 9999px</code> 사용 금지 — 정확한 <code>height/2</code> 값 사용</li>
+    <li>UXML <code>&lt;!-- --&gt;</code> 주석 내에 <code>--</code> 문자열 사용 금지 — Unity가 문서 전체를 빈 VisualTreeAsset으로 처리해 런타임에 아무것도 렌더링되지 않음</li>
   </ul>
 </section>
 
@@ -44,7 +44,7 @@
     </tbody>
   </table>
 
-  <div class="callout info"><div class="callout-title">ℹ️ PanelSettings 공유</div>진짜 필요한 경우가 아니라면 모든 UIDocument에 동일한 <code>PanelSettings</code> 에셋 하나를 공유해서 사용하세요.</div>
+  <div class="callout info"><div class="callout-title">PanelSettings 공유</div>진짜 필요한 경우가 아니라면 모든 UIDocument에 동일한 <code>PanelSettings</code> 에셋 하나를 공유해서 사용하세요.</div>
 
   <h3>지원 화면 비율</h3>
   <table>
@@ -78,6 +78,11 @@
     <li><code>class</code> 속성 → modifier 포함 BEM (USS에서 사용)</li>
   </ul>
 
+  <div class="callout danger">
+    <div class="callout-title">⛔ UXML 주석 내 -- 사용 금지</div>
+    UXML <code>&lt;!-- --&gt;</code> 주석 안에 <code>--</code>를 절대 쓰지 마세요 (XML 규칙상 금지; BEM modifier 이름이 포함됨 — 이름 자체가 아닌 설명으로 참조할 것). Unity는 잘못 형성된 파일을 <strong>콘솔 오류 없이 빈 VisualTreeAsset으로 임포트</strong>하므로 런타임에 아무것도 렌더링되지 않습니다.
+  </div>
+
   <h3>USS 규칙</h3>
   <ul>
     <li>각 <code>.uxml</code>마다 동일한 파일명의 <code>.uss</code> 하나. 공통 스타일은 <code>UI/Common/common.uss</code>에 작성.</li>
@@ -102,33 +107,30 @@
   <ul>
     <li><strong>Pill 모양</strong>: <code>border-radius: 9999px</code> 사용 금지 (타원형으로 렌더링됨). 정확히 <code>border-radius: height/2</code> 사용.</li>
     <li><strong><code>linear-gradient()</code> 미지원</strong>: USS는 그라디언트를 지원하지 않습니다. <code>style.backgroundImage</code>로 <code>Texture2D</code>를 적용하세요.</li>
-    <li><strong>버튼 기본값 재정의</strong>: <code>.unity-button &#123; border-width: 0; background-image: none; &#125;</code>로 리셋.</li>
+    <li><strong>버튼 기본값 재정의</strong>: <code>.unity-button { border-width: 0; background-image: none; }</code>로 리셋.</li>
     <li><strong><code>Button</code>에서 <code>gap</code> 불안정</strong>: 자식 요소에 <code>margin-left</code>를 사용하세요.</li>
   </ul>
   </div>
 
   <h3>USS 클래스를 통한 전환 애니메이션 (GPU 가속)</h3>
   <p>화면 푸시/팝: 0.25–0.35s. 팝업 열기/닫기: 0.2–0.3s. 토스트: 0.26s 진입 / 지속 / 0.26s 퇴장.</p>
-  <pre><code>.screen--entering &#123; opacity: 0; translate: 50px 0;
-    transition: opacity 0.3s ease-out, translate 0.3s ease-out; &#125;
-.screen--visible  &#123; opacity: 1; translate: 0 0; &#125;
-.screen--exiting  &#123; opacity: 0; translate: -50px 0;
-    transition: opacity 0.2s ease-in, translate 0.2s ease-in; &#125;</code></pre>
+  <pre><code>.screen--entering { opacity: 0; translate: 50px 0;
+    transition: opacity 0.3s ease-out, translate 0.3s ease-out; }
+.screen--visible  { opacity: 1; translate: 0 0; }
+.screen--exiting  { opacity: 0; translate: -50px 0;
+    transition: opacity 0.2s ease-in, translate 0.2s ease-in; }</code></pre>
 </section>
 
 <section>
   <h2>3. ScrollView</h2>
 
-  <div class="callout info"><div class="callout-title">ℹ️ 배경</div>이 프로젝트는 모든 ScrollView에서 <strong>마우스 드래그 스크롤</strong>이 필요합니다(마우스 휠, 스크롤바 드래그, 터치와 함께). UI Toolkit의 <code>ScrollView</code>는 마우스 드래그 스크롤을 기본 지원하지 않습니다. 소규모 커스텀 헬퍼로 UGUI <code>ScrollRect</code>의 동작을 재현합니다.</div>
+  <div class="callout info"><div class="callout-title">배경</div>이 프로젝트는 모든 ScrollView에서 <strong>마우스 드래그 스크롤</strong>이 필요합니다(마우스 휠, 스크롤바 드래그, 터치와 함께). UI Toolkit의 <code>ScrollView</code>는 마우스 드래그 스크롤을 기본 지원하지 않습니다. 공유 헬퍼 <code>ScrollViewDragScroll</code>로 UGUI <code>ScrollRect</code>의 동작을 재현합니다.</div>
 
   <h3>ScrollView 추가 시 필수 사항</h3>
 
-  <p><strong>UXML — 필수:</strong></p>
-  <p>모든 <code>&lt;ui:ScrollView&gt;</code> 요소에 <code>touch-scroll-type="Elastic"</code>을 추가하세요.</p>
-  <pre><code>&lt;ui:ScrollView name="my-feature__list" class="my-feature__list" touch-scroll-type="Elastic" /&gt;</code></pre>
+  <p><strong>UXML — 필수:</strong> 모든 <code>&lt;ui:ScrollView&gt;</code> 요소에 <code>touch-scroll-type="Elastic"</code>을 추가하세요 (네이티브 터치 탄성 바운스백 활성화; 헬퍼는 터치 포인터를 의도적으로 건너뜀). 라이브 예시: <code>UI/Main/main-view.uxml</code>, <code>UI/Chat/chat-popup-view.uxml</code>, <code>UI/Ocean/port-popup-view.uxml</code>.</p>
 
-  <p><strong>C# — 필수:</strong></p>
-  <p>ScrollView 쿼리 후 공유 헬퍼 <code>FS1.Core.UI.ScrollViewDragScroll.Enable(scrollView, axis)</code>를 사용하세요. 직접 구현하지 마세요.</p>
+  <p><strong>C# — 필수:</strong> ScrollView 쿼리 후 공유 헬퍼를 사용하세요. 직접 구현하거나 헬퍼를 수정/포크하지 마세요.</p>
   <pre><code>using FS1.Core.UI;
 // ...
 ScrollViewDragScroll.Enable(myScrollView, ScrollAxis.Horizontal); // 또는 Vertical</code></pre>
@@ -139,17 +141,7 @@ ScrollViewDragScroll.Enable(myScrollView, ScrollAxis.Horizontal); // 또는 Vert
     <li>가로: <code>FS1/Assets/Scripts/Views/Main/Sections/BuildCatalogSection.cs</code> (<code>buildCatalogItemScroll</code>)</li>
   </ul>
 
-  <div class="callout warn"><div class="callout-title">⚠️ 헬퍼 수정 금지</div>뷰별 사이드 이펙트(예: ScrollView 상호작용 중 게임플레이 단축키 차단)가 필요하면 <code>Enable(...)</code> 이후에 <strong>별도의</strong> PointerDown/Up/Cancel 콜백을 등록하세요. 헬퍼를 수정하거나 포크하지 마세요. 패턴은 <code>BuildCatalogSection.RegisterBuildCatalogInteractionTracking</code>을 참조하세요.</div>
-
-  <h3>헬퍼 동작 설명</h3>
-  <ol>
-    <li><code>PointerDownEvent</code>, <code>PointerMoveEvent</code>, <code>PointerUpEvent</code>, <code>PointerCancelEvent</code>를 <code>TrickleDown.TrickleDown</code>에 등록.</li>
-    <li><code>pointerType == touch</code>는 건너뛰어 네이티브 터치 스크롤 유지.</li>
-    <li>드래그 임계값 초과 시 포인터 캡처 — 포인터가 패널을 벗어나도 이벤트 유지.</li>
-    <li><code>scrollOffset</code>을 <code>[0, contentContainer.size - contentViewport.size]</code>로 클램핑.</li>
-    <li>드래그 중 <code>e.StopPropagation()</code> 호출로 팝업 배경이 <code>ClickEvent</code>를 받지 않도록 차단.</li>
-    <li><code>PointerUpEvent</code>/<code>PointerCancelEvent</code>에서 포인터 해제 및 추적 플래그 리셋.</li>
-  </ol>
+  <div class="callout warn"><div class="callout-title">⚠️ 뷰별 사이드 이펙트</div>뷰별 사이드 이펙트(예: ScrollView 상호작용 중 게임플레이 단축키 차단)가 필요하면 <code>Enable(...)</code> 이후에 <strong>별도의</strong> PointerDown/Up/Cancel 콜백을 등록하세요. 패턴은 <code>BuildCatalogSection.RegisterBuildCatalogInteractionTracking</code>을 참조하세요.</div>
 
   <h3>캐시된 팝업 재오픈 시</h3>
   <p>팝업은 캐시된 프리팹 인스턴스이므로 <code>ScrollView.scrollOffset</code>이 열기/닫기 사이클에 걸쳐 유지됩니다. <code>OnPopupOpened()</code>에서 콘텐츠를 재빌드한 후 리셋하세요:</p>
@@ -171,11 +163,11 @@ ScrollViewDragScroll.Enable(myScrollView, ScrollAxis.Horizontal); // 또는 Vert
   <h3>ListView 가상화</h3>
   <pre><code>itemList.makeItem = () =&gt; itemTemplate.Instantiate();
 itemList.bindItem = (element, index) =&gt;
-&#123;
+{
     var item = viewModel.Items.Value[index];
     element.Q&lt;Label&gt;("item__name").text = item.Name;
     element.Q&lt;Label&gt;("item__count").text = item.Count.ToString();
-&#125;;
+};
 itemList.itemsSource = viewModel.Items.Value;
 itemList.fixedItemHeight = 80;
 itemList.selectionType = SelectionType.Single;</code></pre>
@@ -217,13 +209,13 @@ return $\"{btn?.resolvedStyle.width}x{btn?.resolvedStyle.height}\";"</code></pre
     <thead><tr><th>항목</th><th>설명</th></tr></thead>
     <tbody>
       <tr><td>프레임워크 선택</td><td>기본적으로 UI Toolkit; 월드 스페이스는 UGUI</td></tr>
-      <tr><td>UXML + USS 생성</td><td><code>UI/&#123;Feature&#125;/</code> 아래에 생성</td></tr>
-      <tr><td>ViewModel 생성</td><td><code>ViewModels/&#123;Feature&#125;/</code> 아래 (순수 C#, 인터페이스 기반 의존성)</td></tr>
-      <tr><td>View Controller 생성</td><td><code>Views/&#123;Feature&#125;/</code> 아래 (MonoBehaviour + UIDocument). <code>[Inject] Construct(...)</code> 사용. <code>FindAnyObjectByType</code>, <code>Container.Resolve</code>, <code>Object.Instantiate</code> 사용 금지</td></tr>
+      <tr><td>UXML + USS 생성</td><td><code>UI/{Feature}/</code> 아래에 생성</td></tr>
+      <tr><td>ViewModel 생성</td><td><code>ViewModels/{Feature}/</code> 아래 (순수 C#, 인터페이스 기반 의존성)</td></tr>
+      <tr><td>View Controller 생성</td><td><code>Views/{Feature}/</code> 아래 (MonoBehaviour + UIDocument). <code>[Inject] Construct(...)</code> 사용. <code>FindAnyObjectByType</code>, <code>Container.Resolve</code>, <code>Object.Instantiate</code> 사용 금지</td></tr>
       <tr><td>게임플레이 상태 영향 시</td><td><code>IReadOnlyXxxState</code> + <code>IXxxState</code> + <code>IXxxService</code>를 <code>Models/Application/</code>에 추가. <code>IGameplayInputBlockState</code> 블로커 키 재사용</td></tr>
       <tr><td>씬 바인딩 사이드 이펙트 시</td><td>관련 씬에 <code>XxxBinder</code> MonoBehaviour 추가 후 <code>RegisterComponentInHierarchy&lt;T&gt;()</code>로 등록</td></tr>
       <tr><td>ViewModel/팩토리 등록</td><td><code>ProjectLifetimeScope</code>에 등록. 영구 Views: prefab + <code>RegisterComponentInNewPrefab(...).DontDestroyOnLoad()</code>. 팝업 프리팹: <code>RegisterInstance(prefab)</code> + Factory</td></tr>
-      <tr><td>새 씬 시</td><td><code>&#123;Scene&#125;LifetimeScope</code> 생성, <code>parentReference.TypeName = "FS1.Core.DI.ProjectLifetimeScope"</code> 설정</td></tr>
+      <tr><td>새 씬 시</td><td><code>{Scene}LifetimeScope</code> 생성, <code>parentReference.TypeName = "FS1.Core.DI.ProjectLifetimeScope"</code> 설정</td></tr>
       <tr><td>바인딩/언바인딩</td><td><code>Awake()</code> / <code>Start()</code>에서 바인딩, <code>OnDestroy()</code>에서 언바인딩</td></tr>
       <tr><td>Dispose 금지</td><td>View에서 VContainer 관리 ViewModel의 <code>Dispose()</code> 직접 호출 금지</td></tr>
       <tr><td>팩토리 ViewModel Dispose</td><td>소유 View를 리바인딩, 닫기, 제거할 때 팩토리 생성 ViewModel Dispose</td></tr>

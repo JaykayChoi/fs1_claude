@@ -24,11 +24,10 @@
     <li>영속 HUD(<code>MainView</code>, <code>TopBarView</code>, <code>PopupManager</code>, <code>HudManager</code>, <code>ToastMsg</code>)는 씬 오브젝트로 직접 배치하지 않으며, <code>ProjectLifetimeScope</code>가 프리팹을 관리합니다.</li>
     <li>팝업 생성은 View에서 직접 하지 않고 Factory 패턴(<code>PopupFactory&lt;TView&gt;</code> 또는 전용 <code>XxxPopupFactory</code>)을 사용합니다.</li>
     <li>모든 USS는 <code>var(--token)</code>을 사용하고, 각 UXML 첫 번째 스타일로 <code>common.uss</code>를 반드시 임포트해야 합니다.</li>
-    <li>백 버튼 우선순위: <code>PopupManager</code> → <code>HudManager</code> → <code>viewModel.ToggleMenu()</code> 순입니다.</li>
+    <li>백 버튼 우선순위: <code>IsShortcutBlocked</code> 체크 → <code>PopupManager</code> → <code>HudManager</code> → <code>viewModel.ToggleMenu()</code> 순입니다.</li>
   </ul>
 </section>
 
-<!-- 씬 흐름 다이어그램 -->
 <section>
   <h2>씬 흐름</h2>
   <div class="mermaid">
@@ -50,7 +49,6 @@ flowchart LR
   </div>
 </section>
 
-<!-- 영속 HUD 소유권 -->
 <section>
   <h2>영속 HUD 소유권</h2>
   <p><code>MainView</code>, <code>TopBarView</code>, <code>PopupManager</code>, <code>HudManager</code>, <code>ToastMsg</code>는 <strong>프리팹 에셋</strong>으로 <code>ProjectLifetimeScope</code>가 소유합니다. 게임플레이 씬에 씬 오브젝트로 직접 배치하면 중복 인스턴스 버그가 발생하고 DI 그래프가 깨집니다.</p>
@@ -64,6 +62,8 @@ flowchart LR
       <tr><td><code>TopBarView</code></td><td>위와 동일</td><td>위와 동일</td></tr>
       <tr><td><code>PopupManager</code></td><td>위와 동일</td><td>위와 동일</td></tr>
       <tr><td><code>HudManager</code></td><td>위와 동일</td><td>위와 동일</td></tr>
+      <tr><td><code>DialogueOverlayView</code></td><td>부트 시 열성(eager) resolve, 숨김 상태</td><td>별도 UIDocument, sortingOrder 사다리 적용</td></tr>
+      <tr><td><code>TutorialGuideOverlayView</code></td><td>부트 시 열성(eager) resolve, 숨김 상태</td><td>위와 동일</td></tr>
     </tbody>
   </table>
   <div class="callout danger">
@@ -71,7 +71,7 @@ flowchart LR
     영속 HUD 컴포넌트들은 <code>RegisterBuildCallback</code> 중에 resolve되어서는 안 됩니다. Bootstrap/Login 씬 위에 표시되지 않아야 하기 때문입니다.
   </div>
   <div class="callout info">
-    <div class="callout-title">ℹ️ 등록 방법</div>
+    <div class="callout-title">등록 방법</div>
     각 프리팹은 <code>RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()</code>로 등록합니다.
   </div>
   <div class="callout tip">
@@ -80,7 +80,6 @@ flowchart LR
   </div>
 </section>
 
-<!-- HudManager -->
 <section>
   <h2>인-씬 HUD (<code>HudManager</code>)</h2>
   <p>전체화면 HUD 전환을 관리합니다. 모든 탐색 가능한 HUD 뷰는 <code>HudViewBase</code>를 상속합니다.</p>
@@ -106,12 +105,11 @@ flowchart LR
     </tbody>
   </table>
   <div class="callout info">
-    <div class="callout-title">ℹ️ 가시성 관리</div>
+    <div class="callout-title">가시성 관리</div>
     가시성은 <code>rootVisualElement.style.display</code>로 관리합니다. <code>SetActive</code>를 사용하지 마세요.
   </div>
 </section>
 
-<!-- PopupManager -->
 <section>
   <h2>팝업 (<code>PopupManager</code>)</h2>
   <pre><code>public sealed class PopupManager : MonoBehaviour
@@ -132,8 +130,9 @@ flowchart LR
       <tr><td><code>root</code>/<code>backdrop</code>/<code>panel</code></td><td>첫 번째 <code>OpenPopup()</code> 호출 시 지연 탐색</td></tr>
       <tr><td><code>OpenPopup()</code></td><td>표시 + 등록</td></tr>
       <tr><td><code>RequestClose()</code></td><td>숨김 + 등록 해제</td></tr>
-      <tr><td><code>OpenPopupAsync()</code></td><td>확인 다이얼로그용 <code>Task&lt;bool&gt;</code> 반환</td></tr>
+      <tr><td><code>OpenPopupAsync()</code></td><td>확인 다이얼로그용 <code>UniTask&lt;bool&gt;</code> 반환. 팝업 파괴 시 취소, 재오픈 시 이전 awaiter 취소 (계약 주석 참조)</td></tr>
       <tr><td><code>OnLocaleChanged()</code></td><td>팝업이 열려있는 동안에만 호출됨</td></tr>
+      <tr><td><code>OnDestroy</code></td><td>서브클래스가 선언 시 반드시 <code>override</code>하고 <code>base.OnDestroy()</code> 호출</td></tr>
     </tbody>
   </table>
   <div class="callout warn">
@@ -154,7 +153,7 @@ flowchart LR
     싱글턴 팩토리가 캐시하는 View는 영속 UI 루트 아래에 인스턴스화하거나 명시적으로 <code>DontDestroyOnLoad</code>로 표시해야 합니다. 씬 소유 팝업 인스턴스를 싱글턴 팩토리가 캐시하는 경우, 씬 언로드 시 캐시를 반드시 지워야 합니다.
   </div>
   <div class="callout info">
-    <div class="callout-title">ℹ️ ViewModel 수명</div>
+    <div class="callout-title">ViewModel 수명</div>
     VContainer에 등록되지 않은 팩토리 생성 ViewModel은 리바인딩, 닫기, View 파괴 시 소유 View 또는 Factory가 Dispose해야 합니다.
   </div>
 
@@ -177,7 +176,7 @@ flowchart LR
     </tbody>
   </table>
   <div class="callout info">
-    <div class="callout-title">ℹ️ USS 필수 속성</div>
+    <div class="callout-title">USS 필수 속성</div>
     <code>.popup__backdrop</code>은 반드시 <code>position: absolute; left/right/top/bottom: 0;</code>을 사용해야 합니다.
   </div>
 
@@ -194,13 +193,12 @@ flowchart LR
     </thead>
     <tbody>
       <tr><td>반환값</td><td><code>UniTask&lt;bool&gt;</code> — 확인 시 <code>true</code>, 취소 또는 배경 닫기 시 <code>false</code></td></tr>
-      <tr><td>레이블</td><td>open 호출마다 일반 문자열로 전달 (LocalizedString 바인딩 없음 — 현지화 이전 단계)</td></tr>
+      <tr><td>레이블</td><td>open 호출마다 일반 문자열로 전달 (LocalizedString 바인딩 없음 — 현지화 이전 단계). 단일 캐시 인스턴스가 모든 프롬프트에 사용됨</td></tr>
       <tr><td>참조 와이어링</td><td><code>SaveListPopupFactory</code> 참조</td></tr>
     </tbody>
   </table>
 </section>
 
-<!-- 공유 스타일 -->
 <section>
   <h2>공유 스타일 (<code>common.uss</code>)</h2>
   <p><code>UI/Common/common.uss</code>는 디자인 토큰과 공유 유틸리티 클래스의 단일 소스입니다. 모든 UXML이 임포트하므로 토큰과 클래스가 모든 UIDocument에 캐스케이드됩니다.</p>
@@ -227,7 +225,6 @@ flowchart LR
   </div>
 </section>
 
-<!-- 텍스트 외곽선 -->
 <section>
   <h2>텍스트 외곽선 (Unity 6)</h2>
   <p>카드/패널 없이 게임 배경 위에 떠 있는 텍스트에 적용하는 USS 속성:</p>
@@ -246,23 +243,25 @@ text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);</code></pre>
     </tbody>
   </table>
   <div class="callout info">
-    <div class="callout-title">ℹ️ 사용 시 주의</div>
+    <div class="callout-title">사용 시 주의</div>
     항상 <code>text-shadow</code>와 함께 사용하세요. 외곽선 두께는 폰트 에셋의 SDF 아틀라스 패딩(텍셀)보다 작아야 합니다. 4px가 잘리면 3px로 줄이세요.
   </div>
 </section>
 
-<!-- 백 버튼 우선순위 -->
 <section>
   <h2>백 버튼 우선순위 (<code>MainView.Update</code>)</h2>
   <div class="mermaid">
 flowchart TD
-    A[백 버튼 입력] --> B{PopupManager.HandleBackButton}
-    B -->|팝업 있음| C[최상단 팝업 닫기]
-    B -->|팝업 없음| D{HudManager.HandleBackButton}
-    D -->|HUD 처리| E[OnBackRequested → GoBack]
-    D -->|HUD 없음| F[viewModel.ToggleMenu]
+    A[백 버튼 입력] --> B{IsShortcutBlocked?\n다이얼로그·빌드 배치·MQ1 시네마틱}
+    B -->|차단됨| Z[전체 체인 비활성]
+    B -->|정상| C{PopupManager.HandleBackButton}
+    C -->|팝업 있음| D[최상단 팝업 닫기]
+    C -->|팝업 없음| E{HudManager.HandleBackButton}
+    E -->|HUD 처리| F[OnBackRequested → GoBack]
+    E -->|HUD 없음| G[viewModel.ToggleMenu]
   </div>
   <ol>
+    <li><code>IsShortcutBlocked</code> (집계 멀티-키 잠금: 다이얼로그 열림, 빌드 배치, MQ1 시네마틱) → 전체 체인 비활성</li>
     <li><code>PopupManager.HandleBackButton()</code> → 최상단 팝업 닫기</li>
     <li><code>HudManager.HandleBackButton()</code> → <code>OnBackRequested()</code> 실행 후 <code>GoBack()</code></li>
     <li><code>viewModel.ToggleMenu()</code> → 기본 동작</li>

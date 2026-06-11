@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>CMS_LOCALIZATION_GUIDE — CMS 현지화 워크플로우</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / guide / <strong>CMS_LOCALIZATION_GUIDE.md</strong></div>
+  <h1>🌐 CMS 현지화 가이드</h1>
+  <p>CMS CSV에서 한국어 텍스트를 수집하고 번역 CSV를 내보내/가져오는 Unity 에디터 메뉴 워크플로우. <span class="badge client">Unity Client</span> <span class="badge rule">현지화</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>CMS 현지화는 두 개의 Unity 에디터 메뉴로 이루어진다. Menu 1은 CMS CSV에서 한국어 텍스트를 수집해 KO StringTable을 업데이트하고 이중 언어 번역 CSV를 내보낸다. Menu 2는 번역된 영어 텍스트를 CSV에서 읽어 EN StringTable에 반영한다. KO 텍스트가 변경되면 EN 항목이 자동으로 초기화되어 재번역 필요를 알린다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>Menu 1 실행 전 <code>CMS &gt; Import All CSV</code>로 CmsRawData CSV 준비 필요</li>
+    <li>KO 텍스트 변경 시 EN 항목이 자동 초기화(재번역 표시)</li>
+    <li>번역 CSV: <code>Assets/Localization/translation-export.csv</code> (header: key, ko_text, en_text)</li>
+    <li>CI/배치 파이프라인용 headless 진입점: <code>CmsLocalizationGather.GatherAndExportBatchMode()</code></li>
+  </ul>
+</section>
+
+<section>
+  <h2>일반 워크플로우</h2>
+  <div class="mermaid">
+flowchart LR
+    A["CMS &gt; Import All CSV\nCmsRawData CSVs 갱신"] --> B["Localization &gt; 1. Gather KO\nKO 테이블 동기화\n번역 CSV 내보내기"]
+    B --> C["번역자가 en_text 입력\ntranslation-export.csv 편집"]
+    C --> D["Localization &gt; 2. Import EN\nEN 번역을 StringTable에 기록"]
+    D -->|"CMS 데이터 변경 시\n2-4 반복"| B
+  </div>
+</section>
+
+<section>
+  <h2>Menu 1 — KO CMS 수집 &amp; CSV 내보내기</h2>
+  <p><strong>Unity 메뉴 경로:</strong> <code>Localization &gt; 1. Gather KO from CMS &amp; Export CSV</code></p>
+  <p>소스: <code>FS1/Assets/Scripts/Editor/Cms/CmsLocalizationGather.cs</code></p>
+
+  <h3>전제 조건</h3>
+  <ul>
+    <li>CMS CSV가 <code>Assets/Editor/CmsRawData/</code>에 있어야 함 — <code>CMS &gt; Import All CSV</code> 먼저 실행</li>
+    <li><code>ko</code>와 <code>en</code> 로케일 테이블을 모두 포함한 <code>"CMS"</code>라는 <code>StringTableCollection</code> 필요</li>
+  </ul>
+
+  <h3>Phase 1 — CMS CSV에서 (key, ko_text) 수집</h3>
+  <table>
+    <thead><tr><th>CSV 파일</th><th>수집 컬럼</th><th>키 패턴</th></tr></thead>
+    <tbody>
+      <tr><td><code>ChatCategory.csv</code></td><td>Name</td><td><code>chat_category_{No}_name</code></td></tr>
+      <tr><td><code>Dialogue.csv</code></td><td>Content</td><td><code>dialogue_{No}_content</code></td></tr>
+      <tr><td><code>Item.csv</code></td><td>Name</td><td><code>item_{No}_name</code></td></tr>
+      <tr><td><code>Item.csv</code></td><td>DescriptionText</td><td><code>item_{No}_description_text</code></td></tr>
+      <tr><td><code>Item.csv</code></td><td>TooltipNameText</td><td><code>item_{No}_tooltip_name_text</code></td></tr>
+      <tr><td><code>Item.csv</code></td><td>TooltipDescriptionText</td><td><code>item_{No}_tooltip_description_text</code></td></tr>
+      <tr><td><code>Item.csv</code></td><td>BroadcastingText</td><td><code>item_{No}_broadcasting_text</code></td></tr>
+      <tr><td><code>Mail.csv</code></td><td>Title</td><td><code>mail_{No}_title</code></td></tr>
+      <tr><td><code>Mail.csv</code></td><td>Body</td><td><code>mail_{No}_body</code></td></tr>
+      <tr><td><code>Mail.csv</code></td><td>SenderName</td><td><code>mail_{No}_sender_name</code></td></tr>
+      <tr><td><code>MainQuest.csv</code></td><td>Desc</td><td><code>main_quest_{No}_desc</code></td></tr>
+      <tr><td><code>Port.csv</code></td><td>Name</td><td><code>port_{No}_name</code></td></tr>
+      <tr><td><code>Region.csv</code></td><td>Name</td><td><code>region_{No}_name</code></td></tr>
+      <tr><td><code>EnumText.csv</code></td><td>Texts (배열)</td><td><code>enum_text_{No}_texts_{index}</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Phase 2 — KO StringTable 업데이트</h3>
+  <table>
+    <thead><tr><th>상태</th><th>KO 항목 처리</th><th>EN 항목 처리</th></tr></thead>
+    <tbody>
+      <tr><td>테이블에 없는 키</td><td>추가</td><td>—</td></tr>
+      <tr><td>KO 텍스트 변경됨</td><td>업데이트</td><td><strong>초기화</strong> (재번역 필요 표시)</td></tr>
+      <tr><td>KO 텍스트 변경 없음</td><td>무동작</td><td>무동작</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Phase 3 — CSV 내보내기</h3>
+  <p><code>Assets/Localization/translation-export.csv</code>에 헤더 <code>key,ko_text,en_text</code>로 작성. Phase 2에서 초기화되지 않은 기존 EN 번역은 보존됨.</p>
+
+  <h3>출력</h3>
+  <ul>
+    <li>KO StringTable 업데이트 및 저장</li>
+    <li><code>Assets/Localization/translation-export.csv</code> 작성 (매 실행마다 덮어씀)</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Menu 2 — CSV에서 EN 번역 가져오기</h2>
+  <p><strong>Unity 메뉴 경로:</strong> <code>Localization &gt; 2. Import EN Translation from CSV</code></p>
+
+  <h3>전제 조건</h3>
+  <ul>
+    <li><code>Assets/Localization/translation-export.csv</code> 필요 — Menu 1 먼저 실행</li>
+    <li>번역자가 각 행의 <code>en_text</code> 컬럼을 채워야 함</li>
+  </ul>
+
+  <h3>처리 로직</h3>
+  <ol>
+    <li><code>Assets/Localization/translation-export.csv</code> (UTF-8) 읽기</li>
+    <li>헤더 행 및 빈 행 건너뜀</li>
+    <li><code>en_text</code>가 비어 있지 않은 각 행에 대해:
+      <ul>
+        <li>키가 EN StringTable에 있으면 → 값 업데이트</li>
+        <li>키가 없으면 → 새 EN 항목 추가</li>
+      </ul>
+    </li>
+    <li><code>en_text</code>가 비어 있는 행은 건너뜀 ("Skipped"로 로그)</li>
+    <li>EN StringTable 및 SharedData 저장</li>
+  </ol>
+
+  <h3>출력</h3>
+  <ul>
+    <li>EN StringTable 업데이트 및 저장</li>
+    <li>콘솔 로그: <code>[Localization] EN import complete. Updated: N, Skipped (empty): M</code></li>
+  </ul>
+</section>
+
+<section>
+  <h2>배치 모드 진입점</h2>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ CI/배치 파이프라인</div>
+    <p><code>CmsLocalizationGather.GatherAndExportBatchMode()</code>는 Menu 1의 headless 동등 버전. CI/배치 파이프라인 런너에서 호출되며 에러 다이얼로그를 표시하지 않고 <code>Debug.LogError</code>를 사용함.</p>
+  </div>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/guide/CMS_LOCALIZATION_GUIDE.md</code></p></footer>
+</div>
+</body>
+</html>

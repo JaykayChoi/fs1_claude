@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>ui_image_crop_guide — UI 아이콘 타이트 크롭 가이드</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / guide / <strong>ui_image_crop_guide.md</strong></div>
+  <h1>✂️ UI 아이콘 타이트 크롭 가이드</h1>
+  <p>AI 생성 아이콘 PNG를 UI Toolkit 메달 버튼에서 기존 <code>icon-harvest-all.png</code>처럼 버튼을 채우도록 임포트하는 방법. <span class="badge client">Unity Client</span> <span class="badge rule">UI/아트 파이프라인</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>AI 생성 아이콘 PNG는 보통 투명 패딩과 소프트 드롭섀도/글로우가 있는 대형 정사각 캔버스(예: 1254×1254)로 제공된다. Unity의 auto-trim이 그 소프트 글로우까지 bounding box로 잡아 메달이 버튼보다 훨씬 작게 보인다. 가장 견고한 수정은 PNG 파일 자체를 솔리드 메달 bbox로 크롭하는 것이다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>솔리드 alpha 임계값 <code>alpha >= 128</code>로 bbox 계산 — 소프트 글로우 스킵</li>
+    <li>크롭 후 기존 <code>.meta</code> 파일 삭제 필수 — Unity가 새 tight PNG에서 신선한 GUID와 rect 재생성</li>
+    <li>참조 파일 (<code>reference/ai_generated_img/icon/</code>) 절대 수정 금지 — 항상 새 파일로 저장</li>
+    <li><code>scale-and-crop</code>이나 <code>.meta</code>의 <code>rect:</code> 필드 수동 편집은 reimport 시 Unity가 되돌리므로 비신뢰할 수 없는 방법</li>
+  </ul>
+</section>
+
+<section>
+  <h2>문제</h2>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 왜 소프트 bbox가 문제인가</div>
+    <p>AI 생성 아이콘 PNG는 alpha=0 영역으로 페이드아웃되는 소프트 드롭섀도/글로우가 있다. Unity의 sprite auto-trim이 <code>alpha &gt; 0</code>인 모든 픽셀의 bounding box를 잡아 실제 메달보다 훨씬 큰 rect를 만든다. <code>scale-to-fit</code>이 메달을 그 과대한 rect에 맞춰 버튼 내부에 빈 테두리를 남긴다.</p>
+  </div>
+</section>
+
+<section>
+  <h2>파이프라인 흐름</h2>
+  <div class="mermaid">
+flowchart TD
+    A["참조 PNG\nreference/ai_generated_img/icon/&lt;name&gt;.png\n(수정 금지)"] --> B["Step 1: 솔리드 alpha bbox 계산\nalpha &gt;= 128 임계값\n소프트 글로우 스킵"]
+    B --> C["Step 2: 크롭 & Unity Resources에 저장\nim.crop(left, top, right+1, bottom+1)\nFS1/Assets/Resources/Art/UI/Icons/icon-&lt;name&gt;.png"]
+    C --> D["Step 3: 기존 .meta 파일 삭제\n(신선한 GUID + tight rect 재생성)"]
+    D --> E["Step 4: Unity refresh & 검증\nunity-cli editor refresh\nsprite rect 확인: (0,0,W,H)"]
+  </div>
+</section>
+
+<section>
+  <h2>Step 1 — 솔리드 alpha bbox 계산</h2>
+  <pre><code>python -c "from PIL import Image; import numpy as np; \
+im = Image.open('C:/work/fs1_claude/reference/ai_generated_img/icon/&lt;name&gt;.png'); \
+a = np.array(im.split()[-1]); ys, xs = np.where(a &gt;= 128); \
+print(f'bbox x=[{xs.min()},{xs.max()}] y=[{ys.min()},{ys.max()}] w={xs.max()-xs.min()+1} h={ys.max()-ys.min()+1}')"</code></pre>
+</section>
+
+<section>
+  <h2>Step 2 — 크롭 및 저장</h2>
+  <pre><code>python -c "from PIL import Image; \
+Image.open('C:/work/fs1_claude/reference/ai_generated_img/icon/&lt;name&gt;.png') \
+.crop((&lt;left&gt;, &lt;top&gt;, &lt;xmax+1&gt;, &lt;ymax+1&gt;)) \
+.save('C:/work/fs1_claude/FS1/Assets/Resources/Art/UI/Icons/icon-&lt;kebab-name&gt;.png')"</code></pre>
+  <p><code>right = xmax + 1</code>, <code>bottom = ymax + 1</code> (PIL crop은 배타적 경계)</p>
+</section>
+
+<section>
+  <h2>Step 3 — 기존 .meta 삭제</h2>
+  <pre><code>rm FS1/Assets/Resources/Art/UI/Icons/icon-&lt;kebab-name&gt;.png.meta</code></pre>
+  <div class="callout danger">
+    <div class="callout-title">🚨 .meta 복사 금지</div>
+    <p><code>icon-harvest-all.png.meta</code>를 복사하고 이름 변경하지 말 것 — 중복 GUID가 에셋 충돌을 유발함.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Step 4 — Refresh 및 검증</h2>
+  <pre><code>unity-cli editor refresh --ignore-version-mismatch
+unity-cli exec "var sp=UnityEditor.AssetDatabase.LoadAssetAtPath&lt;Sprite&gt;(\"Assets/Resources/Art/UI/Icons/icon-&lt;kebab-name&gt;.png\"); var tex=UnityEditor.AssetDatabase.LoadAssetAtPath&lt;Texture2D&gt;(\"Assets/Resources/Art/UI/Icons/icon-&lt;kebab-name&gt;.png\"); return $\"tex={tex.width}x{tex.height} rect={sp.rect}\";" --ignore-version-mismatch</code></pre>
+  <p>기대 결과: <code>tex=&lt;W&gt;x&lt;H&gt; rect=(x:0.00, y:0.00, width:&lt;W&gt;, height:&lt;H&gt;)</code> — sprite rect가 전체 텍스처를 커버 (PNG가 이제 tight하므로).</p>
+</section>
+
+<section>
+  <h2>버튼 USS</h2>
+  <p>메달이 자체 놋쇠 테두리를 가진 원형 medallion인 경우, USS 페인팅된 놋쇠 배경을 억제:</p>
+  <pre><code>#main-hud__&lt;feature&gt;-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-&lt;kebab-name&gt;.png");
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}</code></pre>
+  <p><code>-unity-background-scale-mode</code>는 기본값(<code>scale-to-fit</code>, <code>.main-hud__medal-btn</code>에서 상속)으로 유지. tight PNG이면 scale-to-fit이 왜곡 없이 버튼을 채움.</p>
+</section>
+
+<section>
+  <h2>참고</h2>
+  <ul>
+    <li><code>numpy</code>는 Windows에서 무해한 MINGW-W64 / <code>RuntimeWarning</code> 줄을 출력할 수 있음 — bbox 계산에 영향 없음.</li>
+    <li>아트워크가 원형이 아닌 직사각형이면 버튼 내에 레터박스됨 — 메달 버튼에는 정사각 소스 아트 권장.</li>
+    <li><code>reference/</code> 하위 소스 PNG는 절대 수정 금지. 크롭은 항상 <code>FS1/Assets/Resources/Art/UI/Icons/</code>에 새 파일로 생성.</li>
+  </ul>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/guide/ui_image_crop_guide.md</code></p></footer>
+</div>
+</body>
+</html>

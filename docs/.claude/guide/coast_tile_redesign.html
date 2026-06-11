@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>coast_tile_redesign — 해안 타일 리디자인 핸드오프</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / guide / <strong>coast_tile_redesign.md</strong></div>
+  <h1>🌿 홈스테드 해안 타일 리디자인</h1>
+  <p>홈스테드 지면/해안 타일 아트 리디자인 핸드오프 — 잔디→세이지, 균일 모래/바다, 타일 이음새 근본 원인, Python 파이프라인, v0/v1/v2 버전 맵. <span class="badge client">Unity Client</span> <span class="badge rule">아트 파이프라인</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>홈스테드 지면 타일(<code>CoastIsometric</code>)을 부드러운 코티지코어 스타일로 리디자인했다. 잔디 → 모래 → 바다 + 거품 전체를 커버한다. 타일 간 이음새 "선" 문제는 두 가지 독립적 원인이 있으며 둘 다 수정해야 해결된다. 현재 상태(v1)는 원본 중앙값 색상으로 균일하게 평탄화되고 거품이 보존된 버전이다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>타일 이음새 선의 두 원인: (1) DXT 텍스처 압축 → Uncompressed RGBA32로 해결, (2) ISO 블록 다이아몬드 엣지 콘텐츠 → 균일 평탄화로 해결</li>
+    <li>현재(v1): 세이지 잔디 + 원본 중앙값 색상 균일 모래/바다 + 거품 유지, 모든 18개 타일 Uncompressed RGBA32</li>
+    <li>색상 목표값: 모래 <code>(198,166,109)</code>, 바다 <code>(155,188,196)</code> (평균 아닌 중앙값)</li>
+    <li>재빌드 순서: grass → sand → sea 파이프라인 스크립트 순서 준수 필수</li>
+  </ul>
+</section>
+
+<section>
+  <h2>버전 맵</h2>
+  <table>
+    <thead><tr><th>버전</th><th>상태</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td><strong>v0</strong></td><td>출하 원본</td><td>포화된 녹색 잔디, 따뜻한 탄 모래, 청록/파랑 물 + 흰 거품. 타일 엣지 "선" 있음 (두 원인 — 아래 참조)</td></tr>
+      <tr><td><strong>v1</strong></td><td><strong>현재 (선택됨)</strong></td><td>세이지 잔디; 모래 &amp; 바다 = 원본 중앙값 색상, 균일; 거품 유지; 타일 선 없음. 디스크에 있는 버전.</td></tr>
+      <tr><td><strong>v2</strong></td><td>미채택</td><td>세이지 잔디; 참조 게임 색상 모래 <code>(218,188,136)</code>; 참조 스카이블루 바다 <code>(139,215,253)</code>; 거품 제거됨.</td></tr>
+      <tr><td><strong>v0_1</strong></td><td>시도 후 기각</td><td>새 세이지 잔디 + 원본 모래/바다/거품 + Uncompressed. 압축 대시는 수정됐지만 다이아몬드 엣지 선 여전히 존재.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>현재 상태 (v1) — 디스크에 있는 내용</h2>
+  <p><code>FS1/Assets/Content/Homestead/Art/Tiles/CoastIsometric/tile_1..18.png</code> (512×333, PPU 512, 피벗 (0.5,0.2312)), 모두 <strong>Uncompressed RGBA32</strong>:</p>
+  <table>
+    <thead><tr><th>타일</th><th>지형</th><th>v1 내용</th></tr></thead>
+    <tbody>
+      <tr><td>1–4</td><td>Grass</td><td>새 세이지 <code>ai2</code> 잔디, 균일 (색상 매칭 <code>195,201,129</code>)</td></tr>
+      <tr><td>5–6</td><td>GrassSand</td><td>새 세이지 잔디 절반 + 균일 모래 <code>(198,166,109)</code> 절반</td></tr>
+      <tr><td>7–10</td><td>Sand</td><td>균일 <code>(198,166,109)</code> (원본 중앙값)</td></tr>
+      <tr><td>11–14</td><td>SandSea</td><td>균일 모래 + 균일 물 <code>(155,188,196)</code> + 거품 유지 + iso 파도 대시</td></tr>
+      <tr><td>15–18</td><td>Sea</td><td>균일 물 <code>(155,188,196)</code> + 희박한 iso 파도 대시</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 바다 파도 대시</div>
+    <p>균일한 물이 단조롭게 보여 iso 2:1 대각선 방향의 희박한 흰 파도캡 대시를 추가. 미묘한 설정(WAVES_PER_TILE=6, 길이 20–30, alpha 80/140/220) — 더 강한 변형은 시도 후 기각.</p>
+  </div>
+</section>
+
+<section>
+  <h2>타일 이음새 선의 두 가지 근본 원인</h2>
+  <div class="callout danger">
+    <div class="callout-title">⚠️ 두 원인 모두 수정해야 선이 사라짐</div>
+    <p>하나만 수정하면 여전히 선이 남는다.</p>
+  </div>
+
+  <div class="mermaid">
+flowchart TD
+    A["타일 이음새 선 문제"] --> B["원인 1: DXT 텍스처 압축\nAutomaicCompressed → 블록 아티팩트\n고대비 다이아몬드 엣지에서 대시 이음새"]
+    A --> C["원인 2: ISO 블록 다이아몬드 엣지 콘텐츠\n타일 상단 다이아몬드 경계의 어두운 엣지\n압축과 무관, 렌더링이 아닌 콘텐츠 문제"]
+    B --> D["수정: Uncompressed RGBA32"]
+    C --> E["수정: 상단을 균일 표면으로 재생성\n(균일 색상 채우기 + 이음새 방지 overscan)"]
+    D --> F["두 수정 모두 적용\n= 타일 선 완전 제거"]
+    E --> F
+  </div>
+
+  <h3>구조적 트레이드오프 (결정됨)</h3>
+  <p>이 iso-블록 타일맵에서 <strong>원본 세밀한 타일별 디테일(자갈/잔물결)과 타일 선 없음을 동시에 가질 수 없다</strong> — 깨끗한 엣지는 균일한 상단 필요. 결정: <strong>옵션 3(v1)</strong> — 모래/바다를 원본 중앙값 색상으로 평탄화(균일, 선 없음) + 거품 유지.</p>
+</section>
+
+<section>
+  <h2>힘들게 얻은 교훈 / 함정</h2>
+  <ul>
+    <li><strong>색상이 아닌 영역으로 solid-fill.</strong> "탄색" 키잉으로 채우면 어두운 자갈 픽셀이 미채워짐 → 어두운 점. 지형 배제(블렌드 타일)로 전체 상단을 기하학적으로 채울 것.</li>
+    <li><strong>MEAN이 아닌 MEDIAN으로 목표 색상 결정.</strong> 평균은 어두운 깊이/그림자/자갈 픽셀로 흐려짐; 중앙값이 지각적 지배색. (모래 평균 193,161,107은 칙칙함; 중앙값 198,166,109가 v0와 일치. 바다 평균 141,171,178은 회색; 중앙값 155,188,196이 올바른 부드러운 청록.)</li>
+    <li><strong>PIL 파이프라인 함정</strong> (모두 블랙/어두운 이음새 픽셀을 유발):
+      <ul>
+        <li><code>Image.rotate(90/180/270, BICUBIC)</code>은 가장자리를 검정으로 채움 → 90° 회전에 <code>transpose(ROTATE_*)</code> 사용</li>
+        <li>범위 초과 <code>crop</code>은 검정으로 채움 → crop 원점을 소스 크기에 클램프</li>
+        <li>투명-검정 코너가 있는 RGBA의 비사전증식(non-premultiplied) <code>resize</code>는 검정을 다이아몬드 AA 엣지에 번짐 → 리사이즈 전에 회전된 코너를 잔디 색상으로 채울 것</li>
+        <li><code>reskin</code>은 항상 <strong>clean backup</strong>에서 읽어야 함, 이전 출력에서 읽으면 아티팩트 누적</li>
+      </ul>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2>파이프라인 스크립트 (<code>tools/python/</code>)</h2>
+  <table>
+    <thead><tr><th>스크립트</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>process_coast_grass_tiles.py</code></td><td>잔디 1–6. <code>ai2.png</code>를 iso 다이아몬드에 투영, 세이지 <code>(195,201,129)</code>로 색상 매칭, 4가지 변형, 이음새 방지. backup에서 읽음.</td></tr>
+      <tr><td><code>process_coast_sand_tiles.py</code></td><td>5–14의 모래. 모래 표면을 <code>(198,166,109)</code>로 solid-fill (mode: <code>full</code> 기하/grasssand ¬green/sandsea ¬blue¬foam). 7–14는 backup, 5–6은 current에서 읽음(잔디 유지).</td></tr>
+      <tr><td><code>process_coast_sea_tiles.py</code></td><td>11–18의 물. 파란 물(<code>b&gt;r</code>)을 <code>(155,188,196)</code>로 채움; 거품(흰색)과 모래 유지. 15–18은 backup, 11–14는 current에서 읽음(모래 유지).</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 재생성 순서</div>
+    <p>초기화 시 재실행 순서: <strong>grass → sand → sea</strong>. PNG 편집 후 모든 18개 타일을 Uncompressed RGBA32로 설정하고 reimport.</p>
+  </div>
+</section>
+
+<section>
+  <h2>아키텍처</h2>
+  <ul>
+    <li>지면 렌더 = 아이소메트릭 다이아몬드 <code>Tilemap</code> (<code>HomesteadScene.unity</code>, baked). 타일→지형은 <code>SettlementRuleBasedTileMapBuilder.ResolveTileId</code>에서 결정.</li>
+    <li><code>CoastIsometric/TileCatalog.asset</code>이 tileId → <code>TileBase</code> 매핑. 각 잔디 변형은 baked 씬에서 약 7400개 셀에 페인팅됨.</li>
+    <li>시각적 지면 타일맵은 통과 가능성(<code>Tilemap-Collider</code>)과 분리 — 시각 타일 리스킨은 충돌에 영향 없음.</li>
+  </ul>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/guide/coast_tile_redesign.md</code></p></footer>
+</div>
+</body>
+</html>

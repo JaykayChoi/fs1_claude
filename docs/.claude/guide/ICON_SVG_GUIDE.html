@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>ICON_SVG_GUIDE — HUD 아이콘 SVG 파이프라인</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / guide / <strong>ICON_SVG_GUIDE.md</strong></div>
+  <h1>🎨 HUD 아이콘 SVG 파이프라인 가이드</h1>
+  <p>FS1 HUD 아이콘(우상단 버튼, 우하단 메달 버튼)의 제작, 래스터화, 임포트 방법 — 함정을 재발견하지 않기 위한 완전 가이드. <span class="badge client">Unity Client</span> <span class="badge rule">UI/아트 파이프라인</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>아이콘은 <code>design/icon_candidates/final_icons.mjs</code>에서 SVG로 정의되고, headless Edge로 래스터화된 뒤, System.Drawing으로 셀별로 크롭되어 Unity에 임포트된다. 배포된 PNG는 100% 파생 아티팩트 — <strong>직접 편집 금지</strong>. 스타일은 크림 다이컷 헤일로 + 어두운 윤곽선 + 따뜻한 플랫 채우기 ("스티커" 스타일).</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>PNG 직접 수정 금지 — <code>final_icons.mjs</code> 편집 후 파이프라인 재실행</li>
+    <li>헤일로는 SVG 필터(feMorphology + feGaussianBlur)로 생성 — 형상별 fat stroke 방식 금지</li>
+    <li>Unity 임포트: Sprite Single + FullRect 필수 (Multiple+Tight는 PNG 교체 후 구형 rect로 클립)</li>
+    <li>headless Edge: <code>--hide-scrollbars</code> 필수, <code>Start-Sleep 4</code> 필수</li>
+  </ul>
+</section>
+
+<section>
+  <h2>파이프라인 흐름</h2>
+  <div class="mermaid">
+flowchart LR
+    A["final_icons.mjs\n(글리프 벡터 정의 + FIT + 렌더러)"] -->|"node final_icons.mjs"| B["raster.html\n(생성된 256px 그리드 페이지)"]
+    B -->|"headless Edge 스크린샷\n투명 bg"| C["_raster.png\n(임시 캡처, 크롭 후 삭제)"]
+    C -->|"System.Drawing 셀별 크롭\n256x256, Format32bppArgb"| D["FS1/Assets/Resources/Art/UI/Icons/\nicon-*.png (11개)"]
+    D -->|"unity-cli editor refresh"| E["main-view.uss\nbackground-image url(...)"]
+  </div>
+</section>
+
+<section>
+  <h2>아이콘 세트 (11개)</h2>
+  <table>
+    <thead><tr><th>id</th><th>한국어 이름</th><th>글리프</th></tr></thead>
+    <tbody>
+      <tr><td><code>unfold</code></td><td>더보기</td><td>chevron</td></tr>
+      <tr><td><code>event</code></td><td>이벤트</td><td>gift box</td></tr>
+      <tr><td><code>mail</code></td><td>우편</td><td>envelope</td></tr>
+      <tr><td><code>inven</code></td><td>창고</td><td>chest</td></tr>
+      <tr><td><code>extra-menu</code></td><td>메뉴</td><td>helm</td></tr>
+      <tr><td><code>harvest-all</code></td><td>모두 획득</td><td>basket</td></tr>
+      <tr><td><code>construct</code></td><td>건설</td><td>교차 hammer+pickaxe</td></tr>
+      <tr><td><code>ocean</code></td><td>항해</td><td>anchor</td></tr>
+      <tr><td><code>port-list</code></td><td>항구 목록</td><td>접힌 보물 지도</td></tr>
+      <tr><td><code>homestead</code></td><td>내 영지</td><td>house</td></tr>
+      <tr><td><code>cur-pos</code></td><td>현재 위치</td><td>map pin</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 세트에 포함되지 않는 항목 (손대지 말 것)</div>
+    <p><code>icon-red-dot.png</code>, <code>Item_Pop.png</code> (top-bar.uss가 사용), <code>quest-reward-chest.png</code></p>
+  </div>
+</section>
+
+<section>
+  <h2>시각 스타일: "스티커"</h2>
+  <p>크림 다이컷 헤일로 + 어두운 윤곽선 + 따뜻한 플랫 채우기, 투명 배경. 디스크/받침판 없음 — 하단 메달 버튼은 의도적으로 놋쇠 판 없음.</p>
+  <table>
+    <thead><tr><th>역할</th><th>색상</th></tr></thead>
+    <tbody>
+      <tr><td>윤곽선 (어두운 갈색)</td><td><code>#5b3a1e</code></td></tr>
+      <tr><td>헤일로 (크림)</td><td><code>#fff3da</code></td></tr>
+      <tr><td>악센트 윤곽선 (빨강)</td><td><code>#b6452c</code></td></tr>
+      <tr><td>종이/크림 채우기</td><td><code>#f6ecd2</code>, <code>#f2e3bb</code>, <code>#efe0bd</code>, <code>#f8f0dc</code></td></tr>
+      <tr><td>나무</td><td><code>#c98f4e</code>, <code>#c08344</code>, <code>#a9692f</code>, <code>#9c6b3a</code>, <code>#8a5a33</code></td></tr>
+      <tr><td>빨강</td><td><code>#c0392b</code> (+shade <code>#9c2b20</code>, highlight <code>#d95c4a</code>)</td></tr>
+      <tr><td>금색</td><td><code>#e9c46a</code> (+shade <code>#c79f45</code>, highlight <code>#f5dc96</code>)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>헤일로: SVG 필터 방식 (형상별 stroke 금지)</h2>
+  <div class="callout danger">
+    <div class="callout-title">🚨 절대 금지</div>
+    <p>모든 형상에 굵은 크림 stroke를 아래에 재그리는 방식으로 헤일로를 만들지 말 것. 다중 형상 글리프(교차 도구, 접힌 지도, map pin)에서 형상별 stroke 합성이 울퉁불퉁하고 끊긴 윤곽선을 만들어 아트가 깨져 보임.</p>
+  </div>
+  <p>헤일로는 구성된 글리프 그룹에 필터를 적용해 아이콘별로 생성:</p>
+  <pre><code>&lt;filter id="halo-UID" x="-30%" y="-30%" width="160%" height="160%"&gt;
+  &lt;feMorphology in="SourceAlpha" operator="dilate" radius="4.2" result="d"/&gt;
+  &lt;feGaussianBlur in="d" stdDeviation="0.7" result="db"/&gt;
+  &lt;feComponentTransfer in="db" result="dt"&gt;
+    &lt;feFuncA type="linear" slope="14" intercept="-6"/&gt;
+  &lt;/feComponentTransfer&gt;
+  &lt;feFlood flood-color="#fff3da"/&gt;
+  &lt;feComposite in2="dt" operator="in" result="h"/&gt;
+  &lt;feMerge&gt;&lt;feMergeNode in="h"/&gt;&lt;feMergeNode in="SourceGraphic"/&gt;&lt;/feMerge&gt;
+&lt;/filter&gt;</code></pre>
+  <p>필터/마스크/그라데이션 id는 아이콘별로 고유해야 함 (<code>halo-${uid}</code>): 하나의 HTML 문서에 인라인 SVG가 여러 개면 id 네임스페이스를 공유해 모두 첫 번째에 해석됨.</p>
+</section>
+
+<section>
+  <h2>FIT 정규화 (크기/중심 일관성)</h2>
+  <p><code>final_icons.mjs</code>의 아이콘별 <code>{ s, dx, dy }</code>로, <code>translate(48+dx 48+dy) scale(s) translate(-48 -48)</code>로 적용.</p>
+  <ul>
+    <li>목적: 동일한 지각 크기 및 공통 중심(48,48). 없으면 버튼 높이가 들쭉날쭉.</li>
+    <li>헤일로는 <strong>측정된 각 차원에 ~9.4 유닛을 더하며 스케일되지 않음</strong>. 글리프 전용 크기 사용 필수.</li>
+    <li>현재 목표: 콘텐츠(헤일로 포함)가 96박스의 ~82-90 (~85-94%) 채움.</li>
+    <li><strong>절대 눈대중으로 측정하지 말 것</strong> — 렌더링된 alpha bounding box를 스크립트로 측정.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>파이프라인 명령 (PowerShell)</h2>
+  <pre><code>node final_icons.mjs
+&amp; "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless --disable-gpu `
+  --hide-scrollbars --default-background-color=00000000 `
+  --screenshot="...\_raster.png" --window-size=1536,512 "file:///...raster.html"
+Start-Sleep -Seconds 4
+# _raster_manifest.json에 따라 각 256x256 셀 크롭 (System.Drawing Clone, Format32bppArgb)
+# 이후 _raster.png 삭제
+unity-cli editor refresh --ignore-version-mismatch
+unity-cli console --type error --ignore-version-mismatch</code></pre>
+
+  <h3>headless Edge 함정</h3>
+  <ul>
+    <li><strong><code>--hide-scrollbars</code> 필수</strong>. 없으면 스크롤바가 캡처에 구워져 우측/하단 셀에 회색 줄기가 PNG에 포함됨.</li>
+    <li><code>--default-background-color=00000000</code>으로 투명 배경; <code>Format32bppArgb</code>로 로드/복제해야 alpha 유지.</li>
+    <li>스크린샷 높이는 ~5000px 기기 픽셀로 제한됨. 더 긴 미리보기 페이지는 <code>--force-device-scale-factor=0.55..0.7</code> 사용.</li>
+    <li>두 headless Edge 캡처를 한 명령에 연속 실행하면 첫 번째가 파일 없이 종료될 수 있음. 명령별로 하나씩 실행.</li>
+    <li>항상 <code>Start-Sleep -Seconds 4</code>: 프로세스가 파일 완전 쓰기 전에 반환됨.</li>
+  </ul>
+
+  <h3>PowerShell 5.1 함정</h3>
+  <ul>
+    <li><code>Set-Location</code>은 <code>[Environment]::CurrentDirectory</code>를 변경하지 않음; System.Drawing <code>Save()</code>/<code>FromFile()</code>에 <strong>절대 경로 항상 사용</strong>.</li>
+    <li>텍스트 파일은 <code>[System.IO.File]::WriteAllText($p, $c, (New-Object System.Text.UTF8Encoding $false))</code> (UTF-8 no BOM) 사용.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Unity 임포트 설정 (중요)</h2>
+  <div class="callout danger">
+    <div class="callout-title">🚨 Sprite(Multiple) + Tight mesh는 1번 함정</div>
+    <p>Slice rect와 tight mesh는 첫 임포트 시 이미지 콘텐츠에서 생성되며 PNG 파일이 덮어써져도 <strong>재생성되지 않음</strong>. 오래된 rect/mesh가 새 아트를 구 글리프 경계로 클립함. Single + FullRect는 전체 텍스처를 렌더링하며 이후 PNG 교체에서도 유지됨.</p>
+  </div>
+  <table>
+    <thead><tr><th>필드</th><th>값</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td><code>textureType</code></td><td>8 (Sprite)</td><td>프로젝트 기본값</td></tr>
+      <tr><td><code>spriteMode</code></td><td><strong>1 (Single)</strong></td><td>위 참조</td></tr>
+      <tr><td><code>spriteMeshType</code></td><td><strong>0 (FullRect)</strong></td><td>위 참조</td></tr>
+      <tr><td><code>enableMipMap</code></td><td>0</td><td>다운스케일 블러 방지</td></tr>
+      <tr><td><code>alphaIsTransparency</code></td><td>1</td><td>엣지 프린지 방지</td></tr>
+      <tr><td><code>textureCompression</code></td><td>0 (비압축)</td><td>BC가 플랫 카툰 엣지에 노이즈 추가</td></tr>
+    </tbody>
+  </table>
+  <p>.meta YAML 직접 편집(regex 교체) + <code>unity-cli editor refresh</code>로 설정 적용. 플레이 모드 안전.</p>
+</section>
+
+<section>
+  <h2>USS / UI Toolkit 함정</h2>
+  <ul>
+    <li><strong><code>border-radius</code>는 background-image를 클립함</strong>. 원형 radius가 각진 글리프(접힌 지도의 상우/하좌 패널)의 대각선 모서리를 자름. 메달 버튼(<code>.main-hud__medal-btn--sm/--lg</code>)은 의도적으로 border-radius 없음 — 각진 아이콘이 사용 중일 때 재추가 금지.</li>
+    <li><code>-unity-background-scale-mode: scale-to-fit</code>은 레터박스이며 절대 크롭하지 않음; 인게임에서 아이콘이 잘리면 임포트 설정 또는 radius 클리핑이 원인.</li>
+    <li>버튼 크기: 우상단 원형 버튼 81px (<code>--md</code>) / 87px (메뉴, <code>--lg</code>); 메달 버튼 108px (<code>--sm</code>) / 135px (<code>--lg</code>).</li>
+    <li><code>unity-cli screenshot</code>은 UI Toolkit을 캡처하지 않음 — 시각적 인게임 검증은 Game 뷰 육안 확인 또는 exec + <code>resolvedStyle</code> 쿼리 필요.</li>
+  </ul>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/guide/ICON_SVG_GUIDE.md</code></p></footer>
+</div>
+</body>
+</html>

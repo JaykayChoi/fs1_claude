@@ -12,394 +12,219 @@
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>DI_GUIDE.md</strong></div>
   <h1>💉 VContainer DI / LifetimeScope 가이드</h1>
-  <p>이 프로젝트에서 VContainer를 운용하기 위한 실전 노트입니다. <span class="badge client">Unity Client</span> <span class="badge rule">규칙</span></p>
+  <p>VContainer를 이용한 DI 구성, 씬 LifetimeScope 설정, 생성자 설계 규칙, 흔한 트러블슈팅을 다룹니다. <span class="badge client">Client</span> <span class="badge rule">규칙</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>
-    프로젝트는 <code>BootstrapScene</code>에 위치한 <code>ProjectLifetimeScope</code>를 <code>DontDestroyOnLoad</code>로 유지하는 루트 컨테이너 패턴을 사용합니다.
-    자식 씬(Login, Homestead 등)의 <code>LifetimeScope</code>는 <code>parentReference.TypeName</code>으로 루트 스코프를 찾아 의존성을 주입받습니다.
-    생성자 설계 6가지 규칙을 위반하면 VContainer 해결 시점에 침묵하다가 런타임에 폭발하는 잠재 버그가 발생하므로 반드시 준수해야 합니다.
-  </p>
+  <p>FS1 클라이언트는 VContainer를 사용하여 DI를 구성합니다. <code>BootstrapScene</code>의 <code>ProjectLifetimeScope</code>가 루트 컨테이너로 <code>DontDestroyOnLoad</code>로 유지되며, 각 씬은 자식 <code>LifetimeScope</code>를 만들어 부모를 참조합니다. 생성자에서는 프리미티브 타입, 기본값 파라미터, 사이드 이펙트가 모두 금지됩니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li><code>ProjectLifetimeScope</code>는 앱 전역 공유 객체(네트워크, 스토어, 영속 UI)를 소유하며 씬 전환 후에도 살아있습니다.</li>
-    <li>씬 전용 객체는 해당 씬의 <code>XxxLifetimeScope</code>에 <code>Lifetime.Scoped</code>로 등록해야 씬 언로드 시 올바르게 Dispose됩니다.</li>
-    <li>생성자에 primitive / string / 기본값 매개변수를 두거나 부수 효과(이벤트 구독, async 킥오프)를 넣으면 안 됩니다.</li>
-    <li>런타임에 <code>AddComponent&lt;T&gt;()</code>로 추가된 컴포넌트는 반드시 <code>resolver.Inject(component)</code>를 수동 호출해야 합니다.</li>
-    <li>부트 시점부터 살아있어야 하는 서비스는 <code>RegisterEntryPoint&lt;T&gt;</code>를 사용합니다.</li>
-    <li>EditMode 스모크 테스트로 <code>ProjectLifetimeScope</code> 빌드 성공 여부를 항상 검증해야 합니다.</li>
+    <li>루트 컨테이너: <code>BootstrapScene</code>의 <code>ProjectLifetimeScope</code> — <code>DontDestroyOnLoad</code>로 유지</li>
+    <li>자식 씬 LifetimeScope는 <code>parentReference.TypeName = "FS1.Core.DI.ProjectLifetimeScope"</code> 필수</li>
+    <li>DI 생성자에서 <code>int</code>, <code>string</code>, <code>bool</code> 등 프리미티브 파라미터 절대 금지</li>
+    <li>DI 생성자에서 C# 기본값 파라미터 금지 — VContainer는 기본값을 사용하지 않고 예외를 던짐</li>
+    <li>DI 생성자에서 이벤트 구독, async 킥오프, I/O 등 사이드 이펙트 금지 — <code>IInitializable.Initialize()</code>로 이동</li>
+    <li>부팅 필수 서비스는 <code>RegisterBuildCallback + Resolve</code>가 아닌 <code>RegisterEntryPoint</code> 사용</li>
   </ul>
 </section>
 
-<section>
-  <h2>1. 현재 구조 — Bootstrap + DontDestroyOnLoad 패턴</h2>
+<h2>1. 현재 구조 — Bootstrap + DontDestroyOnLoad 패턴</h2>
 
-  <div class="mermaid">
+<div class="mermaid">
 graph TD
-  BS["BootstrapScene\nProjectLifetimeScope\n(DontDestroyOnLoad)"]
-  LS["LoginScene\nLoginLifetimeScope\n(parent → ProjectLifetimeScope)"]
-  HS["HomesteadScene\nHomesteadLifetimeScope\n(parent → ProjectLifetimeScope)"]
+  BS[BootstrapScene<br/>ProjectLifetimeScope]
+  LS[LoginScene<br/>LoginLifetimeScope]
+  HS[HomesteadScene<br/>HomesteadLifetimeScope]
+  OS[OceanScene<br/>OceanLifetimeScope]
 
-  BS -->|"씬 전환 후에도 유지"| LS
-  BS -->|"씬 전환 후에도 유지"| HS
+  BS -->|DontDestroyOnLoad| BS
+  BS --> LS
+  BS --> HS
+  BS --> OS
 
-  subgraph ProjectLifetimeScope 소유 목록
-    NET["NetworkSession / EventBus / Config"]
-    LOBBY["LobbyClient (ILobbyClient)"]
-    BACKENDS["Backend ports\nIAuthBackend / IFacilityBackend\n/ IMailBackend / IFleetBackend"]
-    STORES["Stores\nAccountStore / ItemStore\nFacilityStore / CrewStore"]
-    UI["영속 UI\nMainView / TopBarView\nPopupManager / HudManager / ToastMsg"]
-    CMS["ICmsProvider"]
-    APPSTATE["Application State\nBuildCatalogState / FacilityEditState\nInteractionState / GameplayInputBlockState"]
-  end
-  </div>
+  style BS fill:#1c2330,stroke:#58a6ff
+</div>
 
-  <p>루트 컨테이너는 <code>BootstrapScene</code>에 살며 <code>DontDestroyOnLoad</code>로 모든 씬 전환을 생존합니다. 자식 스코프는 런타임에 <strong>타입 이름</strong>으로 <code>ProjectLifetimeScope</code>를 찾습니다.</p>
+<p><code>ProjectLifetimeScope</code>가 소유하는 주요 등록 항목:</p>
 
-  <div class="callout info">
-    <div class="callout-title">현재 패턴으로 충분한 시점</div>
-    자식 <code>LifetimeScope</code>가 4개 미만이고, 새 씬 추가 빈도가 낮으며, <code>ProjectLifetimeScope</code>를 패키지로 재사용할 필요가 없다면 현재 패턴을 유지해도 됩니다.
-  </div>
+<table>
+  <thead><tr><th>카테고리</th><th>등록 항목</th></tr></thead>
+  <tbody>
+    <tr><td>네트워크</td><td><code>NetworkSession</code>, <code>NetworkEventBus</code>, <code>NetworkConfig</code>, <code>ILobbyClient</code></td></tr>
+    <tr><td>백엔드 포트</td><td><code>IAuthBackend</code>, <code>IPostLoginGameStateLoader</code>, <code>IFacilityBackend</code>, <code>IMailBackend</code>, <code>IFleetBackend</code> (Remote* 온라인 / Local* Steam 오프라인)</td></tr>
+    <tr><td>씬 서비스</td><td><code>IGameSceneService</code>, <code>IAssetLoader</code></td></tr>
+    <tr><td>Store</td><td><code>AccountStore</code>, <code>ItemStore</code>, <code>FacilityStore</code>, <code>CrewStore</code> (모두 <code>IDisposable</code>)</td></tr>
+    <tr><td>Application State</td><td><code>BuildCatalogState</code>, <code>FacilityEditState</code>, <code>GameplayInputBlockState</code>, <code>InteractionState</code></td></tr>
+    <tr><td>Application Service</td><td><code>BuildCatalogService</code>, <code>FacilityEditService</code></td></tr>
+    <tr><td>UI 프리팹</td><td><code>MainView</code>, <code>TopBarView</code>, <code>PopupManager</code>, <code>HudManager</code>, <code>ToastMsg</code></td></tr>
+    <tr><td>기타</td><td><code>ICmsProvider</code>, <code>PersistentHudCoordinator</code>, <code>ProductionPopupFactory</code></td></tr>
+    <tr><td>디버그 콘솔 (dev only)</td><td><code>IConsoleCommandRegistry</code>, <code>ConsoleSceneObserver</code>, I*Feature 서비스, IConsoleCommand 구현체 전체, <code>ConsoleCommand</code> 프리팹</td></tr>
+  </tbody>
+</table>
 
-  <h3>씬별 전체 등록 목록</h3>
-  <pre><code>BootstrapScene
- └─ ProjectLifetimeScope GameObject
-     └─ Awake() → DontDestroyOnLoad(gameObject)
-        소유 목록:
-          - NetworkSession, NetworkEventBus, NetworkConfig
-          - LobbyClient (ILobbyClient)
-          - IAuthBackend / IPostLoginGameStateLoader
-            (+ *ForDev resolvers in editor/Steam)
-            IFacilityBackend / IMailBackend / IFleetBackend
-            → Remote* adapters;
-            offline LocalXBackend + ISaveBackend (#if FS1_INCLUDE_LOCALBACKEND)
-          - GameSceneService (IGameSceneService)
-          - AccountStore, ItemStore, FacilityStore, CrewStore (IDisposable)
-          - BuildCatalogState, FacilityEditState,
-            GameplayInputBlockState, InteractionState
-          - Application Services
-          - project-level ViewModels
-          - 영속 UI 프리팹 (MainView, TopBarView,
-            PopupManager, HudManager, ToastMsg)
-          - ICmsProvider
-          - ProductionPopupFactory
-          - Debug console (#if UNITY_EDITOR || DEVELOPMENT_BUILD):
-            IConsoleCommandRegistry, ConsoleSceneObserver,
-            I*Feature services, IConsoleCommand 구현체 전체
+<h2>2. 스코프 소유권</h2>
 
-LoginScene
- └─ LoginLifetimeScope
-     └─ parentReference.TypeName =
-          "FS1.Core.DI.ProjectLifetimeScope"
-        → LoginView [Inject] → LoginViewModel
-          (LoginViewModel은 ProjectLifetimeScope에 등록)
+<h3>ProjectLifetimeScope에 등록해야 하는 것</h3>
+<p>씬 전환에 걸쳐 유지되거나 애플리케이션 전역에서 공유되는 객체.</p>
 
-HomesteadScene
- └─ HomesteadLifetimeScope
-     ├─ parentReference.TypeName =
-     │    "FS1.Core.DI.ProjectLifetimeScope"
-     ├─ 씬 전용 서비스:
-     │    GridCoordinateService, PassabilityManager,
-     │    OwnedAreaService, BuildPlacementState,
-     │    BuildPlacementService
-     ├─ RegisterComponentInHierarchy:
-     │    TilemapBuilder, CameraFollow, CameraZoomBoundsBinder,
-     │    FacilitySpawner, PlacementInputBinder,
-     │    TilemapRendererValidator, FacilityEditController,
-     │    FacilityEditTileOverlay, FacilityEditCircularUI,
-     │    GameplayInputBinder, HomesteadFenceBinder,
-     │    HomesteadCloudOverlayController
-     └─ RegisterBuildCallback: FacilitySpawner.SpawnAll()</code></pre>
-</section>
+<h3>씬 LifetimeScope에 등록해야 하는 것</h3>
+<p>특정 씬에만 존재하고 씬 언로드 시 해제되어야 하는 객체.</p>
 
-<section>
-  <h2>2. 스코프 소유권</h2>
+<table>
+  <thead><tr><th>HomesteadLifetimeScope 등록 예시</th><th>비고</th></tr></thead>
+  <tbody>
+    <tr><td><code>IGridCoordinateService</code></td><td><code>Lifetime.Scoped</code>로 등록, 씬 내 <code>Grid</code>를 <code>WithParameter</code>로 주입</td></tr>
+    <tr><td><code>PassabilityManager</code>, <code>BuildPlacementService</code>, <code>OwnedAreaService</code></td><td>씬 전용 도메인 서비스</td></tr>
+    <tr><td><code>BuildPlacementState</code></td><td>씬 전용 상태</td></tr>
+    <tr><td><code>TilemapBuilder</code>, <code>FacilitySpawner</code>, <code>PlacementInputBinder</code> 등</td><td><code>RegisterComponentInHierarchy</code>로 등록하는 Scene Binder MonoBehaviour</td></tr>
+  </tbody>
+</table>
 
-  <table>
-    <thead>
-      <tr><th>등록 위치</th><th>기준</th><th>예시</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><code>ProjectLifetimeScope</code></td>
-        <td>씬 전환 후에도 유지되어야 하거나 앱 전역에서 공유되어야 하는 객체</td>
-        <td><code>NetworkSession</code>, <code>ILobbyClient</code>, <code>AccountStore</code>, <code>ICmsProvider</code>, 영속 UI 프리팹, <code>ToastMsg</code>, ViewModelFactory</td>
-      </tr>
-      <tr>
-        <td>씬 <code>LifetimeScope</code></td>
-        <td>특정 씬에만 존재하며 씬 언로드 시 Dispose 되어야 하는 객체</td>
-        <td><code>IGridCoordinateService</code>, <code>PassabilityManager</code>, <code>BuildPlacementState</code>, 씬 전용 Binder MonoBehaviour, 씬 전용 ViewModel</td>
-      </tr>
-    </tbody>
-  </table>
+<h2>3. 체크리스트 — 부모 DI가 필요한 새 씬 추가</h2>
 
-  <div class="callout tip">
-    <div class="callout-title">씬 전용 서비스 등록 예시</div>
-    씬 전용 좌표 서비스는 <code>Lifetime.Scoped</code>로 등록하고 <code>WithParameter</code>로 씬 내 <code>Grid</code>를 주입합니다.
-    이렇게 해야 싱글턴 수명 클래스가 씬 전용 인스턴스를 캐싱하는 문제를 방지할 수 있습니다.
-  </div>
-</section>
+<h3>1단계: 자식 LifetimeScope 생성</h3>
 
-<section>
-  <h2>3. 체크리스트 — 부모 DI가 필요한 새 씬 추가</h2>
-
-  <p>새 씬의 MonoBehaviour가 <code>ProjectLifetimeScope</code>에 등록된 것(Store, Application State 등)을 <code>[Inject]</code>로 받아야 할 때 사용합니다.</p>
-
-  <h3>Step 1. 자식 LifetimeScope 생성</h3>
-  <pre><code>namespace FS1.Core.DI
+<pre><code>namespace FS1.Core.DI
 {
     public sealed class XxxLifetimeScope : LifetimeScope
     {
         protected override void Configure(IContainerBuilder builder)
         {
             builder.RegisterComponentInHierarchy&lt;MyMonoBehaviour&gt;();
-            // ... 씬 전용 컴포넌트 추가
+            // ... 기타 씬 전용 컴포넌트
         }
     }
 }</code></pre>
 
-  <h3>Step 2. 새 씬에 GameObject 추가</h3>
-  <p>새 GameObject를 만들고 <code>XxxLifetimeScope</code> 컴포넌트를 붙입니다.</p>
+<h3>2단계: 새 씬에 GameObject 추가</h3>
+<p>새 GameObject를 만들고 <code>XxxLifetimeScope</code> 컴포넌트를 붙입니다.</p>
 
-  <h3>Step 3. <code>parentReference.TypeName</code> 설정</h3>
-  <p>자식 스코프가 영속 루트를 찾을 수 있도록 아래 값을 설정합니다:</p>
-  <pre><code>FS1.Core.DI.ProjectLifetimeScope</code></pre>
+<h3>3단계: parentReference.TypeName 설정</h3>
 
-  <p><code>unity-cli exec</code>로 설정하는 방법:</p>
-  <pre><code>var so = new SerializedObject(scopeGo);
+<pre><code>// unity-cli exec를 통한 설정
+var so = new SerializedObject(scopeGo);
 so.FindProperty("parentReference")
   .FindPropertyRelative("TypeName").stringValue =
     typeof(ProjectLifetimeScope).FullName; // "FS1.Core.DI.ProjectLifetimeScope"
 so.ApplyModifiedProperties();</code></pre>
 
-  <p>또는 Inspector에서 직접 설정:</p>
-  <ol>
-    <li>씬의 LifetimeScope GameObject 선택</li>
-    <li><code>Parent Reference</code> 펼치기</li>
-    <li><code>TypeName</code>에 <code>FS1.Core.DI.ProjectLifetimeScope</code> 입력</li>
-  </ol>
-
-  <h3>Step 4. 플레이 모드에서 검증</h3>
-  <p>씬을 플레이 모드로 열고 콘솔을 확인합니다. 아래와 같은 오류는 부모 링크 누락을 의미합니다:</p>
-  <pre><code>VContainerException: Failed to resolve ...
+<h3>4단계: Play 모드에서 검증</h3>
+<p>다음과 같은 오류가 나타나면 부모 링크가 누락된 것입니다:</p>
+<pre><code>VContainerException: Failed to resolve ...
 No such registration of type: ...</code></pre>
 
-  <div class="callout info">
-    <div class="callout-title">부모 DI가 필요 없는 씬</div>
-    순수 로딩 스크린, 정적 에셋만 사용하는 튜토리얼 씬, <code>ProjectLifetimeScope</code>에 등록된 것을 <code>[Inject]</code>하지 않는 씬은 자식 <code>LifetimeScope</code>가 필요하지 않습니다.
-  </div>
-</section>
+<h2>4. 런타임에 동적으로 추가된 MonoBehaviour의 DI</h2>
 
-<section>
-  <h2>4. 동적으로 추가된 MonoBehaviour의 DI</h2>
+<p><code>GameObject.AddComponent&lt;T&gt;()</code>로 런타임에 컴포넌트를 추가할 경우 <code>RegisterComponentInHierarchy</code>만으로는 <code>[Inject]</code>가 트리거되지 않습니다.</p>
 
-  <p>
-    <code>GameObject.AddComponent&lt;T&gt;()</code>로 런타임에 컴포넌트를 추가하면 <code>RegisterComponentInHierarchy</code>만으로는 <code>[Inject]</code>가 호출되지 않습니다.
-  </p>
-  <p>해결책: 스포너가 <code>IObjectResolver</code>를 생성자 주입으로 받아, 컴포넌트 추가 직후 <code>resolver.Inject(component)</code>를 명시적으로 호출합니다.</p>
-
-  <pre><code>var handler = go.AddComponent&lt;FacilityClickHandler&gt;();
+<pre><code>var handler = go.AddComponent&lt;FacilityClickHandler&gt;();
 resolver.Inject(handler);
 handler.Setup(facilityId);</code></pre>
 
-  <div class="callout warn">
-    <div class="callout-title">resolver.Instantiate vs AddComponent</div>
-    <code>resolver.Instantiate(prefab)</code>는 프리팹에 이미 있는 컴포넌트만 자동 주입합니다.
-    인스턴스화 이후에 추가된 컴포넌트는 위의 명시적 패턴이 필요합니다.
-  </div>
-</section>
+<h2>5. 흔한 문제</h2>
 
-<section>
-  <h2>5. 공통 오류 해결</h2>
+<table>
+  <thead><tr><th>문제</th><th>원인</th><th>해결책</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>VContainerException: No such registration of type</code></td>
+      <td>자식 LifetimeScope가 부모를 찾지 못함, <code>parentReference.TypeName</code>이 비어 있거나 오타, <code>ProjectLifetimeScope</code> 생성 전에 자식 씬 로드</td>
+      <td><code>parentReference.TypeName</code> 재확인, 플레이어 플로우가 항상 <code>BootstrapScene</code>에서 시작되는지 확인, <code>ProjectLifetimeScope</code>를 씬에 중복 배치하지 않기</td>
+    </tr>
+    <tr>
+      <td><code>[Inject]</code> 메서드가 호출되지 않음</td>
+      <td>어떤 LifetimeScope에도 등록되지 않음, <code>Object.Instantiate</code>로 인스턴스화됨, <code>RegisterComponentInHierarchy&lt;T&gt;()</code> 누락, <code>AddComponent&lt;T&gt;()</code> 후 <code>resolver.Inject</code> 미호출</td>
+      <td><code>builder.RegisterComponentInHierarchy&lt;MyMonoBehaviour&gt;()</code> 추가, 동적 프리팹은 <code>IObjectResolver.Instantiate</code> 사용, 동적 컴포넌트는 <code>resolver.Inject(comp)</code> 호출</td>
+    </tr>
+    <tr>
+      <td>Persistent HUD가 표시되지 않음</td>
+      <td><code>PersistentHudCoordinator.OnSceneLoaded</code>가 첫 게임플레이 씬 로드 시 지연 생성 — 게임플레이 씬에 도달하지 않은 테스트 플로우에서는 HUD 없음</td>
+      <td><code>BootstrapScene</code>에서 시작하여 <code>HomesteadScene</code>까지 도달, 새 게임플레이 씬에 HUD가 필요하면 <code>PersistentHudCoordinator.OnSceneLoaded</code>의 <code>SceneNames</code> 체크에 추가</td>
+    </tr>
+    <tr>
+      <td><code>ToastMsg.Show(...)</code>가 아무것도 하지 않음</td>
+      <td>A: <code>ProjectLifetimeScope</code>의 <code>toastMsgPrefab</code> SerializeField 비어 있음 / B: UIDocument 요소가 아직 초기화되지 않음</td>
+      <td>BootstrapScene의 Inspector 슬롯 확인, <code>ToastMsg</code>가 메시지 큐를 드레인하기 전에 UIDocument 요소를 초기화하도록 보장</td>
+    </tr>
+  </tbody>
+</table>
 
-  <h3>5.1 <code>VContainerException: No such registration of type: ...</code></h3>
-  <table>
-    <thead><tr><th>원인</th><th>해결</th></tr></thead>
-    <tbody>
-      <tr><td>자식 <code>LifetimeScope</code>가 부모를 찾지 못함</td><td><code>parentReference.TypeName</code> 재확인</td></tr>
-      <tr><td><code>parentReference.TypeName</code>이 비어있음</td><td>Step 3 체크리스트 재수행</td></tr>
-      <tr><td>타입명 오타 또는 네임스페이스 누락</td><td>전체 정규화 이름 <code>FS1.Core.DI.ProjectLifetimeScope</code> 사용</td></tr>
-      <tr><td><code>ProjectLifetimeScope</code> 생성 전에 자식 씬이 로드됨</td><td>플레이어 흐름이 항상 <code>BootstrapScene</code>에서 시작하도록 보장</td></tr>
-    </tbody>
-  </table>
+<h2>6. VContainerSettings 프로젝트 루트 LifetimeScope로 마이그레이션 시기</h2>
 
-  <h3>5.2 <code>[Inject]</code> 메서드가 호출되지 않음</h3>
-  <table>
-    <thead><tr><th>원인</th><th>해결</th></tr></thead>
-    <tbody>
-      <tr><td>MonoBehaviour가 어떤 <code>LifetimeScope</code>에도 등록되지 않음</td><td><code>builder.RegisterComponentInHierarchy&lt;MyMonoBehaviour&gt;();</code> 추가</td></tr>
-      <tr><td><code>resolver.Instantiate</code> 대신 <code>Object.Instantiate</code> 사용</td><td>동적 프리팹은 <code>IObjectResolver.Instantiate</code> 사용</td></tr>
-      <tr><td>런타임 <code>AddComponent&lt;T&gt;()</code> 후 수동 주입 누락</td><td><code>resolver.Inject(comp)</code> 호출 추가</td></tr>
-    </tbody>
-  </table>
+<table>
+  <thead><tr><th>조건</th><th>현재</th><th>마이그레이션 고려 시점</th></tr></thead>
+  <tbody>
+    <tr><td>자식 LifetimeScope 수</td><td>Login / Homestead / Ocean (3개 활성)</td><td>4개 이상 활성</td></tr>
+    <tr><td>새 씬 추가 빈도</td><td>낮음</td><td><code>parentReference</code> 설정이 반복적으로 번거로워질 정도</td></tr>
+    <tr><td><code>ProjectLifetimeScope</code> 재사용 필요</td><td>없음</td><td>여러 Unity 프로젝트/모드에서 재사용</td></tr>
+    <tr><td>패키지로 배포 필요</td><td>없음</td><td>BootstrapScene에 GameObject를 직접 배치할 수 없는 경우</td></tr>
+    <tr><td>테스트 인프라</td><td>BootstrapScene 로드 필요</td><td>BootstrapScene 없이 루트 스코프가 필요한 테스트</td></tr>
+  </tbody>
+</table>
 
-  <h3>5.3 영속 HUD가 표시되지 않음</h3>
-  <p>
-    <code>MainView</code>, <code>TopBarView</code>, <code>PopupManager</code>, <code>HudManager</code>는 <code>BootstrapScene</code> 또는 <code>LoginScene</code>에서 생성되지 않습니다.
-    <code>ProjectLifetimeScope.OnSceneLoaded</code>가 첫 번째 <code>HomesteadScene</code> / <code>OceanScene</code> 로드 시 지연 생성합니다.
-  </p>
-  <ul>
-    <li><code>BootstrapScene</code>에서 시작해 <code>HomesteadScene</code>까지 도달하는 플레이 테스트를 실행하세요.</li>
-    <li>새 게임플레이 씬에서도 HUD가 필요하다면 <code>ProjectLifetimeScope.OnSceneLoaded</code>의 씬 이름 체크에 추가하세요.</li>
-  </ul>
+<h2>7. 생성자 설계 규칙</h2>
 
-  <h3>5.4 <code>ToastMsg.Show(...)</code>가 동작하지 않음</h3>
-  <table>
-    <thead><tr><th>원인</th><th>해결</th></tr></thead>
-    <tbody>
-      <tr><td>원인 A: <code>ProjectLifetimeScope</code>의 <code>toastMsgPrefab</code> SerializeField가 비어있음</td><td>BootstrapScene의 Inspector 슬롯 확인</td></tr>
-      <tr><td>원인 B: <code>ToastMsg</code>의 UIDocument 요소가 아직 초기화되지 않음</td><td>메시지 큐 소비 전에 UIDocument 요소 초기화 보장; 인스턴스화와 같은 프레임에서 <code>Show()</code>를 호출하는 경우 <code>Start()</code> 타이밍에만 의존하지 말 것</td></tr>
-    </tbody>
-  </table>
-</section>
+<div class="callout danger">
+  <div class="callout-title">🚫 Rule 1: DI 생성자에서 프리미티브 / string 파라미터 금지</div>
+  <p>VContainer는 모든 생성자 파라미터를 컨테이너에서 리졸브합니다. 프리미티브와 <code>string</code>은 등록되지 않으므로 <code>No such registration of type: System.Int32</code>로 실패합니다.</p>
+  <pre><code>// 금지
+public FooService(int timeoutMs, string baseUrl, bool enableCache) { ... }
 
-<section>
-  <h2>6. <code>VContainerSettings Project Root LifetimeScope</code>로의 마이그레이션 기준</h2>
+// 허용 — 값을 클래스로 래핑
+public sealed class FooServiceOptions { ... }
+public FooService(FooServiceOptions options) { ... }
+// ProjectLifetimeScope에서: builder.RegisterInstance(new FooServiceOptions(...));</code></pre>
+</div>
 
-  <p>현재 패턴을 계속 사용해도 됩니다. 아래 조건 중 <strong>2개 이상</strong>에 해당할 때 마이그레이션을 고려하세요.</p>
-
-  <table>
-    <thead>
-      <tr><th>조건</th><th>현재 상태</th><th>마이그레이션 기준</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>자식 LifetimeScope 수</td><td>LoginLifetimeScope + HomesteadLifetimeScope (2개)</td><td>4개 이상 활성화</td></tr>
-      <tr><td>새 씬 추가 빈도</td><td>낮음</td><td><code>parentReference</code> 설정이 반복 작업이 될 만큼 빈번함</td></tr>
-      <tr><td><code>ProjectLifetimeScope</code> 재사용 필요성</td><td>없음</td><td>여러 Unity 프로젝트 / 모드에서 재사용</td></tr>
-      <tr><td>패키지 배포</td><td>없음</td><td>BootstrapScene에 GameObject를 직접 배치할 수 없음</td></tr>
-      <tr><td>테스트 인프라</td><td>BootstrapScene 로드 필요</td><td>BootstrapScene 없이 루트 스코프가 필요한 테스트</td></tr>
-    </tbody>
-  </table>
-</section>
-
-<section>
-  <h2>7. 생성자 설계 규칙 (재발 방지)</h2>
-
-  <div class="callout danger">
-    <div class="callout-title">왜 중요한가</div>
-    VContainer의 <code>ReflectionInjector</code>는 해당 타입이 실제로 해결(resolve)될 때까지 오류를 드러내지 않습니다.
-    <code>Lifetime.Singleton</code>으로 등록된 타입이 lazy 상태로 미사용 중이면 버그가 오랫동안 숨어있을 수 있습니다.
-  </div>
-
-  <div class="mermaid">
-flowchart LR
-  A["생성자 호출\n(컨테이너 resolve 시점)"]
-  B{"primitive / string\n매개변수?"}
-  C{"기본값 매개변수?"}
-  D{"부수 효과\n(이벤트구독/async)?"}
-  E["즉시 예외\nNo such registration\nof type: System.Int32"]
-  F["즉시 예외\n(기본값 무시됨)"]
-  G["침묵하는 버그\n(미사용 시 구독 안됨)"]
-  OK["정상 빌드"]
-
-  A --> B
-  B -- Yes --> E
-  B -- No --> C
-  C -- Yes --> F
-  C -- No --> D
-  D -- Yes --> G
-  D -- No --> OK
-  </div>
-
-  <h3>Rule 1. DI 해결 생성자에 primitive / string 매개변수 금지</h3>
-  <p>VContainer는 모든 생성자 매개변수를 컨테이너에서 해결하려 시도합니다. primitive와 <code>string</code>은 등록되지 않으므로 <code>No such registration of type: System.Int32</code>로 실패합니다.</p>
-
-  <div class="callout danger">
-    <div class="callout-title">금지</div>
-    <pre><code>public FooService(int timeoutMs, string baseUrl, bool enableCache) { ... }</code></pre>
-  </div>
-
-  <div class="callout success">
-    <div class="callout-title">허용 — 값을 클래스로 감싸기</div>
-    <pre><code>public sealed class FooServiceOptions
-{
-    public int TimeoutMs { get; }
-    public string BaseUrl { get; }
-    public bool EnableCache { get; }
-    public FooServiceOptions(int timeoutMs, string baseUrl, bool enableCache) { ... }
-}
-
-public FooService(FooServiceOptions options) { ... }</code></pre>
-    <p><code>ProjectLifetimeScope</code>에서 <code>builder.RegisterInstance(new FooServiceOptions(...));</code>로 등록합니다.</p>
-  </div>
-
-  <h3>Rule 2. DI 해결 생성자에 C# 기본값 매개변수 금지</h3>
-  <p>VContainer는 매개변수를 해결할 수 없을 때 C# 기본값을 참고하지 않고 예외를 던집니다.</p>
-
-  <div class="callout danger">
-    <div class="callout-title">금지</div>
-    <pre><code>public FooService(IDep dep, int retries = 3) { ... }
+<div class="callout danger">
+  <div class="callout-title">🚫 Rule 2: DI 생성자에서 C# 기본값 파라미터 금지</div>
+  <p>VContainer는 파라미터를 리졸브할 수 없을 때 C# 기본값을 사용하지 않고 예외를 던집니다.</p>
+  <pre><code>// 금지
+public FooService(IDep dep, int retries = 3) { ... }
 public FooService(IDep dep, IOptionalDep optional = null) { ... }</code></pre>
-  </div>
+</div>
 
-  <div class="callout success">
-    <div class="callout-title">허용</div>
-    선택적 차원을 policy/options 클래스로 승격(Rule 1)하거나, 기본값 없는 DI 생성자와 별도의 테스트 전용 생성자로 분리합니다.
-  </div>
-
-  <h3>Rule 3. DI 해결 타입 생성자에 부수 효과 금지</h3>
-  <p>이벤트 구독, <code>async</code> 킥오프, 씬 로드, 네트워크 호출, 파일 I/O는 생성자에 넣으면 안 됩니다. 생성자는 의존성을 저장하고 불변식을 검증하기만 합니다. 라이프사이클은 다른 곳에서 시작합니다.</p>
-
-  <p>부수 효과는 VContainer 엔트리포인트 인터페이스로 이동하세요:</p>
+<div class="callout danger">
+  <div class="callout-title">🚫 Rule 3: DI 생성자에서 사이드 이펙트 금지</div>
+  <p>이벤트 구독, async 킥오프, 씬 로딩, 네트워크 호출, 파일 I/O — 생성자에 없어야 합니다. 생성자는 의존성을 저장하고 불변식을 검증합니다. 사이드 이펙트는 VContainer 진입점 인터페이스로 이동하십시오:</p>
   <table>
     <thead><tr><th>필요</th><th>인터페이스</th><th>호출 시점</th></tr></thead>
     <tbody>
-      <tr><td>컨테이너 빌드 시 일회성 설정</td><td><code>VContainer.Unity.IInitializable</code></td><td>컨테이너 빌드 직후, 첫 Update 전</td></tr>
-      <tr><td>프레임 단위 작업</td><td><code>ITickable</code> / <code>ILateTickable</code> / <code>IFixedTickable</code></td><td>PlayerLoop</td></tr>
+      <tr><td>컨테이너 빌드 시 1회 설정</td><td><code>VContainer.Unity.IInitializable</code></td><td>컨테이너 빌드 직후, 첫 <code>Update</code> 전</td></tr>
+      <tr><td>프레임 구동 작업</td><td><code>ITickable</code> / <code>ILateTickable</code> / <code>IFixedTickable</code></td><td>PlayerLoop</td></tr>
       <tr><td>비동기 설정</td><td><code>IAsyncStartable</code></td><td>컨테이너 빌드에서 awaitable</td></tr>
     </tbody>
   </table>
+</div>
 
-  <div class="callout tip">
-    <div class="callout-title">Dispose 쌍</div>
-    모든 구독은 <code>IDisposable.Dispose</code>와 쌍을 이루어 VContainer가 teardown 시 자동으로 구독 해제하도록 합니다.
-  </div>
-
-  <h3>Rule 4. 부트 필수 서비스는 <code>RegisterBuildCallback + Resolve</code> 대신 <code>RegisterEntryPoint</code> 사용</h3>
-  <p>컨테이너 빌드 완료 시점부터 살아있어야 하는 서비스(컨테이너가 즉시 이벤트를 발행하기 시작하므로 구독이 필요한 경우)는 엔트리포인트로 등록합니다:</p>
+<div class="callout info">
+  <div class="callout-title">Rule 4: 부팅 필수 서비스는 RegisterEntryPoint 사용</div>
+  <p>이벤트 구독 등 컨테이너 빌드 직후부터 활성화되어야 하는 서비스는 <code>RegisterEntryPoint</code>로 등록하십시오. <code>RegisterBuildCallback + Resolve</code> 패턴보다 라이프사이클 의도가 명확합니다.</p>
   <pre><code>builder.RegisterEntryPoint&lt;SessionRecoveryManager&gt;(Lifetime.Singleton).AsSelf();</code></pre>
-  <p>VContainer가 빌드 직후 즉시 인스턴스를 생성하고 <code>Initialize()</code>를 호출합니다. 등록 위치 자체가 라이프사이클 의도를 명시하므로 <code>RegisterBuildCallback(resolver =&gt; resolver.Resolve&lt;T&gt;())</code> 패턴보다 선호됩니다.</p>
+</div>
 
-  <h3>Rule 5. 부트 컨테이너에 대한 EditMode 스모크 테스트</h3>
-  <p>최소한 하나의 EditMode 테스트가 <code>BootstrapScene</code>을 로드하고 <code>ProjectLifetimeScope.Awake</code>가 예외 없이 완료됨을 확인해야 합니다.</p>
-  <pre><code>[Test]
-public void ProjectLifetimeScope_Builds_Without_Di_Error()
-{
-    // BootstrapScene을 로드(또는 ProjectLifetimeScope 프리팹/씬 픽스처를 인스턴스화)하고
-    // 컨테이너가 예외 없이 빌드되는지 assert합니다.
-}</code></pre>
+<div class="callout info">
+  <div class="callout-title">Rule 5: 부팅 컨테이너의 EditMode 스모크 테스트</div>
+  <p><code>BootstrapScene</code>을 로드하고 <code>ProjectLifetimeScope.Awake</code>가 예외 없이 완료되는지 확인하는 EditMode 테스트를 최소 하나는 추가하십시오. 미래에 DI 생성자에 프리미티브나 기본값 파라미터가 추가되는 회귀를 막는 유일한 실용적 가드입니다.</p>
+</div>
 
-  <h3>Rule 6. 테스트 헬퍼는 프로덕션 라이프사이클을 그대로 따라야 함</h3>
-  <p>클래스가 <code>IInitializable.Initialize()</code>로 라이프사이클을 시작한다면, 인스턴스를 생성하는 테스트 헬퍼도 반드시 <code>Initialize()</code>를 호출해야 합니다. 그렇지 않으면 테스트가 "생성되었지만 시작되지 않은" 객체를 조용히 테스트하게 됩니다.</p>
+<div class="callout info">
+  <div class="callout-title">Rule 6: 테스트 헬퍼는 프로덕션 라이프사이클을 미러링해야 함</div>
+  <p>클래스가 <code>IInitializable.Initialize()</code>로 라이프사이클을 시작한다면, 테스트 헬퍼도 반드시 <code>Initialize()</code>를 호출해야 합니다. 초기화되지 않은 상태를 테스트하는 별도의 <code>NewXxxWithoutInitialize(...)</code>도 예약하십시오.</p>
+</div>
 
-  <h3>참조 사례</h3>
-  <div class="callout warn">
-    <div class="callout-title">4가지 안티패턴이 한 클래스에 동시에 존재했던 사례</div>
-    <ul>
-      <li>생성자에 <code>int jitterMaxMs = DefaultJitterMaxMs</code> 존재 (Rule 1 + 2 위반)</li>
-      <li>생성자에서 <code>lobby.OnSessionExpired += ...</code> 구독 (Rule 3 위반)</li>
-      <li><code>Lifetime.Singleton</code>으로 등록되었지만 resolve된 적 없어 버그가 숨어있었음 (Rule 4 → 5 부재)</li>
-    </ul>
-    <strong>수정 내용:</strong> int를 <code>SessionRecoveryOptions</code> + <code>ISessionRecoveryDelayPolicy</code>로 승격(Rule 1-2), 구독을 <code>Initialize()</code>로 이동(Rule 3), <code>RegisterEntryPoint</code>로 전환(Rule 4), 테스트 헬퍼에 <code>Initialize()</code> 호출 추가(Rule 6).
-  </div>
-</section>
+<h2>8. 참조 파일</h2>
 
-<section>
-  <h2>8. 참조 파일</h2>
-  <ul>
-    <li><code>FS1/Assets/Scripts/Core/DI/ProjectLifetimeScope.cs</code></li>
-    <li><code>FS1/Assets/Scripts/Core/DI/LoginLifetimeScope.cs</code></li>
-    <li><code>FS1/Assets/Scripts/Core/DI/HomesteadLifetimeScope.cs</code></li>
-    <li><code>FS1/Assets/Scripts/Core/DI/OceanLifetimeScope.cs</code></li>
-    <li><code>FS1/Assets/Scripts/Core/BootstrapController.cs</code></li>
-    <li><code>FS1/Assets/Scripts/Views/Login/LoginView.cs</code></li>
-    <li><code>FS1/Assets/Scripts/ViewModels/Login/LoginViewModel.cs</code></li>
-    <li><code>Library/PackageCache/jp.hadashikick.vcontainer@.../Runtime/Unity/ParentReference.cs</code></li>
-  </ul>
-  <p>VContainer 공식 문서: MonoBehaviour 주입, Register MonoBehaviour, Lifetime Overview, Project Root LifetimeScope</p>
-</section>
+<ul>
+  <li><code>FS1/Assets/Scripts/Core/DI/ProjectLifetimeScope.cs</code></li>
+  <li><code>FS1/Assets/Scripts/Core/DI/LoginLifetimeScope.cs</code></li>
+  <li><code>FS1/Assets/Scripts/Core/DI/HomesteadLifetimeScope.cs</code></li>
+  <li><code>FS1/Assets/Scripts/Core/DI/OceanLifetimeScope.cs</code></li>
+  <li><code>FS1/Assets/Scripts/Core/BootstrapController.cs</code></li>
+  <li><code>FS1/Assets/Scripts/Views/Login/LoginView.cs</code></li>
+  <li><code>FS1/Assets/Scripts/ViewModels/Login/LoginViewModel.cs</code></li>
+</ul>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/DI_GUIDE.md</code></p></footer>
 </div>

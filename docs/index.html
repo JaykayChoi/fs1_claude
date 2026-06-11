@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
@@ -20,131 +20,148 @@
 <div class="layout">
 <header class="page-header">
   <h1>📚 FS1 문서 홈</h1>
-  <p class="meta">총 65 개 문서 · 마지막 동기화: 2026-06-06T08:18:27.1489914Z</p>
+  <p class="meta">총 67 개 문서 · 마지막 동기화: 2026-06-11T05:00:00.0000000Z</p>
 </header>
 
   <section class="group-section">
-    <h2>🎮 FS1/</h2>
-    <table>
-      <thead><tr><th>파일</th><th>설명</th></tr></thead>
-      <tbody>
-      <tr><td><a href="docs/FS1/Assets/Localization/WORKFLOW.html">WORKFLOW.md</a></td><td class="desc">FS1/Assets/Localization/WORKFLOW.md</td></tr>
-      </tbody>
-    </table>
-  </section>  <section class="group-section">
     <h2>🐹 go/</h2>
     <table>
       <thead><tr><th>파일</th><th>설명</th></tr></thead>
       <tbody>
-      <tr><td><a href="docs/go/common/iap/appstore/README.html">README.md</a></td><td class="desc">go/common/iap/appstore/README.md</td></tr>
-      <tr><td><a href="docs/go/docs/dist_session_review.html">dist_session_review.md</a></td><td class="desc">FS1 분산 세션 관리 아키텍처의 외부 리뷰 패킷 — UWO 참조 설계 대비 주요 발산점 및 오픈 질문 정리</td></tr>
-      <tr><td><a href="docs/go/MYSQL.html">MYSQL.md</a></td><td class="desc">go/MYSQL.md</td></tr>
-      <tr><td><a href="docs/go/pushd/aho_corasick/README.html">README.md</a></td><td class="desc">go/pushd/aho_corasick/README.md</td></tr>
-      <tr><td><a href="docs/go/runner/README.html">README.md</a></td><td class="desc">go/runner/README.md</td></tr>
+      <tr><td><a href="go/common/iap/appstore/README.html">go/common/iap/appstore/README.md</a></td><td class="desc">App Store IAP 처리 모듈 개요</td></tr>
+      <tr><td><a href="go/docs/dist_session_review.html">go/docs/dist_session_review.md</a></td><td class="desc">FS1 분산 세션 관리 아키텍처의 외부 리뷰 패킷 — UWO 참조 설계 대비 주요 발산점 및 오픈 질문 정리</td></tr>
+      <tr><td><a href="go/MYSQL.html">go/MYSQL.md</a></td><td class="desc">Go 서버 MySQL 연결 및 쿼리 가이드</td></tr>
+      <tr><td><a href="go/pushd/aho_corasick/README.html">go/pushd/aho_corasick/README.md</a></td><td class="desc">Aho-Corasick 다중 패턴 매칭 알고리즘 구현 개요</td></tr>
+      <tr><td><a href="go/runner/README.html">go/runner/README.md</a></td><td class="desc">Go runner 서비스 개요</td></tr>
       </tbody>
     </table>
-  </section>  <section class="group-section">
+  </section>
+
+  <section class="group-section">
     <h2>⚙️ .claude/ 설정</h2>
     <table>
       <thead><tr><th>파일</th><th>설명</th></tr></thead>
       <tbody>
-      <tr><td><a href="docs/.claude/CLAUDE.html">CLAUDE.md</a></td><td class="desc">FS1 프로젝트의 Claude Code 설정 및 OMC 멀티에이전트 오케스트레이션 규칙 문서</td></tr>
-      <tr><td><a href="docs/.claude/CMS_LOCALIZATION_GUIDE.html">CMS_LOCALIZATION_GUIDE.md</a></td><td class="desc">CMS 현지화 파이프라인(KO 수집→CSV 내보내기→EN 가져오기) 워크플로 가이드</td></tr>
-      <tr><td><a href="docs/.claude/TROUBLESHOOTING_CLIENT.html">TROUBLESHOOTING_CLIENT.md</a></td><td class="desc">FS1 클라이언트 개발 중 발생하는 주요 문제(입력 시스템, 씬 전환, CMS 에셋 삭제)의 원인과 해결책 참조 문서</td></tr>
+      <tr><td><a href=".claude/CLAUDE.html">.claude/CLAUDE.md</a></td><td class="desc">FS1 프로젝트에서 Claude Code가 따라야 하는 OMC 오케스트레이션 레이어, Git 규칙, Unity 자동화, 이미지 생성 등 전체 운영 규칙 모음</td></tr>
       </tbody>
     </table>
-  </section>  <section class="group-section">
-    <h2>💬 .claude/commands/</h2>
+  </section>
+
+  <section class="group-section">
+    <h2>📋 .claude/rules/</h2>
     <table>
       <thead><tr><th>파일</th><th>설명</th></tr></thead>
       <tbody>
-      <tr><td><a href="docs/.claude/commands/db-schema-update.html">db-schema-update.md</a></td><td class="desc">db-schema-update 커맨드: 마이그레이션 파일을 순서대로 적용해 MySQL 스키마 문서를 자동 재생성하는 슬래시 커맨드 설명</td></tr>
-      <tr><td><a href="docs/.claude/commands/docs-sync.html">docs-sync.md</a></td><td class="desc">docs-sync 커맨드의 동작 방식을 설명하는 HTML 문서 — 매니페스트 기반 증분 동기화, 변환 규칙, PowerShell 주의사항 포함</td></tr>
-      <tr><td><a href="docs/.claude/commands/dual-review.html">dual-review.md</a></td><td class="desc">두 독립 리뷰어를 병렬로 실행하고 결과를 신뢰도 레벨로 종합하는 듀얼 코드 리뷰 명령어 문서</td></tr>
-      <tr><td><a href="docs/.claude/commands/graphify-update.html">graphify-update.md</a></td><td class="desc">.claude/commands/graphify-update.md</td></tr>
+      <tr><td><a href=".claude/rules/ADDRESSABLES.html">ADDRESSABLES.md</a></td><td class="desc">Unity Addressables 자동 등록기 규칙 — 폴더 매핑, 규칙 추가 절차, 실패 모드 및 복구 방법 정리</td></tr>
+      <tr><td><a href=".claude/rules/CLIENT_RULE.html">CLIENT_RULE.md</a></td><td class="desc">Unity 6 기반 MVVM 아키텍처, DI 패턴, 백엔드 포트, AI 에이전트 코딩 규칙 정의</td></tr>
+      <tr><td><a href=".claude/rules/CMS_RULES.html">CMS_RULES.md</a></td><td class="desc">CMS 코드젠 규칙: 생성 파일 수정 금지, CmsEx 파생 맵 사용, 런타임/에디터 초기화 경로 설명</td></tr>
+      <tr><td><a href=".claude/rules/CODEGEN.html">CODEGEN.md</a></td><td class="desc">CMS 코드 자동생성 규칙 — 생성 파일 직접 수정 금지, 스키마 소스 편집 후 재실행 원칙</td></tr>
+      <tr><td><a href=".claude/rules/COMMENT_POLICY.html">COMMENT_POLICY.md</a></td><td class="desc">코드 주석 정책 — WHY만 주석 허용, WHAT 주석 금지 원칙</td></tr>
+      <tr><td><a href=".claude/rules/COMMON_UI.html">COMMON_UI.md</a></td><td class="desc">TopBarView(재화 표시)와 ToastMsg(전역 토스트) 공통 UI 컴포넌트 사용 규칙</td></tr>
+      <tr><td><a href=".claude/rules/CONSOLE_COMMAND.html">CONSOLE_COMMAND.md</a></td><td class="desc">백틱으로 토글되는 개발 전용 인게임 디버그 콘솔 아키텍처 및 커맨드 추가 규칙</td></tr>
+      <tr><td><a href=".claude/rules/CSHARP_CONVENTION.html">CSHARP_CONVENTION.md</a></td><td class="desc">C# 코딩 컨벤션 — 네이밍, 접근 제한자, using 정리, Unity 특화 패턴 규칙</td></tr>
+      <tr><td><a href=".claude/rules/DI_GUIDE.html">DI_GUIDE.md</a></td><td class="desc">VContainer DI 구성, 씬 LifetimeScope 설정, 생성자 설계 6가지 규칙 및 트러블슈팅</td></tr>
+      <tr><td><a href=".claude/rules/EDITOR_TESTING.html">EDITOR_TESTING.md</a></td><td class="desc">Steam(오프라인)과 서버 두 레인의 에디터 테스트 진입 방법 및 DB 러너 안전 절차</td></tr>
+      <tr><td><a href=".claude/rules/FACILITY_ANCHOR.html">FACILITY_ANCHOR.md</a></td><td class="desc">시설 스프라이트 피벗·배치·임포트 설정 및 등축 그리드 좌표 변환 규칙 문서</td></tr>
+      <tr><td><a href=".claude/rules/GO_FRAMEWORK.html">GO_FRAMEWORK.md</a></td><td class="desc">Go 서버 폴더 구조, lobbyd 임포트 레이어링, CMS _no vs _id 구분, 레거시 복원 가이드</td></tr>
+      <tr><td><a href=".claude/rules/GO_INTEGRATION_TEST.html">GO_INTEGRATION_TEST.md</a></td><td class="desc">Go 멀티노드 E2E 통합 테스트 하네스 실행 방법, 전제조건, 시나리오 구성 및 신규 추가 절차 규칙</td></tr>
+      <tr><td><a href=".claude/rules/GO_RULE.html">GO_RULE.md</a></td><td class="desc">Go 서버 네이밍, API 코딩 플로우, RDB 잠금 순서, 시간 3계층 처리, CMS 접근 패턴</td></tr>
+      <tr><td><a href=".claude/rules/GO_TEST_POLICY.html">GO_TEST_POLICY.md</a></td><td class="desc">Go 서버 테스트 정책 — 봇 부트/정리 패턴, DB/Redis 스키마 변경 시 불변 규칙, 통합 vs 인-프로세스 테스트 분리 기준 정의</td></tr>
+      <tr><td><a href=".claude/rules/LOBBYD_API.html">LOBBYD_API.md</a></td><td class="desc">lobbyd REST API 스펙 — HTTP 헤더, 에러 응답 코드 및 요청/응답 구조 정의</td></tr>
+      <tr><td><a href=".claude/rules/LOCALBACKEND.html">LOCALBACKEND.md</a></td><td class="desc">Steam 오프라인 백엔드 3계층 치트 방어, 도메인별 삼조, 마이그레이션 오픈 플로우</td></tr>
+      <tr><td><a href=".claude/rules/LOCALIZATION.html">LOCALIZATION.md</a></td><td class="desc">Noto Sans KR 폰트 정책, CmsLocalization/LocalizedString 하이브리드 시스템, 워크플로</td></tr>
+      <tr><td><a href=".claude/rules/MAIN_VIEW.html">MAIN_VIEW.md</a></td><td class="desc">MainView를 슬림한 오케스트레이터로 유지하고 기능 영역을 MainViewSection 서브클래스로 위임하는 규칙</td></tr>
+      <tr><td><a href=".claude/rules/MYSQL_SCHEMA.html">MYSQL_SCHEMA.md</a></td><td class="desc">MySQL 데이터베이스 스키마 정의 — 마이그레이션 파일로부터 생성된 최종 테이블 구조 참조</td></tr>
+      <tr><td><a href=".claude/rules/NETWORK_FRAMEWORK.html">NETWORK_FRAMEWORK.md</a></td><td class="desc">Unity 클라이언트의 HTTP POST 네트워크 통신 아키텍처, 포트 항상 통과 패턴, Store 구독 규칙</td></tr>
+      <tr><td><a href=".claude/rules/OCEAN_SYSTEM.html">OCEAN_SYSTEM.md</a></td><td class="desc">월드맵 항해 씬의 그리드·셰이더 렌더링·A* 길찾기·서버 권위 위치 동기화 설계 규칙</td></tr>
+      <tr><td><a href=".claude/rules/SQLITE_SCHEMA.html">SQLITE_SCHEMA.md</a></td><td class="desc">오프라인 Steam 빌드용 암호화 SQLite DB의 테이블 스키마 및 마이그레이션 워크플로 정의</td></tr>
+      <tr><td><a href=".claude/rules/STEAM_BUILD_MODE.html">STEAM_BUILD_MODE.md</a></td><td class="desc">Steam 빌드 모드 기능 게이팅 및 치트 방어 정책 규칙 문서</td></tr>
+      <tr><td><a href=".claude/rules/STEAMWORKS.html">STEAMWORKS.md</a></td><td class="desc">Steamworks SDK 및 서드파티 라이브러리 라이선스, Steam App ID 설정, 런타임 초기화 규칙 정리</td></tr>
+      <tr><td><a href=".claude/rules/TILE_GRID.html">TILE_GRID.md</a></td><td class="desc">아이소메트릭 타일 그리드의 기본 설정, 좌표 변환 서비스, Y-sort, 통행 가능성 시스템 사양</td></tr>
+      <tr><td><a href=".claude/rules/UI_RULE.html">UI_RULE.md</a></td><td class="desc">씬 전환, 영속 HUD 소유권, 팝업 Factory 패턴, common.uss 스타일 토큰 규칙</td></tr>
+      <tr><td><a href=".claude/rules/UI_TOOLKIT.html">UI_TOOLKIT.md</a></td><td class="desc">UI Toolkit 해상도 설정, UXML/USS BEM 가이드라인, ScrollView 드래그 스크롤, 신규 기능 체크리스트</td></tr>
+      <tr><td><a href=".claude/rules/UNITY_CLI.html">UNITY_CLI.md</a></td><td class="desc">Unity CLI 사용법 — 에디터 자동화 커맨드, 워크플로, 연결 주의사항 참조 규칙</td></tr>
       </tbody>
     </table>
-  </section>  <section class="group-section">
-    <h2>🪝 .claude/hookify</h2>
+  </section>
+
+  <section class="group-section">
+    <h2>📖 .claude/guide/</h2>
     <table>
       <thead><tr><th>파일</th><th>설명</th></tr></thead>
       <tbody>
-      <tr><td><a href="docs/.claude/hookify.git-rules.local.html">hookify.git-rules.local.md</a></td><td class="desc">Git 위험 명령어 차단 hookify 규칙 — 브랜치 보호 및 .gitignore 강제 추가 방지 로컬 설정</td></tr>
-      <tr><td><a href="docs/.claude/hookify.protect-design-docs.local.html">hookify.protect-design-docs.local.md</a></td><td class="desc">.claude/hookify.protect-design-docs.local.md</td></tr>
-      <tr><td><a href="docs/.claude/hookify.protect-design-docs-delete.local.html">hookify.protect-design-docs-delete.local.md</a></td><td class="desc">.claude/hookify.protect-design-docs-delete.local.md</td></tr>
-      <tr><td><a href="docs/.claude/hookify.protect-gen-files.local.html">hookify.protect-gen-files.local.md</a></td><td class="desc">.claude/hookify.protect-gen-files.local.md</td></tr>
-      <tr><td><a href="docs/.claude/hookify.protect-gen-files-delete.local.html">hookify.protect-gen-files-delete.local.md</a></td><td class="desc">.claude/hookify.protect-gen-files-delete.local.md</td></tr>
-      <tr><td><a href="docs/.claude/hookify.protect-reference.local.html">hookify.protect-reference.local.md</a></td><td class="desc">.claude/hookify.protect-reference.local.md</td></tr>
-      <tr><td><a href="docs/.claude/hookify.protect-reference-delete.local.html">hookify.protect-reference-delete.local.md</a></td><td class="desc">.claude/hookify.protect-reference-delete.local.md</td></tr>
+      <tr><td><a href=".claude/guide/boundary_fence_art_replacement.html">boundary_fence_art_replacement.md</a></td><td class="desc">HomesteadScene 경계 울타리 스프라이트를 새 AI 아트로 교체할 때 log bbox 기준 크롭을 사용하는 방법</td></tr>
+      <tr><td><a href=".claude/guide/CMS_LOCALIZATION_GUIDE.html">CMS_LOCALIZATION_GUIDE.md</a></td><td class="desc">CMS CSV에서 한국어 텍스트를 수집하고 번역 CSV를 내보내/가져오는 Unity 에디터 메뉴 워크플로우</td></tr>
+      <tr><td><a href=".claude/guide/coast_tile_redesign.html">coast_tile_redesign.md</a></td><td class="desc">홈스테드 지면/해안 타일 아트 리디자인 핸드오프 — 세이지 잔디, 균일 모래/바다, 타일 이음새 근본 원인, Python 파이프라인</td></tr>
+      <tr><td><a href=".claude/guide/DRAW_SHADOW.html">DRAW_SHADOW.md</a></td><td class="desc">오브젝트 스프라이트 PNG에 방향성 그림자를 직접 구워 넣는 방법 (런타임 그림자 시스템 없음)</td></tr>
+      <tr><td><a href=".claude/guide/FACILITY_AI_IMG_IMPORT_GUIDE.html">FACILITY_AI_IMG_IMPORT_GUIDE.md</a></td><td class="desc">AI 생성 시설 건물 이미지를 검증된 인게임 스프라이트로 변환하는 완전 자급식 절차</td></tr>
+      <tr><td><a href=".claude/guide/facility_smoke_animation.html">facility_smoke_animation.md</a></td><td class="desc">Secondary/TertiarySite 시설 굴뚝에서 항상 켜지는 연기 idle 애니메이션 — 아키텍처, 앵커 측정, QA 도구</td></tr>
+      <tr><td><a href=".claude/guide/homestead_ship_pennant_animation.html">homestead_ship_pennant_animation.md</a></td><td class="desc">두 홈스테드 선박 마스트 상단에 파도치는 페넌트 애니메이션 — 전체 캔버스 sprite-swap, Perlin 바람 돌풍</td></tr>
+      <tr><td><a href=".claude/guide/ICON_SVG_GUIDE.html">ICON_SVG_GUIDE.md</a></td><td class="desc">FS1 HUD 아이콘 SVG 파이프라인 — 글리프 제작, 래스터화, Unity 임포트 함정 포함 완전 가이드</td></tr>
+      <tr><td><a href=".claude/guide/PLATFORM_BUILD.html">PLATFORM_BUILD.md</a></td><td class="desc">Windows/Android Unity 클라이언트 빌드 방법 — runner, PlayerBuilder 동작, 운영 규칙, 트러블슈팅</td></tr>
+      <tr><td><a href=".claude/guide/ui_image_crop_guide.html">ui_image_crop_guide.md</a></td><td class="desc">AI 생성 아이콘 PNG를 솔리드 bbox로 크롭해 UI Toolkit 메달 버튼에 맞게 임포트하는 방법</td></tr>
       </tbody>
     </table>
-  </section>  <section class="group-section">
+  </section>
+
+  <section class="group-section">
     <h2>🧠 .claude/memory/</h2>
     <table>
       <thead><tr><th>파일</th><th>설명</th></tr></thead>
       <tbody>
-      <tr><td><a href="docs/.claude/memory/ai_image_processing.html">ai_image_processing.md</a></td><td class="desc">AI 생성 이미지를 게임 에셋으로 처리하는 파이프라인 — 배경 제거, 크롭, 리사이즈, 워터마크 제거, Unity 임포트 설정 가이드</td></tr>
-      <tr><td><a href="docs/.claude/memory/art.html">art.md</a></td><td class="desc">.claude/memory/art.md</td></tr>
-      <tr><td><a href="docs/.claude/memory/boundary_fence_art_replacement.html">boundary_fence_art_replacement.md</a></td><td class="desc">BoundaryFence 스프라이트 교체 파이프라인 — 로그 bbox 정렬 크롭으로 인게임 배치 보존</td></tr>
-      <tr><td><a href="docs/.claude/memory/coast_tile_redesign.html">coast_tile_redesign.md</a></td><td class="desc">홈스테드 해안 타일 리디자인 세션 핸드오프 — 버전 맵, PIL 파이프라인, 타일 이음새 원인 분석 및 결정 기록</td></tr>
-      <tr><td><a href="docs/.claude/memory/DEVELOPMENT_BACKLOG.html">DEVELOPMENT_BACKLOG.md</a></td><td class="desc">FS1 개발 백로그 — Auction, 교역 시세, 프롤로그 컷씬 등 미구현 기능의 사전 조건과 설계 명세 목록</td></tr>
-      <tr><td><a href="docs/.claude/memory/facility_smoke_animation.html">facility_smoke_animation.md</a></td><td class="desc">시설 굴뚝 연기 애니메이션 시스템의 아키텍처, 파일 구성, 빌드 절차, QA 도구 및 주의사항을 설명하는 문서</td></tr>
-      <tr><td><a href="docs/.claude/memory/game_concept.html">game_concept.md</a></td><td class="desc">.claude/memory/game_concept.md</td></tr>
-      <tr><td><a href="docs/.claude/memory/homestead_ship_pennant_animation.html">homestead_ship_pennant_animation.md</a></td><td class="desc">홈스테드 선박 페넌트(깃발) 파형 애니메이션 시스템의 아트 자산, 런타임 구조, 재생성 절차 설명</td></tr>
-      <tr><td><a href="docs/.claude/memory/MEMORY.html">MEMORY.md</a></td><td class="desc">.claude/memory/MEMORY.md</td></tr>
-      <tr><td><a href="docs/.claude/memory/QA.html">QA.md</a></td><td class="desc">.claude/memory/QA.md</td></tr>
-      <tr><td><a href="docs/.claude/memory/RUNBOOK.html">RUNBOOK.md</a></td><td class="desc">.claude/memory/RUNBOOK.md</td></tr>
-      <tr><td><a href="docs/.claude/memory/TODO.html">TODO.md</a></td><td class="desc">FS1 프로젝트 미완료 작업 목록 — 개발 중/라이브 출시 전/기능 구현 전 트리거별 분류</td></tr>
-      <tr><td><a href="docs/.claude/memory/ui_image_crop_guide.html">ui_image_crop_guide.md</a></td><td class="desc">.claude/memory/ui_image_crop_guide.md</td></tr>
-      <tr><td><a href="docs/.claude/memory/UI_THEME_GUIDE.html">UI_THEME_GUIDE.md</a></td><td class="desc">HudThemeState 라이트/다크 테마 시스템 제거 이력 및 복원 가이드 문서</td></tr>
-      </tbody>
-    </table>
-  </section>  <section class="group-section">
-    <h2>📏 .claude/rules/</h2>
-    <table>
-      <thead><tr><th>파일</th><th>설명</th></tr></thead>
-      <tbody>
-      <tr><td><a href="docs/.claude/rules/ADDRESSABLES.html">ADDRESSABLES.md</a></td><td class="desc">Unity Addressables 자동 등록기 규칙 — 폴더 매핑, 규칙 추가 절차, 실패 모드 및 복구 방법 정리</td></tr>
-      <tr><td><a href="docs/.claude/rules/CLIENT_RULE.html">CLIENT_RULE.md</a></td><td class="desc">FS1 Unity 클라이언트 아키텍처 규칙 — MVVM 레이어, DI 패턴, 네트워크 포트, 코딩 규칙 정의</td></tr>
-      <tr><td><a href="docs/.claude/rules/CMS_RULES.html">CMS_RULES.md</a></td><td class="desc">CMS 코드젠 규칙: 생성 파일 수정 금지, CmsEx 파생 맵 사용, 런타임/에디터 초기화 경로 설명</td></tr>
-      <tr><td><a href="docs/.claude/rules/CODEGEN.html">CODEGEN.md</a></td><td class="desc">.claude/rules/CODEGEN.md</td></tr>
-      <tr><td><a href="docs/.claude/rules/COMMENT_POLICY.html">COMMENT_POLICY.md</a></td><td class="desc">.claude/rules/COMMENT_POLICY.md</td></tr>
-      <tr><td><a href="docs/.claude/rules/COMMON_UI.html">COMMON_UI.md</a></td><td class="desc">.claude/rules/COMMON_UI.md</td></tr>
-      <tr><td><a href="docs/.claude/rules/CONSOLE_COMMAND.html">CONSOLE_COMMAND.md</a></td><td class="desc">인게임 디버그 콘솔 서브시스템의 아키텍처, 커맨드 추가 방법, SceneScope 및 DI 규칙을 설명하는 개발자 규칙 문서</td></tr>
-      <tr><td><a href="docs/.claude/rules/CSHARP_CONVENTION.html">CSHARP_CONVENTION.md</a></td><td class="desc">.claude/rules/CSHARP_CONVENTION.md</td></tr>
-      <tr><td><a href="docs/.claude/rules/DI_GUIDE.html">DI_GUIDE.md</a></td><td class="desc">VContainer DI/LifetimeScope 운영 가이드 — 씬별 스코프 구조, 등록 규칙, 생성자 설계 원칙, 공통 오류 해결법</td></tr>
-      <tr><td><a href="docs/.claude/rules/EDITOR_TESTING.html">EDITOR_TESTING.md</a></td><td class="desc">Unity 에디터 테스트 레인 선택, Steam(오프라인) 및 서버 레인 절차, 스모크 테스트 기준을 설명하는 가이드</td></tr>
-      <tr><td><a href="docs/.claude/rules/FACILITY_ANCHOR.html">FACILITY_ANCHOR.md</a></td><td class="desc">시설 스프라이트 피벗·배치·임포트 설정 및 등축 그리드 좌표 변환 규칙 문서</td></tr>
-      <tr><td><a href="docs/.claude/rules/GO_FRAMEWORK.html">GO_FRAMEWORK.md</a></td><td class="desc">Go 서버 프레임워크 구조, 레거시 참조, CMS 타입 규칙 및 임포트 레이어링 가이드</td></tr>
-      <tr><td><a href="docs/.claude/rules/GO_INTEGRATION_TEST.html">GO_INTEGRATION_TEST.md</a></td><td class="desc">Go 멀티노드 E2E 통합 테스트 하네스 실행 방법, 전제조건, 시나리오 구성 및 신규 추가 절차 규칙</td></tr>
-      <tr><td><a href="docs/.claude/rules/GO_RULE.html">GO_RULE.md</a></td><td class="desc">Go 서버 코딩 컨벤션, API 흐름, DB 네이밍, 시간 처리, CmsEx 규칙, Pub/Sub 채널 키, 폴더 구조를 정의하는 Go 서버 가이드</td></tr>
-      <tr><td><a href="docs/.claude/rules/GO_TEST_POLICY.html">GO_TEST_POLICY.md</a></td><td class="desc">Go 서버 테스트 정책 — 봇 부트/정리 패턴, DB/Redis 스키마 변경 시 불변 규칙, 통합 vs 인-프로세스 테스트 분리 기준 정의</td></tr>
-      <tr><td><a href="docs/.claude/rules/LOBBYD_API.html">LOBBYD_API.md</a></td><td class="desc">lobbyd REST API 스펙 — HTTP 헤더, 에러 응답 코드 및 요청/응답 구조 정의</td></tr>
-      <tr><td><a href="docs/.claude/rules/LOCALBACKEND.html">LOCALBACKEND.md</a></td><td class="desc">Steam 오프라인 로컬 백엔드 아키텍처 — 빌드 모드, 영속성, 치트 방어, 마이그레이션 규칙 정의</td></tr>
-      <tr><td><a href="docs/.claude/rules/LOCALIZATION.html">LOCALIZATION.md</a></td><td class="desc">Unity 프로젝트의 텍스트 현지화 규칙 — 폰트 정책, CMS/정적 UI 이중 시스템, 로케일 전환, 에디터 워크플로 정리</td></tr>
-      <tr><td><a href="docs/.claude/rules/MAIN_VIEW.html">MAIN_VIEW.md</a></td><td class="desc">.claude/rules/MAIN_VIEW.md</td></tr>
-      <tr><td><a href="docs/.claude/rules/MYSQL_SCHEMA.html">MYSQL_SCHEMA.md</a></td><td class="desc">MySQL 데이터베이스 스키마 정의 — 마이그레이션 파일로부터 생성된 최종 테이블 구조 참조</td></tr>
-      <tr><td><a href="docs/.claude/rules/NETWORK_FRAMEWORK.html">NETWORK_FRAMEWORK.md</a></td><td class="desc">Unity 클라이언트 네트워크 프레임워크 아키텍처, 요청 추가 절차, Store 구독 패턴 및 파일 위치 규칙</td></tr>
-      <tr><td><a href="docs/.claude/rules/OCEAN_SYSTEM.html">OCEAN_SYSTEM.md</a></td><td class="desc">Ocean System 규칙 문서: 월드맵 항해 씬의 그리드·렌더링·길찾기·서버 동기화 설계 규칙</td></tr>
-      <tr><td><a href="docs/.claude/rules/SQLITE_SCHEMA.html">SQLITE_SCHEMA.md</a></td><td class="desc">오프라인 Steam 빌드용 암호화 SQLite DB의 테이블 스키마 및 마이그레이션 워크플로 정의</td></tr>
-      <tr><td><a href="docs/.claude/rules/STEAM_BUILD_MODE.html">STEAM_BUILD_MODE.md</a></td><td class="desc">Steam 빌드 모드 기능 게이팅 및 치트 방어 정책 규칙 문서</td></tr>
-      <tr><td><a href="docs/.claude/rules/STEAMWORKS.html">STEAMWORKS.md</a></td><td class="desc">Steamworks SDK 및 서드파티 라이브러리 라이선스, Steam App ID 설정, 런타임 초기화 규칙 정리</td></tr>
-      <tr><td><a href="docs/.claude/rules/TILE_GRID.html">TILE_GRID.md</a></td><td class="desc">타일·그리드 시스템 사양 — 아이소메트릭 타일 크기, 좌표 변환, Y-sort, 통행 가능성 규칙 정의</td></tr>
-      <tr><td><a href="docs/.claude/rules/UI_RULE.html">UI_RULE.md</a></td><td class="desc">Unity UI 규칙 — Navigation, HUD, Popup, 스타일 토큰, 백 버튼 우선순위 정의</td></tr>
-      <tr><td><a href="docs/.claude/rules/UI_TOOLKIT.html">UI_TOOLKIT.md</a></td><td class="desc">Unity UI Toolkit 개발 규칙 — 해상도, UXML/USS, ScrollView, 성능, 체크리스트</td></tr>
-      <tr><td><a href="docs/.claude/rules/UNITY_CLI.html">UNITY_CLI.md</a></td><td class="desc">Unity CLI 사용법 — 에디터 자동화 커맨드, 워크플로, 연결 주의사항 참조 규칙</td></tr>
-      </tbody>
-    </table>
-  </section>  <section class="group-section">
-    <h2>🛠️ .claude/skills/</h2>
-    <table>
-      <thead><tr><th>파일</th><th>설명</th></tr></thead>
-      <tbody>
-      <tr><td><a href="docs/.claude/skills/omc-reference/SKILL.html">SKILL.md</a></td><td class="desc">.claude/skills/omc-reference/SKILL.md</td></tr>
-      <tr><td><a href="docs/.claude/skills/unity-cli/SKILL.html">SKILL.md</a></td><td class="desc">.claude/skills/unity-cli/SKILL.md</td></tr>
+      <tr><td><a href=".claude/memory/ai_image_processing.html">ai_image_processing.md</a></td><td class="desc">AI 생성 이미지를 게임에 통합하기 전 배경 제거·타이트 크롭·타일 리사이즈·워터마크 제거 등 전처리 파이프라인 가이드</td></tr>
+      <tr><td><a href=".claude/memory/art.html">art.md</a></td><td class="desc">FS1 아트 가이드라인 — 스타일, 해상도, 아이소메트릭 규칙</td></tr>
+      <tr><td><a href=".claude/memory/DEVELOPMENT_BACKLOG.html">DEVELOPMENT_BACKLOG.md</a></td><td class="desc">경매·교역품 시세·튜토리얼 등 기능별 구현 준비 상태, 전제 조건, 사양 경로를 정리한 기능 개발 대기열</td></tr>
+      <tr><td><a href=".claude/memory/game_concept.html">game_concept.md</a></td><td class="desc">FS1 게임 컨셉 — 장르, 세계관, 핵심 루프 요약</td></tr>
+      <tr><td><a href=".claude/memory/MEMORY.html">MEMORY.md</a></td><td class="desc">프로젝트 메모리 인덱스</td></tr>
+      <tr><td><a href=".claude/memory/QA.html">QA.md</a></td><td class="desc">QA 체크리스트 및 스모크 테스트 기준</td></tr>
+      <tr><td><a href=".claude/memory/RUNBOOK.html">RUNBOOK.md</a></td><td class="desc">FS1 운영 런북 — 주요 시스템 시작/중지 절차</td></tr>
+      <tr><td><a href=".claude/memory/TODO.html">TODO.md</a></td><td class="desc">FS1 프로젝트 미완료 작업 목록 — 개발 중/라이브 출시 전/기능 구현 전 트리거별 분류</td></tr>
+      <tr><td><a href=".claude/memory/UI_THEME_GUIDE.html">UI_THEME_GUIDE.md</a></td><td class="desc">HudThemeState 라이트/다크 테마 시스템 제거 이력 및 복원 가이드 문서</td></tr>
       </tbody>
     </table>
   </section>
+
+  <section class="group-section">
+    <h2>🛠️ .claude/commands/</h2>
+    <table>
+      <thead><tr><th>파일</th><th>설명</th></tr></thead>
+      <tbody>
+      <tr><td><a href=".claude/commands/db-schema-update.html">db-schema-update.md</a></td><td class="desc">db-schema-update 커맨드: 마이그레이션 파일을 순서대로 적용해 MySQL 스키마 문서를 자동 재생성하는 슬래시 커맨드 설명</td></tr>
+      <tr><td><a href=".claude/commands/docs-sync.html">docs-sync.md</a></td><td class="desc">docs-sync 커맨드의 동작 방식을 설명하는 HTML 문서 — 매니페스트 기반 증분 동기화, 변환 규칙, PowerShell 주의사항 포함</td></tr>
+      <tr><td><a href=".claude/commands/dual-review.html">dual-review.md</a></td><td class="desc">두 독립 리뷰어를 병렬로 실행하고 결과를 신뢰도 레벨로 종합하는 듀얼 코드 리뷰 명령어 문서</td></tr>
+      <tr><td><a href=".claude/commands/graphify-update.html">graphify-update.md</a></td><td class="desc">graphify 지식 그래프 업데이트 커맨드 — 클라이언트/서버/전체 선택 실행</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="group-section">
+    <h2>🔧 .claude/skills/</h2>
+    <table>
+      <thead><tr><th>파일</th><th>설명</th></tr></thead>
+      <tbody>
+      <tr><td><a href=".claude/skills/omc-reference/SKILL.html">omc-reference/SKILL.md</a></td><td class="desc">OMC 에이전트 카탈로그 및 스킬 레지스트리 참조 스킬</td></tr>
+      <tr><td><a href=".claude/skills/unity-cli/SKILL.html">unity-cli/SKILL.md</a></td><td class="desc">Unity CLI 스킬 — 에디터 자동화 커맨드 참조</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="group-section">
+    <h2>🪝 .claude/hookify</h2>
+    <table>
+      <thead><tr><th>파일</th><th>설명</th></tr></thead>
+      <tbody>
+      <tr><td><a href=".claude/hookify.git-rules.local.html">hookify.git-rules.local.md</a></td><td class="desc">Git 위험 명령어 차단 hookify 규칙 — 브랜치 보호 및 .gitignore 강제 추가 방지 로컬 설정</td></tr>
+      <tr><td><a href=".claude/hookify.protect-design-docs.local.html">hookify.protect-design-docs.local.md</a></td><td class="desc">디자인 문서 보호 hookify 규칙</td></tr>
+      <tr><td><a href=".claude/hookify.protect-design-docs-delete.local.html">hookify.protect-design-docs-delete.local.md</a></td><td class="desc">디자인 문서 삭제 차단 hookify 규칙</td></tr>
+      <tr><td><a href=".claude/hookify.protect-gen-files.local.html">hookify.protect-gen-files.local.md</a></td><td class="desc">코드젠 생성 파일 보호 hookify 규칙 — 자동 생성 파일 직접 수정 차단</td></tr>
+      <tr><td><a href=".claude/hookify.protect-gen-files-delete.local.html">hookify.protect-gen-files-delete.local.md</a></td><td class="desc">코드젠 생성 파일 삭제 차단 hookify 규칙</td></tr>
+      <tr><td><a href=".claude/hookify.protect-reference.local.html">hookify.protect-reference.local.md</a></td><td class="desc">reference/ 폴더 보호 hookify 규칙 — 레거시 참조 파일 수정 차단</td></tr>
+      <tr><td><a href=".claude/hookify.protect-reference-delete.local.html">hookify.protect-reference-delete.local.md</a></td><td class="desc">reference/ 폴더 삭제 차단 hookify 규칙</td></tr>
+      </tbody>
+    </table>
+  </section>
+
 </div>
 </body>
 </html>

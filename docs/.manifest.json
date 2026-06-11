@@ -1,396 +1,408 @@
-﻿{
-    "version":  1,
-    "last_sync_at":  "2026-06-06T08:18:27.1489914Z",
-    "files":  {
-                  ".claude/rules/CSHARP_CONVENTION.md":  {
-                                                             "sha256":  "41e6cf38f5cc83b51b39c6a65e49b20532ac2996634a42af86402e5dde8fee94",
-                                                             "mtime":  "2026-04-22T06:56:36.6216991Z",
-                                                             "html_path":  "docs/.claude/rules/CSHARP_CONVENTION.html",
-                                                             "description":  null
-                                                         },
-                  ".claude/rules/SQLITE_SCHEMA.md":  {
-                                                         "sha256":  "e5656b27c26740291ed36a62a43d59689fbe5993a44eed53370fcf5eccb9ab73",
-                                                         "mtime":  "2026-06-11T02:38:46.3206903Z",
-                                                         "html_path":  "docs/.claude/rules/SQLITE_SCHEMA.html",
-                                                         "description":  "오프라인 Steam 빌드용 암호화 SQLite DB의 테이블 스키마 및 마이그레이션 워크플로 정의"
-                                                     },
-                  ".claude/rules/CONSOLE_COMMAND.md":  {
-                                                           "sha256":  "1f02300531cc4dff31934321027f6df37c38e2d6d455e68af588b116771ad120",
-                                                           "mtime":  "2026-06-01T13:11:49.4439226Z",
-                                                           "html_path":  "docs/.claude/rules/CONSOLE_COMMAND.html",
-                                                           "description":  "인게임 디버그 콘솔 서브시스템의 아키텍처, 커맨드 추가 방법, SceneScope 및 DI 규칙을 설명하는 개발자 규칙 문서"
-                                                       },
-                  ".claude/rules/FACILITY_ANCHOR.md":  {
-                                                           "sha256":  "0947535e35e99f315a96fae2125a9d4e37ba8005c820920a4f8993d1962cda1f",
-                                                           "mtime":  "2026-06-03T02:05:30.4401132Z",
-                                                           "html_path":  "docs/.claude/rules/FACILITY_ANCHOR.html",
-                                                           "description":  "시설 스프라이트 피벗·배치·임포트 설정 및 등축 그리드 좌표 변환 규칙 문서"
-                                                       },
-                  ".claude/rules/NETWORK_FRAMEWORK.md":  {
-                                                             "sha256":  "7f3b939066c738421b7cc70ef279c9c309524ca559bd25737113187c0b1f129d",
-                                                             "mtime":  "2026-06-01T13:11:49.4508937Z",
-                                                             "html_path":  "docs/.claude/rules/NETWORK_FRAMEWORK.html",
-                                                             "description":  "Unity 클라이언트 네트워크 프레임워크 아키텍처, 요청 추가 절차, Store 구독 패턴 및 파일 위치 규칙"
-                                                         },
-                  ".claude/rules/DI_GUIDE.md":  {
-                                                    "sha256":  "ecc57c5c5cb182872664b3269ea47d4e302cc292f46369495cb4b02c4c60a6bf",
-                                                    "mtime":  "2026-06-03T15:09:21.7315010Z",
-                                                    "html_path":  "docs/.claude/rules/DI_GUIDE.html",
-                                                    "description":  "VContainer DI/LifetimeScope 운영 가이드 — 씬별 스코프 구조, 등록 규칙, 생성자 설계 원칙, 공통 오류 해결법"
-                                                },
-                  ".claude/commands/db-schema-update.md":  {
-                                                               "sha256":  "afd0ebfd0e18a1538aa007251cb67934bb875ea3d8a897991d3c62a974b13b03",
-                                                               "mtime":  "2026-05-20T04:31:22.2876804Z",
-                                                               "html_path":  "docs/.claude/commands/db-schema-update.html",
-                                                               "description":  "db-schema-update 커맨드: 마이그레이션 파일을 순서대로 적용해 MySQL 스키마 문서를 자동 재생성하는 슬래시 커맨드 설명"
-                                                           },
-                  ".claude/hookify.git-rules.local.md":  {
-                                                             "sha256":  "0a3edfed452aa8b9de929865577ba16554d8b35b77007f60f53ecc2d3cd6769b",
-                                                             "mtime":  "2026-06-03T14:36:10.1282224Z",
-                                                             "html_path":  "docs/.claude/hookify.git-rules.local.html",
-                                                             "description":  "Git 위험 명령어 차단 hookify 규칙 — 브랜치 보호 및 .gitignore 강제 추가 방지 로컬 설정"
-                                                         },
-                  "go/runner/README.md":  {
-                                              "sha256":  "989b0cdd8eccbe283ec7b29cbcba5b2acdc70e8f32d8e93285807a08bf75f4e1",
-                                              "mtime":  "2026-03-27T12:32:02.7133318Z",
-                                              "html_path":  "docs/go/runner/README.html",
-                                              "description":  null
-                                          },
-                  ".claude/rules/CLIENT_RULE.md":  {
-                                                       "sha256":  "3f1d6ad7de9ac4758c5a7629cf6a7b93b4548ac64a11d63483fa1c0a12acd9de",
-                                                       "mtime":  "2026-06-03T15:09:01.0931886Z",
-                                                       "html_path":  "docs/.claude/rules/CLIENT_RULE.html",
-                                                       "description":  "FS1 Unity 클라이언트 아키텍처 규칙 — MVVM 레이어, DI 패턴, 네트워크 포트, 코딩 규칙 정의"
-                                                   },
-                  ".claude/rules/MAIN_VIEW.md":  {
-                                                     "sha256":  "85d3a07d56052c07107c6d2f82508152a411da0de012a42590f5c82a76c30207",
-                                                     "mtime":  "2026-05-14T05:35:13.6261054Z",
-                                                     "html_path":  "docs/.claude/rules/MAIN_VIEW.html",
-                                                     "description":  null
-                                                 },
-                  ".claude/memory/UI_THEME_GUIDE.md":  {
-                                                           "sha256":  "191e3a1d7e674a6bc708cf3f211d97b094d15e37fcfce7297bb5b694bec5e4e4",
-                                                           "mtime":  "2026-06-01T13:11:49.4390942Z",
-                                                           "html_path":  "docs/.claude/memory/UI_THEME_GUIDE.html",
-                                                           "description":  "HudThemeState 라이트/다크 테마 시스템 제거 이력 및 복원 가이드 문서"
-                                                       },
-                  ".claude/memory/game_concept.md":  {
-                                                         "sha256":  "f7408a641ae0d0c3a100040f4ba166977274964ae13014cc59318bce19b7676a",
-                                                         "mtime":  "2026-05-03T12:25:44.3056231Z",
-                                                         "html_path":  "docs/.claude/memory/game_concept.html",
-                                                         "description":  null
-                                                     },
-                  ".claude/commands/docs-sync.md":  {
-                                                        "sha256":  "3f4062f9164003f32bc47e9a50245f7e9d959b20837eb7b9ca4ec9803fd9119f",
-                                                        "mtime":  "2026-05-18T03:31:51.6759853Z",
-                                                        "html_path":  "docs/.claude/commands/docs-sync.html",
-                                                        "description":  "docs-sync 커맨드의 동작 방식을 설명하는 HTML 문서 — 매니페스트 기반 증분 동기화, 변환 규칙, PowerShell 주의사항 포함"
-                                                    },
-                  ".claude/rules/GO_TEST_POLICY.md":  {
-                                                          "sha256":  "bc103ec7dcc4b1a2d73060aa345d4489c68c47e988d6a416ca4e298d20986ee0",
-                                                          "mtime":  "2026-05-20T05:45:09.1486165Z",
-                                                          "html_path":  "docs/.claude/rules/GO_TEST_POLICY.html",
-                                                          "description":  "Go 서버 테스트 정책 — 봇 부트/정리 패턴, DB/Redis 스키마 변경 시 불변 규칙, 통합 vs 인-프로세스 테스트 분리 기준 정의"
-                                                      },
-                  "go/common/iap/appstore/README.md":  {
-                                                           "sha256":  "013a7de3b6e011377cce9f33d246f1b5262ee2c67129054f64a09b45b6fbcb67",
-                                                           "mtime":  "2026-03-27T12:32:00.5743841Z",
-                                                           "html_path":  "docs/go/common/iap/appstore/README.html",
-                                                           "description":  null
-                                                       },
-                  ".claude/memory/homestead_ship_pennant_animation.md":  {
-                                                                             "sha256":  "a697d1d01c18b03134a99d15ec535779fd909cd2b240617fcd0001006e8dc87b",
-                                                                             "mtime":  "2026-06-04T06:25:59.5680631Z",
-                                                                             "html_path":  "docs/.claude/memory/homestead_ship_pennant_animation.html",
-                                                                             "description":  "홈스테드 선박 페넌트(깃발) 파형 애니메이션 시스템의 아트 자산, 런타임 구조, 재생성 절차 설명"
-                                                                         },
-                  ".claude/rules/LOCALBACKEND.md":  {
-                                                        "sha256":  "7fc687e99309219f4dfa60ed93cf1821214da1cb9ad97c77c6f93bbc31b8ed28",
-                                                        "mtime":  "2026-06-04T17:07:50.2710954Z",
-                                                        "html_path":  "docs/.claude/rules/LOCALBACKEND.html",
-                                                        "description":  "Steam 오프라인 로컬 백엔드 아키텍처 — 빌드 모드, 영속성, 치트 방어, 마이그레이션 규칙 정의"
-                                                    },
-                  ".claude/skills/unity-cli/SKILL.md":  {
-                                                            "sha256":  "168b81c44519e95e5679050beec5159a47c04fa9cd58f0910dfbc94f09170286",
-                                                            "mtime":  "2026-05-17T09:08:35.5692226Z",
-                                                            "html_path":  "docs/.claude/skills/unity-cli/SKILL.html",
-                                                            "description":  null
-                                                        },
-                  ".claude/skills/omc-reference/SKILL.md":  {
-                                                                "sha256":  "ce42d55ab1b96772778af17015ca0b61e7238342b6fd640e703e3cba0eecf3ff",
-                                                                "mtime":  "2026-05-14T00:47:33.6529943Z",
-                                                                "html_path":  "docs/.claude/skills/omc-reference/SKILL.html",
-                                                                "description":  null
-                                                            },
-                  ".claude/rules/COMMON_UI.md":  {
-                                                     "sha256":  "f316282635c924a3875b8d535861f46871c9ae110b4eb7b7439a5de0b4ca68c2",
-                                                     "mtime":  "2026-05-13T08:47:21.8811707Z",
-                                                     "html_path":  "docs/.claude/rules/COMMON_UI.html",
-                                                     "description":  null
-                                                 },
-                  ".claude/rules/GO_INTEGRATION_TEST.md":  {
-                                                               "sha256":  "1f901691534dcd042aaeadb7e177c494a3e845d665086121ef2686a7b3b24cce",
-                                                               "mtime":  "2026-05-20T04:21:06.7456804Z",
-                                                               "html_path":  "docs/.claude/rules/GO_INTEGRATION_TEST.html",
-                                                               "description":  "Go 멀티노드 E2E 통합 테스트 하네스 실행 방법, 전제조건, 시나리오 구성 및 신규 추가 절차 규칙"
-                                                           },
-                  ".claude/rules/CMS_RULES.md":  {
-                                                     "sha256":  "f53a1e91fa4c67221d0bc44d11acda644e66ea6cdaf5b832b9c950bbf7371328",
-                                                     "mtime":  "2026-05-20T05:44:57.0333398Z",
-                                                     "html_path":  "docs/.claude/rules/CMS_RULES.html",
-                                                     "description":  "CMS 코드젠 규칙: 생성 파일 수정 금지, CmsEx 파생 맵 사용, 런타임/에디터 초기화 경로 설명"
-                                                 },
-                  ".claude/CLAUDE.md":  {
-                                            "sha256":  "1e7c8e4614c356a8a271238e1b5d180d7ee5e1b16002774f41f43edbad48d6e7",
-                                            "mtime":  "2026-06-04T14:54:56.5155106Z",
-                                            "html_path":  "docs/.claude/CLAUDE.html",
-                                            "description":  "FS1 프로젝트의 Claude Code 설정 및 OMC 멀티에이전트 오케스트레이션 규칙 문서"
-                                        },
-                  ".claude/rules/STEAMWORKS.md":  {
-                                                      "sha256":  "4e0ac9604281e3aea94b9957fc20967b656719e20c7426678c09f2f9378c3f92",
-                                                      "mtime":  "2026-06-01T13:11:49.4534137Z",
-                                                      "html_path":  "docs/.claude/rules/STEAMWORKS.html",
-                                                      "description":  "Steamworks SDK 및 서드파티 라이브러리 라이선스, Steam App ID 설정, 런타임 초기화 규칙 정리"
-                                                  },
-                  ".claude/rules/LOCALIZATION.md":  {
-                                                        "sha256":  "fe8892eba8785a7f67d53e579670b779c07222f76f3622f3a19c654057df610f",
-                                                        "mtime":  "2026-05-20T04:19:58.4353392Z",
-                                                        "html_path":  "docs/.claude/rules/LOCALIZATION.html",
-                                                        "description":  "Unity 프로젝트의 텍스트 현지화 규칙 — 폰트 정책, CMS/정적 UI 이중 시스템, 로케일 전환, 에디터 워크플로 정리"
-                                                    },
-                  ".claude/rules/MYSQL_SCHEMA.md":  {
-                                                        "sha256":  "ec3a03a163faccfd914f4cbc5e2cdded117c02b6ed4b353d7e3606884af07ed7",
-                                                        "mtime":  "2026-06-11T02:40:07.4758366Z",
-                                                        "html_path":  "docs/.claude/rules/MYSQL_SCHEMA.html",
-                                                        "description":  "MySQL 데이터베이스 스키마 정의 — 마이그레이션 파일로부터 생성된 최종 테이블 구조 참조"
-                                                    },
-                  ".claude/hookify.protect-gen-files.local.md":  {
-                                                                     "sha256":  "8013e724a4340a24534919651e5a0f96e18bb7839284c692737c3b6cca9be0f4",
-                                                                     "mtime":  "2026-04-24T15:54:11.8385539Z",
-                                                                     "html_path":  "docs/.claude/hookify.protect-gen-files.local.html",
-                                                                     "description":  null
-                                                                 },
-                  ".claude/memory/facility_smoke_animation.md":  {
-                                                                     "sha256":  "aff84ba128df0faf208fb44e3174a1045f29b36a5b92593e6142517224dbd818",
-                                                                     "mtime":  "2026-06-04T06:23:00.4164892Z",
-                                                                     "html_path":  "docs/.claude/memory/facility_smoke_animation.html",
-                                                                     "description":  "시설 굴뚝 연기 애니메이션 시스템의 아키텍처, 파일 구성, 빌드 절차, QA 도구 및 주의사항을 설명하는 문서"
-                                                                 },
-                  ".claude/memory/RUNBOOK.md":  {
-                                                    "sha256":  "c6e0806e5355d16000a51ae7b15920e97009d90140ce94d7e5206ecf9c16d84b",
-                                                    "mtime":  "2026-05-17T12:58:43.9833363Z",
-                                                    "html_path":  "docs/.claude/memory/RUNBOOK.html",
-                                                    "description":  null
-                                                },
-                  ".claude/memory/ai_image_processing.md":  {
-                                                                "sha256":  "620908c0fc801eab805458763f8b0f92ab3a1013d515343fc513861347e48cfe",
-                                                                "mtime":  "2026-06-01T13:11:49.4406093Z",
-                                                                "html_path":  "docs/.claude/memory/ai_image_processing.html",
-                                                                "description":  "AI 생성 이미지를 게임 에셋으로 처리하는 파이프라인 — 배경 제거, 크롭, 리사이즈, 워터마크 제거, Unity 임포트 설정 가이드"
-                                                            },
-                  ".claude/memory/DEVELOPMENT_BACKLOG.md":  {
-                                                                "sha256":  "8770aed5d19ea114602b07ea349e4aba90da049404d03d5a84353a030d99c0fa",
-                                                                "mtime":  "2026-06-04T17:07:56.5009759Z",
-                                                                "html_path":  "docs/.claude/memory/DEVELOPMENT_BACKLOG.html",
-                                                                "description":  "FS1 개발 백로그 — Auction, 교역 시세, 프롤로그 컷씬 등 미구현 기능의 사전 조건과 설계 명세 목록"
-                                                            },
-                  "go/docs/dist_session_review.md":  {
-                                                         "sha256":  "3f7e007bc0cbedd99d6dded65b4da823322b0b04bb4892a77043ecb9ae743e79",
-                                                         "mtime":  "2026-06-04T03:32:19.8351966Z",
-                                                         "html_path":  "docs/go/docs/dist_session_review.html",
-                                                         "description":  "FS1 분산 세션 관리 아키텍처의 외부 리뷰 패킷 — UWO 참조 설계 대비 주요 발산점 및 오픈 질문 정리"
-                                                     },
-                  ".claude/TROUBLESHOOTING_CLIENT.md":  {
-                                                            "sha256":  "ca4c8d57ae148600eacf94b95a16684578a42d8f913f1a2d8a21ebd287ddc315",
-                                                            "mtime":  "2026-06-01T13:11:49.4357309Z",
-                                                            "html_path":  "docs/.claude/TROUBLESHOOTING_CLIENT.html",
-                                                            "description":  "FS1 클라이언트 개발 중 발생하는 주요 문제(입력 시스템, 씬 전환, CMS 에셋 삭제)의 원인과 해결책 참조 문서"
-                                                        },
-                  ".claude/memory/boundary_fence_art_replacement.md":  {
-                                                                           "sha256":  "e4091ccac2a17432eb90aed7cc8e1bf8874278c3a6005cd1820dee60f5c4f7f6",
-                                                                           "mtime":  "2026-06-05T08:21:03.4032294Z",
-                                                                           "html_path":  "docs/.claude/memory/boundary_fence_art_replacement.html",
-                                                                           "description":  "BoundaryFence 스프라이트 교체 파이프라인 — 로그 bbox 정렬 크롭으로 인게임 배치 보존"
-                                                                       },
-                  ".claude/memory/ui_image_crop_guide.md":  {
-                                                                "sha256":  "ffc08dfbc12a1d951c6d5c3a719b13b580ca6f67ef446a8b3fc5fd33d66b3d9d",
-                                                                "mtime":  "2026-05-15T08:22:23.2003252Z",
-                                                                "html_path":  "docs/.claude/memory/ui_image_crop_guide.html",
-                                                                "description":  null
-                                                            },
-                  ".claude/rules/UI_TOOLKIT.md":  {
-                                                      "sha256":  "2371f11ec5701cb24c8e7f22c2a978a953873e246bdad0353a57ed5813c029f9",
-                                                      "mtime":  "2026-05-20T05:45:12.1863567Z",
-                                                      "html_path":  "docs/.claude/rules/UI_TOOLKIT.html",
-                                                      "description":  "Unity UI Toolkit 개발 규칙 — 해상도, UXML/USS, ScrollView, 성능, 체크리스트"
-                                                  },
-                  ".claude/rules/ADDRESSABLES.md":  {
-                                                        "sha256":  "87e7e8e587952a3f8ac5b2e56a122e7428d154bc3a0b5d293f29e8b34cc725c7",
-                                                        "mtime":  "2026-06-01T13:11:49.4416165Z",
-                                                        "html_path":  "docs/.claude/rules/ADDRESSABLES.html",
-                                                        "description":  "Unity Addressables 자동 등록기 규칙 — 폴더 매핑, 규칙 추가 절차, 실패 모드 및 복구 방법 정리"
-                                                    },
-                  ".claude/rules/GO_FRAMEWORK.md":  {
-                                                        "sha256":  "043005c97a31ce4fbcc420806fb1854b381ec544aee52856c6ac4f3c57613ee5",
-                                                        "mtime":  "2026-05-20T05:45:07.2056926Z",
-                                                        "html_path":  "docs/.claude/rules/GO_FRAMEWORK.html",
-                                                        "description":  "Go 서버 프레임워크 구조, 레거시 참조, CMS 타입 규칙 및 임포트 레이어링 가이드"
-                                                    },
-                  ".claude/rules/COMMENT_POLICY.md":  {
-                                                          "sha256":  "1448a91376eec80d2676813e2c4a2780eb1c9328c0a63542bdb7de86b2935b2c",
-                                                          "mtime":  "2026-05-15T09:00:14.4305608Z",
-                                                          "html_path":  "docs/.claude/rules/COMMENT_POLICY.html",
-                                                          "description":  null
-                                                      },
-                  ".claude/rules/LOBBYD_API.md":  {
-                                                      "sha256":  "5f38d521e29fbda7d84972039551f91f2df5ac37a01319b71705967abd5af388",
-                                                      "mtime":  "2026-05-20T04:20:38.0687843Z",
-                                                      "html_path":  "docs/.claude/rules/LOBBYD_API.html",
-                                                      "description":  "lobbyd REST API 스펙 — HTTP 헤더, 에러 응답 코드 및 요청/응답 구조 정의"
-                                                  },
-                  "FS1/Assets/Localization/WORKFLOW.md":  {
-                                                              "sha256":  "ffb09a71bb607d19bd81ce056f0e89ff6f413b57cd1bd49efc24489d37287708",
-                                                              "mtime":  "2026-05-13T08:47:22.7966880Z",
-                                                              "html_path":  "docs/FS1/Assets/Localization/WORKFLOW.html",
-                                                              "description":  null
-                                                          },
-                  ".claude/CMS_LOCALIZATION_GUIDE.md":  {
-                                                            "sha256":  "d573639d1aed8f310e28cdae2df13b75d2c4ce07a6caa9d55cf6634f6490b085",
-                                                            "mtime":  "2026-06-06T07:13:56.4218919Z",
-                                                            "html_path":  "docs/.claude/CMS_LOCALIZATION_GUIDE.html",
-                                                            "description":  "CMS 현지화 파이프라인(KO 수집→CSV 내보내기→EN 가져오기) 워크플로 가이드"
-                                                        },
-                  ".claude/rules/TILE_GRID.md":  {
-                                                     "sha256":  "c68abe10aa90e468b3b1f6d4d175061154372c1b2e15ecb67d781ed2c410d32e",
-                                                     "mtime":  "2026-06-03T15:09:08.7409257Z",
-                                                     "html_path":  "docs/.claude/rules/TILE_GRID.html",
-                                                     "description":  "타일·그리드 시스템 사양 — 아이소메트릭 타일 크기, 좌표 변환, Y-sort, 통행 가능성 규칙 정의"
-                                                 },
-                  ".claude/hookify.protect-gen-files-delete.local.md":  {
-                                                                            "sha256":  "233085fb746aabd11b6fb18afcb7ce449f20cda7ace6bfedb10c6d190bd68512",
-                                                                            "mtime":  "2026-04-24T15:54:15.1961314Z",
-                                                                            "html_path":  "docs/.claude/hookify.protect-gen-files-delete.local.html",
-                                                                            "description":  null
-                                                                        },
-                  "go/MYSQL.md":  {
-                                      "sha256":  "2a17bee4d3f4bd2bf18918ae2452bfb3fdaebf9c80237c7ee663e964463068be",
-                                      "mtime":  "2026-03-29T14:04:20.3048069Z",
-                                      "html_path":  "docs/go/MYSQL.html",
-                                      "description":  null
-                                  },
-                  ".claude/memory/TODO.md":  {
-                                                 "sha256":  "31de382de359f3fc1967c419c0b40716aa703cc16307ea64a30e922b53f1a81b",
-                                                 "mtime":  "2026-06-01T13:11:49.4385790Z",
-                                                 "html_path":  "docs/.claude/memory/TODO.html",
-                                                 "description":  "FS1 프로젝트 미완료 작업 목록 — 개발 중/라이브 출시 전/기능 구현 전 트리거별 분류"
-                                             },
-                  ".claude/rules/UNITY_CLI.md":  {
-                                                     "sha256":  "a0977aa4a3ecd47bc2a4bcded49c00c6581051bcd1b29443814517de2b387fff",
-                                                     "mtime":  "2026-06-01T13:11:49.4576869Z",
-                                                     "html_path":  "docs/.claude/rules/UNITY_CLI.html",
-                                                     "description":  "Unity CLI 사용법 — 에디터 자동화 커맨드, 워크플로, 연결 주의사항 참조 규칙"
-                                                 },
-                  ".claude/rules/EDITOR_TESTING.md":  {
-                                                          "sha256":  "8fb8dd23c530c3a568eabe56be8c818c9458960f486778777bab2c2aec653a30",
-                                                          "mtime":  "2026-06-04T06:57:21.3678064Z",
-                                                          "html_path":  "docs/.claude/rules/EDITOR_TESTING.html",
-                                                          "description":  "Unity 에디터 테스트 레인 선택, Steam(오프라인) 및 서버 레인 절차, 스모크 테스트 기준을 설명하는 가이드"
-                                                      },
-                  ".claude/memory/art.md":  {
-                                                "sha256":  "88c59cbc981c01eeee6a1821400606f2280fb2ddd5e5f24cbeffff4f553d7fe8",
-                                                "mtime":  "2026-05-13T08:47:21.8780538Z",
-                                                "html_path":  "docs/.claude/memory/art.html",
-                                                "description":  null
-                                            },
-                  ".claude/memory/QA.md":  {
-                                               "sha256":  "b384e3fe8beecdd4428964e8e7051a825e18c4eed56b9f258d6c97010e288c58",
-                                               "mtime":  "2026-05-02T00:38:18.9843290Z",
-                                               "html_path":  "docs/.claude/memory/QA.html",
-                                               "description":  null
-                                           },
-                  ".claude/commands/dual-review.md":  {
-                                                          "sha256":  "888cf4d7bdbd7e964d24ce9b4817df7550077e78e4218b1c62d3f0ccc544822b",
-                                                          "mtime":  "2026-06-01T13:11:49.4357309Z",
-                                                          "html_path":  "docs/.claude/commands/dual-review.html",
-                                                          "description":  "두 독립 리뷰어를 병렬로 실행하고 결과를 신뢰도 레벨로 종합하는 듀얼 코드 리뷰 명령어 문서"
-                                                      },
-                  ".claude/commands/graphify-update.md":  {
-                                                              "sha256":  "83ab93bc042bacc7b7db8d07e654d15153b97e62d9b69371011d80408e6dd9d2",
-                                                              "mtime":  "2026-04-20T14:52:55Z",
-                                                              "html_path":  "docs/.claude/commands/graphify-update.html",
-                                                              "description":  null
-                                                          },
-                  ".claude/rules/CODEGEN.md":  {
-                                                   "sha256":  "3aece1b8fed19589017c773081b7212e4b9d57bd4769351331bd1327dedc2e7b",
-                                                   "mtime":  "2026-05-13T08:47:21Z",
-                                                   "html_path":  "docs/.claude/rules/CODEGEN.html",
-                                                   "description":  null
-                                               },
-                  ".claude/rules/UI_RULE.md":  {
-                                                   "sha256":  "196ef88d0cac0574d5504dd14e5ca21f2c00e240a8e82026f92e12525d23a7a2",
-                                                   "mtime":  "2026-06-01T13:11:49.4560552Z",
-                                                   "html_path":  "docs/.claude/rules/UI_RULE.html",
-                                                   "description":  "Unity UI 규칙 — Navigation, HUD, Popup, 스타일 토큰, 백 버튼 우선순위 정의"
-                                               },
-                  ".claude/memory/MEMORY.md":  {
-                                                   "sha256":  "e88865d92854ca493c4c3e98f623d3924659fd6730ea00fc47eff9e8d71eea84",
-                                                   "mtime":  "2026-05-15T09:32:39.1217962Z",
-                                                   "html_path":  "docs/.claude/memory/MEMORY.html",
-                                                   "description":  null
-                                               },
-                  ".claude/memory/coast_tile_redesign.md":  {
-                                                                "sha256":  "6e4372056adce6804cfb4cf6888d76b31802c7d8b8e55f46eac8bc3a3e9775da",
-                                                                "mtime":  "2026-06-03T11:51:47.7466480Z",
-                                                                "html_path":  "docs/.claude/memory/coast_tile_redesign.html",
-                                                                "description":  "홈스테드 해안 타일 리디자인 세션 핸드오프 — 버전 맵, PIL 파이프라인, 타일 이음새 원인 분석 및 결정 기록"
-                                                            },
-                  ".claude/hookify.protect-reference.local.md":  {
-                                                                     "sha256":  "243963701331c8a936ed91da8a386bef855f606399b0a4fe298c065ebc1ff06f",
-                                                                     "mtime":  "2026-04-24T15:58:58.7739325Z",
-                                                                     "html_path":  "docs/.claude/hookify.protect-reference.local.html",
-                                                                     "description":  null
-                                                                 },
-                  "go/pushd/aho_corasick/README.md":  {
-                                                          "sha256":  "4b92c837fdfe8a4573b786e6fc0104e937ab99df91bd023617775a43c351e305",
-                                                          "mtime":  "2026-03-27T12:32:01.4657171Z",
-                                                          "html_path":  "docs/go/pushd/aho_corasick/README.html",
-                                                          "description":  null
-                                                      },
-                  ".claude/rules/GO_RULE.md":  {
-                                                   "sha256":  "36e0d429987fd61063dea514da0b8c3aae8c62a8ea15f7d07fd87ead612c337c",
-                                                   "mtime":  "2026-06-03T12:44:19.4876281Z",
-                                                   "html_path":  "docs/.claude/rules/GO_RULE.html",
-                                                   "description":  "Go 서버 코딩 컨벤션, API 흐름, DB 네이밍, 시간 처리, CmsEx 규칙, Pub/Sub 채널 키, 폴더 구조를 정의하는 Go 서버 가이드"
-                                               },
-                  ".claude/rules/OCEAN_SYSTEM.md":  {
-                                                        "sha256":  "32be3a67215f3200d2057539b320461575dad2f14552838d47b2f35b5cfe9ec6",
-                                                        "mtime":  "2026-06-02T07:51:26.3574167Z",
-                                                        "html_path":  "docs/.claude/rules/OCEAN_SYSTEM.html",
-                                                        "description":  "Ocean System 규칙 문서: 월드맵 항해 씬의 그리드·렌더링·길찾기·서버 동기화 설계 규칙"
-                                                    },
-                  ".claude/hookify.protect-design-docs.local.md":  {
-                                                                       "sha256":  "246cffdf3cd23b19f1e95b3cc2f9d202d892902d091e474628de643e84655aa3",
-                                                                       "mtime":  "2026-04-24T15:54:13.3133638Z",
-                                                                       "html_path":  "docs/.claude/hookify.protect-design-docs.local.html",
-                                                                       "description":  null
-                                                                   },
-                  ".claude/hookify.protect-reference-delete.local.md":  {
-                                                                            "sha256":  "4b2f13e3255c671726202da676b521af347a22c7b66837496a380158ad44acf7",
-                                                                            "mtime":  "2026-04-24T15:58:59.8988141Z",
-                                                                            "html_path":  "docs/.claude/hookify.protect-reference-delete.local.html",
-                                                                            "description":  null
-                                                                        },
-                  ".claude/hookify.protect-design-docs-delete.local.md":  {
-                                                                              "sha256":  "c4f079335277bfdd8f5b661fda3dd049c13428094aca78039e1c3a89c0e6a315",
-                                                                              "mtime":  "2026-04-24T15:54:16.2173732Z",
-                                                                              "html_path":  "docs/.claude/hookify.protect-design-docs-delete.local.html",
-                                                                              "description":  null
-                                                                          },
-                  ".claude/rules/STEAM_BUILD_MODE.md":  {
-                                                            "sha256":  "224b9f88fa51de418e4b2e62dfccc1a5b410fbc6180d7a94f1dc3a2f48a7812b",
-                                                            "mtime":  "2026-06-01T13:11:49.4550471Z",
-                                                            "html_path":  "docs/.claude/rules/STEAM_BUILD_MODE.html",
-                                                            "description":  "Steam 빌드 모드 기능 게이팅 및 치트 방어 정책 규칙 문서"
-                                                        }
-              }
+{
+  "version": 1,
+  "last_sync_at": "2026-06-11T05:00:00.0000000Z",
+  "files": {
+    ".claude/rules/CSHARP_CONVENTION.md": {
+      "sha256": "41e6cf38f5cc83b51b39c6a65e49b20532ac2996634a42af86402e5dde8fee94",
+      "mtime": "2026-04-22T06:56:36.6216991Z",
+      "html_path": "docs/.claude/rules/CSHARP_CONVENTION.html",
+      "description": "C# 코딩 컨벤션 — 네이밍, 접근 제한자, using 정리, Unity 특화 패턴 규칙"
+    },
+    ".claude/rules/SQLITE_SCHEMA.md": {
+      "sha256": "e5656b27c26740291ed36a62a43d59689fbe5993a44eed53370fcf5eccb9ab73",
+      "mtime": "2026-06-11T02:38:46.3206903Z",
+      "html_path": "docs/.claude/rules/SQLITE_SCHEMA.html",
+      "description": "오프라인 Steam 빌드용 암호화 SQLite DB의 테이블 스키마 및 마이그레이션 워크플로 정의"
+    },
+    ".claude/rules/CONSOLE_COMMAND.md": {
+      "sha256": "1e5a41823b03d2b01b2d7065f68d9d14ce8f7cb767e36ad6ae3a1cf61f66f0af",
+      "mtime": "2026-06-10T13:23:48.0000000Z",
+      "html_path": "docs/.claude/rules/CONSOLE_COMMAND.html",
+      "description": "백틱으로 토글되는 개발 전용 인게임 디버그 콘솔 아키텍처 및 커맨드 추가 규칙"
+    },
+    ".claude/rules/FACILITY_ANCHOR.md": {
+      "sha256": "0947535e35e99f315a96fae2125a9d4e37ba8005c820920a4f8993d1962cda1f",
+      "mtime": "2026-06-03T02:05:30.4401132Z",
+      "html_path": "docs/.claude/rules/FACILITY_ANCHOR.html",
+      "description": "시설 스프라이트 피벗·배치·임포트 설정 및 등축 그리드 좌표 변환 규칙 문서"
+    },
+    ".claude/rules/NETWORK_FRAMEWORK.md": {
+      "sha256": "7a9de9e47075984a407ad96730bb06223b8ed287c6e11aaadcb3b60b3ebe1333",
+      "mtime": "2026-06-10T11:40:26.0000000Z",
+      "html_path": "docs/.claude/rules/NETWORK_FRAMEWORK.html",
+      "description": "Unity 클라이언트의 HTTP POST 네트워크 통신 아키텍처, 포트 항상 통과 패턴, Store 구독 규칙"
+    },
+    ".claude/rules/DI_GUIDE.md": {
+      "sha256": "9d34bd579fa5e73c4678c486f8c93cc8839bc8dc247b6bbde402335cbf904374",
+      "mtime": "2026-06-10T11:39:58.0000000Z",
+      "html_path": "docs/.claude/rules/DI_GUIDE.html",
+      "description": "VContainer DI 구성, 씬 LifetimeScope 설정, 생성자 설계 6가지 규칙 및 트러블슈팅"
+    },
+    ".claude/commands/db-schema-update.md": {
+      "sha256": "afd0ebfd0e18a1538aa007251cb67934bb875ea3d8a897991d3c62a974b13b03",
+      "mtime": "2026-05-20T04:31:22.2876804Z",
+      "html_path": "docs/.claude/commands/db-schema-update.html",
+      "description": "db-schema-update 커맨드: 마이그레이션 파일을 순서대로 적용해 MySQL 스키마 문서를 자동 재생성하는 슬래시 커맨드 설명"
+    },
+    ".claude/hookify.git-rules.local.md": {
+      "sha256": "0a3edfed452aa8b9de929865577ba16554d8b35b77007f60f53ecc2d3cd6769b",
+      "mtime": "2026-06-03T14:36:10.1282224Z",
+      "html_path": "docs/.claude/hookify.git-rules.local.html",
+      "description": "Git 위험 명령어 차단 hookify 규칙 — 브랜치 보호 및 .gitignore 강제 추가 방지 로컬 설정"
+    },
+    "go/runner/README.md": {
+      "sha256": "989b0cdd8eccbe283ec7b29cbcba5b2acdc70e8f32d8e93285807a08bf75f4e1",
+      "mtime": "2026-03-27T12:32:02.7133318Z",
+      "html_path": "docs/go/runner/README.html",
+      "description": "Go runner 서비스 개요"
+    },
+    ".claude/rules/CLIENT_RULE.md": {
+      "sha256": "b6e9a2fb6febb23a7ab68d0e4a3c88ddb1bf31a0f3cd2f8cc460b152f1195a31",
+      "mtime": "2026-06-10T11:53:22.0000000Z",
+      "html_path": "docs/.claude/rules/CLIENT_RULE.html",
+      "description": "Unity 6 기반 MVVM 아키텍처, DI 패턴, 백엔드 포트, AI 에이전트 코딩 규칙 정의"
+    },
+    ".claude/rules/MAIN_VIEW.md": {
+      "sha256": "db379d5171e5a91a6725a3177598caaf9f89d77f769318ceb12e757a51f115ab",
+      "mtime": "2026-06-10T04:57:33.0000000Z",
+      "html_path": "docs/.claude/rules/MAIN_VIEW.html",
+      "description": "MainView를 슬림한 오케스트레이터로 유지하고 기능 영역을 MainViewSection 서브클래스로 위임하는 규칙"
+    },
+    ".claude/memory/UI_THEME_GUIDE.md": {
+      "sha256": "191e3a1d7e674a6bc708cf3f211d97b094d15e37fcfce7297bb5b694bec5e4e4",
+      "mtime": "2026-06-01T13:11:49.4390942Z",
+      "html_path": "docs/.claude/memory/UI_THEME_GUIDE.html",
+      "description": "HudThemeState 라이트/다크 테마 시스템 제거 이력 및 복원 가이드 문서"
+    },
+    ".claude/memory/game_concept.md": {
+      "sha256": "f7408a641ae0d0c3a100040f4ba166977274964ae13014cc59318bce19b7676a",
+      "mtime": "2026-05-03T12:25:44.3056231Z",
+      "html_path": "docs/.claude/memory/game_concept.html",
+      "description": "FS1 게임 컨셉 — 장르, 세계관, 핵심 루프 요약"
+    },
+    ".claude/commands/docs-sync.md": {
+      "sha256": "3f4062f9164003f32bc47e9a50245f7e9d959b20837eb7b9ca4ec9803fd9119f",
+      "mtime": "2026-05-18T03:31:51.6759853Z",
+      "html_path": "docs/.claude/commands/docs-sync.html",
+      "description": "docs-sync 커맨드의 동작 방식을 설명하는 HTML 문서 — 매니페스트 기반 증분 동기화, 변환 규칙, PowerShell 주의사항 포함"
+    },
+    ".claude/rules/GO_TEST_POLICY.md": {
+      "sha256": "bc103ec7dcc4b1a2d73060aa345d4489c68c47e988d6a416ca4e298d20986ee0",
+      "mtime": "2026-05-20T05:45:09.1486165Z",
+      "html_path": "docs/.claude/rules/GO_TEST_POLICY.html",
+      "description": "Go 서버 테스트 정책 — 봇 부트/정리 패턴, DB/Redis 스키마 변경 시 불변 규칙, 통합 vs 인-프로세스 테스트 분리 기준 정의"
+    },
+    "go/common/iap/appstore/README.md": {
+      "sha256": "013a7de3b6e011377cce9f33d246f1b5262ee2c67129054f64a09b45b6fbcb67",
+      "mtime": "2026-03-27T12:32:00.5743841Z",
+      "html_path": "docs/go/common/iap/appstore/README.html",
+      "description": "App Store IAP 처리 모듈 개요"
+    },
+    ".claude/rules/LOCALBACKEND.md": {
+      "sha256": "29a0cc31dda7a12cf8377475201502b8b968d623df5e4b9416715267a5888f80",
+      "mtime": "2026-06-10T14:41:12.0000000Z",
+      "html_path": "docs/.claude/rules/LOCALBACKEND.html",
+      "description": "Steam 오프라인 백엔드 3계층 치트 방어, 도메인별 삼조, 마이그레이션 오픈 플로우"
+    },
+    ".claude/skills/unity-cli/SKILL.md": {
+      "sha256": "168b81c44519e95e5679050beec5159a47c04fa9cd58f0910dfbc94f09170286",
+      "mtime": "2026-05-17T09:08:35.5692226Z",
+      "html_path": "docs/.claude/skills/unity-cli/SKILL.html",
+      "description": "Unity CLI 스킬 — 에디터 자동화 커맨드 참조"
+    },
+    ".claude/skills/omc-reference/SKILL.md": {
+      "sha256": "ce42d55ab1b96772778af17015ca0b61e7238342b6fd640e703e3cba0eecf3ff",
+      "mtime": "2026-05-14T00:47:33.6529943Z",
+      "html_path": "docs/.claude/skills/omc-reference/SKILL.html",
+      "description": "OMC 에이전트 카탈로그 및 스킬 레지스트리 참조 스킬"
+    },
+    ".claude/rules/COMMON_UI.md": {
+      "sha256": "ed73c9d8daeb8b62159e35a679075f702a02e3be55b3c5078cc4cdb7d5b1bba1",
+      "mtime": "2026-06-07T14:25:35.0000000Z",
+      "html_path": "docs/.claude/rules/COMMON_UI.html",
+      "description": "TopBarView(재화 표시)와 ToastMsg(전역 토스트) 공통 UI 컴포넌트 사용 규칙"
+    },
+    ".claude/rules/GO_INTEGRATION_TEST.md": {
+      "sha256": "1f901691534dcd042aaeadb7e177c494a3e845d665086121ef2686a7b3b24cce",
+      "mtime": "2026-05-20T04:21:06.7456804Z",
+      "html_path": "docs/.claude/rules/GO_INTEGRATION_TEST.html",
+      "description": "Go 멀티노드 E2E 통합 테스트 하네스 실행 방법, 전제조건, 시나리오 구성 및 신규 추가 절차 규칙"
+    },
+    ".claude/rules/CMS_RULES.md": {
+      "sha256": "f53a1e91fa4c67221d0bc44d11acda644e66ea6cdaf5b832b9c950bbf7371328",
+      "mtime": "2026-05-20T05:44:57.0333398Z",
+      "html_path": "docs/.claude/rules/CMS_RULES.html",
+      "description": "CMS 코드젠 규칙: 생성 파일 수정 금지, CmsEx 파생 맵 사용, 런타임/에디터 초기화 경로 설명"
+    },
+    ".claude/CLAUDE.md": {
+      "sha256": "fa3fdd04e3fc080990a0be57361afaf70b2e2a66de0423f6a8d7b4f725287466",
+      "mtime": "2026-06-10T12:09:40.0000000Z",
+      "html_path": "docs/.claude/CLAUDE.html",
+      "description": "FS1 프로젝트에서 Claude Code가 따라야 하는 OMC 오케스트레이션 레이어, Git 규칙, Unity 자동화, 이미지 생성 등 전체 운영 규칙 모음"
+    },
+    ".claude/rules/STEAMWORKS.md": {
+      "sha256": "4e0ac9604281e3aea94b9957fc20967b656719e20c7426678c09f2f9378c3f92",
+      "mtime": "2026-06-01T13:11:49.4534137Z",
+      "html_path": "docs/.claude/rules/STEAMWORKS.html",
+      "description": "Steamworks SDK 및 서드파티 라이브러리 라이선스, Steam App ID 설정, 런타임 초기화 규칙 정리"
+    },
+    ".claude/rules/LOCALIZATION.md": {
+      "sha256": "9ad7d6070a2ee86ae0da06b249ca2d9c0e8385e7ccf4a51aabdecff5bd737480",
+      "mtime": "2026-06-10T11:49:24.0000000Z",
+      "html_path": "docs/.claude/rules/LOCALIZATION.html",
+      "description": "Noto Sans KR 폰트 정책, CmsLocalization/LocalizedString 하이브리드 시스템, 워크플로"
+    },
+    ".claude/rules/MYSQL_SCHEMA.md": {
+      "sha256": "ec3a03a163faccfd914f4cbc5e2cdded117c02b6ed4b353d7e3606884af07ed7",
+      "mtime": "2026-06-11T02:40:07.4758366Z",
+      "html_path": "docs/.claude/rules/MYSQL_SCHEMA.html",
+      "description": "MySQL 데이터베이스 스키마 정의 — 마이그레이션 파일로부터 생성된 최종 테이블 구조 참조"
+    },
+    ".claude/hookify.protect-gen-files.local.md": {
+      "sha256": "8013e724a4340a24534919651e5a0f96e18bb7839284c692737c3b6cca9be0f4",
+      "mtime": "2026-04-24T15:54:11.8385539Z",
+      "html_path": "docs/.claude/hookify.protect-gen-files.local.html",
+      "description": "코드젠 생성 파일 보호 hookify 규칙 — 자동 생성 파일 직접 수정 차단"
+    },
+    ".claude/memory/RUNBOOK.md": {
+      "sha256": "c6e0806e5355d16000a51ae7b15920e97009d90140ce94d7e5206ecf9c16d84b",
+      "mtime": "2026-05-17T12:58:43.9833363Z",
+      "html_path": "docs/.claude/memory/RUNBOOK.html",
+      "description": "FS1 운영 런북 — 주요 시스템 시작/중지 절차"
+    },
+    ".claude/memory/ai_image_processing.md": {
+      "sha256": "8fb42e8cbe4c397d111904b4126c2cb2430457d996f387e07c24309da9437b4f",
+      "mtime": "2026-06-07T04:12:29.0000000Z",
+      "html_path": "docs/.claude/memory/ai_image_processing.html",
+      "description": "AI 생성 이미지를 게임에 통합하기 전 배경 제거·타이트 크롭·타일 리사이즈·워터마크 제거 등 전처리 파이프라인 가이드"
+    },
+    ".claude/memory/DEVELOPMENT_BACKLOG.md": {
+      "sha256": "450b08b6b2fb741396c53bb6d9e406df6282e5d806b0b9eaf47da0142f27ba39",
+      "mtime": "2026-06-10T04:58:58.0000000Z",
+      "html_path": "docs/.claude/memory/DEVELOPMENT_BACKLOG.html",
+      "description": "경매·교역품 시세·튜토리얼 등 기능별 구현 준비 상태, 전제 조건, 사양 경로를 정리한 기능 개발 대기열"
+    },
+    "go/docs/dist_session_review.md": {
+      "sha256": "3f7e007bc0cbedd99d6dded65b4da823322b0b04bb4892a77043ecb9ae743e79",
+      "mtime": "2026-06-04T03:32:19.8351966Z",
+      "html_path": "docs/go/docs/dist_session_review.html",
+      "description": "FS1 분산 세션 관리 아키텍처의 외부 리뷰 패킷 — UWO 참조 설계 대비 주요 발산점 및 오픈 질문 정리"
+    },
+    ".claude/rules/UI_TOOLKIT.md": {
+      "sha256": "b1202723e6223555b21a8d09115a946d7a70af90e72e12a9c353a421e039fa66",
+      "mtime": "2026-06-10T12:02:45.0000000Z",
+      "html_path": "docs/.claude/rules/UI_TOOLKIT.html",
+      "description": "UI Toolkit 해상도 설정, UXML/USS BEM 가이드라인, ScrollView 드래그 스크롤, 신규 기능 체크리스트"
+    },
+    ".claude/rules/ADDRESSABLES.md": {
+      "sha256": "87e7e8e587952a3f8ac5b2e56a122e7428d154bc3a0b5d293f29e8b34cc725c7",
+      "mtime": "2026-06-01T13:11:49.4416165Z",
+      "html_path": "docs/.claude/rules/ADDRESSABLES.html",
+      "description": "Unity Addressables 자동 등록기 규칙 — 폴더 매핑, 규칙 추가 절차, 실패 모드 및 복구 방법 정리"
+    },
+    ".claude/rules/GO_FRAMEWORK.md": {
+      "sha256": "5f60bd6c4a6b42402c8214ed227c0ed3db162924dc775379d70119eac80e2131",
+      "mtime": "2026-06-10T13:41:44.0000000Z",
+      "html_path": "docs/.claude/rules/GO_FRAMEWORK.html",
+      "description": "Go 서버 폴더 구조, lobbyd 임포트 레이어링, CMS _no vs _id 구분, 레거시 복원 가이드"
+    },
+    ".claude/rules/COMMENT_POLICY.md": {
+      "sha256": "1448a91376eec80d2676813e2c4a2780eb1c9328c0a63542bdb7de86b2935b2c",
+      "mtime": "2026-05-15T09:00:14.4305608Z",
+      "html_path": "docs/.claude/rules/COMMENT_POLICY.html",
+      "description": "코드 주석 정책 — WHY만 주석 허용, WHAT 주석 금지 원칙"
+    },
+    ".claude/rules/LOBBYD_API.md": {
+      "sha256": "5f38d521e29fbda7d84972039551f91f2df5ac37a01319b71705967abd5af388",
+      "mtime": "2026-05-20T04:20:38.0687843Z",
+      "html_path": "docs/.claude/rules/LOBBYD_API.html",
+      "description": "lobbyd REST API 스펙 — HTTP 헤더, 에러 응답 코드 및 요청/응답 구조 정의"
+    },
+    ".claude/rules/TILE_GRID.md": {
+      "sha256": "8f0d2f3893e25f3d5d9fad7fc37cd7cc177430d5738d45952c46d5ecb545f85c",
+      "mtime": "2026-06-10T05:41:45.0000000Z",
+      "html_path": "docs/.claude/rules/TILE_GRID.html",
+      "description": "아이소메트릭 타일 그리드의 기본 설정, 좌표 변환 서비스, Y-sort, 통행 가능성 시스템 사양"
+    },
+    ".claude/hookify.protect-gen-files-delete.local.md": {
+      "sha256": "233085fb746aabd11b6fb18afcb7ce449f20cda7ace6bfedb10c6d190bd68512",
+      "mtime": "2026-04-24T15:54:15.1961314Z",
+      "html_path": "docs/.claude/hookify.protect-gen-files-delete.local.html",
+      "description": "코드젠 생성 파일 삭제 차단 hookify 규칙"
+    },
+    "go/MYSQL.md": {
+      "sha256": "2a17bee4d3f4bd2bf18918ae2452bfb3fdaebf9c80237c7ee663e964463068be",
+      "mtime": "2026-03-29T14:04:20.3048069Z",
+      "html_path": "docs/go/MYSQL.html",
+      "description": "Go 서버 MySQL 연결 및 쿼리 가이드"
+    },
+    ".claude/memory/TODO.md": {
+      "sha256": "31de382de359f3fc1967c419c0b40716aa703cc16307ea64a30e922b53f1a81b",
+      "mtime": "2026-06-01T13:11:49.4385790Z",
+      "html_path": "docs/.claude/memory/TODO.html",
+      "description": "FS1 프로젝트 미완료 작업 목록 — 개발 중/라이브 출시 전/기능 구현 전 트리거별 분류"
+    },
+    ".claude/rules/UNITY_CLI.md": {
+      "sha256": "a0977aa4a3ecd47bc2a4bcded49c00c6581051bcd1b29443814517de2b387fff",
+      "mtime": "2026-06-01T13:11:49.4576869Z",
+      "html_path": "docs/.claude/rules/UNITY_CLI.html",
+      "description": "Unity CLI 사용법 — 에디터 자동화 커맨드, 워크플로, 연결 주의사항 참조 규칙"
+    },
+    ".claude/rules/EDITOR_TESTING.md": {
+      "sha256": "d4d6671038cfe0ad87274b81db9cee6e4c4aa3d55b68e3412ad870eb3fe95a4e",
+      "mtime": "2026-06-08T02:05:31.0000000Z",
+      "html_path": "docs/.claude/rules/EDITOR_TESTING.html",
+      "description": "Steam(오프라인)과 서버 두 레인의 에디터 테스트 진입 방법 및 DB 러너 안전 절차"
+    },
+    ".claude/memory/art.md": {
+      "sha256": "88c59cbc981c01eeee6a1821400606f2280fb2ddd5e5f24cbeffff4f553d7fe8",
+      "mtime": "2026-05-13T08:47:21.8780538Z",
+      "html_path": "docs/.claude/memory/art.html",
+      "description": "FS1 아트 가이드라인 — 스타일, 해상도, 아이소메트릭 규칙"
+    },
+    ".claude/memory/QA.md": {
+      "sha256": "b384e3fe8beecdd4428964e8e7051a825e18c4eed56b9f258d6c97010e288c58",
+      "mtime": "2026-05-02T00:38:18.9843290Z",
+      "html_path": "docs/.claude/memory/QA.html",
+      "description": "QA 체크리스트 및 스모크 테스트 기준"
+    },
+    ".claude/commands/dual-review.md": {
+      "sha256": "888cf4d7bdbd7e964d24ce9b4817df7550077e78e4218b1c62d3f0ccc544822b",
+      "mtime": "2026-06-01T13:11:49.4357309Z",
+      "html_path": "docs/.claude/commands/dual-review.html",
+      "description": "두 독립 리뷰어를 병렬로 실행하고 결과를 신뢰도 레벨로 종합하는 듀얼 코드 리뷰 명령어 문서"
+    },
+    ".claude/commands/graphify-update.md": {
+      "sha256": "83ab93bc042bacc7b7db8d07e654d15153b97e62d9b69371011d80408e6dd9d2",
+      "mtime": "2026-04-20T14:52:55Z",
+      "html_path": "docs/.claude/commands/graphify-update.html",
+      "description": "graphify 지식 그래프 업데이트 커맨드 — 클라이언트/서버/전체 선택 실행"
+    },
+    ".claude/rules/CODEGEN.md": {
+      "sha256": "3aece1b8fed19589017c773081b7212e4b9d57bd4769351331bd1327dedc2e7b",
+      "mtime": "2026-05-13T08:47:21Z",
+      "html_path": "docs/.claude/rules/CODEGEN.html",
+      "description": "CMS 코드 자동생성 규칙 — 생성 파일 직접 수정 금지, 스키마 소스 편집 후 재실행 원칙"
+    },
+    ".claude/rules/UI_RULE.md": {
+      "sha256": "e0137a3808d303aa089304b4f3333bcb9fe4733a41bbbfc1c83ed0976c4fd132",
+      "mtime": "2026-06-10T11:39:14.0000000Z",
+      "html_path": "docs/.claude/rules/UI_RULE.html",
+      "description": "씬 전환, 영속 HUD 소유권, 팝업 Factory 패턴, common.uss 스타일 토큰 규칙"
+    },
+    ".claude/memory/MEMORY.md": {
+      "sha256": "e88865d92854ca493c4c3e98f623d3924659fd6730ea00fc47eff9e8d71eea84",
+      "mtime": "2026-05-15T09:32:39.1217962Z",
+      "html_path": "docs/.claude/memory/MEMORY.html",
+      "description": "프로젝트 메모리 인덱스"
+    },
+    ".claude/hookify.protect-reference.local.md": {
+      "sha256": "243963701331c8a936ed91da8a386bef855f606399b0a4fe298c065ebc1ff06f",
+      "mtime": "2026-04-24T15:58:58.7739325Z",
+      "html_path": "docs/.claude/hookify.protect-reference.local.html",
+      "description": "reference/ 폴더 보호 hookify 규칙 — 레거시 참조 파일 수정 차단"
+    },
+    "go/pushd/aho_corasick/README.md": {
+      "sha256": "4b92c837fdfe8a4573b786e6fc0104e937ab99df91bd023617775a43c351e305",
+      "mtime": "2026-03-27T12:32:01.4657171Z",
+      "html_path": "docs/go/pushd/aho_corasick/README.html",
+      "description": "Aho-Corasick 다중 패턴 매칭 알고리즘 구현 개요"
+    },
+    ".claude/rules/GO_RULE.md": {
+      "sha256": "d8aaa3adcda553abbbd37f1125ee87cc20e5ac7ff25998e036080a86807fea1b",
+      "mtime": "2026-06-11T03:06:45.0000000Z",
+      "html_path": "docs/.claude/rules/GO_RULE.html",
+      "description": "Go 서버 네이밍, API 코딩 플로우, RDB 잠금 순서, 시간 3계층 처리, CMS 접근 패턴"
+    },
+    ".claude/rules/OCEAN_SYSTEM.md": {
+      "sha256": "b62758d9f58d2410086b9297734f9f898378d058c3390a31b9b356fa00d5b116",
+      "mtime": "2026-06-06T15:59:05.0000000Z",
+      "html_path": "docs/.claude/rules/OCEAN_SYSTEM.html",
+      "description": "월드맵 항해 씬의 그리드·셰이더 렌더링·A* 길찾기·서버 권위 위치 동기화 설계 규칙"
+    },
+    ".claude/hookify.protect-design-docs.local.md": {
+      "sha256": "246cffdf3cd23b19f1e95b3cc2f9d202d892902d091e474628de643e84655aa3",
+      "mtime": "2026-04-24T15:54:13.3133638Z",
+      "html_path": "docs/.claude/hookify.protect-design-docs.local.html",
+      "description": "디자인 문서 보호 hookify 규칙"
+    },
+    ".claude/hookify.protect-reference-delete.local.md": {
+      "sha256": "4b2f13e3255c671726202da676b521af347a22c7b66837496a380158ad44acf7",
+      "mtime": "2026-04-24T15:58:59.8988141Z",
+      "html_path": "docs/.claude/hookify.protect-reference-delete.local.html",
+      "description": "reference/ 폴더 삭제 차단 hookify 규칙"
+    },
+    ".claude/hookify.protect-design-docs-delete.local.md": {
+      "sha256": "c4f079335277bfdd8f5b661fda3dd049c13428094aca78039e1c3a89c0e6a315",
+      "mtime": "2026-04-24T15:54:16.2173732Z",
+      "html_path": "docs/.claude/hookify.protect-design-docs-delete.local.html",
+      "description": "디자인 문서 삭제 차단 hookify 규칙"
+    },
+    ".claude/rules/STEAM_BUILD_MODE.md": {
+      "sha256": "224b9f88fa51de418e4b2e62dfccc1a5b410fbc6180d7a94f1dc3a2f48a7812b",
+      "mtime": "2026-06-01T13:11:49.4550471Z",
+      "html_path": "docs/.claude/rules/STEAM_BUILD_MODE.html",
+      "description": "Steam 빌드 모드 기능 게이팅 및 치트 방어 정책 규칙 문서"
+    },
+    ".claude/guide/boundary_fence_art_replacement.md": {
+      "sha256": "e4091ccac2a17432eb90aed7cc8e1bf8874278c3a6005cd1820dee60f5c4f7f6",
+      "mtime": "2026-06-05T08:21:03.0000000Z",
+      "html_path": "docs/.claude/guide/boundary_fence_art_replacement.html",
+      "description": "HomesteadScene 경계 울타리 스프라이트를 새 AI 아트로 교체할 때 log bbox 기준 크롭을 사용하는 방법"
+    },
+    ".claude/guide/CMS_LOCALIZATION_GUIDE.md": {
+      "sha256": "d573639d1aed8f310e28cdae2df13b75d2c4ce07a6caa9d55cf6634f6490b085",
+      "mtime": "2026-06-06T07:13:56.0000000Z",
+      "html_path": "docs/.claude/guide/CMS_LOCALIZATION_GUIDE.html",
+      "description": "CMS CSV에서 한국어 텍스트를 수집하고 번역 CSV를 내보내/가져오는 Unity 에디터 메뉴 워크플로우"
+    },
+    ".claude/guide/coast_tile_redesign.md": {
+      "sha256": "6e4372056adce6804cfb4cf6888d76b31802c7d8b8e55f46eac8bc3a3e9775da",
+      "mtime": "2026-06-03T11:51:47.0000000Z",
+      "html_path": "docs/.claude/guide/coast_tile_redesign.html",
+      "description": "홈스테드 지면/해안 타일 아트 리디자인 핸드오프 — 세이지 잔디, 균일 모래/바다, 타일 이음새 근본 원인, Python 파이프라인"
+    },
+    ".claude/guide/DRAW_SHADOW.md": {
+      "sha256": "f7ec875f231a45981bc094399327779902f4534b86d23284ae2782dadd297bd5",
+      "mtime": "2026-06-10T10:07:50.0000000Z",
+      "html_path": "docs/.claude/guide/DRAW_SHADOW.html",
+      "description": "오브젝트 스프라이트 PNG에 방향성 그림자를 직접 구워 넣는 방법 (런타임 그림자 시스템 없음)"
+    },
+    ".claude/guide/FACILITY_AI_IMG_IMPORT_GUIDE.md": {
+      "sha256": "440fec7d61a1fae9dc561be7cde6473c0ef2c019c09c1bc91adbf19368091097",
+      "mtime": "2026-06-07T04:25:55.0000000Z",
+      "html_path": "docs/.claude/guide/FACILITY_AI_IMG_IMPORT_GUIDE.html",
+      "description": "AI 생성 시설 건물 이미지를 검증된 인게임 스프라이트로 변환하는 완전 자급식 절차"
+    },
+    ".claude/guide/facility_smoke_animation.md": {
+      "sha256": "aff84ba128df0faf208fb44e3174a1045f29b36a5b92593e6142517224dbd818",
+      "mtime": "2026-06-04T06:23:00.0000000Z",
+      "html_path": "docs/.claude/guide/facility_smoke_animation.html",
+      "description": "Secondary/TertiarySite 시설 굴뚝에서 항상 켜지는 연기 idle 애니메이션 — 아키텍처, 앵커 측정, QA 도구"
+    },
+    ".claude/guide/homestead_ship_pennant_animation.md": {
+      "sha256": "656a22491fd6f172335f09dc6a47712857f1a373c06b6b13661b6d2ce4785287",
+      "mtime": "2026-06-10T09:57:28.0000000Z",
+      "html_path": "docs/.claude/guide/homestead_ship_pennant_animation.html",
+      "description": "두 홈스테드 선박 마스트 상단에 파도치는 페넌트 애니메이션 — 전체 캔버스 sprite-swap, Perlin 바람 돌풍"
+    },
+    ".claude/guide/ICON_SVG_GUIDE.md": {
+      "sha256": "9119cfb9f8bed573bc43f01abbb8eb29ea49e1e4f0a4783d44ffccfeb6bc652f",
+      "mtime": "2026-06-10T07:50:45.0000000Z",
+      "html_path": "docs/.claude/guide/ICON_SVG_GUIDE.html",
+      "description": "FS1 HUD 아이콘 SVG 파이프라인 — 글리프 제작, 래스터화, Unity 임포트 함정 포함 완전 가이드"
+    },
+    ".claude/guide/PLATFORM_BUILD.md": {
+      "sha256": "c3b690dd21ffcca6753e70b5a06e9b0c14b5c077476099a48d3b4262fb5b714c",
+      "mtime": "2026-06-10T18:32:02.0000000Z",
+      "html_path": "docs/.claude/guide/PLATFORM_BUILD.html",
+      "description": "Windows/Android Unity 클라이언트 빌드 방법 — runner, PlayerBuilder 동작, 운영 규칙, 트러블슈팅"
+    },
+    ".claude/guide/ui_image_crop_guide.md": {
+      "sha256": "ffc08dfbc12a1d951c6d5c3a719b13b580ca6f67ef446a8b3fc5fd33d66b3d9d",
+      "mtime": "2026-05-15T08:22:23.0000000Z",
+      "html_path": "docs/.claude/guide/ui_image_crop_guide.html",
+      "description": "AI 생성 아이콘 PNG를 솔리드 bbox로 크롭해 UI Toolkit 메달 버튼에 맞게 임포트하는 방법"
+    }
+  }
 }

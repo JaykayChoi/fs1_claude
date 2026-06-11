@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>DEVELOPMENT_BACKLOG — 개발 백로그</title>
+<title>DEVELOPMENT_BACKLOG — 기능 개발 대기열</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
@@ -11,242 +11,176 @@
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>DEVELOPMENT_BACKLOG.md</strong></div>
-  <h1>📋 개발 백로그</h1>
-  <p>기능 단위 작업 대기열. 각 항목은 상세 계획/명세를 가리키며 구현 전 필수 선행 조건을 나열합니다. <span class="badge rule">Memory</span> <span class="badge server">Server</span> <span class="badge client">Client</span></p>
+  <h1>📋 기능 개발 대기열</h1>
+  <p>구현 준비 상태, 전제 조건, 설계 사양이 명시된 기능 수준의 작업 대기열. <span class="badge server">서버</span> <span class="badge client">클라이언트</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>이 문서는 FS1 프로젝트의 기능 수준 작업 대기열입니다. 각 기능은 상세 계획 파일을 참조하며, 구현 전 사용자(CMS 데이터 입력)와 Claude(코드/스키마 작업)가 수행해야 할 선행 조건이 명확히 분리되어 있습니다. 트리거 조건에 묶인 횡단 관심사 지연 작업(라이브 출시 전, X 구현 전 등)은 <code>TODO.md</code>를 참조하세요.</p>
+  <p>이 문서는 FS1 프로젝트의 기능 수준 작업 대기열로, 각 항목에 상세 계획/사양 경로와 구현 시작 전 완료해야 할 전제 조건을 포함합니다. 트리거 조건에 묶인 교차 절단 지연 작업(런칭 전, X 구현 전 등)은 <code>TODO.md</code>를 참조하세요.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li><strong>Auction (경매/마켓플레이스):</strong> 설계 완료, 구현 준비 완료. v1 범위는 등록/조회/구매/취소/수익수령/재등록이며 단일 통화(Gold) 기반.</li>
-    <li><strong>교역 시세 (시세/町 교역 가격):</strong> 미시작. realmd 스케줄 프레임워크는 완료. UWO 레퍼런스 기반 퍼센트 랜덤워크 모델을 포팅해야 함.</li>
-    <li><strong>프롤로그 컷씬 + SQLite users 정렬:</strong> Stage A(SQLite users 리팩터)와 Stage B(프롤로그 기능) 모두 구현 및 검증 완료. 사람이 직접 시각 점검 필요.</li>
-    <li>사용자 작업(CMS Excel 데이터)과 Claude 작업(DB 스키마/Proto/코드젠)이 항목별로 명확히 분리됨.</li>
+    <li>경매(Auction): 설계 완료, 구현 준비 — <code>.omc/plans/auction-server-impl.md</code> 사양 존재</li>
+    <li>교역품 시세(Trade goods price): 미시작, realmd 스케줄 프레임워크는 완료됨 — 전용 설계 검토 필요</li>
+    <li>튜토리얼: MQ1 프레임워크 + 구현 완료 및 라이브 중 — 추가 퀘스트별 튜토리얼이 백로그</li>
+    <li>분산 세션 아키텍처 리뷰: 구현 및 통합 테스트 완료, 외부 검토 응답 대기 중</li>
   </ul>
 </section>
 
-<div class="mermaid">
-graph LR
-  subgraph 백로그_상태
-    A["Auction\n경매/마켓플레이스\n✅ 설계완료\n⏳ 구현대기"]
-    B["교역 시세\n시세/町 교역가격\n❌ 미시작\n📋 설계필요"]
-    C["프롤로그 컷씬\n+ SQLite users\n✅ A/B 완료\n👁 시각점검 필요"]
-  end
-  subgraph 관련_항목
-    D["분산세션 아키텍처 리뷰\n외부 검토 대기"]
-    E["changeServer 크로스서버 킥\n휴면"]
-    F["realmd 유휴 스케줄러\n교역 잡 대기 중"]
-  end
-  B --> F
-</div>
+<section>
+  <h2>기능 현황 개요</h2>
+  <div class="mermaid">
+flowchart LR
+    A[경매\nAuction] -->|설계 완료| READY[구현 준비]
+    B[교역품 시세\nTrade Goods Price] -->|미시작| DESIGN[설계 검토 필요]
+    C[튜토리얼\nMQ1 구현 완료] -->|추가 퀘스트 대기| BACKLOG[백로그]
+    D[분산 세션 리뷰] -->|외부 검토 대기| PENDING[보류]
+  </div>
+</section>
 
 <section>
-  <h2>🏪 Auction (플레이어간 마켓플레이스)</h2>
-  <p>고정 가격 플레이어 마켓플레이스. "Auction"은 상징적 이름으로 입찰 없음. UWO 레퍼런스("CashMarket")에서 포팅하여 lobbyd 관례에 맞게 수정.</p>
+  <h2>경매 (플레이어 간 마켓플레이스)</h2>
+  <p>고정 가격 플레이어 마켓플레이스. "Auction"은 상징적 이름 — 입찰 없음. UWO 레퍼런스("CashMarket")에서 포팅 후 lobbyd 관례에 맞게 수정.</p>
 
+  <ul>
+    <li><strong>상태:</strong> 설계 완료, 구현 준비.</li>
+    <li><strong>계획 &amp; 사양:</strong> <code>.omc/plans/auction-server-impl.md</code> — 데이터 모델, 가치 흐름, Redis 인덱스, proto/codegen, Go 패키지 레이아웃, CMS 스키마 &amp; 데이터 사양, 구현 단계.</li>
+    <li><strong>레퍼런스 소스:</strong> <code>reference/old_uwo/server</code> (lobbyd <code>auction.ts</code> / 패킷 핸들러 / txn / SP / redis 스크립트)</li>
+    <li><strong>범위 (v1):</strong> register / query / buy / cancel / receiveProceeds / reregister; 스택 가능 + 고유 아이템; 단일 게임 내 화폐(Gold); Redis ZSET 브라우즈 인덱스; 명시적 수집 정산; 온라인 전용 (Steam 오프라인 빌드에서 제외)</li>
+  </ul>
+
+  <h3>구현 전 전제 조건</h3>
+
+  <h4>사용자 — CMS 데이터 (<code>fs1_design_docs/excel/</code> 아래 Excel 입력)</h4>
+
+  <p><strong>1. <code>AuctionItem.xlsx</code></strong> (새 시트) — 마켓플레이스에 등록 가능한 아이템당 1행.</p>
   <table>
-    <thead><tr><th>항목</th><th>내용</th></tr></thead>
+    <thead><tr><th>컬럼</th><th>의미</th></tr></thead>
     <tbody>
-      <tr><td>상태</td><td>설계 완료, 구현 준비 완료</td></tr>
-      <tr><td>계획 &amp; 명세</td><td><code>.omc/plans/auction-server-impl.md</code> — 데이터 모델, 가치 흐름, Redis 인덱스, proto/codegen, Go 패키지 레이아웃, CMS 스키마 &amp; 데이터 명세, 구현 단계</td></tr>
-      <tr><td>레퍼런스 소스</td><td><code>reference/old_uwo/server</code> (lobbyd <code>auction.ts</code> / 패킷 핸들러 / txn / SP / redis scripts)</td></tr>
-      <tr><td>v1 범위</td><td>register / query / buy / cancel / receiveProceeds / reregister; 스택 가능 + 고유 아이템; 단일 인게임 통화(Gold); Redis ZSET 브라우즈 인덱스; 명시적 수집 정산; 온라인 전용 (Steam 오프라인 빌드 제외)</td></tr>
+      <tr><td>No</td><td>행 ID</td></tr>
+      <tr><td>ItemNo</td><td>CMS 아이템 번호</td></tr>
+      <tr><td>PriceMin</td><td>최소 등록 가격 (<code>0</code> = 하한 없음)</td></tr>
+      <tr><td>PriceMax</td><td>최대 등록 가격 (<code>0</code> = 상한 없음)</td></tr>
     </tbody>
   </table>
 
-  <h3>구현 전 선행 조건</h3>
+  <p><strong>2. <code>Const.xlsx</code></strong> (행 추가) — 경제 상수 (권장 값; 최종 값은 기획자 결정):</p>
+  <table>
+    <thead><tr><th>Name</th><th>Value</th><th>의미</th></tr></thead>
+    <tbody>
+      <tr><td>AuctionListingFeePermil</td><td>50</td><td>등록 수수료 = <code>price × permil / 1000</code> (5%); 0 설정 → 수수료 없음</td></tr>
+      <tr><td>AuctionSaleCommissionPermil</td><td>150</td><td>판매자 수익에서 차감되는 판매 수수료 (15%)</td></tr>
+      <tr><td>AuctionListingDurationSec</td><td>172800</td><td>등록 유효 기간 (48시간)</td></tr>
+      <tr><td>AuctionActivationCooltimeSecMin</td><td>300</td><td>구매/노출 가능 최소 활성화 지연 (5분)</td></tr>
+      <tr><td>AuctionActivationCooltimeSecMax</td><td>1200</td><td>최대 활성화 지연 (20분)</td></tr>
+      <tr><td>AuctionMaxListingsPerUser</td><td>10</td><td>사용자당 최대 동시 활성 등록 수</td></tr>
+      <tr><td>AuctionHistoryLimitDay</td><td>28</td><td>판매/완료 이력 보존 기간</td></tr>
+      <tr><td>AuctionProductsPerPage</td><td>50</td><td>쿼리 페이지 크기</td></tr>
+    </tbody>
+  </table>
 
-  <div class="callout info">
-    <div class="callout-title">사용자 작업 — CMS 데이터만 (<code>fs1_design_docs/excel/</code> 하위 Excel에 입력)</div>
-    <p><strong>1. <code>AuctionItem.xlsx</code></strong> (새 시트) — 마켓플레이스에 등록 가능한 아이템당 1행. 행이 존재 = 해당 아이템 경매 가능.</p>
-    <table>
-      <thead><tr><th>컬럼</th><th>의미</th></tr></thead>
-      <tbody>
-        <tr><td>No</td><td>행 ID</td></tr>
-        <tr><td>ItemNo</td><td>CMS 아이템 No</td></tr>
-        <tr><td>PriceMin</td><td>최소 등록 가격 (<code>0</code> = 하한 없음)</td></tr>
-        <tr><td>PriceMax</td><td>최대 등록 가격 (<code>0</code> = 상한 없음)</td></tr>
-      </tbody>
-    </table>
-    <p>스택 가능 아이템과 거래 가능으로 선택된 고유 아이템(예: 마세키)을 포함하세요.</p>
-
-    <p><strong>2. <code>Const.xlsx</code></strong> (행 추가) — 경제 상수 (권장값; 최종값은 기획자 결정):</p>
-    <table>
-      <thead><tr><th>Name</th><th>Value</th><th>의미</th></tr></thead>
-      <tbody>
-        <tr><td>AuctionListingFeePermil</td><td>50</td><td>등록 수수료 = <code>price × permil / 1000</code> (5%); <strong>0 설정 → 등록 수수료 없음</strong></td></tr>
-        <tr><td>AuctionSaleCommissionPermil</td><td>150</td><td>판매자 수익에서 차감되는 판매 수수료 (15%)</td></tr>
-        <tr><td>AuctionListingDurationSec</td><td>172800</td><td>등록 유효 기간 (48시간)</td></tr>
-        <tr><td>AuctionActivationCooltimeSecMin</td><td>300</td><td>구매/노출 전 최소 활성화 지연 (5분)</td></tr>
-        <tr><td>AuctionActivationCooltimeSecMax</td><td>1200</td><td>최대 활성화 지연 (20분)</td></tr>
-        <tr><td>AuctionMaxListingsPerUser</td><td>10</td><td>사용자당 최대 동시 활성 등록 수</td></tr>
-        <tr><td>AuctionHistoryLimitDay</td><td>28</td><td>판매/완료 내역 보존 기간</td></tr>
-        <tr><td>AuctionProductsPerPage</td><td>50</td><td>조회 페이지 크기</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="callout tip">
-    <div class="callout-title">Claude 작업 — 사용자 액션 불필요 (구현 중 처리)</div>
-    <ul>
-      <li><strong>DB 스키마</strong> — <code>auctions</code> 테이블 생성 마이그레이션 (글로벌 공유, world DB):<br>
-        <pre><code>auctions (
+  <h4>Claude — 사용자 작업 불필요 (구현 중 처리)</h4>
+  <ul>
+    <li><strong>DB 스키마</strong> — <code>auctions</code> 테이블 생성 마이그레이션 (글로벌 공유, world DB):
+      <pre><code>auctions (
   id PK (sqflake), seller_user_id, buyer_user_id, state,
   product_category, product_no, price, count, extra JSON,
   create_time_us, expiration_time_us, transaction_time_us
 )</code></pre>
-      </li>
-      <li><strong>CMS 스키마</strong> — <code>auction_item</code> 테이블과 <code>auction_category</code> / <code>auction_sort_policy</code> 열거형을 코드젠 디스크립터에 추가 후 코드젠 실행</li>
-      <li><strong>Proto / error / id</strong> — <code>co</code> / <code>c2l</code> / <code>l2c</code> 메시지 쌍, 경매 에러 코드, <code>auction_product</code> id (디스크립터 + 코드젠 경유)</li>
-    </ul>
-  </div>
+    </li>
+    <li><strong>CMS 스키마</strong> — <code>auction_item</code> 테이블과 <code>auction_category</code> / <code>auction_sort_policy</code> enum을 코드젠 디스크립터에 추가 후 코드젠 실행</li>
+    <li><strong>Proto / error / id</strong> — <code>co</code> / <code>c2l</code> / <code>l2c</code> 메시지 쌍, 경매 에러 코드, <code>auction_product</code> id — 디스크립터 + 코드젠</li>
+  </ul>
 </section>
 
 <section>
-  <h2>📈 교역 시세 (시세 / 町 교역 가격)</h2>
-  <p>(마을, 상품)별 시장 가격. 저장 값은 코인 금액이 아닌 <strong>100 기준 가격 퍼센트</strong>: 랜덤 워크를 통해 평균으로 회귀하며 매수/매도 거래량에 반응. 이벤트(SOAR/SLUMP/FAD/GLUT/대유행)가 고/저 밴드로 고정. 절대 코인 가격은 매수/매도 읽기 시에만 계산. UWO 레퍼런스에서 포팅; realmd 예약 작업이 <strong>마을별로 매시간</strong> 재계산.</p>
+  <h2>교역품 시세 (시세 / 마을 교역 가격)</h2>
+  <p>(마을, 물품)별 시장 가격. 저장 값은 코인 금액이 아닌 <strong>100을 기준으로 한 가격 퍼센트</strong>: 랜덤 워크로 평균 회귀하며 매수/매도 거래량에 반응; 이벤트(SOAR/SLUMP/FAD/GLUT/대유행)는 고/저 밴드로 클램핑. 절대 코인 가격은 매수/매도 읽기 시에만 계산. UWO 레퍼런스에서 포팅; realmd 스케줄 작업이 <strong>마을별 시간당</strong> 재계산.</p>
 
-  <table>
-    <thead><tr><th>항목</th><th>내용</th></tr></thead>
-    <tbody>
-      <tr><td>상태</td><td>미시작. realmd <strong>스케줄 프레임워크는 완료</strong> (cron 스케줄러 + 서버별 팬아웃 + 서버 목록 프로바이더). 구현 전 전용 설계 작업 필요 — FS1 계획/명세 미존재.</td></tr>
-      <tr><td>계획 &amp; 명세</td><td>생성 예정 — <code>.omc/plans/trade-goods-price.md</code>. 기반 인프라: <code>.omc/plans/realmd-schedule-framework.md</code> (구현됨).</td></tr>
-      <tr><td>레퍼런스 소스 (UWO)</td><td><code>reference/old_uwo/server/node/src/realmd/schedule/townTrade.ts</code>; <code>formula/index.ts:622-648</code>; <code>redis_script/town/</code> 하위 Lua 스크립트; CMS <code>cms/{tradeGoodsDesc,tradeDesc,...}.ts</code>; 클라이언트 읽기 <code>lobbyd/packetHandler/common/getTownTradePricePercents.ts</code></td></tr>
-    </tbody>
-  </table>
-
-  <h3>가격 모델 (정확히 포팅 — 퍼센트, 피봇 100)</h3>
   <ul>
-    <li><strong>시간 랜덤워크</strong> (<code>tradeTimeSchedule.lua</code>): 매 사이클 <code>percent += addition</code>, 방향은 피봇(100 또는 활성 이벤트 밴드 중점)으로 편향; 100 기준 비대칭 크기; 상품별 <code>[bottom, top]</code> 또는 활성 이벤트 밴드로 클램프. 100으로 평균 회귀.</li>
-    <li><strong>거래량 조정</strong> (<code>tradeTransactionSchedule.lua</code>): <code>addition = floor(volumeRatio × netQty / marketPriceVolume)</code>; <code>marketPriceVolume</code>은 인구 × 30일 론칭 램프로 스케일링. 순 거래량은 매수(+)/매도(−)로 누적(<code>HINCRBY</code>), 매 사이클 원자적으로 DEL.</li>
-    <li><strong>읽기/매수/매도 시 절대 가격</strong> (<code>formula/index.ts:622-648</code>): <code>ceil(basisDucat × pricePercent × tradeGoodsPricePercent / 10000)</code>, 이후 건물 버프 / WPE / stat% / 세금 적용.</li>
-    <li><strong>이벤트:</strong> SOAR/SLUMP (상품별, 임계값 교차 시), FAD/GLUT (카테고리별, 월드 상한 <code>TradeEventPerWorld</code>), 대유행 (지역 예약, 예산 추적). UNPOPULAR/폭증은 UWO에서 스텁 처리 — 건너뜀.</li>
-    <li><strong>주기:</strong> 마을당 시간당 1회 (<code>'0 * * * *'</code> + 마을별 <code>town.rtc</code> 타임존 스태거)</li>
+    <li><strong>상태:</strong> 미시작. realmd <strong>스케줄 프레임워크는 완료</strong> (cron 스케줄러 + 서버별 팬아웃 + 서버 목록 제공자). 구현 전 전용 설계 검토 필요 — FS1 계획/사양 없음.</li>
+    <li><strong>계획 &amp; 사양:</strong> 생성 예정 — <code>.omc/plans/trade-goods-price.md</code>. 빌드 인프라: <code>.omc/plans/realmd-schedule-framework.md</code> (구현 완료).</li>
+    <li><strong>레퍼런스 소스 (UWO):</strong> 스케줄러 <code>reference/old_uwo/server/node/src/realmd/schedule/townTrade.ts</code>; 가격 공식 <code>formula/index.ts:622-648</code>; Lua <code>redis_script/town/</code>; CMS 파일 다수; 클라이언트 읽기 <code>lobbyd/packetHandler/common/getTownTradePricePercents.ts</code></li>
   </ul>
 
-  <h3>구축 순서 (스케줄 프레임워크 위에)</h3>
+  <h3>가격 모델 (정확히 포팅 — 피봇 100의 퍼센트)</h3>
+  <ul>
+    <li><strong>시간 워크</strong> (<code>tradeTimeSchedule.lua</code>): 각 사이클 <code>percent += addition</code>, 방향은 피봇(100 또는 활성 이벤트 밴드 중간값) 쪽으로 편향; [bottom, top] 또는 활성 이벤트 밴드로 클램핑. 100으로 평균 회귀.</li>
+    <li><strong>거래 조정</strong> (<code>tradeTransactionSchedule.lua</code>): <code>addition = floor(volumeRatio × netQty / marketPriceVolume)</code>; <code>marketPriceVolume</code>은 인구 × 30일 런칭 램프로 스케일.</li>
+    <li><strong>절대 가격</strong> 읽기/매수/매도 시 (<code>formula/index.ts:622-648</code>): <code>ceil(basisDucat × pricePercent × tradeGoodsPricePercent / 10000)</code>, 그 후 건물 버프 / WPE / stat% / 세금.</li>
+    <li><strong>이벤트:</strong> SOAR/SLUMP (물품별, 임계값 초과 시), FAD/GLUT (카테고리별, 월드 상한 <code>TradeEventPerWorld</code>), 대유행 (지역 스케줄, 예산 추적). UNPOPULAR/폭증은 UWO에서 스텁 해제 — 건너뜀.</li>
+    <li><strong>주기:</strong> 마을당 시간당 1회 (<code>'0 * * * *'</code> + 마을 <code>rtc</code>별 시간대 오프셋).</li>
+  </ul>
+
+  <h3>빌드 순서 (스케줄 프레임워크 위에)</h3>
   <ol>
-    <li>CMS 테이블 + Const/Define 키 (사용자 데이터 — 아래).</li>
-    <li>Redis 키 레이어 + Lua 스크립트 포팅.</li>
-    <li>매수/매도 거래량 누적 (카운트 해시에 <code>HINCRBY</code>).</li>
-    <li>매시간 재계산 잡: 이벤트 만료 → 시간워크 → 거래량조정 → 이벤트 발생 → 발행.</li>
-    <li>클라이언트 읽기 패킷 (<code>GetTownTradePricePercents</code>) + 가격 계산.</li>
-    <li>Pubsub 푸시 (<code>trade_all_updated</code>, <code>trade_event_occurred</code> / <code>_expired</code>).</li>
+    <li>CMS 테이블 + Const/Define 키 (사용자 데이터)</li>
+    <li>Redis 키 레이어 + Lua 스크립트 포팅</li>
+    <li>매수/매도 거래량 누적 (<code>HINCRBY</code>로 카운트 해시에)</li>
+    <li>시간당 재계산 작업: 이벤트 만료 → 시간 워크 → 거래 조정 → 이벤트 발생 → 발행</li>
+    <li>클라이언트 읽기 패킷 (<code>GetTownTradePricePercents</code>) + 가격 계산</li>
+    <li>Pubsub 푸시 (<code>trade_all_updated</code>, <code>trade_event_occurred</code> / <code>_expired</code>)</li>
   </ol>
 
-  <div class="callout info">
-    <div class="callout-title">사용자 선행 조건 — CMS 데이터 (<code>fs1_design_docs/excel/</code> 하위 Excel)</div>
-    <p>가격 잡에 필요한 설계 테이블:</p>
-    <table>
-      <thead><tr><th>CMS 테이블</th><th>가격 잡이 사용하는 주요 컬럼</th></tr></thead>
-      <tbody>
-        <tr><td>TradeGoods</td><td><code>basisDucat</code>, 카테고리, <code>localBitFlag</code>, <code>marketPriceVolumeBase</code>, <code>marketPriceTopPercent</code>, <code>marketPriceBottomPercent</code>, <code>eventTimeMin/Max</code>, season</td></tr>
-        <tr><td>Town</td><td><code>townSize</code>, <code>rtc</code>(타임존), <code>nationId</code>, <code>marketPriceStartTime</code></td></tr>
-        <tr><td>Trade (마을×상품)</td><td><code>townId</code>, <code>tradeGoodsId</code>, <code>tradeGoodsPricePercent</code>(마을별 보정), <code>tradeGoodsQuantity</code></td></tr>
-        <tr><td>TradeEvent (대유행 정의)</td><td><code>tradeEventType</code>, <code>majorTrendHour</code>, <code>timeMin/Max</code>, 예산 상수, 카테고리 목록</td></tr>
-        <tr><td>TradeEventCategoryPrice</td><td>카테고리별 이벤트 가격 밴드 (유행/과잉 최소~최대)</td></tr>
-        <tr><td>TradeAreaTileData</td><td><code>majorTrandStartDate</code>, <code>majorTrandId</code> (대유행 예약 구동)</td></tr>
-        <tr><td>MarketPriceDateVolume</td><td>1~30일 → 거래량 비율 (론칭 램프)</td></tr>
-        <tr><td>Const (~25개 키)</td><td><code>MarketPriceTimeRatio</code>, <code>MarketPriceVolumeRatio</code>, <code>MarketPriceMin/Max</code>, <code>Trade{Soaring,Nosedive,Vogue,Excess}Price{Min,Max}</code>, <code>TradeGoodsChartMaxDisplaySession</code>, <code>MarketVolumePeopleBase/Default</code>, <code>TradeEventPerWorld</code>, <code>TradeEventRate</code>, <code>MajorTrendLimit</code>, 예산 + 종가 상수</td></tr>
-        <tr><td>Define</td><td><code>TownTradeScheduleIntervalMin</code> (=60)</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="callout tip">
-    <div class="callout-title">Claude 선행 조건 — 구현 중 처리</div>
-    <ul>
-      <li><strong>DB 스키마:</strong> UWO는 <strong>모든 라이브 가격 상태를 Redis에</strong> 보관 (서버별) — MySQL 가격/거래량/이벤트 테이블 없음. MySQL은 매수/매도 부작용(화물/금화/명성) + 사용자별 재입고 캐시(<code>user_town_bought_trade_goods</code>)만 사용. → 재입고 캐시 마이그레이션만 필요.</li>
-      <li><strong>Redis 키 구현:</strong> <code>townTradePricePercents:{town}</code> (현재 시세), <code>…PrePricePercents:{town}</code> (차트 이전), <code>townTradeAllSessionPricePercents:{town}:{good}</code> (차트 이력), <code>townTradeTransactionCounts:{town}</code> (거래량, 매 사이클 DEL), <code>townTradeEvents:{town}</code> + <code>…EventExpirations:{town}</code>, 대유행 예산 키.</li>
-      <li><strong>Proto / CMS 스키마 / 코드젠:</strong> 읽기 패킷(<code>GetTownTradePricePercents</code>) + pubsub 이벤트 패킷; 위 테이블 CMS 디스크립터; 코드젠 실행.</li>
-    </ul>
-  </div>
-
-  <div class="callout warn">
-    <div class="callout-title">미결 질문 (외부 검토용 — 패킷: <code>go/docs/dist_session_review.md</code>)</div>
-    <ul>
-      <li><strong>팬아웃 축.</strong> FS1 스케줄러는 <code>RegisterGlobal</code> / <code>RegisterPerServer</code> (서버별). UWO는 1개 시간당 크론 내부에서 마을별로 루프 + 마을별 타임존 스태거. "마을별"을 마을을 순회하는 서버당 잡으로 매핑? 월드 상한 이벤트(FAD/GLUT/대유행)는 <strong>전역에서 한 번</strong> 선택 후 마을별로 재계산 필요 — <code>RegisterPerServer</code>에 모두 밀어넣으면 안 됨.</li>
-      <li><strong>스토리지.</strong> UWO처럼 Redis에 모든 가격 상태 보관 (전체 플러시 시 손실 — UWO는 수용, 가격이 100에서 재시드) vs. MySQL에 일부 영속?</li>
-      <li><strong>주기.</strong> 시간당 (UWO) vs. 빠른 주기 — 주기가 빠를수록 랜덤워크 변동성 느낌 변화.</li>
-      <li><strong>원자성.</strong> UWO는 읽기-카운트 → 계산 → 쓰기-퍼센트 → DEL-카운트를 하나의 Lua 단위로 처리하면서 매수가 동시에 <code>HINCRBY</code>. Redis 스크립트(또는 WATCH/MULTI)로 포팅해야 읽기와 DEL 사이에 동시 매수가 손실되지 않음.</li>
-    </ul>
-  </div>
-
-  <div class="callout info">
-    <div class="callout-title">미결정 / 고려 사항</div>
-    <ul>
-      <li><strong>v1 이벤트 범위.</strong> 최소 구현 = 시간워크 + 거래량조정만 (가격 이동, 급등/급락 없음). 이벤트는 CMS + 로직이 방대 — v2 후보.</li>
-      <li><strong>단일 realmd가 모든 서버 실행</strong> (FS1 결정): 잡이 프로바이더를 통해 서버별로 팬아웃, 그 내부에서 마을별. CMS에서 서버별 마을 목록이 열거 가능한지 확인 (<code>Town.nationId</code> → 서버 매핑).</li>
-      <li><strong>퍼센트 표현.</strong> UWO의 퍼센트-오브-베이스(피봇 100) 간접 방식 유지; 매수/매도, 재입고, 차트, 시즌 가중치 모두 이를 전제. 절대 코인 가격으로 전환 금지.</li>
-      <li><strong>가장 어려운 부분</strong> (시간 여기에 투자): 시간워크 편향 수학(정확한 정수 잘림), Lua→Go 원자성, 팬아웃 축 결정.</li>
-      <li><strong>클라이언트 표시</strong> (Unity 가격 UI)는 별도 FS1 작업, 이 서버 포팅 범위 외.</li>
-    </ul>
-  </div>
-</section>
-
-<section>
-  <h2>🎬 프롤로그 컷씬 (+ SQLite users 정렬)</h2>
-  <p>인트로 스토리 컷씬 (검정 타이틀 카드 3장 + 자막이 있는 전체화면 AI 이미지 컷 5장, ~18.85초, 자동 재생, 스킵/입력 없음). 로그인과 홈스테드 사이에 사용자당 한 번 표시, <code>users.is_prologue_seen</code> 플래그로 제어 (서버 모드와 Steam 오프라인 모드 모두 동일 동작). SQLite에 서버의 <code>users</code> 테이블을 미러링하는 오프라인 스키마 리팩터와 묶음.</p>
-
-  <div class="callout success">
-    <div class="callout-title">상태: Stage A 및 Stage B 모두 구현 및 검증 완료</div>
-    <p><strong>Stage A:</strong> grep 게이트 0 히트, 컴파일 클린, 모든 러너 0 실패, 리뷰어 승인.</p>
-    <p><strong>Stage B:</strong> go build/vet + 인프로세스 <code>TestPrologueCompleted</code> 통과, 코드젠 멱등, Unity 컴파일 클린, 영향받은 러너 + Boot DI Smoke 0 실패, 오프라인 e2e 통과 (프롤로그가 플래그 0에서 재생, 중간 종료 시 재생, 완료 시 <code>is_prologue_seen=1</code> 영속, Continue가 건너뜀, HUD 기능적, 오버레이 해제 클린).</p>
-    <p>남은 작업: 컷씬의 사람 직접 시각 점검 (타이틀 카드/자막 스타일링), 그리고 <code>reference/ai_img/prologue/4.png</code>가 <code>2.png</code>와 바이트 동일 — 사용자가 재생성할 때까지 컷 4가 컷 2의 아트를 표시 (<code>FS1/Assets/Content/Prologue/Art/</code>에 새 <code>prologue-4.png</code> 드롭).</p>
-  </div>
-
+  <h3>전제 조건 — 사용자 (CMS 데이터)</h3>
   <table>
-    <thead><tr><th>항목</th><th>내용</th></tr></thead>
+    <thead><tr><th>CMS 테이블</th><th>가격 작업이 사용하는 주요 컬럼</th></tr></thead>
     <tbody>
-      <tr><td>계획 (권위 있는 문서, 먼저 읽기)</td><td><code>.omc/plans/prologue-cutscene-plan.md</code> — 단계, file:line 앵커, 사전 분석, 테스트 계획, ADR, 리뷰 추가 게이트</td></tr>
-      <tr><td>명세 (요구사항 + 인터뷰 결정)</td><td><code>.omc/specs/deep-interview-prologue-cutscene.md</code></td></tr>
-      <tr><td>PRD (시퀀스/타이밍/스타일링 값에 대한 권위 있는 문서 — 재도출 금지)</td><td><code>reference/ai_img/prologue/prd.md</code>. 이미지: <code>reference/ai_img/prologue/{1..5}.png</code> (측정된 1608×978 / 1672×941, 1920×1080 아님 — 스케일-투-필 크롭으로 표시, 에셋 그대로 사용)</td></tr>
+      <tr><td>TradeGoods</td><td><code>basisDucat</code>, category, <code>localBitFlag</code>, <code>marketPriceVolumeBase</code>, <code>marketPriceTopPercent</code>, <code>marketPriceBottomPercent</code>, <code>eventTimeMin/Max</code>, season</td></tr>
+      <tr><td>Town</td><td><code>townSize</code>, <code>rtc</code> (시간대), <code>nationId</code>, <code>marketPriceStartTime</code></td></tr>
+      <tr><td>Trade (마을 × 물품)</td><td><code>townId</code>, <code>tradeGoodsId</code>, <code>tradeGoodsPricePercent</code> (마을별 수정치), <code>tradeGoodsQuantity</code></td></tr>
+      <tr><td>TradeEvent (대유행 정의)</td><td><code>tradeEventType</code>, <code>majorTrendHour</code>, <code>timeMin/Max</code>, 예산 상수, 카테고리 목록</td></tr>
+      <tr><td>TradeEventCategoryPrice</td><td>카테고리별 이벤트 가격 밴드 (vogue / excess min-max)</td></tr>
+      <tr><td>TradeAreaTileData</td><td><code>majorTrandStartDate</code>, <code>majorTrandId</code> (대유행 스케줄링 구동)</td></tr>
+      <tr><td>MarketPriceDateVolume</td><td>1일..30일 → 거래량 비율 (런칭 램프)</td></tr>
+      <tr><td>Const (~25 키)</td><td><code>MarketPriceTimeRatio</code>, <code>MarketPriceVolumeRatio</code>, <code>MarketPriceMin/Max</code>, 각종 이벤트/거래 상수 일체</td></tr>
+      <tr><td>Define</td><td><code>TownTradeScheduleIntervalMin</code> (=60)</td></tr>
     </tbody>
   </table>
 
-  <div class="callout warn">
-    <div class="callout-title">실행은 단계별 — 절대 혼합하지 말 것</div>
-    <p><strong>Stage A — 완료 (SQLite <code>users</code> 리팩터).</strong> 오프라인 DB에 이제 <code>users</code> 테이블 존재 (서버 컬럼 ∪ 로컬 슬롯 컬럼; 서버 인프라 컬럼 4개와 <code>UNIQUE(account_id, server_id)</code> 인덱스는 의도적으로 제외), 모든 도메인 테이블이 <code>user_id INTEGER</code>로 키잉 (FK → users CASCADE), 단일 항목 마이그레이션 체인, 장기 지원 <code>SaveId</code>. 현재 스키마: <code>.claude/rules/SQLITE_SCHEMA.md</code>.</p>
-    <p><strong>Stage B (Stage A가 green 후): 프롤로그 기능.</strong></p>
-  </div>
-
-  <h3>Stage B 구현 상세</h3>
+  <h3>전제 조건 — Claude (구현 중)</h3>
   <ul>
-    <li><strong>서버:</strong> MySQL 마이그레이션 <code>users.is_prologue_seen TINYINT NOT NULL DEFAULT '0'</code> (+<code>/db-schema-update</code>); <code>wdb.FUser</code> + <code>GetUser</code> + <code>UpdateUserIsPrologueSeen</code>; 2-구조체 홉 — <code>genv</code> 필드, <code>session.go:522</code> 복사, 세션 접근자; <code>newLoginPacket</code> (<code>auth.go:304-336</code>); <code>l2c.yml</code>/<code>c2l.yml</code> + 코드젠 경유 프로토콜 (절대 <code>*_gen.*</code> 직접 편집 금지); 멱등 <code>POST /secure/user/prologueCompleted</code></li>
-    <li><strong>클라이언트 프레젠테이션 — 신 아님, 영구 오버레이:</strong> <code>LoadingOverlay</code> 선례를 따르는 <code>PrologueOverlay</code> (<code>ProjectLifetimeScope.cs:56,837-843</code>; DontDestroyOnLoad UIDocument, 루트 스코프 DI — 씬 에셋 없음, Build Settings 없음, 자식 LifetimeScope 없음). <code>GameSceneService</code> 수정 없음. <code>LoginViewModel.LoginAsync</code>의 단일 분기 (<code>:153-169</code>, <code>LoadAllAsync</code> 후): 플래그 0 ⇒ 아직 로드된 LoginScene 위에서 <code>await prologueOverlay.PlayAsync()</code>, 이후 두 분기 모두 기존 <code>LoadHomesteadAsync()</code> 호출. <code>IPrologueBackend</code> 포트를 통해 화재-및-망각으로 완료 발동.</li>
-    <li><strong>Config:</strong> GameConfig 패턴을 미러링하는 <code>PrologueConfig</code> SO (좁은 <code>IPrologueConfig</code>, Addressables, VContainer) — PRD §5/§7의 모든 타이밍/크기/주소가 거기에 있고 하드코딩 없음.</li>
-    <li><strong>현지화:</strong> 새 <code>Prologue</code> <strong>StringTable</strong> (CommonUI 패턴 — CMS 아님, 사용자 데이터 작업 없음); 8개 키, ko는 PRD §4 그대로, en은 구현 중 번역.</li>
-    <li><strong>에셋:</strong> 5개 PNG를 <code>Assets/Content/Prologue/Art/</code>에 복사, Addressables <code>prologue-1..5</code>.</li>
+    <li><strong>DB 스키마:</strong> UWO는 모든 라이브 가격 상태를 Redis에 유지 (서버별) — MySQL 가격/거래량/이벤트 테이블 없음. MySQL은 매수/매도 부작용(화물/ducat/명성) + 사용자별 재고 캐시(<code>user_town_bought_trade_goods</code>)에만 사용. → 재고 캐시 마이그레이션만 필요.</li>
+    <li><strong>Redis 키:</strong> <code>townTradePricePercents:{town}</code> (현재 시세), <code>…PrePricePercents:{town}</code> (차트 이전), <code>townTradeAllSessionPricePercents:{town}:{good}</code> (차트 이력), <code>townTradeTransactionCounts:{town}</code> (거래량, 사이클마다 DEL), <code>townTradeEvents:{town}</code> + <code>…EventExpirations:{town}</code>, 대유행 예산 키</li>
+    <li><strong>Proto / CMS 스키마 / 코드젠:</strong> 읽기 패킷(<code>GetTownTradePricePercents</code>) + pubsub 이벤트 패킷; 위 테이블에 대한 CMS 디스크립터; 코드젠 실행</li>
   </ul>
 
-  <div class="callout tip">
-    <div class="callout-title">선행 조건</div>
-    <p><strong>사용자:</strong> 없음. (선택적, 언제든: 제로크롭 표시를 위해 5개 이미지를 1920×1080으로 재생성 — 현재 이미지는 커버크롭으로 그대로 동작.)</p>
-    <p><strong>Claude (구현 중):</strong> 위의 모든 것; 계획 §검증에 따른 검증 — go build/vet/test, 코드젠 제로-diff 베이스라인 후 재생성, unity-cli 컴파일 + SaveMigration + 모든 RunLocal* 러너 0 실패, e2e: 오프라인 새 게임 → 오버레이 재생 → 기능적 HUD와 함께 홈스테드 → Continue 건너뜀; 중간 종료 시 재생.</p>
-  </div>
+  <h3>미결 사항 (외부 검토용 — <code>go/docs/dist_session_review.md</code>)</h3>
+  <ul>
+    <li><strong>팬아웃 축.</strong> FS1 스케줄러는 <code>RegisterGlobal</code> / <code>RegisterPerServer</code> (서버별). UWO는 1시간 cron 내에서 마을별로 루프. 서버당 작업으로 매핑? 월드 상한 이벤트(FAD/GLUT/대유행)는 전역으로 선택 후 마을별 재계산 필요 — <code>RegisterPerServer</code>에 무심코 모두 밀어넣으면 안 됨.</li>
+    <li><strong>저장.</strong> UWO처럼 Redis에만 가격 상태 유지 (전체 플러시 시 소실), 아니면 MySQL에 일부 영구 저장?</li>
+    <li><strong>주기.</strong> 시간당(UWO) vs 더 빠른 주기 — 빠른 주기는 랜덤 워크 변동성 느낌 변화.</li>
+    <li><strong>원자성.</strong> UWO는 read-counts → compute → write-percents → DEL-counts를 동시 매수 <code>HINCRBY</code> 중에 하나의 Lua 단위로 처리. Redis 스크립트 (또는 WATCH/MULTI)로 포팅 필요.</li>
+  </ul>
+
+  <h3>미결/고려 사항</h3>
+  <ul>
+    <li><strong>v1 이벤트 범위.</strong> 최소 구현 = 시간 워크 + 거래 조정만 (가격 이동, 급등/급락 없음). 이벤트는 CMS + 로직이 많음 — v2 후보.</li>
+    <li><strong>퍼센트 표현.</strong> UWO의 퍼센트-of-기준(피봇 100) 간접 방식 유지; 매수/매도, 재고, 차트, 계절 가중치가 모두 이를 가정. 절대 코인 가격으로 전환 금지.</li>
+    <li><strong>클라이언트 표시</strong> (Unity 가격 UI)는 별도 FS1 작업, 이 서버 포트 범위 밖.</li>
+  </ul>
 </section>
 
 <section>
-  <h2>🔗 관련 지연/미결 항목 (기능 아님 — 포인터)</h2>
-  <table>
-    <thead><tr><th>항목</th><th>설명</th></tr></thead>
-    <tbody>
-      <tr>
-        <td>분산 세션 아키텍처 리뷰</td>
-        <td>킥 / pushd 사용자별 / 소유권 설계가 구현 및 통합 테스트 완료. 미결 설계 질문(sweep 제거, accountId 키잉, ack-on-no-session, 두 소유권 레코드)이 <code>go/docs/dist_session_review.md</code> (§7)에 외부 검토용으로 작성됨. 외부 답변 대기 중.</td>
-      </tr>
-      <tr>
-        <td>changeServer 크로스서버 킥</td>
-        <td>휴면 상태. 서버 전환이 활성화될 때 FS1의 per-(account,server)-row 소유권이 다른 서버의 계정 세션을 킥하지 않음; 명시적 계정 수준 이전 세션 킥을 추가해야 함. 트립와이어가 <code>go/lobbyd/session/kick_subscriber.go</code> (<code>pendingKicks</code>)에 문서화됨. 횡단 관심사 — <code>TODO.md</code>에도 속함.</td>
-      </tr>
-      <tr>
-        <td>realmd 유휴 스케줄러</td>
-        <td>소유권 정리 sweep이 제거된 후, realmd는 <strong>잡 없이</strong> 스케줄 프레임워크를 부팅 (서버 목록 프로바이더는 소비자 없이 <code>GetServers</code> 캐시를 계속 새로고침). 위의 교역 잡을 위해 warm 상태 유지, 또는 첫 번째 실제 잡이 올 때까지 realmd를 admin 전용으로 축소.</td>
-      </tr>
-    </tbody>
-  </table>
+  <h2>튜토리얼 (클라이언트 퀘스트 기반 시네마틱/프레젠테이션)</h2>
+  <p>클라이언트 측 튜토리얼 프레임워크: 특정 메인 퀘스트에서 입력/화면을 제한하고 기존 대화 흐름 주변에 스크립트된 프레젠테이션 실행. Unity 클라이언트(<code>FS1/</code>) 전용; 서버 작업 없음.</p>
+
+  <ul>
+    <li><strong>상태:</strong> 프레임워크 + MQ1 구현 완료 및 라이브. <code>QuestPresentationPipeline</code> 기반에 두 개의 MQ1 프레젠테이션: 함대 도착 시네마틱(<code>BeforeStartDialogue</code>)과 안내 빌드 클릭 체인(<code>AfterStartDialogue</code>: 건설 → 카테고리 → 농장 카드 → 편집 확인 → 트레이 닫기 → 보상 수령, 전체 입력 마스킹 및 재로그인 시 재개).</li>
+    <li><strong>다음 튜토리얼 제작:</strong> CLIENT_RULE §13 참조 — 일치하는 레퍼런스 구현 복사; 상세 규칙은 코드 주석으로 존재 (<code>IQuestPresentationStep.cs</code> 헤더가 진입점). 회귀 게이트: <code>FS1/Test/Run Mq1 Cinematic Diagnostics</code> + <code>FS1/Test/Run Mq1 GuidedBuild Diagnostics</code>.</li>
+    <li><strong>설계 배경:</strong> <code>.omc/specs/deep-interview-tutorial-presentation.md</code> (확정 결정), <code>.omc/plans/tutorial-presentation-mq1-cinematic.md</code> (원본 빌드 계획).</li>
+    <li><strong>남은 백로그:</strong> MQ1 이후 퀘스트별 튜토리얼 (~10개 예상) — 각각 해당 퀘스트 설계 준비 시 새 씬 범위 스텝으로 추가; 파이프라인은 퀘스트당 <code>MainQuestFlowService</code> 수정 없이 흡수.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>관련 지연/미결 항목 (기능 아님 — 포인터)</h2>
+
+  <ul>
+    <li><strong>분산 세션 아키텍처 리뷰</strong> — kick / pushd 사용자별 / 소유권 설계 구현 및 통합 테스트 완료; 미결 설계 질문(sweep 제거, accountId 키잉, ack-on-no-session, 두 소유권 레코드)은 <code>go/docs/dist_session_review.md</code> (§7)에 외부 검토용으로 정리. 외부 응답 대기 중.</li>
+    <li><strong>changeServer 크로스 서버 kick</strong> — 비활성. 서버 전환 활성화 시, FS1의 (account,server)행 소유권이 다른 서버의 계정 세션을 kick하지 않음; 명시적 계정 수준 이전 세션 kick 추가 필요. 트리플와이어: <code>go/lobbyd/session/kick_subscriber.go</code> (<code>pendingKicks</code>). 교차 절단 — <code>TODO.md</code>에도 포함.</li>
+    <li><strong>realmd 유휴 스케줄러</strong> — 소유권 정리 sweep 제거 후 realmd는 <strong>작업 없이</strong> 스케줄 프레임워크를 부팅 (서버 목록 제공자가 소비자 없이 <code>GetServers</code> 캐시를 계속 갱신). 위의 교역품 작업을 위해 유지, 또는 첫 실제 작업 전까지 realmd를 admin 전용으로 축소.</li>
+  </ul>
 </section>
 
 <footer class="page-footer"><p>원본: <code>.claude/memory/DEVELOPMENT_BACKLOG.md</code></p></footer>

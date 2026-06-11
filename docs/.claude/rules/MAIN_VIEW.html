@@ -2,15 +2,17 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>MAIN_VIEW — MainView 컴포지션</title>
+<title>MAIN_VIEW — MainView 섹션 구성 규칙</title>
 <link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
 </head>
 <body>
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>MAIN_VIEW.md</strong></div>
-  <h1>🪟 MainView 컴포지션</h1>
-  <p>슬림 오케스트레이터 + Section 분할 구조. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
+  <h1>🪟 MainView 섹션 구성</h1>
+  <p>MainView를 슬림한 오케스트레이터로 유지하고 기능 영역을 MainViewSection 서브클래스로 위임하는 규칙. <span class="badge client">CLIENT</span> <span class="badge rule">RULE</span></p>
 </header>
 
 <section class="summary-card">
@@ -18,15 +20,39 @@
   <p><code>MainView</code>는 얇은 오케스트레이터로, 기능 영역을 <code>Views/Main/Sections/</code> 아래의 sealed <code>MainViewSection</code> 서브클래스에 위임합니다. 새 HUD 영역 추가 = 새 Section 추가. MainView에 인라인하지 마세요. <code>MainView.cs</code>가 ~150줄을 넘으면 Section으로 분리할 인라인 로직이 있다는 신호.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>MainView가 갖는 것: DI, Section 생성/라이프사이클, ESC 라우팅, HUD 훅 위임, FacilityClick 처리</li>
-    <li>각 Section은 <code>(VisualElement root, MainViewModel viewModel, ...extra services)</code> ctor</li>
+    <li>MainView가 갖는 것: DI, Section 생성/생명주기, ESC 라우팅, HUD 훅 위임, FacilityClick 처리</li>
+    <li>각 Section은 <code>(VisualElement root, MainViewModel viewModel, ...extra services)</code> 생성자</li>
     <li><code>Setup()</code> = Query + Bind + 초기 refresh, <code>Teardown()</code> = Unbind만</li>
     <li>Bottom Tray 모드: Build(EConstructCategory) / PortList(Region)</li>
+    <li><code>MainView.cs</code>가 ~150줄 초과 시 Section 분리 신호</li>
   </ul>
 </section>
 
-<h2>1. Section 베이스</h2>
-<pre><code>public abstract class MainViewSection
+<section>
+  <h2>아키텍처 다이어그램</h2>
+  <div class="mermaid">
+graph TD
+    MV["MainView\n(오케스트레이터)"]
+    HHS["HudHeaderSection"]
+    CS["ChatSection"]
+    NBS["NavButtonsSection"]
+    BTS["BottomTraySection"]
+    BM1["Build 모드\n(HomesteadScene)"]
+    BM2["PortList 모드\n(OceanScene)"]
+
+    MV -->|"Setup / Teardown"| HHS
+    MV -->|"Setup / Teardown"| CS
+    MV -->|"Setup / Teardown"| NBS
+    MV -->|"Setup / Teardown"| BTS
+    MV -->|"OnLocaleChanged\nOnEnterHud / OnLeaveHud\nOnBackRequested"| HHS
+    BTS -->|"PopulateBottomTray(BottomTrayMode)"| BM1
+    BTS -->|"PopulateBottomTray(BottomTrayMode)"| BM2
+  </div>
+</section>
+
+<section>
+  <h2>Section 베이스 클래스</h2>
+  <pre><code>public abstract class MainViewSection
 {
     protected readonly VisualElement root;
     protected readonly MainViewModel viewModel;
@@ -41,50 +67,81 @@
     public abstract void Teardown();
     public virtual void OnLocaleChanged() { }
 }</code></pre>
+</section>
 
-<h2>2. 현재 Section들</h2>
-<table>
-<thead><tr><th>Section</th><th>소유</th></tr></thead>
-<tbody>
-<tr><td><code>HudHeaderSection</code></td><td>profile / quest / 우상단 버튼(unfold, event, mail, inven, extra menu) + expand-row 비주얼</td></tr>
-<tr><td><code>ChatSection</code></td><td>채팅 패널 + 채널 드롭다운 + 3-stage chat-msgs 토글</td></tr>
-<tr><td><code>NavButtonsSection</code></td><td>construct / ocean / homestead / port 버튼 + 씬/카탈로그-aware 칼럼 visibility + <code>SceneManager.sceneLoaded</code> 구독</td></tr>
-<tr><td><code>BottomTraySection</code></td><td>Storage sentinel + EConstructCategory 탭(Build) 또는 Region 탭(PortList) + drag-scroll + <code>BuyFacilityAsync</code> + <code>Shortcut</code> save/restore + <code>OnBackRequested</code></td></tr>
-</tbody>
-</table>
+<section>
+  <h2>현재 Section 목록</h2>
+  <table>
+    <thead><tr><th>Section</th><th>담당 영역</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>HudHeaderSection</code></td>
+        <td>profile / quest / 우상단 버튼(unfold, event, mail, inven, extra menu) + expand-row 비주얼 + 퀘스트 보상 수령 흐름(수령 → 카드 슬라이드-스왑으로 다음 퀘스트; quest.html SVG 버스트는 구현됨 but 비활성)</td>
+      </tr>
+      <tr>
+        <td><code>ChatSection</code></td>
+        <td>채팅 패널 + 채널 드롭다운 + 3-stage chat-msgs 토글</td>
+      </tr>
+      <tr>
+        <td><code>NavButtonsSection</code></td>
+        <td>construct / ocean / homestead / port 버튼 + 씬/카탈로그-aware 칼럼 visibility + <code>SceneManager.sceneLoaded</code> 구독</td>
+      </tr>
+      <tr>
+        <td><code>BottomTraySection</code></td>
+        <td>Storage sentinel + EConstructCategory 탭(Build 모드) 또는 Region 탭(PortList 모드) + drag-scroll + <code>BuyFacilityAsync</code> + <code>Shortcut</code> save/restore + <code>OnBackRequested</code> + 빌드 카테고리 선택 알림(View→VM→Service → <code>BottomTrayState.SelectedBuildCategory</code> — 가이드 튜토리얼이 await)</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
 
-<h2>3. Bottom Tray 모드</h2>
-<table>
-<thead><tr><th>모드</th><th>카테고리</th><th>요소 소스</th><th>비고</th></tr></thead>
-<tbody>
-<tr><td><code>Build</code></td><td>Storage sentinel + EConstructCategory</td><td>카테고리당 <code>CmsFacilityRow</code></td><td>HomesteadScene에서 사용</td></tr>
-<tr><td><code>PortList</code></td><td><code>Region.No</code> 순서의 Region 탭</td><td><code>Region.PortNoRows</code> (<code>CmsPortRow</code>)</td><td>OceanScene에서 사용. Storage 탭 없음</td></tr>
-</tbody>
-</table>
-<p>분기는 <code>BottomTraySection.PopulateBottomTray()</code> 안 <code>BottomTrayMode</code>에서. 공용 <code>BottomTrayState</code> + <code>BottomTrayService</code>가 단일 open/close + blocker-key 계약(<code>"BottomTray"</code>) 제공.</p>
+<section>
+  <h2>Bottom Tray 모드</h2>
+  <table>
+    <thead><tr><th>모드</th><th>카테고리</th><th>요소 소스</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>Build</code></td>
+        <td>Storage sentinel + EConstructCategory</td>
+        <td>카테고리당 <code>CmsFacilityRow</code></td>
+        <td>HomesteadScene에서 사용</td>
+      </tr>
+      <tr>
+        <td><code>PortList</code></td>
+        <td><code>Region.No</code> 순서의 Region 탭</td>
+        <td><code>Region.PortNoRows</code> (<code>CmsPortRow</code>)</td>
+        <td>OceanScene에서 사용. Storage 탭 없음</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>분기는 <code>BottomTraySection.PopulateBottomTray()</code> 안 <code>BottomTrayMode</code>에서 처리됩니다. 공용 <code>BottomTrayState</code> + <code>BottomTrayService</code>가 단일 open/close + blocker-key 계약(<code>"BottomTray"</code>)을 제공합니다.</p>
+</section>
 
-<h2>4. Section 라이프사이클 계약</h2>
-<ul>
-  <li>ctor: <code>(VisualElement root, MainViewModel viewModel, ...extra services)</code></li>
-  <li><code>MainView.Start</code>가 각 Section 생성 후 <code>Setup()</code> (Query + Bind + 초기 refresh)</li>
-  <li><code>MainView.OnDestroy</code>가 <code>Teardown()</code> (Unbind만 — Section은 관리되는 C# 객체, MonoBehaviour 아님)</li>
-  <li><code>MainView</code>가 <code>OnLocaleChanged</code> / <code>OnEnterHud</code> / <code>OnLeaveHud</code> / <code>OnBackRequested</code>를 적절한 Section에 forward. 관심 없는 Section은 override 안 함</li>
-  <li>추가 서비스(<code>IInteractionState</code>, <code>IGameSceneService</code>, <code>LocalizedString storageLabel</code> 등)는 <code>MainView</code>의 <code>[Inject] Construct</code>에서 받아 해당 Section ctor에 전달</li>
-</ul>
+<section>
+  <h2>Section 생명주기 계약</h2>
+  <ul>
+    <li>생성자: <code>(VisualElement root, MainViewModel viewModel, ...extra services)</code></li>
+    <li><code>MainView.Start</code>가 각 Section 생성 후 <code>Setup()</code> 호출 (Query + Bind + 초기 refresh)</li>
+    <li><code>MainView.OnDestroy</code>가 <code>Teardown()</code> 호출 (Unbind만 — Section은 관리되는 C# 객체, MonoBehaviour 아님)</li>
+    <li><code>MainView</code>가 <code>OnLocaleChanged</code> / <code>OnEnterHud</code> / <code>OnLeaveHud</code> / <code>OnBackRequested</code>를 적절한 Section에 위임. 관심 없는 Section은 오버라이드하지 않음</li>
+    <li>추가 서비스(<code>IInteractionState</code>, <code>IGameSceneService</code>, <code>LocalizedString storageLabel</code> 등)는 <code>MainView</code>의 <code>[Inject] Construct</code>에서 받아 해당 Section 생성자에 전달</li>
+  </ul>
+</section>
 
-<h2>5. MainView가 가지는 것</h2>
-<ul>
-  <li><code>[Inject] Construct(...)</code> 의존성 주입</li>
-  <li>Section 생성 + 라이프사이클</li>
-  <li>ESC 라우팅 (<code>Update</code>에서 <code>Popup</code> → <code>Hud</code> → <code>Menu</code> 토글)</li>
-  <li>HUD 훅: <code>OnLocaleChanged</code>, <code>OnEnterHud</code>, <code>OnLeaveHud</code>, <code>OnBackRequested</code> — 순수 위임</li>
-  <li><code>FacilityClickHandler.FacilityClicked</code> 구독 → <code>popupFactory.Open</code></li>
-</ul>
+<section>
+  <h2>MainView가 가지는 것</h2>
+  <ul>
+    <li><code>[Inject] Construct(...)</code> 의존성 주입</li>
+    <li>Section 생성 + 생명주기</li>
+    <li>ESC 라우팅 (<code>Update</code>에서 <code>Popup</code> → <code>Hud</code> → <code>Menu</code> 토글)</li>
+    <li>HUD 훅: <code>OnLocaleChanged</code>, <code>OnEnterHud</code>, <code>OnLeaveHud</code>, <code>OnBackRequested</code> — 순수 위임</li>
+    <li><code>FacilityClickHandler.FacilityClicked</code> 구독 → <code>popupFactory.Open</code></li>
+  </ul>
 
-<div class="callout tip">
-  <div class="callout-title">💡 코드 사이즈 가드</div>
-  <p><code>MainView.cs</code>가 ~150줄을 넘기 시작하면, 인라인 로직이 Section으로 빠져야 한다는 신호입니다.</p>
-</div>
+  <div class="callout tip">
+    <div class="callout-title">💡 코드 사이즈 가드</div>
+    <p><code>MainView.cs</code>가 ~150줄을 넘기 시작하면, 인라인 로직이 Section으로 빠져야 한다는 신호입니다.</p>
+  </div>
+</section>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/MAIN_VIEW.md</code></p></footer>
 </div>

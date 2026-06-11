@@ -87,16 +87,16 @@ graph LR
     <li><strong>카메라</strong>: <code>transparencySortMode = CustomAxis</code>, 축 <code>(0, 1, 0)</code>. 권위 있는 소스는 URP 2D Renderer Data 에셋 (<code>m_TransparencySortMode = 3</code>, axis <code>(0,1,0)</code>); <code>CameraTransparencySortSetup</code>은 런타임 안전망.</li>
     <li><strong>소팅 레이어 순서</strong> (뒤→앞): <code>Ground</code> &lt; <code>CloudOverlay</code> &lt; <code>GameplayYSort</code> &lt; <code>Foreground</code> &lt; <code>UI</code>. (<code>Objects</code> 레이어는 TagManager에 존재하나 현재 미사용.)</li>
     <li><strong>타일맵별 설정</strong>: 시각적 지면 레이어는 <code>TilemapRenderer.Mode = Chunk</code> 사용 가능; Y-sort 타일맵은 반드시 <code>Mode = Individual</code>. <code>TilemapRendererValidator</code>가 씬 로드 시 위반을 경고.</li>
-    <li><strong>SpriteRenderer별 설정</strong>: <code>sortingLayerName = SortingLayerUtil.GameplayYSort</code>, <code>spriteSortPoint = SpriteSortPoint.Pivot</code>. Mari 스프라이트 피봇은 Sprite Editor로 발 중심에 설정; 런타임은 <code>IAssetLoader.LoadAllAsync&lt;Sprite&gt;</code>로 슬라이스된 서브스프라이트를 로드.</li>
+    <li><strong>SpriteRenderer별 설정</strong>: <code>sortingLayerName = SortingLayerUtil.GameplayYSort</code>, <code>spriteSortPoint = SpriteSortPoint.Pivot</code>. Mari 스프라이트 피봇은 Sprite Editor로 발 중심에 설정; 런타임은 <code>IAssetLoader.LoadAllAsync&lt;Sprite&gt;</code>로 슬라이스된 서브스프라이트를 로드하므로 에디터 피봇이 런타임까지 유지.</li>
   </ul>
 
   <div class="callout info">
-    <div class="callout-title">ℹ️ PlayerController 예외</div>
+    <div class="callout-title">PlayerController 예외</div>
     Mari는 매 프레임 수동 <code>sortingOrder</code>를 오버라이드합니다: <code>sortingOrder = -(Mathf.RoundToInt(footY * 100))</code>, 여기서 <code>footY = transform.position.y - 0.08f</code> (PPU=200에서 스프라이트 피봇이 바닥에서 16px 위, 즉 발이 transform.position.y 기준 0.08 월드 유닛 아래). 시설과 오브젝트는 CustomAxis 투명도 정렬만 사용하며, 플레이어는 그 위에 명시적 정수 정렬을 추가로 사용합니다.
   </div>
 
   <div class="callout info">
-    <div class="callout-title">ℹ️ CloudOverlay 예외</div>
+    <div class="callout-title">CloudOverlay 예외</div>
     홈스테드 안개/구름 타일맵은 <code>CloudOverlay</code> 소팅 레이어에서 렌더링됩니다 — <code>GameplayYSort</code> 아래 (평면 Chunk 오버레이, 타일별 Y-sort 아님). 시설/플레이어/오브젝트가 항상 구름 위에 그려지지만, 구름은 여전히 미탐색 지면을 덮습니다. <strong>불변 조건: <code>GameplayYSort</code>의 어떤 것도 구름이 낀 셀 위에 있어서는 안 됩니다</strong> (구름 위에 그려지게 됩니다). 의도적인 예외는 배 도착 이동 배(<code>ShipApproachAnimator</code>)로, 구름 낀 바다 위에 숨겨져 있다가 정리된 부두에서 나타나도록 구름의 <code>sortingOrder</code> 아래 <code>CloudOverlay</code>에서 렌더링됩니다.
   </div>
 </section>
@@ -115,7 +115,7 @@ graph LR
 
 <section>
   <h2>카메라 가시 영역 (Orthographic Size = 10)</h2>
-  <p><code>HomesteadScene</code>은 아이소 그리드 (<code>cellSize = (1, 0.5, 1)</code>)를 사용합니다. 직교 크기 10에서 카메라는 수직으로 20 월드 유닛을 포괄합니다; 아이소 셀 하나가 y축으로 0.5 월드 유닛을 차지하므로 약 40개의 셀 행이 보입니다. 수평 셀 수는 화면 비율에 따라 달라집니다 (셀이 엇갈려 배치되나 x축으로 1 월드 유닛 차지).</p>
+  <p><code>HomesteadScene</code>은 아이소 그리드 (<code>cellSize = (1, 0.5, 1)</code>)를 사용합니다. 직교 크기 10에서 카메라는 수직으로 20 월드 유닛을 포괄합니다; 아이소 셀 하나가 y축으로 0.5 월드 유닛을 차지하므로 약 40개의 셀 행이 보입니다.</p>
   <table>
     <thead><tr><th>해상도</th><th>월드 유닛 (W × H)</th><th>근사 가시 셀 수 (NE × NW 대각선)</th></tr></thead>
     <tbody>
@@ -138,7 +138,7 @@ graph LR
 <section>
   <h2>시설/오브젝트 스프라이트 사양</h2>
   <div class="callout tip">
-    <div class="callout-title">💡 풋프린트와 스프라이트 크기는 별개</div>
+    <div class="callout-title">풋프린트와 스프라이트 크기는 별개</div>
     <ul>
       <li><strong>풋프린트 (충돌)</strong>: 통행 불가 기본 타일</li>
       <li><strong>스프라이트</strong>: 지붕/높이를 위해 풋프린트 위로 확장 가능</li>
@@ -164,7 +164,7 @@ graph LR
 
   <h3>맵 크기</h3>
   <p><code>HomesteadScene</code>은 항상 전체 맵을 다음 크기로 생성합니다:</p>
-  <pre><code>GameConfig.HomesteadMapSideLengthInTiles × GameConfig.HomesteadMapSideLengthInTiles</code></pre>
+  <pre><code>HomesteadConfig.MapSideLengthInTiles × HomesteadConfig.MapSideLengthInTiles</code></pre>
 
   <h3>소유 영역 변 길이 계산</h3>
   <pre><code>ownedAreaSideLength =
@@ -183,14 +183,14 @@ graph LR
   <p>기준 영역은 전체 맵의 <strong>중앙 100×100 구역</strong>입니다.</p>
   <pre><code>maxOwnedAreaSideLength = 100;
 
-baseOriginX = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
-baseOriginY = (GameConfig.HomesteadMapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
+baseOriginX = (HomesteadConfig.MapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
+baseOriginY = (HomesteadConfig.MapSideLengthInTiles - maxOwnedAreaSideLength) / 2;
 
 ownedAreaOriginX = baseOriginX + (maxOwnedAreaSideLength - ownedAreaSideLength) / 2;
 ownedAreaOriginY = baseOriginY;</code></pre>
 
   <div class="callout info">
-    <div class="callout-title">ℹ️ 확장 방향</div>
+    <div class="callout-title">확장 방향</div>
     소유 영역은 우하단(바다) 방향으로는 확장되지 않습니다. 나머지 3방향 — 좌, 좌상, 상 — 으로 확장됩니다. 결과적으로 확장이 커질수록 <code>ownedAreaOriginX</code>는 감소하고, <code>ownedAreaOriginY</code>는 고정됩니다.
   </div>
 
@@ -226,10 +226,10 @@ flowchart TD
     <li><strong>Tilemap-Collider</strong> GameObject (<code>Grid</code>의 자식): <code>Tilemap</code> + <code>TilemapCollider2D</code> + <code>CompositeCollider2D</code> + 정적 <code>Rigidbody2D</code>. <code>TilemapRenderer</code> 없음 — 콜라이더 타일맵은 불가시.</li>
     <li><code>PassabilityManager.Block(BoundsInt)</code>: 지정된 경계에 블로커 타일 (<code>cube08-a.asset</code>, <code>HomesteadLifetimeScope.blockerTile</code>로 연결됨) 기록. <code>Unblock(BoundsInt)</code>으로 제거. 둘 다 <code>BlockChanged</code> 이벤트 발생.</li>
     <li><code>IsPassable(Vector3Int)</code>: 단순히 <code>!colliderTilemap.HasTile(cell)</code> 테스트.</li>
-    <li>맵 경계는 동일한 블로커 타일로 <code>Tilemap-Collider</code>에 칠해져 Mari를 플레이 영역 내에 제한합니다 (에디터에서 수동으로 직접 칠한 것 — 런타임 코드로 강제되지 않음).</li>
+    <li><code>FacilitySpawner</code>는 <code>!IsPassable</code> 시설에 대해 <code>Block</code> 호출; <code>BuildPlacementService.TryConfirm</code>은 배치 확정 후 <code>Block</code>; <code>FacilityEditController</code>는 편집 모드 진입 시 <code>Unblock</code>, 종료 시 <code>Block</code>.</li>
+    <li>맵 경계는 동일한 블로커 타일로 <code>Tilemap-Collider</code>에 칠해져 Mari를 플레이 영역 내에 제한합니다 (에디터에서 수동으로 칠한 것 — 런타임 코드로 강제되지 않음).</li>
   </ul>
 
-  <h3>블로킹 타일 사양</h3>
   <div class="callout warn">
     <div class="callout-title">⚠️ 블로커 타일 ColliderType</div>
     블로커 타일 에셋 (<code>cube08-a.asset</code>)은 반드시 <code>colliderType = Tile.ColliderType.Grid</code>여야 합니다. 1×1 px PPU=1 타일은 컴포짓 콜라이더가 거의 0에 가까운 지오메트리를 무시하기 때문에 충돌이 발생하지 않습니다.

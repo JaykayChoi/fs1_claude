@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>facility_smoke_animation — 시설 굴뚝 연기 애니메이션</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / guide / <strong>facility_smoke_animation.md</strong></div>
+  <h1>💨 시설 굴뚝 연기 애니메이션</h1>
+  <p>CMS <code>SecondarySite</code> 또는 <code>TertiarySite</code>인 모든 시설(18개)의 굴뚝에서 항상 켜지는 연기 idle 애니메이션 — 완전 자급식 유지보수 가이드. <span class="badge client">Unity Client</span> <span class="badge rule">애니메이션</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>굴뚝 연기는 자식 GameObject(프리팹 인스턴스, 이름 "Smoke")로 SpriteRenderer + Animator(4프레임 sprite-swap 루프) + FacilitySmoke 컴포넌트를 가진다. 클립은 <code>m_Sprite</code>만 바인딩 — 색상/위치 바인딩 없음. 모든 애니메이션 에셋은 에디터 메뉴로 생성되며 수작업 YAML 작성 금지.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>단일 리빌드 명령: <code>FS1 &gt; Build Chimney Smoke Assets</code> — 프레임레이트 변경, 앵커 편집, 스팀 프레임 교체, 프리팹 수정 후 항상 실행</li>
+    <li>굴뚝 앵커는 <code>FacilityChimneySmokeAssetBuilder.cs</code>의 <code>ChimneyAnchors</code> 배열이 권위 있는 소스</li>
+    <li>플레이 모드 중 <code>unity-cli exec</code> 사용 금지 — QA 메뉴는 <code>unity-cli menu</code> 사용</li>
+    <li>새 Secondary/Tertiary 시설 추가 시 앵커 측정 + 추가 + 리빌드 필요</li>
+  </ul>
+</section>
+
+<section>
+  <h2>아키텍처</h2>
+  <div class="mermaid">
+flowchart TD
+    A["FacilityChimneyConfig.asset\n(18개 앵커, world units)"] --> C["FacilitySpawner.SpawnFacility\n카테고리+config gate"]
+    B["Facility_Smoke.prefab\n(SR + Animator + FacilitySmoke)"] --> C
+    C --> D["자식 'Smoke' GameObject로 인스턴스화"]
+    D --> E["FacilitySmoke.Initialize\n(offset, scale, direction)"]
+    F["FacilityEditController\nSetFacilityAlpha (dim 0.8/1.0)\nApplyDirectionFlip (X 미러)"] --> D
+    C --> G["SortingGroup 추가\n(연기 부착 시만)"]
+  </div>
+
+  <p>클립은 <code>m_Sprite</code>만 바인딩 → 에디트 모드 alpha 쓰기와 Animator가 충돌하지 않음.</p>
+</section>
+
+<section>
+  <h2>주요 파일</h2>
+  <table>
+    <thead><tr><th>파일</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>FacilityChimneyConfig.cs</code></td><td>SO: <code>spriteKey → Vector2 offset</code> + 전역 <code>smokeScale</code>; <code>TryGetOffset</code> 조회</td></tr>
+      <tr><td><code>FacilitySmoke.cs</code></td><td>자식 컴포넌트: 부호 인식 <code>ApplyDirection</code> 미러, 에디트-모드 dim용 <code>SetAlpha</code></td></tr>
+      <tr><td><code>FacilitySpawner.cs</code></td><td><code>LoadSmokeAssetsAsync</code>, <code>AttachSmokeIfNeeded</code> (게이트, warn-once, SortingGroup)</td></tr>
+      <tr><td><code>FacilityEditController.cs</code></td><td><code>SetFacilityAlpha</code>가 smoke child도 dim; <code>ApplyDirectionFlip</code>이 재앵커</td></tr>
+      <tr><td><code>FacilityChimneySmokeAssetBuilder.cs</code></td><td><strong>생성기</strong> — <code>FS1 &gt; Build Chimney Smoke Assets</code> 메뉴; 권위 있는 <code>ChimneyAnchors</code> 테이블 보유</td></tr>
+      <tr><td><code>SmokeQaMenu.cs</code></td><td><code>FS1/Test/Smoke QA *</code> 플레이-모드 QA 드라이버</td></tr>
+      <tr><td><code>SmokeQaCommand.cs</code></td><td><code>smokeqa [x] [y]</code> 개발 콘솔 명령</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>굴뚝 앵커 측정</h2>
+  <p>권위 있는 테이블: <code>FacilityChimneySmokeAssetBuilder.cs</code>의 <code>ChimneyAnchors</code> 배열. 단위는 world units (시설 루트 피벗 기준, 뒤집지 않은 아트 기준).</p>
+  <p>픽셀 → 오프셋 공식 (모든 18개 스프라이트 384×384 @ PPU 128):</p>
+  <pre><code>offsetX = (px - 192) / 128       # 스프라이트 왼쪽 엣지에서 px
+offsetY = (384 - py) / 128       # 스프라이트 상단 엣지에서 py</code></pre>
+  <p>측정 절차 (아트 변경 또는 시설 추가 시):</p>
+  <ol>
+    <li>PIL로 스프라이트에 좌표 그리드 렌더링 (32px마다 선 + 레이블, 2× nearest 업스케일).</li>
+    <li>굴뚝 어두운 구멍 중앙 → <code>(px, py)</code> 시각적 선택.</li>
+    <li>공식으로 변환, <code>ChimneyAnchors</code> 항목 추가/업데이트.</li>
+    <li>빌드 메뉴 재실행.</li>
+    <li>검증: 스팀 프레임(×2 스케일 — 스팀은 PPU 64, 시설 아트 PPU 128)을 시설 스프라이트에 <code>(px, py)</code> bottom-anchor로 합성해 육안 확인.</li>
+  </ol>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 부호 주의</div>
+    <p><code>Facility_CharcoalKiln</code>은 음수 X (굴뚝이 중심 왼쪽). <code>FacilitySmoke.ApplyDirection</code>은 방향 1에서 저장된 X를 부정함 — 테이블에 미리 미러 값을 넣지 말 것, 미러 코드에 <code>Mathf.Abs</code> 사용 금지.</p>
+  </div>
+</section>
+
+<section>
+  <h2>새 시설 추가</h2>
+  <p>CMS에 새 <code>SecondarySite</code>/<code>TertiarySite</code> 행이 추가되면 런타임 게이트가 자동으로 인식하지만, <code>ChimneyAnchors</code> 항목 없이는 연기 없이 스폰되고 <code>[FacilitySpawner] No FacilityChimneyConfig entry for '&lt;Sprite&gt;'</code> 로그를 한 번 출력함.</p>
+  <p>수정 = 위 측정 + 항목 추가 + 리빌드. 앵커 테이블은 모든 Secondary/Tertiary <code>CmsFacilityRow.Sprite</code>를 커버해야 함.</p>
+</section>
+
+<section>
+  <h2>렌더링 / 정렬 모델</h2>
+  <ul>
+    <li>시설 루트는 연기가 부착될 때만 <code>SortingGroup</code> (GameplayYSort, order 0) 획득.</li>
+    <li>그룹 내: 연기(order 1)가 시설 스프라이트(order 0) 위에 그려짐; 남쪽 건물은 여전히 둘 다 가림.</li>
+    <li>연기 프리팹 SR은 흰색 <code>(1,1,1,1)</code> 의도적으로: 시설 프리팹 루트 SR이 청회색 틴트 <code>(0.85,0.85,0.95)</code>를 가지므로 연기에 번지면 안 됨.</li>
+    <li><code>Animator.cullingMode = CullCompletely</code> (빌더에서 설정): 화면 밖 연기는 Animator 비용 0.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>QA 도구</h2>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 플레이 모드에서는 unity-cli exec 대신 unity-cli menu 사용</div>
+    <p>이 프로젝트의 커넥터에서 <code>unity-cli exec</code>는 플레이-모드 단계에서 멈춤.</p>
+  </div>
+  <table>
+    <thead><tr><th>메뉴 (<code>FS1/Test/...</code>)</th><th>동작</th></tr></thead>
+    <tbody>
+      <tr><td>Smoke QA Dev Login</td><td>lobbyd :9001 로그인</td></tr>
+      <tr><td>Smoke QA Spawn</td><td>모든 18개를 (90,52) 그리드로 스폰, 매 3번째 뒤집기 + N-S 가림 쌍</td></tr>
+      <tr><td>Smoke QA Spawn Verify Set</td><td>3개 단일 + 가림 쌍 (소유 영역 셀)</td></tr>
+      <tr><td>Smoke QA Lock Camera *</td><td>CameraFollow 비활성화, 카메라 핀 — 스크린샷 pixel 결정론적</td></tr>
+      <tr><td>Smoke QA Report</td><td>연기별 콘솔 한 줄: 부모, 로컬 오프셋, world 위치, SortingGroup, alpha, flipX</td></tr>
+      <tr><td>Smoke QA Edit Enter/Rotate/Back/OK</td><td>실제 에디트 플로우 구동 (dim/미러/복원 검증)</td></tr>
+    </tbody>
+  </table>
+  <p>콘솔 명령 동등물: <code>smokeqa [x] [y]</code> (백틱 콘솔, dev 빌드). QA 오브젝트는 씬 리로드로 제거됨.</p>
+</section>
+
+<section>
+  <h2>함정</h2>
+  <ul>
+    <li><strong>에디터가 플레이 모드일 때 <code>refresh --compile</code> 절대 금지</strong> — <code>unity-cli status</code>가 <code>ready</code>를 먼저 확인. 플레이 중 컴파일은 세션을 동결시킴.</li>
+    <li>Addressables 주소는 파일명 스템이며 <code>AddressablesAssetLoader</code> 캐시는 주소 전용 키 — 다른 타입의 에셋이 스템을 공유하면 안 됨.</li>
+    <li>클라우드된(미소유) 셀은 GameplayYSort 시설을 완전히 숨김 — QA 스폰은 미클라우드(소유 영역) 셀에 있어야 함.</li>
+  </ul>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/guide/facility_smoke_animation.md</code></p></footer>
+</div>
+</body>
+</html>

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>ai_image_processing — AI 이미지 처리 가이드</title>
+<title>ai_image_processing — AI 생성 이미지 처리 가이드</title>
 <link rel="stylesheet" href="../../assets/style.css">
 <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
@@ -11,94 +11,82 @@
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / memory / <strong>ai_image_processing.md</strong></div>
-  <h1>🖼️ AI 이미지 처리 가이드</h1>
-  <p>AI 생성 이미지를 게임 에셋으로 처리하는 전체 파이프라인 — 배경 제거, 크롭, 리사이즈, 워터마크 제거, Unity 임포트. <span class="badge rule">reference</span></p>
+  <h1>🖼️ AI 생성 이미지 처리 가이드</h1>
+  <p>AI로 생성된 이미지를 게임에서 사용하기 위한 크롭·배경 제거·워터마크 제거·리사이즈 처리 방법. <span class="badge rule">참조</span> <span class="badge client">클라이언트</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>AI가 생성한 이미지(UI, 아이템, 시설물 등)를 Unity 게임 에셋으로 사용하기 위한 표준 처리 절차입니다. 배경 제거, 반투명 아티팩트 제거, 타이트 크롭, 타일 그리드에 맞는 리사이즈 순서로 진행하며, 각 단계의 흔한 실수와 해결책을 포함합니다.</p>
+  <p>이 가이드는 AI가 생성한 이미지(UI, 아이템, 시설 건물 등)를 Unity 게임에 통합하기 전에 필요한 모든 전처리 단계를 설명합니다. 배경 제거, 알파 임계값 기반 타이트 크롭, 타일 그리드 리사이즈, Gemini 워터마크 제거 방법을 포함합니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li><code>img.getbbox()</code>를 단독 사용하면 반투명 픽셀 때문에 크롭이 거의 원본 크기로 나온다 — 반드시 alpha threshold(>50) 방식을 사용할 것</li>
-    <li>배경 제거 전에 코너 픽셀로 배경 유형(투명/흰색/컬러)을 먼저 확인해야 한다</li>
-    <li>Gemini 워터마크는 사용자가 명시적으로 요청할 때만 제거한다 — 자동 제거 금지</li>
-    <li>Unity 임포트 전에 실제 표시 크기로 PNG를 리사이즈할 것 — <code>maxTextureSize</code>로 축소하면 메모리 낭비 및 시각적 아티팩트 발생</li>
-    <li>시설 스프라이트는 Pivot을 Bottom Center(0.5, 0), PPU=64로 설정해야 올바르게 배치된다</li>
+    <li>게임에 AI 생성 이미지를 사용하기 전에 반드시 읽어야 하는 필수 문서</li>
+    <li><code>getbbox()</code> 단독 사용 금지 — 반투명 아티팩트로 인해 거의 전체 이미지 크기의 bbox가 나옴</li>
+    <li>시설 건물 스프라이트는 캔버스를 채우는 방식이 아닌 인셋(inset) 방식 — <code>facility_postprocessing_v2.py</code> 전용 파이프라인</li>
+    <li>워터마크 제거는 사용자가 명시적으로 요청할 때만 수행</li>
+    <li>Unity 임포트 전 소스 PNG를 실제 표시 크기로 리사이즈 — 임포트 시 <code>maxTextureSize</code>로 축소 의존 금지</li>
   </ul>
 </section>
 
-<div class="callout danger">
-  <div class="callout-title">⚠️ 게임에 AI 이미지를 사용하기 전에 반드시 읽을 것</div>
-  이 가이드의 모든 단계를 따르지 않으면 흰색 후광, 잘못된 크롭, 잘못된 피봇 배치 등의 문제가 발생합니다.
-</div>
-
 <section>
-  <h2>전체 처리 플로우</h2>
+  <h2>처리 파이프라인 개요</h2>
   <div class="mermaid">
-flowchart TD
-    A[AI 생성 PNG 입력] --> B[배경 유형 확인\n코너 픽셀 분석]
-    B --> C{배경 유형}
-    C -->|투명 + 아티팩트| D[alpha &lt; 20 픽셀 제거]
-    C -->|흰색 배경| E[RGB &gt; 220 마스크 처리]
-    C -->|컬러 배경| F[컬러 배경 제거]
-    D --> G[Tight Crop\nalpha threshold &gt; 50]
-    E --> G
-    F --> G
-    G --> H{용도}
-    H -->|정사각형 아이콘| I[긴 쪽 기준 스케일\n짧은 쪽 균등 패딩]
-    H -->|타일 스프라이트| J[타일 그리드에 맞춰 리사이즈\nPPU=64]
-    I --> K[PNG 저장]
-    J --> K
-    K --> L[Unity 임포트\nTextureImporter 설정]
-    L --> M[Addressables 그룹 등록]
+flowchart LR
+    AI[AI 생성 이미지] --> BG[1. 배경 제거]
+    BG --> CROP[2. 타이트 크롭]
+    CROP --> RESIZE[3. 타일 그리드 리사이즈]
+    RESIZE --> SAVE[4. Addressables 폴더에 저장]
+    SAVE --> UNITY[5. Unity 텍스처 임포트 설정]
+
+    WM[Gemini 워터마크] -.->|사용자 요청 시만| WMRM[워터마크 제거]
+    WMRM --> BG
   </div>
 </section>
 
 <section>
   <h2>1. 배경 제거</h2>
-  <p>AI 이미지에는 흰색, 거의 흰색, 또는 반투명 배경이 있을 수 있습니다. 처리 전에 반드시 배경 유형을 먼저 확인하세요.</p>
+  <p>AI 이미지는 흰색, 거의 흰색, 또는 반투명 배경을 가질 수 있음.</p>
 
-  <h3>배경 유형 확인</h3>
+  <h3>배경 유형 먼저 확인</h3>
   <pre><code>from PIL import Image
 import numpy as np
 
 img = Image.open('input.png').convert('RGBA')
 pixels = np.array(img)
 
-# 코너 픽셀 확인
+# 모서리 확인
 print('Top-left:', pixels[0,0])        # [R,G,B,A]
 print('Alpha range:', pixels[:,:,3].min(), '-', pixels[:,:,3].max())</code></pre>
 
   <table>
-    <thead><tr><th>Alpha 값</th><th>RGB 값</th><th>배경 유형</th></tr></thead>
+    <thead><tr><th>상태</th><th>의미</th></tr></thead>
     <tbody>
-      <tr><td>코너에서 Alpha=0</td><td>모두 0</td><td>이미 투명 — 반투명 아티팩트만 정리</td></tr>
-      <tr><td>Alpha=255</td><td>흰색 RGB</td><td>흰색 배경 — 제거 필요</td></tr>
-      <tr><td>Alpha=255</td><td>컬러 RGB</td><td>컬러 배경 — 제거 필요</td></tr>
+      <tr><td>모서리 Alpha=0</td><td>이미 투명하지만 반투명 아티팩트 있을 수 있음</td></tr>
+      <tr><td>Alpha=255, 흰색 RGB</td><td>흰색 배경 — 제거 필요</td></tr>
+      <tr><td>Alpha=255, 유색 RGB</td><td>유색 배경 — 제거 필요</td></tr>
     </tbody>
   </table>
 
   <h3>배경 제거 코드</h3>
-  <pre><code># 투명 배경 + 반투명 아티팩트 제거:
+  <pre><code># 반투명 아티팩트가 있는 투명 배경:
 pixels[pixels[:,:,3] &lt; 20] = [0,0,0,0]  # 거의 투명한 픽셀 제거
 
-# 흰색 배경 제거:
+# 흰색 배경:
 r, g, b = pixels[:,:,0], pixels[:,:,1], pixels[:,:,2]
 white_mask = (r &gt; 220) &amp; (g &gt; 220) &amp; (b &gt; 220)
 pixels[white_mask, 3] = 0</code></pre>
 </section>
 
 <section>
-  <h2>2. 크롭 (Tight Crop)</h2>
-  <p>AI 이미지에는 보통 큰 여백이 있습니다. 반투명 픽셀이 주변에 흩어져 있을 때 <code>getbbox()</code>가 제대로 동작하지 않습니다.</p>
+  <h2>2. 크롭 (타이트 크롭)</h2>
+  <p>AI 이미지는 보통 큰 빈 여백을 가짐. 반투명 픽셀이 주변에 흩어져 있으면 표준 <code>getbbox()</code>가 실패함.</p>
 
-  <div class="callout warn">
-    <div class="callout-title">주의: getbbox() 단독 사용 금지</div>
-    <code>img.getbbox()</code>만 사용하면 반투명 아티팩트를 감지해 bbox가 거의 원본 크기로 반환됩니다. 반드시 아래의 alpha threshold 방식을 사용하세요.
+  <div class="callout danger">
+    <div class="callout-title">getbbox() 단독 사용 금지</div>
+    <p><code>img.getbbox()</code> 단독 사용 금지 — 반투명 아티팩트를 잡아 거의 전체 이미지 크기의 bbox를 반환함.</p>
   </div>
 
-  <h3>올바른 방법 — alpha threshold 사용</h3>
+  <h3>올바른 방법 — 알파 임계값 사용</h3>
   <pre><code>alpha = pixels[:,:,3]
 THRESHOLD = 50  # alpha &lt; 50인 픽셀 무시
 
@@ -109,18 +97,13 @@ x0, x1 = cols[0], cols[-1] + 1
 
 cropped = img.crop((x0, y0, x1, y1))</code></pre>
 
-  <h3>정사각형 캔버스에 비정사각형 콘텐츠 배치 (아이콘)</h3>
-  <p>크롭 후 가로/세로가 다른 이미지를 정사각형 아이콘(예: 256×256)으로 만들 때 — 긴 쪽 기준으로 스케일하고 짧은 쪽은 균등 패딩.</p>
-
-  <div class="callout tip">
-    <div class="callout-title">패딩 규칙</div>
-    <ol>
-      <li>크롭된 이미지를 <strong>긴 쪽이 캔버스를 채우도록</strong> 스케일 (선택적 여유 공간, 예: 92%)</li>
-      <li><strong>짧은 쪽</strong>은 가운데 정렬 — 해당 축의 양쪽 패딩이 동일해야 함</li>
-      <li><strong>긴 쪽</strong>은 패딩 최소 또는 없음</li>
-    </ol>
-  </div>
-
+  <h3>정사각형 캔버스에 비정사각형 콘텐츠 중앙 배치 (아이콘)</h3>
+  <p>크롭된 이미지의 가로·세로가 다를 때 정사각형 아이콘(예: 256×256)을 만드는 규칙:</p>
+  <ol>
+    <li>크롭 이미지의 <strong>긴 쪽이 캔버스를 채우도록</strong> 스케일 (선택적 여유 공간, 예: 92%)</li>
+    <li><strong>짧은 쪽</strong>은 중앙 배치 — 해당 축 양쪽 패딩이 동일해야 함</li>
+    <li><strong>긴 쪽</strong>은 패딩을 최소화 또는 0으로</li>
+  </ol>
   <pre><code>cw, ch = cropped.size
 target = 256
 
@@ -130,7 +113,7 @@ new_w = int(cw * scale)
 new_h = int(ch * scale)
 resized = cropped.resize((new_w, new_h), Image.LANCZOS)
 
-# 투명 정사각형 캔버스에 가운데 배치 — 짧은 쪽에 균등 패딩
+# 투명 정사각형 캔버스 중앙 배치 — 짧은 쪽은 동일한 패딩
 canvas = Image.new('RGBA', (target, target), (0, 0, 0, 0))
 paste_x = (target - new_w) // 2
 paste_y = (target - new_h) // 2
@@ -138,42 +121,46 @@ canvas.paste(resized, (paste_x, paste_y), resized)</code></pre>
 </section>
 
 <section>
-  <h2>3. 타일 그리드에 맞춰 리사이즈</h2>
-  <p>스프라이트는 타일 그리드에 맞아야 합니다: PPU=64, 1 타일 = 64px.</p>
-  <pre><code># 예시: 가로 4타일 × 세로 6타일
+  <h2>3. 타일 그리드 리사이즈</h2>
+  <p>스프라이트는 타일 그리드에 맞아야 함: 1 타일 = PPU 픽셀 (PPU = 64×scale).</p>
+
+  <pre><code># 예시: 1x (PPU 64)에서 가로 4타일 × 세로 6타일
 tile_w, tile_h = 4, 6
 target_w = tile_w * 64  # 256px
 target_h = tile_h * 64  # 384px
 resized = cropped.resize((target_w, target_h), Image.LANCZOS)</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-title">바닥 없는 시설 건물에 적용 금지</div>
+    <p>이 채우기 리사이즈는 바닥 없는 시설 건물에 적용하지 않음. 바닥 없는 건물 스프라이트는 캔버스에 인셋(inset)되어야 함 — §9a의 <code>facility_postprocessing_v2.py</code> 사용.</p>
+  </div>
 </section>
 
 <section>
   <h2>4. Gemini 워터마크 제거 (사용자 요청 시에만)</h2>
 
   <div class="callout danger">
-    <div class="callout-title">자동 제거 금지</div>
-    워터마크를 자동으로 제거하지 마세요. 사용자가 명시적으로 요청할 때만 제거합니다.
+    <div class="callout-title">자동 워터마크 제거 금지</div>
+    <p>워터마크를 자동으로 제거하지 않음. 사용자가 명시적으로 요청할 때만 제거.</p>
   </div>
 
-  <p>Gemini는 우측 하단 코너에 스파클 아이콘 워터마크를 추가합니다.</p>
+  <p>Gemini는 오른쪽 하단에 스파클 아이콘을 추가함.</p>
 
-  <h3>방법: 인근 깨끗한 영역을 복사해 워터마크 위에 붙여넣기</h3>
-  <pre><code># 우측 하단이 바다/균일한 영역인 이미지에 적합:
+  <h3>방법: 근처 깨끗한 영역을 복사해서 워터마크 위에 붙여넣기</h3>
+  <pre><code># 오른쪽 하단이 바다/균일한 영역인 이미지의 경우:
 patch = 200  # 워터마크 크기에 따라 조정
-src = img.crop((0, h - patch, patch, h))  # 좌측 하단에서 복사
-img.paste(src, (w - patch, h - patch))     # 우측 하단에 덮어씀</code></pre>
+src = img.crop((0, h - patch, patch, h))  # 왼쪽 하단에서 복사
+img.paste(src, (w - patch, h - patch))     # 오른쪽 하단에 붙여넣기</code></pre>
 
-  <h3>스크립트 사용</h3>
+  <h3>사용 가능한 스크립트: <code>tools/python/remove_watermark.py</code></h3>
   <pre><code>python tools/python/remove_watermark.py input_dir/ output_dir/
 python tools/python/remove_watermark.py single_file.png output_file.png</code></pre>
-  <div class="callout info">
-    <div class="callout-title">현재 설정</div>
-    현재 워터마크 크기 설정은 180px입니다. 워터마크가 더 크거나 작으면 조정이 필요할 수 있습니다.
-  </div>
+  <p>현재 워터마크 크기 설정은 180px. 워터마크가 더 크거나 작으면 조정 필요.</p>
 </section>
 
 <section>
-  <h2>5. 전체 처리 파이프라인 (일반적인 경우)</h2>
+  <h2>5. 전체 처리 파이프라인 (일반)</h2>
+
   <pre><code>from PIL import Image
 import numpy as np
 
@@ -184,29 +171,31 @@ pixels = np.array(img)
 # 2. 반투명 아티팩트 제거
 pixels[pixels[:,:,3] &lt; 20] = [0,0,0,0]
 
-# 3. Tight crop
+# 3. 타이트 크롭
 alpha = pixels[:,:,3]
 rows = np.where(alpha.max(axis=1) &gt; 50)[0]
 cols = np.where(alpha.max(axis=0) &gt; 50)[0]
 img2 = Image.fromarray(pixels)
 cropped = img2.crop((cols[0], rows[0], cols[-1]+1, rows[-1]+1))
 
-# 4. 목표 타일 크기로 리사이즈
+# 4. 목표 타일 크기로 리사이즈 (채우기 아트만 — 바닥 없는 시설 건물 제외;
+#    해당 건물은 facility_postprocessing_v2.py를 통해 처리, §9a 참조)
 resized = cropped.resize((TILE_W * 64, TILE_H * 64), Image.LANCZOS)
 
-# 5. 저장
-resized.save('FS1/Assets/Content/Homestead/Art/Facility/output.png')</code></pre>
+# 5. 에셋 카테고리에 맞는 Addressables 관리 폴더에 저장
+resized.save('FS1/Assets/Content/.../output.png')</code></pre>
 </section>
 
 <section>
-  <h2>6. 흔한 실수와 해결책</h2>
+  <h2>6. 흔한 문제점</h2>
+
   <table>
     <thead><tr><th>문제</th><th>원인</th><th>해결책</th></tr></thead>
     <tbody>
-      <tr><td><code>getbbox()</code>가 거의 원본 크기 반환</td><td>여백에 반투명 픽셀 존재</td><td>alpha threshold(&gt;50) 방식 사용</td></tr>
-      <tr><td>스프라이트 주변에 흰색 후광</td><td>흰색 배경이 완전히 제거되지 않음</td><td>threshold를 200-220으로 낮춤</td></tr>
+      <tr><td><code>getbbox()</code>가 거의 전체 이미지 크기 반환</td><td>여백의 반투명 픽셀</td><td>알파 임계값(&gt;50) 방법 사용</td></tr>
+      <tr><td>스프라이트 주변 흰색 후광</td><td>흰색 배경 미제거</td><td>임계값을 200-220으로 낮춤</td></tr>
       <tr><td>리사이즈 후 흐릿함</td><td>작은 크기에서 Lanczos 스무딩</td><td>픽셀 아트는 <code>Image.NEAREST</code> 사용</td></tr>
-      <tr><td>워터마크 여전히 보임</td><td>패치 크기 너무 작음</td><td><code>WM_WIDTH</code>/<code>WM_HEIGHT</code> 증가</td></tr>
+      <tr><td>워터마크 여전히 보임</td><td>패치 크기가 너무 작음</td><td><code>WM_WIDTH</code>/<code>WM_HEIGHT</code> 증가</td></tr>
       <tr><td>처리 후 색상 변경</td><td>모드 변환 문제</td><td>항상 <code>.convert('RGBA')</code> 사용</td></tr>
     </tbody>
   </table>
@@ -214,10 +203,17 @@ resized.save('FS1/Assets/Content/Homestead/Art/Facility/output.png')</code></pre
 
 <section>
   <h2>7. Unity 텍스처 임포트 설정</h2>
-  <p>처리된 이미지를 <code>FS1/Assets/Art/...</code> 아래에 배치한 후 임포트 설정을 적용하고 해당 Addressables 그룹에 등록합니다.</p>
 
+  <p>처리된 이미지를 <code>FS1/Assets/Content/...</code> 아래에 배치한 후 임포트 설정을 적용하고 해당 Addressables 그룹에 등록.</p>
+
+  <div class="callout warn">
+    <div class="callout-title">시설 건물 스프라이트 별도 처리</div>
+    <p>시설 건물 스프라이트는 이 일반 예시로 처리하지 않음 — BottomCenter 피봇, PPU = 64×scale, bounds/등록 검증이 추가로 필요. §9a 파이프라인과 메타 설정 사용.</p>
+  </div>
+
+  <h3>일반 예시 (UI 아트, 아이콘)</h3>
   <pre><code>unity-cli exec "
-var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(\"Assets/Content/Homestead/Art/Facility/YOUR_FILE.png\");
+var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(\"Assets/Content/Shared/Art/Items/YOUR_FILE.png\");
 imp.textureType = UnityEditor.TextureImporterType.Sprite;
 imp.spritePixelsPerUnit = 64;
 imp.filterMode = UnityEngine.FilterMode.Bilinear;  // 픽셀 아트는 Point
@@ -226,9 +222,9 @@ imp.SaveAndReimport();
 "</code></pre>
 
   <h3>소스 이미지 크기 규칙</h3>
-  <div class="callout warn">
-    <div class="callout-title">임포트 전 올바른 크기로 리사이즈할 것</div>
-    큰 소스(예: 512×512)를 임포트하고 <code>maxTextureSize</code>로 축소하는 방식은 금지입니다 — 텍스처 메모리 낭비 및 시각적 아티팩트(흐린 가장자리, 앨리어싱)가 발생합니다.
+  <div class="callout danger">
+    <div class="callout-title">임포트 시 축소 의존 금지</div>
+    <p>Unity 임포트 전에 소스 PNG를 실제 표시 크기로 리사이즈. 큰 소스(예: 512×512)를 임포트하고 <code>maxTextureSize</code>에 의존해 축소하지 말 것 — 텍스처 메모리 낭비 및 시각적 아티팩트(흐릿한 가장자리, 앨리어싱) 발생 가능.</p>
   </div>
 
   <table>
@@ -236,15 +232,14 @@ imp.SaveAndReimport();
     <tbody>
       <tr><td>32×32 (UI 아이콘)</td><td>64×64</td><td>64</td></tr>
       <tr><td>48×48 (UI 아이콘)</td><td>64×64</td><td>64</td></tr>
-      <tr><td>1 타일 (시설)</td><td>PPU×타일 수 (예: 256×384)</td><td>소스와 일치</td></tr>
+      <tr><td>시설 건물</td><td>§9a 파이프라인이 최종 캔버스 크기로 생성 — 원본 AI 소스를 입력, 사전 리사이즈 금지</td><td>출력 캔버스에 맞춤</td></tr>
     </tbody>
   </table>
-
-  <p>§5의 전체 처리 파이프라인(아티팩트 제거 → tight crop → LANCZOS 리사이즈)을 사용해 최종 크기 PNG를 생성합니다. 임포트 <code>maxTextureSize</code>는 소스 크기와 일치하거나 근접해야 하며, 다운스케일 메커니즘으로 사용해서는 안 됩니다.</p>
 </section>
 
 <section>
   <h2>8. Goods 아이콘 처리</h2>
+
   <p><strong>스크립트:</strong> <code>tools/python/process_goods_icons.py</code></p>
   <p>CMS <code>Item.csv</code>에서 <code>ItemType=Goods</code>인 항목 중 <code>FS1/Assets/Content/Shared/Art/Items/</code>에 PNG가 없는 것들을 <code>reference/ai_img/icon/new/</code>에서 찾아 처리하는 전용 스크립트.</p>
 
@@ -253,74 +248,56 @@ imp.SaveAndReimport();
     <li><code>Item.csv</code> 파싱 → <code>ItemType=Goods</code> + <code>Image</code> 필드가 있는 행 필터</li>
     <li><code>FS1/Assets/Content/Shared/Art/Items/{Image}.png</code> 존재 여부 확인 → 없는 것만 대상</li>
     <li><code>reference/ai_img/icon/new/{Image}.png</code>에서 소스 로드 (1254×1254 RGBA, 투명 배경)</li>
-    <li><strong>Tight crop</strong> — alpha &gt; 10 픽셀의 bounding box로 잘라냄</li>
-    <li><strong>패딩 추가</strong> — <code>Item_Bread.png</code> 기준 (100×100에서 content 97×97 → 양쪽 ~1.5%)<ul><li><code>canvas = ceil(longer_side / 0.97)</code></li><li>content를 canvas 중앙에 배치 → 짧은 쪽은 자동으로 더 많은 패딩</li></ul></li>
-    <li><strong>100×100으로 리사이즈</strong> — LANCZOS</li>
+    <li><strong>타이트 크롭</strong> — alpha &gt; 10 픽셀의 bounding box로 잘라냄</li>
+    <li><strong>패딩 추가</strong> — <code>Item_Bread.png</code> 기준 (100×100에서 content 97×97 → 양쪽 ~1.5%)<br>
+      <code>canvas = ceil(longer_side / 0.97)</code><br>
+      content를 canvas 중앙에 배치 → 짧은 쪽은 자동으로 더 많은 패딩</li>
+    <li><strong>100×100으로 리사이즈</strong> — LANCZOS (메타파일이 아닌 실제 PNG 크기)</li>
     <li>목적지에 저장 (기존 파일 덮어쓰기 없음)</li>
   </ol>
 
   <h3>패딩 규칙 (비율이 1:1이 아닌 경우)</h3>
-  <table>
-    <thead><tr><th>축</th><th>패딩 계산</th></tr></thead>
-    <tbody>
-      <tr><td>긴 쪽</td><td><code>canvas / longer_side ≈ 1/0.97</code> → 약 1.5% per side</td></tr>
-      <tr><td>짧은 쪽</td><td>canvas 크기가 긴 쪽 기준으로 정해지므로 자동으로 패딩이 더 커짐</td></tr>
-    </tbody>
-  </table>
+  <ul>
+    <li>긴 쪽: <code>canvas / longer_side ≈ 1/0.97</code> → 약 1.5% per side</li>
+    <li>짧은 쪽: canvas 크기가 긴 쪽 기준으로 정해지므로 자동으로 패딩이 더 커짐</li>
+    <li>결과물은 항상 정사각형 → 100×100 리사이즈</li>
+  </ul>
 
   <h3>실행</h3>
   <pre><code>python tools/python/process_goods_icons.py</code></pre>
-
   <pre><code>Found 104 missing Goods item icons
   [OK]             Item_Rye.png  (865x1204 -&gt; 100x100)
   [OK]             Item_Barley.png  (1042x1131 -&gt; 100x100)
   ...
 Done. processed=104  skipped=0  not_found=0</code></pre>
-
-  <div class="callout tip">
-    <div class="callout-title">재실행 안전</div>
-    새 Goods 아이템이 추가될 때마다 재실행하면 됩니다 — 이미 있는 파일은 자동으로 스킵됩니다.
-  </div>
+  <p>새 Goods 아이템이 추가될 때마다 재실행하면 됨 — 이미 있는 파일은 스킵.</p>
 </section>
 
 <section>
   <h2>9. 시설 아이콘 처리</h2>
+
   <div class="callout info">
-    <div class="callout-title">참고</div>
-    아래 스크립트들은 특정 시설 카테고리를 위한 참고 도구입니다 — 모든 임포트에 필수적인 것은 아닙니다. 시설의 타일 크기와 유형에 따라 적절한 스크립트를 선택하세요.
+    <div class="callout-title">참조 도구</div>
+    <p>아래 스크립트는 특정 시설 카테고리를 위한 참조 도구 — 모든 임포트에 필수는 아님. 시설의 타일 크기와 유형에 따라 적절한 스크립트 선택.</p>
   </div>
 
-  <h3>9a. 3차 생산 시설 (3×3 타일, 192×192)</h3>
-  <p><strong>스크립트:</strong> <code>tools/python/process_tertiary_site_facility_icons.py</code></p>
-  <p>생산 시설물(Bakery, Brewery, Blacksmith 등 3×3 타일 시설)을 위한 전용 스크립트. <code>reference/ai_img/facility/new/</code>의 PNG를 처리해 <code>FS1/Assets/Content/Homestead/Art/Facility/</code>에 임포트. 기존 파일이 있으면 덮어씁니다.</p>
+  <h3>9a. 시설 건물 스프라이트 (바닥 없는 — 작업장, 창고, 주택 스타일)</h3>
 
-  <h4>처리 파이프라인</h4>
-  <ol>
-    <li><code>reference/ai_img/facility/new/</code> 전체 PNG 로드 (1254×1254 RGBA, 투명 배경)</li>
-    <li><strong>Tight crop</strong> — alpha &gt; 10 픽셀의 bounding box로 잘라냄</li>
-    <li><strong>좌우 채움 + 바닥 붙임</strong> — content를 192px 폭으로 스케일, 하단 기준 배치<ul><li><code>scale = 192 / content_width</code></li><li>캔버스 192×192, 위쪽에만 투명 패딩</li><li>조건: content_height × scale ≤ 192</li></ul></li>
-    <li><strong>192×192으로 리사이즈</strong> — LANCZOS</li>
-    <li>목적지에 저장 (기존 파일 덮어쓰기)</li>
-  </ol>
+  <p><strong>파이프라인:</strong> <code>tools/python/facility_postprocessing_v2.py</code> (워크플로우 문서: <code>tools/python/FACILITY_POSTPROCESSING_V2.md</code>). 바닥에 그라운드 타일이 없는 시설 건물 스프라이트(3×3 작업장/생산 세트, 5×5 창고, 주택 스타일 건물)를 위한 유일한 올바른 파이프라인.</p>
 
-  <h4>레이아웃 규칙</h4>
-  <table>
-    <thead><tr><th>위치</th><th>패딩</th></tr></thead>
-    <tbody>
-      <tr><td>left, right, bottom</td><td>0 — 공백 없음</td></tr>
-      <tr><td>top</td><td>이미지 비율에 따라 자동 결정 (Bakery 2px ~ CharcoalKiln 46px)</td></tr>
-    </tbody>
-  </table>
-
-  <div class="callout warn">
-    <div class="callout-title">제약 사항</div>
-    content가 width보다 height가 더 큰 경우 지원 불가 — 해당 이미지는 스크립트가 <code>ValueError</code>를 발생시킵니다.
+  <div class="callout danger">
+    <div class="callout-title">바닥 없는 건물에 채우기 리사이즈 금지</div>
+    <p>바닥 없는 건물 아트를 캔버스를 채우도록 스케일하지 말 것. 채워진 캔버스는 마당이 없음을 의미 — 건물이 N×N 전체 구획을 덮어 과도하게 커 보이고, 소품이 시각적으로 인접 타일과 충돌함. <code>process_tertiary_site_facility_icons.py</code>는 채우기 레이아웃을 사용하므로 바닥 없는 건물 스프라이트에 사용 금지.</p>
   </div>
 
-  <pre><code>python tools/python/process_tertiary_site_facility_icons.py</code></pre>
+  <p>핵심 속성:</p>
+  <ul>
+    <li>건물은 알파 bounding box로 크롭되고 타일 캔버스에 <strong>인셋</strong>됨: 캔버스 너비의 <code>yard</code> 비율(기본 <code>0.72</code>)로 스케일되고 <code>base_y</code>(기본 <code>0.911</code>)에 배치. 투명 여백이 건물 주변 잔디 마당으로 렌더링.</li>
+    <li>캔버스 = <code>(W·PPU)×(D·PPU)</code>, <code>PPU = 64×scale</code> (기본 scale 2 → PPU 128, 3×3 → 384×384, 5×5 → 640×640)</li>
+  </ul>
 
-  <h3>Unity .meta 설정 (필수)</h3>
-  <p>새로 임포트한 시설 스프라이트는 Unity가 기본값(Center pivot, PPU=100)으로 meta를 생성합니다. 반드시 아래 설정으로 수정해야 합니다 (<code>FACILITY_ANCHOR.md</code> 규칙).</p>
+  <h3>시설 스프라이트 Unity .meta 설정 (필수)</h3>
+  <p>Unity는 새 스프라이트에 기본 메타(Center 피봇, PPU 100)를 생성함. 시설 스프라이트는 <code>FACILITY_ANCHOR.md</code>에 따라 반드시 수정:</p>
 
   <table>
     <thead><tr><th>설정</th><th>값</th></tr></thead>
@@ -328,44 +305,24 @@ Done. processed=104  skipped=0  not_found=0</code></pre>
       <tr><td>Sprite Mode</td><td>Single (<code>spriteMode: 1</code>)</td></tr>
       <tr><td>Pivot</td><td>Bottom Center (<code>alignment: 7</code>)</td></tr>
       <tr><td>Sprite Pivot</td><td>(0.5, 0)</td></tr>
-      <tr><td>Pixels Per Unit</td><td>64</td></tr>
+      <tr><td>Pixels Per Unit</td><td><strong>pixels-per-tile = 64×scale</strong> (1× 아트는 64, 2× 아트는 128) — 고정값이나 Unity 기본 100 사용 금지</td></tr>
     </tbody>
   </table>
 
-  <h4>unity-cli로 일괄 수정</h4>
-  <pre><code>unity-cli exec --ignore-version-mismatch "
-var names = new string[]{ \"Facility_A\", \"Facility_B\" }; // 대상 파일명
-var sb = new System.Text.StringBuilder();
-foreach (var name in names) {
-    var path = \"Assets/Content/Homestead/Art/Facility/\" + name + \".png\";
-    var imp = (UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(path);
-    if (imp == null) { sb.AppendLine(\"NOT FOUND: \" + path); continue; }
-    imp.textureType = UnityEditor.TextureImporterType.Sprite;
-    imp.spriteImportMode = UnityEditor.SpriteImportMode.Single;
-    imp.spritePixelsPerUnit = 64;
-    var s = new UnityEditor.TextureImporterSettings();
-    imp.ReadTextureSettings(s);
-    s.spriteAlignment = 7;
-    s.spritePivot = new UnityEngine.Vector2(0.5f, 0f);
-    imp.SetTextureSettings(s);
-    imp.SaveAndReimport();
-    sb.AppendLine(\"OK: \" + name);
-}
-return sb.ToString();
-"</code></pre>
+  <p><code>unity-cli exec</code>으로 적용 및 검증 (C# 코드를 파일로 작성 후 stdin으로 파이프 — 인라인 쉘 인용은 오류 발생 위험). 임포트 후 확인: <code>bounds == (Width, Height)</code>, <code>spriteAlignment == BottomCenter</code>, Addressables 항목 존재 (<code>addr = &lt;name&gt; / Art_Facility</code>). Bounds는 피봇과 무관 — Center 피봇은 bounds 체크를 통과하지만 게임에서 건물을 반 타일 높게 배치하므로 alignment를 명시적으로 확인해야 함.</p>
 
-  <div class="callout danger">
-    <div class="callout-title">meta 설정 누락 시 결과</div>
-    pivot이 Center로 적용되어 건물이 타일 위에 잘못 배치됩니다 (피봇 문제).
+  <div class="callout info">
+    <div class="callout-title">exec 응답 없음 처리</div>
+    <p>exec이 <code>exec sent (connection closed before response)</code>를 반환하면 에디터는 보통 리임포트를 처리함 — 잠시 기다렸다가 재전송 대신 읽기 전용 exec으로 확인.</p>
   </div>
 
   <h3>USS url() 경로 규칙</h3>
-  <p>USS <code>url()</code>은 절대 경로(<code>/</code>)가 아닌 USS 파일 위치 기준의 <strong>상대 경로</strong>를 사용해야 합니다. 절대 <code>/</code>는 <code>Assets/</code> 기준으로 해석되어 <code>Resources/</code> 또는 다른 하위 디렉토리의 파일을 찾지 못하고 런타임에 노란 느낌표 아이콘이 표시됩니다.</p>
+  <p>USS <code>url()</code>은 USS 파일 위치에서의 <strong>상대 경로</strong>를 사용해야 함, 절대 <code>/</code> 경로 불가. 절대 <code>/</code>는 <code>Assets/</code>를 기준으로 해석되어 <code>Resources/</code> 등의 하위 디렉토리 파일을 조용히 놓침.</p>
 
-  <pre><code>/* 잘못된 방법 — Assets/Art/UI/로 해석되어 Resources/ 아래 파일을 찾지 못함 */
+  <pre><code>/* 잘못됨 — Assets/Art/UI/로 해석, Resources/ 누락 */
 background-image: url('/Art/UI/chat-icon.png');
 
-/* 올바른 방법 — Scripts/UI/Main/에서 Resources/Art/UI/로의 상대 경로 */
+/* 올바름 — Scripts/UI/Main/에서 Resources/Art/UI/로의 상대 경로 */
 background-image: url("../../../Resources/Art/UI/chat-icon.png");</code></pre>
 </section>
 

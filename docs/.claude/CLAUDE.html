@@ -1,8 +1,8 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>CLAUDE.md — FS1 프로젝트 Claude 설정</title>
+<title>CLAUDE.md — FS1 프로젝트 Claude 운영 규칙</title>
 <link rel="stylesheet" href="../assets/style.css">
 <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
 <script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
@@ -11,104 +11,90 @@
 <div class="layout">
 <header class="page-header">
   <div class="breadcrumb"><a href="../index.html">📚 문서 홈</a> / .claude / <strong>CLAUDE.md</strong></div>
-  <h1>⚙️ Claude Code 프로젝트 설정</h1>
-  <p>FS1 프로젝트의 Claude Code 동작 규칙 및 OMC 멀티에이전트 오케스트레이션 설정입니다. <span class="badge rule">설정</span> <span class="badge server">OMC v4.14.3</span></p>
+  <h1>⚙️ FS1 프로젝트 Claude 운영 규칙</h1>
+  <p>oh-my-claudecode(OMC) 멀티에이전트 레이어 위에서 동작하는 FS1 프로젝트 전용 작업 규칙 모음. <span class="badge rule">규칙</span> <span class="badge client">클라이언트</span> <span class="badge server">서버</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>이 파일은 FS1 프로젝트에서 Claude Code가 작동하는 방식을 정의합니다. oh-my-claudecode(OMC) 오케스트레이션 레이어를 통해 전문화된 에이전트들을 조율하고, Git·CMS·Unity·이미지 생성 등 도메인별 작업 규칙을 명시합니다. 모든 작업은 증거 우선 원칙에 따라 완료를 주장하기 전에 검증이 필요합니다.</p>
+  <p>이 파일은 Claude Code가 FS1 프로젝트에서 작업할 때 따라야 하는 모든 운영 규칙을 담고 있습니다. oh-my-claudecode(OMC) v4.14.3 멀티에이전트 오케스트레이션 레이어를 기반으로 하며, Git 커밋 규칙·메모리 정책·Unity 자동화·이미지 생성 등 도메인별 행동 지침을 정의합니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>OMC v4.14.3 — <code>autopilot</code>, <code>ultrawork</code>, <code>ralph</code>, <code>team</code>, <code>ralplan</code> 등 Tier-0 워크플로 지원</li>
-    <li>모델 라우팅: <code>haiku</code>(빠른 조회) → <code>sonnet</code>(표준) → <code>opus</code>(아키텍처·심층 분석)</li>
-    <li>Git: 사용자가 명시적으로 요청할 때만 커밋/푸시 — 자동 커밋 금지</li>
-    <li>도메인 규칙은 <code>.claude/rules/</code>에 분리 보관, <code>paths:</code> frontmatter로 자동 첨부</li>
-    <li>지식 그래프 2개: <code>graphify-out_unity/</code>(Unity 클라이언트), <code>graphify-out_lobbyd/</code>(Go 서버)</li>
+    <li>OMC 위임 규칙: 다중 파일 변경·리팩토링·리뷰는 전문 에이전트에 위임, 단순 작업은 직접 처리</li>
+    <li>서브에이전트 결과물은 반드시 파일로 저장 후 읽어야 함 — 최종 메시지는 유실 가능</li>
+    <li>Git 커밋/푸시는 사용자가 명시적으로 요청할 때만 실행, 커밋 메시지에 Claude 세션 ID 포함 필수</li>
+    <li>Unity Editor 작업은 <code>unity-cli</code>로 직접 처리, 사용자에게 묻지 않음</li>
+    <li>Claude는 이미지를 직접 생성하지 않음 — 프롬프트 작성 후 사용자에게 생성 요청</li>
   </ul>
 </section>
 
 <section>
-  <h2>🤖 OMC 오케스트레이션</h2>
+  <h2>🤖 OMC 오케스트레이션 레이어</h2>
 
   <h3>운영 원칙</h3>
   <ul>
-    <li>전문화된 작업은 가장 적합한 에이전트에게 위임</li>
-    <li>가정이 아닌 증거 우선 — 최종 주장 전에 결과를 검증</li>
+    <li>전문 작업은 가장 적합한 에이전트에 위임</li>
+    <li>가정보다 증거 우선: 최종 주장 전 결과 검증</li>
     <li>품질을 유지하는 가장 가벼운 경로 선택</li>
-    <li>SDK/프레임워크/API 구현 전에 공식 문서 참조</li>
+    <li>SDK/프레임워크/API 구현 전 공식 문서 확인</li>
   </ul>
 
   <h3>위임 규칙</h3>
   <table>
     <thead><tr><th>위임 대상</th><th>직접 처리</th></tr></thead>
     <tbody>
-      <tr>
-        <td>다중 파일 변경, 리팩터링, 디버깅, 리뷰, 계획, 연구, 검증</td>
-        <td>단순 작업, 간단한 설명, 단일 명령</td>
-      </tr>
+      <tr><td>다중 파일 변경, 리팩토링, 디버깅, 리뷰, 계획, 리서치, 검증</td><td>사소한 작업, 짧은 설명, 단일 명령</td></tr>
     </tbody>
   </table>
-  <p>코드 작업 → <code>executor</code> (복잡한 작업: <code>model=opus</code>). SDK 사용 불확실 → <code>document-specialist</code> (저장소 문서 우선, Context Hub / <code>chub</code> 사용 가능 시, 없으면 웹 폴백).</p>
+  <p>코드 작업 → <code>executor</code> (복잡한 경우 <code>model=opus</code>). SDK 불확실 → <code>document-specialist</code>.</p>
 
   <h3>모델 라우팅</h3>
   <table>
     <thead><tr><th>모델</th><th>용도</th></tr></thead>
     <tbody>
       <tr><td><code>haiku</code></td><td>빠른 조회</td></tr>
-      <tr><td><code>sonnet</code></td><td>표준 작업</td></tr>
+      <tr><td><code>sonnet</code></td><td>일반 작업</td></tr>
       <tr><td><code>opus</code></td><td>아키텍처, 심층 분석</td></tr>
     </tbody>
   </table>
-  <p>직접 쓰기 허용 경로: <code>~/.claude/**</code>, <code>.omc/**</code>, <code>.claude/**</code>, <code>CLAUDE.md</code>, <code>AGENTS.md</code></p>
 
-  <div class="callout tip">
-    <div class="callout-title">💡 스킬 호출</div>
-    <p><code>/oh-my-claudecode:&lt;name&gt;</code>으로 호출. 키워드 트리거가 자동 감지됩니다.</p>
-    <table>
-      <thead><tr><th>키워드</th><th>실행 스킬</th></tr></thead>
-      <tbody>
-        <tr><td><code>"autopilot"</code></td><td>autopilot</td></tr>
-        <tr><td><code>"ralph"</code></td><td>ralph</td></tr>
-        <tr><td><code>"ulw"</code></td><td>ultrawork</td></tr>
-        <tr><td><code>"ccg"</code></td><td>ccg</td></tr>
-        <tr><td><code>"ralplan"</code></td><td>ralplan</td></tr>
-        <tr><td><code>"deep interview"</code></td><td>deep-interview</td></tr>
-        <tr><td><code>"deslop"</code> / <code>"anti-slop"</code></td><td>ai-slop-cleaner</td></tr>
-        <tr><td><code>"deep-analyze"</code></td><td>분석 모드</td></tr>
-        <tr><td><code>"tdd"</code></td><td>TDD 모드</td></tr>
-        <tr><td><code>"deepsearch"</code></td><td>코드베이스 검색</td></tr>
-        <tr><td><code>"ultrathink"</code></td><td>심층 추론</td></tr>
-        <tr><td><code>"cancelomc"</code></td><td>취소</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>실행 프로토콜</h3>
-  <ul>
-    <li>광범위한 요청: 먼저 탐색(explore), 그 다음 계획(plan)</li>
-    <li>독립적인 작업 2개 이상: 병렬 처리</li>
-    <li>빌드/테스트: <code>run_in_background</code> 사용</li>
-    <li>작성(writer pass)과 리뷰(reviewer/verifier pass)는 별도 레인에서 수행</li>
-    <li>같은 활성 컨텍스트에서 자기 승인 금지 — <code>code-reviewer</code> 또는 <code>verifier</code> 사용</li>
-    <li>결론 전 조건: 미완료 작업 없음, 테스트 통과, 검증 증거 수집 완료</li>
-  </ul>
-
-  <h3>훅(Hooks) 및 컨텍스트</h3>
+  <h3>주요 스킬 키워드 트리거</h3>
   <table>
-    <thead><tr><th>패턴</th><th>의미</th></tr></thead>
+    <thead><tr><th>키워드</th><th>실행 스킬</th></tr></thead>
     <tbody>
-      <tr><td><code>hook success: Success</code></td><td>진행</td></tr>
-      <tr><td><code>[MAGIC KEYWORD: ...]</code></td><td>스킬 호출</td></tr>
-      <tr><td><code>The boulder never stops</code></td><td>ralph/ultrawork 활성 중</td></tr>
+      <tr><td><code>autopilot</code></td><td>autopilot</td></tr>
+      <tr><td><code>ralph</code></td><td>ralph</td></tr>
+      <tr><td><code>ulw</code></td><td>ultrawork</td></tr>
+      <tr><td><code>ccg</code></td><td>ccg</td></tr>
+      <tr><td><code>ralplan</code></td><td>ralplan</td></tr>
+      <tr><td><code>deep interview</code></td><td>deep-interview</td></tr>
+      <tr><td><code>deslop</code> / <code>anti-slop</code></td><td>ai-slop-cleaner</td></tr>
+      <tr><td><code>tdd</code></td><td>TDD 모드</td></tr>
+      <tr><td><code>cancelomc</code></td><td>cancel</td></tr>
     </tbody>
   </table>
-  <p>지속성: <code>&lt;remember&gt;</code> (7일), <code>&lt;remember priority&gt;</code> (영구). 킬 스위치: <code>DISABLE_OMC</code>, <code>OMC_SKIP_HOOKS</code> (쉼표로 구분).</p>
 
-  <h3>취소</h3>
-  <p><code>/oh-my-claudecode:cancel</code> — 실행 모드 종료. 완료+검증 또는 차단 시 취소. 작업 미완료 시 취소 금지.</p>
+  <h3>실행 흐름</h3>
+  <div class="mermaid">
+flowchart TD
+    REQ[사용자 요청] --> BROAD{광범위한 요청?}
+    BROAD -->|Yes| EXPLORE[탐색 먼저]
+    EXPLORE --> PLAN[계획 수립]
+    PLAN --> EXEC[실행]
+    BROAD -->|No| TRIVIAL{사소한 작업?}
+    TRIVIAL -->|Yes| DIRECT[직접 처리]
+    TRIVIAL -->|No| DELEGATE[전문 에이전트 위임]
+    EXEC --> VERIFY[검증]
+    DELEGATE --> VERIFY
+    DIRECT --> VERIFY
+    VERIFY -->|실패| EXEC
+    VERIFY -->|성공| DONE[완료]
+  </div>
 
-  <h3>Worktree 경로</h3>
+  <h3>검증 정책</h3>
+  <p>완료를 주장하기 전에 반드시 검증. 규모에 따라 적절한 모델 선택: 소형→haiku, 표준→sonnet, 대형/보안→opus.</p>
+
+  <h3>워크트리 경로</h3>
   <pre><code>.omc/state/
 .omc/state/sessions/{sessionId}/
 .omc/notepad.md
@@ -116,9 +102,6 @@
 .omc/plans/
 .omc/research/
 .omc/logs/</code></pre>
-
-  <h3>설정</h3>
-  <p>"setup omc"라고 말하거나 <code>/oh-my-claudecode:omc-setup</code>을 실행하세요.</p>
 </section>
 
 <section>
@@ -126,52 +109,50 @@
 
   <h3>작업 스타일</h3>
   <div class="callout warn">
-    <div class="callout-title">⚠️ 목표 충돌 처리</div>
-    <p>두 요청 목표가 충돌하여 둘 다 달성할 수 없을 때: 더 나은 것을 선택하고 진행하되, 반드시 포기한 대안을 별도로 보고하여 사용자가 나중에 검토하고 선택할 수 있게 합니다. 요청된 목표를 조용히 포기하는 것은 금지입니다.</p>
+    <div class="callout-title">목표 충돌 시 처리 방법</div>
+    <p>두 목표가 충돌하면 더 나은 것을 선택하고 진행하되, 포기한 대안은 반드시 별도로 보고하여 사용자가 나중에 검토할 수 있게 한다. 목표를 조용히 누락하는 것은 금지.</p>
+  </div>
+  <div class="callout danger">
+    <div class="callout-title">서브에이전트 결과물 저장 규칙</div>
+    <p>서브에이전트 결과물은 파일로 저장해야 함 (예: <code>.omc/state/</code> 아래). 최종 메시지는 간헐적으로 유실됨 — 채팅 응답은 상태 메시지로만 취급. 결과물이 중요한 서브에이전트(탐색 결과, 리뷰)는 반드시 Write 후 다시 Read.</p>
   </div>
 
   <h3>메모리 및 규칙 정책</h3>
   <ul>
-    <li>도메인별 규칙은 <code>.claude/rules/</code>에 보관, <code>paths:</code> frontmatter로 자동 첨부 — 수동 로드 불필요</li>
-    <li><code>.claude/memory/</code>는 paths 기반 첨부에 맞지 않는 참조 문서 보관 (game_concept, art, ai_image_processing, TODO, QA) — 관련 시에만 읽기</li>
-    <li>특정 도메인 서브에이전트 생성 시 관련 규칙을 프롬프트에 직접 포함 — 에이전트는 규칙 파일을 자동 로드하지 않음</li>
-    <li>별도 <code>feedback</code> 메모리 파일 생성 금지 — 피드백/규칙은 이 파일에 직접 기록</li>
+    <li>도메인별 규칙은 <code>.claude/rules/</code>에 위치, <code>paths:</code> 프론트매터로 자동 연결 — 수동 로드 불필요</li>
+    <li><code>.claude/memory/</code>는 경로 기반 연결에 맞지 않는 참조 문서 보관 (game_concept, art, ai_image_processing, TODO, QA) — 관련될 때만 읽음</li>
+    <li>특정 도메인 서브에이전트 생성 시 관련 규칙을 프롬프트에 포함 — 에이전트는 규칙 파일을 자동 로드하지 않음</li>
+    <li>별도 <code>feedback</code>형 메모리 파일 생성 금지. 피드백/규칙은 이 파일에 직접 기록</li>
   </ul>
 
   <h3>Git 규칙</h3>
-  <div class="callout danger">
-    <div class="callout-title">🚫 자동 커밋 금지</div>
-    <p>사용자가 명시적으로 요청할 때만 커밋/푸시합니다. 자발적인 자동 커밋이나 푸시는 절대 금지입니다.</p>
+  <div class="callout info">
+    <div class="callout-title">커밋/푸시 조건</div>
+    <ul>
+      <li>"깃에 올려줘" → 반드시 커밋 AND 푸시 (커밋만이 아님)</li>
+      <li>사용자가 명시적으로 요청할 때만 커밋/푸시. 자발적 커밋/푸시 금지</li>
+      <li>모든 커밋 메시지 푸터에 Claude 세션 ID 포함 (한 줄): <code>Claude-Session: &lt;session-id&gt;</code></li>
+    </ul>
   </div>
-  <ul>
-    <li>"깃에 올려줘" 요청 시 반드시 커밋 AND 푸시 (커밋만 하면 안 됨)</li>
-  </ul>
+
+  <h4>서브모듈 처리</h4>
   <table>
-    <thead><tr><th>서브모듈 상황</th><th>처리 방법</th></tr></thead>
+    <thead><tr><th>상황</th><th>처리</th></tr></thead>
     <tbody>
-      <tr>
-        <td><strong>커밋 해시 변경</strong> (<code>-Subproject commit ffed303...</code> → <code>+Subproject commit b619e3e...</code>)</td>
-        <td>커밋에 포함 — 의도적인 서브모듈 HEAD 이동으로 기록 필요</td>
-      </tr>
-      <tr>
-        <td><strong><code>-dirty</code> 접미사만 있음</strong> (해시 변경 없음)</td>
-        <td>커밋에서 제외 — 서브모듈 내 미커밋 변경사항, 서브모듈 저장소 내에서 먼저 커밋 필요</td>
-      </tr>
+      <tr><td>커밋 해시 변경 (<code>-Subproject commit ffed303...</code> → <code>+Subproject commit b619e3e...</code>)</td><td>커밋에 포함 — 의도적 서브모듈 HEAD 이동</td></tr>
+      <tr><td><code>-dirty</code> 접미사만 (해시 변경 없음)</td><td>커밋에서 제외 — 서브모듈 내부 미커밋 변경사항. 서브모듈 저장소에서 먼저 커밋 필요</td></tr>
     </tbody>
   </table>
 
   <h3>MD 파일 작성 규칙</h3>
   <ul>
     <li>Claude가 기록용으로 작성하는 모든 <code>.md</code> 파일은 <strong>영어로 작성</strong></li>
-    <li><code>.kr.md</code> 파일은 사용자 전용 — Claude는 읽기·쓰기·수정 절대 금지, 완전히 무시</li>
-    <li><strong>히스토리 금지</strong>: 날짜, 취소선, "X에서 Y로 변경", "이전에는", "이제는", 커밋 해시, 변경 추적 상태 테이블 작성 금지. 내용이 오래되면 완전히 삭제하고 현재 상태만 작성. 문서는 시스템이 <em>현재</em> 어떤지의 스냅샷이어야 함</li>
+    <li><code>.kr.md</code> 파일은 사용자 전용 — Claude는 읽기·쓰기·수정 등 일체 접근 금지</li>
+    <li>이력 기록 금지: 날짜, 취소선, "X에서 Y로 변경", "이전에는", "이제는", 커밋 해시, 진행 상태 표 등 작성 금지. 내용이 구식이면 완전히 삭제하고 현재 상태만 기록</li>
   </ul>
 
   <h3>MD 파일 중복 방지</h3>
-  <div class="callout info">
-    <div class="callout-title">ℹ️ 중복 파일 생성 방지</div>
-    <p><code>.md</code> 파일 생성 전에 항상 유사한 이름의 파일을 검색 (대소문자 무관, <code>.claude/</code>, <code>FS1/</code>, 프로젝트 루트 전체). 중복 생성 대신 기존 파일을 업데이트하세요.</p>
-  </div>
+  <p><code>.md</code> 파일 생성 전 유사한 이름의 파일을 반드시 검색 (대소문자 무관, <code>.claude/</code>·<code>FS1/</code>·프로젝트 루트 전체). 중복 생성 대신 기존 파일 업데이트.</p>
 
   <h3>폴더 구조</h3>
   <table>
@@ -184,54 +165,29 @@
 
   <h3>AI 이미지 생성 규칙</h3>
   <div class="callout warn">
-    <div class="callout-title">⚠️ 이미지 직접 생성 금지</div>
-    <p>Claude는 이미지를 직접 생성하지 않습니다. 새 이미지 에셋(타일, 스프라이트, UI 아트 등)이 필요할 때는 프롬프트를 작성하고 사용자에게 생성을 요청합니다. 정확한 프롬프트 텍스트, 목표 해상도, 출력 경로를 제공하고, 이미지가 준비되었다는 사용자 확인을 기다린 후 처리/통합을 진행합니다.</p>
+    <div class="callout-title">이미지 직접 생성 금지</div>
+    <p>Claude는 이미지를 직접 생성하지 않음. 새 이미지 에셋이 필요하면 프롬프트를 작성하고 사용자에게 생성 요청. 정확한 프롬프트 텍스트·목표 해상도·출력 경로를 제공하고, 이미지 준비 확인 후 처리/통합 진행.</p>
   </div>
 
   <h3>CMS/코드젠 파일 규칙</h3>
   <ul>
-    <li>Claude는 코드젠을 직접 실행 가능 (예: <code>go/codegen/codegen.exe</code>, <code>graphify</code> 등)</li>
-    <li>자동 생성 출력을 변경하려면 소스 스키마/디스크립터 수정 후 코드젠 재실행 (예: <code>go/codegen/schema/id.yml</code>, <code>go/codegen/protopro/desc/*.yml</code>)</li>
-    <li>CMS 데이터 변경이 필요한 문제 발견 시(누락된 enum 값, CSV 파싱 오류 등) 옵션을 설명하고 사용자 결정을 기다림 — CMS 데이터 CSV/Excel 파일은 사용자가 직접 관리</li>
+    <li>Claude는 코드젠 직접 실행 가능 (예: <code>go/codegen/codegen.exe</code>, <code>graphify</code> 등)</li>
+    <li>자동 생성 출력 변경 시 소스 스키마/디스크립터를 편집 후 코드젠 재실행 (예: <code>go/codegen/schema/id.yml</code>, <code>go/codegen/protopro/desc/*.yml</code>)</li>
+    <li>CMS 데이터 변경이 필요한 문제 발견 시 옵션을 설명하고 사용자 결정 대기 — CMS CSV/Excel 파일은 사용자가 직접 관리</li>
   </ul>
 
   <h3>Unity Editor 자동화 규칙</h3>
-  <ul>
-    <li>Unity Editor 작업(Inspector 연결, 씬 편집, 컴포넌트 설정)은 <code>unity-cli</code>로 직접 처리 — 사용자에게 요청 금지</li>
-    <li>에디터를 사용할 수 없다고 가정하기 전에 반드시 <code>unity-cli status --ignore-version-mismatch</code>를 먼저 실행</li>
-    <li>한 명령에서 연결 오류가 발생해도 에디터가 닫혔다는 의미가 아님</li>
-    <li>명령 참조: <code>.claude/rules/UNITY_CLI.md</code> (FS1/ 편집 시 자동 첨부)</li>
-  </ul>
+  <div class="callout tip">
+    <div class="callout-title">unity-cli 우선 사용</div>
+    <p>Unity Editor 작업(Inspector 연결, 씬 편집, 컴포넌트 설정)은 <code>unity-cli</code>로 직접 처리 — 사용자에게 묻지 않음. 명령 참조: <code>.claude/rules/UNITY_CLI.md</code> (FS1/ 편집 시 자동 연결).</p>
+    <p>에디터 사용 불가로 가정하기 전에 반드시 <code>unity-cli status --ignore-version-mismatch</code>를 먼저 실행. 한 번의 연결 오류가 에디터 종료를 의미하지 않음.</p>
+  </div>
 
   <h3>지식 그래프 (graphify)</h3>
-  <table>
-    <thead><tr><th>그래프</th><th>대상</th></tr></thead>
-    <tbody>
-      <tr><td><code>graphify-out_unity/</code></td><td>Unity 클라이언트</td></tr>
-      <tr><td><code>graphify-out_lobbyd/</code></td><td>Go 서버</td></tr>
-    </tbody>
-  </table>
-  <div class="callout tip">
-    <div class="callout-title">💡 그래프 읽기 시점</div>
-    <p>아키텍처 질문 답변, 낯선 서브시스템 수정, 3개 이상 파일에 걸친 brownfield 기능 구현 시 Grep/Read 전에 관련 <code>GRAPH_REPORT.md</code>를 세션당 한 번 읽습니다. 건너뛰는 경우: 단순 단일 파일 편집, config/memory/TODO 수정, 세션에서 이미 읽은 경우. 보고서 1회 읽기 ≪ 동일한 지식을 재구성하는 Grep/Read 50+ 회. 서브에이전트의 경우 재독 대신 결과를 프롬프트에 전달합니다.</p>
-  </div>
-</section>
-
-<section>
-  <h2>🗺️ 에이전트 오케스트레이션 흐름</h2>
-  <div class="mermaid">
-flowchart TD
-    A[사용자 요청] --> B{요청 유형}
-    B -->|단순 작업| C[직접 처리]
-    B -->|복잡 작업| D{도메인}
-    D -->|코드 변경| E[executor\nmodel=opus]
-    D -->|SDK/문서 불확실| F[document-specialist]
-    D -->|병렬 독립 작업| G[ultrawork / team]
-    E --> H[code-reviewer / verifier]
-    F --> H
-    G --> H
-    H -->|검증 실패| E
-    H -->|검증 통과| I[완료]
+  <p>두 개의 그래프: <code>graphify-out_unity/</code> (Unity 클라이언트), <code>graphify-out_lobbyd/</code> (Go 서버).</p>
+  <div class="callout info">
+    <div class="callout-title">GRAPH_REPORT.md 읽기 조건</div>
+    <p>아키텍처 질문 답변, 낯선 서브시스템 작업, 3개 이상 파일에 걸친 브라운필드 기능 구현 시 — 세션당 한 번, Grep/Read 전에 관련 GRAPH_REPORT.md를 먼저 읽는다. 단순 단일 파일 편집, 설정/메모리/TODO 수정, 이미 읽은 경우 건너뜀. 서브에이전트에는 결과를 프롬프트에 포함.</p>
   </div>
 </section>
 

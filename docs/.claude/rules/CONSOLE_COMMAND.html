@@ -12,80 +12,64 @@
 <header class="page-header">
   <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / rules / <strong>CONSOLE_COMMAND.md</strong></div>
   <h1>🖥️ 인게임 디버그 콘솔 서브시스템</h1>
-  <p>백틱(`)으로 토글하는 개발 전용 인게임 콘솔의 아키텍처 및 커맨드 추가 가이드. <span class="badge rule">Rule</span> <span class="badge client">Client</span></p>
+  <p>백틱(`)으로 토글되는 개발 전용 인게임 콘솔의 아키텍처, 커맨드 추가 방법, DI 규칙을 정의합니다. <span class="badge client">Client</span> <span class="badge rule">규칙</span></p>
 </header>
 
 <section class="summary-card">
   <h2>요약</h2>
-  <p>이 문서는 <code>FS1/Assets/Scripts/Game/DebugTools/</code> 경로에 위치한 인게임 디버그 콘솔 서브시스템을 설명합니다. 콘솔은 <code>#if UNITY_EDITOR || DEVELOPMENT_BUILD</code>로 감싸져 릴리스 빌드에서 완전히 제거됩니다. 상태 없는(stateless) 커맨드와 씬 바인딩 상태를 가진(stateful) 커맨드 두 가지 패턴을 제공하며, DI 규칙과 IL2CPP 코드 스트리핑 보존 방법도 포함합니다.</p>
+  <p>인게임 디버그 콘솔은 백틱(`)으로 토글하는 개발 전용 기능으로, <code>FS1/Assets/Scripts/Game/DebugTools/</code> 하위 모든 파일이 <code>#if UNITY_EDITOR || DEVELOPMENT_BUILD</code>로 감싸져 릴리스 빌드에서 완전히 제거됩니다. 커맨드는 파일 하나만 추가하면 리플렉션으로 자동 등록됩니다. 씬 종속 상태를 가진 커맨드는 Command/Feature 분리 패턴을 따릅니다.</p>
   <h3>핵심 포인트</h3>
   <ul class="key-points">
-    <li>커맨드는 <code>Commands/</code> 폴더에 파일 하나를 추가하면 리플렉션 스캔으로 자동 등록됨 — DI 등록 수정 불필요</li>
-    <li>싱글턴 커맨드는 씬에 종속된 상태를 직접 보유할 수 없음 — <code>IFooFeature</code> + <code>FooFeature</code> 패턴으로 분리</li>
-    <li><code>IConsoleCommandRegistry</code>를 생성자에 주입하면 부트 이거 리졸브 사이클 크래시 발생 — <code>ctx.Registry</code>로 접근</li>
-    <li><code>SceneScope</code>는 <code>[Flags]</code> 열거형이며, 비트마스크 AND(<code>&amp;</code>)로 필터링해야 함</li>
-    <li>IL2CPP 보존은 <code>Assets/link.xml</code>의 <code>&lt;namespace&gt;</code>로 처리 — <code>&lt;type fullname&gt;</code> 글로브 패턴은 미지원</li>
+    <li><code>#if UNITY_EDITOR || DEVELOPMENT_BUILD</code> 가드는 파일 최상단, <code>using</code> 지시어 <strong>위</strong>에 위치해야 함</li>
+    <li>무상태 커맨드는 <code>Commands/</code> 폴더에 파일 하나만 추가 — DI 등록 편집 불필요 (리플렉션 자동 등록)</li>
+    <li>커맨드 생성자에서 <code>IConsoleCommandRegistry</code> 주입 금지 — 순환 의존성으로 부팅 즉시 크래시</li>
+    <li>씬 종속 상태를 가진 커맨드는 Feature/Command 분리 패턴 사용 필수</li>
+    <li><code>SceneScope</code>는 <code>[Flags]</code> enum — 필터링 시 항상 비트마스크 AND(<code>&amp;</code>) 사용</li>
+    <li>per-frame 작업은 <code>IConsoleTickable</code> 구현 — <code>ConsoleCommand.Update</code>가 팬아웃</li>
   </ul>
 </section>
 
-<section>
-  <h2>아키텍처</h2>
-  <div class="mermaid">
+<h2>아키텍처</h2>
+
+<div class="mermaid">
 graph TD
-    subgraph MonoBehaviour
-        CC["ConsoleCommand.cs\n(UI Toolkit + 입력 + 디스패치)"]
-        CCGO["ConsoleCommandGridOverlay.cs\n(그리드 오버레이 렌더링)"]
-        CCH["ConsoleCommandHistory.cs\n(히스토리 영속화)"]
-    end
-    subgraph Console/
-        SS["SceneScope.cs\n([Flags] enum)"]
-        ICC["IConsoleCommand.cs\n(Name/Aliases/Usage/Description/Scope/ExecuteAsync)"]
-        CCC["ConsoleCommandContext.cs\n(per-execute 값 객체)"]
-        ICCR["IConsoleCommandRegistry.cs\n(AvailableIn / TryExecuteAsync)"]
-        CCR["ConsoleCommandRegistry.cs\n(딕셔너리 인덱스 + 스코프 디스패치)"]
-        CSO["ConsoleSceneObserver.cs\n(유일한 SceneManager 구독자)"]
-        CCHelp["ConsoleCommandHelpers.cs\n(FindPlayer / GetQvColliderTilemap 등)"]
-    end
-    subgraph Commands/
-        CMD["*Command.cs (자동 등록)"]
-    end
-    subgraph Features/
-        FEAT["I*Feature + impl\n(씬 바인딩 상태 소유)"]
-    end
-    CC --> CCR
-    CCR --> CMD
-    CMD --> FEAT
-    CSO --> FEAT
-    CC --> CSO
-  </div>
+  CC[ConsoleCommand.cs<br/>MonoBehaviour: UI + 입력 + 디스패치]
+  REG[ConsoleCommandRegistry<br/>사전 인덱스 + 스코프 게이트 디스패치]
+  CMD[IConsoleCommand<br/>Name / Aliases / Usage / Scope / ExecuteAsync]
+  FEAT[I*Feature<br/>씬 종속 상태 소유]
+  OBS[ConsoleSceneObserver<br/>IInitializable — 유일한 SceneManager.activeSceneChanged 구독자]
+  TICK[IConsoleTickable<br/>Tick per-frame 작업]
 
-  <p>콘솔 UI는 <strong>Persistent HUD</strong>로, <code>ProjectLifetimeScope.RegisterDebugConsole</code>에서 <code>Lifetime.Scoped + .DontDestroyOnLoad()</code>로 등록됩니다(ToastMsg 패턴). <code>RegisterBuildCallback</code>에서 이거 리졸브되므로 Bootstrap 이후 모든 씬에서 동작합니다.</p>
-</section>
+  CC --> REG
+  REG --> CMD
+  CMD --> FEAT
+  OBS --> FEAT
+  CC --> TICK
+</div>
 
-<section>
-  <h2>파일 구조</h2>
-  <pre><code>FS1/Assets/Scripts/Game/DebugTools/
+<pre><code>FS1/Assets/Scripts/Game/DebugTools/
 ├── ConsoleCommand.cs                   # MonoBehaviour: UI Toolkit + 입력 + 디스패치
-├── ConsoleCommandGridOverlay.cs        # 씬 헬퍼 (그리드 오버레이 렌더링)
 ├── ConsoleCommandHistory.cs            # 머신별 히스토리 영속화
 └── Console/
     ├── SceneScope.cs                   # [Flags] enum
     ├── IConsoleCommand.cs              # Name, Aliases, Usage, Description, Scope, ExecuteAsync
-    ├── ConsoleCommandContext.cs        # per-execute 값 객체 (Log, CurrentScope, Registry)
+    ├── ConsoleCommandContext.cs        # 실행별 값 객체 (Log, CurrentScope, Registry)
     ├── IConsoleCommandRegistry.cs      # AvailableIn / TryExecuteAsync
-    ├── ConsoleCommandRegistry.cs       # 딕셔너리 인덱스 + 스코프 게이티드 디스패치
-    ├── IConsoleSceneObserver.cs        # OnActiveSceneChanged(from, to) - 문자열 페이로드 (테스트 친화적)
+    ├── ConsoleCommandRegistry.cs       # 사전 인덱스 + 스코프 게이트 디스패치
+    ├── IConsoleSceneObserver.cs        # OnActiveSceneChanged(from, to)
     ├── IConsoleTickable.cs             # Tick(unscaledTime, unscaledDeltaTime)
-    ├── ConsoleSceneObserver.cs         # IInitializable - SceneManager.activeSceneChanged 유일 구독자
-    ├── ConsoleCommandHelpers.cs        # FindPlayer / GetQvColliderTilemap / SetPlayerInputEnabled (internal static)
-    ├── Commands/                       # 파일 1개 = 커맨드 1개 (자동 등록)
-    └── Features/                       # I*Feature + impl; 상태 있는 커맨드의 씬 바인딩 상태 소유</code></pre>
-</section>
+    ├── ConsoleSceneObserver.cs         # IInitializable — 유일한 SceneManager 구독자
+    ├── ConsoleCommandHelpers.cs        # FindPlayer / GetQvColliderTilemap / SetPlayerInputEnabled
+    ├── Commands/                       # sealed *Command per 파일 (자동 등록)
+    └── Features/                       # I*Feature + 구현체; 씬 종속 상태 소유</code></pre>
 
-<section>
-  <h2>상태 없는(Stateless) 커맨드 추가</h2>
-  <p><code>Commands/</code> 아래에 파일 하나를 생성합니다. DI 등록이나 레지스트리 수정 없이 <code>ProjectLifetimeScope.RegisterDebugConsole</code>의 리플렉션 스캔이 부트 시 자동으로 감지합니다.</p>
-  <pre><code>public sealed class FooCommand : IConsoleCommand
+<p>콘솔 UI는 Persistent HUD입니다. <code>ProjectLifetimeScope.RegisterDebugConsole</code>에서 <code>Lifetime.Scoped + .DontDestroyOnLoad()</code>로 등록되어 부팅 시 즉시 리졸브됩니다 — Bootstrap부터 모든 씬에서 동작합니다.</p>
+
+<h2>무상태 커맨드 추가</h2>
+
+<p><code>Commands/</code> 하위에 파일 하나를 만들면 됩니다. DI 등록이나 수정 없음 — 부팅 시 <code>ProjectLifetimeScope.RegisterDebugConsole</code>의 리플렉션 스캔이 자동으로 등록합니다.</p>
+
+<pre><code>public sealed class FooCommand : IConsoleCommand
 {
     private static readonly IReadOnlyList&lt;string&gt; NoAliases = new string[0];
     public string Name =&gt; "foo";
@@ -100,110 +84,80 @@ graph TD
         return UniTask.CompletedTask;
     }
 }</code></pre>
-  <div class="callout danger">
-    <div class="callout-title">순환 의존성 주의</div>
-    생성자에 <code>IConsoleCommandRegistry</code>를 주입하면 <code>Registry → IEnumerable&lt;IConsoleCommand&gt; → FooCommand → Registry</code> 사이클이 발생하여 부트 이거 리졸브가 크래시됩니다. 필요하다면 <code>ctx.Registry</code>로 접근하세요 (<code>HelpCommand</code> 패턴 참고).
-  </div>
-</section>
 
-<section>
-  <h2>상태 있는(Stateful) 커맨드 추가 (씬 바인딩 상태 소유)</h2>
-  <div class="callout warn">
-    <div class="callout-title">싱글턴 커맨드의 상태 금지</div>
-    싱글턴 커맨드는 Unity GameObject, 폴링 bool, 또는 씬과 함께 소멸되는 레퍼런스를 직접 보유해선 안 됩니다. 영속 싱글턴 라이프타임은 Unity의 fake-null을 반복적인 문제로 만듭니다.
-  </div>
-  <p>아래 4단계 패턴으로 분리하세요:</p>
-  <ol>
-    <li><strong><code>Console/Features/IFooFeature.cs</code></strong> — 인터페이스 (<code>bool IsEnabled</code>, <code>SetEnabled(bool, Action&lt;string&gt; log)</code>)</li>
-    <li><strong><code>Console/Features/FooFeature.cs</code></strong> — <code>sealed class : IFooFeature, IConsoleSceneObserver</code> (per-frame 작업 필요 시 <code>IConsoleTickable</code>도 구현). Feature가 GameObject / bool / float 상태를 소유. <code>OnActiveSceneChanged</code>에서 상태 리셋.</li>
-    <li><strong><code>Console/Commands/FooCommand.cs</code></strong> — 상태 없는 어댑터, <code>IFooFeature</code>를 생성자 주입받아 토글 위임.</li>
-    <li><strong><code>ProjectLifetimeScope.RegisterDebugConsole</code></strong>에 Feature 등록:</li>
-  </ol>
-  <pre><code>builder.Register&lt;FooFeature&gt;(Lifetime.Singleton)
+<div class="callout danger">
+  <div class="callout-title">🚫 생성자에서 IConsoleCommandRegistry 주입 금지</div>
+  <p>생성자에서 <code>IConsoleCommandRegistry</code>를 주입하면 <code>Registry → IEnumerable&lt;IConsoleCommand&gt; → FooCommand → Registry</code> 순환 의존성이 생겨 부팅 즉시 크래시됩니다. 필요한 경우 <code>ctx.Registry</code>에서 읽으십시오 (<code>HelpCommand</code> 패턴).</p>
+</div>
+
+<h2>상태 보유 커맨드 추가 (씬 종속 상태 소유)</h2>
+
+<p>싱글톤 커맨드는 Unity GameObjects, 폴링 bool, 또는 씬과 함께 소멸되는 참조를 직접 보유해서는 안 됩니다. Feature/Command로 분리하십시오:</p>
+
+<ol>
+  <li><code>Console/Features/IFooFeature.cs</code> — 인터페이스 (<code>bool IsEnabled</code>, <code>SetEnabled(bool, Action&lt;string&gt; log)</code>)</li>
+  <li><code>Console/Features/FooFeature.cs</code> — <code>sealed class : IFooFeature, IConsoleSceneObserver</code> (per-frame 작업이 필요하면 <code>IConsoleTickable</code>도 구현). Feature가 <code>GameObject</code> / bool / float 상태를 소유. <code>OnActiveSceneChanged</code>에서 상태 초기화.</li>
+  <li><code>Console/Commands/FooCommand.cs</code> — 무상태 어댑터. <code>IFooFeature</code>를 생성자 주입받아 토글을 위임.</li>
+  <li><code>ProjectLifetimeScope.RegisterDebugConsole</code>에 Feature 등록:</li>
+</ol>
+
+<pre><code>builder.Register&lt;FooFeature&gt;(Lifetime.Singleton)
     .As&lt;IFooFeature&gt;()
-    .As&lt;IConsoleSceneObserver&gt;()      // 씬 변경 리셋용
-    .As&lt;IConsoleTickable&gt;();          // Update 필요 시</code></pre>
-  <div class="callout info">
-    <div class="callout-title">기존 예시</div>
-    <code>CollisionOverlayFeature</code>, <code>ColliderVisualizerFeature</code>, <code>PosLogFeature</code>
-  </div>
-</section>
+    .As&lt;IConsoleSceneObserver&gt;()      // 씬 변경 초기화
+    .As&lt;IConsoleTickable&gt;();          // Update가 필요한 경우</code></pre>
 
-<section>
-  <h2>SceneScope 의미론</h2>
-  <p><code>[Flags]</code> 열거형으로 다음 값을 가집니다:</p>
-  <table>
-    <thead><tr><th>이름</th><th>값</th><th>설명</th></tr></thead>
-    <tbody>
-      <tr><td><code>Homestead</code></td><td>1</td><td>홈스테드 씬</td></tr>
-      <tr><td><code>Ocean</code></td><td>2</td><td>오션 씬</td></tr>
-      <tr><td><code>Login</code></td><td>4</td><td>로그인 씬</td></tr>
-      <tr><td><code>Bootstrap</code></td><td>8</td><td>부트스트랩 씬 (기본 폴백)</td></tr>
-      <tr><td><code>Any</code></td><td>Homestead | Ocean | Login | Bootstrap</td><td>모든 씬에서 사용 가능</td></tr>
-    </tbody>
-  </table>
-  <p><strong>두 가지 별개의 사용 방식이 같은 열거형을 통해 라우팅됩니다:</strong></p>
-  <ul>
-    <li><code>Command.Scope</code>는 임의 조합 가능 (씬 무관 커맨드는 <code>Any</code> 사용).</li>
-    <li><code>ConsoleCommand.CurrentSceneScope()</code>는 현재 씬을 <strong>단일 플래그</strong>로 반환 — <code>Any</code>나 <code>None</code>은 절대 반환하지 않음. 알 수 없는 씬은 <code>Bootstrap</code>으로 해석 (가장 안전: <code>Any</code> 태그 커맨드만 노출).</li>
-  </ul>
-  <p>필터 조건: <code>(command.Scope &amp; ctx.CurrentScope) != 0</code></p>
-  <div class="callout warn">
-    <div class="callout-title">항상 비트마스크 AND 사용</div>
-    <code>ctx.CurrentScope</code>에 대해 분기할 때는 단일 플래그 불변식이 깨질 경우에도 코드가 견고하도록 <strong>항상 비트마스크 AND</strong>를 사용하세요. <code>SceneScope.Ocean</code>과 동등 비교는 현재만 동작합니다.
-  </div>
-  <p>스코프는 <code>HelpCommand</code>(필터링된 목록 표시)와 <code>ConsoleCommandRegistry.TryExecuteAsync</code>(스코프 불일치 시 사용자에게 "'X'는 {scope}에서 사용할 수 없습니다." 로그 출력) 양쪽에서 강제됩니다.</p>
-  <div class="callout danger">
-    <div class="callout-title">인증 서버 엔드포인트 커맨드 주의</div>
-    인증된 서버 엔드포인트(예: 치트 커맨드)를 호출하는 커맨드는 <code>Scope = Any</code>를 설정하면 안 됩니다 — 로그인 전 디스패치를 막기 위해 게임플레이 스코프만 포함해야 합니다.
-  </div>
-</section>
+<p>기존 예시: <code>CollisionOverlayFeature</code>, <code>ColliderVisualizerFeature</code>, <code>PosLogFeature</code>.</p>
 
-<section>
-  <h2>씬 간 상태 정책</h2>
-  <p>Feature의 씬 바인딩 상태는 <code>OnActiveSceneChanged</code>에서 반드시 리셋되어야 합니다. 일반적인 패턴:</p>
-  <table>
-    <thead><tr><th>상태 유형</th><th>리셋 방법</th><th>이유</th></tr></thead>
-    <tbody>
-      <tr><td><code>GameObject</code> 레퍼런스</td><td><code>null</code>로 설정</td><td>Unity가 씬과 함께 GO를 이미 파괴; C# 레퍼런스 정리로 다음 토글 시 새로 빌드</td></tr>
-      <tr><td>토글 <code>bool</code></td><td><code>false</code>로 설정</td><td>다음 씬이 중립 상태로 시작</td></tr>
-      <tr><td>per-frame 로그 델리게이트 (<code>Action&lt;string&gt;</code>)</td><td><code>null</code>로 설정</td><td>씬에 묶인 출력 싱크에 대한 클로저 유지 방지</td></tr>
-    </tbody>
-  </table>
-  <div class="callout info">
-    <div class="callout-title">SceneManager 구독 단일 원칙</div>
-    <code>ConsoleSceneObserver</code>는 <code>SceneManager.activeSceneChanged</code>를 구독하는 유일한 지점입니다. <code>RegisterEntryPoint</code>로 등록되어 <code>Initialize()</code>가 부트 시 실행됩니다 (DI_GUIDE §7 Rule 4 — 레이지 싱글턴 생성자 구독 안티패턴 방지).
-  </div>
-</section>
+<h2>SceneScope 시맨틱</h2>
 
-<section>
-  <h2>Per-frame 작업</h2>
-  <p><code>IConsoleTickable</code>을 구현하면 <code>ConsoleCommand.Update</code>가 팬아웃합니다. 틱은 <code>Time.unscaledTime</code> / <code>Time.unscaledDeltaTime</code>을 사용하므로 pause / hit-stop / <code>timeScale</code> 변경 중에도 디버그 폴링이 계속 실행됩니다. Feature는 팬아웃 비용을 낮게 유지하기 위해 <code>!enabled</code> 시 조기 반환(early-out)해야 합니다.</p>
-</section>
+<table>
+  <thead><tr><th>값</th><th>비트</th><th>설명</th></tr></thead>
+  <tbody>
+    <tr><td><code>Homestead</code></td><td>1</td><td>Homestead 씬에서만 사용 가능</td></tr>
+    <tr><td><code>Ocean</code></td><td>2</td><td>Ocean 씬에서만 사용 가능</td></tr>
+    <tr><td><code>Login</code></td><td>4</td><td>Login 씬에서만 사용 가능</td></tr>
+    <tr><td><code>Bootstrap</code></td><td>8</td><td>Bootstrap 씬에서만 사용 가능 (미지의 씬 기본값)</td></tr>
+    <tr><td><code>Any</code></td><td>Homestead|Ocean|Login|Bootstrap</td><td>씬 무관</td></tr>
+  </tbody>
+</table>
 
-<section>
-  <h2>DI 규칙 요약</h2>
-  <p>(<code>.claude/rules/DI_GUIDE.md</code>에서도 다룸)</p>
-  <ul>
-    <li>커맨드와 Feature 생성자는 컨테이너의 인터페이스/클래스만 받음 — 기본값 있는 원시 타입, <code>string</code>, 기본값 파라미터 금지 (DI_GUIDE Rules 1–2).</li>
-    <li>생성자는 의존성 저장만 수행 — 이벤트 구독, 씬 조회, I/O 금지 (DI_GUIDE Rule 3). 구독은 <code>IInitializable.Initialize()</code>에서, <code>RegisterEntryPoint</code>가 보장.</li>
-    <li><code>ConsoleCommand</code> MonoBehaviour는 <code>Lifetime.Scoped</code> (ToastMsg 영속 HUD 선례). 씬 스코프에 <code>RegisterComponentInHierarchy&lt;ConsoleCommand&gt;</code>를 추가로 등록하면 이중 인스턴스화 발생 — 금지.</li>
-  </ul>
-</section>
+<div class="callout warn">
+  <div class="callout-title">⚠️ 비트마스크 AND 필터링 필수</div>
+  <p>필터링은 항상 <code>(command.Scope &amp; ctx.CurrentScope) != 0</code>를 사용하십시오. <code>ConsoleCommand.CurrentSceneScope()</code>는 항상 단일 플래그를 반환합니다 — <code>Any</code>나 <code>None</code>은 절대 반환하지 않습니다. 인증된 서버 엔드포인트에 접근하는 커맨드(예: 치트)는 <code>Scope = Any</code>를 사용해서는 안 됩니다 — 로그인 전 디스패치를 막기 위해 게임플레이 스코프만 포함해야 합니다.</p>
+</div>
 
-<section>
-  <h2>IL2CPP / 관리 코드 스트리핑</h2>
-  <p>리플렉션으로 발견되는 커맨드와 Feature는 <code>Assets/link.xml</code>로 보존됩니다:</p>
-  <pre><code>&lt;namespace fullname="FS1.Game.DebugTools.Console.Commands" preserve="all"/&gt;</code></pre>
-  <div class="callout warn">
-    <div class="callout-title">글로브 패턴 미지원</div>
-    <code>&lt;type fullname="..."&gt;</code>에서 글로브 패턴(<code>Commands.*</code>)은 지원되지 않습니다. 보존 범위를 넓힐 때는 <code>&lt;namespace&gt;</code>를 사용하세요.
-  </div>
-  <div class="callout info">
-    <div class="callout-title">asmdef 도입 시 주의</div>
-    현재 프로젝트에는 <code>FS1/Assets/Scripts/</code> 아래에 <code>.asmdef</code>가 없으므로 <code>link.xml</code>의 <code>&lt;assembly fullname="Assembly-CSharp"&gt;</code> 절이 올바릅니다. 나중에 asmdef를 도입하면 어셈블리 절도 함께 변경해야 합니다 — 그렇지 않으면 IL2CPP가 DEVELOPMENT_BUILD 플레이어 빌드에서 모든 커맨드를 조용히 스트리핑합니다.
-  </div>
-</section>
+<h2>씬 간 상태 정책</h2>
+
+<p>Feature의 씬 종속 상태는 반드시 <code>OnActiveSceneChanged</code>에서 초기화해야 합니다:</p>
+
+<table>
+  <thead><tr><th>상태 유형</th><th>초기화 방법</th></tr></thead>
+  <tbody>
+    <tr><td><code>GameObject</code> 참조</td><td><code>null</code>로 설정 (Unity가 씬과 함께 이미 파괴; C# 참조 초기화로 다음 토글 시 새로 생성)</td></tr>
+    <tr><td>토글 <code>bool</code></td><td><code>false</code>로 설정 (다음 씬이 중립 상태로 시작)</td></tr>
+    <tr><td>per-frame 로그 델리게이트 (<code>Action&lt;string&gt;</code>)</td><td><code>null</code>로 설정 (씬에 묶인 출력 싱크에 대한 클로저 보유 방지)</td></tr>
+  </tbody>
+</table>
+
+<div class="callout info">
+  <div class="callout-title">ConsoleSceneObserver</div>
+  <p><code>ConsoleSceneObserver</code>는 <code>SceneManager.activeSceneChanged</code>를 구독하는 유일한 장소입니다. <code>RegisterEntryPoint</code>로 등록되어 <code>Initialize()</code>가 부팅 시 발생합니다 (DI_GUIDE §7 Rule 4 — 지연 싱글톤 생성자 구독 안티패턴을 방지하는 참조 사건).</p>
+</div>
+
+<h2>Per-frame 작업</h2>
+
+<p><code>IConsoleTickable</code>을 구현하면 <code>ConsoleCommand.Update</code>가 팬아웃합니다. 틱은 <code>Time.unscaledTime</code> / <code>Time.unscaledDeltaTime</code>을 사용하므로 일시정지 / hit-stop / <code>timeScale</code> 변경 중에도 디버그 폴링이 계속됩니다. Feature는 팬아웃 비용을 낮게 유지하기 위해 <code>!enabled</code>일 때 조기 반환해야 합니다.</p>
+
+<h2>IL2CPP / Managed Code Stripping</h2>
+
+<p>리플렉션으로 검색되는 커맨드와 Feature는 <code>Assets/link.xml</code>에서 보존됩니다:</p>
+
+<pre><code>&lt;namespace fullname="FS1.Game.DebugTools.Console.Commands" preserve="all"/&gt;</code></pre>
+
+<div class="callout warn">
+  <div class="callout-title">⚠️ asmdef 도입 시 주의</div>
+  <p>현재 프로젝트는 <code>FS1/Assets/Scripts/</code> 하위에 <code>.asmdef</code>가 없으므로 <code>link.xml</code>의 <code>&lt;assembly fullname="Assembly-CSharp"&gt;</code> 절이 올바릅니다. 나중에 asmdef를 도입하면 어셈블리 절을 반드시 변경해야 합니다 — 그렇지 않으면 IL2CPP가 DEVELOPMENT_BUILD 플레이어 빌드에서 모든 커맨드를 조용히 제거합니다.</p>
+</div>
 
 <footer class="page-footer"><p>원본: <code>.claude/rules/CONSOLE_COMMAND.md</code></p></footer>
 </div>

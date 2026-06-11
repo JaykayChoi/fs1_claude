@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>FACILITY_AI_IMG_IMPORT_GUIDE — 시설 AI 이미지 임포트 가이드</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / guide / <strong>FACILITY_AI_IMG_IMPORT_GUIDE.md</strong></div>
+  <h1>🏗️ 시설 AI 이미지 임포트 가이드</h1>
+  <p>AI 생성 시설 건물 이미지를 검증된 인게임 스프라이트로 변환하는 완전 자급식 절차 — 소스 확인, 미리보기/선택, 적용, Unity 임포트, 검증. <span class="badge client">Unity Client</span> <span class="badge rule">아트 파이프라인</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>시설 아트는 <strong>바닥 없는(floorless)</strong> 건물 이미지다 — 투명 배경에 건물만 있고 바닥 타일이 없다. 파이프라인(<code>facility_postprocessing_v2.py</code>)은 건물을 캔버스의 일부분(yard 비율)에만 배치해 풀 다이아몬드를 채우는 것처럼 보이지 않게 한다. 표준 파라미터는 yard 0.72, base_y 0.911이며 거의 모든 시설에 적용된다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>바닥 없는 건물을 캔버스를 채우도록 스케일하면 안됨 — 마당 여백이 없어져 "꽉 차 보임"</li>
+    <li>표준 파라미터: yard 0.72, base_y 0.911 (3×3 및 5×5 모두)</li>
+    <li>검증 필수 항목: bounds, PPU, 모드, BottomCenter 피벗, Addressables 등록 — 추론으로 완료 보고 금지</li>
+    <li>임포트 exec가 "connection closed before response"를 반환하는 것은 정상 — 재전송 금지, read-only verify로 확인</li>
+  </ul>
+</section>
+
+<section>
+  <h2>핵심 개념: 바닥 없는 건물</h2>
+  <div class="callout danger">
+    <div class="callout-title">🚨 절대 금지</div>
+    <p>바닥 없는 건물을 캔버스 가득 채우도록 스케일하지 말 것 (<code>process_tertiary_site_facility_icons.py</code>의 fill-width/bottom-flush 레이아웃). 건물이 전체 N×N 플롯을 덮어 마당이 없어지고, 소품이 인접 타일에 의해 잘린다.</p>
+  </div>
+  <table>
+    <thead><tr><th>항목</th><th>바닥 타일 아트 (구형)</th><th>바닥 없는 아트 (이 파이프라인)</th></tr></thead>
+    <tbody>
+      <tr><td>크롭 기준</td><td>페인팅된 iso 바닥 다이아몬드</td><td>건물 자체 alpha bounding box</td></tr>
+      <tr><td>캔버스 배치</td><td>캔버스 가득 + bottom-flush</td><td>인셋: 캔버스 너비의 <code>yard</code> 비율, <code>base_y</code>에 배치, 중앙 정렬</td></tr>
+      <tr><td>결과</td><td>건물 공간 == 타일 공간</td><td>건물이 플롯보다 작음; 투명 마진 = 풀 주변 마당</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>전체 파이프라인 흐름</h2>
+  <div class="mermaid">
+flowchart TD
+    A["Step 0: 소스 이미지 확인\nmtime + 콘텐츠 dims 확인"] --> B["Step 1: CMS에서 footprint 확인\nFacility.csv에서 Width×Height"]
+    B --> C["Step 2: 미리보기\nfacility_postprocessing_v2.py preview\n→ montage.png (3가지 yard 후보)"]
+    C --> D["Step 3: 시각적 선택\n몽타주 판단 기준:\n- 수평 spill 없음\n- 배치됨, 떠 있지 않음\n- 충분한 마당 여백"]
+    D --> E["Step 4: 적용\nfacility_postprocessing_v2.py apply\n→ Assets에 PNG 작성\n→ facility_profiles.json 기록"]
+    E --> F["Step 5: Unity 임포트 설정\nSprite/Single, 피벗 BottomCenter\nPPU 설정, Addressables 등록"]
+    F --> G["Step 6: 검증\nbounds, PPU, 모드,\nBottomCenter, addr 모두 확인"]
+    G --> H["Step 7: 인게임 확인\nPlay 재시작으로 sprite 캐시 갱신"]
+  </div>
+</section>
+
+<section>
+  <h2>Step 1 — 소스 확인 및 형태 읽기</h2>
+  <pre><code>python -c "
+from PIL import Image; import numpy as np, os, datetime
+p='reference/ai_img/facility/new/Facility_Mill.png'
+a=np.array(Image.open(p).convert('RGBA')); al=a[:,:,3].copy(); al[al&lt;20]=0
+ys,xs=np.where(al&gt;20); h=ys.max()-ys.min()+1; w=xs.max()-xs.min()+1
+mt=datetime.datetime.fromtimestamp(os.path.getmtime(p)).strftime('%m-%d %H:%M')
+print(f'mtime {mt}  content {w}x{h}  AR {w/h:.2f}')
+"</code></pre>
+  <p>AR 0.9–1.2는 모두 표준 파라미터에서 정상. 재처리 시 mtime이 최신인지 반드시 확인 — 변경 없으면 파일을 드롭하지 않은 것임.</p>
+</section>
+
+<section>
+  <h2>Step 2 — CMS footprint 확인</h2>
+  <pre><code>grep -n 'Facility_Mill' FS1/Assets/Editor/CmsRawData/Facility.csv</code></pre>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 주의</div>
+    <p>단순 <code>awk -F','</code> 컬럼 매칭은 쉼표를 포함한 quoted 필드에서 깨짐. 도구에 전달하는 footprint는 CMS <code>Width</code>×<code>Height</code>와 반드시 일치해야 함.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Step 3 — 미리보기</h2>
+  <pre><code>python tools/python/facility_postprocessing_v2.py preview \
+    --name Facility_Mill --source reference/ai_img/facility/new/Facility_Mill.png
+# 3×3이 아닌 시설: --footprint 5x5 추가
+# 커스텀 후보: --yards 0.68,0.64,0.60</code></pre>
+  <p>출력: <code>.omc/state/facility_pp/Facility_Mill_montage.png</code> — 실제 N×N footprint 다이아몬드가 흰 윤곽선으로 그려진 녹색 잔디 플롯 위에 3가지 렌더링(기본 yards 0.82 / 0.72 / 0.62).</p>
+
+  <h3>시각적 선택 가이드</h3>
+  <table>
+    <thead><tr><th>관찰</th><th>조치</th></tr></thead>
+    <tbody>
+      <tr><td>표준 케이스 (거의 모든 시설)</td><td><code>yard 0.72</code>, <code>base_y 0.911</code> — 확립된 레시피</td></tr>
+      <tr><td>0.82: 소품이 흰 다이아몬드를 닿거나 넘음</td><td>0.82 거부</td></tr>
+      <tr><td>0.62: 건물이 작아 보이고 마당 과도</td><td>0.62 거부</td></tr>
+      <tr><td>건물이 너무 크다고 느껴짐</td><td><code>--yards 0.68,0.64,0.60</code>으로 재미리보기</td></tr>
+      <tr><td>건물이 떠 있거나 기저부가 앞으로 튀어나옴</td><td>다른 <code>--base-y</code>로 재미리보기</td></tr>
+      <tr><td>옆으로 튀어나온 소품으로 시각적으로 오프센터</td><td><code>--x-offset &lt;px&gt;</code> 추가</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Step 4 — 적용</h2>
+  <pre><code>python tools/python/facility_postprocessing_v2.py apply \
+    --name Facility_Mill --source reference/ai_img/facility/new/Facility_Mill.png \
+    --yard 0.72 --base-y 0.911
+# 3×3이 아닌 경우: --footprint 5x5 추가</code></pre>
+  <p><code>FS1/Assets/Content/Homestead/Art/Facility/Facility_Mill.png</code> 작성 및 <code>tools/python/facility_profiles.json</code>에 파라미터 기록.</p>
+  <p>출력 메트릭 예시:</p>
+  <pre><code>apply -&gt; ...Facility_Mill.png  384x384 ppu 128  building x[54..329] y[68..349] (side 54px, front 34px)</code></pre>
+  <ul>
+    <li>캔버스 반드시 <code>(W·PPU)×(D·PPU)</code> — 3×3 @ PPU128 → 384×384</li>
+    <li><code>x[a..b]</code> 대칭 side 마진 → 콘텐츠 중앙 정렬됨</li>
+    <li>top y 값 > 0 (0/음수면 캔버스 상단 클립 — 더 작은 yard 사용)</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Step 5 — Unity 임포트 설정 + Addressables</h2>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ "exec sent (connection closed before response)" 는 정상</div>
+    <p>reimport는 CLI 응답 채널보다 오래 걸리는 경우가 많음. 재전송 금지. 대신 ~3초 대기 후 read-only verify 실행.</p>
+  </div>
+  <p>임포트 후 검증 스니펫:</p>
+  <pre><code>cat &gt; .omc/state/facility_pp/_verify.cs &lt;&lt;'CSEOF'
+var p="Assets/Content/Homestead/Art/Facility/Facility_Mill.png";
+var ti=UnityEditor.AssetImporter.GetAtPath(p) as UnityEditor.TextureImporter;
+if(ti==null) return "ERROR: asset not imported";
+var s=new UnityEditor.TextureImporterSettings(); ti.ReadTextureSettings(s);
+bool bc = s.spriteAlignment==(int)UnityEngine.SpriteAlignment.BottomCenter;
+var spr=UnityEditor.AssetDatabase.LoadAssetAtPath&lt;UnityEngine.Sprite&gt;(p);
+var set=UnityEditor.AddressableAssets.AddressableAssetSettingsDefaultObject.Settings;
+var e=set.FindAssetEntry(UnityEditor.AssetDatabase.AssetPathToGUID(p));
+string addr = e==null ? "NOT REGISTERED" : (e.address+" / "+e.parentGroup.Name);
+return $"bounds={spr.bounds.size} ppu={ti.spritePixelsPerUnit} mode={ti.spriteImportMode} BottomCenter={bc} pivot={spr.pivot} addr={addr}";
+CSEOF
+sleep 3
+unity-cli exec --ignore-version-mismatch &lt; .omc/state/facility_pp/_verify.cs</code></pre>
+</section>
+
+<section>
+  <h2>Step 6 — 검증 체크리스트</h2>
+  <table>
+    <thead><tr><th>확인 항목</th><th>예상값</th><th>중요 이유</th></tr></thead>
+    <tbody>
+      <tr><td><code>bounds</code></td><td><code>(W.00, H.00, 0.20)</code> — CMS footprint와 동일</td><td>캔버스/PPU 수학 검증; 잘못된 PPU는 건물을 N배 크게 렌더링</td></tr>
+      <tr><td><code>ppu</code></td><td><code>128</code> (2× 아트) 또는 <code>64</code> (1×)</td><td>PPU = 픽셀-퍼-타일, Unity 기본값 100 절대 사용 금지</td></tr>
+      <tr><td><code>mode</code></td><td><code>Single</code></td><td></td></tr>
+      <tr><td><code>BottomCenter</code></td><td><code>True</code>, <code>pivot=(캔버스너비/2, 0)</code></td><td><strong>핵심 설정.</strong> Center 피벗은 bounds 확인을 통과하지만 반 타일 위로 렌더링됨</td></tr>
+      <tr><td><code>addr</code></td><td><code>&lt;SpriteName&gt; / Art_Facility</code> — <code>NOT REGISTERED</code> 금지</td><td><code>FacilitySpawner</code>가 Addressables 단축 별칭으로 로드</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>알려진 정상 파라미터</h2>
+  <table>
+    <thead><tr><th>시설 분류</th><th>footprint</th><th>scale/PPU</th><th>yard</th><th>base_y</th><th>x_offset</th></tr></thead>
+    <tbody>
+      <tr><td>Workshop / 생산 / house 스타일</td><td>3×3</td><td>2 / 128</td><td>0.72</td><td>0.911</td><td>0</td></tr>
+      <tr><td>Storage</td><td>5×5</td><td>2 / 128</td><td>0.72</td><td>0.911</td><td>0</td></tr>
+    </tbody>
+  </table>
+  <p>모두 <code>tools/python/facility_profiles.json</code>에 시설별로 기록됨; 이 표와 불일치 시 해당 파일을 신뢰.</p>
+</section>
+
+<section>
+  <h2>트러블슈팅</h2>
+  <table>
+    <thead><tr><th>증상</th><th>원인</th><th>수정</th></tr></thead>
+    <tbody>
+      <tr><td><code>exec sent (connection closed before response)</code></td><td>reimport가 CLI 응답 창을 초과</td><td>정상. ~3초 대기 후 read-only verify</td></tr>
+      <tr><td><code>addr=NOT REGISTERED</code></td><td>새 파일; auto-registrar 미실행</td><td>Step 5 스니펫의 등록 fallback 사용</td></tr>
+      <tr><td><code>bounds</code> ≠ footprint</td><td>PPU가 캔버스와 불일치</td><td>올바른 <code>ppu</code>로 임포트 재실행</td></tr>
+      <tr><td>건물이 인게임에서 반 타일 위에 렌더링</td><td>피벗이 Center, BottomCenter 아님</td><td>임포트 스니펫 재실행, <code>BottomCenter=True</code> read-back으로 확인</td></tr>
+      <tr><td>건물이 전체 플롯을 채워 보임</td><td>바닥 타일 스타일로 처리됨</td><td>이 파이프라인으로 재처리; floorless 아트는 yard-inset 필수</td></tr>
+      <tr><td>인게임에서 여전히 구 아트 표시</td><td>Play-mode sprite 캐시</td><td>Play 재시작 / homestead 재진입</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/guide/FACILITY_AI_IMG_IMPORT_GUIDE.md</code></p></footer>
+</div>
+</body>
+</html>

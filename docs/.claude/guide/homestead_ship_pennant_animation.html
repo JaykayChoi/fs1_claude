@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>homestead_ship_pennant_animation — 선박 페넌트 파도 애니메이션</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / guide / <strong>homestead_ship_pennant_animation.md</strong></div>
+  <h1>⛵ 홈스테드 선박 페넌트 파도 애니메이션</h1>
+  <p>두 홈스테드 선박 마스트 상단에 파도치는 페넌트 애니메이션 — 전체 캔버스 sprite-swap 방식, Perlin 노이즈 바람 강도 변동. <span class="badge client">Unity Client</span> <span class="badge rule">애니메이션</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>방법은 <strong>전체 캔버스 sprite-swap</strong>(Method B): 각 선박이 페넌트 포즈만 다른 4개의 384×384 전체 프레임을 가진다. 나머지(선체, 돛, 돛줄)는 프레임 간 바이트 동일 — 생성 스크립트가 보장. 재생 속도는 Perlin "돌풍" 노이즈로 무작위화되어 실제 바람처럼 휘어짐 속도가 변한다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>정박 선박: 코드 없음 — <code>Facility_Ship.controller</code>를 폴더에 드롭하는 것으로 통합 완료</li>
+    <li>이동 선박 컨트롤러 이름은 <code>Facility_Ship_2_Pennant</code> (NOT <code>Facility_Ship_2</code>) — 주소 충돌 방지</li>
+    <li><code>ship_import_clean.py --apply</code>는 8개 프레임을 정적으로 덮어씀 — 항상 이후에 <code>pennant_frames.py</code> 재실행</li>
+    <li>바람 동작은 <code>PennantWindBehaviour</code> StateMachineBehaviour — 양쪽 컨트롤러의 단일 상태에 연결됨</li>
+  </ul>
+</section>
+
+<section>
+  <h2>에셋 목록</h2>
+  <p>모두 <code>FS1/Assets/Content/Homestead/Art/Facility/</code> 하위:</p>
+  <table>
+    <thead><tr><th>에셋</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>Facility_Ship.png</code>, <code>Facility_Ship_2.png</code></td><td>기본 스프라이트 (shadow 포함, clean source에서 생성됨). 컨트롤러 삭제 시 안전 fallback으로 정적 스프라이트 사용.</td></tr>
+      <tr><td><code>Anim_Facility_Ship_1..4.png</code>, <code>Anim_Facility_Ship2_1..4.png</code></td><td>파도치는 페넌트 프레임 (<code>pennant_frames.py</code>로 생성). <strong>Ship2 접두사, Ship_2_ 아님</strong> — 프레임이 기본 스프라이트 주소와 충돌하면 안 됨.</td></tr>
+      <tr><td><code>Facility_Ship.anim</code> + <code>Facility_Ship.controller</code></td><td>정박 선박 클립/컨트롤러. 컨트롤러 이름이 정확히 <code>Facility_Ship</code> (= CMS Sprite 키) 이어야 FacilitySpawner의 controllerCache 픽업됨.</td></tr>
+      <tr><td><code>Facility_Ship_2_Pennant.anim</code> + <code>Facility_Ship_2_Pennant.controller</code></td><td>이동 선박 클립/컨트롤러. <code>Facility_Ship_2</code>로 명명 금지: handle 캐시가 주소 단독 키라 스프라이트 <code>TryLoadCachedAsync</code>를 오염시킴.</td></tr>
+    </tbody>
+  </table>
+  <p>클립 형식: 4개의 <code>m_Sprite</code> ObjectReferenceKeyframe (t = 0, 1/6, 2/6, 3/6초); <code>sampleRate 6</code>; <code>loopTime = 1</code>; <code>stopTime = 4/6</code>.</p>
+</section>
+
+<section>
+  <h2>런타임 아키텍처</h2>
+  <div class="mermaid">
+flowchart TD
+    subgraph 정박선박["정박 선박 — 코드 없음"]
+      A["Facility_Ship.controller\n폴더에 드롭"] --> B["FacilitySpawner.LoadFacilityArtAsync\ncontroller-first 단락"]
+      B --> C["SpawnFacility: Animator 연결\n정적 스프라이트 대신"]
+    end
+    subgraph 이동선박["이동 선박 — 선택적 훅"]
+      D["HomesteadShipArrivalBinder.InitAsync\n또는 ShipAnimationFeature.RunAsync"] --> E["ShipApproachAnimator.SetMovingController\n(Facility_Ship_2_Pennant)"]
+      E --> F["EnsureMovingShip + AttachMovingAnimatorIfReady\n두 로드 순서 모두 처리"]
+    end
+    subgraph 바람["바람 돌풍 — PennantWindBehaviour"]
+      G["StateMachineBehaviour\n양쪽 컨트롤러의 단일 상태에 부착"] --> H["매 프레임: animator.speed = Lerp(minSpeed, maxSpeed,\nPerlinNoise(Time.time * gustFrequency, seed))"]
+    end
+  </div>
+  <p>이동 선박에서 컨트롤러가 없으면 정적(파도 없는) 이동 선박으로 저하 — 에러 없음. seed는 <code>OnStateEnter</code>에서 Animator 인스턴스별 무작위화 → 두 선박이 동시에 돌풍 없음.</p>
+</section>
+
+<section>
+  <h2>프레임 생성 — <code>tools/python/pennant_frames.py</code></h2>
+  <p>plain <code>python</code>으로 실행 (PIL + numpy 필요). 두 기본 PNG를 읽고 8개 프레임 + 선박별 미리보기 GIF를 <code>.omc/state/pennant-work/</code>에 작성.</p>
+  <p>작동 방식:</p>
+  <ol>
+    <li>클로스(천) 영역: 마스트 폴 오른쪽의 고정 직사각형. 상수: <code>RX0,RX1 = 206,290</code>, <code>RY0,RY1 = 8,60</code>, <code>HOIST_X = 206</code>, <code>FLY_X = 281</code>.</li>
+    <li>각 프레임 k (k=0..3, phase = k*90도): 이동 사인파로 열별 수직 변위: <code>offset = A_MAX * ramp(d)^1.2 * sin(2*pi*d/WAVELEN - phase)</code>. <code>A_MAX = 3.5</code>px, <code>WAVELEN = 55</code>px.</li>
+    <li>샘플링은 PREMULTIPLIED RGBA에서 이중 선형 (투명 엣지 어두운 프린지 방지), 그 후 un-premultiplied.</li>
+    <li>클로스 영역 외 모든 픽셀이 기본과 바이트 동일한지 assert 검증.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>선박 아트 변경 시 리빌드 절차</h2>
+  <h3>케이스 A — 같은 캔버스, 페넌트 같은 위치</h3>
+  <ol>
+    <li><code>python tools/python/pennant_frames.py</code></li>
+    <li>8개 프레임 PNG만 <code>.omc/state/pennant-work/</code>에서 <code>FS1/Assets/Content/Homestead/Art/Facility/</code>로 복사 (같은 파일명 → 같은 GUID → .anim 키프레임 참조 유효)</li>
+    <li><code>unity-cli editor refresh --ignore-version-mismatch</code> 후 플레이-모드 스팟 체크</li>
+  </ol>
+
+  <h3>케이스 B — 페넌트 이동 또는 크기 변경</h3>
+  <ol>
+    <li>클로스 영역 재측정 (Python alpha 밴드 스캔으로 폴 vs 클로스 위치 확인)</li>
+    <li><code>pennant_frames.py</code>의 <code>RX0/RX1/RY0/RY1/HOIST_X/FLY_X</code> 업데이트</li>
+    <li>케이스 A 계속</li>
+  </ol>
+
+  <h3>케이스 C — 스프라이트 이름 변경 또는 새 선박 추가</h3>
+  <ol>
+    <li>새 이름으로 프레임 생성 (<code>Anim_&lt;SpriteKey&gt;_1..4</code> 패턴; 프레임 파일명이 다른 에셋 주소와 같으면 안 됨)</li>
+    <li>시설 아트 폴더에 복사, refresh, 각 프레임에 임포트 설정 (Single, bottom-center 피벗, PPU 64)</li>
+    <li>unity-cli exec로 클립 + 컨트롤러 생성 (YAML 수작업 절대 금지)</li>
+    <li>새 컨트롤러 상태에 wind behaviour 연결</li>
+    <li>이동-선박 컨트롤러 관련 시 <code>HomesteadShipArrivalBinder.cs</code>와 <code>ShipAnimationFeature.cs</code>의 <code>MovingShipControllerAddress</code> 업데이트</li>
+  </ol>
+</section>
+
+<section>
+  <h2>검증 체크리스트 (플레이 모드)</h2>
+  <ul>
+    <li>정박 선박: <code>GameObject.Find("Facility_Facility_Ship_cms_3").GetComponent&lt;Animator&gt;()</code>가 컨트롤러 <code>Facility_Ship</code>으로 존재; 스프라이트 이름이 <code>Anim_Facility_Ship_1..4</code>로 순환.</li>
+    <li>바람: <code>animator.speed</code>를 몇 초 간격으로 샘플링 — 값이 [minSpeed, maxSpeed] 내에서 변동, 고정 아님.</li>
+    <li>이동 선박: <code>shipani</code> 콘솔 명령으로 도착 시작; 중간에 GameObject <code>ShipApproachMovingShip</code>이 Animator <code>Facility_Ship_2_Pennant</code>, 스프라이트 <code>Anim_Facility_Ship2_*</code>, 정렬 레이어 <code>CloudOverlay</code> order -10 보유 확인.</li>
+    <li><code>unity-cli console --type error,warning</code> 전체 클린.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>튜닝 가능 항목</h2>
+  <table>
+    <thead><tr><th>노브</th><th>위치</th><th>효과</th></tr></thead>
+    <tbody>
+      <tr><td><code>A_MAX</code>, <code>WAVELEN</code></td><td><code>tools/python/pennant_frames.py</code></td><td>날림 끝의 파도 진폭(px) / 파장. 프레임 재생성으로 적용.</td></tr>
+      <tr><td><code>FRAMES</code></td><td>동일</td><td>루프당 프레임 수 (변경 시 클립 키프레임도 일치시켜야 함)</td></tr>
+      <tr><td><code>clip.frameRate</code> + key times + <code>stopTime</code></td><td>양쪽 .anim 에셋 (exec 레시피로 재생성)</td><td>기본 펄럭임 속도 (6fps)</td></tr>
+      <tr><td><code>minSpeed</code> / <code>maxSpeed</code> / <code>gustFrequency</code></td><td>각 컨트롤러 상태의 <code>PennantWindBehaviour</code> 필드</td><td>바람 잠잠/돌풍 범위와 변화 속도</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/guide/homestead_ship_pennant_animation.md</code></p></footer>
+</div>
+</body>
+</html>

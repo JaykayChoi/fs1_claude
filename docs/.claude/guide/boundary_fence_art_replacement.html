@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>boundary_fence_art_replacement — 경계 울타리 스프라이트 교체</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark',themeVariables:{darkMode:true,background:'#161b22',primaryColor:'#1c2330',primaryTextColor:'#c9d1d9',primaryBorderColor:'#30363d',lineColor:'#58a6ff'}});</script>
+</head>
+<body>
+<div class="layout">
+<header class="page-header">
+  <div class="breadcrumb"><a href="../../index.html">📚 문서 홈</a> / .claude / guide / <strong>boundary_fence_art_replacement.md</strong></div>
+  <h1>🪵 경계 울타리 아트 교체</h1>
+  <p>HomesteadScene 경계 울타리 스프라이트(BoundaryFence_1/3/5)를 새 AI 아트로 교체하는 방법 — 로그 bbox 기준 크롭, 단순 tight-crop 금지. <span class="badge client">Unity Client</span> <span class="badge rule">아트 파이프라인</span></p>
+</header>
+
+<section class="summary-card">
+  <h2>요약</h2>
+  <p>경계 울타리 스프라이트를 새 AI 생성 아트로 교체할 때, 단순 tight-crop을 사용하면 울타리 라인이 어긋난다. 각 스프라이트의 로그(log) bbox는 의도적으로 캔버스 중앙에서 오프셋되어 있으므로, 새 아트를 반드시 원본 log bbox 위치에 정확히 배치해야 한다. 메타 파일(.meta)은 절대 수정하지 말아야 씬 참조와 피벗이 유지된다.</p>
+  <h3>핵심 포인트</h3>
+  <ul class="key-points">
+    <li>각 스프라이트는 고유한 log bbox 오프셋을 가지며, 이것이 인접 울타리 조각들의 연결을 결정함</li>
+    <li>새 아트는 원본 캔버스 크기에 log bbox 위치 그대로 paste — tight-crop 후 중앙 배치 금지</li>
+    <li><code>.meta</code> 파일 절대 수정 금지 — GUID, 피벗, PPU가 씬 참조를 유지</li>
+    <li>Addressables 그룹(<code>Art_Fences</code>)은 <code>AddressablesAutoRegistrar.cs</code>가 자동 관리 — YAML 직접 편집 금지</li>
+  </ul>
+</section>
+
+<section>
+  <h2>에셋 정보</h2>
+  <table>
+    <thead><tr><th>스프라이트</th><th>캔버스</th><th>Log bbox (x0,y0)→(x1,y1)</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>BoundaryFence_1</code></td><td>64×47</td><td>(19,0)→(48,37)</td><td>측면 + 상단 런 (셀 당 반복; 상단은 flipX 사용)</td></tr>
+      <tr><td><code>BoundaryFence_3</code></td><td>64×36</td><td>(13,0)→(50,29)</td><td>오른쪽(NE) 코너</td></tr>
+      <tr><td><code>BoundaryFence_5</code></td><td>64×41</td><td>(27,0)→(48,34)</td><td>왼쪽(NW) 코너</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>경로: <code>FS1/Assets/Content/Homestead/Art/BoundaryFence/</code></li>
+    <li>메타 유지 필수: <code>spriteMode: 1</code>, 피벗 bottom-center (<code>alignment: 7</code>, <code>spritePivot {0.5, 0}</code>), PPU 64, <code>filterMode: 0</code> (Point)</li>
+    <li>소비처: <code>HomesteadFenceBinder.cs</code>가 스프라이트 이름으로 스폰 (<code>sideFenceSpriteName</code> 등, <code>HomesteadScene.unity</code>에 직렬화); 피벗(캔버스 bottom-center)이 <code>grid.CellToWorld</code>를 통해 셀 남쪽 꼭짓점에 위치</li>
+  </ul>
+</section>
+
+<section>
+  <h2>왜 단순 tight-crop이 실패하는가</h2>
+  <div class="callout warn">
+    <div class="callout-title">⚠️ 중요: 로그는 캔버스 중앙에 없다</div>
+    <p>각 스프라이트의 로그는 인접 울타리 조각들이 iso 경계선을 따라 이어지도록 특정 오프셋 위치에 있다. tight-crop된 새 이미지를 중앙 또는 bottom-align으로 붙여넣으면 로그가 울타리 라인에서 벗어난다. 새 아트는 원본 log bbox 위치에 정확히 배치되어야 한다.</p>
+  </div>
+</section>
+
+<section>
+  <h2>교체 파이프라인</h2>
+  <p>새 AI 아트 소스 폴더: <code>reference/ai_img/facility/new/{1,3,5}.png</code> (고해상도, 로그만, 흰 배경)</p>
+
+  <div class="mermaid">
+flowchart TD
+    A["새 AI 아트\nreference/ai_img/facility/new/{1,3,5}.png"] --> B["Step 1: Target rect 계산\n현재 스프라이트의 log bbox\n(alpha>50 AND NOT 녹색 지배)"]
+    B --> C["Step 2: 새 이미지 클리닝\n배경 제거(밝은 저채도 픽셀 alpha=0)\nalpha&lt;20 제거, tight-crop"]
+    C --> D["Step 3: 리사이즈\ncrop → target rect 크기 (LANCZOS)\nalpha binarize at 128"]
+    D --> E["Step 4: 합성\n원본 크기 투명 캔버스에\nbbox origin에 paste\n기존 PNG 덮어쓰기"]
+    E --> F["검증\nunity-cli refresh → 인게임 확인"]
+  </div>
+
+  <h3>각 단계 상세</h3>
+  <ol>
+    <li><strong>Target rect</strong> = 현재 스프라이트의 log bbox: <code>alpha &gt; 50</code>이면서 녹색 지배(<code>g &gt; r+10 and g &gt; b+10</code> = 잔디)가 아닌 픽셀. 스프라이트에 잔디가 없어도(이미 교체된 경우) 동일 마스크 사용 — bbox는 단순히 불투명 콘텐츠 bbox가 됨.</li>
+    <li><strong>새 이미지 클리닝</strong>: 배경 = 밝고(<code>r,g,b &gt; 215</code>) 채널 스프레드가 낮음(<code>max-min &lt; 22</code>) → alpha 0. 스프레드 가드가 밝은 오렌지 통나무 상단을 유지. <code>alpha &lt; 20</code>도 제거. <code>alpha &gt; 50</code>으로 tight-crop.</li>
+    <li><strong>리사이즈</strong>: crop을 target rect 크기로 비균일 LANCZOS 리사이즈 (~5-9% 비율 왜곡은 64px에서 불가시); 픽셀 아트 엣지 선명도를 위해 alpha를 128에서 이진화 (에셋이 Point 필터링 사용).</li>
+    <li><strong>합성</strong>: 원본 크기의 투명 캔버스에 bbox origin에 paste, 기존 PNG에 덮어씀. <strong>.meta 절대 수정 금지</strong> — GUID, 피벗, PPU가 씬 참조와 배치를 유지해야 함.</li>
+  </ol>
+
+  <div class="callout tip">
+    <div class="callout-title">💡 참조 구현</div>
+    <p>임시 구현: <code>.omc/state/replace_boundary_fence.py</code> — 6x 디버그 스트립(old | old-logs-only | new)을 <code>.omc/state/boundary_fence_preview.png</code>에 저장.</p>
+  </div>
+</section>
+
+<section>
+  <h2>검증</h2>
+  <ol>
+    <li><code>unity-cli editor refresh --ignore-version-mismatch</code>; 콘솔에 에러 없어야 함.</li>
+    <li>인게임(Steam offline lane): Bootstrap에서 플레이, <code>LoginView</code>에서 <code>SteamContinueForCliTest()</code> 실행, <code>HomesteadScene</code> 대기, <code>unity-cli screenshot</code> 후 줌 확인:
+      <ul>
+        <li>사이드 런: 기둥이 지면 타일맵에 바로 닿고, 간격 균일</li>
+        <li>세 코너 모두 사이드 런과 깨끗하게 연결</li>
+      </ul>
+    </li>
+    <li>완료 후 <code>unity-cli editor stop</code>.</li>
+  </ol>
+  <div class="callout info">
+    <div class="callout-title">ℹ️ 참고</div>
+    <p>게임뷰 스크린샷은 월드 카메라만 캡처함 (UI Toolkit 로그인 화면은 검정 렌더). Homestead 로드 전 검정 캡처는 정상.</p>
+  </div>
+</section>
+
+<footer class="page-footer"><p>원본: <code>.claude/guide/boundary_fence_art_replacement.md</code></p></footer>
+</div>
+</body>
+</html>
