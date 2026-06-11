@@ -31,6 +31,11 @@ namespace FS1.Core
         {
             Debug.Log("[Bootstrap] Initializing...");
 
+#if UNITY_ANDROID || UNITY_IOS
+            // Prevent the device from dimming or locking the screen while the game is running.
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+#endif
+
 #if FS1_INCLUDE_LOCALBACKEND && !UNITY_ANDROID && !UNITY_IOS
             // Steamworks init — attempted before CMS / network so the Steam client
             // is ready by the time LoginView calls ISteamIdProvider.GetSteamIdAsync.
