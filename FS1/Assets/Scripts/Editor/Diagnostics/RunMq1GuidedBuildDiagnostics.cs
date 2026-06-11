@@ -95,6 +95,7 @@ namespace FS1.Editor.Diagnostics
             public IReadOnlyList<Facility> Facilities => List;
             public bool IsLoaded => true;
             public int? PlacedStorageLevel => null;
+            public bool IsProducing(Facility facility) => false;
 
             public event Action Loaded { add { } remove { } }
             public event Action FacilityUpdated { add { } remove { } }

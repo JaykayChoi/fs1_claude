@@ -1154,6 +1154,12 @@ namespace FS1.Core.DI
                 .As<IPosLogFeature>()
                 .As<IConsoleSceneObserver>()
                 .As<IConsoleTickable>();
+            // producingani: forces every facility visual into production idle
+            // (client-side hook only). No tick — the static override flag does
+            // the work; scene observer resets it so new scenes start neutral.
+            builder.Register<ProducingAniFeature>(Lifetime.Singleton)
+                .As<IProducingAniFeature>()
+                .As<IConsoleSceneObserver>();
             // shipani ship-arrival cinematic. UniTask-driven (no per-frame
             // tick), so IConsoleSceneObserver-only — it cancels any in-flight
             // animation and drops scene-bound refs on scene change.

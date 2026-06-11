@@ -75,6 +75,14 @@ unity-cli console --clear --ignore-version-mismatch
 unity-cli menu "FS1/Test/Run LocalFacility Tests" --ignore-version-mismatch
 ```
 
+**Run the heavy `Run Local* Tests` runners ONE AT A TIME.** They are async
+(`menu` returns immediately) and each one hammers the offline SQLite backend on
+thread-pool threads; firing a second runner before the first prints its
+`=== ... N passed, M failed ===` summary makes both touch the same DB files
+concurrently and crashes the editor in native code
+(`gilzoide-sqlite-net!sqlite3_prepare` via `SaveMigrationRunner.ApplyAsync`).
+Poll the console for the summary line of one runner before firing the next.
+
 Prefer `menu` over `exec` here: `exec` compiles the snippet with csc on every call, which
 can stall the connector; `menu` has no compile step. The runners are async
 (`UniTaskVoid ... .Forget()`), so the call returns immediately — read the outcome from the

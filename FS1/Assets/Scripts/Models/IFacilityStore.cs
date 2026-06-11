@@ -13,6 +13,11 @@ namespace FS1.Models
         // malformed. Read by the TopBar capacity cell and the spawner's
         // level-change respawn. Display-only — never a validation source.
         int? PlacedStorageLevel { get; }
+        // True when the facility is actively producing (placed + crew assigned
+        // + production selected + all recipe materials held). Drives the
+        // idle / production-idle facility animation; re-check on Loaded /
+        // FacilityUpdated / IItemStore.ItemsChanged. Display-only predicate.
+        bool IsProducing(Facility facility);
         event Action Loaded;
         event Action FacilityUpdated;
         void Clear();

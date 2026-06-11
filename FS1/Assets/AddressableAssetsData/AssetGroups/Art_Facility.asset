@@ -250,6 +250,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2a63fdcd0229442cbd1080c8f521b135
+    m_Address: Facility_CharcoalKiln_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2b789a45ca091ce4f87c5496b32e69f1
     m_Address: Facility_Deco_LongMuntinStoneWall2
     m_ReadOnly: 0
@@ -552,6 +557,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 53625f471c7b41c0b7b7ae02b25c397f
     m_Address: Facility_Deco_Bush
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 53efe03714c59d54eb514a46012b99a3
+    m_Address: Facility_CharcoalKiln
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1240,11 +1250,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: b4320020eccc778469b525a3d798e9a9
-    m_Address: Facility_CharcoalKiln
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b5c2deec75791f740b0a01277d356bbd
     m_Address: Facility_Deco_BigPrehistoricHouse
     m_ReadOnly: 0
@@ -1332,6 +1337,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c1021674a20058f47af1f1a0a0163131
     m_Address: Facility_Deco_TwoStepFountain_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c17e37a637f1488a828c303be450251f
+    m_Address: Facility_CharcoalKiln_1
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1447,6 +1457,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d58d6adbce454d68940049f53af8aaa1
     m_Address: Facility_Deco_EasterEggRabbit
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d69bd9c655c941978c5ca2997b68a238
+    m_Address: Facility_CharcoalKiln_4
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1582,6 +1597,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e7e17fa8b06b4a88b32eb45550454a45
     m_Address: Facility_Deco_NeolttwigiSheep
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e85dd54e6edf44da9bc521820a0aca26
+    m_Address: Facility_CharcoalKiln_3
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

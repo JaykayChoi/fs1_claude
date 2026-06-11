@@ -103,6 +103,32 @@ namespace FS1.Models
             return true;
         }
 
+        // Production-recipe variant of the facility-material check above: same
+        // per-material "held >= required" rule, but against a CMS Production
+        // row's MaterialItemNos/MaterialItemAmounts. Uses the raw int lists
+        // (not the FK rows) so a material missing from the Item table counts as
+        // not held instead of being silently skipped. Index-guards the amounts
+        // list like the facility variant — a malformed row (fewer amounts than
+        // nos) treats the missing amount as 0 rather than throwing.
+        public bool HasEnoughMaterials(CmsProductionRow production)
+        {
+            if (production?.MaterialItemNos == null || production.MaterialItemNos.Count == 0)
+            {
+                return true;
+            }
+            for (int i = 0; i < production.MaterialItemNos.Count; i++)
+            {
+                int required = i < production.MaterialItemAmounts.Count
+                    ? production.MaterialItemAmounts[i]
+                    : 0;
+                if (GetItemAmount(new ItemNo(production.MaterialItemNos[i])) < required)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         // ItemStatus: post-state snapshot. Replace the whole list (Upsert-all).
         // Mirrors witem.DiffToProtoStatus on the server.
         // List-level defensive copy: do not retain the packet's own List<Item>

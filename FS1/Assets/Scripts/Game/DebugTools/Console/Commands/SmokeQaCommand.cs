@@ -105,6 +105,12 @@ namespace FS1.Game.DebugTools.Console.Commands
                 }
                 spawnedCount++;
 
+                // Smoke is production-gated in the live path (born inactive; only a
+                // producing facility shows it), but this harness exists to eyeball
+                // smoke anchors/occlusion — force every spawn into the producing
+                // look (smoke on + production_idle animator state where present).
+                ForceProducingLook(go);
+
                 // Every third facility spawns mirrored: SpawnInventoryFacility has no
                 // direction parameter, so apply the same runtime flip the live path
                 // uses (root flipX + smoke re-anchor).
@@ -125,10 +131,10 @@ namespace FS1.Game.DebugTools.Console.Commands
             CmsFacilityRow southRow = FindBySprite(rows, "Facility_Mill") ?? rows[rows.Count - 1];
             int pairNorthX = originX - 7;
             int pairNorthY = originY + 2;
-            spawner.SpawnInventoryFacility(
-                new FacilityId(fakeId++), new FacilityNo(northRow.No), pairNorthX, pairNorthY);
-            spawner.SpawnInventoryFacility(
-                new FacilityId(fakeId), new FacilityNo(southRow.No), pairNorthX - 1, pairNorthY - 1);
+            ForceProducingLook(spawner.SpawnInventoryFacility(
+                new FacilityId(fakeId++), new FacilityNo(northRow.No), pairNorthX, pairNorthY));
+            ForceProducingLook(spawner.SpawnInventoryFacility(
+                new FacilityId(fakeId), new FacilityNo(southRow.No), pairNorthX - 1, pairNorthY - 1));
 
             return $"smokeqa: spawned {spawnedCount}/{rows.Count} facilities at ({originX},{originY}), " +
                 $"{flippedCount} flipped, occlusion pair (N:{northRow.Sprite} S:{southRow.Sprite}) " +
@@ -145,6 +151,24 @@ namespace FS1.Game.DebugTools.Console.Commands
                 }
             }
             return null;
+        }
+
+        // Flips the harness spawn into the producing look through the same
+        // component the live refresh drives (FacilityProductionVisual), so the QA
+        // grid exercises the real activation path: smoke child on + the
+        // production_idle animator state on two-state facilities (CharcoalKiln).
+        // Fake-id spawns have no store entry, so nothing ever refreshes them back.
+        private static void ForceProducingLook(GameObject facilityGo)
+        {
+            if (facilityGo == null)
+            {
+                return;
+            }
+            var visual = facilityGo.GetComponent<FacilityProductionVisual>();
+            if (visual != null)
+            {
+                visual.SetProducing(true);
+            }
         }
 
         private static void ApplyFlip(GameObject facilityGo)

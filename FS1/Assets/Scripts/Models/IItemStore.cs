@@ -14,6 +14,13 @@ namespace FS1.Models
         // listening on individual packet types.
         event Action ItemsChanged;
         bool HasEnoughMaterials(CmsFacilityRow facility);
+        // Production-recipe variant: true when every CMS Production material
+        // (MaterialItemNos[i] x MaterialItemAmounts[i]) is held in at least the
+        // required amount — i.e. one full production run is affordable. Display
+        // cache read only (drives the producing/idle facility animation), never
+        // a validation source; the server (or LocalFacilityBackend offline)
+        // remains the production authority.
+        bool HasEnoughMaterials(CmsProductionRow production);
         // Aggregate amount of all entries with the given ItemNo (Stack items
         // typically have a single entry; Unique items may have several).
         long GetItemAmount(ItemNo no);

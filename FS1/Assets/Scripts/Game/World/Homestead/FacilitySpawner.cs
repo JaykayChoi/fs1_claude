@@ -23,7 +23,9 @@ namespace FS1.Game.World.Homestead
     /// IObjectResolver, swaps the sprite through IAssetLoader (with PlaceholderSprites
     /// fallback for the 6 deleted art assets), and blocks the footprint via
     /// PassabilityManager. All cell <-> world transforms go through
-    /// IGridCoordinateService.
+    /// IGridCoordinateService. Owned spawns also carry a FacilityProductionVisual
+    /// (chimney smoke + idle/production_idle animator switch) that this spawner
+    /// refreshes from IFacilityStore.IsProducing on store/item changes.
     /// </summary>
     public sealed class FacilitySpawner : MonoBehaviour
     {
@@ -32,6 +34,9 @@ namespace FS1.Game.World.Homestead
 
         private ICmsProvider cms;
         private IFacilityStore facilityStore;
+        // Sibling store for the production-visual refresh: ItemsChanged re-evaluates
+        // IsProducing (material availability is part of the producing definition).
+        private IItemStore itemStore;
         private IGridCoordinateService grid;
         private PassabilityManager passability;
         private IObjectResolver resolver;
@@ -92,6 +97,7 @@ namespace FS1.Game.World.Homestead
         public void Construct(
             ICmsProvider cms,
             IFacilityStore facilityStore,
+            IItemStore itemStore,
             IGridCoordinateService grid,
             PassabilityManager passability,
             IObjectResolver resolver,
@@ -100,6 +106,7 @@ namespace FS1.Game.World.Homestead
         {
             this.cms = cms;
             this.facilityStore = facilityStore;
+            this.itemStore = itemStore;
             this.grid = grid;
             this.passability = passability;
             this.resolver = resolver;
@@ -374,6 +381,20 @@ namespace FS1.Game.World.Homestead
             {
                 facilityStore.FacilityUpdated -= OnFacilityUpdated;
                 facilityStore.FacilityUpdated += OnFacilityUpdated;
+                // A mid-session facility/status full reload fires Loaded (not
+                // FacilityUpdated) — re-evaluate producing states then too. The
+                // initial Loaded already happened before this subscription, so no
+                // double work on scene start.
+                facilityStore.Loaded -= RefreshProductionVisuals;
+                facilityStore.Loaded += RefreshProductionVisuals;
+            }
+            // Material availability is part of the producing definition, so every
+            // inventory delta (ItemDiffEvent → ItemsChanged) can flip a facility
+            // between idle and production-idle.
+            if (itemStore != null)
+            {
+                itemStore.ItemsChanged -= RefreshProductionVisuals;
+                itemStore.ItemsChanged += RefreshProductionVisuals;
             }
 
             // True completion point. The token-null guard means a re-entrant SpawnAllOnce
@@ -424,6 +445,16 @@ namespace FS1.Game.World.Homestead
             {
                 AttachFacilityClickHandler(go, f.Id, facility);
             }
+
+            // Initial producing/idle state. Spawn time is the one moment the
+            // refresh subscriptions cannot cover (they are wired after the initial
+            // spawn pass), so every owned spawn — initial, level-respawn — applies
+            // the predicate here.
+            var productionVisual = go.GetComponent<FacilityProductionVisual>();
+            if (productionVisual != null)
+            {
+                productionVisual.SetProducing(facilityStore.IsProducing(f));
+            }
             return true;
         }
 
@@ -467,6 +498,43 @@ namespace FS1.Game.World.Homestead
                 // through the pipeline keeps passability/y-sort authoritative.
                 Despawn(f.Id);
                 SpawnOwnedFacility(f);
+            }
+
+            // FacilityUpdated also fires on assignCrew (the derived AssignedCrewNo
+            // changed on the target + pulled-from facilities) and buy/move/keep —
+            // any of which can flip the producing predicate. Runs after the storage
+            // respawn loop so a freshly respawned instance is refreshed too (its
+            // spawn-time apply already matches, the early-out makes this free).
+            RefreshProductionVisuals();
+        }
+
+        // Pushes the current IsProducing verdict into every spawned owned facility.
+        // Cheap full pass (tens of entries, per-visual early-out on unchanged
+        // state) — fired on FacilityStore.Loaded / FacilityUpdated and
+        // ItemStore.ItemsChanged, which together cover the three producing-state
+        // triggers: facility/status, facility/assignCrew, and ItemDiffEvent.
+        private void RefreshProductionVisuals()
+        {
+            if (!spawned || facilityStore == null)
+            {
+                return;
+            }
+            for (int i = 0; i < facilityStore.Facilities.Count; i++)
+            {
+                Facility f = facilityStore.Facilities[i];
+                if (f.State < EFacilityState.Placed)
+                {
+                    continue;
+                }
+                if (!facilityObjects.TryGetValue(f.Id, out GameObject go) || go == null)
+                {
+                    continue;
+                }
+                var productionVisual = go.GetComponent<FacilityProductionVisual>();
+                if (productionVisual != null)
+                {
+                    productionVisual.SetProducing(facilityStore.IsProducing(f));
+                }
             }
         }
 
@@ -525,10 +593,13 @@ namespace FS1.Game.World.Homestead
             // Animator first (e.g. Facility_Deco_AdvancedChristmasTree.controller),
             // fall back to static Sprite, then PlaceholderSprites for deleted art.
             // spriteKey == the level sprite for storage, the base sprite otherwise.
+            // The animator ref is kept past the branch: FacilityProductionVisual
+            // needs it for the idle/production_idle state switch on owned spawns.
+            Animator animator = null;
             if (!string.IsNullOrEmpty(spriteKey)
                 && controllerCache.TryGetValue(spriteKey, out RuntimeAnimatorController controller))
             {
-                Animator animator = instance.GetComponent<Animator>();
+                animator = instance.GetComponent<Animator>();
                 if (animator == null)
                 {
                     animator = instance.AddComponent<Animator>();
@@ -551,7 +622,18 @@ namespace FS1.Game.World.Homestead
             // is on the SpriteRenderer the Animator drives.
             sr.flipX = direction == 1;
 
-            AttachSmokeIfNeeded(instance, facility, direction);
+            // Smoke + the producing/idle switch exist only on user-owned spawns:
+            // CMS default scenery has no production state and stays idle forever
+            // (locked design decision — smoke MEANS "producing", so scenery never
+            // smokes). The visual component is attached even when both handles are
+            // null-ish so RefreshProductionVisuals can treat every owned instance
+            // uniformly.
+            if (facilityId.IsValid)
+            {
+                FacilitySmoke smoke = AttachSmokeIfNeeded(instance, facility, direction);
+                var productionVisual = instance.AddComponent<FacilityProductionVisual>();
+                productionVisual.Initialize(smoke, animator);
+            }
 
             Vector3Int anchor = new Vector3Int(posX, posY, 0);
             // Iso anchor convention: footprint's south corner sits at the anchor
@@ -595,11 +677,14 @@ namespace FS1.Game.World.Homestead
         }
 
         /// <summary>
-        /// Attaches the always-on chimney smoke child to SecondarySite/TertiarySite
-        /// facilities. The smoke is a separate prefab instance (own SpriteRenderer +
-        /// Animator looping the 4 steam frames) anchored at the per-facility offset
-        /// from FacilityChimneyConfig; X mirrors when direction == 1 because the
-        /// root's flipX does not move child transforms.
+        /// Attaches the chimney smoke child to SecondarySite/TertiarySite facilities
+        /// and returns its FacilitySmoke (null when no smoke was attached). The smoke
+        /// is a separate prefab instance (own SpriteRenderer + Animator looping the 4
+        /// steam frames) anchored at the per-facility offset from
+        /// FacilityChimneyConfig; X mirrors when direction == 1 because the root's
+        /// flipX does not move child transforms. The child starts INACTIVE — smoke is
+        /// the production-idle marker, and FacilityProductionVisual activates it only
+        /// while the facility is producing.
         ///
         /// Sorting: the smoke must draw above its own facility's roof, but a facility
         /// to the SOUTH must still occlude both. Plain Y-sort would hide the smoke
@@ -611,16 +696,17 @@ namespace FS1.Game.World.Homestead
         /// Added only to smoke-bearing facilities — all others keep the bare-renderer
         /// path untouched.
         /// </summary>
-        private void AttachSmokeIfNeeded(GameObject instance, CmsFacilityRow facility, int direction)
+        private FacilitySmoke AttachSmokeIfNeeded(
+            GameObject instance, CmsFacilityRow facility, int direction)
         {
             if (facility.ConstructCategory != EConstructCategory.SecondarySite
                 && facility.ConstructCategory != EConstructCategory.TertiarySite)
             {
-                return;
+                return null;
             }
             if (chimneyConfig == null || smokePrefab == null)
             {
-                return;
+                return null;
             }
             if (!chimneyConfig.TryGetOffset(facility.Sprite, out Vector2 offset))
             {
@@ -633,7 +719,7 @@ namespace FS1.Game.World.Homestead
                         $"[FacilitySpawner] No FacilityChimneyConfig entry for '{facility.Sprite}' " +
                         $"(ConstructCategory {facility.ConstructCategory}) — spawning without smoke.");
                 }
-                return;
+                return null;
             }
 
             GameObject smoke = UnityEngine.Object.Instantiate(smokePrefab, instance.transform);
@@ -644,6 +730,10 @@ namespace FS1.Game.World.Homestead
                 facilitySmoke = smoke.AddComponent<FacilitySmoke>();
             }
             facilitySmoke.Initialize(offset, chimneyConfig.SmokeScale, direction);
+            // Production-gated: born hidden, FacilityProductionVisual.SetProducing
+            // turns it on. Deactivating the GameObject (not just the renderer) also
+            // pauses its Animator for free.
+            smoke.SetActive(false);
 
             if (instance.GetComponent<SortingGroup>() == null)
             {
@@ -651,6 +741,7 @@ namespace FS1.Game.World.Homestead
                 group.sortingLayerName = SortingLayerUtil.GameplayYSort;
                 group.sortingOrder = 0;
             }
+            return facilitySmoke;
         }
 
         private void AttachFacilityClickHandler(
@@ -676,7 +767,12 @@ namespace FS1.Game.World.Homestead
             if (facilityStore != null)
             {
                 facilityStore.Loaded -= OnFacilityStoreLoaded;
+                facilityStore.Loaded -= RefreshProductionVisuals;
                 facilityStore.FacilityUpdated -= OnFacilityUpdated;
+            }
+            if (itemStore != null)
+            {
+                itemStore.ItemsChanged -= RefreshProductionVisuals;
             }
         }
     }

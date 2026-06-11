@@ -14,6 +14,10 @@ namespace FS1.Models
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
         private readonly ICmsProvider cms;
+        // Read-only sibling-store dependency for the IsProducing predicate's
+        // material check. One-directional (ItemStore never sees FacilityStore),
+        // so no DI cycle; both are eager singletons in ProjectLifetimeScope.
+        private readonly IItemStore itemStore;
 
         // The cache is a MAP keyed by facility instance id (locked design decision):
         // assignCrew responses carry an ARRAY of affected facilities (target + the
@@ -68,11 +72,13 @@ namespace FS1.Models
         public event Action Loaded;
         public event Action FacilityUpdated;
 
-        public FacilityStore(NetworkEventBus eventBus, ILobbyClient lobby, ICmsProvider cms)
+        public FacilityStore(
+            NetworkEventBus eventBus, ILobbyClient lobby, ICmsProvider cms, IItemStore itemStore)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
             this.cms = cms;
+            this.itemStore = itemStore;
             eventBus.Subscribe<FacilityStatus>(HandleFacilityStatus);
             eventBus.Subscribe<FacilityKeep>(HandleFacilityKeep);
             eventBus.Subscribe<FacilityMove>(HandleFacilityMove);
@@ -212,6 +218,39 @@ namespace FS1.Models
             }
             UpsertFacility(updated);
             FacilityUpdated?.Invoke();
+        }
+
+        // Display-state predicate: is this facility actively producing right now?
+        // Locked definition (drives the idle vs production-idle facility
+        // animation; the spawner re-evaluates it on FacilityStore.Loaded /
+        // FacilityUpdated and ItemStore.ItemsChanged, which together cover the
+        // facility/status, facility/assignCrew, and ItemDiffEvent triggers):
+        //   1. State >= Placed (an Inventory facility has no world presence),
+        //   2. a crew is assigned AND a production recipe is selected (the
+        //      0-valued No is the protocol's "unset" — both are derived server
+        //      fields carried on the Facility DTO),
+        //   3. every material of that CMS Production row is held in at least
+        //      the required amount (one full run affordable).
+        // Pure read over caches — no time component (ProducingStartUs is
+        // deliberately ignored per the locked spec) and never a validation
+        // source. A ProductionNo with no CMS row resolves to NOT producing
+        // (stale CMS or bad data degrades to the idle animation, never throws).
+        public bool IsProducing(Facility facility)
+        {
+            if (facility == null || facility.State < EFacilityState.Placed)
+            {
+                return false;
+            }
+            if (facility.AssignedCrewNo.Value == 0 || facility.ProductionNo.Value == 0)
+            {
+                return false;
+            }
+            CmsProductionRow production = cms?.GetProduction(facility.ProductionNo);
+            if (production == null)
+            {
+                return false;
+            }
+            return itemStore != null && itemStore.HasEnoughMaterials(production);
         }
 
         public void Clear()
