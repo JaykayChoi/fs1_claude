@@ -27,7 +27,7 @@
     # start to define unique item with maseki
     maseki, perm_contract, daily_contract, weekly_contract, monthly_contract, season_pass]
 - name: inventory_category
-  elems: [none, facility, goods, item]
+  elems: [none, goods, facility, item]
 - name: mail_body_format_type
   elems: [none, num, cms, string]
 - name: pushd_category

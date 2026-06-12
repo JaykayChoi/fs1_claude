@@ -782,23 +782,23 @@ type EInventoryCategory uint8
 
 const (
 	InventoryCategoryNone     EInventoryCategory = 0
-	InventoryCategoryFacility EInventoryCategory = 1
-	InventoryCategoryGoods    EInventoryCategory = 2
+	InventoryCategoryGoods    EInventoryCategory = 1
+	InventoryCategoryFacility EInventoryCategory = 2
 	InventoryCategoryItem     EInventoryCategory = 3
 )
 const InventoryCategoryMax EInventoryCategory = 4
 
 var gInventoryCategoryValues = map[string]EInventoryCategory{
 	"None":     InventoryCategoryNone,
-	"Facility": InventoryCategoryFacility,
 	"Goods":    InventoryCategoryGoods,
+	"Facility": InventoryCategoryFacility,
 	"Item":     InventoryCategoryItem,
 }
 
 var gInventoryCategoryNames = map[EInventoryCategory]string{
 	InventoryCategoryNone:     "None",
-	InventoryCategoryFacility: "Facility",
 	InventoryCategoryGoods:    "Goods",
+	InventoryCategoryFacility: "Facility",
 	InventoryCategoryItem:     "Item",
 }
 

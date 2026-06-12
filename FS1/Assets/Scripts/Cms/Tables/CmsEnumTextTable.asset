@@ -31,6 +31,6 @@ MonoBehaviour:
     Enum: EInventoryCategory
     Texts:
     - None
-    - "\uC2DC\uC124\uBB3C"
     - "\uC0C1\uD488"
+    - "\uC2DC\uC124\uBB3C"
     - "\uC544\uC774\uD15C"

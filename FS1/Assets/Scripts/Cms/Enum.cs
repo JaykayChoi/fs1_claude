@@ -826,8 +826,8 @@ namespace FS1.Cms
     public enum EInventoryCategory : byte
     {
         None = 0,
-        Facility = 1,
-        Goods = 2,
+        Goods = 1,
+        Facility = 2,
         Item = 3,
         Max = 4
     }
@@ -837,16 +837,16 @@ namespace FS1.Cms
         private static readonly Dictionary<string, EInventoryCategory> nameToValue = new Dictionary<string, EInventoryCategory>(StringComparer.OrdinalIgnoreCase)
         {
             { "None", EInventoryCategory.None },
-            { "Facility", EInventoryCategory.Facility },
             { "Goods", EInventoryCategory.Goods },
+            { "Facility", EInventoryCategory.Facility },
             { "Item", EInventoryCategory.Item },
         };
         
         private static readonly Dictionary<EInventoryCategory, string> valueToName = new Dictionary<EInventoryCategory, string>
         {
             { EInventoryCategory.None, "None" },
-            { EInventoryCategory.Facility, "Facility" },
             { EInventoryCategory.Goods, "Goods" },
+            { EInventoryCategory.Facility, "Facility" },
             { EInventoryCategory.Item, "Item" },
         };
         

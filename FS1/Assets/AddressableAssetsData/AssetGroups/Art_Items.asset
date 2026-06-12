@@ -640,6 +640,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 51f4478274fd6b54eb770aeefd6e0217
+    m_Address: Item_Exp
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 52d0ee344f822d64da01656dd39ea556
     m_Address: Icon_Facility_Deco_SmallTobiraGrass
     m_ReadOnly: 0
@@ -772,6 +777,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6158a6647b6ce1346a3a643bf16ce244
     m_Address: Icon_Facility_Deco_ShipIceSculpture
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6165e8be86bd3ba498e052105df1db5b
+    m_Address: Icon_Facility_Cropland
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
