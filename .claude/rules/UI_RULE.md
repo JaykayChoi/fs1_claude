@@ -102,21 +102,24 @@ Popup prefabs are registered as **assets** on `ProjectLifetimeScope` via `Regist
 
 USS: `.popup__backdrop` MUST use `position: absolute; left/right/top/bottom: 0;`.
 
-### Shared confirm dialog (`ConfirmPopupView`)
+### Shared confirm dialog (`ConfirmPopupView` + `ConfirmPopupFactory`)
 
-`ConfirmPopupView` (`Views/Login/ConfirmPopupView.cs`, UXML/USS `UI/Login/confirm-popup.{uxml,uss}`, prefab `Prefabs/UI/ConfirmDeleteSavePopupView.prefab`) is the shared two-button confirmation dialog. Reuse it for any "are you sure?" prompt rather than authoring a bespoke confirm popup.
+`ConfirmPopupView` (`Views/Login/ConfirmPopupView.cs`, UXML/USS `UI/Login/confirm-popup.{uxml,uss}`) is the shared themed two-button confirmation popup — a full-width dark band with a fixed gold `CONFIRM REQUIRED` tag, a two-line question box, and two buttons. Reuse it for any "are you sure?" prompt rather than authoring a bespoke confirm popup. Inject the ungated singleton `ConfirmPopupFactory` (registered in `ProjectLifetimeScope`, works in every scene/build) and call:
 
 ```csharp
-bool confirmed = await confirmPopup.OpenAsync(
-    "Delete Save",
+confirmPopupFactory.Open(
     "Delete this save? This cannot be undone.",
-    confirmText: "Delete",   // defaults to "Confirm"
-    cancelText: "Cancel");   // defaults to "Cancel"
+    onConfirm: () => DoDelete(),
+    onCancel:  null,            // optional; backdrop / ESC also invoke onCancel
+    confirmText: "Delete",      // defaults to "확인"
+    cancelText:  "Cancel");     // defaults to "취소"
 ```
 
-- Returns `UniTask<bool>` — `true` on confirm, `false` on cancel or backdrop dismiss.
-- Title / message / button labels are passed per-open as plain strings, so a single cached instance serves every prompt (labels are not `LocalizedString`-bound — this surface is pre-localization).
-- It is a `PopupViewBase`; obtain the instance through the popup pattern (a factory instantiates it via `IObjectResolver.Instantiate`, marks it `DontDestroyOnLoad`, and hands it to the consumer). See `SaveListPopupFactory` for the reference wiring.
+- **Callback API, returns void.** `onConfirm` fires on the confirm button; `onCancel` fires on the cancel button, a backdrop click, or back/ESC. Both callbacks are optional.
+- **Acknowledge variant:** `confirmPopupFactory.OpenAcknowledge(heading, message, buttonText = "OK")` returns `UniTask` and shows a single-button notice (cancel hidden); the `heading` is shown in the tag slot. Used for messages the player can only dismiss.
+- The question box reserves two lines; text exceeding two lines is auto-shrunk to fit (`MeasureTextSize`-based, in `ConfirmPopupView`).
+- Button/label text is passed per-open as plain strings (pre-localization); a single cached instance serves every prompt. The `CONFIRM REQUIRED` tag is fixed (the acknowledge variant overrides it).
+- It is a `PopupViewBase`; `ConfirmPopupFactory` lazily instantiates it via `IObjectResolver.Instantiate`, marks it `DontDestroyOnLoad`, and `HideUntilOpened()`. `SaveListPopupFactory` / `SaveListView` are the reference consumers (delete confirm + acknowledge).
 
 ## Shared Styles (`common.uss`)
 

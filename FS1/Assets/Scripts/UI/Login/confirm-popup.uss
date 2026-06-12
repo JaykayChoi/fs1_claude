@@ -1,129 +1,180 @@
 /* ============================================================================
  * confirm-popup.uss
  *
- * Shared two-button confirmation modal (ConfirmPopupView). Title / message /
- * button labels are supplied per-open as plain strings, so a single cached
- * instance serves every confirm prompt. Inherits design tokens from common.uss
- * (var(--token) references).
+ * General two-button confirmation popup (ConfirmPopupView). Reproduces the dark
+ * "CONFIRM REQUIRED" band from the reference design: a gold tag pinned near the
+ * top, a question line, and two numbered action buttons (01 cancel / 02 confirm).
+ * Only this band is implemented — the design's decorative game-scene art is
+ * omitted; the dimmed background is the shared .popup__backdrop used as-is.
+ *
+ * PROPORTIONS — the reference design canvas (880 x 480) IS the full screen, and
+ * the dark band is 880 x 230 within it: FULL screen width x 47.9% of screen
+ * height, vertically centered. So the panel is width:100% / height:47.9% (a
+ * full-width letterbox band). Every inner dimension, gap, position and font size
+ * is the design's px value scaled by a SINGLE uniform factor S = 1920/880 ≈ 2.182
+ * (the design width mapped onto the 1920x1080 PanelSettings reference width). One
+ * uniform factor keeps button aspect ratios, gaps and the tag position identical
+ * to the full-screen HTML at every resolution.
+ *
+ * Design px → in-game px (× S):
+ *   tag font 10→22, letter-spacing 4→9, tag top 18→39
+ *   question font 25→55, question→buttons gap 30→65
+ *   button 200×52→436×113, padding-left 18→39, num↔label gap 12→26
+ *   inter-button gap 18→39, num font 11→24, label font 16→35
+ *
+ * UI Toolkit limitations vs the web design (documented approximations):
+ *   - clip-path 14px beveled button corners NOT supported → square corners.
+ *   - box-shadow glows NOT supported → the gold rails are the band's top/bottom borders.
+ *   - linear-gradient fills → flat solid colors (the design's two stops were near-identical).
  *
  * Structure (mirrors PopupViewBase contract):
- *   confirm-popup__backdrop   — full-screen dim wash, click = cancel
- *     confirm-popup__panel    — centered modal card
- *       confirm-popup__title  — heading
- *       confirm-popup__body   — message / explanation body text
- *       confirm-popup__footer — cancel + confirm buttons side-by-side
+ *   confirm-popup__backdrop (.popup__backdrop) — shared dim + centering
+ *     confirm-popup__panel    — full-width dark band (the confirm popup)
+ *       confirm-popup__tag      — gold tag, absolutely pinned near the top
+ *       confirm-popup__question — question / body line (centered group)
+ *       confirm-popup__actions  — button row (centered group)
+ *         confirm-popup__cancel / __confirm — number badge + label
  * ============================================================================ */
 
-/* ── Backdrop ── full-screen transparent wash so the underlying popup remains
- * partially visible. Slightly lighter than the standard .popup__backdrop so
- * the stack of two overlapping backdrops doesn't become completely opaque. */
-.confirm-popup__backdrop {
-    /* position/sizing come from .popup__backdrop in common.uss */
-    background-color: rgba(0, 0, 0, 0.65);
+/* ── Panel ── the dark confirm band. Full screen width, 47.9% of screen height
+ * (230/480 from the full-screen design), vertically centered by the backdrop.
+ * position:relative makes it the positioning context for the absolutely-pinned
+ * tag. The flow children (question + actions) are centered as a group; the tag
+ * sits above them, pinned to the top like the design. Gold top/bottom borders
+ * stand in for the design's "rail" hairlines. */
+.confirm-popup__panel {
+    position: relative;
+    width: 100%;
+    height: 47.9%;
+    background-color: rgba(12, 13, 9, 0.93);
+    border-top-width: 4px;
+    border-bottom-width: 4px;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-color: rgba(246, 208, 41, 0.5);
+    border-radius: 0;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
 }
 
-/* ── Panel ── narrow modal card; narrower than SaveListView to feel modal. */
-.confirm-popup__panel {
-    width: 640px;
-    /* min-width/min-height guarantee a real modal card. Without them, if the
-     * title/body text were ever empty or very short, the panel would content-size
-     * down to a tiny strip and read as a broken floating box. 480×220 is the
-     * sensible floor; the 640px width above is the normal size. */
-    min-width: 480px;
-    min-height: 220px;
-    padding: 36px 44px 32px;
-    background-color: rgb(22, 12, 6);
-    border-width: 1px;
-    border-color: rgba(214, 168, 90, 0.55);
-    border-radius: 14px;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-/* Reset Unity default Button border/bg for all direct Button children */
+/* Reset Unity's default Button chrome (border + background image) for the action
+ * buttons so only the styles below paint. Margins are handled per-button. */
 .confirm-popup__panel .unity-button {
     border-width: 0;
     background-image: none;
 }
 
-/* ── Title ── heading. Bold warm-white. */
-.confirm-popup__title {
-    /* 36px matches save-list-view title for visual hierarchy consistency */
-    font-size: 36px;
+/* ── Tag ── small gold uppercase label, absolutely pinned near the band top
+ * (design top:18 → 39) and centered across the full band width. (design 10px → 22) */
+.confirm-popup__tag {
+    position: absolute;
+    top: 39px;
+    left: 0;
+    right: 0;
+    font-size: 22px;
     -unity-font-style: bold;
-    color: rgb(255, 245, 220);
-    margin-bottom: 18px;
-    white-space: normal;
+    letter-spacing: 9px;
+    color: rgb(246, 208, 41);
+    -unity-text-align: middle-center;
 }
 
-/* ── Body ── message / explanation copy. Slightly dimmer than the heading so
- * the title draws the eye first. */
-.confirm-popup__body {
-    font-size: 24px;
-    color: rgba(245, 231, 200, 0.80);
-    white-space: normal;
-    /* wrap within the panel width */
-    -unity-text-align: upper-left;
-    margin-bottom: 32px;
+/* ── Question box ── fixed-height area reserving TWO lines at the base 55px font
+ * (≈ 2 × line-height). The question label is vertically centered inside and
+ * stretched to the box width so it wraps. A one-line message sits centered; a
+ * two-line message fills the box; longer text is shrunk to fit by C#. overflow
+ * hidden is a fail-safe clip. Width ~85% mirrors the design's 800/880 content
+ * width. margin-bottom is the design's question→buttons gap (30 → 65) — moved
+ * here from the label so the gap is measured from the box, pushing the buttons
+ * down to make room for the second line. */
+.confirm-popup__question-box {
+    width: 85%;
+    height: 170px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    overflow: hidden;
+    margin-bottom: 65px;
 }
 
-/* ── Footer ── two buttons anchored to the right edge. */
-.confirm-popup__footer {
+/* ── Question ── the main prompt line. Bold warm-white, centered, wraps within
+ * the box. Auto height (natural content height) so C# can compare it to the box
+ * height and shrink the font when the text would exceed two lines. */
+.confirm-popup__question {
+    font-size: 55px;
+    -unity-font-style: bold;
+    color: rgb(242, 239, 226);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    /* Keep the label at its NATURAL wrapped height inside the fixed box. Without
+     * this the column-flex box shrinks the label to its own height, hiding
+     * overflow from resolvedStyle.height so the C# auto-fit never sees that the
+     * text exceeds two lines. flex-shrink:0 lets it report the true height (the
+     * box clips the overflow) so the shrink-to-fit can trigger. */
+    flex-shrink: 0;
+}
+
+/* ── Actions ── the two buttons side by side, centered. */
+.confirm-popup__actions {
     flex-direction: row;
-    justify-content: flex-end;
-    /* stretch to panel width so justify-content: flex-end works */
-    align-self: stretch;
-    border-top-width: 1px;
-    border-top-color: rgba(214, 168, 90, 0.18);
-    padding-top: 24px;
+    justify-content: center;
+    align-items: center;
 }
 
-/* ── Shared button base ── */
+/* ── Shared button base ── design 200×52 → 436×113. The label is centered.
+ * Square corners stand in for the design's 14px clip-path bevel. */
 .confirm-popup__btn {
-    height: 68px;
-    padding: 0 30px;
-    border-width: 1px;
-    border-radius: 10px;
-    margin-left: 14px;
-    font-size: 24px;
-    -unity-font-style: bold;
-    letter-spacing: 1px;
+    width: 436px;
+    height: 113px;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    transition: background-color 0.15s, border-color 0.15s, scale 0.1s;
+    border-radius: 0;
+    margin: 0;
+    transition: background-color 0.15s, scale 0.1s;
+}
+
+/* Single inter-button gap (design column-gap 18 → 39) placed on the confirm
+ * button so exactly one gap sits between the two buttons. */
+.confirm-popup__actions .confirm-popup__btn--ok {
+    margin-left: 39px;
 }
 
 .confirm-popup__btn:active {
     scale: 0.98;
 }
 
-/* ── Cancel variant ── muted neutral; low visual weight so it recedes behind
- * the more prominent confirm button. */
+/* ── Cancel variant ── muted dark fill with a faint hairline border (the design's
+ * 1px inset box-shadow, approximated as a border). */
 .confirm-popup__btn--cancel {
-    background-color: rgba(255, 255, 255, 0.06);
-    border-color: rgba(214, 168, 90, 0.30);
-    color: rgba(245, 231, 200, 0.75);
+    background-color: rgba(40, 42, 32, 0.7);
+    border-width: 2px;
+    border-color: rgba(236, 230, 212, 0.3);
 }
 
 .confirm-popup__btn--cancel:hover {
-    background-color: rgba(255, 255, 255, 0.12);
-    border-color: rgba(214, 168, 90, 0.55);
-    color: rgb(255, 245, 220);
+    background-color: rgba(58, 60, 46, 0.85);
 }
 
-/* ── Danger variant (confirm) ── saturated red; high visual weight so the user
- * cannot mistake which button performs the destructive action. Mirrors the
- * danger style used in save-list-view.uss for cross-panel consistency. */
-.confirm-popup__btn--danger {
-    background-color: rgba(138, 44, 26, 0.30);
-    border-color: rgba(181, 74, 46, 0.55);
-    color: rgb(255, 230, 210);
+/* ── Confirm (ok) variant ── flat gold fill (approximating the gold gradient),
+ * the high-weight affirmative action. */
+.confirm-popup__btn--ok {
+    background-color: rgb(240, 198, 36);
 }
 
-.confirm-popup__btn--danger:hover {
-    background-color: rgba(138, 44, 26, 0.55);
-    border-color: rgb(181, 74, 46);
-    color: rgb(255, 243, 217);
+.confirm-popup__btn--ok:hover {
+    background-color: rgb(248, 210, 56);
+}
+
+/* ── Button label ── the centered action word (취소 / 확인). (design 16px → 35) */
+.confirm-popup__lb {
+    font-size: 35px;
+    -unity-font-style: bold;
+    color: rgb(205, 202, 189);
+    -unity-text-align: middle-center;
+}
+
+/* Confirm label on gold uses near-black ink. */
+.confirm-popup__lb--ok {
+    color: rgb(26, 23, 0);
 }

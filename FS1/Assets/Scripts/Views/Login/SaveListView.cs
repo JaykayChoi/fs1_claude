@@ -52,21 +52,21 @@ namespace FS1.Views.Login
         private Button deleteButton;
         private Button loadButton;
 
-        // ── Confirm sub-popup ──────────────────────────────────────────────────
-        // Set by SaveListPopupFactory.SetConfirmDeletePopup() after the factory
-        // instantiates and injects the prefab via IObjectResolver. Never set
-        // from within this class to keep DI_GUIDE Rule 3 clean.
+        // ── Confirm popup factory ──────────────────────────────────────────────
+        // Set by SaveListPopupFactory after it resolves the shared
+        // ConfirmPopupFactory. Never resolved from within this class to keep
+        // DI_GUIDE Rule 3 clean. Used to confirm a destructive delete.
 
-        private ConfirmPopupView confirmDeletePopup;
+        private FS1.Factories.ConfirmPopupFactory confirmPopupFactory;
 
         /// <summary>
-        /// Called once by <see cref="Factories.SaveListPopupFactory"/> after it
-        /// instantiates and injects the <see cref="ConfirmPopupView"/>
-        /// prefab. Must be called before the first <see cref="OpenPopup"/>.
+        /// Called once by <see cref="Factories.SaveListPopupFactory"/> with the
+        /// shared <see cref="Factories.ConfirmPopupFactory"/>. Must be called
+        /// before the first <see cref="OpenPopup"/>.
         /// </summary>
-        public void SetConfirmDeletePopup(ConfirmPopupView popup)
+        public void SetConfirmPopupFactory(FS1.Factories.ConfirmPopupFactory factory)
         {
-            confirmDeletePopup = popup;
+            confirmPopupFactory = factory;
         }
 
         // ── Close callback ─────────────────────────────────────────────────────
@@ -502,49 +502,45 @@ namespace FS1.Views.Login
                 return;
             }
 
-            // Snapshot the id + token at click time; the async flow must act on the
-            // selection that was current when the button was pressed.
-            OnDeleteSelectedAsync(selectedSaveId.Value, openCts.Token).Forget();
+            // Snapshot the id + token at click time; the confirm flow must act on
+            // the selection that was current when the button was pressed.
+            OnDeleteSelected(selectedSaveId.Value, openCts.Token);
         }
 
-        private async UniTaskVoid OnDeleteSelectedAsync(
-            SaveId saveId, CancellationToken ct)
+        private void OnDeleteSelected(SaveId saveId, CancellationToken ct)
         {
-            // Guard: if the confirm popup was never assigned, skip confirmation
+            // Guard: if the confirm factory was never assigned, skip confirmation
             // to avoid silent no-ops. This should not happen in production since
-            // SaveListPopupFactory always calls SetConfirmDeletePopup().
-            if (confirmDeletePopup == null)
+            // SaveListPopupFactory always calls SetConfirmPopupFactory().
+            if (confirmPopupFactory == null)
             {
                 Debug.LogError(
-                    "[SaveListView] ConfirmPopupView was not set by " +
-                    "SaveListPopupFactory. Call SetConfirmDeletePopup() before opening.");
+                    "[SaveListView] ConfirmPopupFactory was not set by " +
+                    "SaveListPopupFactory. Call SetConfirmPopupFactory() before opening.");
                 return;
             }
 
-            bool confirmed;
+            // Reusable confirm popup (callback API): the delete runs only from the
+            // confirm callback; cancel / backdrop / ESC do nothing here. Labels are
+            // hardcoded English — this login screen is pre-localization.
+            confirmPopupFactory.Open(
+                "Delete this save? This cannot be undone.",
+                onConfirm: () => DoDeleteAsync(saveId, ct).Forget(),
+                onCancel: null,
+                confirmText: "Delete",
+                cancelText: "Cancel");
+        }
+
+        private async UniTaskVoid DoDeleteAsync(SaveId saveId, CancellationToken ct)
+        {
             try
             {
-                // Reusable confirm dialog: labels are passed here (hardcoded
-                // English — this login screen is pre-localization) so the dialog
-                // never renders an empty card from unbound LocalizedStrings.
-                confirmed = await confirmDeletePopup.OpenAsync(
-                        "Delete Save",
-                        "Delete this save? This cannot be undone.",
-                        "Delete",
-                        "Cancel")
-                    .AttachExternalCancellation(ct);
+                await currentViewModel.DeleteAsync(saveId, ct);
             }
             catch (OperationCanceledException)
             {
                 return;
             }
-
-            if (!confirmed)
-            {
-                return;
-            }
-
-            await currentViewModel.DeleteAsync(saveId, ct);
 
             // Notify caller (e.g. so LoginView.Steam.cs can update Continue
             // button visibility after a deletion).

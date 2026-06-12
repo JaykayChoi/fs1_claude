@@ -19,31 +19,31 @@ namespace FS1.Factories
     /// </summary>
     /// <remarks>
     /// Registered as VContainer singleton. Lazily instantiates the
-    /// <see cref="SaveListView"/> and <see cref="ConfirmPopupView"/>
-    /// prefabs on first open via <see cref="IObjectResolver.Instantiate"/> so
-    /// VContainer injects all dependencies (including <c>PopupManager</c>
-    /// through <c>PopupViewBase.InjectPopupManager</c>). Both instances are
-    /// marked <c>DontDestroyOnLoad</c> so they survive scene transitions.
+    /// <see cref="SaveListView"/> prefab on first open via
+    /// <see cref="IObjectResolver.Instantiate"/> so VContainer injects all
+    /// dependencies (including <c>PopupManager</c> through
+    /// <c>PopupViewBase.InjectPopupManager</c>), marked <c>DontDestroyOnLoad</c>
+    /// so it survives scene transitions. The delete confirmation and acknowledge
+    /// notices are delegated to the shared <see cref="ConfirmPopupFactory"/>.
     /// </remarks>
     public sealed class SaveListPopupFactory
     {
         private readonly IObjectResolver resolver;
         private readonly SaveListView saveListPrefab;
-        private readonly ConfirmPopupView confirmDeletePrefab;
+        private readonly ConfirmPopupFactory confirmPopupFactory;
         private readonly SaveListViewModelFactory viewModelFactory;
 
         private SaveListView cachedView;
-        private ConfirmPopupView cachedConfirmDelete;
 
         public SaveListPopupFactory(
             IObjectResolver resolver,
             SaveListView saveListPrefab,
-            ConfirmPopupView confirmDeletePrefab,
+            ConfirmPopupFactory confirmPopupFactory,
             SaveListViewModelFactory viewModelFactory)
         {
             this.resolver = resolver;
             this.saveListPrefab = saveListPrefab;
-            this.confirmDeletePrefab = confirmDeletePrefab;
+            this.confirmPopupFactory = confirmPopupFactory;
             this.viewModelFactory = viewModelFactory;
         }
 
@@ -119,17 +119,18 @@ namespace FS1.Factories
         }
 
         /// <summary>
-        /// Shows a single-button acknowledge dialog (reusing the shared
-        /// <see cref="ConfirmPopupView"/>) for a notice the player can only dismiss —
+        /// Shows a single-button acknowledge dialog (via the shared
+        /// <see cref="ConfirmPopupFactory"/>) for a notice the player can only dismiss —
         /// e.g. a save refused because it was written by a newer client, or a migration
         /// that could not complete and was rolled back. Awaits until dismissed. Reuses
-        /// the same cached confirm instance the delete flow uses (per UI_RULE.md — do
+        /// the same shared confirm popup the delete flow uses (per UI_RULE.md — do
         /// not author a bespoke popup).
         /// </summary>
-        public async UniTask ShowAcknowledge(string title, string message)
+        public UniTask ShowAcknowledge(string title, string message)
         {
-            EnsureInstances();
-            await cachedConfirmDelete.OpenAcknowledgeAsync(title, message);
+            // The shared confirm popup is owned by ConfirmPopupFactory, which
+            // lazily creates its instance — no EnsureInstances() needed here.
+            return confirmPopupFactory.OpenAcknowledge(title, message);
         }
 
         // ── Private helpers ────────────────────────────────────────────────────
@@ -144,21 +145,11 @@ namespace FS1.Factories
                 cachedView = resolver.Instantiate(saveListPrefab);
                 UnityEngine.Object.DontDestroyOnLoad(cachedView.gameObject);
 
-                // Instantiate the shared confirm sub-popup the same way so its
-                // PopupManager dep is injected. Hand it to SaveListView via the
-                // dedicated setter (not a constructor dep — the View is a
-                // MonoBehaviour and receives deps through [Inject] methods only).
-                cachedConfirmDelete = resolver.Instantiate(confirmDeletePrefab);
-                UnityEngine.Object.DontDestroyOnLoad(cachedConfirmDelete.gameObject);
-
-                // The confirm popup is eagerly instantiated here but only opened
-                // later (on a Delete click). Its UXML root defaults to visible, so
-                // without this it would render its empty card on top of the screen
-                // and become apparent the moment SaveListView closes. Hide it now;
-                // OpenPopupAsync flips it back to visible when actually needed.
-                cachedConfirmDelete.HideUntilOpened();
-
-                cachedView.SetConfirmDeletePopup(cachedConfirmDelete);
+                // Hand the shared confirm popup factory to SaveListView for its
+                // delete confirmation (via a setter, not a constructor dep — the
+                // View is a MonoBehaviour and receives deps through [Inject] / setter
+                // methods only). The factory lazily creates the popup on first use.
+                cachedView.SetConfirmPopupFactory(confirmPopupFactory);
             }
         }
     }

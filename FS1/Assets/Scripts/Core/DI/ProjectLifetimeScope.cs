@@ -96,16 +96,18 @@ namespace FS1.Core.DI
         [SerializeField] private FS1.Views.Chat.ChatPopupView chatPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
         [SerializeField] private FS1.Views.Storage.StoragePopupView storagePopupViewPrefab;
-        // SaveListView + ConfirmPopupView prefabs — wired by SaveListPopupFactory
-        // (dedicated factory, not generic PopupFactory<T>, because Open() needs a mode arg).
-        // Gated because SaveListView is #if FS1_INCLUDE_LOCALBACKEND; the SerializeField
-        // fields and their null-guard registrations below compile in all configurations.
-        // The confirmDeleteSavePopupPrefab field NAME is kept unchanged across the
-        // ConfirmDeleteSavePopupView → ConfirmPopupView type rename so Unity's
-        // name-keyed serialization preserves the prefab reference set in BootstrapScene.
+        // Shared ConfirmPopupView prefab — wired by the ungated ConfirmPopupFactory
+        // and reused by SaveListPopupFactory. UNGATED: the confirm popup is usable
+        // from every scene and build (Homestead/Ocean exist in all builds), so the
+        // field and its registration must compile everywhere. The field NAME is kept
+        // as confirmDeleteSavePopupPrefab across the original ConfirmDeleteSavePopupView
+        // → ConfirmPopupView rename so Unity's name-keyed serialization preserves the
+        // prefab reference set in BootstrapScene.
+        [SerializeField] private FS1.Views.Login.ConfirmPopupView confirmDeleteSavePopupPrefab;
+        // SaveListView prefab — gated because SaveListView is #if FS1_INCLUDE_LOCALBACKEND
+        // (its type does not exist in Mobile builds, so the field cannot either).
 #if FS1_INCLUDE_LOCALBACKEND
         [SerializeField] private FS1.Views.Login.SaveListView saveListPopupPrefab;
-        [SerializeField] private FS1.Views.Login.ConfirmPopupView confirmDeleteSavePopupPrefab;
 #endif
 
         [Header("Network")]
@@ -496,16 +498,21 @@ namespace FS1.Core.DI
             // Gated so Mobile builds (FS1_INCLUDE_LOCALBACKEND=OFF) skip these
             // registrations entirely; the SaveListView type is also gated so there
             // is no dangling type reference in Mobile builds.
+            // Shared confirm popup — registered UNGATED so ConfirmPopupFactory can
+            // open it from any scene/build. SaveListPopupFactory injects this factory
+            // instead of caching its own confirm instance.
+            if (confirmDeleteSavePopupPrefab != null)
+            {
+                builder.RegisterInstance(confirmDeleteSavePopupPrefab);
+            }
+            builder.Register<FS1.Factories.ConfirmPopupFactory>(Lifetime.Singleton);
+
 #if FS1_INCLUDE_LOCALBACKEND
             builder.Register<FS1.ViewModels.Login.SaveListViewModelFactory>(Lifetime.Singleton);
             builder.Register<FS1.Factories.SaveListPopupFactory>(Lifetime.Singleton);
             if (saveListPopupPrefab != null)
             {
                 builder.RegisterInstance(saveListPopupPrefab);
-            }
-            if (confirmDeleteSavePopupPrefab != null)
-            {
-                builder.RegisterInstance(confirmDeleteSavePopupPrefab);
             }
 #endif
 

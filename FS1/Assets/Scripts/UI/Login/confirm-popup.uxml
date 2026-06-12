@@ -2,26 +2,50 @@
     <ui:Style src="../Common/common.uss" />
     <ui:Style src="confirm-popup.uss" />
 
-    <!-- Backdrop is the first child of root — PopupViewBase contract.
-         Click-to-close wired automatically by PopupViewBase. -->
-    <ui:VisualElement name="confirm-popup__backdrop"
-                      class="popup__backdrop confirm-popup__backdrop">
-        <!-- Panel is the first child of backdrop — PopupViewBase contract.
-             StopPropagation wired automatically by PopupViewBase. -->
-        <ui:VisualElement name="confirm-popup__panel"
-                          class="confirm-popup__panel">
+    <!-- Backdrop is the first child of root (PopupViewBase contract): the shared
+         .popup__backdrop supplies the full-screen dim + centering as-is; click =
+         cancel is wired automatically by PopupViewBase. -->
+    <ui:VisualElement name="confirm-popup__backdrop" class="popup__backdrop">
 
-            <ui:Label name="confirm-popup__title"
-                      class="confirm-popup__title" />
+        <!-- Panel is the first child of backdrop (PopupViewBase contract): the dark
+             confirm card. StopPropagation is wired automatically by PopupViewBase. -->
+        <ui:VisualElement name="confirm-popup__panel" class="confirm-popup__panel">
 
-            <ui:Label name="confirm-popup__body"
-                      class="confirm-popup__body" />
+            <!-- Gold category tag. Fixed "CONFIRM REQUIRED" by default; the
+                 acknowledge variant overrides it with its heading. -->
+            <ui:Label name="confirm-popup__tag" class="confirm-popup__tag"
+                      text="CONFIRM REQUIRED" />
 
-            <ui:VisualElement class="confirm-popup__footer">
+            <!-- Fixed-height question box sized for two lines. The question label
+                 is vertically centered inside it; text exceeding two lines is
+                 shrunk to fit by ConfirmPopupView (overflow is clipped as a
+                 fail-safe). Reserving two lines keeps the buttons from shifting
+                 when a one-line vs two-line message is shown. -->
+            <ui:VisualElement name="confirm-popup__question-box"
+                              class="confirm-popup__question-box">
+                <!-- The question / body line. Text set per-open from the caller. -->
+                <ui:Label name="confirm-popup__question" class="confirm-popup__question" />
+            </ui:VisualElement>
+
+            <!-- Two action buttons, each holding a centered label; the child Label
+                 sets picking-mode Ignore so a click bubbles up to the Button's
+                 Clickable manipulator. -->
+            <ui:VisualElement name="confirm-popup__actions" class="confirm-popup__actions">
+
                 <ui:Button name="confirm-popup__cancel"
-                           class="confirm-popup__btn confirm-popup__btn--cancel" />
+                           class="confirm-popup__btn confirm-popup__btn--cancel">
+                    <ui:Label name="confirm-popup__cancel-label"
+                              class="confirm-popup__lb"
+                              picking-mode="Ignore" />
+                </ui:Button>
+
                 <ui:Button name="confirm-popup__confirm"
-                           class="confirm-popup__btn confirm-popup__btn--danger" />
+                           class="confirm-popup__btn confirm-popup__btn--ok">
+                    <ui:Label name="confirm-popup__confirm-label"
+                              class="confirm-popup__lb confirm-popup__lb--ok"
+                              picking-mode="Ignore" />
+                </ui:Button>
+
             </ui:VisualElement>
 
         </ui:VisualElement>
