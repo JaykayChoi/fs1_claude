@@ -141,10 +141,10 @@ MonoBehaviour:
     DurationSec: 1368
   - No: 19
     FacilityNo: 101
-    ProductItemNos: ca0b0000c90b0000c80b0000
-    ProductAmounts: 010000000100000001000000
-    MaterialItemNos: ca0b0000c90b0000c80b0000
-    MaterialItemAmounts: 010000000100000001000000
+    ProductItemNos: ca0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
     DurationSec: 9900
   - No: 20
     FacilityNo: 102
@@ -160,6 +160,13 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 474
+  - No: 22
+    FacilityNo: 104
+    ProductItemNos: cd0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 540
   - No: 23
     FacilityNo: 105
     ProductItemNos: ce0b0000
@@ -167,6 +174,13 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 546
+  - No: 24
+    FacilityNo: 106
+    ProductItemNos: cf0b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 588
   - No: 25
     FacilityNo: 107
     ProductItemNos: d00b0000
@@ -174,6 +188,27 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 714
+  - No: 26
+    FacilityNo: 108
+    ProductItemNos: d10b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 732
+  - No: 27
+    FacilityNo: 109
+    ProductItemNos: d20b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 810
+  - No: 28
+    FacilityNo: 110
+    ProductItemNos: d30b0000
+    ProductAmounts: 01000000
+    MaterialItemNos: 
+    MaterialItemAmounts: 
+    DurationSec: 1278
   - No: 29
     FacilityNo: 111
     ProductItemNos: d40b0000
@@ -209,6 +244,13 @@ MonoBehaviour:
     MaterialItemNos: d60b0000
     MaterialItemAmounts: 01000000
     DurationSec: 294
+  - No: 34
+    FacilityNo: 113
+    ProductItemNos: d80b00003a0c0000
+    ProductAmounts: 0100000001000000
+    MaterialItemNos: d60b0000
+    MaterialItemAmounts: 01000000
+    DurationSec: 732
   - No: 35
     FacilityNo: 114
     ProductItemNos: d80b00003a0c00003d0c0000
@@ -292,7 +334,7 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: c70b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 10134
+    DurationSec: 10080
   - No: 50
     FacilityNo: 124
     ProductItemNos: e60b0000
@@ -320,7 +362,7 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: ca0b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 14004
+    DurationSec: 13980
   - No: 54
     FacilityNo: 125
     ProductItemNos: ea0b0000
@@ -355,7 +397,7 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: da0b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 39474
+    DurationSec: 39420
   - No: 59
     FacilityNo: 129
     ProductItemNos: ef0b0000
@@ -390,49 +432,49 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: ed0b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 4650
+    DurationSec: 4620
   - No: 64
     FacilityNo: 129
     ProductItemNos: f40b0000
     ProductAmounts: 01000000
     MaterialItemNos: 
     MaterialItemAmounts: 01000000
-    DurationSec: 43350
+    DurationSec: 43320
   - No: 65
     FacilityNo: 129
     ProductItemNos: f50b0000
     ProductAmounts: 01000000
     MaterialItemNos: ee0b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 45378
+    DurationSec: 45360
   - No: 66
     FacilityNo: 129
     ProductItemNos: f60b0000
     ProductAmounts: 01000000
     MaterialItemNos: ee0b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 15138
+    DurationSec: 15120
   - No: 67
     FacilityNo: 129
     ProductItemNos: f70b0000
     ProductAmounts: 01000000
     MaterialItemNos: 3d0c0000f50b0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 15534
+    DurationSec: 15480
   - No: 68
     FacilityNo: 129
     ProductItemNos: f80b0000
     ProductAmounts: 01000000
     MaterialItemNos: f60b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 39150
+    DurationSec: 39120
   - No: 69
     FacilityNo: 129
     ProductItemNos: f90b0000
     ProductAmounts: 01000000
     MaterialItemNos: f70b0000070c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 25404
+    DurationSec: 25380
   - No: 70
     FacilityNo: 130
     ProductItemNos: fa0b0000
@@ -474,63 +516,63 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: bc0b0000320c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 4782
+    DurationSec: 4740
   - No: 76
     FacilityNo: 130
     ProductItemNos: 000c0000
     ProductAmounts: 01000000
     MaterialItemNos: fd0b0000320c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 20628
+    DurationSec: 20580
   - No: 77
     FacilityNo: 126
     ProductItemNos: 010c0000
     ProductAmounts: 01000000
     MaterialItemNos: dc0b0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 3732
+    DurationSec: 3720
   - No: 78
     FacilityNo: 126
     ProductItemNos: 020c0000
     ProductAmounts: 01000000
     MaterialItemNos: dd0b0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 4746
+    DurationSec: 4740
   - No: 79
     FacilityNo: 126
     ProductItemNos: 030c0000
     ProductAmounts: 01000000
     MaterialItemNos: db0b0000dd0b0000320c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 4230
+    DurationSec: 4200
   - No: 80
     FacilityNo: 126
     ProductItemNos: 040c0000
     ProductAmounts: 01000000
     MaterialItemNos: db0b0000de0b0000320c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 4464
+    DurationSec: 4440
   - No: 81
     FacilityNo: 126
     ProductItemNos: 050c0000
     ProductAmounts: 01000000
     MaterialItemNos: df0b0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 4638
+    DurationSec: 4620
   - No: 82
     FacilityNo: 126
     ProductItemNos: 060c0000
     ProductAmounts: 01000000
     MaterialItemNos: 2c0c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 30678
+    DurationSec: 30660
   - No: 83
     FacilityNo: 126
     ProductItemNos: 070c0000
     ProductAmounts: 01000000
     MaterialItemNos: 2d0c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 60984
+    DurationSec: 60960
   - No: 84
     FacilityNo: 127
     ProductItemNos: 080c0000
@@ -551,7 +593,7 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: 3b0c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 5034
+    DurationSec: 4980
   - No: 87
     FacilityNo: 127
     ProductItemNos: 0b0c0000
@@ -565,7 +607,7 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: c90b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 4242
+    DurationSec: 4200
   - No: 89
     FacilityNo: 127
     ProductItemNos: 0d0c0000
@@ -579,14 +621,14 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: e10b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 8316
+    DurationSec: 8280
   - No: 91
     FacilityNo: 132
     ProductItemNos: 0f0c0000
     ProductAmounts: 01000000
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 7362
+    DurationSec: 7320
   - No: 92
     FacilityNo: 132
     ProductItemNos: 100c0000
@@ -600,28 +642,28 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: 030c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 4494
+    DurationSec: 4440
   - No: 94
     FacilityNo: 132
     ProductItemNos: 120c0000
     ProductAmounts: 01000000
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 13008
+    DurationSec: 12960
   - No: 95
     FacilityNo: 132
     ProductItemNos: 130c0000
     ProductAmounts: 01000000
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 40362
+    DurationSec: 40320
   - No: 96
     FacilityNo: 132
     ProductItemNos: 140c0000
     ProductAmounts: 01000000
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 36348
+    DurationSec: 36300
   - No: 97
     FacilityNo: 133
     ProductItemNos: 150c0000
@@ -649,70 +691,70 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: dd0b0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 9342
+    DurationSec: 9300
   - No: 101
     FacilityNo: 135
     ProductItemNos: 190c0000
     ProductAmounts: 01000000
     MaterialItemNos: 040c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 38190
+    DurationSec: 38160
   - No: 102
     FacilityNo: 135
     ProductItemNos: 1a0c0000
     ProductAmounts: 01000000
     MaterialItemNos: 380c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 22944
+    DurationSec: 22920
   - No: 103
     FacilityNo: 135
     ProductItemNos: 1b0c0000
     ProductAmounts: 01000000
     MaterialItemNos: 060c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 47370
+    DurationSec: 47340
   - No: 104
     FacilityNo: 135
     ProductItemNos: 1c0c0000
     ProductAmounts: 01000000
     MaterialItemNos: 060c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 74946
+    DurationSec: 74940
   - No: 105
     FacilityNo: 135
     ProductItemNos: 1d0c0000
     ProductAmounts: 01000000
     MaterialItemNos: 390c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 41214
+    DurationSec: 41160
   - No: 106
     FacilityNo: 135
     ProductItemNos: 1e0c0000
     ProductAmounts: 01000000
     MaterialItemNos: 070c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 143298
+    DurationSec: 143280
   - No: 107
     FacilityNo: 135
     ProductItemNos: 1f0c0000
     ProductAmounts: 01000000
     MaterialItemNos: 260c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 44472
+    DurationSec: 44460
   - No: 108
     FacilityNo: 136
     ProductItemNos: 200c0000
     ProductAmounts: 01000000
     MaterialItemNos: 030c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 26016
+    DurationSec: 25980
   - No: 109
     FacilityNo: 136
     ProductItemNos: 210c0000
     ProductAmounts: 01000000
     MaterialItemNos: 2a0c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 68670
+    DurationSec: 68640
   - No: 110
     FacilityNo: 137
     ProductItemNos: 220c0000
@@ -726,35 +768,35 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: d10b00000c0c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 6432
+    DurationSec: 6420
   - No: 112
     FacilityNo: 138
     ProductItemNos: 240c0000
     ProductAmounts: 01000000
     MaterialItemNos: d20b00000c0c0000
     MaterialItemAmounts: 0100000001000000
-    DurationSec: 7182
+    DurationSec: 7140
   - No: 113
     FacilityNo: 138
     ProductItemNos: 250c0000
     ProductAmounts: 01000000
     MaterialItemNos: e30b00000c0c0000ca0b0000
     MaterialItemAmounts: 010000000100000001000000
-    DurationSec: 6114
+    DurationSec: 6060
   - No: 114
     FacilityNo: 139
     ProductItemNos: 260c0000
     ProductAmounts: 01000000
     MaterialItemNos: 0d0c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 11694
+    DurationSec: 11640
   - No: 115
     FacilityNo: 139
     ProductItemNos: 270c0000
     ProductAmounts: 01000000
     MaterialItemNos: 260c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 57606
+    DurationSec: 57600
   - No: 116
     FacilityNo: 139
     ProductItemNos: 280c0000
@@ -768,14 +810,14 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: 260c0000320c0000
     MaterialItemAmounts: 01000000
-    DurationSec: 81204
+    DurationSec: 81180
   - No: 118
     FacilityNo: 140
     ProductItemNos: 2a0c0000
     ProductAmounts: 01000000
     MaterialItemNos: f20b0000
     MaterialItemAmounts: 01000000
-    DurationSec: 7170
+    DurationSec: 7140
   - No: 119
     FacilityNo: 128
     ProductItemNos: 2b0c0000
@@ -796,7 +838,7 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: 
     MaterialItemAmounts: 
-    DurationSec: 17766
+    DurationSec: 17760
   - No: 122
     FacilityNo: 0
     ProductItemNos: 2e0c0000
@@ -824,7 +866,7 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: 
     MaterialItemAmounts: 
-    DurationSec: 81078
+    DurationSec: 81060
   - No: 126
     FacilityNo: 0
     ProductItemNos: 320c0000
@@ -838,7 +880,7 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: 
     MaterialItemAmounts: 
-    DurationSec: 179832
+    DurationSec: 179820
   - No: 128
     FacilityNo: 0
     ProductItemNos: 340c0000
@@ -852,14 +894,14 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: 
     MaterialItemAmounts: 
-    DurationSec: 60846
+    DurationSec: 60840
   - No: 130
     FacilityNo: 0
     ProductItemNos: 360c0000
     ProductAmounts: 01000000
     MaterialItemNos: 
     MaterialItemAmounts: 
-    DurationSec: 159024
+    DurationSec: 159000
   - No: 131
     FacilityNo: 0
     ProductItemNos: 370c0000
@@ -873,11 +915,11 @@ MonoBehaviour:
     ProductAmounts: 01000000
     MaterialItemNos: 
     MaterialItemAmounts: 
-    DurationSec: 102096
+    DurationSec: 102060
   - No: 133
     FacilityNo: 0
     ProductItemNos: 390c0000
     ProductAmounts: 01000000
     MaterialItemNos: 
     MaterialItemAmounts: 
-    DurationSec: 56472
+    DurationSec: 56460
