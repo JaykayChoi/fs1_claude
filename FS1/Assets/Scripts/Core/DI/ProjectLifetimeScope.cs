@@ -95,6 +95,7 @@ namespace FS1.Core.DI
         [SerializeField] private PortPopupView portPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatPopupView chatPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
+        [SerializeField] private FS1.Views.Storage.StoragePopupView storagePopupViewPrefab;
         // SaveListView + ConfirmPopupView prefabs — wired by SaveListPopupFactory
         // (dedicated factory, not generic PopupFactory<T>, because Open() needs a mode arg).
         // Gated because SaveListView is #if FS1_INCLUDE_LOCALBACKEND; the SerializeField
@@ -210,6 +211,10 @@ namespace FS1.Core.DI
             if (chatSettingsPopupViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] ChatSettingsPopupView prefab is not assigned.");
+            }
+            if (storagePopupViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] StoragePopupView prefab is not assigned.");
             }
             // LoginViewModel has a HARD ctor dependency on IPrologueOverlay, but the
             // registration below is null-guarded — an unwired slot would otherwise
@@ -474,6 +479,15 @@ namespace FS1.Core.DI
             if (chatSettingsPopupViewPrefab != null)
             {
                 builder.RegisterInstance(chatSettingsPopupViewPrefab);
+            }
+
+            // Storage (창고) popup — parameterless generic factory + DI-singleton VM
+            // (Chat precedent). Opened from MainViewModel.OnStorageClicked.
+            builder.Register<FS1.ViewModels.Storage.StoragePopupViewModel>(Lifetime.Singleton);
+            builder.Register<PopupFactory<FS1.Views.Storage.StoragePopupView>>(Lifetime.Singleton);
+            if (storagePopupViewPrefab != null)
+            {
+                builder.RegisterInstance(storagePopupViewPrefab);
             }
 
             // SaveList popup — shown from the Steam login screen for both

@@ -336,41 +336,23 @@
     transition: opacity 0.28s ease-out, translate 0.28s ease-out;
 }
 
-/* Single reward chip: dark pill with a gold-tinted border, icon + amount. Mirrors
- * the reference RewardChip. margin-right spaces chips (gap is unstable on rows
- * with mixed children in this Unity version). */
-.main-hud__quest-reward-chip {
-    flex-direction: row;
-    align-items: center;
-    margin-right: 6px;
-    padding: 3px 9px 3px 5px;
-    border-radius: 999px;                           /* pill: chip height is small + fixed, ellipsis risk is negligible here */
-    background-color: rgba(8, 6, 3, 0.6);
-    border-width: 1.5px;
-    border-color: rgba(255, 214, 107, 0.45);
-}
-
-/* Reward item icon — 22px square, Texture2D assigned from C# via backgroundImage
- * (icon loaded by the VM through IItemIconService; the View only renders it).
- * background-size: contain fits the whole image inside the box (no cropping) even when
- * the source texture is larger than 22px — the Unity 6 replacement for the legacy
- * -unity-background-scale-mode (which can crop). */
+/* Reward item icon — the shared FS1.Core.UI.ItemIconView (dark tile + rarity border)
+ * with the reward count rendered inside it. No pill / no separate label. Overrides the
+ * common .item-icon defaults (100% size, 16px radius) to a compact 44px slot. */
 .main-hud__quest-reward-icon {
-    width: 22px;
-    height: 22px;
+    width: 88px;
+    height: 88px;
     flex-shrink: 0;
-    margin-right: 4px;
-    background-color: rgba(0, 0, 0, 0);
-    background-size: contain;
-    background-repeat: no-repeat;
-    background-position: center;
+    margin-right: 10px;
+    border-width: 2px;
+    border-radius: 14px;
 }
 
-/* [StrokeFillLabel] Reward amount label — warm gold fill, matches the ratio label. */
-.main-hud__quest-reward-amount {
-    font-size: 14px;
-    --sfl-fill-color: #FFE9B0;
-    -unity-font-style: bold;
+/* Count badge sized for the reward icon, tucked into the bottom-right corner. */
+.main-hud__quest-reward-icon .item-icon__qty {
+    font-size: 22px;
+    right: 6px;
+    bottom: 4px;
 }
 
 /* Claim celebration — brief card pop on reward claim. Added then removed by C#
@@ -632,7 +614,9 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-extra-menu.png");
 }
 
-#main-hud__inven-button {
+/* Storage (창고) button — formerly the inventory button. Keeps icon-inven.png until a
+   dedicated storage icon asset is supplied (OQ-Art). */
+#main-hud__storage-button {
     background-image: url("../../../Resources/Art/UI/Icons/icon-inven.png");
 }
 

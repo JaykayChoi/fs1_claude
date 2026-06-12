@@ -152,3 +152,46 @@
     border-bottom-color: var(--gold);
     transition: translate 0.5s ease-in-out;
 }
+
+/* Skip button (top-right) — closes the dialogue. Mirrors the prologue overlay's
+ * skip button: a transparent flex row with the StrokeFillLabel "Skip" text + the
+ * shared skip chevron icon, at the same top/right offset. Visible whenever the
+ * overlay is shown (the whole overlay hides when the dialogue closes). */
+.dialogue-overlay__skip {
+    position: absolute;
+    top: 40px;
+    right: 48px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    flex-direction: row;
+    align-items: center;
+}
+
+/* "Skip" text — StrokeFillLabel (white fill / dark 8-dir stroke from common.uss)
+ * so it reads over portraits and the scrim alike. Bold 45px to match prologue. */
+.dialogue-overlay__skip-label {
+    font-size: 45px;
+    -unity-font-style: bold;
+}
+
+/* Skip-to-end icon to the right of the text — the same static art the prologue
+ * skip uses (the only sanctioned Resources USS-url case). */
+.dialogue-overlay__skip-icon {
+    width: 58px;
+    height: 58px;
+    margin-left: 4px;
+    background-image: url("../../../Resources/Art/UI/Icons/icon-prologue-skip.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Hover/press feedback — opacity only (no background plate). */
+.dialogue-overlay__skip:hover {
+    opacity: 0.75;
+}
+
+.dialogue-overlay__skip:active {
+    opacity: 0.55;
+}

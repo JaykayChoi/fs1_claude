@@ -1,0 +1,221 @@
+/* ============================================================================
+ * storage-popup-view.uss
+ *
+ * Warehouse (창고) popup — modeled on reference/claude_design/inventory.html.
+ * Tokens (colors, radii) come from common.uss; this file only adds the popup's
+ * own layout. The shared item-icon look (rarity border / dot / badges) lives in
+ * common.uss under `.item-icon*` and is applied by FS1.Core.UI.ItemIconView.
+ * ============================================================================ */
+
+/* Centered panel. Warm dark fill (matches the production-popup family) under a
+ * gold header. Fixed reference width; max-width keeps it on-screen on narrow
+ * aspect ratios (PanelSettings scales the whole panel for other resolutions). */
+.storage-popup__panel {
+    /* 1278 = 7 cells * (160 + 8*2 margin) [1232] + grid padding (22*2) [44] + panel
+     * border (1*2) [2]. Sized so a full row of 7 cells fits exactly, leaving equal
+     * left/right gaps (no flex-start leftover gap). */
+    width: 1278px;
+    max-width: 92%;
+    /* Fixed height so the popup size never changes with the cell count — the grid
+     * (flex-grow:1) absorbs the constant leftover space and scrolls when it overflows. */
+    height: 69%;
+    border-radius: 28px;
+    background-color: var(--popup-panel-bg);         /* cool slate, matches the design frame */
+    border-width: 1px;
+    border-color: var(--card-border);
+    overflow: hidden;                                /* clip header to the rounded panel */
+}
+
+/* ── Header ── gold-tinted bar: glyph + 창고 title on the left, ✕ close on the right. */
+.storage-popup__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 22px;
+    background-color: var(--popup-header-bg);         /* warm olive bar, matches the design header */
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(0, 0, 0, 0.5);
+}
+
+.storage-popup__header-left {
+    flex-direction: row;
+    align-items: center;
+}
+
+.storage-popup__header-glyph {
+    font-size: 28px;
+    margin-right: 12px;
+}
+
+/* 창고 title — warm cream, bold. Text set in C# from the localized Loc_Top_Storage. */
+.storage-popup__title {
+    font-size: 31px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+.storage-popup__header-right {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* ── Category tabs ── horizontal row; individual tabs are Buttons built in C#. */
+.storage-popup__tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 16px 22px 8px 22px;
+}
+
+/* One category tab. Unselected = ghost chip; selected = gold fill (the modifier). */
+.storage-popup__tab {
+    flex-grow: 1;
+    flex-basis: 0;
+    -unity-text-align: middle-center;
+    margin-right: 10px;
+    padding: 11px 0;
+    border-radius: 13px;
+    border-width: 0;
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--ink-dim);
+    background-color: rgba(0, 0, 0, 0.25);
+}
+
+.storage-popup__tab:hover {
+    color: var(--ink);
+}
+
+/* Selected tab: gold fill with dark text (the design's active 전체 chip). */
+.storage-popup__tab--selected {
+    color: rgb(28, 26, 21);
+    background-color: var(--color-primary-container);
+}
+
+/* Reset Unity's internal Button text element so the tab label centers cleanly. */
+.storage-popup__tab > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}
+
+/* ── Grid ── scrolling 7-column wrap of item cells. */
+.storage-popup__grid {
+    flex-grow: 1;
+}
+
+/* The wrapping grid lives in an inner element (NOT directly on the ScrollView's
+ * content-container): a flex-wrap container placed straight on the content-container
+ * does not grow its measured height past the viewport, which breaks drag-scroll's
+ * MaxScroll calculation. As a normal child it grows freely with its rows, so the
+ * ScrollView (and the drag helper) see the true content height. */
+.storage-popup__grid-inner {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    padding: 8px 22px 16px 22px;
+}
+
+/* One grid cell — a Button wrapping an ItemIconView. 160px squares + 8px margins
+ * give 7 per row inside the 1320px panel (≈14% each); the ItemIconView fills it. */
+.storage-popup__cell {
+    width: 160px;
+    height: 160px;
+    margin: 8px;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+}
+
+.storage-popup__cell > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}
+
+/* Lift the selected cell slightly so the active item reads against the grid. */
+.storage-popup__cell--selected {
+    translate: 0 -2px;
+}
+
+/* Empty padding slot — same look as inventory.html's empty cells (the dark slot
+ * box), without the padlock. Flat fill approximates the HTML's 30,32,40 → 21,23,29
+ * slot gradient (USS has no gradients); subtle hairline border + rounded corners
+ * match the item cells. Non-interactive (no icon, no click). */
+.storage-popup__cell--empty {
+    background-color: rgb(33, 36, 44);
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+}
+
+/* ── Selection tooltip ── absolutely positioned card; no action buttons.
+ * overflow is visible so the corner arrow (a rotated square child) can poke out
+ * toward the touched item; the accent bar rounds its own top corners since the card
+ * no longer clips. */
+.storage-popup__tooltip {
+    position: absolute;
+    width: 320px;
+    border-radius: 18px;
+    background-color: rgb(25, 28, 35);               /* slightly cooler than the panel, design-matched */
+    border-width: 1px;
+    border-color: var(--card-border);
+    overflow: visible;
+    padding-bottom: 14px;
+}
+
+/* Diamond pointer (꼭지점) — a rotated square sharing the card's fill + border, placed
+ * by C# at whichever corner is nearest the touched item (top-left/right, bottom-left/
+ * right). Its outer tip points at the item; the inner half overlaps the same-colored
+ * card so it reads as an arrow. Hidden until a cell is selected. */
+.storage-popup__tooltip-arrow {
+    display: none;
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    rotate: 45deg;
+    background-color: rgb(25, 28, 35);
+    border-width: 1px;
+    border-color: var(--card-border);
+}
+
+.storage-popup__tooltip-header {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 16px 10px 16px;
+}
+
+/* The tooltip icon slot holds an ItemIconView (added in C#); fixed 60px square. */
+.storage-popup__tooltip-icon {
+    width: 60px;
+    height: 60px;
+    margin-right: 14px;
+    flex-shrink: 0;
+}
+
+.storage-popup__tooltip-headtext {
+    flex-grow: 1;
+}
+
+/* Item name — colored neutral cream (rarity is conveyed by the accent + icon border). */
+.storage-popup__tooltip-name {
+    font-size: 19px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    white-space: normal;
+}
+
+/* Type subtitle (the localized inventory category). */
+.storage-popup__tooltip-type {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 3px;
+}
+
+/* Italic flavor / description. Hidden by C# when the CMS row carries no text. */
+.storage-popup__tooltip-desc {
+    margin: 4px 16px 0 16px;
+    font-size: 14px;
+    -unity-font-style: italic;
+    color: var(--ink-muted);
+    white-space: normal;
+}
+

@@ -37,12 +37,14 @@ namespace FS1.Editor.Diagnostics
             public int RenderCount;
             public int HideCount;
             public Action OnAdvance;
+            public Action OnSkip;
             public DialogueViewModel LastRow;
 
-            public void Show(Action onAdvance, DialogueViewModel firstRow)
+            public void Show(Action onAdvance, Action onSkip, DialogueViewModel firstRow)
             {
                 ShowCount++;
                 OnAdvance = onAdvance;
+                OnSkip = onSkip;
                 LastRow = firstRow;
             }
 

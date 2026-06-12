@@ -38,5 +38,15 @@
                  hidden (visibility) while the typewriter is still revealing the line. -->
             <ui:VisualElement name="dialogue-overlay__chevron" class="dialogue-overlay__chevron" picking-mode="Ignore" />
         </ui:VisualElement>
+
+        <!-- Skip button (top-right): closes the dialogue immediately, firing the
+             onClosed callback. Mirrors the prologue overlay's skip button (same
+             position/style). The one interactive child (picking-mode Position by
+             default) — its click is StopPropagation'd in C# so it does not also
+             advance the root click-catcher. -->
+        <ui:Button name="dialogue-overlay__skip" class="dialogue-overlay__skip">
+            <FS1.Core.UI.StrokeFillLabel name="dialogue-overlay__skip-label" class="dialogue-overlay__skip-label" text="Skip" picking-mode="Ignore" />
+            <ui:VisualElement name="dialogue-overlay__skip-icon" class="dialogue-overlay__skip-icon" picking-mode="Ignore" />
+        </ui:Button>
     </ui:VisualElement>
 </ui:UXML>

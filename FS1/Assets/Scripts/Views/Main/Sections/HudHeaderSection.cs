@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
+using FS1.Cms;
 using FS1.Core.UI;
 using FS1.ViewModels.Main;
 
@@ -73,7 +74,7 @@ namespace FS1.Views.Main.Sections
         private Button unfoldButton;
         private Button eventButton;
         private Button mailButton;
-        private Button invenButton;
+        private Button storageButton;
         private Button extraMenuButton;
 
         private VisualElement expandRow;
@@ -82,7 +83,7 @@ namespace FS1.Views.Main.Sections
         private StrokeFillLabel skillLabel;
         private StrokeFillLabel eventLabel;
         private StrokeFillLabel mailLabel;
-        private StrokeFillLabel invenLabel;
+        private StrokeFillLabel storageLabel;
         private StrokeFillLabel menuLabel;
 
         public HudHeaderSection(
@@ -142,7 +143,7 @@ namespace FS1.Views.Main.Sections
             unfoldButton = root.Q<Button>("main-hud__unfold-button");
             eventButton = root.Q<Button>("main-hud__event-button");
             mailButton = root.Q<Button>("main-hud__mail-button");
-            invenButton = root.Q<Button>("main-hud__inven-button");
+            storageButton = root.Q<Button>("main-hud__storage-button");
             extraMenuButton = root.Q<Button>("main-hud__extra-menu-button");
 
             expandRow = root.Q<VisualElement>("main-hud__expand-row");
@@ -151,7 +152,7 @@ namespace FS1.Views.Main.Sections
             skillLabel = root.Q<StrokeFillLabel>("main-hud__skill-label");
             eventLabel = root.Q<StrokeFillLabel>("main-hud__event-label");
             mailLabel = root.Q<StrokeFillLabel>("main-hud__mail-label");
-            invenLabel = root.Q<StrokeFillLabel>("main-hud__inven-label");
+            storageLabel = root.Q<StrokeFillLabel>("main-hud__storage-label");
             menuLabel = root.Q<StrokeFillLabel>("main-hud__menu-label");
         }
 
@@ -160,7 +161,7 @@ namespace FS1.Views.Main.Sections
             if (unfoldButton != null) unfoldButton.clicked += viewModel.OnUnfoldClicked;
             if (eventButton != null) eventButton.clicked += viewModel.OnEventClicked;
             if (mailButton != null) mailButton.clicked += viewModel.OnMailClicked;
-            if (invenButton != null) invenButton.clicked += viewModel.OnInvenClicked;
+            if (storageButton != null) storageButton.clicked += viewModel.OnStorageClicked;
             if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
@@ -188,7 +189,7 @@ namespace FS1.Views.Main.Sections
             if (unfoldButton != null) unfoldButton.clicked -= viewModel.OnUnfoldClicked;
             if (eventButton != null) eventButton.clicked -= viewModel.OnEventClicked;
             if (mailButton != null) mailButton.clicked -= viewModel.OnMailClicked;
-            if (invenButton != null) invenButton.clicked -= viewModel.OnInvenClicked;
+            if (storageButton != null) storageButton.clicked -= viewModel.OnStorageClicked;
             if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
 
             viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
@@ -232,7 +233,7 @@ namespace FS1.Views.Main.Sections
             SetLabel(skillLabel, "Loc_Top_Skill");
             SetLabel(eventLabel, "Loc_Top_Event");
             SetLabel(mailLabel, "Loc_Top_Mail");
-            SetLabel(invenLabel, "Loc_Top_Inven");
+            SetLabel(storageLabel, "Loc_Top_Storage");
             SetLabel(menuLabel, "Loc_Top_Menu");
         }
 
@@ -294,26 +295,15 @@ namespace FS1.Views.Main.Sections
 
             foreach (QuestRewardVm reward in rewards)
             {
-                VisualElement chip = new VisualElement();
-                chip.AddToClassList("main-hud__quest-reward-chip");
-                chip.pickingMode = PickingMode.Ignore;
-
-                VisualElement icon = new VisualElement();
+                // Just the shared item-icon (dark slot + rarity border) with the reward
+                // amount rendered INSIDE it (bottom-right) — no surrounding grey pill and
+                // no separate amount label.
+                ItemIconView icon = new ItemIconView();
+                icon.AddToClassList("item-icon--tile");
                 icon.AddToClassList("main-hud__quest-reward-icon");
-                icon.pickingMode = PickingMode.Ignore;
-                if (reward.Icon != null)
-                {
-                    icon.style.backgroundImage = new StyleBackground(reward.Icon);
-                }
-                chip.Add(icon);
-
-                StrokeFillLabel amount = new StrokeFillLabel();
-                amount.AddToClassList("main-hud__quest-reward-amount");
-                amount.pickingMode = PickingMode.Ignore;
-                amount.text = reward.Amount.ToString("N0");
-                chip.Add(amount);
-
-                questRewards.Add(chip);
+                icon.Bind(reward.Icon, EItemGrade.Common, reward.Amount,
+                    enhanceLevel: 0, showQuantity: true, compact: true);
+                questRewards.Add(icon);
             }
         }
 

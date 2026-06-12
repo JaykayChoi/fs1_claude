@@ -322,6 +322,7 @@ MonoBehaviour:
   portPopupViewPrefab: {fileID: 6728399075964626980, guid: ee8d28e0d605d934a8ecd56e23920e0b, type: 3}
   chatPopupViewPrefab: {fileID: 4713677161618604659, guid: d1b5c5dc48e47754cab871739f23aec6, type: 3}
   chatSettingsPopupViewPrefab: {fileID: 2377522920722566161, guid: 14ef69fcc9d832f409665d0861898a09, type: 3}
+  storagePopupViewPrefab: {fileID: 667798071839889156, guid: 7e4406eb0f89a0b48bf50a0f69494150, type: 3}
   saveListPopupPrefab: {fileID: 5529875926678540081, guid: 34268d865a323074bb16ba6fab0fd287, type: 3}
   confirmDeleteSavePopupPrefab: {fileID: 6384882918303565665, guid: 36037509eccf08045a8b2a7ddcf8a771, type: 3}
   networkConfigOverride: {fileID: 0}

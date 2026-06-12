@@ -60,11 +60,14 @@ namespace FS1.Views.Dialogue
         private Label text;
         private VisualElement chevron;
         private VisualElement scrim;
+        private Button skipButton;
 
         // Runtime scrim gradient texture (USS has no gradient); destroyed in OnDestroy.
         private Texture2D scrimTexture;
 
         private Action onAdvance;
+        // Invoked by the skip button to close the dialogue (fires the session onClosed).
+        private Action onSkip;
         private int lastAdvanceFrame = -1;
 
         // Currently-DISPLAYED portrait address per side. Used to (a) skip redundant reloads
@@ -142,6 +145,19 @@ namespace FS1.Views.Dialogue
             chevron = root.Q<VisualElement>("dialogue-overlay__chevron");
             scrim = root.Q<VisualElement>("dialogue-overlay__scrim");
 
+            skipButton = root.Q<Button>("dialogue-overlay__skip");
+            if (skipButton != null)
+            {
+                // StopPropagation so the skip click does not also bubble to the root
+                // click-catcher (which would advance). Invokes the per-session skip
+                // delegate set in Show (DialogueService.Close → fires onClosed).
+                skipButton.RegisterCallback<ClickEvent>(e =>
+                {
+                    e.StopPropagation();
+                    onSkip?.Invoke();
+                });
+            }
+
             // Vertical scrim gradient: transparent at the top, ~0.45 black at the bottom.
             scrimTexture = UssGradient.CreateVertical(
                 new Color(0f, 0f, 0f, 0f),
@@ -168,7 +184,7 @@ namespace FS1.Views.Dialogue
             ReleaseSessionTextures();
         }
 
-        public void Show(Action onAdvance, DialogueViewModel firstRow)
+        public void Show(Action onAdvance, Action onSkip, DialogueViewModel firstRow)
         {
             // Order-independence: cache elements now if a caller opened before Start() ran. If
             // the root still isn't available, throw so DialogueService.Open rolls back the modal
@@ -181,6 +197,7 @@ namespace FS1.Views.Dialogue
             }
 
             this.onAdvance = onAdvance;
+            this.onSkip = onSkip;
             root.style.display = DisplayStyle.Flex;
 
             Render(firstRow);
@@ -231,9 +248,10 @@ namespace FS1.Views.Dialogue
             StopTypewriter();
             StopShake();
 
-            // Clear the advance delegate so any late input cannot fire into a closed overlay
-            // (complements DialogueService's own closedFired/isOpen guards).
+            // Clear the advance + skip delegates so any late input cannot fire into a closed
+            // overlay (complements DialogueService's own closedFired/isOpen guards).
             onAdvance = null;
+            onSkip = null;
 
             // Reset displayed addresses so an in-flight load aborts its paint (its side-address
             // compare fails) and a reopen re-renders fresh. Portrait textures are NOT released

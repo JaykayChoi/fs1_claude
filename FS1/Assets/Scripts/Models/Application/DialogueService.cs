@@ -105,7 +105,7 @@ namespace FS1.Models.Application
             // an invisible modal with no overlay (soft-lock).
             try
             {
-                ResolveView().Show(Advance, BuildRow(currentNo));
+                ResolveView().Show(Advance, Close, BuildRow(currentNo));
             }
             catch (Exception e)
             {

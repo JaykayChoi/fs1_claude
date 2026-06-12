@@ -19,9 +19,11 @@ namespace FS1.Views.Dialogue
     public interface IDialogueView
     {
         /// <summary>
-        /// Reveals the overlay, stores the advance delegate, and renders the first row.
+        /// Reveals the overlay, stores the advance + skip delegates, and renders the first
+        /// row. <paramref name="onSkip"/> is invoked by the overlay's skip button to close
+        /// the dialogue immediately (which fires the session's onClosed callback).
         /// </summary>
-        void Show(Action onAdvance, DialogueViewModel firstRow);
+        void Show(Action onAdvance, Action onSkip, DialogueViewModel firstRow);
 
         /// <summary>Renders a subsequent row over the already-visible overlay.</summary>
         void Render(DialogueViewModel row);

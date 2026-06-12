@@ -108,10 +108,37 @@
     --purple: #c7a0e8;                               /* rare item / epic rarity */
     --orange: rgb(240, 160, 80);                     /* excess / warm-warning accent */
 
+    /* ── Item grade (rarity) palette ──
+     * One color per EItemGrade (Cms/Enum.cs: Common..Divine, 11 tiers). Drives the
+     * shared ItemIconView's border + rarity dot and the storage tooltip accent bar.
+     * Grades 0–5 are anchored to reference/claude_design/inventory.html's observed
+     * tile colors; grades 6–10 (Relic..Divine) have no reference art, so they extend
+     * the ramp into progressively rarer/brighter hues. Single source of truth — the
+     * component only toggles a `.item-icon--grade-*` modifier and never hardcodes a hue. */
+    --grade-common: rgb(170, 182, 196);              /* grey  — Common (matches HTML) */
+    --grade-uncommon: rgb(84, 196, 106);             /* green — Uncommon (matches HTML) */
+    --grade-rare: rgb(63, 166, 255);                 /* blue  — Rare (matches HTML) */
+    --grade-epic: rgb(185, 108, 245);                /* purple— Epic (matches HTML) */
+    --grade-legendary: rgb(255, 178, 46);            /* amber — Legendary (matches HTML) */
+    --grade-mythic: rgb(255, 77, 109);               /* rose  — Mythic (matches HTML) */
+    --grade-relic: rgb(255, 138, 76);                /* orange— Relic (extrapolated) */
+    --grade-ancient: rgb(232, 76, 76);               /* crimson — Ancient (extrapolated) */
+    --grade-ultimate: rgb(80, 224, 208);             /* turquoise — Ultimate (extrapolated) */
+    --grade-eternal: rgb(150, 120, 255);             /* violet — Eternal (extrapolated) */
+    --grade-divine: rgb(255, 236, 170);              /* radiant gold-white — Divine (extrapolated) */
+
+    /* Dark slate fill behind an item tile's icon (the inventory grid cell look,
+     * approximating the HTML's 45,49,60 → 25,27,34 gradient as a single flat token;
+     * USS has no gradients and a runtime gradient texture would leak on the cached
+     * popup — CLIENT_RULE §12). Quest-reward icons stay transparent (no `--tile`). */
+    --item-icon-bg: rgb(37, 40, 49);
+
     /* ── Panel backgrounds ──
      * Full-screen or large-area fills. Each UI context has its own theme. */
     --panel-bg: rgb(26, 22, 14);                /* warmer popup panel (production) */
     --panel-bg-cool: rgba(28, 32, 36, 0.82);         /* bottom tray (cool translucent slate) */
+    --popup-panel-bg: rgb(30, 33, 41);               /* opaque cool slate (inventory/storage popup body) */
+    --popup-header-bg: rgb(52, 47, 38);              /* warm olive header bar (inventory/storage popup) */
     --card-bg-tray: rgba(20, 24, 28, 0.55);          /* tray inner cards (catalog, port-list) */
     --badge-bg-qty: rgba(20, 15, 8, 0.92);           /* qty badge on trade item icons */
 
@@ -303,3 +330,85 @@
     translate: -50px 0;                     /* exits to the left, mirroring the enter direction */
     transition: opacity 0.2s ease-in, translate 0.2s ease-in;
 }
+
+/* ── Shared ItemIconView (FS1.Core.UI.ItemIconView) ───────────────────────────
+ * A reusable rarity-bordered item icon built imperatively in C# (no UXML custom
+ * control — matches every other composite widget in this repo). Used by the
+ * storage popup grid AND the Main HUD quest-reward chips. The C# only sets the
+ * background image, toggles a `.item-icon--grade-*` modifier, and shows/hides the
+ * quantity / enhancement badges; all looks live here.
+ *
+ * The root fills its parent (the consumer sizes it: a ~160px storage cell, or the
+ * 22px quest-reward icon slot), so the border scales with the host. Decorations
+ * that don't scale (the rarity dot, the badges) are sized in fixed px and only
+ * appear on the storage tile variant (`--tile`) / when the C# enables them, so a
+ * tiny quest-reward icon shows just the border + image. */
+.item-icon {
+    width: 100%;
+    height: 100%;
+    border-width: 2px;
+    border-color: var(--grade-common);              /* default; a grade modifier overrides */
+    border-radius: 16px;
+    background-color: rgba(0, 0, 0, 0);             /* transparent unless `--tile` adds a fill */
+    overflow: hidden;                                /* clip the icon image to the rounded corners */
+}
+
+/* Storage-grid variant: adds the dark slate cell fill and reveals the rarity dot.
+ * Quest-reward icons omit `--tile`, so they stay transparent and dot-free. */
+.item-icon--tile {
+    background-color: var(--item-icon-bg);
+}
+
+/* The icon image layer — centered, scaled to fit (sprites/textures resolved by
+ * IItemIconService and assigned from C#). Inset 10% on every side so the image fills
+ * ~80% of the tile, leaving breathing room inside the border. */
+.item-icon__img {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 10%;
+    bottom: 10%;
+    -unity-background-scale-mode: scale-to-fit;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Quantity badge — bottom-right, shown by C# only when showQuantity && quantity>=1.
+ * White with a heavy shadow so it reads over any icon. */
+.item-icon__qty {
+    display: none;
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    color: rgb(255, 255, 255);
+    text-shadow: 0 1px 2px rgb(0, 0, 0);
+}
+
+/* Enhancement badge ("+N") — bottom-left, shown by C# only when enhanceLevel>0.
+ * Green to read as a positive upgrade (matches the HTML's +15 style). */
+.item-icon__enh {
+    display: none;
+    position: absolute;
+    left: 9px;
+    bottom: 6px;
+    font-size: 19px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    color: rgb(126, 224, 138);
+    text-shadow: 0 1px 2px rgb(0, 0, 0);
+}
+
+/* Per-grade border color. The C# adds exactly one of these to the root. */
+.item-icon--grade-common { border-color: var(--grade-common); }
+.item-icon--grade-uncommon { border-color: var(--grade-uncommon); }
+.item-icon--grade-rare { border-color: var(--grade-rare); }
+.item-icon--grade-epic { border-color: var(--grade-epic); }
+.item-icon--grade-legendary { border-color: var(--grade-legendary); }
+.item-icon--grade-mythic { border-color: var(--grade-mythic); }
+.item-icon--grade-relic { border-color: var(--grade-relic); }
+.item-icon--grade-ancient { border-color: var(--grade-ancient); }
+.item-icon--grade-ultimate { border-color: var(--grade-ultimate); }
+.item-icon--grade-eternal { border-color: var(--grade-eternal); }
+.item-icon--grade-divine { border-color: var(--grade-divine); }

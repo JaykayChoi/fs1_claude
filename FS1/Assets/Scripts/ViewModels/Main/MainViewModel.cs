@@ -11,6 +11,8 @@ using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
 using FS1.Backend;
+using FS1.Factories;
+using FS1.Views.Storage;
 
 namespace FS1.ViewModels.Main
 {
@@ -34,6 +36,12 @@ namespace FS1.ViewModels.Main
         private readonly ITrackStore trackStore;
         private readonly ITrackBackend trackBackend;
         private readonly IItemIconService iconService;
+
+        // Opens the warehouse (창고) popup from the top-right HUD button. Generic
+        // parameterless factory (Chat precedent); the popup re-reads live stores on open.
+        // This is the first PopupFactory<T> injected into MainViewModel — a VM→View type
+        // reference through the factory generic, no logic coupling.
+        private readonly PopupFactory<StoragePopupView> storagePopupFactory;
 
         // Per-render cancellation for the async reward-icon loads. A rapid quest advance
         // cancels the in-flight load before it can assign a stale QuestRewards value.
@@ -140,6 +148,7 @@ namespace FS1.ViewModels.Main
             ITrackStore trackStore,
             ITrackBackend trackBackend,
             IItemIconService iconService,
+            PopupFactory<StoragePopupView> storagePopupFactory,
             IReadOnlyQuestHudSectionState questHudSectionState,
             IReadOnlyGameplayInputBlockState inputBlockState)
         {
@@ -157,6 +166,7 @@ namespace FS1.ViewModels.Main
             this.trackStore = trackStore;
             this.trackBackend = trackBackend;
             this.iconService = iconService;
+            this.storagePopupFactory = storagePopupFactory;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
 
             // Quest UI is driven by the track cache. Subscribe to both events: Loaded
@@ -511,8 +521,9 @@ namespace FS1.ViewModels.Main
             mailHudService.Open();
         }
 
-        public void OnInvenClicked()
+        public void OnStorageClicked()
         {
+            storagePopupFactory.Open();
         }
 
         public void OnConstructClicked()
