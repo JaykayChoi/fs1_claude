@@ -20,10 +20,10 @@ namespace FS1.Editor.Diagnostics
     // in RunAsync, so these tests drive RunGuideLoopAsync directly (cms: null) against REAL
     // App States/Services (TutorialGuideState / GameplayInputBlockState / BottomTrayState +
     // BottomTrayService / FacilityEditState + FacilityEditService) and tiny fakes for the two
-    // Stores — proving the stage-resolver loop, the per-stage blocker profiles, the
-    // inventory-target auto-edit-entry (resume / no-double-buy), and the leak-proof cleanup
-    // WITHOUT play mode. A single inert CameraFollow (temp hidden GO, no follow target, so
-    // SnapToFollowTarget no-ops) satisfies the camera dependency.
+    // Stores — proving the stage-resolver loop, the per-stage blocker profiles, the two-path
+    // routing (normal buy → PrimarySite tab; reconnect → Storage auto-selected, FacilityCard
+    // highlighted directly), and the leak-proof cleanup WITHOUT play mode. A single inert CameraFollow (temp hidden GO,
+    // no follow target, so SnapToFollowTarget no-ops) satisfies the camera dependency.
     //
     // What play mode must still verify (Phase 5 E2E): the overlay mask/highlight rendering,
     // the real click chain (construct → tab → card → 확인), and the resume path through
@@ -290,13 +290,16 @@ namespace FS1.Editor.Diagnostics
                     }
 
                     Facility farm = h.AddInventoryFarm(7);
+                    // Buying lands the farm in Inventory; stage stays FacilityCard — the player
+                    // must click the card to enter edit (no auto-enter on the normal buy path).
+                    if (h.Guide.Stage.Value != TutorialGuideStage.FacilityCard)
+                    {
+                        throw new Exception($"buy should leave stage at FacilityCard, got: {h.Guide.Stage.Value}");
+                    }
+                    h.EditService.Enter(farm.Id);
                     if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.EditConfirm))
                     {
-                        throw new Exception("bought farm did not advance to EditConfirm.");
-                    }
-                    if (!await WaitForAsync(() => h.Edit.IsEditing.Value))
-                    {
-                        throw new Exception("loop did not auto-enter edit for the bought farm.");
+                        throw new Exception("card-click did not advance to EditConfirm.");
                     }
                     // Stage ④ profile: 5 held, worldInteraction RELEASED for facility dragging.
                     if (!await WaitForAsync(() => h.AllBlockersAre(true, worldOverride: false)))
@@ -366,33 +369,53 @@ namespace FS1.Editor.Diagnostics
                     }
                 }, () => passed++, () => failed++);
 
-                // 4. An edit-cancel that slips the stage-④ mask must AUTO-RE-ENTER edit for the
-                // inventory 밭 — NEVER route back to ③ (the player would buy a second one) —
-                // and placing afterwards still finishes.
-                await Run("slipped edit-cancel re-enters edit", async () =>
+                // 4. Reconnect path: tray auto-selects Storage (ApplyDefaultSelection detects
+                // the Inventory farm) so the BuildCategoryTab step is skipped entirely.
+                // Tray open → FacilityCard immediately. Cancel edit → back to FacilityCard.
+                await Run("reconnect path: edit-cancel falls back to FacilityCard", async () =>
                 {
                     var h = new Harness(camFollow);
                     using var cts = new CancellationTokenSource();
+                    Facility farm = h.AddInventoryFarm(7);
+
                     UniTask loop = h.Step.RunGuideLoopAsync(101, cts.Token);
 
-                    h.Tray.SetMode(BottomTrayMode.Build);
-                    h.Tray.SetOpen(true);
-                    h.Tray.SetSelectedBuildCategory(EConstructCategory.PrimarySite);
-                    Facility farm = h.AddInventoryFarm(7);
-                    if (!await WaitForAsync(() => h.Edit.IsEditing.Value))
+                    if (h.Guide.Stage.Value != TutorialGuideStage.ConstructButton)
                     {
-                        throw new Exception("did not reach edit mode.");
+                        throw new Exception($"reconnect must start at ConstructButton, got: {h.Guide.Stage.Value}");
                     }
 
+                    // Tray open → FacilityCard directly (BuildCategoryTab skipped: Storage is
+                    // already auto-selected by ApplyDefaultSelection).
+                    h.Tray.SetMode(BottomTrayMode.Build);
+                    h.Tray.SetOpen(true);
+                    if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.FacilityCard))
+                    {
+                        throw new Exception("tray open did not advance to FacilityCard in reconnect path.");
+                    }
+
+                    // Player clicks farm card → enters edit → EditConfirm.
+                    h.Edit.SetEditing(true);
+                    h.Edit.SetEditingFacilityId(farm.Id);
+                    if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.EditConfirm))
+                    {
+                        throw new Exception("card-click did not advance to EditConfirm.");
+                    }
+
+                    // Cancel edit — tray still open, farm still Inventory → FacilityCard.
                     h.Edit.SetEditing(false);
                     h.Edit.SetEditingFacilityId(default);
-                    if (!await WaitForAsync(() => h.Edit.IsEditing.Value))
+                    if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.FacilityCard))
                     {
-                        throw new Exception("edit-cancel did not auto-re-enter edit.");
+                        throw new Exception($"edit-cancel should fall back to FacilityCard, got: {h.Guide.Stage.Value}");
                     }
-                    if (h.Guide.Stage.Value != TutorialGuideStage.EditConfirm)
+
+                    // Re-enter edit and complete.
+                    h.Edit.SetEditing(true);
+                    h.Edit.SetEditingFacilityId(farm.Id);
+                    if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.EditConfirm))
                     {
-                        throw new Exception($"stage left ④ on re-entry: {h.Guide.Stage.Value}");
+                        throw new Exception("re-entry did not reach EditConfirm.");
                     }
 
                     farm.State = EFacilityState.Placed;
@@ -453,10 +476,11 @@ namespace FS1.Editor.Diagnostics
                     }
                 }, () => passed++, () => failed++);
 
-                // 6. Resume-after-buy skip: a relogin with the 밭 already in INVENTORY must
-                // enter edit IMMEDIATELY (synchronously, before the loop's first await) and
-                // start at ④ — never re-routing through the buy stages.
-                await Run("inventory resume skips to EditConfirm", async () =>
+                // 6. Reconnect path: a farm already in INVENTORY at loop start sets
+                // isReconnectPath=true and TargetBuildCategory=None (Storage sentinel).
+                // Guide: ConstructButton → FacilityCard (BuildCategoryTab skipped; Storage is
+                // auto-selected by ApplyDefaultSelection when the tray opens).
+                await Run("reconnect path: guides ConstructButton → FacilityCard → EditConfirm", async () =>
                 {
                     var h = new Harness(camFollow);
                     using var cts = new CancellationTokenSource();
@@ -464,18 +488,29 @@ namespace FS1.Editor.Diagnostics
 
                     UniTask loop = h.Step.RunGuideLoopAsync(101, cts.Token);
 
-                    if (!h.Edit.IsEditing.Value
-                        || !h.Edit.EditingFacilityId.Value.Equals(new FacilityId(9)))
+                    if (h.Guide.TargetBuildCategory.Value != EConstructCategory.None)
                     {
-                        throw new Exception("resume did not auto-enter edit for the inventory 밭.");
+                        throw new Exception($"reconnect must set TargetBuildCategory=None (Storage), got: {h.Guide.TargetBuildCategory.Value}");
                     }
-                    if (h.Guide.Stage.Value != TutorialGuideStage.EditConfirm)
+                    if (h.Guide.Stage.Value != TutorialGuideStage.ConstructButton)
                     {
-                        throw new Exception($"resume stage != EditConfirm: {h.Guide.Stage.Value}");
+                        throw new Exception($"reconnect must start at ConstructButton, got: {h.Guide.Stage.Value}");
                     }
-                    if (!h.AllBlockersAre(true, worldOverride: false))
+
+                    // Tray open → FacilityCard directly (BuildCategoryTab skipped).
+                    h.Tray.SetMode(BottomTrayMode.Build);
+                    h.Tray.SetOpen(true);
+                    if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.FacilityCard))
                     {
-                        throw new Exception("resume ④ blocker profile wrong: " + h.BlockerSignature());
+                        throw new Exception("tray open did not advance to FacilityCard in reconnect path.");
+                    }
+
+                    // Player clicks farm card → enters edit → EditConfirm.
+                    h.Edit.SetEditing(true);
+                    h.Edit.SetEditingFacilityId(farm.Id);
+                    if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.EditConfirm))
+                    {
+                        throw new Exception("card-click did not advance to EditConfirm.");
                     }
 
                     farm.State = EFacilityState.Placed;

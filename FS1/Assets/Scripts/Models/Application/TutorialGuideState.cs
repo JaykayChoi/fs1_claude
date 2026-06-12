@@ -1,3 +1,4 @@
+using FS1.Cms;
 using FS1.Core.Base;
 
 namespace FS1.Models.Application
@@ -34,12 +35,21 @@ namespace FS1.Models.Application
     {
         IReadOnlyReactiveProperty<TutorialGuideStage> Stage { get; }
         IReadOnlyReactiveProperty<int> TargetFacilityNo { get; }
+        // Which BottomTray category tab the BuildCategoryTab stage highlights. Set before
+        // SetStage so the overlay reads the correct value on the first OnStageChanged callback.
+        // None has two meanings depending on context:
+        //   • Guide not running (Stage == None): no tab targeted.
+        //   • Reconnect path (Stage == BuildCategoryTab): the Storage sentinel tab (보관),
+        //     which publishes EConstructCategory.None from SelectCategory(0). The overlay
+        //     maps None → "bottom-tray-tab-storage" for the element-name lookup.
+        IReadOnlyReactiveProperty<EConstructCategory> TargetBuildCategory { get; }
     }
 
     public interface ITutorialGuideState : IReadOnlyTutorialGuideState
     {
         void SetStage(TutorialGuideStage stage);
         void SetTargetFacilityNo(int facilityNo);
+        void SetTargetBuildCategory(EConstructCategory category);
     }
 
     public sealed class TutorialGuideState : ITutorialGuideState
@@ -47,9 +57,12 @@ namespace FS1.Models.Application
         private readonly ReactiveProperty<TutorialGuideStage> stage =
             new ReactiveProperty<TutorialGuideStage>(TutorialGuideStage.None);
         private readonly ReactiveProperty<int> targetFacilityNo = new ReactiveProperty<int>(0);
+        private readonly ReactiveProperty<EConstructCategory> targetBuildCategory =
+            new ReactiveProperty<EConstructCategory>(EConstructCategory.None);
 
         public IReadOnlyReactiveProperty<TutorialGuideStage> Stage => stage;
         public IReadOnlyReactiveProperty<int> TargetFacilityNo => targetFacilityNo;
+        public IReadOnlyReactiveProperty<EConstructCategory> TargetBuildCategory => targetBuildCategory;
 
         public void SetStage(TutorialGuideStage value)
         {
@@ -59,6 +72,11 @@ namespace FS1.Models.Application
         public void SetTargetFacilityNo(int facilityNo)
         {
             targetFacilityNo.Value = facilityNo;
+        }
+
+        public void SetTargetBuildCategory(EConstructCategory category)
+        {
+            targetBuildCategory.Value = category;
         }
     }
 }

@@ -581,8 +581,8 @@ namespace FS1.Views.Main.Sections
             foreach (CmsFacilityRow facility in facilities)
             {
                 VisualElement card = CreateItemCard(MakeCatalogItem(facility), false);
-                // e.g. "bottom-tray-card-101" = the 밭 — the MQ1 guide's stage ③ target.
-                card.name = "bottom-tray-card-" + facility.No;
+                // e.g. FacilityCardName(101) = "bottom-tray-card-101" = the 밭 — MQ1 guide stage ③.
+                card.name = FacilityCardName(facility.No);
                 CmsFacilityRow capturedFacility = facility;
                 card.RegisterCallback<ClickEvent>(_ => OnFacilityCardClicked(capturedFacility));
                 bottomTrayList.Add(card);
@@ -604,6 +604,7 @@ namespace FS1.Views.Main.Sections
                 CatalogItem item = MakeCatalogItem(row);
                 item.Quantity = group.Count();
                 VisualElement card = CreateItemCard(item, true);
+                card.name = FacilityCardName(row.No);
                 FacilityId firstId = group.First().Id;
                 card.RegisterCallback<ClickEvent>(_ =>
                     FacilityClickHandler.NotifyInventoryPlacementRequested(firstId));
@@ -661,6 +662,10 @@ namespace FS1.Views.Main.Sections
             tab.Add(label);
             return tab;
         }
+
+        // Single source for the tutorial-overlay card name so the build-catalog and storage
+        // cards (different tabs, same facility) always produce the identical lookup string.
+        private static string FacilityCardName(object facilityNo) => "bottom-tray-card-" + facilityNo;
 
         private static VisualElement CreateItemCard(CatalogItem item, bool isStorage)
         {

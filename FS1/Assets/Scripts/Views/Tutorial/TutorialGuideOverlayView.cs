@@ -37,6 +37,9 @@ namespace FS1.Views.Tutorial
         // Breathing room between the target's bound and the dim edge, so the highlight
         // never visually clips the button it is presenting.
         private const float HolePaddingPx = 6f;
+        // BuildCategoryTab points at the narrow 보관 tab; 6 px bleeds into the adjacent
+        // Infra tab making it accidentally clickable — use a tighter value.
+        private const float CategoryTabHolePaddingPx = 2f;
         // Ring element side = max(hole side) × this, centered — the SVG ring sits well
         // inside its viewBox, so the visual circle hugs the hole.
         private const float RingScale = 1.35f;
@@ -199,8 +202,13 @@ namespace FS1.Views.Tutorial
                 case TutorialGuideStage.ConstructButton:
                     return "main-hud__construct-button";
                 case TutorialGuideStage.BuildCategoryTab:
-                    // 기초자원 = PrimarySite; BottomTraySection names tabs by enum int.
-                    return "bottom-tray-tab-" + (int)EConstructCategory.PrimarySite;
+                    // TargetBuildCategory is set before the stage is published.
+                    // None = Storage sentinel (보관, reconnect path) → dedicated element name.
+                    // Any other category (e.g. PrimarySite=2, normal buy) → numeric suffix.
+                    EConstructCategory buildCat = guideState.TargetBuildCategory.Value;
+                    return buildCat == EConstructCategory.None
+                        ? "bottom-tray-tab-storage"
+                        : "bottom-tray-tab-" + (int)buildCat;
                 case TutorialGuideStage.FacilityCard:
                     // The step publishes TargetFacilityNo BEFORE the stage, so this is set.
                     return "bottom-tray-card-" + guideState.TargetFacilityNo.Value;
@@ -268,6 +276,11 @@ namespace FS1.Views.Tutorial
             }
 
             VisualElement target = ResolveVisible(currentTargetName);
+            // Single pad drives both the hole strips and the highlight ring so the two
+            // never drift apart (e.g. someone adjusts one branch and forgets the other).
+            float pad = stage == TutorialGuideStage.BuildCategoryTab
+                ? CategoryTabHolePaddingPx
+                : HolePaddingPx;
 
             if (stage == TutorialGuideStage.EditConfirm)
             {
@@ -296,14 +309,14 @@ namespace FS1.Views.Tutorial
                         ScrollIntoView(target);
                         scrolledToCard = true;
                     }
-                    Rect hole = Pad(ToLocal(target.worldBound), HolePaddingPx);
+                    Rect hole = Pad(ToLocal(target.worldBound), pad);
                     LayoutHoleStrips(hole, rootBound);
                 }
             }
 
             if (target != null)
             {
-                PlaceHighlight(Pad(ToLocal(target.worldBound), HolePaddingPx));
+                PlaceHighlight(Pad(ToLocal(target.worldBound), pad));
             }
             else
             {

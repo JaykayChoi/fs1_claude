@@ -18,8 +18,16 @@ namespace FS1.Game.World.Homestead
     // AfterStartDialogue — both when MQ1's start dialogue closes AND on Homestead re-entry
     // while MQ1 is InProgress (the resume path) — and funnels the player through their
     // first build and its reward:
-    //   ① construct button → ② 기초자원 tab → ③ 밭 card → ④ facility-edit 확인
+    //   ① construct button → ② category tab → ③ 밭 card → ④ facility-edit 확인
     //   → ⑤ bottom-tray close → ⑥ quest section click (claim reward).
+    //
+    // Two paths depending on reconnect state (captured once at loop start):
+    //   • Normal buy  (밭 not yet in store at guide start): ① → ② → ③ → ④ → ⑤ → ⑥
+    //   • Reconnect   (밭 already Inventory at guide start): ② is SKIPPED entirely.
+    //     BottomTraySection.ApplyDefaultSelection auto-selects the 보관 (Storage) tab
+    //     synchronously whenever an Inventory facility exists, so the category step is
+    //     already satisfied when the tray opens. ResolveStage goes ConstructButton →
+    //     FacilityCard directly (③ → ④ → ⑤ → ⑥).
     //
     // Design: a SELF-HEALING stage-resolver loop. Each iteration re-derives the current
     // stage from live App State (ResolveStage), applies that stage's input-blocker profile,
@@ -66,6 +74,13 @@ namespace FS1.Game.World.Homestead
         // Double-fire absorber: onClosed and the resume path can both fire AfterStartDialogue
         // for the same scene-life; the second RunAsync no-ops while a loop is live.
         private bool isRunning;
+
+        // True when the target 밭 was already in Inventory at the moment RunGuideLoopAsync
+        // started (reconnect after buy but before placement). Captured once at loop entry and
+        // held for the loop's lifetime so ResolveStage stays on the 보관 path even after the
+        // user opens the tray (FindInventoryTarget would otherwise flip the path mid-loop on
+        // the normal buy path the moment the buy response arrives).
+        private bool isReconnectPath;
 
         // CMS-resolved target (MQ1's PlaceFacility condition = the 밭 FacilityNo). Set per
         // run; never hardcoded so a CMS retune of the quest target keeps the guide correct.
@@ -164,9 +179,17 @@ namespace FS1.Game.World.Homestead
             try
             {
                 targetFacilityNo = targetNo;
-                // Target published BEFORE the first stage so the overlay can already resolve
-                // the stage-③ card name when the stage value lands.
+                // Capture reconnect flag BEFORE publishing state so ResolveStage and the
+                // overlay both see a consistent path for the entire run.
+                isReconnectPath = FindInventoryTarget() != null;
+                // Target facility published BEFORE the first stage so the overlay can already
+                // resolve the stage-③ card name when the stage value lands.
                 guideState.SetTargetFacilityNo(targetNo);
+                // Target category for the overlay's BuildCategoryTab highlight.
+                // None = Storage sentinel (보관) on reconnect; PrimarySite on normal buy.
+                guideState.SetTargetBuildCategory(isReconnectPath
+                    ? EConstructCategory.None           // Storage tab (overlay maps None → "bottom-tray-tab-storage")
+                    : EConstructCategory.PrimarySite);  // 기초자원 = normal buy
 
                 // Cut the camera to the SETTLEMENT-CENTER framing ONCE at guide start (the
                 // view a fresh Homestead load shows — user-confirmed as the desired guide
@@ -193,12 +216,6 @@ namespace FS1.Game.World.Homestead
                         break;
                     }
 
-                    // Resume-after-buy skip: a 밭 already sitting in INVENTORY (relogin after
-                    // buying but before placing, or an edit-cancel that slipped the mask) must
-                    // NOT route back through stage ③ — the player would BUY A SECOND ONE.
-                    // Enter edit mode for it directly; the resolver below then lands on ④.
-                    TryEnterEditForInventoryTarget();
-
                     TutorialGuideStage stage = ResolveStage();
                     // Blockers BEFORE the stage publish, and synchronously before the first
                     // await of the run — the caller fires this in the dialogue-close
@@ -207,14 +224,9 @@ namespace FS1.Game.World.Homestead
                     ApplyBlockers(stage);
                     guideState.SetStage(stage);
 
-                    // Placement is NOT a wake condition by itself: it flips ResolveStage to
-                    // the wrap-up stages (⑤/⑥), which the first clause already detects — and
-                    // keeping it would spin the wait during those stages (always true there).
                     TutorialGuideStage current = stage;
                     await UniTask.WaitUntil(
-                        () => ResolveStage() != current
-                            || !IsQuestActive()
-                            || NeedsEditReentry(),
+                        () => ResolveStage() != current || !IsQuestActive(),
                         cancellationToken: ct);
                 }
 
@@ -293,38 +305,13 @@ namespace FS1.Game.World.Homestead
             return null;
         }
 
-        // True when the bought 밭 sits in inventory with edit mode dropped (a cancel slipped
-        // the mask, or a relogin landed mid-④): the stage wait must wake on this so the loop
-        // can re-enter edit — ResolveStage alone cannot wake it, because the resolver already
-        // reports ④ for an inventory target whether or not edit mode is engaged.
-        private bool NeedsEditReentry()
-        {
-            return !editState.IsEditing.Value && FindInventoryTarget() != null;
-        }
-
-        // Enter edit mode for an inventory 밭 when none is being edited. Idempotent: the
-        // FacilityEditService.Enter re-enter guard absorbs races with the card-click path's
-        // own NotifyInventoryPlacementRequested → Enter.
-        private void TryEnterEditForInventoryTarget()
-        {
-            if (editState.IsEditing.Value)
-            {
-                return;
-            }
-            Facility inventoryTarget = FindInventoryTarget();
-            if (inventoryTarget != null)
-            {
-                editService.Enter(inventoryTarget.Id);
-            }
-        }
-
-        // Live-state → stage derivation. PrimarySite is the "기초자원" category (EnumText
-        // index 2) — the CMS category of the 밭. An inventory 밭 counts as ④ even before
-        // edit mode engages (TryEnterEditForInventoryTarget closes that gap next iteration)
-        // so the WaitUntil predicate flips the moment a buy lands. Once the 밭 is PLACED the
-        // guide continues through the wrap-up stages: ⑤ close the tray (edit-Exit leaves it
-        // open by design) then ⑥ claim the quest reward — the claim advances MQ1 and ends
-        // the loop via IsQuestActive.
+        // Live-state → stage derivation. The target category tab depends on the reconnect
+        // flag captured at loop start: Infra (보관, first tab) when the 밭 was already in
+        // Inventory on entry; PrimarySite (기초자원) for the normal buy path. Stage ④
+        // (EditConfirm) only activates when edit mode is actually engaged — the player
+        // reaches it by clicking the 밭 card in the appropriate tab. Once placed the guide
+        // flows through ⑤ close the tray (edit-Exit leaves it open by design) then ⑥ claim
+        // the quest reward — the claim advances MQ1 and ends the loop via IsQuestActive.
         private TutorialGuideStage ResolveStage()
         {
             if (IsTargetPlaced())
@@ -333,13 +320,24 @@ namespace FS1.Game.World.Homestead
                     ? TutorialGuideStage.CloseTray
                     : TutorialGuideStage.ClaimReward;
             }
-            if (IsEditingTarget() || FindInventoryTarget() != null)
+            if (IsEditingTarget())
             {
                 return TutorialGuideStage.EditConfirm;
             }
             bool buildTrayOpen = tray.IsOpen.Value && tray.Mode.Value == BottomTrayMode.Build;
-            if (buildTrayOpen
-                && tray.SelectedBuildCategory.Value == EConstructCategory.PrimarySite)
+            // Reconnect path: BottomTraySection.ApplyDefaultSelection auto-picks the 보관
+            // (Storage) tab whenever an Inventory facility exists, so the category step is
+            // already satisfied — skip BuildCategoryTab and highlight the farm card directly.
+            // (Invariant owned by ApplyDefaultSelection; if it stops auto-selecting Storage
+            // the overlay fails closed rather than mis-highlighting — safe failure mode.)
+            if (isReconnectPath)
+            {
+                return buildTrayOpen
+                    ? TutorialGuideStage.FacilityCard
+                    : TutorialGuideStage.ConstructButton;
+            }
+            // Normal buy path: guide through the 기초자원 category tab.
+            if (buildTrayOpen && tray.SelectedBuildCategory.Value == EConstructCategory.PrimarySite)
             {
                 return TutorialGuideStage.FacilityCard;
             }
@@ -379,6 +377,7 @@ namespace FS1.Game.World.Homestead
             input.SetWorldInteractionBlocker(BlockerKey, false);
             guideState.SetStage(TutorialGuideStage.None);
             guideState.SetTargetFacilityNo(0);
+            guideState.SetTargetBuildCategory(EConstructCategory.None);
         }
     }
 }
