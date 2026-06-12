@@ -13,7 +13,7 @@
 - name: facility_state
   elems: [inventory, placed]
 - name: facility_type
-  elems: [cropland, tree, barn, mine, manufactory, decoration, house, dock, ship, marketplace, storage]
+  elems: [production, decoration, house, dock, ship, marketplace, storage]
 - name: construct_category
   elems: [None, infra, primary_site, secondary_site, tertiary_site, mine, deco_plant, deco_tile, deco_object, deco_building, deco_season]
 - name: gm_ban_status

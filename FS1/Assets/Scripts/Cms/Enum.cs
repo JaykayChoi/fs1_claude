@@ -432,29 +432,21 @@ namespace FS1.Cms
 
     public enum EFacilityType : byte
     {
-        Cropland = 0,
-        Tree = 1,
-        Barn = 2,
-        Mine = 3,
-        Manufactory = 4,
-        Decoration = 5,
-        House = 6,
-        Dock = 7,
-        Ship = 8,
-        Marketplace = 9,
-        Storage = 10,
-        Max = 11
+        Production = 0,
+        Decoration = 1,
+        House = 2,
+        Dock = 3,
+        Ship = 4,
+        Marketplace = 5,
+        Storage = 6,
+        Max = 7
     }
 
     public static class EFacilityTypeExtensions
     {
         private static readonly Dictionary<string, EFacilityType> nameToValue = new Dictionary<string, EFacilityType>(StringComparer.OrdinalIgnoreCase)
         {
-            { "Cropland", EFacilityType.Cropland },
-            { "Tree", EFacilityType.Tree },
-            { "Barn", EFacilityType.Barn },
-            { "Mine", EFacilityType.Mine },
-            { "Manufactory", EFacilityType.Manufactory },
+            { "Production", EFacilityType.Production },
             { "Decoration", EFacilityType.Decoration },
             { "House", EFacilityType.House },
             { "Dock", EFacilityType.Dock },
@@ -465,11 +457,7 @@ namespace FS1.Cms
         
         private static readonly Dictionary<EFacilityType, string> valueToName = new Dictionary<EFacilityType, string>
         {
-            { EFacilityType.Cropland, "Cropland" },
-            { EFacilityType.Tree, "Tree" },
-            { EFacilityType.Barn, "Barn" },
-            { EFacilityType.Mine, "Mine" },
-            { EFacilityType.Manufactory, "Manufactory" },
+            { EFacilityType.Production, "Production" },
             { EFacilityType.Decoration, "Decoration" },
             { EFacilityType.House, "House" },
             { EFacilityType.Dock, "Dock" },
@@ -478,7 +466,7 @@ namespace FS1.Cms
             { EFacilityType.Storage, "Storage" },
         };
         
-        public const int Max = 11;
+        public const int Max = 7;
         
         public static bool IsValid(this EFacilityType value)
         {

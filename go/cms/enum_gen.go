@@ -408,26 +408,18 @@ func IsValidFacilityState(val int32) bool {
 type EFacilityType uint8
 
 const (
-	FacilityTypeCropland    EFacilityType = 0
-	FacilityTypeTree        EFacilityType = 1
-	FacilityTypeBarn        EFacilityType = 2
-	FacilityTypeMine        EFacilityType = 3
-	FacilityTypeManufactory EFacilityType = 4
-	FacilityTypeDecoration  EFacilityType = 5
-	FacilityTypeHouse       EFacilityType = 6
-	FacilityTypeDock        EFacilityType = 7
-	FacilityTypeShip        EFacilityType = 8
-	FacilityTypeMarketplace EFacilityType = 9
-	FacilityTypeStorage     EFacilityType = 10
+	FacilityTypeProduction  EFacilityType = 0
+	FacilityTypeDecoration  EFacilityType = 1
+	FacilityTypeHouse       EFacilityType = 2
+	FacilityTypeDock        EFacilityType = 3
+	FacilityTypeShip        EFacilityType = 4
+	FacilityTypeMarketplace EFacilityType = 5
+	FacilityTypeStorage     EFacilityType = 6
 )
-const FacilityTypeMax EFacilityType = 11
+const FacilityTypeMax EFacilityType = 7
 
 var gFacilityTypeValues = map[string]EFacilityType{
-	"Cropland":    FacilityTypeCropland,
-	"Tree":        FacilityTypeTree,
-	"Barn":        FacilityTypeBarn,
-	"Mine":        FacilityTypeMine,
-	"Manufactory": FacilityTypeManufactory,
+	"Production":  FacilityTypeProduction,
 	"Decoration":  FacilityTypeDecoration,
 	"House":       FacilityTypeHouse,
 	"Dock":        FacilityTypeDock,
@@ -437,11 +429,7 @@ var gFacilityTypeValues = map[string]EFacilityType{
 }
 
 var gFacilityTypeNames = map[EFacilityType]string{
-	FacilityTypeCropland:    "Cropland",
-	FacilityTypeTree:        "Tree",
-	FacilityTypeBarn:        "Barn",
-	FacilityTypeMine:        "Mine",
-	FacilityTypeManufactory: "Manufactory",
+	FacilityTypeProduction:  "Production",
 	FacilityTypeDecoration:  "Decoration",
 	FacilityTypeHouse:       "House",
 	FacilityTypeDock:        "Dock",
@@ -478,7 +466,7 @@ func (this *EFacilityType) UnmarshalJSON(data []byte) error {
 }
 
 func IsValidFacilityType(val int32) bool {
-	return val >= int32(FacilityTypeCropland) && val < int32(FacilityTypeMax)
+	return val >= int32(FacilityTypeProduction) && val < int32(FacilityTypeMax)
 }
 
 // EConstructCategory is enumeration

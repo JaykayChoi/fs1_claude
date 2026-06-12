@@ -15,7 +15,7 @@ MonoBehaviour:
   rows:
   - No: 1
     ItemNo: 1000
-    FacilityType: 6
+    FacilityType: 2
     ConstructCategory: 0
     Image: 
     UnlockLevel: 0
@@ -29,7 +29,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 10
     ItemNo: 1009
-    FacilityType: 7
+    FacilityType: 3
     ConstructCategory: 0
     Image: 
     UnlockLevel: 0
@@ -43,7 +43,7 @@ MonoBehaviour:
     IsMovable: 0
   - No: 20
     ItemNo: 1019
-    FacilityType: 8
+    FacilityType: 4
     ConstructCategory: 0
     Image: 
     UnlockLevel: 0
@@ -57,7 +57,7 @@ MonoBehaviour:
     IsMovable: 0
   - No: 30
     ItemNo: 1029
-    FacilityType: 10
+    FacilityType: 6
     ConstructCategory: 1
     Image: 
     UnlockLevel: 0
@@ -71,7 +71,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 101
     ItemNo: 1100
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 1
@@ -85,7 +85,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 102
     ItemNo: 1101
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 4
@@ -99,7 +99,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 103
     ItemNo: 1102
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 6
@@ -113,7 +113,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 104
     ItemNo: 1103
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 13
@@ -127,7 +127,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 105
     ItemNo: 1104
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 19
@@ -141,7 +141,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 106
     ItemNo: 1105
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 23
@@ -155,7 +155,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 107
     ItemNo: 1106
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 29
@@ -169,7 +169,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 108
     ItemNo: 1107
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 33
@@ -183,7 +183,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 109
     ItemNo: 1108
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 37
@@ -197,7 +197,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 110
     ItemNo: 1109
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 52
@@ -211,7 +211,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 111
     ItemNo: 1110
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 55
@@ -225,7 +225,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 112
     ItemNo: 1111
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 3
@@ -239,7 +239,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 113
     ItemNo: 1112
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 6
@@ -253,7 +253,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 114
     ItemNo: 1113
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 21
@@ -267,7 +267,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 115
     ItemNo: 1114
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 27
@@ -281,7 +281,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 116
     ItemNo: 1115
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 37
@@ -295,7 +295,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 117
     ItemNo: 1116
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 2
     Image: 
     UnlockLevel: 55
@@ -309,7 +309,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 118
     ItemNo: 1117
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 5
     Image: 
     UnlockLevel: 11
@@ -323,7 +323,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 120
     ItemNo: 1119
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 5
     Image: 
     UnlockLevel: 24
@@ -337,7 +337,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 123
     ItemNo: 1122
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 3
     Image: 
     UnlockLevel: 1
@@ -351,7 +351,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 124
     ItemNo: 1123
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 3
     Image: 
     UnlockLevel: 3
@@ -365,7 +365,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 125
     ItemNo: 1124
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 3
     Image: 
     UnlockLevel: 4
@@ -379,7 +379,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 126
     ItemNo: 1125
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 3
     Image: 
     UnlockLevel: 15
@@ -393,7 +393,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 127
     ItemNo: 1126
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 3
     Image: 
     UnlockLevel: 19
@@ -407,7 +407,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 128
     ItemNo: 1127
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 3
     Image: 
     UnlockLevel: 100
@@ -421,7 +421,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 129
     ItemNo: 1128
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 4
@@ -435,7 +435,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 130
     ItemNo: 1129
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 5
@@ -449,7 +449,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 131
     ItemNo: 1130
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 16
@@ -463,7 +463,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 132
     ItemNo: 1131
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 18
@@ -477,7 +477,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 133
     ItemNo: 1132
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 27
@@ -491,7 +491,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 134
     ItemNo: 1133
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 37
@@ -505,7 +505,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 135
     ItemNo: 1134
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 42
@@ -519,7 +519,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 136
     ItemNo: 1135
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 43
@@ -533,7 +533,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 137
     ItemNo: 1136
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 61
@@ -547,7 +547,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 138
     ItemNo: 1137
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 63
@@ -561,7 +561,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 139
     ItemNo: 1138
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 66
@@ -575,7 +575,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 140
     ItemNo: 1139
-    FacilityType: 4
+    FacilityType: 0
     ConstructCategory: 4
     Image: 
     UnlockLevel: 68
@@ -589,7 +589,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 401
     ItemNo: 1400
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -603,7 +603,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 402
     ItemNo: 1401
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -617,7 +617,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 403
     ItemNo: 1402
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -631,7 +631,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 407
     ItemNo: 1406
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -645,7 +645,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 408
     ItemNo: 1407
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -659,7 +659,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 409
     ItemNo: 1408
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -673,7 +673,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 410
     ItemNo: 1409
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -687,7 +687,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 411
     ItemNo: 1410
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -701,7 +701,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 412
     ItemNo: 1411
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -715,7 +715,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 413
     ItemNo: 1412
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -729,7 +729,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 414
     ItemNo: 1413
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -743,7 +743,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 415
     ItemNo: 1414
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -757,7 +757,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 416
     ItemNo: 1415
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -771,7 +771,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 417
     ItemNo: 1416
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -785,7 +785,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 418
     ItemNo: 1417
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -799,7 +799,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 419
     ItemNo: 1418
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -813,7 +813,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 420
     ItemNo: 1419
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -827,7 +827,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 421
     ItemNo: 1420
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -841,7 +841,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 422
     ItemNo: 1421
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -855,7 +855,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 423
     ItemNo: 1422
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -869,7 +869,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 424
     ItemNo: 1423
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -883,7 +883,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 425
     ItemNo: 1424
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -897,7 +897,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 426
     ItemNo: 1425
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 1
@@ -911,7 +911,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 427
     ItemNo: 1426
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 2
@@ -925,7 +925,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 428
     ItemNo: 1427
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 3
@@ -939,7 +939,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 429
     ItemNo: 1428
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 4
@@ -953,7 +953,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 430
     ItemNo: 1429
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 8
@@ -967,7 +967,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 431
     ItemNo: 1430
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 8
@@ -981,7 +981,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 432
     ItemNo: 1431
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 8
@@ -995,7 +995,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 433
     ItemNo: 1432
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 9
@@ -1009,7 +1009,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 434
     ItemNo: 1433
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 9
@@ -1023,7 +1023,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 435
     ItemNo: 1434
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 10
@@ -1037,7 +1037,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 436
     ItemNo: 1435
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 10
@@ -1051,7 +1051,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 437
     ItemNo: 1436
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 11
@@ -1065,7 +1065,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 438
     ItemNo: 1437
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 11
@@ -1079,7 +1079,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 439
     ItemNo: 1438
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 13
@@ -1093,7 +1093,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 440
     ItemNo: 1439
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 14
@@ -1107,7 +1107,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 441
     ItemNo: 1440
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 14
@@ -1121,7 +1121,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 442
     ItemNo: 1441
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 15
@@ -1135,7 +1135,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 443
     ItemNo: 1442
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 15
@@ -1149,7 +1149,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 444
     ItemNo: 1443
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 16
@@ -1163,7 +1163,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 445
     ItemNo: 1444
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 16
@@ -1177,7 +1177,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 446
     ItemNo: 1445
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 17
@@ -1191,7 +1191,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 447
     ItemNo: 1446
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 17
@@ -1205,7 +1205,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 448
     ItemNo: 1447
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 18
@@ -1219,7 +1219,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 449
     ItemNo: 1448
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 18
@@ -1233,7 +1233,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 450
     ItemNo: 1449
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 19
@@ -1247,7 +1247,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 451
     ItemNo: 1450
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 19
@@ -1261,7 +1261,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 452
     ItemNo: 1451
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 20
@@ -1275,7 +1275,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 453
     ItemNo: 1452
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 20
@@ -1289,7 +1289,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 454
     ItemNo: 1453
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 21
@@ -1303,7 +1303,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 455
     ItemNo: 1454
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 21
@@ -1317,7 +1317,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 456
     ItemNo: 1455
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 22
@@ -1331,7 +1331,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 457
     ItemNo: 1456
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 22
@@ -1345,7 +1345,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 458
     ItemNo: 1457
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 23
@@ -1359,7 +1359,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 459
     ItemNo: 1458
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 25
@@ -1373,7 +1373,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 460
     ItemNo: 1459
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 26
@@ -1387,7 +1387,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 461
     ItemNo: 1460
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 27
@@ -1401,7 +1401,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 462
     ItemNo: 1461
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 28
@@ -1415,7 +1415,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 463
     ItemNo: 1462
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 29
@@ -1429,7 +1429,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 464
     ItemNo: 1463
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1443,7 +1443,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 465
     ItemNo: 1464
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1457,7 +1457,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 466
     ItemNo: 1465
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1471,7 +1471,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 467
     ItemNo: 1466
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1485,7 +1485,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 468
     ItemNo: 1467
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1499,7 +1499,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 469
     ItemNo: 1468
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1513,7 +1513,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 470
     ItemNo: 1469
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1527,7 +1527,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 471
     ItemNo: 1470
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1541,7 +1541,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 472
     ItemNo: 1471
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1555,7 +1555,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 473
     ItemNo: 1472
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1569,7 +1569,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 474
     ItemNo: 1473
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1583,7 +1583,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 475
     ItemNo: 1474
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1597,7 +1597,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 476
     ItemNo: 1475
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1611,7 +1611,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 477
     ItemNo: 1476
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1625,7 +1625,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 478
     ItemNo: 1477
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 6
     Image: 
     UnlockLevel: 30
@@ -1639,7 +1639,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 479
     ItemNo: 1478
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1653,7 +1653,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 480
     ItemNo: 1479
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1667,7 +1667,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 481
     ItemNo: 1480
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1681,7 +1681,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 482
     ItemNo: 1481
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1695,7 +1695,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 483
     ItemNo: 1482
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1709,7 +1709,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 484
     ItemNo: 1483
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1723,7 +1723,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 485
     ItemNo: 1484
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1737,7 +1737,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 486
     ItemNo: 1485
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1751,7 +1751,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 487
     ItemNo: 1486
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1765,7 +1765,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 488
     ItemNo: 1487
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1779,7 +1779,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 489
     ItemNo: 1488
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1793,7 +1793,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 490
     ItemNo: 1489
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1807,7 +1807,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 491
     ItemNo: 1490
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1821,7 +1821,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 492
     ItemNo: 1491
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1835,7 +1835,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 493
     ItemNo: 1492
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -1849,7 +1849,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 494
     ItemNo: 1493
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 2
@@ -1863,7 +1863,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 495
     ItemNo: 1494
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 4
@@ -1877,7 +1877,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 496
     ItemNo: 1495
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 8
@@ -1891,7 +1891,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 497
     ItemNo: 1496
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 11
@@ -1905,7 +1905,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 498
     ItemNo: 1497
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -1919,7 +1919,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 499
     ItemNo: 1498
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -1933,7 +1933,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 500
     ItemNo: 1499
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -1947,7 +1947,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 501
     ItemNo: 1500
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -1961,7 +1961,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 502
     ItemNo: 1501
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -1975,7 +1975,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 503
     ItemNo: 1502
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -1989,7 +1989,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 504
     ItemNo: 1503
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2003,7 +2003,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 505
     ItemNo: 1504
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2017,7 +2017,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 506
     ItemNo: 1505
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2031,7 +2031,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 507
     ItemNo: 1506
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2045,7 +2045,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 508
     ItemNo: 1507
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2059,7 +2059,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 509
     ItemNo: 1508
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2073,7 +2073,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 510
     ItemNo: 1509
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2087,7 +2087,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 511
     ItemNo: 1510
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2101,7 +2101,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 512
     ItemNo: 1511
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 12
@@ -2115,7 +2115,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 513
     ItemNo: 1512
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 15
@@ -2129,7 +2129,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 514
     ItemNo: 1513
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 18
@@ -2143,7 +2143,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 515
     ItemNo: 1514
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -2157,7 +2157,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 516
     ItemNo: 1515
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -2171,7 +2171,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 517
     ItemNo: 1516
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -2185,7 +2185,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 518
     ItemNo: 1517
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -2199,7 +2199,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 519
     ItemNo: 1518
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2213,7 +2213,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 520
     ItemNo: 1519
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2227,7 +2227,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 521
     ItemNo: 1520
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2241,7 +2241,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 530
     ItemNo: 1529
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2255,7 +2255,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 531
     ItemNo: 1530
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2269,7 +2269,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 532
     ItemNo: 1531
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2283,7 +2283,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 533
     ItemNo: 1532
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2297,7 +2297,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 534
     ItemNo: 1533
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2311,7 +2311,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 535
     ItemNo: 1534
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2325,7 +2325,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 536
     ItemNo: 1535
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 1
@@ -2339,7 +2339,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 537
     ItemNo: 1536
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2353,7 +2353,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 538
     ItemNo: 1537
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2367,7 +2367,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 539
     ItemNo: 1538
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2381,7 +2381,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 540
     ItemNo: 1539
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2395,7 +2395,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 541
     ItemNo: 1540
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2409,7 +2409,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 542
     ItemNo: 1541
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2423,7 +2423,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 543
     ItemNo: 1542
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2437,7 +2437,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 544
     ItemNo: 1543
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2451,7 +2451,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 545
     ItemNo: 1544
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2465,7 +2465,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 546
     ItemNo: 1545
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2479,7 +2479,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 547
     ItemNo: 1546
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -2493,7 +2493,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 548
     ItemNo: 1547
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2507,7 +2507,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 549
     ItemNo: 1548
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2521,7 +2521,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 550
     ItemNo: 1549
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2535,7 +2535,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 551
     ItemNo: 1550
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -2549,7 +2549,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 552
     ItemNo: 1551
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -2563,7 +2563,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 553
     ItemNo: 1552
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -2577,7 +2577,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 554
     ItemNo: 1553
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -2591,7 +2591,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 555
     ItemNo: 1554
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 1
@@ -2605,7 +2605,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 556
     ItemNo: 1555
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 3
@@ -2619,7 +2619,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 557
     ItemNo: 1556
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 5
@@ -2633,7 +2633,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 558
     ItemNo: 1557
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 5
@@ -2647,7 +2647,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 559
     ItemNo: 1558
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 5
@@ -2661,7 +2661,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 560
     ItemNo: 1559
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 6
@@ -2675,7 +2675,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 561
     ItemNo: 1560
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 7
@@ -2689,7 +2689,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 562
     ItemNo: 1561
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 7
@@ -2703,7 +2703,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 563
     ItemNo: 1562
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 8
@@ -2717,7 +2717,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 564
     ItemNo: 1563
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 8
@@ -2731,7 +2731,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 565
     ItemNo: 1564
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 9
@@ -2745,7 +2745,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 566
     ItemNo: 1565
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 9
@@ -2759,7 +2759,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 567
     ItemNo: 1566
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 10
@@ -2773,7 +2773,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 568
     ItemNo: 1567
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 10
@@ -2787,7 +2787,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 569
     ItemNo: 1568
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 10
@@ -2801,7 +2801,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 570
     ItemNo: 1569
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 10
@@ -2815,7 +2815,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 571
     ItemNo: 1570
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 11
@@ -2829,7 +2829,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 572
     ItemNo: 1571
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 12
@@ -2843,7 +2843,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 573
     ItemNo: 1572
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 13
@@ -2857,7 +2857,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 574
     ItemNo: 1573
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 13
@@ -2871,7 +2871,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 575
     ItemNo: 1574
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 14
@@ -2885,7 +2885,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 576
     ItemNo: 1575
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 14
@@ -2899,7 +2899,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 577
     ItemNo: 1576
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 15
@@ -2913,7 +2913,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 578
     ItemNo: 1577
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 19
@@ -2927,7 +2927,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 579
     ItemNo: 1578
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 20
@@ -2941,7 +2941,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 580
     ItemNo: 1579
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 20
@@ -2955,7 +2955,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 581
     ItemNo: 1580
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 21
@@ -2969,7 +2969,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 582
     ItemNo: 1581
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 8
     Image: 
     UnlockLevel: 22
@@ -2983,7 +2983,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 583
     ItemNo: 1582
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 23
@@ -2997,7 +2997,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 584
     ItemNo: 1583
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 24
@@ -3011,7 +3011,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 585
     ItemNo: 1584
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 25
@@ -3025,7 +3025,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 586
     ItemNo: 1585
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 27
@@ -3039,7 +3039,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 587
     ItemNo: 1586
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 30
@@ -3053,7 +3053,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 588
     ItemNo: 1587
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 30
@@ -3067,7 +3067,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 589
     ItemNo: 1588
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 30
@@ -3081,7 +3081,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 590
     ItemNo: 1589
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 30
@@ -3095,7 +3095,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 591
     ItemNo: 1590
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 30
@@ -3109,7 +3109,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 592
     ItemNo: 1591
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 30
@@ -3123,7 +3123,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 593
     ItemNo: 1592
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 30
@@ -3137,7 +3137,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 594
     ItemNo: 1593
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 30
@@ -3151,7 +3151,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 595
     ItemNo: 1594
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -3165,7 +3165,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 598
     ItemNo: 1597
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -3179,7 +3179,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 599
     ItemNo: 1598
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -3193,7 +3193,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 600
     ItemNo: 1599
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -3207,7 +3207,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 601
     ItemNo: 1600
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -3221,7 +3221,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 602
     ItemNo: 1601
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -3235,7 +3235,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 603
     ItemNo: 1602
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -3249,7 +3249,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 604
     ItemNo: 1603
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -3263,7 +3263,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 605
     ItemNo: 1604
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 1
@@ -3277,7 +3277,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 606
     ItemNo: 1605
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 1
@@ -3291,7 +3291,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 607
     ItemNo: 1606
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 16
@@ -3305,7 +3305,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 608
     ItemNo: 1607
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 17
@@ -3319,7 +3319,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 609
     ItemNo: 1608
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 19
@@ -3333,7 +3333,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 610
     ItemNo: 1609
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 20
@@ -3347,7 +3347,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 611
     ItemNo: 1610
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 21
@@ -3361,7 +3361,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 612
     ItemNo: 1611
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 22
@@ -3375,7 +3375,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 613
     ItemNo: 1612
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 24
@@ -3389,7 +3389,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 614
     ItemNo: 1613
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 24
@@ -3403,7 +3403,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 615
     ItemNo: 1614
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 28
@@ -3417,7 +3417,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 616
     ItemNo: 1615
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 28
@@ -3431,7 +3431,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 617
     ItemNo: 1616
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 10
     Image: 
     UnlockLevel: 30
@@ -3445,7 +3445,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 618
     ItemNo: 1617
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 9
     Image: 
     UnlockLevel: 30
@@ -3459,7 +3459,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 619
     ItemNo: 1618
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3473,7 +3473,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 620
     ItemNo: 1619
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3487,7 +3487,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 621
     ItemNo: 1620
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3501,7 +3501,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 622
     ItemNo: 1621
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3515,7 +3515,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 623
     ItemNo: 1622
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3529,7 +3529,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 624
     ItemNo: 1623
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3543,7 +3543,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 625
     ItemNo: 1624
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3557,7 +3557,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 626
     ItemNo: 1625
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3571,7 +3571,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 627
     ItemNo: 1626
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3585,7 +3585,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 628
     ItemNo: 1627
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3599,7 +3599,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 629
     ItemNo: 1628
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3613,7 +3613,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 630
     ItemNo: 1629
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3627,7 +3627,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 631
     ItemNo: 1630
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3641,7 +3641,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 632
     ItemNo: 1631
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3655,7 +3655,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 633
     ItemNo: 1632
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3669,7 +3669,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 634
     ItemNo: 1633
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 1
@@ -3683,7 +3683,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 635
     ItemNo: 1634
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 3
@@ -3697,7 +3697,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 636
     ItemNo: 1635
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 3
@@ -3711,7 +3711,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 637
     ItemNo: 1636
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 3
@@ -3725,7 +3725,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 638
     ItemNo: 1637
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 3
@@ -3739,7 +3739,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 639
     ItemNo: 1638
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 3
@@ -3753,7 +3753,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 640
     ItemNo: 1639
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3767,7 +3767,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 641
     ItemNo: 1640
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3781,7 +3781,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 642
     ItemNo: 1641
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3795,7 +3795,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 643
     ItemNo: 1642
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3809,7 +3809,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 644
     ItemNo: 1643
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3823,7 +3823,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 645
     ItemNo: 1644
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3837,7 +3837,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 646
     ItemNo: 1645
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3851,7 +3851,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 647
     ItemNo: 1646
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3865,7 +3865,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 648
     ItemNo: 1647
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3879,7 +3879,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 649
     ItemNo: 1648
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 6
@@ -3893,7 +3893,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 650
     ItemNo: 1649
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -3907,7 +3907,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 651
     ItemNo: 1650
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -3921,7 +3921,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 652
     ItemNo: 1651
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -3935,7 +3935,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 653
     ItemNo: 1652
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -3949,7 +3949,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 654
     ItemNo: 1653
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -3963,7 +3963,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 655
     ItemNo: 1654
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -3977,7 +3977,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 656
     ItemNo: 1655
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
@@ -3991,7 +3991,7 @@ MonoBehaviour:
     IsMovable: 1
   - No: 657
     ItemNo: 1656
-    FacilityType: 5
+    FacilityType: 1
     ConstructCategory: 7
     Image: 
     UnlockLevel: 30
