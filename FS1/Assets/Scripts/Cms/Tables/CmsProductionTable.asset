@@ -141,11 +141,11 @@ MonoBehaviour:
     DurationSec: 1368
   - No: 19
     FacilityNo: 101
-    ProductItemNos: ca0b0000
-    ProductAmounts: 01000000
-    MaterialItemNos: 
-    MaterialItemAmounts: 
-    DurationSec: 9924
+    ProductItemNos: ca0b0000c90b0000c80b0000
+    ProductAmounts: 010000000100000001000000
+    MaterialItemNos: ca0b0000c90b0000c80b0000
+    MaterialItemAmounts: 010000000100000001000000
+    DurationSec: 9900
   - No: 20
     FacilityNo: 102
     ProductItemNos: cb0b0000
